@@ -770,7 +770,7 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 3,915 lines in check.sh and
+Scaffolding measured with wc -l comprises 4,131 lines in check.sh and
 the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
 check and oracle add 8,764 lines, including its adapter and omission checks. The compiler
 emits bindings in scratch. None of these lines count as ported.
@@ -818,8 +818,13 @@ describes the fresh statement generation and fallback on collection
 writes. The combined check replays 115 Rust statement samples and
 178 conditional and match samples against Wasm. Native K then checks
 every published field, cell, byte, event and log entry from that run.
-The two control families also run under laser test. For a mutation
-of cursor/assembly.lsrk, use the joined tests in the disposable copy.
+The two control families also run under laser test. A separate
+million-input native comparison checks statement kind, root span,
+cursor progress, restored depth and refusal details. It uses the
+original parser with the cursor group's scratch accessors. See
+[the generator](oracle/nested.rs) for its seed and supported grammar.
+For a mutation of cursor/assembly.lsrk, use the joined tests in the
+disposable copy.
 
 ```bash
 kmutate cursor/assembly.lsrk --root . --seed 1 --max 5 --jobs 1 \

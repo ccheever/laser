@@ -1,10 +1,12 @@
 """Replay fresh answers in K, then run long cases through emitted bindings."""
 from pathlib import Path
 from paged import check_paged
-import os, json, subprocess, hashlib, platform
+import os, json, subprocess, hashlib, platform, sys
 
 src = Path(os.environ["CORE"])
 group = src/"storage"
+sys.path.insert(0, str(src/"oracle"))
+from join import k_source  # noqa: E402
 laser = os.environ["LASER"]
 pin_file=Path(os.environ.get("KPORT","."))/"compiler-pin"
 def pin():
@@ -75,10 +77,10 @@ seeds = [
     ("index", "keys.len>mark:", "keys.len>mark+1:", "index_budget"),
     ("table", "dst.len>mark:", "dst.len>mark+1:", "table_budget"),
 ]
-source = "\n".join(p.read_text() for p in [
-    src/"types.lsrk", src/"vendor/base/text.lsrk",
+source = "\n".join([k_source("types"), *(p.read_text() for p in [
+    src/"vendor/base/text.lsrk",
     *(group/p for p in (group/"join.txt").read_text().splitlines()),
-])
+])])
 info = {
     "compiler_pin": pin(),
     "exact3_pin": os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
@@ -141,7 +143,7 @@ controls = set()
 for stem, before, after, *test in seeds:
     module = "ordered" if stem == "cost" else stem
     implementation = "shared" if module == "retention" else module
-    source = (src/"types.lsrk").read_text() + (group/(implementation+".lsrk")).read_text()
+    source = k_source("types") + (group/(implementation+".lsrk")).read_text()
     if module == "word_pool": source = (group/"shared.lsrk").read_text()+source
     if module == "wire": source = (src/"vendor/base/text.lsrk").read_text()+source
     if module in {"index","table"}:

@@ -1,0 +1,6 @@
+// Provider probe for the template-spacing case. Stage the CLI driver as
+// driver.lsrk beside this file. This input requires the real compiler.
+from "driver.lsrk" import cli_compile
+
+pub fn cli_loc_spaced() -> Slice[u8]:
+	return b"component App\n  state a = 1\n  view\n    column\n      text \x60\x24{ a }\x60\n"

@@ -5,7 +5,7 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "passed": true,
-  "source_sha256": "511f6bbfc9112139d783caa7d474facbb0524f14c82d5f26e10c9a196e8841a5",
+  "source_sha256": "4769f50215cd80a9ccfea0cc2f2a27aafd2d72a259a141ace3bb3caea5408287",
   "stock": {
     "command": "cargo test -p exact-game-data --offline --locked",
     "passed": 55
@@ -19,16 +19,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 958,
-        "residual": 905,
+        "approved": 948,
+        "residual": 945,
         "ok": true
       },
       "wasm32": {
-        "approved": 958,
-        "residual": 905,
+        "approved": 948,
+        "residual": 945,
         "ok": true
       },
-      "wasm_tests": 146
+      "wasm_tests": 175
     },
     "2": {
       "commands": [
@@ -52,7 +52,7 @@
         "seqskip": 5,
         "about": 5,
         "chunks": 23,
-        "messages": 7,
+        "messages": 9,
         "evolve": 6,
         "evolution": 512,
         "sipword": 64,
@@ -62,11 +62,14 @@
         "typed": 4,
         "records": 1,
         "defaults": 3,
-        "view": 64,
+        "view": 43,
+        "pathname": 12,
+        "debugview": 32,
         "error": 7,
         "wire": 1,
-        "spans": 11,
-        "convert": 36,
+        "spans": 14,
+        "convert": 72,
+        "dupconvert": 12,
         "sort": 28,
         "tree": 1,
         "digits": 4225,
@@ -81,11 +84,11 @@
         "loose": 2,
         "work": 4
       },
-      "count": 6119,
-      "vector_sha256": "13468d12ce93f5807a8d11b4fe39e57730ba454562a74711ed95c767d94d96fc",
-      "native_tests": 146,
+      "count": 6195,
+      "vector_sha256": "fe47c82d7bc0d3a59ecd87ef8eb558ada5ada1f3f1eb0dc337dd0da59afe85aa",
+      "native_tests": 175,
       "differential": 27,
-      "mutants": 115
+      "mutants": 281
     },
     "3": {
       "commands": [
@@ -132,6 +135,7 @@
         "gd_limit",
         "gd_measure",
         "gd_migration",
+        "gd_path_names",
         "gd_plan_order",
         "gd_put",
         "gd_removed_fields",
@@ -189,6 +193,7 @@
         "gd_limit",
         "gd_measure",
         "gd_migration",
+        "gd_path_names",
         "gd_plan_order",
         "gd_put",
         "gd_removed_fields",

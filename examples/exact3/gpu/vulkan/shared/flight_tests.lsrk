@@ -1,0 +1,32 @@
+from "flight.lsrk" import GvFlightEntry, gv_flight_find, gv_flight_store, gv_flight_prefix
+
+@export_abi
+pub fn test_gv_flight_table() -> bool:
+	facets fuel
+	var rows: Arena[GvFlightEntry]=arena_new(0)
+	var item=GvFlightEntry(serial: 4294967400, submission: 4294967401, encoder: 17, passes: 18, leases: 19, transfers: 20, timestamps: 21, completed: 1)
+	if not gv_flight_store(edit rows:, item:): return false
+	let alt0=GvFlightEntry(serial: 1, submission: 4294967401, encoder: 17, passes: 18, leases: 19, transfers: 20, timestamps: 21, completed: 1)
+	if not gv_flight_store(edit rows:, item: alt0): return false
+	if gv_flight_find(rows:, serial: alt0.serial)!=1: return false
+	item.completed=0
+	if not gv_flight_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_flight_find(rows:, serial: item.serial)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.completed!=0 or other.completed!=1: return false
+	if gv_flight_prefix(rows)!=0: return false
+	item.completed=1
+	if not gv_flight_store(edit rows:, item:): return false
+	if gv_flight_prefix(rows)!=2: return false
+	var delayed=other
+	delayed.completed=0
+	if not gv_flight_store(edit rows:, item: delayed): return false
+	return gv_flight_prefix(rows)==1
+
+@export_abi
+pub fn reject_2_flight(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvFlightEntry]=arena_new(0)
+	let item=GvFlightEntry(serial: 4294967400, submission: 4294967401, encoder: 17, passes: 18, leases: 19, transfers: 20, timestamps: 21, completed: n)
+	return gv_flight_store(edit rows:, item:)

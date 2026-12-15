@@ -1,0 +1,4 @@
+// The Rust build_for entry needs the caller's borrowed recording and
+// live mutable census. A static named predicate cannot represent this.
+pub fn run_build(plan: u32, build: fn(u32) -> u32) -> u32:
+	return build(plan)

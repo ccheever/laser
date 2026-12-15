@@ -1,0 +1,30 @@
+from "shared.lsrk" import LcRequest, LcCompletion
+from "session.lsrk" import lc_browser_session, lc_browser_ack, lc_browser_stop, lc_browser_send
+
+fn lc_session_reply(edit r: LcRequest, code: u32) -> bool:
+	let c=LcCompletion(job: r.job, sequence: r.sequence, status: code, first: 2, count: 9)
+	return lc_browser_ack(edit req: r, reply: c)
+
+pub fn test_lc_child() -> bool:
+	var r=lc_browser_session(job: 7)
+	if lc_browser_send(edit req: r, first: 0, count: 1, limit: 1): return false
+	if not lc_session_reply(edit r:, code: 0) or r.op!=2 or r.sequence!=1: return false
+	if lc_browser_ack(edit req: r, reply: LcCompletion(job: 7, sequence: 0, status: 0, first: 0, count: 0)): return false
+	if not lc_session_reply(edit r:, code: 0): return false
+	if lc_browser_send(edit req: r, first: 2, count: 2, limit: 3): return false
+	if not lc_browser_send(edit req: r, first: 2, count: 1, limit: 3) or r.op!=1: return false
+	if not lc_session_reply(edit r:, code: 0) or r.op!=2: return false
+	if not lc_session_reply(edit r:, code: 0) or r.count!=9 or r.first!=2: return false
+	if not lc_browser_stop(edit req: r) or r.op!=3: return false
+	if not lc_session_reply(edit r:, code: 0) or r.op!=4: return false
+	if not lc_session_reply(edit r:, code: 0) or r.op!=8: return false
+	return not lc_session_reply(edit r:, code: 0)
+
+pub fn test_lc_child_failed() -> bool:
+	var r=lc_browser_session(job: 3)
+	if not lc_session_reply(edit r:, code: 1) or r.op!=8: return false
+	r=lc_browser_session(job: 9)
+	if not lc_session_reply(edit r:, code: 0): return false
+	if not lc_session_reply(edit r:, code: 1) or r.op!=3: return false
+	if not lc_session_reply(edit r:, code: 1) or r.op!=4: return false
+	return lc_session_reply(edit r:, code: 0) and r.op==8 and r.expected==3

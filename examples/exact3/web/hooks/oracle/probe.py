@@ -30,7 +30,7 @@ def probe():
         results.append(dict(retain_focus=focus,exit=p.returncode,bytes=len(html),sha256=hashlib.sha256(html).hexdigest()))
     seen=Counter(line.split('\t')[1] for line in calls.read_text().splitlines())
     result=dict(command='offline runner <form test binary> --exact --ignored route_loading_publication',
-                cases=results,slider=seen['web_hooks_slider'],focus=seen['web_hooks_retain_focus'])
+                cases=results,plan_scans=seen['web_hooks_project'],focus=seen['web_hooks_retain_focus'])
     (work/'probe.json').write_text(json.dumps(result))
     print(result)
     return result

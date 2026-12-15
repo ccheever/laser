@@ -1,0 +1,80 @@
+from "types.lsrk" import TuiRequest
+
+pub record TuiServeHandlerRow:
+	owner: u64
+	token: u64
+	hook: u32
+	target: u32
+	root: u32
+	server_id: u64
+	request_id: u64
+	socket_id: u64
+
+pub fn tui_serve_handler_create(edit rows: Arena[TuiServeHandlerRow],item: TuiServeHandlerRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_serve_handler_find(rows: Arena[TuiServeHandlerRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_serve_handler_edit(edit rows: Arena[TuiServeHandlerRow],slot: u32,item: TuiServeHandlerRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true
+
+sum TuiServeHandlerAction:
+	Refused
+	Request
+	Resolve
+	Reject
+	BodyResolve
+	BodyReject
+	Headers
+	Stop
+	Send
+	Close
+
+fn tui_serve_handler_action(hook: u32) -> TuiServeHandlerAction:
+	if hook==1: return TuiServeHandlerAction.Request
+	if hook==2: return TuiServeHandlerAction.Resolve
+	if hook==3: return TuiServeHandlerAction.Reject
+	if hook==4: return TuiServeHandlerAction.BodyResolve
+	if hook==5: return TuiServeHandlerAction.BodyReject
+	if hook==6: return TuiServeHandlerAction.Headers
+	if hook==7: return TuiServeHandlerAction.Stop
+	if hook==8: return TuiServeHandlerAction.Send
+	if hook==9: return TuiServeHandlerAction.Close
+	return TuiServeHandlerAction.Refused
+
+fn tui_serve_handler_present(target: u32) -> bool:
+	return target!=0xffffffff
+
+fn tui_serve_handler_allowed(target: u32,accept: fn(u32) -> bool) -> bool:
+	return accept(target)
+
+pub fn tui_serve_handler_request(item: TuiServeHandlerRow,owner: u64,start,count: u32) -> TuiRequest:
+	var op: u32=0
+	if item.owner==owner and tui_serve_handler_allowed(item.target,tui_serve_handler_present):
+		let action=tui_serve_handler_action(item.hook)
+		match action:
+			TuiServeHandlerAction.Refused: op=0
+			TuiServeHandlerAction.Request: op=1
+			TuiServeHandlerAction.Resolve: op=2
+			TuiServeHandlerAction.Reject: op=3
+			TuiServeHandlerAction.BodyResolve: op=4
+			TuiServeHandlerAction.BodyReject: op=5
+			TuiServeHandlerAction.Headers: op=6
+			TuiServeHandlerAction.Stop: op=7
+			TuiServeHandlerAction.Send: op=8
+			TuiServeHandlerAction.Close: op=9
+	return TuiRequest(op:,handle: item.target,epoch: item.owner,ticket: item.token,start:,count:,flags: 0)

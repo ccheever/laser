@@ -1,0 +1,32 @@
+from "types.lsrk" import AppleDrawing
+from "retirements.lsrk" import AppleRetirement, apple_shared_retire_extend, apple_shared_retire_front, apple_shared_retire_post
+
+@export_abi
+pub fn test_apple_retire_backpressure() -> bool:
+	facets fuel
+	var d=AppleDrawing(worker: 4, replies: 5, retirements: 0, pending_ack: 6, work: 7)
+	var rows: Arena[AppleRetirement]=arena_new(0)
+	var short: Arena[AppleRetirement]=arena_new(8)
+	var ids: FixedArray[u64, 3]=fixed_new()
+	ids[0]=0
+	ids[1]=18446744073709551615
+	ids[2]=12
+	if apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 0, status: 0)!=-1: return false
+	if apple_shared_retire_extend(edit drawing: d, edit rows: short, ids: ids.as_slice()) or short.len!=0 or d.retirements!=0: return false
+	if not apple_shared_retire_extend(edit drawing: d, edit rows:, ids: ids.as_slice()): return false
+	if d.retirements!=3 or apple_shared_retire_front(rows:)!=0: return false
+	if apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 4, status: 0)!=-1: return false
+	if apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 0, status: 3)!=-1: return false
+	if apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 0, status: 1)!=0 or d.retirements!=3 or rows.at(0).recorder!=0: return false
+	d.retirements=4
+	if apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 0, status: 0)!=-1: return false
+	if apple_shared_retire_extend(edit drawing: d, edit rows:, ids: ids.as_slice()): return false
+	d.retirements=3
+	if apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 0, status: 0)!=1 or d.retirements!=2: return false
+	if apple_shared_retire_front(rows:)!=18446744073709551615 or rows.at(1).recorder!=12: return false
+	if not apple_shared_retire_extend(edit drawing: d, edit rows:, ids: ids.as_slice().take(1)): return false
+	if rows.len!=3 or rows.at(2).recorder!=0 or d.retirements!=3: return false
+	if apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 18446744073709551615, status: 2)!=2: return false
+	if rows.len!=0 or d.retirements!=0: return false
+	if not apple_shared_retire_extend(edit drawing: d, edit rows:, ids: ids.as_slice().take(1)): return false
+	return apple_shared_retire_post(edit drawing: d, edit rows:, recorder: 0, status: 0)==2 and d.retirements==0 and d.pending_ack==6

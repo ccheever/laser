@@ -6,7 +6,7 @@ import os, re, shutil
 CASES = {
     'pages': ('tests/it/main.rs',
               'static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch',
-              ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic']),
+              ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic','cli_page_list','cli_page_lease']),
     'cache': ('tests/it/main.rs',
               'static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why',
               ['cli_assert_cache','cli_pages_step','cli_why_step']),

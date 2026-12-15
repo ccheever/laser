@@ -1,0 +1,32 @@
+from "shared.lsrk" import LcParagraph, LcSegment, LcSourceControl
+from "paragraphs.lsrk" import lc_paragraph_new, lc_paragraph_append, lc_paragraph_control, lc_paragraph_owner
+
+pub fn test_lc_paragraph_sources() -> bool:
+	facets fuel
+	var segments: Arena[LcSegment]=arena_new(32)
+	var controls: Arena[LcSourceControl]=arena_new(12)
+	var p=lc_paragraph_new(first: 9, segment: 0, control: 0, direction: 1)
+	if not lc_paragraph_append(edit p:, edit segments:, node: 7, n: 2, bits: 1065353216, bytes: 13): return false
+	if lc_paragraph_append(edit p:, edit segments:, node: 4294967295, n: 2, bits: 0, bytes: 13): return false
+	if not lc_paragraph_append(edit p:, edit segments:, node: 4294967295, n: 1, bits: 0, bytes: 13): return false
+	if not lc_paragraph_append(edit p:, edit segments:, node: 8, n: 1, bits: 0, bytes: 13): return false
+	if lc_paragraph_append(edit p:, edit segments:, node: 9, n: 1, bits: 0, bytes: 13): return false
+	if lc_paragraph_control(edit p:, edit controls:, value: LcSourceControl(first: 0, count: 2, scalar: 55296)): return false
+	if not lc_paragraph_control(edit p:, edit controls:, value: LcSourceControl(first: 0, count: 2, scalar: 173)): return false
+	let s=segments.at(0)
+	if p.text_count!=4 or p.segment_count!=2 or p.control_count!=1 or s.em_bits!=1065353216: return false
+	if lc_paragraph_owner(p:, edit segments:, offset: 0)!=7 or lc_paragraph_owner(p:, edit segments:, offset: 1)!=7: return false
+	if lc_paragraph_owner(p:, edit segments:, offset: 2)!=4294967295 or lc_paragraph_owner(p:, edit segments:, offset: 3)!=8: return false
+	return lc_paragraph_owner(p:, edit segments:, offset: 4)==4294967295
+
+pub fn test_lc_paragraph_control_limits() -> bool:
+	var controls: Arena[LcSourceControl]=arena_new(24)
+	var p=lc_paragraph_new(first: 0, segment: 0, control: 0, direction: 0)
+	p.text_count=4
+	var last=LcSourceControl(first: 0, count: 4, scalar: 1114111)
+	let stale=p
+	if not lc_paragraph_control(edit p:, edit controls:, value: last): return false
+	var old=stale
+	if lc_paragraph_control(edit p: old, edit controls:, value: last): return false
+	last.scalar+=1
+	return not lc_paragraph_control(edit p:, edit controls:, value: last) and controls.len==1

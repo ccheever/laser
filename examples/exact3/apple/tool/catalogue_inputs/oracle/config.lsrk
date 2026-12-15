@@ -3,8 +3,8 @@
 pub fn test_ci_wrapper_kind() -> bool:
 	var events: FixedArray[u32,32]=fixed_new()
 	events[7]=18
-	events[13]=9
-	events[20]=18
+	events[16]=9
+	events[23]=18
 	let data=b"device/remap-rustc"
-	if at_ci_wrapper(events: events.as_slice(),text: data,at: 13): return false
+	if at_ci_wrapper(events: events.as_slice(),text: data,at: 16): return false
 	return not at_ci_wrapper(events: events.as_slice(),text: data,at: 0)

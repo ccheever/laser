@@ -1,0 +1,2 @@
+file	line	was	became	reason
+playing_slots.lsrk	22	2	3	Both divisors select a pivot in [left,right) for any nonempty interval. Each branch strictly shrinks it and preserves the same lower bound on sorted rows. Neither the path nor the iteration count is exposed.

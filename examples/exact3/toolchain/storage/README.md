@@ -1,5 +1,9 @@
 # Toolchain storage
 
+[Coverage](coverage.csv) lists all seven storage files. Run `./check.sh` here
+to refresh [evidence](evidence.json). The joined Unix runs also appear in
+the parent report.
+
 The first slice owns Unix confined opens, bounded reads, acquisition
 of cache locks, identity checks, scheme recognition and cache comparison
 primitives. The record declarations are imported from ../types.lsrk.

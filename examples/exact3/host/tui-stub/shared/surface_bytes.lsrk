@@ -1,0 +1,29 @@
+pub record TuiSurfaceBytesRow:
+	owner: u64
+	token: u64
+	data: u32
+	size: u64
+	format: u32
+	stride: u64
+
+pub fn tui_surface_bytes_create(edit rows: Arena[TuiSurfaceBytesRow],item: TuiSurfaceBytesRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_surface_bytes_find(rows: Arena[TuiSurfaceBytesRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_surface_bytes_edit(edit rows: Arena[TuiSurfaceBytesRow],slot: u32,item: TuiSurfaceBytesRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

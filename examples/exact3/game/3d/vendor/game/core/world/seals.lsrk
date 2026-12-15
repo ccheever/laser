@@ -1,0 +1,35 @@
+// Access to sealed resources. Operation 0 inserts, 1 installs an
+// ordinary decoded value, 2 reads the digest. A known zero is valid.
+// A refusal gives either a static reason (1), an owned reason (2)
+// or two spans around the registered name for E0498 (3).
+record GcSeal:
+	status: u32
+	digest: u64
+	split: u32
+	written: u32
+
+@export_abi
+pub fn gc_seal_claim(operation: u32, content, registered, known: bool, digest: u64, edit text: Slice[u8]) -> GcSeal:
+	facets no_gc, fuel
+	let bad=GcSeal(status: 4, digest: 0, split: 0, written: 0)
+	if operation>2: return bad
+	if operation==2:
+		if known: return GcSeal(status: 0, digest:, split: 0, written: 0)
+	else if not content:
+		return GcSeal(status: 0, digest: 0, split: 0, written: 0)
+	if text.len<128: return bad
+	var split: u32=0
+	var n: u32=0
+	var status: u32=2
+	if operation==2:
+		n=gd_copy(edit dst: text, at: n, src: b"sealed content has a digest")
+	else if operation==1:
+		status=1
+		n=gd_copy(edit dst: text, at: n, src: b"content uses its initialiser")
+	else if not registered:
+		n=gd_copy(edit dst: text, at: n, src: b"content initialisers")
+	else:
+		status=3
+		split=gd_copy(edit dst: text, at: n, src: b"the content resource `")
+		n=gd_copy(edit dst: text, at: split, src: b"` is initialised by `computed` or `supplied`; remove its `insert_resource`")
+	return GcSeal(status:, digest: 0, split:, written: n)

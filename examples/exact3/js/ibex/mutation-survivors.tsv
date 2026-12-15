@@ -15,3 +15,9 @@ web_events.lsrk	43	26	>=	>	At base equal to end the following test compares the 
 host.lsrk	54	11	>	>=	The preceding return handles offset 4096 before the greater-than check.
 wire.lsrk	68	11	>	>=	At equality returning limit and returning target yield the same capacity.
 wire.lsrk	133	10	>	>=	At equality count is already 1024, the value of the early return.
+methods.lsrk	6	17	or	and	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+methods.lsrk	6	5	token.len<3 or token.len>7	false	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+methods.lsrk	6	30	7	8	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+methods.lsrk	6	15	3	2	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+payloads.lsrk	57	5	old.size!=0	true	With size zero the extra loop copies each byte to itself. It stops at used and never touches the tail.
+payloads.lsrk	71	5	old.size!=0	true	With size zero the extra scan subtracts zero from each later offset and preserves every length.

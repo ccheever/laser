@@ -186,7 +186,15 @@ Cargo needs the registry packages in oracle/Cargo.lock cached
 under CARGO_HOME. The driver uses Python 3, rustc, Cargo and a native
 toolchain. On macOS it also uses xcrun for the system linker.
 
-* `./check.sh build` verifies and builds K without using the Rust tree.
+* `./check.sh build` stages the imports in [EXPORTS.md](EXPORTS.md),
+  verifies the production modules and builds the native library. It
+  tests shared operations on three native and interpreter arms and
+  replays all committed group vectors on optimized wasm32 with Node.
+  With RUST_TREE set it also compares the retirement adapter against
+  the pinned Rust method, including skipped calls and changed answers.
+  Without the Rust tree it uses the committed retirement recordings.
+  See [LEAD-NOTES.md](LEAD-NOTES.md) for the call sites and
+  [NEEDS.md](NEEDS.md) for outstanding provider requests.
 * `./check.sh` rebuilds, checks the captured answers, runs all three K
   test builds and the mutations, then runs the unmodified file-host and
   SQLite suites through the adapter. It also runs the normally ignored
@@ -197,7 +205,16 @@ toolchain. On macOS it also uses xcrun for the system linker.
   Rust. A separate instrumented test binary checks every required
   adapter entry and suppresses each K call in turn. It requires both
   the observed result and the underlying call in the positive run.
-  See [evidence.json](evidence.json).
+  See [evidence.json](evidence.json). Set FH_RESUME=1 to reuse a
+  standalone group result only when both the result digest and the
+  fingerprint of its inputs still match. Each run rebuilds the join
+  and executes the native and wasm32 shared probes.
+* `python3 -B checks/mutate.py shared/name_ops.lsrk` runs an independent
+  sweep of the specified implementation against its test graph. Pass
+  more source paths to include additional modules. See
+  [shared/sweeps.tsv](shared/sweeps.tsv) for the source digests and
+  [shared/mutation-survivors.tsv](shared/mutation-survivors.tsv) for
+  equivalent changes.
 * `./check.sh wasm` runs an additional freestanding replay with
   Node.js and the compiler's unoptimized wasm32 target. It reads
   the committed vectors without a Rust tree and records the exact

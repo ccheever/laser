@@ -6,6 +6,30 @@ import re,subprocess
 # returns. For the lexer use K's own stream for empty input, including a
 # valid End row. For a full parse substitute a well-formed empty tape.
 def substitution(name, body):
+    if name=='st_directory':
+        return 'if last!=2 || out_ret!=3 { return Ok(out_ret); } out_ret=2;'
+    if name=='st_register':
+        return 'if out_ret<0 { return Ok(out_ret); } out_ret=-1;'
+    if name=='st_work':
+        return 'if event!=3 { return Ok(out_ret); } work.probes=0; work.nodes=0; work.tokens=0; work.values=0; work.near=0; work.joined=0;'
+    if name=='st_change':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_change_next':
+        return 'if last!=2 || out_ret!=3 { return Ok(out_ret); } out_ret=6;'
+    if name=='st_display':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_scan':
+        return 'if compare || out_ret!=1 { return Ok(out_ret); } out_ret=6;'
+    if name=='st_bind':
+        return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
+    if name=='st_table':
+        return 'if dst.is_empty() { return Ok(out_ret); } dst[0]^=1;'
+    if name=='st_scene_keys':
+        return 'if mode!=0 || decisions.is_empty() { return Ok(out_ret); } decisions[0]=0x100000000;'
+    if name=='st_range':
+        return 'if pair[0]==pair[1] { return Ok(out_ret); } pair[1]=pair[0];'
+    if name=='st_order':
+        return 'if order.len()<2 { return Ok(out_ret); } order.reverse();'
     if name=='st_lex':
         return 'if s.is_empty() || out_ret<0 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
     if name=='st_diagnostics':
@@ -92,10 +116,30 @@ def bypass(trace,tree,out,env):
     observed={entry for _,_,entry in calls(trace)}
     assert required <= observed, ('missing runtime calls',sorted(required-observed))
     assert observed == refused.keys(), ('entries without a failed bypass',sorted(observed-refused.keys()))
+    # Run a separate crate consumer only after recording both untouched suites.
+    extra=tree/'game/scene-text/tests/st_columns.rs'
+    aux=out/'columns.trace'
+    aux.unlink(missing_ok=True)
+    command=['cargo','test','--offline','--locked','-p','exact-game-scene-text',
+             '--test','st_columns','--','--test-threads=1']
+    with extra.open('xb') as f:
+        f.write(Path(__file__).with_name('baked_columns.rs').read_bytes())
+    try:
+        result=subprocess.run(command,cwd=tree/'game',env=dict(env,ST_TRACE=str(aux)),
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (out/'columns.log').write_text(result.stdout)
+        assert result.returncode==0 and '1 passed; 0 failed' in result.stdout,result.stdout[-2000:]
+    finally:
+        extra.unlink()
+    columns={(exe,case) for exe,case,entry in calls(aux) if entry=='st_table'}
+    assert len(columns)==1
+    for required_call in ('st_work','st_display'):
+        assert columns=={(exe,case) for exe,case,entry in calls(aux) if entry==required_call}
     changed={}
     for entry,tests in sorted(candidates.items()):
         # Keep the audited lexer witness independent of incidental callers.
         # A passing result with the replacement is a discarded answer.
+        if entry in ('st_table','st_work','st_display'): tests=columns
         if entry=='st_lex':
             tests={(exe,case) for exe,case in tests
                    if Path(exe).name.startswith('acceptance-') and case=='case_6_durations'}
@@ -108,7 +152,7 @@ def bypass(trace,tree,out,env):
                 changed[entry]=[Path(exe).name.split('-')[0],case]
                 break
     assert observed == changed.keys(), ('answers without a failed substitution',sorted(observed-changed.keys()))
-    return dict(answers_changed=changed,reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
+    return dict(supplemental=dict(command=command,passed=1),answers_changed=changed,reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
 
 def isolate(trace,tree,out,run):
     """Attribute calls from anonymous workers and spawned CLI processes."""

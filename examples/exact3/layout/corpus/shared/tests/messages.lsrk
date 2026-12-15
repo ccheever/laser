@@ -1,0 +1,53 @@
+from "shared.lsrk" import LcSpan, LcFrame
+from "messages.lsrk" import LcDraw, lc_message_box, lc_message_draw
+
+pub fn test_lc_message_box() -> bool:
+	var rows: Arena[LcFrame]=arena_new(136)
+	var w: FixedArray[i32,6]=fixed_new()
+	w[0]= -5
+	w[4]=800
+	w[5]=600
+	if lc_message_box(edit rows:, present: false, box: w.as_slice(), port: w.as_slice().take(0)): return false
+	if not lc_message_box(edit rows:, present: false, box: w.as_slice().take(0), port: w.as_slice().take(0)): return false
+	if lc_message_box(edit rows:, present: true, box: w.as_slice().take(5), port: w.as_slice().take(4)): return false
+	if not lc_message_box(edit rows:, present: true, box: w.as_slice(), port: w.as_slice().take(4)): return false
+	let a=rows.at(0)
+	let b=rows.at(1)
+	return a.flags==0 and b.flags==3 and b.port_x== -5 and b.scroll_width==800 and b.scroll_height==600
+
+pub fn test_lc_message_draw() -> bool:
+	facets fuel
+	var rows: Arena[LcDraw]=arena_new(144)
+	var h: FixedArray[i32,9]=fixed_new()
+	h[0]=3
+	h[1]=2
+	h[2]=1
+	h[3]=65535
+	h[7]=5
+	h[8]=6
+	let p=LcSpan(first: 1, count: 2)
+	if lc_message_draw(edit rows:, header: h.as_slice(), payload: p, limit: 2): return false
+	h[6]= -1
+	if lc_message_draw(edit rows:, header: h.as_slice(), payload: p, limit: 3): return false
+	h[6]=14
+	if not lc_message_draw(edit rows:, header: h.as_slice(), payload: p, limit: 3): return false
+	if not lc_message_draw(edit rows:, header: h.as_slice().take(2), payload: p, limit: 3): return false
+	if not lc_message_draw(edit rows:, header: h.as_slice().take(3), payload: p, limit: 3): return false
+	let a=rows.at(0)
+	let b=rows.at(1)
+	let c=rows.at(2)
+	return a.arity==10 and a.line_gap==14 and a.main==65535 and b.arity==3 and b.main==2 and c.arity==4 and c.main==3 and c.wrap==2
+
+pub fn test_lc_message_maximum() -> bool:
+	facets fuel
+	var rows: Arena[LcDraw]=arena_new(48)
+	var h: FixedArray[i32,3]=fixed_new()
+	h[0]=65535
+	h[1]=5
+	h[2]=1
+	let p=LcSpan(first: 0, count: 0)
+	for i in 0..<3:
+		h[i]+=1
+		if lc_message_draw(edit rows:, header: h.as_slice(), payload: p, limit: 0): return false
+		h[i]-=1
+	return lc_message_draw(edit rows:, header: h.as_slice(), payload: p, limit: 0)

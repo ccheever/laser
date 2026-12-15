@@ -255,3 +255,43 @@ pub fn test_lo_process_typed_map_value() -> bool:
 	if r[0]!=0 or r[1]!=0: return false
 	if lo_process_read_holder(src: b"{\x22pid\x22:0,\x22expires\x22:null}", edit result: r, edit stack: b): return false
 	return r[2]==75 and r[3]==23
+
+fn lo_process_test_holder_error(src, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,128]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	if lo_process_read_holder(src:, edit result: result.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+	let n=lo_process_holder_error(src:, code: result[2], cursor: result[3], value: result[0], edit dst: text.as_mut_slice())
+	return n==expected.len and text.as_slice().eq_at(0,expected)
+
+pub fn test_lo_process_lease_rejection() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let b=buf.as_mut_slice()
+	if lo_process_lease_failure(code: 55, path: b"p", cause: b"", edit dst: b)!=24 or not b.eq_at(0,b"holder storage exhausted"): return 1
+	if lo_process_lease_failure(code: 54, path: b"p", cause: b"bad", edit dst: b.take_mut(5))!=6: return 2
+	if lo_process_lease_failure(code: 54, path: b"p", cause: b"bad", edit dst: b.take_mut(6))!=6 or not b.eq_at(0,b"p: bad"): return 3
+	if lo_process_lease_failure(code: 55, path: b"\xff", cause: b"bad", edit dst: b)!=8 or not b.eq_at(0,b"\xef\xbf\xbd: bad"): return 4
+	if lo_process_debug(text: b"\x00\x09\x0a\x0d\x22\\\x1f\x7f", edit dst: b)==0: return 5
+	if not b.eq_at(0,b"\x22\\0\\t\\n\\r\\\x22\\\\\\u{1f}\\u{7f}\x22"): return 6
+	if lo_process_debug(text: b"\x01", edit dst: b.take_mut(11))!=0: return 7
+	if lo_process_debug(text: b"\x01", edit dst: b.take_mut(12))!=7: return 8
+	if lo_process_debug(text: b"", edit dst: b.take_mut(1))!=0: return 9
+	if lo_process_debug(text: b"", edit dst: b.take_mut(2))!=2: return 10
+	if lo_process_debug(text: b"\xff", edit dst: b)!=0: return 11
+	if not lo_process_escape(127) or lo_process_escape(126): return 12
+	if not lo_process_escape(31) or lo_process_escape(32): return 13
+	return 0
+
+pub fn test_lo_process_deep_ignored_error() -> bool:
+	facets no_gc, fuel
+	var doc: FixedArray[u8,137]=fixed_new()
+	let b=doc.as_mut_slice()
+	let start=lo_process_put(edit dst: b, at: 0, src: b"{\x22x\x22:")
+	b.fill(start,133,as_u8(91))
+	let end=lo_process_put(edit dst: b, at: 133, src: b"truX")
+	var stack: FixedArray[u8,137]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	if lo_process_read_holder(src: b, edit result: result.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+	return result[2]==23 and result[3]==137

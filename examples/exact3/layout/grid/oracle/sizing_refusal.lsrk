@@ -1,0 +1,13 @@
+// The fixture gives the simple finalizer only one byte of candidate
+// storage. Even a single u32 index must fail to fit. This failure has
+// a different return value from a checked product overflow.
+pub fn test_gd_sz_candidate_limit() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.max_tag=5
+	t.max_weight_lo=GD_ONE_FR
+	t.base=1
+	if not tracks.push(t): return false
+	return gd_finalize_simple_tracks(edit tracks:,gap: 0,definite: true,basis: 10,lower: 0,upper: LU_MAX,align: 0)==GD_SZ_MISSING

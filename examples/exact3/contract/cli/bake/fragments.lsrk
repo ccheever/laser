@@ -1,0 +1,74 @@
+// The solver lends node bindings followed by breadth-first fragment
+// rows. Each row has a key, relative origin, size and child count.
+record CliBakePosition:
+	first: u32
+	x: f32
+	y: f32
+
+fn cli_fragment_points(bits: u32) -> f32:
+	return f64_to_f32(lu_pixels(as_i32(bits)))
+
+fn cli_fragment_position(s: Slice[u8], i: u32, x, y: f32) -> CliBakePosition:
+	requires s.len>=28
+	let row=i*28
+	let dx=cli_fragment_points(s.read_u32_le(row+8))
+	let dy=cli_fragment_points(s.read_u32_le(row+12))
+	return CliBakePosition(first: 0, x: x+dx, y: y+dy)
+
+@export_abi
+pub fn cli_layout_fragments(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<4: return -2
+	let n=s.read_u32_le(0)
+	if n>(s.len-4)/12: return -2
+	let rows=s.tail(4+n*12)
+	if rows.len==0 or rows.len%28!=0: return -2
+	let count=rows.len/28
+	var table: Arena[CliBakeEntry]=arena_new(0)
+	if not cli_index_reset(edit table:, count: n): return -1
+	var chosen: Arena[u32]=arena_new(4*n)
+	for i in 0..<n:
+		let at=4+i*12
+		let entry=CliBakeEntry(key: s.read_u32_le(at), generation: s.read_u32_le(at+4), row: i)
+		if not cli_index_insert(edit table:, value: entry): return -2
+		if not chosen.push(PA_FULL): return -1
+	var places: Arena[CliBakePosition]=arena_new(0)
+	var next: u32=1
+	if not places.push(cli_fragment_position(s: rows, i: 0, x: 0.0, y: 0.0)): return -1
+	// Every child must appear exactly once after its parent.
+	for i in 0..<count:
+		if i>=next: return -2
+		let parent=places.at(i)
+		let children=rows.read_u32_le(i*28+24)
+		if children>count-next: return -2
+		places[i]=CliBakePosition(first: next, x: parent.x, y: parent.y)
+		for j in 0..<children:
+			let point=cli_fragment_position(s: rows, i: next+j, x: parent.x, y: parent.y)
+			if not places.push(point): return -1
+		next+=children
+	// Repeated fragments of a node publish the last depth-first frame.
+	var stack: Arena[u32]=arena_new(4*count)
+	if not stack.push(0): return -1
+	while stack.len>0:
+		let i=stack.at(stack.len-1)
+		stack.pop()
+		let r=i*28
+		let binding=cli_index_lookup(edit table:, key: rows.read_u32_le(r), generation: rows.read_u32_le(r+4))
+		if binding!=PA_FULL: chosen[binding]=i
+		let length=rows.read_u32_le(r+24)
+		let end=places.at(i).first+length
+		for j in 0..<length:
+			if not stack.push(end-1-j): return -1
+	var p: u32=0
+	for i in 0..<n:
+		let row=chosen.at(i)
+		if row==PA_FULL: continue
+		let point=places.at(row)
+		p=pa_word(edit d:, p:, v: s.read_u32_le(12+i*12))
+		p=pa_word(edit d:, p:, v: f32_to_bits(point.x))
+		p=pa_word(edit d:, p:, v: f32_to_bits(point.y))
+		for axis in 0..<2:
+			let size=cli_fragment_points(rows.read_u32_le(row*28+16+axis*4))
+			p=pa_word(edit d:, p:, v: f32_to_bits(size))
+		if p==PA_FULL: return -1
+	return as_i64(p)

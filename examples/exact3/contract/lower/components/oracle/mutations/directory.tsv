@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+directory.lsrk	13	1	>=	>	SURVIVED	3	requires words.len>=4 and span.len>=4
+directory.lsrk	14	1	<	<=	refused	1	for i in 0..<4:
+directory.lsrk	25	1	!=	==	refused	3	if sites.len%7!=0 or defs.len%3!=0 or span.len!=4: return CL_NONE
+directory.lsrk	25	1	or	and	refused	2	if sites.len%7!=0 or defs.len%3!=0 or span.len!=4: return CL_NONE
+directory.lsrk	25	1	sites.len%7!=0 or defs.len%3!=0 or span.len!=4	false	refused	2	if sites.len%7!=0 or defs.len%3!=0 or span.len!=4: return CL_NONE
+directory.lsrk	33	1	a.start>pool.len or a.length>pool.len-a.start	true	refused	3	if a.start>pool.len or a.length>pool.len-a.start: return CL_NONE
+directory.lsrk	33	1	>	>=	refused	4	if a.start>pool.len or a.length>pool.len-a.start: return CL_NONE
+directory.lsrk	35	1	cmp==0	false	refused	2	if cmp==0: cmp=cl_components_site_order(words: sites.tail(p+2),span:)
+directory.lsrk	35	1	cmp==0	true	refused	4	if cmp==0: cmp=cl_components_site_order(words: sites.tail(p+2),span:)
+directory.lsrk	36	1	cmp==0	false	refused	4	if cmp==0:
+directory.lsrk	38	1	>	>=	refused	2	if key>3: return CL_NONE
+directory.lsrk	38	1	key>3	true	refused	2	if key>3: return CL_NONE
+directory.lsrk	44	1	lo<hi	false	refused	5	while lo<hi:
+directory.lsrk	48	1	>	>=	refused	2	if a.start>pool.len or a.length>pool.len-a.start: return CL_NONE
+directory.lsrk	51	1	cmp<0 or (cmp==0 and defs[p+2]<key)	false	refused	6	if cmp<0 or (cmp==0 and defs[p+2]<key): lo=mid+1
+directory.lsrk	51	1	==	!=	refused	3	if cmp<0 or (cmp==0 and defs[p+2]<key): lo=mid+1
+directory.lsrk	51	1	<	<=	refused	5	if cmp<0 or (cmp==0 and defs[p+2]<key): lo=mid+1
+directory.lsrk	51	1	<	<=	SURVIVED	2	if cmp<0 or (cmp==0 and defs[p+2]<key): lo=mid+1
+directory.lsrk	61	1	>=	>	refused	2	if id>=handles.len:
+directory.lsrk	62	1	insert==0	false	refused	4	if insert==0: return 0
+directory.lsrk	62	1	insert==0	true	refused	4	if insert==0: return 0
+directory.lsrk	62	1	==	!=	refused	3	if insert==0: return 0
+directory.lsrk	65	1	insert!=0 and old!=0	true	refused	4	if insert!=0 and old!=0: return CL_NONE
+directory.lsrk	65	1	!=	==	refused	4	if insert!=0 and old!=0: return CL_NONE
+directory.lsrk	65	1	insert!=0 and old!=0	false	refused	4	if insert!=0 and old!=0: return CL_NONE
+directory.lsrk	72	1	mode>2	false	refused	2	if mode>2: return CL_NONE
+directory.lsrk	72	1	mode>2	true	refused	3	if mode>2: return CL_NONE
+directory.lsrk	73	1	mode==2	false	refused	2	if mode==2:
+directory.lsrk	84	1	header.len!=6 or lengths.len!=5 or start>end	true	refused	4	if header.len!=6 or lengths.len!=5 or start>end: return 5
+directory.lsrk	84	1	!=	==	refused	4	if header.len!=6 or lengths.len!=5 or start>end: return 5
+directory.lsrk	85	1	>	>=	refused	4	if header[4]>3 or header[5]>1 or lengths[0]!=lengths[1]: return 5
+directory.lsrk	85	1	or	and	refused	6	if header[4]>3 or header[5]>1 or lengths[0]!=lengths[1]: return 5
+directory.lsrk	86	1	>=	>	refused	3	if ordinal>=row_count or ordinal>=range_count/5: return 2
+directory.lsrk	86	1	>=	>	refused	2	if ordinal>=row_count or ordinal>=range_count/5: return 2
+directory.lsrk	86	1	ordinal>=row_count or ordinal>=range_count/5	true	refused	3	if ordinal>=row_count or ordinal>=range_count/5: return 2
+directory.lsrk	89	1	lengths[i]>end-pos	true	refused	3	if lengths[i]>end-pos: return 5
+directory.lsrk	96	1	==	!=	refused	5	requires header.len==6 and ordinal<858993459
+directory.lsrk	96	1	<	<=	SURVIVED	4	requires header.len==6 and ordinal<858993459
+directory.lsrk	96	1	and	or	SURVIVED	4	requires header.len==6 and ordinal<858993459
+directory.lsrk	108	1	status!=0	false	refused	3	if status!=0: return status

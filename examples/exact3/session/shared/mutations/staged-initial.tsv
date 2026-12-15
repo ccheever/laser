@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+shared/staged.lsrk	20	1	==	!=	refused	2	requires image.ready==0
+shared/staged.lsrk	22	1	>	>=	refused	2	if ses_staged_size(path: path.len,before: before.len,after: after.len)>as_u64(pool.len): return false
+shared/staged.lsrk	24	1	not ses_path_store(edit row: raw,edit pool:,name: path)	false	refused	0	if not ses_path_store(edit row: raw,edit pool:,name: path): return false
+shared/staged.lsrk	24	1	not ses_path_store(edit row: raw,edit pool:,name: path)	true	refused	0	if not ses_path_store(edit row: raw,edit pool:,name: path): return false
+shared/staged.lsrk	24	1	not	(removed)	refused	2	if not ses_path_store(edit row: raw,edit pool:,name: path): return false
+shared/staged.lsrk	26	1	false	true	SURVIVED	1	if not ses_path_temporary(row: raw,edit pool:,edit temp: tmp): return false
+shared/staged.lsrk	26	1	not ses_path_temporary(row: raw,edit pool:,edit temp: tmp)	false	refused	0	if not ses_path_temporary(row: raw,edit pool:,edit temp: tmp): return false
+shared/staged.lsrk	26	1	not ses_path_temporary(row: raw,edit pool:,edit temp: tmp)	true	refused	0	if not ses_path_temporary(row: raw,edit pool:,edit temp: tmp): return false
+shared/staged.lsrk	29	1	<	<=	refused	0	for i in 0..<before.len: pool[a+i]=before[i]
+shared/staged.lsrk	37	1	true	false	refused	1	return true
+shared/staged.lsrk	40	1	and	or	SURVIVED	1	requires image.ready==1 and image.before<=image.after and image.after<=pool.len
+shared/staged.lsrk	40	1	==	!=	refused	2	requires image.ready==1 and image.before<=image.after and image.after<=pool.len

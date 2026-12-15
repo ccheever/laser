@@ -1,0 +1,92 @@
+// The index is over every distinct named target. Two words after
+// the buckets hold each first occurrence and an existing-value bit.
+fn forma_tthemes(s: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=tab.len/5
+	if count==0: return FORMA_SHORT
+	for i in 0..<count: tab[3*i+2]=0
+	let n=forma_count(s:,field: 0)
+	var size: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let m=forma_count(s:,field: row+16)
+		for j in 0..<m:
+			let t=forma_entry(s:,field: row+16,i: j)
+			if s.read_u32_le(t)==0: continue
+			let v=s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t))
+			let slot=forma_bucket(data: s,key: v,table: tab,start: 0,count:)
+			if slot==FORMA_SHORT: return slot
+			if tab[slot+2]!=0: continue
+			if size>=count/2: return FORMA_SHORT
+			let index=3*count+2*size
+			let used=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(t)+4,size: v.len,value: index)
+			tab[index]=t
+			tab[index+1]=0
+			size+=1
+	return size
+
+fn forma_taxis_error(s,d: Slice[u8],tab: Slice[u32],field,size,total: u32,add: bool,tuples: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=forma_write(edit dst:,pos: 0,v: 1)
+	let h=forma_diag_open(edit dst:,pos: start,line: 1,col: 1,id: b"forma-import-tuples")
+	var p=forma_write(edit dst:,pos: h,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"the theme axis would be ")
+	var have: u32=0
+	if field!=0: have=forma_count(s: d,field:)
+	for i in 0..<have:
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b" | ")
+		let at=forma_entry(s: d,field:,i:)
+		p=forma_add(edit dst:,pos: p,s: d.tail(at+4).take(d.read_u32_le(at)))
+	if add:
+		if have!=0: p=forma_add(edit dst:,pos: p,s: b" | ")
+		p=forma_add(edit dst:,pos: p,s: b"default")
+	for j in 0..<size:
+		let i=3*(tab.len/5)+2*j
+		if tab[i+1]!=0: continue
+		let t=tab[i]
+		p=forma_add(edit dst:,pos: p,s: b" | ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)))
+	p=forma_add(edit dst:,pos: p,s: b" (")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(total))
+	p=forma_add(edit dst:,pos: p,s: b" values), taking the design to ")
+	p=forma_check_count(edit dst:,pos: p,n: tuples)
+	p=forma_add(edit dst:,pos: p,s: b" tuples; a design has at most ")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(FORMA_TUPLES))
+	return forma_diag_close(edit dst:,size: h,pos: p)
+
+@export_abi
+pub fn forma_import_shadcn_import(s,d: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let size=forma_tthemes(s:,edit tab:)
+	if size==FORMA_SHORT: return size
+	if size==0: return forma_write(edit dst:,pos: 0,v: 0)
+	var other: u64=1
+	var field: u32=0
+	let n=forma_count(s: d,field: 4)
+	for i in 0..<n:
+		let row=forma_entry(s: d,field: 4,i:)
+		if forma_equal(a: d.tail(d.read_u32_le(row)+4).take(forma_count(s: d,field: row)),b: b"theme"):
+			if field==0: field=row+16
+		else: other=other*%as_u64(forma_count(s: d,field: row+16))
+	let count=tab.len/5
+	var total=size
+	var add=true
+	if field!=0:
+		let m=forma_count(s: d,field:)
+		total+=m
+		for j in 0..<m:
+			let at=forma_entry(s: d,field:,i: j)
+			let value=d.tail(at+4).take(d.read_u32_le(at))
+			if forma_equal(a: value,b: b"default"): add=false
+			let id=forma_xlookup(s:,key: value,tab:,start: 0,count:)
+			if id!=0 and tab[id+1]==0:
+				tab[id+1]=1
+				total-=1
+	if add: total+=1
+	let tuples=other*%as_u64(total)
+	if tuples>as_u64(FORMA_TUPLES): return forma_taxis_error(s:,d:,tab:,field:,size:,total:,add:,tuples:,edit dst:)
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	for i in 0..<size:
+		let t=tab[3*count+2*i]
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)))
+	return p

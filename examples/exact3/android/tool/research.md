@@ -137,3 +137,24 @@ The audit (lane `AUDIT.md`) found three gaps. [AUDIT-RESPONSE.md](AUDIT-RESPONSE
 **Mutation sweep.** Exhaustive `kmutate` on every file found a defect in the check itself, not in K. The focused driver chose tests by the names they mention, so the DEX decoder, reached only through game archives, had no tests in its sweep. Making selection transitive, and adding tables that check the numbers in Rust's DEX errors, accounts for most of the change in `dex.lsrk`. The other survivors were boundaries with no vector on one side (R5), K ABI refusals that the Rust adapter never triggers (small buffers, out-of-range requests), or equivalent programs. The equivalent programs fall into four patterns: capacities larger than any write, refusals after a guard that makes them unreachable, loop bounds whose extra pass is a no-op, and hash constants. `mutation-survivors.tsv` gives each one with a reason.
 
 **Friction.** `BLOCKERS.md` ("Friction on update 5") records three things. A view's loan lasts to the end of its block rather than its last use, which forced a helper function per table record. A single table test exhausted the Pilot's default fuel. And `kmutate` copies a live directory.
+
+## Update 6 rerun
+
+The compiler at `335a4d45` changed no result here. All 1,807 K tests pass on native O3, ASan/UBSan and the Pilot, and all 1,807 pass on wasm32 under Node, with no fuel exhaustion. Lean approves 2,138 of 3,503 obligations on both targets. The update 4 run approved 2,134 of 3,493; the update says counts may rise. The 13 boundary probes in the lane's `repro/` still pass on all three arms. None of this K uses the update's new features (shared records, function parameters, borrowed arenas). Moving the partial rows' Rust storage into K is the use the update suggests, and it is not done here.
+
+**The wiring check was wrong, not K.** The rung-3 check counted a skipped K entry only if the `skipped NAME` line appeared in cargo's output. The line is lost in two cases. A CLI child's stderr stays inside the test that spawned it (`at_preflight`). An earlier passing test can also cache the skipped value, so a later test fails without printing the line (`at_part_name`). The check now records skips in a file that children inherit. Four entries (`at_export_names`, `at_product`, `at_product_text`, `at_read_half`) let every Rust test pass when they return the type's default, because 0 can be the right answer (product 0 is Hello). They fail the suite only when they return all ones. This weakens the evidence for these four: the unmodified Rust suite tells K's answer from a wrong answer only for some wrong answers. Each still has a harness edge and direct vectors.
+
+**Sweep.** The last sweep of each of the 20 implementation files seeded 4,966 mutants, refused 4,787 and left 179 survivors. Each survivor was then either refused by vectors added afterwards or listed with a reason in `mutation-survivors.tsv`. The added vectors are all on the boundary between Rust and K. Each pins a branch that the fixture-derived inputs never reached:
+- a ZIP whose last central record is exactly 46 bytes;
+- flag and version bits next to the data-descriptor bit;
+- bytes between the directory and its footer;
+- entry sizes that make the parts sum exactly to the file length;
+- a shader key row whose word block is longer than the rest of the bundle;
+- a 12-byte asset bundle;
+- nested `worlds` values followed by another key;
+- ledger fields read from the document root, and negative ledger values whose high word is exactly `0x80000000`;
+- non-UTF-8 export and package text at the K ABI.
+
+`ledger.lsrk` `n!=676` → `false` survives, and no input was found that tells the two programs apart. The row says that this is not a proof of equivalence.
+
+**SDK paths.** With build-tools 37.0.0, platform 36 and JDK 17, `check.sh sdk` passes three normally ignored tests (two aapt2 library tests and the Reference APK build with module manifests) on the reference and the staged crate. These tests reach six K entries that the default suite does not, and each of the six fails them when skipped. `at_asset`, `at_footer`, `at_measure_parts`, `at_java_file` and `at_bound` are still reached by no Rust test that runs here.

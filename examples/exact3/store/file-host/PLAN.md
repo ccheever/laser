@@ -4,8 +4,11 @@ Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The lead owns core,
 the root files, dependency snapshots, aggregate oracle and integration.
 [types.lsrk](types.lsrk) is frozen in 2790c8c3, SHA-256
 `84cc1c65c854245b5113f47704d5185ccc8d92ea28ad20feef9155393274f43a`.
-All shared records live here. Shared sums use integer tags with the payload
-slots in those same records. Only the lead changes this file. Dependencies
+The original interchange records and their integer tags remain frozen.
+Since compiler update 6 the lead publishes additional owners in [shared](shared).
+Each new type has one defining module. Use a new record name to change
+a published layout. See [EXPORTS.md](EXPORTS.md) for stable imports and
+[LEAD-NOTES.md](LEAD-NOTES.md) for the affected groups. Dependencies
 keep their original declarations. Private invariants belong to checked
 constructors in the implementing module.
 

@@ -1,0 +1,17 @@
+fn xcli_symbol_read_test(fault,symbols,error: Slice[u8],target,archive: bool,phase: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_symbolicate(fault:,symbols:,error:,target:,archive:,phase:,edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_symbol_lookup_test(info,ids: Slice[u8],number: u64,release,code,bundle,binary,want_bundle,want_binary,keys,places,expected: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u32,5]=fixed_new()
+	var sites: FixedArray[u32,8]=fixed_new()
+	var slots: FixedArray[u32,16]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	for i in 0..<5: words[i]=info.read_u32_le(4*i)
+	for i in 0..<ids.len/4: sites[i]=ids.read_u32_le(4*i)
+	let n=xcli_symbols(info: words.as_slice(),ids: sites.as_slice().take(ids.len/4),number:,release:,code:,bundle:,binary:,want_bundle:,want_binary:,keys:,places:,edit slots: slots.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)

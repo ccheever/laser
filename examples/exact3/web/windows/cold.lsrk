@@ -1,13 +1,20 @@
-// Port zero denotes the default document or flexible viewport.
-// Preserve saturation even for a subnormal pitch.
+// The optional port must preserve a present negative or positive zero.
+// A Rust float cast to usize saturates at zero for NaN and negatives.
 @export_abi
-pub fn web_window_cold_count(pitch, port: f64, count: u32) -> u32:
+pub fn web_window_visible(pitch, port: f64, present: bool, count: u32) -> u32:
+	if count==0: return 0
 	var height=port
-	if height==0.0: height=960.0
+	if not present: height=960.0
 	let ratio=height/pitch
+	if not (ratio>0.0): return 1
 	if ratio>=u32_to_f64(count): return count
 	let whole=f64_to_i64_sat(ratio)
 	var visible=as_u32(whole)
 	if ratio>i64_to_f64(whole): visible+=1
 	if visible>=count: return count
 	return visible+1
+
+// In a previously admitted row a zero port denotes a document or flex port.
+@export_abi
+pub fn web_window_cold_count(pitch, port: f64, count: u32) -> u32:
+	return web_window_visible(pitch:, port:, present: port!=0.0, count:)

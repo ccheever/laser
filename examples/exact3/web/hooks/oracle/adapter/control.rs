@@ -42,25 +42,24 @@ impl ColdControls {
         emit(3, self.mask(), 0, "", "", &[])
     }
     pub fn bind_action(self, plan: &Plan, shaped: bool) -> String {
-        let multiple = crate::active::events::multiple(plan);
-        let extended = plan
+        let f = self.mask();
+        if k::web_hooks_writer(2, f, 0).unwrap() {
+            admission::writer()
+        }
+        let extended: Vec<_> = plan
             .handlers
             .iter()
-            .any(|h| crate::active::events::extended(h.event));
-        emit(
-            2,
-            self.mask(),
-            pack(&[shaped, multiple, extended]),
-            "",
-            "",
-            &[],
-        )
+            .map(|h| crate::active::events::extended(h.event) as u8)
+            .collect();
+        let multiple = crate::active::events::multiple(plan);
+        write(|d| k::web_hooks_action(f, shaped, multiple, &extended, d)).unwrap()
     }
 }
 pub(crate) fn retain_focus(plan: &Plan) -> bool {
     let mut sites = Vec::new();
     for (site, node) in plan.nodes.iter().enumerate() {
         let Some(binding) = props::binding(plan, site, PropId::RetainFocus) else {
+            sites.push(0);
             continue;
         };
         let mut selection = Plan::new(plan);
@@ -70,9 +69,12 @@ pub(crate) fn retain_focus(plan: &Plan) -> bool {
             .clone_from(&plan.facts.route_arms);
         let scope = props::site_scope(&selection, node.parent, node.arm);
         let reachable = crate::focus::reachable(&selection, site);
-        let enabled = crate::expr::constant(&selection, binding.expr, &scope)
-            != Some(exact_plan::Value::Bool(false));
-        sites.push(pack(&[reachable, enabled]) as u8);
+        let tag = match crate::expr::constant(&selection, binding.expr, &scope) {
+            Some(exact_plan::Value::Bool(value)) => value as u8,
+            None => 2,
+            Some(_) => 3,
+        };
+        sites.push(tag << 1 | reachable as u8);
     }
     k::web_hooks_retain_focus(&sites).unwrap()
 }
@@ -107,7 +109,7 @@ impl Hooks {
             .collect();
         let routed = plan.router.is_some();
         let shape = admission::for_plan(plan);
-        let initial = k::web_hooks_initial(
+        let document = pack(&[
             crate::projection::nodes::controlled(plan),
             retired_events,
             plan.facts.development,
@@ -116,78 +118,82 @@ impl Hooks {
             crate::commands::enabled(plan),
             admission::outside(plan),
             !shape.frozen.is_empty(),
-            &attrs,
-        )
-        .unwrap();
+            plan.facts.tx_split,
+        ]);
         let fields: Vec<_> = shape
             .fields
             .keys()
             .map(|i| u32::try_from(*i).unwrap())
             .collect();
-        let mut nodes = vec![];
-        for (site, node) in plan.view_nodes() {
-            if !plan.facts.tx_split && !crate::regions::included(plan, node.parent, node.arm) {
-                continue;
-            }
-            let kind = row_kind(plan, site, &node);
-            let mut props = textarea(plan, &node) as u32;
-            let mut events = vec![];
-            if kind != 0 {
-                let ty = props::literal(plan, site, PropId::Type);
-                let tag = k::web_hooks_type(ty.as_deref().unwrap_or_default().as_bytes()).unwrap();
-                let slider = node
-                    .bindings
-                    .iter()
-                    .map(|id| plan.binding(id))
-                    .filter(props::dataset)
-                    .any(|b| {
-                        exact_plan::bytecode::instructions(plan.code(b.expr))
-                            .flatten()
-                            .any(|op| {
-                                op.op == exact_plan::Opcode::Str
-                                    && k::web_hooks_slider(
-                                        plan.str(exact_plan::StrId(op.args[0] as u32)).as_bytes(),
-                                    )
-                                    .unwrap()
-                            })
-                    });
-                props |= u32::try_from(tag).unwrap()
-                    | pack(&[
-                        false,
-                        bound_value(plan, &node),
-                        false,
-                        facts::unconditional(plan, &node),
-                        facts::listened(lowered, &node),
-                        false,
-                        false,
-                        false,
-                        false,
-                        props::has_prop(plan, site, PropId::Value),
-                        editable(plan, site),
-                        false,
-                        slider,
-                    ]);
-                events.extend(node.handlers.iter().map(|id| match plan.handler(id).event {
-                    Input => 1,
-                    Change => 2,
-                    Submit => 3,
-                    Press => 4,
-                    _ => 0,
-                }));
-            }
-            let info = k::web_hooks_events_word(&events).unwrap();
-            nodes.extend([
-                kind as u32,
-                props | info as u32,
-                events.len() as u32,
-                (info >> 32) as u32,
-            ]);
+        let mut offsets = vec![0];
+        let mut pool = vec![];
+        for value in plan.strings.iter() {
+            pool.extend_from_slice(value.as_bytes());
+            offsets.push(u32::try_from(pool.len()).unwrap());
         }
-        let mut result = [0; 2];
-        assert_eq!(
-            k::web_control_hooks(initial, &nodes, &mut result).unwrap(),
-            2
-        );
+        let (mut sites, mut view, mut bindings) = (vec![], vec![], vec![]);
+        for (site, node) in plan.view_nodes() {
+            let facts = pack(&[
+                crate::regions::included(plan, node.parent, node.arm),
+                needs_control(plan, site, &node),
+                managed_text(plan, &node),
+                textarea(plan, &node),
+                bound_value(plan, &node),
+                facts::unconditional(plan, &node),
+                facts::listened(lowered, &node),
+                props::has_prop(plan, site, PropId::Value),
+                editable(plan, site),
+            ]);
+            let name = view.len();
+            view.extend_from_slice(
+                props::literal(plan, site, PropId::Type)
+                    .as_deref()
+                    .unwrap_or_default()
+                    .as_bytes(),
+            );
+            let events = view.len();
+            view.extend(node.handlers.iter().map(|id| match plan.handler(id).event {
+                Input => 1,
+                Change => 2,
+                Submit => 3,
+                Press => 4,
+                _ => 0,
+            }));
+            let start = bindings.len();
+            for id in node.bindings.iter() {
+                let b = plan.binding(id);
+                bindings.extend([props::dataset(&b) as u32, b.expr.offset, b.expr.len]);
+            }
+            sites.push(facts);
+            sites.extend(
+                [
+                    name,
+                    events - name,
+                    events,
+                    view.len() - events,
+                    start,
+                    bindings.len() - start,
+                ]
+                .map(|n| u32::try_from(n).unwrap()),
+            );
+        }
+        let mut result = [0; 3];
+        let mut targets = write(|d| {
+            k::web_hooks_project(
+                document,
+                &attrs,
+                &sites,
+                &view,
+                &bindings,
+                &plan.code,
+                &offsets,
+                &pool,
+                &fields,
+                &mut result,
+                d,
+            )
+        })
+        .unwrap();
         let mut h = Self::unpack(result[0]);
         use text::Reader::*;
         h.reader = match result[1] & 255 {
@@ -199,10 +205,8 @@ impl Hooks {
             5 => None,
             _ => unreachable!(),
         };
-        if h.routed {
-            h.gesture_targets = write(|d| k::web_hooks_gestures(false, &fields, d)).unwrap();
-            h.gesture_keys = write(|d| k::web_hooks_gestures(true, &fields, d)).unwrap();
-        }
+        h.gesture_keys = targets.split_off(result[2] as usize);
+        h.gesture_targets = targets;
         h
     }
     pub(crate) fn boot_turn(
@@ -262,61 +266,96 @@ impl Hooks {
         if k::web_hooks_writer(10, m, 0).unwrap() {
             admission::writer()
         }
-        let flags = k::web_hooks_row_flags(m, conditional as u8).unwrap();
-        let part = |i| {
-            write(|d| k::web_hooks_rows(m, self.control_reader(), i, retire.as_bytes(), d)).unwrap()
-        };
-        let rebind = part(3);
+        let mut meta = [0; 13];
+        let reader = self.control_reader();
+        let bytes = write(|d| {
+            k::web_hooks_row_batch(
+                m,
+                reader,
+                conditional as u8,
+                retire.as_bytes(),
+                &mut meta,
+                d,
+            )
+        })
+        .unwrap();
+        let part = |i: usize| bytes[meta[i] as usize..meta[i + 1] as usize].to_owned();
+        let flags = meta[9];
         RowHooks {
             attrs: part(0),
             record: part(1),
             binding: part(2),
-            rebind: (!rebind.is_empty()).then_some(rebind),
+            rebind: (meta[11] != 0).then(|| part(3)),
             listeners: part(4),
             press: intern(part(5)),
             click: intern(part(6)),
             retire: part(7),
             retired_events: flags & 2048 != 0,
-            control_dispatch: self.event_dispatch(),
+            control_dispatch: match meta[10] {
+                0 => None,
+                1 => Some(false),
+                2 => Some(true),
+                _ => unreachable!(),
+            },
             ordered: flags & 16384 != 0,
             control_drop: flags & 8 != 0,
             stable_focus: flags & 4096 != 0,
-            text_input: flags & 1026 == 1026,
+            text_input: meta[12] != 0,
             ..RowHooks::default()
         }
     }
 }
 pub(crate) fn activate(plan: &Plan, page: &mut crate::projection::Page) -> Result<(), String> {
     let h = page.control_hooks.as_ref();
-    let activation = h.map(Hooks::activation).transpose()?.unwrap_or_default();
-    let start = crate::expr::SCRIPT_START.len();
-    let mut draft = vec![0; page.activation.len() + activation.len()];
-    let status = k::web_hooks_activate(
-        h.is_some(),
-        crate::projection::nodes::controlled(plan),
-        page.rebind_controls,
-        start as u32,
-        page.activation.as_bytes(),
-        activation.as_bytes(),
-        &mut draft,
-    )
-    .unwrap();
-    match status {
-        -4 => return Err(literal(10, false).to_owned()),
-        0 => return Ok(()),
-        1 | 2 => {}
-        _ => panic!("activation refused {status}"),
+    let f = h.map_or(0, Hooks::mask);
+    if k::web_hooks_writer(8, f, 1).unwrap() {
+        admission::writer()
     }
-    let continuing = if status == 2 {
-        Some(h.unwrap().activation_body(false)?)
-    } else {
-        None
+    let ranges = page
+        .activation_view
+        .iter_mut()
+        .chain(page.region_edits.iter_mut().map(|e| e.hook_range()));
+    let mut spans: Vec<_> = ranges
+        .flat_map(|r| [r.start as u64, r.end as u64])
+        .collect();
+    let mut meta = [0; 4];
+    let controlled = crate::projection::nodes::controlled(plan);
+    let mut text = match write(|d| {
+        k::web_hooks_patch(
+            h.is_some(),
+            controlled,
+            page.rebind_controls,
+            f,
+            crate::expr::SCRIPT_START.len() as u32,
+            page.activation.as_bytes(),
+            &mut spans,
+            &mut meta,
+            d,
+        )
+    }) {
+        Ok(text) => text,
+        Err(-4) => return Err(literal(10, false).to_owned()),
+        Err(e) => panic!("activation refused {e}"),
     };
-    page.shift_activation_view(activation.len());
-    if let Some(body) = continuing {
-        page.region_edits
-            .push(crate::regions::Edit::at(start, &activation, Some(body)));
+    if meta[0] == 0 {
+        return Ok(());
     }
-    page.activation = String::from_utf8(draft).unwrap();
+    let ranges = page
+        .activation_view
+        .iter_mut()
+        .chain(page.region_edits.iter_mut().map(|e| e.hook_range()));
+    for (r, pair) in ranges.zip(spans.chunks_exact(2)) {
+        *r = pair[0] as usize..pair[1] as usize
+    }
+    if meta[0] == 2 {
+        let continuing = text.split_off(meta[3] as usize);
+        let start = meta[1] as usize;
+        page.region_edits.push(crate::regions::Edit::at(
+            start,
+            &text[start..meta[2] as usize],
+            Some(continuing),
+        ));
+    }
+    page.activation = text;
     Ok(())
 }
