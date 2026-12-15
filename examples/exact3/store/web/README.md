@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 10,067 lines and the benchmark has 32. The adapter
-has 6,195 lines including its overlay scripts. Python and JS runners
-add 582 lines. K replay helpers use 1,565 lines. These counts exclude
+The Rust harness has 10,168 lines and the benchmark has 32. The adapter
+has 6,325 lines including its overlay scripts. Python and JS runners
+add 582 lines. K replay helpers use 1,670 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -252,9 +252,13 @@ storage for decoded keys, child references and page pins stays in
 Rust. K keeps a path of up to 33 levels and requests the next page,
 part or pin release. K groups sorted requests, searches by bound,
 checks child levels, tests moving-file reachability, partitions edits
-and merges leaves before publishing a new root. Rust retains recursive
-dispatch for edits and grouped lookups and totals the key capacities
-for a resident byte count. The table source remains partial.
+and merges leaves before publishing a new root. Both grouped lookups and
+rewrites use a K stack of 33 frames. Each holds the level, page
+width, two request intervals and a local cursor. The K owner
+emits the exact absolute slices for the next child and requests
+the release of the current page before revisiting its parent.
+Rust lends the immutable page, accumulates requested child loans
+and totals the key capacities for a resident byte count.
 The broad header and reserved-count suites also pass their original
 inputs through the group A codecs and group C recovery decisions.
 Their directory and store operations still involve Rust.

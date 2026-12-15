@@ -813,3 +813,17 @@ The integrated overlay passed 456 ordinary and 457 profiling
 tests. The recorder filenames now distinguish run blocks from
 the preexisting native block map. The two suites use separate
 Rust executables in the full join.
+
+## Nested table edits
+
+[observed] The tree recorder first took a one-byte key after the
+removal or insertion list was exhausted. All 21 writes trapped
+while all ten group cases passed (trprobe1.log). A zero-width
+loan at exhaustion corrected the replay. On the next run all
+31 traces passed on three arms and Wasm and rejected 23 mutations.
+The ordinary and profiling tests passed 456 and 457 cases
+(trabi1.log). The stack stores only indexes and key ranges. Page
+references remain valid for the duration of a request and are
+released as K returns to the parent. The focused traces use an
+inner page with three leaves. Deeper trees are exercised through
+the integration adapter.

@@ -330,6 +330,7 @@ pub fn traversal() {
 
 #[cfg(test)]
 pub fn paths() {
+    frame_vectors();
     use web::parts::Seed;
     let list = parts(123);
     for (j, (index, moving, whole)) in [
@@ -511,3 +512,6 @@ pub fn estimates() {
         );
     }
 }
+
+#[cfg(test)]
+include!("frame_vectors.rs");

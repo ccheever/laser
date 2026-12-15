@@ -308,14 +308,7 @@ def change_table(src):
                     n=>{level=n as u8; pages=self.inner(level,pages)?;}
                 }
             }""",
-        "edit":"""let page=self.checked_level(at,expected)?;
-            match &page.node{
-                Node::Leaf(parts)=>Ok((0,self.leaves(merge_leaf(parts,remove,insert)?)?)),
-                Node::Inner(list)=>{
-                    let children=self.edit_children(list,page.level,remove,insert)?;
-                    Ok((page.level,self.inner(page.level,children)?))
-                }
-            }""",
+        "edit":"self.edit_pages(at,expected,remove,insert)",
         "lookup":"self.find(root,key)",
         "parts":"""let mut walk=Walk::new(root);
             let mut out=Vec::new();
@@ -328,11 +321,7 @@ def change_table(src):
             let mut walk=Walk::new(at);
             walk.state[3]=expected.map_or(u32::MAX,u32::from);
             Ok(walk.drive(&mut self.pages,Bound::Unbounded,false,None,self.moving)?.1)""",
-        "groups_at":"""let page=self.checked_level(at,expected)?;
-            match &page.node{
-                Node::Leaf(parts)=>visit_groups(None,parts,keys,|i,group|visit(&mut self.pages,&parts[i],group)),
-                Node::Inner(children)=>visit_groups(Some(children),&[],keys,|i,group|self.groups_at(children[i].at,page.level.checked_sub(1),group,visit))
-            }""",
+        "groups_at":"self.visit_pages(at,expected,keys,visit)",
     })
     text=replace(text,"groups","visit_groups(None,parts,keys,|i,group|visit(&parts[i],group))",1)
     path.write_text(text+"\n"+(here/"table.rs").read_text()+"\n"+(here/"tree.rs").read_text())

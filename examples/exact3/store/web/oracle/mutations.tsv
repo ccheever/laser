@@ -1059,3 +1059,26 @@ runsteps	pathDepth	if depth>=32: return SW_NONE	if depth>32: return SW_NONE
 runsteps	pathTop	return depth-1	return depth
 runsteps	pathZero	if depth==0 or depth>32	if depth==0 or depth>=32
 runsteps	pathData	return index-16	return index-15
+treeroute	frameRoot	s[4]=count	s[4]=0
+treeroute	frameLevel	if s[1]>=33 or not sw_table_level	if s[1]>=33 or sw_table_level
+treeroute	frameStep	stack[p+1]=entries	stack[p+1]=0
+treeroute	frameSearch	let inner=f[0]!=0	let inner=f[0]==0
+treeroute	frameEntry	let entries=f[1]	let entries=0
+treeroute	frameCount	let keys=limit-base	let keys=0
+treeroute	frameHit	if not inner: return 10	if not inner: return 5
+treeroute	frameBelow	s[3]=base+f[9]	s[3]=f[9]
+treeroute	frameEnd	s[4]=base+f[10]	s[4]=f[10]
+treeroute	frameIndex	s[2]=f[8]	s[2]=0
+treeroute	frameLo	s[3]=base+f[7]	s[3]=f[7]
+treeroute	frameLimit	s[4]=limit	s[4]=f[2]
+treeroute	frameGroup	return 5+op	return 6+op
+treewrite	frameWrite	s[6]=added	s[6]=0
+treewrite	frameFinish	if f[0]==0:	if f[0]==1:
+treewrite	frameFence	let children=f[1]	let children=f[1]-1
+treewrite	frameRemove	let removed=f[3]-f[2]	let removed=0
+treewrite	frameInsert	let added=f[5]-f[4]	let added=0
+treewrite	frameKeep	if op==3: return 12	if op==4: return 12
+treewrite	frameReaches	if op==2:	if op==1:
+treewrite	frameSibling	s[2]=f[12]	s[2]=0
+treewrite	frameNew	s[5]=f[4]+f[10]	s[5]=f[4]
+treewrite	frameExpected	let below=f[0]-1	let below=f[0]
