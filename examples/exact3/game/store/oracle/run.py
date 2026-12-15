@@ -137,6 +137,7 @@ def check(bench):
     report['source_sha256'] = digest(production)
     phase = 'oracle'
     os.environ['PAGE_VECTORS'] = str(work/'page.csv')
+    os.environ['TIE_VECTORS'] = str(work/'ties.csv')
     os.environ['HOLD_VECTORS'] = str(work/'holds.csv')
     prepare(lane, work)
     raw = run('cargo', 'run', *cargo, '--quiet', '--bin', 'store-vectors')
@@ -144,7 +145,7 @@ def check(bench):
     assert raw == (oracle/'vectors.csv').read_text(), 'Rust answers differ from stored vectors'
     tests, counts = generate(raw)
     replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk', 'oracle/holds/advice.lsrk',
-                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk'])
+                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk', 'oracle/page/table.lsrk'])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
     phase = 'rung2'
@@ -175,13 +176,13 @@ def check(bench):
     run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
     report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
     assert report['wasm_tests'] == len(tests)
-    for phase in ('page', 'holds'):
+    for phase in ('page', 'holds', 'ties'):
         report[phase] = check_owner(phase, work, run, verify, digest)
         print(phase, report[phase], flush=True)
     phase = 'rung3'
     report['rung3'] = integrated(lane, work, run)
     print(report['rung3'])
-    groups = [report['page'], report['holds']]
+    groups = [report[g] for g in ('page', 'holds', 'ties')]
     report['totals'] = dict(portable_rows=sum(counts.values()),
                             three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
                             bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),

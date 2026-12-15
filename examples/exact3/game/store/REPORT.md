@@ -1,6 +1,6 @@
 # Entity store lane report
 
-This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The public interface, nine-writer plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
+This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
 ## Coverage
 
@@ -17,7 +17,13 @@ One complete source file (present_work.rs), 17 partial sources and one replayed 
 
 K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Two generated native owner bindings hold the long-lived slab and hold stacks. Rust still owns the physical typed rows and many of the algorithms around them.
 
-## Reproduction and results
+## Coordinated port
+
+The eight groups in GROUPS.tsv cover each path once. Base includes page and is assigned to the lead. The other seven groups can work against the frozen interfaces. At the first sync all existing operations passed the combined check. Of 40 shared records, 16 are importable and 24 require local declarations. All 16 constructor and field tests passed, and ten of those records are now imported into the two native builds. The shared declaration hash has not changed.
+
+A full run with 192 new presence observations and 314 table decodes passed 370 store and 887 core tests. It recorded 3,847 portable rows, 35 main and 13 bounded tests, 36 executed Wasm entries and 116 rejected mutations. The next two changes add 48 layout cases and 40 queued ties with six drains. Their individual three-arm and bounded Wasm tests passed. All 13 additional mutations failed as intended, as did the previous 13 page mutations. The updated library passed all 16 unmodified tests in tests/tools.rs. The bounded queue initially failed gs_tie_header with status 4. After passing the capacity header as a scalar, the identical sequence and an additional rollback test passed. The dynamic queue build for Wasm reports the same LaserArena error as the other owners. The next coordinated check will include these last two changes in the full dependent suite.
+
+## Reproduction and initial results
 
 Source the lane's lane-env.sh and run `./check.sh` from laser/examples/exact3/game/store. The pinned Rust tree is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The active compiler is `dc92ac9bdf9c69cb80b57c2959c232341494323a`. All Cargo runs used the lockfile and offline mode.
 

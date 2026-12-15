@@ -1,0 +1,27 @@
+owner GsTies:
+	ties: Arena[GsTie]=arena_new(0)
+	text: Arena[u8]=arena_new(0)
+
+	fn gs_note(at: u32, winner, other: u64, key: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return gs_tie_append(edit ties:, edit text:, at:, winner:, other:, key:, limit: GS_NONE)
+
+	fn gs_notes() -> u32:
+		facets no_gc
+		return ties.len
+
+	fn gs_header(i: u32) -> u64:
+		facets no_gc
+		return gs_tie_header(ties:, i:)
+
+	fn gs_party(i: u32, second: bool) -> u64:
+		facets no_gc
+		return gs_tie_entity(ties:, i:, second:)
+
+	fn gs_copy(i: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return gs_tie_key(ties:, text:, i:, edit dst:)
+
+	fn gs_taken() -> bool:
+		facets no_gc, fuel
+		return gs_ties_clear(edit ties:, edit text:)

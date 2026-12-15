@@ -1,5 +1,6 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
+from .ties import queue
 from .holds import holds
 from .life import life
 from .query import queries
@@ -101,6 +102,7 @@ def reduce(s):
 
 
 def work(s):
+    s = queue(s, body)
     s = replace(s, 'impl Fault {', '#[cfg(debug_assertions)]\nstruct Inner', '')
     s = replace(s, '    values: [Cell<u64>', '    ties: RefCell', '''
     values: RefCell<[u64; KINDS]>,
@@ -209,6 +211,8 @@ fn main() {
     println!("cargo:rustc-link-lib=static=gs");
     println!("cargo:rustc-link-lib=static=slab");
     println!("cargo:rustc-link-lib=static=holds");
+    println!("cargo:rustc-link-lib=static=ties");
+    println!("cargo:rerun-if-changed={}/libties.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libholds.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libslab.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libgs.a", env!("STORE_BUILD"));
