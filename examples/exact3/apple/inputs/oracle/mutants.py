@@ -17,7 +17,7 @@ def replay(name,root,laser,run):
     dirty=set(header.findall(Path(name).read_text()))
     source=''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
     if name in ('worker_commands.lsrk','worker_haptics.lsrk'):
-        # These two files form a closed subgraph except for ai_notify.
+        # These two files form a closed subgraph with their FIFO tests.
         source=''.join(Path(n).read_text()+'\n' for n in ['worker_commands.lsrk','worker_haptics.lsrk'])
     parts=re.split(r'(?m)(?=^(?:pub )?fn )',source)
     while True:
@@ -60,8 +60,9 @@ def seeds(root,run):
     names+=['fixture.lsrk','debug.lsrk']
     def sample(name):
         path=root/(name+'.tsv')
+        limit=[] if name in ('worker_commands.lsrk','worker_haptics.lsrk') else ['--max','4']
         print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,
-                  '--max','4','--seed','1','--out',path,allow_survivors=True),flush=True)
+                  *limit,'--seed','1','--out',path,allow_survivors=True),flush=True)
         return name,assess(path,name)
     # Each job mutates an independent copy. The Cargo phase runs afterwards.
     with ThreadPoolExecutor(max_workers=3) as pool:

@@ -309,3 +309,17 @@ pub fn test_ai_detached_fifo() -> bool:
 	if ai_next(cursor: 1, count: 2)!=2 or ai_next(cursor: 2, count: 2)!=0: return false
 	if ai_next(cursor: 3, count: 2)!=0 or ai_next(cursor: 4294967295, count: 4294967296)!=4294967296: return false
 	return ai_emit(batch: b"\xff", cursor: 0)==255 and ai_emit(batch: b"", cursor: 1)==-1
+
+pub fn test_ai_command_completions() -> bool:
+	if ai_commands(enabled: 0, completed: 0)!=0 or ai_commands(enabled: 8, completed: 0)!=8: return false
+	if ai_commands(enabled: 4, completed: 0)!=4 or ai_commands(enabled: 2, completed: 0)!=2: return false
+	let a=ai_progress(state: 0, producer: 1, wake: false)
+	if a!=1 or ai_woken(a): return false
+	let b=ai_progress(state: a, producer: 2, wake: true)
+	if b!=19 or not ai_woken(b): return false
+	let c=ai_progress(state: b, producer: 4, wake: false)
+	if c!=23 or ai_commands(enabled: 15, completed: c)!=8: return false
+	let d=ai_progress(state: c, producer: 8, wake: true)
+	if d!=31 or not ai_woken(d) or ai_commands(enabled: 15, completed: d)!=0: return false
+	if ai_queue_size(closed: true, count: 1, extra: 1)!=1: return false
+	return ai_queue_size(closed: false, count: 1, extra: 0)==1
