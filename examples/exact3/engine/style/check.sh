@@ -1,4 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-exec python3 oracle/run.py "$@"
+python3 oracle/run.py "$@"
+if [ "$#" -eq 0 ]; then
+    exec python3 oracle/recheck.py
+fi
