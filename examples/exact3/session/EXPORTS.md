@@ -328,3 +328,10 @@ Import SesHit from `types.lsrk` and ses_hit_append and ses_hit_next
 from `shared/hits.lsrk`. The admitted event number must equal the
 next one-based slot. Each reader has its own zero-based observed
 count. The output remains unchanged at the end of the hit list.
+
+## Fault errors
+
+Import SesSpan from `types.lsrk` and ses_errors_add and
+ses_errors_read from `shared/fault_errors.lsrk`. Retain each rendered
+message once. Read by zero-based index. Negative values -1 and -2
+signal short output and absent or invalid input respectively.

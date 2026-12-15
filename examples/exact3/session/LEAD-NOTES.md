@@ -599,3 +599,10 @@ ses_hit_append and ses_hit_next from shared/hits.lsrk. Append only
 on the positive event from ses_fault_finish. Keep work and reply
 references together for the test driver. Read new hits with the
 driver's observed count before handing off the whole arena.
+
+## checks
+
+For Table.errors in test_faults.rs use SesSpan, ses_errors_add and
+ses_errors_read from types.lsrk and shared/fault_errors.lsrk. Append
+the output from ses_fault_error before releasing the rule. The driver
+drains these errors after unmet rules and before the final refusal.
