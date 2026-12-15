@@ -29,6 +29,13 @@ pub fn loc_run(edit a: Slice[u32], op: u32, raw: Slice[u8], key: Slice[u8], conf
     if op==29: return loc_match_route_names(edit a: a, s: s)
     if op==30: return loc_unmatched_url(edit a: a, s: s)
     return loc_canonical(edit a: a, s: s, frag: op==27, legacy: op==25)
+  if op>=40 and op<=42:
+    a[17]=op
+    return loc_url(edit a: a, nodes: loc_open(edit a: a, s: s, frag: false), frag: false)
+  if op>=90 and op<=92:
+    let nodes=loc_open(edit a: a, s: s, frag: false)
+    a[17]=op-50
+    return loc_url(edit a: a, nodes: nodes, frag: false)
   if op==63: return loc_url(edit a: a, nodes: loc_open(edit a: a, s: s, frag: false), frag: false)
   if op==11: return loc_buf(edit a: a, n: 0)
   if op==23 or op==24:

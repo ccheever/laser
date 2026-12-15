@@ -5,6 +5,10 @@ maps
 model
 values
 codec
+prefix
+grouped
+nested
+tree
 restore
 projection
 redirect

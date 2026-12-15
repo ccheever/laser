@@ -4,14 +4,14 @@ const wasm = new WebAssembly.Instance(new WebAssembly.Module(moduleBytes)).expor
 const p = wasm.memory.grow(1) * 65536;
 let tests = 0;
 for (const [name, test] of Object.entries(wasm)) {
-    if (!name.startsWith("laser_test_loc_")) continue;
+    if (process.argv[4] || !name.startsWith("laser_test_loc_")) continue;
     const status = test(p);
     if (status !== 0 || new Uint8Array(wasm.memory.buffer)[p] !== 1)
         throw Error(name + " status " + status);
     tests++;
 }
-if (!tests) throw Error("missing test exports");
-console.log(tests + " Wasm tests passed");
+if (!process.argv[4] && !tests) throw Error("missing test exports");
+if (tests) console.log(tests + " Wasm tests passed");
 if (process.argv[3]) {
     const bytes = fs.readFileSync(process.argv[3]);
     const base = wasm.memory.grow(512) * 65536;

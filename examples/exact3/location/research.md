@@ -57,3 +57,8 @@ ancestor chain restored refusal precedence for all 40,202 legacy vectors.
 The default Wasm stack raised `RuntimeError: memory access out of bounds`
 on test_loc_root. A 1 MiB stack runs all 13 tests. The first 42-vector
 three-arm sample took 16.7 seconds. No full Pilot replay claim follows.
+
+The closed codec selection now covers Query, Nested, Prefix and Grouped.
+All 158,407 vectors passed the native comparator. Nested validates the
+expanded context catalogue once per request and redistributes query keys
+before decoding. The slot for the current spelling is request-local.

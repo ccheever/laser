@@ -30,7 +30,6 @@ def main():
     for i,v in enumerate(vectors()):
         op,status,code,raw,key,cfg,want,fix=v
         if mode=='sample':
-            if op in (25,26,40,41,42,63,90,91,92):continue
             if len(raw)>200:continue
             bucket=(op,code) if op in (6,7,11,12,13,16,23) else (op,0)
             if len(sample[bucket])>=1:continue
