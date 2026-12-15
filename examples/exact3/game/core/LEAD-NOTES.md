@@ -1307,3 +1307,19 @@ adapter passed Core 887 with 19 ignored and Drift 16. Wasm
 matched 209,624 rolls, 9,815 blocks and 18,545 further calls.
 The run crossed compiler revisions and produced no combined
 receipt. The 13:38 snapshot has started in the same build slot.
+
+### Views
+
+13:18 passed 148 three-arm cases, rejected 52 edits and refused
+25 omissions. Core passed 887 with 19 ignored and Camera passed
+147. Both Tree probes now run. The temporary receipt in
+views.nzHTZEi6 recorded the following pair.
+
+```text
+compiler 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+binary_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+The digest is for 91ed8193. Check both tools and the inherited
+revision before and after the shared run. The lead collector now
+validates binary_sha256 in addition to the other two spellings.
