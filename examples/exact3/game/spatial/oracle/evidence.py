@@ -50,7 +50,7 @@ def math_and_generator(checks):
         assert int(re.search('^'+entry+r' (\d+) inputs',read('generated.log'),re.M)[1])>=1_000_000
     skip=read('skip.log')
     assert 'test result: FAILED' in skip
-    return re.search(r'skipped (game_\w+)',skip)[1]
+    return sorted(set(re.findall(r'skipped (game_\w+)',skip)))
 e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
    'rustc':read('rustc-version').strip(),
    'compiler_pin':compiler_pin(),
