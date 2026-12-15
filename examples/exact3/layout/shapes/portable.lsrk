@@ -1,0 +1,4 @@
+@export_abi
+fn sh_norm(slope: f64) -> f64:
+	facets no_gc, fuel
+	return sh_hypot(a: slope,b: 1.0)

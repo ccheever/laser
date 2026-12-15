@@ -9,8 +9,10 @@ d="$CARGO_TARGET_DIR/shapes-check"
 mkdir -p "$d"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
 export npm_config_cache="$d/npm" npm_config_offline=true npm_config_update_notifier=false
-cat vendor/unit/lib.lsrk model.lsrk geometry.lsrk edge.lsrk mask.lsrk spans.lsrk polygon.lsrk lib.lsrk > "$d/library.lsrk"
-cat "$d/library.lsrk" exclusions.lsrk > "$d/shapes.lsrk"
+norm=portable.lsrk
+if [[ $(uname -sm) == "Darwin arm64" ]]; then norm=darwin.lsrk; fi
+cat vendor/unit/lib.lsrk hypot.lsrk "$norm" model.lsrk geometry.lsrk edge.lsrk mask.lsrk spans.lsrk polygon.lsrk lib.lsrk > "$d/library.lsrk"
+cat "$d/library.lsrk" hypot_vectors.lsrk exclusions.lsrk > "$d/shapes.lsrk"
 case "${1:-}" in
     "") ;;
     k)
@@ -57,6 +59,7 @@ for target in native64 wasm32; do
 done
 "$LASER" build "$d/library.lsrk" --target=native64 --release --lean --emit-abi "$d/native" --json > "$d/build-library.json"
 clang -O3 -ffp-contract=off -std=c11 -c "$d/native/library.c" -o "$d/native/library.o"
+python3 oracle/hypot_check.py | tee "$d/hypot.log"
 bash oracle/adapter/run.sh
 
 for mode in release forced; do
@@ -66,6 +69,7 @@ for mode in release forced; do
     build_comparison "$mode" "${flags[@]}"
     SHAPE_CASES="$abi/replay.jsonl" "$abi/compare" | tee "$abi/native.log"
     cmp "$abi/replay.jsonl" "$d/cases.jsonl"
+    if [[ $mode == release ]]; then "$abi/compare" pyth | tee "$d/pyth.log"; fi
     "$LASER" build "$d/shapes.lsrk" --target=wasm32 "${flags[@]}" -o "$abi/shapes.wasm"
     node oracle/replay.mjs "$abi/shapes.wasm" "$d/cases.jsonl" | tee "$abi/wasm.log"
 done

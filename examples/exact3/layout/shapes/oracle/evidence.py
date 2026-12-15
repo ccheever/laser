@@ -52,17 +52,18 @@ first = {"commands": commands, "builds": int(json.loads(read("build-library.json
 batches = json.loads(read("vectors.json"))
 cases = sum(b["count"] for b in batches)
 vectors = (d / "cases.jsonl").read_bytes()
-assert cases == len(vectors.splitlines()) == 44466
+assert cases == len(vectors.splitlines()) == 44467
 fixtures = {name: int(n) for name, n in re.findall(r"^fixture (\w+) (\d+)$", read("harvest.log"), re.M)}
 assert len(fixtures) == 7 and sum(fixtures.values()) == 32
 tests = json.loads(read("tests.json"))
-assert tests["ok"] and tests["passed"] == Path("exclusions.lsrk").read_text().count("fn test_sh_") and tests["failed"] == 0
+assert tests["ok"] and tests["passed"] == read("shapes.lsrk").count("fn test_sh_") and tests["failed"] == 0
 mutations = re.findall(r"^rejected (.+)$", read("mutations.log"), re.M)
 assert len(mutations) >= 41 and f"{len(mutations)} of {len(mutations)} rejected []" in read("mutations.log")
 reference = cargo("reference")
 assert reference["passed"] == 7 and not reference["ignored"]
 second = {
     "commands": [
+        "python3 oracle/hypot_check.py", "$TMPDIR/release/compare pyth",
         "python3 oracle/reference.py", "bash oracle/harvest.sh", "python3 oracle/vectors.py",
         "laser test $TMPDIR/vectors.lsrk --target=native64 --json",
         "laser test $TMPDIR/shapes.lsrk --target=native64 --json",
@@ -75,6 +76,13 @@ second = {
     "edges_per_arm": cases * 2, "standalone_tests": tests["passed"],
     "mutations_rejected": len(mutations), "mutations": mutations, "replay": {},
 }
+hypot = re.search(r"(\d+) agreed, (\d+) disagreed, (\d+) general pairs", read("hypot.log"))
+assert hypot and read("hypot.log").count("stream verified") == 2
+assert int(hypot[1])+int(hypot[2]) == 3000042 and int(hypot[3]) == 100000
+second["hypot"] = dict(zip(["agree", "disagree", "general"], map(int,hypot.groups())))
+targeted = re.search(r"targeted (\d+) bands, (\d+) edges", read("pyth.log"))
+assert targeted and int(targeted[1]) == 3000000 and int(targeted[2]) == 6000000
+second["additional_native_release"] = {"bands": int(targeted[1]), "edges": int(targeted[2])}
 for mode in ["release", "forced"]:
     flag = " --force-all-checks" if mode == "forced" else ""
     base = f"$TMPDIR/{mode}"
@@ -85,11 +93,13 @@ for mode in ["release", "forced"]:
                                f"cmp {base}/replay.jsonl $TMPDIR/cases.jsonl",
                                f"node oracle/replay.mjs {base}/shapes.wasm $TMPDIR/cases.jsonl"])
     native = re.search(r"(\d+) bands, (\d+) edges, (\d+) capacity refusals", read(mode + "/native.log"))
-    wasm = re.search(r"Wasm passed (\d+) tests, (\d+) bands, (\d+) edges", read(mode + "/wasm.log"))
-    assert native and wasm and list(map(int, wasm.groups())) == [tests["passed"], cases, 2 * cases]
+    wasm = re.search(r"Wasm passed (\d+) tests, (\d+) bands, (\d+) edges, (\d+) retries", read(mode + "/wasm.log"))
+    assert native and wasm and list(map(int, wasm.groups()[:3])) == [tests["passed"], cases, 2 * cases]
     assert list(map(int, native.groups()[:2])) == [cases, 2 * cases]
+    assert int(wasm[4]) == int(native[3]) > 0
     second["replay"][mode] = {"bands_per_target": cases, "edges_per_target": cases * 2,
-                              "native_retries": int(native[3]), "wasm_tests": int(wasm[1])}
+                              "native_retries": int(native[3]), "wasm_tests": int(wasm[1]),
+                              "wasm_retries": int(wasm[4])}
 
 third = {"commands": ["bash oracle/adapter/run.sh"]}
 for package in ["exact-layout-shapes", "exact-layout-block"]:
