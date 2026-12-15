@@ -233,3 +233,12 @@ positions. The original nested allocation tests passed with the
 original Rust planner removed. All 32 plan cases plus both loose
 fixtures passed on the three native arms and Wasm. The programmatic
 gd_decode entry for two schema buffers remains useful separately.
+
+[observed] Added reader spans, bounds, length, count, blob, section
+and finish dispatch and routed error display, wire plan storage,
+raw appends and section fixups through generated K bindings. The
+56 boundary records and eight error/plan records passed in four
+three-arm and Wasm pages. The Rust adapter still needs const FNV and
+static schema hashing for downstream generated const definitions.
+Runtime K uses the same fixed-width algorithms. The adapter interns
+typed skip-shape handles before submitting wire plans.

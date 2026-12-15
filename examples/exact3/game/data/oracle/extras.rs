@@ -503,3 +503,22 @@ pub fn plans(){
         }
     }
 }
+
+pub fn boundaries(){
+    for op in 0..=6 {
+        for data in [&[][..],&[1],&[0,0,0,0],&[1,0,0,0,255],&[2,0,0,0,1],&[2,0,0,0,0xc3,0xa9],&[255,255,255,255],&[2,0,0,0,5,0,4]]{
+            let mut r=Reader::new(data);
+            let v:Result<u64,_>=match op{
+                0=>r.take(2).map(|x|x.len() as u64),
+                1=>r.len().map(|n|n as u64),
+                2=>r.count().map(|n|n as u64),
+                3=>r.bytes().map(|s|s.len() as u64),
+                4=>r.str().map(|s|s.len() as u64),
+                5=>r.section().map(|c|c.rest().len() as u64),
+                _=>r.finish().map(|_|0),
+            };
+            let mut w=Writer::new();w.u32(op);w.bytes(data);
+            outcome(&mut w,v.clone().err(),r.position());w.u64(v.unwrap_or(0));emit("boundary",w);
+        }
+    }
+}

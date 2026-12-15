@@ -12,7 +12,7 @@ for line in (d/'vectors.txt').read_text().splitlines():
 used={}
 # A compact deterministic selection for negative controls. All records
 # are mandatory in the main run, including the long migration scans.
-small={'plans':list(range(32)),'typed':list(range(4)),'records':[0],'defaults':[0,1,2],'view':list(range(32)),'convert':list(range(36)),'wire':[0],'spans':[9],'error':list(range(7)),
+small={'boundary':list(range(56)),'plans':list(range(32)),'typed':list(range(4)),'records':[0],'defaults':[0,1,2],'view':list(range(32)),'convert':list(range(36)),'wire':[0],'spans':[9],'error':list(range(7)),
        'schema':[0,1,2,-2,-1],'slot':list(range(13))+[-2],'skip':[0,2],
        'loose':[0,1],'merge':[0,2],'rewrite':[0,1,2,3,4,5],'fixed':[3,4],
        'metadata':[0],'marker':list(range(17)),'cap':[0],'refusal':[0,1,2,3,4,5,6,7]}

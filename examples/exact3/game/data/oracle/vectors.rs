@@ -227,6 +227,7 @@ fn main() {
     }
 
     extras::cases();
+    extras::boundaries();
     extras::plans();
     extras::migrations();
     extras::views();

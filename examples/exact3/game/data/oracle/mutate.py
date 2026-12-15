@@ -20,6 +20,11 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('if op==6:\n\t\tlet ok=gd_end','if op==7:\n\t\tlet ok=gd_end'),
+    ('count: op==2','count: op==1'),
+    ('text: op==4','text: op==3'),
+    ('if size>as_u64(limit-r.pos)','if size>=as_u64(limit-r.pos)'),
+
     ('if fault==5: r.written=3','if fault==5: r.written=2'),
     ('offsets[slot]=pos','offsets[slot]=0'),
     ('if (item>>32)!=0:', 'if (item>>32)==0:'),

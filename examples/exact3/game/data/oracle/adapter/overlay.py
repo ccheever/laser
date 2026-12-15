@@ -78,3 +78,4 @@ p.write_text(s[:s.index('#[derive(Clone)]')]+Path('oracle/adapter/migration.rs')
 p=source/'slots.rs'
 s=p.read_text()
 p.write_text(s[:s.index('/// Steps over one value of')].replace('CodecFault, ', '')+Path('oracle/adapter/slots.rs').read_text())
+exec(Path('oracle/adapter/codec.py').read_text())

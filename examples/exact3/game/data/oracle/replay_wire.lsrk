@@ -69,3 +69,10 @@ fn gd_replay_spans(v: Slice[u8]) -> bool:
 		start+=size
 		at+=4+size
 	return at==x.len
+
+fn gd_replay_boundary(v: Slice[u8]) -> bool:
+	let op=v.read_u32_le(0)
+	let n=v.read_u32_le(4)
+	let data=v.tail(8)
+	let r=gd_boundary(src: data.take(n), pos: 0, op:, size: 2)
+	return gd_outcome(r:, v: data, p: n) and as_u64(r.written)==data.read_u64_le(n+28)
