@@ -617,3 +617,15 @@ from the plan provider. plan_units_each_unit publishes PlanCode rows in
 schema order followed by collection arguments. K copies only the
 offset and length of each range into the existing scan buffers. The
 ordinary prefix alone feeds the wake and account checks.
+
+### Mutation builds
+
+After ./check.sh build, run python3 -B oracle/matrix.py partitions
+in this directory with the same AT_WORK to verify the split builds.
+The complete sweep does this before mutating each file. The runner
+keeps the same comparison object and every vector in every trial.
+It rebuilds the changed file and all consumers. A second archive
+contains the independent exports. The preflight checks that the two
+export sets are disjoint, their union equals the intact archive and
+the unmodified pair gives the original answers. The compiler still
+sees complete K declarations for every dependency.

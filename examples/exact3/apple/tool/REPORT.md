@@ -507,3 +507,10 @@ target passed. The 237-source joined archive approved 8,242 of 13,199
 sites and passed 125, 13, 13, one and six tests across the five filters.
 The selection probe refused 106 bypasses. Both executable hashes were
 stable. The Linux archive assertions remain untested.
+
+The 50 unchanged mutation builds all passed with 208 disjointly
+partitioned exports on the earlier 4,409-vector tree. Fault detection
+is incomplete. The first svg_roots sweep rejected 186 of 241 changes.
+The first stamp sweep rejected 282 of 432. Neither run timed out.
+The post-provider npm run check passed 22 tests, issue checks and
+2,123 references across 310 LLP documents.

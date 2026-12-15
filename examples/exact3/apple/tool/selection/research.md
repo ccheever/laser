@@ -1164,3 +1164,25 @@ requests in the Linux-only link test now run through the native and
 Wasm replays on this host. The Linux binary and symbol assertions were
 not executed. The 41 active macOS cases in selection_tests.rs all
 passed. Its three macOS archive tests remain separate.
+
+## Mutation build cost
+
+The first 50-file trial used the 4,409-vector typed-link source before
+the plan/account import. Every unmodified pair passed. The 208 exported
+symbols in the complete archive were present exactly once in every
+pair. The median time to compile the independent archive was 6.525 s
+once per file. The median rebuild, link and comparison took 0.855 s.
+These are build times on a shared host. They exclude the initial
+compilation of the C checker and say nothing about application speed.
+The terminal check for FAIL lines returned 1 because it found none.
+
+The split starts from all declarations in a file, follows references
+backwards to consumers and takes their forward dependencies. It uses
+whole words, so an unrelated field or comment can add a dependency.
+Unchanged shared callees in the rebuilt unit are private. An ambiguous
+file span, missing consumer or export mismatch stops the check.
+
+The first automatic run on svg_roots.lsrk rejected 186 of 241 changes,
+with 55 survivors and no timeouts. This is an open test gap. The
+initial UIKit stamp run likewise left 150 of 432 changes undetected.
+See targeted_partition in evidence.json for the per-file trial sizes.

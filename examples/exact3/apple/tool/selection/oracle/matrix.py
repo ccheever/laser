@@ -25,6 +25,8 @@ import fetch_tests
 import subprocess
 import sys
 import tempfile
+import partition
+import shlex
 
 from replay import rows, source, ROOTS
 
@@ -252,11 +254,17 @@ def compile_checker():
     path.write_text(checker())
     subprocess.run(["cc","-std=c11","-I",work / "abi","-c",path,"-o",work / "expected.o"],check=True)
 
-def once(program=None):
+def once(program=None, part=None, verify=False):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)
         link_tests.install_types(path)
-        (path / "selection.lsrk").write_text(source() if program is None else program)
+        extra = []
+        if part is not None:
+            unit, fixed = partition.trial(work, part)
+            extra.append(fixed)
+        else:
+            unit = source() if program is None else program
+        (path / "selection.lsrk").write_text(unit)
         # A one-off fault never needs its emitted IR after this trial.
         # Bound the sweep's disk use even on a large joined library.
         (path / "cache").mkdir()
@@ -265,9 +273,11 @@ def once(program=None):
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
                                 env=env, stdout=subprocess.DEVNULL)
         if result.returncode:
-            if program is not None: raise RuntimeError("directed change failed to compile")
+            if verify or program is not None: raise RuntimeError("verified build failed to compile")
             return result.returncode
-        subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
+        if verify:
+            partition.verify_exports(work / "libselection.a", fixed, path / "libmutant.a")
+        subprocess.run(["cc",work / "expected.o","libmutant.a",*extra,"-o","mutant","-lm"],cwd=path,check=True)
         try:
             return subprocess.run([path / "mutant"], cwd=path, timeout=15).returncode
         except subprocess.TimeoutExpired:
@@ -278,7 +288,7 @@ def once(program=None):
             print("stalled comparison", target, file=sys.stderr, flush=True)
             return 0
 
-def sweep():
+def sweep(check_partitions=False):
     compile_checker()
     previous = set(work.glob("stalled-*.lsrk"))
     if once() or set(work.glob("stalled-*.lsrk")) != previous:
@@ -292,14 +302,23 @@ def sweep():
     from collections import Counter
     expected = Counter(key(r) for r in documented if r["reason"])
     result = {}
+    program = source()
     for name in Path("order").read_text().splitlines():
         if name.startswith("../"):
+            continue
+        # Compare every vector, including those independent of this file.
+        # A bad split is a harness failure, never a rejected mutation.
+        partition.prepare(work, program, Path(name), os.environ["LASER"])
+        if once(part=Path(name), verify=True) or set(work.glob("stalled-*.lsrk")) != previous:
+            raise RuntimeError(f"split comparison failed for {name}")
+        if check_partitions:
+            print(f"Partition passed {name}", flush=True)
             continue
         out = work / (name + ".tsv")
         out.unlink(missing_ok=True)
         cmd = ["kmutate",f"selection/{name}","--root",".","--jobs","2","--max","1000",
                "--seed","1","--out",out,"--run",
-               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once']
+               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once ' + shlex.quote(name)]
         status = subprocess.call(cmd,cwd="..")
         stalled = set(work.glob("stalled-*.lsrk")) - previous
         if stalled:
@@ -320,12 +339,19 @@ def sweep():
             else:
                 raise RuntimeError(row)
         result[name] = dict(attempted=len(entries), refused=refused, equivalent=len(entries)-refused)
+    if check_partitions:
+        return
     print(result, flush=True)
     if expected:
         raise RuntimeError("stale equivalent mutation entries: " + repr(expected))
     return result
 
 if __name__=="__main__":
+    if sys.argv[1:]==["partitions"]:
+        sweep(check_partitions=True)
+        raise SystemExit(0)
+    if len(sys.argv)==3 and sys.argv[1]=="once":
+        raise SystemExit(once(part=Path(sys.argv[2])))
     if sys.argv[1:]==["once"]:
         raise SystemExit(once())
     sweep()

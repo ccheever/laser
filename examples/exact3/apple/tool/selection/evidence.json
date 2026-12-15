@@ -6071,5 +6071,280 @@
       21,
       17
     ]
+  },
+  "targeted_partition": {
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scope": "Trial on the typed-links tree before importing plan/account. The trial script checked the two archives with nm -gU and ran the complete native comparison. No automatic rejection counts are inferred from the unmodified inputs.",
+    "vector_sha256": "99f9ed2127db5c40a87b90a038779e4d220e5b0de160502d3fc72cc48af8d617",
+    "vectors": 4409,
+    "qualified": 50,
+    "exports": 208,
+    "median_seconds": {
+      "fixed": 6.525,
+      "changed_and_compare": 0.855
+    },
+    "results": {
+      "svg_roots.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 115002
+      },
+      "svg_geometry.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 115002
+      },
+      "svg_paint.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 115002
+      },
+      "typed.lsrk": {
+        "fixed_exports": 204,
+        "rebuilt_exports": 4,
+        "rebuilt_bytes": 37441
+      },
+      "wire_product.lsrk": {
+        "fixed_exports": 206,
+        "rebuilt_exports": 2,
+        "rebuilt_bytes": 342616
+      },
+      "wire_clock.lsrk": {
+        "fixed_exports": 205,
+        "rebuilt_exports": 3,
+        "rebuilt_bytes": 343429
+      },
+      "wire_origin.lsrk": {
+        "fixed_exports": 205,
+        "rebuilt_exports": 3,
+        "rebuilt_bytes": 344904
+      },
+      "wire_registry.lsrk": {
+        "fixed_exports": 205,
+        "rebuilt_exports": 3,
+        "rebuilt_bytes": 345192
+      },
+      "wire_links.lsrk": {
+        "fixed_exports": 202,
+        "rebuilt_exports": 6,
+        "rebuilt_bytes": 348337
+      },
+      "wire.lsrk": {
+        "fixed_exports": 202,
+        "rebuilt_exports": 6,
+        "rebuilt_bytes": 352090
+      },
+      "catalogue.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 568326
+      },
+      "theme.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 580606
+      },
+      "blur.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 34006
+      },
+      "origin.lsrk": {
+        "fixed_exports": 202,
+        "rebuilt_exports": 6,
+        "rebuilt_bytes": 342904
+      },
+      "presentation.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 80697
+      },
+      "stamp.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 183785
+      },
+      "roster_error.lsrk": {
+        "fixed_exports": 206,
+        "rebuilt_exports": 2,
+        "rebuilt_bytes": 69513
+      },
+      "hints.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 175859
+      },
+      "rulings.lsrk": {
+        "fixed_exports": 205,
+        "rebuilt_exports": 3,
+        "rebuilt_bytes": 179121
+      },
+      "handles.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 4860
+      },
+      "glyph.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 16306
+      },
+      "conflicts.lsrk": {
+        "fixed_exports": 205,
+        "rebuilt_exports": 3,
+        "rebuilt_bytes": 11402
+      },
+      "drawing.lsrk": {
+        "fixed_exports": 206,
+        "rebuilt_exports": 2,
+        "rebuilt_bytes": 4456
+      },
+      "worker.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 1140
+      },
+      "drawers.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 50026
+      },
+      "roster.lsrk": {
+        "fixed_exports": 206,
+        "rebuilt_exports": 2,
+        "rebuilt_bytes": 69725
+      },
+      "transforms.lsrk": {
+        "fixed_exports": 205,
+        "rebuilt_exports": 3,
+        "rebuilt_bytes": 183092
+      },
+      "tier.lsrk": {
+        "fixed_exports": 205,
+        "rebuilt_exports": 3,
+        "rebuilt_bytes": 16414
+      },
+      "vectors.lsrk": {
+        "fixed_exports": 206,
+        "rebuilt_exports": 2,
+        "rebuilt_bytes": 16379
+      },
+      "pin.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 8546
+      },
+      "kinds.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 9371
+      },
+      "wake.lsrk": {
+        "fixed_exports": 201,
+        "rebuilt_exports": 7,
+        "rebuilt_bytes": 365269
+      },
+      "viewport.lsrk": {
+        "fixed_exports": 204,
+        "rebuilt_exports": 4,
+        "rebuilt_bytes": 14411
+      },
+      "parents.lsrk": {
+        "fixed_exports": 203,
+        "rebuilt_exports": 5,
+        "rebuilt_bytes": 18364
+      },
+      "grid.lsrk": {
+        "fixed_exports": 203,
+        "rebuilt_exports": 5,
+        "rebuilt_bytes": 345737
+      },
+      "styles.lsrk": {
+        "fixed_exports": 195,
+        "rebuilt_exports": 13,
+        "rebuilt_bytes": 195379
+      },
+      "access.lsrk": {
+        "fixed_exports": 197,
+        "rebuilt_exports": 11,
+        "rebuilt_bytes": 353092
+      },
+      "registry.lsrk": {
+        "fixed_exports": 201,
+        "rebuilt_exports": 7,
+        "rebuilt_bytes": 351598
+      },
+      "rows.lsrk": {
+        "fixed_exports": 202,
+        "rebuilt_exports": 6,
+        "rebuilt_bytes": 345097
+      },
+      "links.lsrk": {
+        "fixed_exports": 201,
+        "rebuilt_exports": 7,
+        "rebuilt_bytes": 459164
+      },
+      "widgets.lsrk": {
+        "fixed_exports": 204,
+        "rebuilt_exports": 4,
+        "rebuilt_bytes": 10909
+      },
+      "canvas.lsrk": {
+        "fixed_exports": 204,
+        "rebuilt_exports": 4,
+        "rebuilt_bytes": 51152
+      },
+      "roots.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 1555
+      },
+      "hit.lsrk": {
+        "fixed_exports": 207,
+        "rebuilt_exports": 1,
+        "rebuilt_bytes": 3171
+      },
+      "native.lsrk": {
+        "fixed_exports": 201,
+        "rebuilt_exports": 7,
+        "rebuilt_bytes": 29078
+      },
+      "properties.lsrk": {
+        "fixed_exports": 184,
+        "rebuilt_exports": 24,
+        "rebuilt_bytes": 358431
+      },
+      "editor.lsrk": {
+        "fixed_exports": 204,
+        "rebuilt_exports": 4,
+        "rebuilt_bytes": 6535
+      },
+      "literals.lsrk": {
+        "fixed_exports": 177,
+        "rebuilt_exports": 31,
+        "rebuilt_bytes": 701590
+      },
+      "fields.lsrk": {
+        "fixed_exports": 202,
+        "rebuilt_exports": 6,
+        "rebuilt_bytes": 176991
+      },
+      "queries.lsrk": {
+        "fixed_exports": 206,
+        "rebuilt_exports": 2,
+        "rebuilt_bytes": 799
+      }
+    },
+    "reproduction": "python3 -B oracle/matrix.py partitions",
+    "comparison": "Unchanged native matrix linked with disjoint exports on each of 50 iterations",
+    "automatic_trial": {
+      "file": "svg_roots.lsrk",
+      "attempted": 241,
+      "refused": 186,
+      "survived": 55,
+      "timed_out": 0,
+      "command": "kmutate selection/svg_roots.lsrk --root . --jobs 1 --max 1000 --seed 1 --out svg_roots.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cd selection && python3 -B oracle/matrix.py once svg_roots.lsrk'"
+    }
   }
 }
