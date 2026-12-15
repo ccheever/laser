@@ -218,9 +218,9 @@ distribution. These cases remain red in oracle/origins.tsv.
 
 Seven alternating pairs in baseline.csv measure 2,000 owned calls to
 the enabled pagehide attachment hook per sample. Rust's median was
-2.481 ms per batch. The K adapter's was 11.631 ms. The median of the
-paired K/Rust ratios was 4.49 with a range of 3.51 to 5.58. The repeated
-Rust control had median ratio 0.94 with a range of 0.83 to 1.30. Host
+2.843 ms per batch. The K adapter's was 10.691 ms. The median of the
+paired K/Rust ratios was 4.33 with a range of 3.17 to 5.53. The repeated
+Rust control had median ratio 0.99 with a range of 0.58 to 1.15. Host
 contention makes these uncertainty bounds descriptive. They are the
 observed extrema, with no distributional confidence claim. Every K pair
 was slower. Rust requested 9,428,000 bytes and the K adapter requested
@@ -266,8 +266,8 @@ implementation ran first, with a second Rust measurement at the end.
 
 | Workload | Median Rust ms | Median K ms | Paired K/Rust median (min–max) | Repeat Rust median (min–max) |
 |---|---:|---:|---:|---:|
-| Success, 46,000 calls | 15.298 | 104.260 | 3.77 (1.05–16.57) | 0.81 (0.15–1.17) |
-| Refusal, 70,000 calls | 31.256 | 402.934 | 14.00 (5.40–32.06) | 1.66 (0.39–3.50) |
+| Success, 46,000 calls | 13.540 | 92.145 | 6.71 (6.15–7.55) | 1.06 (0.86–1.25) |
+| Refusal, 70,000 calls | 14.498 | 251.206 | 17.59 (16.52–20.56) | 0.99 (0.85–1.10) |
 
 The ratios use individual pairs, so dividing the column medians gives
 different values. The range describes observed samples on a shared
