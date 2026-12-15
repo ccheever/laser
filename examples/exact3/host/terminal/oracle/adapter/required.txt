@@ -7,10 +7,12 @@ term_grid_link_valid
 term_grid_render
 term_grid_sgr
 term_handlers_find
+term_handlers_text
 term_host_commit_presented
 term_host_scroll
 term_image_decoded_at
 term_image_evict
+term_image_half_blocks
 term_image_header
 term_image_read
 term_image_within_pixels
@@ -25,9 +27,13 @@ term_keys_mod_chord
 term_keys_pending
 term_keys_room
 term_keys_set_expect
+term_measure_boundaries
 term_measure_cluster_cols
 term_measure_columns
+term_measure_glyph
+term_measure_line
 term_measure_metrics
+term_measure_offer
 term_measure_rows
 term_paint_caret
 term_paint_field

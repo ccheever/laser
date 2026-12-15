@@ -153,3 +153,28 @@ pub fn test_term_bad_field() -> bool:
 	if term_paint_field(text: b"a",ends: ends.as_slice(),widths: b"\x01\x01",limit: 1,multi: true,secure: false,edit cells: cells.as_mut_slice()): return false
 	if term_paint_field(text: b"a",ends: ends.as_slice(),widths: b"\x01",limit: 1,multi: true,secure: false,edit cells: short.as_mut_slice()): return false
 	return not term_paint_field(text: b"\xc3\xa9",ends: ends.as_slice(),widths: b"\x01",limit: 1,multi: true,secure: true,edit cells: cells.as_mut_slice())
+
+pub fn test_term_measure_edges() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,12]=fixed_new()
+	var words: FixedArray[u32,12]=fixed_new()
+	if term_measure_boundaries(text: b"x",paragraph: false,edit ends: ends.as_mut_slice().take_mut(0))!=0xfffffffe: return false
+	if term_measure_boundaries(text: b"\x0d\x0a",paragraph: false,edit ends: ends.as_mut_slice())!=1: return false
+	if term_measure_boundaries(text: b"a\x0a\x0db",paragraph: false,edit ends: ends.as_mut_slice())!=4: return false
+	if term_measure_boundaries(text: b"\xe1\x86\xa8\xe1\x86\xa8",paragraph: false,edit ends: ends.as_mut_slice())!=1: return false
+	if term_measure_boundaries(text: b"\xea\xb0\x81\xe1\x86\xa8",paragraph: false,edit ends: ends.as_mut_slice())!=1: return false
+	if term_measure_boundaries(text: b"a\xe1\x86\xa8",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"\xcc\x81\xe2\x80\x8d\xf0\x9f\x92\xbb",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"\xcc\x81\xe0\xa4\x95",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"\xf0\x9f\x92\xbb\xf0\x9f\x92\xbb",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	if term_measure_boundaries(text: b"a\xe2\x80\x8d\xf0\x9f\x92\xbb",paragraph: false,edit ends: ends.as_mut_slice())!=2: return false
+	ends[0]=1
+	if term_measure_rows(text: b"ab",ends: ends.as_slice().take(1),widths: b"\x01",max_cols: 1,wrap: true,preserve: false,edit dst: words.as_mut_slice())!=0xffffffff: return false
+	var sizes: FixedArray[u64,3]=fixed_new()
+	sizes[0]=2
+	sizes[1]=4
+	sizes[2]=1
+	if term_measure_line(sizes.as_slice().take(2))!=6: return false
+	if term_measure_glyph(b"\x09")!=260 or term_measure_glyph(b"a")!=1: return false
+	if term_measure_natural(b"\xc3")!=0xffffffffffffffff: return false
+	return term_measure_natural(b"\x80")==0xffffffffffffffff

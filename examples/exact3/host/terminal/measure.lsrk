@@ -76,6 +76,7 @@ pub fn term_measure_rows(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],max_
 			dst[n+1]=ink
 			dst[n+2]=width
 			n+=3
+		if not first and cols==0 and not newline and i<ends.len: return 0xffffffff
 		first=newline
 		if i==ends.len and not newline: break
 	return n/3
