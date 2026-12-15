@@ -20,16 +20,16 @@
       "name": "verify",
       "command": "$LASER verify proof.lsrk --lean",
       "code": 0,
-      "approved": 801,
-      "residual": 123
+      "approved": 884,
+      "residual": 148
     },
     {
       "rung": 1,
       "name": "native",
       "command": "$LASER build proof.lsrk --release --lean --emit-abi abi --static-lib libproof.a",
       "code": 0,
-      "approved": 931,
-      "residual": 196
+      "approved": 1059,
+      "residual": 232
     },
     {
       "rung": 2,
@@ -38,12 +38,47 @@
       "code": 0
     },
     {
+      "rung": 2,
+      "name": "link_generated",
+      "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> generated.rs -L . -lstatic=proof",
+      "code": 0
+    },
+    {
+      "rung": 2,
+      "name": "generated",
+      "command": "./generated",
+      "code": 0,
+      "per_entry": 1000000,
+      "invalid_utf8": 254563,
+      "seed": "c05e0006",
+      "entries": [
+        "cli_string",
+        "cli_ty",
+        "cli_proof_io",
+        "cli_proof_parent"
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "events",
+      "command": "$LASER test events.lsrk --json --pilot-fuel 200000000",
+      "code": 0,
+      "passed": 2,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0
+    },
+    {
       "rung": 1,
       "name": "queries",
       "command": "$LASER build queries.lsrk --release --lean --emit-abi abi --static-lib libqueries.a",
       "code": 0,
-      "approved": 585,
-      "residual": 362
+      "approved": 929,
+      "residual": 694
     },
     {
       "rung": 2,
@@ -117,11 +152,25 @@
     {
       "rung": 2,
       "name": "checked",
-      "command": "./compare $RUST_TREE/contract/corpus/derive-form/aliases.contract $RUST_TREE/contract/corpus/derive-form/call-limit.contract $RUST_TREE/contract/corpus/derive-form/components.contract $RUST_TREE/contract/corpus/derive-form/root.contract $RUST_TREE/contract/corpus/derive-form/siblings.contract $RUST_TREE/contract/corpus/derive-form/stateless.contract $WORK/inputs/forward.contract $WORK/inputs/reverse.contract $WORK/inputs/indirect.contract $WORK/inputs/direct.contract $WORK/inputs/depth-true.contract $WORK/inputs/depth-false.contract $WORK/inputs/modal.contract $WORK/inputs/choice.contract $WORK/inputs/update.contract $WORK/inputs/enum-prop.contract $WORK/inputs/ordered.contract $WORK/inputs/prop-types.contract $WORK/inputs/match-vocab.contract $RUST_TREE/semantics/corpus/timers/gated-frame.contract $RUST_TREE/semantics/corpus/timers/change.contract $RUST_TREE/semantics/corpus/timers/after.contract $RUST_TREE/semantics/corpus/counter.contract $RUST_TREE/semantics/corpus/components/device-facts.contract $RUST_TREE/semantics/corpus/components/nested.contract $RUST_TREE/semantics/corpus/components/own-state.contract $RUST_TREE/semantics/corpus/components/slot-in-rows.contract $RUST_TREE/semantics/corpus/components/provide-inject.contract $RUST_TREE/semantics/corpus/components/prop-sharing.contract $RUST_TREE/semantics/corpus/resources/each.contract $RUST_TREE/semantics/corpus/resources/gate.contract $RUST_TREE/semantics/corpus/routes/tabs.contract $RUST_TREE/semantics/corpus/mutations/send-in-branch.contract $RUST_TREE/semantics/corpus/mutations/queue-then.contract $RUST_TREE/semantics/corpus/timers/wait-frame.contract $RUST_TREE/semantics/corpus/options/match-view.contract $RUST_TREE/semantics/corpus/options/match-stmt.contract $RUST_TREE/semantics/corpus/options/match-expr.contract $RUST_TREE/semantics/corpus/records/length-field.contract $RUST_TREE/semantics/corpus/localized/texts.contract $RUST_TREE/semantics/corpus/localized-formats/formats.contract",
+      "command": "./compare $RUST_TREE/contract/corpus/derive-form/aliases.contract $RUST_TREE/contract/corpus/derive-form/call-limit.contract $RUST_TREE/contract/corpus/derive-form/components.contract $RUST_TREE/contract/corpus/derive-form/root.contract $RUST_TREE/contract/corpus/derive-form/siblings.contract $RUST_TREE/contract/corpus/derive-form/stateless.contract $WORK/inputs/forward.contract $WORK/inputs/reverse.contract $WORK/inputs/indirect.contract $WORK/inputs/direct.contract $WORK/inputs/depth-true.contract $WORK/inputs/depth-false.contract $WORK/inputs/modal.contract $WORK/inputs/choice.contract $WORK/inputs/update.contract $WORK/inputs/enum-prop.contract $WORK/inputs/ordered.contract $WORK/inputs/prop-types.contract $WORK/inputs/match-vocab.contract $RUST_TREE/semantics/corpus/persist/settings.contract $RUST_TREE/semantics/corpus/timers/gated-frame.contract $RUST_TREE/semantics/corpus/timers/change.contract $RUST_TREE/semantics/corpus/timers/after.contract $RUST_TREE/semantics/corpus/counter.contract $RUST_TREE/semantics/corpus/components/device-facts.contract $RUST_TREE/semantics/corpus/components/nested.contract $RUST_TREE/semantics/corpus/components/own-state.contract $RUST_TREE/semantics/corpus/components/slot-in-rows.contract $RUST_TREE/semantics/corpus/components/provide-inject.contract $RUST_TREE/semantics/corpus/components/prop-sharing.contract $RUST_TREE/semantics/corpus/resources/each.contract $RUST_TREE/semantics/corpus/resources/gate.contract $RUST_TREE/semantics/corpus/routes/tabs.contract $RUST_TREE/semantics/corpus/mutations/send-in-branch.contract $RUST_TREE/semantics/corpus/mutations/queue-then.contract $RUST_TREE/semantics/corpus/timers/wait-frame.contract $RUST_TREE/semantics/corpus/options/match-view.contract $RUST_TREE/semantics/corpus/options/match-stmt.contract $RUST_TREE/semantics/corpus/options/match-expr.contract $RUST_TREE/semantics/corpus/records/length-field.contract $RUST_TREE/semantics/corpus/localized/texts.contract $RUST_TREE/semantics/corpus/localized-formats/formats.contract",
       "code": 0,
-      "inputs": 41,
-      "passed": 164,
-      "shared_derives_inputs": 12
+      "inputs": 42,
+      "passed": 168,
+      "shared_derives_inputs": 12,
+      "shared_derives_sources": [
+        "aliases.contract",
+        "call-limit.contract",
+        "components.contract",
+        "root.contract",
+        "siblings.contract",
+        "stateless.contract",
+        "forward.contract",
+        "reverse.contract",
+        "indirect.contract",
+        "direct.contract",
+        "depth-true.contract",
+        "depth-false.contract"
+      ]
     },
     {
       "rung": 2,
@@ -135,7 +184,7 @@
       "name": "replay",
       "command": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "code": 0,
-      "passed": 259,
+      "passed": 274,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -147,24 +196,24 @@
     {
       "rung": 2,
       "name": "wasm_build",
-      "command": "$LASER build proof.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_proof_diagnostic --wasm-export laser_cli_emit_checked --wasm-export laser_cli_shared_expressions --wasm-export laser_cli_lean_components -o proof.wasm",
+      "command": "$LASER build proof.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_proof_render --wasm-export laser_cli_proof_diagnostic --wasm-export laser_cli_emit_checked --wasm-export laser_cli_shared_expressions --wasm-export laser_cli_lean_components -o proof.wasm",
       "code": 0,
-      "approved": 931,
-      "residual": 196
+      "approved": 1059,
+      "residual": 232
     },
     {
       "rung": 2,
       "name": "wasm",
       "command": "node $PROOF/oracle/wasm.js",
       "code": 0,
-      "passed": 172
+      "passed": 176
     },
     {
       "rung": 2,
       "name": "semantic_literal",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 85,
+      "passed": 88,
       "failed": 2,
       "arms": [
         "native-o3",
@@ -183,7 +232,7 @@
       "name": "semantic_types",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 81,
+      "passed": 84,
       "failed": 6,
       "arms": [
         "native-o3",
@@ -203,7 +252,7 @@
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
       "passed": 0,
-      "failed": 1,
+      "failed": 2,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -222,7 +271,7 @@
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
       "passed": 0,
-      "failed": 1,
+      "failed": 2,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -260,7 +309,7 @@
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
       "passed": 0,
-      "failed": 1,
+      "failed": 2,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -316,7 +365,7 @@
       "name": "semantic_walk",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 86,
+      "passed": 89,
       "failed": 1,
       "arms": [
         "native-o3",
@@ -332,11 +381,30 @@
     },
     {
       "rung": 2,
+      "name": "semantic_sharing_ranges",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 2,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "sharing.lsrk",
+      "was": "index[first+1]=at",
+      "became": "index[first+1]=pos",
+      "case": "prop-sharing.3"
+    },
+    {
+      "rung": 2,
       "name": "semantic_sharing",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
       "passed": 0,
-      "failed": 1,
+      "failed": 3,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -373,8 +441,8 @@
       "name": "semantic_entry",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 86,
-      "failed": 1,
+      "passed": 88,
+      "failed": 2,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -389,10 +457,67 @@
     },
     {
       "rung": 2,
+      "name": "semantic_selectors",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "selectors.lsrk",
+      "was": "entry[0]!=3",
+      "became": "entry[0]==3",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_render",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 2,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "render.lsrk",
+      "was": "if op==39: return cli_proof_put",
+      "became": "if op==38: return cli_proof_put",
+      "case": "prop-sharing.3"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_store",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 89,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "store.lsrk",
+      "was": "info[2]=item.span.col",
+      "became": "info[2]=item.span.line",
+      "case": "primitive and private cases"
+    },
+    {
+      "rung": 2,
       "name": "semantic_io",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 67,
+      "passed": 70,
       "failed": 20,
       "arms": [
         "native-o3",
@@ -408,8 +533,64 @@
     },
     {
       "rung": 2,
+      "name": "audit_store.lsrk",
+      "command": "kmutate store.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/store.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "28",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "56",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "98",
+          "was": "item.offset<offset",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_selectors.lsrk",
+      "command": "kmutate selectors.lsrk --root . --run 'python3 -B oracle/mutant.py event' --jobs 2 --max 3 --seed 63 --out \"$WORK/selectors.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "12",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "24",
+          "was": "tagged",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "24",
+          "was": "tagged",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
       "name": "audit_literal.lsrk",
-      "command": "kmutate literal.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/literal.lsrk.tsv\"",
+      "command": "kmutate literal.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/literal.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -437,7 +618,7 @@
     {
       "rung": 2,
       "name": "audit_types.lsrk",
-      "command": "kmutate types.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/types.lsrk.tsv\"",
+      "command": "kmutate types.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/types.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -465,25 +646,25 @@
     {
       "rung": 2,
       "name": "audit_jobs.lsrk",
-      "command": "kmutate jobs.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/jobs.lsrk.tsv\"",
+      "command": "kmutate jobs.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/jobs.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
       "cases": [
         {
-          "line": "68",
+          "line": "72",
           "was": "<",
           "became": "<=",
           "result": "refused"
         },
         {
-          "line": "77",
+          "line": "81",
           "was": "digit>=97",
           "became": "true",
           "result": "refused"
         },
         {
-          "line": "83",
+          "line": "87",
           "was": "==",
           "became": "!=",
           "result": "refused"
@@ -493,7 +674,7 @@
     {
       "rung": 2,
       "name": "audit_expressions.lsrk",
-      "command": "kmutate expressions.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/expressions.lsrk.tsv\"",
+      "command": "kmutate expressions.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/expressions.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -521,25 +702,25 @@
     {
       "rung": 2,
       "name": "audit_declarations.lsrk",
-      "command": "kmutate declarations.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/declarations.lsrk.tsv\"",
+      "command": "kmutate declarations.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/declarations.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
       "cases": [
         {
-          "line": "21",
-          "was": "kind==2",
-          "became": "false",
+          "line": "51",
+          "was": "==",
+          "became": "!=",
           "result": "refused"
         },
         {
-          "line": "25",
-          "was": "cli_proof_field(p:, id: id, i: 4)!=0",
-          "became": "false",
+          "line": "123",
+          "was": "==",
+          "became": "!=",
           "result": "refused"
         },
         {
-          "line": "79",
+          "line": "127",
           "was": "==",
           "became": "!=",
           "result": "refused"
@@ -549,26 +730,26 @@
     {
       "rung": 2,
       "name": "audit_components.lsrk",
-      "command": "kmutate components.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/components.lsrk.tsv\"",
+      "command": "kmutate components.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/components.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
       "cases": [
         {
-          "line": "27",
-          "was": "t==46",
+          "line": "38",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "46",
+          "was": "pass==0",
           "became": "false",
           "result": "refused"
         },
         {
-          "line": "28",
-          "was": "t==47",
-          "became": "true",
-          "result": "refused"
-        },
-        {
-          "line": "155",
-          "was": "i==7",
+          "line": "69",
+          "was": "t==51 or t==52",
           "became": "false",
           "result": "refused"
         }
@@ -577,7 +758,7 @@
     {
       "rung": 2,
       "name": "audit_program.lsrk",
-      "command": "kmutate program.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/program.lsrk.tsv\"",
+      "command": "kmutate program.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/program.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -605,7 +786,7 @@
     {
       "rung": 2,
       "name": "audit_enums.lsrk",
-      "command": "kmutate enums.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/enums.lsrk.tsv\"",
+      "command": "kmutate enums.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/enums.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -633,7 +814,7 @@
     {
       "rung": 2,
       "name": "audit_walk.lsrk",
-      "command": "kmutate walk.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/walk.lsrk.tsv\"",
+      "command": "kmutate walk.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/walk.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -661,26 +842,26 @@
     {
       "rung": 2,
       "name": "audit_sharing.lsrk",
-      "command": "kmutate sharing.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/sharing.lsrk.tsv\"",
+      "command": "kmutate sharing.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/sharing.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
       "cases": [
         {
-          "line": "4",
-          "was": "<",
-          "became": "<=",
+          "line": "18",
+          "was": "!=",
+          "became": "==",
           "result": "refused"
         },
         {
-          "line": "26",
-          "was": "dst.len-pos<8 or size>dst.len-pos-8",
-          "became": "false",
+          "line": "29",
+          "was": "cli_proof_tag(p:, id: name)!=0",
+          "became": "true",
           "result": "refused"
         },
         {
-          "line": "33",
-          "was": "bytes<0",
+          "line": "32",
+          "was": "base_validate(s)!=as_u64(size)",
           "became": "true",
           "result": "refused"
         }
@@ -689,7 +870,7 @@
     {
       "rung": 2,
       "name": "audit_shapes.lsrk",
-      "command": "kmutate shapes.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/shapes.lsrk.tsv\"",
+      "command": "kmutate shapes.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/shapes.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -717,7 +898,7 @@
     {
       "rung": 2,
       "name": "audit_entry.lsrk",
-      "command": "kmutate entry.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/entry.lsrk.tsv\"",
+      "command": "kmutate entry.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/entry.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -745,7 +926,7 @@
     {
       "rung": 2,
       "name": "audit_io.lsrk",
-      "command": "kmutate io.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 3 --seed 63 --out \"$WORK/io.lsrk.tsv\"",
+      "command": "kmutate io.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/io.lsrk.tsv\"",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -766,6 +947,34 @@
           "line": "24",
           "was": "pos<0",
           "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    {
+      "rung": 2,
+      "name": "audit_render.lsrk",
+      "command": "kmutate render.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/render.lsrk.tsv\"",
+      "code": 0,
+      "seeded": 3,
+      "refused": 3,
+      "cases": [
+        {
+          "line": "8",
+          "was": "op==39",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "11",
+          "was": "op==38",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "n<0",
+          "became": "false",
           "result": "refused"
         }
       ]
@@ -800,6 +1009,13 @@
     },
     {
       "rung": 3,
+      "name": "stock_hits",
+      "code": 0,
+      "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+      "count": 10
+    },
+    {
+      "rung": 3,
       "name": "adapt_suite",
       "passed": 1892,
       "failed": 86,
@@ -825,11 +1041,30 @@
       "count": 2596,
       "ok": 2494,
       "command": "cargo run --offline --locked --quiet -p contract --example proof_public -- <corpus paths>"
+    },
+    {
+      "rung": 3,
+      "name": "adapt_hits",
+      "code": 0,
+      "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+      "count": 10
     }
   ],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "snapshot": "006",
-  "tests": 259,
+  "base_files": [
+    "cursor.lsrk",
+    "fields.lsrk",
+    "number.lsrk",
+    "radix.lsrk",
+    "text.lsrk"
+  ],
+  "tests": 276,
+  "documents": {
+    "vectors": 176,
+    "largest_packet": 414474,
+    "largest_traversal": 1030941
+  },
   "integration": {
     "stock": {
       "dependent": {
@@ -956,12 +1191,34 @@
         "code": 101,
         "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- shared_derives:: lean_ every_entry_point_sees_the_clock --test-threads=1"
       },
+      "shared_derives": {
+        "expected": 8,
+        "passed": 6,
+        "cases": {
+          "component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically": "ok",
+          "derives_in_stateless_arms_keep_their_owner_through_deeper_frames": "ok",
+          "distinct_derive_dependencies_preserve_valid_call_depth": "ok",
+          "equivalent_aliases_keep_their_style_on_the_runner": "ok",
+          "equivalent_sibling_derives_render_without_spending_call_depth": "FAILED",
+          "executable_call_limit_names_the_load_instruction": "FAILED",
+          "sharing_dependencies_does_not_depend_on_declaration_order": "ok",
+          "transitive_derives_share_without_a_direct_view_read": "ok"
+        },
+        "missing": [],
+        "extra": []
+      },
       "public": {
         "code": 0,
         "count": 2596,
         "ok": 2494,
         "command": "cargo run --offline --locked --quiet -p contract --example proof_public -- <corpus paths>",
         "sha256": "4853aa8809214e2b416a4493a691ab2d83e02725bf66a0f3c6785d2cacd3c1ea"
+      },
+      "hits": {
+        "code": 0,
+        "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+        "count": 10,
+        "bypasses_rejected": []
       }
     },
     "adapt": {
@@ -1089,12 +1346,45 @@
         "code": 101,
         "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- shared_derives:: lean_ every_entry_point_sees_the_clock --test-threads=1"
       },
+      "shared_derives": {
+        "expected": 8,
+        "passed": 6,
+        "cases": {
+          "component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically": "ok",
+          "derives_in_stateless_arms_keep_their_owner_through_deeper_frames": "ok",
+          "distinct_derive_dependencies_preserve_valid_call_depth": "ok",
+          "equivalent_aliases_keep_their_style_on_the_runner": "ok",
+          "equivalent_sibling_derives_render_without_spending_call_depth": "FAILED",
+          "executable_call_limit_names_the_load_instruction": "FAILED",
+          "sharing_dependencies_does_not_depend_on_declaration_order": "ok",
+          "transitive_derives_share_without_a_direct_view_read": "ok"
+        },
+        "missing": [],
+        "extra": []
+      },
       "public": {
         "code": 0,
         "count": 2596,
         "ok": 2494,
         "command": "cargo run --offline --locked --quiet -p contract --example proof_public -- <corpus paths>",
         "sha256": "4853aa8809214e2b416a4493a691ab2d83e02725bf66a0f3c6785d2cacd3c1ea"
+      },
+      "hits": {
+        "code": 0,
+        "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
+        "count": 10,
+        "bypasses_rejected": [
+          "string",
+          "ty",
+          "emit_checked",
+          "lean",
+          "lean_plain",
+          "lean_components",
+          "lean_path",
+          "lean_path_plain",
+          "lean_components_path",
+          "shared_expressions"
+        ]
       }
     },
     "only_stock": [],

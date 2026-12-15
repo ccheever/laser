@@ -127,9 +127,8 @@ redundant check for an empty tag entry led to a separate slice handler
 with empty and short-loan tests. A changed timer kind survived the first
 full audit because the reduced set lacked the change fixture. Adding
 change and after rejected the same three seeded faults on retry. The
-final audit samples three faults per implementation
-file with seed 63. It also changes at least one observable behavior per file
-and requires a test failure without fuel exhaustion. A build error
+final audit rejected all 48 sampled faults across 16 files with seed 63. All 17 additional behavior changes caused test failures without fuel
+exhaustion, including one that changes only a sharing range. A build error
 alone cannot pass this second test. Sampling leaves untested conditions,
 particularly hypothetical malformed inputs and very large capacities.
 This is partial evidence.
