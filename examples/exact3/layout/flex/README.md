@@ -71,8 +71,8 @@ Clang, llvm-ar, Node and Bun.
 * `./check.sh build` needs only the K sources and tools. It builds the
   native pair with an imported schema and the joined native64 and wasm32
   versions with Lean. Both build and check also compile the current
-  [dependency snapshot](vendor/SOURCES) with core and record the
-  [link results](vendor/link.json). The schema probe reads all 287
+  [dependency snapshot](vendor/SOURCES) with core. Only the full check
+  publishes the [link results](vendor/link.json). The schema probe reads all 287
   fields. The Wasm link omits three unused
   arena-backed source files listed in [the study](research.md#dependencies).
 * `./check.sh` writes [evidence](evidence.json). It checks the inventory
@@ -81,10 +81,15 @@ Clang, llvm-ar, Node and Bun.
   three Laser test arms and Wasm, refuses seeded mutations and runs the
   flex and block suites. Cargo uses --offline --locked. ABI C builds use
   -ffp-contract=off. Only the observation copy contains input taps.
+* `./check.sh mutate` repeats the extra kmutate audit. It tries 40
+  faults per implementation file with seed 1 and compares the changed
+  K against the committed vectors on Wasm. It requires a reason in
+  [mutation-survivors.tsv](mutation-survivors.tsv) for each surviving
+  change. See [the samples](oracle/kmutate.tsv).
 * `./check.sh bench` prints paired times and memory costs. See
   [the study](research.md) for workloads, uncertainty and limitations.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 2,946 source lines
+including replay, mutation and timing drivers, has 3,151 source lines
 directly under oracle/ and 696 lines in oracle/adapter/. Counts exclude
 generated bindings, inputs, samples and the shell entry point.

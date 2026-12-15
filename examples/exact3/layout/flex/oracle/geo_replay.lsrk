@@ -121,6 +121,8 @@ fn fx_relocate_guards() -> bool:
 	var a: FixedArray[u64, 4]=fixed_new()
 	var b: FixedArray[u64, 8]=fixed_new()
 	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice())!=0: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 83, hint: 0)!=0: return false
+	if s.head!=0 or s.length!=1 or a[0]!=83: return false
 	s.head=1
 	s.length=3
 	a[1]=101

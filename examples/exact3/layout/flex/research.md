@@ -26,19 +26,20 @@ separately. Unmeasured scenarios or noisy intervals leave parity open.
 
 ## Dependencies
 
-[observed] All 30 vendored K files match their sources at a4758abd,
-including base snapshot 002. The API now supplies page storage, a
-percentage parser, line bounds, space normalization, rendered-text
-scanning and some fragment storage and release operations. The updated
-API schema appends three records. Flex shared.lsrk remains unchanged.
-Missing services include length resolution, tree traversal, child lists,
-full graph bindings, jobs, views, leaf layout, observation, transactions
-and positioned block layout. Alignment and distribution use raw unit
-values. Geometry needs the local resolver described below.
+[observed] At e1c90be60 all 82 vendored K files match their upstream
+bytes. See [snapshot](vendor/SNAPSHOT) and [production order](vendor/SOURCES).
+The API slices cover core storage, lengths, calculation, tree operations,
+text, lists, graph and scene operations, views and leaf helpers. The API
+uses the table and text sources from base snapshot 002. Keep the same
+base text file once. Block supplies bands and geometry. Jobs, observation,
+transactions and block positioned layout are still missing. There are no
+local resolver stand-ins. Flex shared.lsrk remains unchanged.
 
 [observed] The [combined build](vendor/link.json) checks definition
-collisions and compiler acceptance only. Native compiled 908 symbols.
-Wasm compiled 878 after omitting unit/distribution.lsrk, block/bands/tree.lsrk
+collisions and compiler acceptance. The updated compiler rejects unknown
+calls. Native compiled 2,041 symbols, with 5,283 of 9,194 sites approved.
+Wasm compiled 2,011 with 5,152 of 9,028 approved after omitting
+unit/distribution.lsrk, block/bands/tree.lsrk
 and block/bands/index.lsrk. The broad Wasm attempt with the unrelated
 unit allocator failed at LaserArena, matching compiler report 09. The
 freestanding runtime lacks arena support. The flex group calls none of
@@ -288,19 +289,19 @@ and metric state with 33. The Rust style table is still external.
 The Rust adapter copies the flat calculation table for calls that
 need it. This is a measurement and integration cost.
 
-[observed] The temporary [length resolver](core/lengths.lsrk) consumes
-the API expression representation while upstream style resolution
-and calculation are absent. It calls the real decimal, ratio and
-unit helpers and handles comparison trees with a bounded iterative
-walk. The projected gutter and border operations stay local to
-[metrics](core/metrics.lsrk) until upstream scroll helpers land.
-No external Rust math call is made by K. The native schema remains
-useful in geometry.lsrk. Nested La types require the combined build.
+[observed] The first version needed local resolution and comparison
+code. At e1c90be60 upstream calculation, resolution, stretch, scroll and
+box sizing landed. The flex implementation now calls these directly.
+The remaining [length views](core/lengths.lsrk) project four ABI words
+to LaLengthValue and borrow the seven-word expression rows. They also
+transfer sides, the independent inline basis and scroll style. No
+external Rust math call is made by K. The native schema remains useful
+in geometry.lsrk. Nested La types require the combined build.
 
 [observed] The original 67 tests yielded 63,893 distinct observations.
 A supplemental test exercises the Rust methods on seeded styles, all
 writing modes and displays, calc, authored percentages, size keywords,
-nonfinite inputs and source-order promotion. The expanded data contains
+nonfinite inputs and source-order promotion. The first expansion contained
 66,310 cases in 21 operations. The observer records both arguments
 and answers at the original Rust bodies. Independent test copies run
 the K adapter with the original tests. The private guards check short
@@ -360,3 +361,45 @@ real types from the vendor schema, then checks the short-buffer paths,
 TRBL order, fixed and available bases, authored percentage bits,
 alignment and the frame slots. Nested assignment required a local copy
 and writeback. No duplicated type declaration or host call is needed.
+
+
+## Integration at e1c90be60
+
+[observed] The new compiler pin is taken from compiler-pin. The first
+line of the compiler notes still names the previous pin. The executable
+hash and the selected rustc version are recorded at run time. The
+coordinator's silent defect report listed no flex hit. The source audit
+also found no unbound f32 literals in arithmetic here.
+
+[observed] Mutation sampling exposed missing answers for separate invalid
+maximum and gap lengths, and the ignored block dimension when the aspect
+ratio constrains the inline fill. The observer now calls the original
+Rust methods on these inputs as well. The new set contains all previous
+66,310 geometry vectors and 20 additional ones. Private probes also check
+negative shrink bases, subtraction at zero, queue loans around the u32
+limit, relocation after a consumed prefix, axis contracts, short views and
+the compact form of the API fields. The tests distinguish a contract trap
+from a bounds trap at the side reader. The cursor capacity calculation
+is separate so the test does not require a multi-gigabyte allocation.
+
+[observed] [The independent sample](oracle/kmutate.tsv) seeds 40 faults
+in each of the six implementation files, using seed 1 and kmutate's
+default condition-first selection. Each copy builds with Lean, replays
+the affected committed inputs on Wasm and executes the associated private
+guards. Of 240 faults, 226 were refused and none timed out. The
+[14 equivalent changes](mutation-survivors.tsv) include a redundant
+precondition, zero sign cases, and unreachable short-buffer returns
+after validating the entire view. For the repeated comparison on
+distribution line 121, the changed copy used result <= 0. Subtraction
+is zero only for equal operands, which never have opposite signs.
+These samples complement the hand-selected semantic changes. They
+cannot establish complete mutation coverage. A build rejection and a
+runtime mismatch both count as a refusal in kmutate.
+
+[observed] The full geometry replay after replacing the resolver passed
+66,330 vectors in 961 blocks on native O3, the ASan and UBSan build,
+Pilot and Node Wasm. Together with the earlier rows this is 147,982
+vectors in 1,530 blocks. The three-module ABI passed Lean verification
+on native64 and wasm32 with 673 of 903 sites approved on each target.
+The tests for all 287 schema fields and the two nested API tests run
+separately from the vector blocks.

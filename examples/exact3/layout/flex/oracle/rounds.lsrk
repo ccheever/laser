@@ -8,6 +8,7 @@ fn fx_replay_weights(data: Slice[u8], count: u32) -> u32:
 	let low=as_i64(as_u64(1)<<63)
 	if not fx_bad_sub(left: 0, right: low, result: low): return count+1
 	if fx_bad_sub(left: 0, right: 1, result: -1): return count+1
+	if fx_bad_sub(left: 0, right: -1, result: 1): return count+1
 	for i in 0..<count:
 		let pos=i*40
 		let kind=data.read_u32_le(pos)

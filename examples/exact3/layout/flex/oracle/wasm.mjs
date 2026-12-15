@@ -14,6 +14,10 @@ for (const arg of process.argv.slice(2)) {
     const status = instance.exports['laser_fx_replay_' + kind](start, Number(count), start + 8)
     assert.equal(status, 0, kind + ' trap')
     assert.equal(words[2], 0, kind + ' mismatch')
+    if (kind === 'geometry' && instance.exports.laser_fx_physical) {
+        assert.equal(instance.exports.laser_fx_physical(2, 0, start), 4, 'physical axis precondition')
+        assert.equal(instance.exports.laser_fx_cross_style(0, 0, 2, 0, 1, 0, 0, 0, start), 4, 'cross precondition')
+    }
     if (kind === 'geometry' && instance.exports.laser_fx_axis_sides) {
         assert.equal(instance.exports.laser_fx_axis_sides(2, 0, start), 4, 'axis precondition')
         assert.equal(instance.exports.laser_fx_sides(2, 0, 0, start), 4, 'sides precondition')

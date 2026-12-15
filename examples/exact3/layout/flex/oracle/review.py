@@ -62,7 +62,8 @@ def wasm(code, counts):
     (OUT / "probe.lsrk").write_text(code)
     exports = [arg for name in counts for arg in ["--wasm-export", "laser_fx_replay_" + name]]
     if "geometry" in counts:
-        exports.extend(["--wasm-export", "laser_fx_axis_sides", "--wasm-export", "laser_fx_sides", "--wasm-export", "laser_fx_sides_contract"])
+        for name in ("axis_sides", "sides", "sides_contract", "physical", "cross_style"):
+            exports.extend(["--wasm-export", "laser_fx_" + name])
     run(LASER, "build", "probe.lsrk", "--target=wasm32", "--release", "--lean",
         *exports, "--wasm-ld-arg", "--export=__heap_base", "-o", "probe.wasm", log="probe.log")
     print(run("node", HERE / "oracle/wasm.mjs", *(f"{k}={n}" for k, n in counts.items())).stdout)
