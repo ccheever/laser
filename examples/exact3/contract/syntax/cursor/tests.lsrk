@@ -290,3 +290,39 @@ pub fn test_cs_cursor_literal_loans() -> bool:
   if ok.status!=0 or ok.value!=1 or attrs[0]!=0 or attrs[1]!=93 or attrs[2]!=3: return false
   let refused=cs_p_literal_resume(p:, tokens: words, text:, context: b"style", head: 0, tag: 7, value: 27, index: 0, bits: num.bits, at:, edit error:, edit dst: msg.as_mut_slice().take_mut(1), edit attrs: attrs.as_mut_slice())
   return refused.status==CS_TEXT_FULL and refused.value==0 and attrs[1]==93 and error.end_col==13
+
+pub fn test_cs_cursor_node_loans() -> bool:
+  var rows: FixedArray[u32, 44]=fixed_new()
+  var dst: FixedArray[u8, 256]=fixed_new()
+  let text=b"provide"
+  rows[7]=7
+  rows[11]=CS_T_EOF
+  let empty=cs_p_node(depth: 0, tokens: rows.as_slice().take(0), text:, edit dst: dst.as_mut_slice())
+  let ragged=cs_p_node(depth: 0, tokens: rows.as_slice().take(21), text:, edit dst: dst.as_mut_slice())
+  let short=cs_p_node(depth: 0, tokens: rows.as_slice().take(11), text:, edit dst: dst.as_mut_slice())
+  if empty.status!=CS_NONE or ragged.status!=CS_NONE or short.status!=CS_NONE: return false
+  let full=cs_p_node(depth: 0, tokens: rows.as_slice().take(22), text:, edit dst: dst.as_mut_slice())
+  if full.status!=CS_NODE_PROVIDE or full.value==0: return false
+  let small=cs_p_node(depth: 0, tokens: rows.as_slice().take(22), text:, edit dst: dst.as_mut_slice().take_mut(full.value-1))
+  if small.status!=CS_NONE or small.value!=0: return false
+  let exact=cs_p_node(depth: 0, tokens: rows.as_slice().take(22), text:, edit dst: dst.as_mut_slice().take_mut(full.value))
+  if exact.status!=full.status or exact.value!=full.value: return false
+  rows[7]=8
+  let past=cs_p_node(depth: 0, tokens: rows.as_slice().take(22), text:, edit dst: dst.as_mut_slice())
+  if past.status!=CS_NONE: return false
+  rows[7]=6
+  rows[6]=7
+  let reversed=cs_p_node(depth: 0, tokens: rows.as_slice().take(22), text:, edit dst: dst.as_mut_slice())
+  if reversed.status!=CS_NONE: return false
+  rows[7]=7
+  rows[0]=10
+  let bad=cs_p_node(depth: 0, tokens: rows.as_slice().take(22), text:, edit dst: dst.as_mut_slice())
+  if bad.status!=CS_NONE: return false
+  rows[0]=CS_T_IDENT
+  rows[6]=0
+  rows[7]=8
+  rows[11]=CS_T_IDENT
+  let incomplete=cs_p_node(depth: 0, tokens: rows.as_slice().take(33), text: b"children", edit dst: dst.as_mut_slice())
+  if incomplete.status!=CS_NONE: return false
+  let newline=cs_p_node(depth: 0, tokens: rows.as_slice(), text: b"children", edit dst: dst.as_mut_slice().take_mut(0))
+  return newline.status==CS_NONE and newline.value==0

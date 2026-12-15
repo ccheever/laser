@@ -114,3 +114,52 @@ while (offset<closing.length) {
 }
 assert.equal(offset,closing.length)
 console.log(closed,"Wasm file close streams matched")
+
+// Exercise the same four-row window that the native parser lends.
+const views = fs.readFileSync("nodes.bin")
+let cursor=0, dispatched=0
+function word() {
+  const value=views.readUInt32LE(cursor)
+  cursor+=4
+  return value
+}
+function bytes() {
+  const n=word()
+  cursor+=n
+  return views.subarray(cursor-n,cursor)
+}
+const reasons=[
+  "syntax-view-depth","syntax-state","syntax-expected-node","syntax-continuation-indent",
+  "syntax-provide-in-view","syntax-stray-keyword","syntax-map-view","syntax-map-view",
+  "syntax-expected-newline"
+]
+while(cursor<views.length) {
+  const src=bytes(), depth=word()
+  word() // at_continuation has its own comparison in the K replay.
+  const request=word()
+  assert(src.length<=4096)
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,79,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,events,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const size=Math.min(words[27],4)*11, length=words[29]
+  assert.equal(api.laser_cs_p_node(depth,pair(0,leaves,size),pair(1,order,length),pair(2,addr,4096),out),0)
+  const command=words[24], value=words[25]
+  if(request) {
+    assert.equal(command,request)
+    assert.equal(value,request===3?word():depth+1)
+  } else {
+    const at=command===28?1:0
+    assert.equal(word(),at)
+    assert.equal(bytes().toString(),reasons[command-20])
+    for(let i=1;i<=4;i++) assert.equal(mem.readUInt32LE(leaves+44*at+4*i),word())
+    const message=bytes()
+    assert.equal(value,message.length)
+    assert(mem.subarray(addr,addr+value).equals(message))
+  }
+  dispatched++
+}
+assert.equal(cursor,views.length)
+console.log(dispatched,"Wasm node requests matched")

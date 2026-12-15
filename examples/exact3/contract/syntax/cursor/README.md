@@ -234,3 +234,29 @@ On CS_SIG_REPEATED the result identifies the first declaration and
 the span belongs to the just-consumed parameter. Other refusals carry
 the offending token ID. Render them with cs_p_signature_message.
 The caller owns binding spans, refinement targets and final tree rows.
+
+## View node dispatch
+
+For cs_p_node pass p.view_depth, the token prefix beginning at p.pos,
+the corresponding text and a message loan. Four rows suffice. End
+a shorter prefix with EOF. Text ranges still address the whole text
+loan. The function reads without advancing. On CS_NONE discard the
+message. Check the row layout and retry a short loan at the same
+cursor. The adapter reserves 512 bytes plus twice the input text size.
+
+A CS_NODE_CHILDREN result consumes value tokens, including a newline
+when present. Record the extent and append the Children row. For
+other requests pass value as the depth while parsing the selected
+child, starting at the original position. Restore the parent depth
+on either return. CS_NODE_WHEN and CS_NODE_EACH request the retired
+view edit before entering the if or for child. CS_NODE_DISCARD
+requests a private child store. CS_NODE_CONTINUE identifies a
+misindented attribute. Use cs_p_at_continuation directly to recognize
+the same keys in an attribute block.
+
+Refusal codes 20 through 28 return the number of message bytes.
+Only CS_NODE_NEWLINE consumes the first token before reporting
+the second token's span. The others leave the cursor on the head.
+The integrated adapter translates requests into calls on the
+existing Rust children. It still allocates the rows, invokes
+retirement edits and records extents.

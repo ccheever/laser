@@ -391,3 +391,32 @@ pub fn signature_capture(
     });
     (p.pos, rows)
 }
+
+/// Observe the first node, including an empty output after slashdash.
+/// The parser itself chooses the child production and parses its body.
+pub fn node_capture(src: &str, depth: usize) -> (bool, usize, Result<usize, SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 79));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.view_depth = depth;
+    let continuation = p.at_continuation();
+    let mut nodes = Vec::new();
+    let result = p.node(&mut nodes).map(|()| match &nodes[..] {
+        [Node::Element { .. }] => 1,
+        [Node::Use { .. }] => 2,
+        [Node::Children { .. }] => 3,
+        [Node::When { .. }] if p.retired.is_empty() => 4,
+        [Node::Each { .. }] if p.retired.is_empty() => 5,
+        [Node::Match { .. }] | [Node::MatchArms { .. }] => 6,
+        [Node::Empty(_)] => 7,
+        [Node::Hole(_)] => 8,
+        [Node::WithStyle { .. }] => 9,
+        [Node::Section { .. }] | [Node::Slot { .. }] => 10,
+        [] => 11,
+        [Node::When { .. }] => 12,
+        [Node::Each { .. }] => 13,
+        _ => panic!("unexpected tree for {src:?}"),
+    });
+    assert_eq!(p.view_depth, depth);
+    (continuation, p.pos, result)
+}

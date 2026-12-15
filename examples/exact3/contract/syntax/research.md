@@ -601,3 +601,23 @@ the combined build byte for byte. Lexical reachability of test inputs
 remains independently checked for all twelve test files, including
 four AST-only cases in inline/tests.rs. No test claim is inferred
 for a group whose ledger has yet to land.
+
+## Dispatching a view node
+
+The Rust lexer admits ASCII identifier heads. K uses those bytes for
+the component test and checks a platform key before interpreting a
+dotted map operation. Four token rows cover both forms. The original
+parser produced 88 cases including 24 seeded names, retired keywords
+and depths 255, 256 and 257. The replay compares node variants,
+continuation results, the children cursor, refusal IDs, all four span
+fields and message bytes. It does not compare the child expression
+tree. Those productions still run in Rust in the scratch adapter.
+
+The initial replay passed 52 tests on three builds and Wasm matched
+all 88 requests with the same token prefix. The added loan test passed
+separately on the three builds. It checks refusal at one byte short,
+exact retry, malformed rows, a truncated prefix and a missing newline
+message loan. The 27-source cursor join certified 1,336/2,365 sites,
+leaving 1,029 checks. Native integration and mutation results follow
+separately. The adapter allocates a new token vector, a text buffer
+and a message buffer per call. This run measures correctness only.

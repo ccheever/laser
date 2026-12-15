@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    nodes();
     signatures();
     literals();
     file_close();
@@ -930,4 +931,62 @@ fn signatures() {
     }
     std::fs::write("signatures.bin", out).unwrap();
     println!("{count} signature vectors");
+}
+
+fn nodes() {
+    let mut out = vec![];
+    let mut count = 0;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut cases = vec![
+        "", ":", ":disabled", ": if", "1", "3ms", "\"s\"", "true=2", "children",
+        "children x", "children if", "children\nnext", "children=", "name = 1",
+        "apple.icon=1", "web.a=2", "android.name=3", "windows.value=x", "linux.key=1",
+        "provide", "provide value", "provide 0", "provide=value", "empty", "?", "@header",
+        "@rows:\n  empty\n", "/- empty", "with style():\n  empty\n",
+        "if true:\n  empty\n", "when false:\n  empty\n", "for x in xs key=x.id:\n  empty\n",
+        "each x in xs key=x.id:\n  empty\n", "match x:\n  case some(y):\n    empty\n  case none:\n    empty\n",
+        "else", "case", "else=1", "map()", "filter(x)", "xs.map()", "xs.filter()",
+        "xs.forEach()", "X.map", "apple.map=3", "column", "A()", "Zed()", "a", "z",
+        "_node", "map", "filter", "provideX", "with", "forEach", "A=1", "1.5",
+    ];
+    let mut seed = 0xac31_u32;
+    let mut generated = Vec::new();
+    for _ in 0..24 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let name = format!("item{seed}");
+        generated.push(match seed % 4 {
+            0 => format!("{name}=true"),
+            1 => format!("{name}.filter("),
+            2 => format!("provide {name}"),
+            _ => format!("X{name}()"),
+        });
+    }
+    cases.extend(generated.iter().map(String::as_str));
+    for (src, depth) in cases.into_iter().map(|s| (s, 0)).chain([
+        ("children", 255), ("children", 256), ("apple.a=x", 256), ("?", 257),
+        ("else", 255), ("provide", 255), ("Box()", 255),
+    ]) {
+        let (continued, end, result) = parser::node_capture(src, depth);
+        text(&mut out, src);
+        put(&mut out, depth);
+        put(&mut out, continued as usize);
+        match result {
+            Ok(request) => {
+                seen.insert(request);
+                put(&mut out, request);
+                if request == 3 { put(&mut out, end); }
+            }
+            Err(e) => {
+                put(&mut out, 0);
+                put(&mut out, end);
+                text(&mut out, e.id);
+                arg_span(&mut out, e.span);
+                text(&mut out, &e.message);
+            }
+        }
+        count += 1;
+    }
+    assert!(seen.into_iter().eq(1..=13));
+    std::fs::write("nodes.bin", out).unwrap();
+    println!("{count} node vectors");
 }

@@ -576,3 +576,60 @@ fn cs_verify_signatures(data: Slice[u8]) -> bool:
       if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
       pos+=4+n
   return pos==data.len
+
+fn cs_check_node_id(word: Slice[u8], status: u32) -> bool:
+  if status==CS_NODE_DEPTH: return cs_sig_word_eq(a: word, b: b"syntax-view-depth")
+  if status==CS_NODE_STATE: return cs_sig_word_eq(a: word, b: b"syntax-state")
+  if status==CS_NODE_EXPECTED: return cs_sig_word_eq(a: word, b: b"syntax-expected-node")
+  if status==CS_NODE_CONTINUE: return cs_sig_word_eq(a: word, b: b"syntax-continuation-indent")
+  if status==CS_NODE_PROVIDE: return cs_sig_word_eq(a: word, b: b"syntax-provide-in-view")
+  if status==CS_NODE_STRAY: return cs_sig_word_eq(a: word, b: b"syntax-stray-keyword")
+  if status==CS_NODE_MAP or status==CS_NODE_METHOD: return cs_sig_word_eq(a: word, b: b"syntax-map-view")
+  if status==CS_NODE_NEWLINE: return cs_sig_word_eq(a: word, b: b"syntax-expected-newline")
+  return false
+
+fn cs_verify_nodes(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 260]=fixed_new()
+  var toks: FixedArray[u32, 440]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var bytes: FixedArray[u8, 120]=fixed_new()
+  var msg: FixedArray[u8, 350]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let depth=data.read_u32_le(pos)
+    let continued=data.read_u32_le(pos+4)!=0
+    let request=data.read_u32_le(pos+8)
+    pos+=12
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 79, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    let text=bytes.as_slice().take(r.bytes)
+    let tokens=toks.as_slice().take(r.count*11)
+    let p=cs_p_init(r.count)
+    if cs_p_at_continuation(p:, tokens:, text:)!=continued: return false
+    let plan=cs_p_node(depth:, tokens:, text:, edit dst: msg.as_mut_slice())
+    if request!=0:
+      if plan.status!=request: return false
+      if request==3:
+        if plan.value!=data.read_u32_le(pos): return false
+        pos+=4
+      else if plan.value!=depth+1: return false
+    else:
+      var id: u32=0
+      if plan.status==CS_NODE_NEWLINE: id=1
+      if data.read_u32_le(pos)!=id: return false
+      let length=data.read_u32_le(pos+4)
+      let word=data.tail(pos+8).take(length)
+      if not cs_check_node_id(word:, status: plan.status): return false
+      pos+=8+length
+      let token=cs_token_at(tokens:, idx: id)
+      if not cs_check_span(data:, pos:, at: token.span): return false
+      pos+=16
+      if plan.value!=data.read_u32_le(pos): return false
+      if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(plan.value)): return false
+      pos+=4+plan.value
+  return pos==data.len

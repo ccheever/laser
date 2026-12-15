@@ -90,3 +90,6 @@ file.write_text(code[:start] + """    let (raw, events) = crate::parser::parse_c
     }
 }
 """)
+
+replace("parser.rs", "    fn node(&mut self, out: &mut Vec<Node>)",
+        "    /// Whether the line begins", (adapter / "nodes.rs").read_text())

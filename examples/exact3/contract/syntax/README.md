@@ -15,7 +15,7 @@ selection, host command vocabulary and type display on borrowed rows.
 K also owns lossless tree construction from grammar events, raw delimiter
 grouping, child order and node addresses. The parser cursor handles
 top-level dispatch, recovery, disabled declarations, timelines,
-ungrouped imports, function and action signatures, literal attributes,
+ungrouped imports, function and action signatures, view dispatch and depth, literal attributes,
 call delimiters, argument names, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar event production and most parsing,
@@ -765,9 +765,9 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,891 lines in check.sh and
+Scaffolding measured with wc -l comprises 1,934 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 3,408 lines, including its adapter. The compiler
+check and oracle add 3,731 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
