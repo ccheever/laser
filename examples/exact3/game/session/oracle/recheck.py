@@ -10,6 +10,7 @@ modules = {
     'work': ('work', 'work', 'reader_capacity'),
     'data': ('vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
     'held': ('held', 'hold|take', 'sparse'),
+    'travel': ('devices vendor/base/libm/remainder travel', 'units|travel|wheel|blend|source|drive', 'no_sum_space|wheel'),
     'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
     'keys': ('keys seed', 'keys|key_request', 'disabled_faults|key_guard'),
     'hosted': ('hosted', 'supported|rebuild|rebuild_trace|reopen', 'rebuild'),

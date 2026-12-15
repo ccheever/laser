@@ -403,3 +403,18 @@ ordinary payload equality for the foreign pointer and input types.
 The collision test uses a pad number that is also a view number. Their
 namespaces are separate. The Rust test adapter preserves its public
 enums and converts them at the call boundary.
+
+## Wheel travel
+
+A native reading is normalized in K before the first write. Two-word
+factor keys select expansion slots. The owner lends storage per slot and
+per axis. K folds scaled, native and distance-change terms in order,
+selects admission, step, lock and capture effects and consumes the
+source tables on flush. The bridge grows expansion loans for a worst
+case of five new words per input term. Its capacity cost warrants a
+separate integrated measurement. Rust samples include extreme distances
+and signed zero. A fault that classified every remainder as a step
+produced a timeout in the first sample. Each input reduced by fmod
+contributes less than one step, so the replacement loop budgets one
+subtraction per input plus a final read. The private test also sums five
+near-whole remainders.

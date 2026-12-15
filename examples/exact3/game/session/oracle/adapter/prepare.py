@@ -90,7 +90,9 @@ section('devices/data.rs','        let value = match axis {','        Self::Axis
 ''')
 section('devices/data.rs','pub(super) fn check(', '/// The digest',Path('oracle/adapter/resume.rs').read_text())
 section('devices/travel.rs','#[derive(Default, Clone)]','#[derive(Default)]',Path('oracle/adapter/travel.rs').read_text())
-replace('devices/travel.rs','delta.iter().all(|v| v.abs() <= (1u64 << 53) as f64)','crate::ffi::gs_travel_valid(delta[0],delta[1]).unwrap()')
+path=src/'devices/travel.rs'
+path.write_text(path.read_text().split('#[derive(Default)]')[0]+Path('oracle/adapter/wheel.rs').read_text())
+replace('devices/travel.rs','if ticks == 0 {','if !crate::ffi::gs_device_advancing(ticks).unwrap() {')
 section('views.rs','    fn remove_dirty(', '    fn touch_dirty(','''
     fn remove_dirty(&mut self,at:usize,last:usize){
         let slot=|i:usize| self.dirty_at[i].map_or(0,|p|(p+1).try_into().unwrap());

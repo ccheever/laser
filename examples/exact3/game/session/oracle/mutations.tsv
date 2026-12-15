@@ -86,7 +86,7 @@ early	if early: return 2	if early: return 1
 reopen	shelved and not leave_open	shelved and leave_open
 record	made!=record	made==record
 history	changed or held!=reset	changed and held!=reset
-history-wrap	return epoch+%1	return epoch+%2
+history-wrap	held!=reset: return epoch+%1	held!=reset: return epoch+%2
 dedupe	old_born!=born or	old_born==born or
 bytes	before[i]!=after[i]	before[i]==after[i]
 coalesce	taped or not only_taped	taped and not only_taped
@@ -133,3 +133,7 @@ binding-player	word: as_u64(player), rounds: 1	word: 0, rounds: 1
 contact-replay	tag==5 and not as_read	tag==5 and as_read
 axis-identity	pad_a==pad_b and axis_a==axis_b	pad_a==pad_b or axis_a==axis_b
 pad-id	if connection>=3: r.index=as_u32(connection-3)	if connection>=3: r.index=as_u32(connection-2)
+wheel-rescale	(2046-exponent)<<52	(2045-exponent)<<52
+wheel-settle	held!=0.0 and held!=a.unit	held==0.0 and held!=a.unit
+merge-roundoff	value: residual[j]/unit_size	value: 0.0
+source-match	keys[i*2]==x and keys[i*2+1]==y	keys[i*2]==x or keys[i*2+1]==y

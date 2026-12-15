@@ -47,6 +47,7 @@ impl Host {
 }
 pub fn record(w: &mut impl Write) {
     control_cases(w);
+    wheel_cases(w);
     use GamepadAxis::*;
     for x in [0., -0., 0.5, 1., -1., f32::from_bits(0x7fc01234)] {
         for axis in [LeftX, LeftY, RightX, RightY] {
@@ -403,6 +404,134 @@ fn control_cases(w: &mut impl Write) {
                     write!(w, " {c}").unwrap();
                 }
             });
+            writeln!(w).unwrap();
+        }
+    }
+}
+fn wheel_cases(w: &mut impl Write) {
+    for (x, y, d, held) in [
+        (1., 2., 1., 3.),
+        (-3., 4., 2., 0.),
+        (1., -8., 3., 3.),
+        (1., 1., 5., 2.),
+        (0., 1., f64::EPSILON, 0.),
+        (0., 0., f64::from_bits(1), 0.),
+        (0., 1., f64::from_bits(1), 0.),
+        (1., 2., 9007199254740992., 1.),
+        (1., 2., 9007199254740994., 1.),
+        (1., 2., f64::MAX, 0.),
+        (f64::NAN, 0., 1., 0.),
+        (0., 9007199254740994., 1., 0.),
+        (0., 1., 0., 0.),
+        (0., 1., -1., 0.),
+        (0., 1., f64::INFINITY, 0.),
+        (0., 1., f64::NAN, 0.),
+        (f64::EPSILON, 0., f64::EPSILON / 2., 1.),
+    ] {
+        let mut wheel = WheelTravel {
+            distance: held,
+            ..Default::default()
+        };
+        let ok = wheel.add([x, y], d, true).is_ok();
+        write!(
+            w,
+            "wheel {} {} {} {}",
+            x.to_bits(),
+            y.to_bits(),
+            d.to_bits(),
+            held.to_bits()
+        )
+        .unwrap();
+        if ok {
+            let (unit, s) = &wheel.native_axis[0];
+            let tag = if *unit == 1. {
+                1
+            } else if held != 0. && *unit != held {
+                3
+            } else {
+                2
+            };
+            writeln!(
+                w,
+                " {tag} {} {} {}",
+                s[0].high.to_bits(),
+                s[1].high.to_bits(),
+                unit.to_bits()
+            )
+            .unwrap();
+        } else {
+            writeln!(w, " 0").unwrap();
+        }
+    }
+    let mut keys: Vec<([f64; 2], [Sum; 2])> = vec![];
+    for (x, y) in [
+        (0., 0.),
+        (-0., 0.),
+        (1., 2.),
+        (2., 1.),
+        (1., 2.),
+        (1., 0.),
+        (1., 2.),
+    ] {
+        accumulate(&mut keys, [x, y], [1., 1.]);
+        let at = keys.iter().position(|(k, _)| *k == [x, y]).unwrap();
+        writeln!(
+            w,
+            "source {} {} {} {}",
+            x.to_bits(),
+            y.to_bits(),
+            at + 1,
+            keys.len()
+        )
+        .unwrap();
+    }
+    for (v, d) in [
+        (1., 3.),
+        (5., 2.),
+        (-7., 5.),
+        (0., 4.),
+        (99999.3, 0.4),
+        (f64::EPSILON, 11.),
+    ] {
+        let mut src = Sum::default();
+        src.add(v);
+        src.add(1e-19);
+        for op in 1..=3 {
+            let mut wheel = WheelTravel {
+                distance: d,
+                ..Default::default()
+            };
+            let mut dst = Sum::default();
+            match op {
+                1 => {
+                    wheel.sources.push(([d; 2], [src.clone(), Sum::default()]));
+                    for part in wheel.sources[0].1[0].parts() {
+                        dst.product(part, d);
+                    }
+                }
+                2 => {
+                    wheel.native_axis.push((d, [src.clone(), Sum::default()]));
+                    for part in wheel.native_axis[0].1[0].parts() {
+                        dst.add(part / d);
+                    }
+                }
+                _ => {
+                    wheel.pixels[0] = src.clone();
+                    wheel.add([0.; 2], 2.5, false).unwrap();
+                    dst = wheel.lines[0].clone();
+                }
+            }
+            write!(
+                w,
+                "blend {op} {} {} {}",
+                d.to_bits(),
+                (dst.leading().0 as f32).to_bits(),
+                src.parts().count()
+            )
+            .unwrap();
+            for x in src.parts().chain(dst.parts()) {
+                write!(w, " {}", x.to_bits()).unwrap();
+            }
             writeln!(w).unwrap();
         }
     }

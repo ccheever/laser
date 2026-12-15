@@ -74,6 +74,28 @@ def replay(text):
             x,a,b,valid=args
             code+=f'\tif gs_units(bits: {x}, away: false)!=as_i32({int(a)%2**32}) or gs_units(bits: {x}, away: true)!=as_i32({int(b)%2**32}): return false\n'
             code+=f'\treturn gs_travel_valid(x: f64_from_bits({x}), y: 0.0)=={valid} and gs_travel_valid(x: 0.0, y: f64_from_bits({x}))=={valid}\n'
+        elif op=='wheel':
+            x,y,d,held,tag,*parts=args
+            code+=f'\tlet p=gs_wheel_add(x: f64_from_bits({x}), y: f64_from_bits({y}), distance: f64_from_bits({d}), held: f64_from_bits({held}))\n'
+            for field,value in zip(['x','y','unit'],parts):code+=f'\tif f64_to_bits(p.{field})!={value}: return false\n'
+            code+=f'\treturn p.tag=={tag}\n'
+        elif op=='source':
+            x,y,at,total=args
+            if total=='1' and x=='0':
+                sources='\tvar keys: FixedArray[f64, 12]=fixed_new()\n'
+                live=0
+            sources+=f'\tif gs_source(edit keys: keys.as_mut_slice(), n: {live}, x: f64_from_bits({x}), y: f64_from_bits({y}))!={at}: return false\n'
+            live=int(total)
+            code+=sources+'\treturn true\n'
+        elif op=='blend':
+            op,d,bits,n,*parts=args
+            code+='\tvar src: FixedArray[f64, 4]=fixed_new()\n\tvar dst: FixedArray[f64, 24]=fixed_new()\n'
+            for j,value in enumerate(parts[:int(n)]):code+=f'\tsrc[{j}]=f64_from_bits({value})\n'
+            answer=parts[int(n):]
+            code+=f'\tlet count=gs_merge_source(edit dst: dst.as_mut_slice(), n: 1, src: src.as_slice().take({n}), unit_size: f64_from_bits({d}), op: {op})\n'
+            code+=f'\tif count!={len(answer)}: return false\n'
+            for j,value in enumerate(answer):code+=f'\tif f64_to_bits(dst[{j}])!={value}: return false\n'
+            code+=f'\treturn gs_wheel_axis(dst.as_slice().take(count))=={bits}\n'
         elif op=="travel":
             x,y,u,v,d,hi,lo,grid,step,*out=args
             code+='\tvar t: FixedArray[f64, 8]=fixed_new()\n\tvar r: FixedArray[f64, 12]=fixed_new()\n\tvar n: u32=1\n'
@@ -216,7 +238,7 @@ def devices(src,w):
         end='\n'+start[:len(start)-len(start.lstrip())]+'}'
         return text[a:text.index(end,a)+len(end)]+'\n'
     code=body(methods,'fn units(')+body(travel,'#[derive(Default, Clone)]')+body(travel,'impl Sum {')
-    code+=body(travel,'pub(super) fn checked(')
+    code+=travel[travel.index('#[derive(Default)]'):travel.index('impl Devices {')]
     code+='#[derive(PartialEq,Clone)]\n'+body(data,'pub enum Held {')+'impl Held {\n'
     for fn in ['read','same','pad','told','action','kept']:
         code+=body(data,'    pub(super) fn '+fn+'(')

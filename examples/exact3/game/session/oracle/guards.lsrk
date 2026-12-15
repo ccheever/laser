@@ -155,3 +155,98 @@ pub fn test_gs_binding_visits() -> bool:
 	if gs_binding_visits(installed: true, visits: 18446744073709551615)!=18446744073709551615: return false
 	if not gs_query_result(query: 4, axis_bits: 1, down: false): return false
 	return not gs_query_result(query: 4, axis_bits: 2147483648, down: true)
+
+pub fn test_gs_wheel_flow() -> bool:
+	var read=gs_wheel_flow(distance: 2.0, scaled: 2, native: 2, read: true)
+	if read.effect!=1 or read.at!=0 or read.distance!=2.0 or read.read!=1: return false
+	if gs_wheel_next(edit flow: read)!=1 or read.at!=1: return false
+	if gs_wheel_next(edit flow: read)!=2 or read.at!=0: return false
+	if gs_wheel_next(edit flow: read)!=2 or read.at!=1: return false
+	if gs_wheel_next(edit flow: read)!=3: return false
+	let empty=gs_wheel_flow(distance: 0.0, scaled: 0, native: 0, read: true)
+	if empty.effect!=3: return false
+	var pixel=gs_wheel_flow(distance: 0.5, scaled: 1, native: 2, read: false)
+	if pixel.effect!=1 or pixel.at!=0 or pixel.read!=0: return false
+	if gs_wheel_next(edit flow: pixel)!=5: return false
+	let lines=gs_wheel_flow(distance: 0.0, scaled: 0, native: 1, read: false)
+	return lines.effect==4
+
+pub fn test_gs_wheel_loans() -> bool:
+	var table: FixedArray[f64, 2]=fixed_new()
+	var src: FixedArray[f64, 1]=fixed_new()
+	var space: FixedArray[f64, 6]=fixed_new()
+	table[0]=3.0
+	if gs_source(edit keys: table.as_mut_slice(), n: 2, x: 3.0, y: 0.0)!=0: return false
+	if gs_source(edit keys: table.as_mut_slice(), n: 1, x: 3.0, y: 0.0)!=1: return false
+	if gs_source(edit keys: table.as_mut_slice(), n: 1, x: 2.0, y: 0.0)!=0: return false
+	src[0]=9.0
+	if gs_merge_source(edit dst: table.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 3)!=0 or table[0]!=3.0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 0)!=0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 4)!=0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 7, src: src.as_slice(), unit_size: 2.0, op: 2)!=0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 0, src: src.as_slice(), unit_size: 2.0, op: 2)!=0: return false
+	return gs_merge_source(edit dst: space.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 3)==1 and space[0]==4.5
+
+pub fn test_gs_wheel_admission() -> bool:
+	if gs_admit_wheel(canvas: true, locked: true, bound: false, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 2.0)!=0: return false
+	if gs_admit_wheel(canvas: false, locked: false, bound: true, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 2.0)!=0: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: false, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 2.0)!=195: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: false, pending: false, x: 1.0, y: 0.0, fx: -1.0, fy: 2.0)!=194: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: -1.0)!=194: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 9007199254740994.0)!=194: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: false, x: 9007199254740994.0, y: 0.0, fx: 1.0, fy: 1.0)!=194: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: false, x: 0.0, y: 0.0, fx: 0.0, fy: 0.0)!=1: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: true, x: 0.0, y: 0.0, fx: 0.0, fy: 0.0)!=2: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: true, pending: false, x: 0.0, y: -1.0, fx: 0.0, fy: 9007199254740992.0)!=2: return false
+	return gs_admit_wheel(canvas: false, locked: true, bound: true, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 1.0)==2
+
+pub fn test_gs_wheel_capture() -> bool:
+	if gs_device_epoch(installed: true, replace: true, epoch: 4294967295)!=0: return false
+	if gs_device_epoch(installed: false, replace: true, epoch: 3)!=0: return false
+	if gs_device_epoch(installed: true, replace: false, epoch: 3)!=3: return false
+	if gs_device_advancing(0) or not gs_device_advancing(1): return false
+	if gs_reset_travel(replace: true, due: false)!=15: return false
+	if gs_reset_travel(replace: false, due: true)!=11: return false
+	if gs_reset_travel(replace: false, due: false)!=3: return false
+	for i in 0..<16:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		if gs_device_playing(supplied: a, active: b)!=(not a and b): return false
+		if gs_paused_withdraw(restored: a, paused: b)!=(a and b): return false
+		if gs_wants_device(active: a, pointer: b, wants_pointer: c, wants_wheel: d)!=(a and ((b and c) or (not b and d))): return false
+		var flags: u32=0
+		if a: flags=1
+		if b and c: flags=flags+2
+		if b and c and d: flags=flags+4
+		if gs_travel_events(x: as_i32(i&1), y: 0, wheel: b, scroll: c, wants: d)!=flags: return false
+		if gs_travel_events(x: 0, y: as_i32(i&1), wheel: b, scroll: c, wants: d)!=flags: return false
+		var events: u32=0
+		if a or b: events=1
+		if c or d: events=events+2
+		if gs_wheel_events(x: (i&1)|2147483648, y: i&2, sx: as_i32(i&4), sy: as_i32(i&8))!=events: return false
+	return true
+
+pub fn test_gs_wheel_line() -> bool:
+	if gs_line(p: GsPair(high: 0.0, low: 0.0), distance: 1.0)!=0: return false
+	if gs_line(p: GsPair(high: 1.0, low: -0.01), distance: 1.0)!=0: return false
+	if gs_line(p: GsPair(high: -1.0, low: 0.01), distance: 1.0)!=0: return false
+	if gs_line(p: GsPair(high: -1.0, low: 0.0), distance: 1.0)!= -1: return false
+	var terms: FixedArray[f64, 5]=fixed_new()
+	var dst: FixedArray[f64, 8]=fixed_new()
+	for i in 0..<5: terms[i]=0.9375
+	return gs_step(terms: terms.as_slice(), distance: 1.0, edit rest: dst.as_mut_slice())==1 and dst[0]==0.6875
+
+pub fn test_gs_wheel_edges() -> bool:
+	if not gs_travel_valid(x: -9007199254740992.0, y: -9007199254740992.0): return false
+	if gs_tie(p: GsPair(high: 0.0078125, low: 0.0))!=0: return false
+	if gs_tie(p: GsPair(high: 0.0078125, low: -0.00000000000000000001))!=1: return false
+	var full: FixedArray[f64, 1]=fixed_new()
+	var empty: FixedArray[f64, 1]=fixed_new()
+	if gs_product(edit terms: full.as_mut_slice(), n: 2, x: 2.0, y: 3.0)!=0: return false
+	if gs_finish_step(edit rest: full.as_mut_slice(), n: 1, sign: 1, high: -0.25, distance: 1.0)!=4294967296: return false
+	if gs_finish_step(edit rest: full.as_mut_slice(), n: 1, sign: -1, high: 0.25, distance: 1.0)!=4294967296: return false
+	if gs_merge_source(edit dst: full.as_mut_slice(), n: 1, src: empty.as_slice().take(0), unit_size: 1.0, op: 1)!=1: return false
+	return full[0]==0.0
+
