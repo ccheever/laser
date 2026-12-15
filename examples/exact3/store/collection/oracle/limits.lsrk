@@ -977,3 +977,18 @@ pub fn test_col_locator_edges() -> bool:
 	if col_locator(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),key: b"1234567890123456789",length: 0)!=0: return false
 	if col_project_slot(edit h: h.as_mut_slice(),data: b"",position: b"")!=1: return false
 	return col_locator(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),key: b"123456789012345678",length: 0)==17
+
+@export_abi
+pub fn test_col_window_fences() -> bool:
+	var h: FixedArray[u64,15]=fixed_new()
+	var s: FixedArray[u64,3]=fixed_new()
+	if col_lease_publish(edit session: s.as_mut_slice(),h: h.as_slice()): return false
+	h[4]=1
+	if col_lease_publish(edit session: s.as_mut_slice().take_mut(2),h: h.as_slice()): return false
+	if col_lease_publish(edit session: s.as_mut_slice(),h: h.as_slice().take(14)): return false
+	if not col_lease_publish(edit session: s.as_mut_slice(),h: h.as_slice()): return false
+	if col_lease_publish(edit session: s.as_mut_slice(),h: h.as_slice()): return false
+	if col_lease_anchor(same: true,point: false,prior: false,held: false)!=0: return false
+	if col_lease_prepare(h: h.as_slice(),id: 1,wanted: 1,prefix: b"x",target: b"x",reuse: false)!=9: return false
+	h[12]=1
+	return col_lease_prepare(h: h.as_slice(),id: 1,wanted: 1,prefix: b"x",target: b"x",reuse: false)==5
