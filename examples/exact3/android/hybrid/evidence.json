@@ -297,6 +297,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "navigation/evidence.json",
+        "joined_wasm": 586,
+        "joined_command": "node navigation/oracle/wasm.js $WORK/fields.wasm navigation/oracle/vectors.txt",
         "vectors": 586,
         "wasm": 586,
         "native": {
@@ -344,6 +346,11 @@
           "AhTransformRow",
           "AhTail"
         ],
+        "commands": [
+          "$LASER test probe.lsrk",
+          "$LASER build probe.lsrk --release --lean --static-lib libprobe.a --emit-abi abi",
+          "$LASER build probe.lsrk --release --lean --target=wasm32 -o probe.wasm"
+        ],
         "targets": [
           "native",
           "wasm32"
@@ -357,6 +364,11 @@
           "AhWakeOutcome",
           "AhMaterialRole",
           "AhPressKind"
+        ],
+        "commands": [
+          "$LASER test local.lsrk",
+          "$LASER build local.lsrk --release --lean --static-lib libprobe.a --emit-abi abi",
+          "$LASER build local.lsrk --release --lean --target=wasm32 -o probe.wasm"
         ],
         "targets": [
           "native",

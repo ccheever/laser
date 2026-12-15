@@ -50,3 +50,12 @@ bytes plus 36 per row. A short loan returns -1 before writing anything.
 Use the revision's own columns, popped visits and selected orders for
 extraction and incoming flags. The two field stand-ins remain local
 until the scene field catalogue and ah_delta_rgba_to_argb are available.
+
+## Joined check at 3b5476346
+
+The 14:41 UTC merge on December 15 had no additional group directory
+or notes. Both lead groups passed the combined check on compiler update
+4. The joined wasm32 module matched all 768 field and 586 navigation
+calls. No shared type changes were requested. The seven independent
+groups are still ready. Delta, flight, session, window and JNI await
+their providers as listed in GROUPS.tsv.

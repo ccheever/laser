@@ -49,6 +49,11 @@
     "accepted": 600000,
     "rejected": 400000
   },
+  "transitions": {
+    "cases": 100000,
+    "enabled": 89780,
+    "incoming": 13912
+  },
   "faults": [
     [
       "!=AH_ENTRIES_TAIL_MAGIC",
@@ -130,7 +135,7 @@
       "entries": {
         "tried": 64,
         "refused": 64,
-        "source": "kmutate"
+        "source": "archived kmutate report"
       }
     },
     "reproduce": "./check.sh audit"
