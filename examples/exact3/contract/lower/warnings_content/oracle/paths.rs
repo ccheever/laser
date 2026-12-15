@@ -40,9 +40,10 @@ fn main() {
         }
     }
     #[cfg(bench)] {
+        let hits=cases.iter().filter(|(ps,_,path)|fits(ps,path)).count()*2000;
         for round in 0..11 {
-            for step in 0..2 {
-                let k=(round+step)%2==1;
+            for step in 0..3 {
+                let k=step<2 && (round+step)%2==1;
                 let start=Instant::now();
                 let mut n=0;
                 for _ in 0..2000 {
@@ -51,7 +52,9 @@ fn main() {
                         n+=black_box(hit) as usize;
                     }
                 }
-                println!("{} {} {} {} {}", round, if k {"K"} else {"Rust"}, cases.len()*2000, start.elapsed().as_nanos(), n);
+                let ns=start.elapsed().as_nanos();
+                assert_eq!(n,hits);
+                println!("{} {} {} {} {}", round, if k {"K"} else if step==2 {"RustRepeat"} else {"Rust"}, cases.len()*2000, ns, n);
             }
         }
     }

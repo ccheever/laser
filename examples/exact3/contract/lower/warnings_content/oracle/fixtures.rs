@@ -293,3 +293,28 @@ fn svg_names(){
         names::refusals(&[el(1,"button",vec![],children)]);
     }
 }
+
+#[test]
+fn expression_identity(){
+    use contract_syntax::{OutcomeSubject,TypeExpr,TemplatePart};
+    let base=contract_syntax::parse("component App:\n  view:\n    text \"x\"\n").unwrap();
+    let mut checked=contract_types::check(&base,crate::tags::style).unwrap();
+    let typed=|i,n:&str|Expr::Typed(Box::new(Expr::None(span(i))),TypeExpr::Option(Box::new(TypeExpr::Named(n.into(),span(i))),span(i)),span(i));
+    let subject=|i,n:&str|Expr::EnumMatch{
+        subject:Box::new(Expr::Ident("x".into(),span(i))),arms:vec![],
+        outcome:Some(Box::new(OutcomeSubject{name:n.into(),is_mutation:false,gate:None})),span:span(i)
+    };
+    for (a,b) in [(typed(4,"u"),typed(7,"u")),(typed(4,"v"),typed(7,"u")),
+        (subject(4,"u"),subject(7,"u")),(subject(4,"v"),subject(7,"u")),
+        (Expr::Number(-0.,span(4)),Expr::Number(0.,span(7))),
+        (Expr::Number(f64::NAN,span(4)),Expr::Number(f64::NAN,span(7)))]{
+        let wrap=|e,key|Attr{value:Expr::Template(vec![TemplatePart::Expr(e)],span(5)),..attr(2,key,"")};
+        checked.expanded.root.view=vec![el(3,"input",vec![wrap(a,"aria-controls")],vec![])];
+        roles::keys(&[attr(1,"role","tree"),wrap(b,"id")],&[],span(1),&roles::controlled(&checked));
+    }
+    let mask=|end:&str|Expr::Template(vec![TemplatePart::Text("a".into()),
+        TemplatePart::Expr(Expr::Ident("v".into(),span(7))),TemplatePart::Text(end.into())],span(3));
+    for x in ["","b","ab","bb"]{
+        for y in ["","b","ab","bb"]{miswiring::names_may_match(&mask(x),&mask(y));}
+    }
+}

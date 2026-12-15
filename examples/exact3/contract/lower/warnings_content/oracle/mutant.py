@@ -19,7 +19,9 @@ def closure(program):
         seen.add(name)
         body=re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',sections[name])
         pending.extend(set(re.findall(r'\b\w+\b',body)).intersection(sections)-seen)
-    return '\n'.join(s for name,s in sections.items() if name in seen)
+    selected='\n'.join(s for name,s in sections.items() if name in seen)
+    imports=''.join(m[0] for m in re.finditer(r'^from "types.lsrk" import (Cl\w+)\n',program,re.M) if m[1] in selected)
+    return imports+selected
 
 def check(name):
     ops=operations.get(name,list(range(1,23)))

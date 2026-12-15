@@ -13,7 +13,7 @@ Nothing survives a trap. The dispatcher owns cross-pass order and the cap.
 | contrast::split_light_dark | cl_warnings_split_light_dark | trimmed ranges and nesting depth |
 | contrast::same_light_dark | cl_warnings_same_light_dark | parsed RGBA comparison |
 | contrast::dark_accent_fill | cl_warnings_dark_accent_fill | arm walk and contrast |
-| counts::count_plural | cl_warnings_counts | scope, chosen arms, noun suggestions and ordered unique spans |
+| counts::count_plural | cl_warnings_counts | typed hole flags, chosen arms, noun suggestions and ordered unique spans |
 | miswiring::names_may_match | cl_warnings_names_may_match | literal chunks and holes |
 | miswiring::swipe | cl_warnings_swipe | descendant ids and ordered actions |
 | miswiring::navigation_keys | cl_warnings_navigation_keys | route walk and key matching |
@@ -23,7 +23,7 @@ Nothing survives a trap. The dispatcher owns cross-pass order and the cap.
 | parts::round_button_label | cl_warnings_round_button_label | signature and trimmed scalar count |
 | parts::empty_state_in_list | cl_warnings_empty_state_in_list | list ancestors |
 | parts::summary_card_in_list | cl_warnings_summary_card_in_list | grouped section context |
-| roles::Controlled, controlled | ClControlled, cl_warnings_controlled | control ids and unplaced expressions |
+| roles::Controlled, controlled | cl_warnings_controlled (private arena) | control ids and unplaced expressions |
 | roles::applied | cl_warnings_applied | first known token |
 | roles::keys | cl_warnings_keys | supplied and descendant keyboard handling |
 | roles::button | cl_warnings_button | first nested button |
@@ -32,7 +32,59 @@ Nothing survives a trap. The dispatcher owns cross-pass order and the cap.
 | sounds::undeclared | cl_warnings_sounds | media names, joined operands, path patterns and sites |
 | states::dead | cl_warnings_states | reverse sibling walk and state reads |
 | svg::use_foreign_object | cl_warnings_svg | conditional targets, uses and seen sites |
-| text_styles::TextStyles, TextStyle | ClTextStyles, ClTextStyle | job holds ordered span, occurrence and tag keys, optional style rows and attribute ranges |
+| text_styles::TextStyles, TextStyle | ClTextStyles, ClTextStyle, cl_warnings_style_find, cl_warnings_style_insert, cl_warnings_style_store, cl_warnings_style_value | ordered span, instance and tag keys, stable slots, optional effective style and job attribute handles |
 
-Run ./check.sh with the parent port environment and RUST_TREE set to the
-pinned Exact3 tree. Use ./check.sh bench for paired release measurements.
+## What crosses the boundary
+
+See [the projection](NOTES.md) and [the bridge](oracle/adapter/tree.rs).
+The caller lends checked syntax, occurrence handles and raw spellings.
+K chooses the message, occurrence, order, suppression and deduplication
+within each operation. The external dispatcher maps numeric diagnostic
+IDs to static Rust strings. It owns publication into the outer warning
+list. The generated ABI lives in a private Cargo dependency so the
+caller can retain its ban on unsafe code.
+
+K collects controlled attributes into a fresh arena when checking a
+group with an id. The adapter keeps the expanded view alive until then.
+K stores sorted text-style keys as offsets, assigns stable slots and
+owns the optional payload rows in caller-supplied storage. A live row
+contains handles to the job's actual font and layout attributes. The
+adapter keeps the original typed objects for borrowed Rust references.
+The nodes.rs callback resolves conflicts between reused sites. That is
+a separate producer in the elements group.
+
+**Partial dependency.** The counts visitor consumes typed interpolations.
+The temporary projection in oracle/adapter/counts.inc still builds lexical
+scopes and asks contract-types for the type of an expression. K owns the
+branch rules, plural recognition, singular suggestions, source ordering,
+duplicate removal and messages. The count row remains partial until the
+type driver can replace this projection.
+
+## Checks
+
+Run `./check.sh` with the parent environment and RUST_TREE pointing to
+the pinned Exact3 tree. The driver uses LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and K_PIN. Scratch lives
+under CARGO_TARGET_DIR/lower_content. Use a fresh target directory when
+changing the Rust checkout. Cargo runs offline and locked. Only the
+disposable copy receives interception functions or replacement bodies.
+Each recorded call contains a complete request and its ordered reply.
+Sorting and deduplicating whole calls removes parallel test scheduling
+from the corpus. Within a call, repeats and order matter.
+
+| Command | Purpose |
+|---|---|
+| `./check.sh` | Reharvest, compare with both committed TSV files, run the checks below and the two Cargo suites, write evidence.json |
+| `./check.sh k` | Replay the committed corpus on three arms, build with Lean, run Wasm and the native ABI, reject K faults and skipped calls without the Rust checkout |
+| `./check.sh mutate` | Sample one kmutate fault per production file with seed 813, compare reachable visitors to committed answers |
+| `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
+
+The implementation uses base snapshot 006. The remaining vendored
+dependencies are listed in sources.txt. The lead joins one copy of each
+dependency and imports the records from ../types.lsrk. No production K
+source or table is generated from the Rust checkout.
+
+The adapter directory contains 620 lines. Other harness sources directly
+in oracle contain 1,245 lines, including the installer, constructed
+fixtures and replay driver. These counts exclude TSV data, generated
+bindings and the top-level check script. Scaffolding earns no coverage.

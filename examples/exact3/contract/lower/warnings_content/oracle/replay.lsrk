@@ -55,3 +55,22 @@ fn cl_wc_style_cases(keys,want:Slice[u8]) -> bool:
     j+=8
     key+=24+keys.read_u32_le(key+20)
   return j==want.len
+
+pub fn test_cl_wc_style_payload() -> bool:
+  var v:FixedArray[u32,8]=fixed_new()
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:1,native:1,font:7,layout:19,parent:2)!=1: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:1,native:3,font:0,layout:19,parent:2)!=CL_WC_BAD: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:2,native:0,font:0,layout:0,parent:0)!=CL_WC_FULL: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:0)!=1: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:1)!=7: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:2)!=19: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:3)!=2: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:1,native:0,font:0,layout:0,parent:0)!=1: return false
+  return cl_warnings_style_value(values:v.as_slice(),slot:1,field:2)==0
+
+pub fn test_cl_wc_style_bounds() -> bool:
+  var d:FixedArray[u32,2]=fixed_new()
+  if cl_warnings_style_insert(keys:b"",edit rows:d.as_mut_slice(),size:0,key:1)!=CL_WC_BAD: return false
+  if cl_warnings_style_insert(keys:b"",edit rows:d.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
+  if cl_warnings_style_insert(keys:b"12345678901234567890123",edit rows:d.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
+  return cl_warnings_style_insert(keys:b"123456789012345678901234",edit rows:d.as_mut_slice(),size:0,key:0)==CL_WC_BAD

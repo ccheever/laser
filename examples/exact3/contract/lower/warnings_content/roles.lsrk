@@ -33,13 +33,24 @@ fn cl_wc_role(t:Slice[u8],p:u32) -> u64:
 fn cl_wc_handler(t:Slice[u8],p:u32) -> bool:
   return cl_wc_attr(t:,p:p,name:b"keydown")!=0 or cl_wc_attr(t:,p:p,name:b"keycapture")!=0
 
+fn cl_wc_number(s:Slice[u8]) -> f64:
+  var bits:u64=0
+  for j in 0..<s.len:
+    bits=(bits<<4)|as_u64(base_nibble(as_u32(s[j])))
+  return f64_from_bits(bits)
+
 // Both inputs carry source spans. Compare expression structure only.
 fn cl_wc_unplaced(t:Slice[u8],x,y:u32) -> bool:
   facets no_gc, fuel
   var a=x
   var b=y
   while a<t.read_u32_le(x) and b<t.read_u32_le(y):
-    if t[a+20]!=t[b+20] or t.read_u32_le(a)-a!=t.read_u32_le(b)-b or not cl_wc_is(t:,p:a,name:t.tail(b+21).take(t.read_u32_le(b+12))): return false
+    if t[a+20]!=t[b+20] or t.read_u32_le(a)-a!=t.read_u32_le(b)-b: return false
+    let value=t.tail(b+21).take(t.read_u32_le(b+12))
+    if t[a+20]==32:
+      // The AST derives PartialEq. Signed zeros compare equal, NaNs never do.
+      if cl_wc_number(t.tail(a+21).take(t.read_u32_le(a+12)))!=cl_wc_number(value): return false
+    else if not cl_wc_is(t:,p:a,name:value): return false
     a=cl_wc_first(t:,p:a)
     b=cl_wc_first(t:,p:b)
   return a==t.read_u32_le(x) and b==t.read_u32_le(y)

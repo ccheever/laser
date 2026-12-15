@@ -4,6 +4,7 @@ pub(crate) struct TextStyles{
     keys:Vec<u8>,
     rows:Vec<u32>,
     values:Vec<(Key,Value)>,
+    slots:Vec<u32>,
 }
 fn append(dst:&mut Vec<u8>,(s,i,tag):&Key)->u32{
     let start=dst.len().try_into().unwrap();
@@ -12,7 +13,7 @@ fn append(dst:&mut Vec<u8>,(s,i,tag):&Key)->u32{
     start
 }
 impl TextStyles{
-    pub(crate) fn new()->Self{Self{keys:vec![],rows:vec![],values:vec![]}}
+    pub(crate) fn new()->Self{Self{keys:vec![],rows:vec![],values:vec![],slots:vec![]}}
     fn find(&self,key:&Key)->(usize,usize){
         let mut keys=self.keys.clone();
         let start=append(&mut keys,key);
@@ -20,13 +21,32 @@ impl TextStyles{
         assert_ne!(r,u64::MAX);
         ((r>>32) as usize,r as u32 as usize)
     }
+    // The nodes callback and width visitor borrow the actual Attr values.
+    // Only the K payload table maps slots to a live job value or unknown.
+    fn value(&self,slot:usize)->&Value{
+        let handle=super::wc::api::cl_warnings_style_value(&self.slots,slot as u32,2).unwrap();
+        if handle==0 {return &None;}
+        &self.values[(handle-1) as usize].1
+    }
+    fn publish(&mut self,slot:usize){
+        let flag=|v:Option<bool>|v.map_or(0,|b|1+b as u32);
+        let id=slot as u32+1;
+        let (native,font,layout,parent)=match &self.values[slot].1 {
+            None=>(0,0,0,0),
+            Some(v)=>(flag(v.native),if v.font.is_some(){id}else{0},id,flag(v.parent_horizontal_flex))
+        };
+        self.slots.resize(4*self.values.len(),0);
+        let result=super::wc::api::cl_warnings_style_store(&mut self.slots,slot as u32,native,font,layout,parent).unwrap();
+        assert_eq!(result,slot as u32);
+    }
     pub(crate) fn get(&self,key:&Key)->Option<&Value>{
-        self.values.get(self.find(key).1).map(|v|&v.1)
+        let slot=self.find(key).1;
+        (slot!=u32::MAX as usize).then(||self.value(slot))
     }
     pub(crate) fn range(&self,start:std::ops::RangeFrom<Key>)->impl Iterator<Item=(&Key,&Value)>{
         self.rows[self.find(&start.start).0*2..].chunks_exact(2).map(|pair|{
-            let (k,v)=&self.values[pair[1] as usize];
-            (k,v)
+            let i=pair[1] as usize;
+            (&self.values[i].0,self.value(i))
         })
     }
     pub(crate) fn entry(&mut self,key:Key)->Entry<'_>{
@@ -54,5 +74,6 @@ impl Entry<'_>{
     }
     pub(crate) fn or_insert(self,v:Value){
         if self.slot==self.map.values.len(){self.map.values.push((self.key,v));}
+        self.map.publish(self.slot);
     }
 }

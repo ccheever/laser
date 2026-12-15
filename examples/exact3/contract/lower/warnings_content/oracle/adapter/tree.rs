@@ -11,6 +11,21 @@ pub struct Tree {
     pub coordinates: BTreeMap<Span,u32>,
     parent: u32,
 }
+// Project TypeExpr just as for Expr. Nested type source locations are not
+// part of the type payload, even on synthetic arguments from expansion.
+fn type_fields(ty:&contract_syntax::TypeExpr)->String {
+    use contract_syntax::TypeExpr::*;
+    match ty {
+        Enum(v,_)=>format!("enum{v:?}"),
+        Id(n,c,_)=>format!("id{n:?}{c:?}"),
+        Named(n,_)=>format!("named{n:?}"),
+        Option(t,_)=>format!("option({})",type_fields(t)),
+        List(t,_)=>format!("list({})",type_fields(t)),
+        BoundedList(t,n,_)=>format!("bounded{n}({})",type_fields(t)),
+        Action(args,_)=>format!("action{:?}",args.as_ref().map(|ts|ts.iter().map(type_fields).collect::<Vec<_>>())),
+        Infer(_)=>"infer".into()
+    }
+}
 impl Tree {
     pub fn new() -> Self {
         let mut t=Self::default();
@@ -64,12 +79,12 @@ impl Tree {
             Some(..) => (38,""),
             RecordUpdate{..} => (39,""),
             Arrow{params,..} => {payload=format!("{params:?}"); (40,&payload)},
-            Typed(_,ty,_) => {payload=format!("{ty:?}");(41,&payload)},
+            Typed(_,ty,_) => {payload=type_fields(ty);(41,&payload)},
             EnumVariant{enum_name,variant,..} => {payload=format!("{enum_name:?}{variant:?}"); (42,&payload)},
             ParseId{entity,carrier,..} => {payload=format!("{entity:?}{carrier:?}");(43,&payload)},
             OutcomeIs{variant,..} => {payload=format!("{variant:?}");(44,&payload)},
             Hole(..) => (45,""),
-            EnumMatch{arms,..} => {payload=format!("{:?}",arms.iter().map(|a|&a.pattern).collect::<Vec<_>>()); (46,&payload)},
+            EnumMatch{arms,outcome,..} => {payload=format!("{:?}{:?}",outcome.as_ref().map(|o|(&o.name,o.is_mutation,o.gate.is_some())),arms.iter().map(|a|&a.pattern).collect::<Vec<_>>()); (46,&payload)},
         };
         self.start(kind,name,e.span());
         if let Template(parts,_) = e {

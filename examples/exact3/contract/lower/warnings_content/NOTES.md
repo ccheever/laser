@@ -45,3 +45,12 @@ key to the job's stable optional ClTextStyle. Provide room for another
 pair before inserting a new key. Aggregation across reused styles is
 the elements group's entry callback. Lookup uses the returned lower
 bound for range scans as well as the slot for exact matches.
+
+Each style slot also has four u32 words in separate storage, in the order
+of ClTextStyle. Native and parent are 0 for unknown, 1 for false and 2 for
+true. Zero font means absent, zero layout means no effective style.
+Use a nonzero handle for a known empty layout. The two zero states
+must remain distinct for the width visitor. After the producer callback,
+publish all four words with cl_warnings_style_store before exposing the
+insertion. Discard unpublished work on any failure. Use cl_warnings_style_value
+for ABI projection. The typed K consumer can read cl_wc_style_row directly.

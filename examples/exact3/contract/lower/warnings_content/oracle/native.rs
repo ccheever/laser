@@ -21,6 +21,7 @@ fn main(){
             22=>{
                 let mut rows=vec![];
                 let mut key=0;
+                let mut values=vec![];
                 dst.clear();
                 while key<data.len(){
                     let size=rows.len() as u32/2;
@@ -33,6 +34,9 @@ fn main(){
                     }
                     let slot=api::cl_warnings_style_insert(&data,&mut rows,size,key as u32).unwrap();
                     assert_eq!(slot,(found as u32).min(size));
+                    values.resize(rows.len()*2,0);
+                    assert_eq!(api::cl_warnings_style_store(&mut values,slot,1,4,slot+1,2).unwrap(),slot);
+                    assert_eq!(api::cl_warnings_style_value(&values,slot,2).unwrap(),slot+1);
                     key+=24+word(&data,key+20);
                 }
             }

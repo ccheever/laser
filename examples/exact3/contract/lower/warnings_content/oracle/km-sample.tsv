@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+contrast.lsrk	76	1	t[p+20]==20	false	refused	3	else if t[p+20]==20:
+counts.lsrk	63	1	k==4	false	refused	7	if k==4: cl_wc_put(edit dst:,edit n:,s:b"woman")
+dispatch.lsrk	6	1	op==4	true	refused	22	if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)
+miswiring.lsrk	13	1	not	(removed)	refused	9	if not cl_wc_readable(t:,x:): return CL_WC_BAD
+names.lsrk	56	1	i>=svg_end	false	refused	4	if i>=svg_end: svg_end=t.read_u32_le(i)
+parts.lsrk	24	1	not	(removed)	refused	9	if not cl_wc_part(t:,name:b"RoundButton",props:b"label tint press disabled testId"): return 0
+roles.lsrk	89	1	i<t.len	false	refused	12	while i<t.len:
+sound_walk.lsrk	69	1	t[head+20]!=9	true	refused	3	if t[head+20]!=9:
+sounds.lsrk	21	1	==	!=	refused	8	return (opened or at==last) and path.eq_at(last,chunk)
+states.lsrk	10	1	t[a+20]==10 or t[a+20]==11	false	refused	4	if t[a+20]==10 or t[a+20]==11:
+svg.lsrk	18	1	==	!=	refused	5	if not found and t[i+20]==1:
+text_styles.lsrk	6	1	or	and	refused	4	if p>keys.len or keys.len-p<24: return false
+tree.lsrk	16	1	==	!=	refused	17	while parent!=0 and p==t.read_u32_le(parent):
+wire_names.lsrk	23	1	a[i]==255 or b[j]==255	false	refused	45	if a[i]==255 or b[j]==255: return true

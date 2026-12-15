@@ -1,5 +1,5 @@
 from pathlib import Path
-import re,shutil
+import os,re,shutil
 
 root=Path(__file__).resolve().parent.parent
 
@@ -12,6 +12,8 @@ def join(work):
         lines.extend(x for x in source.splitlines() if not x.startswith('from '))
     code='\n'.join(lines)+'\n'
     shared=root.parent/'types.lsrk'
+    if not shared.exists() and 'WC_SHARED_TYPES' in os.environ:
+        shared=Path(os.environ['WC_SHARED_TYPES'])
     if shared.exists():
         shutil.copyfile(shared,work/'types.lsrk')
         names=re.findall(r'^pub record (Cl\w+):',shared.read_text(),re.M)

@@ -97,6 +97,13 @@ def main():
     digest=lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
     compiler=Path(shutil.which(laser))
     tool_hash=digest(compiler)
+    checker=Path(shutil.which(env["LASER_LEAN_CHECK"]))
+    lean_hash=digest(checker)
+    base=root/"vendor/base"
+    snapshot=root.parents[2]/"base/snapshot/006"
+    if snapshot.exists():
+        for path in base.rglob("*.lsrk"):
+            assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
     if mode in ("record","check"):
         tree=Path(env["RUST_TREE"]).resolve()
         print("Harvesting contract-lower and exact-engine-origin",flush=True)
@@ -140,6 +147,7 @@ def main():
     assert native.strip()==f"{len(extra)} native calls matched"
     print(native,flush=True)
     probes=bypass.verify(run,work,oracle,extra)
+    print(f"{len(refused)} visitor faults and {len(probes)} skipped calls rejected",flush=True)
     if mode not in ("check","record"): return
     random=generated.compare(run,tree,work,source,laser,oracle)
     print("Testing the K adapter",flush=True)
@@ -148,10 +156,11 @@ def main():
     assert control["origin"]==integrated["origin"]
     assert control["lower"]["passed"]==integrated["lower"]["passed"]+fixtures
     assert control["lower"]["ignored"]==integrated["lower"]["ignored"]
-    assert digest(compiler)==tool_hash, "compiler changed during check"
+    assert digest(compiler)==tool_hash and digest(checker)==lean_hash, "tools changed during check"
+    assert source==library.join(work), "input changed during check"
     evidence=dict(rust_pin=env["EXACT3_PIN"],compiler=env["K_PIN"],rustc=run(["rustc","--version"]).strip(),
         host=platform.platform(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-        compiler_sha256=tool_hash,vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
+        compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot="006",vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
         harvest=control,added_fixtures=fixtures,
         rung1=dict(approved=approved,residual=sites-approved),
         rung2=dict(path_vectors=len(rows),visitor_vectors=len(extra),passed=total,wasm=len(exports)//2,
