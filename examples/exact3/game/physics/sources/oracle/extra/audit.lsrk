@@ -35,3 +35,9 @@ pub fn test_ps_abi_neighbors() -> bool:
 	if ps_rows(contacts: 0xfffffffffffffffe, assigned: 0, far: 1)!=0xffffffffffffffff: return false
 	if ps_release(used: 512, listed: 1)!=0 or ps_release(used: 511, listed: 1)!=0: return false
 	return ps_release(used: 12, listed: 0xffffffffffffffff)==0 and ps_open(store: 3, input: 0xffffffff, prior: 2)==0
+
+pub fn test_ps_corner_index() -> bool:
+	let box=PsWindow(lo: gm_v3_zero(), hi: gm_v3_splat(1.0))
+	let a=ps_corner(b: box, i: 0)
+	let b=ps_corner(b: box, i: 7)
+	return gm_v3_eq(a:, b: box.lo) and gm_v3_eq(a: b, b: box.hi)

@@ -67,10 +67,15 @@ impl Slots {
         .unwrap()
     }
     pub fn get(&self, patch: Patch) -> Option<u32> {
-        k::ps_get(&rows(&self.assigned), &patch.key())
-            .unwrap()
-            .try_into()
-            .ok()
+        let key = patch.key();
+        let live = self.assigned.get(&patch)?;
+        k::ps_get(
+            &[key[0], key[1], key[2], live.index.into(), live.users],
+            &key,
+        )
+        .unwrap()
+        .try_into()
+        .ok()
     }
     pub(crate) fn patches(g: &PartGeometry) -> [Option<Patch>; 6] {
         let all: Vec<_> = (0..g.pieces())
@@ -100,6 +105,7 @@ impl Slots {
             &rows(&self.assigned),
             &rows(&self.far),
             &parts,
+            &mut vec![0; 2 * self.assigned.len().max(self.far.len()) as usize],
         )
         .unwrap()
     }
@@ -149,14 +155,14 @@ impl Slots {
         features: &[[u32; 2]],
         end: usize,
     ) -> bool {
-        let ids: Vec<_> = names.named.iter().map(|p| p.0).collect();
+        let ids = &names.ids;
         let mut picks = [0; 4];
         let n =
-            k::ps_contact(features.as_flattened(), &ids, end as u32, &mut picks).unwrap() as usize;
+            k::ps_contact(features.as_flattened(), ids, end as u32, &mut picks).unwrap() as usize;
         let picked = &picks[..n];
         let c = Contact {
             patch,
-            far: std::array::from_fn(|j| picked.get(j).map(|&i| names.named[i as usize].1)),
+            far: std::array::from_fn(|j| picked.get(j).map(|&i| names.named[i as usize])),
         };
         let mut numbers = [0; 5];
         numbers[0] = [m.low_subshape, m.high_subshape][end];
@@ -168,21 +174,47 @@ impl Slots {
 }
 fn update<K: Name>(map: &mut PagedMap<K, Slot>, key: K, index: Option<u32>) {
     let s = map.get(&key).copied();
-    let mut slot=[0;2];
-    match k::ps_update(s.map_or(0,|s|s.users),s.map_or(0,|s|s.index),index.unwrap_or(0),index.is_some(),&mut slot).unwrap(){
-        0=>{map.remove(&key);}
-        1=>{map.insert(key,Slot{index:slot[0] as u32,users:slot[1]});}
-        _=>unreachable!()
+    let mut slot = [0; 2];
+    match k::ps_update(
+        s.map_or(0, |s| s.users),
+        s.map_or(0, |s| s.index),
+        index.unwrap_or(0),
+        index.is_some(),
+        &mut slot,
+    )
+    .unwrap()
+    {
+        0 => {
+            map.remove(&key);
+        }
+        1 => {
+            map.insert(
+                key,
+                Slot {
+                    index: slot[0] as u32,
+                    users: slot[1],
+                },
+            );
+        }
+        _ => unreachable!(),
     }
 }
 struct Numbers {
-    added:Vec<u64>,
-    next:u64,
-    state:[u64;5],
+    added: Vec<u64>,
+    next: u64,
+    state: [u64; 7],
+    live: Option<Vec<u64>>,
+    table: Vec<u32>,
 }
 impl Numbers {
-    fn new(first:u32)->Self{
-        Self{next:first.into(),added:Vec::new(),state:[first.into(),first.into(),0,0,0]}
+    fn new(first: u32) -> Self {
+        Self {
+            next: first.into(),
+            added: Vec::new(),
+            state: [first.into(), first.into(), 0, 0, 0, 0, 0],
+            live: None,
+            table: Vec::new(),
+        }
     }
     fn assign<K: Name>(
         &mut self,
@@ -191,30 +223,55 @@ impl Numbers {
         last: u32,
         owner: Entity,
     ) -> Result<u32, Refusal> {
-        self.added.resize(self.state[4] as usize+5,0);
-        self.state[0]=self.next;
-        let id=k::ps_intern(&rows(live),&key.key(),last.into(),&mut self.added,&mut self.state).unwrap();
-        self.next=self.state[0];
-        id.try_into().map_err(|_| Refusal::local(4,owner,None,""))
+        self.added.resize(self.state[4] as usize + 5, 0);
+        self.state[0] = self.next;
+        let packed = self.live.get_or_insert_with(|| rows(live));
+        let n = packed.len() / 5;
+        let need = n + (2 * (n + self.added.len() / 5)).next_power_of_two();
+        if self.table.len() < need {
+            self.table.resize(need, 0);
+        }
+        let id = k::ps_intern(
+            packed,
+            &key.key(),
+            last.into(),
+            &mut self.added,
+            &mut self.state,
+            &mut self.table,
+        )
+        .unwrap();
+        self.next = self.state[0];
+        id.try_into()
+            .map_err(|_| Refusal::local(4, owner, None, ""))
     }
 }
 pub struct Names {
     patches: Numbers,
     features: Numbers,
-    named: Vec<(u32, FarFeature)>,
+    ids: Vec<u32>,
+    named: Vec<FarFeature>,
 }
 impl Default for Names {
     fn default() -> Self {
         Self {
             patches: Numbers::new(0),
             features: Numbers::new(PartFeature::FACE + 1),
+            ids: Vec::new(),
             named: Vec::new(),
         }
     }
 }
 impl Names {
     pub fn after_patches(&self, slots: &Slots) -> u32 {
-        k::ps_high(&rows(&slots.assigned),&self.patches.state).unwrap() as u32
+        let rows_fallback;
+        let live = match &self.patches.live {
+            Some(data) => data,
+            None => {
+                rows_fallback = rows(&slots.assigned);
+                &rows_fallback
+            }
+        };
+        k::ps_high(live, &self.patches.state).unwrap() as u32
     }
     pub fn patch(&mut self, slots: &Slots, owner: Entity, p: Patch) -> Result<u32, Refusal> {
         self.patches.assign(&slots.assigned, p, u32::MAX - 2, owner)
@@ -230,13 +287,14 @@ impl Names {
         let mut block = [0; 2];
         if k::ps_feature(x, y, f.ordinal, &mut block).unwrap() {
             let key = FarFeature {
-                block: block.map(|v|v as i64),
+                block: block.map(|v| v as i64),
                 ordinal: f.ordinal,
             };
             let id = self.features.assign(&slots.far, key, u32::MAX, owner)?;
-            let ids: Vec<_> = self.named.iter().map(|p| p.0).collect();
-            if let Ok(i) = u32::try_from(k::ps_remember(&ids, id).unwrap()) {
-                self.named.insert(i as usize, (id, key));
+
+            if let Ok(i) = u32::try_from(k::ps_remember(&self.ids, id).unwrap()) {
+                self.ids.insert(i as usize, id);
+                self.named.insert(i as usize, key);
             }
             f.ordinal = id;
         }

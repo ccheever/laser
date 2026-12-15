@@ -32,8 +32,8 @@
     "if not seen: continue"
   ],
   [
-    "if gap or ps_find",
-    "if not gap or ps_find"
+    "if gap or hit==n:",
+    "if not gap or hit==n:"
   ],
   [
     "return users-1",
@@ -160,8 +160,8 @@
     "if rows[i]>n: n=rows[i]+1"
   ],
   [
-    "if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1",
-    "if true: count=count+1"
+    "if count==0 or count!=rows[i+4]:",
+    "if count==0:"
   ],
   [
     "let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: false)",
@@ -216,8 +216,8 @@
     "if state[0]<=n: state[1]=1"
   ],
   [
-    "state[4]=as_u64(n)+5",
-    "state[4]=as_u64(n)+4"
+    "state[4]=as_u64(words)+5",
+    "state[4]=as_u64(words)+4"
   ],
   [
     "if receipt!=owner: return 0",

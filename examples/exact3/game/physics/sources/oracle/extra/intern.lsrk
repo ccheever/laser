@@ -1,7 +1,8 @@
 pub fn test_ps_intern_sequence() -> bool:
 	facets fuel
 	var table: FixedArray[u64, 10]=fixed_new()
-	var state: FixedArray[u64, 5]=fixed_new()
+	var index: FixedArray[u32, 16]=fixed_new()
+	var state: FixedArray[u64, 7]=fixed_new()
 	var rows: FixedArray[u64, 5]=fixed_new()
 	rows[0]=101
 	rows[3]=3
@@ -11,14 +12,14 @@ pub fn test_ps_intern_sequence() -> bool:
 	key[1]=5
 	key[2]=1
 	if ps_high(rows: rows.as_slice(), state: state.as_slice())!=4: return false
-	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=0: return false
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice(), edit table: index.as_mut_slice())!=0: return false
 	if table[0]!=19 or table[1]!=5 or table[2]!=1 or table[3]!=0 or table[4]!=0: return false
-	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=0 or state[4]!=5: return false
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice(), edit table: index.as_mut_slice())!=0 or state[4]!=5: return false
 	key[1]=6
-	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=1: return false
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice(), edit table: index.as_mut_slice())!=1: return false
 	if state[3]!=1 or state[4]!=10 or table[6]!=6 or table[8]!=1: return false
 	key[1]=7
-	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=PS_NONE: return false
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice(), edit table: index.as_mut_slice())!=PS_NONE: return false
 	return ps_high(rows: rows.as_slice().take(0), state: state.as_slice())==4 and state[4]==10
 
 pub fn test_ps_update_slot() -> bool:
@@ -26,3 +27,29 @@ pub fn test_ps_update_slot() -> bool:
 	if ps_update(users: 0, old: 9, index: 11, retain: true, edit slot: v.as_mut_slice())!=1 or v[0]!=11 or v[1]!=1: return false
 	if ps_update(users: 2, old: 9, index: 11, retain: false, edit slot: v.as_mut_slice())!=1 or v[0]!=9 or v[1]!=1: return false
 	return ps_update(users: 1, old: 9, index: 11, retain: false, edit slot: v.as_mut_slice())==0
+
+pub fn test_ps_rehash_and_resume() -> bool:
+	facets fuel
+	var entries: FixedArray[u64, 15]=fixed_new()
+	var key: FixedArray[u64, 3]=fixed_new()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	rows[0]=3
+	rows[3]=5
+	rows[5]=4
+	rows[8]=1
+	var state: FixedArray[u64, 7]=fixed_new()
+	var small: FixedArray[u32, 6]=fixed_new()
+	var large: FixedArray[u32, 18]=fixed_new()
+	key[0]=4
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 3, edit added: entries.as_mut_slice(), edit state: state.as_mut_slice(), edit table: small.as_mut_slice())!=1: return false
+	if state[4]!=0 or state[3]!=0: return false
+	key[0]=7
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 3, edit added: entries.as_mut_slice(), edit state: state.as_mut_slice(), edit table: small.as_mut_slice())!=0: return false
+	for i in 0..<6: large[i]=small[i]
+	key[0]=8
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 3, edit added: entries.as_mut_slice(), edit state: state.as_mut_slice(), edit table: large.as_mut_slice())!=2: return false
+	key[0]=7
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 3, edit added: entries.as_mut_slice(), edit state: state.as_mut_slice(), edit table: large.as_mut_slice())!=0: return false
+	key[0]=9
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 3, edit added: entries.as_mut_slice(), edit state: state.as_mut_slice(), edit table: large.as_mut_slice())!=3: return false
+	return state[1]==6 and state[4]==15 and state[5]==16 and state[6]==1
