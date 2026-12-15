@@ -108,7 +108,8 @@ for line in raw.splitlines():
 replay=(here/'limit_tests.lsrk').read_text()+(here/'name_tests.lsrk').read_text()+'\n'.join(tests)+'\n'
 replay+=(here/'row_tests.lsrk').read_text()+'\n'.join(rows(raw))+'\n'
 replay+='\n'.join(projection(raw))+'\n'
-import generated
+import generated, refusals
+refusal_cases=refusals.check(game,work,rlib,deps)
 differential=generated.check(game,work,rlib,deps)
 records,private_cases=private.harvest(game,work)
 assert records==(here/'private.txt').read_text()
@@ -153,8 +154,8 @@ evidence=dict(compiler_pin=identity[0],compiler_sha256=identity[1],rustc=run('ru
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),rungs={
     '3':json.loads((work/'adapter.json').read_text()),
     '1':dict(commands=commands,**lean),
-    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
+    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
                 'laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test mutant.lsrk (oracle/mutations.py)'],
-             fixtures=extra,tests=count,wasm_tests=count,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
+             fixtures=extra,tests=count,wasm_tests=count,panic_cases=refusal_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('Evidence in',work/'evidence.json',flush=True)

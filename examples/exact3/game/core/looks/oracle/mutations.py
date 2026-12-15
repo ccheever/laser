@@ -16,10 +16,10 @@ spec={
         ('s[at+2]=value','s[at+2]=value+1'),
         ('s[3]=s[3]+charge','s[3]=s[3]+charge+1'),
         ('if s[4]==1:', 'if s[4]==8:'),
-        ('charge=charge+as_u64(remaining)','charge=charge+0'),
+        ('s[3]=s[3]+as_u64(remaining)','s[3]=s[3]+0'),
         ('or not gd_utf8(name)','or false'),
         ('s[2]=s[2]+h.cost','s[2]=s[2]+0'),
-        ('if h.cost>18446744073709551615-s[2]: return 4','if h.cost>18446744073709551615-s[2]: return 1'),
+        ('if h.cost>18446744073709551615-s[2]:','if false:'),
     ]),
     'limit':('limit',[
         ('magnitude>9007199254740991','magnitude>=9007199254740991'),

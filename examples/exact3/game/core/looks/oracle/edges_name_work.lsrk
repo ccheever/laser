@@ -45,3 +45,23 @@ pub fn test_gc_looks_names_spare() -> bool:
 	if a[2]!=18446744073709551615 or a[3]!=18446744073709551615 or a[11]!=11: return false
 	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0")!=4: return false
 	return a[0]==2 and a[8]==3 and a[11]==11
+
+pub fn test_gc_looks_names_panic_order() -> bool:
+	var a: FixedArray[u64, 18]=fixed_new()
+	var b: FixedArray[u8, 3]=fixed_new()
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a", value: 7)!=1: return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"b", value: 8)!=1: return false
+	let top: u64=18446744073709551615
+	a[2]=top-1
+	a[3]=top
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 6)!=4: return false
+	if a[2]!=top or a[3]!=top or a[0]!=2: return false
+	a[2]=0
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"0", value: 6)!=4: return false
+	if a[2]!=2 or a[3]!=top or a[0]!=2: return false
+	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a")!=4: return false
+	if a[2]!=4 or a[3]!=top or a[0]!=2: return false
+	if not gc_publish_names_seed_withdrawal_rebuild(edit s: a.as_mut_slice()): return false
+	a[3]=top-1
+	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a")!=4: return false
+	return a[2]==6 and a[3]==top and a[0]==1 and a[1]==1 and a[8]==8 and b[0]==98
