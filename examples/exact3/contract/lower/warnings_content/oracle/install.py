@@ -46,7 +46,21 @@ def install(lower,work,harvest=False):
     println!("cargo:rustc-link-lib=static=content");
 }
 ''')
-        shutil.copyfile(work/'abi/content.rs',ffi/'content.rs')
+        bindings=(work/'abi/content.rs').read_text()
+        def traced(m):
+            name=m[1]
+            label='"'+name+'"'
+            if name=='cl_warnings_content':
+                label='&format!("op{}",op)'
+            return m[0]+'''
+    if let Ok(path)=std::env::var("WC_TRACE"){
+        use std::io::Write;
+        let mut f=std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
+        f.write_all(format!("{}\\n",'''+label+''').as_bytes()).unwrap();
+    }
+'''
+        bindings=re.sub(r'^pub fn (cl_warnings_\w+)\(.*?\{',traced,bindings,flags=re.M)
+        (ffi/'content.rs').write_text(bindings)
         with (lower/'Cargo.toml').open('a') as f:
             f.write('\n[dependencies.wc-ffi]\npath="wc_ffi"\n')
         lock=lower.parents[1]/'Cargo.lock'

@@ -242,3 +242,54 @@ fn style_cases(){
     }
     wc::save(22,&data,&result);
 }
+
+#[test]
+fn dialog_and_branch_edges(){
+    use contract_syntax::TemplatePart;
+    let mut out=vec![];
+    for tag in ["dialog","box"]{
+        for key in ["navigationPresentation","popover","role","irrelevant"]{
+            roles::dialog_role(tag,&[attr(1,"role","dialog"),attr(2,key,"#")],span(3));
+        }
+    }
+    let mut control=el(1,"button",vec![],vec![]);
+    for blank in [""," \t","\u{a0}","x"]{
+        if let Node::Element{positional,..}=&mut control{
+            *positional=vec![Expr::Template(vec![TemplatePart::Expr(Expr::Str(blank.into(),span(2)))],span(3))];
+        }
+        names::refusals(&[control.clone()]);
+    }
+    let missing=el(1,"box",vec![attr(7,"id","x")],vec![]);
+    let use_x=el(2,"use",vec![attr(3,"href","#x")],vec![]);
+    let svg=el(4,"svg",vec![],vec![use_x.clone(),el(1,"g",vec![attr(5,"id","x")],vec![el(6,"foreignObject",vec![],vec![])])]);
+    svg::use_foreign_object(&[missing,svg.clone()],&mut out);
+    svg::use_foreign_object(&[use_x,svg],&mut out);
+    let src="component App:\n  view:\n    text \"x\"\n";
+    let base=contract_syntax::parse(src).unwrap();
+    let mut checked=contract_types::check(&base,crate::tags::style).unwrap();
+    for (op,role) in [("toolbarPlacement","toolbar"),("keycapture","grid"),("keydown","listbox")]{
+        roles::keys(&[attr(1,"role",role),attr(2,op,"#")],&[],span(1),&roles::controlled(&checked));
+    }
+    let mut a=attr(4,"aria-controls","");
+    a.value=Expr::Ternary(Box::new(Expr::Bool(true,span(3))),Box::new(Expr::Str("a b".into(),span(3))),Box::new(Expr::Str("c".into(),span(4))),span(5));
+    checked.expanded.root.view=vec![el(3,"input",vec![a],vec![])];
+    for id in ["a","b","c","d"]{
+        roles::keys(&[attr(1,"role","tree"),attr(2,"id",id)],&[],span(1),&roles::controlled(&checked));
+    }
+    for state in [":hover row",":disabled",":active cursor",":active cursor ",":checked data",":checked",":checked ",":disabled a",":disabledx x","::active x"]{
+        states::dead(&[el(1,"box",vec![attr(1,state,"#")],vec![])],&mut out);
+    }
+}
+
+#[test]
+fn svg_names(){
+    let path=el(4,"path",vec![],vec![]);
+    let svg=el(2,"svg",vec![],vec![path.clone()]);
+    for children in [
+        vec![svg.clone()],vec![svg.clone(),path.clone()],
+        vec![el(3,"svg",vec![],vec![svg.clone(),path.clone()])],
+        vec![when(svg.clone())],
+    ]{
+        names::refusals(&[el(1,"button",vec![],children)]);
+    }
+}

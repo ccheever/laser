@@ -1,6 +1,6 @@
 """Compare the original private helpers and the native, checked, Pilot and Wasm builds."""
 from pathlib import Path
-import library
+import library, integration, generated, mutations, bypass
 import os, sys, json, platform, re, shutil, subprocess, hashlib
 
 oracle = Path(__file__).resolve().parent
@@ -13,11 +13,18 @@ env["TMPDIR"] = str(work)
 mode = (sys.argv[1:] or ["check"])[0]
 commands = []
 
-def run(args, cwd=work, failure=False):
+def run(args, cwd=work, failure=False, logfile=None,stdin=None):
     cmd = [str(x) for x in args]
-    commands.append(" ".join(cmd if "-L" not in cmd else cmd[:cmd.index("-L")]+["<cargo artifact paths>"]).replace(str(root),".").replace(str(work),"$work").replace(laser,"laser"))
-    proc = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    output = proc.stdout+proc.stderr
+    summary=cmd
+    if "--wasm-export" in cmd:
+        # The list is derived from the generated suite in source order.
+        summary=cmd[:cmd.index("--wasm-export")]+["<all exported test_cl_wc_* functions>"]
+    if "-L" in cmd:
+        summary=cmd[:cmd.index("-L")]+["<cargo artifact paths>"]
+    commands.append(" ".join(summary).replace(str(root),".").replace(str(work),"$work").replace(laser,"laser"))
+    proc = subprocess.run(cmd, cwd=cwd,input=stdin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if logfile else subprocess.PIPE, text=True)
+    output = proc.stdout+(proc.stderr or "")
+    if logfile: logfile.write_text(output)
     if bool(proc.returncode) != failure:
         print(output[-4000:])
         sys.exit(f"{cmd[0]} {cmd[1:3]} returned {proc.returncode}")
@@ -45,6 +52,7 @@ def harvest():
         rust=rust.replace('use contract_lower as _;', '')
     else:
         raw=run(["cargo","build","--offline","--locked","-p","contract-lower","--release","--message-format=json"],tree)
+        (work/"artifacts.jsonl").write_text(raw)
         libs={r["target"]["name"]:Path(f) for r in map(json.loads,raw.splitlines())
               if r['reason']=='compiler-artifact' for f in r["filenames"] if f.endswith((".rlib",".so",".dylib"))}
         for d in sorted({f.parent for f in libs.values()}):
@@ -74,16 +82,30 @@ def replay(rows):
 def parity(source, tests, name="suite", failure=False):
     path=work/(name+".lsrk")
     path.write_text(source+"\n"+tests)
-    log=run([laser,"test",path.name],failure=failure)
+    log=run([laser,"test",path.name,"--pilot-fuel","200000000"],failure=failure)
     print(log[-400:],flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert total==tests.count('pub fn test_cl_wc_')>0
+    assert total==tests.count("pub fn test_cl_wc_")+len(re.findall(r"^(?:pub )?fn test_\w+\(",source,re.M))>0
     assert (passed<total)==failure
     return total
 
 def main():
     vectors=oracle/"vectors.tsv"
+    visitors=oracle/"visitors.tsv"
+    assert mode in ("bench","check","record","k","replay","extract")
     source=library.join(work)
+    digest=lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    compiler=Path(shutil.which(laser))
+    tool_hash=digest(compiler)
+    if mode in ("record","check"):
+        tree=Path(env["RUST_TREE"]).resolve()
+        print("Harvesting contract-lower and exact-engine-origin",flush=True)
+        control=integration.cargo(run,tree,work,True)
+        canonical=integration.canonical(work)
+        if mode=="record":
+            visitors.write_text(canonical)
+        (work/"canonical.tsv").write_text(canonical)
+        assert canonical==visitors.read_text(), "visitor oracle drift, see canonical.tsv"
     if mode=="bench":
         (work/"content.lsrk").write_text(source)
         run([laser,"build","content.lsrk","--release","--lean","--static-lib","libcontent.a","--emit-abi","abi"])
@@ -106,16 +128,36 @@ def main():
     (work/"suite.lsrk").write_text(source+"\n"+tests.replace("pub fn test_", "@export_abi\npub fn test_"))
     exports=[x for name in re.findall(r"pub fn (test_cl_wc_\w+)",tests) for x in ("--wasm-export","laser_"+name)]
     run([laser,"build","suite.lsrk","--release","--lean","--target=wasm32",*exports])
-    print(run(["node",oracle/"wasm.js",total]),flush=True)
+    print(run(["node",oracle/"wasm.js",len(exports)//2]),flush=True)
     mutant=source.replace("opened or at==last","opened or at!=last")
     assert mutant!=source
     parity(mutant,tests,"mutant",True)
+    refused=mutations.verify(source,extra,literal,work,run,laser)
+    shutil.copyfile(oracle/"native.rs",work/"native.rs")
+    (work/"aria").write_text((root/"roles.lsrk").read_text().split('"')[1])
+    run(["rustc","--edition=2021","-Awarnings","-O","native.rs","-L.","-lstatic=content"])
+    native=run(["./native"],stdin=visitors.read_text())
+    assert native.strip()==f"{len(extra)} native calls matched"
+    print(native,flush=True)
+    probes=bypass.verify(run,work,oracle,extra)
     if mode not in ("check","record"): return
+    random=generated.compare(run,tree,work,source,laser,oracle)
+    print("Testing the K adapter",flush=True)
+    integrated=integration.cargo(run,tree,work,False)
+    fixtures=(oracle/"fixtures.rs").read_text().count("#[test]")
+    assert control["origin"]==integrated["origin"]
+    assert control["lower"]["passed"]==integrated["lower"]["passed"]+fixtures
+    assert control["lower"]["ignored"]==integrated["lower"]["ignored"]
+    assert digest(compiler)==tool_hash, "compiler changed during check"
     evidence=dict(rust_pin=env["EXACT3_PIN"],compiler=env["K_PIN"],rustc=run(["rustc","--version"]).strip(),
         host=platform.platform(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-        vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
+        compiler_sha256=tool_hash,vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
+        harvest=control,added_fixtures=fixtures,
         rung1=dict(approved=approved,residual=sites-approved),
-        rung2=dict(vectors=len(rows)+len(extra),passed=total,wasm=total,mutations_refused=1),commands=commands)
+        rung2=dict(path_vectors=len(rows),visitor_vectors=len(extra),passed=total,wasm=len(exports)//2,
+                   native=len(extra),path_fault_refused=True,visitor_faults_refused=refused,
+                   bypasses_refused=probes,contrast=random),
+        rung3=integrated,commands=commands)
     (root/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
