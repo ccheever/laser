@@ -154,6 +154,10 @@ fn codec_record(op: u8, kind: u32, detail: &str, arg: &str, result: Option<&str>
 }
 
 fn codec_cases(schema: &Schema) {
+    let codec = parse_codec("enum:Custom");
+    let (kind, detail) = codec.ks_kind();
+    let raw = "a_b-f";
+    codec_record(1, kind, detail, raw, Some(&codec.decode_expr(raw, false)));
     let mut seen = std::collections::BTreeSet::new();
     for row in &schema.styles {
         let codec = parse_codec(&row.codec);
@@ -549,6 +553,17 @@ fn input_cases() {
     });
     let trial = |schema: &Value| raw_case(&serde_json::to_vec(schema).unwrap());
     trial(&blank);
+    let mut limit = blank.clone();
+    limit["schemaVersion"] = json!(4294967295u32);
+    trial(&limit);
+    limit["styles"] = json!([{"field":"u", "bit":0, "codec":"u8", "default":1, "keywords":1}]);
+    trial(&limit);
+    limit["styles"][0]["keywords"] = json!("Distinct");
+    limit["styles"][0]["hosts"] =
+        json!([{"host":"a","on":"b","fidelity":"c","why":"d","note":true}]);
+    trial(&limit);
+    limit["styles"][0]["text"] = json!(3);
+    trial(&limit);
     for key in blank.as_object().unwrap().keys() {
         let mut schema = blank.clone();
         schema.as_object_mut().unwrap().remove(key);
@@ -599,6 +614,10 @@ fn input_cases() {
         trial(&invalid);
     }
     for (key, row) in [
+        (
+            "colors",
+            json!(["a", "a", "b", "c", "d", "e", "f", "g", "i"]),
+        ),
         ("props", json!({"id":65536,"name":"foo","kind":"text"})),
         ("nodeTypes", json!({"id":256,"name":"foo"})),
         ("metrics", json!([true])),
@@ -627,6 +646,10 @@ fn input_cases() {
     trial(&invalid);
     let json = schema.to_string();
     for (a, b) in [
+        (
+            "\"field\":\"alt_width\"",
+            "\"field\":\"a\",\"field\":\"alt_width\"",
+        ),
         ("alt_width", "alt_\\u0077idth"),
         ("a_b", "\\uD83D\\uDE00_b"),
         ("a_b", "a\\q"),

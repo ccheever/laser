@@ -168,3 +168,19 @@ host	read	op: 2, key: 2	op: 2, key: 1
 host	cancel	if completion>1:	if completion>2:
 host	failure	as_u64(op)+4	as_u64(op)+3
 host	write	op: 5, key: 5	op: 5, key: 4
+masks	copy	plan[4+i]=take	plan[4+i]=clear
+masks	reset	authored[i]&(~take)	authored[i]|(~take)
+masks	presence	(mask[i]&(~clear))|take	(mask[i]&(~clear))&take
+masks	authorship	written[i]&(~take)	written[i]|(~take)
+masks	unset	authored: false, edit plan:	authored: true, edit plan:
+masks	mark	written[i]|drop	written[i]&drop
+masks	changed	if authored: mismatch	if not authored: mismatch
+masks	width	changed.len!=4	changed.len==4
+driver	truncate	if rows.len-p<18: return -1	if rows.len-p<=18: return -1
+driver	inheritedText	if phase==0 and (not num_utf8(field)	if phase!=0 and (not num_utf8(field)
+transfers	initialRare	dstRare and srcRare	dstRare or srcRare
+transfers	initialCold	dstCold and srcCold	dstCold or srcCold
+transfers	overlap	(rare[i]&cold[i])!=0	(rare[i]&cold[i])==0
+transfers	lastWord	word*64+index	word*63+index
+transfers	short	if n>ids.len:	if n>=ids.len:
+transfers	presence	mask[i]|selection[i]	mask[i]&selection[i]

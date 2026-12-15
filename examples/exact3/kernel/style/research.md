@@ -495,3 +495,32 @@ code. The next invocation runs the script as the last command.
 files. Copied them unchanged. The other 132 vendored files still
 match. There were no style writer directories or requests. Compiler
 update 2 still applies.
+
+## Patch storage and selection
+
+[observed] The first overlay replaces apply_patch, clear,
+clear_authored, cleared_mask and copy_rows. In scratch, 170 mask
+cases and 416 transfer cases agreed with the original methods. The
+first set checks both masks and representative values. The second
+includes a singleton selection for each of 256 IDs plus 160 cases
+crossing both ends' rare and cold states. K decides whether a block
+can remain absent, selects IDs and orders the assignments. The Rust
+boundary retains typed fields and the original relative-value copier.
+The overlay reuses K-emitted field assignments by ID and rewrites only
+the compilation copy of schema.rs.
+
+[observed] Adding a raw u8 row to the oracle without its required
+metadata failed first with ``schema: style `u` default must be a number``
+at build/codec.rs:88 and then with `schema: u8 rows need keywords` at
+driver.inc:306. These were invalid positive fixtures. Added a numeric
+default and keyword name to the valid row. The invalid keyword-type
+case still expects a refusal. The first scratch replay of the column
+boundary test also failed with ``expected binding name; found `out``
+and then `LSR1003 aliasing conflict on image`. Use a named buffer
+and a second private image for the next parse.
+
+[observed] At the five-method checkpoint the combined check passed
+4,624 vectors in 237 tests on the three arms and Wasm. All 184
+seeded changes failed. The stock and adapted packages each passed 153
+style and 30 SVG tests. The adapter matched 3,070 runtime cases and
+1,549 generator cases and preserved the generated file byte for byte.

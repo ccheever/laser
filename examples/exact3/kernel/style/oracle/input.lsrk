@@ -39,3 +39,23 @@ fn test_ks_build_capacity() -> bool:
 		if count<=0 or count>32: return false
 		if ks_build_path(index:, edit dst: buf.as_mut_slice().take_mut(0))!= -2-count: return false
 	return ks_build_path(index: 10, edit dst: buf.as_mut_slice())== -1
+
+@export_abi
+fn test_ks_column_boundaries() -> bool:
+	facets fuel
+	var image: FixedArray[u8,512]=fixed_new()
+	var refs: FixedArray[u32,64]=fixed_new()
+	var buffer: FixedArray[u8,8]=fixed_new()
+	let json=b"[[\"Foo\",\"a\",\"b\",\"c\",\"d\",\"e\",\"f\",\"g\"],{},true,false,123]"
+	if sc_compile(s: json, edit dst: image.as_mut_slice(), edit refs: refs.as_mut_slice())==0: return false
+	let im=image.as_slice()
+	for j in 1..<4:
+		let item=ks_input_child(image: im, node: 1, index: j)
+		if ks_input_kind(image: im, node: item)!=4: return false
+	let x=ks_input_child(image: im, node: 1, index: 4)
+	if ks_input_keywords(image: im, node: x, pos: 0, edit dst: buffer.as_mut_slice())!=4294967296: return false
+	var table: FixedArray[u8,512]=fixed_new()
+	let colors=b"[[\"Foo\",\"a\",\"b\",\"c\",\"d\",\"e\",\"f\",\"g\"]]"
+	if sc_compile(s: colors, edit dst: table.as_mut_slice(), edit refs: refs.as_mut_slice())==0: return false
+	if ks_input_colors(image: table.as_slice(), node: 1, edit dst: buffer.as_mut_slice().take_mut(6))!=SC_NONE: return false
+	return ks_input_colors(image: table.as_slice(), node: 1, edit dst: buffer.as_mut_slice().take_mut(7))==7

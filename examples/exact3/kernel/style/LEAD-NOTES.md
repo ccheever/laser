@@ -26,3 +26,12 @@ and the first and second numeric arguments in needed and available.
 A nested property, easing or spring ordinal goes in needed. Borrow any
 static message separately for the lifetime of the call. The lead owns
 ks_decode_error_from_style_domain_error and ks_error_format.
+
+## Patch and transfer interface
+
+The lead supplies ks_style_props_apply_patch, ks_style_props_clear,
+ks_style_props_clear_authored, ks_style_props_cleared_mask and
+ks_style_props_copy_rows. See the README for the four-word masks
+and commit order. The rows and wire writers can use these directly
+in the combined build. Keep relative-row transport and payload
+operations separate from the decision about which IDs to copy.

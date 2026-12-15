@@ -461,7 +461,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 1,859 Rust lines and the adapters have 952. The benchmark
+The harness has 2,068 Rust lines and the adapters have 1,091. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -485,7 +485,7 @@ separate, admits_auto, refuses_percent and ends. Success returns a
 byte length, -1 indicates malformed input, and -2 minus the length
 requests more capacity. A diagnostic carries bit 32 and its own
 length. The generator example supplies typed data for unit comparisons.
-The integrated build reads the schema through the host protocol. Generated row operations remain Rust pending their K ports.
+The integrated build reads the schema through the host protocol. The generated runtime is partly ported as described below.
 
 `ks_codec_emit` selects a Rust storage type, read or write expression,
 copy flag, optional grid dispatch or storage path. The adapter transports
@@ -519,8 +519,8 @@ first occurrence and sends grid rows through their own dispatch.
 
 `ks_generated_safe_area_bits` trims plan text and calls the schema
 provider's sc_ignore. All ones indicates a refusal. The Rust adapter
-converts the result to Option<u8>. The build output still implements
-the runtime storage and row methods in Rust.
+converts the result to Option<u8>. Typed payloads still live in Rust.
+The K selection and mask operations are described below.
 
 `ks_decode_error_from_style_domain_error` converts a KsError in domain
 1 into domain 2. The domain and payload conventions are in LEAD-NOTES.md.
@@ -559,3 +559,27 @@ for each sweep. The harness assembles the affected K tests and reads
 the committed vectors. [Equivalent changes](mutation-survivors.tsv)
 are listed with their reasons. The normal check additionally reruns
 the deterministic faults in oracle/mutations.tsv.
+
+## Patch and copy operations
+
+All masks contain four little-endian u64 words in StyleId order.
+`ks_style_props_apply_patch`, `ks_style_props_clear` and
+`ks_style_props_clear_authored` prepare four masks for a commit.
+Copy from defaults for the first mask and the patch for the second.
+The third and fourth are the new presence and writer masks.
+`ks_style_props_cleared_mask` compares the requested clear with
+both current masks and returns only changed rows.
+
+`ks_style_props_copy_rows` emits row IDs in the schema writer's order
+and computes the resulting mask. It skips a rare or cold block when
+both sides are still initial. Overlapping groups or malformed mask
+widths return -1. Insufficient capacity returns -2 minus the number
+of IDs and leaves the published mask intact. Discard the partial
+ID buffer in that case.
+
+For integration the build script saves a second copy of the generated
+source with five method bodies replaced. The adapter executes the
+returned ID list with typed projections from the K generator.
+Rust retains typed payloads, Arc storage and the relative-row copy
+until those types have K owners. The test compares the first generated
+file byte for byte with the original and compiles the second.

@@ -10,7 +10,7 @@ kernel/style/src/corner.rs,325,src,untouched,0,,Group shapes
 kernel/style/src/corner/tests.rs,136,test,untouched,0,,Group shapes
 kernel/style/src/decorations.rs,260,src,untouched,0,,Group properties_text
 kernel/style/src/error.rs,423,src,partial,3,error.lsrk error_names.lsrk debug.lsrk debug_data.lsrk,All domain conversions and both Display methods. Rust retains trait derivations and transport.
-kernel/style/src/generated.rs,32,src,partial,3,generated.lsrk vendor/kernel/schema,SafeArea::bits runs in K. The generated runtime and other reexports remain Rust.
+kernel/style/src/generated.rs,32,src,partial,3,generated.lsrk masks.lsrk transfer.lsrk vendor/kernel/schema,SafeArea::bits and patch clear and copy decisions run in K. Rust holds typed data and relative rows. Other runtime operations and reexports are pending.
 kernel/style/src/gradient.rs,1180,src,untouched,0,,Group gradients
 kernel/style/src/gradient/placed.rs,146,src,untouched,0,,Group gradients
 kernel/style/src/gradient/tests.rs,675,test,untouched,0,,Group gradients

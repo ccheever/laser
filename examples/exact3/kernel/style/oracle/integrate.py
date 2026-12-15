@@ -29,6 +29,13 @@ def overlay(dest, trace):
     driver=Path("oracle/adapter/driver_adapter.rs")
     shutil.copyfile(driver,example.parent/"driver.inc")
     apply_errors(source,Path("oracle/adapter"))
+    shutil.copyfile("oracle/adapter/transfer_adapter.rs",crate/"k_build/transfer_adapter.inc")
+    shutil.copyfile("oracle/adapter/mask_adapter.rs",crate/"k_build/mask_adapter.inc")
+    shutil.copyfile("oracle/adapter/mask_overlay.rs",crate/"k_build/mask_overlay.rs")
+    generated=source/"generated.rs"
+    code=generated.read_text()
+    assert '"/schema.rs"' in code
+    generated.write_text(code.replace('"/schema.rs"','"/forwarded.rs"'))
     lib = source/"lib.rs"
     prefix = lib.read_text().split("// A terminal host")[0]
     lib.write_text(prefix+Path("oracle/adapter/diagnostic.rs").read_text())
