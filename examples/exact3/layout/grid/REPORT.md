@@ -25,7 +25,7 @@ cancellation test passed. The ignored incremental reuse test failed on
 uncached seed 1 with identical Rust and adapter tree dumps.
 
 * All 30 shared records and 198 fields imported correctly. The joined
-  archive had 1,659 sites approved by Lean and 699 residual. The native
+  archive had 1,674 sites approved by Lean and 700 residual. The native
   build passed without a Rust source checkout.
 * Names passed 45 tests with 594 recorded operations, 14 fixed mutations,
   64 owner cycles, 21 adapter probes, 23,800 additional native comparisons,
@@ -36,11 +36,12 @@ uncached seed 1 with identical Rust and adapter tree dumps.
 * Placement passed 472 tests, including 69 traces covering 5,492 steps
   and two allocation refusals. The native owner passed 243 sequences.
   The portable subset covers 227 Wasm cases. All 36 fixed mutations
-  were rejected.
-* Tracks covers 7,480 vectors in 219 tests and 63 fixed mutations.
+  were rejected. In a [separate comparison](place/oracle/stress.json),
+  both implementations agreed through 478,914 calls on 4,096 trees.
+* Tracks covers 7,543 vectors in 225 tests and 63 fixed mutations.
   Sizing covers 76 tests including 64 axes with 3,885 steps, 8 width
   sequences and 48 fixed mutations.
-* Extended checks passed 222 tracks and 91 sizing tests, 124 spread
+* Extended checks passed 229 tracks and 91 sizing tests, 124 spread
   transactions and 96 sizing owner sequences. [Lead samples](oracle/mutation-sample.tsv)
   and [provider samples](oracle/provider-mutation-sample.tsv) rejected
   141 of 144 changes. Three were [equivalent](mutation-survivors.tsv).
@@ -53,7 +54,9 @@ uncached seed 1 with identical Rust and adapter tree dumps.
   open. The crate has not reached rung 3 as a whole.
 * Both staffed lanes now include the split unit declarations. The lead
   stages core_power before percentage in both checks, adds thin LTO for
-  the tracks harvest on macOS and gives each run a separate Cargo target.
+  the tracks harvest on macOS and gives each run a separate Cargo target. The tracks handoff added
+  63 cases before its vector refresh. The root runner stages the missing
+  rows by digest and compares them against the pinned Rust harness.
   The latest sizing owner links the shared track math and stages.
   [Lead notes](LEAD-NOTES.md) give the exact requests and decisions.
 * The Wasm runtime lacks LaserArena. Names storage and placement remain
@@ -62,9 +65,9 @@ uncached seed 1 with identical Rust and adapter tree dumps.
 * Owner handles lack the original cross-thread traits. The adapter has
   bounded slice lengths and cannot propagate every private allocation
   failure. It copies results into the types required by the Rust frame.
-* Placement took 71.08% longer and the joined solve took 32.89% longer
-  at the median of 15 pairs. Joined ranks 4 and 12 were +30.61% and
-  +34.16%. Median peak process RSS was 3,817,472 bytes for Rust and
+* Placement took 71.08% longer and the joined solve took 33.75% longer
+  at the median of 15 pairs. Joined ranks 4 and 12 were +14.42% and
+  +55.87%. Median peak process RSS was 3,850,240 bytes for Rust and
   3,915,776 for K. These measurements do not establish parity.
 
 The lane brief excludes reviewers and remote commands. No panel ran.

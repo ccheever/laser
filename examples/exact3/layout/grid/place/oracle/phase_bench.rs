@@ -112,7 +112,13 @@ fn sample(tree: &SimpleTree, node: NodeKey, k: bool, iterations: u32) -> (u128, 
     (start.elapsed().as_nanos(), black_box(hash))
 }
 
+mod phase_stress;
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("stress") {
+        phase_stress::exercise();
+        return;
+    }
     let (tree, root) = fixture();
     let iterations = 512;
     let run = |k| sample(&tree, root, k, iterations);

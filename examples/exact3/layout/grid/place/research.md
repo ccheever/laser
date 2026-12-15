@@ -98,3 +98,18 @@ bytes for Rust and 3,031,040 for K. The line-only microbenchmark changed
 by +142.25% over ten pairs. The shared machine and the cost of crossing
 the adapter at every step limit the interpretation. See the [raw memory
 measurements](oracle/placement.json). Keep the shipping Rust solver.
+
+## Independent placement stress run
+
+`./place/check.sh stress` drives the original Rust placement and the same
+native adapter used by the joined tests side by side, without decoding a
+precomputed phase list. Seed 0xa13847b9 generates 4,096 trees. The driver
+alternates raw and measured walks, both axes and both packing modes,
+including hidden, display-contents and positioned children. It compares
+the return value, refusal and both axis bounds at every call and checks
+the final key order, ranges and coverage before retirement.
+
+The [run](oracle/stress.json) matched through 478,914 charged steps with
+3,637 completed placements and 459 matching refusals. Constructor
+refusals contribute no steps. Every successfully constructed placement
+is retired on both paths.

@@ -57,6 +57,8 @@ fn main() {
             let mut track = [0; 9];
             if at != u32::MAX {
                 assert!((first..end).contains(&at));
+                assert_eq!(session.requested(1, at).unwrap(), u32::MAX - 1);
+                assert_eq!(session.requested(1, at + 1).unwrap(), at);
                 let t = &v[7 + (at - first) as usize * 12..];
                 track = [
                     t[0] as u64,

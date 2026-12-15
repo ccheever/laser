@@ -97,7 +97,14 @@ def phase_bench(abi, flags):
         src,'-Lnative='+str(abi),'-lstatic=place','-lstatic=cells','-o',lib,cwd=rust)
     exe=work/'phase-bench'
     run('rustc',root/'oracle/phase_bench.rs',*flags,'--extern=gd_place='+str(lib),'-o',exe,cwd=rust)
-    measure(run,exe,'placement')
+    if sys.argv[1:]==["stress"]:
+        done,refused,steps=map(int,run(exe,'stress').split())
+        assert done>0 and refused>0 and done+refused==4096 and steps>done
+        evidence['stress']=dict(completed=done,refused=refused,steps=steps)
+        Path('oracle/stress.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        print(evidence['stress'],flush=True)
+    else:
+        measure(run,exe,'placement')
 
 def main():
     src=work/'place.lsrk'
@@ -129,6 +136,9 @@ def main():
         owner_checks(abi)
         return
     flags=harness()
+    if sys.argv[1:]==["stress"]:
+        phase_bench(abi,flags)
+        return
     if sys.argv[1:]==["bench"]:
         os.environ["GD_ABI"]=str(abi/"place.rs")
         run("rustc",root/"oracle/bench.rs",*flags,"-Lnative="+str(abi),"-lstatic=place","-o",work/"bench",cwd=rust)

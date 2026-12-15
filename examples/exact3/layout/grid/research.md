@@ -479,13 +479,51 @@ the first cap is exhausted. All 222 tracks and 91 sizing tests passed.
 | Workload | Median change | Ranks 4 to 12 | Rust RSS | K RSS |
 |---|---:|---:|---:|---:|
 | [48-child placement](place/oracle/placement.csv) | +71.08% | +7.06 to +84.55% | 3096576 | 3031040 |
-| [16-child grid solve](oracle/joined-solve.csv) | +32.89% | +30.61 to +34.16% | 3817472 | 3915776 |
+| [16-child grid solve](oracle/baselines/placement/joined-solve.csv) | +32.89% | +30.61 to +34.16% | 3817472 | 3915776 |
 
 Peak process RSS is in bytes, median of three launches. For the joined
-solve, the [Rust repeat control](oracle/joined-solve.json) changed by
+solve, the [Rust repeat control](oracle/baselines/placement/joined-solve.json) changed by
 -0.74% at the median. The machine was shared. The checksums include
 geometry and charged work for all 128 solves per arm per pair. The
 placement sample includes both order restoration and the copy into
 the Rust frame. It uses 512 placements per arm per pair. These results
 leave a regression on both workloads. Keep shipping Rust. Recheck the
 transfer costs when the frame can borrow the published K entries.
+
+### Updated tracks input and bounds checks
+
+Commit f785e2012 adds bounds on table slots and requested tracks and
+checks signed multiplication and division before reporting a Rust
+arithmetic failure. The two-session replay now probes just below and
+exactly at the requested count boundary. The first harvest failed on
+`AssertionError: oracle/vectors.tsv differs from fresh output`. The
+7,480 earlier rows were an exact ordered subsequence of 7,543. The
+[63 extra rows](oracle/extra-tracks.tsv) record the zero-based insertion
+locations and the new Rust results. Staging checks the original digest
+before insertion and the full digest afterward. The group still compares
+all bytes against a new invocation of the Rust harness.
+
+Both new private track tests and the expanded input run on native and
+bounded Wasm. Four more boundary probes bring the extended tracks replay
+to 229. One tests an addition outside a comparison. Its first term is
+1 + 2^-30 and its second is -1. A premature f32 conversion of the first
+term would lose the residual. That fault and the removal of the count
+guard both survived the initial sample, then failed the extended checks.
+The [placement stress run](place/oracle/stress.json) separately compared
+4,096 complete walks through both child iterator variants.
+
+The first placement mutation run after adding gd_place_after stopped on
+`AssertionError: if i.tag==3: return 2`. That fragment also appeared in
+the scan. Both axis mutations now target the indented scan branch alone.
+The release build after the tracks merge recorded 1,674 approved and 700
+residual sites in the production join. The latest integration uses the
+same tested layout snapshot as c8feb31a0. Upstream later added a bad-ID
+diagnostic to the API length resolver. The grid join uses the earlier
+snapshot with validated IDs. The shared types are identical.
+
+The [new joined sample](oracle/joined-solve.csv) at 737ee4492 showed
++33.75% median elapsed time, with ranks 4 and 12 at +14.42% and +55.87%.
+The Rust control changed by -0.02% at the median. Median process peak
+RSS was 3,850,240 bytes for Rust and 3,915,776 for K. The [raw RSS
+values](oracle/joined-solve.json) include three launches per arm. Keep
+the same decision on adoption.

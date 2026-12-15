@@ -23,35 +23,35 @@ sizing/step.lsrk	4	1	!=	==	refused	4	if dirty.len!=0:
 sizing/step.lsrk	22	1	==	!=	refused	4	let flexible=s.key==0
 sizing/step.lsrk	46	1	==	!=	refused	4	if s.phase==GD_SZ_INITIALIZE:
 sizing/step.lsrk	54	1	s.index<item_count	true	refused	4	if s.index<item_count:
-tracks/breadth.lsrk	30	1	==	!=	refused	4	if tag==LA_GRID_TRACK_SIZE_FR:
-tracks/breadth.lsrk	48	1	a.diagnostic!=0	true	refused	4	if a.diagnostic!=0: return r
-tracks/breadth.lsrk	54	1	or	and	refused	4	if b.diagnostic!=0 or not b.present: return r
-tracks/breadth.lsrk	89	1	low.tag==GD_FIXED	false	refused	4	if low.tag==GD_FIXED: t.base=low.raw
-tracks/lengths.lsrk	18	1	not	(removed)	refused	3	if not gd_track_relative(e): return f32_to_f64(px)
-tracks/lengths.lsrk	30	1	or	and	refused	4	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
-tracks/lengths.lsrk	66	1	depth>0	false	refused	3	while depth>0:
-tracks/lengths.lsrk	127	1	r.reads and not basis.present	false	refused	4	if r.reads and not basis.present: return r
-tracks/math.lsrk	97	1	<	<=	refused	2	requires denominator.hi!=0 or denominator.lo!=0 or (total<=2147483647 and (weight.hi<0 or (weight.hi==0 and weight.lo<=0x7fffffffffffffff)))
-tracks/math.lsrk	97	1	or	and	refused	2	requires denominator.hi!=0 or denominator.lo!=0 or (total<=2147483647 and (weight.hi<0 or (weight.hi==0 and weight.lo<=0x7fffffffffffffff)))
-tracks/math.lsrk	98	1	total<=2147483647 and gd_track_small(denominator) and gd_track_small(weight)	false	refused	5	if total<=2147483647 and gd_track_small(denominator) and gd_track_small(weight):
-tracks/math.lsrk	107	1	!=	==	refused	2	let negative=((total<0)!=(weight.hi<0))!=(denominator.hi<0)
-tracks/owner.lsrk	27	1	not v.present	false	refused	2	if not v.present: return false
-tracks/owner.lsrk	39	1	gd_spread_needs_track(s)	false	refused	2	if gd_spread_needs_track(s): return s.first+s.cursor
-tracks/owner.lsrk	39	1	gd_spread_needs_track(s)	true	refused	2	if gd_spread_needs_track(s): return s.first+s.cursor
-tracks/owner.lsrk	62	1	==	!=	refused	2	return a.status==2
+tracks/breadth.lsrk	30	1	==	!=	refused	3	if tag==LA_GRID_TRACK_SIZE_FR:
+tracks/breadth.lsrk	32	1	bits>=0x7f800000	true	refused	3	if bits>=0x7f800000:
+tracks/breadth.lsrk	79	1	==	!=	refused	5	if low.tag==GD_FLEX or low.tag==GD_FIT:
+tracks/breadth.lsrk	117	1	r<0	true	refused	4	if r<0: return as_u32(r+n)
+tracks/lengths.lsrk	61	1	(code&7)<=3	true	refused	3	if (code&7)<=3: compare[depth+1]=1
+tracks/lengths.lsrk	104	1	==	!=	refused	3	if v.tag==LA_LENGTH_VALUE_PX: px=f32_to_f64(f32_from_bits(v.word))
+tracks/lengths.lsrk	107	1	(v.word&0x7fffffff)>=0x7f800000	false	refused	3	if (v.word&0x7fffffff)>=0x7f800000:
+tracks/lengths.lsrk	113	1	true	false	refused	3	r.reads=true
+tracks/math.lsrk	20	1	v<0	false	refused	5	if v<0: return GdWide(lo: as_u64(v), hi: -1)
+tracks/math.lsrk	107	1	<	<=	refused	5	if high.hi!=0 or hi<low.hi: return 1
+tracks/math.lsrk	110	1	and	or	refused	5	if minimum and denominator.hi== -1 and denominator.lo==0xffffffffffffffff: return 3
+tracks/math.lsrk	116	1	and	or	refused	2	requires denominator.hi!=0 or denominator.lo!=0 or (total<=2147483647 and (weight.hi<0 or (weight.hi==0 and weight.lo<=0x7fffffffffffffff)))
+tracks/owner.lsrk	33	1	false	true	refused	2	if states.len!=0 or first>end or end>4096: return false
+tracks/owner.lsrk	33	1	or	and	refused	2	if states.len!=0 or first>end or end>4096: return false
+tracks/owner.lsrk	39	1	gd_spread_needs_track(s)	false	refused	2	if gd_spread_needs_track(s):
+tracks/owner.lsrk	41	1	index>=count	false	refused	2	if index>=count: return 4294967294
 tracks/planned.lsrk	28	1	plan.generation==0	false	refused	4	if plan.generation==0: plan.generation=1
-tracks/planned.lsrk	32	1	==	!=	refused	4	if index>=cells.len or plan.generation==0: return false
-tracks/planned.lsrk	58	1	pos==0	false	refused	4	if pos==0:
+tracks/planned.lsrk	32	1	==	!=	refused	3	if index>=cells.len or plan.generation==0: return false
+tracks/planned.lsrk	58	1	pos==0	false	refused	3	if pos==0:
 tracks/planned.lsrk	61	1	<	<=	refused	0	for i in 0..<cells.len:
 tracks/spread.lsrk	63	1	gd_intrinsic_stage_grows_base(stage) or (spanning and t.growing_limit_group!=info.group)	true	refused	4	if gd_intrinsic_stage_grows_base(stage) or (spanning and t.growing_limit_group!=info.group):
-tracks/spread.lsrk	113	1	true	false	refused	3	if s.space<=0 or s.affected==0: return true
+tracks/spread.lsrk	113	1	true	false	refused	5	if s.space<=0 or s.affected==0: return true
 tracks/spread.lsrk	144	1	not gd_spread_finish_round(edit s:)	false	refused	3	if not gd_spread_finish_round(edit s:): action.status=1
 tracks/spread.lsrk	173	1	a.kind==1	false	refused	4	if a.kind==1: return gd_planned_tracks_or_insert(edit plan:, index: a.index, value: a.value, edit cells:)
 tracks/stages.lsrk	60	1	stage==GD_STAGE_MAX_CONTENT	true	refused	4	if stage==GD_STAGE_MAX_CONTENT: return t.min_tag==GD_MAX_CONTENT
 tracks/stages.lsrk	71	1	gd_intrinsic_stage_grows_base(stage)	false	refused	3	if gd_intrinsic_stage_grows_base(stage): return track.base
-tracks/stages.lsrk	103	1	==	!=	refused	3	if stage==GD_STAGE_MINIMUM:
+tracks/stages.lsrk	103	1	==	!=	refused	4	if stage==GD_STAGE_MINIMUM:
 tracks/stages.lsrk	119	1	stage==GD_STAGE_MIN_LIMIT and track.has_limit==0	false	refused	4	if stage==GD_STAGE_MIN_LIMIT and track.has_limit==0: track.growing_limit_group=group
-tracks/table.lsrk	20	1	at==GD_TRACK_EXPLICIT	true	refused	3	if at==GD_TRACK_EXPLICIT: track=sizes.at(explicit.index)
-tracks/table.lsrk	20	1	at==GD_TRACK_EXPLICIT	false	refused	3	if at==GD_TRACK_EXPLICIT: track=sizes.at(explicit.index)
-tracks/table.lsrk	22	1	at!=GD_TRACK_ABSENT	true	refused	3	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)
-tracks/table.lsrk	22	1	at!=GD_TRACK_ABSENT	false	refused	4	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)
+tracks/table.lsrk	26	1	or	and	refused	3	if implicit.count>GD_TRACK_ABSENT or implicit.start>sizes.len: return gd_track_bad_slot()
+tracks/table.lsrk	27	1	implicit.count>sizes.len-implicit.start	false	refused	4	if implicit.count>sizes.len-implicit.start: return gd_track_bad_slot()
+tracks/table.lsrk	28	1	false	true	refused	3	let at=gd_track_select(index:, count:, present: false, implicit_count: implicit.count)
+tracks/table.lsrk	29	1	at!=GD_TRACK_ABSENT	true	refused	4	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)

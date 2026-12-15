@@ -35,6 +35,7 @@ offline Cargo cache.
 | `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
+| `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
 | `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
 | `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all six module replacements and the geometry adapter. |
 
@@ -63,10 +64,10 @@ The shell launchers add 46 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 862 | 886 | 188 | 21 | 217 |
+| oracle | 864 | 902 | 201 | 21 | 217 |
 | geometry/oracle | 628 | 183 | 236 | 35 | 197 |
-| tracks/oracle | 805 | 430 | 257 | 15 | 419 |
-| place/oracle | 1023 | 258 | 174 | 27 | 413 |
+| tracks/oracle | 999 | 471 | 322 | 15 | 432 |
+| place/oracle | 1175 | 269 | 174 | 27 | 413 |
 | sizing/oracle | 505 | 377 | 181 | 18 | 289 |
 
 ## Public interface
