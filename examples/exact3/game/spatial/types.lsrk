@@ -320,3 +320,34 @@ record SpaceMeter:
 	slot: u32
 	bytes: u32
 	ok: bool
+
+record SpaceSwarm:
+	seed: u64
+	cell: f32
+	coarse: u32
+	population: u32
+	ticks: u32
+	hunters: u32
+	movers: u32
+	hunter_layer: u32
+	prey_layer: u32
+	prey_max: f32
+	singles: u32
+	width: u32
+
+record SpaceSpawn:
+	position: SpacePoint3
+	half: SpacePoint3
+	zero: f32
+	sine: f32
+	cosine: f32
+	layer: u32
+	ok: bool
+
+record SpaceSurvey:
+	op: u32
+	a: SpacePoint3
+	b: SpacePoint3
+	distance: f32
+	k: u32
+	mask: u32
