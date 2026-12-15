@@ -311,3 +311,15 @@ impl Doc {
         d.close();d
     }
 }
+pub type Bound=std::collections::BTreeMap<String,std::collections::BTreeMap<String,Vec<String>>>;
+impl Doc{
+    pub fn chord(s:&str)->Self{let mut d=Self::new();d.open(T_STR,s,Span::point(1,1));d.close();d}
+    pub fn world(f:&File,m:&Bound)->Self{
+        let mut d=Self::start(f);
+        let at=Span::point(1,1);
+        for (surface,keys) in m {d.open(T_ALLOW,surface,at);for (code,names) in keys{
+            d.open(T_EVENT,code,at);for n in names{d.leaf(T_ACTION,n,at)}d.close()
+        }d.close()}
+        d.close();d
+    }
+}

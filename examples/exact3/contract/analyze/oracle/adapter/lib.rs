@@ -64,3 +64,18 @@ pub fn check_properties(c:&contract_syntax::Component,fns:&[contract_syntax::FnD
     errors(11,&d)
 }
 pub fn resource_clock_warnings(f:&File)->Vec<AnalyzeError>{errors(12,&Doc::file(f))}
+fn word(bytes:&mut &[u8])->usize{
+    let value=u32::from_le_bytes(bytes[..4].try_into().unwrap());
+    *bytes=&bytes[4..];value as usize
+}
+pub fn chord_codes(chord:&str)->(Vec<&str>,Vec<String>){
+    let data=run(13,&Doc::chord(chord));
+    let mut b=&data[..];
+    let mods=(0..word(&mut b)).map(|_|{let a=word(&mut b);let z=word(&mut b);&chord[a..z]}).collect();
+    let mut codes=vec![];
+    while !b.is_empty(){codes.push(text(&mut b))}
+    (mods,codes)
+}
+pub fn declares_shortcuts(f:&File)->bool{run(14,&Doc::file(f))[0]!=0}
+pub fn check_windows_shortcuts(f:&File)->Vec<AnalyzeError>{errors(15,&Doc::file(f))}
+pub fn check_shortcut_keys(f:&File,m:&wire::Bound)->Vec<AnalyzeError>{errors(16,&Doc::world(f,m))}

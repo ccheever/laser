@@ -32,12 +32,12 @@
         }
       ],
       "native64": {
-        "approved": 1813,
-        "residual": 477
+        "approved": 2082,
+        "residual": 566
       },
       "wasm32": {
-        "approved": 1813,
-        "residual": 477
+        "approved": 2082,
+        "residual": 566
       }
     },
     "2": {
@@ -87,7 +87,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "134 7 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\n"
+          "refused": "355 7 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -98,7 +98,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "131 7 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\n"
+          "refused": "352 7 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -197,6 +197,50 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
+          "refused": "140 13 4 \u0000\u0000\u0000\u0000 \u0000\u0000\u0000\u0000F1\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ws it never presses this button; choose another (LLP 1115.004 D9.6)\u0000analyze-shortcut-windows-reserved\u0000\u0003\u0000\u0000\u0000`aria-keyshortcuts` \"Control+Alt+Delete\" is a chord Windows keeps for its security screen, so on Windows it never presses this button; choose another (LLP 1115.004 D9.6)\u0000analyze-shortcut-meta-only\u0000\u0003\u0000\u0000\u0000`aria-keyshortcuts` \"Meta++\" has no Control chord beside it: on Windows `Meta` is the Window\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "Actions` or the shortcut\u0000analyze-shortcut-world-key\u0000\u0003\u0000\u0000\u0000`aria-keyshortcuts` \"Meta++\" takes NumpadAdd pressed with exactly Meta held: while this button shows, surface `Game` does not hear that press as `add`, though NumpadAdd with other modifiers still reaches it; the shortcut presses the button first on every host (LLP 1132 D11); drop NumpadAdd from `Actions` or the shortcut, or bind another key\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "342 14 1 \u0000 \u0001\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
           "refused": "sign\u0000\u0012\u0000\u0000\u0000`n` is read through derive `e` \u2192 derive `d` after its assignment at line 8. Reads see the state before the action; writes publish together. Bind the intended value before assigning and read the binding: for the new value, ``let next = count + 1; count = next; label = `n=${next}` ``; for the old value, ``let was = count; count = count + 1; label = `n=${was}` ``.\u0000\u0000\u000f\u0000\u0000\u0000`n` is assigned here\u0000\n"
         },
         {
@@ -234,11 +278,11 @@
         }
       ],
       "stock": 2,
-      "vectors_sha256": "c43110cd3f9067621a235d7d6d0767911caa998be84675d0758829b758cd1892",
-      "wasm": 136,
+      "vectors_sha256": "9ce68f1130030b51ff1883478490b6e0e3931b2574733f57ae40372cd013e73a",
+      "wasm": 357,
       "vendor_tests": 1,
-      "three_arm": 136,
-      "mutations": 15
+      "three_arm": 357,
+      "mutations": 19
     },
     "3": {
       "commands": [
@@ -255,5 +299,5 @@
       "ignored": 3
     }
   },
-  "source": "d4c0512af9ef5a433b5c382d45ac0dab004db67d3f154e7e0a927284bebd9956"
+  "source": "54b79bfef55f38cd317da6b3ae48d34a9464943cbd0a35deea1a0af98aaf119c"
 }

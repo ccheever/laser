@@ -112,6 +112,30 @@ fn main(){
             emit(11,&d,ca::check_properties(&e.root,&f.fns,&[p]));
         }
     }
+    for chord in ["", "Shift+","++","Meta++","Alt+Shift+Plus","Shift+Control+J","Space","Enter","Tab","ArrowDown","F1","F035","F36","F256","F00","Ç","Unknown+a","a\0b+C","Meta+Shift+*"].into_iter().map(String::from)
+        .chain((32u8..=126).flat_map(|c|[format!("{}",c as char),format!("Shift+{}",c as char)])){
+        let (mods,codes)=ca::chord_codes(&chord);
+        let mut bytes=(mods.len() as u32).to_le_bytes().to_vec();
+        for m in mods{
+            let a=(m.as_ptr() as usize-chord.as_ptr() as usize) as u32;
+            bytes.extend(a.to_le_bytes());bytes.extend((a+m.len() as u32).to_le_bytes())
+        }
+        for code in codes{bytes.extend(code.as_bytes());bytes.push(0)}
+        println!("13:{}:{}",hex(&Doc::chord(&chord).data),hex(&bytes))
+    }
+    for src in [
+        "component App\n  view\n    text \"none\"\n",
+        "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+j Alt+Tab Control+Escape Control+Alt+Delete Meta++\" action=\"fire\"\n",
+        "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+Escape Meta+Shift+Escape Alt+F4 Alt+Space Control+j Control+j Shift+* Meta+j\"\n",
+        "component App\n  view\n    Widget(keys=\"Meta+J\")\ncomponent Widget\n  props\n    keys: string\n  view\n    button \"go\" aria-keyshortcuts=keys\n",
+    ]{
+        use std::collections::BTreeMap;
+        let f=contract_syntax::parse(src).unwrap();
+        let m=BTreeMap::from([("Game".into(),BTreeMap::from([("KeyJ".into(),vec!["fire".into(),"move".into()]),("NumpadAdd".into(),vec!["add".into()]),("Digit8".into(),vec!["go".into()])]))]);
+        println!("14:{}:{:02x}",hex(&Doc::file(&f).data),ca::declares_shortcuts(&f) as u8);
+        emit(15,&Doc::file(&f),ca::check_windows_shortcuts(&f));
+        emit(16,&Doc::world(&f,&m),ca::check_shortcut_keys(&f,&m))
+    }
     for s in feeds(){
         let f=contract_syntax::parse(&s).unwrap();
         let checked=contract_types::check(&f, |_|false).unwrap();
