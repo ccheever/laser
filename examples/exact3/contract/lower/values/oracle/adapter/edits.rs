@@ -69,7 +69,7 @@ pub(crate) fn value_edit(
             err,
             &folds,
             &probes,
-            rows.len() as u32,
+            u32::try_from(rows.len()).expect("projection exceeds the K u32 limit"),
             &mut number,
             &mut dst,
         )

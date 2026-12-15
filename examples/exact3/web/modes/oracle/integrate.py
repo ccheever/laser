@@ -24,7 +24,20 @@ pub(crate) use observe::{mode,window_mode};'''
         line+='extern crate web_modes_abi as k;\nmod mode_adapter;\npub(crate) use mode_adapter::{mode,window_mode};'
     if entries:
         entries=Path('oracle/entries.rs').read_text()
-        if not original: entries=entries.replace('    None\n}', '    Some(crate::k::calls())\n}',1)
+        if not original:
+            at=entries.index("fn calls(")
+            end=entries.index("fn observed",at)
+            entries=entries[:at]+"""
+fn calls(export: &str) -> Option<usize> { Some(crate::k::calls(export)) }
+fn incidental() { assert!(!crate::k::web_modes_any(&[]).unwrap()); }
+"""+entries[end:]
+        shape=Path("oracle/shape.rs").read_text()
+        shape+=("""
+fn count(_: &[u8], expected: u32) -> u32 { expected }
+fn first_request(_: u32, _: u32, expected: u32) -> u32 { expected }
+""" if original else Path("oracle/shape_link.rs").read_text())
+        (src/'mode_shape.rs').write_text(shape)
+        line+='\n#[cfg(test)] mod mode_shape;\n'
         (src/'mode_entries.rs').write_text(entries)
         line+='\n#[cfg(test)] mod mode_entries;\n'
     (src/'lib.rs').write_text(lib.replace('pub(crate) mod mode;',line).replace('mod window_mode;',''))
@@ -53,9 +66,22 @@ def link(entries):
     layer=re.search(r'WEB_MODES_LAYER: Slice\[u8\]=b(".*")',Path('ink.lsrk').read_text())[1]
     bindings=(work/'webmodes.rs').read_text()
     if entries:
-        bindings=bindings.replace('LaserError::from_status(st)?;', 'LaserError::from_status(st)?; crate::HITS.with(|n| n.set(n.get()+1));')
-        assert 'HITS.with' in bindings
-        bindings+='\nthread_local! {static HITS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };}\npub fn calls()->u64 { HITS.with(|n| n.get()) }\n'
+        # Count each successful export independently. An unrelated K
+        # helper must never satisfy the guard of the operation under test.
+        marker="LaserError::from_status(st)?;"
+        def instrument(m):
+            return m[0]+f' crate::HITS.with(|hits| hits.borrow_mut().push("{m[1]}"));'
+        pattern=r"let st = unsafe \{ laser_(\w+)\(.*\n    "+re.escape(marker)
+        bindings,hits=re.subn(pattern,instrument,bindings)
+        assert hits and hits==bindings.count(marker)
+        bindings+="""
+thread_local! {
+    static HITS: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+pub fn calls(export: &str) -> usize {
+    HITS.with(|hits| hits.borrow().iter().filter(|&&name| name==export).count())
+}
+"""
     abi.write_text(bindings+f'\npub const LAYER:&str={layer};\n')
     archive=work/'libweb_modes_abi.rlib'
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','web_modes_abi',

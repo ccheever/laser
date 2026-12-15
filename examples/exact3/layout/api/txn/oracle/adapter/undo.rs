@@ -138,7 +138,7 @@ impl LayoutJob {
     }
 
     fn txn_evict(&mut self,key:NodeKey) {
-        let mut program=txn_k::la_txn_evict_program().unwrap();
+        let mut program=txn_k::la_txn_evict_program(self.state.patched_live.contains_key(&key)).unwrap();
         while program!=0 {
             match program&255 {
                 4 => {self.state.caches.remove(&key);}

@@ -1,6 +1,8 @@
 impl Count {
     fn read(name:&str,bytes:&[u8])->Option<Self>{
         let unit=k::web_data_count_read(name.as_bytes(),bytes).unwrap().try_into().ok()?;
+        #[cfg(test)]
+        data_trace("count");
         Some(Self{name:name.into(),unit,#[cfg(test)] work:Default::default()})
     }
     fn run(&self,text:&str)->usize {

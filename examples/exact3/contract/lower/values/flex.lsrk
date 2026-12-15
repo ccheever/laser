@@ -96,4 +96,3 @@ pub fn cl_values_flex_basis_bounds(text: Slice[u8]) -> bool:
 pub fn cl_values_flex_bounds(literal: bool, grow: u64, basis: Slice[u8]) -> bool:
   facets no_gc, fuel
   return not literal or f64_from_bits(grow)>0.0 or cl_values_flex_basis_bounds(basis)
-

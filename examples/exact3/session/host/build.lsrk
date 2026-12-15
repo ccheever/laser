@@ -160,3 +160,16 @@ pub fn host_build_text(src: Slice[u8], single, clear: bool, edit dst: Slice[u8])
 	if w.failed: return -1
 	if r.bad or r.pos!=src.len: return -2
 	return host_result(w)
+
+// Option tags travel separately because every u64 is a valid duration.
+// Only elapsed_ms is selectable; the rest of a step is retained verbatim.
+pub fn host_build_times(ios, clear: bool, edit present: Slice[u8], edit values: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if present.len!=values.len: return false
+	for i in 0..<present.len:
+		if present[i]>1: return false
+	for i in 0..<present.len:
+		if not host_timings(ios:, clear:, present: present[i]!=0):
+			present[i]=0
+			values[i]=0
+	return true

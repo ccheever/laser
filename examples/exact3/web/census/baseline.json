@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [],
   "rung1": {
@@ -9,19 +9,23 @@
       "$LASER build $WORK/webcensus.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libwebcensus.a",
       "$LASER build $WORK/webcensus.lsrk --release --lean --target=wasm32 -o $WORK/webcensus.wasm"
     ],
-    "sha256": "a523c61e6779dac1b13e676e25e65ed13fcde1d6cb663a0c829fd071d3ccfb1a",
+    "base": {
+      "number.lsrk": "006",
+      "text.lsrk": "006",
+      "fields.lsrk": "006"
+    },
+    "sha256": "3bd60b2f51d89647a3f60ea5604c5ec63d4df05f13915d5311551a77fef32f33",
     "native64": {
-      "approved": 3,
-      "residual": 0
+      "approved": 289,
+      "residual": 143
     },
     "wasm32": {
-      "approved": 3,
-      "residual": 0
+      "approved": 289,
+      "residual": 143
     }
   },
   "rung2": {
     "commands": [
-      "rustc --version",
       "rustc -O --edition=2021 oracle/bench.rs -L $WORK -lstatic=webcensus -o $WORK/bench",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench k",
@@ -38,33 +42,33 @@
   "samples": [
     {
       "arm": "rust",
-      "ns": 6197116,
-      "peak_kib": 2164
+      "ns": 23637786,
+      "peak_kib": 2332
     },
     {
       "arm": "k",
-      "ns": 15914584,
-      "peak_kib": 2340
+      "ns": 19007916,
+      "peak_kib": 2316
     },
     {
       "arm": "k",
-      "ns": 15876572,
-      "peak_kib": 2164
+      "ns": 7551275,
+      "peak_kib": 2344
     },
     {
       "arm": "rust",
-      "ns": 8358181,
-      "peak_kib": 2164
+      "ns": 5532087,
+      "peak_kib": 2300
     },
     {
       "arm": "rust",
-      "ns": 6048617,
-      "peak_kib": 2148
+      "ns": 5682880,
+      "peak_kib": 2316
     },
     {
       "arm": "k",
-      "ns": 16905097,
-      "peak_kib": 2164
+      "ns": 45933847,
+      "peak_kib": 2292
     }
   ]
 }
