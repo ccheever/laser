@@ -41,7 +41,7 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = dict(held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
+        labels = dict(fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
             graphql='path ok',paths='text fields expected',write='input expected',
             slot='subject i name init',status='name slots expected',subject='reads expected',
             order='key field served ordered descending account paged result',
@@ -71,7 +71,7 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(port=['port'],work=['bound'],actions=['actions','held','status','slot','subject'],
+    tags=dict(port=['port'],work=['bound','fixture','filter'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
@@ -121,7 +121,7 @@ def harness():
     def section(a,b):
         i=original.index(a)
         return original[i:original.index(b,i)]
-    (work/'work.rs').write_text(section('#[derive','fn source')+section('fn within_descriptor_bound','#[test]')+
+    (work/'work.rs').write_text('use std::fmt::Write; use exact_plan::collection::CollectionPlan;\n'+section('#[derive','fn visits')+section('fn seeded_filter_visits','#[test]')+section('fn within_descriptor_bound','#[test]')+
         section('fn within_admission_bound','#[test]')+(oracle/'probes.rs').read_text())
     shutil.copyfile(oracle/'adapter/actions.rs',work/'actions.rs')
     shutil.copyfile(oracle/'vectors.rs',work/'vectors.rs')
@@ -199,6 +199,10 @@ mutations.extend([
     ('actions','if call!=CL_NONE: slots[0]=call','if false: slots[0]=call'),
     ('actions','code[6]=22','code[6]=21'),
     ('actions','b"#collection:pending:"','b"#collection:current:"'),
+    ('work','op==2: return cl_put','op==1: return cl_put'),
+    ('work','if offsets[prior]==key:', 'if false:'),
+    ('work','next=4+job[4]', 'next=4'),
+    ('work','if names[j]==i:', 'if names[j]!=i:'),
     ('work','work[3]!=','work[3]=='),
     ('work','as_u64(visits)<=','as_u64(visits)<'),
     ('writes','if dst.len<1: return CL_NONE','if dst.len<=1: return CL_NONE'),

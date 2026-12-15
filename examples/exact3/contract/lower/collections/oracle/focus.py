@@ -17,7 +17,7 @@ def focus(source, replay, module):
             data.append(block)
     keep=set()
     private=dict(port=['port_capacity'],actions=['schema_failure','stack','held_invalid'],served=['source','schema_failure'],
-                 origin=['cancel'],writes=['cache','schema_failure'],flow=['flow_boundaries'],work=[])
+                 origin=['cancel'],writes=['cache','schema_failure'],flow=['flow_boundaries'],work=['trial','rescan','work_edges'])
     todo=[name for name in fs if name.startswith('test_cl_') and (name[-1].isdigit() or name[12:] in private[module])]
     while todo:
         name=todo.pop()

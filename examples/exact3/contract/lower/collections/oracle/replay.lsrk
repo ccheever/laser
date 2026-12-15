@@ -371,3 +371,99 @@ pub fn test_cl_col_comparison_faults() -> bool:
   let slot=b"\x00\x00\x00\x00\x00\x00\x00\x00"
   if cl_col_test_status(name: b"pending", slots: slot, expected: b"\x06\x00\x00\x00\x01\x28"): return false
   return not cl_col_test_subject(reads: b"0123456789abcdef", expected: b"\x0e\x00\x00\x00\x00\x29")
+
+fn cl_col_test_fixture(n: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,2304]=fixed_new()
+  if cl_col_fixture(controls: n, edit dst: buf.as_mut_slice().take_mut(expected.len-1))!=CL_NONE: return false
+  let size=cl_col_fixture(controls: n, edit dst: buf.as_mut_slice().take_mut(expected.len))
+  return size==expected.len and cl_same(a: buf.as_slice().take(size), b: expected)
+
+fn cl_col_test_filter(offsets: Slice[u8], count: u32) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,16]=fixed_new()
+  let n=cl_col_unpack(encoded: offsets, edit dst: words.as_mut_slice())
+  var table: FixedArray[u32,16]=fixed_new()
+  if n>0 and cl_col_filter_visits(offsets: words.as_slice().take(n), edit table: table.as_mut_slice().take_mut(n-1))!=0xffffffffffffffff: return false
+  return cl_col_filter_visits(offsets: words.as_slice().take(n), edit table: table.as_mut_slice().take_mut(n))==as_u64(count)
+
+pub fn test_cl_col_trial() -> bool:
+  facets no_gc, fuel
+  var job: FixedArray[u32,5]=fixed_new()
+  for mode in 0..<3:
+    job[0]=mode
+    job[1]=7
+    job[2]=2
+    job[3]=0
+    job[4]=0
+    for i in 0..<4:
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: i, sites: 0, ok: true)!=i+1: return false
+    var expect: u32=6+mode
+    if cl_col_trial(edit job: job.as_mut_slice(), finished: 4, sites: 7, ok: true)!=expect: return false
+    if mode==0:
+      job[4]=1
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: 6, sites: 0, ok: true)!=5: return false
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: 5, sites: 7, ok: true)!=6: return false
+    if mode!=2:
+      if cl_col_trial(edit job: job.as_mut_slice(), finished: expect, sites: 0, ok: true)!=8: return false
+    if cl_col_trial(edit job: job.as_mut_slice(), finished: 8, sites: 0, ok: true)!=CL_NONE: return false
+  job[0]=0
+  job[3]=4
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 4, sites: 6, ok: true)!=9: return false
+  job[3]=1
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 1, sites: 7, ok: false)!=9: return false
+  job[3]=3
+  job[2]=0
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 3, sites: 0, ok: true)!=8: return false
+  return cl_col_trial(edit job: job.as_mut_slice(), finished: 0, sites: 0, ok: true)==CL_NONE
+
+pub fn test_cl_col_rescan() -> bool:
+  facets no_gc, fuel
+  var names: FixedArray[u32,3]=fixed_new()
+  names[0]=CL_NONE
+  names[1]=3
+  names[2]=1
+  var dst: FixedArray[u32,7]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  if cl_col_rescan(fields: 4, names: names.as_slice(), edit dst: dst.as_mut_slice().take_mut(6), edit work: work.as_mut_slice())!=2: return false
+  if cl_col_rescan(fields: 4, names: names.as_slice(), edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  if work[3]!=7 or dst[3]!=CL_NONE or dst[4]!=2 or dst[5]!=CL_NONE or dst[6]!=1: return false
+  work[8]=0xfffffffffffffffe
+  if not cl_col_work(edit work: work.as_mut_slice(), slot: 8, amount: 1): return false
+  if cl_col_work(edit work: work.as_mut_slice(), slot: 8, amount: 1): return false
+  return not cl_col_work(edit work: work.as_mut_slice(), slot: 9, amount: 1)
+
+pub fn test_cl_col_work_edges() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u64,9]=fixed_new()
+  if cl_col_work(edit work: w.as_mut_slice().take_mut(8), slot: 1, amount: 0): return false
+  if cl_col_descriptor_bound(work: w.as_slice().take(8), controls: 0): return false
+  var offsets: FixedArray[u32,4]=fixed_new()
+  offsets[0]=3
+  offsets[1]=7
+  offsets[2]=CL_NONE
+  offsets[3]=3
+  var table: FixedArray[u32,4]=fixed_new()
+  if cl_col_filter_visits(offsets: offsets.as_slice(), edit table: table.as_mut_slice())!=16: return false
+  var dst: FixedArray[u32,7]=fixed_new()
+  if cl_col_rescan(fields: 0, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_rescan(fields: 65537, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  if cl_col_rescan(fields: 65536, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=2: return false
+  if cl_col_rescan(fields: 1, names: offsets.as_slice().take(0), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  w[3]=0xffffffffffffffff
+  if cl_col_rescan(fields: 1, names: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
+  var job: FixedArray[u32,5]=fixed_new()
+  if cl_col_trial(edit job: job.as_mut_slice().take_mut(4), finished: 0, sites: 0, ok: true)!=CL_NONE: return false
+  job[0]=3
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 0, sites: 0, ok: true)!=CL_NONE: return false
+  job[0]=0
+  job[4]=2
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 0, sites: 0, ok: true)!=CL_NONE: return false
+  job[4]=0
+  job[3]=4
+  if cl_col_trial(edit job: job.as_mut_slice(), finished: 4, sites: 0, ok: true)!=9: return false
+  var data: FixedArray[u8,196]=fixed_new()
+  if cl_col_digits(edit dst: data.as_mut_slice(), pos: 195, i: 9)!=196: return false
+  if cl_col_digits(edit dst: data.as_mut_slice(), pos: 196, i: 1)!=CL_NONE: return false
+  if cl_col_fixture(controls: 3, edit dst: data.as_mut_slice())!=CL_NONE: return false
+  return cl_col_fixture(controls: 1, edit dst: data.as_mut_slice().take_mut(0))==CL_NONE

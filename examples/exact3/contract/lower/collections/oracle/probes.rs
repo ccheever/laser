@@ -1,4 +1,7 @@
 pub fn probes(rows: &mut std::collections::BTreeSet<String>) {
+    for n in [0, 1, 2, 3, 11] {
+        rows.insert(serde_json::json!(["fixture", n, source(n)]).to_string());
+    }
     for controls in [0, 1, 2, 3, 32, 64, 256] {
         let mut w = Work {
             declaration: 1,
@@ -58,5 +61,17 @@ pub fn probes(rows: &mut std::collections::BTreeSet<String>) {
                 words[i] -= 1
             }
         }
+    }
+}
+
+pub fn filter(plan: &CollectionPlan, rows: &mut std::collections::BTreeSet<String>) {
+    let offsets: Vec<_> = plan
+        .declaration()
+        .sites
+        .iter()
+        .map(|s| s.argument.offset)
+        .collect();
+    if offsets.len() <= 16 {
+        rows.insert(serde_json::json!(["filter", offsets, seeded_filter_visits(plan)]).to_string());
     }
 }

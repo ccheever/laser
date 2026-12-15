@@ -13,6 +13,8 @@ mod actions;
 use actions::spans;
 #[cfg(test)]
 mod work;
+#[cfg(test)]
+mod work_abi;
 const NONE: u32 = u32::MAX;
 
 pub(super) fn trace(what: &str) {
@@ -681,18 +683,10 @@ impl Lowerer<'_> {
             #[cfg(not(test))]
             let rescan = false;
             let result = if rescan {
-                // Adversarial fixture in origin/work.rs. Use the actual first
-                // match for each field in place of building K's linear index.
-                for i in 0..n {
-                    dst[3 + i] = NONE;
-                    for (j, &arg) in names.iter().enumerate().skip(1) {
-                        o.counts[3] += 1;
-                        if arg == i as u32 {
-                            dst[3 + i] = j as u32;
-                            break;
-                        }
-                    }
-                }
+                assert_eq!(
+                    k::cl_col_rescan(n as u32, &names, &mut dst, &mut o.counts).unwrap(),
+                    0
+                );
                 k::cl_col_pack(op, n as u32, key.0 - schema.start, &mut dst, &mut o.counts)
             } else {
                 k::cl_col_arguments(

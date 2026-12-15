@@ -114,6 +114,7 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
             }
         }
         Ok(LoweredPlan::Collection(plan, bytes)) => {
+            work::filter(&plan, rows);
             let d = plan.declaration();
             let p = plan.plan();
             let shape = &checked.types.shapes.map[&file.collections()[0].shape];
