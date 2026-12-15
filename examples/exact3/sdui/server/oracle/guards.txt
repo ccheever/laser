@@ -1,0 +1,28 @@
+pub fn test_ss_diagramguard_0() -> bool:
+	var t: FixedArray[u64,13]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	let node=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
+	let short=b"\x01\x00\x00\x00a"
+	let edge=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00a"
+	if ss_layout_diagram(k: 0,n: 1,m: 0,s: short,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	if ss_layout_diagram(k: 0,n: 1,m: 1,s: edge,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	let size=ss_layout_diagram(k: 0,n: 1,m: 0,s: node,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return as_u32(size)==23 and (size>>32)>5
+
+pub fn test_ss_demoguard_0() -> bool:
+	var buf: FixedArray[u8,10]=fixed_new()
+	if ss_demo_screen_slot_updates(section: b"",revision: 1,clicks: 0,edit dst: buf.as_mut_slice())!=0: return false
+	return ss_build_pendulum_artifact_html(edit dst: buf.as_mut_slice())==0
+
+pub fn test_ss_frameguard_0() -> bool:
+	var pool: FixedArray[u8,4096]=fixed_new()
+	var keys: FixedArray[u64,9]=fixed_new()
+	var rows: FixedArray[u64,144]=fixed_new()
+	var slots: FixedArray[u64,24]=fixed_new()
+	var init: FixedArray[u8,512]=fixed_new()
+	var done: FixedArray[u8,14]=fixed_new()
+	var sk: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	if ss_compile_demo_screen(section: b"",revision: 1,clicks: 0,unknown: false,edit rows: rows.as_mut_slice(),edit dst: pool.as_mut_slice().take_mut(8),edit names: keys.as_mut_slice())!=0: return false
+	if ss_demo_frames(mode: 4,section: b"",revision: 1,clicks: 0,unknown: false,present: false,client: 0,seq: 0,edit pool: pool.as_mut_slice(),edit meta: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),edit init: init.as_mut_slice(),edit skeleton: sk.as_mut_slice(),edit done: done.as_mut_slice(),edit dst: dst.as_mut_slice())!=31: return false
+	return ss_demo_frames(mode: 0,section: b"",revision: 1,clicks: 0,unknown: false,present: false,client: 0,seq: 0,edit pool: pool.as_mut_slice(),edit meta: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),edit init: init.as_mut_slice(),edit skeleton: sk.as_mut_slice().take_mut(8),edit done: done.as_mut_slice(),edit dst: dst.as_mut_slice())==5

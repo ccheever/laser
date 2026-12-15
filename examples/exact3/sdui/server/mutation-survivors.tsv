@@ -1,2 +1,4 @@
 file	line	change	reason
 hints.lsrk	66	t.len<3 to t.len<=3	For valid three-word tapes the root is the only record. ss_key starts at word 3 and never enters its loop. ss_jstr therefore returns SS_NONE. Both paths return 0 before writing spans or dst. Captured the seeded line to distinguish the three comparisons.
+diagram.lsrk	122	deg[u]>0 to deg[u]>=0	A vertex with zero remaining indegree was processed by the queue. Every outgoing non-self edge already has rank[v]>rank[u]. No unprocessed vertex can point at u, so rank[u] cannot increase during the final scan. Repeating that relaxation has no effect.
+diagram.lsrk	122	deg[u]>0 to true	Same invariant as the >=0 mutation. For nonzero indegree both conditions execute the identical loop.

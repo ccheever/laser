@@ -1,0 +1,113 @@
+// Request directory: bytes used, field count, terminal bit, followed by
+// method and target and sorted pairs of spans. Each completion is one
+// BufRead::read_line result. A zero-length completion signals EOF.
+fn ss_req_skip(s: Slice[u8],at: u32,space: bool) -> u32:
+	var i=at
+	while i<s.len:
+		let x=base_scalar(s:,at: i)
+		if base_whitespace(as_u32(x))!=space: break
+		i=as_u32(x>>32)
+	return i
+
+fn ss_req_trim(s: Slice[u8],at,stop: u32) -> u32:
+	var i=at
+	var used=at
+	while i<stop:
+		let x=base_scalar(s:,at: i)
+		i=as_u32(x>>32)
+		if not base_whitespace(as_u32(x)): used=i
+	return used
+
+fn ss_req_span(at,n: u32) -> u64:
+	return (as_u64(n)<<32)|as_u64(at)
+
+fn ss_req_commit(line: Slice[u8],a,b,c,d: u32,edit text: Slice[u8],edit dir: Slice[u64]) -> u32:
+	let used=as_u32(dir[0])
+	let n=as_u32(dir[1])
+	if used>text.len or b-a>text.len-used: return 8
+	let mid=used+(b-a)
+	if d-c>text.len-mid: return 8
+	let end=mid+(d-c)
+	let _=ss_msg_put(edit b: text,at: used,s: line.tail(a).take(b-a))
+	let _=ss_msg_put(edit b: text,at: mid,s: line.tail(c).take(d-c))
+	var i: u32=0
+	if n>0:
+		let _=base_ascii(edit s: text.tail_mut(used).take_mut(b-a),upper: false)
+		i=2
+		var add=true
+		while i<n:
+			let key=dir[3+i]
+			let order=base_compare(a: text.tail(used).take(b-a),b: text.tail(as_u32(key)).take(as_u32(key>>32)))
+			if order==0: add=false
+			if order<=0: break
+			i+=2
+		if add:
+			if dir.len-3-n<2: return 8
+			var j=n
+			while j>i:
+				j-=1
+				dir[5+j]=dir[3+j]
+			dir[1]+=2
+	else:
+		dir[1]=2
+	dir[3+i]=ss_req_span(at: used,n: b-a)
+	dir[4+i]=ss_req_span(at: mid,n: d-c)
+	dir[0]=as_u64(end)
+	return 1
+
+// 0 refuses the request, 1 asks for another line, 2 publishes,
+// 8 requests storage without consuming the input line.
+@export_abi
+pub fn ss_request_line(line: Slice[u8],edit text: Slice[u8],edit dir: Slice[u64]) -> u32:
+	if dir.len<5 or dir[1]>as_u64(dir.len-3): return 8
+	if dir[2]!=0 or base_validate(line)!=as_u64(line.len): return 0
+	let a=ss_req_skip(s: line,at: 0,space: true)
+	if dir[1]==0:
+		let b=ss_req_skip(s: line,at: a,space: false)
+		let c=ss_req_skip(s: line,at: b,space: true)
+		if c==line.len: return 0
+		let d=ss_req_skip(s: line,at: c,space: false)
+		return ss_req_commit(line:,a:,b:,c:,d:,edit text:,edit dir:)
+	if a==line.len:
+		dir[2]=1
+		return 2
+	let split=base_find(s: line,needle: b":",start: a)
+	if split<0: return 1
+	let b=ss_req_trim(s: line,at: a,stop: as_u32(split))
+	let c=ss_req_skip(s: line,at: as_u32(split)+1,space: true)
+	let d=ss_req_trim(s: line,at: c,stop: line.len)
+	return ss_req_commit(line:,a:,b:,c:,d:,edit text:,edit dir:)
+
+@export_abi
+pub fn ss_response_head(status,mime,fields: Slice[u8],sizes: Slice[u32],len: u64,edit b: Slice[u8]) -> u32:
+	if sizes.len%2!=0: return 0
+	var p=ss_msg_put(edit b:,at: 0,s: b"HTTP/1.1 ")
+	p=ss_msg_put(edit b:,at: p,s: status)
+	p=ss_msg_put(edit b:,at: p,s: b"\r\nContent-Type: ")
+	p=ss_msg_put(edit b:,at: p,s: mime)
+	p=ss_msg_put(edit b:,at: p,s: b"\r\nContent-Length: ")
+	p=ss_line_number(edit b:,at: p,line: len)
+	p=ss_msg_put(edit b:,at: p,s: b"\r\nCache-Control: no-store\r\nConnection: close\r\n")
+	var start: u32=0
+	for i in 0..<sizes.len:
+		let n=sizes[i]
+		if n>fields.len-start: return 0
+		p=ss_msg_put(edit b:,at: p,s: fields.tail(start).take(n))
+		if i%2==0:
+			p=ss_msg_put(edit b:,at: p,s: b": ")
+		else:
+			p=ss_msg_put(edit b:,at: p,s: b"\r\n")
+		start+=n
+	p=ss_msg_put(edit b:,at: p,s: b"\r\n")
+	if start!=fields.len or p>b.len: return 0
+	return p
+
+@export_abi
+pub fn ss_inject_demo_assets(html,sri: Slice[u8],edit b: Slice[u8]) -> u32:
+	let at=base_find(s: html,needle: b"</head>",start: 0)
+	if at<0: return ss_msg_put(edit b:,at: 0,s: html)
+	var p=ss_msg_put(edit b:,at: 0,s: html.take(as_u32(at)))
+	p=ss_msg_put(edit b:,at: p,s: b"<link rel=\"stylesheet\" href=\"/demo.css\"><script type=\"module\" src=\"/demo-client.mjs\" integrity=\"")
+	p=ss_msg_put(edit b:,at: p,s: sri)
+	p=ss_msg_put(edit b:,at: p,s: b"\"></script>")
+	return ss_msg_put(edit b:,at: p,s: html.tail(as_u32(at)))

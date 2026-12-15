@@ -26,7 +26,7 @@ fn ss_tex_lex(s: Slice[u8],edit tok: Slice[u32],edit spans: Slice[u64],edit pool
 		let x=as_u32(pair)
 		if x==0xffffffff: return 30
 		i=as_u32(pair>>32)
-		if ss_space(x): continue
+		if base_whitespace(x): continue
 		var kind: u32=3
 		var glyph: u32=255
 		if x==92:
@@ -381,6 +381,12 @@ pub fn ss_parse_tex_to_math_ast(s: Slice[u8],edit t: Slice[u64],edit pool: Slice
 			error=ss_command(edit f: f.as_mut_slice(),edit p:,edit t:,flat: flat.as_slice(),edit pool:,tag:,span:)
 		else:
 			error=ss_matrix(edit f: f.as_mut_slice(),edit p:,edit t:,flat: flat.as_slice(),tag:)
+		if error==11:
+			let begin=f[i+3]
+			let n=p.flat-begin
+			for j in 0..<n:
+				pool[j]=flat[begin+j]
+			return (as_u64(n)<<32)|11
 		if error!=0: return (as_u64(p.pc)<<32)|as_u64(error)
 	if tokens[p.pc]!=0: return 200+as_u64(tokens[p.pc])
 	var unused: FixedArray[u8,1]=fixed_new()
@@ -393,10 +399,66 @@ pub fn ss_compile_tex_to_wire(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 	var pool: FixedArray[u8,65536]=fixed_new()
 	var tape: FixedArray[u64,2048]=fixed_new()
 	let parsed=ss_parse_tex_to_math_ast(s:,edit t: tape.as_mut_slice(),edit pool: pool.as_mut_slice())
+	if as_u32(parsed)==11:
+		let n=as_u32(parsed>>32)
+		if n>dst.len: return 31
+		for i in 0..<n:
+			dst[i]=pool[i]
 	if as_u32(parsed)!=0: return parsed
 	let result=sw_math_codec(src: pool.as_slice(),edit t: tape.as_mut_slice(),edit dst:,mode: 1,diagram: false)
 	if result.err!=0: return 400+as_u64(result.err)
 	return as_u64(result.p)<<32
+
+// Try-encode checks precede the runtime limits. Count the exact encoded
+// size before allocating the bounded scene. Each surviving path uses a
+// fixed 18 bytes plus a verb and two coordinates per point.
+fn ss_rule_check(s: Slice[u8]) -> u64:
+	var c=sw_io()
+	var err: u32=0
+	let max_coord: f32=100000.0
+	let lower: f32=-100000.0
+	for i in 0..<2:
+		let size=f32_from_bits(sw_get(b: s,edit c:,n: 4))
+		if size>max_coord and err==0:
+			err=108
+			if not vector_finite(size): err=107
+	var points: u32=0
+	var nodes: u32=0
+	var bad_path: u32=0
+	while c.p<s.len:
+		let width=f32_from_bits(sw_get(b: s,edit c:,n: 4))
+		let n=sw_get(b: s,edit c:,n: 4)
+		if c.err!=0 or n>(s.len-c.p)/8: return 24
+		if n>=2:
+			nodes+=1
+			if n>65535 and bad_path==0: bad_path=n
+			points+=n
+			if err==0 and width!=width: err=107
+			if err==0 and points>2048: err=119
+			if err==0 and nodes<=256:
+				for i in 0..<2*n:
+					let x=f32_from_bits(sw_get(b: s,edit c:,n: 4))
+					if err==0:
+						if not vector_finite(x): err=107
+						else if x>max_coord or x<lower: err=108
+				continue
+		c.p+=8*n
+	if nodes>65535: return (as_u64(nodes)<<32)|25
+	if bad_path!=0: return (as_u64(bad_path)<<32)|30
+	if 22+18*as_u64(nodes)+9*as_u64(points)>65536: return 105
+	if nodes>256: return 110
+	return as_u64(err)
+
+@export_abi
+pub fn ss_rule_message(status: u64,edit dst: Slice[u8]) -> u32:
+	let code=as_u32(status)
+	if code<100: return vector_encode_error(result: status,edit dst:)
+	if code==105: return vector_copy(edit dst:,pos: 0,s: b"math rule vector rejected: vector wire exceeds 64 KiB budget")
+	if code==107: return vector_copy(edit dst:,pos: 0,s: b"math rule vector rejected: non-finite float")
+	if code==108: return vector_copy(edit dst:,pos: 0,s: b"math rule vector rejected: coordinate out of [-1e5, 1e5] range")
+	if code==110: return vector_copy(edit dst:,pos: 0,s: b"math rule vector rejected: node count exceeds 256 limit")
+	if code==119: return vector_copy(edit dst:,pos: 0,s: b"math rule vector rejected: total segments exceed 2,048 limit")
+	return 0
 
 // A MathLayout is width and height followed by thickness, count and
 // point pairs for every rule. Preserve raw f32 bits until the clamp.
@@ -404,6 +466,11 @@ pub fn ss_compile_tex_to_wire(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 pub fn ss_lower_math_rules_to_vector(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if s.len<8: return 24
+	let status=ss_rule_check(s:)
+	if status!=0: return status
+	let min_size: f32=1.0
+	let min_width: f32=0.5
+	let max_width: f32=64.0
 	var r: FixedArray[u32,12296]=fixed_new()
 	r[0]=1
 	r[1]=5
@@ -411,9 +478,8 @@ pub fn ss_lower_math_rules_to_vector(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 	for i in 0..<2:
 		let bits=sw_get(b: s,edit c:,n: 4)
 		r[i+6]=0x3f800000
-		if f32_from_bits(bits)>1.0: r[i+6]=bits
+		if f32_from_bits(bits)>min_size: r[i+6]=bits
 	var scene=SsScene(used: 8,labels: 0,fill: 0,dark: 0,stroke: 0,night: 0)
-	var points: u32=0
 	while c.p<s.len:
 		var thick=f32_from_bits(sw_get(b: s,edit c:,n: 4))
 		let n=sw_get(b: s,edit c:,n: 4)
@@ -421,12 +487,8 @@ pub fn ss_lower_math_rules_to_vector(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 		if n<2:
 			c.p+=8*n
 			continue
-		if n>65535: return (as_u64(n)<<32)|30
-		if r[2]>=256: return 110
-		if n>2048-points: return 116
-		points+=n
-		if thick<0.5: thick=0.5
-		if thick>64.0: thick=64.0
+		if thick<min_width: thick=min_width
+		if thick>max_width: thick=max_width
 		let start=scene.used
 		let at=ss_shape(edit r: r.as_mut_slice(),edit scene:,rect: false,dash: false,width: thick)
 		r[start+9]=1

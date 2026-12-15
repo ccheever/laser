@@ -127,3 +127,59 @@ fn ss_check_fanout(n,dropped: u32,counts,got: Slice[u8]) -> bool:
 			if dest!=0: ids[dest-1]=id
 		if state[0]!=as_u32(counts[j]): return false
 	return ss_http_eq(a: queued.as_slice().take(n),b: got)
+
+fn ss_req_end(input: Slice[u8],at: u32) -> u32:
+	var i=at
+	while i<input.len:
+		i+=1
+		if input[i-1]==10: break
+	return i
+
+fn ss_req_rows(text,expected: Slice[u8],dir: Slice[u64]) -> bool:
+	let n=as_u32(dir[1])
+	var p: u32=0
+	for j in 0..<n:
+		let entry=dir[3+j]
+		let size=as_u32(entry>>32)
+		if p>=expected.len or expected.len-p<=size or expected[p+size]!=0: return false
+		if not ss_http_eq(a: text.tail(as_u32(entry)).take(size),b: expected.tail(p).take(size)): return false
+		p+=size+1
+	return p==expected.len
+
+fn ss_check_request(input,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dir: FixedArray[u64,64]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	var p: u32=0
+	while p<=input.len:
+		let end=ss_req_end(input:,at: p)
+		let r=ss_request_line(line: input.tail(p).take(end-p),edit text: text.as_mut_slice(),edit dir: dir.as_mut_slice())
+		if r==0: return expected.len==0
+		if r==2: return dir[2]==1 and ss_req_rows(text: text.as_slice(),expected:,dir: dir.as_slice())
+		if r!=1 or p==end: return false
+		p=end
+	return false
+
+fn ss_check_response(status,mime,fields,sizes: Slice[u8],len: u64,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,512]=fixed_new()
+	var counts: FixedArray[u32,16]=fixed_new()
+	for j in 0..<sizes.len:
+		counts[j]=as_u32(sizes[j])
+	let n=ss_response_head(status:,mime:,fields:,sizes: counts.as_slice().take(sizes.len),len:,edit b: b.as_mut_slice().take_mut(expected.len))
+	return n==expected.len and ss_http_eq(a: expected,b: b.as_slice().take(n))
+
+fn ss_check_inject(html,sri,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,512]=fixed_new()
+	let n=ss_inject_demo_assets(html:,sri:,edit b: b.as_mut_slice())
+	return n==expected.len and ss_http_eq(a: expected,b: b.as_slice().take(n))
+
+fn ss_check_parser(tex: bool,code,token: u32,s,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,512]=fixed_new()
+	// A second adjacent command must remain reachable by its token index.
+	if ss_bad_command(s: b"\\x\\y",token: 2,edit b: b.as_mut_slice())==0: return false
+	var n: u32=0
+	if tex:
+		n=ss_tex_message(code:,token:,s:,edit b: b.as_mut_slice())
+	else:
+		n=ss_formula_message(code:,word: s,edit b: b.as_mut_slice())
+	return n==expected.len and ss_http_eq(a: expected,b: b.as_slice().take(n))
