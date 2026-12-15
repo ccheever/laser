@@ -13,3 +13,41 @@ pub fn test_loader_swr_addition() -> bool:
 		if book[15]!=18446744073709551615 or book[14]!=d[1]: return false
 		d[2]+=1
 	return true
+
+pub fn test_loader_zero_age_validator() -> bool:
+	facets no_gc, fuel
+	var book: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u32, 2]=fixed_new()
+	book[1]=100
+	for i in 0..<3:
+		// max-age=0 alone, with an ETag, then with Last-Modified.
+		d[0]=16+128*as_u64(i)
+		let op=loader_store(edit book: book.as_mut_slice(), p: 8, generation: 1, at: 5, body: 1, code: 200, post: false, d: d.as_slice(), seed: 0, edit retired: r.as_mut_slice())
+		let next=loader_lookup(edit book: book.as_mut_slice(), p: 8, now: 5, seed: 0)
+		if i==0:
+			if op!=1 or next!=0 or book[3]!=0: return false
+		else:
+			if op!=2 or next!=3 or book[3]!=1 or book[14]!=0 or book[15]!=5: return false
+	return true
+
+pub fn test_loader_stale_deadline() -> bool:
+	facets no_gc, fuel
+	var book: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u32, 2]=fixed_new()
+	book[1]=100
+	d[0]=16
+	d[1]=18446744073709551000
+	// at=5 leaves room for 610 more milliseconds. The last case also
+	// saturates the inner sum before adding the publication time.
+	for i in 0..<4:
+		d[2]=609+as_u64(i)
+		if i==3: d[2]=1000000
+		if loader_store(edit book: book.as_mut_slice(), p: 8, generation: 1, at: 5, body: 1, code: 200, post: false, d: d.as_slice(), seed: 0, edit retired: r.as_mut_slice())!=2: return false
+		var deadline: u64=18446744073709551615
+		if i==0: deadline-=1
+		if book[15]!=deadline: return false
+		if loader_lookup(edit book: book.as_mut_slice(), p: 8, now: deadline-1, seed: 0)!=2: return false
+		if loader_lookup(edit book: book.as_mut_slice(), p: 8, now: deadline, seed: 0)!=0: return false
+	return true

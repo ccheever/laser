@@ -32,12 +32,13 @@ def compare(abi):
                  gd_repeat_plan_fit_range="Default::default()", gd_repeat_plan_track="Default::default()")
     methods = dict(create="()", destroy="()", clear_step="true", init="2", advance="2", item="false", positioned="false", delta="false",
                    set="false", scan="2")
+    retirement = dict(retire="false", release="false")
     flags = c.harness()
     src = c.work / 'lib.rs'
     lib = c.work / 'libgd_place.rlib'
     cells = (abi / 'cells.rs').read_text()
     src.write_text(instrument((abi / 'place.rs').read_text(), funcs) + "\npub mod cells;\n")
-    (c.work / 'cells.rs').write_text(instrument(cells, methods))
+    (c.work / 'cells.rs').write_text(instrument(cells, {**methods, **retirement}))
     c.run("rustc", "--edition=2021", "-O", "-Cpanic=abort", "--crate-name=gd_place",
           "--crate-type=rlib", src, "-Lnative="+str(abi), "-lstatic=place", "-lstatic=cells",
           "-o", lib, cwd=c.rust)
@@ -47,14 +48,15 @@ def compare(abi):
     os.environ.pop("GD_SKIP", None)
     count = int(c.run(exe, cwd=c.work))
     rejected = []
-    for name in [*funcs, *methods]:
+    for name in [*funcs, *methods, *retirement]:
         os.environ["GD_SKIP"] = name
         output = c.run(exe, cwd=c.work, reject=True)
         assert "bypassed "+name in output and "panicked at" in output, (name, output)
         rejected.append(name)
     del os.environ["GD_SKIP"]
     print(count, "adapter comparisons, refused", len(rejected), "skipped calls", flush=True)
-    return dict(cases=count, skipped_calls_refused=rejected)
+    return dict(cases=count, skipped_calls_refused=[n for n in rejected if n not in retirement],
+                retirement_skips_refused=[n for n in rejected if n in retirement])
 
 
 if __name__ == "__main__":

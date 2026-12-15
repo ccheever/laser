@@ -163,3 +163,22 @@ predicate in archive/parts.lsrk is also included in transport's
 isolated build. The joined build reads that source once. It has no
 dependency on the archive installer or on transport, so the delivery
 and installation calls still run in GROUPS.tsv order.
+
+### Archive structure and name ownership
+
+Archive borrows decoded keys in the original map order, owns their
+uppercase forms and the probe table until both validation passes
+finish and releases them on any refusal. Use xtc_archive_plan first,
+xtc_archive_windows when requested, then xtc_archive_manifest. The
+archive-only graph includes payload for its target diagnostics.
+The grants path module uses the vendor's SHA-256, text, paths and
+codec sources with the shared base text imports. No shared type changed.
+
+### Optional part and bootstrap boundaries
+
+Use xtc_parts_install for the complete preflight and per-part loop.
+The Rust interface retains physical child results and the deadline,
+and executes the commands in archive/README.md. Run xtc_bootstrap on
+the raw arguments before using any decoded flag or operand index.
+The app pin selector takes a decoded value view. Host filesystem
+operations and JSON input decoding remain open work.
