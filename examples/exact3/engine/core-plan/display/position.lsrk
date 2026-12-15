@@ -8,12 +8,12 @@ fn cp_display_plain_edge(a: Slice[u32], text: Slice[u8], i: u32) -> bool:
 	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
 	if a[i+3]==0 or a[i+4]!=0: return false
 	let word=text.tail(a[i+5]).take(a[i+6]-a[i+5])
-	if prop==6: return base_compare(a: word, b: b"block")==0
-	if prop==14: return base_compare(a: word, b: b"static")==0
+	if prop==6: return cp_display_equal(s: word, lo: 0, hi: word.len, word: b"block")
+	if prop==14: return cp_display_equal(s: word, lo: 0, hi: word.len, word: b"static")
 	if prop==1 or prop==2: return a[i+9]==10000
 	if prop==34 or prop==35: return false
 	if prop>=40 and prop<=43: return a[i+8]==1
-	return a[i+7]==1 or base_compare(a: word, b: b"0px")==0
+	return a[i+7]==1 or cp_display_equal(s: word, lo: 0, hi: word.len, word: b"0px")
 
 fn cp_display_invalidate(a: Slice[u32], base, start: u32, edit w: Slice[u32]) -> bool:
 	facets fuel

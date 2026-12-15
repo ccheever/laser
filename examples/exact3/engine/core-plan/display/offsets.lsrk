@@ -62,13 +62,13 @@ fn cp_display_box(a: Slice[u32], text: Slice[u8], root: bool) -> u32:
 		let word=text.tail(lo).take(hi-lo)
 		if root:
 			if id==23: return 0
-			if id==31 and (not fixed or base_compare(a: word, b: b"block")!=0): return 0
+			if id==31 and (not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b"block")): return 0
 			if id==1:
 				if height or a[i+2]==0 or a[i+7]==0: return 0
 				height=true
 			continue
 		if id==23:
-			if relative or a[i+2]==0 or not fixed or base_compare(a: word, b: b"relative")!=0: return 0
+			if relative or a[i+2]==0 or not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b"relative"): return 0
 			relative=true
 		if id==24 or id==26:
 			if (id==24 and top) or (id==26 and bottom): return 0

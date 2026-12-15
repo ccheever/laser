@@ -9,6 +9,9 @@ import check
 def packets():
     def le(*words):return struct.pack('<'+'I'*len(words),*words)
     def ints(s):return le(*(int(x) for x in s.split(',') if x))
+    from private import cases
+    for op,a,t,res,w,b in cases():
+        yield le(op,len(a),len(t),res,len(w),len(b))+le(*a)+t+le(*w)+b
     for path in sorted(Path('oracle').glob('*.tsv')):
         for line in path.read_text().splitlines():
             if line.startswith('carried'):

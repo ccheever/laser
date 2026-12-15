@@ -79,7 +79,7 @@ fn cp_display_frames(a: Slice[u32], start, target, mode, scratch: u32, fills: bo
 		if (mode<10 and arm!=target) or (mode>=10 and level!=target):
 			arm=a[at]
 			level+=1
-			if level>a[2]: return 0
+			if level>a[2] and not fills: return 0
 			continue
 		if mode==2 and across: return 0
 		if mode>=10:
@@ -108,9 +108,9 @@ pub fn cp_grid_guard_in_scope(a: Slice[u32], edit w: Slice[u32]) -> u32:
 			if a[c]==owner and a[c+1]==0: return 0
 	return cp_display_frames(a:, start: arm, target: owner, mode: 0, scratch: 0, fills: a[0]==1, edit w:)
 
-pub fn cp_display_guard_payload(a: Slice[u32], edit w: Slice[u32]) -> u32:
+pub fn cp_display_guard_payload(a: Slice[u32], fills: bool, edit w: Slice[u32]) -> u32:
 	facets fuel
 	if not cp_display_frames_valid(a): return CP_DISPLAY_NONE
 	let op=a[a.len-1]
 	if op!=10 and op!=11 and op!=47: return CP_DISPLAY_NONE
-	return cp_display_frames(a:, start: a[a.len-3], target: a[a.len-2], mode: op, scratch: 0, fills: false, edit w:)
+	return cp_display_frames(a:, start: a[a.len-3], target: a[a.len-2], mode: op, scratch: 0, fills:, edit w:)

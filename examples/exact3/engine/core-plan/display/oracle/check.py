@@ -20,9 +20,8 @@ LASER = Path(os.environ["LASER"]).resolve()
 RUST = Path(os.environ.get("RUST_TREE", Path(os.environ.get("LANE_ROOT", ".")) / "rust")).resolve()
 MODE = sys.argv[1:] or ["check"]
 E = dict(host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
-sources = ["vendor/base/radix.lsrk","vendor/base/text.lsrk","vendor/plan/layout.lsrk",
-           "common.lsrk","tier2.lsrk","promotions.lsrk","diagnostic.lsrk","frames.lsrk","scope.lsrk","selection.lsrk","styles.lsrk","grid.lsrk","blocks.lsrk","offsets.lsrk","position.lsrk","entry.lsrk"]
-
+sources = ["vendor/base/text.lsrk"] + [line for line in Path("join.txt").read_text().splitlines()
+                                    if line and not line.startswith('#')]
 
 def run(rung, *cmd, cwd=WORK, refusal=False, **info):
     args = list(map(str,cmd))
@@ -92,22 +91,34 @@ def join():
 
 def replay(data):
     tests=Path("replay.lsrk").read_text()
-    def le(x):
-        return int(x).to_bytes(4,"little")
-    def words(a):
-        return b"".join(le(x) for x in a.split(",") if x)
+    from private import cases
+    from struct import pack
+    def le(*words):
+        return pack('<'+'I'*len(words),*map(int,words))
     ids = b""
+    packets=[]
+    for op,a,t,res,w,b in cases():
+        packets.append(le(op,len(a),len(t),res,len(w),len(b))+le(*a)+t+le(*w)+b)
     for line in data.splitlines():
-        if not line.startswith("carried"):
-            op,a,t,res,w,b=line.split("\t")
-            a,t,w,b=words(a),bytes.fromhex(t),words(w),bytes.fromhex(b)
-            packet=b"".join(map(le,[op,len(a)//4,len(t),res,len(w)//4,len(b)]))+a+t+w+b
-            payload="".join(f"\\x{x:02x}" for x in packet)
-            tests+=f'\npub fn test_cp_display_{op}_{len(tests)}() -> bool:\n\tfacets fuel\n\treturn cp_display_case(b"{payload}")\n'
+        if line.startswith("carried"):
+            _,ident,value=line.split()
+            ids+=le(ident)+bytes([int(value)])
             continue
-        tag,ident,value = line.split()
-        assert tag=="carried"
-        ids+=int(ident).to_bytes(4,'little')+bytes([int(value)])
+        op,a,t,res,w,b=line.split("\t")
+        a,w=[le(*(s.split(",") if s else [])) for s in (a,w)]
+        t,b=bytes.fromhex(t),bytes.fromhex(b)
+        packets.append(le(op,len(a)//4,len(t),res,len(w)//4,len(b))+a+t+w+b)
+    batch=b""
+    count=0
+    for packet in packets+[None]:
+        if batch and (not packet or len(batch)+len(packet)>2048 or count==16):
+            payload="".join(f"\\x{x:02x}" for x in batch)
+            tests+=f'\npub fn test_cp_display_{len(tests)}() -> bool:\n\tfacets fuel\n\treturn cp_display_batch(b"{payload}")\n'
+            batch=b""
+            count=0
+        if packet:
+            batch+=le(len(packet))+packet
+            count+=1
     b = ''.join(f'\\x{x:02x}' for x in ids)
     return tests+f'''
 pub fn test_cp_display_carried() -> bool:
@@ -125,17 +136,47 @@ def build(base):
     run(1,LASER,'build','display.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libdisplay.a')
 
 
+def mutate():
+    import csv
+    files=[s for s in sources if not s.startswith("vendor/")]
+    p=subprocess.run(["./oracle/mutate.sh",*files],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    print(p.stdout,flush=True)
+    results=[]
+    for name in files:
+        with (TARGET/(name+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        results.extend(rows)
+    refused=sum(1 for r in results if r["result"]=="refused")
+    E["rungs"]["2"].append(dict(command="./oracle/mutate.sh "+" ".join(files),
+                                 exit=p.returncode,mutation="kmutate --max 6 --seed 1 per file",
+                                 tried=len(results),refused=refused,
+                                 survivors=[r for r in results if r["result"]!="refused"]))
+    if p.returncode or refused!=len(results) or refused!=6*len(files):
+        raise RuntimeError("mutation check incomplete")
+
+
 def main():
     E.update(exact3=pin('exact3'),compiler=pin('compiler'),rustc=run(0,'rustc','--version').strip(),
              compiler_sha256=hashlib.sha256(LASER.read_bytes()).hexdigest())
     base=join()
     build(base)
+    if MODE==['mutate']:
+        mutate()
+        return
+    if MODE==['build']:
+        return
     flags=rust()
     if MODE==['bench']:
         run(0,'rustc','--edition=2024','-O',*flags,'-Lnative=abi','-lstatic=display',
             ROOT/'oracle/bench.rs','-o','bench')
-        print(run(0, '/usr/bin/time', '-l' if sys.platform=='darwin' else '-v', './bench'),end='')
+        print(run(0, shutil.which('time'), '-l' if sys.platform=='darwin' else '-v', './bench'),end='')
         return
+    if MODE==['check'] or MODE==['record']:
+        import concurrent.futures
+        from integration import integrated
+        global pool, future
+        pool=concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        future=pool.submit(integrated,RUST,WORK,MODE==['record'])
     run(2,'rustc','--edition=2024',*flags,ROOT/'oracle/harvest.rs','-o','harvest')
     data=''.join(sorted(set(run(2,'./harvest').splitlines(keepends=True))))
     vectors=ROOT/'oracle/vectors.tsv'
@@ -143,29 +184,51 @@ def main():
         vectors.write_text(data)
     if vectors.read_text()!=data:
         raise ValueError('Rust answers differ from committed vectors')
+    from private import cases
+    E.update(vectors=len(data.splitlines()),private_cases=len(list(cases())))
+    if MODE==['record']:
+        future.result()
     data+=Path("oracle/scope.tsv").read_text()
+    E["vectors"]=len(data.splitlines())
     tests=replay(data)
     (WORK/'suite.lsrk').write_text(base+tests)
     run(1,LASER,'verify','suite.lsrk','--lean')
     run(2,LASER,'test','suite.lsrk',vectors=len(data.splitlines()))
     run(1,LASER,'build','suite.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
     run(2,'node',ROOT/'oracle/wasm.js','suite.wasm')
-    for old,new in [('id==204 or','id==203 or'), ('node_type!=5','node_type==5'), ('b" on plan node "','b" on node "')]:
-        assert base.count(old)==1
-        (WORK/'seed.lsrk').write_text(base.replace(old,new)+tests)
+    for old,new in [('id==204 or id==67','id==203 or id==67'), ('node_type!=5','node_type==5'), ('b" on plan node "','b" on node "')]:
+        if base.count(old)!=1: raise ValueError('seed needs one target: '+old)
+        subset=''.join(line+'\n' for line in data.splitlines() if line.startswith(('carried','1\t','2\t','3\t','4\t')))
+        (WORK/'seed.lsrk').write_text(base.replace(old,new)+replay(subset))
         run(2,LASER,'test','seed.lsrk',refusal=True,mutation=[old,new])
+    if future:
+        mutate()
 
 
 if __name__=='__main__':
+    if MODE not in (['check'],['record'],['bench'],['quick'],['build'],['mutate']): raise SystemExit('unknown check mode')
     os.environ['DISPLAY_ABI']=str(WORK/'abi')
+    future=None
     try:
-        main()
+        try:
+            main()
+        finally:
+            if future:
+                E["rungs"]["3"]=future.result()
+                pool.shutdown()
     except Exception as err:
         E['failure']=str(err)
         print('Kept artifacts in',WORK)
         raise
     else:
-        shutil.rmtree(WORK)
+        if future:
+            entries=E["rungs"]["3"]
+            if not entries[1].get('matches') or not entries[2]['same_ledger'] or any(row['exit'] for row in entries):
+                E['failure']='Integration did not pass. See rung 3.'
+                print(E['failure'],flush=True)
+                raise SystemExit(1)
+        if MODE==['build']: print(WORK/'abi')
+        else: shutil.rmtree(WORK)
     finally:
-        if MODE!=['bench']:
+        if MODE in (['check'],['record']):
             Path('evidence.json').write_text(json.dumps(E,indent=2)+'\n')

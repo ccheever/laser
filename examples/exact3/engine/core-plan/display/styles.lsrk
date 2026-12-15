@@ -43,15 +43,15 @@ const CP_POSITIONED_VIEWPORT_GEOMETRY: Slice[u8]=b"layout.positioned-viewport-ge
 
 fn cp_display_paint_key(s: Slice[u8]) -> bool:
 	facets fuel
-	if base_compare(a: s, b: b"layout.positioned-paint-order")==0: return true
-	if base_compare(a: s, b: b"layout.image-paint-order")==0: return true
-	if base_compare(a: s, b: b"node.Canvas")==0: return true
-	if base_compare(a: s, b: b"style.z_index")==0: return true
-	if base_compare(a: s, b: b"style.opacity")==0: return true
-	if base_compare(a: s, b: b"style.translate")==0: return true
-	if base_compare(a: s, b: b"style.scale")==0: return true
-	if base_compare(a: s, b: b"prop.backgroundMaterial")==0: return true
-	return base_compare(a: s, b: b"prop.buttonStyle")==0
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"layout.positioned-paint-order"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"layout.image-paint-order"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"node.Canvas"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.z_index"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.opacity"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.translate"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.scale"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"prop.backgroundMaterial"): return true
+	return cp_display_equal(s: s, lo: 0, hi: s.len, word: b"prop.buttonStyle")
 
 pub fn cp_display_counts(op: u32, ends: Slice[u32], text: Slice[u8]) -> u32:
 	facets fuel
@@ -61,7 +61,7 @@ pub fn cp_display_counts(op: u32, ends: Slice[u32], text: Slice[u8]) -> u32:
 		if not cp_display_text(s: text, lo: start, hi: end): return CP_DISPLAY_NONE
 		let key=text.tail(start).take(end-start)
 		if op==35 and cp_display_paint_key(key): return 1
-		if op==36 and base_compare(a: key, b: CP_DISPLAY_OFFSET_KEY)==0: return 1
+		if op==36 and cp_display_equal(s: key, lo: 0, hi: key.len, word: CP_DISPLAY_OFFSET_KEY): return 1
 		start=end
 	return 0
 
@@ -100,3 +100,13 @@ fn cp_display_centered_caption(a: Slice[u32]) -> u32:
 			aligned=a[i+2]==1 and a[i+3]==15 and a[i+4]==2
 		i+=5
 	return cp_display_flag(aligned)
+
+// Issue callback requests only for the declarations the linked provider
+// should inspect. Foreign functions can observe both order and multiplicity.
+fn cp_display_caption_request(a: Slice[u32]) -> u32:
+	if a.len!=6: return CP_DISPLAY_NONE
+	return cp_display_flag(a[0]==a[1] and a[2]==1 and a[3]==1 and a[4]==68 and a[5]==1)
+
+fn cp_display_request_percent(a: Slice[u32]) -> u32:
+	if a.len!=2: return CP_DISPLAY_NONE
+	return cp_display_flag(a[0]==1 and (a[1]==24 or a[1]==26))
