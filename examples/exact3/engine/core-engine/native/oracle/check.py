@@ -123,7 +123,7 @@ def main():
     global report
     from adapter_run import integrate
     stage=sys.argv[1] if len(sys.argv)>1 else 'all'
-    assert stage in ('all','bench','k','oracle','integrated','mutations')
+    assert stage in ('all','bench','k','join','oracle','integrated','mutations')
     report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
                 compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
                 rungs={1:dict(commands=['laser verify NAME.lsrk --target=ARCH --lean --json','laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)']),
@@ -138,6 +138,9 @@ def main():
             print(run(tmp/'bench'))
             return
         build('ce_native',P('modules').read_text().split(),tests(),{})
+    if stage in ('all','join'):
+        from lead_join import check_join
+        report['rungs'][1]['lead_join']=check_join(tmp,laser)
     if stage in ('all','oracle'):
         report['rungs'][2]['harvest']=verify_reference()
     if stage in ('all','mutations'):

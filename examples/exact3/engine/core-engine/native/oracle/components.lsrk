@@ -157,3 +157,19 @@ fn test_ce_native_delta_targets() -> bool:
 	if ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)!=0: return false
 	next[24]=9
 	return ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)==2
+
+@export_abi
+fn test_ce_native_short_outputs() -> bool:
+	var buf: FixedArray[u8,32]=fixed_new()
+	let pool=b"xx\x0e\x00\x00\x00symbol:sf/star"
+	if ce_native_symbol(pool:,h:2,pos:0,edit buf:buf.as_mut_slice().take_mut(11))!=SC_SHORT: return false
+	if ce_native_symbol(pool:,h:2,pos:0,edit buf:buf.as_mut_slice())!=6: return false
+	if not buf.as_slice().eq_at(0,b"4:star"): return false
+	let dataset=b"\"exact-gesture\":\"tap()\""
+	if ce_native_gesture_spec(dataset:,edit dst:buf.as_mut_slice().take_mut(3))!=SC_SHORT: return false
+	if ce_native_gesture_spec(dataset:,edit dst:buf.as_mut_slice())!=5: return false
+	if not buf.as_slice().eq_at(0,b"tap()"): return false
+	var style: FixedArray[u32,11]=fixed_new()
+	var row: FixedArray[u32,85]=fixed_new()
+	let empty=style.as_slice().take(0)
+	return ce_native_present(select:0,flags:0,depth:1,photo:true,dataset:b"",style:style.as_slice(),effects:style.as_slice(),light:empty,dark:empty,edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice().take_mut(1))==1

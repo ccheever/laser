@@ -63,3 +63,14 @@ files. The projection group should lend one checked child-order array,
 reader rows and text pool per epoch. The ABI examples marshal Rust
 properties and scenes in oracle/adapter. The live K reader, scene
 side insertion and property storage belong to their respective owners.
+
+The lead's assembly reads join.list, which omits types and the duplicate
+base and schema files supplied by the lead. integration/location.lsrk
+contains the five required exact-location functions with tab indentation.
+The lead's current common.lsrk predates SC_SHORT. integration/short.lsrk
+supplies that constant only. Please update the lead's schema common
+to the version with separate SC_SHORT and SC_NONE and drop this one
+line from the native join in the same change. The old sc_copy/sc_byte report SC_NONE on exhaustion. Native now
+normalizes short symbol and gesture writes, with checks in both joins.
+The group's standalone checks use the newer schema. No shared type change
+is needed.

@@ -22,13 +22,29 @@
       },
       "ce_native": {
         "native64": {
-          "approved": 973,
-          "residual": 747
+          "approved": 1748,
+          "residual": 1215
         },
         "wasm32": {
-          "approved": 973,
-          "residual": 747
+          "approved": 1748,
+          "residual": 1215
         }
+      },
+      "lead_join": {
+        "groups": [
+          "paint",
+          "engine",
+          "native"
+        ],
+        "files": 42,
+        "approved": 1902,
+        "residual": 1417,
+        "commands": [
+          "laser verify combined_native.lsrk --target=native64 --lean --json",
+          "laser build combined_native.lsrk --target=native64 --lean --release --emit-abi abiall --static-lib abiall/libcombined_native.a",
+          "laser test combined_test.lsrk"
+        ],
+        "tests": 17
       }
     },
     "2": {
@@ -36,7 +52,9 @@
         "rustc -O spec.rs && ./spec",
         "laser test NAME_test.lsrk (original and mutations)",
         "laser build NAME_test.lsrk --target=wasm32 --lean --release",
-        "node oracle/wasm.js NAME_test.wasm"
+        "node oracle/wasm.js NAME_test.wasm",
+        "cargo test --offline --locked -p exact-core-engine --lib -- native:: ce_tab_inputs",
+        "bash oracle/mutations.sh FILES (--seed 1 --max 1 per file)"
       ],
       "specs": {
         "tests": 33,
@@ -47,10 +65,140 @@
         ]
       },
       "ce_native": {
-        "tests": 8,
-        "wasm": 8,
+        "tests": 97,
+        "wasm": 97,
         "refused": []
-      }
+      },
+      "harvest": {
+        "nav": {
+          "calls": 23,
+          "unique": 8,
+          "sha256": "6b975a9c0155fafa7925011361526b9bb4f26348d40844f278ff792fc9f88175"
+        },
+        "tabs": {
+          "calls": 23,
+          "unique": 9,
+          "sha256": "95df450123526b9732736992c2ac215fdb7d2d7cecfb23f59584ee1df63f6369"
+        },
+        "dialogs": {
+          "calls": 17,
+          "unique": 9,
+          "sha256": "e8642129ea5ed817aeceaee1245db9662e28d5067b4e281cc9e34ccce86a292d"
+        },
+        "side": {
+          "calls": 44,
+          "unique": 44,
+          "sha256": "5409eaabfd4af1eb4204809b00dcaa75989e33e94e792be726a36cc2771b4ba2"
+        },
+        "cases": [
+          "native::ce_native_side_inputs",
+          "native::dialog_tests::dialog_rows_follow_published_positions",
+          "native::menu_tests::bar_menu_projects_checked_rows_and_routes_the_selected_press",
+          "native::menu_tests::context_menu_aims_before_reading_nested_checks",
+          "tab_bar::ce_tab_inputs"
+        ]
+      },
+      "kmutate": [
+        {
+          "file": "entries.lsrk",
+          "line": "77",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if entry.len!=32 or slot==0 or not ce_native_slot(r:,i:slot) or r.len-slot<32 or r[slot]!=entry[0]: return false"
+        },
+        {
+          "file": "presentation.lsrk",
+          "line": "37",
+          "class": "1",
+          "was": "accent>2 or caret>2",
+          "became": "true",
+          "result": "refused",
+          "source": "if accent>2 or caret>2: return 2"
+        },
+        {
+          "file": "field.lsrk",
+          "line": "66",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if a[1]!=4: return 0"
+        },
+        {
+          "file": "retained.lsrk",
+          "line": "12",
+          "class": "1",
+          "was": "k<t[0]",
+          "became": "true",
+          "result": "refused",
+          "source": "if k<t[0]:"
+        },
+        {
+          "file": "spec.lsrk",
+          "line": "15",
+          "class": "1",
+          "was": "base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len)",
+          "became": "false",
+          "result": "refused",
+          "source": "if base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len): return 4294967294"
+        },
+        {
+          "file": "packet.lsrk",
+          "line": "31",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "source": "if r.len<32 or r.len%32!=0: return false"
+        },
+        {
+          "file": "native_menus.lsrk",
+          "line": "106",
+          "class": "1",
+          "was": "dst[i+12]!=0 or dst[i+16]!=0 or not ce_native_menu_root(r:,i:)",
+          "became": "false",
+          "result": "refused",
+          "source": "if dst[i+12]!=0 or dst[i+16]!=0 or not ce_native_menu_root(r:,i:): continue"
+        },
+        {
+          "file": "dialogs.lsrk",
+          "line": "53",
+          "class": "1",
+          "was": "mode==0 and pop!=0",
+          "became": "false",
+          "result": "refused",
+          "source": "else if mode==0 and pop!=0:"
+        },
+        {
+          "file": "tab_bar.lsrk",
+          "line": "84",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if title.a==title.b: title=ce_native_trim(pool:,h:r[i+15])"
+        },
+        {
+          "file": "navigation.lsrk",
+          "line": "253",
+          "class": "1",
+          "was": "shape[3]==1",
+          "became": "true",
+          "result": "refused",
+          "source": "if shape[3]==1: dst[root+3]=1"
+        },
+        {
+          "file": "transfer.lsrk",
+          "line": "126",
+          "class": "1",
+          "was": "sc_finite(inset) and sc_finite(radius) and radius>=0.0",
+          "became": "false",
+          "result": "refused",
+          "source": "if sc_finite(inset) and sc_finite(radius) and radius>=0.0:"
+        }
+      ]
     }
   }
 }

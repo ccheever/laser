@@ -107,3 +107,32 @@ A private test covers the AppKit popover branch. Foreign property
 lifetimes, allocation faults when copying Text and actual scene table
 writes require the shared reader and projection owners. No independent
 review or shipping claim is implied.
+
+## Shared assembly at 95645d51d
+
+The lead's assembler deduplicates exact source bytes. Its schema common
+and base snapshot 002 differ from this group's snapshots. The join list
+uses the lead's base text, number, types and common declarations once,
+plus the newer radix writer and the schema modules that are missing.
+Location files have two-space indentation. Mixing those directly with
+tabbed sources failed at K line 3481. The lead join includes the five
+required functions with indentation normalized. Standalone builds keep
+the original dependencies and normalize only the scratch join.
+
+The older common helpers use the absence sentinel for a short copy.
+Native now checks the gesture byte capacity directly and maps a short
+photo or symbol write to a capacity refusal. The standalone and lead
+joins exercise short and exact writes. The 42-file lead join with
+paint, engine and native passed verification and release compilation.
+It approved 1,902 sites, retained 1,417 runtime checks and passed 17
+tests on all three builds. The full integration manifest had the same
+32 distinct verification diagnostics with native removed. These include
+missing EaReplyEpoch, CeWriter and route_hinge and a ce_valid slice
+type mismatch. The other groups are outside this lane's edit scope.
+
+The independent Rust oracle target failed on the unmodified reference
+and in the scratch diagnostic. Three tests panic in mirror.rs:176 with
+an empty root vector. Two need lake, which is absent. The Laser Lean
+checker is a separate executable and verified both K targets. The
+diagnostic runs all integration test targets using the generated
+external fixture. The native views count is included in that total.
