@@ -10,7 +10,7 @@ No shared declaration changes requested.
 
 Use join.list with the common engine prerequisites. The lead supplies
 base_validate with the same UTF-8 implementation in 002 as the one
-selected from 004 in this group's standalone check. support/ selects
+selected from 005 in this group's standalone check. support/ selects
 the JSON quote, value defaults, plan columns, viewport and evaluator
 wire declarations that full upstream files would otherwise duplicate.
 check.sh regenerates those fragments in memory and rejects any
