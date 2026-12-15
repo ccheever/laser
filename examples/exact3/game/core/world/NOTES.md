@@ -159,3 +159,10 @@ resets attribution before restoring. This clears only the counters
 and copy mask. The mutation now fails. The clean three-arm test still
 passed 14/14 and all 20 edits were refused. The fixtures cover one
 checkpoint at a time. Rust still owns the map cases.
+
+[observed] On 378c10b8 the new World run matched 4,378 observations
+per arm in 44 tests and rejected 137 edits. Both targets approved
+445/823 sites, leaving 378 runtime checks. The copy subset accounts
+for 48 of the observations in each arm. The two ABI runs additionally
+check all 150 snapshots on 41 worlds. This advances one test file
+to partial. General PagedMap and EntityMap behavior is pending.

@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "crate": "exact-game-core",
   "entry": "./check.sh",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -10,7 +10,7 @@
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "system": "Linux"
   },
-  "library_sha256": "349704060b31617613a645c245f572544e59bac26059370f92c71fa02820b6bd",
+  "library_sha256": "e0a42a4401f395c44e05540d2b793efc19b65bbc44049fa690857e255658f6de",
   "rungs": {
     "1": {
       "commands": [
@@ -19,14 +19,14 @@
         "laser build library.lsrk --lean --release --target=wasm32 -o library.wasm"
       ],
       "native64": {
-        "approved": 428,
-        "residual": 328,
-        "total": 756
+        "approved": 445,
+        "residual": 378,
+        "total": 823
       },
       "wasm32": {
-        "approved": 428,
-        "residual": 328,
-        "total": 756
+        "approved": 445,
+        "residual": 378,
+        "total": 823
       }
     },
     "2": {
@@ -40,6 +40,11 @@
       "commands": [
         "bash oracle/record.sh $out",
         "bash oracle/dense/check.sh $out",
+        "bash oracle/cow/check.sh $out",
+        "laser test tests.lsrk --target=native64 (cow)",
+        "./native",
+        "node oracle/cow/wasm.mjs",
+        "python3 oracle/cow/mutate.py",
         "laser test dense_tests.lsrk --target=native64",
         "./run-dense",
         "node oracle/dense/wasm.mjs",
@@ -62,6 +67,13 @@
         "laser build lend_driver.lsrk --lean --release --target=wasm32 -o lend_driver.wasm",
         "node oracle/wasm.mjs"
       ],
+      "copy": {
+        "small_snapshots": 48,
+        "small_worlds": 12,
+        "snapshots": 150,
+        "worlds": 41
+      },
+      "copy_sha256": "782f320590216dfd50393dda0e649078d09c504aa218bc9b8a248e77848aad30",
       "counts_by_operation": {
         "a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing": {
           "0": 1,
@@ -121,7 +133,7 @@
       },
       "dense_mutations_wasm": 27,
       "dense_sha256": "230a42f90ce60fd25d20071594d30f199c37fa4f0971fb25876fe19d0e14f8e9",
-      "events_per_arm": 4330,
+      "events_per_arm": 4378,
       "files": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
@@ -131,7 +143,8 @@
         "game/core/src/scratch.rs",
         "game/core/src/resources.rs",
         "game/core/examples/dense_digest.rs",
-        "game/core/tests/dense/twins.rs"
+        "game/core/tests/dense/twins.rs",
+        "game/core/tests/cow_paging_020.rs"
       ],
       "lending_cases": 3,
       "lending_traversals": {
@@ -141,15 +154,16 @@
         "seeded": 36
       },
       "lending_vectors_sha256": "44b174d31e15d86b8b876c255c8a3ccde2050d33ec942b9183ed9e5d90d81282",
-      "mutations_rejected": 117,
+      "mutations_rejected": 137,
       "mutations_survived": 0,
-      "native_tests": 30,
+      "native_tests": 44,
       "partial": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
         "game/core/src/scratch.rs",
         "game/core/src/resources.rs",
-        "game/core/tests/dense/twins.rs"
+        "game/core/tests/dense/twins.rs",
+        "game/core/tests/cow_paging_020.rs"
       ],
       "rejected": [
         "epoch",
@@ -242,6 +256,26 @@
         "resource_flag",
         "resource_width",
         "resource_sealed",
+        "cow_rows",
+        "cow_short",
+        "cow_double",
+        "cow_restore",
+        "cow_bank",
+        "cow_pinned",
+        "cow_release",
+        "cow_reset",
+        "cow_capture",
+        "cow_index",
+        "cow_lane",
+        "cow_detach",
+        "cow_span",
+        "cow_touch",
+        "cow_pieces",
+        "cow_once",
+        "cow_width",
+        "cow_sparse",
+        "cow_amplification",
+        "cow_mover",
         "dense_first",
         "dense_optional",
         "dense_empty",
@@ -278,7 +312,7 @@
         "the_hook_runs_once_at_each_boundary_after_the_tick_number": 19
       },
       "resource_vectors_sha256": "4f01b77e7ec70f0dcc660fed0984bfe85ed83ade8a8234e9713b1cd426ec7c26",
-      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries, Value lending and the dense digest example",
+      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries, Value lending, a copy-on-write Hot column and the dense digest example",
       "scratch_events": 989,
       "scratch_rust": {
         "ignored": 1,

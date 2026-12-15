@@ -85,7 +85,7 @@ game/core/tests/boundary.rs,173,test,replayed,2,world/oracle/resources/replay.ls
 game/core/tests/content.rs,530,test,untouched,0,,content
 game/core/tests/content_difference.rs,129,test,untouched,0,,tools
 game/core/tests/content_initialisers.rs,859,test,untouched,0,,content
-game/core/tests/cow_paging_020.rs,303,test,untouched,0,,world
+game/core/tests/cow_paging_020.rs,303,test,partial,2,world/column.lsrk world/oracle/cow/replay.lsrk world/oracle/cow/cow.txt,"world. Copy attribution, one checkpoint, reset and restored Hot values. The PagedMap and EntityMap cases remain in Rust."
 game/core/tests/cues.rs,239,test,untouched,0,,delivery
 game/core/tests/data.rs,327,test,untouched,0,,schema
 game/core/tests/deadlines.rs,157,test,untouched,0,,motion
