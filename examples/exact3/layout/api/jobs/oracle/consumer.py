@@ -5,6 +5,8 @@ from pathlib import Path
 
 
 def load(api, out, files):
+    if "view.lsrk" in files and "storage.lsrk" not in files:
+        files=["storage.lsrk"]+files
     imports = {}
     body = []
     for file in files:
@@ -15,6 +17,8 @@ def load(api, out, files):
             else:
                 body.append(line)
     selected=[]
+    if "view.lsrk" in files:
+        body.append((api/"observe/index.lsrk").read_text().split("const LA_OBS_MAX")[0])
     if "storage.lsrk" in files:
         for path in ["core/radix","core/dense","core/slots","leaf/memo"]:
             body.append((api/(path+".lsrk")).read_text())

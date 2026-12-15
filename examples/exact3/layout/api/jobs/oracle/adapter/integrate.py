@@ -27,6 +27,7 @@ def prepare():
     text=text.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
     path.write_text(text+"\n"+(here/"writes.rs").read_text()+"\n"+(here/"stack.rs").read_text())
     import cold
+    cold.views(src)
     path=src/"job/cold.rs"
     path.write_text(cold.install(path.read_text()))
     import shape
@@ -65,6 +66,9 @@ def prepare():
         answer="false" if which=="begin" else "0"
         seed(name,"    let st =", "skip-"+which,answer)
         seed(name,"    Ok(out_ret)", "discard-"+which,answer)
+    for label,name,answer in [("view","la_jobs_overlay_view","false"),("mark","la_jobs_bookmark","false"),("inline","la_jobs_inline","0")]:
+        seed(name,"    let st =", "skip-"+label,answer)
+        seed(name,"    Ok(out_ret)", "discard-"+label,answer)
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
     digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
@@ -90,6 +94,9 @@ def fault_checks(work,env):
     from workspace import OUT
     checks=[]
     for label,name,test,reason in [
+        ("view","la_jobs_overlay_view","cold_attempt_and_bookmark","ordered overlay required"),
+        ("mark","la_jobs_bookmark","cold_attempt_and_bookmark","matched bookmark required"),
+        ("inline","la_jobs_inline","cold_attempt_and_bookmark","invalid inline reply"),
         ("begin","la_jobs_begin_call","frame_loan","frame loan rejected"),
         ("end","la_jobs_end_call","frame_loan","invalid frame reply"),
         ("compare","la_jobs_compare","reuse_equal_allocations","equal allocation must reuse the checked shape"),

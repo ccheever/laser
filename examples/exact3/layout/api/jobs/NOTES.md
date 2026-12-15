@@ -1,5 +1,7 @@
 ## For the lead
 
+For src/job/cold.rs the temporary view is Option<&[usize]>. The overlay owner stores the observe radix index and borrows a lazily materialized K-ordered view. It preserves zero, duplicates as a single child, inverted ranges and usize::MAX. Both cold readers use la_saved_find after borrowing the selected TX record. The directory and patch visibility still come from Rust incremental state. The shared solver turn handles the decline and budget rules. The live ColdContext and ColdObsSink still need a single borrowed tree, memo, cache, checkpoint and journal across recursive provider calls. The shared solver response describes the operation but cannot execute those borrowed services.
+
 Keep SOURCES in the production join. CONSUMERS lists the sibling-import clients built by jobs/check.sh. The current parent joins declaration bodies before importing fields, so concatenating these additional import headers there would break that build.
 
 For src/job.rs, driver.lsrk uses the published frame, solver and registry calls in the native adapter. lifecycle.lsrk controls the two distinct graph holds, scene loan, keep, kept and drop. A live Rust scene still owns its Vec<Children>, unmatched Pages<Pair>, BinaryHeap, chunks and operation payloads. The shared receipt cursor does not provide those graph and scene loans to la_scene_poll. Its arena number is relative to the one borrowed provider. The Rust configured service and captured Write<T>, InlineCacheSlot and ShapeResult payloads still need callable K providers with persistent state.

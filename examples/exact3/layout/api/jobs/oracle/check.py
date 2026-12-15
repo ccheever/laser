@@ -220,7 +220,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
         run(laser,"build",prod,flag,"--release","--lean",*opts,"--json")
     print(lean)
     if mode!="bench":
-        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","tests.wasm","--json")
+        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","-o","tests.wasm","--json")
         wasm=int(run("node",here/"oracle/wasm.mjs","tests.wasm",trials["passed"]))
         print("Wasm replay",wasm)
     if mode in ("build","check"):
@@ -235,7 +235,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
         assert impl <= exercised, sorted(impl-exercised)
         group["functions_reachable_from_tests"]=len(impl)
         group["tests"]=test(joined+"\n"+linked_tests)
-        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","linked.wasm","--json")
+        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","-o","linked.wasm","--json")
         group["wasm"]=int(run("node",here/"oracle/wasm.mjs","linked.wasm",group["tests"]["passed"]))
         print("Joined build",group)
     if mode=="build": return

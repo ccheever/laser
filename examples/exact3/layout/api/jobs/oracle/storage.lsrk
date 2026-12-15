@@ -7,7 +7,7 @@ pub fn test_la_jobs_live_storage() -> bool:
 	triple[0]=5
 	triple[1]=2
 	triple[2]=8
-	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 1, edit triple: triple.as_mut_slice())!=2 or triple[2]!=0: return false
+	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 1, edit triple: triple.as_mut_slice())!=2 or slots.len!=1 or triple[2]!=0: return false
 	if la_live_root(edit pages: slots, edit words:, slot: 0, node: 0, op: 0, edit triple: triple.as_mut_slice())!=0: return false
 	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 0, edit triple: triple.as_mut_slice())!=1 or triple[0]!=5 or triple[1]!=2 or triple[2]!=8: return false
 	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 2, edit triple: triple.as_mut_slice())!=2: return false
@@ -78,6 +78,8 @@ pub fn test_la_jobs_live_memo() -> bool:
 	m.baseline=la_leaf_some(41)
 	if not la_leaf_memo_record(edit slot: cache, epoch: 65, env: 33, known:, m:): return false
 	if not la_live_measured(edit rows:, slot: 0, node: 2, edit cache:) or cache.dirty: return false
+	cache.dirty=true
+	if la_live_measured(edit rows:, slot: 0, node: 3, edit cache:) or not cache.dirty: return false
 	let hit=la_live_memo(rows:, slot: 0, node: 2, epoch: 65, env: 33, known:, reuse: false, direct: false)
 	if not hit.found or hit.metrics.size.second!=54 or hit.metrics.baseline.raw!=41: return false
 	known.first=la_leaf_some(13)

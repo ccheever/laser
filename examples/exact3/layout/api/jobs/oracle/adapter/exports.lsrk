@@ -92,9 +92,17 @@ pub fn la_jobs_tx_inline(recording, layout: bool, remaining: u32, bookmark_match
 pub fn la_jobs_seed_solver(display: u32, sticky, columns: bool) -> u32:
 	return la_cold_seed_solver(display:, sticky:, columns:)
 
-pub fn la_jobs_bookmark(present: bool, id, prev: u32) -> bool:
-	let v=la_cold_context_bookmark_dirty(mark: LaOptionalId(present:, id:), prev:, dirty: LaSpan(start: 0, count: 0))
-	return v.present
+pub fn la_jobs_bookmark(row: Slice[u64], node: u64, prev: u32, edit result: Slice[u64]) -> bool:
+	return la_live_view(row:, node:, prev:, edit result:)
+
+pub fn la_jobs_changed(edit row: Slice[u64], first,end: u64) -> void:
+	la_live_changed(edit row:, first:, end:)
+
+pub fn la_jobs_overlay_put(edit index: Slice[u64], child: u64) -> u64:
+	return la_live_overlay_put(edit index:, child:)
+
+pub fn la_jobs_overlay_view(index: Slice[u64], edit ordered: Slice[u64]) -> bool:
+	return la_live_overlay_view(index:, edit ordered:)
 
 fn la_jobs_unpack_ticket(t: Slice[u64]) -> LaShapeTicket:
 	return LaShapeTicket(session: t[0], generation: t[1], job_id: t[2], node: LaNodeKey(index: as_u32(t[3]), generation: as_u32(t[4])), epoch: t[5], run_index: as_u32(t[6]))

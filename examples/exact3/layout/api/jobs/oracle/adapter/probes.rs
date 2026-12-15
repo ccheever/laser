@@ -157,6 +157,8 @@ mod jobs_audit {
             ..Default::default()
         });
         j.state.bookmarks.keep(&j.state.arena, n, id, 1);
+        j.state.bookmarks.get_mut(&n).unwrap().changed(9,3);
+        for child in [usize::MAX,7,3,7,0] {j.state.bookmarks.overlay(&n,child);}
         let mut cold = ColdContext::new(
             &mut j.state.leaf_memos,
             None,
@@ -170,7 +172,8 @@ mod jobs_audit {
             Some(&j.state.bookmarks),
             Some(&mut work.cold_obs),
         );
-        assert!(cold.bookmark_dirty(n, id).is_some());
+        assert_eq!(cold.bookmark_dirty(n,id),Some((9,3)),"matched bookmark required");
+        assert_eq!(cold.bookmark_overlays(n,id).unwrap().iter().copied().collect::<Vec<_>>(),[0,3,7,usize::MAX]);
         assert!(cold.bookmark_overlays(n, FragmentId(id.0 + 1)).is_none());
         assert_eq!(cold.alloc_serial(), 1);
         let ctx = StepContext {
