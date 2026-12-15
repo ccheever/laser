@@ -670,3 +670,53 @@ trial. The full driver uses a separate target and binding identity.
 The original four displayed tick tests passed. Five independent wrong
 results reached the expected shader or byte diagnostic. No change to
 a test program was needed.
+
+### Cost of the shared writer at 335a4d45
+
+[observed] The [writer experiment](oracle/integrated/seam6/uniform.csv)
+feeds the same 336 bytes, tick and phase to the pinned Registrar
+callback, K and an optimized Rust slice implementation. The two Rust
+implementations use the actual pinned tail expression. Each arm
+writes 131,072 times to an opaque sink per round. The checksum and
+final bytes matched across three warmups and 21 measured triples,
+rotating first position. Percentages below use the median of the
+paired changes, with percentile intervals from 10,000 bootstrap
+draws. Times include the generated binding where K is called.
+
+| Cost change | Median | 95% interval |
+|---|---:|---:|
+| Writer vs shipping Rust | +76.95% | +57.78 to +94.89% |
+| Writer vs checked Rust slice | +69.51% | +50.33 to +87.42% |
+| [Ordinary frame](oracle/integrated/seam6/frame.csv) vs shipping | +59.54% | +21.09 to +192.07% |
+| [Time requested](oracle/integrated/seam6/timed.csv) vs shipping | +74.17% | −37.12 to +150.59% |
+
+The complete frame exercises the same hostless rendering path
+as the earlier study. Only the second configuration registers for
+displayed time. Both use the same original producer and renderer
+API on the shipping and integrated builds. The duplicate shipping
+process varied by +7.12% [−5.11, +50.67] and −17.54% [−70.61,
++30.51]. The host was busy. The interval on the second configuration
+does not resolve parity. There is no independent optimized Rust
+rewrite of the entire renderer. The section's slice control isolates
+only the encoding work. The earlier stand-alone sample is retained
+in oracle/integrated/uniform.csv.
+
+K stores a 16-byte registration header with identity, index and five
+flags. In the original those values occupy a u64, u32, four bools
+and an optional 8-byte static reference. The K session writer occupies
+four bytes in place of an eight-byte hook. Aggregate slot padding
+can absorb the difference. Each timed writer uses the same 352-byte
+stack buffer. Median process peak RSS for the ordinary frame was
+3,637,248 bytes for the join and 3,522,560 for shipping. With time
+requested the measurements were 3,637,248 and 3,555,328 bytes.
+
+[observed] A separate [call census](oracle/integrated/seam6/profile.csv)
+found 189,211 calls to 64 of 290 rc_ entries including 7,077 calls
+to the writer in 1,011 ordinary frames. Fault queries accounted for
+55,646 calls. The run counts calls without assigning durations.
+The plain writer now also copies the prefix. A useful optimization
+experiment would lend the destination command bytes to a single
+K encoder, conditional on the device owner's publication contract.
+Keep the per-call length checks and the exact refusal and output
+tests. Keep shipping Rust. This lane permits no reviewers. Astra
+6.3, Fable and Neon remain open.
