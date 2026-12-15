@@ -161,7 +161,7 @@ fn la_constraint_space_hash(value: LaConstraintSpace) -> u64:
 
 // Distinct ID domains use the same two indexes. Slots are recyclable,
 // IDs never are. Words 3..66 index IDs, 67..130 index values and
-// 131..162 cache recent probes. Keys compare every payload word.
+// 131..146 cache recent probes. 147..192 head size bins. Keys compare every payload word.
 const LA_LISTS_NONE: u32=0xffffffff
 const LA_INTERN_BASE: u32=195
 
@@ -182,7 +182,7 @@ fn la_intern_equal(a: Slice[u64], p: u32, hash: u64, data: Slice[u64]) -> bool:
 	return true
 
 // Keep the initial pair of 64-bucket directories in the loan header.
-// 131..162 cache recent probes. 193 counts live entries. 194 locates
+// 131..146 cache recent probes. 147..192 head size bins. 193 counts live entries. 194 locates
 // [capacity, ID heads..., value heads...] after the first growth.
 fn la_intern_capacity(a: Slice[u64]) -> u32:
 	if a[194]==0: return 64
@@ -228,7 +228,7 @@ fn la_intern_reserve(edit a: Slice[u64]) -> bool:
 fn la_intern_find(a: Slice[u64], hash: u64, data: Slice[u64]) -> u32:
 	facets fuel
 	if a.len<LA_INTERN_BASE: return 0
-	let slot=as_u32(hash)&31
+	let slot=as_u32(hash)&15
 	let hot=as_u32(a[131+slot])
 	if la_intern_equal(a:, p: hot, hash:, data:): return hot
 	var p=as_u32(a[la_intern_head(a:, key: hash, values: true)])
@@ -261,22 +261,52 @@ record LaListsOffer:
 fn la_lists_refuse(code: u32) -> LaListsOffer:
 	return LaListsOffer(id: LA_LISTS_NONE, status: code)
 
+// Segregate recycled payloads from the infrequently grown directories.
+// Exact bins for short keys and constraint spaces, then powers of two.
+// A loan cannot contain two payloads larger than 2^31 words.
+fn la_intern_bin(n: u32) -> LaSpan:
+	facets fuel
+	if n<16: return LaSpan(start: 147+n, count: n)
+	if n==37: return LaSpan(start: 163, count: n)
+	if n>0x80000000: return LaSpan(start: 192, count: n)
+	var cap: u32=16
+	var slot: u32=164
+	while cap<n:
+		slot=slot+1
+		cap=cap*2
+	return LaSpan(start: slot, count: cap)
+
+fn la_intern_alloc(edit a: Slice[u64], n: u32) -> u32:
+	facets fuel
+	let bin=la_intern_bin(n:)
+	let p=as_u32(a[bin.start])
+	if p!=0 and a[p-2]>=as_u64(n)+8:
+		a[bin.start]=a[p]
+		return p
+	return la_lists_alloc(edit a:, base: LA_INTERN_BASE, words: 6+bin.count)
+
+fn la_intern_recycle(edit a: Slice[u64], p, n: u32) -> void:
+	facets fuel
+	let bin=la_intern_bin(n:)
+	a[p]=a[bin.start]
+	a[bin.start]=as_u64(p)
+
 fn la_intern_offer(edit a: Slice[u64], data: Slice[u64], hash, limit: u64) -> LaListsOffer:
 	facets fuel
 	let status=la_intern_preflight(capacity: a.len, length: data.len)
 	if status!=0: return la_lists_refuse(status)
-	let hot=as_u32(hash)&31
+	let hot=as_u32(hash)&15
 	let found=la_intern_find(a:, hash:, data:)
 	if found!=0:
 		if not la_intern_hold(edit a:, p: found, limit:): return la_lists_refuse(3)
 		a[131+hot]=as_u64(found)
 		return LaListsOffer(id: as_u32(a[found]), status: 0)
 	if a[2]>=0xffffffff: return la_lists_refuse(2)
-	let p=la_lists_alloc(edit a:, base: la_space_interner_default().base, words: 6+data.len)
+	let p=la_intern_alloc(edit a:, n: data.len)
 	if p==0: return la_lists_refuse(1)
 	let id=as_u32(a[2])
 	if not la_intern_reserve(edit a:):
-		let _=la_lists_free(edit a:, slot: p)
+		let _=la_intern_recycle(edit a:, p:, n: data.len)
 		return la_lists_refuse(1)
 	let key=la_intern_head(a:, key: a[2], values: false)
 	let values=la_intern_head(a:, key: hash, values: true)
@@ -308,18 +338,22 @@ fn la_intern_release(edit a: Slice[u64], id: u32) -> u32:
 	if p==0: return 0
 	a[p+1]=a[p+1]-1
 	if a[p+1]!=0: return 1
-	let hot=as_u32(a[p+2])&31
+	let hot=as_u32(a[p+2])&15
 	let ids=la_intern_head(a:, key: a[p], values: false)
 	let values=la_intern_head(a:, key: a[p+2], values: true)
 	let _=la_intern_unlink(edit a:, head: ids, p:, field: 3)
 	let _=la_intern_unlink(edit a:, head: values, p:, field: 4)
 	if a[131+hot]==as_u64(p): a[131+hot]=0
-	let _=la_lists_free(edit a:, slot: p)
 	a[193]=a[193]-1
-	if a[193]==0 and a[194]!=0:
-		let old=as_u32(a[194])
+	if a[193]==0:
+		// Both indexes and the probe cache are now empty. Preserve next ID.
+		a[0]=as_u64(LA_INTERN_BASE)
+		a[1]=0
 		a[194]=0
-		let _=la_lists_free(edit a:, slot: old)
+		for i in 147..<193: a[i]=0
+	else:
+		let n=as_u32(a[p+5])
+		let _=la_intern_recycle(edit a:, p:, n:)
 	return 2
 
 fn la_space_interner_lookup_hashed(a: Slice[u64], value: LaConstraintSpace, hash: u64) -> LaOptionalId:

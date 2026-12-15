@@ -1,0 +1,32 @@
+record gr_Origin:
+	scheme: u32
+	port: u32
+	n: u32
+
+record gr_Grant:
+	f: u32
+	kind: u32
+	scheme: u32
+	port: u32
+	a: u32
+	b: u32
+	c: u32
+	mask: u32
+
+record gr_Words:
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+	e: u32
+
+// JSON node addresses are word offsets. Address zero is a null node.
+// Both policy and graph append into one unpublished document.
+record gr_Doc:
+	next: u32
+	used: u32
+	used_rows: u32
+	used_text: u32
+	syntax: u32
+	line: u64
+	column: u64

@@ -11,6 +11,8 @@ reference = Path(os.environ["RUST_TREE"])/"apple/tool/src"
 def install():
     src = tool/"src"
     (tool/"build.rs").write_text('''fn main() {
+        println!("cargo:rerun-if-env-changed=DIAG_ROOT");
+        println!("cargo:rerun-if-env-changed=DIAG_BINDINGS");
         println!("cargo:rustc-link-search=native={}",std::env::var("DIAG_ROOT").unwrap());
         println!("cargo:rerun-if-changed={}/libdiag.a",std::env::var("DIAG_ROOT").unwrap());
     }''')
@@ -21,7 +23,7 @@ def install():
     lib=lib.replace("use sha2::{Digest, Sha256};","").replace("use exact_diag::ids;","")
     shared = lib[lib.index("pub const SUITE:"):lib.index("/// Failed qualification")]
     lib = lib[:lib.index("pub fn root()")] + shared + lib[lib.index("#[cfg(test)]"):]
-    for module in ("bridge","effects","cli","process","outcome","requests"):
+    for module in ("bridge","wire","effects","cli","process","outcome","requests"):
         lib += "\n" + (base/(module+".rs")).read_text()
     (src/"lib.rs").write_text(lib)
     main = (reference/"main.rs").read_text()

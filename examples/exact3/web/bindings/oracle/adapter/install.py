@@ -12,6 +12,14 @@ def install(tree,rust):
             body=body[:start]+'\n    '+impl+'\n'+body[end:]
         (src/file).write_text(body)
     patch('bindings.rs',{
+        'graph_controls':'''let (flags,owners)=selection_controls(plan);
+    crate::web_k::web_bindings_selection(flags,&[],&[],&[],&owners,&[]).unwrap()&4!=0''',
+        'selection_by':'''let (flags,ops,derives,reads)=selection_ops(plan,controls(plan));
+    let regions=selection_regions(plan);
+    let bits=crate::web_k::web_bindings_selection(flags,&ops,&derives,&reads,&[],&regions).unwrap();
+    (bits&1!=0,bits&2!=0)''',
+        'scoped':'''let owners=plan.slots.iter().map(|s|s.owner.is_some() as u32).collect::<Vec<_>>();
+    crate::web_k::web_bindings_selection(selection_scope(plan),&[],&[],&[],&owners,&selection_regions(plan)).unwrap()&8!=0''',
         'dom':'crate::web_k::extended(12,sheet as u32 | ((scans as u32)<<1),source,pins,placement,0,0)',
         'scope_runtime':'''let f=&plan.facts;
     let flags=[f.flat_view.get(),covered,f.member_version.get(),crate::viewport_list::enabled(plan),
@@ -63,6 +71,8 @@ def install(tree,rust):
     }).collect::<Vec<_>>();
     crate::web_k::web_bindings_reachable_length(&nodes,&arms).unwrap()''',
     })
+    from adapter.select import apply
+    apply(src/'bindings.rs')
     (src/'binding-constants.rs').write_text(Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text())
     patch('binding-styles.rs',{
         'numeric':'''if crate::web_k::web_bindings_style(b.id.into(),false,false).unwrap()&2==0 { return None }
