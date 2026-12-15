@@ -5,6 +5,7 @@ pub struct Shown {
     local: bool,
 }
 impl Shown {
+    /// Build the index of token spellings for this set of declarations.
     pub fn new(params: &[ParamToken]) -> Self {
         Self::with_names(params, false)
     }
@@ -34,6 +35,7 @@ impl Shown {
             local,
         }
     }
+    /// Render a diagnostic with the longest matching token names expanded.
     pub fn text(&self, message: &str) -> String {
         let mut dst = vec![0; message.len()];
         loop {
