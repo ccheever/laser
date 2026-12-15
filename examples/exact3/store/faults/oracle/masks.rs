@@ -1,6 +1,6 @@
 include!(concat!(env!("S"), "/masks/masks.rs"));
 fn main() {
-    for n in 0..32 {
+    for n in (0u64..=40).chain([63, 64, 255, 256]) {
         let mut dst = [u32::MAX;104];
         let count = sf_masks(n, &mut dst).unwrap() as usize;
         let expected = exact_store_faults::masks(n as usize);
@@ -12,5 +12,5 @@ fn main() {
             assert_eq!(dst, [0;104]);
         }
     }
-    println!("32 mask families matched");
+    println!("45 mask families matched");
 }

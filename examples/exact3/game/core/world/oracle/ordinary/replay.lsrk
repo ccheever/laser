@@ -1,0 +1,61 @@
+fn gc_ordinary_hashes(edit rows: Slice[u32], input: Slice[u8]) -> u32:
+	if input.len<32: return 1
+	let n=input.read_u32_le(0)
+	let ticks=input.read_u32_le(12)
+	if n>1600 or ticks>600 or rows.len<n*9+240: return 2
+	if input.len!=32+ticks*8 or input.read_u32_le(16)!=60: return 3
+	let layout=GcTwinLayout(n:, holes: input.read_u32_le(4)!=0, empty: input.read_u32_le(8)!=0, panic_at: 0)
+	var a=gc_twin_setup(edit rows:, layout:)
+	var watch=gc_twin_watch(GS_NONE)
+	if a.len-a.free!=input.read_u32_le(20): return 4
+	for i in 0..<(ticks+1):
+		if gc_twin_hash(rows:, layout:, high: a.len, tick: i)!=input.read_u64_le(24+8*i): return 5+i
+		if i<ticks:
+			if gc_twin_ordinary(edit rows:, edit a:, layout:, tick: i, edit watch:)==GS_NONE: return 610
+	return 0
+
+@export_abi
+pub fn gc_ordinary_trace(input: Slice[u8]) -> u32:
+	var storage: FixedArray[u32, 14640]=fixed_new()
+	return gc_ordinary_hashes(edit rows: storage.as_mut_slice(), input:)
+
+fn gc_ordinary_shown(edit rows, edit prior, edit published: Slice[u32], input: Slice[u8], dense: bool) -> u32:
+	if input.len<12: return 1
+	let n=input.read_u32_le(0)
+	if n>1600 or rows.len<n*9+240: return 2
+	let layout=GcTwinLayout(n:, holes: input.read_u32_le(4)!=0, empty: input.read_u32_le(8)!=0, panic_at: 0)
+	var a=gc_twin_setup(edit rows:, layout:)
+	var watch=gc_twin_watch(GS_NONE)
+	var now: u32=0
+	var pos: u32=12
+	for i in 0..<6:
+		if input.len-pos<8: return 3
+		let tick=input.read_u32_le(pos)
+		let expected=input.read_u32_le(pos+4)
+		if tick<now or tick>38: return 4
+		pos+=8
+		while now<tick:
+			if dense:
+				if gc_twin_tick(edit rows:, edit a:, tick: now, n:)==GS_NONE: return 5
+			else:
+				if gc_twin_ordinary(edit rows:, edit a:, layout:, tick: now, edit watch:)==GS_NONE: return 6
+			now+=1
+		let count=gc_twin_present(rows:, high: a.len, edit prior:, edit published:)
+		if count==GS_NONE or count!=expected or count>(input.len-pos)/20: return 7+i
+		for j in 0..<(5*count):
+			if input.read_u32_le(pos)!=published[j]: return pos+1
+			pos+=4
+	if pos!=input.len: return 13
+	return 0
+
+@export_abi
+pub fn gc_ordinary_publications(input: Slice[u8], dense: bool, edit prior, edit published: Slice[u32]) -> u32:
+	var rows: FixedArray[u32, 14640]=fixed_new()
+	for i in 0..<prior.len: prior[i]=0
+	return gc_ordinary_shown(edit rows: rows.as_mut_slice(), edit prior:, edit published:, input:, dense:)
+
+// The independent interrupt observer uses the last layout's two
+// flags in both its small and full cases.
+fn gc_ordinary_advance(edit rows: Slice[u32], edit a: GsAllocator, tick, n, panic_at: u32, edit watch: GcTwinWrite) -> u32:
+	let layout=GcTwinLayout(n:, holes: true, empty: true, panic_at:)
+	return gc_twin_ordinary(edit rows:, edit a:, layout:, tick:, edit watch:)

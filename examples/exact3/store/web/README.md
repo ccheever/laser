@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 10,468 lines and the benchmark has 32. The adapter
-has 6,534 lines including its overlay scripts. Python and JS runners
-add 582 lines. K replay helpers use 1,746 lines. These counts exclude
+The Rust harness has 11,492 lines and the benchmark has 32. The adapter
+has 7,469 lines including its overlay scripts. Python and JS runners
+add 587 lines. K replay helpers use 2,350 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -675,3 +675,66 @@ runs the chosen job and records observer spans. K computes the
 pending record count and whether the store owes work. Native point
 reads use the same validation, memtable probes, request queue and
 heap ordering as format 1. Rust lends the session and result buffers.
+
+## Held native writes
+
+K chooses each build, write, sync, root publication and release step.
+A write call reserves a prefix of the queue, retaining the largest
+destination end per file in first-use order. A copy charges the source
+header once even when several writes read the same file. Partial reads
+retain their progress. K updates the completed prefix only after the
+write returns. A failed reservation can increase allocated space
+without increasing the written extent.
+
+K orders the dirty files that precede the root and the files that
+still need a flush afterward. Cancellation returns an unused spare
+and clears its provisional charges. Rust lends the write buffers,
+hosts the builder, file operations and session tables, and applies
+the resulting layout and handle changes.
+
+## Format 1 maintenance
+
+K chooses whether to return retired inputs, publish a written
+merge, resume a flush, or look for a new job. It asks for a fresh
+allowance only when a job could start, then repeats the choice
+on that figure. Probing the finished queue leaves it unchanged
+until the last requested file length has arrived. K removes absent
+entries by descending index and advances the probe cursor over the
+remaining queue. Rust returns the released lengths to the quota.
+
+K merges each key in one pass. Its bit mask names every input
+that must advance, and the newest member supplies the value.
+Older values spend input credit. A positive filter answer survives
+a full block. The rewrite records the exact pending position,
+output credit and distance to the next flush. Rust lends one row
+per input, loads missing blocks, copies buffers and executes the
+requested I/O.
+
+For a freeze K checks number exhaustion before releasing an
+overlapping merge. It orders the old log flush, new log header,
+slot write and installation. For a completed rewrite it builds a
+private candidate list, computes the other job's new range, and
+preserves the learned delete count up to the number of deletes
+left. A call that syncs an output returns before publication.
+The host applies the retiring handles and charge changes only
+after the new slot is durable.
+
+### Job turns, cleaning and native chain reads
+
+G/turn decides when to check a writer, issue a slice or publish.
+It distinguishes a failed operation that stops the store from a
+full flush that leaves the next call available. J/cleaning uses the
+active victim's saved charge, checks table references and projects
+copy handles from J/jobpins. I/fill keeps the part and cursor
+separate. It retries the part if opening fails and keeps an open
+cursor if a forward read runs out of credit. Rust lends file and
+page handles, stores pending job objects and performs callbacks.
+
+## Generated slot comparisons
+
+Each of the million seeded trials also constructs one root and one
+head. The trial compares both wire encodings, both layout readers,
+the slot and head decoders, version handling and a seven-unit file
+decision. The comparison includes the selected layout, root and
+head arrays, anchor, durable slot and class endpoints. A failed
+comparison prints the trial and stream state for reproduction.

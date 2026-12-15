@@ -29,6 +29,8 @@ pub fn test_lc_flex_invalid() -> bool:
 	facets fuel
 	var h: FixedArray[i32,9]=fixed_new()
 	var dst: FixedArray[i32,32]=fixed_new()
+	var root_only: FixedArray[i32,26]=fixed_new()
+	if lc_flex_paragraph(s: b"{", width: 1, mode: 1, rtl: false, edit w: root_only.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
 	if lc_flex_paragraph(s: b"{", width: 1, mode: 1, rtl: false, edit w: h.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
 	if lc_flex_draw(h: h.as_slice().take(8), items: h.as_slice().take(0), edit dst: dst.as_mut_slice())!= -2: return false
 	if lc_flex_draw(h: h.as_slice(), items: h.as_slice().take(5), edit dst: dst.as_mut_slice())!= -2: return false

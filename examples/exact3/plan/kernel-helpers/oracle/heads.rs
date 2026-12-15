@@ -38,22 +38,30 @@ fn cases(rows: &[Row], root: &[u32], blocks: &[Option<bool>], at: Option<u32>) {
             .collect::<Vec<_>>(),
     );
     if let Some(id) = at {
-        *tape.borrow_mut() = views::begin(&[id]);
-        let result = inactive_of(
-            id,
-            node,
-            |i| {
+        for covered in [false, true] {
+            *tape.borrow_mut() = views::begin(&[id]);
+            let parent = |i| {
                 let x = rows.iter().position(|r| r.2.contains(&i)).map(|k| k as u32);
                 views::reply(&mut tape.borrow_mut(), 2, i, x);
                 x
-            },
-            |i| {
+            };
+            let block = |i| {
                 let x = blocks.get(i as usize).copied().flatten();
                 views::reply(&mut tape.borrow_mut(), 3, i, x.map(u32::from));
                 x
-            },
-        );
-        emit("inactive", &tape.borrow().0, result as u64, b"");
+            };
+            let result = if covered {
+                crate::covered::covered(id, node, parent, block)
+            } else {
+                inactive_of(id, node, parent, block)
+            };
+            emit(
+                if covered { "covered" } else { "inactive" },
+                &tape.borrow().0,
+                result as u64,
+                b"",
+            );
+        }
     }
 }
 pub fn all() {
@@ -131,4 +139,30 @@ pub fn all() {
     ];
     cases(&rows, &[0], &[], Some(8));
     cases(&rows, &[1, 4, 5], &[], Some(9));
+
+    for kind in ["modal", "page"] {
+        let stack = [
+            row(
+                N::View,
+                &[1, 2, 3],
+                &[(NavigationKey, "third"), (NavigationBack, "go")],
+            ),
+            row(N::View, &[], &[(NavigationKey, "first")]),
+            row(
+                N::View,
+                &[],
+                &[(NavigationKey, "second"), (NavigationPresentation, kind)],
+            ),
+            row(
+                N::View,
+                &[],
+                &[(NavigationKey, "third"), (NavigationPresentation, "modal")],
+            ),
+        ];
+        for pane in [false, true] {
+            for id in [1, 2] {
+                cases(&stack, &[0], &[None, None, Some(pane), None], Some(id));
+            }
+        }
+    }
 }

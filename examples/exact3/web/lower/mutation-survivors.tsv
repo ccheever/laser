@@ -1,0 +1,4 @@
+file	line	class	was	became	reason
+expr_analysis.lsrk	38	1	>	>=	The extra assignment has arg equal to end. Writing the current scalar value has no observable effect.
+witness.lsrk	26	1	<	<=	Zero size implies no span pairs. The loop would copy zero bytes and return zero anyway.
+expr_finite.lsrk	117	1	base_validate(shape)!=as_u64(shape.len)	false	Every accepted token is an ASCII float or hash followed by px or fr. Splitting uses ASCII whitespace only. Invalid bytes cannot reach true by omitting early validation.

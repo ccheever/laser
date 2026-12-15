@@ -20,6 +20,12 @@ def test_lines(i, row, literal):
              f"\tbuf[{n}]=97", f"\tpairs[{m}]=87",
              f"\tlet rows=at_selection_drawer_roster(s: {literal(row['roster'])}, edit names: buf.as_mut_slice(), edit pairs: pairs.as_mut_slice())",
              f"\tif rows!={count} or buf[{n}]!=97 or pairs[{m}]!=87: return false"]
+    error=(row["error"] or "").encode()
+    cap=len(error)
+    lines.extend([f"\tvar scratch: FixedArray[u8, {len(row['roster'])//2+1}]=fixed_new()",
+                  f"\tvar error: FixedArray[u8, {cap+1}]=fixed_new()",f"\terror[{cap}]=83",
+                  f'\tif at_selection_drawer_error(s: {literal(row["roster"])}, prefix: b"", edit scratch: scratch.as_mut_slice(), edit dst: error.as_mut_slice())!={cap}: return false',
+                  f"\tif error[{cap}]!=83 or not error.as_slice().eq_at(0, {literal(error.hex())}): return false"])
     for j, x in enumerate(words):
         lines.append(f"\tif as_u32(pairs[{j}])!={x&0xffffffff} or as_u32(pairs[{j}]>>32)!={x>>32}: return false")
     if names:
@@ -48,4 +54,20 @@ def comparison(row):
     if words:
         lines.extend(["static const uint64_t want[]={"+",".join(f"{x}ULL" for x in words)+"};",
                       f"if(memcmp(pairs,want,sizeof(want))||memcmp(buf,{c_bytes(names)},{n}))return 1;"])
+    diagnostic=(row["error"] or "").encode()
+    lines.append(f"uint8_t scratch[{len(raw)+1}],error[{len(diagnostic)+8}];")
+    for prefix in [b"",b"worker "]:
+        want=prefix+diagnostic if diagnostic else b""
+        full=max(len(want),len(prefix))
+        def check(cap,expected):
+            lines.extend([f"error[{cap}]=77;scratch[{len(raw)}]=79;",
+                f"if(laser_at_selection_drawer_error(raw,(LaserSliceU8){{(const uint8_t*){c_bytes(prefix)},{len(prefix)}}},"
+                f"(LaserMutSliceU8){{scratch,{len(raw)}}},(LaserMutSliceU8){{error,{cap}}},"
+                f"&end)||end!={expected}||error[{cap}]!=77||scratch[{len(raw)}]!=79)return 1;"])
+        if want:
+            check(full-1,-1)
+        if prefix:
+            check(len(prefix)-1,-1)
+        check(full,len(want))
+        lines.append(f"if(memcmp(error,{c_bytes(want)},{len(want)}))return 1;")
     return lines + ["}"]

@@ -85,12 +85,13 @@ pub fn test_sf_view_read() -> bool:
 pub fn test_sf_invalid_counts() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u32,104]=fixed_new()
+	var m32: FixedArray[u32,104]=fixed_new()
 	var one: FixedArray[u32,1]=fixed_new()
 	var eleven: FixedArray[u32,11]=fixed_new()
 	one[0]=90
 	eleven[0]=91
 	dst[0]=99
-	if sf_masks(sectors: 32, edit dst: dst.as_mut_slice())!=SF_NONE: return false
+	if sf_masks(sectors: 32, edit dst: m32.as_mut_slice())!=62: return false
 	if sf_masks(sectors: 2, edit dst: one.as_mut_slice())!=SF_NONE: return false
 	if sf_generated(seed: 0,count: 65536,edit dst: dst.as_mut_slice())!=SF_NONE: return false
 	if sf_generated(seed: 0,count: 2,edit dst: eleven.as_mut_slice())!=SF_NONE: return false
@@ -140,3 +141,27 @@ pub fn test_sf_fault_order() -> bool:
 	if sf_driver(input: req.as_slice().take(34),edit output: dst.as_mut_slice())!=1 or dst[0]!=1: return false
 	req[17]=4
 	return sf_driver(input: req.as_slice().take(34),edit output: dst.as_mut_slice())==1 and dst[0]==1
+
+pub fn test_sf_resolve_and_anchors() -> bool:
+	facets no_gc, fuel
+	var wreq: FixedArray[u8,27]=fixed_new()
+	for i in 0..<27: wreq[i]=0
+	wreq[1]=1
+	wreq[13]=1
+	wreq[14]=1
+	wreq[22]=1
+	wreq[26]=65
+	var buf: FixedArray[u8,128]=fixed_new()
+	if sf_snapshot(input: wreq.as_slice(), path: b"0:1,", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=0: return false
+	if sf_snapshot(input: wreq.as_slice(), path: b"0:1", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())==0: return false
+	var rreq: FixedArray[u8,39]=fixed_new()
+	for i in 0..<39: rreq[i]=0
+	rreq[1]=1
+	rreq[13]=3
+	rreq[14]=1
+	rreq[26]=4
+	rreq[27]=1
+	let n=sf_snapshot(input: rreq.as_slice(), path: b"", mode: 0, seed: 17, bound: 0, samples: 1, edit output: buf.as_mut_slice())
+	if n<19 or buf[0]!=0 or buf[17]!=49 or buf[18]!=58: return false
+	let big=sf_snapshot(input: wreq.as_slice(), path: b"", mode: 0, seed: 0, bound: 4294967296, samples: 0, edit output: buf.as_mut_slice())
+	return big>0 and buf[0]==1

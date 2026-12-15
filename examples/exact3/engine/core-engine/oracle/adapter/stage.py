@@ -37,6 +37,10 @@ elif group == 'native':
     binding('ce_native')
     (work / 'libce_native.a').symlink_to(abi / 'libcombined.a')
     install(tree, work)
+elif group == 'viewport':
+    from adapter.install import install
+    binding('viewport')
+    install(stock, tree, work)
 elif group == 'snapshot':
     from adapter.install import install
     parts = 'index code helpers viewport builder harness snapshot'.split()

@@ -1,6 +1,6 @@
 // Representation conversions at the generated ABI boundary.
 use crate::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 include!("fixes.rs");
 
 pub fn text(v: &mut Vec<u8>, s: &str) {
@@ -94,6 +94,18 @@ impl Reply {
     }
     pub fn string(&self) -> String {
         self.text(self.1)
+    }
+    pub fn names(&self) -> BTreeSet<String> {
+        let bytes = self.bytes(self.1);
+        let mut out = BTreeSet::new();
+        let mut i = 0;
+        while i < bytes.len() {
+            let len = u64::from_le_bytes(bytes[i..i + 8].try_into().unwrap()) as usize;
+            i += 8;
+            out.insert(String::from_utf8(bytes[i..i + len].to_vec()).unwrap());
+            i += len;
+        }
+        out
     }
     fn list(&self, p: usize) -> impl Iterator<Item = usize> + '_ {
         std::iter::successors(Some(self.get(p, 0)), move |&e| Some(self.get(e, 0)))
@@ -262,12 +274,7 @@ pub fn invoke<S: Spelling + ?Sized>(
 pub fn esc(s: &str) -> String {
     call(73, s.as_bytes(), "").unwrap().string()
 }
-pub fn field(s: &str) -> String {
-    format!("~{}", esc(s))
-}
-pub fn fields(xs: &[&str]) -> String {
-    strings(xs.iter().map(|s| field(s)))
-}
+include!("frames.rs");
 pub fn sorted(values: Vec<String>) -> Vec<String> {
     let mut data = (values.len() as u64).to_le_bytes().to_vec();
     for value in values {
@@ -276,25 +283,12 @@ pub fn sorted(values: Vec<String>) -> Vec<String> {
     let r = call(84, &data, "").unwrap();
     r.list(r.1).map(|e| r.text(r.get(e, 1))).collect()
 }
-fn strings(i: impl Iterator<Item = String>) -> String {
-    i.collect::<Vec<_>>().join(",")
-}
-pub fn def(name: &str, kind: Kind, required: bool) -> String {
-    let (tag, values) = match kind {
-        Kind::Text => (0, String::new()),
-        Kind::Uint => (1, String::new()),
-        Kind::Bool => (2, String::new()),
-        Kind::SafeUint => (3, String::new()),
-        Kind::SafeInt => (4, String::new()),
-        Kind::Enum(v) => (5, v.iter().map(|s| esc(s)).collect::<Vec<_>>().join("+")),
-    };
-    format!("{}:{tag}:{}:{values}", esc(name), required as u8)
-}
+
 pub fn defs(params: &[Param]) -> String {
     strings(params.iter().map(|d| def(d.name, d.kind, d.required)))
 }
 pub fn pages(p: Option<&StaticPages>) -> String {
-    p.map(|a| format!("+{}", strings(a.0.iter().map(|s| esc(s)))))
+    p.map(|a| format!("+{}", strings(a.0.iter().map(|s| field(s)))))
         .unwrap_or_default()
 }
 pub fn config(rows: &[Route], domains: &BTreeMap<&str, StaticPages>) -> String {
@@ -324,24 +318,6 @@ pub fn config(rows: &[Route], domains: &BTreeMap<&str, StaticPages>) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
-pub fn redirects(rules: &[Redirect]) -> String {
-    rules
-        .iter()
-        .map(|r| {
-            format!(
-                "\n>|{}|{}|{}|{}",
-                field(r.from_pattern),
-                field(r.to_route),
-                strings(
-                    r.param_map
-                        .iter()
-                        .map(|(d, s)| format!("{}:{}", field(d), field(s)))
-                ),
-                r.status
-            )
-        })
-        .collect()
-}
 pub fn declared(
     rows: &[Declared],
     params: &[&str],
@@ -350,33 +326,5 @@ pub fn declared(
     rules: &[Redirect],
     policies: &[WindowPolicy],
 ) -> String {
-    let mut cfg = format!("!|{}|{}", fields(params), fields(queries));
-    for (i, r) in rows.iter().enumerate() {
-        let parent = r.parent.map(|v| v.to_string()).unwrap_or_default();
-        let flag = if r.notfound {
-            "N"
-        } else if r.tab {
-            "T"
-        } else {
-            "D"
-        };
-        let defs = strings(typed.iter().filter(|x| x.route_index == i).map(|x| {
-            format!(
-                "{}:{}{}",
-                def(x.name, x.kind, x.required),
-                x.identity as u8,
-                x.default_value
-                    .map(|s| format!(":{}", esc(s)))
-                    .unwrap_or_default()
-            )
-        }));
-        let policy = policies.get(i).map(|p| *p as u32).unwrap_or_default();
-        cfg.push_str(&format!(
-            "\n{}|{}|{defs}|||||{parent}||{}|{flag}|{policy}",
-            field(r.name),
-            field(r.pattern),
-            pages(r.pages.as_ref())
-        ));
-    }
-    cfg + &redirects(rules)
+    declared_frame(|i| pages(rows[i].pages.as_ref()), rows, params, queries, typed, rules, policies)
 }

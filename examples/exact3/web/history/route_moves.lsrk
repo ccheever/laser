@@ -1,0 +1,117 @@
+// Plan opcode ordinals at the pin. A row holds pc, op, three decoded
+// operands and the field count for a Record. The call table includes
+// the locale operand for localized functions.
+const WEB_HISTORY_ARITY: Slice[u8]=b"041111222221222111221121132224411222331222221111322511131113211"
+
+fn web_history_pop(code, arg, b, c, fields: u32) -> u32:
+	if code==33:
+		if arg>=WEB_HISTORY_ARITY.len: return 0xffffffff
+		return as_u32(WEB_HISTORY_ARITY[arg])-48
+	if code==13: return fields
+	if code==14: return arg
+	if code==46:
+		if arg>0x7fffffff: return 0xffffffff
+		return arg*2
+	if code==35: return b
+	if code==41: return c
+	if (code>=15 and code<=19) or (code>=21 and code<=26) or code==28: return 2
+	if code==5 or code==12 or code==20 or code==27 or code==30 or code==32 or code==34 or code==36 or code==37 or code==48 or code==49: return 1
+	return 0
+
+fn web_history_effect(code: u32) -> bool:
+	return code==34 or code==35 or code==41 or code==42 or code==54 or code==55
+
+fn web_history_branch(code: u32) -> bool:
+	return (code>=29 and code<=31) or code==48 or code==49
+
+record WebHistoryJoin:
+	target: u32
+	start: u32
+	count: u32
+	locals: u32
+
+// Join alternatives at their destination even when no instruction starts
+// there. A mismatched stack shape invalidates the whole proof.
+fn web_history_pending(joins: Arena[WebHistoryJoin], pc: u32) -> u32:
+	facets fuel
+	for i in 0..<joins.len:
+		if joins.at(i).target==pc: return i
+	return joins.len
+
+fn web_history_take(edit joins: Arena[WebHistoryJoin], i: u32) -> bool:
+	let last=joins.at(joins.len-1)
+	joins[i]=last
+	joins.pop()
+	return true
+
+fn web_history_moves(m: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if m.len<3 or (m.len-3)%6!=0 or m[2]>1: return -3
+	let allow=m[2]==1
+	var values: Arena[u8]=arena_new(0)
+	var saved: Arena[u8]=arena_new(0)
+	var joins: Arena[WebHistoryJoin]=arena_new(0)
+	var live=true
+	let count=(m.len-3)/6
+	for i in 0..<count:
+		let at=3+i*6
+		let pc=m[at]
+		let pending=web_history_pending(joins:, pc:)
+		if pending<joins.len:
+			let row=joins.at(pending)
+			if live and row.count!=values.len: return 0
+			for j in 0..<row.count:
+				let old=saved.at(row.start+j)
+				if not live:
+					if not values.push(old): return -1
+				else if values.at(j)!=old:
+					values[j]=0
+			let taken=web_history_take(edit joins:, i: pending)
+			live=true
+		if not live: continue
+		let op=m[at+1]
+		if op>60: return -3
+		let id=m[at+2]
+		let router=m[1]==0 and id==m[0]
+		let pop=web_history_pop(code: op, arg: id, b: m[at+3], c: m[at+4], fields: m[at+5])
+		if pop>values.len: return 0
+		let first=values.len-pop
+		var origin: u8=0
+		if op==33 and pop!=0 and values.at(first)==1:
+			if id==9 or id==10 or (allow and id>=8 and id<=14): origin=2
+		if op==6 and router: origin=1
+		if op==34 and router:
+			let top=values.at(first)
+			if top!=2 and not (allow and top==1): return 0
+		for j in 0..<pop: values.pop()
+		if web_history_effect(op):
+			for j in 0..<values.len: values[j]=0
+		else if op!=29 and op!=30 and op!=31 and op!=36 and op!=37 and op!=39 and op!=40:
+			if not values.push(origin): return -1
+		if web_history_branch(op):
+			if id<=pc: return 0
+			let index=web_history_pending(joins:, pc: id)
+			if index==joins.len:
+				let row=WebHistoryJoin(target: id, start: saved.len, count: values.len, locals: 0)
+				if not joins.push(row): return -1
+				for j in 0..<values.len:
+					if not saved.push(values.at(j)): return -1
+			else:
+				let row=joins.at(index)
+				if row.count!=values.len: return 0
+				for j in 0..<row.count:
+					if saved.at(row.start+j)!=values.at(j): saved[row.start+j]=0
+		if op==29 or op==48 or op==49 or op==40:
+			live=false
+			while values.len>0: values.pop()
+	return 1
+
+@export_abi
+pub fn web_stores_live(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if data.len!=0: return -3
+	if dst.len==0: return -1
+	let value=web_history_moves(m)
+	if value<0: return value
+	dst[0]=as_u8(value)
+	return 1

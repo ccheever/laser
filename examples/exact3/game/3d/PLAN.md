@@ -2,12 +2,12 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor, values, sun, clusters, effects and integration.
+per directory. The lead owns the root, vendor, values, sun, clusters, effects, geometry, visibility, models and integration.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
 claims a path, including tests and macro-generated methods. Root coverage
-is the lead's values group. Sun, clusters and effects keep separate ledgers. Readers may borrow all Rust test fixtures.
+is the lead's values group. Sun, clusters, effects, geometry, visibility and models keep separate ledgers. Readers may borrow all Rust test fixtures.
 Keep test sources unmodified. The table below is also the join order.
 All groups can start now by harvesting their own reference inputs and
 replaying typed rows. The needs column gives prerequisites for joining

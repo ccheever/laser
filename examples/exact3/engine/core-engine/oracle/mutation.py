@@ -56,6 +56,7 @@ def audit(names):
     with open('mutation-survivors.tsv') as stream:
         documented = {signature(row) for row in csv.DictReader(stream, delimiter='\t') if row['reason']}
     observed = set()
+    failures = []
     results = {}
     for name in names:
         path = Path('paint', name + '.lsrk')
@@ -71,14 +72,15 @@ def audit(names):
             assert row['file'] == str(path) and lines[int(row['line'])-1].strip() == row['source'], row
             if row['result'] == 'SURVIVED':
                 observed.add(signature(row))
-            else:
-                assert row['result'] == 'refused', row
+            elif row['result'] != 'refused':
+                failures.append((signature(row), row['result'], row['seconds']))
         results[str(path)] = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                                   seeded=len(rows), refused=sum(r['result']=='refused' for r in rows))
     expected = {item for item in documented if item[0] in results}
-    if expected != observed:
-        raise SystemExit(f'Unexplained {observed - expected}, obsolete {expected - observed}')
-    print(json.dumps(results, indent=2))
+    print(json.dumps(results, indent=2), flush=True)
+    if failures or expected != observed:
+        raise SystemExit(f'Failed runs {failures}, unexplained {sorted(observed - expected)}, '
+                         f'obsolete {sorted(expected - observed)}')
 
 
 if __name__ == "__main__":

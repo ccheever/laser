@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+signing/checkpoint.lsrk	16	1	field==1	true	refused	1	if field==1: return xtc_cp_put(edit dst:,at:,s: b"domain")
+signing/checkpoint.lsrk	97	1	<	<=	refused	1	if meta.len<27 or decoded.len<1120: return 255
+signing/checkpoint.lsrk	120	1	tag==1	false	refused	1	if tag==1: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint exceeds byte cap")
+signing/checkpoint.lsrk	131	1	>	>=	refused	1	if field<1 or field>9: return 0
+signing/checkpoint.lsrk	160	1	meta[9]==1	true	refused	1	if meta[9]==1: optional=64
+signing/checkpoint.lsrk	175	1	==	!=	refused	1	else if cp.timestamp_sha256==0: p=xtc_cp_put(edit dst:,at: p,s: b"none")

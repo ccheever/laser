@@ -33,6 +33,8 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["rosters"] != 2197 or not 0 < counts["roster_errors"] < counts["rosters"]:
+        raise RuntimeError(counts)
     if counts["role_cases"] < 1_000_000 or not all(0 < n < counts["role_cases"] for n in counts["role_hits"]):
         raise RuntimeError(counts)
     if min(counts["registries"],counts["registry_errors"]) < 1 or counts["registries"] + counts["registry_errors"] != 1_000_000:

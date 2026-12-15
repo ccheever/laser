@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/auth/src/keychain.rs,499,src,partial,2,keychain.lsrk hold.lsrk,request machine built
-apple/auth/src/lib.rs,119,src,partial,2,answer.lsrk sheet.lsrk,callback and sheet validated
-apple/auth/src/security.rs,264,src,partial,1,security.lsrk,dictionary tags and success
-apple/auth/tests/host.rs,373,test,untouched,0,,Swift
-apple/auth/tests/keychain.rs,913,test,partial,2,keychain.lsrk hold.lsrk,Double traces
-apple/auth/tests/sheet.rs,268,test,partial,2,answer.lsrk,literal and generated calls
-apple/auth/tests/support/mod.rs,94,test,partial,2,keychain.lsrk,Double traces
+apple/auth/src/keychain.rs,499,src,complete,3,keychain.lsrk hold.lsrk,K sequences records and holds. Host executes requests and retains OS handles
+apple/auth/src/lib.rs,119,src,complete,3,answer.lsrk sheet.lsrk,K validates and writes results. Host lends buffers and projects the C ABI
+apple/auth/src/security.rs,264,src,partial,3,security.lsrk,K chooses dictionary entries and status. Host owns Core Foundation objects and framework calls
+apple/auth/tests/host.rs,373,test,replayed,3,sheet.lsrk,2 Swift tests including 7 host mutations
+apple/auth/tests/keychain.rs,913,test,replayed,3,keychain.lsrk hold.lsrk security.lsrk,24 tests including the macOS Security probe
+apple/auth/tests/sheet.rs,268,test,replayed,3,answer.lsrk sheet.lsrk,6 tests including the C entry
+apple/auth/tests/support/mod.rs,94,test,replayed,3,keychain.lsrk hold.lsrk,Double shared by the tests above

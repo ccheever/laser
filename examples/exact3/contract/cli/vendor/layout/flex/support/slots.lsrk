@@ -1,0 +1,43 @@
+// Empty backing rows are safe to reissue after a prior caller. Positions
+// 18..21 hold the two maxima and sizes. The other absent compact units
+// are the cross size and the natural block cap. A present optional
+// baseline has its own tag, so both its payload and tag start at zero.
+@export_abi
+fn fx_s_empty_item(edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires q.len>=60
+	for j in 0..<60: q[j]=0
+	for j in 18..<22: q[j]=FX_OPT_NONE
+	q[22]=LA_ALIGN_ITEMS_STRETCH
+	q[23]=LA_DISPLAY_FLEX
+	q[24]=LA_HEIGHT_PROOF_MEASURED
+	q[33]=0x3f800000
+	q[40]=FX_OPT_NONE
+	q[55]=FX_OPT_NONE
+
+@export_abi
+fn fx_s_empty_line(start: u32, edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires q.len>=19
+	for j in 2..<19: q[j]=0
+	q[0]=start
+	q[1]=start
+
+@export_abi
+fn fx_s_last(count: u32) -> u32:
+	facets no_gc
+	requires count!=0
+	return count-1
+
+@export_abi
+fn fx_s_recurse(found: bool, previous, current: u64) -> bool:
+	facets no_gc
+	return not found or previous!=current
+
+// Inline layout has no table solver. Unsupported displays use Block
+// for the observation key, even if the general frame has a table solver.
+@export_abi
+fn fx_s_display(display: u32) -> u32:
+	facets no_gc
+	if display>LA_DISPLAY_INLINE_GRID_LANES: return 0
+	return fx_solver(display)

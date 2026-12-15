@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+lease.lsrk	20	1	<	<=	refused	0	for i in 0..<2:
+lease.lsrk	100	1	s[17]!=0	false	refused	5	if s[17]!=0: return lo_process_release(edit s:)
+lease.lsrk	111	1	stage==53	false	refused	6	if stage==53: s[25]=0
+lease.lsrk	111	1	stage==53	true	SURVIVED	6	if stage==53: s[25]=0
+lease.lsrk	116	1	and	or	refused	6	if stage==41 and err==0: s[23]=1
+lease.lsrk	149	1	==	!=	refused	5	if stage==46: return lo_process_request(edit s:, op: 8, stage: 47, slot: 2)
+lease.lsrk	155	1	==	!=	refused	7	if s[17]==0:
+lease.lsrk	158	1	r[2]==0 and r[5]<=s[10]	false	refused	5	if r[2]==0 and r[5]<=s[10]:
+lease.lsrk	158	1	==	!=	refused	5	if r[2]==0 and r[5]<=s[10]:
+lease.lsrk	158	1	r[2]==0 and r[5]<=s[10]	true	refused	6	if r[2]==0 and r[5]<=s[10]:
