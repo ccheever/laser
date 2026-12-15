@@ -68,3 +68,24 @@ pub fn web_regions_rows(paths, store: Slice[u8], rows: Slice[u32], edit dst: Sli
 			if not web_regions_put(edit dst:, edit pos:, s: b"false]"): return -1
 	if not web_regions_put(edit dst:, edit pos:, s: b"];"): return -1
 	return as_i64(pos)
+
+// Suspend before querying the router, then before emitting the scalar
+// script. This keeps an unneeded VM query from creating a new failure.
+@export_abi
+pub fn web_regions_preflight(stack, dynamic, query, literal, own: bool, needs: i32) -> i32:
+	if stack and (dynamic or query):
+		if own: return 5
+		return 0
+	if needs<0: return 8
+	if literal and (dynamic or needs!=0): return 6
+	if needs!=0:
+		if own: return 5
+		return 0
+	return 9
+
+@export_abi
+pub fn web_regions_press_targets(route: u32, targets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<targets.len:
+		if targets[i]!=WEB_REGIONS_SPARSE and targets[i]!=route: return true
+	return false
