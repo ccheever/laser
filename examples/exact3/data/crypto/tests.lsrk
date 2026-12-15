@@ -1,0 +1,15 @@
+fn crypto_uuid_is(bytes: Slice[u8], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,36]=fixed_new()
+  if crypto_format_uuid(bytes:, edit dst: dst.as_mut_slice())!=36: return false
+  for i in 0..<36:
+    if dst[i]!=expected[i]: return false
+  return true
+
+pub fn test_crypto_uuid_sets_only_version_and_variant_bits() -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,16]=fixed_new()
+  if not crypto_uuid_is(bytes: bytes.as_slice(), expected: b"00000000-0000-4000-8000-000000000000"): return false
+  for i in 0..<16:
+    bytes[i]=as_u8(i)
+  return crypto_uuid_is(bytes: bytes.as_slice(), expected: b"00010203-0405-4607-8809-0a0b0c0d0e0f")

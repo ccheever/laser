@@ -1,0 +1,6 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+trust/src/lib.rs,270,untouched,,,Interface only
+trust/src/origin.rs,67,untouched,,,Interface only
+trust/src/parse.rs,432,untouched,,,Interface only
+trust/src/verify.rs,751,untouched,,,Interface only
+trust/tests/explorer.rs,1496,untouched,,,Interface only
