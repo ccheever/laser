@@ -198,3 +198,15 @@ Zero accepts. A diagnostic uses the effective trim declaration's byte
 offset plus one in the high word and the diagnostic ID, NUL and message
 size in the low word. CL_TAGS_BAD rejects a malformed projection or
 short buffer. All work storage is private until a diagnostic is returned.
+
+## Column components
+
+cl_styles_columns takes a literal, a u32 offset buffer of text length
+plus two and output space of 192 bytes plus the literal length.
+cl_styles_columns_longhand takes a name and literal and needs only the
+output buffer. A zero high word publishes width and count in order
+or one longhand. Each result starts with a tag. Byte 1 precedes a u32
+length and string bytes, and byte 2 precedes the eight bytes of an
+f64. Integers and floats use little endian. High word one selects the
+literal span and publishes the ID, NUL and message instead. The low
+word counts bytes. CL_TAGS_BAD discards the output.

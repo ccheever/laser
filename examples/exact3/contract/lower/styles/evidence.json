@@ -350,5 +350,21 @@
     "vectors": {
       "trim_policy": 377
     }
+  },
+  "columns": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "9ebb6e4b378f0daccfe3835213540956db3f2a340f9ca594cb80754a34cc2a80",
+    "vectors_sha256": "e21ef2a686a8c34a7d123a9c1856d719433af94d1336cbb8ee32f93ea3bea97f",
+    "approved": 1664,
+    "residual": 1037,
+    "tests": 48,
+    "vectors": {
+      "columns": 346,
+      "column_long": 98,
+      "line_width": 108
+    }
   }
 }

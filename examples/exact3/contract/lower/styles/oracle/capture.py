@@ -51,6 +51,8 @@ def prepare(work):
     shutil.copyfile(here/'timeline_cases.rs',work/'timeline_cases.rs')
     (work/'check_text_box.rs').write_text(section('shorthands','pub(crate) fn check_text_box(', '/// Each literal a value'))
     shutil.copyfile(here/'trim_cases.rs',work/'trim_cases.rs')
+    (work/'columns.rs').write_text(section('shorthands','fn columns(', '/// `font`: a platform'))
+    shutil.copyfile(here/'column_cases.rs',work/'column_cases.rs')
     shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
     shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')

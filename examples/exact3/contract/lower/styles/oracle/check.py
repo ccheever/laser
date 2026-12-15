@@ -23,7 +23,9 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='trim_policy':
+        if tag in ('columns','column_long'):
+            test=f'cl_styles_test_columns(pair: {str(tag=="columns").lower()}, name: {lit(key)}, text: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='trim_policy':
             label,parent=bytes.fromhex(key).split(b'\0')
             test=f'cl_styles_test_policy(tag: {lit(label.hex())}, parent: {lit(parent.hex())}, attrs: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='timeline':
@@ -75,6 +77,7 @@ def replay(cases):
     result+=(oracle/'computed_tests.lsrk').read_text()
     result+=(oracle/'choice_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
+    result+=(oracle/'column_tests.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),16):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'

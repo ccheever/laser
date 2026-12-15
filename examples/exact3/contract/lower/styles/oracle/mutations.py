@@ -170,3 +170,19 @@ seeds += [
     ('trim_policy','if not inline and other==CL_NONE:', 'if not inline or other==CL_NONE:'),
     ('trim_policy','CSS does not trim a flex', 'CSS does trim a flex'),
 ]
+seeds += [
+    ('columns','if value>65535: return CL_NONE', 'if value>=65535: return CL_NONE'),
+    ('columns','if word[0]==43: i=1', 'if word[0]==45: i=1'),
+    ('columns','if value==0 or count!=0:', 'if count!=0:'),
+    ('columns','if width!=CL_NONE or word[word.len-1]==37:', 'if width!=CL_NONE or word[word.len-1]==38:'),
+    ('columns','if parts==0 or parts>2:', 'if parts==0 or parts>=2:'),
+    ('columns','if cl_same(a: word, b: b"auto"): continue','if cl_same(a: word, b: b"Auto"): continue'),
+    ('columns','if parsed.status==0 and f64_from_bits(parsed.bits)>=0.0:\n    return cl_styles_column_number',
+               'if parsed.status==0 and f64_from_bits(parsed.bits)>0.0:\n    return cl_styles_column_number'),
+    ('column_long','if n==0 or n==CL_NONE:', 'if n==CL_NONE:'),
+    ('column_long','if parsed.status==0 and f64_from_bits(parsed.bits)>=0.0: return parsed.bits',
+                   'if parsed.status==0 and f64_from_bits(parsed.bits)>0.0: return parsed.bits'),
+    ('column_long','a positive integer or `auto`','a positive number or `auto`'),
+    ('column_long','if cl_same(a: word, b: b"medium"): return 0x4008000000000000',
+                   'if cl_same(a: word, b: b"medium"): return 0x4000000000000000'),
+]

@@ -544,3 +544,71 @@ pub(crate) fn check_text_box(
         span: attrs[i].span,
     })
 }
+
+fn column_rows(
+    name: &str,
+    text: &str,
+    span: Span,
+    pair: bool,
+) -> Result<Vec<Expr>, crate::LowerError> {
+    let mut dst = vec![0; text.len() + 192];
+    let code = if pair {
+        let mut offsets = vec![0; text.len() + 2];
+        cl_ffi::cl_styles_columns(text.as_bytes(), &mut offsets, &mut dst)
+    } else {
+        cl_ffi::cl_styles_columns_longhand(name.as_bytes(), text.as_bytes(), &mut dst)
+    }
+    .unwrap();
+    assert_ne!(code, u64::MAX);
+    record(if pair { "columns" } else { "columns_longhand" });
+    let mut data = &dst[..code as u32 as usize];
+    if code >> 32 != 0 {
+        let (id, message) = std::str::from_utf8(data).unwrap().split_once('\0').unwrap();
+        let id = ["lower-css-shorthand", "lower-attr-value"]
+            .into_iter()
+            .find(|&s| s == id)
+            .unwrap();
+        return Err(crate::LowerError {
+            id,
+            message: message.into(),
+            span,
+        });
+    }
+    let mut rows = vec![];
+    while !data.is_empty() {
+        let tag = data[0];
+        data = &data[1..];
+        match tag {
+            1 => {
+                let n = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+                rows.push(Expr::Str(
+                    std::str::from_utf8(&data[4..4 + n]).unwrap().into(),
+                    span,
+                ));
+                data = &data[4 + n..];
+            }
+            2 => {
+                rows.push(Expr::Number(
+                    f64::from_le_bytes(data[..8].try_into().unwrap()),
+                    span,
+                ));
+                data = &data[8..];
+            }
+            _ => unreachable!(),
+        }
+    }
+    Ok(rows)
+}
+
+pub(crate) fn columns(text: &str, span: Span) -> Result<[Expr; 2], crate::LowerError> {
+    Ok(column_rows("columns", text, span, true)?.try_into().unwrap())
+}
+
+pub(crate) fn columns_longhand(
+    name: &str,
+    text: &str,
+    span: Span,
+) -> Result<Expr, crate::LowerError> {
+    let [row]: [Expr; 1] = column_rows(name, text, span, false)?.try_into().unwrap();
+    Ok(row)
+}

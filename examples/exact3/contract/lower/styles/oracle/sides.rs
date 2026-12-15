@@ -8,6 +8,8 @@ include!("timeline.rs");
 mod timeline_cases { include!("timeline_cases.rs"); }
 include!("check_text_box.rs");
 mod trim_cases { include!("trim_cases.rs"); }
+include!("columns.rs");
+mod column_cases { include!("column_cases.rs"); }
 mod box_cases { include!("box_cases.rs"); }
 mod choice_input { include!("choice_input.rs"); }
 mod choices { include!("choices.rs"); }
@@ -19,6 +21,7 @@ mod templates { include!("templates.rs"); }
 pub fn run() {
     timeline_cases::run();
     trim_cases::run();
+    column_cases::run();
     box_cases::run();
     choices::run();
     computed_cases::run();

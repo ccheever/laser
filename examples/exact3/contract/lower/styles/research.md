@@ -227,3 +227,15 @@ timeline mutation run, the body remained at the timeline checkpoint
 while replay read a new helper from disk. Attempts 119–134 reported
 LSR0102 unknown K function cl_styles_check_text_box. These are excluded
 from refusal totals. The retry uses a snapshot of all inputs.
+
+## Columns
+
+The reference accepts a plus sign and leading zeroes for a u16 count.
+An overflowing integer is still a possible width in the shorthand.
+The longhand refuses it. K uses num_css_f64 for width and shares the
+three named widths with atom line_width. The first 41 tests passed
+before sharing. The second replay added the line-width vectors and
+passed 48 tests. The 444 column vectors include signed zero bits,
+overflow, whitespace and the error priority of a fourth word. The
+style module verified 1,664/2,701 sites with checks retained elsewhere.
+The word baseline does not cover decimal parsing or row construction.

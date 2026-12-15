@@ -1,0 +1,22 @@
+fn cl_styles_test_columns(pair: bool, name, text: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var got: u64=0
+  if pair:
+    got=cl_styles_columns(text:, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+  else:
+    got=cl_styles_columns_longhand(name:, text:, edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_column_limits() -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,18]=fixed_new()
+  if cl_styles_columns(text: b"1 2", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_columns(text: b"1", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(17))!=CL_TAGS_BAD: return false
+  if cl_styles_columns(text: b"1", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=18: return false
+  if cl_styles_columns_longhand(name: b"\xff", text: b"1", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_columns_longhand(name: b"column-count", text: b"1", edit dst: dst.as_mut_slice().take_mut(8))!=CL_TAGS_BAD: return false
+  return cl_styles_columns_longhand(name: b"column-count", text: b"1", edit dst: dst.as_mut_slice().take_mut(9))==9
