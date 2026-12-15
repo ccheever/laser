@@ -524,7 +524,7 @@ Reexports refer to the same entry as the definition.
 | `Pages::get_mut` | `la_pages_get_mut` |
 | `Pages::find` | `la_pages_find` |
 | `Pages::find_mut` | `la_pages_find_mut` |
-| `Pages::get_or_insert_with` | `la_pages_get_or_insert_with` |
+| `Pages::get_or_insert_with` | `la_pages_get_or_insert_with` and `la_page_make_with` for fixed-width slots |
 | `Pages::contains_key` | `la_pages_contains_key` |
 | `Pages::insert` | `la_pages_insert` |
 | `Pages::remove` | `la_pages_remove` |
@@ -1546,13 +1546,13 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1983 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2584 |
+| oracle/*.py excluding bench.py | 1990 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2594 |
 | oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 2701 |
-| oracle/seam-sweep.sh | 16 |
-| shared/*_tests.lsrk | 1287 |
+| oracle/storage sources | 2778 |
+| oracle/seam-sweep.sh | 21 |
+| shared/*_tests.lsrk | 1554 |
 | core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

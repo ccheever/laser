@@ -1872,3 +1872,26 @@ rejected 34 before checking stale generations and changed replies.
 The fifteen implementation sweeps rejected 591/600 in their final
 runs. These cases measure the published modules independently of
 whether downstream consumers have adopted them.
+
+## Rollback payloads and page construction, 335a4d45
+
+The shared field save retains styles, versions and measured membership
+at a live tree slot. The leaf table owns its corresponding source.
+The removed-node cursor lends a single child at a time from the tree
+owner's actual allocation. To check the 64-child batch limit the test
+allocates a 65-child node and compares all 3,720 tree words and 392
+heap words after each of four suspensions. Its first Wasm build failed
+with a 66,096-byte stack frame, over the 65,536-byte limit. Running
+the two walks in sequence and retaining the expected words in an
+arena preserved all comparisons and passed. The first field sweep
+missed an inclusive u32 bound. The test now round-trips u32::MAX.
+
+The page constructor uses an explicit state loan for the named make
+operation. It skips work for a present get-or-insert key and returns
+ownership of replaced values for fresh insert. The 822 stock page
+operations now run through this path on every insert. The staging
+buffer is one caller-supplied value. This does not support Rust's
+arbitrary captured FnOnce, V or escaping mutable reference. The
+constructor sweep rejected all 29 possible mutations. The combined
+shared test passed 58 cases, rejected 17 substitutions and verified
+2,445 of 3,817 sites with 1,372 residual on each target.

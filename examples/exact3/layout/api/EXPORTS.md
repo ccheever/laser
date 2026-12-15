@@ -251,3 +251,48 @@ value and liveness. Use `la_source_empty`, `la_source_blank` and
 table operation. Zero is invalid, 2 removes, 4 restores, 5 retires and
 6 discards an absent ticket locally. After a successful table edit call
 `la_source_finish` with that pre-edit depth to consume the ticket.
+
+## shared/fields.lsrk
+
+Vendor with tree.lsrk and styles.lsrk. Keep the tree identity and
+transaction turn fixed while holding a journal entry. Import LaTreeSlot
+and LaStyleHold from their defining files.
+
+| Record | Operations |
+| --- | --- |
+| `LaFieldSave` | `la_fields_blank`, `la_fields_capture`, `la_fields_restore` |
+| `LaRemovedSave` | `la_removed_blank`, `la_removed_bind`, `la_removed_child`, `la_removed_take` |
+
+Capture owns the box, text style and bytes, leaf membership and source
+index, height flag, paragraph limit, refusal and both epochs. The leaf
+undo table holds the source itself. Restore updates the local refusal
+count and moves the displaced styles into the saved entry. Retire
+those holds with la_style_retire and la_tree_drop. Do the same for
+the original holds if committing the edit without restoring it.
+
+Bind transfers the removed tree row and its child journal. Preserve
+the original ordinal and parent epoch through reattachment. Each
+successful child operation advances once, or rewinds once in restore
+mode. Stop after 64 children per batch. Only a drained restore or a
+complete removal can take the row back. Zero means no transfer.
+The caller still owns parent repair and heap disposal.
+
+## shared/constructors.lsrk
+
+Include in the consuming entry with the named operations. Import
+`LaPageSlot`, `la_value_find` and `la_value_exchange` from pages.lsrk.
+After reserving the directory handle and a matching fixed-width slot,
+call `la_page_make_with` with that slot, the full key, fresh flag,
+mutable state and exact-width staging loan. The operation has signature
+`fn(lo: u64, hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool`.
+
+| Code | Effect |
+| --- | --- |
+| 0 | No value published. Undo a newly reserved directory entry. A refusing operation must release any partial holds. |
+| 1 | Constructed once and transferred into an empty slot. |
+| 2 | Fresh replacement. The staging loan now owns the displaced value. |
+| 3 | Existing key on get-or-insert. State and staging loan unchanged. |
+
+Read or edit the live key through the slot operations. The state and
+staging loans may change during an attempted construction. No callback
+or mutable reference escapes.

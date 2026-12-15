@@ -85,12 +85,17 @@ def check():
     tests+="\n"+Path("oracle/storage/style_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/receipt_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/leaf_save_tests.lsrk").read_text()
+    tests+="\n"+Path("oracle/storage/fields_tests.lsrk").read_text()
+    tests+="\n"+Path("shared/constructors.lsrk").read_text()
     tests+="\n"+cli_test()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
     reads.extend(Path(path).read_text() for path in ["tree/heap.lsrk","tree/storage.lsrk","leaf/table.lsrk"])
     for path,names in [
+            ("tree/order",("la_tree_child",)),
+            ("tree/undo",("LaRemovedNode","la_simple_tree_orphan_children","la_simple_tree_restore_children",
+                          "la_tree_orphan_end","la_tree_rewind_start")),
             ("tree/fields",("la_tree_copy_text",)),
             ("tree/admission",("la_tree_classify","la_tree_classify_stored")),
             ("jobs/cold",("LaSolverRegistry","la_solver_registry_new","la_solver_registry_factory",
@@ -144,6 +149,8 @@ def check():
             ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1","test_la_stock_slots"),
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
              "value[0]=0xffffffff","test_la_stock_slots"),
+            ("skip_make",r"make: la_make_slot\)", "make: la_page_declined)", "test_la_stock_slots"),
+            ("skip_orphan",r"restore: pass>=2", "restore: true", "test_la_shared_removed"),
             ("replace_generation", r"if key.index!=trace", "key.generation=0\n\t\tif key.index!=trace", "test_la_stock_tree_keys"),
             ("replace_frame", r"continuation: f.handle, kind: f.kind", "continuation: 0, kind: f.kind", "test_la_shared_job_frames"),
             ("replace_factory", r"let configured=la_factory_load.*", "let configured=la_factory_absent()", "test_la_shared_factory"),
