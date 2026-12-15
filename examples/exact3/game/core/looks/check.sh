@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
-export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
+if [[ ${1:-check} != build ]]; then export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"; fi
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/looks-cargo.XXXXXXXX")}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"

@@ -203,3 +203,80 @@ pair,rust_ns,k_ns
 Repeating the Track scan after the floating-point compiler update gave
 39 refusals, one equivalent mutation and no timeout. The survivor is
 the before-start branch on line 76, as recorded in the ledger.
+
+## Steering audit on 2f0700f0
+
+No production source in the group uses eq_at, Slice[i64] or a large local
+array. The only production FixedArray is the 20-byte decimal scratch.
+The joined declaration and reference checks passed. The two typed phase
+scales and literal endpoints in tracks.lsrk ran on all targets. The
+sample request preserves both endpoints exactly, calling the appropriate
+field operation only on interior samples. The K specialization supports
+float words and packed colour words. The 35 new reference records cover
+seven positions on each of five curves. K also decides the duration
+and finite-value refusals for the runtime adapter. The game still owns
+the finite predicate and generic Lerp implementation.
+
+The packed and host-backed projection tables share one K edit transition.
+The host supplies separate birth storage and the last row's static name.
+K searches, inserts, replaces, withdraws, repairs a moved slot and
+chooses birth and action. The host applies that action to the corresponding
+Rust handles. A failed operation on a detached K projection abandons that
+candidate. The adapter does not replace arbitrary Data implementations.
+
+A million generated cases per byte entry exposed an empty field name
+inside two nested enum fields. Case 497 returned a malformed refusal
+with path `item.item` where the Rust oracle returned `item.item.`.
+The K node was correct. The Rust bridge had conflated anonymous sequence
+children and named fields of length zero. It now uses the parent kind
+to append a path component, including an empty field. The expanded run
+passed, with 433,341 accepted and 566,659 refused payloads. No platform
+math or generated Unicode property table was needed. Names compare raw
+validated UTF-8 bytes.
+
+The ProbeScene replay visits the first two Seen entities and a Fragile
+third entity, injecting the clone failure before its instance is
+installed. A stale birth collides with the next scope only under the
+publication-serial seed. All four incremental counters are exercised
+with both saturation and checked overflow using the original clean
+deltas. The replay compares values, previous values, changes, slots
+and pending break publication. Rust exercises the full read graph.
+The first Wasm proof failed on the two-declaration retry loop. Listing
+the two declarations separately yielded 2,316 of 2,886 approved sites
+for the main tests and 1,083 of 1,712 for the fixtures. Both ran in Wasm.
+
+Held uses a local specialization of game/store Indexed, Bands and
+PreparedMap and the frame scope users in oracle/spare.lsrk. Only the
+fixture's key ranges are represented. Each band retains current size,
+high water mark, spare size and pending work. An individual row index
+contracts at each removal, while a group's users contract once per
+batch. The strict one-quarter threshold makes the last partial band's
+extra spawn observable in the later contraction. The seed postpones
+settling and charges 1,232 entries on the next spawn. All 84 records
+include adds, removals and replay counts at 1,000, 8,000 and 64,000
+held entities. The ignored timing case supplies three warmups and nine
+spawn/despawn pairs per size. Only work and results are compared.
+This specialization does not implement a general ordered map.
+
+The renewed kmutate run on both complete sources rejected all 40 name
+faults and 38 of 40 restart faults. Both survivors have explanations
+in the ledger. The independent sampling of the other files described
+above predates the new track and projection work.
+
+The production group verified 2,536 of 4,788 sites on each target.
+The 2,252 residual checks remain active. The observer benchmark on this
+archive agreed on all eight checksums at 50,000 restores. The K loan
+was 128 bytes and the Rust observer plus state occupied 16 + 112 bytes.
+Shared-machine variability prevents a speed conclusion. Times in ns follow.
+
+```csv
+pair,rust_ns,k_ns
+0,13988929,1500282
+1,14500727,1647483
+2,13642469,1515996
+3,11720754,1489285
+4,5820086,1659070
+5,10925099,13646835
+6,1579291,10585099
+7,10577558,1663086
+```
