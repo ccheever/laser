@@ -7,6 +7,8 @@ reserves a name. Shipping code, host calls, application compilation and
 simulator operation stay with the Rust reference until the corresponding
 group supplies and verifies its replacement.
 
+The [catalogue interface](catalogue/README.md) covers all eight store, archive, audit and test paths.
+
 ## Running the joined check
 
 The [diagnostics](diagnostics/README.md) and [symbols](symbols/README.md)

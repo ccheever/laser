@@ -127,6 +127,10 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+The lead took these eight paths in 593d9ccc0. The interface table is in
+catalogue/README.md. The catalogue_inputs writer retains its seven paths
+and the existing discovery and verification handoff.
+
 Ready on the frozen handoff in PLAN.md. The store and host artifact
 selection have independent inputs. Start there or with private directory
 choice. The input provider still owns snapshot discovery and verification.

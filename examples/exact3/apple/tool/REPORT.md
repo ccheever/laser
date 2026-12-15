@@ -1,6 +1,6 @@
 # Apple tool lead handoff
 
-The crate remains incomplete. The lead owns controls and selection. The interface,
+The crate remains incomplete. The lead owns controls, selection and catalogue. The interface,
 frozen types and writer manifest are in examples/exact3/apple/tool on
 branch lane/apple-tool-lead. The 97 shared records retain their original
 digest. The inventory check matched all 274 files and 117,666 lines
@@ -8,7 +8,7 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 5 | 2,752 |
+| 0 | 13 | 6,653 |
 | 1 | 0 | 0 |
 | 2 | 12 | 3,023 |
 | 3 | 0 | 0 |
@@ -17,8 +17,8 @@ exactly once across 34 groups in prerequisite order.
 Four source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
 is partial at rung 2. Counting the full file length does not imply all its code has
-moved. The lead has 17 paths and 5,775 lines across two tables. The
-other 257 paths and 111,891 lines are assigned to 32 open groups, 20
+moved. The lead has 25 paths and 9,676 lines across three tables. The
+other 249 paths and 107,990 lines are assigned to 31 open groups, 19
 marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
 Admission can use the haptics completion in PLAN.md. Catalogue can begin
 with its store and the frozen host artifact handoff. Discovery and
