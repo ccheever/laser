@@ -1,6 +1,6 @@
 # Planar rigid bodies
 
-Experimental Exact3 port. [Coverage](coverage.csv) is the implementation
+Experimental Exact3 port. See the [audit response](AUDIT-RESPONSE.md). [Coverage](coverage.csv) is the implementation
 ledger. The interface below names the intended K owners, including pending
 operations. Rust currently retains all operations except those called out
 in coverage. Never replace the shipping crate based on these measurements.
@@ -71,14 +71,18 @@ Use the pinned tools and environment in [PORTING](../../../PORTING.md).
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 EXACT3_PIN, K_PIN, RUSTUP_TOOLCHAIN and RUST_TREE. Use a separate
 CARGO_TARGET_DIR for each toolchain. The check also uses Python 3, Node,
-clang, ar, wasm-ld and kmutate. Run from this directory.
+clang, ar, wasm-ld and kmutate. Run from this directory. Set RUST_TREE
+to the root containing game/. P2_SCRATCH defaults to the planar directory
+under CARGO_TARGET_DIR. Use the same scratch directory for all stages
+of a report.
 
 | Command | Work |
 |---|---|
 | `./check.sh` | Rebuild and compare, sample mutations, run both default Rust suites, extra tests and adapters, then write evidence. Exits nonzero on the reference failures. |
-| `./check.sh differential` | Verify both targets with Lean, build the ABI, regenerate and compare the committed Rust answers, run three test builds, wasm and seeded faults. Writes differential evidence only. |
+| `./check.sh differential` | Verify both targets with Lean, build the ABI, regenerate and compare the committed Rust answers, run three test builds, wasm and seeded faults. Also compare the generated row matrix on native. Writes only to scratch. |
+| `./check.sh build` | Verify both targets and build the generated library and bindings using the checked-in K without RUST_TREE |
 | `./check.sh replay` | Three builds from committed vectors, independent of Rust sources |
-| `./check.sh reference` and `./check.sh adapted` | Run the two halves separately using the same P2_SCRATCH. Run reference first for the test dependencies. Combine with `./check.sh report`. |
+| `./check.sh reference` and `./check.sh adapted` | Run the two halves separately using the same P2_SCRATCH. Run reference first for the test dependencies. Run `./check.sh bench` then combine with `./check.sh report`. |
 | `./check.sh isolated` | Build the three intermediate adapters and the per-case trace after the stock Cargo test build |
 | `./check.sh extra` | Exercise the ignored, sweep, release, profiling and drawn suites on the latest integrated build |
 | `./check.sh audit` | Fast native comparison through the generated C ABI used by `./oracle/sample.sh` |
@@ -88,6 +92,7 @@ clang, ar, wasm-ld and kmutate. Run from this directory.
 
 The check identifies the published base snapshot for each vendored file.
 The three math sources and the accompanying license match snapshot 006.
+Vendored game sources must match the sibling game crates byte for byte.
 For a relocated mutation copy, oracle/sample.sh passes P2_SNAPSHOTS from
 the checkout. Each entry must fail at least one comparison if the harness
 skips the ABI call and returns an empty result. The oracle compares NaN
@@ -101,7 +106,8 @@ isolate new bodies for comparison. Some tests only exercise host code.
 A test gets replay credit here only with evidence that every case reached
 K. Native scene tests alone are recorded at rung 1. The diagnostic log
 [oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
-the sorted K operations seen in that case. It covers a subset of the
+the sorted K operations seen in that case, including successful nested
+calls in generated code. It covers a subset of the
 Cargo run. A nonempty list does not imply that K owns the whole step.
 
 The oracle and test drivers have 2,222 source lines. The adapter has
