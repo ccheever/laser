@@ -158,7 +158,11 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"full_index":("op[7]=as_u32(side>>32)","op[7]=0"),
+edits={"prop":("prop>65535 or written>1 or flags>8191","prop>65535 and written>1 or flags>8191"),
+       "flags":("prop>65535 or written>1 or flags>8191","prop>65535 or written>1 and flags>8191"),
+       "form_clear":("string: raw==2","string: raw!=2"),
+       "themed_clear":("if themed==2:","if true:"),
+       "full_index":("op[7]=as_u32(side>>32)","op[7]=0"),
        "eq":("i!=5 and a[i]!=b[i]","a[i]!=b[i]"),
        "baked_cursor":("if dynamic: return 7","if dynamic: return 5"),
        "property":("kind==4 and rows[at+3]!=15","kind==4 and rows[at+3]==15"),

@@ -158,3 +158,34 @@ pub fn test_cp_paint_baked_links() -> bool:
 	if cp_baked_put(edit table: table.as_mut_slice(), prop: 5, written: 1, kind: 4, lo: 0, hi: 0, value: 7)!=0: return false
 	if cp_baked_resolve(hit: true, dynamic: table.as_slice(), prop: 5, written: 1)!=0: return false
 	return cp_baked_resolve(hit: false, dynamic: table.as_slice(), prop: 5, written: 1)==0x100000007
+
+@export_abi
+pub fn test_cp_paint_baked_clear_forms() -> bool:
+	var rows: FixedArray[u32,14]=fixed_new()
+	var table: FixedArray[u32,14]=fixed_new()
+	// Malformed metadata must fail even when the row requires no insertion.
+	rows[2]=4097
+	rows[3]=1
+	rows[0]=65536
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	rows[0]=52
+	rows[1]=2
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	rows[1]=0
+	rows[2]=4097+8192
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	// A guarded, nonscalar string clear needs a table even without open style.
+	rows[2]=4097+2048+6+8
+	rows[4]=2
+	rows[5]=20
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 20, hi: 0, clears: true)!=1: return false
+	// A numeric themed value cannot add a second string clear.
+	rows[2]=4097
+	rows[7]=1
+	rows[8]=21
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if table[0]!=1: return false
+	rows[7]=2
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	return table[0]==2 and cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 21, hi: 0, clears: true)==1
