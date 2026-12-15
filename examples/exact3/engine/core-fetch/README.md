@@ -2,7 +2,7 @@
 
 Experimental interface for Exact3 fa6a2bcc. See coverage.csv for what runs.
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. Use `./check.sh bench` for paired
+CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. Use `./check.sh bench` for paired
 optimized URL normalization samples with identical input and output checks.
 
 ## Public interface and ownership
@@ -16,10 +16,10 @@ unpublished prefix and retry with more space. On a trap discard everything.
 
 | Rust | K counterpart | State and release |
 |---|---|---|
-| FETCHES, FAILURE_RECORDS | fetch_request, fetch_select, fetch_failure | static callback wiring in Rust, K owns each call |
-| with_pages | fetch_page with report flag | callback selected by presence of failure hook |
-| listing | fetch_listed with reply callback | caller retains hook and plan |
-| listed | fetch_listed | K records shared rows, places and remap runs, host supplies asks callback |
+| FETCHES, FAILURE_RECORDS | fetch_hook, fetch_request, fetch_select, fetch_failure | static callback wiring in Rust, K owns each call |
+| with_pages | fetch_hook and fetch_page | callback selected by presence of failure hook |
+| listing | fetch_hook and fetch_open_listing | caller retains hook and plan |
+| listed | fetch_listing_request, fetch_listed and fetch_landing | K computes places and runs, requests the callback and constructs the landing |
 | decode | fetch_select converted | K reader and held references |
 | decode_bound, decode_bound_flat | fetch_select spelled | K retains exact numeric text and first mismatch |
 | decode_bound_mapped | fetch_select mapped | K owns field paths, slots and overwritten values |
@@ -35,7 +35,7 @@ The oracle and adapter are scaffolding and earn no coverage.
 
 ## Building and replaying
 
-Run from this directory. The five environment paths above should be absolute.
+Run from this directory. Use absolute paths for tools, trees and caches.
 Use the pinned Cargo workspace with its dependencies already available, a
 native64 host, Clang, wasm-ld, Python 3 and Node. All generated source,
 artifacts and scratch workspaces live under CARGO_TARGET_DIR/fetch.
@@ -76,18 +76,39 @@ The adapter sums the first seven counters across attempts. It lends all
 scratch and frees it when the synchronous call returns. The native
 diagnostic unit owns and drops its own arenas.
 
-Rust still expands the dependency's Shape from a Plan, packs metadata and
-held values, performs the asks callback, reconstructs Exact3 objects,
-binds constant hooks and maps K tags to Rust enums and static strings.
-Private Rust tests supply additional Numbers implementations. A test-only
-reader probes their behavior on negative zero and selects the corresponding
-K policy. The production selector does not invoke that probe. See research.md
-for the limits of this boundary and the URL implementation.
+The Rust bridge interns borrowed allocations by address. Only integer
+indices enter K. The same allocation reached along two paths has the
+same index. Inline text is compared by bytes, numeric identity by all
+64 bits, including the sign of zero. K never returns a pointer. The
+listing request returns a resource ID only after selection. The host
+invokes the supplied callback once. Retrying fetch_landing after a
+capacity refusal reuses its answer.
+
+The host binds Rust const function pointers, encodes plan rows and
+materializes the published Values, Failure and HttpRequest. K validates
+the plan graph in fetch_plan using the vendored js/value implementation.
+fetch_paths attaches mapped fields, fetch_variables builds typed request
+records and fetch_hook selects callback behavior. The test-only reader
+probes injected Numbers implementations on negative zero. fetch_policy
+maps each tag to its scanner flags. The Rust oracle uses an independent
+input packer in oracle/input.rs. It has no link to either K library.
+
+## Mutation replay
+
+Run `oracle/mutate.sh` for every local module, or pass module stems as
+arguments. Each copy builds the reachable K for its suite with forced
+checks. The C driver compares the committed compact frames or invokes
+the generated assertions in oracle/km. The compressed compact frames
+are checked against vectors.jsonl before use. Private probes exercise
+state and capacity boundaries. The full gate also runs these probes
+on all three arms. See mutation-survivors.tsv for equivalent changes.
+The separate 40 targeted changes in check.sh require explicit false
+results on all three arms.
 
 ## Size accounting
 
-The ten local implementation files contain 1,692 K lines. Unchanged
-dependency copies under vendor are excluded. The Rust adapter has 1,040
-lines. Other scaffolding includes 670 Rust lines, 477 Python lines,
-107 K test lines, 37 JavaScript lines and 7 shell lines. Vector data and
-generated compiler bindings are excluded from these counts.
+The eleven local implementation files have 1,918 K lines. The adapter
+has 1,102 Rust lines. The oracle includes 897 other Rust lines, 594
+Python lines, 32 C lines and 37 JavaScript lines. The two shell entry
+points and handwritten K probes are scaffolding too. Counts exclude
+vendored files, generated bindings and generated vector data.

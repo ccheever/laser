@@ -28,39 +28,49 @@ original hostile suite checks the observed peak on a 256 KiB stack.
 
 ## Borrowed dependencies and limits
 
-* Base 003 supplies UTF-8, radix, number and JSON helpers. The core-http
+* Base 005 supplies UTF-8, radix, number and JSON helpers. The core-http
   K reader emits bounded string runs and controls consumption. The
   base_quad forwarding function maps its older helper name to base_hex4.
   The lexical grammar belongs to the fetch crate. Its conversion uses
-  base_power10 and the same bounded decimal prefix strategy as the
+  base_jpower and the same bounded decimal prefix strategy as the
   JSON parser. K num writes JavaScript numbers.
 * The local fields.lsrk implements the needed subset of plan collection
   pointer parsing. The envelope generator in plan does not expose a
   callable parser. Types and field spans are a private transport in
   types.lsrk. Frozen plan and core declarations are vendored unchanged.
-  Rust supplies validated shapes, list bounds and names, converts
-  exported data to Value, and provides callback and reference identity
-  plumbing. The adapter still asks Shape::from_plan for argument errors.
-  It packs a request's variables record and reifies final landing records.
-  core-data's failure constructor writes a different serialized format.
-  Rust's Failure::new and page_limit are still the external ABI boundary.
-* js/value supplies native JSON projection and GraphQL diagnostics.
-  Freestanding Wasm lacks LaserArena. A one-element reproducer fails
-  with clang's "use of undeclared identifier 'LaserArena'". The main
-  library builds on Wasm and the replay module runs under Node. No
-  claim for the separate diagnostic library on Wasm.
-* link.lsrk and url.lsrk implement a local HTTP(S) URL subset. Grants
-  provides IPv4, IPv6 and label encoding. Domain scratch for international
-  names is limited to 2,048 bytes. This lacks full IDNA mapping and
-  normalization, unusual URL preprocessing and all non-HTTP schemes
-  except the FTP comparison case. Never treat this subset as a general
-  URL validator. Large URL outputs rely on caller-supplied capacity.
-* Private policy tests use a test-only Rust probe to select K modes for
-  conversion, spelling, ignored numbers and repeated GraphQL scans.
-  This covers the test policies at this pin. Arbitrary future traits
-  would require a new adapter. The test-only identity hook examines the
-  returned Rust references. Held values in the wire are a tree, so two
-  separately packed paths to one allocation can lose alias information.
+  The host transports rows and names. The K graph builder in js/value
+  checks depth and malformed edges. K owns the request signature,
+  conformance, resource ID conversion, landing shape and run words.
+  The Rust bridge binds const callbacks and constructs the caller's
+  Failure and Value representations from returned tags.
+* The refreshed js/value implementation supplies projection and GraphQL
+  diagnostics. Its native Arena representation cannot be exported to
+  freestanding Wasm. See repro/arena.lsrk. The portable library uses
+  caller slices. repro/fuel.lsrk isolates the Pilot step ceiling.
+* The grants snapshot supplies Unicode mapping, contextual and bidi
+  checks, NFC, Punycode, IPv4 and IPv6. The fetch parser applies the
+  strict authority rule before preprocessing. URL normalization tests
+  include width mapping, decomposed text, malformed labels, ports,
+  slashes and escaping. This is a fetch-specific parser. Unusual schemes
+  and large inputs do not have comprehensive differential coverage.
+  The grants implementation uses bounded label workspaces. Host mapping
+  has 8,192 bytes of scratch, and the exceptional preprocessing path
+  with backslash or embedded tabs or newlines has 16,384 bytes.
+* The bridge assigns an index once per heap allocation. K compares those
+  indices, inline bytes or scalar bits. The private equality test uses
+  the same K code. Injected test policies identify the paths that scan
+  or convert through a private Reader, with dispatch in fetch_policy.
+* The silent-result audit found one generated comparison flagged in
+  oracle/extra.py. Its generator emits byte literals. The gate checks
+  the actual generated needles and unique top-level declarations.
+  Neither joined library uses Slice[i64]. The base floating constants
+  have explicit types. Wasm builds reserve a 1 MiB stack.
+* Updating the native dependency initially produced unknown K function
+  `jv_publish`. Including the owner modules resolved it. Linking both
+  libraries then reported `rust-lld: error: duplicate symbol:
+  laser_base_validate`. Making a declaration private still emitted
+  that symbol. The native join now namespaces the base symbols and
+  leaves the copied files unchanged.
 
 ## Evidence and misses
 

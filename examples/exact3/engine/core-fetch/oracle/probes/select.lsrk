@@ -75,3 +75,25 @@ pub fn test_fetch_frames() -> bool:
 	w[11]=70
 	w[2]=16
 	return not fetch_document(s: b"tru", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit r:, root: 70)
+
+@export_abi
+pub fn test_fetch_reader_refusals() -> bool:
+	var w: FixedArray[u32,160]=fixed_new()
+	var b: FixedArray[u8,12]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=16
+	if fetch_select(s: b"0", edit w: w.as_mut_slice().take_mut(16), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=2: return false
+	w[0]=26
+	w[2]=16
+	w[16]=FETCH_LIST
+	w[17]=21
+	w[21]=FETCH_NUM
+	w[6]=1
+	if fetch_select(s: b"{\"x\":0,", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=1: return false
+	if fetch_select(s: b"[false]x", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[10]!=as_u64(FETCH_REC): return false
+	var r=fetch_work(top: 26, end: 0, flags: 1, nodes: 0, bytes: 0)
+	let a=fetch_next(mode: 3, ty: 16, held: 0, path: 0, row: 0)
+	if fetch_open(edit w: w.as_mut_slice(), edit r:, p: 0, kind: FETCH_REC, a:)!=26 or w[34]!=0: return false
+	let cursor=fetch_next(mode: 6, ty: 0, held: 0, path: 0, row: 0)
+	if fetch_open(edit w: w.as_mut_slice(), edit r:, p: 0, kind: FETCH_LIST, a: cursor)!=60 or w[68]!=0: return false
+	return true

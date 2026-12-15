@@ -5,3 +5,4 @@ bound.lsrk	61	>	>=	The only added operation is multiplication of a finite signif
 fields.lsrk	20	>=	>	4294967295 casts to the sentinel FETCH_NONE. A following digit exceeds that limit even with the changed test, and a non-digit returns the sentinel too.
 fields.lsrk	110	true	false	The only caller discards the result of fetch_clear. Its slot writes are unchanged.
 request.lsrk	207	<	<=	base_digits starts size at one and returns either a positive digit count or -1. Zero is unreachable.
+select.lsrk	395	not good or r.errors	false	The later identical guard returns zero. Only the two-pass path can clear errors between guards, and in that path w[14] is zero on the first pass, disabling error detection. The first good flag is immutable after that pass.
