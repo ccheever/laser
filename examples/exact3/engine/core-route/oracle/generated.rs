@@ -71,6 +71,7 @@ fn main() {
         }
     }
     edges(&mut pairs);
+    tables(&mut pairs);
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
         pairs.pair("whitespace", c, c.is_whitespace(), || {
             classifier::cr_space(c.encode_utf8(&mut [0; 4]).as_bytes()).unwrap()
@@ -202,4 +203,126 @@ fn main() {
         );
     }
     pairs.report();
+}
+// Vary declarations independently of the URL stream. Keep the seed and
+// round in failure messages so even a refusal-order mismatch is reproducible.
+fn tables(pairs: &mut Pairs) {
+    use exact_plan::{RouteParamKind::*, Value};
+    let mut g = Seed(0xdab_1e5);
+    let mut rejected = 0;
+    for i in 0..1_000_000 {
+        let mut b = fixture::fixture();
+        let extra = 1 + g.pick(4);
+        for j in 0..extra {
+            let name = format!("r{i}_{j}");
+            let path = format!("/{name}/:id");
+            let id = b.route(
+                g.one(&[&name[..], &name, "home", "item", "products", "other"]),
+                g.one(&[
+                    &path[..],
+                    &path,
+                    "",
+                    "//",
+                    "/products",
+                    "/edit/:x/:x",
+                    "/é",
+                    "/p/:id",
+                    "/x/",
+                ]),
+                g.one(&[
+                    None,
+                    Some(RoutesId(0)),
+                    Some(RoutesId(1)),
+                    Some(RoutesId(2)),
+                    Some(RoutesId(9)),
+                ]),
+                g.pick(5) == 0,
+                g.pick(3) == 0,
+            );
+            if g.pick(2) == 0 {
+                b.set_route_pages(id, "@static", &[Value::str(g.one(&["1", "2", "é", ""]))]);
+            }
+        }
+        if g.pick(3) == 0 {
+            b.set_route_pages(RoutesId(1), "@static", &[Value::str("7")]);
+        }
+        if g.pick(3) == 0 {
+            b.query_param(g.one(&["category", "id", "x"]));
+        }
+        for _ in 0..g.pick(4) {
+            b.route_param(
+                RoutesId(g.pick(8) as u32),
+                g.one(&["category", "id", "x"]),
+                g.pick(2) == 0,
+                g.one(&[Text, SafeUint, SafeInt, Bool, Enum]),
+                g.pick(2) == 0,
+                g.pick(2) == 0,
+                g.one(&["", "1", "true", "é"]),
+                g.one(&["", "1,2", "red,blue"]),
+            );
+        }
+        for _ in 0..g.pick(3) {
+            b.redirect(
+                g.one(&["/old/:x", "/products", "//", "/item/:id"]),
+                g.one(&[RoutesId(1), RoutesId(2), RoutesId(99)]),
+                g.one(&["", "id=x", "id=id", "bad,id=x", "x="]),
+                g.one(&[301, 302, 99, 65837]),
+            );
+        }
+        for _ in 0..g.pick(6) {
+            b.route_window(RoutesId(g.pick(8) as u32), g.pick(4) as u32);
+        }
+        if g.pick(2) == 0 {
+            b.route_split(RoutesId(g.pick(8) as u32), 330, 680);
+        }
+        let p = b.plan();
+        let raw = g.one(&[
+            "/products",
+            "/item/1",
+            "/item/7",
+            "/item/%ff",
+            "/item/9007199254740993",
+            "/old/2",
+            "/p/2#x",
+            "/é",
+            "//",
+            "/../",
+            "/products?category=red",
+        ]);
+        let reference = stock::canonical_url(p, None);
+        rejected += usize::from(reference.is_err());
+        pairs.pair("table_validate", i, reference, || {
+            candidate::canonical_url(p, None)
+        });
+        pairs.pair(
+            "table_url",
+            (i, raw),
+            stock::canonical_url(p, Some(raw)),
+            || candidate::canonical_url(p, Some(raw)),
+        );
+        pairs.pair("table_web", (i, raw), stock::web_entry_url(p, raw), || {
+            candidate::web_entry_url(p, raw)
+        });
+        pairs.pair("table_patterns", i, stock::check_open_patterns(p), || {
+            candidate::check_open_patterns(p)
+        });
+        macro_rules! metadata {
+            ($r:ident) => {
+                $r::Routes::new(p).map(|r| {
+                    (
+                        r.presentations().to_vec(),
+                        r.splits().to_vec(),
+                        r.window_policies().to_vec(),
+                        r.identity_queries().to_vec(),
+                        (0..p.routes.len())
+                            .map(|idx| r.detents(idx).to_owned())
+                            .collect::<Vec<_>>(),
+                    )
+                })
+            };
+        }
+        pairs.pair("table_new", i, metadata!(stock), || metadata!(candidate));
+    }
+    assert!(rejected > 0 && rejected < 1_000_000);
+    eprintln!("table validation refusals {rejected}");
 }

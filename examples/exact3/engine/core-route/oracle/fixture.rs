@@ -32,7 +32,9 @@ pub fn invalid_tables() -> Vec<(&'static str, PlanBuilder)> {
     use exact_plan::{RoutesId, Value};
     let mut orphan = fixture();
     orphan.route("orphan", "/orphan", Some(RoutesId(9)), false, false);
-    let mut cases = vec![("orphan", orphan)];
+    let mut max_parent = fixture();
+    max_parent.route("orphan", "/orphan", Some(RoutesId(u32::MAX)), false, false);
+    let mut cases = vec![("orphan", orphan), ("max_parent", max_parent)];
     for (label, name, pattern, conflict, pages) in [
         ("shadow", "home", "", false, true),
         ("pattern", "home", "/p/:id", false, true),
