@@ -949,3 +949,13 @@ four ignored. Both contract builds stopped at E0063. Regenerating
 the external fixture gave 327 passes with six ignored. The check
 exited 1. The root evidence.json records that run, before the
 updated viewport and settings changes.
+
+## Current assembly and sample
+
+At 31f941fd6 the updated graph with 128 inputs had 9,893 approvals
+and 8,268 residuals per target. At 8f437cf65 npm run check passed
+22 tests and checked 1,978 references in 43,424 files. Sampling product
+and stacking rejected 80 of 80, zero timeouts. The audit exited 1
+with `obsolete [('paint/stacking.lsrk', '27', '>=', '>')]`. This
+older site was absent from the sample. Removing its allowance and
+auditing the same two reports exited zero. See oracle/audit-8f437cf65.json.

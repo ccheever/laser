@@ -1324,3 +1324,13 @@ callbacks record the effects. All 1,280 traces matched with and without
 canvas in the two products combined. BorderGrid still contains a
 private Rust function pointer. The settings store remains an opaque
 Arc held by the admitted plan. Neither crosses the four-byte loan.
+
+## Settings and stacking sample at 8f437cf65
+
+[observed] The sample refused all forty changes to each file. The
+first audit exited 1 on an obsolete allowance for stacking line 27.
+The old comparison of field >= 65536 against field > 65536 changes
+only a field with ID zero, rejected for both style and property. The
+new sample did not select that line. Removing the obsolete row and
+checking both unchanged TSV files again gave exit zero. The audit
+still requires an exact match to the surviving mutations.
