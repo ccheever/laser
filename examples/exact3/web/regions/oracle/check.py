@@ -3,9 +3,9 @@ import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in {"check","harvest","verify","replay","bench"}:
-    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench]")
-if mode!="replay" and not env.get("RUST_TREE"):
+if mode not in {"check","harvest","verify","replay","bench","boundaries"}:
+    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries]")
+if mode not in ("replay","boundaries") and not env.get("RUST_TREE"):
     raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
 laser=env["LASER"]
 root=Path(env.get("RUST_TREE",".")).resolve()
@@ -107,6 +107,14 @@ def build(d,src):
 
 def main(d):
     src=stage(d)
+    if mode=="boundaries":
+        cases=sorted(Path("repro").glob("*.lsrk"))
+        test=d/"boundaries.lsrk"
+        test.write_text(src+"\n"+"\n".join(f.read_text() for f in cases))
+        result=json.loads(run(laser,"test",test,"--json"))
+        assert result["ok"] and result["passed"]==len(cases) and not result["fuel_exhausted"]
+        print(result)
+        return
     if mode=="replay":
         print(replay(d,src))
         return
