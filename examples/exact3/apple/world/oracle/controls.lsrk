@@ -1,0 +1,26 @@
+pub fn test_aw_view_state() -> bool:
+	var s=AwView(width: 0, height: 0, scale: 0.0, top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
+	let v=aw_resize(edit s:, width: 390, height: 844, scale: 2.0)
+	if s.width!=390 or s.height!=844 or s.scale!=2.0 or v.x!=195.0 or v.y!=422.0: return false
+	let i=aw_insets(edit s:, top: 4.0, right: -3.0, bottom: 2.0, left: 1.0)
+	if i.x!=195.0 or i.y!=422.0 or s.top!=4.0 or s.right!=0.0 or s.bottom!=2.0 or s.left!=1.0: return false
+	let scaled=aw_resize(edit s:, width: 120, height: 100, scale: 1.0)
+	if scaled.top!=4.0 or scaled.bottom!=2.0 or scaled.left!=1.0: return false
+	var bad=scaled
+	bad.scale=0.0
+	bad.top=8.0
+	if aw_observe_view(edit s:, facts: bad) or s.width!=120 or s.height!=100 or s.scale!=1.0 or s.top!=4.0: return false
+	let tiny=aw_resize(edit s:, width: 120, height: 1, scale: f32_from_bits(1))
+	return s.height==100 and tiny.scale!=s.scale
+
+pub fn test_aw_latest() -> bool:
+	var s=AwInbox(waiting: false, size: 0)
+	if aw_inbox(edit s:, fresh: false, size: 1, bounded: false, capacity: 0)!=0: return false
+	if aw_inbox(edit s:, fresh: true, size: 12, bounded: true, capacity: 11)!=1 or not s.waiting or s.size!=12: return false
+	if aw_inbox(edit s:, fresh: false, size: 0, bounded: true, capacity: 11)!=0 or not s.waiting: return false
+	if aw_inbox(edit s:, fresh: true, size: 5, bounded: true, capacity: 5)!=3 or s.waiting or s.size!=0: return false
+	if aw_inbox(edit s:, fresh: true, size: 65537, bounded: true, capacity: 65537)!=1: return false
+	if aw_inbox(edit s:, fresh: false, size: 0, bounded: false, capacity: 0)!=2 or s.waiting: return false
+	if aw_inbox(edit s:, fresh: true, size: 0, bounded: true, capacity: 0)!=3: return false
+	if aw_restore(kept: false, accepted: true)!=0 or aw_restore(kept: true, accepted: true)!=1 or aw_restore(kept: true, accepted: false)!=2: return false
+	return aw_keep_key(held: b"jump", incoming: b"j") and not aw_keep_key(held: b"jump", incoming: b"jump")

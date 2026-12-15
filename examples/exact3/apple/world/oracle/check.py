@@ -43,7 +43,7 @@ def oracle():
     bins.mkdir()
     from harvest import clock_cases
     (bins/'vectors.rs').write_text(P('oracle/vectors.rs').read_text().replace('/* HARVEST */',clock_cases(dst/'apple/world')))
-    data=run('cargo','run','--release','--offline','--locked','--quiet','-p','exact-apple-world','--bin','vectors',cwd=dst/'game')
+    data=run('cargo','run','--offline','--locked','--quiet','-p','exact-apple-world','--bin','vectors',cwd=dst/'game')
     if mode=='refresh': P('oracle/vectors.txt').write_text(data)
     assert data==P('oracle/vectors.txt').read_text()
     probes()
