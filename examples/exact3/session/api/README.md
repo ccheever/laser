@@ -56,5 +56,5 @@ bounds, framing and display. Foreign JSON subtrees retain their supplied
 representation. This is a partial port. See research.md for gaps.
 
 Scaffolding outside the port includes 414 Rust oracle lines, 35 benchmark
-lines, 153 Python runner lines, 11 Wasm driver lines and 197 adapter lines
+lines, 153 Python runner lines, 11 Wasm driver lines and 209 adapter lines
 including the installer. The 21 private K test lines are separate.

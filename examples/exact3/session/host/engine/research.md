@@ -28,12 +28,15 @@ explicit lexical blocks before reusing a test buffer. The lane blockers
 file has both reproducers. All persistent K state uses fixed-width words.
 There are no shared plain record declarations to import. Joined private
 helpers reuse the engine API verdict table, host revision hash, diagnostic
-SHA implementation and base 002 UTF-8 code unchanged.
+SHA implementation and base 002 UTF-8 code unchanged. The hash used by
+se_preimage is host_revision. Its source file also declares host_apply,
+which needs the host build file for host_boundary. Both are joined to
+avoid unresolved calls even outside the paths used by this port.
 
-The 160 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and eight private checks. They agreed across optimized native,
-forced sanitizer, Pilot and Wasm builds. Lean approved 257 sites with 115
-residual checks. All 28 mutations were rejected. Both integrated suites
+The 161 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and nine private checks. They agreed across optimized native,
+forced sanitizer, Pilot and Wasm builds. Lean approved 284 sites with 136
+residual checks. All 31 mutations were rejected. Both integrated suites
 passed, with 14 and 36 cases. The evidence file records the commands.
 
 The observer compares journal length, first secure index, applied and
@@ -44,10 +47,12 @@ tests exercise the full transport and replay ordering. No independent
 oracle covers every intermediate I/O error or all out-of-memory paths.
 
 K selects the main requests and diagnostic text. Rust still converts
-response variants and foreign errors, enumerates designs, supplies storage for the
-K capture table, performs replay iteration and live work traversal,
-and executes session actions using exact-session. A slice cannot keep a
-Client, Snapshot, FnOnce or OS path alive. The adapter still has some
+response variants and foreign errors, enumerates designs, supplies storage
+for the K capture table and executes session actions using exact-session.
+K drives journal order, skips style records and requests pending work
+entries by index. The host resolves the foreign kind and transfers the
+selected object. A slice cannot keep a Client, Snapshot, FnOnce or OS
+path alive. The adapter still has some
 policy for those objects, including the conversion of host errors,
 typed response matching and path resolution. This keeps lib.rs partial.
 
@@ -64,3 +69,17 @@ Separate single-arm processes both peaked at 1,536 KiB RSS. Each call
 uses scalar storage. This measures a very small predicate across an ABI
 and says little about full replay cost. No end-to-end speed or heap parity
 claim follows. See oracle/bench.csv for the raw samples.
+
+## Linking both libraries
+
+Both units include the same base snapshot. The additional pair run
+gives each native archive its own symbol prefix and installs both in
+the same copy. Separate source trees sharing a Cargo target initially
+reused the wrong build script output when switching back to a standalone
+check. The unified build script tracks both K_ABI and SESSION_PAIR_ABI.
+The source hashes in oracle/paired.json identify the exact pair tested.
+
+The paired run passed 1 API test, 14 engine tests and 36 conformance
+tests. A further exact-session --lib run with both adapters reproduced
+the baseline 265 passes, eight failures and 17 ignores. The lane blockers
+file records the failed tests and their output.

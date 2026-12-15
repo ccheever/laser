@@ -58,3 +58,14 @@ include runtime and executable pages. See oracle/bench.csv for raw samples.
 An earlier shared-machine run had substantially lower absolute times.
 Neither this noisy microbenchmark nor the correctness runs establish
 production parity. Full transport timings and heap profiles are missing.
+
+## Wider consumer
+
+The engine imports this API via exact-session. In addition to its 14
+passing tests, the engine pair run passes all 51 tests across the API,
+engine and conformance packages with both K libraries installed.
+The direct exact-session library suite has eight failures on the Rust
+pin. With both adapters it again produced 265 passes, the same eight
+failures and 17 ignored tests. Five need playwright-core, two fail on
+ambiguous selection and one expects three notes tests where four ran.
+This suite remains a failed check. The lane blockers file has both outputs.
