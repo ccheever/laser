@@ -247,3 +247,15 @@ check printed "fatal: not a git repository (or any of the parent
 directories): .git". The pin comes from the lane metadata. The
 ordered source SHA-256 matches evidence.json and each vendor file
 matches its source byte for byte.
+
+## Steering audit
+
+Merged 4c2a6677. Compiler dc92ac9b permits an imported public record
+of integer fields but no cross-file record parameters. The target builds
+need a join and use private helpers in grants. The initial scan found 207
+symbols, zero duplicates, zero unresolved calls and at most 1,024 bytes
+of local array declarations per function. No eq_at, f32 arithmetic, i64
+slice or Arena exports were present. The checker now scans every join.
+It sets the Wasm stack explicitly. The K-only command succeeded with
+a missing Rust tree, KPORT and LANE_ROOT unset. The adapter layout file
+is checked in and compared to declarations in the oracle at test time.

@@ -1,4 +1,4 @@
-//! Test bridge for Linux. Only declarations are extracted from Exact3.
+//! Test bridge for Linux. Only the pinned public value layouts are shared.
 //! The executable links no exact-fs rlib from Cargo.
 #![allow(dead_code)]
 use exact_grants::{Grant, GrantSet};
@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 include!(env!("K_BINDINGS"));
-include!(env!("FS_DECLS"));
+include!("types.rs");
 mod grants;
 mod host;
 mod native;
