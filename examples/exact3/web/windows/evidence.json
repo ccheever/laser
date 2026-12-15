@@ -5,31 +5,36 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "commands": [
+      "python3 ../../base/refresh.py vendor/base",
       "$LASER build $TMPDIR/windows.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwindows.a",
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 1,
-      "sites": 2,
-      "residual": 1
+      "approved": 404,
+      "sites": 568,
+      "residual": 164
     },
     "wasm32": {
-      "approved": 1,
-      "sites": 2,
-      "residual": 1
+      "approved": 404,
+      "sites": 568,
+      "residual": 164
     }
   },
   "rung2": {
     "commands": [
       "rustc --edition=2021 -O oracle/cold.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/cold",
       "$TMPDIR/cold",
+      "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/compare",
+      "$TMPDIR/compare",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/mutant.lsrk --json"
     ],
     "cold_vectors": 68,
+    "m": 27,
+    "r": 24,
     "replay": {
       "ok": true,
-      "passed": 1,
+      "passed": 52,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,

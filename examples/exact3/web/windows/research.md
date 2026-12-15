@@ -14,3 +14,13 @@ K compares against count before narrowing to keep saturation portable
 noise. The process high-water values include launcher memory and cannot
 isolate allocations. Neither count loop allocates per item. No speed
 or integrated memory conclusion follows. Shipping Rust stays in place.
+
+[observed] Reach uses base 006 number and fields unchanged. The
+parser keeps raw bits including negative zero. The grammar accepts
+ASCII only, so every non-ASCII input fails. The generated native
+comparison exercised a million inputs including malformed byte suffixes.
+Of 640 native helper configurations, 24 also replay as exact bytes in
+all three engines. Inputs include the four margins from support/reach.rs.
+The emitter writes chosen literal spans directly in template order.
+This avoids repeated search and replacement and assumes the fixed
+template's unique markers, checked by comparison against Rust.

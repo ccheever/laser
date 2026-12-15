@@ -27,6 +27,7 @@ def snapshot(name,data):
 def assemble():
     files=sorted(Path().glob('*.lsrk'))
     shutil.copy('../types.lsrk',work)
+    for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
     imports=[]
     body=[]
     for path in files:
@@ -42,7 +43,7 @@ def build():
             '--emit-abi',work,'--static-lib',work/'libwindows.a']
         out=run(laser,'build',src,'--release','--lean',*opts)
         result=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',out)
-        if target=='wasm32':
+        if 'LEAN ' in out:
             a,b=map(int,re.search(r'LEAN ([0-9]+)/([0-9]+)',out).groups())
             stage[target]=dict(approved=a,sites=b,residual=b-a)
             continue
@@ -76,14 +77,23 @@ def cold():
             rows.append(pair)
         Path('baseline.json').write_text(json.dumps(dict(host=log['host'],cold_count=rows),indent=2)+'\n')
 
+def runtime():
+    from extract import extract
+    env['REFERENCE']=str(extract(Path(env['RUST_TREE']).resolve(),work))
+    exe=work/'compare'
+    run('rustc','--edition=2021','-O','oracle/compare.rs','-L',work,'-lstatic=windows','-o',exe)
+    snapshot('runtime.tsv',run(exe))
+    if mode!='record': stage['seeded_margin_inputs']=int(run(exe,'fuzz'))
+
 def tests():
+    from replay import vectors
     lines=Path('oracle/cold.tsv').read_text().splitlines()
     stage['cold_vectors']=len(lines)
     code='pub fn test_web_cold() -> bool:\n'
     for line in lines:
         p,h,n,expected=line.split()
         code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
-    return code+'\treturn true\n'
+    return code+'\treturn true\n'+vectors(stage)
 
 def replay(body):
     path=work/'replay.lsrk'
@@ -96,10 +106,12 @@ def replay(body):
 if mode=='replay':
     replay(assemble()+tests())
     sys.exit()
+run("python3","../../base/refresh.py","vendor/base")
 build()
 stage=log['rung2']
 cold()
 if mode=='bench': sys.exit()
+runtime()
 body=assemble()+tests()
 replay(body)
 mut=work/'mutant.lsrk'
