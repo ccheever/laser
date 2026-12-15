@@ -1,0 +1,2 @@
+file	line	was	became	reason
+lib.lsrk	5	dst.len<64	false	base_hex checks dst.len against twice the 32 byte digest length before writing. Removing the early exit changes only work done.

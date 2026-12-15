@@ -133,3 +133,41 @@ pub fn test_oa_release_after_exchange() -> bool:
   m[OA_ANSWER]=oa_span(p: 2,n: 1)
   if not oa_compact(edit m: m.as_mut_slice(),d: b"sfa",edit dst: dst.as_mut_slice()): return false
   return m[0]==2 and m[OA_FORM]==0 and dst.as_slice().eq_at(0,b"sa")
+
+// Same-length mismatches must be observed even when the needle is a view.
+pub fn test_oa_query_windows() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u8,256]=fixed_new()
+  var info: FixedArray[u64,3]=fixed_new()
+  if oa_pairs(s: b"?a=x&b=x",role: 3,edit dst: w.as_mut_slice())!=21: return false
+  if oa_lookup(q: w.as_slice().take(20),key: b"z")!=0: return false
+  if oa_pairs(s: b"?a&%61",role: 3,edit dst: w.as_mut_slice())!=0: return false
+  if oa_callback(raw: b"app:/y?k=a&state=x&code=c",expected: b"app:/x?k=a",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())!=OA_InvalidCallback: return false
+  if oa_callback(raw: b"app:/x?k=b&state=x&code=c",expected: b"app:/x?k=a",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())!=OA_InvalidCallback: return false
+  return oa_callback(raw: b"app:/x?k=a&state=x&code=c",expected: b"app:/x?k=a",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())==0
+
+pub fn test_oa_slot_windows() -> bool:
+  facets no_gc, fuel
+  let x=oa_span(p: 0,n: 1)
+  if oa_eq(d: b"ab",x:,y: oa_span(p: 1,n: 1)): return false
+  if not oa_eq(d: b"aa",x:,y: oa_span(p: 1,n: 1)): return false
+  var d: FixedArray[u8,66]=fixed_new()
+  var row: FixedArray[u64,12]=fixed_new()
+  var w: FixedArray[u8,256]=fixed_new()
+  d[64]=10
+  d[65]=97
+  if oa_valid_refresh(d: d.as_slice(),x: oa_span(p: 65,n: 1),y: oa_span(p: 0,n: 64)): return false
+  return oa_access(r: row.as_slice(),d: d.as_slice(),x: oa_span(p: 0,n: 66),edit w: w.as_mut_slice())==0
+
+pub fn test_oa_key_tag() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if not oa_tag(raw: b"metadata",access: b"access",edit dst: dst.as_mut_slice()): return false
+  return dst.as_slice().eq_at(0,b"7468e2daa68e18b2d314443074fd9d91869cfdd92ad9e500522eb1b158e82363")
+
+pub fn test_oa_error_unknown() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  if oa_error(e: 0,help: b"unused",display: false,edit dst: dst.as_mut_slice())!=0: return false
+  if oa_error(e: 27,help: b"unused",display: true,edit dst: dst.as_mut_slice())!=0: return false
+  return oa_error(e: 2,help: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",display: false,edit dst: dst.as_mut_slice())!=0 and dst[110]==0

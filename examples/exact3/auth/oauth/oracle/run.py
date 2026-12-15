@@ -32,6 +32,8 @@ def module(f):
     return re.sub(r"(?m)^from .*\n", "", text).replace("\t","  ")+"\n"
 
 raw = "".join(module(f) for f in P("order").read_text().split())
+names=re.findall(r"(?m)^(?:pub )?(?:fn|const|sum|owner|record) (\w+)", raw)
+assert len(names)==len(set(names)), "duplicate joined declaration"
 src.write_text(raw)
 report = dict(host=platform.platform(), compiler_pin=env.get("LASER_PIN") or env.get("K_PIN"),
               source_sha256=hashlib.sha256(raw.encode()).hexdigest())
@@ -187,25 +189,26 @@ def bench():
     print(data)
     (work/"bench.csv").write_text(data)
 
-ws=work/"workspace"
-crate=ws/"auth/oauth"
-cargo=["--offline","--locked","-p","exact-auth-oauth"]
-if mode==["replay"]:
-    path=work/"replay.lsrk"
-    path.write_text(raw+vectors())
-    sys.exit(subprocess.call([laser,"test",path,"--json"]))
-if mode not in ([],["build"],["bench"]): sys.exit("usage: ./check.sh [build|bench|replay]")
-try:
-    build()
-    if mode==["build"]: sys.exit()
-    stage("tools")
-    workspace()
-    if mode==["bench"]: bench()
-    else:
-        test()
-        integrate()
-except Exception as exc:
-    section["failure"]=str(exc)
-    raise
-finally:
-    if not mode: P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+if __name__=="__main__":
+    ws=work/"workspace"
+    crate=ws/"auth/oauth"
+    cargo=["--offline","--locked","-p","exact-auth-oauth"]
+    if mode==["replay"]:
+        path=work/"replay.lsrk"
+        path.write_text(raw+vectors())
+        sys.exit(subprocess.call([laser,"test",path,"--json"]))
+    if mode not in ([],["build"],["bench"]): sys.exit("usage: ./check.sh [build|bench|replay]")
+    try:
+        build()
+        if mode==["build"]: sys.exit()
+        stage("tools")
+        workspace()
+        if mode==["bench"]: bench()
+        else:
+            test()
+            integrate()
+    except Exception as exc:
+        section["failure"]=str(exc)
+        raise
+    finally:
+        if not mode: P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
