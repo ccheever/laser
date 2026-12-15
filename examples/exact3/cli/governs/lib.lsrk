@@ -1,0 +1,106 @@
+fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, rc: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let op=as_u32(t[f])
+	let stage=as_u32(t[f+1])
+	if op==1 or op==2: return gv_read_record(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op>=3 and op<=8: return gv_tree(edit p:, edit t:, edit b:, f:, op:, stage:, rc:, s:)
+	if op==9: return gv_copies(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==10: return gv_owner(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==101: return gv_done(edit t:, f:, result: gv_governing(edit p:, edit t:, edit b:, docs: gv_get(t:, b:, n: as_u32(t[14]), key: b"documents"), path: t[f+2], parent: 0))
+	if op==102: return gv_decisions(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==103: return gv_answer(edit p:, edit t:, edit b:, f:, stage:, rc:)
+	if op==12: return gv_targets(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==13:
+		let text=t[f+2]
+		var cursor=as_u32(text)
+		let list=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+		while cursor<gv_end(a: text):
+			var token: u64=0
+			let kind=gv_lex(b:, edit cursor:, hi: gv_end(a: text), edit token:)
+			if kind!=0: let wrote18=gv_node(edit p:, edit t:, parent: list, kind: 2, val: as_u64(kind))
+		return gv_done(edit t:, f:, result: list)
+	if op==14:
+		var j=gv_first(t:, n: gv_arg(t:, f:))
+		while j!=0:
+			let path=gv_path_attribute(b:, a: t[j+2])
+			if path!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
+			j=gv_next(t:, n: j)
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
+	if op==11:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		return gv_done(edit t:, f:, result: gv_checks(edit p:, edit t:, edit b:, docs: a, copies: gv_next(t:, n: a), path: t[gv_next(t:, n: gv_next(t:, n: a))+2], parent: 0))
+	if op==15: return gv_workspace(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==16: return gv_resolve_test(edit p:, edit t:, edit b:, f:, stage:)
+	if op==104 or op==105: return gv_resolve(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==17: return gv_done(edit t:, f:, result: gv_cargo(edit p:, edit t:, edit b:, head: gv_first(t:, n: gv_arg(t:, f:))))
+	if op==18:
+		let c=gv_first(t:, n: gv_arg(t:, f:))
+		let test=gv_next(t:, n: c)
+		var matched: u64=0
+		if gv_runs(t:, b:, c:, name: gv_val(t:, b:, n: test, key: b"name"), ignore: gv_val(t:, b:, n: test, key: b"ignored")!=0): matched=1
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 6, val: matched))
+	if op==19:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		let text=gv_render(edit p:, edit t:, edit b:, a:, asked: t[gv_next(t:, n: a)+2])
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: text))
+	if op==20: return gv_run(edit p:, edit t:, edit b:, f:, stage:)
+	if op==21:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		let value=gv_pattern_for(edit p:, edit b:, path: t[a+2], kind: t[gv_next(t:, n: a)+2])
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: value))
+	if op==100:
+		let docs=gv_get(t:, b:, n: as_u32(t[14]), key: b"documents")
+		var i=gv_first(t:, n: docs)
+		var j: u64=0
+		while i!=0:
+			if gv_same(b:, a: t[i+2], z: t[f+2]): return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 2, val: j))
+			j+=1
+			i=gv_next(t:, n: i)
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
+	return gv_done(edit t:, f:, result: 0)
+
+// The initial call carries a JSON argument. Subsequent calls supply
+// the response to the most recent request. Result high word is the
+// request tag, low word is the published length in dst.
+@export_abi
+pub fn gv_step(command: u32, rc: u32, s: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=dg_state()
+	if command!=0:
+		if t.len<64: return ~0
+		if command<100:
+			for j in 0..<32:
+				t[j]=0
+			p.free=32
+		else:
+			p.used=as_u32(t[15])
+			p.free=as_u32(t[15]>>32)
+			if p.free<32: p.free=32
+		let root=gv_input(edit p:, edit t:, edit b:, s:)
+		if p.err==1: return ~0
+		if root==0: return ~1
+		let f=gv_push(edit p:, edit t:, op: command, path: t[root+2], arg: root)
+	else:
+		p.used=as_u32(t[7])
+		p.free=as_u32(t[8])
+		if t[9]==0: return ~1
+	var tag: u32=0
+	while p.err==0 and t[9]!=0:
+		let f=as_u32(t[9])
+		tag=gv_dispatch(edit p:, edit t:, edit b:, f:, rc:, s:)
+		if tag!=0: break
+	if p.err==1: return ~0
+	if p.err!=0: return ~1
+	t[7]=as_u64(p.used)
+	t[8]=as_u64(p.free)
+	var w=dg_writer()
+	if tag!=0:
+		if not dg_write(edit w:, edit dst:, b:, a: t[11]): return ~0
+	else:
+		let obj=gv_result(t:)
+		if command<100 and t[14]==0:
+			t[14]=as_u64(obj)
+			t[15]=(as_u64(p.free)<<32)|as_u64(p.used)
+		if obj==0: return ~1
+		if not gv_json(t:, b:, root: obj, edit w:, edit dst:): return ~0
+	return (as_u64(tag)<<32)|as_u64(w.pos)

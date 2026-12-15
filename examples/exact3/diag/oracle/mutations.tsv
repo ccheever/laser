@@ -1,0 +1,27 @@
+sha256	0x6A09_E667	0x6A09_E666	0
+argv	if x==39:	if x==40:	14
+clamp	if hi<lo: hi=lo	if hi>lo: hi=lo	15
+stale	if not dg_eq(b:, a: rev, v: hash.as_slice()):	if dg_eq(b:, a: rev, v: hash.as_slice()):	5
+overlap	t[i+11]>t[j+10]	t[i+11]<t[j+10]	7
+boundary	let utf=dg_utf(bytes)	let utf=false	9
+insert	t[i+10]==t[i+11]	t[i+10]!=t[i+11]	11
+unreadable	v: b"U"	v: b"X"	13
+edit	v: b"P"	v: b"X"	2
+render	v: b" -> "	v: b" => "	16
+json	v: b"null"	v: b"true"	28
+fixture	reason: b"the fix gives\n"	reason: b"fix gives\n"	25
+header	reason: b"the record's id, class, severity or doc disagrees with the table"	reason: b"header mismatch"	22
+catalog	v: b"\nIts record:\n"	v: b"\nRecord:\n"	29
+reference	v: b"\x60\x60\x60\n"	v: b"\x60\x60\n"	27
+ids	v: b"const DG_"	v: b"const DGX_"	150
+default	let prefix=dg_copy(edit p:, edit b:, v: b"diag/REFERENCE.md#")	let prefix=dg_copy(edit p:, edit b:, v: b"diag/REFERENCE.bad#")	185
+builder	if op==31: return dg_update(edit p:, edit t:, edit b:, n:, key: b"lost"	if op==31: return dg_update(edit p:, edit t:, edit b:, n:, key: b"actual"	187
+command	tag=dg_copy(edit p:, edit b:, v: b"command")	tag=dg_copy(edit p:, edit b:, v: b"edit")	194
+single	let file=tail.take(dg_len(part))	let file=tail.take(0)	196
+trees	t[cur+1], z: name)==0	t[cur+1], z: name)==2	198
+lossy	w.pos=start+dg_len(text)	w.pos=start	199
+custom	t[entry+9]=t[sev+2]	t[entry+9]=t[cls+2]	200
+read_order	requests: op==12	requests: op!=12	201
+schema	v: DG_SCHEMA	v: DG_TABLE	151
+lookup	while row!=found:	while row==found:	206
+entry	if op==9 and metadata.len!=0:	if op==9 and metadata.len==1:	207

@@ -418,9 +418,9 @@ fn md_edit(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	w[MD_ARGA]=w[MD_ARG]+1
 	w[MD_ARGB]=w[MD_ARGA]+w[w[MD_ARG]]
 	if w[MD_OP]==9:
-		let z=md_find(a: w[MD_ARGA], b: w[MD_ARGB], c: 0, w:)
-		w[MD_CMD]=md_command(a: w[MD_ARGA], b: z, x: md_min(a: z+1, b: w[MD_ARGB]), y: w[MD_ARGB], edit w:)
-		w[MD_ARGA]=md_min(a: z+1, b: w[MD_ARGB])
+		let name=md_read_text(edit w:)
+		if w[MD_ERR]!=0: return w[MD_ERR]
+		w[MD_CMD]=md_command(a: name, b: w[MD_ARGA], x: w[MD_ARGA], y: w[MD_ARGB], edit w:)
 		if w[MD_CMD]==0:
 			let _=md_lit(s: b"{\"error\":\"unknown command or invalid argument\"}", edit w:)
 			return w[MD_ERR]

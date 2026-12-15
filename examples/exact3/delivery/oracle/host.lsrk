@@ -1,0 +1,19 @@
+fn del_expect_json(status,staged: bool,seq,first: u64,pixel,healthy: bool,json: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let digest: Slice[u8]=b"bfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbfbf"
+  let n=del_release_json(status:,staged:,boot: false,pixel:,healthy:,id: 0,first:,seq:,digest:,edit dst: dst.as_mut_slice())
+  if n!=json.len: return false
+  for i in 0..<n:
+    if dst[i]!=json[i]: return false
+  return true
+
+@export_abi
+pub fn test_del_failed_resume() -> bool:
+  facets no_gc, fuel
+  let trace: Slice[u8]=b"\x03\x04\x05\x06\x15"
+  var op: u32=0
+  for i in 0..<trace.len:
+    op=del_session(action: 2,done: op,failed: op==4 or op==5,live: false,token: true,owns: true,healthy: false,embedded: false)
+    if op!=as_u32(trace[i]): return false
+  return true

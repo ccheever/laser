@@ -1,0 +1,134 @@
+{
+  "crate": "game/durable",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Darwin 27.0.0 arm64",
+  "joined_sha256": "80550d1d3d813e7c215c7a43f589d3ba35a1254b9faa002141ac6a6cefdbf3ae",
+  "command": "./check.sh",
+  "rung": 3,
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify gd.lsrk --target=$target --lean --json",
+        "laser build gd.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)"
+      ],
+      "targets": {
+        "native64": {
+          "approved": 160,
+          "residual": 87,
+          "total": 247
+        },
+        "wasm32": {
+          "approved": 160,
+          "residual": 87,
+          "total": 247
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "source store/api/oracle/setup.sh",
+        "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
+        "laser test gd_tests.lsrk --target=native64 --json",
+        "python3 store/api/oracle/mutate.py gd $dir",
+        "./gd-debug and ./gd-release, each followed by node store/api/oracle/wasm.js gd",
+        "source game/durable/oracle/names.sh"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "tests": 11,
+      "rust_vectors": {
+        "commands": 1244,
+        "output_bytes": 229818
+      },
+      "native_and_wasm": {
+        "debug": {
+          "commands": 1244,
+          "output_bytes": 229818
+        },
+        "release": {
+          "commands": 1097,
+          "output_bytes": 221090
+        }
+      },
+      "refused": 13,
+      "mutations": [
+        "leading-dot",
+        "code",
+        "quota",
+        "flush",
+        "page",
+        "early",
+        "in-place",
+        "uncertain",
+        "call-index",
+        "drop",
+        "reopen",
+        "order",
+        "names"
+      ],
+      "extra_name_pairs": 1042
+    },
+    "3": {
+      "commands": [
+        "cargo generate-lockfile --offline",
+        "cargo test --offline --locked -p exact-game-durable -p exact-game-hosted --tests"
+      ],
+      "passed": 45,
+      "ignored": 0,
+      "suites": [
+        {
+          "suite": "unittests src/lib.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/store.rs",
+          "passed": 8,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "unittests src/lib.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/contract.rs",
+          "passed": 12,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/mounted.rs",
+          "passed": 3,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/render_scale.rs",
+          "passed": 3,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/state.rs",
+          "passed": 19,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/tape_and_timing.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        }
+      ]
+    }
+  }
+}

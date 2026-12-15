@@ -1,3 +1,13 @@
-# Port study
+# Documents port study
 
-First differential slice covers SAF validation. See evidence.json for Lean, the three test builds, Wasm and the refused edit. The remaining interfaces are plans.
+[observed] K checks SAF URI shapes, validates portal IDs and writes canonical UTF-8 records. The hash uses the grants K SHA-256 implementation copied unchanged. Snapshot 001 provides text. strings.lsrk adapts the unpublished base JSON string helper. The local field scanner, decimal writer, sorted index, multipart cursor and staged write protocol are local K. The joined file makes private functions available for standalone verification. Update 1's record-only import does not expose them.
+
+[observed] The first 27 tests include byte comparisons to manifests produced by Rust, reopen and corrupted hash, a refused keep, a failed mkdir with retained entry, random inode values, escaping, class names, and stream framing. The 70 MiB trace compresses identical 16 KiB body completions into a loop. Body bytes pass directly from the host reader to the loan. The unmodified crate tests run the actual synthetic reader. See evidence.json. An initial Wasm build reported “wasm32 Lean certify gate failed (590/826 sites Lean-certified)” for test_doc_large. Extracting the body replay loop retained the same 4,480 completions and passed.
+
+[observed] The initial median per 200,000 SAF validations was 2.22 ms Rust and 45.66 ms K. Whole-process median peak RSS was 1,998,848 bytes for each. K validates UTF-8 at entry and uses a scalar scan. No integrated throughput or allocation parity follows.
+
+[inferred] The map favors simple checked spans over insertion throughput. It keeps superseded bytes until drop. Appending and saving use separate loans. Only the host performs file operations, stream reads and physical buffer growth. The class and record projections use Serde at the Rust interface. K owns the wire bytes, tags and parsing.
+
+[observed] The final 65 comparisons include a positional manifest and 37 malformed inputs. K now checks unknown fields for syntax, handles both sequence and object representations, decodes file policy, and reports field paths by name with line and column numbers. Two new cases initially failed on all three arms (“passed 63, failed 2”). For an unexpected map, Rust reports the position before consuming its opening brace. Both cases passed after that correction. The complete suite rejected 18 edits. The final seven pairs in oracle/baseline.json give medians of 3.347 ms Rust and 60.516 ms K, with median peak RSS 2,015,232 bytes each.
+
+[inferred] Multiple simultaneous faults, very long variant names, noncanonical numeric tokens and malformed Unicode escapes may differ from Serde's diagnostic wording or precedence. The K syntax pass precedes type checks. Structural failures outside the explicit messages can use a generic diagnostic. The sample does not establish exhaustive parser equivalence. Storage is bounded by u32 slice lengths, while body data streams through repeated loans.

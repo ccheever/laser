@@ -15,10 +15,10 @@ text=replace(text,'for_game_lane(','''decode(json!({"op":"game","app":game,"pin"
 text=replace(text,'exit_ok(','''let mut v=json!(self);
         v["exit"]=json!(true);
         send(v)=="true"''')
-text=replace(text,'assuming(','''let mut v=json!({"op":"claim","value":self});
-        v["value"]["assuming"]=json!(assumptions);
-        decode(v).unwrap()''')
-text=text.replace('impl<F> Claim<F>','impl<F: Serialize + serde::de::DeserializeOwned> Claim<F>')
+text=replace(text,'assuming(','''let v=json!({"op":"claim","value":{"fact":"","verdict":"unknown","detail":"","obligation":"",
+            "assumes":self.assumes,"assuming":assumptions}});
+        self.assumes=decode::<Claim<String>>(v).unwrap().assumes;
+        self''')
 # Keep the generic Display bound; format its fact as the wire name.
 a=text.index('impl Display for Walked')
 b=text.index('#[cfg(test)]',a)

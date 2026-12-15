@@ -1,0 +1,8 @@
+@export_abi
+pub fn ha_provider(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+	if base_compare(a: s, b: b"openrouter")==0: return 1
+	if base_compare(a: s, b: b"anthropic")==0: return 2
+	if base_compare(a: s, b: b"openai")==0: return 3
+	return 0

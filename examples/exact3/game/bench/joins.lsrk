@@ -1,0 +1,33 @@
+@export_abi
+pub fn gb_matches(i, one_in: u32) -> bool:
+	if one_in<=1: return true
+	return gb_scramble(i)%one_in==0
+
+// A sparse page is charged once, on its first matching row.
+@export_abi
+pub fn gb_join_law(entities, rows, one_in: u32) -> GbJoinLaw:
+	var pages: u64=0
+	var matched: u64=0
+	var previous: u32=4294967295
+	for i in 0..<entities:
+		if gb_matches(i:, one_in:):
+			let page=i/rows
+			if page!=previous:
+				pages+=1
+				previous=page
+			matched+=1
+	return GbJoinLaw(matched:, words: pages*%3*%as_u64(rows/64), pages:)
+
+@export_abi
+pub fn gb_read_packed(a, b, c: Slice[f32]) -> f32:
+	var total: f32=0.0
+	for i in 0..<a.len:
+		total+=a[i]+b[i]+c[i]
+	return total
+
+@export_abi
+pub fn gb_write_packed(a, b: Slice[f32], edit c: Slice[f32]) -> bool:
+	if b.len<a.len or c.len<a.len: return false
+	for i in 0..<a.len:
+		c[i]=a[i]+b[i]
+	return true

@@ -44,13 +44,14 @@ impl Model<Fixture> {
         run(&schedule.to_text(), mode, press, self.namespace)
     }
     pub fn capability(&self, ticket: Ticket) -> Option<Capability> {
-        let c = &self
-            .last
-            .capabilities
-            .iter()
-            .find(|v| v.work.identity.ticket == ticket)?
-            .work
-            .identity;
+        let mut rows = crate::wire::Rows::new();
+        rows.caps(26, &self.last.capabilities);
+        rows[43] = ticket;
+        rows.encode(27);
+        if rows[44] == 0 {
+            return None;
+        }
+        let c = rows.get_cap(rows[44] as usize + 1).work.identity;
         Some(Capability {
             ticket: c.ticket,
             session: c.session,

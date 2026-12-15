@@ -1,8 +1,14 @@
+#[allow(dead_code)]
+mod native;
+mod markers;
 use exact_store_api::{Batch, Durability, Operation, Store, StoreDirectory};
 use exact_store_sqlite::SqliteDirectory;
 use rusqlite::Connection;
 
 fn main() {
+    native::vectors();
+    native::maintenance();
+    markers::vectors();
     let dir = tempfile::tempdir().unwrap();
     let mut store = SqliteDirectory.open(dir.path(), 1).unwrap();
     let db = Connection::open(dir.path().join("store.sqlite")).unwrap();
@@ -18,7 +24,11 @@ fn main() {
         let k = vec![5; key];
         let batch = Batch::new([Operation::Put(k.clone(), vec![17; value])]).unwrap();
         store.commit(&batch, Durability::Strict).unwrap();
-        let inline: bool = db.query_row("SELECT typeof(v)='blob' FROM kv WHERE k=?1", [k], |r| r.get(0)).unwrap();
+        let inline: bool = db
+            .query_row("SELECT typeof(v)='blob' FROM kv WHERE k=?1", [k], |r| {
+                r.get(0)
+            })
+            .unwrap();
         println!("cell {key} {value} 1002 {inline}");
     }
 }

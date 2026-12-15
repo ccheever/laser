@@ -1,0 +1,52 @@
+// Byte boundaries are common to both inputs on the prefix. The suffix
+// starts at a boundary of the old text after rounding forward.
+fn host_boundary(s: Slice[u8], p: u32) -> bool:
+	if p==s.len: return true
+	return (s[p]&192)!=128
+
+pub fn host_splice(before, after: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return 18446744073709551615
+	var left: u32=0
+	while left<before.len and left<after.len:
+		if before[left]!=after[left]: break
+		left+=1
+	while not host_boundary(s: before, p: left) or not host_boundary(s: after, p: left):
+		left-=1
+	var right=before.len
+	var end=after.len
+	while right>left and end>left:
+		if before[right-1]!=after[end-1]: break
+		right-=1
+		end-=1
+	while not host_boundary(s: before, p: right):
+		right+=1
+	return (as_u64(left)<<32)|as_u64(right)
+
+pub fn host_changed(before, after: Slice[u8], edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let splice=host_splice(before:, after:)
+	if splice==18446744073709551615 or span.len<4: return 2
+	let left=as_u32(splice>>32)
+	let right=as_u32(splice)
+	if left==before.len and left==after.len: return 0
+	var line: u32=1
+	var column: u32=1
+	for i in 0..<right:
+		if i==left:
+			span[0]=line
+			span[1]=column
+		if before[i]==10:
+			line+=1
+			column=1
+		else:
+			column+=1
+	if left==right:
+		span[0]=line
+		span[1]=column
+	span[2]=line
+	span[3]=column
+	return 1
+
+pub fn host_timings(ios, clear, present: bool) -> bool:
+	return not ios and not clear and present

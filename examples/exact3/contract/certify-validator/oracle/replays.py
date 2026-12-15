@@ -19,7 +19,7 @@ for i,(line,answer) in enumerate(cases[:int(sys.argv[2])]):
         temp=max(size+1024,4500)
         store=max(store,6000)
     if p=='cv':
-        store+=2048
+        store*=3
         temp=1024
     src+=f'''
 pub fn test_{p}_vector_{i}() -> bool:

@@ -34,6 +34,7 @@ fn check(s: &[u8]) {
     }
 }
 fn main() {
+    token_cases();
     let examples: &[&[u8]] = &[
         br#" {"z":null,"a":[true,false,1.3,{"a":0,"a":1}],"\u0061":-0}"#,
         br#"["\u0000","\ud801\udc00","\/","\"","\b\f\n\r\t","\\"]"#,
@@ -123,4 +124,49 @@ fn main() {
             n as i64
         },
     );
+}
+
+fn token_cases() {
+    let mut g = Seed(85);
+    for i in 0..4096 {
+        let b = g.bytes(i % 61);
+        let value = String::from_utf8_lossy(&b);
+        let mut input = vec![58];
+        input.extend(to_vec(&value).unwrap());
+        let stop = input.len();
+        input.push(44);
+        let mut pos = [0];
+        let mut dst = vec![0; value.len()];
+        assert_eq!(
+            base_unquote(&input, 1, &mut pos, &mut dst).unwrap(),
+            value.len() as i64
+        );
+        assert_eq!(pos, [stop as u32]);
+        assert_eq!(dst, value.as_bytes());
+        if !dst.is_empty() {
+            dst.pop();
+            pos[0] = 98;
+            assert_eq!(base_unquote(&input, 1, &mut pos, &mut dst).unwrap(), -1);
+            assert_eq!(pos, [98]);
+        }
+        let j = 1 + g.next() as usize % (stop - 1);
+        input[j] ^= 1;
+        let mut stream = serde_json::Deserializer::from_slice(&input[1..]).into_iter::<String>();
+        let want = stream.next().unwrap();
+        pos[0] = 0;
+        dst.resize(input.len(), 0);
+        let n = base_unquote(&input, 1, &mut pos, &mut dst).unwrap();
+        match want {
+            Ok(s) => {
+                assert_eq!(n, s.len() as i64);
+                assert_eq!(pos, [1 + stream.byte_offset() as u32]);
+                assert_eq!(&dst[..s.len()], s.as_bytes());
+            }
+            Err(_) => {
+                assert_eq!(n, -2);
+                assert_eq!(pos, [0]);
+            }
+        }
+    }
+    println!("4096 string tokens and 4096 single-bit changes");
 }

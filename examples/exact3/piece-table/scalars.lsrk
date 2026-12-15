@@ -1,0 +1,196 @@
+// Metadata can contain dates and floats even when a ceiling must be integral.
+// Preserve the spelling in the pool so distinct values survive a row fold.
+fn pt_digits(s: Slice[u8], start, count: u32) -> u32:
+	facets no_gc, fuel
+	if start>s.len or count>s.len-start: return ~0
+	var n: u32=0
+	for i in 0..<count:
+		let d=pt_digit(s[start+i])
+		if d>9: return ~0
+		n=n*10+d
+	return n
+
+fn pt_date(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	let date=s.len-i>=10 and s[i+4]==45 and s[i+7]==45
+	if date:
+		let year=pt_digits(s:, start: i, count: 4)
+		let month=pt_digits(s:, start: i+5, count: 2)
+		let day=pt_digits(s:, start: i+8, count: 2)
+		if year>9999 or month==0 or month>12 or day==0: return start
+		var last: u32=31
+		if month==4 or month==6 or month==9 or month==11: last=30
+		if month==2:
+			last=28
+			if year%4==0 and (year%100!=0 or year%400==0): last=29
+		if day>last: return start
+		i+=10
+		if i==s.len: return i
+		if s[i]!=84 and s[i]!=116 and (s[i]!=32 or s.len-i<6 or s[i+3]!=58): return i
+		i+=1
+	if s.len-i<5 or s[i+2]!=58: return start
+	if pt_digits(s:, start: i, count: 2)>23 or pt_digits(s:, start: i+3, count: 2)>59: return start
+	i+=5
+	if i<s.len and s[i]==58:
+		if pt_digits(s:, start: i+1, count: 2)>60: return start
+		i+=3
+		if i<s.len and s[i]==46:
+			i+=1
+			if i==s.len or pt_digit(s[i])>9: return start
+			while i<s.len and pt_digit(s[i])<10:
+				i+=1
+	if date and i<s.len:
+		if s[i]==90 or s[i]==122: return i+1
+		if s[i]==45 or s[i]==43:
+			if s.len-i<6 or s[i+3]!=58: return start
+			if pt_digits(s:, start: i+1, count: 2)>23 or pt_digits(s:, start: i+4, count: 2)>59: return start
+			i+=6
+	return i
+
+fn pt_decimal_end(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len and pt_digit(s[i])<10:
+		i+=1
+		if s.len-i>=2 and s[i]==95 and pt_digit(s[i+1])<10: i+=1
+	return i
+
+fn pt_float(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	if s[i]==43 or s[i]==45: i+=1
+	if pt_at(s:, i:, v: b"inf") or pt_at(s:, i:, v: b"nan"): return i+3
+	let first=i
+	i=pt_decimal_end(s:, start: i)
+	if i==first or (i-first>1 and s[first]==48): return start
+	var fraction=false
+	if i<s.len and s[i]==46:
+		let end=pt_decimal_end(s:, start: i+1)
+		if end==i+1: return start
+		i=end
+		fraction=true
+	if i<s.len and (s[i]==69 or s[i]==101):
+		i+=1
+		if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		let end=pt_decimal_end(s:, start: i)
+		if end==i: return start
+		return end
+	if fraction: return i
+	return start
+
+// Normalize decimal exponents and insignificant zeros for metadata folds.
+// Numeric overflow/underflow at binary64 rounding boundaries remains a limit.
+fn pt_decimal(b: Slice[u8], a: u64) -> PtDecimal:
+	facets no_gc, fuel
+	var i=as_u32(a)
+	let end=i+pt_len(a)
+	let negative=b[i]==45
+	if b[i]==43 or negative: i+=1
+	if b[i]==105 or b[i]==110:
+		return PtDecimal(lo: i, hi: end, scale: 0, negative:, nan: b[i]==110)
+	var lo=end
+	var hi=end
+	var frac=false
+	var scale: i64=0
+	var zeros: i64=0
+	while i<end:
+		let x=b[i]
+		if x==69 or x==101: break
+		if x==46: frac=true
+		else if x!=95:
+			if frac: scale=scale-1
+			if x==48: zeros+=1
+			else:
+				zeros=0
+				if lo==end: lo=i
+				hi=i+1
+		i+=1
+	if lo==end: return PtDecimal(lo:, hi:, scale: 0, negative: false, nan: false)
+	scale+=zeros
+	if i<end:
+		i+=1
+		let minus=b[i]==45
+		if minus or b[i]==43: i+=1
+		var power: i64=0
+		while i<end:
+			if b[i]!=95 and power<10000000000: power=power*10+as_i64(pt_digit(b[i]))
+			i+=1
+		if minus: scale=scale-power
+		else: scale+=power
+	return PtDecimal(lo:, hi:, scale:, negative:, nan: false)
+
+fn pt_same_float(b: Slice[u8], a, z: u64) -> bool:
+	facets no_gc, fuel
+	let left=pt_decimal(b:, a:)
+	let right=pt_decimal(b:, a: z)
+	if left.nan or right.nan or left.negative!=right.negative: return false
+	let x=pt_rounded(b:, d: left)
+	let y=pt_rounded(b:, d: right)
+	if x!=~as_u64(0) and y!=~as_u64(0): return x==y
+	if left.scale!=right.scale: return false
+	var i=left.lo
+	var j=right.lo
+	while i<left.hi:
+		if b[i]==46 or b[i]==95:
+			i+=1
+			continue
+		while j<right.hi and (b[j]==46 or b[j]==95):
+			j+=1
+		if j==right.hi or b[i]!=b[j]: return false
+		i+=1
+		j+=1
+	return j==right.hi
+
+// Compare decimal metadata at binary64 precision when the reduced numerator
+// and denominator fit u64. The biased shift and 53-bit significand are a key,
+// never a floating-point bit cast. All quotient steps round once, ties to even.
+fn pt_rounded(b: Slice[u8], d: PtDecimal) -> u64:
+	facets no_gc, fuel
+	if d.lo==d.hi: return 0
+	if d.scale>19 or d.scale< -19: return ~0
+	var num: u64=0
+	var den: u64=1
+	var i=d.lo
+	while i<d.hi:
+		let x=b[i]
+		i+=1
+		if x==46 or x==95: continue
+		let digit=as_u64(pt_digit(x))
+		if digit>9 or num>((~as_u64(0))-digit)/10: return ~0
+		num=num*%10+digit
+	if num==0: return 0
+	var power=d.scale
+	while power>0:
+		if num>(~as_u64(0))/10: return ~0
+		num=num*%10
+		power=power-1
+	while power<0:
+		den=den*%10
+		power+=1
+	var q=num/den
+	var rem=num%den
+	var bias: u64=256
+	while q<4503599627370496:
+		bias=bias-1
+		q=q<<1
+		if rem>=den-rem:
+			rem=rem-(den-rem)
+			q+=1
+		else: rem+=rem
+	var above=rem>den-rem
+	var tie=rem==den-rem
+	while q>=9007199254740992:
+		let bit=(q&1)!=0
+		let sticky=rem!=0
+		above=bit and sticky
+		tie=bit and not sticky
+		if bit: rem=1
+		q=q>>1
+		bias+=1
+	if above or tie and (q&1)!=0:
+		q+=1
+		if q==9007199254740992:
+			q=q>>1
+			bias+=1
+	return (bias<<53)|q

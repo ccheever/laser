@@ -1,0 +1,76 @@
+fn ca_cost_case(size: u32, y: Slice[u8], edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:): return false
+	var m=ca_map(bytes: false)
+	for i in 0..<size:
+		let old=ca_insert(edit h:, edit m:, key: i*2, value: i+1)
+		if h[1]!=0: return false
+	var checks: u32=0
+	var patch: FixedArray[u32, 4]=fixed_new()
+	patch[0]=1
+	patch[1]=size/3
+	patch[2]=size/2
+	patch[3]=size-2
+	for j in 0..<3:
+		var low=patch[0]*2
+		if j!=0: low=patch[j+1]*2
+		let a=ca_search(h:, m:, key: low)
+		let b=ca_search(h:, m:, key: low+1)
+		if not a.found or b.found: return false
+		let i=ca_entry(h:, m:, at: a)
+		if as_u32(h[i+1])-1!=y.read_u32_le(j*12) or y.read_u32_le(j*12+4)!=CA_NONE: return false
+		var r=ca_range(h:, m:, lo: low, low_mode: 1, hi: low+4, high_mode: 2)
+		checks+=a.checks+b.checks+r.left.checks+r.right.checks
+		let n=y.read_u32_le(j*12+8)
+		for k in 0..<n:
+			if ca_next(h:, m:, edit iter: r, reverse: false)==0: return false
+		if ca_next(h:, m:, edit iter: r, reverse: false)!=0: return false
+	var bound: u32=36
+	for j in 1..<32:
+		if (size>>j)!=0: bound+=12
+	if checks>bound: return false
+	m.moves=0
+	m.leaf_moves=0
+	let leaves=m.leaves
+	for j in 0..<4:
+		let k=patch[j]*2+1
+		let prior=ca_insert(edit h:, edit m:, key: k, value: k+1)
+		if prior-%1!=y.read_u32_le(36+4*j): return false
+	for j in 0..<4:
+		let prior=ca_remove(edit h:, edit m:, key: patch[j]*2+1)
+		if prior-%1!=y.read_u32_le(52+4*j): return false
+	return m.count==y.read_u32_le(68) and m.moves<=764 and m.leaf_moves<=as_u64(12*(leaves+4))
+
+fn ca_map_case(edit m: CaMap, op: u32, x, y: Slice[u8], edit h: Slice[u64]) -> bool:
+	if op==53: return ca_cost_case(size: x.read_u32_le(0), y:, edit h:)
+	if op==50:
+		if not ca_init(edit h:): return false
+		m=ca_map(bytes: false)
+		let n=x.len/12
+		for i in 0..<n:
+			let k=x.read_u32_le(12*i+4)
+			var prior: u32=0
+			if x.read_u32_le(12*i)==1:
+				prior=ca_insert(edit h:, edit m:, key: k, value: x.read_u32_le(12*i+8)+1)
+			else:
+				prior=ca_remove(edit h:, edit m:, key: k)
+			if h[1]!=0 or prior-%1!=y.read_u32_le(i*4): return false
+		return true
+	if op==51:
+		var flags: FixedArray[u8, 1024]=fixed_new()
+		var it=ca_entries(h:, m:)
+		let n=m.count
+		for i in 0..<n:
+			let at=ca_next(h:, m:, edit iter: it, reverse: false)
+			if (h[at]&65536)==0: flags[i]=1
+		let f=flags.as_slice()
+		return ca_retain(edit h:, edit m:, keep: f.take(n)) and m.count==y.read_u32_le(0)
+	let mode=x.read_u32_le(0)
+	var high=(mode+1)%3
+	if mode==3: high=0
+	var r=ca_range(h:, m:, lo: x.read_u32_le(4), low_mode: mode%3, hi: x.read_u32_le(8), high_mode: high)
+	let reverse=x.read_u32_le(12)!=0
+	let count=y.len/8
+	for i in 0..<count:
+		let p=ca_next(h:, m:, edit iter: r, reverse:)
+		if p==0 or as_u32(h[p])!=y.read_u32_le(i*8) or as_u32(h[p+1])-1!=y.read_u32_le(i*8+4): return false
+	return ca_next(h:, m:, edit iter: r, reverse:)==0

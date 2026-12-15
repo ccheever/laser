@@ -1,0 +1,26 @@
+pub fn test_col_spans() -> bool:
+	facets no_gc, fuel
+	var data: Arena[u8]=arena_new(0)
+	var cuts: Arena[ColSpan]=arena_new(0)
+	let trace=TRACE
+	var at: u32=0
+	for i in 0..<COUNT:
+		let n=as_u32(trace[at])
+		let rest=trace.tail(at+1)
+		let b=rest.take(n)
+		let p=as_u32(b[4])
+		let l=as_u32(b[5])
+		let keys=b.tail(6)
+		let prefix=keys.take(p)
+		let range=keys.tail(p)
+		let lo=range.take(l)
+		let hi=range.tail(l)
+		if b[0]!=0:
+			if not col_span_add(edit data:, edit cuts:, prefix:, lo:, hi:): return false
+		if col_span_query(data:, cuts:, prefix:, lo:, hi:, point: false)!=(b[1]!=0): return false
+		if b[3]==0:
+			if col_span_query(data:, cuts:, prefix:, lo:, hi:, point: true)!=(b[2]!=0): return false
+		else:
+			if col_span_query(data:, cuts:, prefix:, lo: hi, hi:, point: true)!=(b[2]!=0): return false
+		at+=1+n
+	return at==trace.len

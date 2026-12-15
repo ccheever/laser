@@ -92,4 +92,5 @@ fn tree(
         .clone();
     Ok(())
 }
+#[cfg(test)]
 mod tests;

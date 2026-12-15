@@ -1,0 +1,8 @@
+del_expect_update(mode: 0,status: 100,installed: 1,floor: 1)
+del_expect_update(mode: 1,status: 101,installed: 0,floor: 1)
+del_expect_update(mode: 2,status: 101,installed: 0,floor: 1)
+del_expect_update(mode: 3,status: 101,installed: 0,floor: 0)
+del_expect_update(mode: 4,status: 100,installed: 2,floor: 1)
+del_expect_update(mode: 5,status: 105,installed: 0,floor: 1)
+del_expect_update(mode: 6,status: 101,installed: 0,floor: 1)
+del_expect_update(mode: 7,status: 100,installed: 1,floor: 1)

@@ -1,0 +1,33 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/clips/examples/clips_digest.rs,9,example,untouched,0,,Rust reference
+game/clips/examples/clips_digest_wasm.rs,11,example,untouched,0,,Rust reference
+game/clips/examples/indexed_fixture.rs,13,example,untouched,0,,Rust reference
+game/clips/examples/indexed_run.rs,88,example,untouched,0,,Rust reference
+game/clips/examples/indexed_wasm.rs,9,example,untouched,0,,Rust reference
+game/clips/src/blend.rs,427,src,partial,2,blend.lsrk,"Fade weights and winner. Rust holds the mixed clock, sampling and world updates."
+game/clips/src/clip.rs,709,src,untouched,0,,Rust reference
+game/clips/src/curves.rs,31,src,untouched,0,,Rust reference
+game/clips/src/frame.rs,156,src,partial,2,frame.lsrk,Single run position and moving flag. Rust captures frames and maps blend distances.
+game/clips/src/interpolation.rs,23,src,untouched,0,,Rust reference
+game/clips/src/lib.rs,179,src,untouched,0,,Rust reference
+game/clips/src/library.rs,378,src,partial,2,library.lsrk,ClipId and SpaceId names only
+game/clips/src/motion.rs,256,src,partial,2,motion.lsrk,"K owns evaluation, refusal codes, seeds, construction and retargeting. Rust exposes Data and diagnostic fragments."
+game/clips/src/play.rs,443,src,partial,2,play.lsrk,"Run folding, phase, marker order and refusal on short buffers. Rust retains root motion and world queries."
+game/clips/src/refusal.rs,171,src,untouched,0,,Rust reference
+game/clips/src/sample.rs,152,src,partial,2,sample.lsrk,Clamped sample and exact two-limb cursor. Rust owns Sampled views and dispatch.
+game/clips/tests/alloc.rs,119,test,untouched,0,,Rust reference
+game/clips/tests/blends.rs,410,test,untouched,0,,Rust reference
+game/clips/tests/bounds.rs,302,test,untouched,0,,Rust reference
+game/clips/tests/clips.rs,589,test,untouched,0,,Rust reference
+game/clips/tests/common/indexed.rs,204,test,untouched,0,,Rust reference
+game/clips/tests/common/key_forms.rs,141,test,untouched,0,,Rust reference
+game/clips/tests/common/mod.rs,343,test,untouched,0,,Rust reference
+game/clips/tests/common/table.rs,304,test,untouched,0,,Rust reference
+game/clips/tests/cost.rs,104,test,untouched,0,,Rust reference
+game/clips/tests/edges.rs,1293,test,untouched,0,,Rust reference
+game/clips/tests/frame.rs,121,test,untouched,0,,Rust reference
+game/clips/tests/indexed.rs,227,test,untouched,0,,Rust reference
+game/clips/tests/measure.rs,49,test,untouched,0,,Rust reference
+game/clips/tests/refusal_text.rs,151,test,untouched,0,,Rust reference
+game/clips/tests/release.rs,263,test,untouched,0,,Rust reference
+game/clips/tests/world.rs,353,test,untouched,0,,Rust reference

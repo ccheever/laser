@@ -1,0 +1,21 @@
+fn door_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	var pos: u32=0
+	var line: u32=0
+	while pos<data.len:
+		line+=1
+		let op=as_u32(data[pos])
+		let n=as_u32(data[pos+1])
+		pos+=2
+		for i in 0..<12:
+			x[i]=0
+			if i<n:
+				x[i]=data.read_u64_le(pos)
+				pos+=8
+		let expected=data.read_u64_le(pos)
+		pos+=8
+		let result=door_step(edit r: rows,op:,x: x.as_slice())
+		if result!=expected: return line
+	return 0
