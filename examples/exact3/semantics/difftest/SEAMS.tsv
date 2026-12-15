@@ -22,7 +22,7 @@ leanrun::LeanCase	payload	semantics/difftest/src/leanrun.rs,semantics/difftest/s
 script::Item	payload	semantics/difftest/src/lib.rs,semantics/difftest/src/script.rs,semantics/difftest/src/settle.rs,semantics/difftest/src/walk.rs	2140	published
 property::Report	object	semantics/difftest/src/finding.rs,semantics/difftest/src/property.rs,semantics/difftest/src/property_corpus.rs,semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	2137	published
 Oracle.transcript	storage	semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2121	published
-oracle::Call	payload	semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2121	open
+oracle::Call	payload	semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2121	published
 shrink::seen	callback	semantics/difftest/src/lib.rs,semantics/difftest/src/verify.rs	2020	open
 script::Expect	payload	semantics/difftest/src/lib.rs,semantics/difftest/src/script.rs,semantics/difftest/src/settle.rs	1957	open
 gen::FnSig	payload	semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	1937	open

@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtOracle, DtCase
+from "shared.lsrk" import DtOracle, DtCase, DtCall
 
 // oracle::Oracle. Attach a case to an oracle, preserving shared fact and transcript handles.
 pub fn dt_oracle_row_find(rows: Arena[DtOracle], plan_id: u32, start: u32) -> u32:
@@ -78,6 +78,27 @@ pub fn dt_transcript_add(edit rows: Arena[DtTranscriptEntry], value: DtTranscrip
 	return id
 
 pub fn dt_transcript_set(edit rows: Arena[DtTranscriptEntry], id: u32, value: DtTranscriptEntry) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// oracle::Call. Point to the ordered typed argument list and a single typed answer.
+pub fn dt_oracle_call_find(rows: Arena[DtCall], source: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.source==source: return i
+	return 0xffffffff
+
+pub fn dt_oracle_call_add(edit rows: Arena[DtCall], value: DtCall, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_oracle_call_set(edit rows: Arena[DtCall], id: u32, value: DtCall) -> bool:
 	requires id<rows.len
 	rows[id]=value
 	return true

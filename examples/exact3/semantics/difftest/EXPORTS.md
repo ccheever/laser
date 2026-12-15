@@ -62,3 +62,4 @@ beside each source shows exact call labels and imports.
 | `script::Item` | [cases](shared/cases.lsrk) | `DtItem` | `dt_script_item_` | add, find, set | Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound. |
 | `property::Report` | [property_rows](shared/property_rows.lsrk) | `DtReport` | `dt_property_report_` | add, find, set | Group the per-property counters, failures and judged map. |
 | `Oracle.transcript` | [oracles](shared/oracles.lsrk) | `DtTranscriptEntry` | `dt_transcript_` | add, find, set | Append calls without coalescing repeated source names. Find subsequent calls by offset. |
+| `oracle::Call` | [oracles](shared/oracles.lsrk) | `DtCall` | `dt_oracle_call_` | add, find, set | Point to the ordered typed argument list and a single typed answer. |
