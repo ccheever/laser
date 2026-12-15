@@ -1,0 +1,17 @@
+fn ct_calls_words(raw: Slice[u8], edit p: Slice[u32]) -> u32:
+	let n=raw.len/4
+	for i in 0..<n:
+		let j=i*4
+		p[i]=as_u32(raw[j])|(as_u32(raw[j+1])<<8)|(as_u32(raw[j+2])<<16)|(as_u32(raw[j+3])<<24)
+	return n
+
+fn ct_calls_same(got: u64, code: u32, expected, dst: Slice[u8]) -> bool:
+	if got!=((as_u64(code)<<32)|as_u64(expected.len)): return false
+	return ct_ag_eq(a: expected, b: dst.take(expected.len))
+
+pub fn test_ct_calls_selector() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ct_ca_selector(n: 1,k: 17,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_ca_selector(n: 0xffffffff,k: 22,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_ca_selector(n: 0,k: 0xffeeddcc,edit dst: dst.as_mut_slice())!=4: return false
+	return ct_ag_eq(a: dst.as_slice(),b: b"\xcc\xdd\xee\xff")

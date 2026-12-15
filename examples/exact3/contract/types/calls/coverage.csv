@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/types/src/actions.rs,582,src,untouched,0,,Original Rust body remains.
 contract/types/src/calls.rs,879,src,untouched,0,,Original Rust body remains.
-contract/types/src/posts.rs,132,src,untouched,0,,Original Rust body remains.
-contract/types/src/tasks.rs,160,src,untouched,0,,Original Rust body remains.
-contract/types/src/tasks/sequences.rs,213,src,untouched,0,,Original Rust body remains.
+contract/types/src/posts.rs,132,src,complete,1,calls/posts.lsrk calls/schedule.lsrk,"K indexes targets, traverses statement bodies and emits ordered source selectors and errors."
+contract/types/src/tasks.rs,160,src,complete,2,calls/schedule.lsrk calls/requests.lsrk,K orders timer and guard checks and follows instance-dependent reads. Standalone comparisons passed.
+contract/types/src/tasks/sequences.rs,213,src,complete,2,calls/schedule.lsrk calls/play.lsrk calls/sequence_shapes.lsrk,"K schedules checks and validates track and step layouts, literal tempos and named options."

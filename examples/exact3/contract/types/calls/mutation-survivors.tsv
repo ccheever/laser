@@ -1,0 +1,2 @@
+file	line	was	became	reason
+play.lsrk	30	<	<=	base_display returns -1 on insufficient space and a positive length for every number. Even zero needs a byte.

@@ -1,0 +1,45 @@
+// Input mode 0 tasks, 1 root sequences, 2 child sequences,
+// 3 a single gate. One presence mask per declaration follows.
+// Each little-endian selector is a row times eight plus an operation.
+fn ct_ca_selector(n,k: u32,edit dst: Slice[u8]) -> u32:
+	if n>dst.len or dst.len-n<4: return 0xffffffff
+	dst[n]=as_u8(k&255)
+	dst[n+1]=as_u8((k>>8)&255)
+	dst[n+2]=as_u8((k>>16)&255)
+	dst[n+3]=as_u8(k>>24)
+	return n+4
+
+@export_abi
+pub fn ct_calls_schedule(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let mode=p[0]
+	var n: u32=0
+	for i in 1..<p.len:
+		if mode==2: return ct_ag_result(code: 0,n: ct_ca_selector(n:,k: 5,edit dst:))
+		let row=(i-1)*8
+		if mode==0: n=ct_ca_selector(n:,k: row+1,edit dst:)
+		if (p[i]&1)!=0: n=ct_ca_selector(n:,k: row+2,edit dst:)
+		if (p[i]&2)!=0: n=ct_ca_selector(n:,k: row+3,edit dst:)
+		if mode==1: n=ct_ca_selector(n:,k: row+4,edit dst:)
+	return ct_ag_result(code: 0,n:)
+
+// The high word is the diagnostic id. The span is supplied by
+// the selected timer, gate, key or sequence declaration.
+@export_abi
+pub fn ct_calls_guard(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		return ct_ag_msg(code: 0,fmt: b"only the root, the root file's first component (`$a`), may declare a `task`: a timer is the app's; `$b` is a child, which may own state, derives, actions, resources and mutations. Move the task into `$a` with the state that gates it, and pass `$b` that state and the actions that set it as props. A press-and-hold: in `$a`, `state holding = false`, `task charging when holding` with `every(16, step)` under it, and `action hold(on: bool)` that sets `holding = on`; then `$b(charge=charge, down=hold(true), up=hold(false))`, whose `props` declare `down: action` and `up: action` and whose view binds `pointerdown=down pointerup=up` (docs/recipes/timer-in-a-component.md). To act when a sheet or route opens, gate the task on what shows `$b` and key it on what opens it again: `task reveal when top(nav).name == \"icons\" key=top(nav).id` with `change(reveal)` under it. Or, if `$b` is the app, move it above `$a`",a:,b:,c:,d:,edit dst:)
+	if p[0]==5:
+		return ct_ag_msg(code: 5,fmt: b"only the root, the root file's first component, may declare a `sequence`; `$a` is a child. Move `sequence $b` into the root and pass what `$a` needs as props",a:,b:,c:,d:,edit dst:)
+	let t=p[1]
+	if p[0]==1:
+		if t==3: return 0
+		return ct_ag_msg(code: 1,fmt: b"a task needs a number of milliseconds",a:,b:,c:,d:,edit dst:)
+	if t==5 or t==12: return 0
+	if p[0]==3:
+		if t==0 or t==1 or t==3 or t==4: return 0
+		return ct_ag_msg(code: 3,fmt: b"a $c's `key=` is a string, number or bool, as a `for` key is; this one is $b",a:,b:,c:,d:,edit dst:)
+	if p[2]==0: return ct_ag_msg(code: 2,fmt: b"`when` takes a bool; this condition is a $b",a:,b:,c:,d:,edit dst:)
+	if t==4 or t==0: return ct_ag_msg(code: 2,fmt: b"`when` takes a bool; `$a` is a $b; write `$a != \"\"`",a:,b:,c:,d:,edit dst:)
+	if t==3: return ct_ag_msg(code: 2,fmt: b"`when` takes a bool; `$a` is a $b; write `$a != 0`",a:,b:,c:,d:,edit dst:)
+	if t==8 or t==9: return ct_ag_msg(code: 2,fmt: b"`when` takes a bool; `$a` is a $b; write `$a.length > 0`",a:,b:,c:,d:,edit dst:)
+	return ct_ag_msg(code: 2,fmt: b"`when` takes a bool; `$a` is a $b",a:,b:,c:,d:,edit dst:)

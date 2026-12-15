@@ -1,0 +1,88 @@
+// Two words per bucket, a row reference and a canvas/frame mask.
+// The returned flags mean an iframe exists and an id is computed.
+fn ct_ca_targets(p: Slice[u32],a: Slice[u8],slots: u32,edit h: Slice[u32]) -> u32:
+	for i in 0..<slots*2: h[i]=0
+	var flags: u32=0
+	let base=2+4*p[0]
+	for i in 0..<p[base]:
+		let tag=base+1+i*4
+		let name=a.tail(p[tag]).take(p[tag+1])
+		let frame=ct_ag_eq(a: name,b: b"iframe")
+		if frame: flags=flags|1
+		if not frame and not ct_ag_eq(a: name,b: b"canvas"): continue
+		for j in 0..<p[tag+3]:
+			let row=p[tag+2]+j
+			let at=2+4*row
+			let field=p[at+3]
+			let key=a.tail(p[field]).take(p[field+1])
+			let kind=p[at+2]
+			var bit: u32=1
+			if frame:
+				if not ct_ag_eq(a: key,b: b"id"): continue
+				if kind!=1:
+					flags=flags|2
+					continue
+				bit=2
+			else:
+				if not ct_ag_eq(a: key,b: b"surface"): continue
+				if kind!=2 and kind!=3: continue
+			let target=a.tail(p[at]).take(p[at+1])
+			let pos=ct_ck_bucket(p:,a:,key: target,slots: h.take(slots))
+			h[pos]=row+1
+			h[slots+pos]=h[slots+pos]|bit
+	return flags
+
+fn ct_ca_post(p: Slice[u32],a: Slice[u8],at,flags,slots: u32,h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[at+5]!=0: return 0
+	let cmd=a.tail(p[at+3]).take(p[at+4])
+	let n=p[at+6]
+	if ct_ag_eq(a: cmd,b: b"sendGameMessage"):
+		if n<3 or n>4 or p[at+9]!=1 or p[at+12]!=1 or p[at+11]==0:
+			return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: 0,s: b"sendGameMessage needs a literal canvas name, a literal nonempty topic and a payload, with an optional string request ID"))
+		let game=a.tail(p[at+7]).take(p[at+8])
+		let slot=ct_ck_bucket(p:,a:,key: game,slots: h.take(slots))
+		if (h[slots+slot]&1)!=0: return 0
+		return ct_ag_msg(code: 2,fmt: b"sendGameMessage names no canvas surface `$a`",a: game,b: b"",c: b"",d: b"",edit dst:)
+	if not ct_ag_eq(a: cmd,b: b"postMessage"): return 0
+	if p[at+12]!=1:
+		if (flags&1)!=0: return 0
+		return ct_ag_result(code: 3,n: ct_ag_put(edit dst:,pos: 0,s: b"a canvas target is named literally; string expressions address iframe ids"))
+	let target=a.tail(p[at+10]).take(p[at+11])
+	let slot=ct_ck_bucket(p:,a:,key: target,slots: h.take(slots))
+	let mask=h[slots+slot]
+	if mask==3: return ct_ag_msg(code: 4,fmt: b"postMessage target `$a` is ambiguous: both a canvas surface and an iframe id",a: target,b: b"",c: b"",d: b"",edit dst:)
+	if mask==0 and (flags&2)==0: return ct_ag_msg(code: 4,fmt: b"`postMessage(message, \"$a\")` names no canvas surface or iframe id",a: target,b: b"",c: b"",d: b"",edit dst:)
+	return 0
+
+// Statements are projected breadth first. Visit in source order,
+// including nested calls and both branches, before the next sibling.
+@export_abi
+pub fn ct_calls_posts(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let slots=2*p[0]+1
+	let start=p[1]
+	let stack=2*slots
+	if stack+p[start+1]>h.len: return 0xffffffffffffffff
+	let flags=ct_ca_targets(p:,a:,slots:,edit h:)
+	var top=stack
+	for i in 0..<p[start]:
+		h[top]=p[start]-1-i
+		top+=1
+	var pos: u32=0
+	while top>stack:
+		top-=1
+		let id=h[top]
+		let at=start+2+13*id
+		if p[at]!=1:
+			for j in p[at+1]..<p[at+2]:
+				h[top]=p[at+2]-1-(j-p[at+1])
+				top+=1
+			continue
+		if dst.len-pos<8: return 0xffffffffffffffff
+		let r=ct_ca_post(p:,a:,at:,flags:,slots:,h:,edit dst: dst.tail_mut(pos+8))
+		if r==0xffffffffffffffff: return r
+		if r==0: continue
+		let n=as_u32(r&0xffffffff)
+		pos=ct_ca_selector(n: pos,k: 4*id+as_u32(r>>32)-1,edit dst:)
+		pos=ct_ca_selector(n: pos,k: n,edit dst:)
+		pos+=n
+	return as_u64(pos)

@@ -1,0 +1,53 @@
+task-timer	if t==3: return 0	if t==4: return 0
+gate-bool	t==5 or t==12	t==6 or t==12
+key-id	t==0 or t==1 or t==3	t==0 or t==6 or t==3
+gate-literal	if p[2]==0: return ct_ag_msg	if p[2]!=0: return ct_ag_msg
+gate-text	if t==4 or t==0: return ct_ag_msg	if t==4 and t==0: return ct_ag_msg
+gate-list	if t==8 or t==9: return ct_ag_msg	if t==8 and t==9: return ct_ag_msg
+child-only	if mode==2: return ct_ag_result	if mode==1: return ct_ag_result
+key-order	k: row+3,edit dst:	k: row+2,edit dst:
+child-name	if `$b` is the app	if `$a` is the app
+step-length	n<9 or n>11	n<10 or n>11
+track-length	track and n!=5	track and n!=4
+step-pair	if n==10: return ct_ag_msg	if n==11: return ct_ag_msg
+step-list	return t==8 and ct_ag_eq(a: key,b: b"steps")	return t==9 and ct_ag_eq(a: key,b: b"steps")
+item-kind	p[field+5]!=10	p[field+5]!=3
+step-order	b"velocity"	b"velocities"
+track-order	b"offset"	b"offsets"
+missing-shape	b"` has the fields ("	b"` has fields ("
+tempo-absent	if tempo: return 0	if not tempo: return 0
+tempo-literal	if p[j]!=1: return 0	if p[j]==1: return 0
+tempo-sign	sign=sign^0x8000000000000000	sign=sign^0x4000000000000000
+tempo-zero	magnitude!=0 and (bits>>63)	magnitude>=0 and (bits>>63)
+tempo-nan	magnitude>0x7ff0000000000000	magnitude>=0x7ff0000000000000
+clock-kind	if t==0 or t==4 or t==12	if t==0 or t==4 or t==3
+bpm-kind	if t!=3 and t!=12: return ct_ag_msg	if t!=3 and t!=4: return ct_ag_msg
+count-in	b"countIn"	b"countOut"
+duplicate-label	code: 2*i+2,fmt:	code: 2*i+1,fmt:
+unknown-option	code: site+1,fmt: b"`play`	code: site,fmt: b"`play`
+list-kind	if t!=8 and t!=9:	if t!=8 or t!=9:
+unknown-element	if p[at+5]==12: return 0	if p[at+5]==10: return 0
+owner-arm	p[req+4]!=p[owner+2]	p[req+4]==p[owner+2]
+owner-tag	p[req+3]!=p[owner+1]	p[req+3]==p[owner+1]
+owner-kind	p[req+2]!=p[owner]	p[req+2]==p[owner]
+same-instance	p[req+5]==instance	p[req+5]!=instance
+request-name	if key[i]==35: return i	if key[i]==36: return i
+mutation-state	b"`state $a` in `$b` starts from a prop that reads the mutation	b"`state $a` in `$b` starts from a prop that reads the resource
+request-span	site: 1+2*i+p[at+2]	site: 1+2*i
+request-alias	if h[i]==0:	if h[i]!=0:
+read-identifier	if p[at]!=1: continue	if p[at]==1: continue
+frame-tag	b"iframe"	b"ifram"
+canvas-tag	b"canvas"	b"canva"
+surface-key	b"surface"	b"surfaces"
+frame-id	if kind!=1:	if kind==1:
+canvas-call	kind!=2 and kind!=3	kind!=2 or kind!=3
+ambiguous-call	if p[at+5]!=0: return 0	if p[at+5]==0: return 0
+game-min	n<3 or n>4	n<2 or n>4
+game-max	n<3 or n>4	n<3 or n>3
+game-topic	p[at+11]==0	p[at+11]!=0
+game-target	(h[slots+slot]&1)!=0	(h[slots+slot]&2)!=0
+message-dynamic	(flags&2)==0	(flags&2)!=0
+message-frame	(flags&1)!=0	(flags&1)==0
+message-ambiguous	mask==3: return ct_ag_msg	mask==2: return ct_ag_msg
+message-absent	mask==0 and (flags&2)	mask!=0 and (flags&2)
+nested-post	p[at+2]-1-(j-p[at+1])	j

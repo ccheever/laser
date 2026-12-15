@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 23 | 13,850 |
-| 1 | 0 | 0 |
-| 2 | 0 | 0 |
+| 0 | 20 | 13,345 |
+| 1 | 1 | 132 |
+| 2 | 2 | 373 |
 | 3 | 44 | 12,873 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -690,3 +690,30 @@ five workloads. The combined command workload was 175.31% slower
 (95% paired interval +171.94 to +239.07%).
 Standalone ref-check passed 299 LLP documents and 1,889 references with zero errors or unchecked references.
 The full offline repository check then passed in 55.47 seconds, including 22 cap tests and reference validation.
+
+## Calls development
+
+The first schedule build failed with `LSR1013` on a rebindable
+slice named `fix`. Each gate suggestion now directly emits its
+own immutable template.
+
+The two schedule exports matched 88 observations. Both suppressed
+exports were detected. Three of 40 sampled changes survived at the
+four-byte selector boundary. A private probe now tries 3 and 4
+available bytes and the propagated failure sentinel. The first
+play build reported `LSR0010` on `bits>>63==0`. The shift is
+parenthesized now.
+The initial request overlay failed with `E0428` because it kept
+the Rust definition of `starts_from_request` alongside the new
+adapter. The installer now replaces both task modules in full.
+The selector probe refused all three replays. Shape validation
+refused 40 of 40 sampled mutations. Playback refused 39 of 40.
+The remaining `n<0` to `n<=0` change cannot affect a nonempty
+number display or its negative refusal.
+
+After replacing both modules the original and adapted runs matched
+all 566 observations. Each of four export suppressions changed the
+results. All 96 task tests passed on each optimized native, sanitizer,
+Pilot and Wasm build. All 38 directed faults failed. The pre-audit
+and the remaining calls group work are in progress.
+The post projection had E0502 on an index borrowed during mutation. It now saves the row offset before writing the statement count.

@@ -1,0 +1,51 @@
+# Action and call checks
+
+The application retains typed syntax and the caller's scope and
+sink. The K providers borrow the corresponding arrays, choose the
+next sibling query, publish the order of checks and own each
+refusal. A failed buffer write discards the candidate result.
+The adapter grows both loans and retries with the same input.
+
+| Rust declaration | K entry | Result |
+|---|---|---|
+| tasks::child_owns | ct_calls_guard | Root and child names in the original suggestion |
+| tasks::check_tasks, check_gate | ct_calls_schedule, ct_calls_guard | Ordered timer, gate and key selectors and diagnostics |
+| tasks::sequences::check | ct_calls_schedule, ct_calls_guard, ct_calls_play | First child declaration or ordered checks with lazy inferred types |
+| tasks::starts_from_request | ct_calls_request | Next refusal, instance or state span, resume index |
+
+The syntax provider lends the expression walk. K follows derives
+then thunks and tracks visited aliases in the caller's scratch
+loan. A request lookup retains the ordered map's priority. The
+result starts the next lookup after the returned state. No message,
+visited flag or selector escapes the call through a borrowed view.
+
+The play provider reads an ordered shape loan and one expression
+reply at a time. Repeated keys refuse before inference. Unbounded
+and bounded lists are both accepted at the top level. The track's
+own steps field must equal an unbounded list of records. An
+otherwise valid ten-field step lacks pan. The tempo check inspects
+the unary chain and preserves the sign of zero.
+
+## Posts
+
+`ct_calls_posts` takes views in the syntax walk's order and
+a breadth-first loan of the statement trees. It builds the
+canvas and frame index with the checks group's bucket helper.
+A separate presence flag distinguishes an iframe with no id
+from a computed id. K emits each failure in depth-first order
+with its statement number and call or argument site. The
+adapter materializes those errors into the caller's Sink.
+
+## Scaffolding
+
+These line counts exclude generated bindings and the parent runner.
+
+| Source | Lines |
+|---|---:|
+| Rust oracle and generators | 764 |
+| Rust projections | 297 |
+| Rust adapter | 236 |
+| Rust benchmarks | 0 |
+| Python | 359 |
+| K private probes | 17 |
+| Shell | 24 |

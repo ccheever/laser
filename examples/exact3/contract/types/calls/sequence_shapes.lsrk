@@ -1,0 +1,69 @@
+const CT_CA_TRACK: Slice[u8]=b"a track is a shape whose fields are, in order, `beats: number` (its length, which it loops at), `loops: number`, `offset: number`, `output: string` and `steps: Step[]`"
+const CT_CA_STEP: Slice[u8]=b"a step is a shape whose fields are, in order, `beat: number`, `src: string`, `gain: number`, `group: string`, `note: number`, `velocity: number`, `channel: number`, `duration: number` (beats until the note-off) and `haptic: string`, then optionally `playbackRate: number` and then `pan: number`"
+const CT_CA_PLAY: Slice[u8]=b"`play(tracks, bpm=120, from=-4, countIn=clicks, ended=finished)`: a list of tracks, then `bpm=` (beats a minute), `from=` (the beat at the start; below 0 a count-in), `countIn=` (steps played once over `[from, 0)`), `clock=` (a MIDI input to follow instead: `bpm=` is then its tempo until enough ticks came), `clockOut=` and `ended=` by name"
+
+fn ct_ca_shape(p: Slice[u32],a,name: Slice[u8]) -> u32:
+	var at=p[1]
+	for i in 0..<p[2]:
+		if ct_ag_eq(a: name,b: a.tail(p[at]).take(p[at+1])): return at
+		at+=3+8*p[at+2]
+	return 0xffffffff
+
+fn ct_ca_field(key: Slice[u8],t,i: u32,track: bool) -> bool:
+	if track:
+		if i==0: return t==3 and ct_ag_eq(a: key,b: b"beats")
+		if i==1: return t==3 and ct_ag_eq(a: key,b: b"loops")
+		if i==2: return t==3 and ct_ag_eq(a: key,b: b"offset")
+		if i==3: return t==4 and ct_ag_eq(a: key,b: b"output")
+		return t==8 and ct_ag_eq(a: key,b: b"steps")
+	if i==0: return t==3 and ct_ag_eq(a: key,b: b"beat")
+	if i==1: return t==4 and ct_ag_eq(a: key,b: b"src")
+	if i==2: return t==3 and ct_ag_eq(a: key,b: b"gain")
+	if i==3: return t==4 and ct_ag_eq(a: key,b: b"group")
+	if i==4: return t==3 and ct_ag_eq(a: key,b: b"note")
+	if i==5: return t==3 and ct_ag_eq(a: key,b: b"velocity")
+	if i==6: return t==3 and ct_ag_eq(a: key,b: b"channel")
+	if i==7: return t==3 and ct_ag_eq(a: key,b: b"duration")
+	if i==8: return t==4 and ct_ag_eq(a: key,b: b"haptic")
+	if i==9: return t==3 and ct_ag_eq(a: key,b: b"playbackRate")
+	return t==3 and ct_ag_eq(a: key,b: b"pan")
+
+fn ct_ca_fits(p: Slice[u32],a: Slice[u8],at,n: u32,track: bool) -> bool:
+	if track and n!=5: return false
+	if not track and (n<9 or n>11): return false
+	for i in 0..<n:
+		let field=at+3+i*8
+		if not ct_ca_field(key: a.tail(p[field]).take(p[field+1]),t: p[field+2],i:,track:): return false
+		if track and i==4 and p[field+5]!=10: return false
+	return true
+
+fn ct_ca_bad_shape(p: Slice[u32],a,name,usage: Slice[u8],site,at,n: u32,edit dst: Slice[u8]) -> u64:
+	var pos=ct_ag_put(edit dst:,pos: 0,s: b"`")
+	pos=ct_ag_put(edit dst:,pos:,s: name)
+	pos=ct_ag_put(edit dst:,pos:,s: b"` has the fields (")
+	for i in 0..<n:
+		let field=at+3+i*8
+		if i!=0: pos=ct_ag_put(edit dst:,pos:,s: b", ")
+		pos=ct_ag_put(edit dst:,pos:,s: a.tail(p[field]).take(p[field+1]))
+		pos=ct_ag_put(edit dst:,pos:,s: b": ")
+		pos=ct_ag_put(edit dst:,pos:,s: a.tail(p[field+3]).take(p[field+3+1]))
+	pos=ct_ag_put(edit dst:,pos:,s: b"): ")
+	return ct_ag_result(code: site,n: ct_ag_put(edit dst:,pos:,s: usage))
+
+fn ct_ca_steps(p: Slice[u32],a,name: Slice[u8],site: u32,edit dst: Slice[u8]) -> u64:
+	let at=ct_ca_shape(p:,a:,name:)
+	var n: u32=0
+	if at!=0xffffffff: n=p[at+2]
+	if not ct_ca_fits(p:,a:,at:,n:,track: false):
+		return ct_ca_bad_shape(p:,a:,name:,usage: CT_CA_STEP,site:,at:,n:,edit dst:)
+	if n==10: return ct_ag_msg(code: site,fmt: b"`$a` has `playbackRate` without `pan`: $b",a: name,b: CT_CA_STEP,c: b"",d: b"",edit dst:)
+	return 0
+
+fn ct_ca_tracks(p: Slice[u32],a,name: Slice[u8],site: u32,edit dst: Slice[u8]) -> u64:
+	let at=ct_ca_shape(p:,a:,name:)
+	var n: u32=0
+	if at!=0xffffffff: n=p[at+2]
+	if not ct_ca_fits(p:,a:,at:,n:,track: true):
+		return ct_ca_bad_shape(p:,a:,name:,usage: CT_CA_TRACK,site:,at:,n:,edit dst:)
+	let step=a.tail(p[at+3+8*4+6]).take(p[at+3+8*4+6+1])
+	return ct_ca_steps(p:,a:,name: step,site:,edit dst:)

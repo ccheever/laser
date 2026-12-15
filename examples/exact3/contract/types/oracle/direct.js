@@ -139,11 +139,13 @@ function replay(line, i) {
   }
   function regular() {
     if (api['laser_ct_' + prefix + '_' + op].length === 8) args.push(scratch(4096))
-    if (prefix === 'checks' && (op === 'command' || op === 'attr')) {
+    const play = prefix === 'calls' && op === 'play'
+    if (play || (prefix === 'checks' && (op === 'command' || op === 'attr'))) {
       // Start with no inference answers, just as the Rust adapter does.
       const data = result(P, input[0].length)
-      const offset = i => (13 + 16 * i) * 4
-      for (let j = 0; j < u32(1); j++) data.writeUInt32LE(0xffffffff, offset(j))
+      const offset = i => (play ? 5 + 9 * i : 13 + 16 * i) * 4
+      const replies = u32(play ? 0 : 1)
+      for (let j = 0; j < replies; j++) data.writeUInt32LE(0xffffffff, offset(j))
       for (;;) {
         const n = call(op, ...args, dest)
         const answer = high()
@@ -152,7 +154,7 @@ function replay(line, i) {
           break
         }
         const j = answer & 0x7fffffff
-        assert.ok(j < u32(1), label)
+        assert.ok(j < replies, label)
         const at = offset(j)
         assert.equal(data.readUInt32LE(at), 0xffffffff, label)
         const tag = input[0].readUInt32LE(at)
