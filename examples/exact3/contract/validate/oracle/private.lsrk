@@ -203,6 +203,10 @@ pub fn test_vl_vm_guards() -> bool:
 // does not fit its slot or is not UTF-8.
 fn vl_load_string(size, a: u32, body: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	return vl_load_record(size:, a:, body:, copied: true)
+
+fn vl_load_record(size, a: u32, body: Slice[u8], copied: bool) -> bool:
+	facets no_gc, fuel
 	var h: FixedArray[u32, 256]=fixed_new()
 	var t: FixedArray[u8, 424]=fixed_new()
 	let end=324+body.len
@@ -212,8 +216,10 @@ fn vl_load_string(size, a: u32, body: Slice[u8]) -> bool:
 	n=vl_word(edit d: t.as_mut_slice(), pos: 320, x: a)
 	for i in 0..<body.len:
 		t[324+i]=body[i]
-	if not vl_load(t: t.as_slice().take(end), edit h: h.as_mut_slice()): return false
-	return h[a+1]==as_u32(body[0])
+	let loaded=vl_load(t: t.as_slice().take(end), edit h: h.as_mut_slice())
+	// A loaded record is copied a byte per word after its count.
+	if not copied: return loaded
+	return loaded and h[a+1]==as_u32(body[0])
 
 pub fn test_vl_load_rejects() -> bool:
 	facets no_gc, fuel
@@ -221,10 +227,10 @@ pub fn test_vl_load_rejects() -> bool:
 	if vl_load(t: b"P\x00\x00", edit h: h.as_mut_slice()): return false
 	if not vl_load_string(size: 2, a: 70, body: b"ok"): return false
 	// Longer than the ten words left after slot 70 of an 80-word header.
-	if vl_load_string(size: 100, a: 70, body: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"): return false
+	if vl_load_record(size: 100, a: 70, body: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", copied: false): return false
 	// Exactly ten bytes leaves no room for the count word.
-	if vl_load_string(size: 10, a: 70, body: b"xxxxxxxxxx"): return false
-	return not vl_load_string(size: 2, a: 70, body: b"\xff\xfe")
+	if vl_load_record(size: 10, a: 70, body: b"xxxxxxxxxx", copied: false): return false
+	return not vl_load_record(size: 2, a: 70, body: b"\xff\xfe", copied: false)
 
 pub fn test_vl_panic_after_refusal() -> bool:
 	facets no_gc, fuel

@@ -551,3 +551,36 @@ pub fn test_cc_skip_unrelated_action() -> bool:
 	h[125]=1
 	let n=cc_discharged(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), comp: 80, action: 94)
 	return n==0 and h[5]==50000 and h[3]==0 and h[2]==0
+
+// The index needs a bucket and room past the records; otherwise the
+// adapter must grow the cache.
+pub fn test_cc_rehash_space() -> bool:
+	facets no_gc, fuel
+	var tiny: FixedArray[u8, 200]=fixed_new()
+	if cc_rehash(edit cache: tiny.as_mut_slice()): return false
+	var full: FixedArray[u8, 300]=fixed_new()
+	let a=cc_word(edit d: full.as_mut_slice(), pos: 0, x: 297)
+	if cc_rehash(edit cache: full.as_mut_slice()): return false
+	var room: FixedArray[u8, 256]=fixed_new()
+	if not cc_rehash(edit cache: room.as_mut_slice()): return false
+	return room.as_slice().read_u32_le(4)==256 and room.as_slice().read_u32_le(8)==1
+
+// combine_rows divides a new row by the gcd of |rhs|, |terms| and the
+// weights, which are unsigned: gcd(6, 3*2^126) is 6, not gcd(6, 2^126).
+pub fn test_cc_normal_weights() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	h[1]=80
+	let x=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let a=cc_alloc(edit h: h.as_mut_slice(), n: 3)
+	h[a]=cc_save(edit h: h.as_mut_slice(), x: cv_neg(cv_small(6)))
+	h[a+1]=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_small(1))
+	h[a+2]=cc_term(edit h: h.as_mut_slice(), key: 0, x: cv_Wide(hi: as_u64(3)<<62, lo: 0, bad: false))
+	let b=cc_alloc(edit h: h.as_mut_slice(), n: 3)
+	h[b]=cc_save(edit h: h.as_mut_slice(), x: cv_small(0))
+	h[b+1]=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_neg(cv_small(1)))
+	let r=cc_eliminate(edit h: h.as_mut_slice(), a:, b:)
+	if r==0 or h[r+1]!=0 or h[r+2]==0: return false
+	let rhs=cc_w(h: h.as_slice(), a: h[r])
+	let w=cc_w(h: h.as_slice(), a: h[h[r+2]+1])
+	return rhs.hi==~as_u64(0) and rhs.lo==~as_u64(0) and w.hi==(as_u64(1)<<61) and w.lo==0 and h[h[r+2]+2]==0

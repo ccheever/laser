@@ -25,11 +25,14 @@ run = getattr(lib, 'laser_'+prefix+'_run')
 buffers = [c.create_string_buffer(4*262144) for _ in range(2 if prefix=='vl' else 6)]
 args = [Slice(c.addressof(b),262144) for b in buffers]
 # A changed loop guard can prevent a return even in a tiny test.
-signal.alarm(10)
+signal.alarm(60)
 for name in re.findall(r'^pub fn (test_\w+)\(\) -> bool:', src, re.M):
     answer = c.c_bool()
     assert getattr(lib,'laser_'+name)(c.byref(answer))==0 and answer.value, name
-minima = [int(x) for x in Path('oracle/workspace.txt').read_text().split()]
+# Each vector's smallest answering size of each loan (see replay.py).
+loans = [0,1,2,3,5] if prefix=='cc' else [0,1]
+pinned = [list(map(int,r.split())) for r in Path('oracle/workspace.txt').read_text().splitlines()]
+minima = [r[0] for r in pinned]
 for idx,row in enumerate(Path('oracle/vectors.txt').read_text().splitlines()):
     data,want = map(bytes.fromhex,row.split(' '))
     b = c.create_string_buffer(data)
@@ -48,6 +51,21 @@ for idx,row in enumerate(Path('oracle/vectors.txt').read_text().splitlines()):
                 assert buffers[-2][:4]==bytes(4)
         else:
             assert n.value==len(want) and buffers[-1][:n.value]==want, (idx,cap,n.value)
+    args[0].n = 262144
+    # The other loans: the answer at each pinned minimum, and the answer or
+    # a refusal one below it.
+    for k,least in zip(loans[1:],pinned[idx][1:]):
+        for cap,must in [(least,True),(least-1,False)]:
+            if cap<0: continue
+            args[k].n = cap
+            if prefix=='cc':
+                c.memset(c.addressof(buffers[-2]),0,8)
+            n = c.c_uint()
+            status = run(Slice(c.addressof(b),len(data)),*args,c.byref(n))
+            args[k].n = 262144
+            assert not status, (idx,k,cap,status)
+            if must or n.value!=0xffffffff:
+                assert n.value==len(want) and buffers[-1][:n.value]==want, (idx,k,cap,n.value)
 signal.alarm(0)
 # Then the check's generated differential (oracle/fuzz.rs against stock
 # Rust, dev profile) on a few thousand inputs per entry from a fixed seed.

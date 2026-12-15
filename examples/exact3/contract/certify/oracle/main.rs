@@ -470,6 +470,16 @@ fn generated_systems() {
         };
         linear(rows, left);
     }
+    // Witness weights may reach 2^127 as u128: an index shared by both
+    // rows of a combination, and a large multiplier on the negative row.
+    let iq = |terms: &[(&str, i128)], rhs| LinearIneq {
+        terms: terms.iter().map(|(s, c)| (s.to_string(), *c)).collect(),
+        rhs,
+    };
+    linear(vec![iq(&[("x", 1)], -1), iq(&[("x", -(1 << 126)), ("y", -1)], 0), iq(&[("x", -(1 << 126)), ("y", 1)], 0)], 50000);
+    linear(vec![iq(&[("x", -2)], 0), iq(&[("y", 42535295865117307932921825928971026432)], -3), iq(&[("y", -864691128455135232)], 2305843009213693952), iq(&[("x", 15), ("y", -1)], 0), iq(&[("x", 7), ("x", 1152921504606846977), ("x", 192)], 0)], 50000);
+    // record_safe names the written variable, not the first domain.
+    case("component App:\n  state a: number = 0\n  state x: number = 0\n  always \"nonneg\":\n    expect x >= 0\n  action scale:\n    if x >= 0:\n      if x <= 100:\n        x = x + 1\n  view:\n    text `${x}`\n", 50000, false);
 }
 
 fn nan_capture() {
