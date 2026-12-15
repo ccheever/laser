@@ -15,6 +15,8 @@ fn main() {
     )
     .unwrap();
     fs::write(assets.join("broken.svg"), "<svg").unwrap();
+    fs::write(assets.join("invalid.svg"), [b'a', 0xff]).unwrap();
+    fs::write(assets.join("short.svg"), [b'a', 0xe0, 0xb5]).unwrap();
     fs::write(assets.join("mock.ttf"), "no axes").unwrap();
     fs::write(assets.join("bad.wav"), "not a wave").unwrap();
     for (name, frames) in [("limit", 80_000u32), ("past", 80_001), ("eleven", 88_000)] {
@@ -45,6 +47,8 @@ fn main() {
     for file in [
         "a.svg",
         "broken.svg",
+        "invalid.svg",
+        "short.svg",
         "gone.svg",
         "a|b.svg",
         "limit.svg",
@@ -74,6 +78,8 @@ fn main() {
             "column\n      image \"assets/a.svg\"\n      image \"./assets/a.svg\"",
         ),
         ("", "image \"assets/broken.svg\""),
+        ("", "image \"assets/invalid.svg\""),
+        ("", "image \"assets/short.svg\""),
         ("", "image \"ASSETS/file.png\""),
         (
             "color-profile --brand src=\"assets/brand.icc\"",

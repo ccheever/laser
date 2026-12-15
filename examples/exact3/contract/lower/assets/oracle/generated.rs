@@ -23,6 +23,16 @@ impl Stream {
     }
 }
 fn binary(r: &mut Stream, i: usize) {
+    let mut text = format!("prefix{i}").into_bytes();
+    text.push(i as u8);
+    text.extend(r.next().to_le_bytes().into_iter().take(i % 7));
+    let mut buf = [0u8; 64];
+    let len = cl_assets_utf8(&text, &mut buf).unwrap() as usize;
+    let expected = std::str::from_utf8(&text)
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default();
+    assert_eq!(expected.as_bytes(), &buf[..len], "UTF-8 {i} {text:?}");
     let mut b = axis_inputs::sample();
     for j in [48, 56, 68, 76] {
         b[j..j + 4].copy_from_slice(&(r.next() as u32).to_be_bytes());
@@ -420,6 +430,51 @@ fn syntax(r: &mut Stream, i: usize) {
         file.color_profiles
     );
 }
+fn spellings(r: &mut Stream, i: usize) {
+    use exact_kernel_style::generated::{SYMBOL_ROLES, symbol_role};
+    static ALIASES: std::sync::OnceLock<Vec<&str>> = std::sync::OnceLock::new();
+    let aliases = ALIASES.get_or_init(|| include_str!("roles.txt").lines().collect());
+    let key = r.pick(aliases);
+    let mut name = key.replace('-', r.pick(&[".", "_", "-", "/"]));
+    match i % 8 {
+        0 => name.make_ascii_uppercase(),
+        1 => name.push_str(&"x".repeat(63 + (r.next() % 3) - name.len())),
+        2 => name.push_str(&format!("\0{i}")),
+        3 => name.insert(r.next() % (name.len() + 1), 'é'),
+        4 => name.push_str(&i.to_string()),
+        _ => (),
+    }
+    let got = cl_assets_symbol_role(name.as_bytes()).unwrap();
+    assert_eq!(
+        symbol_role(&name),
+        SYMBOL_ROLES.get(got as usize).copied(),
+        "role {i} {name:?}"
+    );
+    let target = r.pick(&["android", "linux", "watchos", "web", "", &name]);
+    let mut buf = [0u8; 512];
+    let n = cl_icons_without(target.as_bytes(), &mut buf).unwrap() as usize;
+    assert_eq!(
+        icons::without(target).unwrap_or_default().as_bytes(),
+        &buf[..n],
+        "without {i} {target:?}"
+    );
+    let item = icons::Resolved {
+        name: String::new(),
+        sf: name,
+        view_box: format!("0 0 {i} 32"),
+        path: r.pick(&["", "evenodd:M1", "M2;M3"]).into(),
+        svg: r.pick(&["", "p.svg", "é|x"]).into(),
+    };
+    let n = cl_icons_form(
+        item.sf.as_bytes(),
+        item.view_box.as_bytes(),
+        item.path.as_bytes(),
+        item.svg.as_bytes(),
+        &mut buf,
+    )
+    .unwrap() as usize;
+    assert_eq!(item.form().as_bytes(), &buf[..n], "form {i} {item:?}");
+}
 fn main() {
     let mut count = 0;
     for ch in (0..=0x10ffff).filter_map(char::from_u32) {
@@ -436,13 +491,14 @@ fn main() {
         count += 1;
     }
     println!("unicode {count}");
-    let groups: [(&str, fn(&mut Stream, usize)); 6] = [
-        ("axes,wav,raster", binary),
+    let groups: [(&str, fn(&mut Stream, usize)); 7] = [
+        ("utf8,axes,wav,raster", binary),
         ("paths", paths),
         ("family", family),
         ("admitted,disk", manifest),
         ("icon_svg", vector),
         ("hint,tag,value,profile", syntax),
+        ("role,without,form", spellings),
     ];
     for (id, (names, run)) in groups.into_iter().enumerate() {
         let mut r = Stream(0xa1da_40b7_9c55_b7e1 ^ id as u64);

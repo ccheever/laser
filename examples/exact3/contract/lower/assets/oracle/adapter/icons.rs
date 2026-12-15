@@ -197,9 +197,8 @@ fn svg_of(
         .read(file)
         .map_err(|s| message(phase(1, 0, false), &s, ""))?;
     let len = u64::try_from(b.len()).unwrap();
-    let v = String::from_utf8(b)
-        .map_err(|e| e.to_string())
-        .and_then(|s| crate::icon_svg::read(&s))
+    let v = crate::bundled::asset_text(&b)
+        .and_then(crate::icon_svg::read)
         .map_err(|e| message(phase(2, len, false), &e, ""))?;
     let code = phase(3, len, v.not_template.is_none());
     if code != 0 {

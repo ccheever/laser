@@ -3,6 +3,7 @@ from join import read
 import re
 
 edits = [
+    ('bundled','if size==0:', 'if size!=0:'),
     ('targets','event>=16','false'),
     ('images','kind==1 or kind==2','kind==1'),
     ('sounds','size>=s.len-body','size>s.len-body'),

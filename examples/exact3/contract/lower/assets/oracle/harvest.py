@@ -40,6 +40,7 @@ def runtime(tree,work,oracle,run,log):
     assert 'lower ' in out and 'icon limit.svg' in out and 'icon past.svg' in out and 'Ok([' in out and 'Err([' in out
     assert 'confined assets/a.svg false' in out and 'confined assets/gone.svg false' in out and 'confined app.json true' in out
     assert 'is 10.0 s' in out and 'is 11.0 s' in out
+    assert 'invalid utf-8 sequence' in out and 'incomplete utf-8 byte sequence' in out
     return out
 
 def harvest(lower,work,oracle,target,run,tree):

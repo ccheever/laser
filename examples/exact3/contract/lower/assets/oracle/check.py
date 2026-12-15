@@ -1,5 +1,5 @@
 from pathlib import Path
-import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
+import collections, csv, hashlib, json, os, platform, re, shutil, subprocess, sys
 oracle=Path(__file__).resolve().parent
 src=oracle.parent
 env=os.environ
@@ -30,6 +30,20 @@ def run(*args,log="check",cwd=work,fail=False,stdin=None):
         print(p.stdout[-3000:])
         sys.exit(f"{log} exit {p.returncode}")
     return p.stdout
+
+def ledger():
+    def rows(path):
+        with path.open() as f:
+            return list(csv.DictReader(f))
+    own=rows(src/'coverage.csv')
+    counted=collections.Counter(row.get('rust_path') for file in src.parent.rglob('coverage.csv') for row in rows(file))
+    lengths={}
+    for row in own:
+        path=row['rust_path']
+        assert counted[path]==1,(path,counted[path])
+        lengths[path]=(tree/path).read_bytes().count(b'\n')
+        assert lengths[path]==int(row['rust_lines']),path
+    return lengths
 
 def inputs():
     s=(lower/"font_axes.rs").read_text()
@@ -105,7 +119,9 @@ def main():
         (work/"suite.lsrk").write_text(source+replay(rawfile.read_text())[0])
         run(laser,'test','suite.lsrk',log='replay')
         return
-    if not mode: guard(oracle)
+    if not mode:
+        guard(oracle)
+        lengths=ledger()
     if mode!=['k-only']: inputs()
     if mode not in (['bench'],['k-only']):
         run('rustc','--edition=2024','-O','axes.rs',log='compile')
@@ -150,7 +166,7 @@ def main():
         k_sha256=hashlib.sha256(source.encode()).hexdigest(),
         suite_sha256=hashlib.sha256((source+tests).encode()).hexdigest(),
         vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-        commands=commands,
+        commands=commands,physical_lines=lengths,
         rung1=dict(approved=n,residual=m-n),
         rung3=integrated,
         rung2=dict(generated=generated,vectors=cases,total=sum(cases.values()),three_arm=count,wasm=count,refused=mutations))

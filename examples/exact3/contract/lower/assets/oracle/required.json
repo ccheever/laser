@@ -2,6 +2,7 @@
   "calls": {
     "bundled.rs": [
       "cl_assets_sources",
+      "cl_assets_utf8",
       "cl_assets_visit",
       "cl_bundled_check",
       "cl_bundled_outside",
@@ -147,6 +148,7 @@
       "cl_assets_stack_step",
       "cl_assets_svg_message",
       "cl_assets_svg_phase",
+      "cl_assets_utf8",
       "cl_assets_visit",
       "cl_bundled_check",
       "cl_bundled_raster",

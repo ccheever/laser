@@ -7,6 +7,15 @@ fn is_outside(s: &str) -> bool {
     k::cl_bundled_outside(s.as_bytes()).unwrap() != 0
 }
 
+pub(crate) fn asset_text(bytes: &[u8]) -> Result<&str, String> {
+    let mut buf = [0; 64];
+    let n = k::cl_assets_utf8(bytes, &mut buf).unwrap();
+    if n != 0 {
+        return Err(std::str::from_utf8(&buf[..n as usize]).unwrap().to_owned());
+    }
+    Ok(std::str::from_utf8(bytes).expect("K validated the file"))
+}
+
 enum Row<'a> {
     View(&'a [Node]),
     Node(&'a Node),
@@ -158,10 +167,9 @@ pub(crate) fn check(
         let skip = u32::try_from(result >> 32).unwrap();
         if skip != u32::MAX {
             if let Ok(bytes) = std::fs::read(root.join(&s[skip as usize..])) {
-                if !k::cl_bundled_raster(&bytes).unwrap() {
-                    let parsed = String::from_utf8(bytes)
-                        .map_err(|e| e.to_string())
-                        .and_then(|t| exact_svg_file::parse(&t).map_err(|e| e.to_string()));
+                if !k::cl_bundled_raster(&bytes[..bytes.len().min(12)]).unwrap() {
+                    let parsed = asset_text(&bytes)
+                        .and_then(|t| exact_svg_file::parse(t).map_err(|e| e.to_string()));
                     let mut emit = |detail: String, refused| {
                         let mut buf = vec![0; s.len() + detail.len() + 320];
                         let n = k::cl_bundled_check(

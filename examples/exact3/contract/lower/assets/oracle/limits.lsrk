@@ -387,3 +387,14 @@ pub fn test_cl_assets_wide_table() -> bool:
   if row[5]!=4294967280 or row[6]!=32: return false
   if cl_assets_font_step(phase: 15,ok: true,root: b"",real: b"",source: b"",authored: authored.as_slice(),index: 0,data: table,length: 4294967312,edit row: row.as_mut_slice())!=14: return false
   return row[3]==100 and row[4]==900 and row[7]==1
+
+@export_abi
+pub fn test_cl_assets_file_text() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if cl_assets_utf8(s: b"abc\xf0\x91\x91\x80",edit dst: dst.as_mut_slice())!=0: return false
+  if cl_assets_utf8(s: b"\xff",edit dst: dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  let bad=b"invalid utf-8 sequence of 3 bytes from index 0"
+  if cl_assets_utf8(s: b"\xf0\x91\x912",edit dst: dst.as_mut_slice())!=bad.len or not dst.as_slice().eq_at(0,bad): return false
+  let short=b"incomplete utf-8 byte sequence from index 1"
+  return cl_assets_utf8(s: b"a\xe0\xb5",edit dst: dst.as_mut_slice())==short.len and dst.as_slice().eq_at(0,short)
