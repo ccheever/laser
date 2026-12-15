@@ -33,9 +33,7 @@ def main():
             original=lines[line-1]
             recorded=entry['source'].strip()
             assert original.strip()==recorded,entry
-            if (name,line,old,new) in equivalent:
-                counts['equivalent']+=1
-                continue
+            allowed=(name,line,old,new) in equivalent
             # kmutate reports a line and text, without a column offset.
             # Try every matching token where the line is ambiguous.
             locs=list(re.finditer(r'(?<!\w)'+re.escape(old)+r'(?!\w)' if old.isalpha() else re.escape(old),original))
@@ -49,6 +47,8 @@ def main():
                 p=subprocess.run([LASER,'test',path,'--json'],env=env,cwd=OUT,capture_output=True,text=True)
                 if p.returncode and '"failed"' in p.stdout and json.loads(p.stdout)['failed']:
                     counts['recheck_refused']+=1
+                elif allowed and not p.returncode and json.loads(p.stdout)['ok']:
+                    counts['equivalent']+=1
                 else:
                     print('Investigate',key,p.stdout[-100:],p.stderr[-120:],flush=True)
                     counts['unresolved']+=1

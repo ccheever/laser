@@ -115,10 +115,16 @@ if __name__=='__main__':
     e['rung2'].update(wasm_passed=len(names),wasm_command='laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 && node oracle/wasm.mjs replay.wasm '+str(len(names)),
                       mutation_command='laser test fault.lsrk --json',mutants_refused=faults(replay_src))
     e['producers']=dict(command='python3 oracle/join.py',tests=json.loads(run('python3',ROOT/'oracle/join.py')))
-    e['rung3']=integrated()
+    e['rung2']['mutations_refused']=len(e['rung2']['mutants_refused'])
+    e['rung3']=dict(suites=integrated())
     assert provenance()==pins
-    for stock_suite,adapter in zip(e['rung2']['stock']['suites'],e['rung3']):
+    for stock_suite,adapter in zip(e['rung2']['stock']['suites'],e['rung3']['suites']):
         assert stock_suite==adapter
     output=OUT/'evidence.json'
     output.write_text(json.dumps(e,indent=2)+'\n')
     print('Evidence written to',output)
+    # The lead removes the snapshot before running its disposable group copy.
+    # Only create a missing report under the lead's build directory.
+    report=ROOT/'evidence.json'
+    if ROOT.is_relative_to(OUT.parent/'layout-api') and not report.exists():
+        with report.open('x') as f: f.write(output.read_text())
