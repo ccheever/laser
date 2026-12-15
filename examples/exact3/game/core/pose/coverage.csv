@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/hier/affine.rs,279,src,untouched,0,,pose
+game/core/src/pose.rs,81,src,untouched,0,,pose
+game/core/src/tests/old_step.rs,355,test,untouched,0,,pose
+game/core/tests/fallback_contract.rs,1166,test,untouched,0,,pose
+game/core/tests/hier/compose.rs,466,test,untouched,0,,pose
