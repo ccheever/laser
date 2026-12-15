@@ -74,7 +74,11 @@ impl<E: Engine, C> Loaded<E, C> {
                 }
                 _ => return result,
             }
-            step = loader_drive(step, result.completed.len() as u32).unwrap();
+            step = loader_drive(
+                step,
+                u32::try_from(result.completed.len()).expect("length exceeds K slice width"),
+            )
+            .unwrap();
         }
     }
 }

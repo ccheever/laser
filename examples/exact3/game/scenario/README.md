@@ -13,22 +13,22 @@ share this interface. No independent copy of game types is permitted.
 
 | Rust surface, including inherent methods | K counterpart | Publication and lifetime |
 |---|---|---|
-| Scenario named, new, renderer, prove_scratch, inject, step, expect, line, run | ScLine, sc_add_line, sc_line_at, sc_origin, sc_validate, sc_stop, sc_transfer, sc_after | Builder freezes the start, name, renderer token, flags and ordered lines. One runner owns progress, journal and samples, stops on failure, releases temporary views and publishes the stopping save. |
+| Scenario named, new, renderer, prove_scratch, inject, step, expect, line, run | ScLine, sc_add_line, sc_line_at, sc_origin, sc_initialize, sc_execute, sc_validate, sc_stop, sc_transfer, sc_after, sc_enqueue, sc_cue_name | Builder freezes the start, name, renderer token, flags and ordered lines. One runner owns progress, journal and samples, stops on failure, releases temporary views and publishes the stopping save. |
 | ScenarioFault | ScFault | Debug caller selects one injected fault, never saved. |
-| Condition new, name and ConditionValue new | ScCondition, ScConditionValue | Builder stores name and callback index. Host supplies each read-only observation. |
+| Condition new, name and ConditionValue new | sc_payload, sc_condition | Builder stores name and callback index. Host supplies each read-only observation. |
 | JournalRange, BudgetKind (Display), Budget | sc_range, sc_budget_name, sc_budget | Observer borrows tick samples and journal, never advances. |
-| LookTarget instance, instance_parts, Display and Look entity, inside_view, inside_safe_area, at_least | ScTarget, sc_target, sc_target_matches, sc_look | Builder owns key bytes, query reads renderer results. |
-| Pin, RollbackInput new | ScPin, ScRollbackInput | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
-| Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | ScStep, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
-| Expect world, cue, message, look, budget, pin and Line | ScExpect, ScLine, sc_caption, sc_look, sc_matches, sc_pin | Scenario stores expectations. Observer publishes one verdict and optional pin per line. |
-| Anchor and ViewStart new, safe_area, anchor | sc_view_request, sc_unit, sc_dimensions, sc_point | Start holds sizes, scale, insets and ordered named rectangles. |
+| LookTarget instance, instance_parts, Display and Look entity, inside_view, inside_safe_area, at_least | ScTarget, sc_target, sc_target_matches, sc_look_edit, sc_look | Builder owns key bytes, query reads renderer results. |
+| Pin, RollbackInput new | sc_payload, sc_pin, sc_rollback | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
+| Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | sc_shape, sc_payload, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
+| Expect world, cue, message, look, budget, pin and Line | sc_payload, ScLine, sc_caption, sc_look, sc_matches, sc_pin | Scenario stores expectations. Observer publishes one verdict and optional pin per line. |
+| Anchor and ViewStart new, safe_area, anchor | sc_view_data, sc_view_request, sc_unit, sc_dimensions, sc_point | Start holds sizes, scale, insets and ordered named rectangles. |
 | PersonSettings, From for Settings | sc_settings | Start stores preferences. Runner supplies proof settings. |
 | PlayerStart new, from_bindings | sc_actions, sc_binding, sc_has_action | Player owns sorted unique names. Bindings are borrowed. |
-| Origin and Start new, save, save_with, capsule, view, player, settings | ScOrigin, sc_origin | Start owns argument, save, content or capsule bytes and views and players. Sim and renderer own their resources. |
-| Status, LineReport new, Summary new | ScStatus, ScLineReport, ScSummary, sc_count, sc_header | Report owns text, counts and ordered lines. |
+| Origin and Start new, save, save_with, capsule, view, player, settings | ScOrigin, sc_freeze, sc_blob, sc_origin | Start owns argument, save, content or capsule bytes and views and players. Sim and renderer own their resources. |
+| Status, LineReport new, Summary new | sc_count, sc_header, sc_publish | Report owns text, counts and ordered lines. |
 | PinEvidence new, PinReport new | sc_profile, sc_triple | K chooses profile and target from host facts. Report retains hashes and evidence. |
 | RunOutcome opened, refused, refusal and JournalEntry message, cue, tick | sc_header, sc_entry_tick | Report retains refusal and delivered values in delivery order. |
-| Report opened, refused, name, lines, outcome, journal, bytes, passed, assert, Display | ScReport, sc_passed, sc_format | Report owner publishes bytes, caller asserts and drops. First failure precedes header unless opening was refused. |
+| Report opened, refused, name, lines, outcome, journal, bytes, passed, assert, Display | sc_begin_report, sc_publish, sc_passed, sc_format | Report owner publishes bytes, caller asserts and drops. First failure precedes header unless opening was refused. |
 | DriveInput, DrivePin, DriveHash and Drive encode, Scenario drive | ScInput, ScDrivePin, ScHash, ScDrive, sc_plan, sc_encode, sc_decode, sc_decode_error, sc_read_pin | Plan accumulates enqueue ticks and per-pin input prefixes. Codec owns output bytes. |
 | History ALL, name, named | sc_history, sc_history_name | Static tags in order 0 uninterrupted, 1 loaded, 2 restarted. Unknown is a value. |
 | drive, drive_history, drive_history_with, drive_from_save | sc_open_drive, sc_drive | One continuation owns next input and pin indices, requests start, load, simulation and hash, discards first restarted run. |
@@ -57,7 +57,8 @@ tagged words and length-checked byte frames. No reference to a Rust
 allocation is retained across calls.
 
 * K stores ordered scenario lines as tags and indices into separate
-  step and expectation stores. K schedules the four origin paths, view
+  step and expectation stores. The 19 variants use numeric words, byte
+  ranges and a host table of predicates. K schedules the four origin paths, view
   creation, preflight checks, waits, save/load transfer, rollback, replay
   and post-tick work. A host failure returns to the relevant continuation.
 * K owns drive envelope decoding and encoding, pin prefixes, command
@@ -67,7 +68,9 @@ allocation is retained across calls.
   remain visible host operations.
 * K produces the report header, counts, verdicts, display, target triple
   and diagnostics. Rust retains public typed report collections, the
-  registered runner, typed line payloads and the frozen Start graph.
+  registered runner, standalone Rust constructors and the public Start graph.
+  During execution the adapter projects typed lines from K on demand.
+  No Rust Line vector is retained by the scenario.
   The Rust facade exports the public module graph. These are the five
   unresolved rows in [coverage.csv](coverage.csv).
 * The physical loan belongs to the host. K determines order, row indices,
@@ -80,7 +83,9 @@ allocation is retained across calls.
 Use a sourced lane, or supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing at the Exact3 checkout root.
 The pins are recorded in [evidence.json](evidence.json). Outside a lane
-set COMPILER_PIN when overriding the recorded compiler. Use the workspace
+provide COMPILER_PIN and EXACT3_PIN for binaries or snapshots without Git
+metadata. The lane reads both pins and records the actual rustc version
+and the compiler binary SHA-256. Use the workspace
 Rust toolchain with the wasm32-unknown-unknown target, an offline Cargo
 cache, Python 3, Node, clang, llvm-ar and wasm-ld. NATIVE_CLANG and
 WASM_CLANG can select separate drivers. The stock Apple linker is used
@@ -90,6 +95,8 @@ for native code on macOS.
 ./check.sh build
 ./check.sh
 ./check.sh bench
+./check.sh sweep
+./check.sh all
 ```
 
 The build command verifies and builds the library for both targets with
@@ -100,11 +107,21 @@ evidence file even on failure. The benchmark writes [paired samples](oracle/benc
 All other output is under CARGO_TARGET_DIR and LASER_CACHE_DIR. No build
 script copies an algorithm or table out of Rust into production K.
 
+The sweep command requires kmutate on PATH. It runs the default 40
+faults per file or all available faults for smaller files. Each copied
+tree builds the joined Wasm tests that can reach the modified file,
+including committed vectors. The unmodified control join also runs on
+the three native test paths. [Sweep evidence](mutation-evidence.json)
+tracks the per-file results. An unexpected survivor, stale explanation,
+timeout or failing baseline fails the sweep. [Survivor notes](mutation-survivors.tsv)
+describe equivalent changes. The all command runs the default and sweep
+checks in order.
+
 The source counts below exclude checked-in vectors, raw timings, mutation
 data and generated artifacts. Count each file once, including comments and
-blank lines. The 1,728 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 2,074 lines, the adapter in oracle/adapter/
-is 1,643 lines. The two shared Rust frame helpers live with the harness.
+blank lines. The 1,999 lines of scenario K exclude every vendor and oracle
+file. The harness in oracle/ is 2,643 lines, the adapter in oracle/adapter/
+is 1,966 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 
 ## Reading the evidence

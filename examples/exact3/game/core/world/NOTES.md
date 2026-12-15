@@ -266,3 +266,48 @@ K must choose the correct source, distinguish the two kinds of hits,
 and decide whether to publish and how many bytes to charge. The
 Counter replay independently compares the byte hash itself. The full
 adapter forwards actual encoded bytes to the K digest.
+
+## Resource checkpoints
+
+[observed] The registered Map and Values seed matched its original
+144 hash calls after adding a separate restore test. The new test
+calls restore or opens a checkpoint 24 times, including two empty
+slots, unchanged values, and a mix of marked and unmarked resources.
+The observer records resource identity only within a single call.
+The old and captured references both stay live while it assigns
+integer tokens. No address enters the trace. Each record has all slot
+marks and digest options before and after restore, followed by the
+ordered references held for later release. No new coverage yet.
+
+[observed] On 378c10b8 the automatic kmutate pass over hash_plan.lsrk
+tried all 54 edits and returned exit 1. It reported 53 refused, zero
+timeouts and one survivor. In gc_resource_hash_finish the preceding
+branch returns for source 4, so admitting 4 again in the subsequent
+comparison changes no execution. See [the survivor](mutation-survivors.tsv).
+The automatic count includes possible compiler rejections. The
+separate 16 handpicked edits must fail by a test assertion.
+
+[observed] The five Rust fixture tests in scratch, paged, content and
+content_initialisers all passed. Together with the seed they supplied
+33 captured digest options and 35 restores over 66 slots. The two
+SkipRestore calls preserve the debug fault. The Rust return lists
+retain 42 values, including absent values, in slot order.
+
+[observed] Four tests passed on optimized native, ASan/UBSan with
+forced checks and Pilot. Wasm matched the same trace and approved
+55/131 Lean sites for the replay driver. All 19 behavioral edits
+failed assertions. Replay checks every slot, including unchanged
+marks and memos, then checks the count and identity of each deferred
+release. The private tests distinguish a missing digest from a zero
+digest, identities above 32 bits and a short input loan. The host
+still owns resource payloads, pinning and the act of dropping a value.
+
+## Small paged map in miri.rs
+
+[observed] A typed observer forwards the original small map case to
+the release Rust crate and records calls, results, counts, iteration
+order, clone boundaries and the digest just before each release. A
+second test creates a split map, removes from both forks, replaces
+values, reads after releasing the parent and visits both u32 limits.
+Two tests passed under rustc and emitted 242 events. This observation
+used the normal toolchain, without the Miri interpreter.

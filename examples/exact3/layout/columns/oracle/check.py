@@ -16,7 +16,7 @@ from integration import install, suite
 from replay import tests
 from seeds import SEEDS
 
-s = Path(os.environ['TMPDIR']).resolve()
+s = Path(os.environ.get('TMPDIR', os.environ['CARGO_TARGET_DIR'])).resolve()
 laser = os.environ['LASER']
 rust = Path(os.environ.get('RUST_TREE', '.')).resolve()
 e = dict(host=platform.platform(), rung1={}, rung2={}, rung3={})
@@ -78,22 +78,16 @@ def build():
 def bench():
     opts = libraries(run, rust, True)
     os.environ['COLUMNS_BINDINGS'] = str(s/'columns.rs')
-    run(2, 'rustc', *opts, '-Lnative='+str(s), '-lstatic=columns',
+    run(2, os.environ.get('CC', 'clang'), '-c', Path('oracle/peak.c').resolve(), '-o', 'peak.o')
+    run(2, 'rustc', *opts, '-Lnative='+str(s), '-lstatic=columns', '-Clink-arg='+str(s/'peak.o'),
         Path('oracle/bench.rs').resolve(), '-o', s/'bench', cwd=rust)
-    records = dict(host=e['host'], workload='64-child intrinsic admission',
+    records = dict(host=e['host'], compiler_pin=e['compiler_pin'], rustc=e['rustc'], workload='64-child intrinsic admission',
                    frames=40000, samples=[])
     print(records['workload'])
     for i in range(7):
         sample = {}
         for lang in (['k', 'rust'] if i%2 else ['rust', 'k']):
-            # wait4 reports bytes on macOS and KiB on Linux.
-            with subprocess.Popen([s/'bench', lang], cwd=s, stdout=subprocess.PIPE,
-                                  text=True) as proc:
-                _, status, usage = os.wait4(proc.pid, 0)
-                proc.returncode = os.waitstatus_to_exitcode(status)
-                assert proc.returncode == 0
-                ns, steps = map(int, proc.stdout.read().split())
-                rss = usage.ru_maxrss // (1024 if sys.platform == 'darwin' else 1)
+            ns, rss, steps = map(int, run(2, s/'bench', lang).split())
             assert steps == 2560000
             sample[lang] = dict(ns=ns, peak_rss_kib=rss)
         print(sample)
@@ -124,7 +118,9 @@ def differential(body):
     e['rung2']['stock'] = observed
     code, names = tests(s/'observed')
     e['rung2']['bounded_frames'] = len(names)
-    private = joined(['oracle/replay', 'oracle/private'])
+    e['rung2']['wide_gap_examples'] = 5
+    private = joined(['oracle/replay', 'oracle/private', 'oracle/transitions'])
+    e['rung2']['private_tests'] = private.count('fn test_lc_')
     source = body+'\n'+private+'\n'+replay(rows)+'\n'+code
     (s/'test.lsrk').write_text(source)
     result = json.loads(run(2, laser, 'test', 'test.lsrk', '--json'))

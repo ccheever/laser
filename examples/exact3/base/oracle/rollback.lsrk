@@ -1,0 +1,13 @@
+pub fn test_base_rollback() -> bool:
+	facets no_gc, fuel
+	var op: FixedArray[u64, 2]=fixed_new()
+	op[0]=0x100000000
+	op[1]=0x200000000
+	var trace: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if fail_bytes(src: b"ab", ops: op.as_slice(), edit dst: dst.as_mut_slice(), edit trace: trace.as_mut_slice())!=1: return false
+	if trace[1]!=0x400000001 or dst[0]!=97: return false
+	var src: FixedArray[u64, 4]=fixed_new()
+	var pairs: FixedArray[u64, 6]=fixed_new()
+	if fail_records(src: src.as_slice(), ops: op.as_slice(), edit dst: pairs.as_mut_slice(), edit trace: trace.as_mut_slice())!=1: return false
+	return trace[1]==0x400000001

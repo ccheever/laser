@@ -56,3 +56,70 @@ pub fn test_la_obs_short_summary() -> bool:
 	facets fuel
 	var a: FixedArray[u64, 26]=fixed_new()
 	return not la_parent_summary_eq(style: a.as_slice(), a: a.as_slice().take(25), b: a.as_slice().take(25))
+
+pub fn test_la_obs_audit_order() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 42]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	rows[1]=4294967298
+	rows[15]=4294967298
+	rows[29]=8589934593
+	let _=la_obs_order(rows: rows.as_slice(), edit order: order.as_mut_slice())
+	if order[0]!=28 or order[1]!=0 or order[2]!=14: return false
+	var counts: FixedArray[u64, 4]=fixed_new()
+	counts[1]=12
+	counts[2]=8
+	counts[3]=2
+	var dst: FixedArray[u8, 180]=fixed_new()
+	var pos: u64=0
+	let _=la_obs_audit(edit dst: dst.as_mut_slice(), edit pos:, counts: counts.as_slice(), owners: order.as_slice().take(0), queued: 9)
+	let want=b"references without their owners [(FragmentId(0), 12, 0), (FragmentId(8), 2, 0)]; owners of no fragment []; releases queued 9\n"
+	if pos!=as_u64(want.len): return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn la_obs_dump_probe(meta, length, questions, counts, capacity, tag: u32) -> u64:
+	facets fuel
+	var m: FixedArray[u64, 29]=fixed_new()
+	var rows: FixedArray[u64, 14]=fixed_new()
+	rows[0]=as_u64(tag)
+	var order: FixedArray[u32, 1]=fixed_new()
+	var owners: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let blank=empty.as_slice().take(0)
+	let s=m.as_slice()
+	return la_layout_job_state_text(m: s.take(meta), rows: rows.as_slice().take(length), questions: s.take(questions), counts: s.take(counts), checks: s.take(0), pending: blank, held: blank, data: b"", edit order: order.as_mut_slice(), edit owners: owners.as_mut_slice().take_mut(capacity), edit dst: dst.as_mut_slice())
+
+pub fn test_la_obs_dump_limits() -> bool:
+	facets fuel
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 0, capacity: 2, tag: 4)==0: return false
+	if la_obs_dump_probe(meta: 28, length: 14, questions: 0, counts: 0, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 13, questions: 0, counts: 0, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 1, counts: 0, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 1, capacity: 2, tag: 4)!=0: return false
+	if la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 0, capacity: 1, tag: 4)!=0: return false
+	return la_obs_dump_probe(meta: 29, length: 14, questions: 0, counts: 0, capacity: 2, tag: 5)==0
+
+pub fn test_la_obs_txn_bits() -> bool:
+	facets fuel
+	if la_obs_dirty_range(first: 3, end: 9)!=12884901897: return false
+	if not la_obs_clone_list(len: 7, old: 7) or la_obs_clone_list(len: 8, old: 7): return false
+	for flags in 0..<8:
+		var row: FixedArray[u64, 74]=fixed_new()
+		var e: FixedArray[u64, 28]=fixed_new()
+		var ops: FixedArray[u64, 19]=fixed_new()
+		row[0]=1
+		row[3]=8
+		row[10]=1
+		row[13]=LA_OBS_SOME
+		e[10]=1
+		e[11]=1
+		e[15]=9
+		e[19]=2
+		e[26]=as_u64(flags)
+		if not la_layout_job_record_observation(edit row: row.as_mut_slice(), e: e.as_slice(), edit ops: ops.as_mut_slice()): return false
+		if row[3]!=9 or ops[2]!=0: return false
+		if (ops[0]==2)!=(flags==1): return false
+	return true

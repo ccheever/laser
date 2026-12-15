@@ -28,6 +28,63 @@ pub fn test_la_txn_reuse() -> bool:
 	if not la_layout_job_txn_set_text(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key: root.node, text: b"changed"): return false
 	if t.undo!=4: return false
 	var b=la_budget_new(1)
-	var table=LaCalcTable(count: 0, compare: false)
+	var table=LaCalcTable(count: 2, compare: false)
 	let done=la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: false, edit budget: b)
-	return done==10 and t.end.replayed==4 and la_tree_slot_count(m.as_slice())==2 and la_simple_tree_contains(m: m.as_slice(), key: old.node) and not la_simple_tree_contains(m: m.as_slice(), key: reused.node) and la_layout_tree_text(m: m.as_slice(), node: root.node).count==0 and la_layout_tree_epoch(m: m.as_slice(), node: root.node)==0
+	return done==10 and not t.ending and table.count==0 and t.end.replayed==4 and la_tree_slot_count(m.as_slice())==2 and la_simple_tree_contains(m: m.as_slice(), key: old.node) and not la_simple_tree_contains(m: m.as_slice(), key: reused.node) and la_layout_tree_text(m: m.as_slice(), node: root.node).count==0 and la_layout_tree_epoch(m: m.as_slice(), node: root.node)==0
+
+pub fn test_la_txn_move() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var log: FixedArray[u64, 256]=fixed_new()
+	var dirty: FixedArray[u64, 16]=fixed_new()
+	var crossed: FixedArray[u64, 16]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
+	let style=la_box_style_default()
+	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
+	let old=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
+	if not root.present or not old.present: return false
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let bad=LaNodeKey(index: 8192, generation: 1)
+	if la_layout_job_txn_reparent(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key: root.node, parent: bad, index: 0): return false
+	if not la_layout_job_txn_reparent(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key: root.node, parent: old.node, index: 0): return false
+	if t.dirty!=1 or dirty[0]!=la_tree_pack(old.node): return false
+	let text=la_layout_tree_text_style(m: m.as_slice(), h: h.as_slice(), node: root.node)
+	if not la_layout_job_txn_set_text_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key: root.node, style: text): return false
+	if t.undo!=1: return false
+	var invalid: FixedArray[u8, 1]=fixed_new()
+	invalid[0]=255
+	if la_layout_job_txn_set_text(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key: root.node, text: invalid.as_slice()): return false
+	if t.undo!=1: return false
+	let fresh=la_layout_job_txn_insert(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), parent: root, style:)
+	if not fresh.present or t.dirty!=3 or dirty[2]!=la_tree_pack(root.node): return false
+	var b=la_budget_new(2)
+	var table=LaCalcTable(count: 2, compare: false)
+	let done=la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: false, edit budget: b)
+	return done==10 and not t.ending and table.count==0 and t.end.replayed==2 and not la_layout_tree_parent(m: m.as_slice(), node: root.node).present and la_layout_tree_children(m: m.as_slice(), node: old.node).count==0
+
+pub fn test_la_txn_commit() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var log: FixedArray[u64, 256]=fixed_new()
+	var dirty: FixedArray[u64, 16]=fixed_new()
+	var crossed: FixedArray[u64, 16]=fixed_new()
+	var removed: FixedArray[u64, 16]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
+	let style=la_box_style_default()
+	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
+	let old=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: root, style:, edit crossed: crossed.as_mut_slice(), local: false)
+	if not root.present or not old.present: return false
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	if not la_layout_job_txn_remove_begin(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), edit removed: removed.as_mut_slice(), key: old.node): return false
+	if not la_layout_job_txn_remove_step(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), crossed: crossed.as_slice()): return false
+	let id=as_u32(log[4])
+	if id==0 or h[id-1]!=1: return false
+	var b=la_budget_new(0)
+	var table=LaCalcTable(count: 1, compare: false)
+	if la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: true, edit budget: b)!=0: return false
+	if la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: false, edit budget: b)!=11: return false
+	b=la_budget_new(1)
+	if la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: true, edit budget: b)!=10: return false
+	return h[id-1]==0 and not t.active and not t.ending and table.count==1 and not la_simple_tree_contains(m: m.as_slice(), key: old.node)

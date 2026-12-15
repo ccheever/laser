@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin-state/src/answers.rs,705,src,complete,3,answers.lsrk window.lsrk messages.lsrk,Admission and base repair and settlement
-engine/origin-state/src/capture.rs,492,src,complete,3,capture.lsrk turn.lsrk messages.lsrk,Host performs requested evaluator calls and live draws
-engine/origin-state/src/fold.rs,482,src,complete,3,fold.lsrk heap.lsrk,Key and projected runs with Set caching
-engine/origin-state/src/fold_tests.rs,779,test,replayed,3,oracle/replay.lsrk oracle/private.lsrk oracle/adapter/fold.rs,All fixture tests through K with Rust layout assertions
-engine/origin-state/src/lib.rs,1248,src,complete,3,lib.lsrk turn.lsrk types.lsrk owner.lsrk bridge.lsrk,Queue journal owner and publication with opaque Rust payloads
-engine/origin-state/src/paged.rs,385,src,complete,3,paged.lsrk window.lsrk,Page index and transitions
-engine/origin-state/src/time.rs,381,src,complete,3,time.lsrk bridge.lsrk heap.lsrk,Host supplies env reads TLS and unwind guard
+engine/origin-state/src/answers.rs,704,src,complete,3,answers.lsrk window.lsrk messages.lsrk,Admission and base repair and settlement
+engine/origin-state/src/capture.rs,491,src,complete,3,capture.lsrk turn.lsrk messages.lsrk,Host performs requested evaluator calls and live draws
+engine/origin-state/src/fold.rs,481,src,complete,3,fold.lsrk heap.lsrk,Key and projected runs with Set caching
+engine/origin-state/src/fold_tests.rs,778,test,replayed,3,oracle/replay.lsrk oracle/private.lsrk oracle/adapter/fold.rs,All fixture tests through K with Rust layout assertions
+engine/origin-state/src/lib.rs,1247,src,complete,3,lib.lsrk turn.lsrk types.lsrk owner.lsrk bridge.lsrk,Queue journal owner and publication with opaque Rust payloads
+engine/origin-state/src/paged.rs,384,src,complete,3,paged.lsrk window.lsrk,Page index and transitions
+engine/origin-state/src/time.rs,380,src,complete,3,time.lsrk bridge.lsrk heap.lsrk,Host supplies env reads TLS and unwind guard

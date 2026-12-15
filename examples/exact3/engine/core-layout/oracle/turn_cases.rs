@@ -78,3 +78,64 @@ fn turns() {
         }
     }
 }
+
+fn select_options() {
+    use exact_core::layout_seam::LayoutKind;
+    for items in [
+        vec![],
+        vec![(true, "A", "B"), (true, "", "C"), (false, "", ""), (true, "D", "")],
+        vec![(true,"",""),(true,"日","本"),(true,"日","本")],
+        vec![(true,"AB\nCD","xy"),(false,"",""),(true,"🦊","")],
+    ] {
+        for current in ["","A","B","C","D","xy","xx","日","本","🦊"] {
+            for (kind,native,live) in [(LayoutKind::Select,true,true),(LayoutKind::Text,true,true),
+                (LayoutKind::Select,false,true),(LayoutKind::Select,true,false)] {
+                let mut s = vec![kind as u32,native as u32,live as u32,current.len() as u32,items.len() as u32];
+                for &(present,t,r) in &items {
+                    s.extend([present as u32,t.len() as u32,r.len() as u32]);
+                }
+                s.extend(current.bytes().map(u32::from));
+                for &(_,t,r) in &items {
+                    s.extend(t.bytes().chain(r.bytes()).map(u32::from));
+                }
+                emit(21,&s,&exact_core_layout::option_case(kind,native,live,current,&items));
+            }
+        }
+    }
+}
+
+fn reservations() {
+    for end in [3,4] {
+        for values in [["日本", "文字", "🔖"], ["a", "a", "b"], ["", "", "x"]] {
+            let mut s = Vec::new();
+            for (slot,op,text) in [(7,0,""),(7,1,""),(7,2,values[0]),(7,2,values[0]),
+                (320,2,"third"),(2,2,"first"),(0,3,""),(320,2,values[1]),(2,1,""),
+                (7,2,values[2]),(0,end,""),(7,0,""),(7,0,""),(320,1,""),(2,1,""),
+                (0,4,""),(99,2,"missing")] {
+                s.extend([slot,op,text.len() as u32]);
+                s.extend(text.bytes().map(u32::from));
+            }
+            emit(22,&s,&exact_core_layout::reservation_trace(&s));
+        }
+    }
+}
+
+fn payloads() {
+    for mode in [2,3] {
+        for size in [1,9,63,64] {
+            let mut src=vec![mode];
+            for i in 0..size {
+                let mut row=[i%9,i+3,50-i%50,0,0,0,0,0];
+                match row[0] {
+                    0=>{row[5]=i%8;if i%2!=0 {row[3]=i+1;row[4]=13;}},
+                    2=>{row[5]=4*(i%4);if i%4>=2 {row[6]=i*65535;}row[7]=i%17;},
+                    4=>row[6]=i*65535,
+                    7|8=>{row[1]=0;row[2]=0;row[3]=i*2;row[4]=1;if row[0]==7 {row[7]=i%17;}},
+                    _=>(),
+                }
+                src.extend(row);
+            }
+            emit(23,&src,&exact_core_layout::payload_trace(&src));
+        }
+    }
+}

@@ -73,7 +73,9 @@ fn main() {
         for (k, t) in c["table"].as_array().unwrap().iter().enumerate() {
             let prefix = t["prefix"].as_str().unwrap();
             let method = t.get("method").map(|v| v.as_str().unwrap());
-            let times = t.get("times").map(|v| v.as_integer().unwrap() as u32);
+            let times = t
+                .get("times")
+                .map(|v| u32::try_from(v.as_integer().unwrap()).unwrap());
             let delay = t.get("after").map_or(0, |v| v.as_integer().unwrap() as u64);
             let park = t.get("park").is_some_and(|v| v.as_bool().unwrap());
             let p = blob.len();
@@ -98,7 +100,7 @@ fn main() {
                 action: Action::Answer(Reply::Response {
                     status: 200,
                     headers: vec![],
-                    body: vec![k as u8],
+                    body: vec![u8::try_from(k).unwrap()],
                 }),
                 after: delay,
                 park,
@@ -385,7 +387,7 @@ fn leases() {
             let force = i > 0 && next() % 4 == 0;
             e.ask("GET", force);
             forced.push(force as u8);
-            cancel.push((j + 1) as u8);
+            cancel.push(u8::try_from(j + 1).unwrap());
             if i > 0 {
                 cancel.swap(j, next() as usize % (j + 1));
             }
@@ -394,7 +396,7 @@ fn leases() {
         let sent = transport
             .take_started()
             .into_iter()
-            .map(|w| w.capability.info().ticket as u8)
+            .map(|w| u8::try_from(w.capability.info().ticket).unwrap())
             .collect::<Vec<_>>();
         let mut aborts = vec![];
         for ticket in &cancel {
@@ -402,7 +404,11 @@ fn leases() {
             l.pump(&mut e, &mut transport, 0);
             let tokens = transport.take_aborted();
             assert!(tokens.len() <= 1);
-            aborts.push(tokens.first().map_or(0, |t| t.info().ticket as u8));
+            aborts.push(
+                tokens
+                    .first()
+                    .map_or(0, |t| u8::try_from(t.info().ticket).unwrap()),
+            );
         }
         println!("pub fn test_loader_leases_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn loader_leases(forced: {}, cancel: {}, expected: {}, started: {})\n",lit(&forced),lit(&cancel),lit(&aborts),lit(&sent));
     }

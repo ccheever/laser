@@ -1,10 +1,11 @@
 """Keep the reference tree read-only. Change only implementation bodies in scratch."""
+from . import calls
 import os, re, shutil, subprocess
 from pathlib import Path
 
 
 def overlay(rust, scratch, abi):
-    root = scratch/'overlay'
+    root = scratch/'stock'
     if not root.exists():
         shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git','target','.lake'))
     package = root/'engine/core-engine'
@@ -42,20 +43,35 @@ fn main() {
 }
 #[cfg(any(test, exact_native))]
 '''+Path('oracle/adapter/video.rs').read_text()+code[b:]
-    (package/'src/carried.rs').write_text(code)
+    (package/'src/carried.rs').write_text(calls.carried(code))
+    helpers=(source/'publication_helpers.rs').read_text()
+    (package/'src/publication_helpers.rs').write_text(calls.publication(helpers))
     sites=(source/'sites.rs').read_text()
     (package/'src/sites.rs').write_text(Path('oracle/adapter/sites.rs').read_text()+'\n'+sites[sites.index('#[cfg(test)]'):])
     return root
 
 
 def integrated(rust, scratch, abi):
-    root=overlay(rust,scratch,abi)
+    root=scratch/'stock'
+    if not root.exists():
+        shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git','target','.lake'))
+    for path in ['Cargo.lock','engine/core-engine/Cargo.toml','engine/core-engine/src/carried.rs',
+                 'engine/core-engine/src/sites.rs','engine/core-engine/src/publication_helpers.rs']:
+        shutil.copy2(rust/path,root/path)
+    bindings=root/'engine/core-engine/fields-bindings'
+    if bindings.exists(): shutil.rmtree(bindings)
     report={}
+    # Run all other integration targets separately even when contract
+    # fails to compile. Keep the original full crate command as the gate.
+    others=[a for path in sorted((rust/'engine/core-engine/tests').glob('*.rs'))
+            if path.stem!='contract' for a in ('--test',path.stem)]
     for label, tree, package, args in [
+        ('stock',root,'exact-core-engine',['--test','contract']),
         ('worker',root,'exact-engine-worker',[]),
         ('library',root,'exact-core-engine',['--lib']),
         ('engine',root,'exact-core-engine',[]),
-        ('stock',rust,'exact-core-engine',['--test','contract'])]:
+        ('other_tests',root,'exact-core-engine',others)]:
+        if label=='worker': overlay(rust,scratch,abi)
         cmd=['cargo','test','--offline','--locked','-p',package,*args]
         print(label,*cmd,flush=True)
         log=scratch/(label+'.log')
@@ -66,6 +82,8 @@ def integrated(rust, scratch, abi):
         report[label]=dict(command=' '.join(cmd),exit=result.returncode,
                            passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
         if result.returncode:
-            report[label]['failure']=output[-1600:].replace(str(tree),'$TREE').replace(str(scratch),'$TMPDIR')
+            begin=output.find('error[')
+            error=output[begin:begin+1600] if begin>=0 else output[-1600:]
+            report[label]['failure']=error.replace(str(tree),'$TREE').replace(str(scratch),'$TMPDIR')
         print(report[label],flush=True)
     return report

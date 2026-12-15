@@ -132,3 +132,25 @@ pub fn pc_settings(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if op==23: return pc_limits_validate(src)
 	if op==24: return pc_physics_config_validate(src:, edit dst:)
 	return 255
+
+const PC_INVALID: u32=1
+const PC_FREQUENCY_RANGE: u32=2
+const PC_SWEEP_DOMAIN: u32=3
+const PC_INCOMPATIBLE_PATHS: u32=4
+const PC_PRESCRIBED_SQUEEZE: u32=5
+const PC_OVERFLOW: u32=6
+const PC_CAPACITY: u32=7
+const PC_SUBNORMAL_ENVIRONMENT: u32=8
+const PC_BOUND_RATE: u32=0
+const PC_BOUND_COORDINATE: u32=1
+const PC_BOUND_SUPPORT: u32=2
+const PC_BOUND_RADIUS: u32=3
+
+@export_abi
+pub fn pc_max_hz(bits: u32) -> f32:
+	return f32_from_bits(bits)
+
+pub fn pc_capacity_error(field: u32, required, limit: u64) -> PcStepError:
+	var tag: u32=0
+	if not pc_capacity(required:, limit:): tag=PC_CAPACITY
+	return PcStepError(tag:, field:, bound: 0, value_bits: 0, low: 0, high: 0, left_source: 0, right_source: 0, required:, limit:)

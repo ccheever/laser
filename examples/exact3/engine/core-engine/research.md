@@ -186,7 +186,14 @@ and benchmark driver, so it cannot apportion memory to either path.
 The earlier and later medians differ even on the Rust side. Measurements
 on this shared runner do not establish a stable speed ratio.
 
-## Final integration
+[observed] On 378c10b8 a repeat of the same 500,000-colour benchmark
+under load gave [nine pairs](oracle/bench-current.tsv) with medians of
+37,847,698 ns Rust and 23,660,945 ns K. Both paths again produced the
+same checksum in every pair. The combined process peak was 2,304 KiB.
+The large timing spread reinforces the need for separate controlled
+measurements before drawing a performance conclusion.
+
+## Paint-only integration
 
 [observed] The lead scope reached rung 2. See [the report](REPORT.md)
 and [raw results](evidence.json). On each platform the production join
@@ -198,7 +205,7 @@ were rejected by value tests. Surviving untested behavior could still
 include deeper ancestry, extreme storage sizes and platform-specific
 configuration combinations.
 
-[observed] The final bridge passed 41 worker tests and 89 engine library
+[observed] The paint bridge passed 41 worker tests and 89 engine library
 tests with four ignored. The stock and adapted full-check blocker remains
 E0063. The diagnostic with regenerated external input passed 326 tests,
 six ignored. Its total includes library cases. It does not show that the
@@ -223,7 +230,7 @@ trace. This does not check general viewport conversion.
 The four link combinations are compared against public edits and routes.
 Retirement uses the hello fixture of initial_tests. The first probe
 records the external trace. Private checks exercise poll and release order.
-No test file is credited. The engine group check passed nine tests on all
+No test file is credited. The initial engine group check passed nine tests on all
 three native arms and Wasm, and refused nineteen changes. The paint timing
 baseline does not measure this queue.
 
@@ -287,3 +294,41 @@ The checked schema helpers retain their original snapshot. The newer
 schema common file reserves SC_NONE minus one for short writes. That
 value already names unsupported features in the visitor. Adopting the
 new capacity result requires changing those two cases together.
+
+## Mutation sampling
+
+Run `oracle/mutations.sh` to apply kmutate's default seed and at most
+40 mutations per implementation file. Each isolated copy replays the
+committed inputs. The [file totals](oracle/mutation-results.json) include
+the source hashes. Of 382 generated changes 373 failed their commands.
+The [nine survivors](mutation-survivors.tsv) are equivalent on the tested
+input domain. The audit checks line content and refuses unexplained
+survivors or stale explanations. These figures are separate from the
+targeted behavioral mutations refused by value assertions in check.sh.
+The generator offered no changes to the constant colour table. A direct
+table regeneration check and exhaustive RGB sweep protect that table.
+
+The first engine launch check stopped on an ambiguous mutation of
+`return 6`. The retirement test now matches the preceding ready check
+too. The isolated audit initially lacked RUST_TREE and failed before
+seeding. It now supplies that environment variable. An earlier shell
+loop encountered an unexpected EOF while the launcher was being edited.
+The affected files were rerun after fixing the script. No mutation gets
+credit for a failing baseline.
+
+## Joined library checks
+
+The combined graph built from 21 inputs with 636 approved and 452
+residual sites on each target. The [engine evidence](engine/evidence.json)
+records 15 passing tests on each arm and 39 refused targeted changes.
+The joined library matched the public Rust trace byte-for-byte for all
+235 observations, including six root opens and six saved-image cases.
+The raw event and publication callbacks still run in Rust. The K trace
+compares the order and the decisions for which it has K owners.
+
+An additional scratch overlay made with oracle/adapter/run.py and
+the same joined archive ran `cargo test --offline --locked -p
+exact-core-engine --lib --features development`. It passed 94 and
+ignored four, including the debug workload and generated fresh-session
+comparison in the passing set. This extra feature run is outside the
+default check and does not advance the coverage rung.
