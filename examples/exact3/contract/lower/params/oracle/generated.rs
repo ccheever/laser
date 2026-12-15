@@ -553,6 +553,36 @@ fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
     v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
 }
 fn witnesses() {
+    for value in [
+        ParamValue::Number(f64::MAX.next_down()),
+        ParamValue::Number(f64::MAX),
+        ParamValue::Number(f64::INFINITY),
+        ParamValue::Str("1.7976931348623155e308".into()),
+        ParamValue::Str("1.7976931348623157e308".into()),
+        ParamValue::Str("1.7976931348623159e308".into()),
+    ] {
+        let mut p = token("a#C", "x");
+        p.param.kind = "number".into();
+        p.param.attrs.push(ParamAttr { name: "step".into(), value, span: Span::default() });
+        let ps = [p];
+        let (got, a) = names::declared(&ps);
+        let (want, b) = params::declared(&ps);
+        assert_eq!((errors(got), a), (errors(want), b), "{:?}", ps[0].param.attrs);
+    }
+    for second in ["t", "u"] {
+        let mut ps = [token("a#C", "p0"), token("b#C", "p1")];
+        ps[0].full = "a#C.x".into();
+        ps[1].full = "b#C.y".into();
+        ps[0].token = "t".into();
+        ps[1].token = second.into();
+        let got = names::Resolver::new(&ps, &[]);
+        let want = params::Resolver::new(&ps, &[]);
+        for q in ["a#C.x", "b#C.y"] {
+            assert_eq!(got.resolve(q).unwrap().param.name, want.resolve(q).unwrap().param.name,
+                "second token {second:?}, query {q:?}");
+        }
+    }
+
     use cl_ffi::*;
     let mut file=contract_syntax::parse("component App\n  params\n    x: length = \"4px\"\n    y: number = \"2\"\n  view\n    text \"t\"\n").unwrap();
     file.components[0].params.identity = Some("app.forma#App".into());

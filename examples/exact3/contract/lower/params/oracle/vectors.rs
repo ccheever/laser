@@ -1004,6 +1004,46 @@ fn projections() {
 }
 
 fn audit_edges() {
+    use contract_syntax::params::{ParamAttr, ParamValue};
+    for value in [
+        ParamValue::Number(f64::MAX.next_down()),
+        ParamValue::Number(f64::MAX),
+        ParamValue::Number(f64::INFINITY),
+        ParamValue::Str("1.7976931348623155e308".into()),
+        ParamValue::Str("1.7976931348623157e308".into()),
+        ParamValue::Str("1.7976931348623159e308".into()),
+    ] {
+        let mut p = token("a#C", "x");
+        p.param.kind = "number".into();
+        let text = value.text();
+        p.param.attrs.push(ParamAttr { name: "step".into(), value, span: Span::default() });
+        let (errors, bad) = params::declared(std::slice::from_ref(&p));
+        assert!(bad.is_empty());
+        let mut msg = String::new();
+        let mut rows = vec![];
+        for e in errors {
+            assert_eq!(e.id, "forma-param-step");
+            msg.push_str(&e.message);
+            rows.extend([4, msg.len() as u32]);
+        }
+        println!("declared\t{}\t{}\t{}\t{}\t{}", hex(&p.full), hex(&p.param.kind),
+            pairs(&[("step", &text)]), hex(&msg), words(&rows));
+    }
+    for second in ["t", "u"] {
+        let mut ps = [token("a#C", "p0"), token("b#C", "p1")];
+        ps[0].full = "a#C.x".into();
+        ps[1].full = "b#C.y".into();
+        ps[0].token = "t".into();
+        ps[1].token = second.into();
+        let index = params::Resolver::new(&ps, &[]);
+        for q in ["a#C.x", "b#C.y"] {
+            let got = index.resolve(q).unwrap();
+            assert!(std::ptr::eq(got, params::resolve(&ps, &[], q).unwrap()));
+            let ordinal = ps.iter().position(|t| std::ptr::eq(t, got)).unwrap();
+            println!("resolve\t{}\t{}\t0\t{ordinal}\t\t{}", bindings(&ps, &[]), hex(q), index.names_a_param(q) as u32);
+        }
+    }
+
     for (full, value, name, ids) in [
         ("a#foo", "param.f00000000.foo.bar", "foo", vec![]),
         ("a#Card.r", "", "a#Card.r", vec!["a#Card"]),
