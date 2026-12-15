@@ -43,6 +43,7 @@ def lifecycle(path):
                  Path('oracle/adapter/session.rs').read_text() + '\n')
     src = replace(src, 'self.activity == SessionActivity::Suspended',
                   'k::ce_lifecycle_suspended(&self.queue).unwrap()')
+    src = replace(src, 'detail: "Suspended".into(),', 'detail: ce_engine_detail(7, ""),')
     src = replace(src, 'self.presented = true;',
                   'assert!(k::ce_lifecycle_presented(&mut self.queue, true).unwrap());', 2)
     src = replace(src, 'self.presented |= verdict == Verdict::Accepted;',

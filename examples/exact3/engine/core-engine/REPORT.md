@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at f871cbfb9
+## Coverage by highest rung at 2cd2451f3
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -545,3 +545,23 @@ timeout. kmutate exited 1 after rejecting 39. The sole survivor at line
 38 is the same equivalent capacity comparison. Its tie and adjacent
 values are tested. The equivalence audit exited zero and the result
 is recorded in oracle/index-audit.json with the implementation hash.
+
+## Compiler change during verification
+
+The 107-input graph verified and built on 2f0700f0 with 8,983
+approvals and 7,763 residuals on each target. The concurrent engine
+run reported 31 passes per arm and Wasm and 126 rejected mutations.
+The compiler changed during its mutations. The initial selection
+probe also stopped at the compiler pin assertion. Runs spanning the
+change are historical diagnostics and cannot certify one compiler.
+
+The merge at 2cd2451f3 updated windows and fields with no change in
+rung counts. Four older base files remain, in state, native and
+snapshot. The 109-input graph includes windows/wide.lsrk. A full
+check started with the new compiler.
+
+On 9d7587d8 the engine built for both targets with 251 approvals and
+195 residuals. The 13 product and error observations and 960 resource
+traces matched. All 33 tests passed per native arm and Wasm. All seven
+selection and refusal mutations were rejected. See
+engine/oracle/selection-comparison.json.

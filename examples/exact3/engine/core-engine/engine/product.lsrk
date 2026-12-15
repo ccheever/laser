@@ -39,3 +39,34 @@ fn ce_product_loans(data, edits, routes, native, linked, router, viewport, uses_
 	if data and viewport: mask=mask|4
 	if data and uses_data: mask=mask|8
 	return mask
+
+// A product's explicit style column wins. Route links receive checked
+// dispatch only when both the product and the plan link routing.
+@export_abi
+fn ce_product_selection(custom, routes, linked: bool) -> u32:
+	var actions: u32=0
+	if not custom: actions=1
+	if routes and linked: actions=actions|2
+	return actions
+
+// A short loan receives no prefix. Return the required UTF-8 length,
+// reserving SC_NONE for an invalid selector, text or extent.
+fn ce_detail_bytes(first, last: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if first.len>=SC_SHORT or last.len>=SC_SHORT-first.len: return SC_NONE
+	let n=first.len+last.len
+	if n>dst.len: return n
+	let at=sc_copy(edit dst:,pos:0,s:first)
+	return sc_copy(edit dst:,pos:at,s:last)
+
+@export_abi
+fn ce_engine_detail(tag: u32, url: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return ce_detail_bytes(first:b"use a representable viewport and body font",last:b"",edit dst:)
+	if tag==2: return ce_detail_bytes(first:b"layout.font-range",last:b"",edit dst:)
+	if tag==3: return ce_detail_bytes(first:b"routes.tab: regenerate the product links with its tabs",last:b"",edit dst:)
+	if tag==5: return ce_detail_bytes(first:b"session is already open",last:b"",edit dst:)
+	if tag==7: return ce_detail_bytes(first:b"Suspended",last:b"",edit dst:)
+	if not sc_utf8(url): return SC_NONE
+	if tag==4: return ce_detail_bytes(first:url,last:b"",edit dst:)
+	if tag==6: return ce_detail_bytes(first:url,last:b" launches at a location the table refuses",edit dst:)
+	return SC_NONE

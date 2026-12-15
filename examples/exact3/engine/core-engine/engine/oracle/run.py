@@ -14,6 +14,7 @@ import post
 import clock
 import turn
 import resources
+import selection
 from sides import literal
 from stack import boolean, driver
 
@@ -41,11 +42,15 @@ def suite(text):
             width, height, font, error = args
             status = [None, "use a representable viewport and body font", "layout.font-range"].index(error)
             tests += f'\tif ce_product(width:{width},height:{height},font:{font})!={status}: return false\n'
+            if error:
+                tests += f'\tif not ce_test_detail(tag:{status},url:b"",expected:{literal(error.encode())}): return false\n'
         elif kind == 'tabs':
             select, mask, bit, flags, error = args
             assert error in (None, 'routes.tab: regenerate the product links with its tabs')
             tests += (f'\tif ce_product_tabs(routes:true,selected:{select},properties:{mask},bit:{bit},scanned:true,'
                       f'tabs:ce_test_tabs(flags:{literal(bytes(flags))}))!={2 if error else 0}: return false\n')
+            if error:
+                tests += f'\tif not ce_test_detail(tag:3,url:b"",expected:{literal(error.encode())}): return false\n'
         elif kind == 'reads':
             reads.extend(struct.pack('<IQIQ', *args))
         elif kind == 'admit':
@@ -62,6 +67,8 @@ def suite(text):
             url, before, accepted, after = args
             expected = 1 if not accepted else 2 if after != before else 3
             tests += f'\tif ce_open(routes:true,router:false,opened:{boolean(bool(before))},url:{literal(url.encode())})!={expected}: return false\n'
+            if not accepted:
+                tests += f'\tif not ce_test_detail(tag:4,url:{literal(url.encode())},expected:{literal(url.encode())}): return false\n'
         elif kind == 'kept':
             mode, image, path, cold, live, clean = args
             assert path == '/item/42'
@@ -100,11 +107,11 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests() + clock.tests() + turn.tests() + resources.tests()
+    return tests + measure.tests() + post.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests()
 
 
 def mutations():
-    return resources.mutations() + turn.mutations() + [
+    return selection.mutations() + resources.mutations() + turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -237,6 +244,8 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    chosen = (base / 'selection.jsonl').read_text()
+    assert selection.capture(c) == chosen
     saved = (base / 'resources.jsonl').read_text()
     assert resources.capture(c) == saved
     journals = (base / 'turn.jsonl').read_text()
@@ -247,6 +256,7 @@ def main():
     assert post.capture(c) == events
     assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    assert selection.capture(c, adapted=True) == chosen
     assert resources.capture(c, adapted=True) == saved
     assert turn.capture(c, adapted=True) == journals
     assert clock.capture(c, adapted=True) == turns
@@ -254,10 +264,11 @@ def main():
     assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(resource_traces=len(saved.splitlines()), journal_traces=len(journals.splitlines()), clock_traces=len(turns.splitlines()), post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
+    entry.update(selection_traces=len(chosen.splitlines()), resource_traces=len(saved.splitlines()), journal_traces=len(journals.splitlines()), clock_traces=len(turns.splitlines()), post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
                  read_traces=counts.count('reads'), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
-    entry['commands'] += ['rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',
+    entry['commands'] += ['rustc engine/oracle/selection.rs with stock product and projection then adapter',
+                          'rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',
                           'rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations',
                           'rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a',
                           'rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations',

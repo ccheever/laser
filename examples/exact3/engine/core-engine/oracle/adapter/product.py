@@ -1,6 +1,9 @@
 """Supply the typed plan loans in the disposable product constructor."""
 
 
+from pathlib import Path
+
+
 def install(text, replace, splice):
     text = replace(text, 'use viewport::{after, layout_refusal, release_room, sample};',
                    'use viewport::{after, layout_refusal, release_room};')
@@ -13,12 +16,15 @@ fn ce_plan_tabs(plan: &exact_plan::Plan) -> u32 {
     image.extend(plan.routes.iter().map(|r| r.tab as u32));
     ce_bindings::ce_plan_tabs(&mut image).unwrap()
 }''')
+    text = splice(text, '        let links = Links {\n            // Explicit product metrics',
+                  '        let sample = sample(host.viewport)',
+                  Path('oracle/adapter/selection.rs').read_text())
+    text += '\n' + Path('oracle/adapter/detail.rs').read_text()
     text = splice(text, '        let sample = sample(host.viewport)', '        Self::build_shell(', '''
         let v = host.viewport;
         match ce_bindings::ce_product(v.width.to_bits(), v.height.to_bits(), v.font.to_bits()).unwrap() {
             0 => (),
-            1 => return Err("use a representable viewport and body font".into()),
-            2 => return Err(LayoutRefusalKey::FontRange.key().into()),
+            tag @ (1 | 2) => return Err(ce_engine_detail(tag, "")),
             _ => unreachable!(),
         }
         let sample = (Constraints::from_points(v.width, v.height).unwrap(),
@@ -38,7 +44,7 @@ fn ce_plan_tabs(plan: &exact_plan::Plan) -> u32 {
                 exact_core_plan::TABS, tabs.is_some(), tabs.unwrap_or(0)).unwrap() {
                 0 => break,
                 1 => tabs = Some(ce_plan_tabs(plan)),
-                2 => return Err("routes.tab: regenerate the product links with its tabs".into()),
+                2 => return Err(ce_engine_detail(3, "")),
                 _ => unreachable!(),
             }
         }

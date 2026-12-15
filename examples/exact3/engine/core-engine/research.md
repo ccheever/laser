@@ -1057,3 +1057,22 @@ the returned URL or complete refusal, the stored image and the exact
 order of count, row, fetch, decode and boot calls. All 960 combinations
 matched. The two resource tests plus the shared Unicode test passed on
 all three arms and Wasm, and eight targeted changes failed value tests.
+
+## Product links and launch refusals
+
+The stock constructor selects a style column independently of its
+measurement column. The eight combinations of explicit column,
+route selection and linked routes give the host exactly when the
+style column is absent. Only selected, linked routes request the
+checked wrapper. The differential probe gives the host, explicit
+column and route distinct integer identities and observes both the
+resulting pair and the measurement index. It keeps another field
+untouched to test the struct update. The stand-in used for this probe
+only increments a route ID. The disposable engine uses routing::checked.
+
+The same probe copies the stock projection error expression for five
+URLs, including NUL and non-ASCII text. It compares all bytes. A
+short destination must remain untouched. The typed adapter lends the
+K result to String::from_utf8 and still supplies Rust reason and fix
+constants, layout refusals and verdict formatting. The check is
+recorded in engine/oracle/selection-comparison.json.

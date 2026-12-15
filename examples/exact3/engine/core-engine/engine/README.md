@@ -202,3 +202,17 @@ The shared core-data predicate decides eligibility. Finish on 0 or 1
 and pass that answer to ce_open_kept. Token 3 rejects an invalid cursor.
 Session presence, the data flag, account key and empty ordinary image
 can settle the initial request without reading the plan.
+
+## Product links and refusal text
+
+ce_product_selection returns two bits. The low bit requests the host
+column. Otherwise retain the explicit style column. The second bit
+requests checked route links. Keep routing absent when it is clear.
+The column index for measurement always uses the host.
+
+ce_engine_detail writes UTF-8 bytes without a terminator. Call with
+empty storage to size the output. A short loan is unchanged. SC_NONE
+means invalid input. Tags 1 through 7 select viewport, font, tabs,
+unknown URL, already open, projection failure and suspension in order.
+Only the two URL cases read the URL. The adapter lends valid Rust str
+bytes and transports the result as a String.
