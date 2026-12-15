@@ -25,7 +25,7 @@ planned interface, including the shared records that await a full store pass.
 
 ## What runs
 
-The seventeen files in sources.txt form one K module. The first imports the
+The eighteen files in sources.txt form one K module. The first imports the
 text and SHA-256 providers from base snapshot 006 and cs_state_of from
 Contract syntax. oracle/vendor.py stages the state API with its constant
 and four helpers from unchanged syntax files. At the crate join, stage
@@ -36,11 +36,15 @@ the providers once and use the group's order after shared.lsrk.
   token keys to resolve the spelling left by earlier operations. A set
   or conditional unset may respell a library parameter. A whole unset
   preserves its spelling. Rust supplies the resolver and app metadata.
-* K selects written attributes, distinguishes literals from expressions,
+* K selects written attributes, combines expression tags,
   orders row edits, validates digests and finds replacement ranges. It
   rewrites state blocks and parameter sections over parsed declarations.
   Rust still supplies Contract parsing, formatting, lowering, traversal
-  order, some diagnostic text and the outer transaction.
+  order, expression tags, JSON decoding, numeric display, some diagnostic text and the outer transaction.
+* cli_edit_plan builds an arena of typed rows over borrowed path bytes.
+  It chooses Contract files, schedules placed rows before named edits and
+  restores, then reports the first absent operation target. Rust supplies
+  payloads, applies each command, and submits changed files for approval.
 * K compares ordered history keys and finds current and overlapping rows,
   checks comments before unsets, chooses revert dispositions, and computes
   inverses, restored bytes and unified diffs. The combined adapter uses
@@ -73,9 +77,10 @@ Packet results start with zero for success or one for an error message.
 
 ## Reproduction
 
-Source the lane environment or provide LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN
-and RUST_TREE. Use the pinned Rust tree and offline Cargo cache. The
+Provide LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and RUSTUP_TOOLCHAIN.
+RUST_TREE selects the Rust checkout and defaults to EXACT3_BASE.
+Set CARGO_TARGET_DIR and LASER_CACHE_DIR to reuse warm caches.
+Otherwise the check creates scratch directories. Use the pinned Rust tree and offline Cargo cache. The
 harness works in a disposable copy under CARGO_TARGET_DIR. Rust tests
 are unchanged. All normal comparisons use committed answers.
 
@@ -84,16 +89,24 @@ are unchanged. All normal comparisons use committed answers.
 | ./check.sh | Run the standalone replay, group checks and sampled mutations, then the combined provider checks and integration suites. Both phases report failures. See evidence.json and oracle/trace.json. |
 | ./check.sh --group | Fresh capture, differential sweeps, Lean, three K builds, Node, targeted mutations and the 82 linked cases. |
 | ./check.sh --k-only | Build both libraries without Rust, replay all group cases and the selected provider vectors across four targets. Writes oracle/standalone.json. |
-| ./check.sh audit | Four seed-1 kmutate samples per production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
+| ./check.sh audit | Twelve seed-6 kmutate samples per production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
 | ./check.sh audit --retry | Retest files with survivors in the last audit using the same seed, retain the initial evidence and record the new results. |
 | ./check.sh trace | Link the additional K design provider, compare generated designs, run bypass checks and record per-test K calls. Add --suites for the combined broad Forma and package runs. |
 | python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
 | ./check.sh bench | Nine alternating optimized sample pairs and a separate paired-process memory measurement. |
 
-The group has 1,775 lines in sources.txt's production files. Scaffolding
-includes 815 lines of Rust adapters, 767 lines of other oracle Rust,
-1,145 lines of Python, 8 lines of JavaScript, 204 K guard lines and the
-27-line shell entry. The repro directory adds 29 Python lines and 15 K
+The default exits 0 for a clean pass, 1 for discrepancies or a harness
+error and 2 for reproduced baseline failures. The underlying Cargo exits,
+failed test names, status differences and target failures are recorded.
+See AUDIT-RESPONSE.md and mutation-survivors.tsv. The detached group can
+run --k-only with no Rust checkout and no adjacent vendor tree. The
+published base digests live in oracle/base.json. Inside the repository
+the check also compares the latest snapshot byte for byte.
+
+The group has 1,844 lines in sources.txt's production files. Scaffolding
+includes 875 lines of Rust adapters, 853 lines of other oracle Rust,
+1,269 lines of Python, 8 lines of JavaScript, 374 K guard lines and the
+39-line shell entry. The repro directory adds 29 Python lines and 15 K
 lines. Vendored sources account for 490 base, 1,590 syntax and 3,906
 Forma lines. These counts exclude generated bindings, recorded vectors
 and build output. See NOTES.md for the history entry point's spelling.

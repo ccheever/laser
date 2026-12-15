@@ -10,8 +10,11 @@ def prepare():
     original=(src/'forma_contract.rs').read_text()
     pre=original[original.index('fn state_edit('):].split('\n}')[0]+'\n}\n'
     pre=pre.replace('fn state_edit(', 'fn preformat(').replace('contract_syntax::fmt::format(&joined(&all, newline)).map_err(|e| e.message)','Ok(joined(&all, newline))')
+    # Exercise the edit body independently of which surface spellings parse.
+    projected='fn projected(text:&str,op:&ContractOp,style:&TestStyle)->Result<String,String>{\n'+pre[pre.index('    let (mut all, newline)'):]
+    projected=projected.replace('contract_syntax::Attr','TestAttr')
     with (src/'forma_contract.rs').open('a') as f:
-        f.write('\n'+(here/'split_vectors.rs').read_text()+pre+(here/'adapter/state_projection.rs').read_text()+(here/'state_vectors.rs').read_text()+(here/'adapter/declarations.rs').read_text()+(here/'selection_vectors.rs').read_text())
+        f.write('\n'+(here/'split_vectors.rs').read_text()+pre+projected+(here/'adapter/state_projection.rs').read_text()+(here/'state_vectors.rs').read_text()+(here/'adapter/declarations.rs').read_text()+(here/'selection_vectors.rs').read_text())
     with (src/'forma_param_lines.rs').open('a') as f: f.write('\n'+(here/'param_vectors.rs').read_text())
     p=src/'forma_ops.rs'
     p.write_text(p.read_text().replace('fn parse_ops(', 'fn stock_ops(')+'\n'+(here/'capture.rs').read_text()+(here/'extra.rs').read_text())
@@ -28,10 +31,10 @@ def collect():
         r=subprocess.run(suite,cwd=tree,env=env,stdout=log,stderr=subprocess.STDOUT)
     log=(work/'capture.log').read_text()
     print(log[-1200:])
-    r.check_returncode()
+    import suites
+    outcome=dict(suites.summary(log),exit=r.returncode,command=' '.join(suite))
     cases=re.findall(r'^test (forma_\w+::\w+) \.\.\. ok$',log,re.M)
-    assert cases
-    return cases
+    return cases,outcome
 if __name__=='__main__':collect()
 
 def inputs():

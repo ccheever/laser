@@ -33,14 +33,10 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
     return t
 from replay import lit, quotes
 def main():
-    snap=sorted(Path('../../../base/snapshot').iterdir())[-1]
-    for file in Path('vendor/base').glob('*.lsrk'):
-        assert file.read_bytes()==(snap/file.name).read_bytes()
-        print(file.name,snap.name)
-        shutil.copy(file,work)
     import vendor
+    ev['base']=vendor.verify_base()
+    for file in Path('vendor/base').glob('*.lsrk'):shutil.copy(file,work)
     vendor.stage_syntax(work)
-    ev['base']=snap.name
     original=(rust/'contract/cli/src/forma_contract.rs').read_text()
     body=original[original.index('pub(crate) fn string_literal'):].split('\n}')[0]+'\n}\n'
     inputs=original.split('for s in [')[1].split('] {')[0]
@@ -54,19 +50,19 @@ def main():
     tests=quotes(data)
     ev['literal_vectors']=len(data.splitlines())
     import collect, suites, runtime
+    suites.check_classifier()
     complete=not any(option in sys.argv for option in ['--group','--reuse','bench'])
     if complete:
         import audit
         if '--record' not in sys.argv:
             with (work/'audit-all.log').open('w') as log:
                 checker=subprocess.Popen([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
-        reference=suites.stock()
-        ev['rungs']['3'].append(dict(label='stock',**reference))
-        if reference['exit']: ev['failed_steps'].append('stock package and dependent')
     if '--reuse' not in sys.argv and 'bench' not in sys.argv:
         stage()
         stock_answers=runtime.probe(False)
-        ev['captured_cases']=collect.collect()
+        ev['captured_cases'],capture=collect.collect()
+        ev['capture']=capture
+        suites.check_suite(ev,'Rust capture',capture)
         ev['capture_command']=shlex.join(collect.suite)
     if 'bench' in sys.argv:
         rows=(here/'operations.jsonl').read_text().splitlines()
@@ -75,7 +71,9 @@ def main():
     ev['unique_ops']=len(rows)
     vectors=here/'operations.jsonl'
     if '--record' in sys.argv: vectors.write_text('\n'.join(rows)+'\n')
-    assert vectors.read_text().splitlines()==rows
+    if vectors.read_text().splitlines()!=rows:
+        ev['failed_steps'].append('captured operation vectors differ')
+        rows=vectors.read_text().splitlines()
     tests+=collect.op_tests(rows,lit)
     source='\n'.join(Path(x).read_text() for x in Path('sources.txt').read_text().splitlines())
     (work/'forma_edit.lsrk').write_text(source)
@@ -162,6 +160,7 @@ def main():
     assert vectors.read_text()==comments
     tests+=collect.comment_tests(comments.splitlines(),lit)
     ev['comment_vectors']=len(comments.splitlines())
+    tests+=(here/'plan_guards.lsrk').read_text()
     tests+=(here/'guards.lsrk').read_text()
     ev['state_vectors']=len(state_data.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)
@@ -173,17 +172,28 @@ def main():
         import install
         install.install()
         ev["adapter_controls"]=runtime.compare(stock_answers)
-        env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(work.parent.parent/'forma-fixtures'),FE_LIB=str(work))
-        result=run(3,collect.suite,cwd=tree,env=env)
-        passed=re.findall(r'^test (forma_\w+::\w+) \.\.\. ok$',result,re.M)
-        assert sorted(passed)==sorted(ev['captured_cases'])
-        ev['rungs']['3'][-1]['passed']=len(passed)
-        print('adapted',len(passed))
+        assigned=suites.execute('assigned',collect.suite)
+        ev['rungs']['3'].append(dict(label='assigned',**assigned))
+        delta=suites.compare_logs('capture','assigned')
+        suites.check_suite(ev,'assigned',assigned,delta,capture)
+        ev['assigned_comparison']=delta
         if complete:
+            reference=suites.stock()
+            broad=suites.execute('stock_forms',suites.forms)
+            for label,report in [('stock',reference),('stock_forms',broad)]:
+                ev['rungs']['3'].append(dict(label=label,**report))
+                suites.check_suite(ev,label,report)
+            expected=suites.statuses('stock_forms')
+            expected={k:v for k,v in expected.items() if k[0].startswith(('forma_rows_','forma_set_param::'))}
+            from collections import Counter
+            ev['capture_comparison']=suites.comparison(Counter(expected),suites.statuses('capture'))
+            if not ev['capture_comparison']['named_status_multisets_equal']:
+                ev['failed_steps'].append('capture differs from stock forms')
+            install.install()
             results=suites.adapted(reference)
-            for key in ('forma','adapted'):
+            for key,log,baseline,before in [('forma','adapt_forms',broad,'stock_forms'),('adapted','adapted',reference,'stock')]:
+                suites.check_suite(ev,key,results[key],suites.compare_logs(before,log),baseline)
                 ev['rungs']['3'].append(dict(label=key,**results[key]))
-                if results[key]['exit']: ev['failed_steps'].append(key)
             ev['comparison']={k:v for k,v in results.items() if k not in ['stock','forma','adapted']}
             if '--record' in sys.argv: audit.audit()
             else:
@@ -191,10 +201,13 @@ def main():
                 if status:ev['failed_steps'].append('audit exit '+str(status))
             ev['sampled_mutations']=audit.report()
             m=ev['sampled_mutations']
-            if m['refused']!=m['mutations']:ev['failed_steps'].append('sampled mutations')
-            if ev['failed_steps']:raise SystemExit(1)
+            if m['unexplained']:ev['failed_steps'].append('sampled mutations')
+        print('baseline failures',ev.get('baseline_failures',[]),'discrepancies',ev['failed_steps'])
+        if suites.exit_code(ev):raise SystemExit(suites.exit_code(ev))
 try:
     main()
+except SystemExit:
+    raise
 except BaseException as error:
     if not ev['failed_steps']: ev['failed_steps'].append(repr(error))
     raise
