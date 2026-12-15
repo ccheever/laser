@@ -20,13 +20,24 @@ def library(name, paths):
     src.write_text("\n".join(Path(x).read_text() for x in paths))
     if name=="launch": src.write_text(src.read_text().expandtabs(2))
     source=src.read_text()
-    missing=set(re.findall(r"\b((?:loc_|rt|num_|loader_|base_|ea_|model_)\w+)\(",source))-set(re.findall(r"fn (\w+)\(",source))
+    missing=set(re.findall(r"\b((?:loc_|rt|num_|loader_|base_|ea_|model_|plan_)\w+)\(",source))-set(re.findall(r"fn (\w+)\(",source))
     assert not missing,missing
-    b=json.loads(run(laser,"build",src,"--release","--lean","--target=native64","--emit-abi",d,"--json"))
+    prefix=["--symbol-prefix","launch_"] if name=="launch" else []
+    b=json.loads(run(laser,"build",src,*prefix,"--release","--lean","--target=native64","--emit-abi",d,"--json"))
     w=json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/f"{name}.wasm","--json"))
     run("clang","-std=c11","-O3","-ffp-contract=off","-fstack-usage","-c",d/f"{name}.c","-o",d/f"{name}.o")
     run("llvm-ar","rcsD",d/f"lib{name}.a",d/f"{name}.o")
     return {target:dict(approved=i["lean_approved"],residual=i["lean_total"]-i["lean_approved"],source_sha256=hashlib.sha256(source.encode()).hexdigest()) for target,i in (("native64",b),("wasm32",w))}
+pending=[]
+def challenge(name,base,tests,mutations):
+    for old,new in mutations:
+        assert base.count(old)==1,old
+        bad=d/"mutation.lsrk"
+        bad.write_text(base.replace(old,new)+"\n"+tests)
+        result=run(laser,"test",bad,"--target=native64","--json",refuse=True)
+        print(name,"rejected",old,result[:220])
+        assert json.loads(result)["failed"] > 0,result[:500]
+
 def replay(name, tests, mutations):
     base=(d/f"{name}.lsrk").read_text()
     path=d/f"{name}_tests.lsrk"
@@ -37,13 +48,7 @@ def replay(name, tests, mutations):
     wasm=d/f"{name}_tests.wasm"
     run(laser,"build",path,"--release","--lean","--target=wasm32","-o",wasm)
     assert int(run("node","oracle/wasm.mjs",wasm))==json.loads(out)["passed"]
-    for old,new in mutations:
-        assert base.count(old)==1,old
-        bad=d/"mutation.lsrk"
-        bad.write_text(base.replace(old,new)+"\n"+tests)
-        result=run(laser,"test",bad,"--target=native64","--json",refuse=True)
-        print("Rejected",old,result[:220])
-        assert json.loads(result)["failed"] > 0,result[:500]
+    pending.append((name,base,tests,mutations))
     return dict(arms=json.loads(out)["arms"]+["wasm32"],tests=json.loads(out)["passed"],generated=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=mutations)
 lib=library("loader",Path("modules").read_text().split())
 if not bench: paths_lib=library("launch",Path("launch_modules").read_text().split())
@@ -66,7 +71,8 @@ ev={"exact3":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "laser":os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
     "compiler_sha256":hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "host":platform.platform(),
-    "rung1":{"commands":["laser build NAME.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
+    "rung1":{"commands":["laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
+                         "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json",
                          "clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c NAME.c -o NAME.o",
                          "llvm-ar rcsD libNAME.a NAME.o"],
@@ -148,4 +154,6 @@ ev["rung3"]={"commands":["python3 oracle/harvest.py stock","python3 oracle/works
              "stock":reference,"integrated":actual,
              "matching_trace_files":len(stock),"observations":sum(v[0] for v in stock.values()),
              "only_test_marker":[k for k,v in stock.items() if not v[0]]}
+for task in pending:
+    challenge(*task)
 Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")

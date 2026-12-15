@@ -1,3 +1,4 @@
+vendor/base/text.lsrk
 vendor/location/entity.lsrk
 vendor/location/store.lsrk
 vendor/location/url.lsrk
@@ -5,6 +6,8 @@ vendor/location/maps.lsrk
 vendor/location/model.lsrk
 vendor/location/index.lsrk
 vendor/location/values.lsrk
+vendor/location/input.lsrk
+vendor/location/hooks.lsrk
 vendor/location/codec.lsrk
 vendor/location/prefix.lsrk
 vendor/location/grouped.lsrk
