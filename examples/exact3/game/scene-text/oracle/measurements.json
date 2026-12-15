@@ -1,15 +1,15 @@
 {
-  "source_sha256": "eab8a6a316cd4bf6a9f6a7c2ce3ee3ac60f17037d5483eae5d2d1a5ed9551331",
+  "source_sha256": "52fd420ba57080cc38216219b5b8b271f4f89d65a5dad0a58e67ca61521891be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "passed": 2,
   "output": [
-    "test checker_bars ... description: 7351 bytes, exported in 94.875\u00b5s, read in 29.291\u00b5s",
-    "Lantern Field's file: 58.167\u00b5s (bar 50 ms)",
-    "10,000 entities (527616 bytes): 19.573958ms (bar 150 ms); 1,250: 2.178209ms",
-    "test resident_times ... check of 5290 bytes, 40 rows: cold 133.666333ms, warm median 205.417\u00b5s, warm 95th 273.375\u00b5s",
-    "bake of 5290 bytes, 40 rows: cold 4.847291ms, warm median 922.375\u00b5s, warm 95th 1.248458ms"
+    "test checker_bars ... description: 7351 bytes, exported in 95.083\u00b5s, read in 35.25\u00b5s",
+    "Lantern Field's file: 69.291\u00b5s (bar 50 ms)",
+    "10,000 entities (527616 bytes): 20.798458ms (bar 150 ms); 1,250: 2.664708ms",
+    "test resident_times ... check of 5290 bytes, 40 rows: cold 149.302208ms, warm median 200.083\u00b5s, warm 95th 283.209\u00b5s",
+    "bake of 5290 bytes, 40 rows: cold 6.257916ms, warm median 1.23525ms, warm 95th 1.47625ms"
   ],
   "reached": {
     "measure": [
@@ -26,9 +26,11 @@
     "st_ambiguity",
     "st_args",
     "st_bake_charge",
+    "st_baked_fields",
     "st_canonical",
     "st_cycles",
     "st_decimal",
+    "st_diagnostics",
     "st_digits",
     "st_emitting",
     "st_end_mark",

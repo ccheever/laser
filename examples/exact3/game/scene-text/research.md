@@ -68,7 +68,8 @@ owns the guard, maps platform errors, supplies paths and handles the early
 publication development seed. The resident interface
 returns cumulative frame ends after validating the entire header. Payload UTF-8
 is checked independently for each field. K selects the verb and writes the
-common JSON replies. Rust supplies diagnostic arrays and edit output. The description envelope and look
+common JSON replies, diagnostic arrays and encoded bake fields. Rust supplies
+diagnostic fields and edit output. The description envelope and look
 digest use the game data port and the core content digest. The emission walk
 uses K arenas for its explicit stack and child cursors. Rust resolves the
 include names to indices before that walk. K receives encoded look rows and
@@ -286,8 +287,8 @@ and dependency locations, including package-specific build directories.
 The script checks provider copies, compiles the joined K directly and
 places generated code, bindings, vectors, comparison results, overlays and
 receipts under CARGO_TARGET_DIR. Generating answers in record mode
-produced byte-identical copies of all 18 files. Running k with RUST_TREE
-unset built the library and exercised Wasm in a Git archive. The full
+reproduced the current 18 files after adding lexer and resident cases.
+Running k with RUST_TREE unset built the library and exercised Wasm in a Git archive. The full
 check in the same archive left the crate unchanged. These measurements
 are from macOS arm64. Linux x86-64 was not available for execution.
 
@@ -301,8 +302,8 @@ counts without requiring those allocations. Projected slice sizes beyond
 the ABI and resource exhaustion remain untested end to end.
 
 The retained path charge multiplies with saturation. A division guard
-and ordinary product linked on native, but the Wasm linker requested
-__multi3. The implementation splits each operand into 32-bit halves.
+and ordinary product linked on native on 9d7587d8. The Wasm linker
+requested __multi3. A standalone rerun on 91ed8193 now links on Wasm. The implementation splits each operand into 32-bit halves.
 Two nonzero high halves already exceed the maximum. Otherwise at most
 one cross product is nonzero. Check it before the left shift and saturate
 the last addition. The probes exercise exact products and both overflow
@@ -317,7 +318,7 @@ the native development build with Lean and all checks enabled. The
 which let the shorter native join pass Lean's cutpoint checks.
 The command in README.md applies to all 16 implementation files.
 
-The seed-one sample used 40 changes in each of 15 modules and all 24
+The previous seed-one sample used 40 changes in each of 15 modules and all 24
 sites in types.lsrk. Every unchanged copy passed. Of the 624 changes,
 47 initially survived. kmutate counted 577 nonzero exits, including four
 timeouts inside the runner. Reapplying those four confirmed the timeout
@@ -336,11 +337,39 @@ and lex 53 and 114. [The table](mutation-survivors.tsv) includes the
 reason for each and retains explanations for earlier samples. The sample
 is separate from the directed mutations in the normal full check.
 
+## Independent review and follow-up
+
+The reviewer confirmed the five complete files. See the
+[audit response](AUDIT-RESPONSE.md) for the missing long-escape test,
+the new successful-answer control in the integrated bindings and the
+portable Wasm result hash. The changed lexer streams exercise a real
+consumer that continued to pass when an experimental adapter discarded
+the K result. This is separate from the negative control that raises an
+ABI error. No alternate lexer remains in the integrated code.
+
+A resident diagnostic now crosses as a row of five cumulative byte ends
+and two coordinates. K validates the entire layout and UTF-8 before
+producing any JSON. It quotes the file, identifier, path, message and
+display text and emits decimal coordinates, labels, commas and brackets.
+The Rust adapter still gathers these fields and invokes the integrated
+Diagnostic display implementation for the final text. A second operation
+takes encoded part bytes, the two digests and the projected values. It
+writes the lowercase hexadecimal payload and zero-padded digest fields.
+The mixed baker still selects the kind of part and supplies the digests.
+The Rust comparison extracts the original array formatter and only the
+formatting tail of baked from the pinned source. Every transport input
+now also compares these two results. Probe cases cover every short output
+length for representative replies, including the final closing byte.
+
+The [seed-five sample](AUDIT-RESPONSE.md#additional-mutation-sample)
+records the changes caught by the new tests, the equivalent edits and
+two timed-out loops reproduced separately with an iteration limit.
+
 ## Timing and outstanding costs
 
 The [paired run](oracle/bench-final.csv) uses the joined library.
 For seven alternating pairs of 400,000 path operations the median time
-was 20.078 ms in K and 60.707 ms in Rust. Median process peaks were
+was 47.667 ms in K and 106.241 ms in Rust. Median process peaks were
 2,424,832 and 2,490,368 bytes respectively. Every checksum was 6,500,000.
 The workload includes result allocation and one refusal in four calls.
 The measurements reflect load on a shared machine.
@@ -349,20 +378,20 @@ The [optimized tests](oracle/measurements.json) use the mixed tool with
 instrumented bindings. The times include the remaining Rust work.
 
 ```text
-test checker_bars ... description: 7351 bytes, exported in 94.875µs, read in 29.291µs
-Lantern Field's file: 58.167µs (bar 50 ms)
-10,000 entities (527616 bytes): 19.573958ms (bar 150 ms); 1,250: 2.178209ms
-test resident_times ... check of 5290 bytes, 40 rows: cold 133.666333ms, warm median 205.417µs, warm 95th 273.375µs
-bake of 5290 bytes, 40 rows: cold 4.847291ms, warm median 922.375µs, warm 95th 1.248458ms
+test checker_bars ... description: 7351 bytes, exported in 95.083µs, read in 35.25µs
+Lantern Field's file: 69.291µs (bar 50 ms)
+10,000 entities (527616 bytes): 20.798458ms (bar 150 ms); 1,250: 2.664708ms
+test resident_times ... check of 5290 bytes, 40 rows: cold 149.302208ms, warm median 200.083µs, warm 95th 283.209µs
+bake of 5290 bytes, 40 rows: cold 6.257916ms, warm median 1.23525ms, warm 95th 1.47625ms
 ```
 
 ## Runtime evidence
 
-The joined library on compiler 9d7587d8 had 1,634 Lean-approved sites
-and 1,070 residual checks, including providers. Node ran 903 path
-records on the 268,222-byte Wasm module. Optimized native, sanitized
-native and Pilot each passed 58 tests with 9,946 records in 18 vector
-files. All 60 directed mutations failed their applicable replay suites.
+The joined library on compiler 91ed8193 had 1,695 Lean-approved sites
+and 1,080 residual checks, including providers. Node ran 903 path
+records on the 271,573-byte Wasm module. Optimized native, sanitized
+native and Pilot each passed 72 tests with 9,991 records in 18 vector
+files. All 64 directed mutations failed their applicable replay suites.
 The generated native comparison covered one million inputs per
 family across paths, lexer, grammar, structure, numbers, durations and
 floats together, transport, colours, expansion budgets, controls, tuning
@@ -372,8 +401,9 @@ inputs also compare standalone identifier and key recognition.
 The Rust control and integrated tests each passed 211 active cases.
 Lantern Isle passed 11 and reached 19 K entries in its build dependency.
 There is no ordinary game runtime dependency. The scene-text trace
-contained 75 K bindings, including five from core content. Interrupting
-each of the 75 separately made an otherwise passing test fail. Of 213
+contained 77 K bindings, including five from core content. Interrupting
+each of the 77 separately made an otherwise passing test fail.
+Changing a successful answer for each entry separately also failed a test. Of 213
 cases including the separate measurements, 180 reached K directly
 on named test threads, 14 via isolated worker or child runs and 2
 in release measurements. The remaining 17 exercise independent metadata,
