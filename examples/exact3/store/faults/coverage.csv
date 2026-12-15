@@ -7,5 +7,5 @@ store/faults/src/native.rs,396,src,complete,3,masks.lsrk components.lsrk utf8.ls
 store/faults/tests/disk.rs,319,test,replayed,3,disk.lsrk driver.lsrk paths.lsrk crash.lsrk,11 debug cases including histories. One distinct trace exceeds Pilot destination limit
 store/faults/tests/explorer.rs,696,test,replayed,3,explorer.lsrk generated.lsrk subject.lsrk traversal.lsrk,All 30 original cases through K including the hourly search and seeded failures
 store/faults/tests/log/format.rs,151,test,replayed,3,disk.lsrk driver.lsrk view.lsrk,Original format fixture drives K file operations in active and hourly tests
-store/faults/tests/log/mod.rs,356,test,partial,1,disk.lsrk driver.lsrk explorer.lsrk,Original Subject drives active integration. Longer search only contributes script observations
+store/faults/tests/log/mod.rs,356,test,replayed,3,disk.lsrk driver.lsrk subject.lsrk traversal.lsrk,The original Log subject services K requests throughout both schedules
 store/faults/tests/native.rs,58,test,replayed,3,native.lsrk images.lsrk,Twelve image streams matched natively. One too large for Pilot
