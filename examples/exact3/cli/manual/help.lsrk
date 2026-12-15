@@ -64,10 +64,11 @@ fn xcli_parameters(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) ->
 	if op.target==0:
 		p=xcli_copy(edit dst:, at: p, text: b"Target: none.\n")
 	else:
+		let target=xcli_target(data:, row: op.target)
 		p=xcli_copy(edit dst:, at: p, text: b"Target: <")
-		p=xcli_text(data:, ref: data.read_u32_le(op.target), edit dst:, at: p)
+		p=xcli_text(data:, ref: target.name, edit dst:, at: p)
 		p=xcli_copy(edit dst:, at: p, text: b">, ")
-		p=xcli_need(data:, required: data.read_u32_le(op.target+4), help: data.read_u32_le(op.target+8), edit dst:, at: p)
+		p=xcli_need(data:, required: target.required, help: target.help, edit dst:, at: p)
 	let n=data.read_u32_le(op.args)
 	if n!=0: p=xcli_copy(edit dst:, at: p, text: b"Arguments:\n")
 	for i in 0..<n:

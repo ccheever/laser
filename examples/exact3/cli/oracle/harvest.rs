@@ -100,7 +100,14 @@ fn harvest_rows() {
         },
     ];
     let mut seed: u32 = 0x6cab0318;
-    for i in 0..32 {
+    // An empty-only column distinguishes zero width from one. A 128-byte
+    // help field starts with 0x80 in the packed loan, a useful boundary
+    // immediately after the last UTF-8 code unit of the flag name.
+    const LONG: &str = concat!(
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    );
+    for i in 0..34 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let op = OpSpec {
             verb: "δ help",
@@ -119,7 +126,14 @@ fn harvest_rows() {
             } else {
                 None
             },
-            flags: &FLAGS[..(seed % 3) as usize],
+            flags: match i {
+                32 => &[FlagSpec { name: "", help: "" }],
+                33 => &[FlagSpec {
+                    name: "λ",
+                    help: LONG,
+                }],
+                _ => &FLAGS[..(seed % 3) as usize],
+            },
             args: &ARGS[..((seed >> 4) % 5) as usize],
             side_effects: if seed & 64 != 0 {
                 &[SideEffect::Network, SideEffect::Device]

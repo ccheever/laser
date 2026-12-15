@@ -1,5 +1,5 @@
 import json
-from pathlib import Path
+from struct import unpack_from
 
 def lit(raw):
     if isinstance(raw, str):
@@ -10,6 +10,34 @@ def lit(raw):
 
 def rows(oracle):
     return list(map(json.loads, (oracle / 'cases.jsonl').read_text().splitlines()))
+
+
+def layout(data, cases):
+    """Check private decoders, including fields that never reach printed help."""
+    def fields(offset, n=1):
+        return unpack_from(f'<{n}I', data, offset)
+    ops = [(row, fields(row, 16)) for row, *_ in cases]
+    args = [(row, fields(row, 6)) for _, op in ops
+            for row in fields(op[9]+4, fields(op[9])[0])]
+    op_names = ('verb summary description handler hosts engine host_optional '
+                'target flags args effects progress cancellation refusals output refused')
+    arg_names = 'name kind positional required help bounds'
+    checks = ['pub fn test_xcli_private_layout() -> bool:']
+    def check(kind, names, item):
+        row, values = item
+        local = 'item' + str(len(checks))
+        checks.append(f'\tlet {local}=xcli_{kind}(data: XCLI_INPUT, row: {row})')
+        for name, value in zip(names.split(), values):
+            checks.append(f'\tif {local}.{name}!={value}: return false')
+    # Each optional reference and each boolean is nonzero at least once.
+    check('op', op_names, next(item for item in ops if item[1][15]))
+    flagged = next((r, op) for r, op in ops if op[5] and op[6] and op[7] and fields(op[7]+4)[0])
+    check('op', op_names, flagged)
+    target = flagged[1][7]
+    check('target', 'name required help', (target, fields(target, 3)))
+    check('arg', arg_names, next(item for item in args if item[1][2] and item[1][3]))
+    check('arg', arg_names, next(item for item in args if item[1][5]))
+    return '\n'.join(checks + ['\treturn true'])
 
 
 def render(oracle, page=True):
@@ -29,6 +57,7 @@ fn xcli_case(data: Slice[u8], row: u32, writes: bool, usage, verb: Slice[u8]) ->
     if m!=as_u64(verb.len) or not dst.as_slice().eq_at(0,verb): return false
     return xcli_verb(data:, row:, edit dst: dst.as_mut_slice().take_mut(verb.len-1))==m
 """.replace('    ', '\t')]
+    tests.append(layout(data, cases))
     for i,(offset, writes, usage, verb) in enumerate(cases):
         tests.append(f'pub fn test_xcli_row_{i}() -> bool:\n'
                      f'\treturn xcli_case(data: XCLI_INPUT, row: {offset}, writes: {str(writes).lower()}, '

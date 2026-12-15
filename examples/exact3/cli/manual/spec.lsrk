@@ -16,6 +16,10 @@ fn xcli_arg(data: Slice[u8], row: u32) -> XcliArg:
 	let a=data.tail(row)
 	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
 
+fn xcli_target(data: Slice[u8], row: u32) -> XcliTarget:
+	let t=data.tail(row)
+	return XcliTarget(name: t.read_u32_le(0), required: t.read_u32_le(4), help: t.read_u32_le(8))
+
 fn xcli_arg_name(data: Slice[u8], arg: XcliArg, edit dst: Slice[u8], at: u64) -> u64:
 	var p=at
 	if arg.positional==0:
@@ -37,10 +41,11 @@ fn xcli_usage_at(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) -> u
 		else:
 			p=xcli_copy(edit dst:, at: p, text: b" <host>")
 	if op.target!=0:
-		let required=data.read_u32_le(op.target+4)!=0
+		let target=xcli_target(data:, row: op.target)
+		let required=target.required!=0
 		if required: p=xcli_copy(edit dst:, at: p, text: b" <")
 		else: p=xcli_copy(edit dst:, at: p, text: b" [")
-		p=xcli_text(data:, ref: data.read_u32_le(op.target), edit dst:, at: p)
+		p=xcli_text(data:, ref: target.name, edit dst:, at: p)
 		if required: p=xcli_copy(edit dst:, at: p, text: b">")
 		else: p=xcli_copy(edit dst:, at: p, text: b"]")
 	let count=data.read_u32_le(op.args)

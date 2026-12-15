@@ -94,7 +94,7 @@ def build(body):
 
 def stage(with_page):
     shutil.copyfile(root/'shared.lsrk', work/'shared.lsrk')
-    imports = 'from "shared.lsrk" import XcliOp, XcliArg\n'
+    imports = 'from "shared.lsrk" import XcliOp, XcliArg, XcliTarget\n'
     table = (root/'manual/grammar.lsrk').read_text().splitlines()
     assert table[-1] == 'const XCLI_GRAMMAR: Slice[u8]='+lit((oracle/'grammar.bin').read_bytes())
     files = ['grammar', 'words', 'spec', 'help']
@@ -123,7 +123,7 @@ def mutations(body):
     seeds = [
         ('writes', 'op.effects)!=0', 'op.effects)==0'),
         ('usage', 'b" [host]"', 'b" <host>"'),
-        ('target', 'op.target+4)!=0', 'op.target+4)==0'),
+        ('target', 'target.required!=0', 'target.required==0'),
         ('argument', 'arg.positional==0', 'arg.positional!=0'),
         ('flags', 'b" [--"', 'b" [x-"'),
         ('top', 'b"exact: Exact', 'b"exact: exact'),

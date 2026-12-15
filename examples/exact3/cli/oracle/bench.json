@@ -2,332 +2,332 @@
   "samples": [
     {
       "rust": {
-        "ns": 9363333,
-        "rss_bytes": 9125888
+        "ns": 8596209,
+        "rss_bytes": 9240576
       },
       "prepared": {
-        "ns": 2532125,
-        "rss_bytes": 8749056
-      },
-      "matched": {
-        "ns": 986042,
-        "rss_bytes": 8863744
-      },
-      "project": {
-        "ns": 3627959,
-        "rss_bytes": 8880128
-      },
-      "control": {
-        "ns": 11755708,
-        "rss_bytes": 9109504
-      }
-    },
-    {
-      "control": {
-        "ns": 16061167,
-        "rss_bytes": 9388032
-      },
-      "project": {
-        "ns": 4017792,
-        "rss_bytes": 9011200
-      },
-      "matched": {
-        "ns": 1774750,
+        "ns": 2305375,
         "rss_bytes": 8896512
       },
-      "prepared": {
-        "ns": 3080084,
-        "rss_bytes": 8945664
-      },
-      "rust": {
-        "ns": 9774000,
-        "rss_bytes": 9273344
-      }
-    },
-    {
-      "rust": {
-        "ns": 14235042,
-        "rss_bytes": 9371648
-      },
-      "prepared": {
-        "ns": 2482208,
-        "rss_bytes": 8781824
-      },
       "matched": {
-        "ns": 1488792,
-        "rss_bytes": 8765440
+        "ns": 986625,
+        "rss_bytes": 8798208
       },
       "project": {
-        "ns": 5558250,
-        "rss_bytes": 9027584
+        "ns": 3306667,
+        "rss_bytes": 8962048
       },
       "control": {
-        "ns": 14888875,
+        "ns": 9618833,
         "rss_bytes": 9240576
       }
     },
     {
       "control": {
-        "ns": 9624667,
+        "ns": 8888750,
         "rss_bytes": 9224192
       },
       "project": {
-        "ns": 3620709,
-        "rss_bytes": 9043968
+        "ns": 3599000,
+        "rss_bytes": 8896512
       },
       "matched": {
-        "ns": 1597000,
+        "ns": 1054500,
+        "rss_bytes": 8896512
+      },
+      "prepared": {
+        "ns": 2492334,
+        "rss_bytes": 8945664
+      },
+      "rust": {
+        "ns": 8821875,
+        "rss_bytes": 9256960
+      }
+    },
+    {
+      "rust": {
+        "ns": 8815875,
+        "rss_bytes": 9191424
+      },
+      "prepared": {
+        "ns": 2051833,
+        "rss_bytes": 8912896
+      },
+      "matched": {
+        "ns": 1067042,
+        "rss_bytes": 8896512
+      },
+      "project": {
+        "ns": 2987708,
+        "rss_bytes": 8994816
+      },
+      "control": {
+        "ns": 9039667,
+        "rss_bytes": 9076736
+      }
+    },
+    {
+      "control": {
+        "ns": 8295667,
+        "rss_bytes": 9224192
+      },
+      "project": {
+        "ns": 2965791,
+        "rss_bytes": 8847360
+      },
+      "matched": {
+        "ns": 1018833,
+        "rss_bytes": 8814592
+      },
+      "prepared": {
+        "ns": 2516708,
+        "rss_bytes": 8863744
+      },
+      "rust": {
+        "ns": 8960792,
+        "rss_bytes": 9011200
+      }
+    },
+    {
+      "rust": {
+        "ns": 8054875,
+        "rss_bytes": 8994816
+      },
+      "prepared": {
+        "ns": 2438917,
+        "rss_bytes": 8830976
+      },
+      "matched": {
+        "ns": 984292,
+        "rss_bytes": 8863744
+      },
+      "project": {
+        "ns": 3012459,
+        "rss_bytes": 8945664
+      },
+      "control": {
+        "ns": 8625125,
+        "rss_bytes": 9076736
+      }
+    },
+    {
+      "control": {
+        "ns": 8494875,
+        "rss_bytes": 9043968
+      },
+      "project": {
+        "ns": 3399625,
+        "rss_bytes": 8863744
+      },
+      "matched": {
+        "ns": 1039584,
         "rss_bytes": 8880128
       },
       "prepared": {
-        "ns": 2499833,
-        "rss_bytes": 8880128
+        "ns": 2104625,
+        "rss_bytes": 8863744
       },
       "rust": {
-        "ns": 9519667,
+        "ns": 8855167,
+        "rss_bytes": 9256960
+      }
+    },
+    {
+      "rust": {
+        "ns": 7974625,
+        "rss_bytes": 9273344
+      },
+      "prepared": {
+        "ns": 2487750,
+        "rss_bytes": 8880128
+      },
+      "matched": {
+        "ns": 1058958,
+        "rss_bytes": 8896512
+      },
+      "project": {
+        "ns": 3647458,
+        "rss_bytes": 9043968
+      },
+      "control": {
+        "ns": 8397792,
+        "rss_bytes": 9273344
+      }
+    },
+    {
+      "control": {
+        "ns": 8986917,
+        "rss_bytes": 9093120
+      },
+      "project": {
+        "ns": 3261708,
+        "rss_bytes": 8978432
+      },
+      "matched": {
+        "ns": 1085875,
+        "rss_bytes": 8798208
+      },
+      "prepared": {
+        "ns": 2353458,
+        "rss_bytes": 8732672
+      },
+      "rust": {
+        "ns": 9455542,
+        "rss_bytes": 9207808
+      }
+    },
+    {
+      "rust": {
+        "ns": 9621750,
+        "rss_bytes": 9322496
+      },
+      "prepared": {
+        "ns": 2104125,
+        "rss_bytes": 8814592
+      },
+      "matched": {
+        "ns": 1002250,
+        "rss_bytes": 8929280
+      },
+      "project": {
+        "ns": 3543000,
+        "rss_bytes": 8978432
+      },
+      "control": {
+        "ns": 8826542,
+        "rss_bytes": 9306112
+      }
+    },
+    {
+      "control": {
+        "ns": 7983958,
+        "rss_bytes": 9191424
+      },
+      "project": {
+        "ns": 3004417,
+        "rss_bytes": 8847360
+      },
+      "matched": {
+        "ns": 989000,
+        "rss_bytes": 8896512
+      },
+      "prepared": {
+        "ns": 2025375,
+        "rss_bytes": 8814592
+      },
+      "rust": {
+        "ns": 8902125,
         "rss_bytes": 9076736
       }
     },
     {
       "rust": {
-        "ns": 12217125,
-        "rss_bytes": 9207808
+        "ns": 9830000,
+        "rss_bytes": 9273344
       },
       "prepared": {
-        "ns": 7068250,
-        "rss_bytes": 8863744
+        "ns": 2285375,
+        "rss_bytes": 8945664
       },
       "matched": {
-        "ns": 1003625,
-        "rss_bytes": 8896512
+        "ns": 1028625,
+        "rss_bytes": 8863744
       },
       "project": {
-        "ns": 4320916,
-        "rss_bytes": 9142272
+        "ns": 3035083,
+        "rss_bytes": 8994816
       },
       "control": {
-        "ns": 9614083,
-        "rss_bytes": 9306112
+        "ns": 8614583,
+        "rss_bytes": 9224192
       }
     },
     {
       "control": {
-        "ns": 14184167,
-        "rss_bytes": 9289728
+        "ns": 8760625,
+        "rss_bytes": 9224192
       },
       "project": {
-        "ns": 3667500,
-        "rss_bytes": 9011200
+        "ns": 3682375,
+        "rss_bytes": 8945664
       },
       "matched": {
-        "ns": 1039542,
+        "ns": 1039375,
         "rss_bytes": 8830976
       },
       "prepared": {
-        "ns": 2495333,
-        "rss_bytes": 8880128
-      },
-      "rust": {
-        "ns": 10674000,
-        "rss_bytes": 9240576
-      }
-    },
-    {
-      "rust": {
-        "ns": 10120334,
-        "rss_bytes": 9322496
-      },
-      "prepared": {
-        "ns": 3933583,
-        "rss_bytes": 8945664
-      },
-      "matched": {
-        "ns": 3180250,
+        "ns": 2063917,
         "rss_bytes": 8896512
       },
-      "project": {
-        "ns": 3725292,
-        "rss_bytes": 8994816
-      },
-      "control": {
-        "ns": 9391042,
+      "rust": {
+        "ns": 8302458,
         "rss_bytes": 9093120
       }
     },
     {
+      "rust": {
+        "ns": 8252458,
+        "rss_bytes": 9289728
+      },
+      "prepared": {
+        "ns": 2005834,
+        "rss_bytes": 8929280
+      },
+      "matched": {
+        "ns": 997500,
+        "rss_bytes": 8880128
+      },
+      "project": {
+        "ns": 2916041,
+        "rss_bytes": 8896512
+      },
       "control": {
-        "ns": 10040875,
+        "ns": 8757292,
+        "rss_bytes": 9256960
+      }
+    },
+    {
+      "control": {
+        "ns": 8991208,
+        "rss_bytes": 9076736
+      },
+      "project": {
+        "ns": 3641709,
+        "rss_bytes": 8994816
+      },
+      "matched": {
+        "ns": 1031458,
+        "rss_bytes": 8847360
+      },
+      "prepared": {
+        "ns": 2316416,
+        "rss_bytes": 8978432
+      },
+      "rust": {
+        "ns": 9122708,
+        "rss_bytes": 9256960
+      }
+    },
+    {
+      "rust": {
+        "ns": 8201084,
+        "rss_bytes": 9289728
+      },
+      "prepared": {
+        "ns": 2468875,
+        "rss_bytes": 8814592
+      },
+      "matched": {
+        "ns": 1003250,
+        "rss_bytes": 8896512
+      },
+      "project": {
+        "ns": 2986500,
+        "rss_bytes": 9011200
+      },
+      "control": {
+        "ns": 8332375,
         "rss_bytes": 9273344
-      },
-      "project": {
-        "ns": 3747042,
-        "rss_bytes": 9060352
-      },
-      "matched": {
-        "ns": 1062875,
-        "rss_bytes": 8814592
-      },
-      "prepared": {
-        "ns": 2501500,
-        "rss_bytes": 8863744
-      },
-      "rust": {
-        "ns": 15311834,
-        "rss_bytes": 9420800
-      }
-    },
-    {
-      "rust": {
-        "ns": 14267500,
-        "rss_bytes": 9207808
-      },
-      "prepared": {
-        "ns": 9330958,
-        "rss_bytes": 8912896
-      },
-      "matched": {
-        "ns": 1855416,
-        "rss_bytes": 8847360
-      },
-      "project": {
-        "ns": 4994167,
-        "rss_bytes": 9093120
-      },
-      "control": {
-        "ns": 34187458,
-        "rss_bytes": 9158656
-      }
-    },
-    {
-      "control": {
-        "ns": 14530125,
-        "rss_bytes": 9240576
-      },
-      "project": {
-        "ns": 7425875,
-        "rss_bytes": 9175040
-      },
-      "matched": {
-        "ns": 1061292,
-        "rss_bytes": 8880128
-      },
-      "prepared": {
-        "ns": 6850000,
-        "rss_bytes": 8896512
-      },
-      "rust": {
-        "ns": 16612000,
-        "rss_bytes": 9175040
-      }
-    },
-    {
-      "rust": {
-        "ns": 22246916,
-        "rss_bytes": 9240576
-      },
-      "prepared": {
-        "ns": 6299833,
-        "rss_bytes": 8880128
-      },
-      "matched": {
-        "ns": 1736667,
-        "rss_bytes": 8929280
-      },
-      "project": {
-        "ns": 2927250,
-        "rss_bytes": 8978432
-      },
-      "control": {
-        "ns": 9575917,
-        "rss_bytes": 9175040
-      }
-    },
-    {
-      "control": {
-        "ns": 11225458,
-        "rss_bytes": 9207808
-      },
-      "project": {
-        "ns": 2956875,
-        "rss_bytes": 8994816
-      },
-      "matched": {
-        "ns": 1043167,
-        "rss_bytes": 8945664
-      },
-      "prepared": {
-        "ns": 3425833,
-        "rss_bytes": 8880128
-      },
-      "rust": {
-        "ns": 10633834,
-        "rss_bytes": 9158656
-      }
-    },
-    {
-      "rust": {
-        "ns": 10493959,
-        "rss_bytes": 9306112
-      },
-      "prepared": {
-        "ns": 2536875,
-        "rss_bytes": 8749056
-      },
-      "matched": {
-        "ns": 1010791,
-        "rss_bytes": 8863744
-      },
-      "project": {
-        "ns": 3739209,
-        "rss_bytes": 9060352
-      },
-      "control": {
-        "ns": 9710209,
-        "rss_bytes": 9158656
-      }
-    },
-    {
-      "control": {
-        "ns": 9793500,
-        "rss_bytes": 9158656
-      },
-      "project": {
-        "ns": 7491292,
-        "rss_bytes": 9027584
-      },
-      "matched": {
-        "ns": 1046875,
-        "rss_bytes": 8765440
-      },
-      "prepared": {
-        "ns": 2470000,
-        "rss_bytes": 8847360
-      },
-      "rust": {
-        "ns": 9790708,
-        "rss_bytes": 9158656
-      }
-    },
-    {
-      "rust": {
-        "ns": 33019208,
-        "rss_bytes": 9207808
-      },
-      "prepared": {
-        "ns": 6983167,
-        "rss_bytes": 8978432
-      },
-      "matched": {
-        "ns": 993959,
-        "rss_bytes": 8814592
-      },
-      "project": {
-        "ns": 3693125,
-        "rss_bytes": 8929280
-      },
-      "control": {
-        "ns": 10147875,
-        "rss_bytes": 9109504
       }
     }
   ],
@@ -337,33 +337,33 @@
   "grammar_bytes": 92102,
   "workload": "help::verb on all operation rows",
   "prepared": {
-    "percent": -72.95701220922079,
-    "low": -76.6223252763725,
-    "high": -61.13188556820358
+    "percent": -75.11027924152842,
+    "low": -76.72570221333673,
+    "high": -71.91422365344492
   },
   "project": {
-    "percent": -64.36798542856896,
-    "low": -72.19370736838661,
-    "high": -61.25355148642049
+    "percent": -63.17717670901863,
+    "low": -65.50480131123102,
+    "high": -60.08083345427695
   },
   "control": {
-    "percent": 0.028516834533309776,
-    "low": -21.30650214350758,
-    "high": 5.563600108860078
+    "percent": 0.7580588026921742,
+    "low": -7.422613983228265,
+    "high": 5.5184500782780255
   },
   "matched": {
-    "percent": -90.19011393256656,
-    "low": -92.19367304663712,
-    "high": -86.99550727177152
+    "percent": -88.2601423553051,
+    "low": -88.69351074264353,
+    "high": -87.78017039370567
   },
   "prepared_vs_matched": {
-    "percent": 150.97918362945455,
-    "low": 135.3522286251911,
-    "high": 402.9038231857438
+    "percent": 122.17766435775914,
+    "low": 104.7901921132457,
+    "high": 136.35220483641538
   },
   "project_vs_matched": {
-    "percent": 252.7995982846292,
-    "low": 126.7194113963682,
-    "high": 273.3395934422001
+    "percent": 206.05338659666032,
+    "low": 197.68253177174185,
+    "high": 241.29919393077287
   }
 }
