@@ -388,3 +388,38 @@ arm64” for six selection calls. The scratch build script now declares
 DIAG_ROOT and DIAG_BINDINGS as build inputs. The original test passed
 again with six successful returns per call. All 19 individual early
 returns broke the public API probe.
+
+## Compiler update 5 and wider suites
+
+The compiler changed during a default run. The driver now checks its
+executable digest before and after the run. I discarded the mixed
+evidence. After merging the integration branch I stopped the first
+restart because the lead had added presentation flags to selection.
+The new Rust reference records the bytecode, strings, catalogue and
+presentation bits independently. The joined adapter now uses the lead's
+install_selection helper and traces all four calls for each plan.
+The 139-source three-group join approved 5,034 of 8,049 sites and
+the complete 149-source join approved 5,562 of 8,866. All six label
+plans passed on three arms and the carried-style fault still broke
+three cases. The original Rust test traced 24 successful K calls.
+
+At 91ed8193, production retained 1,831 approvals and 947 run-time
+checks. A cold cache and absent Rust tree gave the same native output.
+The 864-case Wasm replay approved 3,953 sites and retained 1,357.
+The final benchmark used the same classification loop. Median time
+was 872,604 ns in Rust, 1,157,271 ns through K and 886,938 ns for
+the repeated Rust arm. One pair took 14,723,166 ns in Rust and
+7,417,167 ns in K. I kept the outlier and all eight raw samples in
+oracle/pairs.csv. Combined peak RSS was 4,915,200 bytes.
+
+The separate Cargo run began on 9d7587d8. The archive and bindings
+matched the new compiler's products by hash, including on a cold cache.
+The original count parser included one nested accessibility pass and
+one nested Caltrain failure. I grouped summaries by Cargo target and
+counted the final result for each of the 66 binaries. The full run
+passed 217, failed six and ignored 290. The six failing targets on the
+pin produced identical counts and diagnostics in both runs. See
+integration.json and baseline.json. The stale build advice, three
+missing fixture anchors and two unresolved Swift references join
+the library Swift ceiling as confirmed upstream failures. No test or
+product source was changed to accommodate them.
