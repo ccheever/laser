@@ -89,3 +89,9 @@ unchanged. This remains a partial build port. Syntax and type failures do not ye
 original source excerpts. Rust debug string escapes can differ for
 control and nonprinting characters in synthetic rows. The frozen table
 uses only the shared forms.
+
+The diagnostic table in the 0b618a2e6 snapshot includes DG_ROWS.
+The linked diagnostic reader now consumes that precomputed table
+at runtime. The 13-word TOML events still feed the operation table
+generator. Keep the matching reader from diag/vendor/toml. The 16-word
+layout in the separate base snapshot uses different field offsets.

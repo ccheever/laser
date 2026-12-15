@@ -6,6 +6,7 @@ envelope.lsrk
 output.lsrk
 operations.lsrk
 vendor/diag/apply.lsrk
+vendor/diag/bridge.lsrk
 vendor/diag/build.lsrk
 vendor/diag/catalog.lsrk
 vendor/diag/emit.lsrk
