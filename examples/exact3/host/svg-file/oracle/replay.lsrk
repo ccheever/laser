@@ -57,3 +57,66 @@ pub fn test_svg_budget() -> bool:
 	if svg_xml(s:,mode: 0,limit: 2,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(4),edit meta: meta.as_mut_slice())!=1: return false
 	if svg_xml(s:,mode: 0,limit: 2,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
 	return meta[0]==24 and meta[1]==2
+
+fn svg_check_decl(buf: Slice[u8],decl: Slice[u32],i: u32,want: Slice[u8],edit p: u32) -> bool:
+	let k=i*4
+	if not svg_expect(data: buf,i: decl[k],j: decl[k+1],want:,edit p:): return false
+	return svg_expect(data: buf,i: decl[k+2],j: decl[k+3],want:,edit p:)
+
+fn svg_css_case(s,tag,id,classes: Slice[u8],work: u32,left: u64,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var rules: FixedArray[u32,96]=fixed_new()
+	var decl: FixedArray[u32,96]=fixed_new()
+	var m: FixedArray[u32,10]=fixed_new()
+	m[6]=1048576
+	m[7]=10000
+	m[8]=50000
+	m[9]=64
+	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=0: return false
+	var p=svg_drops(buf: buf.as_slice(),rules: rules.as_slice().take(m[2]),want:)
+	if p==SVG_NONE: return false
+	var keys: FixedArray[u32,24]=fixed_new()
+	var offsets: FixedArray[u32,24]=fixed_new()
+	var order: FixedArray[u32,24]=fixed_new()
+	var hits: FixedArray[u32,24]=fixed_new()
+	var info: FixedArray[u32,2]=fixed_new()
+	info[0]=1000000
+	if svg_match(buf: buf.as_slice(),rules: rules.as_slice().take(m[2]),tag:,id:,classes:,edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
+	if info[0]!=work: return false
+	var ids: FixedArray[u32,24]=fixed_new()
+	var names: FixedArray[u64,96]=fixed_new()
+	let count=svg_ids(buf: buf.as_slice(),decl: decl.as_slice().take(m[3]),edit slots: names.as_mut_slice(),edit ids: ids.as_mut_slice())
+	if count==SVG_NONE: return false
+	let n=info[1]
+	if n>24: return false
+	if not svg_hits(buf: buf.as_slice(),decl: decl.as_slice(),ids: ids.as_slice(),hits: hits.as_slice(),n:,want:,edit p:,edit keys: keys.as_mut_slice()): return false
+	var slots: FixedArray[u64,96]=fixed_new()
+	let k=svg_winners(ids: keys.as_slice().take(n),edit slots: slots.as_mut_slice(),edit picks: order.as_mut_slice())
+	if k>24: return false
+	return svg_picks(buf: buf.as_slice(),decl: decl.as_slice(),hits: hits.as_slice(),order: order.as_slice(),k:,want:,edit p:,left:)
+
+fn svg_drops(buf: Slice[u8],rules: Slice[u32],want: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var j: u32=0
+	let stop=rules.len
+	while j<stop:
+		if rules[j]==0 and not svg_expect(data: buf,i: rules[j+1],j: rules[j+2],want:,edit p:): return SVG_NONE
+		j+=5
+	return p
+
+fn svg_hits(buf: Slice[u8],decl,ids,hits: Slice[u32],n: u32,want: Slice[u8],edit p: u32,edit keys: Slice[u32]) -> bool:
+	for i in 0..<n:
+		if not svg_check_decl(buf: buf,decl: decl,i: hits[i],want:,edit p:): return false
+		keys[i]=ids[hits[i]]
+	return true
+
+fn svg_picks(buf: Slice[u8],decl,hits,order: Slice[u32],k: u32,want: Slice[u8],edit p: u32,left: u64) -> bool:
+	var lens: FixedArray[u64,24]=fixed_new()
+	for i in 0..<k:
+		let at=hits[order[i]]
+		if not svg_check_decl(buf: buf,decl: decl,i: at,want:,edit p:): return false
+		let b=at*4
+		lens[i]=as_u64((decl[b+1]-decl[b])+(decl[b+3]-decl[b+2]))
+	return p==want.len and svg_applied(lengths: lens.as_slice().take(k),budget: 67108864)==left

@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 def joined():
     files=["vendor/base/text"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
-    files+="types lib text xml natural".split()
+    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css".split()
     return "\n".join(Path(x+".lsrk").read_text() for x in files)
 def collect(lib,xml):
     sniff=lib[lib.index("fn sniffing_reads"):lib.index("fn a_wordmark")]
@@ -21,12 +21,17 @@ def lit(raw):
 def make_cases(log):
     cases=[Path("oracle/replay.lsrk").read_text()]
     counts={}
-    for tag in ("VECTOR","XML","SIZE"):
+    for tag in ("VECTOR","XML","SIZE","CSS"):
         vectors=re.findall(tag+r" ([^\n]*)",log)
         counts[tag]=len(vectors)
         assert vectors
-        Path("oracle/"+tag.lower()+"s.txt").write_text("\n".join(vectors)+"\n")
+        Path("oracle/"+(tag.lower()+"_cases.txt" if tag=="CSS" else tag.lower()+"s.txt")).write_text("\n".join(vectors)+"\n")
         for i,row in enumerate(vectors):
+            if tag=="CSS":
+                s,t,key,classes,work,left,want=row.split(":")
+                expr=f"svg_css_case(s: {lit(s)},tag: {lit(t)},id: {lit(key)},classes: {lit(classes)},work: {work},left: {left},want: {lit(want)})"
+                cases.append(f'@export_abi\npub fn test_svg_css_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
+                continue
             a,b=row.split(":")
             expr=f"svg_sniff({lit(b)})=={a}" if tag=="VECTOR" else f"svg_{tag.lower()}_case(s: {lit(a)},want: {lit(b)})"
             cases.append(f'@export_abi\npub fn test_svg_{tag.lower()}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')

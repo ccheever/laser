@@ -60,6 +60,26 @@
       1
     ],
     [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
       "cargo test --offline --locked -p exact-svg-file -p contract-lower",
       0
     ]
@@ -67,25 +87,26 @@
   "vectors": {
     "VECTOR": 53,
     "XML": 53,
-    "SIZE": 32
+    "SIZE": 32,
+    "CSS": 24
   },
   "rung1": {
-    "approved": 543,
-    "residual": 307
+    "approved": 733,
+    "residual": 492
   },
   "rung2": {
     "ok": true,
-    "passed": 139,
+    "passed": 163,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 3282.98
+    "elapsed_ms": 6125.823
   },
-  "wasm": 139,
-  "mutations": 9,
+  "wasm": 163,
+  "mutations": 14,
   "integration": [
     109,
     18,

@@ -73,3 +73,33 @@ fn more(){
         natural(s.as_bytes());
     }
 }
+
+#[path="../src/css.rs"]
+mod css;
+#[test]
+fn sheets(){
+    for s in [
+        ".cls-1{fill:#f00;stroke:none}\n/* c */ path{fill:#0f0}\n#mark{fill:#00f !important}\n.cls-1.cls-2{fill:#ff0}\ng > path{fill:#000}\n@import url(x.css);",
+        "@keyframes spin { from { opacity: 1 } to { opacity: 0 } } .cls { fill: #c00 }\n@media (min-width: 1px) { .cls { fill: #0c0 } } rect { stroke: #00c }",
+        "path{A: A; b:b; a: C} path,rect {x: 1; b: important!important!important;} /*",
+        "path.cls-1#mark{fill:red}.cls-2.cls-1{a:b}.cls-1.no{fill:black}.cls-1#mark{X:y}",
+        "path#x#y,.😃,é,#mark{a:x}.cls-1{a:y}.cls-1{a:final}",
+        "path{a:b} path{a:c} .cls-1{d:e} @unclosed{",
+    ]{
+        let mut sheet=css::Sheet::default();
+        let mut dropped=vec![];
+        sheet.parse(s,&mut dropped).unwrap();
+        for (tag,id,list) in [("path","mark","cls-1 cls-2"),("rect","","cls-1 cls-1"),("rect","","cls"),("é","","")]{
+            let mut work=1000000;
+            let matched=sheet.matching(tag,Some(id),&list.split_whitespace().collect::<Vec<_>>(),&mut work).unwrap();
+            let winners=sheet.winners(&matched);
+            let mut left=67108864;
+            css::charge_applied(&winners,&mut left).unwrap();
+            let mut bytes=vec![];
+            for d in &dropped{field(&mut bytes,d);}
+            for d in &matched{field(&mut bytes,sheet.name(d.0));field(&mut bytes,&d.1);}
+            for (n,v) in winners{field(&mut bytes,n);field(&mut bytes,v);}
+            println!("CSS {}:{}:{}:{}:{work}:{left}:{}",hex(s.as_bytes()),hex(tag.as_bytes()),hex(id.as_bytes()),hex(list.as_bytes()),hex(&bytes));
+        }
+    }
+}

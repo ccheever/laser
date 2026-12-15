@@ -24,3 +24,20 @@ private budget exercises overrun and retry under Pilot. The K exact-num
 files are unchanged. The native adapter borrows XML only for the call and
 allocates Rust Strings when exposing the result. It doubles the rows and
 retries on insufficient capacity.
+
+## Stylesheets
+
+Twenty-four sheet queries add raw matching order, dropped selectors,
+winners, remaining work and remaining applied bytes. All 163 K checks
+across the port passed under laser test and Node, and 14 mutations
+failed. Private budget fixtures run via the original Cargo tests.
+The first Wasm replay failed Lean at svg_css_case. Splitting inspection
+of drops, hits and picks into separate functions resolved the failure.
+The CSS code uses snapshot 002 table and order for interning, winner
+positions and the stable specificity sort. The committed alphanumeric
+transition table comes from enumerating Rust char::is_alphanumeric.
+Shared blocks are ranges in a flat declaration vector. Selection scans
+all rules instead of indexing candidates by bucket. Class membership
+is linear. This can cost more on large unmatched sheets. On work
+exhaustion during candidate selection a different visitation order may
+leave different unused credit. The public error remains the same.
