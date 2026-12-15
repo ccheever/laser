@@ -8,3 +8,7 @@ migration.lsrk
 resolution.lsrk
 attributes.lsrk
 signatures.lsrk
+nodes.lsrk
+statements.lsrk
+branches.lsrk
+matches.lsrk

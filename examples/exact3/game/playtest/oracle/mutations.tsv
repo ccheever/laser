@@ -23,7 +23,7 @@ gesture	offset=total	offset=steps
 gesture	x+(f32_to_f64(b)-x)	x-(f32_to_f64(b)-x)
 gesture	if release: n=2	if release: n=1
 gesture	vw>4294967295.0	vw<4294967295.0
-gesture	f64_round((f32_to_f64(x)/d)*64.0)	f64_round((f32_to_f64(x)/d)*32.0)
+gesture	pt_round((f32_to_f64(x)/d)*64.0)	pt_round((f32_to_f64(x)/d)*32.0)
 gesture	if not pt_finite(x) or not pt_finite(y): return 2	if not pt_finite(x) or not pt_finite(y): return 3
 gesture	sx>2147483647.0	sx>0.0
 gesture	if not pt_finite(scale) or scale<=0.0: return 3	if not pt_finite(scale) or scale<=0.0: return 2
@@ -164,3 +164,7 @@ protocol	state_bytes<=1800-input_bytes	state_bytes<1800-input_bytes
 protocol	if loaded and before==after	if loaded and before!=after
 protocol	if phase==1: return 6	if phase==1: return 7
 delta	if not pt_retain(tick:,data: now	if not pt_retain(tick: 0,data: now
+round	base_round(f64_to_bits(x))	base_round(f64_to_bits(0.0))
+limits	PT_MAX_CHECKPOINTS: u32=32	PT_MAX_CHECKPOINTS: u32=31
+identity	h.code==0 and (h.logic!=logic or h.content!=content)	h.code==0 and (h.logic!=logic and h.content!=content)
+identity	if v<3 or v>5:	if v<=3 or v>5:

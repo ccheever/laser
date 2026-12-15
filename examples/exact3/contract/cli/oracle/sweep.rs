@@ -17,7 +17,7 @@ mod quote;
 extern crate self as cli_k;
 use cap::cli_cap_diagnostics;
 use lines::cli_unified;
-use quote::cli_excerpt;
+use quote::{cli_excerpt, cli_quoted};
 #[path = "diff_adapter.rs"]
 mod diff_adapter;
 #[allow(dead_code)]
@@ -61,7 +61,60 @@ fn paths() -> Vec<CompileError> {
     paths
 }
 
+#[path = "diff_fault.rs"]
+mod diff_fault;
+#[path = "excerpt_fault.rs"]
+mod excerpt_fault;
+
+fn skip(entry: &str) -> bool {
+    std::env::args().nth(1).as_deref() == Some(entry)
+}
+
+fn check_adapter() {
+    let path = Path::new("probe.contract");
+    std::fs::write(path, "disk\n").unwrap();
+    let mut error = paths().remove(0);
+    error.file = Some(path.into());
+    error.span.line = 1;
+    error.span.col = 1;
+    error.span.end_col = 2;
+    let quote = original::quoted("disk", 1, 1, 2);
+    let list = vec![error.clone()];
+    let checks = [
+        (
+            "excerpt",
+            excerpt_fault::excerpt(&error) == contract::excerpt(&error),
+        ),
+        (
+            "excerpt_with",
+            excerpt_fault::excerpt_with(&error, |_| Some("overlay".into()))
+                == original::quoted("overlay", 1, 1, 2),
+        ),
+        ("quoted", excerpt_fault::quoted("disk", 1, 1, 2) == quote),
+        (
+            "cap_diagnostics",
+            excerpt_fault::cap_diagnostics(list.clone()).len()
+                == contract::cap_diagnostics(list).len(),
+        ),
+        (
+            "unified",
+            diff_fault::unified("x", "a", "b") == diff::unified("x", "a", "b"),
+        ),
+    ];
+    std::fs::remove_file(path).unwrap();
+    for (name, matched) in checks {
+        if !matched && skip(name) {
+            println!("mismatch {name}");
+            std::process::exit(7);
+        }
+    }
+    assert!(checks.iter().all(|(_, ok)| *ok));
+}
+
 fn main() {
+    if std::env::args().len() > 1 {
+        return check_adapter();
+    }
     let docs = documents();
     for a in &docs {
         for b in &docs {

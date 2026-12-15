@@ -11,7 +11,9 @@ fn snapshot(mut file:File,blob:Blob)->Result<Vec<u8>>{
             3=>file.read_exact(&mut bytes),
             4=>file.read_exact(&mut [0]),
             5=>{
-                status=if delivery_k::transfer::del_hash_ok(&bytes,&blob.sha256).unwrap(){0}else{3};
+                status=match transfer_blob(bytes.as_slice(),blob,io::sink()){
+                    Ok(())=>0,Err(Error::BlobDigest)=>3,Err(e)=>return Err(e)
+                };
                 continue
             },
             6=>return Ok(bytes),

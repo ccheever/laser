@@ -1,0 +1,122 @@
+// The tags follow core-layout. Preserve raw float bits for emitted
+// source, including signed zero and NaN payloads. Each signature nibble
+// describes the next argument: integer, axis, binary32 or binary64.
+fn cl_op_name(tag: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==0: return cp_display_append(edit dst:, pos: 0, s: b"Op::Auto")
+	if tag==1: return cp_display_append(edit dst:, pos: 0, s: b"Op::InputPx")
+	if tag==2: return cp_display_append(edit dst:, pos: 0, s: b"Op::Points")
+	if tag==3: return cp_display_append(edit dst:, pos: 0, s: b"Op::Percent")
+	if tag==4: return cp_display_append(edit dst:, pos: 0, s: b"Op::Number")
+	if tag==5: return cp_display_append(edit dst:, pos: 0, s: b"Op::Calc")
+	if tag==6: return cp_display_append(edit dst:, pos: 0, s: b"Op::Env")
+	if tag==7: return cp_display_append(edit dst:, pos: 0, s: b"Op::Viewport")
+	if tag==8: return cp_display_append(edit dst:, pos: 0, s: b"Op::Rem")
+	if tag==9: return cp_display_append(edit dst:, pos: 0, s: b"Op::Px")
+	if tag==10: return cp_display_append(edit dst:, pos: 0, s: b"Op::PercentF64")
+	if tag==11: return cp_display_append(edit dst:, pos: 0, s: b"Op::ViewportF64")
+	if tag==12: return cp_display_append(edit dst:, pos: 0, s: b"Op::Container")
+	if tag==13: return cp_display_append(edit dst:, pos: 0, s: b"Op::EnvInset")
+	if tag==14: return cp_display_append(edit dst:, pos: 0, s: b"Op::LocalInset")
+	if tag==15: return cp_display_append(edit dst:, pos: 0, s: b"Op::LocalRegion")
+	if tag==16: return cp_display_append(edit dst:, pos: 0, s: b"Op::KeyboardBottom")
+	if tag==17: return cp_display_append(edit dst:, pos: 0, s: b"Op::Region")
+	if tag==18: return cp_display_append(edit dst:, pos: 0, s: b"Op::RegionPlus")
+	if tag==19: return cp_display_append(edit dst:, pos: 0, s: b"Op::Segment")
+	if tag==20: return cp_display_append(edit dst:, pos: 0, s: b"Op::SegmentPlus")
+	if tag==21: return cp_display_append(edit dst:, pos: 0, s: b"Op::Sum")
+	if tag==22: return cp_display_append(edit dst:, pos: 0, s: b"Op::Product")
+	if tag==23: return cp_display_append(edit dst:, pos: 0, s: b"Op::Negate")
+	if tag==24: return cp_display_append(edit dst:, pos: 0, s: b"Op::Invert")
+	if tag==25: return cp_display_append(edit dst:, pos: 0, s: b"Op::Min")
+	if tag==26: return cp_display_append(edit dst:, pos: 0, s: b"Op::Max")
+	if tag==27: return cp_display_append(edit dst:, pos: 0, s: b"Op::Clamp")
+	return CP_DISPLAY_NONE
+
+fn cl_signature(tag: u32) -> u32:
+	if tag==2: return 0x3
+	if tag==3: return 0x3
+	if tag==4: return 0x4
+	if tag==5: return 0x33
+	if tag==6: return 0x31
+	if tag==7: return 0x32
+	if tag==8: return 0x4
+	if tag==9: return 0x4
+	if tag==10: return 0x4
+	if tag==11: return 0x42
+	if tag==12: return 0x42
+	if tag==13: return 0x1
+	if tag==14: return 0x1
+	if tag==15: return 0x11
+	if tag==17: return 0x11
+	if tag==18: return 0x311
+	if tag==19: return 0x111
+	if tag==20: return 0x3111
+	if tag==21: return 0x11
+	if tag==22: return 0x11
+	if tag==23: return 0x1
+	if tag==24: return 0x1
+	if tag==25: return 0x11
+	if tag==26: return 0x11
+	if tag==27: return 0x111
+	return 0
+
+fn cl_math_argument(code: u32, x: u64, at: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==2:
+		if x==0: return cp_display_append(edit dst:, pos: at, s: b"Axis::Width")
+		if x==1: return cp_display_append(edit dst:, pos: at, s: b"Axis::Height")
+		if x==2: return cp_display_append(edit dst:, pos: at, s: b"Axis::Min")
+		if x==3: return cp_display_append(edit dst:, pos: at, s: b"Axis::Max")
+		return CP_DISPLAY_NONE
+	var p=at
+	var width: u32=1
+	if code==3:
+		p=cp_display_append(edit dst:, pos: p, s: b"f32::from_bits(0x")
+		width=8
+	if code==4:
+		p=cp_display_append(edit dst:, pos: p, s: b"f64::from_bits(0x")
+		width=16
+	if p>=dst.len: return CP_DISPLAY_NONE
+	let end=base_padded(x:, hex: code>2, upper: false, width:, at: p, edit dst:)
+	if end<0: return CP_DISPLAY_NONE
+	if code==1: return as_u32(end)
+	return cp_display_append(edit dst:, pos: as_u32(end), s: b")")
+
+@export_abi
+pub fn cl_format_op(row: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if row.len!=5 or row[0]>27: return CP_DISPLAY_NONE
+	let tag=as_u32(row[0])
+	var pos=cl_op_name(tag:, edit dst:)
+	var sig=cl_signature(tag)
+	if sig==0: return pos
+	pos=cp_display_append(edit dst:, pos:, s: b"(")
+	for j in 1..<5:
+		if j>1: pos=cp_display_append(edit dst:, pos:, s: b", ")
+		pos=cl_math_argument(code: sig&15, x: row[j], at: pos, edit dst:)
+		if pos==CP_DISPLAY_NONE: return pos
+		sig=sig>>4
+		if sig==0: break
+	return cp_display_append(edit dst:, pos:, s: b")")
+
+@export_abi
+pub fn cl_reads_env(tags: Slice[u8]) -> bool:
+	for i in 0..<tags.len:
+		let t=tags[i]
+		if t==6 or (t>=13 and t<=20): return true
+	return false
+
+// Result is the number of appended operations. On index overflow the
+// input operation has already been inserted by the original algorithm.
+@export_abi
+pub fn cl_combine(kind, fixed, size: u32, edit dst: Slice[u32]) -> u32:
+	if dst.len<5 or kind>2 or fixed>65535 or fixed+1!=size: return 0
+	dst[0]=1
+	if size>=65535: return 1
+	dst[1]=21
+	if kind!=0: dst[1]=kind+24
+	dst[2]=fixed
+	dst[3]=2
+	dst[4]=size+1
+	return 2

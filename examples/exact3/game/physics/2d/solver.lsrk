@@ -1,0 +1,14 @@
+pub fn p2_resist(arm, spent, jx, jy, a, b, ia, ib: f32) -> P2Roll:
+	let zero: f32=0.0
+	let k=ia+ib
+	var held=spent
+	if k>zero: held=held+(b-a)/k
+	let bound=arm*(jx+jy)
+	if gm_abs(held)>bound:
+		if bound>zero: held=gm_signed(v: bound, x: held)
+		else: held=zero
+	let change=held-spent
+	return P2Roll(spent: held, first: a+change*ia, second: b-change*ib)
+
+pub fn p2_wide_bytes(rows, bodies: u32) -> u64:
+	return as_u64(rows)*572+as_u64(bodies)*40+16

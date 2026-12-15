@@ -1,7 +1,4 @@
-source "$LANE_ROOT/lane-env.sh"
 set -eu
-export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
-cd "$LANE_ROOT/laser/examples/exact3/store/collection-api"
 deps=()
 for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"); done
 api=("$CARGO_TARGET_DIR"/release/build/exact-collection-api/*/out/libexact_collection_api*.rlib)

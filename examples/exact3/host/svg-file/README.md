@@ -19,27 +19,49 @@
 
 ## Run
 
-Set RUST_TREE to the pinned Exact3 tree, LASER to the pinned executable
-and supply LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. From
+Set RUST_TREE to the pinned Exact3 tree, EXACT3_PIN to its revision,
+LASER to the executable and LASER_PIN or K_PIN to its revision. Supply
+LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Use Rust 1.100.1. From
 this directory run `./check.sh`. Run `./check.sh bench` separately for
-the eight paired samples in oracle/bench.txt. The check uses Python 3,
+eight paired samples. The check uses Python 3,
 Cargo offline and locked, Node, rustc and cmp. It keeps generated ABI
 bindings and a disposable copy of Exact3 under CARGO_TARGET_DIR/svg-check.
 The K build joins only committed K sources in oracle/parts.py order.
 
 The oracle harvests the Rust results first. It replays compact vectors on
 optimized native, sanitizer, Pilot and Wasm builds. Full debug dumps stay
-in scratch. The check compares their bytes and records a SHA-256 per
-document in oracle/documents.sha256. It replaces the SVG bodies only in
+in scratch. The check compares their bytes and checks the SHA-256 of each
+document against oracle/documents.sha256. It replaces the SVG bodies only in
 the copy, checks the original three inline test modules are intact, then
 runs exact-svg-file and contract-lower. The nonzero mutation exit is
-required. Each named edited test must fail. Scaffolding comprises 896
-harness lines and 790 adapter lines, excluding generated bindings, the
+required. Each named edited test must fail. Scaffolding comprises 1,733
+harness lines and 801 adapter lines, excluding generated bindings, the
 shell entry point, vectors and the original Rust public types and tests.
+
+Run `./check.sh k-only` with RUST_TREE unset to build both the native
+static library and the Wasm module directly from the committed K.
+A full run writes `$CARGO_TARGET_DIR/svg-check/evidence.json`.
+Benchmark samples go to bench.txt in the same scratch directory.
+The tracked evidence.json and oracle/bench.txt are snapshots of a
+completed run. Checks leave the source checkout unchanged. The
+benchmark measures the benchmark child's peak RSS using getrusage
+and converts macOS bytes to KiB. Linux already reports KiB.
+
+The oracle compares committed vectors with fresh Rust answers before
+running the K replay. The seeded comparison checks numeric results by
+bits, including signed zeros. NaNs compare by class, ignoring payload
+and sign. It also checks caller-constructed Natural values.
 
 ## Storage and request boundary
 
-Inputs and offsets must fit u32. The caller lends disjoint, zeroed
+Inputs and offsets must fit u32. The adapter checks conversions and
+the diagnostic allowance before allocating the scan buffer. An
+unrepresentable scan returns an error or None according to the API.
+The adapter test checks the last valid length, the first overrun and
+a length above u32::MAX without allocating those buffers. Infallible
+methods require representable loans and fail explicitly on overflow.
+The uncapped stylesheet fixture maps usize::MAX to the u32 sentinel.
+The caller lends disjoint, zeroed
 backing arrays, keeps the source alive, and releases everything at
 the end of the call. K controls the committed lengths, allocation of
 entries, indexes, traversal, budgets, refusal codes and request order.
@@ -66,3 +88,33 @@ passes success and the resulting weight back to K. The test-only Sheet
 adapter exposes borrowed block views for the private Rust assertions.
 No Rust XML parser, stylesheet matcher, cssparser tokenization or
 original SVG lowering routine runs on the adapted document path.
+
+## Mutation and differential checks
+
+To sample one file under the same environment, substitute the stem of
+any implementation file for css in this example. The replay uses the
+sources and committed vectors of the current copy.
+
+    kmutate css.lsrk --root . --run 'python3 oracle/recheck.py css' --timeout 100 --out "$TMPDIR/css.tsv"
+
+With a stem, recheck joins the corresponding test families and their
+dependencies. A single K entry returns the ordinal of the first failure
+or zero. Without a stem it runs the full three-arm replay. Raw samples
+in oracle/km record what the tests missed before follow-up. The
+latest resampling is in oracle/km/update3. Some early
+samples used the three-arm command on the selected families. The table
+in mutation-survivors.tsv explains the equivalent edits. The regular
+check exercises the remaining edits, including timeouts, in isolated
+test functions. Where the raw log omits the column, the replay checks
+each candidate position. The retired alnum table and schema contain
+no eligible mutation sites.
+
+The generated example builds the original SVG modules in a separate
+crate in scratch. For each of a million seeded cases it compares the
+original functions with calls through the adapted library. It checks
+sniff, natural, Natural::read and size, XML root_tag, tokenize and decode,
+and parse including typed document output, islands and public errors.
+Only the byte interfaces receive invalid UTF-8. A separate native check
+compares both shared Unicode predicates for every scalar. Ten additional
+tests run on both libraries and must all fail when the ten public adapter
+methods return early. The negative edits affect only the temporary copy.

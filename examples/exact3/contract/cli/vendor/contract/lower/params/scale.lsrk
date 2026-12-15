@@ -19,9 +19,17 @@ fn cl_params_scale_at(index: u32) -> ClRange:
 
 fn cl_params_scale_row(name: Slice[u8]) -> u32:
   facets no_gc, fuel
-  for i in 0..<9:
-    let r=cl_params_scale_at(i)
-    if r.length==name.len and CL_PARAMS_SCALE_NAMES.eq_at(r.start, name): return i
+  if name.len==8 and name.eq_at(0, b"space."):
+    if name.eq_at(6, b"xs"): return 0
+    if name.eq_at(6, b"sm"): return 1
+    if name.eq_at(6, b"md"): return 2
+    if name.eq_at(6, b"lg"): return 3
+    if name.eq_at(6, b"xl"): return 4
+  if name.len==9 and name.eq_at(0, b"radius."):
+    if name.eq_at(7, b"sm"): return 5
+    if name.eq_at(7, b"md"): return 6
+    if name.eq_at(7, b"lg"): return 7
+  if name.len==11 and name.eq_at(0, b"radius.full"): return 8
   return CL_NONE
 
 fn cl_params_tenths(row, col: u32) -> u32:

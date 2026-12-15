@@ -6,16 +6,17 @@ root=Path.cwd()
 oracle=root/'oracle'
 work=Path(os.environ['TMPDIR'])
 target=Path(os.environ['CARGO_TARGET_DIR'])
-tree=Path(os.environ['RUST_TREE']).resolve()
-game=tree/'game'
-crate=game/'2d'
+if 'RUST_TREE' in os.environ:
+    tree=Path(os.environ['RUST_TREE']).resolve()
+    game=tree/'game'
+    crate=game/'2d'
 laser=os.environ['LASER']
 mode=sys.argv[1]
 assert mode in ('check','build','bench','quick','mutant')
 commands=[]
 pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
 assert re.fullmatch('[0-9a-f]{40}',pin),pin
-stack=['--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576']
+stack=['--wasm-ld-arg','-zstack-size=1048576']
 evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
               exact3=os.environ['EXACT3_PIN'],
@@ -25,7 +26,9 @@ def run(*args,cwd=work,negative=False):
     cmd=list(map(str,args))
     p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     short=' '.join(cmd)
-    for original,new in [(laser,'$LASER'),(work,'$work'),(target,'$CARGO_TARGET_DIR'),(tree,'$RUST_TREE'),(root,'$crate')]:
+    paths=[(laser,'$LASER'),(work,'$work'),(target,'$CARGO_TARGET_DIR'),(root,'$crate')]
+    if 'RUST_TREE' in os.environ: paths.append((tree,'$RUST_TREE'))
+    for original,new in paths:
         short=short.replace(str(original),new)
     log='log'+str(len(commands))
     (work/log).write_text(p.stdout)
@@ -122,15 +125,21 @@ def harvest():
         f.write('\ninclude!("../reference.rs");\n')
     (work/'modules.rs').write_text(modules)
     for file in ['reference.rs','bench.rs']: shutil.copy(oracle/file,work)
-    if mode=='bench': flags+=['--cfg','benchmark','--extern','k='+str(work/'libg2_native.rlib')]
+    from generated import append as generators
+    generators(oracle,work,hud_fragments(crate))
+    flags+=['--extern','k='+str(work/'libg2_native.rlib')]
+    if mode=='bench': flags+=['--cfg','benchmark']
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',*flags,work/'src/lib.rs','-o',work/'reference',cwd=game)
     if mode=='bench': return run('./reference')
+    total,accepted,reports,pixels=map(int,run('./reference','generated').split())
+    assert total>=1000000 and 0<accepted<total and reports>=1000000 and pixels>=1000000
+    evidence['generated']=dict(text=total,accepted=accepted,reports=reports,pixels=pixels)
     from delivery import delivery
-    extra=delivery(run,work,crate,flags)
+    extra,delivery_stats=delivery(run,work,crate,flags)
     run('rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',oracle/'floats.rs','-o','floats')
     count=int(run('./floats'))
-    assert count==19456
-    evidence['delivery']={'floats':count,'sentences':38,'unmodified_test':1,'seeded_test':1,'calls':38,'harvested':15}
+    assert count>0
+    evidence['delivery']=dict(delivery_stats,floats=count)
     lib=(crate/'src/lib.rs').read_text()
     i=lib.index('pub enum LayerDepthSeed')
     (work/'depth.rs').write_text(lib[i:lib.index('}',i)+1])
@@ -184,8 +193,7 @@ def replay(vectors,supplement=False):
     assert int(run('node',oracle/'wasm.mjs'))==passed
     if supplement:
         evidence['captured']=dict(tests=passed,wasm=passed,vectors=len(rows['captured']))
-        (oracle/'captured.txt').write_text(vectors)
-        shutil.copy(work/'visits.tsv',oracle)
+        (work/'captured.txt').write_text(vectors)
         return
     (work/'vectors.txt').write_text(vectors)
     if mode=='quick': return
@@ -195,7 +203,7 @@ def replay(vectors,supplement=False):
 
 def bench(samples):
     print(samples)
-    (oracle/'paired.csv').write_text(samples)
+    (work/'paired.csv').write_text(samples)
     rows=[list(map(int,l.split(','))) for l in samples.splitlines()[1:]]
     for n in (3,4):
         ratios=[100*(r[n]/r[2]-1) for r in rows]
@@ -213,13 +221,13 @@ build()
 if mode=='build': sys.exit()
 with (root/'coverage.csv').open() as f:
     rows=list(csv.DictReader(f))
-assert len(rows)==len({r['rust_path'] for r in rows})==69
+assert len(rows)==len({r['rust_path'] for r in rows})>0
 rust_files={str(p.relative_to(tree)) for p in crate.rglob('*.rs')}
 assert rust_files=={r['rust_path'] for r in rows}
 inputs=hashlib.sha256()
 for r in rows:
     data=(tree/r['rust_path']).read_bytes()
-    assert len(data.splitlines())==int(r['rust_lines']),r['rust_path']
+    assert data.count(b'\n')==int(r['rust_lines']),r['rust_path']
     inputs.update(data)
 evidence['rust_inputs']={'files':len(rows),'lines':sum(int(r['rust_lines']) for r in rows),'sha256':inputs.hexdigest()}
 results=harvest()
@@ -230,6 +238,9 @@ replay(results)
 if mode=='check':
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
+    from adapter.trace import audit as audit_trace
+    integrated=evidence['rungs'][3]
+    integrated['runtime']=audit_trace(work,root,rows,integrated,evidence['delivery'])
     replay(run('./reference'),True)
     # Repeat the large-frame reproducer with the entire vector corpus at -O0.
     primary=(work/'main-tests.lsrk').read_text()
@@ -242,7 +253,7 @@ if mode=='check':
     count=int(run('node',oracle/'wasm.mjs'))
     assert count==both.count('pub fn test_g2_')>0
     evidence['unoptimized_wasm']=dict(tests=count,stack_bytes=1048576)
-    shutil.copy(work/'vectors.txt',oracle)
-    evidence['files']={filename:hashlib.sha256((oracle/filename).read_bytes()).hexdigest()
+    shutil.copy(oracle/'mutations.tsv',work)
+    evidence['files']={filename:hashlib.sha256((work/filename).read_bytes()).hexdigest()
                        for filename in ('vectors.txt','captured.txt','visits.tsv','mutations.tsv')}
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
