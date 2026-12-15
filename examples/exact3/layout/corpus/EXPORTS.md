@@ -98,3 +98,11 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 [shared/builders.lsrk](shared/builders.lsrk) Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row.
 
 * `pub fn lc_solver_builder(family, index: u32, edit plan: Slice[u32]) -> bool`
+
+## Frame seed and comparison hooks
+
+[shared/hooks.lsrk](shared/hooks.lsrk) Apply stored frame hooks before comparing. Tags 0–3 select unchanged, one-unit clamp error, pixel floor and one-column width. Count newly missing boxes against the baseline separately.
+
+* `from "shared.lsrk" import LcFrame`
+* `pub fn lc_seed_frame(edit rows: Arena[LcFrame], tag: u32, edges: bool) -> bool`
+* `pub fn lc_seed_lost(expected, actual, baseline: LcFrame) -> bool`

@@ -9,3 +9,4 @@ session	Browser and Client request session	Drive the request, reply and close se
 controls	Control with C, Part and Extra	Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references.
 visitors	Node predicates and edit visitors	Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes.
 builders	Case builder function tables	Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row.
+hooks	Frame seed and comparison hooks	Apply stored frame hooks before comparing. Tags 0–3 select unchanged, one-unit clamp error, pixel floor and one-column width. Count newly missing boxes against the baseline separately.
