@@ -32,3 +32,15 @@ pub fn test_st_limits() -> bool:
 	if st_limit(value: 160, bound: 160)!=160 or st_limit(value: 161, bound: 160)!=160: return false
 	if st_limit(value: -160, bound: 160)!=-160 or st_limit(value: -161, bound: 160)!=-160: return false
 	return st_camera(w: 7, h: 4)==4.0 and st_camera(w: 8, h: 4)==4.0 and st_camera(w: 6, h: 4)>4.0
+
+pub fn test_st_release_subtract() -> bool:
+	var dst: FixedArray[u32, 3]=fixed_new()
+	let lo: i32=-2147483648
+	if st_tick(at: lo, target: 0, stride: 4, lh: false, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==2147483644 and dst[1]==0 and dst[2]==0x4c000000
+
+pub fn test_st_release_add() -> bool:
+	var dst: FixedArray[u32, 3]=fixed_new()
+	let hi: i32=2147483647
+	if st_tick(at: 0, target: hi, stride: 1, lh: false, lp: false, rh: false, rp: true, edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==0xfffffffc and dst[1]==0xffffff60 and dst[2]==0xbd800000
