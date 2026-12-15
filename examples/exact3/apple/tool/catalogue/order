@@ -14,3 +14,4 @@ machine.lsrk
 ../shared/snapshot_rows.lsrk
 ../shared/publication.lsrk
 ../shared/restore.lsrk
+../shared/building.lsrk

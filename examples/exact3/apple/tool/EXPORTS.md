@@ -110,3 +110,11 @@ builder (2), transfer (3) or disable (4). Echo the outstanding action
 after validating the outer completion. A false return rejects a stale
 or malformed reply. Terminal outcomes 1 through 4 denote hit, built,
 builder failure and transfer failure respectively.
+
+## Temporary directory cleanup
+
+Use AtBuilding and `shared/building.lsrk`. at_building_new arms a pending
+path. at_building_find locates a live guard in Arena[AtBuilding].
+at_building_release returns the original path exactly once, then
+4294967295. Cleanup ignores its own failure and preserves the primary
+result, including after a successful rename.

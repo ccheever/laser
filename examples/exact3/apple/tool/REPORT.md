@@ -912,3 +912,11 @@ the publication and store counts. The host integration remains partial.
 The isolated haptics library run passed 423 cases, failed only the
 original Swift ceiling, ignored 43 and excluded the PID 1 case. The
 separate resident failure cleared. All 128 dependent cases passed.
+
+## Staging cleanup
+
+The temporary directory guard passed its cross-file test on each target
+and all 14 mutations were rejected. Both 336-source builds passed with
+13,385 approvals and 7,542 residuals. Five Wasm calls passed. The
+1,750 waiting lines still need lifecycle integration. See
+joined-building.json.

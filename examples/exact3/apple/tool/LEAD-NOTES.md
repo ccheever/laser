@@ -127,6 +127,15 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import AtBuilding from types.lsrk and at_building_new, at_building_find
+and at_building_release from shared/building.lsrk. Replace the pending
+guard created after create_dir succeeds in Store::install and the
+staging guard in catalogue.rs. Keep the original pending path through
+rename. On every exit including success, release once and request
+best-effort remove_dir_all on that old path. The 1,750 waiting lines
+belong to catalogue.rs and catalogue_store.rs. Keep prebuilt.rs's own
+guard under its existing writer.
+
 Use shared/restore.lsrk in Publication::restore and build_into
 (catalogue_store.rs, 311 lines). Pass the entry's builder token and
 destination handle from publish_with_compiler (catalogue.rs, 1,439 lines)
@@ -255,6 +264,15 @@ and at_packages_can_reuse answers already named in packages/README.md.
 No new shared type is needed.
 
 ## prebuilt
+
+Import AtBuilding from types.lsrk and at_building_new, at_building_find
+and at_building_release from shared/building.lsrk. Replace the pending
+guard created after create_dir succeeds in Store::install and the
+staging guard in catalogue.rs. Keep the original pending path through
+rename. On every exit including success, release once and request
+best-effort remove_dir_all on that old path. The 1,750 waiting lines
+belong to catalogue.rs and catalogue_store.rs. Keep prebuilt.rs's own
+guard under its existing writer.
 
 Ready for the independent registry, recipe, Swift flags, commit checks
 and builder lease. Use the selection source and registry exports already
