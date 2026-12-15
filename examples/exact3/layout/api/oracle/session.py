@@ -6,6 +6,23 @@ import subprocess
 from run import LASER, OUT, build, run
 
 SEEDS=[
+    ("implicit keep","if keep:\n\t\t\teffects.bookmark","if layout:\n\t\t\teffects.bookmark"),
+    ("foreign overlay","if n!=0 and start!=mark.overlays.start","if false"),
+    ("overlay size","data[index*4+3]=as_u64(start)|(as_u64(count)<<32)","data[index*4+3]=as_u64(start)|(as_u64(n)<<32)"),
+    ("overlay swap","if index!=used: data[index*4+i]=data[used*4+i]","if false: data[index*4+i]=data[used*4+i]"),
+    ("retired owner","used>data.len/4 or retired.overlays.count!=0","used>data.len/4"),
+    ("work session","a.session!=b.session or a.generation!=b.generation","a.generation!=b.generation"),
+    ("work generation","a.generation!=b.generation or a.job!=b.job","a.job!=b.job"),
+    ("work sequence","sequence=sequence+1","sequence=sequence"),
+    ("work node","t.node==la_tree_pack(frame.node)","true"),
+    ("saved credit","if immediate or action==LA_TXN_ENTER_FRAME: t.credit=0","if immediate: t.credit=0"),
+    ("default frame cost","if t.action==LA_TXN_STEP_FRAME and cost==0: cost=1","if false: cost=1"),
+    ("bookmark reservation","if old==LA_OBS_NONE and used>=data.len/4","if used>=data.len/4"),
+    ("overlay transfer","else: retired=la_session_bookmark(data:, index: i)","else: retired=mark"),
+    ("terminal consumption","run.action=0\n\trun.answer=0","run.action=run.action\n\trun.answer=0"),
+    ("memo refusal","if w.effects.memo.dirty: memo=w.effects.memo","if false: memo=w.effects.memo"),
+    ("parent revision","provisional: effects.revision","provisional: top.provisional"),
+    ("child cost","spent:, children:, leaves:, refusal:)","spent:, children: 0, leaves:, refusal:)"),
     ("replace epoch","draft[at+2]=answers[n+i]","draft[at+2]=row[at+2]"),
     ("standing prefix","draft[11]=row[11]","draft[11]=0"),
     ("accepted serial","draft[4]=q.serial","draft[4]=0"),
@@ -13,11 +30,15 @@ SEEDS=[
     ("accept stale space","if answers[n+i]!=(LA_OBS_SOME|row[at+2])","if false"),
     ("accept saturated hold","if count==0xffffffff: return false","if false: return false"),
     ("undo space","if edges.token.present:\n\t\tlet _=la_break_interner_release","if false:\n\t\tlet _=la_break_interner_release"),
-    ("snapshot index","log[at+4]=LA_OBS_SOME|as_u64(index)","log[at+4]=as_u64(index)"),
-    ("save capacity","index>=saved.len/LA_OBS_WORDS","index>saved.len/LA_OBS_WORDS"),
+    ("restore unused log","log[at+i]=prior[i]","log[at+i]=log[at+i]"),
+    ("restore unused snapshot","saved[start+i]=old[i]","saved[start+i]=saved[start+i]"),
+    ("restore absent row","present=live\n\tlog[at+4]=0","present=true\n\tlog[at+4]=0"),
+    ("restore used cursor","used=count\n\tt.undo=next.undo","used=used\n\tt.undo=next.undo"),
+    ("snapshot index","used=count\n\treturn 1","used=0\n\treturn 1"),
+    ("save capacity","used==saved.len/LA_OBS_WORDS or slots.len<4","used<=saved.len/LA_OBS_WORDS or slots.len<4"),
     ("repeated release","if action==4: count=count-1","if action==4: count=count"),
     ("last release","if count==1: needed=needed+1","if count==1: needed=needed"),
-    ("restore snapshot","if not commit: row[i]=saved[start+i]","if commit: row[i]=saved[start+i]"),
+    ("restore snapshot","present=live\n\tlog[at+4]=0","present=false\n\tlog[at+4]=0"),
     ("consume saved row","saved[start+i]=0","saved[start+i]=1"),
     ("wrong generation","log[at+1]!=la_tree_pack(key)","false"),
     ("intrinsic epoch","answers[n+i]=epoch","answers[n+i]=as_u64(as_u32(epoch))"),
@@ -39,14 +60,16 @@ SEEDS=[
 ]
 
 
-def focused():
+def focused(joined=None, extra=""):
     # Keep the transitive definitions of the tests, in production order.
-    full=(OUT/"combined.lsrk").read_text()+"\n"+Path("oracle/boundary.lsrk").read_text()
+    if joined is None:
+        joined=(OUT/"combined.lsrk").read_text()
+    full=joined+"\n"+Path("oracle/boundary.lsrk").read_text()+"\n"+extra
     pattern=r"^(?:@[^\n]+\n)*(?:pub )?(?:fn|record|sum|slab|const|owner) (\w+)"
     declarations=list(re.finditer(pattern,full,re.M))
     blocks={m[1]:full[m.start():n.start() if n else None]
             for m,n in zip(declarations,declarations[1:]+[None])}
-    pending=[name for name in blocks if name.startswith("test_la_session_")]
+    pending=[name for name in blocks if name.startswith(("test_la_session_","test_la_graph_summary_"))]
     tests=pending.copy()
     keep=set()
     while pending:
@@ -60,7 +83,7 @@ def focused():
 
 def check():
     source,tests=focused()
-    assert len(tests)>=7
+    assert len(tests)>=20
     path=OUT/"session_test.lsrk"
     result={}
     for name,old,new in [("control","",""),*SEEDS]:

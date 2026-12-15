@@ -47,3 +47,36 @@ pub fn test_g2_text_records() -> bool:
 	if g2_text_meta(chars: 1, lines: 2, replaced: 3, rect: c.as_slice(), edit words: w.as_mut_slice()): return false
 	if not g2_text_meta(chars: 1, lines: 2, replaced: 3, rect: c.as_slice(), edit words: w.as_mut_slice().take_mut(5)): return false
 	return w[0]==0x030201 and w[1]==0x40000000 and w[2]==0x3f800000 and w[3]==c[0] and w[4]==c[1]
+
+// A kerning pair starting with NUL must not be applied before the
+// first character. A zero advance with an end anchor leaves -0 intact.
+@export_abi
+pub fn test_g2_first_kern() -> bool:
+	facets fuel
+	var g: FixedArray[u32, 8]=fixed_new()
+	var k: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 19]=fixed_new()
+	g[0]=65
+	g[3]=1
+	g[4]=1
+	g[6]=0x80000000
+	k[1]=65
+	k[2]=0x3f800000
+	if g2_layout(text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0, baseline: 0, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=285: return false
+	if g2_layout(text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0x3f800000, baseline: 0x7f800000, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=285: return false
+	if g2_layout(text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[16]==0x80000000
+
+@export_abi
+pub fn test_g2_sorted_rows() -> bool:
+	facets fuel
+	var glyphs: FixedArray[u32, 16]=fixed_new()
+	glyphs[0]=41
+	glyphs[8]=42
+	if g2_prepare_rows(x: 1, y: 1, replacement: 42, edit glyphs: glyphs.as_mut_slice())!=1: return false
+	if glyphs[0]!=41 or glyphs[8]!=42: return false
+	var places: FixedArray[u32, 4]=fixed_new()
+	if g2_pack_sets(sets: glyphs.as_slice().take(1), edit places: places.as_mut_slice())!=1: return false
+	if g2_pack_sets(sets: glyphs.as_slice().take(3), edit places: places.as_mut_slice().take_mut(3))!=1: return false
+	var atlas: FixedArray[u8, 4]=fixed_new()
+	return not g2_blit_set(x: 1, y: 0, width: 1, w: 1, h: 1, image: b"abcd", edit atlas: atlas.as_mut_slice())

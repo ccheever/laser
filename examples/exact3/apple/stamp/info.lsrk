@@ -1,0 +1,186 @@
+// A field consists of its byte tag, a u32 little-endian length, and UTF-8.
+// Repeated tags preserve input order. Optional strings can be present and empty.
+const AST_PLIST: Slice[u8]=b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">"
+
+fn ast_fields(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		if data.len-i<5: return false
+		let n=data.read_u32_le(i+1)
+		i+=5
+		if n>data.len-i: return false
+		if base_validate(data.tail(i).take(n))!=as_u64(n): return false
+		i+=n
+	return true
+
+fn ast_after(data: Slice[u8], i: u32) -> u32:
+	return i+5+data.read_u32_le(i+1)
+
+fn ast_field(data: Slice[u8], tag, start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<data.len:
+		if as_u32(data[i])==tag: return i
+		i=ast_after(data:, i:)
+	return data.len
+
+fn ast_str(edit w: AstWriter, edit dst: Slice[u8], key, value: Slice[u8]) -> bool:
+	facets fuel
+	if key.len!=0:
+		let _=ast_put(edit w:, edit dst:, s: b"<key>")
+		let _=ast_escape(edit w:, edit dst:, s: key)
+		let _=ast_put(edit w:, edit dst:, s: b"</key>")
+	let _=ast_put(edit w:, edit dst:, s: b"<string>")
+	let _=ast_escape(edit w:, edit dst:, s: value)
+	return ast_put(edit w:, edit dst:, s: b"</string>")
+
+fn ast_option(edit w: AstWriter, edit dst: Slice[u8], data: Slice[u8], tag: u32, key: Slice[u8], newline: bool) -> bool:
+	facets fuel
+	let i=ast_field(data:, tag:, start: 0)
+	if i==data.len: return false
+	let _=ast_str(edit w:, edit dst:, key:, value: data.tail(i+5).take(data.read_u32_le(i+1)))
+	if newline: let _=ast_put(edit w:, edit dst:, s: b"\n")
+	return true
+
+fn ast_array(edit w: AstWriter, edit dst: Slice[u8], data: Slice[u8], tag: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	var i=ast_field(data:, tag:, start: 0)
+	if i==data.len: return 0
+	if tag==12:
+		let _=ast_put(edit w:, edit dst:, s: b"<key>CFBundleURLTypes</key><array><dict>")
+	if tag==23:
+		let _=ast_put(edit w:, edit dst:, s: b"<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict>")
+	let _=ast_put(edit w:, edit dst:, s: b"<key>")
+	let _=ast_put(edit w:, edit dst:, s: key)
+	let _=ast_put(edit w:, edit dst:, s: b"</key><array>")
+	var count: u32=0
+	while i<data.len:
+		let _=ast_str(edit w:, edit dst:, key: b"", value: data.tail(i+5).take(data.read_u32_le(i+1)))
+		count+=1
+		i=ast_field(data:, tag:, start: ast_after(data:,i:))
+	let _=ast_put(edit w:, edit dst:, s: b"</array>")
+	if tag==12: let _=ast_put(edit w:, edit dst:, s: b"</dict></array>")
+	if tag==23: let _=ast_put(edit w:, edit dst:, s: b"</dict></dict>")
+	let _=ast_put(edit w:, edit dst:, s: b"\n")
+	return count
+
+fn ast_names(edit w: AstWriter, edit dst: Slice[u8], data: Slice[u8]) -> bool:
+	facets fuel
+	var i=ast_field(data:,tag: 7,start: 0)
+	if i==data.len: return true
+	let _=ast_put(edit w:, edit dst:, s: b"<key>INAlternativeAppNames</key><array>")
+	while i<data.len:
+		let _=ast_put(edit w:, edit dst:, s: b"<dict>")
+		let _=ast_str(edit w:, edit dst:, key: b"INAlternativeAppName",value: data.tail(i+5).take(data.read_u32_le(i+1)))
+		i=ast_after(data:, i:)
+		if i<data.len and data[i]==8:
+			let _=ast_str(edit w:, edit dst:, key: b"INAlternativeAppNamePronunciationHint",value: data.tail(i+5).take(data.read_u32_le(i+1)))
+		let _=ast_put(edit w:, edit dst:, s: b"</dict>")
+		i=ast_field(data:, tag: 7, start: i)
+	return ast_put(edit w:, edit dst:, s: b"</array>\n")
+
+fn ast_info_head(edit w: AstWriter, edit dst: Slice[u8], data, family: Slice[u8], flags: u32) -> bool:
+	facets fuel
+	let _=ast_put(edit w:, edit dst:, s: AST_PLIST)
+	let _=ast_put(edit w:, edit dst:, s: b"<dict>\n")
+	if not ast_option(edit w:, edit dst:, data:, tag: 1,key: b"CFBundleIdentifier",newline: true): return false
+	if not ast_option(edit w:, edit dst:, data:, tag: 2,key: b"CFBundleExecutable",newline: true): return false
+	if not ast_option(edit w:, edit dst:, data:, tag: 3,key: b"CFBundleName",newline: false): return false
+	let _=ast_option(edit w:, edit dst:, data:, tag: 4,key: b"CFBundleDisplayName",newline: false)
+	let _=ast_put(edit w:, edit dst:, s: b"<key>CFBundlePackageType</key><string>APPL</string>\n")
+	if not ast_option(edit w:, edit dst:, data:, tag: 5,key: b"CFBundleVersion",newline: false): return false
+	if not ast_option(edit w:, edit dst:, data:, tag: 6,key: b"CFBundleShortVersionString",newline: true): return false
+	let _=ast_names(edit w:, edit dst:, data:)
+	if not ast_option(edit w:, edit dst:, data:, tag: 9,key: b"MinimumOSVersion",newline: false): return false
+	let _=ast_put(edit w:, edit dst:, s: b"<key>UIDeviceFamily</key><array>")
+	var digits: FixedArray[u8, 3]=fixed_new()
+	for i in 0..<family.len:
+		let _=ast_put(edit w:, edit dst:, s: b"<integer>")
+		let n=base_padded(x: as_u64(family[i]), hex: false,upper: false,width: 0,at: 0, edit dst: digits.as_mut_slice())
+		let _=ast_put(edit w:, edit dst:, s: digits.as_slice().take(as_u32(n)))
+		let _=ast_put(edit w:, edit dst:, s: b"</integer>")
+	let _=ast_put(edit w:, edit dst:, s: b"</array>\n<key>UILaunchScreen</key><dict/>")
+	if (flags&1)!=0:
+		let _=ast_put(edit w:, edit dst:, s: b"<key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><false/>")
+	let _=ast_put(edit w:, edit dst:, s: b"\n")
+	let _=ast_array(edit w:, edit dst:, data:, tag: 11,key: b"ExactAuthenticationSchemes")
+	let _=ast_array(edit w:, edit dst:, data:, tag: 12,key: b"CFBundleURLSchemes")
+	return true
+
+fn ast_scene(edit w: AstWriter, edit dst: Slice[u8], data: Slice[u8], flags: u32) -> bool:
+	facets fuel
+	let _=ast_put(edit w:, edit dst:, s: b"<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key>")
+	if (flags&2)!=0:
+		let _=ast_put(edit w:, edit dst:, s: b"<true/>")
+	else:
+		let _=ast_put(edit w:, edit dst:, s: b"<false/>")
+	let _=ast_put(edit w:, edit dst:, s: b"\n<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>\n<key>UISceneConfigurationName</key><string>Exact</string><key>UISceneClassName</key><string>UIWindowScene</string>\n<key>UISceneDelegateClassName</key><string>ExactHello.SceneDelegate</string></dict></array></dict></dict>\n")
+	if ast_field(data:, tag: 13,start: 0)==data.len: return true
+	let _=ast_put(edit w:, edit dst:, s: b"<key>LSRequiresIPhoneOS</key><true/>\n")
+	let _=ast_option(edit w:, edit dst:, data:, tag: 13,key: b"DTSDKName",newline: false)
+	let _=ast_option(edit w:, edit dst:, data:, tag: 14,key: b"DTSDKBuild",newline: false)
+	let _=ast_option(edit w:, edit dst:, data:, tag: 15,key: b"DTPlatformName",newline: false)
+	let _=ast_option(edit w:, edit dst:, data:, tag: 16,key: b"DTPlatformVersion",newline: false)
+	let _=ast_option(edit w:, edit dst:, data:, tag: 17,key: b"DTXcode",newline: false)
+	let _=ast_option(edit w:, edit dst:, data:, tag: 18,key: b"DTXcodeBuild",newline: true)
+	return true
+
+@export_abi
+pub fn ast_info(data, family: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not ast_fields(data): return -1
+	var w=AstWriter(n: 0)
+	if not ast_info_head(edit w:, edit dst:, data:,family:,flags:): return -1
+	let _=ast_scene(edit w:, edit dst:, data:, flags:)
+	let n=ast_array(edit w:, edit dst:, data:, tag: 19, key: b"UISupportedInterfaceOrientations")
+	if n>0 and n<4:
+		for i in 0..<family.len:
+			if family[i]==2:
+				let _=ast_put(edit w:, edit dst:, s: b"<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\n")
+				break
+	let _=ast_option(edit w:, edit dst:, data:, tag: 20,key: b"UIUserInterfaceStyle",newline: true)
+	let _=ast_option(edit w:, edit dst:, data:, tag: 21,key: b"LSApplicationCategoryType",newline: true)
+	let _=ast_array(edit w:, edit dst:, data:, tag: 22,key: b"LSApplicationQueriesSchemes")
+	let _=ast_array(edit w:, edit dst:, data:, tag: 24,key: b"UIAppFonts")
+	let _=ast_array(edit w:, edit dst:, data:, tag: 23,key: b"CFBundleIconFiles")
+	if (flags&12)!=0:
+		let _=ast_put(edit w:, edit dst:, s: b"<key>NSAppTransportSecurity</key><dict>")
+		if (flags&4)!=0: let _=ast_put(edit w:, edit dst:, s: b"<key>NSAllowsLocalNetworking</key><true/>")
+		if (flags&8)!=0: let _=ast_put(edit w:, edit dst:, s: b"<key>NSAllowsArbitraryLoads</key><true/>")
+		let _=ast_put(edit w:, edit dst:, s: b"</dict>")
+	let _=ast_option(edit w:, edit dst:, data:, tag: 25,key: b"NSLocalNetworkUsageDescription",newline: false)
+	var i=ast_field(data:,tag: 26,start: 0)
+	while i<data.len:
+		let j=ast_after(data:,i:)
+		if j==data.len or data[j]!=27: return -1
+		let _=ast_str(edit w:,edit dst:,key: data.tail(i+5).take(j-i-5),value: data.tail(j+5).take(data.read_u32_le(j+1)))
+		i=ast_field(data:,tag: 26,start: ast_after(data:,i: j))
+	if (flags&16)!=0: let _=ast_put(edit w:, edit dst:, s: b"<key>CADisableMinimumFrameDurationOnPhone</key><true/>")
+	if (flags&32)!=0: let _=ast_put(edit w:, edit dst:, s: b"<key>LSSupportsGameMode</key><true/>")
+	let _=ast_put(edit w:, edit dst:, s: b"</dict></plist>\n")
+	return as_i64(w.n)
+
+@export_abi
+pub fn ast_entitlements(data: Slice[u8], allow: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not ast_fields(data): return -1
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:, edit dst:, s: AST_PLIST)
+	let _=ast_put(edit w:, edit dst:, s: b"\n<dict>\n")
+	if allow: let _=ast_put(edit w:, edit dst:, s: b"  <key>get-task-allow</key>\n  <true/>\n")
+	for tag in 1..<3:
+		var i=ast_field(data:,tag:,start: 0)
+		if i==data.len: continue
+		if tag==1:
+			let _=ast_put(edit w:, edit dst:, s: b"  <key>com.apple.developer.associated-domains</key>\n  <array>\n")
+		else:
+			let _=ast_put(edit w:, edit dst:, s: b"  <key>keychain-access-groups</key>\n  <array>\n")
+		while i<data.len:
+			let _=ast_put(edit w:, edit dst:, s: b"    ")
+			let _=ast_str(edit w:, edit dst:,key: b"",value: data.tail(i+5).take(data.read_u32_le(i+1)))
+			let _=ast_put(edit w:, edit dst:, s: b"\n")
+			i=ast_field(data:,tag:,start: ast_after(data:,i:))
+		let _=ast_put(edit w:, edit dst:, s: b"  </array>\n")
+	let _=ast_put(edit w:, edit dst:, s: b"</dict>\n</plist>\n")
+	return as_i64(w.n)

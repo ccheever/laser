@@ -139,7 +139,7 @@ fn split_supplied_blob(bytes: &[u8]) -> Result<(&[u8], crate::core::Content), Re
             exact_game_core::LoadError::NotASave,
         )));
     }
-    let save = save as usize;
+    let save = usize::try_from(save).unwrap();
     let (source, _, _) = supplied(&bytes[save..bytes.len().saturating_sub(4)])?;
     Ok((&bytes[..save], source))
 }

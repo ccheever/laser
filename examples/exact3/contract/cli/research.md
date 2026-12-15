@@ -3,8 +3,8 @@
 ## Scope and dependencies
 
 The render group consumes base UTF-8 scalar decoding, validation,
-comparison, whitespace and decimal output. After the merge at 57ddbe47c
-the vendor tree includes 616 K sources from the 21 direct Exact3
+comparison, whitespace and decimal output. After the merge at 9a723f226
+the vendor tree includes 718 K sources from the 21 direct Exact3
 dependencies, with their published schemas unchanged. None of those
 21 crates is needed by these two files. No local Exact3 stand-in is
 needed. The K render build uses [base snapshot 005](vendor/base/)
@@ -150,8 +150,8 @@ passes that path to rustdoc as well as rustc.
 Three front-end issues affected the shared interface. A duplicate
 CliRow passed a standalone check and failed on import. The store
 header now uses CliStoreRow. The C backend rejected the field name
-inline, so CliAppParams uses inline_bit. Importing a function that
-takes CliSpan still fails with LSR0203. The public calls take scalar
+inline, so CliAppParams uses inline_bit. On the initial pin, importing a function that
+took CliSpan failed with LSR0203. The public calls take scalar
 coordinates and form a checked view locally. Shared record imports
 let excerpt, cap and diff avoid a native source join.
 
@@ -201,7 +201,7 @@ publication, symbol and flag handling. Only the renderer inputs were
 captured here. Both test files remain at rung 0 pending edits, session,
 driver, command and their dependencies. The other 368 paths are
 assigned in [GROUPS.tsv](GROUPS.tsv) to 47 coordinator groups. Those
-implementations are absent at 57ddbe47c. Their rows stay at rung 0.
+implementations are absent at 9a723f226. Their rows stay at rung 0.
 
 The first 003 comparison passed 2,272 Contract cases on stock and
 2,273 with K. There were 119 and 118 failures respectively and 4
@@ -293,7 +293,7 @@ in base/text. No render file uses a platform math function.
 
 I compiled the same benchmark driver against a separate copy of the
 release archive and generated binding from this run. The nine [raw
-pairs](oracle/bench.csv) had medians of 16.054 ms for Rust and 108.080 ms
+pairs](oracle/bench-005-378c.csv) had medians of 16.054 ms for Rust and 108.080 ms
 for K, a ratio of 6.73. The Rust allocator counts stayed at 28,000 calls
 for 9,998,000 bytes and 2,000 for 426,000 bytes respectively. Shared-host
 load was high. These wall-clock samples cannot isolate the effect of
@@ -311,3 +311,33 @@ The freestanding Wasm binary grew from 16,874 bytes with 004 to
 tables used for trimming. The joined build had 376 approved and 357
 residual sites. All 178 vectors matched on Wasm. The full scalar sweep,
 65,025 short document pairs and 19,600 path pairs matched Rust on native.
+
+## Compiler 2f0700f0
+
+A compiler rollout during the first 005 mutation run invalidated that
+run. I stopped it before integration and started again on the current
+pin. The earlier Wasm measurement used 378c10b8. On 2f0700f0 the binary
+is 58,298 bytes. Lean counts, native test counts and the Wasm comparison
+were unchanged. The new [release samples](oracle/bench.csv) gave
+14.214 ms Rust and 63.935 ms K (4.50 times as long). The allocator
+recorded the same cumulative requests. This run used the same
+driver with the new release library and its generated ABI binding.
+
+The standalone duplicate type check now fails at the declaration.
+The cast in a loop range and the indexed loop invariant both check.
+A small call importing both the record and the function taking it
+passed all three arms. A C keyword in a record field still produced
+a Clang error in the test build. The existing inline_bit field and
+frozen wire layout stay unchanged.
+
+The check consumes Cargo's artifact list from the actual JSON build
+messages. Each targeted mutation gets a separate scratch directory.
+A stopped run can no longer leave a fault in an implementation used by
+another check. The native sweep also compiles separate copies of the
+Rust adapters. Each of five probes compares the adapter with the
+original Rust. A control checks the ordinary path. Selecting a fault
+returns an empty result from just one entry point. The probe must
+report that entry's mismatch. The integration copy receives no fault
+code. The first probe build used a PathBuf where CompileError takes a
+boxed path. I fixed the conversion in the driver and reran the native
+sweep stage with the unchanged release libraries.

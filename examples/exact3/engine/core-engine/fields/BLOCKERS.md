@@ -98,8 +98,8 @@ fn ce_fields_identity(x: u32) -> u32:
 
 The first scratch join reported
 `K line 3879: mixed indentation. Use one tab or two spaces per level throughout the file`.
-The standalone join normalizes indentation in scratch. The lead join
-uses the unchanged tab-indented base 003 digest. Allowing separate source
+Both joins normalize indentation in scratch and leave the vendored
+base 004 digest unchanged. Allowing separate source
 units per target with one indentation convention per source would remove
 this issue. Importing a record layout alone does not remove the need to
 join private functions.

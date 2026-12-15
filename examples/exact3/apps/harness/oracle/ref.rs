@@ -1,4 +1,12 @@
 fn main() {
+    let mut handler = HarnessData::new(Options::offline(None));
+    for src in ["session", "", "bogus"] {
+        let error = handler.call(src, &[]).err().unwrap_or_default();
+        println!(
+            "ha_selectcase(src: b\"{src}\",expected: b\"{}\")",
+            bytes(&error)
+        );
+    }
     key_edges();
     examples();
     extra();

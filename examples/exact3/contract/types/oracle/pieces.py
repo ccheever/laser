@@ -46,6 +46,8 @@ def vocabulary():
 
 def source(path):
     s=path.read_text()
+    if path==Path("algebra/enums.lsrk"):
+        return select([(SPELLING,["cs_suggestion"])])+"\n"+s
     if path==Path("lead/strings.lsrk"):
         marker="// Join PlanText and plan_texts_piece here."
         assert s.count(marker)==1

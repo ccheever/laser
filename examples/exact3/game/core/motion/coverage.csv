@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/deadlines.rs,367,src,complete,1,motion/index.lsrk motion/deadlines.lsrk,Two treaps and owned key blocks with staged updates and wake queries
-game/core/src/sampling.rs,129,src,complete,1,motion/sampling.lsrk motion/guards.lsrk,CPU and WGSL expanded from one typed definition by vendored K math
-game/core/tests/deadlines.rs,156,test,replayed,1,motion/oracle/bells.lsrk motion/oracle/edges.lsrk,Five cases plus work and order on 65 frames
-game/core/tests/sampling.rs,700,test,replayed,1,motion/oracle/replay.lsrk motion/oracle/refusals.lsrk motion/sampling.lsrk,Fourteen cases including shader expansion and all byte pairs
-game/core/tests/track_deadline.rs,72,test,replayed,1,motion/oracle/projections.lsrk motion/oracle/phase.lsrk,Two cases with Looks end projection in test join
-game/core/tests/track_phase.rs,634,test,replayed,1,motion/oracle/phase.lsrk motion/oracle/projections.lsrk,Fifteen cases via sampling and test-only Looks projections
+game/core/src/deadlines.rs,367,src,complete,3,motion/index.lsrk motion/deadlines.lsrk,Two treaps and owned key blocks with staged updates and wake queries
+game/core/src/sampling.rs,129,src,complete,3,motion/sampling.lsrk motion/guards.lsrk,CPU and WGSL expanded from one typed definition by vendored K math
+game/core/tests/deadlines.rs,156,test,replayed,3,motion/oracle/bells.lsrk motion/oracle/edges.lsrk,Five cases plus work and order on 65 frames
+game/core/tests/sampling.rs,700,test,replayed,3,motion/oracle/replay.lsrk motion/oracle/refusals.lsrk motion/sampling.lsrk,Fourteen cases including shader expansion and all byte pairs
+game/core/tests/track_deadline.rs,72,test,replayed,3,motion/oracle/projections.lsrk motion/oracle/phase.lsrk,Two cases with Looks end projection in test join
+game/core/tests/track_phase.rs,634,test,replayed,3,motion/oracle/phase.lsrk motion/oracle/projections.lsrk,Fifteen cases via sampling and test-only Looks projections

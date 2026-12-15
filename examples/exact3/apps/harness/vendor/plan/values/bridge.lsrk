@@ -70,7 +70,10 @@ fn plan_values_shape(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: P
 	var fields: Arena[PlanFieldsRow]=arena_new(0)
 	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
 	var names: Arena[PlanBytes]=arena_new(0)
-	if not plan_values_schema(edit types:, edit fields:, edit maxima:, edit names:, data:) or ty>=types.len: return PLAN_NONE
+	if not plan_values_schema(edit types:, edit fields:, edit maxima:, edit names:, data:) or ty>=types.len:
+		// Field lookup reserves PLAN_NONE for an ordinary name miss.
+		if op==4: return PLAN_NONE-1
+		return PLAN_NONE
 	if op==4: return plan_field_index(types:, fields:, names:, data:, ty:, name:)
 	if op==5:
 		if plan_value_conforms(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:): return 1
@@ -129,13 +132,12 @@ fn plan_values_event(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: P
 	if t==5: return true
 	if t==2 or t==3:
 		if not plan_writer_u32(edit dst:, v: plan_value_text_len(slots:, v:)): return false
-		return plan_str_push_to(slots:, cells:, v:, edit dst:)
+		return plan_value_as_str(slots:, cells:, v:, edit dst:)
 	let span=plan_items_as_slice(slots:, v:)
 	return plan_writer_u32(edit dst:, v: span.len)
 
-fn plan_values_events(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], root: PlanValue, edit dst: Arena[u8]) -> bool:
+fn plan_values_events(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], root: PlanValue, edit path: Arena[PlanValuesVisit], edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
-	var path: Arena[PlanValuesVisit]=arena_new(0)
 	if not path.push(PlanValuesVisit(v: root, ty: 0, index: 0)): return false
 	while path.len>0:
 		var node=plan_values_visit(path)
@@ -172,7 +174,8 @@ pub fn plan_values_decode_abi(data: Slice[u8], nodes, text: u64, exact: bool, ed
 	status[5]=budget.text
 	if budget.exhausted: status[1]=99
 	if plan_value_tag(v)==255: return 0
-	if not plan_values_events(slots:, cells:, root: v, edit dst:): return PLAN_NONE
+	var path: Arena[PlanValuesVisit]=arena_new(0)
+	if not plan_values_events(slots:, cells:, root: v, edit path:, edit dst:): return PLAN_NONE
 	let n=dst.len
 	if n<=output.len:
 		let copied=plan_writer_into_vec(edit dst:, edit result: output)

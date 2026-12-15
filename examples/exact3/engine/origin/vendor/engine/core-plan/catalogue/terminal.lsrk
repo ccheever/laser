@@ -1,0 +1,33 @@
+// Lower uses the low byte for the tag. Property carries Field, whose
+// low byte is its tag and whose second byte identifies StringProperty.
+@export_abi
+pub fn cp_catalogue_terminal_style(key: Slice[u8]) -> u32:
+	if cp_catalogue_eq(key:, word: b"style.white_space"): return 7|(60<<8)
+	if cp_catalogue_eq(key:, word: b"style.text_overflow"): return 7|(61<<8)
+	if cp_catalogue_eq(key:, word: b"style.text_decoration_line"): return 7|(62<<8)
+	if cp_catalogue_eq(key:, word: b"style.opacity"): return 7|(64<<8)
+	if cp_catalogue_eq(key:, word: b"style.overflow_wrap"): return 0
+	return 0xffffffff
+
+@export_abi
+pub fn cp_catalogue_terminal_lookup(key: Slice[u8]) -> u32:
+	let style=cp_catalogue_terminal_style(key)
+	if style!=0xffffffff: return style
+	if cp_catalogue_eq(key:, word: b"command.openURL"): return 0
+	if cp_catalogue_eq(key:, word: b"command.scrollIntoView"): return 0
+	if cp_catalogue_eq(key:, word: b"command.scrollBy"): return 0
+	if cp_catalogue_eq(key:, word: b"layout.image-paint-order"): return 0
+	if cp_catalogue_eq(key:, word: b"layout.positioned-paint-order"): return 0
+	if cp_catalogue_eq(key:, word: b"value.prop.href"): return 0
+	if cp_catalogue_eq(key:, word: b"node.Image"): return 6
+	if cp_catalogue_eq(key:, word: b"prop.imageSource"): return 2|(6<<8)|(10<<16)
+	return 0xffffffff
+
+// Project is a data-link dispatch. Only status 2 requests the default
+// terminal sample. Reply 1 means no projection and 2 means a value.
+@export_abi
+pub fn cp_catalogue_surface_fields_ok(args, each: u32, linked: bool, reply: u32) -> u32:
+	if args!=1 or each!=0 or not linked: return 0
+	if reply==0: return 2
+	if reply==2: return 1
+	return 0

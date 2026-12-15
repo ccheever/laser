@@ -2,47 +2,53 @@
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "commands": [
     "rustc --version",
-    "cat $KPORT/compiler-pin",
     "laser verify $TMPDIR/fields.lsrk --lean --target=native64 --json",
     "laser build $TMPDIR/fields.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libfields.a",
     "laser verify $TMPDIR/fields.lsrk --lean --target=wasm32 --json",
-    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm",
+    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "rustc --edition=2021 -O oracle/md_unicode.rs -o $TMPDIR/md_unicode",
+    "$TMPDIR/md_unicode",
+    "rustc --edition=2021 -O oracle/base_unicode.rs -o $TMPDIR/base_unicode",
+    "$TMPDIR/base_unicode",
     "cargo build --locked --offline -p exact-core-engine --message-format=json",
     "rustc --edition=2021 -O --cfg exact_core_no_std oracle/math.rs --extern exact_libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib -o $TMPDIR/math",
     "rustc -O oracle/reference.rs (see compile_reference)",
     "$TMPDIR/reference",
     "$TMPDIR/math $TMPDIR/vectors.tsv",
     "laser test $TMPDIR/carried_tests.lsrk",
-    "laser build $TMPDIR/carried_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/carried_tests.wasm",
+    "laser build $TMPDIR/carried_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/carried_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/carried_tests.wasm",
     "laser test $TMPDIR/carried_tests.lsrk",
     "laser test $TMPDIR/carried_tests.lsrk",
     "laser test $TMPDIR/carried_tests.lsrk",
     "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
     "laser test $TMPDIR/controls_tests.lsrk",
-    "laser build $TMPDIR/controls_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/controls_tests.wasm",
+    "laser build $TMPDIR/controls_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/controls_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/controls_tests.wasm",
     "laser test $TMPDIR/controls_tests.lsrk",
     "laser test $TMPDIR/controls_tests.lsrk",
     "laser test $TMPDIR/effects_tests.lsrk",
-    "laser build $TMPDIR/effects_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/effects_tests.wasm",
+    "laser build $TMPDIR/effects_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/effects_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/effects_tests.wasm",
     "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk",
     "laser test $TMPDIR/projection_tests.lsrk",
-    "laser build $TMPDIR/projection_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/projection_tests.wasm",
+    "laser build $TMPDIR/projection_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/projection_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/projection_tests.wasm",
     "laser test $TMPDIR/projection_tests.lsrk",
     "laser test $TMPDIR/markdown_tests.lsrk",
-    "laser build $TMPDIR/markdown_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/markdown_tests.wasm",
+    "laser build $TMPDIR/markdown_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/markdown_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/markdown_tests.wasm",
     "laser test $TMPDIR/markdown_tests.lsrk",
     "laser test $TMPDIR/sides_tests.lsrk",
-    "laser build $TMPDIR/sides_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sides_tests.wasm",
+    "laser build $TMPDIR/sides_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sides_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/sides_tests.wasm",
     "laser test $TMPDIR/sides_tests.lsrk",
     "laser test $TMPDIR/sides_tests.lsrk",
+    "laser test $TMPDIR/sides_tests.lsrk",
     "laser test $TMPDIR/publication_tests.lsrk",
-    "laser build $TMPDIR/publication_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_tests.wasm",
+    "laser build $TMPDIR/publication_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/publication_tests.wasm",
     "laser test $TMPDIR/publication_tests.lsrk",
     "laser test $TMPDIR/publication_tests.lsrk",
@@ -51,7 +57,7 @@
     "laser test $TMPDIR/publication_tests.lsrk",
     "laser test $TMPDIR/publication_tests.lsrk",
     "laser test $TMPDIR/sites_tests.lsrk",
-    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm",
+    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
     "laser test $TMPDIR/sites_tests.lsrk",
     "laser test $TMPDIR/sites_tests.lsrk",
@@ -59,7 +65,7 @@
     "laser test $TMPDIR/sites_tests.lsrk",
     "laser test $TMPDIR/sites_tests.lsrk",
     "laser test $TMPDIR/video_tests.lsrk",
-    "laser build $TMPDIR/video_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/video_tests.wasm",
+    "laser build $TMPDIR/video_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/video_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/video_tests.wasm",
     "laser test $TMPDIR/video_tests.lsrk",
     "laser test $TMPDIR/video_tests.lsrk",
@@ -72,18 +78,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 2584,
-        "residual": 4707
+        "approved": 2727,
+        "residual": 4803
       },
       "wasm32": {
-        "approved": 2584,
-        "residual": 4707
+        "approved": 2727,
+        "residual": 4803
       }
     },
     "2": {
       "carried": {
-        "tests": 49,
-        "wasm_tests": 49,
+        "tests": 51,
+        "wasm_tests": 51,
         "vectors": 48,
         "refused": [
           [
@@ -101,13 +107,17 @@
           [
             "span.a<span.b",
             "span.a<=span.b"
+          ],
+          [
+            "pool.eq_at(at,target)",
+            "not pool.eq_at(at,target)"
           ]
         ]
       },
       "controls": {
-        "tests": 19,
-        "wasm_tests": 19,
-        "vectors": 17,
+        "tests": 22,
+        "wasm_tests": 22,
+        "vectors": 19,
         "refused": [
           [
             "hi=lo\n",
@@ -120,19 +130,23 @@
         ]
       },
       "effects": {
-        "tests": 11,
-        "wasm_tests": 11,
+        "tests": 14,
+        "wasm_tests": 14,
         "vectors": 9,
         "refused": [
           [
             "if c<r: spacing=c",
             "if c>r: spacing=c"
+          ],
+          [
+            "entry[5]|(entry[6]<<1)",
+            "entry[6]|(entry[5]<<1)"
           ]
         ]
       },
       "projection": {
-        "tests": 15,
-        "wasm_tests": 15,
+        "tests": 17,
+        "wasm_tests": 17,
         "vectors": 12,
         "refused": [
           [
@@ -142,8 +156,8 @@
         ]
       },
       "markdown": {
-        "tests": 7,
-        "wasm_tests": 7,
+        "tests": 10,
+        "wasm_tests": 10,
         "vectors": 6,
         "refused": [
           [
@@ -153,8 +167,8 @@
         ]
       },
       "sides": {
-        "tests": 8,
-        "wasm_tests": 8,
+        "tests": 10,
+        "wasm_tests": 10,
         "vectors": 7,
         "refused": [
           [
@@ -164,12 +178,16 @@
           [
             "rows[p+2]=handle",
             "rows[p+2]=0"
+          ],
+          [
+            "not before.eq_at(0,after)",
+            "before.eq_at(0,after)"
           ]
         ]
       },
       "publication": {
-        "tests": 6,
-        "wasm_tests": 6,
+        "tests": 10,
+        "wasm_tests": 10,
         "vectors": 57,
         "refused": [
           [
@@ -199,9 +217,9 @@
         ]
       },
       "sites": {
-        "tests": 58,
-        "wasm_tests": 58,
-        "vectors": 56,
+        "tests": 72,
+        "wasm_tests": 72,
+        "vectors": 68,
         "refused": [
           [
             "s[0]>8",
@@ -293,7 +311,7 @@
         "exit": 101,
         "passed": 109,
         "ignored": 0,
-        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (4124014) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (4124099) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (4124122) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmpg8FZmA/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmpg8FZmA/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (4124035) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (4124034) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 59.39s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
+        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (456909) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (457100) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (457136) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmpisAJGv/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmpisAJGv/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (456940) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (456937) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 93.06s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
         "partial_targets": [
           {
             "passed": 10,
@@ -317,19 +335,30 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
   "source_sha256": "f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3",
+  "unique_symbols": 650,
+  "unicode": {
+    "md": {
+      "scalars": 1112064,
+      "sha256": "f1b1c7b5e3717ca181882ff2e48572b6ebe947491e3b8cb6ebea685862d4c21a"
+    },
+    "base": {
+      "scalars": 1112064,
+      "sha256": "0fafcb13232638ddbf1a7387223710a8d26e1dc9d4a6aa392a6f5186b6d4f254"
+    }
+  },
   "libm_vs_platform": {
     "range": {
-      "calls": 9,
+      "calls": 11,
       "differing": 0,
       "max_ulp": 0
     },
     "floor": {
-      "calls": 7,
+      "calls": 8,
       "differing": 0,
       "max_ulp": 0
     },
     "round": {
-      "calls": 7,
+      "calls": 8,
       "differing": 0,
       "max_ulp": 0
     }

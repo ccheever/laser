@@ -1,0 +1,264 @@
+// Sorted twelve-word rows. Name range, schema id, form flags (plain=1,
+// formless=2), accepted span, waiting span, new span, change, key cost.
+// State holds bytes including separators, sequence, published, restoring.
+const HW_ROW: u32=12
+
+fn hw_lookup(rows: Slice[u32], keys, key: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/HW_ROW
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let i=mid*HW_ROW
+		let tail=keys.tail(rows[i])
+		let name=tail.take(rows[i+1]-rows[i])
+		if base_compare(a: name, b: key)<0: lo=mid+1
+		else: hi=mid
+	return lo*HW_ROW
+
+@export_abi
+pub fn hw_find(rows: Slice[u32], keys, key: Slice[u8]) -> u32:
+	let i=hw_lookup(rows:, keys:, key:)
+	if i==rows.len: return HW_BAD
+	let tail=keys.tail(rows[i])
+	if not gh_eq(a: tail.take(rows[i+1]-rows[i]), b: key): return HW_BAD
+	return i
+
+@export_abi
+pub fn hw_declare(edit rows: Slice[u32], used: u32, keys: Slice[u8], start, id: u32, formed: bool) -> u32:
+	facets fuel
+	let name=keys.tail(start)
+	let i=hw_lookup(rows: rows.take(used), keys:, key: name)
+	if i<used:
+		let t=keys.tail(rows[i])
+		if gh_eq(a: t.take(rows[i+1]-rows[i]), b: name):
+			if formed:
+				rows[i+2]=id
+				rows[i+3]=rows[i+3]|1
+			else: rows[i+3]=rows[i+3]|2
+			return used
+	if rows.len-used<HW_ROW: return HW_BAD
+	var p=used
+	while p>i:
+		p-=1
+		rows[p+HW_ROW]=rows[p]
+	for j in 0..<HW_ROW: rows[i+j]=0
+	rows[i]=start
+	rows[i+1]=keys.len
+	rows[i+2]=id
+	rows[i+3]=2
+	if formed: rows[i+3]=1
+	rows[i+11]=as_u32(hw_quote_len(s: name, start: 0, end: name.len)+2)
+	return used+HW_ROW
+
+@export_abi
+pub fn hw_change(edit rows: Slice[u32], i, event, start, length: u32) -> u32:
+	if i==HW_BAD: return 0
+	if (rows[i+3]&2)!=0:
+		if event==0: return 0
+		return 1
+	if event==0:
+		rows[i+10]=1
+		return 0
+	if event==1: return 2
+	if event==2:
+		rows[i+7]=0
+		return 0
+	rows[i+8]=start
+	rows[i+9]=length
+	rows[i+10]=2
+	return 0
+
+fn hw_cost(rows: Slice[u32], i: u32) -> u64:
+	if rows[i+5]==0: return 0
+	return as_u64(rows[i+11])+as_u64(rows[i+5])
+
+@export_abi
+pub fn hw_retain(edit state: Slice[u64], edit rows: Slice[u32], i: u32, exists: bool) -> bool:
+	if not exists:
+		state[0]-=hw_cost(rows:, i:)
+		rows[i+5]=0
+		state[2]=0
+	return exists
+
+fn hw_accept(edit state: Slice[u64], edit rows: Slice[u32], i, at, n: u32) -> unit:
+	state[0]-=hw_cost(rows:, i:)
+	rows[i+4]=at
+	rows[i+5]=n
+	state[0]+=hw_cost(rows:, i:)
+	state[2]=0
+	return
+
+// Withdraw and replace non-growing values before considering any growth.
+// A failed growth stays live for retry. Only fresh changes emit refusal.
+@export_abi
+pub fn hw_poll(edit state: Slice[u64], edit rows: Slice[u32], data: Slice[u8], edit refused: Slice[u32], arrived: bool) -> u32:
+	facets fuel
+	if arrived: state[3]=0
+	let old=state[0]
+	let count=rows.len/HW_ROW
+	for j in 0..<count:
+		let i=j*HW_ROW
+		let change=rows[i+10]
+		if change==0: continue
+		rows[i+7]=0
+		let prior=rows[i+5]
+		if change==1:
+			if prior!=0:
+				let _=hw_accept(edit state:, edit rows:, i:, at: 0, n: 0)
+			rows[i+10]=0
+			continue
+		let n=rows[i+9]
+		let at=rows[i+8]
+		if n<=prior:
+			let a=data.tail(at)
+			let b=data.tail(rows[i+4])
+			if n!=prior or not gh_eq(a: a.take(n), b: b.take(prior)):
+				let _=hw_accept(edit state:, edit rows:, i:, at:, n:)
+			rows[i+10]=0
+	let retry=state[0]<old
+	var errors: u32=0
+	for j in 0..<count:
+		let i=j*HW_ROW
+		let fresh=rows[i+10]==2
+		if not fresh and (not retry or rows[i+7]==0): continue
+		var at=rows[i+6]
+		var n=rows[i+7]
+		if fresh:
+			at=rows[i+8]
+			n=rows[i+9]
+		rows[i+10]=0
+		let next=state[0]-hw_cost(rows:, i:)+as_u64(rows[i+11])+as_u64(n)
+		if next<65536:
+			let _=hw_accept(edit state:, edit rows:, i:, at:, n:)
+			rows[i+7]=0
+		else:
+			if fresh:
+				refused[errors]=rows[i+2]
+				errors+=1
+			rows[i+6]=at
+			rows[i+7]=n
+	return errors
+
+// After a poll discard all superseded payloads. The new loan only needs
+// space for live accepted and waiting spans, never more than data.len.
+@export_abi
+pub fn hw_compact(edit rows: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	let count=rows.len/HW_ROW
+	for j in 0..<count:
+		for k in 0..<2:
+			let i=j*HW_ROW+4+k*2
+			let len=rows[i+1]
+			if len==0: continue
+			let tail=data.tail(rows[i])
+			let _=gh_copy(edit b: dst, pos: n, src: tail.take(len))
+			rows[i]=n
+			n+=len
+	return n
+
+@export_abi
+pub fn hw_object(rows: Slice[u32], keys, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<2: return HW_BAD
+	dst[0]=123
+	var n: u32=1
+	let count=rows.len/HW_ROW
+	for j in 0..<count:
+		let i=j*HW_ROW
+		let len=rows[i+5]
+		if len==0: continue
+		if n>1:
+			if n==dst.len: return HW_BAD
+			dst[n]=44
+			n+=1
+		n=hw_quote(s: keys, start: rows[i], end: rows[i+1], edit dst:, pos: n)
+		if n>=dst.len: return HW_BAD
+		dst[n]=58
+		let t=data.tail(rows[i+4])
+		n=hw_raw(edit dst:, at: n+1, text: t.take(len))
+		if n==HW_BAD: return HW_BAD
+	if n>=dst.len or n>=HW_LIMIT: return HW_BAD
+	dst[n]=125
+	return n+1
+
+@export_abi
+pub fn hw_publish(edit state: Slice[u64], whole: bool) -> u32:
+	if whole:
+		state[2]=0
+		return 0
+	if state[2]!=0: return 0
+	if state[1]==HW_MAX: return 2
+	state[1]+=1
+	state[2]=1
+	return 1
+
+// RawValue uses the ignored-value scanner, retaining exact source spelling.
+// Parse every member, including unknown ones, with last-name-wins semantics.
+// A failed parse discards both temporary rows and temporary state.
+@export_abi
+pub fn hw_snapshot(edit state: Slice[u64], edit rows: Slice[u32], keys, src: Slice[u8], edit stack: Slice[u8], edit key: Slice[u8]) -> bool:
+	facets fuel
+	if src.len>HW_LIMIT or not gh_utf8(src): return false
+	var at=base_skip_ws(s: src, at: 0)
+	if at==src.len or src[at]!=123: return false
+	at=base_skip_ws(s: src, at: at+1)
+	let count=rows.len/HW_ROW
+	for j in 0..<count:
+		let i=j*HW_ROW
+		rows[i+5]=0
+		rows[i+7]=0
+		rows[i+10]=0
+	state[0]=0
+	state[2]=0
+	state[3]=0
+	var end: FixedArray[u32, 1]=fixed_new()
+	var first=true
+	while at<src.len:
+		if src[at]==125:
+			if base_skip_ws(s: src, at: at+1)!=src.len: return false
+			return state[0]<65536
+		if not first:
+			if src[at]!=44: return false
+			at=base_skip_ws(s: src, at: at+1)
+		first=false
+		let length=base_unquote(s: src, start: at, edit next: end.as_mut_slice(), edit dst: key)
+		if length<0: return false
+		at=base_skip_ws(s: src, at: end[0])
+		if at==src.len or src[at]!=58: return false
+		at=base_skip_ws(s: src, at: at+1)
+		let stop=base_ignore(s: src, start: at, edit stack:)
+		if stop<0: return false
+		let i=hw_find(rows:, keys:, key: key.take(as_u32(length)))
+		if i!=HW_BAD and (rows[i+3]&1)!=0:
+			let _=hw_accept(edit state:, edit rows:, i:, at:, n: as_u32(stop)-at)
+			state[3]=1
+		at=base_skip_ws(s: src, at: as_u32(stop))
+	return false
+
+// A restored record remains provisional until the simulation arrives.
+// Request bit 0 checks retained names, bit 1 drains the session reader.
+@export_abi
+pub fn hw_sync(state: Slice[u64], rows: Slice[u32], arrived: bool) -> u32:
+	var mask: u32=0
+	if state[3]!=0 and arrived: mask=1
+	if rows.len!=0: mask=mask|2
+	return mask
+
+@export_abi
+pub fn hw_retained(rows: Slice[u32], start: u32) -> u32:
+	for j in start..<rows.len/HW_ROW:
+		let i=j*HW_ROW
+		if rows[i+5]!=0: return i
+	return HW_BAD
+
+// The host provides exactly this much relocation storage. No relocation
+// is needed when the entire current allocation is still live.
+@export_abi
+pub fn hw_live_bytes(rows: Slice[u32]) -> u64:
+	var total: u64=0
+	for j in 0..<rows.len/HW_ROW:
+		let i=j*HW_ROW
+		total+=as_u64(rows[i+5])+as_u64(rows[i+7])
+	return total

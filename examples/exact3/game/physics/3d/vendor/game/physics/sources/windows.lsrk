@@ -1,0 +1,118 @@
+// Pose and window lanes are binary32 words. Motion tags follow rigid/motion.
+fn ps_vec(a: Slice[u32], i: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(a[i]), y: f32_from_bits(a[i+1]), z: f32_from_bits(a[i+2]))
+
+fn ps_pose(a: Slice[u32], i: u32, planar: bool) -> GMPose:
+	var t=ps_vec(a:, i:)
+	if planar: t.z=0.0
+	let q=GMQuat(x: f32_from_bits(a[i+3]), y: f32_from_bits(a[i+4]), z: f32_from_bits(a[i+5]), w: f32_from_bits(a[i+6]))
+	return GMPose(t:, q:, s: ps_vec(a:, i: i+7))
+
+fn ps_section(a: Slice[u32]) -> PsMotion:
+	let planar=a[1]!=0
+	return PsMotion(tag: a[0], start: ps_pose(a:, i: 2, planar:), end: ps_pose(a:, i: 12, planar:))
+
+fn ps_read(a: Slice[u32], i: u32) -> PsWindow:
+	return PsWindow(lo: ps_vec(a:, i:), hi: ps_vec(a:, i: i+3))
+
+fn ps_put(edit dst: Slice[u32], i: u32, p: GMV3) -> u32:
+	dst[i]=f32_to_bits(p.x)
+	dst[i+1]=f32_to_bits(p.y)
+	dst[i+2]=f32_to_bits(p.z)
+	return i+3
+
+fn ps_write(edit dst: Slice[u32], i: u32, b: PsWindow) -> u32:
+	let j=ps_put(edit dst:, i:, p: b.lo)
+	return ps_put(edit dst:, i: j, p: b.hi)
+
+fn ps_flat(b: PsWindow, planar: bool) -> PsWindow:
+	if not planar: return b
+	return PsWindow(lo: GMV3(x: b.lo.x, y: b.lo.y, z: 0.0), hi: GMV3(x: b.hi.x, y: b.hi.y, z: 0.0))
+
+fn ps_union(a, b: PsWindow) -> PsWindow:
+	let lo=GMV3(x: gm_min(a: a.lo.x, b: b.lo.x), y: gm_min(a: a.lo.y, b: b.lo.y), z: gm_min(a: a.lo.z, b: b.lo.z))
+	let hi=GMV3(x: gm_max(a: a.hi.x, b: b.hi.x), y: gm_max(a: a.hi.y, b: b.hi.y), z: gm_max(a: a.hi.z, b: b.hi.z))
+	return PsWindow(lo:, hi:)
+
+fn ps_corner(b: PsWindow, i: u32) -> GMV3:
+	var p=b.lo
+	if (i&1)!=0: p.x=b.hi.x
+	if (i&2)!=0: p.y=b.hi.y
+	if (i&4)!=0: p.z=b.hi.z
+	return p
+
+fn ps_placed(b: PsWindow, p: GMPose) -> PsWindow:
+	facets fuel
+	if gm_pose_eq(a: p, b: gm_pose_identity()): return b
+	var far: f32=0.0
+	for i in 0..<8:
+		let v=ps_corner(b:, i:)
+		far=gm_max(a: far, b: gm_abs(v.x)+gm_abs(v.y)+gm_abs(v.z))
+	let t=p.t
+	let at=GMV3(x: gm_abs(t.x), y: gm_abs(t.y), z: gm_abs(t.z))
+	let one: f32=1.0
+	let tolerance: f32=0.0000019073486328125
+	let err=gm_v3_scale(a: gm_v3_add(a: at, b: gm_v3_splat(far+one)), k: tolerance)
+	var result=b
+	for j in 0..<8:
+		let v=gm_v3_add(a: gm_q_rotate(q: p.q, v: ps_corner(b:, i: j)), b: t)
+		let point=PsWindow(lo: gm_v3_sub(a: v, b: err), hi: gm_v3_add(a: v, b: err))
+		if j==0: result=point
+		else: result=ps_union(a: result, b: point)
+	return result
+
+fn ps_advance(b: PsWindow, a, z: GMPose) -> PsWindow:
+	facets fuel
+	let ends=ps_union(a: ps_placed(b:, p: a), b: ps_placed(b:, p: z))
+	if gm_q_eq(a: a.q, b: z.q): return ends
+	// Cross rotations with translations before expanding by half the chord.
+	let left=ps_placed(b:, p: GMPose(t: a.t, q: z.q, s: a.s))
+	let right=ps_placed(b:, p: GMPose(t: z.t, q: a.q, s: z.s))
+	let bb=ps_union(a: ends, b: ps_union(a: left, b: right))
+	var chord: f32=0.0
+	var radius: f32=0.0
+	for i in 0..<8:
+		let v=ps_corner(b:, i:)
+		let delta=gm_v3_sub(a: gm_q_rotate(q: a.q, v:), b: gm_q_rotate(q: z.q, v:))
+		chord=gm_max(a: chord, b: gm_v3_length(delta))
+		radius=gm_max(a: radius, b: gm_v3_length(v))
+	let half: f32=0.5
+	let one: f32=1.0
+	let tolerance: f32=0.000003814697265625
+	let pad=gm_v3_splat(half*chord+(radius+one)*tolerance)
+	return PsWindow(lo: gm_v3_sub(a: bb.lo, b: pad), hi: gm_v3_add(a: bb.hi, b: pad))
+
+fn ps_at_end(b: PsWindow, m: PsMotion, planar: bool) -> PsWindow:
+	facets fuel
+	return ps_flat(b: ps_placed(b:, p: m.end), planar:)
+
+fn ps_windows(b: PsWindow, m: PsMotion, planar: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if m.tag==0: return ps_write(edit dst:, i: 0, b:)
+	if m.tag==1:
+		let path=ps_advance(b:, a: m.start, z: m.end)
+		return ps_write(edit dst:, i: 0, b: ps_flat(b: path, planar:))
+	var n: u32=0
+	if m.tag==2:
+		n=ps_write(edit dst:, i: 0, b: ps_flat(b: ps_placed(b:, p: m.start), planar:))
+	return ps_write(edit dst:, i: n, b: ps_at_end(b:, m:, planar:))
+
+// Internal ABI. The adapter supplies complete fixed-size rows and 12 output lanes.
+@export_abi
+pub fn ps_bounds(op: u32, a: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if op==2: return ps_write(edit dst:, i: 0, b: ps_union(a: ps_read(a:, i: 0), b: ps_read(a:, i: 6)))
+	let planar=a[1]!=0
+	let b=ps_flat(b: ps_read(a:, i: 22), planar:)
+	let m=ps_section(a)
+	if op==1: return ps_write(edit dst:, i: 0, b: ps_at_end(b:, m:, planar:))
+	return ps_windows(b:, m:, planar:, edit dst:)
+
+@export_abi
+pub fn ps_project(a: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let m=ps_section(a)
+	for i in 0..<22: dst[i]=a[i]
+	let _=ps_put(edit dst:, i: 2, p: m.start.t)
+	let _=ps_put(edit dst:, i: 12, p: m.end.t)
+	return 22

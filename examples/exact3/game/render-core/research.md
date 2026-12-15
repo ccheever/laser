@@ -452,3 +452,24 @@ footprint and adapter limits. The shared provider now supplies gm_tan,
 gm_q_rotate and the scalar helpers directly. The UTF-8 decoder comes
 from base 005. Reuse gd_refusal and gd_argument for receipts. The
 generated binding overhead continues to matter for one point per call.
+
+## Shader selection and assembly
+
+See the [keys study](keys/research.md) for the decoder corpus and the
+three-arm timing. A faster precomputed assembly path than the shipping
+builder still trails allocation-matched Rust. The provider implementations
+of SHA-256 and FNV-1a are used unchanged.
+
+## Spatial geometry and cells
+
+[Spatial results](spatial/research.md) include both Rust baselines,
+the halo needed for clip cancellation, cost of retaining a cell and
+a proposed fixed-extent borrow experiment. The observer and backing
+store remain on the Rust side of the seam.
+
+## Asset transfers
+
+[Asset results](assets/research.md) compare both index widths with
+shipping and specialized Rust and record the memory costs of promotion
+and layer replay. Keep the specialized Rust gap in the integrated
+profile plan.

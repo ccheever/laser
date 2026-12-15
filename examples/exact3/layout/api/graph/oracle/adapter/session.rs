@@ -32,7 +32,8 @@ impl Graph {
     }
     fn reserve(&mut self, n: u64) {
         if k::la_graph_queue(&mut self.fifo, 6, n, 0, 0).unwrap() == 0 {
-            let mut next = vec![0; self.fifo.len() * 2 + n as usize];
+            let mut next =
+                vec![0; self.fifo.len() * 2 + usize::try_from(n).expect("queue capacity")];
             assert!(k::la_graph_grow_queue(&self.fifo, &mut next).unwrap());
             self.fifo = next;
         }
@@ -83,15 +84,25 @@ impl Graph {
         row
     }
     fn flag(&mut self, op: u32, node: NodeKey, generation: u64, slot: u8, value: bool) -> u32 {
-        k::la_graph_flags(
+        let mode = if op < 2 && !cfg!(debug_assertions) {
+            op + 4
+        } else {
+            op
+        };
+        match k::la_graph_flags(
             &mut self.flags,
-            op,
+            mode,
             key(node),
             generation,
             slot.into(),
             value,
         )
         .unwrap()
+        {
+            4 => panic!("attempt to shift left with overflow"),
+            5 => panic!("attempt to multiply with overflow"),
+            result => result,
+        }
     }
 }
 impl Storage {
@@ -197,7 +208,8 @@ impl Storage {
                 }
                 Release::Chunk(chunk, i) => {
                     let child = chunk[i].fragment;
-                    let next_index = k::la_graph_chunk_next(i as u32, chunk.len() as u32).unwrap();
+                    let next_index =
+                        k::la_graph_chunk_next(span_len(i), span_len(chunk.len())).unwrap();
                     let next = (next_index != 0)
                         .then(|| g.bind(Release::Chunk(chunk, next_index as usize)));
                     self.dispatch(child, next);

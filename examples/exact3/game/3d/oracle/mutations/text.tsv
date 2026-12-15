@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+values/text.lsrk	3	1	end==size	true	refused	2	if end==size: return end
+values/text.lsrk	3	1	end==size	false	refused	2	if end==size: return end
+values/text.lsrk	3	1	==	!=	refused	2	if end==size: return end
+values/text.lsrk	12	1	base_validate(src)!=as_u64(src.len)	false	refused	2	if base_validate(src)!=as_u64(src.len): return 0xffffffffffffffff
+values/text.lsrk	15	1	at<src.len	false	refused	2	while at<src.len:
+values/text.lsrk	17	1	<	<=	refused	2	while end<src.len:
+values/text.lsrk	17	1	end<src.len	false	refused	2	while end<src.len:
+values/text.lsrk	18	1	src[end]==10	false	refused	2	if src[end]==10: break
+values/text.lsrk	18	1	==	!=	refused	2	if src[end]==10: break
+values/text.lsrk	21	1	<	<=	refused	2	while last<end:
+values/text.lsrk	22	1	==	!=	refused	2	if src[last]==47 and last+1<end:
+values/text.lsrk	22	1	<	<=	refused	2	if src[last]==47 and last+1<end:
+values/text.lsrk	22	1	src[last]==47 and last+1<end	false	refused	2	if src[last]==47 and last+1<end:
+values/text.lsrk	22	1	and	or	refused	2	if src[last]==47 and last+1<end:
+values/text.lsrk	23	1	src[last+1]==47	false	refused	2	if src[last+1]==47: break
+values/text.lsrk	23	1	src[last+1]==47	true	refused	2	if src[last+1]==47: break
+values/text.lsrk	23	1	==	!=	refused	2	if src[last+1]==47: break
+values/text.lsrk	26	1	first<last	false	refused	2	while first<last:
+values/text.lsrk	26	1	<	<=	refused	3	while first<last:
+values/text.lsrk	27	1	src[first]!=32	false	refused	2	if src[first]!=32: break
+values/text.lsrk	27	1	!=	==	refused	2	if src[first]!=32: break
+values/text.lsrk	29	1	first<last	false	refused	2	while first<last:
+values/text.lsrk	31	1	and	or	refused	2	if c!=32 and c!=13: break
+values/text.lsrk	31	1	c!=32 and c!=13	false	refused	2	if c!=32 and c!=13: break
+values/text.lsrk	31	1	c!=32 and c!=13	true	refused	2	if c!=32 and c!=13: break
+values/text.lsrk	31	1	!=	==	refused	2	if c!=32 and c!=13: break
+values/text.lsrk	33	1	<	<=	refused	2	if first<last:
+values/text.lsrk	33	1	first<last	false	refused	2	if first<last:
+values/text.lsrk	34	1	first<last	false	refused	2	while first<last:
+values/text.lsrk	34	1	<	<=	refused	2	while first<last:
+values/text.lsrk	35	1	n<as_u64(dst.len)	true	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=src[first]
+values/text.lsrk	35	1	n<as_u64(dst.len)	false	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=src[first]
+values/text.lsrk	38	1	n<as_u64(dst.len)	true	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=10
+values/text.lsrk	38	1	n<as_u64(dst.len)	false	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=10
+values/text.lsrk	38	1	<	<=	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=10
+values/text.lsrk	48	1	count<as_u64(dst.len)	false	refused	2	if count<as_u64(dst.len):
+values/text.lsrk	48	1	<	<=	SURVIVED	3	if count<as_u64(dst.len):
+values/text.lsrk	49	1	<	<=	refused	1	for i in as_u32(count)..<dst.len:
+values/text.lsrk	55	1	baked	false	refused	2	if baked: return 0
+values/text.lsrk	55	1	baked	true	refused	2	if baked: return 0

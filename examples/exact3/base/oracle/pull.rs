@@ -25,7 +25,7 @@ fn main() {
     for s in numeric_cases() {
         run(&s);
     }
-    for i in 0..120_000 {
+    for i in 0..1_000_000 {
         let n = g.next();
         let e = (g.next() % 800) as i32 - 415;
         let sign = if i % 2 == 0 { "" } else { "-" };

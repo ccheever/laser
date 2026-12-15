@@ -100,6 +100,13 @@ fn main() {
     {
         sample::<Bounds>(14, i, s)
     }
+    for (i,depth) in [126,127,128,200,512].into_iter().enumerate(){
+        let z=format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        sample::<Bounds>(14,20+i,&format!(r#"{{"zz":{z},"live":1,"refreshes":2}}"#));
+        sample::<Refused>(17,20+i,&format!(r#"{{"code":"edit","message":"x","fix":"y","zz":{z}}}"#));
+        sample::<Bounds>(14,30+i,&format!(r#"{{"zz":[{z},],"live":1,"refreshes":2}}"#));
+    }
+    sample::<Said>(35,10,r#"{"edited":{"design":"a","copies":[["a","kept","extra"]]}}"#);
     let mut seed = 47u32;
     for i in 0..12 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

@@ -1,0 +1,94 @@
+"""Portable worker suite. All staged Rust bodies come from the pinned source."""
+import csv,hashlib,json,os,platform,re,shutil,struct,subprocess,sys
+from pathlib import Path
+S=Path(os.environ["S"])
+laser=os.environ["LASER"]
+mode=sys.argv[1] if len(sys.argv)>1 else "check"
+commands=[]
+
+def run(args,log,**kwargs):
+    p=subprocess.run(args,text=True,capture_output=True,**kwargs)
+    (S/log).write_text(p.stdout+"\n"+p.stderr)
+    cmd=" ".join(map(str,args)).replace(str(S),"$W").replace(laser,"$LASER")
+    commands.append(dict(command=cmd,exit=p.returncode))
+    if p.returncode:
+        print((p.stdout+"\n"+p.stderr)[-2500:],file=sys.stderr)
+        sys.exit(p.returncode)
+    return p.stdout
+
+def build():
+    src="\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
+    (S/"wcore.lsrk").write_text(src)
+    output=run([laser,"build",S/"wcore.lsrk","--release","--lean","--emit-abi",S/"abi",
+                "--static-lib",S/"libwcore.a"],"build.log")
+    approved,total=map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",output).groups())
+    run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",S/"abi/wcore.rs",
+         "-L",f"native={S}","-lstatic=wcore","-o",S/"libworker_bridge.rlib"],"bridge.log")
+    return dict(approved=approved,total=total,residual=total-approved,sha256=hashlib.sha256(src.encode()).hexdigest())
+
+def threads():
+    import threads
+    results={}
+    for kind in ("stock","overlay"):
+        root=S/kind
+        args=["rustc","--edition=2024","--test",root/"src/lib.rs","--cfg",'feature="surface-tests"',"-o",root/"test"]
+        if kind=="overlay":
+            args += ["--extern",f"worker_bridge={S}/libworker_bridge.rlib"]
+        run(args,kind+"-build.log")
+        log=run([root/"test","--test-threads=1"],kind+".log",env={**os.environ,"GV_TRACES":str(root/"traces")},timeout=160)
+        results[kind]=sorted(re.findall(r"^test (.*?) \.\.\. ok$",log,re.M))
+    assert results["stock"]==results["overlay"] and "gv_worker_traces" in results["stock"]
+    path=S/"stock/traces"
+    assert path.read_bytes()==(S/"overlay/traces").read_bytes()
+    if mode=="record":
+        shutil.copyfile(path,"oracle/traces")
+    assert path.read_bytes()==Path("oracle/traces").read_bytes()
+    return dict(tests=results["stock"],passed_per_side=len(results["stock"]))
+
+def replay():
+    batches=[]
+    joins=[]
+    for line in Path("oracle/traces").read_text().splitlines():
+        op,*data=line.split()
+        if op=="batch": batches.append(bytearray())
+        elif op=="pool": batches[-1].extend(struct.pack("<11I",*map(int,data)))
+        elif op=="join": joins.append(bytes(map(int,data)))
+        else: raise ValueError(op)
+    sources=[]
+    for name,file,rows,func in [("kept","pool",batches,"gv_workers_trace"),("thread_join","join",joins,"gv_workers_join")]:
+        body=Path(f"oracle/{file}_tests.lsrk").read_text()
+        for i,b in enumerate(rows):
+            buf="".join(f"\\x{n:02x}" for n in b)
+            body+=f'\npub fn test_gv_{file}_{i}() -> bool:\n\treturn {func}(b"{buf}")\n'
+        (S/(name+".tests")).write_text(body)
+        sources.append(body)
+    (S/"replay.lsrk").write_text((S/"wcore.lsrk").read_text()+"\n"+"\n".join(sources))
+    result=json.loads(run([laser,"test",S/"replay.lsrk","--json"],"test.log"))
+    assert result["ok"] and result["passed"]==sum(body.count("pub fn test_") for body in sources) and len(result["arms"])==3
+    return dict(batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
+
+def mutations():
+    counts={}
+    for name in ("thread_join","kept"):
+        command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
+                 f'cat {name}.lsrk "$S/{name}.tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
+        table=S/(name+".tsv")
+        out=run(["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","45","--run",
+                 command,"--out",table],name+"-mutations.log")
+        with table.open() as f:
+            rows=list(csv.DictReader(f,delimiter="\t"))
+        assert len(rows)==40 and all(r["result"]=="refused" for r in rows)
+        counts[name]=len(rows)
+    return counts
+
+if __name__=="__main__":
+    lean=build()
+    integrated=threads() if mode!="test" else {}
+    stats=replay()
+    print(lean,integrated,stats,flush=True)
+    if mode=="check":
+        refused=mutations()
+        evidence=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
+                      host=[platform.system(),platform.machine()],rustc=run(["rustc","--version"],"rustc.log").strip(),
+                      commands=commands,rung1=lean,rung2=stats,native=integrated,mutations=refused,rung3=False)
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

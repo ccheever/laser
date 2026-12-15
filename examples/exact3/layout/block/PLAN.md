@@ -29,18 +29,22 @@ Use Lb for types, lb_ for functions, LB_ for constants and test_lb_ for tests.
 Prefix private helpers with the group too. A private cursor or arena row never
 crosses the group boundary. Request additions through the lead.
 
-The native import probe in oracle/groups.py builds and reads all 34
-records with their original layouts. Use sibling imports for each native
-group with a scalar or slice interface. Stage the original shared.lsrk in
-the group build directory alongside each consumer, for example
-`from "shared.lsrk" import LbBandEdges`. Only plain public integer records
-cross this boundary, and signatures between files still take scalars and
-slices. See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
-Shared sums are tagged integer rows. Use checked constructors in the owner.
-Run native three-arm tests on the sibling graph directly where possible.
-An import between two consumers of LbBandEdges passed all three arms.
-For record arguments and results, edited records, arenas, nested La types,
-owner exports and Wasm, join in scratch. Include the layout/api schema
+On compiler 2f0700f0 all 34 records pass between modules as read-only
+arguments and results, with identical layouts. oracle/groups.py checks
+every field after the round trip on the native three-arm graph and in
+Wasm. Stage shared.lsrk unchanged alongside each consumer and producer.
+Both sides must explicitly import the signature types, for example
+`from "shared.lsrk" import LbBandEdges`, before importing functions.
+Use public fixed-width integer records and functions with read-only
+inputs and no contracts or projections across that boundary. Scalars
+and slices still work. Shared sums are tagged integer rows. Keep checked
+constructors in the owner. See [the original schema design](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
+
+Build and test sibling modules directly for both native and Wasm.
+The projection in bands/project.lsrk passes LbBandEdges to the sibling
+packer. The bounded Wasm index imports both shared.lsrk and edges.lsrk.
+For edited records, arenas, nested La types and the standalone native
+owner ABI, join in scratch. Include the layout/api schema
 once, unit and needed API core per its plan, then the text/engine schema and
 used services per its plan, block shared once, group sources below, finally
 tests or host adapter exports. Skip unused dependencies. Omit only resolved

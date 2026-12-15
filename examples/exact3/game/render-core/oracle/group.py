@@ -1,12 +1,18 @@
 """Independent group differential. Integration runs once for the combined production join."""
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-from providers import pose_math,receipts
+from providers import pose_math,receipts,key_data
 from join import sources
 
 def source(group):
     root=group.parent
     pieces=[(root/'types.lsrk').read_text()]
+    if group.name=='assets':
+        from providers import gpu_rows
+        pieces.append(gpu_rows())
+    if group.name=='spatial':
+        pieces.extend([pose_math(True),(root/'storage/endpoints.lsrk').read_text()])
+    if group.name=='keys':pieces.extend([receipts(True),key_data()])
     if group.name=='values':
         pieces.extend([receipts(True),pose_math(),(root/'schedule/projection.lsrk').read_text(),(root/'storage/endpoints.lsrk').read_text()])
     pieces.extend(p.read_text() for p in sources(group))
@@ -47,13 +53,39 @@ def main(mode):
         lean[t]['residual_sites']=len(r['lean_residuals'])
     if mode=='build':return
     game=rust/'game'
-    artifacts=run('cargo','build','--message-format=json','--offline','--locked','--release','-p','exact-game-render-core',cwd=game)
+    artifacts=run('cargo','build','--message-format=json','--offline','--locked',*(['--release'] if group.name!='keys' or mode in ('bench','generated') else []),'-p','exact-game-render-core',cwd=game)
     libs={json.loads(s)['target']['name']:f for s in artifacts.splitlines() if s.startswith('{')
-          for f in json.loads(s).get('filenames',[]) if f.endswith('.rlib')}
+          for f in json.loads(s).get('filenames',[]) if f.endswith(('.rlib','.dylib','.so'))}
     names=['exact_game_store','exact_game_core','exact_game_render_core','exact_gpu_device','exact_gpu_manifest']
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for s in artifacts.splitlines() if s.startswith("{") for f in json.loads(s).get("filenames",[])})]
     for name in names:
         flags+=['--extern',name+'='+libs[name]]
+    if group.name=='spatial':
+        folder=game/'render-core/src/spatial'
+        os.environ['OUT_DIR']=str(work)
+        if mode!='bench':flags+=['-C','debug-assertions=yes']
+        for u in ['geometry','cell']:
+            (work/(u+'.rs')).write_text((folder/(u+'.rs')).read_text()+'\n'+(oracle/(u+'_fields.rs')).read_text())
+        sort=re.search(r'let sort = ([^;]+);',(folder/'store.rs').read_text())[1]
+        (work/'original.rs').write_text('mod geometry; mod cell;\nfn rekey(row:Row,code:u32)->u64{'+sort+'}\n'
+            'struct Row{record:Record} struct Record{sort:u64}\n')
+    if (oracle/'original.py').exists():
+        import runpy
+        os.environ['OUT_DIR']=str(work)
+        runpy.run_path(str(oracle/'original.py'))['prepare'](work,game/'render-core/src')
+    if mode=='generated':
+        run(laser,'build','unit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libunit.a')
+        if group.name=='keys':
+            module=(game/'render-core/src/snippet.rs').read_text()
+            (work/'tokens.rs').write_text(module[module.index('pub(crate) fn tokens('):])
+        (work/'generated.rs').write_bytes((oracle/'generated.rs').read_bytes())
+        run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,work/'generated.rs','-Lnative='+str(work),
+            '-lstatic=unit','-o',work/'generated',cwd=game)
+        result=json.loads(run('./generated'))
+        print(result)
+        names=['tables','tokens','namespaces','assembly','hashes'] if group.name=='keys' else ['indices']
+        assert min(result[k] for k in names)>=1000000
+        return result
     if mode=='bench':
         import random,statistics
         run(laser,'build','unit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libunit.a')
@@ -63,13 +95,17 @@ def main(mode):
         samples=run('./bench')
         print(samples,end='')
         pairs=[row.split(',') for row in samples.splitlines()[1:]]
-        ratios=[100*(int(r[3])/int(r[2])-1) for r in pairs]
-        rng=random.Random(387)
-        medians=sorted(statistics.median(rng.choices(ratios,k=len(ratios))) for i in range(10000))
-        print('paired median percent and bootstrap 95% interval',statistics.median(ratios),medians[250],medians[9750])
+        for col in ([2,4] if len(pairs[0])==6 else [2]):
+            ratios=[100*(int(r[3])/int(r[col])-1) for r in pairs]
+            rng=random.Random(387)
+            medians=sorted(statistics.median(rng.choices(ratios,k=len(ratios))) for i in range(10000))
+            print(col,'paired median percent and bootstrap 95% interval',statistics.median(ratios),medians[250],medians[9750])
         return
     os.environ['RENDER_SRC']=str(game/'render-core/src')
     os.environ['OUT_DIR']=str(work)
+    if group.name=='keys':
+        module=(game/'render-core/src/snippet.rs').read_text()
+        (work/'tokens.rs').write_text(module[module.index('pub(crate) fn tokens('):])
     if group.name=='values':
         srcdir=game/'render-core/src'
         pixel=(srcdir/'pixel.rs').read_text()
@@ -86,6 +122,11 @@ def main(mode):
             pixel[pixel.index('impl PixelView {'):pixel.index('#[derive(Clone, Copy)]\npub(crate) struct PixelConfig')]+'}\n')
     run('rustc','--edition=2021' ,'-O','-C','overflow-checks=yes',*flags,oracle/'reference.rs','-o',work/'reference',cwd=game)
     trace=run('./reference')
+    if group.name=='keys':
+        prelude=(work/'prelude').read_bytes()
+        literal=''.join('\\x%02x'%b for b in prelude)
+        committed=f'const RC_SHADER_BASE: Slice[u8]=b"{literal}"\n'
+        assert (group/'prelude.lsrk').read_text()==committed
     if mode=='record': (oracle/'vectors.txt').write_text(trace)
     assert trace==(oracle/'vectors.txt').read_text(), 'oracle changed'
     from collections import defaultdict
@@ -96,6 +137,18 @@ def main(mode):
     suite='\n'+(oracle/'replay.lsrk').read_text()
     for name,rows in tables.items():
         assert re.fullmatch('[a-z0-9_]+',name)
+        if group.name!='values':
+            suite+=f"""
+pub fn rc_replay_{name}(v: Slice[u8]) -> bool:
+\tfacets no_gc, fuel
+\tvar at: u32=0
+\twhile at<v.len:
+\t\tlet n=v.read_u32_le(at)
+\t\tif n<4 or n>v.len-at: return false
+\t\tif not rc_case_{name}(v.tail(at+4).take(n-4)): return false
+\t\tat+=n
+\treturn true
+"""
         for i in range(0,len(rows),96):
             blob=b''.join(rows[i:i+96])
             literal=''.join('\\x%02x'%x for x in blob)
@@ -123,6 +176,8 @@ def main(mode):
             compiler=os.getenv('K_PIN') or os.environ['LASER_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
             host=platform.platform(), source_sha256=hashlib.sha256(src.encode()).hexdigest(), commands=commands,
             rungs={1:lean,2:dict(cases={k:len(v) for k,v in tables.items()},native_arms=3,tests=n,wasm=n,refused=refused)})
+        if (oracle/'generated.rs').exists():
+            report['rungs'][2]['generated']=main('generated')
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         print(len(refused),'faults refused')
 if __name__=='__main__':main(sys.argv[1])

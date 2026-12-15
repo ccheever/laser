@@ -1,5 +1,73 @@
 # exact-text lead
 
+## Current scope on 2f0700f0
+
+All nine groups have partial integration. The scans have a native loan size
+limit described below. The Rust module root in src/lib.rs
+still exports the typed and asynchronous APIs below. Replacing that
+root requires consumers for the outstanding shaper, visitor and
+queue lifetimes. tests/support/mod.rs provides two fixture shapers
+and has no tests of its own. Run `./check.sh` for the production
+calls through those fixtures. Run the following from this directory
+to reproduce the direct translation limits on the current pin.
+
+```sh
+"$LASER" check oracle/limits/request.lsrk
+"$LASER" check oracle/limits/loan.lsrk
+"$LASER" check oracle/limits/columns.lsrk
+"$LASER" check oracle/limits/writable.lsrk
+```
+
+The four diagnostics are LSR0005, LSR1001, LSR0102 and LSR0105.
+The [bidi section](#bidi-and-css) gives the observed text. These
+diagnostics rule out the direct interfaces. Explicit requests and
+owned indexed buffers remain possible. The per-group sections name
+what still needs that work. Current siblings accept plain record
+arguments and explicit native64 and wasm32 targets. The change
+probe now says "shared records require a contract-free function
+with read-only inputs, plain integer records and no projections".
+The result probe says "missing type `Row` required by import from
+`provider`". This is a missing import in that probe. Prepend the
+first line of argument.lsrk to result.lsrk in a scratch copy and
+`"$LASER" check` accepts the returned Row. Changing only Slice to
+SlabView in columns.lsrk also passes the native ABI build. The
+resulting pointer and u32 length describe a read-only view over
+matching storage. The existing Rust objects do not have that
+representation. Passing all of dst to te_clear in writable.lsrk
+works for this small example. It provides no subrange isolation.
+Nested, float and bool fields, shared sums and the owner build
+remain limited. See combined.schema in [evidence.json](evidence.json)
+for current outcomes. Earlier pin diagnostics below are historical.
+
+## Native text loan bound
+
+The public scans in src/grapheme.rs and src/linebreak.rs take &str
+and produce usize offsets. On a 64-bit host the integrated native
+owner has a smaller domain. Reproduce with the five-line
+[length probe](oracle/limits/length.lsrk) from the engine directory.
+
+```sh
+"$LASER" build oracle/limits/length.lsrk --owner LengthProbe --lean --release --emit-abi "$TMPDIR/lengths"
+grep -F 'arg_text.len() >' "$TMPDIR/lengths/length.rs"
+```
+
+Both this binding and the full scan owner's begin and advance methods
+contain the following guard.
+
+```rust
+if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
+```
+
+The Rust adapter unwraps the result. Larger loans would panic there.
+The regular native function adapter also checks the u32 conversion
+of the slice length. Packed opportunity history may hit row capacity
+earlier than input length. No multi-gigabyte runtime result is claimed.
+Both scan rows are partial. The integrated work needs a chunk protocol
+with a 64-bit base offset, straddling scalar and CRLF handling, retained
+lookahead and precisely the original work charges. Keep the guard.
+Test the high base with small pages before allocating large real inputs.
+The same issue applies to flow storage and edits.
+
 ## Friction
 
 ### Scope of shared declaration imports on 378c10b8
@@ -276,7 +344,10 @@ The bundled Unicode tests ran. Full GraphemeBreakTest, LineBreakTest,
 BidiTest and BidiCharacterTest require the external Unicode 18.0.0
 files listed by text/engine/tests/ucd.sha256. Only the subsets are
 available in the pin. The brief forbids downloading the full corpus.
-tests/unicode_conformance.rs also needs the bidi group. The two
+Run `cargo test --locked --offline -p exact-text --test unicode_conformance -- --ignored`
+in the stock scratch workspace with EXACT_UCD_DIR unset to see the
+missing-data requirement. The delivered bidi kernels cover only
+part of the public resolver. The two
 host shapers in tests/support/mod.rs are fixtures without their own
 test functions. Their shaping and selection consumers still use Rust.
 The brief forbids independent review. Astra 6.3, Fable and Neon remain
@@ -396,3 +467,75 @@ current ABI cannot store those borrowed callbacks on a K task. A
 request queue and shared payload owner must cross every consumer before
 removing the typed Rust future. Rerun the standalone retirement probe
 to distinguish the working K page cursor from the missing drop.
+
+## Paint
+
+Run paint/check.sh for the line-width, piece and walk checks. The
+original fast.rs glyph loop borrows a subrange of records. Compile
+oracle/limits/columns.lsrk to reproduce LSR0102 on a read-only record
+slice. The projection used by the K logical pen allocates where the
+Rust fast path borrows. Alignment attachments, piece and descendant
+maps, shape replies and emission still share a Rust-owned PreparedRef
+across yields. oracle/limits/loan.lsrk and request.lsrk reproduce
+the stored-view and callback failures for that path. The pinned
+tests in paint/ends.rs seed a whole walk between yields. The new
+adapter preserves that switch so the cost test still detects the
+change. No result covers direct K publication of a typed Line.
+
+## Selection and current pin
+
+Run `"$LASER" verify vendor/base/005/libm/remainder.lsrk --target=native64 --lean --json`.
+The private unconstrained base_m_mod has one counterexample. Remainder
+uses two integer remainder operations, and the verifier cannot infer
+the divisor contract of the callers. See research.md for the joined
+precondition and the two differential runs.
+
+The selector in lines/balance.rs is a function pointer returning a
+boxed BalanceSearch. Its poll takes a mutable closure that may
+suspend a measurement. The callback in oracle/limits/request.lsrk
+is a minimal failing type. The same limit affects the exclusion-band
+provider. oracle/limits/loan.lsrk covers the outstanding measurement
+over a borrowed PreparedRef. End-to-end Rust tests keep these host
+traits. Style admission and exclusion intervals are still Rust.
+Use `selection/check.sh` to reproduce the substituted widths and
+the unchanged assertion on invalid balanced ends.
+
+On compiler 2f0700f0 the earlier argument and explicit target limits
+are historical. Run the probes in oracle/schema.py to check the
+remaining import forms. Neither partial group claims independent
+ownership of the paragraph's borrowed data.
+
+## Walking
+
+Run walk/check.sh to compare the tight-width requests and the estimated
+and exact walkers. A measurement that needs a shaper returns an explicit
+refusal to K. The borrowed shaper, run lookup, line visitor and paint
+retry still operate in Rust. The visitor is an arbitrary FnMut. Run
+the request and loan cases in oracle/limits to reproduce the callback
+and retained-borrow errors. These block replacing the public Rust
+walker directly. The numeric solver itself runs without storing any
+visitor or viewing a Rust object.
+
+## Editing
+
+The styled source retains a UTF-8 String, typed inline markers and
+shared Rc<Prepared> lines. Run edit/check.sh for the generated box
+edits, streaming replacements and failure vectors. Compile
+oracle/limits/loan.lsrk to reproduce the error from retaining a
+borrowed source in a pending job. oracle/limits/request.lsrk reproduces
+the missing callback type used by apply_in_environment for exclusions,
+balancing and face selection. Rust still owns restart checkpoints,
+joined suffix publication, reclamation and staged rollback on a host
+failure. The K splice has distinct input and output buffers, so a
+refusal leaves the input intact. A single ABI slice has u32 length.
+Very large source or marker arrays beyond that ABI range are outside
+the comparison. The tests cover checked 64-bit offset arithmetic.
+
+The first replay declared a local named out and got LSR0002. It now
+uses dest. The first splice loop had a nested for with several
+continue paths. Lean refused its cutpoint and callers. Splitting
+the per-piece choice into te_piece_part fixed verification. I would
+like the diagnostic to name the failing loop edge and its obligations.
+The first edit run also reported six failing batches. Native trace
+comparison isolated 100 wrong expectations for window growth in the
+replay. It now first requests the initial three lines of lookahead.

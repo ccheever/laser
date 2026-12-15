@@ -17,3 +17,31 @@ pub fn gc_sim_copy_audit(rows, live, allocated: u32, width, pages, copied, write
 	if allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16:
 		mask=mask|2
 	return mask
+
+// A column occupies eight words, as in the scalar audit above.
+// A finding occupies four (column index, tag, projected bytes, ratio bits).
+// Reserve two rows per column before writing. A refusal leaves the loan
+// unchanged. This allows callers to batch large tables without reordering.
+@export_abi
+pub fn gc_views_findings(columns: Slice[u64], edit findings: Slice[u64]) -> u32:
+	facets fuel
+	if columns.len%8!=0 or findings.len<columns.len: return 4294967295
+	let n=columns.len/8
+	var metrics: FixedArray[u64, 3]=fixed_new()
+	var pos: u32=0
+	for i in 0..<n:
+		let at=i*8
+		let mask=gc_sim_copy_audit(rows: as_u32(columns[at]), live: as_u32(columns[at+1]), allocated: as_u32(columns[at+2]), width: columns[at+3], pages: columns[at+4], copied: columns[at+5], writes: columns[at+6], subpages: columns[at+7], edit metrics: metrics.as_mut_slice())
+		if (mask&1)!=0:
+			findings[pos]=as_u64(i)
+			findings[pos+1]=1
+			findings[pos+2]=metrics[0]
+			findings[pos+3]=metrics[1]
+			pos+=4
+		if (mask&2)!=0:
+			findings[pos]=as_u64(i)
+			findings[pos+1]=2
+			findings[pos+2]=0
+			findings[pos+3]=metrics[2]
+			pos+=4
+	return pos/4

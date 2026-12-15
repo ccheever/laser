@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lower.lsrk	11	1	svg_eq(s: tag,t: b"circle")	false	refused	3	if svg_eq(s: tag,t: b"circle"): return 18
+lower.lsrk	16	1	svg_eq(s: tag,t: b"linearGradient")	true	refused	3	if svg_eq(s: tag,t: b"linearGradient"): return 24
+lower.lsrk	19	1	svg_eq(s: tag,t: b"use")	false	refused	3	if svg_eq(s: tag,t: b"use"): return 27
+lower.lsrk	20	1	svg_eq(s: tag,t: b"symbol")	true	refused	3	if svg_eq(s: tag,t: b"symbol"): return 28
+lower.lsrk	21	1	svg_eq(s: tag,t: b"clipPath")	true	refused	2	if svg_eq(s: tag,t: b"clipPath"): return 29
+lower.lsrk	26	1	svg_eq(s: tag,t: b"pattern")	false	refused	4	if svg_eq(s: tag,t: b"pattern"): return 34
+lower.lsrk	28	1	svg_at(s: tag,p: 0,t: b"fe")	true	refused	3	if svg_at(s: tag,p: 0,t: b"fe"): return 37
+lower.lsrk	35	1	svg_eq(s: tag,t: b"font") or svg_eq(s: tag,t: b"font-face") or svg_eq(s: tag,t: b"glyph") or svg_eq(s: tag,t: b"cursor") or svg_eq(s: tag,t: b"view")	true	refused	3	if svg_eq(s: tag,t: b"font") or svg_eq(s: tag,t: b"font-face") or svg_eq(s: tag,t: b"glyph") or svg_eq(s: tag,t: b"cursor") or svg_eq(s: tag,t: b"view"): return 261
+lower.lsrk	44	1	or	and	refused	3	return node==7 or (node>=14 and node<=23) or node==27 or node==28 or node==30 or node==31 or node==33 or node==34
+lower.lsrk	44	1	==	!=	refused	6	return node==7 or (node>=14 and node<=23) or node==27 or node==28 or node==30 or node==31 or node==33 or node==34
+lower.lsrk	44	1	or	and	refused	2	return node==7 or (node>=14 and node<=23) or node==27 or node==28 or node==30 or node==31 or node==33 or node==34
+lower.lsrk	44	1	or	and	refused	2	return node==7 or (node>=14 and node<=23) or node==27 or node==28 or node==30 or node==31 or node==33 or node==34
+lower.lsrk	53	1	svg_eq(s: key,t: b"systemLanguage") or svg_eq(s: key,t: b"requiredExtensions")	false	refused	3	if svg_eq(s: key,t: b"systemLanguage") or svg_eq(s: key,t: b"requiredExtensions"): flags=flags|2
+lower.lsrk	60	1	rows[at]==2	true	refused	2	if rows[at]==2: return p
+lower.lsrk	84	1	kind==1 and t.top!=SVG_NONE	false	refused	3	if kind==1 and t.top!=SVG_NONE:
+lower.lsrk	101	1	first==SVG_NONE	false	refused	3	if first==SVG_NONE: return true
+lower.lsrk	125	1	not svg_op(edit ops:,edit t:,kind: 6,id: 0,code: 0,event: i,a: start,b: end)	true	refused	2	if not svg_op(edit ops:,edit t:,kind: 6,id: 0,code: 0,event: i,a: start,b: end): return false
+lower.lsrk	125	1	not	(removed)	refused	3	if not svg_op(edit ops:,edit t:,kind: 6,id: 0,code: 0,event: i,a: start,b: end): return false
+lower.lsrk	145	1	==	!=	refused	2	if parent==SVG_NONE or (ops[parent+10]&1)==0 or start==end: continue
+lower.lsrk	148	1	!=	==	refused	3	if rows[i]!=3 or ops[parent+8]!=SVG_NONE:
+lower.lsrk	148	1	rows[i]!=3 or ops[parent+8]!=SVG_NONE	false	refused	3	if rows[i]!=3 or ops[parent+8]!=SVG_NONE:
+lower.lsrk	153	1	not svg_op(edit ops:,edit t:,kind: 1,id: target,code: 31,event: SVG_NONE,a: 0,b: 0)	true	refused	3	if not svg_op(edit ops:,edit t:,kind: 1,id: target,code: 31,event: SVG_NONE,a: 0,b: 0): return 1
+lower.lsrk	154	1	not svg_op(edit ops:,edit t:,kind: 2,id: target,code: 0,event: 0,a: start,b: end)	true	refused	3	if not svg_op(edit ops:,edit t:,kind: 2,id: target,code: 0,event: 0,a: start,b: end): return 1
+lower.lsrk	165	1	(ops[parent+10]&2)!=0 and ((ops[parent+10]&4)!=0 or (condition&1)!=0)	true	refused	2	if (ops[parent+10]&2)!=0 and ((ops[parent+10]&4)!=0 or (condition&1)!=0):
+lower.lsrk	171	1	==	!=	refused	4	if original==0 or original>=256:
+lower.lsrk	171	1	original==0 or original>=256	true	refused	2	if original==0 or original>=256:
+lower.lsrk	172	1	not	(removed)	refused	3	if original!=0 and not svg_op(edit ops:,edit t:,kind: 4,id: 0,code: original,event: i,a: rows[i+2],b:): return 1
+lower.lsrk	176	1	and	or	refused	3	let excluded=svg_conditional(node) and (condition&2)!=0
+lower.lsrk	186	1	parent!=SVG_NONE	false	refused	3	if parent!=SVG_NONE: ops[parent+10]=ops[parent+10]|4
+lower.lsrk	188	1	not svg_op(edit ops:,edit t:,kind: 1,id:,code: node,event: i,a:,b:)	false	refused	2	if not svg_op(edit ops:,edit t:,kind: 1,id:,code: node,event: i,a:,b:): return 1
+lower.lsrk	189	1	original==30 or original==31	true	refused	3	if original==30 or original==31:
+lower.lsrk	192	1	svg_eq(s: tag,t: b"switch")	false	refused	3	if svg_eq(s: tag,t: b"switch"): ops[at+10]=2
+lower.lsrk	197	1	==	!=	refused	2	if t.root==SVG_NONE: return 26
+lower.lsrk	201	1	not svg_op(edit ops:,edit t:,kind: 5,id: root,code: 0,event: 0,a: 0,b: 0)	true	refused	3	if not svg_op(edit ops:,edit t:,kind: 5,id: root,code: 0,event: 0,a: 0,b: 0): return 1
+lower.lsrk	213	1	==	!=	refused	3	if code==1: return 1
+lower.lsrk	232	1	ops[p]==1	true	refused	2	if ops[p]==1:
+lower.lsrk	232	1	ops[p]==1	false	refused	2	if ops[p]==1:
+lower.lsrk	234	1	node==33 or node==36	false	refused	4	if node==33 or node==36: return true
+lower.lsrk	235	1	>=	>	refused	4	if node==7 or (node>=14 and node<=37):
+lower.lsrk	239	1	and	or	refused	2	if ops[p]==2 and ops[p+2]!=0:

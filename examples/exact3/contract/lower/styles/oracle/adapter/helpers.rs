@@ -401,3 +401,268 @@ pub(crate) fn computed_list<'a>(
         span: graph.spans[(code >> 32) as usize - 1],
     })
 }
+
+pub(crate) fn literals(e: &Expr) -> Option<Vec<(&str, Span)>> {
+    let rows = crate::lower_choice_k::Choices::from_expr(e);
+    let mut indices = vec![0; rows.nodes.len()];
+    let code = cl_ffi::cl_styles_literals(&rows.kinds, &mut indices).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("literals");
+    if code == 0 {
+        return None;
+    }
+    Some(
+        indices[..code as usize - 1]
+            .iter()
+            .map(|&i| match rows.nodes[i as usize] {
+                Expr::Str(text, at) => (text.as_str(), *at),
+                _ => unreachable!(),
+            })
+            .collect(),
+    )
+}
+
+pub(crate) fn portable_literal(value: &Expr, name: &str) -> Result<(), crate::LowerError> {
+    let rows = crate::lower_choice_k::Choices::from_expr(value);
+    let mut dst = vec![0; 192 + name.len()];
+    let code = cl_ffi::cl_styles_portable_literal(&rows.kinds, name.as_bytes(), &mut dst).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("portable_literal");
+    if code == 0 {
+        return Ok(());
+    }
+    let (id, message) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    assert_eq!(id, "lower-css-interaction");
+    Err(crate::LowerError {
+        id: "lower-css-interaction",
+        message: message.into(),
+        span: rows.nodes[(code >> 32) as usize - 1].span(),
+    })
+}
+
+pub(crate) fn text_box(
+    name: &str,
+    text: &str,
+    span: Span,
+) -> Result<[String; 2], crate::LowerError> {
+    let mut lower = vec![0; text.len()];
+    let mut offsets = vec![0; text.len() + 2];
+    let mut dst = vec![0; text.len() + name.len() + 192];
+    let code = cl_ffi::cl_styles_text_box(
+        name.as_bytes(),
+        text.as_bytes(),
+        &mut offsets,
+        &mut lower,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(code, u64::MAX);
+    record("text_box");
+    let (a, b) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    if code >> 32 == 0 {
+        return Ok([a.into(), b.into()]);
+    }
+    assert_eq!(a, "lower-css-shorthand");
+    Err(crate::LowerError {
+        id: "lower-css-shorthand",
+        message: b.into(),
+        span,
+    })
+}
+
+pub(crate) fn timeline(
+    name: &str,
+    text: &str,
+    span: Span,
+) -> Result<Vec<String>, crate::LowerError> {
+    let mut offsets = vec![0; text.len() + 2];
+    let mut dst = vec![0; text.len() + name.len() + 192];
+    let code = cl_ffi::cl_styles_timeline(name.as_bytes(), text.as_bytes(), &mut offsets, &mut dst)
+        .unwrap();
+    assert_ne!(code, u64::MAX);
+    record("timeline");
+    dst.truncate(code as u32 as usize);
+    if code >> 32 != 0 {
+        let (id, message) = std::str::from_utf8(&dst).unwrap().split_once('\0').unwrap();
+        assert_eq!(id, "lower-css-shorthand");
+        return Err(crate::LowerError {
+            id: "lower-css-shorthand",
+            message: message.into(),
+            span,
+        });
+    }
+    let n = 4 + u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+    let m = n + 1 + dst[n] as usize;
+    let mut out = vec![
+        std::str::from_utf8(&dst[4..n]).unwrap().into(),
+        std::str::from_utf8(&dst[n+1..m]).unwrap().into(),
+    ];
+    if m < dst.len() {
+        out.push(std::str::from_utf8(&dst[m..]).unwrap().into());
+    }
+    Ok(out)
+}
+
+pub(crate) fn check_text_box(
+    tag: &str,
+    parent_tag: Option<&str>,
+    attrs: &[Attr],
+) -> Result<(), crate::LowerError> {
+    let (data, sites) = crate::lower_choice_k::attributes(attrs);
+    let mut offsets = vec![0; data.len() + 2];
+    let mut lower = vec![0; data.len()];
+    let mut dst = vec![0; 256 + data.len()];
+    let code = cl_ffi::cl_styles_check_text_box(
+        tag.as_bytes(),
+        parent_tag.unwrap_or_default().as_bytes(),
+        &data,
+        &mut offsets,
+        &mut lower,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(code, u64::MAX);
+    record("check_text_box");
+    if code == 0 {
+        return Ok(());
+    }
+    let i = sites.binary_search(&((code >> 32) as u32)).unwrap();
+    let (id, message) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    assert_eq!(id, "lower-attr-tag");
+    Err(crate::LowerError {
+        id: "lower-attr-tag",
+        message: message.into(),
+        span: attrs[i].span,
+    })
+}
+
+fn column_rows(
+    name: &str,
+    text: &str,
+    span: Span,
+    pair: bool,
+) -> Result<Vec<Expr>, crate::LowerError> {
+    let mut dst = vec![0; text.len() + 192];
+    let code = if pair {
+        let mut offsets = vec![0; text.len() + 2];
+        cl_ffi::cl_styles_columns(text.as_bytes(), &mut offsets, &mut dst)
+    } else {
+        cl_ffi::cl_styles_columns_longhand(name.as_bytes(), text.as_bytes(), &mut dst)
+    }
+    .unwrap();
+    assert_ne!(code, u64::MAX);
+    record(if pair { "columns" } else { "columns_longhand" });
+    let mut data = &dst[..code as u32 as usize];
+    if code >> 32 != 0 {
+        let (id, message) = std::str::from_utf8(data).unwrap().split_once('\0').unwrap();
+        let id = ["lower-css-shorthand", "lower-attr-value"]
+            .into_iter()
+            .find(|&s| s == id)
+            .unwrap();
+        return Err(crate::LowerError {
+            id,
+            message: message.into(),
+            span,
+        });
+    }
+    let mut rows = vec![];
+    while !data.is_empty() {
+        let tag = data[0];
+        data = &data[1..];
+        match tag {
+            1 => {
+                let n = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+                rows.push(Expr::Str(
+                    std::str::from_utf8(&data[4..4 + n]).unwrap().into(),
+                    span,
+                ));
+                data = &data[4 + n..];
+            }
+            2 => {
+                rows.push(Expr::Number(
+                    f64::from_le_bytes(data[..8].try_into().unwrap()),
+                    span,
+                ));
+                data = &data[8..];
+            }
+            _ => unreachable!(),
+        }
+    }
+    Ok(rows)
+}
+
+pub(crate) fn columns(text: &str, span: Span) -> Result<[Expr; 2], crate::LowerError> {
+    Ok(column_rows("columns", text, span, true)?.try_into().unwrap())
+}
+
+pub(crate) fn columns_longhand(
+    name: &str,
+    text: &str,
+    span: Span,
+) -> Result<Expr, crate::LowerError> {
+    let [row]: [Expr; 1] = column_rows(name, text, span, false)?.try_into().unwrap();
+    Ok(row)
+}
+
+pub(crate) fn font(text: &str, span: Span) -> Result<[Expr; 2], crate::LowerError> {
+    let mut dst = vec![0; 512];
+    let code = cl_ffi::cl_styles_font(text.as_bytes(), &mut dst).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("font");
+    let (a, b) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    if code >> 32 == 0 {
+        return Ok([Expr::Str(a.into(), span), Expr::Str(b.into(), span)]);
+    }
+    assert_eq!(a, "lower-css-shorthand");
+    Err(crate::LowerError {
+        id: "lower-css-shorthand",
+        message: b.into(),
+        span,
+    })
+}
+
+pub(crate) fn font_clear(text: &str) -> Option<&'static str> {
+    let index = cl_ffi::cl_styles_font_clear(text.as_bytes()).unwrap();
+    record("font_clear");
+    [None, Some("inherit"), Some("unset")][index as usize]
+}
+
+pub(crate) fn decoration(text: &str, span: Span) -> Result<String, crate::LowerError> {
+    let mut dst = vec![0; text.len() * 3 + 256];
+    let mut offsets = vec![0; text.len() + 2];
+    let code = cl_ffi::cl_styles_decoration(text.as_bytes(), &mut offsets, &mut dst).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("decoration");
+    dst.truncate(code as u32 as usize);
+    let value = String::from_utf8(dst).unwrap();
+    if code >> 32 == 0 {
+        return Ok(value);
+    }
+    let (id, message) = value.split_once('\0').unwrap();
+    assert_eq!(id, "lower-css-shorthand");
+    Err(crate::LowerError {
+        id: "lower-css-shorthand",
+        message: message.into(),
+        span,
+    })
+}
+
+pub(crate) fn state_choices(e: &Expr) -> u32 {
+    let choices = crate::lower_choice_k::Choices::from_expr(e);
+    let code = cl_ffi::cl_styles_state_choices(&choices.kinds, &choices.strings()).unwrap();
+    assert!(code <= 3);
+    record("state_choices");
+    code
+}
