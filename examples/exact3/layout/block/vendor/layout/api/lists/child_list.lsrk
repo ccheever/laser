@@ -45,14 +45,45 @@ fn la_child_directory(edit a: Slice[u64], cap, hint: u32) -> u32:
 	facets fuel
 	var size=cap
 	if size<8: size=8
-	let p=la_lists_alloc(edit a:, base: 2, words: 4+size)
+	let p=la_lists_alloc(edit a:, base: 2, words: 5+size)
 	if p==0: return 0
 	a[p]=0
 	a[p+1]=0
 	a[p+2]=as_u64(hint)
 	if hint>65535: a[p+2]=65535
 	a[p+3]=as_u64(size)
+	a[p+4+size]=0
 	return p
+
+// Rust shares a multi-chunk directory on clone. Link the physical
+// directories in a ring to preserve its exclusivity test. A prefix has
+// a private directory even when it shares every complete chunk.
+fn la_child_ring(a: Slice[u64], dir: u32) -> u32:
+	return dir+4+as_u32(a[dir+3])
+
+fn la_child_join(edit a: Slice[u64], dir, copy: u32) -> void:
+	let here=la_child_ring(a:, dir:)
+	let node=la_child_ring(a:, dir: copy)
+	var next=as_u32(a[here])
+	if next==0:
+		a[here]=(as_u64(node)<<32)|as_u64(node)
+		a[node]=(as_u64(here)<<32)|as_u64(here)
+	else:
+		a[node]=(as_u64(here)<<32)|as_u64(next)
+		a[here]=(a[here]&0xffffffff00000000)|as_u64(node)
+		a[next]=(as_u64(node)<<32)|(a[next]&0xffffffff)
+
+fn la_child_separate(edit a: Slice[u64], dir: u32) -> void:
+	let here=la_child_ring(a:, dir:)
+	let next=as_u32(a[here])
+	if next==0: return
+	let prior=as_u32(a[here]>>32)
+	if prior==next:
+		a[prior]=0
+	else:
+		a[prior]=(a[prior]&0xffffffff00000000)|as_u64(next)
+		a[next]=(as_u64(prior)<<32)|(a[next]&0xffffffff)
+	a[here]=0
 
 fn la_child_list_with_hint(edit a: Slice[u64], expected: u32) -> LaChildList:
 	facets fuel
@@ -142,12 +173,16 @@ fn la_child_unref(edit a: Slice[u64], chunk: u32) -> void:
 
 fn la_child_forget(edit a: Slice[u64], edit list: LaChildList) -> void:
 	facets fuel
-	let n=la_child_chunks(list.count)
+	var n=la_child_chunks(list.count)
+	if list.directory!=0:
+		let saved=as_u32(a[list.directory+2]>>32)
+		if saved!=0: n=la_child_chunks(saved)
 	for i in 0..<n:
 		let p=as_u32(a[list.directory+4+i])
 		let _=la_child_unref(edit a:, chunk: p)
 	if list.directory!=0:
 		let dir=list.directory
+		let _=la_child_separate(edit a:, dir:)
 		let _=la_lists_free(edit a:, slot: dir)
 	list=la_child_list_default()
 
@@ -192,6 +227,8 @@ fn la_child_copy(edit a: Slice[u64], list: LaChildList, count: u32, prefix: bool
 		a[dir+4+i]=as_u64(chunk)
 		result.count=i*32+5
 	result.count=count
+	if n>1 and not prefix:
+		let _=la_child_join(edit a:, dir: list.directory, copy: dir)
 	return result
 
 fn la_child_list_clone(edit a: Slice[u64], list: LaChildList) -> LaChildList:
@@ -274,14 +311,22 @@ fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, en
 		if needed>as_u64(events.len):
 			let _=la_child_cancel(edit a:, head:)
 			return la_child_status(1)
+	if head!=0 or first<end:
+		let _=la_child_separate(edit a:, dir:)
+	// Rust hold_slow takes all first holds in list order before the
+	// first detach. Foreign copies have the same child IDs as their
+	// source, so their events can be written before installing them.
+	if bind:
+		for i in lo..<hi:
+			let p=as_u32(a[dir+4+i])
+			let foreign=a[p+1]!=0 and a[p+2]!=arena
+			if foreign or la_child_chunk_retain(edit a:, p:, arena:):
+				at=la_child_edges(a:, p: p+4, count: as_u32(a[p+3]), edit events:, at:, tag: 1)
 	for i in lo..<hi:
 		let link=dir+4+i
 		let p=as_u32(a[link])
 		let n=as_u32(a[p+3])
 		let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
-		if bind and not foreign:
-			if la_child_chunk_retain(edit a:, p:, arena:):
-				at=la_child_edges(a:, p: p+4, count: n, edit events:, at:, tag: 1)
 		if foreign or (i>=first and i<end and a[p]>1):
 			let copy=head
 			head=as_u32(a[copy+1])
@@ -289,7 +334,7 @@ fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, en
 			a[copy+2]=arena
 			a[copy+3]=as_u64(n)
 			let _=la_lists_copy(edit a:, dst: copy+4, src: p+4, count: n*2)
-			at=la_child_edges(a:, p: copy+4, count: n, edit events:, at:, tag: 1)
+			if not foreign: at=la_child_edges(a:, p: copy+4, count: n, edit events:, at:, tag: 1)
 			a[link]=as_u64(copy)
 			if not foreign and la_child_chunk_release(edit a:, p:):
 				at=la_child_emit(edit events:, at:, tag: 3, id: p)
@@ -359,6 +404,10 @@ fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item:
 	if held and n!=0:
 		if a[dir]==0: return la_child_status(2)
 		if a[dir]!=1 or a[dir+1]!=arena: return la_child_status(3)
+	// An append is an exclusive write. Only replace and shift detach.
+	if n>4:
+		if n>32 and a[la_child_ring(a:, dir:)]!=0: return la_child_status(6)
+		if n%32!=0 and a[as_u32(a[dir+4+n/32])]!=1: return la_child_status(6)
 	var extra: u32=0
 	if retain: extra=1
 	if events.len<extra: return la_child_status(1)
@@ -390,10 +439,6 @@ fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item:
 		if held:
 			let _=la_child_chunk_retain(edit a:, p: chunk, arena:)
 		a[dir+4+ci]=as_u64(chunk)
-	else:
-		if held and n>4:
-			r=la_child_prepare(edit a:, list:, arena:, first: n/32, end: n/32+1, extra:, edit events:)
-			if r.status!=0: return r
 	list.count=n+1
 	if n>=4:
 		let chunk=as_u32(a[dir+4+n/32])
@@ -446,18 +491,38 @@ fn la_child_list_drop(edit a: Slice[u64], edit list: LaChildList, live: bool, ed
 	let _=la_child_forget(edit a:, edit list:)
 	return r
 
-// A released cursor consumes the tail reference. The caller either drops
-// that reference or transfers it to its FIFO until the last outgoing edge.
+// A shared directory cannot pop its tail. The high half of the unused
+// hint saves its original length. Subsequent steps keep lending pins
+// even if the last reader goes away between polls (Rust Released).
 fn la_released_take_last_chunk(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
 	facets fuel
 	if cursor.count==0: return 0
 	let dir=cursor.directory
 	let p=as_u32(a[dir+4+(cursor.count-1)/32])
+	if a[la_child_ring(a:, dir:)]!=0 or (a[dir+2]>>32)!=0:
+		if (a[dir+2]>>32)==0: a[dir+2]=as_u64(cursor.count)<<32
+		a[p]=a[p]+1
+		cursor.count=cursor.count-as_u32(a[p+3])
+		return p
 	cursor.count=cursor.count-as_u32(a[p+3])
 	if cursor.count==0:
 		let _=la_lists_free(edit a:, slot: dir)
 		cursor.directory=0
 	return p
+
+// After the last edge, 0 gives an empty directory, 1 leaves the directory
+// with another reader, 2 transfers the remaining pins to directory work.
+// For 2 pop each pin with take_last_chunk and unref it without edge work.
+fn la_released_take_directory(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
+	facets fuel
+	let dir=cursor.directory
+	if dir==0: return 0
+	if a[la_child_ring(a:, dir:)]!=0:
+		let _=la_child_forget(edit a:, edit list: cursor)
+		return 1
+	cursor.count=as_u32(a[dir+2]>>32)
+	a[dir+2]=0
+	return 2
 
 fn la_released_is_empty(cursor: LaChildList) -> bool:
 	return cursor.count==0
