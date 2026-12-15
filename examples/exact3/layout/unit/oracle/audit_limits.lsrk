@@ -1,0 +1,31 @@
+// sweep.py compiles copies of the package entry with one bounded arena
+// at a time. A second record must fail without publishing partial output.
+fn test_lu_inventory_limit() -> bool:
+	facets no_gc, fuel
+	let s=b"ab"
+	let a=lu_range(lo: 0,hi: 1)
+	let b=lu_range(lo: 1,hi: 2)
+	var solvers: Arena[LuText]=arena_new(0)
+	var crates: Arena[LuText]=arena_new(0)
+	var outside: Arena[LuModule]=arena_new(0)
+	var errors: Arena[LuRefusal]=arena_new(0)
+	if not solvers.push(a): return false
+	if not lu_limited_inventory(s:,crates:,solvers:,outside:,edit errors:): return false
+	if errors.len!=1: return false
+	errors.clear()
+	if not outside.push(LuModule(file: b,name: a)): return false
+	if lu_limited_inventory(s:,crates:,solvers:,outside:,edit errors:): return false
+	if not solvers.push(b): return false
+	return not lu_limited_inventory(s:,crates:,solvers:,outside:,edit errors:)
+
+fn test_lu_typed_limit() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let s=b"\x00*\x00a\x00@\x00    exprs: [\n        Expr {\n            kind: Literal {\n            ty: f32,\n            span: a/src/f.rs:3:0\n        Expr {\n            kind: Literal {\n            ty: f32,\n            span: a/src/f.rs:4:0\n\x00"
+	let ok=lu_audit(s:,mode: 0,edit dst: dst.as_mut_slice())
+	if ok.status!=0 or ok.sites!=2: return false
+	dst[0]=77
+	let input=lu_limited_sites(s:,mode: 0,edit dst: dst.as_mut_slice())
+	if input.status!=3 or input.length!=0 or dst[0]!=77: return false
+	let output=lu_limited_kept(s:,mode: 0,edit dst: dst.as_mut_slice())
+	return output.status==3 and output.length==0 and dst[0]==77

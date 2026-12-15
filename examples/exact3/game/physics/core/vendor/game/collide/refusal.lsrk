@@ -76,3 +76,61 @@ pub fn co_payload(kind: u32,got,want: Slice[u8]) -> u32:
 	for i in 0..<got.len:
 		if got[i]!=want[i]: return 3
 	return 0
+
+// Rust supplies individual Display and Debug tokens. K chooses the format,
+// orders and repeats fields, and owns the exact punctuation of each message.
+// Bytes 0x10..0x19 stand for argument indices 0..9 in these ASCII templates.
+@export_abi
+pub fn co_debug_mask(code: u32) -> u32:
+	if code==300: return 56
+	if code==302: return 1
+	if code==303: return 3
+	if code==304: return 7
+	if code==306: return 7
+	if code==308: return 7
+	if code==310: return 7
+	if code==314: return 1023
+	if code==315: return 14
+	if code==316: return 7
+	return 0
+
+fn co_fill(pattern,args: Slice[u8],ends: Slice[u32],edit dst: MutSlice[u8]) -> u32:
+	var pos: u32=0
+	for i in 0..<pattern.len:
+		let token=as_u32(pattern[i])
+		if token>=16 and token<26:
+			let j=token-16
+			if j>=ends.len: return GD_NONE
+			var start: u32=0
+			if j>0: start=ends[j-1]
+			let end=ends[j]
+			if start>end or end>args.len: return GD_NONE
+			pos=gd_text(edit dst:,at: pos,part: args.take(end).tail(start))
+			if pos==GD_NONE: return GD_NONE
+		else:
+			if pos>=dst.len: return GD_NONE
+			dst[pos]=pattern[i]
+			pos+=1
+	return pos
+
+@export_abi
+pub fn co_message(code: u32,args: Slice[u8],ends: Slice[u32],edit dst: MutSlice[u8]) -> u32:
+	if code==300: return co_fill(pattern: b"the world pose of \x10v\x11 shears, so its collider Collider { shape: \x12, offset: Vec3 { x: \x13, y: \x14, z: \x15 }, on: \x16, touches: \x17, sensor: \x18 } has no shape there; scale a collider's chain the same on every axis, or turn nothing under a scale that differs by axis",args:,ends:,edit dst:)
+	if code==301: return co_fill(pattern: b"the collider of \x10v\x11 cannot be placed: \x12",args:,ends:,edit dst:)
+	if code==302: return co_fill(pattern: b"Sphere { radius: \x10 }",args:,ends:,edit dst:)
+	if code==303: return co_fill(pattern: b"Capsule { radius: \x10, half_height: \x11 }",args:,ends:,edit dst:)
+	if code==304: return co_fill(pattern: b"Box { half: Vec3 { x: \x10, y: \x11, z: \x12 } }",args:,ends:,edit dst:)
+	if code==305: return co_fill(pattern: b"a query's shape cannot be placed: \x10",args:,ends:,edit dst:)
+	if code==306: return co_fill(pattern: b"a sweep's motion is Vec3 { x: \x10, y: \x11, z: \x12 }; give it finite coordinates",args:,ends:,edit dst:)
+	if code==307: return co_fill(pattern: b"assertion `left == right` failed: a batch has one result for each request\n  left: \x10\n right: \x11",args:,ends:,edit dst:)
+	if code==308: return co_fill(pattern: b"a ray's origin is Vec3 { x: \x10, y: \x11, z: \x12 }; give it finite coordinates",args:,ends:,edit dst:)
+	if code==309: return co_fill(pattern: b"a ray's greatest distance is \x10; give a finite distance of at least zero",args:,ends:,edit dst:)
+	if code==310: return co_fill(pattern: b"a ray's direction is Vec3 { x: \x10, y: \x11, z: \x12 }; give it a finite direction that is not zero",args:,ends:,edit dst:)
+	if code==311: return co_fill(pattern: b"assertion `left != right` failed: \x10v\x11 cannot touch itself; a contact pairs two entities\n  left: Entity { index: \x10, generation: \x11 }\n right: Entity { index: \x10, generation: \x11 }",args:,ends:,edit dst:)
+	if code==312: return co_fill(pattern: b"\x10v\x11 and \x12v\x13 are in a contact list as \x14 twice in a row; a pair's entries alternate in the order they happened, `Began` then `Ended` or `Ended` then `Began`",args:,ends:,edit dst:)
+	if code==313: return co_fill(pattern: b"the shape \x10 has a length below zero or not finite; give every radius, half height and half extent a finite length of at least zero",args:,ends:,edit dst:)
+	if code==314: return co_fill(pattern: b"the pose Pose { translation: Vec3 { x: \x10, y: \x11, z: \x12 }, rotation: Quat { x: \x13, y: \x14, z: \x15, w: \x16 }, scale: Vec3 { x: \x17, y: \x18, z: \x19 } } cannot place a shape; give it a finite translation, a rotation of nonzero length and a scale above zero on every axis",args:,ends:,edit dst:)
+	if code==315: return co_fill(pattern: b"the shape \x10 is a sphere or a capsule under the scale Vec3 { x: \x11, y: \x12, z: \x13 }, which differs by axis; scale it the same on every axis, or use a box",args:,ends:,edit dst:)
+	if code==316: return co_fill(pattern: b"the offset Vec3 { x: \x10, y: \x11, z: \x12 } is not finite; give a finite offset",args:,ends:,edit dst:)
+	if code==319: return co_fill(pattern: b"the heightfield of \x10v\x11 has other heights under its version \x12; change a heightfield's version whenever its heights change",args:,ends:,edit dst:)
+	return GD_NONE

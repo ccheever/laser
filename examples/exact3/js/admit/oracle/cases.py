@@ -75,6 +75,37 @@ audit = [r'"\u{0000041}" in globalThis', r'"\u{000041}" in globalThis',
          'for (x of [k]) {}', 'for (let i=0;x of [k];) {}',
          'const x=class {}[k]', 'const x=(class { constructor() {} })',
          r'"\u{10ffff}" in globalThis', r'"\u{110000}" in globalThis']
+# Round 2: escaped starts, multiline errors, exact surrogate tails,
+# dotted headers, and nested braces inside a template substitution.
+audit.extend([r'\u0031', r'a\u0031', r'\u200C', r'\u0061',
+              '\x60\n'+r'\u{0000041}'+'\x60', '\x60\r\n'+r'\u{000041}'+'\x60',
+              r'a\ud835\udd38', r'a\ud835\udd38b', r'a\ud835\udd3',
+              r'"\ud83d\ude00', r'"\ud83d\ude00"',
+              'x.for (a of [k])', 'x?.for (a of [k])', 'for (a of [k])',
+              'x.for await (a of [k])', 'for await (a of [k])',
+              'x = \x60$\x7bf({a: 1}, window)}\x60', '\x60$\x7b{a:{b:1}}.a + Date}\x60',
+              '\x60$\x7b{}}\x60', '0o7', '0o8','0a','0A','0_','0n','9n','.0','.0n'])
+# Neighbors of surviving guards, including keys and binding contexts.
+audit.extend(['Math("random")','Math?.("random")','Math.["random"]',
+              'x.return[k]', 'x.yield[k]', 'function f(){window >>> 2}',
+              'function f(){window >> 2}', 'function f(){[window,[x]+y]=xs}',
+              'function f(){[window,f([x]+y)]=xs}', 'function f(){[window,{x}+y]=xs}',
+              'x;function f(){}[k]', 'x;async function f(){}[k]',
+              'x = async function f(){}[k]', 'class X {}[k]', 'a of [k]',
+              'x(a of [k])','await(a of [k])', 'for (a of [k]) {}',
+              'class X { m(){ return !constructor() }}','x["ok"]',
+              'class C extends [k] {}', 'abcdefghijkl', 'do /foo/;',
+              'a\n++/x/;','x()++/x/', 'x[0]++/x/','x.return++/x/',
+              'x=1; /x/;','x=1\n++ /window/;','a++ ++ /window/;',
+              r'\u0041',r'\u005A',r'\u0061',r'\u007A',r'\u00AA',
+              r'"\uD800\uDFFF"', r'"\uD800\uDC00"', r'"\uDFFF"',r'"\uD800"',
+              r'"\u0061\uDC00"',r'"\uD800\xDC00"',r'"\uD800xudc00"',
+              r'"\uD7FF\uDFFF"',r'"\uE000\uDFFF"', r'"\uDBFF\uDFFF"'])
+for n in range(1,21):
+    audit.extend(['require("'+'z'*n+'")','z'*n])
+audit.extend(['/x/a','/x/z','/x/A','/x/Z','/x/awindow','/x/zwindow',
+              '.of /window/', '.return /window/', '?.yield /window/',
+              '"\U00010000"', '"\u0800"', 'constructor + constructor()'])
 seeded=[' '.join(rng.choices(parts,k=rng.randrange(1,40))) for _ in range(1500)]
 (tmp/'fixture-count').write_text(str(len(fixtures)))
 for filename, group in [('cases',fixtures+edge+seeded+audit), ('boundaries',edge),

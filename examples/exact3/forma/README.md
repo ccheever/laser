@@ -2,7 +2,7 @@
 
 Experimental port of `exact-forma` at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The [plan](PLAN.md) assigns all 53 source and 23 test files. The lead
-implements the core group, including grammar. [Coverage](coverage.csv) distinguishes working
+implements the core group, including grammar. [Coverage](core/coverage.csv) distinguishes working
 K from the interface below. All unimplemented logic and state remain Rust.
 The real reference stays unmodified.
 
@@ -26,7 +26,7 @@ the Rust spelling with a reserved word escaped by `_id`. Variants are
 stored in declaration order in [types.lsrk](types.lsrk). Tuple fields
 follow argument order. Derives use value copies, structural comparisons
 and empty or zero defaults on the indicated owner's tables. A module
-denotes a function prefix. See coverage.csv for implementation status.
+denotes a function prefix. See each group’s coverage.csv for implementation status.
 
 | Public Rust item | K counterpart | Owner | Definition |
 |---|---|---|---|

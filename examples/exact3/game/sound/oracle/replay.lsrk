@@ -37,3 +37,15 @@ pub fn test_stream_loan() -> bool:
 	rows[2]=3
 	if snd_batch(edit stream: stream.as_mut_slice(),edit places: places.as_mut_slice(),edit undo: undo.as_mut_slice(),rows: rows.as_slice(),edit header: header.as_mut_slice(),edit prefix: prefix.as_mut_slice())!=0: return false
 	return header[4]==2 and stream[6]==0
+
+@export_abi
+pub fn test_command_capacity() -> bool:
+	var stream: FixedArray[u64,9]=fixed_new()
+	var room: FixedArray[u64,2]=fixed_new()
+	if not snd_room(stream: stream.as_slice(),count: 134217727,edit request: room.as_mut_slice()): return false
+	if room[0]!=134217727 or room[1]!=536870908: return false
+	if snd_room(stream: stream.as_slice(),count: 134217728,edit request: room.as_mut_slice()): return false
+	stream[6]=2147483645
+	if not snd_room(stream: stream.as_slice(),count: 1,edit request: room.as_mut_slice()): return false
+	stream[6]=2147483646
+	return not snd_room(stream: stream.as_slice(),count: 1,edit request: room.as_mut_slice())

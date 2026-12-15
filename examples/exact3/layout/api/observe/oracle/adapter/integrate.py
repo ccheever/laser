@@ -4,7 +4,7 @@ def bindings():
     lib=OUT/'libobserve_k.rlib'
     run('rustc','--edition=2024','--crate-type=rlib','--crate-name=observe_k','-Copt-level=3',
         'observe.rs',f'-Lnative={OUT}','-lstatic=observe','-o',lib)
-    return f'-Ldependency={OUT} --extern=observe_k={lib}'
+    return [f'-Ldependency={OUT}',f'--extern=observe_k={lib}']
 
 def integrated():
     work=workspace('integrated')
@@ -34,7 +34,7 @@ def integrated():
     (src/'state.rs').write_text(Path('oracle/adapter/state.rs').read_text()+Path('oracle/adapter/render.rs').read_text()+
         'impl LayoutJob { pub fn state_text(&self)->String {Dump::input(self).render()} }\n')
     flags=bindings()
-    env={'RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
+    env={'CARGO_ENCODED_RUSTFLAGS':'\x1f'.join(flags),'CARGO_ENCODED_RUSTDOCFLAGS':'\x1f'.join(flags)}
     suites=[suite(work,name,env) for name in ['exact-layout','exact-layout-grid']]
     # Repeat the private fixtures on the K adapter and compare to the same oracle.
     with (src/'obs_wire.rs').open('a') as f:

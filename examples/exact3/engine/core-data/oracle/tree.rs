@@ -46,8 +46,8 @@ fn shipping(rows:u32)->(u128,u64,usize) {
         };
         tree.set(index as usize,key);
         let word=match tree.first(){
-            Some((at,Due::Then(id)))=>(at,1,id as u32),
-            Some((at,Due::Queue(id)))=>(at,2,id as u32),
+            Some((at,Due::Then(id)))=>(at,1,u32::try_from(id).unwrap()),
+            Some((at,Due::Queue(id)))=>(at,2,u32::try_from(id).unwrap()),
             None=>(0,0,0),_=>unreachable!()
         };
         sum=fold(sum,black_box(word));

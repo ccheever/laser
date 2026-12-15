@@ -16,7 +16,7 @@ pub struct LayoutReleases<T: LayoutTree = SimpleTree> {
 impl<T: LayoutTree> Default for LayoutReleases<T> {
     fn default() -> Self {
         Self {
-            links: RefCell::new(vec![0; 5]),
+            links: RefCell::new(vec![0; k::la_jobs_capacity(0).unwrap() as usize]),
             values: Default::default(),
             active: Default::default(),
         }
@@ -26,6 +26,7 @@ pub type LayoutSession<T = SimpleTree> = LiveJob<T, LayoutReleases<T>>;
 pub struct LiveJob<T: LayoutTree, O: Borrow<LayoutReleases<T>>> {
     job: Option<Box<LayoutJob<T>>>,
     slot: u32,
+    owned: bool,
     owner: O,
 }
 
@@ -49,108 +50,115 @@ impl<T: LayoutTree> LayoutReleases<T> {
         LiveJob::new(self, session, generation, tree, registry, true)
     }
     pub fn step(&self, budget: &mut Budget) -> bool {
+        self.drive(budget, false)
+    }
+    fn drive(&self, budget: &mut Budget, shutdown: bool) -> bool {
         let mut active = self.active.borrow_mut();
+        let mut b = [budget.remaining, budget.spent, 0];
+        let mut cursor = 0;
+        let mut reply = false;
         loop {
-            let mut b = [budget.remaining, budget.spent];
-            let slot = k::la_jobs_poll_release(&mut self.links.borrow_mut(), &mut b).unwrap();
-            [budget.remaining, budget.spent] = b;
-            match slot {
-                0 => return true,
-                1 => return false,
-                _ => {}
-            }
-            let fresh = active.is_none();
-            if fresh {
-                *active = self.values.borrow_mut()[slot as usize].take();
-            }
-            let job = active.as_mut().unwrap();
-            let mut cursor = k::la_jobs_release(0, fresh).unwrap();
-            loop {
-                let s = &mut job.state;
-                let arena = &s.arena;
-                let reply = match cursor & 255 {
-                    0 => break,
-                    1 => {
-                        job.cancel();
-                        false
-                    }
-                    2 => {
-                        if let Some(w) = s.spare_work.take() {
-                            s.retire(w)
+            cursor = k::la_jobs_poll_release(
+                &mut self.links.borrow_mut(),
+                &mut b,
+                shutdown,
+                cursor,
+                reply,
+            )
+            .unwrap();
+            [budget.remaining, budget.spent] = [b[0], b[1]];
+            reply = match cursor & 255 {
+                25 => return true,
+                26 => return false,
+                24 => {
+                    *active = self.values.borrow_mut()[b[2] as usize].take();
+                    false
+                }
+                23 => {
+                    *active = None;
+                    false
+                }
+                action => {
+                    let job = active.as_mut().unwrap();
+                    let s = &mut job.state;
+                    let arena = &s.arena;
+                    match action {
+                        1 => {
+                            job.cancel();
+                            false
                         }
-                        false
-                    }
-                    3 => {
-                        s.bookmarks.clear(arena);
-                        false
-                    }
-                    4 => {
-                        if let Some(root) = s.accepted.take() {
-                            arena.release(root)
+                        2 => {
+                            if let Some(w) = s.spare_work.take() {
+                                s.retire(w)
+                            }
+                            false
                         }
-                        false
-                    }
-                    5 => {
-                        if let Some(sh) = s.shaping.take() {
-                            sh.close(arena)
+                        3 => {
+                            s.bookmarks.clear(arena);
+                            false
                         }
-                        false
+                        4 => {
+                            if let Some(root) = s.accepted.take() {
+                                arena.release(root)
+                            }
+                            false
+                        }
+                        5 => {
+                            if let Some(sh) = s.shaping.take() {
+                                sh.close(arena)
+                            }
+                            false
+                        }
+                        6 => {
+                            s.inline_cache.close(arena);
+                            false
+                        }
+                        7 => {
+                            mem::take(&mut s.txn.isolated).retire(arena);
+                            false
+                        }
+                        8 => {
+                            s.txn.reclaim_marks(arena);
+                            false
+                        }
+                        9 => {
+                            s.txn.abandon_removal();
+                            false
+                        }
+                        10 => s.drain_releases(k::la_jobs_release_limit().unwrap() as usize) != 0,
+                        11 => s.txn.undo.pop().map(|x| x.release(arena)).is_some(),
+                        12 => s.txn.retiring.pop().map(|x| x.release(arena)).is_some(),
+                        13 => s
+                            .accepted_roots
+                            .pop()
+                            .map(|(sp, _, f)| {
+                                arena.release_space(sp);
+                                arena.release(f)
+                            })
+                            .is_some(),
+                        14 => s
+                            .patched_live
+                            .pop()
+                            .map(|(f, _)| arena.release(f))
+                            .is_some(),
+                        15 => s.patched_above.pop().is_some(),
+                        16 => s.txn.dirty.pop().is_some(),
+                        17 => s.caches.pop().is_some(),
+                        18 => arena.retire_column_record(),
+                        19 => arena.retire_natural_flag(),
+                        20 => job.tree.retire_slot(),
+                        21 => job.writes.pop_front().is_some(),
+                        22 => arena.release_queue().is_empty(),
+                        _ => unreachable!(),
                     }
-                    6 => {
-                        s.inline_cache.close(arena);
-                        false
-                    }
-                    7 => {
-                        mem::take(&mut s.txn.isolated).retire(arena);
-                        false
-                    }
-                    8 => {
-                        s.txn.reclaim_marks(arena);
-                        false
-                    }
-                    9 => {
-                        s.txn.abandon_removal();
-                        false
-                    }
-                    10 => s.drain_releases(k::la_jobs_release_limit().unwrap() as usize) != 0,
-                    11 => s.txn.undo.pop().map(|x| x.release(arena)).is_some(),
-                    12 => s.txn.retiring.pop().map(|x| x.release(arena)).is_some(),
-                    13 => s
-                        .accepted_roots
-                        .pop()
-                        .map(|(sp, _, f)| {
-                            arena.release_space(sp);
-                            arena.release(f)
-                        })
-                        .is_some(),
-                    14 => s
-                        .patched_live
-                        .pop()
-                        .map(|(f, _)| arena.release(f))
-                        .is_some(),
-                    15 => s.patched_above.pop().is_some(),
-                    16 => s.txn.dirty.pop().is_some(),
-                    17 => s.caches.pop().is_some(),
-                    18 => arena.retire_column_record(),
-                    19 => arena.retire_natural_flag(),
-                    20 => job.tree.retire_slot(),
-                    21 => job.writes.pop_front().is_some(),
-                    22 => arena.release_queue().is_empty(),
-                    23 => {
-                        assert!(k::la_jobs_finish(&mut self.links.borrow_mut(), slot).unwrap());
-                        *active = None;
-                        break;
-                    }
-                    _ => unreachable!(),
-                };
-                cursor = k::la_jobs_release(cursor, reply).unwrap();
-            }
+                }
+            };
         }
     }
 }
 impl<T: LayoutTree> Drop for LayoutReleases<T> {
     fn drop(&mut self) {
-        while !self.step(&mut Budget::new(u32::MAX)) {}
+        assert!(self.drive(&mut Budget::new(0), true));
     }
 }
 impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> LiveJob<T, O> {
@@ -174,43 +182,54 @@ impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> LiveJob<T, O> {
                 if slot != 0 {
                     break slot;
                 }
-                let size = links.len() * 2;
+                let size = k::la_jobs_capacity(links.len().try_into().unwrap()).unwrap() as usize;
+                assert_ne!(size, 0, "release directory exhausted");
                 links.resize(size, 0);
                 v.resize_with(size, || None);
             }
         };
-        Self { job, slot, owner }
+        Self {
+            job,
+            slot,
+            owner,
+            owned,
+        }
     }
-    fn handoff(&mut self) {
+    fn handoff(&mut self, retire: bool) {
         if let Some(job) = self.job.take() {
             let r = self.owner.borrow();
-            assert!(k::la_jobs_close(&mut r.links.borrow_mut(), self.slot).unwrap());
-            r.values.borrow_mut()[self.slot as usize] = Some(job);
+            let slot =
+                k::la_jobs_close(&mut r.links.borrow_mut(), self.slot, self.owned, retire).unwrap();
+            assert_ne!(slot, 0);
+            r.values.borrow_mut()[slot as usize] = Some(job);
         }
     }
     pub fn releases(&self) -> &LayoutReleases<T> {
+        assert!(k::la_jobs_access(&self.owner.borrow().links.borrow(), self.slot).unwrap());
         self.owner.borrow()
     }
 }
 impl<T: LayoutTree> LayoutSession<T> {
     pub fn retire(mut self) -> LayoutReleases<T> {
-        self.handoff();
+        self.handoff(true);
         mem::take(&mut self.owner)
     }
 }
 impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> Deref for LiveJob<T, O> {
     type Target = LayoutJob<T>;
     fn deref(&self) -> &Self::Target {
+        assert!(k::la_jobs_access(&self.owner.borrow().links.borrow(), self.slot).unwrap());
         self.job.as_deref().unwrap()
     }
 }
 impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> DerefMut for LiveJob<T, O> {
     fn deref_mut(&mut self) -> &mut Self::Target {
+        assert!(k::la_jobs_access(&self.owner.borrow().links.borrow(), self.slot).unwrap());
         self.job.as_deref_mut().unwrap()
     }
 }
 impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> Drop for LiveJob<T, O> {
     fn drop(&mut self) {
-        self.handoff()
+        self.handoff(false)
     }
 }

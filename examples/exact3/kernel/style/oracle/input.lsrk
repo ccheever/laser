@@ -1,0 +1,41 @@
+fn ks_replay_input(data: Slice[u8]) -> bool:
+	facets fuel
+	var image: FixedArray[u8,12288]=fixed_new()
+	var refs: FixedArray[u32,512]=fixed_new()
+	var rows: FixedArray[u8,1024]=fixed_new()
+	var nums: FixedArray[u64,128]=fixed_new()
+	var colors: FixedArray[u8,512]=fixed_new()
+	var names: FixedArray[u8,512]=fixed_new()
+	var scratch: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let size=data.read_u32_le(p)
+		let n=data.read_u32_le(p+4)
+		p+=8
+		let tail=data.tail(p)
+		let input=tail.take(size)
+		p+=size
+		let answer=ks_build_schema(s: input, edit image: image.as_mut_slice(), edit refs: refs.as_mut_slice(), edit rows: rows.as_mut_slice(), edit nums: nums.as_mut_slice(), edit colors: colors.as_mut_slice(), edit names: names.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n==SC_NONE:
+			if answer!= -1: return false
+			continue
+		if answer!=as_i64(n) or n>16384: return false
+		for j in 0..<n:
+			if data[p+j]!=dst[j]: return false
+		p+=n
+	return p!=0
+
+@export_abi
+fn test_ks_build_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let expected=b"\x0a\x01\x02\x01\x02\x02\x03\x01"
+	for column in 0..<8:
+		if ks_build_space(size: 0xffffffff, column:)!=4294967296*as_u64(expected[column]): return false
+	if ks_build_space(size: 0, column: 8)!=0: return false
+	for index in 0..<10:
+		let count=ks_build_path(index:, edit dst: buf.as_mut_slice())
+		if count<=0 or count>32: return false
+		if ks_build_path(index:, edit dst: buf.as_mut_slice().take_mut(0))!= -2-count: return false
+	return ks_build_path(index: 10, edit dst: buf.as_mut_slice())== -1

@@ -26,8 +26,8 @@ next to shared.lsrk. The math body must be local for the no_alloc proof.
   usable draft or progress. For batch offers debit exactly progress.paid.
   Only fx_run accepts repeated completed polls.
 
-The root gate links all three core bodies. The other flex groups are
-absent. The upstream snapshot includes partial services. See the
+The root gate links all three core bodies and the item implementation.
+The item group runs the combined adapter with its own evidence. The upstream snapshot includes partial services. See the
 dependency section in research.md for the available pieces and limits.
 
 

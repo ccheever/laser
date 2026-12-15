@@ -14,6 +14,7 @@ vendor/engine/core-eval/strings.lsrk
 vendor/engine/core-eval/value.lsrk
 vendor/engine/core-eval/bounds.lsrk
 types.lsrk
+vendor/base/005/libm/integral.lsrk
 polls.lsrk
 lib.lsrk
 projection.lsrk

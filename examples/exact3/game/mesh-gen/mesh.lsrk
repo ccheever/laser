@@ -171,7 +171,7 @@ fn mg_size(s: MgSpec, base,prior,count: u32, tri: Slice[u32], narrow: bool) -> M
 					if nt>12000000: return mg_denied(57)
 		if as_u64(base)+v>4000000: return mg_denied(40+s.kind)
 		if as_u64(prior)+t>12000000: return mg_denied(50+s.kind)
-	if v>613566756 or as_u64(prior)+t>4294967295: return mg_denied(28)
+	if as_u64(base)+v>613566756 or as_u64(prior)+t>4294967295: return mg_denied(28)
 	return MgPlan(code: 0, vertices: as_u32(v), indices: as_u32(t))
 
 @export_abi
@@ -241,3 +241,15 @@ fn mg_box(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32])
 	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 4), b: mg_corner(s:, q:, id: 5), c: mg_corner(s:, q:, id: 7), d: mg_corner(s:, q:, id: 6), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_z())), colour: s.colour)
 	let _=mg_quad(edit cur:, edit v:, edit t:, a: mg_corner(s:, q:, id: 1), b: mg_corner(s:, q:, id: 0), c: mg_corner(s:, q:, id: 2), d: mg_corner(s:, q:, id: 3), n: gm_v3_unit(gm_q_rotate(q:, v: gm_v3_neg(gm_v3_z()))), colour: s.colour)
 	return true
+
+// Check the original lengths before the adapter packs or lends an import.
+// A portable vertex occupies seven words in the final, joined buffer.
+@export_abi
+pub fn mg_import(s: MgSpec, edit state: Slice[u32], vertices,indices: u64) -> u32:
+	if vertices<=613566756 and indices<=4294967295: return 0
+	var empty: FixedArray[u32,1]=fixed_new()
+	let invalid=mg_validate(s:,count: 0,tri: empty.as_slice().take(0))
+	if invalid!=0: return mg_fail(edit state:,code: invalid,at: 0,detail: 0)
+	if s.kind==7 and indices%3!=0: return mg_fail(edit state:,code: 25,at: 0,detail: 0)
+	if vertices>4294967295-as_u64(state[0]): return mg_fail(edit state:,code: 60+s.kind,at: 0,detail: 0)
+	return mg_fail(edit state:,code: 28,at: 0,detail: 0)

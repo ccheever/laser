@@ -94,11 +94,14 @@ def coverage_summary():
             for claim in csv.DictReader(f):
                 name=claim["rust_path"]
                 assert name in owned and name not in seen,(path,name)
-                assert claim["rust_lines"]==rows[name]["rust_lines"],(path,name)
+                # Some ledgers use wc -l, others include the trailing
+                # empty segment. Keep the brief's count for totals.
+                lines=int(rows[name]["rust_lines"])
+                assert int(claim["rust_lines"]) in (lines,lines-1),(path,name)
                 assert claim["kind"]==rows[name]["kind"],(path,name)
                 assert claim["rung"] in ("0","1","2","3","4"),(path,name)
                 seen.add(name)
-                rows[name]=claim
+                rows[name].update(status=claim["status"],rung=claim["rung"])
         if group["group"]=="core":
             assert seen==owned
     counts={}
@@ -171,6 +174,9 @@ def combined(evidence, check_groups=True):
                     failures.append(group)
             else:
                 entry["status"]="no group check yet"
+    # Session operations consume the four service interfaces after
+    # every group's production definitions have been joined.
+    sources.extend(("projection.lsrk","boundary.lsrk"))
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"
@@ -183,6 +189,16 @@ def combined(evidence, check_groups=True):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
+    # Fail closed if the standalone join acquires any runtime imports.
+    module=OUT/"combined.wasm"
+    js="""const mod=new WebAssembly.Module(require('node:fs').readFileSync(process.argv[1]))
+const imports=WebAssembly.Module.imports(mod)
+if(imports.length) throw new Error(JSON.stringify(imports))
+console.log(WebAssembly.Module.exports(mod).length)"""
+    exports=int(subprocess.check_output(["node","-e",js,module],text=True))
+    result["commands"].append("inspect combined.wasm with WebAssembly.Module.imports and exports in Node")
+    result["wasm"]={"exports":exports,"imports":0,"bytes":module.stat().st_size,
+                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
     result["failed_groups"]=failures
 
 

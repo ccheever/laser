@@ -113,7 +113,7 @@ fn record_case(calls: &[(u8, Vec<f64>)], detached: bool) {
     let path = Path2d::new();
     let mut data = vec![detached as u8];
     for (op, a) in calls {
-        data.extend([*op, a.len() as u8]);
+        data.extend([*op, u8::try_from(a.len()).expect("length exceeds u8")]);
         data.extend(doubles(a));
         macro_rules! path_call{($f:ident,$($i:expr),*)=>{if detached{path.$f($(a[$i]),*)}else{ctx.$f($(a[$i]),*)}}}
         match *op {

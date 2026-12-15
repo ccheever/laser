@@ -65,13 +65,16 @@ def run_overlay(src,body):
     p=src/'run/rollback.rs'
     code=p.read_text()
     code=body(code,'pub(super) fn rollback(',(here/'prepare.rs').read_text()+(here/'resim.rs').read_text())
+    code=code.replace('fn reserved<T>(ticks: u64)', 'fn reserved<T>(ticks: u64, unchecked: bool)')
     start=code.index('    let capacity = usize::try_from')
     code=code[:start]+'''    match scenario_k::sc_reserve(ticks,usize::MAX as u64,isize::MAX as u64,std::mem::size_of::<T>() as u64).unwrap() {
+        1|2 if unchecked=>panic!("capacity overflow"),
         1=>return Err(sc_rollback_message(1,0,"","")),
         2=>return Err(sc_rollback_message(2,0,"","")),
         _=>{}
     }
-    let capacity=ticks as usize;
+    let capacity=usize::try_from(ticks).expect("K validated the host index width");
+    if unchecked { return Ok(Vec::with_capacity(capacity)); }
 '''+code[code.index('    let mut rows',start):]
     code=code[:code.index("    rows.try_reserve_exact")]+'''    rows.try_reserve_exact(capacity).map_err(|_|sc_rollback_message(2,0,"",""))?;
     Ok(rows)

@@ -19,11 +19,16 @@ The gate snapshots the crate under the Cargo target, builds
 the original crate offline and locked, and generates vectors. It checks
 imports, runs each landed group's check in a scratch copy, builds the
 joined crate and runs replay, mutations, native and Wasm bindings,
-the adapter suites and stock Rust controls. It saves intermediate reports in the printed scratch
-directory and replaces [evidence.json](evidence.json) after all phases. Any failing suite makes the overall command nonzero,
+the adapter suites and stock Rust controls. Runs sharing the same
+Cargo target serialize their adapter and stock phases. The check saves
+intermediate reports in the printed scratch directory and replaces
+[evidence.json](evidence.json) after all phases. Any failing suite makes
+the overall command nonzero,
 including a failing stock control. See [research.md](research.md) for
 the observed failures. Run `./check.sh bench` separately to print one
-sticky-window workload, its paired samples and a heap probe.
+sticky-window workload and paired samples. The Linux heap probe uses
+the linker --wrap option. The script reports this probe as skipped on
+Darwin. The measurements in this checkout are from Linux x86-64.
 
 Run `./check.sh mutate` with `kmutate` on PATH for the additional
 fault survey of the 15 implementation files in the lead and storage
@@ -31,6 +36,7 @@ assignments. To rerun one file use `./check.sh mutate lead/slot.lsrk`.
 The driver prints its output directory first. It generates Rust vectors
 once and runs a matching subset of the replay tests on each changed
 copy. Scores count the default sample of up to 40 faults per file.
+Each has a 120-second timeout. A timeout earns no rejection credit.
 The full gate retains its named mutations and longer traces.
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
@@ -67,7 +73,10 @@ the importable subset, group manifests and integration procedure.
   NaN canonicalization. The text helper is the unchanged base file at
   the revision in `vendor/base/SNAPSHOT`.
 - `CoreWindow2D` owns the current dense cell map and a staging arena.
-  Delta words are available until the next successful step. A standalone
+  For a dense move it reserves one word per next cell and two words
+  per actual arrival or departure. A range under a sticky prefix can
+  change without requiring a fresh ID. Copy a delta before starting
+  a new step, since a counter exhaustion can also publish changes. A standalone
   K caller can use the same state and arena functions to copy a batch
   or clone the live map. The binding converts copied pairs to the Rust
   vectors. Near ID exhaustion the owner can retain a partial rectangle
@@ -91,7 +100,7 @@ the importable subset, group manifests and integration procedure.
 The harness harvests both window tests directly, including every explicit
 cell lookup and refused range, and retains their earlier K translations.
 A private oracle additionally compiles the original window module in a
-test scope, seeding exhausted counters for 72 steps across eight traces.
+test scope, seeding exhausted counters for 80 steps across eight traces.
 The debug and release traces agree for 654 allocator operations.
 At 39 checkpoints the K replay compares all six heads and all 3,328
 rows against the public debug slot image, including unoccupied rows.
@@ -103,17 +112,20 @@ A `replayed` row requires every input in the file.
 
 The adapter builds a separate no_std binding library. On a scratch copy,
 it retains the original public declarations and replaces window, table
-work, VM action, BinaryCodec and RecordView implementations. It compares
+work, VM action, BinaryCodec, RecordView and KeyedIndex implementations. It compares
 the test and dependent trees before running Cargo. Binary records use
-the K codec. KeyedIndex and ByteTable still use Rust in the adapter,
-so the codec.rs row keeps its file-wide differential rung. The required suites are exact-core and exact-sdui-host. The
+the K codec. A second generated owner holds all cloned roots of a keyed
+index. Rust marshals one borrowed word and publishes it through K before
+the next operation on that root. ByteTable still uses Rust for its row
+allocations and physical borrows, so the codec.rs row keeps its file-wide
+differential rung. The required suites are exact-core and exact-sdui-host. The
 runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,268 lines of harness and measurement
-code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,801 lines.
+`oracle/` and `check.sh` contain 2,315 lines of harness and measurement
+code outside `oracle/adapter/`, which has 1,072 lines of adapter scaffolding.
+The storage check and its oracle contribute another 1,829 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract

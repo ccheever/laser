@@ -22,6 +22,10 @@ Snapshots under vendor mirror game/{core,data,input,render-core,replay}.
 The initial base 001 through 003 snapshots were superseded by 004 in the
 final join. Only files listed in modules enter the join.
 Reusing gd_utf8 and base_compare avoids local Unicode and ordering helpers.
+The 005 snapshot changes text tables outside the called subset. This
+join uses no case conversion or Unicode character properties. The other
+four selected base files are identical in 004 and 005. No scenario
+operation delegates transcendental math to the platform C library.
 The core snapshot lacks simulation and checkpoint operations. Render core
 has the frozen schema and scheduling math. Replay has admission, growth
 and progress operations. Its own coverage leaves the live queue,
@@ -172,7 +176,7 @@ Wasm module graph. The fixed order in modules remains the build contract.
 
 ## Refresh and boundaries
 
-After the local integration merge at ff3c572c6, the copied core modules
+After the local integration merge at d45a2a5d3, the copied core modules
 include delivery, events, motion, pages, pose, schema and world work.
 The public scenario operations still need a real Sim, renderer and game
 callbacks. For example, gr_recorder_observe checks legality but does not
@@ -196,7 +200,7 @@ text, and target triples from platform facts. Entity Display, external
 difference descriptions and Debug of typed delivery lists come from
 the corresponding host objects.
 
-The 159 manual mutation checks compile each selected group with its transitive K
+The 162 manual mutation checks compile each selected group with its transitive K
 definitions, first unedited and then with exactly one text substitution.
 The control has to pass. Compiler or linker failure cannot kill a mutant.
 The log must show a failed test in the named family. Normal parity and
@@ -230,12 +234,12 @@ or host allocation failures.
 
 ## Steering pass
 
-The local integration branch was current at ff3c572c6. Compiler Update 2
+The local integration branch was current at d45a2a5d3. Compiler Update 2
 arrived during the pass. The final run uses 378c10b8 and Rust 1.100.1.
 SILENT-FINDINGS lists zero real, zero test-void, zero unchecked
 and two false alarms for this crate. The stale comparison in the unused
 vendor/data/about.lsrk was replaced by the upstream copy. It never
-entered the modules list. All 160 vendor files match the merged tree. The compiler
+entered the modules list. All 173 vendor files match the merged tree. The compiler
 now checks unknown calls and supports nonliteral needles, signed i64 slice
 loans and the system ar. The local audit retains its narrower source
 conventions for this join. The fixed-width record import restriction and
@@ -322,26 +326,89 @@ SyntaxError. Separating those statements, naming the arguments and using
 packed for the local resolved these failures. The earlier failed Wasm
 checks and the corrected behavior are recorded above.
 
-The repeat sweep refused 460 of 467 changes in the 13 K files behind
-complete rows. Across all 17 files it refused 613 of 627. Fourteen
-equivalent survivors and their reasons are recorded in mutation-survivors.tsv.
-There were no timeouts. The 97-test control includes five extra private
-tests in oracle/seeds. It passed optimized native, ASan/UBSan, Pilot and
-standalone Wasm. See mutation-evidence.json for the per-file counts and
-source, vector and compiler hashes.
+## Clean checkout and runtime audit
+
+The previous driver assumed a particular shell startup file, workspace
+and Cargo layout. The build now gets both tools and writable roots from
+the environment. The default command obtains the compiler commit from
+K_PIN or LASER_PIN and records the compiler hash and actual rustc version.
+Cargo reports dependency files through compiler-artifact messages. A
+cold run initially failed with `JSONDecodeError: Expecting value: line 1
+column 1 (char 0)`. Cargo's progress stream and JSON shared the captured
+output. Reading only JSON records before selecting artifacts fixed the
+cold run. No profile directory convention is required.
+
+The separate native control instruments the C emitted by the compiler
+for the entire checked test join. Each scenario function sets one flag
+on entry. All 133 bodies, including 23 private helpers, ran. The control
+calls every exported test and checks its result. The unmodified generated
+library still supplies the regular parity and integrated runs. The CLI
+records every return from K in a separate file so its output, diagnostics,
+status and drive file can be compared directly to the reference.
+
+The 26 additional Rust records retain the prior 687. Seven more input
+and pin combinations per history exercise simultaneous violations and
+the order of refusals. Five new traces include infinities, different
+NaN payloads and signed zero. Floating results compare by NaN class and
+otherwise compare bit for bit. The sort key still uses the original raw
+bits to implement total ordering.
+
+The rollback capacity preflight checks host width before byte layout.
+Its debug fault invokes that same check and translates a rejected
+count back into a panic. The ordinary path returns the diagnostic.
+Trace capture checks the host layout, then the K index limit, then
+completion and the next tick. K accepts a full-width worker request
+before clamping it to the candidate count. A shrink clock overflow
+releases the fork before the adapter raises the panic. Boundary tests
+use small loans and explicit limits to avoid exhausting the host.
+The harness and adapters use checked conversions for narrow lengths.
+
+The first clean sweep caught six additional holes. The shrinker
+accepted a short result loan under a changed guard and rejected a
+legitimate last step at u64::MAX under a changed comparison. In the
+sweep worker tests, two changes to the ranking length check plus
+changes to text validation and the unknown error tag survived. The
+first report rejected the unexpected rows. New controls exercise the
+valid final tick, one tick beyond, a short best-index loan, mismatched
+ranking lengths, invalid UTF-8 in each argument and code 10. A prior
+worker equality mutation was no longer selected, so its stale
+explanation was removed. The test selector changed for drive, report,
+why, shrink, sweep and run/types. Those six files were reseeded. The
+other eleven selected programs were byte-identical.
+
+The first archive's `./check.sh sweep` exited 1 at the survivor check.
+The first set lists unexpected survivors and the second lists stale
+explanations.
+
+```text
+AssertionError: ({('sweep.lsrk', '64', 'or', 'and'), ('shrink.lsrk', '7', 'or', 'and'), ('sweep.lsrk', '57', 'false', 'true'), ('shrink.lsrk', '33', '>', '>='), ('sweep.lsrk', '66', 'code==9', 'true'), ('sweep.lsrk', '57', 'or', 'and')}, {('sweep.lsrk', '50', '>', '>=')})
+```
+
+After running `oracle/sweep.py` on the six affected files in the new
+archive, `oracle/seed_report.py` checked all 17 result tables against
+the source and the explanation file. It printed
+`627 seeded, 614 refused, 13 explained` and exited 0.
+
+The repeat sweep refused 461 of 467 changes in the 13 K files behind
+complete rows. Across all 17 files it refused 614 of 627.
+The 13 equivalent survivors are explained in mutation-survivors.tsv.
+There were no timeouts. The 104-test control includes seven extra
+private tests in oracle/seeds. It passed optimized native, ASan/UBSan,
+Pilot and standalone Wasm. See mutation-evidence.json for the per-file
+counts and source, vector and compiler hashes.
 
 ## Verification
 
-The 25 inventory lengths count the final field after each trailing
-newline. They sum to 6,415. K replay uses 687 stock vectors in 44 batches
-and 48 private cases. The two Lean targets each approve 1,245 sites and
+The 25 inventory lengths are newline counts from wc -l. They sum to
+6,390. K replay uses 713 stock vectors in 46 batches and 51 private
+cases. The two Lean targets each approve 1,251 sites and
 retain 528 runtime checks. The 68 scenario checks include eight unit tests,
 59 integration cases and one compile-fail doctest. Both private workspaces
 retain the original embedded tests. Only the harvesting copy adds
 observations. The integrated copy compares test files with the reference.
 
 Ten alternating history-600k pairs have equal checksums. The final raw
-range is 8.063–8.982 ms for K and 0.580–0.715 ms for Rust. The process
-used 2,129,920 bytes peak RSS. The K timings include validation and
+range is 6.374–7.591 ms for K and 0.531–0.649 ms for Rust. The process
+used 2,146,304 bytes peak RSS. The K timings include validation and
 the ABI. This host was shared with other builds. No integrated speedup
 is claimed. See oracle/bench.txt and evidence.json.

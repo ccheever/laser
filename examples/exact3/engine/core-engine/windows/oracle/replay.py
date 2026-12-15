@@ -52,4 +52,5 @@ def generate():
         'for i in 0..<errors.len:', '\tif not ce_windows_decode_case(src: src.take(i), err: as_u32(errors[i]), want: b""): return false'])
     import more
     tests+=more.cases(test,lit)
-    return tests+test('registry',registry)
+    import effects
+    return tests+test('registry',registry)+effects.cases(test)

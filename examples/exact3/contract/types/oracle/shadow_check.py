@@ -7,8 +7,8 @@ def harvest(ctx):
     p=ctx.work/"shadow_ref.rs"
     p.write_text(f'#[path="{ctx.src}/shadows.rs"] mod shadows;\n')
     os.environ["CT_SHADOWS"]=str(p)
-    return ["--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",
-            "--extern",f"exact_plan={ctx.target}/libexact_plan.rlib"]
+    return ["--extern",ctx.external("contract_syntax"),
+            "--extern",ctx.external("exact_plan")]
 
 def render(rows,lit):
     tests=Path("oracle/shadow_cases.lsrk").read_text()

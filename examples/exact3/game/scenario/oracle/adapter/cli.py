@@ -15,8 +15,10 @@ def cli(s,dest,run,env,ev):
     tests=[[],['run'],['write','drive'],['run','drive'],['loaded','drive'],['restarted','drive'],
            ['uninterrupted','drive'],['no','drive'],['run','broken'],['loaded','absent'],['write','.'],
            ['run','drive','extra']]
+    trace=s/'cli-bindings'
+    trace.unlink(missing_ok=True)
     def check(binary,args):
-        output=subprocess.run([binary,*args],cwd=work,capture_output=True)
+        output=subprocess.run([binary,*args],cwd=work,capture_output=True,env=dict(env,SC_CLI_TRACE=str(trace)))
         assert output.returncode in (0,2),output.stderr
         return (output.returncode,output.stdout,output.stderr,(work/'drive').read_bytes() if args==['write','drive'] else b'')
     for case in tests:
@@ -24,5 +26,10 @@ def cli(s,dest,run,env,ev):
         if case==['write','drive']: (work/'drive').unlink()
         actual=check(built,case)
         assert actual==expected,(case,actual,expected)
+    bindings=set(trace.read_text().splitlines())
+    expected={'sc_command','sc_cli','sc_exit','sc_print_pin','sc_cli_message'}
+    # sc_command runs inside sc_cli, with separate native body instrumentation.
+    assert expected-{'sc_command'} <= bindings,bindings
+    ev['cli_returned_bindings']=sorted(bindings)
     ev['cli_cases']=tests
     example.unlink()

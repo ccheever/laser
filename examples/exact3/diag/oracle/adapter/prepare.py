@@ -29,3 +29,4 @@ pub fn render_argv(a:&[String])->String{crate::string(2,&crate::encode(a),&[])}
 '''+tests('render.rs'))
 (d/'diag/build.rs').write_text(Path('oracle/adapter/build.rs').read_text())
 (src/'abi.rs').write_text(Path('oracle/adapter/abi.rs').read_text())
+(src/'bounds.rs').write_text(Path('oracle/bounds.rs').read_text())

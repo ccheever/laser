@@ -85,6 +85,9 @@ pub fn test_la_txn_table() -> bool:
 pub fn test_la_txn_product_guard() -> bool:
 	facets fuel
 	var dst: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var b=la_budget_new(1)
+	if la_txn_first_receipt(rows: rows.as_slice(), root: 1, edit budget: b) or b.spent!=0: return false
 	return la_txn_seeded_leaf_storage(argc: 9, edit extra: dst.as_mut_slice())==0
 
 pub fn test_la_txn_wide_parent() -> bool:
@@ -125,3 +128,17 @@ pub fn test_la_txn_wide_move() -> bool:
 	m[la_tree_row(0)+2]=2
 	m[la_tree_row(1)+18]=128
 	return la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0)
+
+pub fn test_la_txn_close_responses() -> bool:
+	if la_txn_close_request(previous: 0, pending: false, removed: false)!=1: return false
+	if la_txn_close_request(previous: 1, pending: false, removed: true)!=0x10000000002: return false
+	if la_txn_close_request(previous: 2, pending: true, removed: true)!=5: return false
+	if la_txn_close_request(previous: 2, pending: false, removed: false)!=4: return false
+	if la_txn_close_request(previous: 2, pending: false, removed: true)!=3: return false
+	if la_txn_close_request(previous: 3, pending: false, removed: true)!=4: return false
+	if la_txn_close_request(previous: 4, pending: false, removed: false)!=0: return false
+	if la_txn_suspend(boxed: true, pending: false)!=1 or la_txn_suspend(boxed: true, pending: true)!=1: return false
+	if la_txn_suspend(boxed: false, pending: true)!=2 or la_txn_suspend(boxed: false, pending: false)!=0: return false
+	var value: FixedArray[u64, 1]=fixed_new()
+	if la_txn_restore_epoch(live: false, epoch: 41, edit value: value.as_mut_slice()) or value[0]!=0: return false
+	return la_txn_restore_epoch(live: true, epoch: 42, edit value: value.as_mut_slice()) and value[0]==42

@@ -1,0 +1,4 @@
+// Negative dependency probe for src/modal.rs:148. Join with the frozen declarations.
+// Request to replace a shared style with turn rollback. No fallback in the probe.
+fn cl_probe_modal(edit owner_words: Slice[u32], node: LaNodeKey, style: LaBoxStyle) -> bool:
+	return la_layout_job_txn_set_shared_style(edit owner_words:, node:, style:)

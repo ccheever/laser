@@ -5,7 +5,7 @@ fn font_case(s: &str) {
         out.extend(f.weight.to_le_bytes());
         out.extend(f.stretch.to_le_bytes());
         out.extend(f.size.to_le_bytes());
-        out.extend((f.families.len() as u32).to_le_bytes());
+        out.extend((u32::try_from(f.families.len()).expect("length exceeds u32")).to_le_bytes());
         for name in &f.families {
             blob(&mut out, name.as_bytes())
         }

@@ -116,3 +116,53 @@ pub fn pc_sort_unique_pairs(edit data: Slice[u32], edit tmp: Slice[u32], n: u32)
 			for j in 0..<4: data[used*%4+%j]=data[i*%4+%j]
 			used=used+%1
 	return used
+
+// The opaque element slots remain in the caller's array. Actions 1
+// and 2 request less(a,b), 3 and 4 request swap(a,b). A comparison
+// advances only on completion, preserving the order of FnMut calls.
+pub fn pc_heap_begin(count: u64) -> PcHeap:
+	return PcHeap(build: count/2, end: count, root: 0, a: 0, b: 0, action: 0)
+
+pub fn pc_heap_advance(edit h: PcHeap, less: bool) -> u32:
+	facets no_gc, fuel
+	if h.action==1:
+		if not less: h.b=h.a
+		h.a=h.root
+		h.action=2
+		return 2
+	if h.action==2 and less:
+		h.root=h.b
+		h.action=3
+		return 3
+	var sift=h.action==3 or h.action==4
+	while true:
+		if not sift:
+			if h.build==0:
+				if h.end<=1: return 0
+				h.end-=1
+				h.root=0
+				h.a=0
+				h.b=h.end
+				h.action=4
+				return 4
+			h.build-=1
+			h.root=h.build
+		sift=false
+		if h.root<h.end/2:
+			let child=(h.root<<1)+1
+			if child+1<h.end:
+				h.a=child
+				h.b=child+1
+				h.action=1
+				return 1
+			h.a=h.root
+			h.b=child
+			h.action=2
+			return 2
+	return 0
+
+// The sorted prefix ends at kept. A duplicate does not advance it.
+@export_abi
+pub fn pc_unique_next(kept: u64, equal: bool) -> u64:
+	if equal: return kept
+	return kept+1

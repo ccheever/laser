@@ -1,0 +1,24 @@
+file	line	was	became	reason
+cache.lsrk	74	or	and	intl_checked(slot 3) already proved the same span valid with at least six offset bytes and three trailing grouping bytes.
+catalogue.lsrk	11	<	<=	When limit already equals 3 the added assignment writes the same value.
+catalogue.lsrk	40	m!=0	true	Only zero has m equal to zero. base_shortest skips all leading zeroes and leaves short[19] at zero, so the digit copy stays empty.
+catalogue.lsrk	51	>	>=	Even after scaling by 100 the largest finite input uses at most 311 integer columns. Carry meets a leading zero before index zero.
+catalogue.lsrk	60	<	<=	At equality the padding range is empty and assigning padded leaves end unchanged.
+currency.lsrk	20	<	<=	A successful intl_scaled writes at least one integer digit. Failures are negative. Zero cannot be returned.
+currency.lsrk	32	>	>=	Column zero starts at zero and the carry loop stops at its first digit below nine, including that spare column.
+fallback.lsrk	217	tag.sd!=0	true	With sd zero the extra branch can only assign zero back to sd. No other field or result changes.
+list.lsrk	5	<	<=	A 632-byte DFA can only have size zero. Its start state either skips the loop or fails the state range check.
+list.lsrk	14	>=	>	When state equals size the remaining byte count is zero and the second condition still refuses it.
+list.lsrk	24	>=	>	When end equals size the remaining byte count is zero and the second condition still refuses it.
+load.lsrk	16	>=	>	For non-singletons the previous guard resolves out-of-range IDs to a valid ID or INTL_NONE. The frame cannot hold INTL_NONE payloads. Singletons bypass both guards.
+load.lsrk	20	false	true	Validating the final payload as text only changes the discarded cursor error after computing its end. The same raw bytes and metadata are returned.
+locale.lsrk	206	written==0	false	A valid first language writes at least two bytes. Unicode ordering returns first plus used, with first greater than zero. Earlier errors already returned.
+number.lsrk	129	n<0	false	The fraction and finiteness checks bound both optional precisions, exponent and scale. The largest finite unsigned decimal fits the 660-byte loan, so intl_scaled cannot fail here.
+plural.lsrk	34	<	<=	At end equal to start the row length is zero and the following minimum length of five rejects it.
+relative.lsrk	6	>	>=	With base equal to data.len every row is empty or out of bounds. Both paths return the zero span.
+relative.lsrk	50	<	<=	The fixed decimal conversion emits at least one integer digit on success and a negative status on failure.
+session.lsrk	35	<	<=	The first published row starts at word 7. intl_ensure returns a positive row offset or a negative status, never zero.
+zone.lsrk	49	>=	>	For byte 128 the leaf mask is 16 and its bit is clear, so the extension loop is skipped in both versions.
+zone.lsrk	94	>	>=	An offset equal to the remaining length sets at to stop. The loop exits with the same INTL_NONE as the guard.
+zone.lsrk	103	c.err!=0	false	A failed span leaves a sticky error. The empty trie returns no match and the next span checks the same error before indexing.
+zone.lsrk	117	c.err!=0	false	A failed span leaves an empty range. intl_row then returns zero and the minimum two-byte row guard refuses the result.
