@@ -40,3 +40,11 @@ cascade count to g3_cascade_fit and g3_splits. They bound the number
 of outputs and preserve the requested divisor. The producer must still
 validate the count before registration. g3_sun_plan and the receiver
 writer refuse counts above three.
+
+
+## Clusters
+
+The lead claimed this open row at 7e2b6a035 after the provider merge.
+The latest fetch still had no clusters directory or request. Atlas and
+sockets can use the frozen G3Lamp, G3Spot, G3LampRow and G3Light carriers.
+The contracts in clusters/README.md include who releases view state.

@@ -2,12 +2,12 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor, values, sun and integration.
+per directory. The lead owns the root, vendor, values, sun, clusters and integration.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
 claims a path, including tests and macro-generated methods. Root coverage
-is the lead's values group. The sun group keeps its seven rows under sun/. Readers may borrow all Rust test fixtures.
+is the lead's values group. The sun and clusters groups keep their own ledgers. Readers may borrow all Rust test fixtures.
 Keep test sources unmodified. The table below is also the join order.
 All groups can start now by harvesting their own reference inputs and
 replaying typed rows. The needs column gives prerequisites for joining
@@ -62,7 +62,9 @@ Each group lists implementation files in sources.order and any K units
 to draw provider definitions from in providers.order. Paths are relative
 to the group. Include neither the frozen schema nor test suffixes.
 Only the 91 records in types.lsrk define the shared data. All 91 passed
-the import experiment. The graph in oracle/modules.py shows a
+the import experiment. Each value crossed into a sibling module that
+incremented its own copy of every field and returned the record. The
+caller checked all 502 original and returned fields on all four builds. The graph in oracle/modules.py shows a
 cross-module call with the imported records. The same graph constructs
 a G3Shadows in values/lib.lsrk, sets the high filter limit and sends
 both quality levels to sun/shadow_quality.lsrk using record imports. The aggregate ABI joins
