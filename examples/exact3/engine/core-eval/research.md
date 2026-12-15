@@ -25,3 +25,10 @@ quadratic case runs in the native oracle with a full MiB destination.
 failures. All five edits in oracle/mutate.py failed. The portable writer
 uses no heap and returns a separate space refusal. Matching rescans each
 candidate and templates are read at each occurrence. No speed claim.
+
+The exact-num substitute in numbers.lsrk scales a binary significand
+with powers of five and two. It checks both adjacent decimal candidates
+using a prefixed local copy of examples/decimal, retaining more exponent
+range for long input. The three rounding rules differ at ties.
+4,105 inputs times four modes matched Rust including subnormals.
+This spends stack and repeated conversions to avoid a host float printer.

@@ -5,6 +5,7 @@ fn random(seed:&mut u64)->u32 {
     (*seed>>32) as u32
 }
 fn main(){
+    numbers();
     strings_diff();
     let mut seed=41;
     for _ in 0..4096 {
@@ -43,4 +44,26 @@ fn strings_diff(){
     assert_eq!(k::ce_replace_all(x.as_bytes(),b"",b"$`$'",1<<20,&mut buf).unwrap(),u32::MAX-1);
     assert!(strings::replace_all(&x,"","$`$'",1<<20).is_err());
     println!("2048 search/split/slice/replace tuples and quadratic refusal");
+}
+fn numbers(){
+    use exact_plan::Value;
+    use exact_core_eval::{format,format_number};
+    let mut seed=137;
+    let mut dst=[0;800];
+    for bits in [0,1,2,0x8000000000000000,0x7fefffffffffffff,0x7ff0000000000000,0xffffffffffffffff,0x0010000000000000,1469358899709795.25f64.to_bits()].into_iter().chain((0..4096).map(|_| (random(&mut seed) as u64)<<32|random(&mut seed) as u64)){
+        let n=f64::from_bits(bits);
+        for mode in 0..4 {
+            let p=bits as u32 % (if mode==3 {21}else{101});
+            let args=[Value::Number(n),Value::Number(p as f64)];
+            let want=match mode{
+                0=>format_number(n),
+                1=>if n.is_finite(){if n==0.{"0".into()}else{n.to_string()}}else{format_number(n)},
+                2=>format::fixed(&args).unwrap().as_str().unwrap().into(),
+                _=>format::decimal(&args).unwrap().as_str().unwrap().into()
+            };
+            let len=k::ce_numeric(bits,mode,p,&mut dst).unwrap();
+            assert_eq!(std::str::from_utf8(&dst[..len as usize]).unwrap(),want,"{n} {mode} {p}");
+        }
+    }
+    println!("4105 numeric inputs x 4 modes");
 }

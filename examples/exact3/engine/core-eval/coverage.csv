@@ -4,8 +4,8 @@ engine/core-eval/src/callback.rs,150,untouched,,,Rust owns all
 engine/core-eval/src/calls.rs,548,untouched,,,Rust owns all
 engine/core-eval/src/expressions.rs,351,untouched,,,Rust owns all
 engine/core-eval/src/format/locale.rs,480,untouched,,,Rust owns all
-engine/core-eval/src/format/mod.rs,702,untouched,,,Rust owns all
-engine/core-eval/src/lib.rs,1084,untouched,,,Rust owns all
+engine/core-eval/src/format/mod.rs,702,partial,numbers.lsrk decimal.lsrk,test_ce_numbers and numbers,Fixed and decimal. Rust retains locale and date formatting.
+engine/core-eval/src/lib.rs,1084,partial,numbers.lsrk,numbers,Only format_number and held bits. Rust retains evaluator.
 engine/core-eval/src/lists.rs,326,untouched,,,Rust owns all
 engine/core-eval/src/native_props.rs,348,untouched,,,Rust owns all
 engine/core-eval/src/record.rs,75,untouched,,,Rust owns all
