@@ -15,6 +15,7 @@ import fixture
 import driver
 import faults
 import rank
+import graph
 import budget
 import replay
 
@@ -57,30 +58,36 @@ def observe():
     fixture.overlay(tree,dest)
     budget.instrument(dest)
     rank.instrument(dest)
+    graph.instrument(dest)
+    graphs = work/'graph.jsonl'
+    graphs.write_text('')
     ranks = work/'rank.tsv'
     ranks.write_text('')
     events = work/'events.jsonl'
     events.write_text('')
     live = work/'live.jsonl'
     live.write_text('')
-    cmd = cargo+['units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
+    cmd = cargo+['units::lo_graph_cases','units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'harvest-target'),
                CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live),
-               LOOP_PRICE_OBSERVATIONS=str(events),LOOP_RANK_OBSERVATIONS=str(ranks))
+               LOOP_PRICE_OBSERVATIONS=str(events),LOOP_RANK_OBSERVATIONS=str(ranks),
+               LOOP_GRAPH_OBSERVATIONS=str(graphs))
     output = run(cmd,cwd=dest,env=env)
     names = re.findall(r'^test (units::\S+) \.\.\. ok$',output,re.M)
     assert 'units::lo_boundaries' in names and all(any(c.startswith(f) for c in names) for f in filters)
     assert 'units::budget::lo_price_cases' in names
     assert 'units::budget::lo_rank_cases' in names
-    return live,events,ranks,dict(command=' '.join(cmd),passed=len(names),cases=names,
+    assert 'units::lo_graph_cases' in names
+    return live,events,ranks,graphs,dict(command=' '.join(cmd),passed=len(names),cases=names,
                      recorded=len(live.read_text().splitlines()))
 
 
-def compare(path, files, transcripts, rankings):
+def compare(path, files, transcripts, rankings, graphs):
     count, tests = replay.tests(files)
     prices, additions = budget.events(transcripts)
     rank_count, rank_tests = rank.vectors(rankings)
-    tests += additions+rank_tests
+    graph_count, graph_tests = graph.replay(graphs)
+    tests += additions + rank_tests + graph_tests
     (path/'replay.lsrk').write_text(source+'\n'+tests)
     out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
     assert out['ok'] and out['passed'] and len(out['arms'])==3
@@ -91,7 +98,10 @@ def compare(path, files, transcripts, rankings):
     prices['distinct_rankings'] = rank_count
     prices['wasm_rankings'] = int(run(['node','oracle/rank.js',path/'units.wasm',*rankings]))
     prices['rank_command'] = 'node oracle/rank.js units.wasm oracle/rank.tsv rank.tsv'
-    return dict(command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
+    closures = dict(distinct=graph_count,
+                    wasm=int(run(['node','oracle/graph.js',path/'units.wasm',*graphs])),
+                    command='node oracle/graph.js units.wasm oracle/graph.jsonl graph.jsonl')
+    return dict(closures=closures,command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
                 budget=prices,
                 distinct=count,wasm=observations,wasm_command='node oracle/wasm.js units.wasm '+
                 ' '.join(f.name for f in files))
@@ -117,6 +127,7 @@ def main():
     evidence = dict(passed=False,host=platform.platform(),laser=compiler,
                     exact3=pin,rustc=run(['rustc','--version']).strip(),
                     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                    graph_sha256=hashlib.sha256(Path('oracle/graph.jsonl').read_bytes()).hexdigest(),
                     rank_sha256=hashlib.sha256(Path('oracle/rank.tsv').read_bytes()).hexdigest(),
                     events_sha256=hashlib.sha256(Path('oracle/events.jsonl').read_bytes()).hexdigest(),
                     vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
@@ -124,17 +135,20 @@ def main():
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             path = Path(tmp)
             evidence['rung1'] = build(path)
-            live,events,ranks,evidence['oracle'] = observe()
-            evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events],[Path('oracle/rank.tsv'),ranks])
+            live,events,ranks,graphs,evidence['oracle'] = observe()
+            evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events],[Path('oracle/rank.tsv'),ranks],
+                                             [Path('oracle/graph.jsonl'),graphs])
             print(evidence['comparison'],flush=True)
-            assert paths[-2:]==[Path('budget.lsrk'),Path('rank.lsrk')]
-            evidence['prior_sweep'] = faults.ledger(paths[:-2])
-            evidence['rank_sweep'] = faults.ledger(paths[-1:],'rank-fault','rank-')
-            budget_source = paths[0].read_text()+paths[-2].read_text()
-            rank_source = paths[-2].read_text().split('fn lo_units_command_cmp')[0]+paths[-1].read_text()
+            assert paths[3:]==[Path('budget.lsrk'),Path('rank.lsrk'),Path('closure.lsrk')]
+            evidence['prior_sweep'] = faults.ledger(paths[:3])
+            evidence['rank_sweep'] = faults.ledger(paths[4:5],'rank-fault','rank-')
+            evidence['graph_sweep'] = faults.ledger(paths[5:6],'graph-fault','graph-')
+            evidence['graph_faults'] = graph.faults(run,laser,path,paths[5].read_text())
+            budget_source = paths[0].read_text()+paths[3].read_text()
+            rank_source = paths[3].read_text().split('fn lo_units_command_cmp')[0]+paths[4].read_text()
             evidence['budget_faults'] = budget.faults(run,laser,path,budget_source)
             evidence['rank_faults'] = rank.faults(run,laser,path,rank_source)
-            projections = ''.join(p.read_text() for p in paths[:-2])
+            projections = ''.join(p.read_text() for p in paths[:3])
             evidence['mutations'] = faults.refusals(run,laser,path,projections,vectors)
             print('Named mutations refused',len(evidence['mutations']['refused']),flush=True)
             evidence['generated'] = driver.driver(run,tree,work,path,'compare')

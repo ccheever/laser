@@ -8,12 +8,14 @@ import subprocess
 import fixture
 import budget
 import rank
+import graph
 
 
 def driver(run,tree,work,path,mode):
     dest = work/'release'
     fixture.generator(tree,dest,path)
     rank.generator(dest)
+    graph.add(dest,'adapter','compare')
     cmd = ['cargo','build','--release','--offline','--locked','-p','exact-loop',
            '--example','compare_units','--message-format=json']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'release-target'))
@@ -29,9 +31,9 @@ def driver(run,tree,work,path,mode):
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
         return
-    queries,events,ranks=map(int,output.split())
-    assert min(queries,events,ranks)>=1_000_000
-    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,
+    queries,events,ranks,closures=map(int,output.split())
+    assert min(queries,events,ranks,closures)>=1_000_000
+    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,
                 entries=['gate','hourly_host','price','hard_over','file_unit','control',
                          'game_path','literal','read_only_prepare'])
 
@@ -41,6 +43,7 @@ def adapter(run,tree,work,path,cargo,filters):
     fixture.overlay(tree,dest,True)
     budget.adapter(dest)
     rank.adapter(dest)
+    graph.adapter(dest)
     fixture.link(dest,path)
     contract = 'units::lo_contract'
     cmd = cargo+filters+[contract,'--test-threads=1']
@@ -51,7 +54,7 @@ def adapter(run,tree,work,path,cargo,filters):
     assert contract in names
     binary = dest/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
     denied = []
-    for key in [*fixture.bypasses,'price_start','price_event','rank']:
+    for key in [*fixture.bypasses,'price_start','price_event','rank','closure']:
         output = run([binary,'--exact',contract],cwd=dest,
                      env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {contract} ... FAILED' in output

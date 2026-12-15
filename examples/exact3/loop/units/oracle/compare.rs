@@ -136,5 +136,6 @@ pub fn lo_compare(bench: bool) {
     }
     let events = budget::lo_generated_sweeps();
     let ranks=budget::lo_generated_ranks();
-    println!("{tested} {events} {ranks}");
+    let closures = lo_graph_compare();
+    println!("{tested} {events} {ranks} {closures}");
 }

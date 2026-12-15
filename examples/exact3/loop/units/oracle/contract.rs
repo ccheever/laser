@@ -2,6 +2,7 @@
 fn lo_contract() {
     budget::lo_budget_contract();
     budget::lo_rank_contract();
+    lo_graph_contract();
     let u = Unit {
         gate: Some(true),
         measured_ms: Some(9),

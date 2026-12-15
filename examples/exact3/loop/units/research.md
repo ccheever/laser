@@ -205,3 +205,34 @@ zero timed out and eleven equivalent changes in mutation-survivors.tsv.
 The initial K test helper used the reserved name out and reported
 LSR0002. The first heap implementation retained an exclusive tail loan
 at the header write. See the reduced LSR1003 probe in BLOCKERS.md.
+
+## Reachable packages
+
+The original Units::closure in the disposable Rust copy supplies the
+ordered answer and SelectionWork supplies the edge count. Instrument
+cache misses at the boundary. The harness repeats each synthetic
+lookup to check the cache and asks for a missing package. Cases include
+cycles, cliques, chains that end in an unresolved dependency, isolated
+nodes, and seeded graphs. Slots in a scratch projection follow the
+catalog's lexical order. The projection makes no reachability decisions.
+
+A u64 word for each package marks discovery. The adjacent n words hold
+a stack. The root is processed once before it can have a mark. A cycle
+that discovers it then puts its name in the result and scans its edges
+again. Writing output over the prefix of the marks is safe because the
+number of published names never exceeds the cursor. The space bound
+is 2+2n words and visits take O(n+m) for n names and m edges, excluding
+projection. The remaining Rust publication cache means this is still
+a partial row.
+
+The standalone run matched 185 captured cases and 168 distinct inputs
+in each arm. The [automatic sweep](oracle/graph-kmutate.tsv) exited 1
+with 78 refusals in 79 trials, no timeouts and one equivalent nonzero
+mark documented in mutation-survivors.tsv.
+
+The six-file run replayed 466 batches in each of native O3, sanitizers
+and Pilot. Wasm matched 370 package queries across the live and frozen
+runs. One million generated queries compared the same projected
+catalog with the pinned Rust closure operation. All six named changes
+failed a comparison. The adapter passed the three original tests and
+the contract. Thirteen early returns failed the contract.

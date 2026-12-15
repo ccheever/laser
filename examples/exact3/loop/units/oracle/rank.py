@@ -57,6 +57,8 @@ def vectors(paths):
 	for i in 0..<n:
 		data[i]=packed.read_u64_le(i*8)
 	let rows=data.as_slice().take(n)
+	let short=lo_units_rank(rows:, text:, checked: true, edit cells: results.as_mut_slice().take_mut(1+n/2))
+	if short!=1: return 6
 	let status=lo_units_rank(rows:, text:, checked: true, edit cells: results.as_mut_slice().take_mut(2+n/2))
 	if status!=0: return 1
 	let count=(output.len-8)/4

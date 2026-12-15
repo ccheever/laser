@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 718 Rust lines of capture and
-measurement, 136 lines of adapters and their local contracts, 19 lines
-of query contract, 632 Python lines, 249 JavaScript lines and 36 Bash
+Scaffolding outside the K port totals 856 Rust lines of capture and
+measurement, 169 lines of adapters and their local contracts, 20 lines
+of query contract, 756 Python lines, 295 JavaScript lines and 43 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -106,3 +106,21 @@ median bits. The next words give up to five row indices in descending
 price order, with paths ascending on ties. The remaining state is
 scratch. The caller retains the original input and publishes the
 corresponding paths. Empty input gives no leaders and positive zero.
+
+## Package dependencies
+
+lo_units_closure borrows a validated graph. The input directory orders
+package names lexically, including dependency names absent from the
+package map. The two slices are offsets with a final sentinel and the
+concatenated dependency indices. An unresolved name has an empty
+adjacency list. Use 0xffffffff for an absent root. A missing sentinel
+returns zero. A short loan returns the required capacity unchanged.
+For n names the caller lends 2+2n u64 words. Read the result count,
+dependency edge visits, then that many ordered package slots. All
+other words are private. Release the workspace after copying results.
+
+Rust still interns names, builds adjacency lists from the existing
+catalog and retains the lazy OnceLock used by callers of closure.
+K owns the traversal, visited state, stack, count of examined edges
+and ordered result indices. A cycle can reach the original package.
+Use graph-fault in the mutation command for closure.lsrk.

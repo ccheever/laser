@@ -5,6 +5,13 @@ cd "$(dirname "$0")"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/loop/unit-check/tmp"
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == graph-fault ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    "$LASER" build closure.lsrk --dev --lean --target=wasm32 -o "$probe/graph.wasm"
+    node oracle/graph.js "$probe/graph.wasm" oracle/graph.jsonl
+    exit
+fi
 if [[ ${1:-} == rank-fault ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

@@ -4,29 +4,31 @@
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "d97a9c8ee48417e1f587cf0bc8bd4e62b0938a0cc1b1ba69aeb641c408e1be8d",
+  "source_sha256": "910d026814e96c11c0f770e05e88ded7b736449b9897e7f76cdfc0782432d5c6",
+  "graph_sha256": "c049103fb8198b748b18ac084e4bc0da8b3e1bddb5c788b128c0ec7bcddc3329",
   "rank_sha256": "49afcfb075bd1a392f5295c01e10293c2ff34e6e6a155ac86026018161496a73",
   "events_sha256": "f9a61d52c30ae1ec51f0f521335cdeae0f64576bb8da82427210a160f3acb681",
   "vectors_sha256": "078924035a8f7d1ad5433c1ded4c7aeadd2259cb5ce244d888046ca4fd5ab112",
   "rung1": {
     "native": {
       "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
-      "approved": 118,
-      "residual": 157
+      "approved": 126,
+      "residual": 180
     },
     "wasm32": {
       "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
-      "approved": 118,
-      "residual": 157
+      "approved": 126,
+      "residual": 180
     }
   },
   "oracle": {
-    "command": "cargo test --offline --locked -p exact-loop --lib -- units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
-    "passed": 6,
+    "command": "cargo test --offline --locked -p exact-loop --lib -- units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
+    "passed": 7,
     "cases": [
       "units::budget::lo_price_cases",
       "units::budget::lo_rank_cases",
       "units::lo_boundaries",
+      "units::lo_graph_cases",
       "units::table_checks::blocking_policy_refuses_each_invariant",
       "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
       "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
@@ -34,8 +36,13 @@
     "recorded": 4919
   },
   "comparison": {
+    "closures": {
+      "distinct": 168,
+      "wasm": 370,
+      "command": "node oracle/graph.js units.wasm oracle/graph.jsonl graph.jsonl"
+    },
     "command": "laser test replay.lsrk --json",
-    "passed": 298,
+    "passed": 466,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -67,6 +74,24 @@
     "refused": 148,
     "explained": 11,
     "timeout": 0
+  },
+  "graph_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh graph-fault' --max 500 --jobs 2 --timeout 40",
+    "seeded": 79,
+    "refused": 78,
+    "explained": 1,
+    "timeout": 0
+  },
+  "graph_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/graph.js fault.wasm oracle/graph.jsonl",
+    "refused": [
+      "absent",
+      "short",
+      "self",
+      "edges",
+      "leaf",
+      "order"
+    ]
   },
   "budget_faults": {
     "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/budget.js fault.wasm oracle/events.jsonl",
@@ -123,6 +148,7 @@
     "iterations": 1000000,
     "price_events": 1000000,
     "rankings": 1000000,
+    "closures": 1000000,
     "entries": [
       "gate",
       "hourly_host",
@@ -158,7 +184,8 @@
       "read_only_prepare",
       "price_start",
       "price_event",
-      "rank"
+      "rank",
+      "closure"
     ]
   },
   "stock_diagnostic": {

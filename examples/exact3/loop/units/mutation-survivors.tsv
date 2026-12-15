@@ -16,3 +16,4 @@ rank.lsrk	53	>=	>	For odd length only the middle index is touched once more. It 
 rank.lsrk	53	1	0	The stopping index is unchanged for even lengths. For odd lengths the extra middle element exchanges with itself.
 rank.lsrk	68	>	>=	When the length is exactly five the cap writes five back unchanged.
 rank.lsrk	68	5	4	The changed comparison caps a length of five to five. All other lengths take the same branch.
+closure.lsrk	32	1	2	Only zero denotes unseen. A nonzero mark always skips repeated discovery and emits the same package slot.
