@@ -47,3 +47,10 @@ def apply(src):
     fn code_reads_external(code:&[u8])->bool{
         regions_k::ffi::cr_external(code).unwrap()
     }""")
+    replace(src/"template/delivered.rs","        match &landing[..]", "#[cfg(test)]", snippet("landing"))
+    code=mounted.read_text()
+    mounted.write_text(code[:code.index("    use exact_js_value::")]+snippet("named"))
+    delivered=src/"template/delivered.rs"
+    delivered.write_text(delivered.read_text()
+        .replace("use exact_core_eval::{instruction, run, ResourcePart};","use exact_core_eval::{run, ResourcePart};")
+        .replace("use exact_plan::{bytes::Reader, Items, Stdlib};","use exact_plan::Items;\n#[cfg(test)]\nuse exact_plan::Stdlib;"))

@@ -20,3 +20,15 @@ topo_2	span[1]=work[pos+1]	span[1]=work[pos+2]
 topo_3	if uses[4*i+3]==def:	if uses[4*i+3]!=def:
 leaf	args[0]>4	args[0]>3
 leaf	op==33 or (op>=43	op==32 or (op>=43
+landing_5	return left==0	return left==1
+landing_1	old-a<runs[i*3+2]	old-a>runs[i*3+2]
+landing_3	prev==0x200000000	prev!=0
+landing_requests	phase==1 and answer==0	phase==1 and answer==1
+named	if n!=expected: return -1	if n==expected: return -1
+spans	spans[2*n+1]=end	spans[2*n+1]=i
+template	base_digits(bits: n, is_signed: false, edit dst:)	base_digits(bits: n, is_signed: true, edit dst:)
+refusal	if needed>as_u64(dst.len): return needed	if needed>as_u64(dst.len): return 0
+site_refusal	if rows.len-count<2: return CR_NONE	if rows.len-count<2: return 0
+named_capacity	if n>spans.len/2: return -3	if n>spans.len/2: return -1
+delivery_abort	if places[state[0]]>=size: return 0	if places[state[0]]>size: return 0
+limits	if pos>as_u64(dst.len): return -3	if pos>as_u64(dst.len): return -2
