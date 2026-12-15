@@ -4,7 +4,7 @@ Experimental interface. Names omit exact_host_ unless specified. See coverage fo
 
 | Rust | K counterpart and owner |
 |---|---|
-| selections::Work, bind | dev_bind checks both digests before writing an independent publication and returns charged bytes and hashes. |
+| selections::Work, bind | dev_bind checks both digests before writing an independent publication and returns charged bytes and hashes. dev_bind_error writes the exact public diagnostic. |
 | Listener, create, free, begin, end, abort | dev_design orders design replacement and dev_candidate checks reply identity. A listener retains the pending record, tickets, verdict, schema, table and output until replacement or drop. |
 | routes, exact_session_plan_flags, plan_flags, PLAN_FLAG_DIALOG_COMMANDS, BACK_GUARDS, NATIVE_DIALOG_INVOKERS, AUTHORED_INERT, TEST_IDENTIFIERS, FIELD_SUBMIT | dev_flags folds binding, role and node facts. Plan decoding belongs to exact-plan. |
 | scrolled, alert_action, session, styled_session | dev_disposition checks the native alert verdict. The image session owns the engine, measure callback and frame. |
@@ -13,12 +13,12 @@ Experimental interface. Names omit exact_host_ unless specified. See coverage fo
 
 ## Reproduction
 
-Set RUST_TREE to the pinned source and use the port environment. Run `./check.sh` or `./check.sh bench` for the checks including timings. Use `./check.sh k` for the standalone K builds. To sample selection faults run `kmutate selections.lsrk --root . --run './check.sh sample'`. Scaffolding line counts are in evidence.json. The selection adapter has 28 Rust lines.
+Set RUST_TREE to the pinned source and use the port environment. Run `./check.sh` or `./check.sh bench` for the checks including timings. Use `./check.sh k` for the standalone K builds. To sample selection faults run `kmutate selections.lsrk --root . --run './check.sh sample'`. Scaffolding line counts are in evidence.json. The selection adapter has 30 Rust lines.
 
 ## Scaffolding
 
-Adapter total 189 physical lines. `calls.py` (47), `flags.rs` (27), `ledger.rs` (33), `lookup.rs` (12), `overlay.py` (32), `selections.rs` (28), `writer.rs` (10).
+Adapter total 191 physical lines. `calls.py` (47), `flags.rs` (27), `ledger.rs` (33), `lookup.rs` (12), `overlay.py` (32), `selections.rs` (30), `writer.rs` (10).
 
-Harness and tests total 568 physical lines. `check.py` (218), `probe.rs` (160), `tests.lsrk` (146), `wasm.js` (14), `wire_probe.rs` (24), `check.sh` (6).
+Harness and tests total 578 physical lines. `check.py` (218), `probe.rs` (161), `tests.lsrk` (155), `wasm.js` (14), `wire_probe.rs` (24), `check.sh` (6).
 
 The driver records each test binary’s peak resident set in bytes. This includes the harness, fixtures and linked dependencies. It excludes the separate compiler processes. The mutation samples are separate runs. Repeat the command above for each top-level implementation. The full check verifies the sample rows against the source and reruns the faults in `oracle/faults`.

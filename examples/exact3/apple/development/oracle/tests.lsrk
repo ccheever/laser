@@ -144,3 +144,12 @@ pub fn test_dev_rebuild() -> bool:
   if dev_rebuild(keys: keys.as_slice(),edit slots: slots.as_mut_slice()): return false
   if not dev_order(keys: keys.as_slice(),edit permutation: p.as_mut_slice()): return false
   return p[0]==1 and p[1]==0
+
+pub fn test_dev_bind_error() -> bool:
+  facets no_gc, fuel
+  var short: FixedArray[u8,74]=fixed_new()
+  var exact: FixedArray[u8,75]=fixed_new()
+  if dev_bind_error(edit dst: short.as_mut_slice())!=75 or short[0]!=0: return false
+  if dev_bind_error(edit dst: exact.as_mut_slice())!=75: return false
+  let bytes=exact.as_slice()
+  return bytes.eq_at(0,b"development selections are corrupt or stale; rebuild the development bundle")

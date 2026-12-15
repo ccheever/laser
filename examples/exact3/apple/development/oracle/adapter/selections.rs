@@ -20,9 +20,11 @@ pub(super) fn bind(
                 hashes: costs[1] as usize,
             },
         )),
-        1 => Err(
-            "development selections are corrupt or stale; rebuild the development bundle".into(),
-        ),
+        1 => {
+            let mut bytes = vec![0; crate::ffi::dev_bind_error(&mut []).unwrap() as usize];
+            assert_eq!(crate::ffi::dev_bind_error(&mut bytes).unwrap() as usize, bytes.len());
+            Err(String::from_utf8(bytes).unwrap())
+        }
         _ => unreachable!("destination sized to input"),
     }
 }

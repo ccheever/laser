@@ -37,3 +37,14 @@ pub fn dev_bind(table, old, fresh: Slice[u8], excess: bool, edit dst: Slice[u8],
   costs[0]=work.bytes+32
   costs[1]=work.hashes
   return 0
+
+// The error is part of the listener wire contract. Refusal does not
+// publish the rebind destination or any work counters.
+@export_abi
+pub fn dev_bind_error(edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let text=b"development selections are corrupt or stale; rebuild the development bundle"
+  if dst.len>=text.len:
+    for i in 0..<text.len:
+      dst[i]=text[i]
+  return as_u64(text.len)

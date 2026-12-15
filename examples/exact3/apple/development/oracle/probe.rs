@@ -50,6 +50,7 @@ fn main() {
     let old = [1; 256];
     let new = [2; 256];
     if mode == "control" {
+        compare(b"bad",b"",b"",false,false);
         assert_eq!(dev_slot(&mut [],0,true,0).unwrap(),-8);
         assert!(dev_rebuild(&[1],&mut [0;8]).unwrap());
         assert!(dev_order(&[1],&mut [0]).unwrap());

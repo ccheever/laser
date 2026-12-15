@@ -88,6 +88,14 @@
       "status": 1
     },
     {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
       "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
       "status": 0
     },
@@ -121,6 +129,10 @@
     },
     {
       "command": "OMIT=dev_bind ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=dev_bind_error ./skip control",
       "status": 101
     },
     {
@@ -250,19 +262,19 @@
     "calls_wire.lsrk": "2bf470e15c665e85769e1bb165b1fd77601ced2225a87338eb183c9757836950",
     "ledger.lsrk": "10a6f9fe3cf2815224c5f63bda8b7746536905f53f54c1ad81ed5d160932cf20",
     "listener.lsrk": "1da4c1492e70bdf3bc35a347af335a2de6d69cb00c3cfc8ef56472985c3c56f6",
-    "selections.lsrk": "28c95bdd63b3998ad2c2cd89325046f2b55b34bc8f6a4e266d380b52403fbb1f"
+    "selections.lsrk": "0e8438e9b6ed0de1760814b551292e2e2cc4020730144fca1569e5a1836786df"
   },
   "base": "006",
   "vectors": 18,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "336/475 CheckIr sites approved by Lean, 139 residual",
+  "lean": "338/477 CheckIr sites approved by Lean, 139 residual",
   "wasm": {
-    "tests": 32,
-    "lean": "455/595"
+    "tests": 33,
+    "lean": "461/601"
   },
   "laser_test": {
     "ok": true,
-    "passed": 32,
+    "passed": 33,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -272,37 +284,37 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1931.225
+    "elapsed_ms": 1134.925
   },
   "test_processes": [
     {
       "binary": "exact_apple_development-a4fd800a37412684",
-      "peak_rss_bytes": 26951680,
+      "peak_rss_bytes": 26525696,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 27312128,
+      "peak_rss_bytes": 26836992,
       "ignored": 0
     },
     {
       "binary": "exact_apple_development-1948d7cc5627391b",
-      "peak_rss_bytes": 20807680,
+      "peak_rss_bytes": 20774912,
       "ignored": 0
     },
     {
       "binary": "calls_test",
-      "peak_rss_bytes": 20987904,
+      "peak_rss_bytes": 20758528,
       "ignored": 0
     },
     {
       "binary": "exact_apple_development-7113fb2ecd04ae58",
-      "peak_rss_bytes": 29425664,
+      "peak_rss_bytes": 29392896,
       "ignored": 0
     },
     {
       "binary": "native_test",
-      "peak_rss_bytes": 29982720,
+      "peak_rss_bytes": 29720576,
       "ignored": 0
     }
   ],
@@ -315,89 +327,90 @@
     ],
     "pairs": [
       [
-        4352625,
-        4652792,
-        8205416
+        2280125,
+        4334167,
+        2946209
       ],
       [
-        7470334,
-        5603833,
-        6009667
+        2939166,
+        4395500,
+        2935167
       ],
       [
-        2969708,
-        4323459,
-        2993750
+        2336500,
+        4522125,
+        2424833
       ],
       [
-        2756125,
-        6821542,
-        4420084
+        2958042,
+        4560041,
+        2926125
       ],
       [
-        4456166,
-        9774709,
-        2962750
+        2246541,
+        4450584,
+        2927750
       ],
       [
-        3314917,
-        4659667,
-        3671542
+        2241750,
+        4132750,
+        2244792
       ],
       [
-        2928875,
-        4044375,
-        2946583
+        2952750,
+        4405166,
+        2550459
       ],
       [
-        3754916,
-        5511542,
-        2972584
+        2241167,
+        3383584,
+        2234083
       ],
       [
-        2987834,
-        5328542,
-        2984625
+        2614500,
+        4384750,
+        2308000
       ],
       [
-        3017583,
-        4308292,
-        2992125
+        2631791,
+        3392917,
+        2241083
       ],
       [
-        2952250,
-        5917208,
-        2940833
+        2958708,
+        3410958,
+        2949458
       ],
       [
-        2973834,
-        4280083,
-        2962834
+        2937958,
+        4388917,
+        2940792
       ],
       [
-        2976000,
-        4295084,
-        2988833
+        2945292,
+        3738250,
+        2239959
       ],
       [
-        2621416,
-        6393041,
-        2634000
+        2936250,
+        3394500,
+        2318084
       ],
       [
-        4305625,
-        5224292,
-        5273583
+        2942875,
+        3624500,
+        2941750
       ]
     ],
-    "median_ratio": 1.4432405913978494,
+    "median_ratio": 1.495492258688349,
     "range": [
-      0.7501449065061884,
-      2.4750481200961496
+      1.152853880815545,
+      1.9810829181394864
     ]
   },
   "skips_refused": [
     "dev_bind",
+    "dev_bind_error",
     "dev_slot",
     "dev_rebuild",
     "dev_order",
@@ -520,10 +533,10 @@
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "76a172acbf4dd8e1d170041cc3b01ca55e3b41cb72863894229a3c470a2cb61e"
+      "sha256": "1dd54c0ed72424a7f2419f9e1f25f544b922cc6a505b1e3431e43d73854ed6bd"
     }
   },
-  "seeded_faults": 8,
+  "seeded_faults": 9,
   "lines": {
     "calls.lsrk": 26,
     "calls_wire.lsrk": 38,
@@ -535,14 +548,14 @@
     "oracle/adapter/ledger.rs": 33,
     "oracle/adapter/lookup.rs": 12,
     "oracle/adapter/overlay.py": 32,
-    "oracle/adapter/selections.rs": 28,
+    "oracle/adapter/selections.rs": 30,
     "oracle/adapter/writer.rs": 10,
     "oracle/check.py": 218,
-    "oracle/probe.rs": 160,
-    "oracle/tests.lsrk": 146,
+    "oracle/probe.rs": 161,
+    "oracle/tests.lsrk": 155,
     "oracle/wasm.js": 14,
     "oracle/wire_probe.rs": 24,
-    "selections.lsrk": 39,
+    "selections.lsrk": 50,
     "vendor/base/ascii.lsrk": 63,
     "vendor/base/digest.lsrk": 261,
     "vendor/base/order.lsrk": 148,

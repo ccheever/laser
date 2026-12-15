@@ -6,3 +6,4 @@ if abort and delivery: return 3 => if abort or delivery: return 3
 if inspection.len!=0: => if inspection.len==0:
 if not present or not decoded: return 0 => if not present and not decoded: return 0
 if not insert: return 0 => if insert: return 0
+if dst.len>=text.len: => if dst.len>text.len:

@@ -170,7 +170,7 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-development',('--features','app-calls'))
 probe('sha2')
-controls('dev_bind dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
+controls('dev_bind dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
 shutil.copytree(crate/'src',src)
