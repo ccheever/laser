@@ -43,3 +43,25 @@ job, type and scope inference, class and theme resolution, expression
 builder, Plan codec and admission. The K library currently accepts
 borrowed projections. Do not include the oracle adapter in an aggregate
 K build.
+
+The aggregate at 9a723f226 still includes seven placeholder rows for
+this group. Please remove all seven rows ending in `,collections` from
+the parent coverage.csv under R6. The group's own coverage.csv is
+authoritative. The assigned files have 3,580 physical lines. Splitting
+a terminal newline into an extra empty line per file gives 3,587.
+
+* Pass 2n order words for cl_col_paths and 2n + 1 words for
+  cl_col_mapping. With a fresh field interner, field IDs are dense,
+  starting at zero. The first map plane retains the last pointer for
+  each field, the second the first authored diagnostic span index.
+* cl_col_input returns a write request and record choice. Provide
+  eight bytes to cl_origin_status for the additional failure-type bit
+  in byte seven. Only the returned prefix contains bytecode.
+* cl_col_nesting reads preorder triples of depth, cumulative attribute
+  word count and virtualized bit. cl_col_measure and cl_col_alias select
+  the next kernel call. cl_col_normalize distinguishes an unchanged
+  dimension from the f32 bits of a plain point length.
+* The work trial job is five words for mode, expected controls, passes
+  left, last request and rescan seed. Reply with the last request ID,
+  actual site count and success. The success state is 8 and failure
+  is 9. The host retains typed dependency results between calls.
