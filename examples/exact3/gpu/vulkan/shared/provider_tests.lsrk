@@ -1,0 +1,37 @@
+from "provider.lsrk" import GvProviderCall, gv_provider_find, gv_provider_store, gv_provider_accept
+
+@export_abi
+pub fn test_gv_provider_table() -> bool:
+	facets fuel
+	var rows: Arena[GvProviderCall]=arena_new(0)
+	var item=GvProviderCall(ticket: 4294967400, loader: 4294967401, instance: 4294967402, physical: 4294967403, device: 4294967404, ceiling: 20, version: 21, extensions: 22, fences: 23, operation: 3)
+	if not gv_provider_store(edit rows:, item:): return false
+	let alt0=GvProviderCall(ticket: 1, loader: 4294967401, instance: 4294967402, physical: 4294967403, device: 4294967404, ceiling: 20, version: 21, extensions: 22, fences: 23, operation: 3)
+	if not gv_provider_store(edit rows:, item: alt0): return false
+	if gv_provider_find(rows:, ticket: alt0.ticket)!=1: return false
+	item.operation=0
+	if not gv_provider_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_provider_find(rows:, ticket: item.ticket)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.operation!=0 or other.operation!=3: return false
+	item.ceiling=4202496
+	if gv_provider_accept(edit row: item, value: 4198399, member: false): return false
+	if gv_provider_accept(edit row: item, value: 4202497, member: true): return false
+	if not gv_provider_accept(edit row: item, value: 4198400, member: false) or item.version!=4198400: return false
+	if not gv_provider_accept(edit row: item, value: 4202496, member: false) or item.version!=4202496: return false
+	item.operation=1
+	if not gv_provider_accept(edit row: item, value: 8, member: false) or item.instance!=8: return false
+	item.operation=2
+	if gv_provider_accept(edit row: item, value: 42, member: false) or item.physical!=4294967403: return false
+	if not gv_provider_accept(edit row: item, value: 9, member: true) or item.physical!=9: return false
+	item.operation=3
+	if not gv_provider_accept(edit row: item, value: 10, member: false): return false
+	return item.device==10
+
+@export_abi
+pub fn reject_4_provider(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvProviderCall]=arena_new(0)
+	let item=GvProviderCall(ticket: 4294967400, loader: 4294967401, instance: 4294967402, physical: 4294967403, device: 4294967404, ceiling: 20, version: 21, extensions: 22, fences: 23, operation: n)
+	return gv_provider_store(edit rows:, item:)

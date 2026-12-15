@@ -21,3 +21,9 @@ local.lsrk
 frameworks.lsrk
 reuse.lsrk
 directory.lsrk
+compile.lsrk
+sdk.lsrk
+provider.lsrk
+images.lsrk
+interfaces.lsrk
+cache.lsrk

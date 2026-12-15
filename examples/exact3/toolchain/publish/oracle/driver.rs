@@ -197,3 +197,12 @@ pub fn backed<'a>(
 pub fn ack(data: &[u8], hash: &str, truncated: bool) -> bool {
     xtc::xtc_backup_ack(data, hash.as_bytes(), truncated).unwrap()
 }
+
+pub fn record_path(root: &std::path::Path, hash: &str) -> std::path::PathBuf {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    let base = root.as_os_str().as_bytes();
+    let size = xtc::xtc_record_path(base, hash.as_bytes(), &mut []).unwrap();
+    let mut dst = vec![0; size as usize];
+    assert_eq!(xtc::xtc_record_path(base, hash.as_bytes(), &mut dst).unwrap(),size);
+    std::ffi::OsString::from_vec(dst).into()
+}

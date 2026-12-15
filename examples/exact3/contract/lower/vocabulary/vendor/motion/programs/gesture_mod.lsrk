@@ -1,0 +1,32 @@
+// Constants are in host lookup order.
+const MOTION_GESTURE_SWIPE_KNEE: f64=64.0
+const MOTION_GESTURE_SWIPE_RESISTANCE: f64=0.2
+const MOTION_GESTURE_SWIPE_EDGE: f64=20.0
+const MOTION_GESTURE_SLOP: f64=4.0
+
+@export_abi
+fn motion_gesture_constants(index: u32) -> f64:
+	if index==0: return MOTION_GESTURE_SWIPE_KNEE
+	if index==1: return MOTION_GESTURE_SWIPE_RESISTANCE
+	if index==2: return MOTION_GESTURE_SWIPE_EDGE
+	if index==3: return MOTION_GESTURE_SLOP
+	return 0.0
+
+@export_abi
+fn motion_gesture_program_rubber_band(raw,low,high,resistance: f64) -> f64:
+	if raw<low: return low-(low-raw)*resistance
+	if raw>high: return high+(raw-high)*resistance
+	return raw
+
+@export_abi
+fn motion_gesture_program_rubber_band_inv(presented,low,high,resistance: f64) -> f64:
+	if presented<low: return low-(low-presented)/resistance
+	if presented>high: return high+(presented-high)/resistance
+	return presented
+
+@export_abi
+fn motion_gesture_swipe_displacement(base,delta: f64) -> f64:
+	if delta==0.0: return base
+	let bound=MOTION_GESTURE_SWIPE_KNEE
+	let inverse=motion_gesture_program_rubber_band_inv(presented: base, low: -bound, high: bound, resistance: MOTION_GESTURE_SWIPE_RESISTANCE)
+	return motion_gesture_program_rubber_band(raw: inverse+delta, low: -bound, high: bound, resistance: MOTION_GESTURE_SWIPE_RESISTANCE)

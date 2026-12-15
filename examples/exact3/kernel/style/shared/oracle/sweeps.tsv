@@ -1,0 +1,4 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+records.lsrk	0	0	0	0	0	0
+comparison.lsrk	40	39	0	1	0	1
+color.lsrk	40	37	0	3	3	0

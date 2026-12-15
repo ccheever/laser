@@ -1,0 +1,64 @@
+"""Run typed store boundaries in an isolated copy with failed arena pushes."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+oracle=Path(__file__).resolve().parent
+
+
+def check_faults(root, name):
+    service, count = {'occurrences': ('occ', 7), 'typed': ('typed', 6), 'functions': ('fn', 2),
+                      'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
+                      'classes': ('classes', 3), 'expansion': ('expansion', 3)}[name]
+    with tempfile.TemporaryDirectory(dir=root) as folder:
+        work=Path(folder)
+        for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
+                     'design', 'params', 'classes', 'expansion'):
+            path=root/(part+'.lsrk')
+            if path.exists():
+                shutil.copyfile(path,work/path.name)
+        source=work/(name+'.lsrk')
+        body=source.read_text()
+        # Substitute only the reported length or allocation result. The
+        # response, cursor changes and rollback are the production logic.
+        if service=='expansion':
+            changes=[('if not rows.push(link):','if original==42 or not rows.push(link):')]
+        elif service=='classes':
+            changes=[('or not attrs.push(input[i]):','or input[i]==42 or not attrs.push(input[i]):'),
+                     ('if not sources.push(row):','if declaration==42 or not sources.push(row):'),
+                     ('return slots.push(id)','return id!=1 and slots.push(id)')]
+        elif service=='design':
+            changes=[('if not cache.push(row):','if names==42 or not cache.push(row):'),
+                     ('if not designs.push(candidate):','if params==42 or not designs.push(candidate):')]
+        elif service=='theme':
+            changes=[('if not values.push(tuples.len):','if name==41 or not values.push(tuples.len):'),
+                     ('or not values.push(tuples[i]):','or (name==42 and i==1) or not values.push(tuples[i]):'),
+                     ('if not rows.push(row):','if name==43 or not rows.push(row):')]
+        elif service=='bind':
+            # The Plan append API takes an explicit cell limit.
+            changes=[]
+        elif service=='occ':
+            changes=[
+                ('let id=rows.len','var id=rows.len\n  if node==1001: id=4294967295\n  if node==1002: id=4294967294'),
+                ('if not rows.push(row):','if node==1003 or not rows.push(row):')]
+        elif service=='fn':
+            changes=[('if not rows.push(row):','if declaration==42 or not rows.push(row):')]
+        else:
+            changes=[('if not bytes.push(code[i]):','if (type_id==41 and i==1) or not bytes.push(code[i]):'),
+                     ('if not bodies.push(row):','if type_id==42 or not bodies.push(row):')]
+        for old,new in changes:
+            assert body.count(old)==1
+            body=body.replace(old,new)
+        source.write_text(body)
+        shutil.copyfile(oracle/(name+'_faults.lsrk'),work/'faults.lsrk')
+        subprocess.run([os.environ['LASER'],'build','faults.lsrk','--target=wasm32','--dev','--lean',
+                        '--wasm-export',f'laser_cl_{service}_guard',
+                        '--wasm-export',f'laser_cl_{service}_capacity'],cwd=work,check=True)
+        subprocess.run(['node',oracle/'service_faults.js',service,str(count)],cwd=work,check=True)
+
+
+if __name__=='__main__':
+    check_faults(Path.cwd(), sys.argv[1])

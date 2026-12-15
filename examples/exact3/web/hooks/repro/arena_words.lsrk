@@ -1,0 +1,10 @@
+// 335a4d45 rejects as_slice for this element type. The production
+// reducer accepts the typed arena and reads each row with at instead.
+fn web_hooks_length(words: Slice[u32]) -> u32:
+	return words.len
+
+pub fn test_web_hooks_words() -> bool:
+	facets fuel
+	var words: Arena[u32]=arena_new(0)
+	if not words.push(1): return false
+	return web_hooks_length(words.as_slice())==1

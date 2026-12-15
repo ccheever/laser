@@ -29,6 +29,7 @@ echo "$TMPDIR"
         done < "$owner/join"
     done
 ) > "$w/content.lsrk"
+python3 oracle/history.py >> "$w/content.lsrk"
 while IFS= read -r path; do cat "$path"; done < join >> "$w/content.lsrk"
 cd "$TMPDIR"
 pin() {
@@ -38,6 +39,16 @@ pin() {
     else echo "Supply K_PIN or LASER_PIN from the compiler environment" >&2; return 1; fi
 }
 pin > compiler-pin
+if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then cmp compiler-pin "$KPORT/compiler-pin"; fi
+compiler_pair() {
+    python3 - "$LASER" "$LASER_LEAN_CHECK" <<'PYTHON'
+import hashlib,shutil,sys
+for tool in sys.argv[1:]:
+    with open(shutil.which(tool),"rb") as f:
+        print(hashlib.sha256(f.read()).hexdigest())
+PYTHON
+}
+compiler_pair > compiler-pair
 if [[ -f ${KPORT:-.}/exact3-pin ]]; then cat "$KPORT/exact3-pin" > exact3-pin; else echo "${EXACT3_PIN:?supply the Exact3 reference pin}" > exact3-pin; fi
 for target in native64 wasm32; do
     "$LASER" verify content.lsrk --lean --target="$target" --json > "$target.json"
@@ -60,7 +71,10 @@ if [[ $profile == release ]]; then
 fi
 CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/decimal.rs" -o "$TMPDIR/decimal"
 "$TMPDIR/decimal" | tee "$TMPDIR/decimal.count"
+CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/session.rs" -o "$TMPDIR/session"
+"$TMPDIR/session" | tee "$TMPDIR/session.count"
 . "$GROUP/oracle/generated.sh"
+. "$GROUP/oracle/boundaries.sh"
 . "$GROUP/oracle/harvest.sh"
 cd "$TMPDIR"
 ./reference > vectors
@@ -69,8 +83,10 @@ node "$GROUP/oracle/wasm.mjs" | tee wasm.count
 python3 "$GROUP/oracle/adapter/bake_probe.py"
 python3 "$GROUP/oracle/replay.py"
 python3 "$GROUP/oracle/guards.py"
+python3 "$GROUP/oracle/history.py" replay
 . "$GROUP/oracle/adapter/check.sh"
 cd "$TMPDIR"
+cmp compiler-pair <(compiler_pair)
 cmp compiler-pin <(pin)
 if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then cmp compiler-pin "$KPORT/compiler-pin"; fi
 python3 "$GROUP/oracle/evidence.py"

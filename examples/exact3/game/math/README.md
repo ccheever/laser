@@ -2,8 +2,10 @@
 
 Experimental port of game/math at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 See [coverage.csv](coverage.csv) for delivered scope.
-The sources join in a single compilation unit because sibling imports cannot carry
-f32 and nested records (LLP 0040.001#geometry). All production names start with gm or GM.
+The full build joins its sources in a single compilation unit. Track consumers
+can instead vendor [shared/lerp.lsrk](shared/lerp.lsrk) and import the public
+records and operations in [EXPORTS.md](EXPORTS.md). All production names
+start with gm or GM.
 Tests use the runner's required test_ prefix.
 
 ## Interface and ownership
@@ -63,10 +65,10 @@ the caller. Discard the expansion buffer if the returned length is zero.
 
 **Partial file** — shader_fns.rs. New Rust macro invocations cannot call K
 from a Rust const context. The test adapter exposes precompiled instances
-and runtime helpers. Eager boolean operators on arbitrary new definitions
-also need work. The generator recognizes the pure comparisons in mix.
-It does not type-check the general Rust/WGSL intersection. Validate new
-definitions separately before use.
+and runtime helpers. The generator preserves single `|` and `&` for eager
+booleans and integer bitwise operations. Only `||` and `&&` become K
+`or` and `and`. It does not type-check the general Rust/WGSL intersection.
+Validate new definitions separately before use.
 
 Rust stays in production. The integration experiment replaces only the
 scratch workspace's math bodies. Rust keeps public type spellings, trait
@@ -116,14 +118,21 @@ streams from the check output. GM_VECTORS can point to another directory
 containing the same streams. See [the audit response](AUDIT-RESPONSE.md)
 for the sweep scope and results.
 
+The full check also stages a sibling consumer with only shared/lerp.lsrk.
+It runs three import tests on the three native test arms and Wasm, and
+compares the Wasm interpolation results with the Rust packets. The last
+step checks the published module against the tested sources byte for
+byte. To regenerate it from here, run
+`python3 oracle/share.py > shared/lerp.lsrk`.
+
 Use `bash check.sh bench` separately for a single paired sample of
 axis_pose_transform. The two modes share scratch and run serially.
 
 ## Scaffolding and coverage
 
-`wc -l oracle/*.*` gives 1,935 lines of harness including measurement
+`wc -l oracle/*.*` gives 2,112 lines of harness including measurement
 and evidence. `wc -l oracle/adapter/*` gives 723 lines of adapter and
-workspace preparation. check.sh adds 53 lines, build.sh 13,
+workspace preparation. check.sh adds 54 lines, build.sh 13,
 tests/blocks.py 23 and shaders/build.mjs 20. These counts exclude
 generated bindings. None counts toward the assigned Rust lines.
 

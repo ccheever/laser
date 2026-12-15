@@ -12,7 +12,8 @@ def body():
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in order)
 
 def library():
-    return foundation['library'](extra=['number']) + '\n' + (lower/'locales/intersect.lsrk').read_text() + '\n' + body()
+    from frontend import services
+    return foundation['library'](extra=['number']) + '\n' + (lower/'locales/intersect.lsrk').read_text() + '\n' + body() + '\n' + services(lower)
 
 if __name__ == '__main__':
     print(body() if '--body' in __import__('sys').argv else library())

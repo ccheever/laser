@@ -1,11 +1,10 @@
 // Projection only. Every node and list reference is a byte offset.
-// A shared function body has a single root, including recursive calls.
+// K requests each declaration, links all references and detects reuse.
 use contract_syntax::{BinOp, Expr, FnDecl, TemplatePart, UnOp};
 
 #[derive(Default)]
 pub struct FoldGraph {
     pub data: Vec<u8>,
-    calls: Vec<(usize, String)>,
 }
 
 impl FoldGraph {
@@ -15,19 +14,41 @@ impl FoldGraph {
     ) -> Self {
         let mut g = Self::default();
         assert_eq!(g.node(value), 0);
-        let mut seen = Roots::<false>::default();
-        while let Some((at, name)) = g.calls.pop() {
-            let root = seen.previous(&g.data, at, &name).unwrap_or_else(|| {
-                let Some((decl, body)) = lookup(&name) else { return u32::MAX };
-                let params: Vec<_> = decl.params.iter().map(|p| g.leaf(4, &p.name)).collect();
-                let start = g.list(&params);
-                let body = g.node(body);
-                g.row(7, [start, params.len() as u32, body, 0])
-            });
-            g.data[at..at + 4].copy_from_slice(&root.to_le_bytes());
+        let mut state = [0; 3];
+        let mut slots = vec![0; 17];
+        let mut reply = 0;
+        loop {
+            let code = cl_ffi::cl_styles_fold_next(&mut g.data, &mut state, &mut slots, reply).unwrap();
+            crate::tags::record("fold_next");
+            match code >> 32 {
+                0 => {
+                    if state[2] != 0 { crate::tags::record("fold_reuse"); }
+                    return g;
+                }
+                1 => {
+                    crate::tags::record("fold_link");
+                    let at = code as u32 as usize;
+                    let len = u32::from_le_bytes(g.data[at..at + 4].try_into().unwrap()) as usize;
+                    let name = std::str::from_utf8(&g.data[at + 4..at + 4 + len]).unwrap();
+                    reply = match lookup(name) {
+                        None => u32::MAX,
+                        Some((decl, body)) => {
+                            let params: Vec<_> = decl.params.iter().map(|p| g.leaf(4, &p.name)).collect();
+                            let start = g.list(&params);
+                            let body = g.node(body);
+                            g.row(7, [start, params.len() as u32, body, 0])
+                        }
+                    };
+                }
+                2 => {
+                    let mut next = vec![0; slots.len().checked_mul(2).unwrap() - 1];
+                    assert!(cl_ffi::cl_styles_fold_grow(&g.data, &slots, &mut next).unwrap());
+                    crate::tags::record("fold_grow");
+                    slots = next;
+                }
+                _ => panic!("invalid projected fold request"),
+            }
         }
-        let _ = g.end();
-        g
     }
 
     fn end(&self) -> u32 {
@@ -74,9 +95,10 @@ impl FoldGraph {
                 (5, fields)
             }
             Expr::Call(name, args, _) => {
-                self.calls.push((pos as usize + 1, name.clone()));
+                let start = self.list(&[u32::try_from(name.len()).unwrap()]);
+                self.data.extend(name.as_bytes());
                 let args: Vec<_> = args.iter().map(|a| self.node(a)).collect();
-                (6, [u32::MAX, self.list(&args), args.len() as u32, 0])
+                (6, [start, self.list(&args), args.len() as u32, 0])
             }
             Expr::Template(parts, _) => {
                 let parts: Vec<_> = parts.iter().map(|p| match p {

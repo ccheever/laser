@@ -1,0 +1,31 @@
+pub record TuiDigestCacheRow:
+	owner: u64
+	token: u64
+	path: u32
+	modified_secs: i64
+	modified_nanos: u32
+	known: u32
+	size: u64
+	digest: u32
+
+pub fn tui_digest_cache_create(edit rows: Arena[TuiDigestCacheRow],item: TuiDigestCacheRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_digest_cache_find(rows: Arena[TuiDigestCacheRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_digest_cache_edit(edit rows: Arena[TuiDigestCacheRow],slot: u32,item: TuiDigestCacheRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

@@ -1,0 +1,7 @@
+// Independent of the JS writer. Values from the pinned release and the
+// retained-source fixture. Both guards reject before browser dispatch.
+pub fn test_web_hooks_form_gate() -> bool:
+	let script_bytes: u32=9664
+	let limit: u32=8909
+	let first=b"component App:\n"
+	return script_bytes>limit and not first.eq_at(0,b"component App\n")

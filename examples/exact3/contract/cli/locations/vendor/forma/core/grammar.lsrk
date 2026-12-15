@@ -1,0 +1,559 @@
+// Syntax wire records. The leading words hold size, tag, line and column.
+// Payload text is length-prefixed. On refusal only diagnostics survive.
+// All unpublished bytes stay with the caller and a short loan can be retried.
+const FORMA_SHORT: u32=0xffffffff
+const FORMA_HEADER: u32=100
+const FORMA_INDENT: u32=101
+const FORMA_BLOCK: u32=102
+const FORMA_SYNTAX: u32=103
+const FORMA_COMPONENT: u32=104
+const FORMA_FMT: u32=105
+
+fn forma_write(edit dst: Slice[u8], pos, v: u32) -> u32:
+	if pos>dst.len or dst.len-pos<4: return FORMA_SHORT
+	dst[pos]=as_u8(v)
+	dst[pos+1]=as_u8(v>>8)
+	dst[pos+2]=as_u8(v>>16)
+	dst[pos+3]=as_u8(v>>24)
+	return pos+4
+
+fn forma_add(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or dst.len-pos<s.len: return FORMA_SHORT
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn forma_string(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	let start=forma_write(edit dst:, pos:, v: s.len)
+	return forma_add(edit dst:, pos: start, s:)
+
+fn forma_find(s: Slice[u8], start: u32, byte: u8) -> u32:
+	facets no_gc, fuel
+	for i in start..<s.len:
+		if s[i]==byte: return i
+	return s.len
+
+fn forma_skip(s: Slice[u8], start, stop: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<stop:
+		let next=forma_next(s:, at: i)
+		if not forma_white(as_u32(next)): break
+		i=as_u32(next>>32)
+	return i
+
+fn forma_trim(s: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	var i=end
+	while i>start:
+		var j=i-1
+		while j>start and (s[j]&192)==128:
+			j-=1
+		if not forma_white(as_u32(forma_next(s:, at: j))): break
+		i=j
+	return i
+
+fn forma_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn forma_open(edit dst: Slice[u8], pos, tag, line, col: u32) -> u32:
+	if pos>dst.len or dst.len-pos<16: return FORMA_SHORT
+	let a=forma_write(edit dst:, pos: pos+4, v: tag)
+	let b=forma_write(edit dst:, pos: a, v: line)
+	return forma_write(edit dst:, pos: b, v: col)
+
+fn forma_issue(edit dst: Slice[u8], pos, tag: u32, a, b, c, d, e: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let header=forma_write(edit dst:, pos: pos+4, v: tag)
+	var n=forma_add(edit dst:, pos: pos+16, s: a)
+	n=forma_add(edit dst:, pos: n, s: b)
+	n=forma_add(edit dst:, pos: n, s: c)
+	n=forma_add(edit dst:, pos: n, s: d)
+	n=forma_add(edit dst:, pos: n, s: e)
+	if n==FORMA_SHORT: return n
+	let size=n-pos-16
+	if size>1024:
+		var cut=pos+16+960
+		while cut>pos+16 and (dst[cut]&192)==128:
+			cut-=1
+		var digits: FixedArray[u8,20]=fixed_new()
+		let k=as_u32(base_digits(bits: as_u64(size), is_signed: false, edit dst: digits.as_mut_slice()))
+		n=forma_add(edit dst:, pos: cut, s: b"\xe2\x80\xa6 (")
+		n=forma_add(edit dst:, pos: n, s: digits.as_slice().take(k))
+		n=forma_add(edit dst:, pos: n, s: b" bytes in all)")
+	return n
+
+fn forma_refuse(edit dst: Slice[u8], pos, tag: u32, message: Slice[u8]) -> u32:
+	return forma_issue(edit dst:, pos:, tag:, a: message, b: b"", c: b"", d: b"", e: b"")
+
+fn forma_syntax(edit dst: Slice[u8], pos: u32, a, b, c: Slice[u8]) -> u32:
+	return forma_issue(edit dst:, pos:, tag: FORMA_SYNTAX, a:, b:, c:, d: b"", e: b"")
+
+// Shared by the parser and formatter. An 'under' before another bar is
+// an axis value. The clause, if present, starts at the last separator.
+fn forma_under(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i>start:
+		i-=1
+		if s[i]==124: break
+		if s.len-i>=7 and s[i]==32 and s.eq_at(i,b" under "):
+			if forma_skip(s:, start: i+7, stop: s.len)<s.len: return i
+			break
+	return s.len
+
+fn forma_axis_row(s: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let eq=forma_find(s:, start: 0, byte: 61)
+	if eq==s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: b"an axis is `name = value | value \xe2\x80\xa6`")
+	let a=forma_skip(s:, start: 0, stop: eq)
+	let b=forma_trim(s:, start: a, end: eq)
+	let lhs=s.tail(a)
+	let name=lhs.take(b-a)
+	let stop=forma_under(s:, start: eq+1)
+	var under: u32=0
+	if stop<s.len:
+		let from=forma_skip(s:, start: stop+7, stop: s.len)
+		let tail=s.tail(from)
+		let size=forma_tight_equals(s: tail, edit dst: tmp)
+		if size!=11 or not tmp.eq_at(0,b"scheme=dark"):
+			return forma_syntax(edit dst:, pos:, a: b"`under ", b: tail, c: b"`: an axis may be `under scheme=dark` only")
+		under=1
+	var next=forma_string(edit dst:, pos: pos+16, s: name)
+	next=forma_write(edit dst:, pos: next, v: under)
+	var ok=forma_is_ident(name)
+	var i=eq+1
+	while i<=stop:
+		let j=forma_find(s: s.take(stop), start: i, byte: 124)
+		let first=forma_skip(s:, start: i, stop: j)
+		let end=forma_trim(s:, start: first, end: j)
+		let t=s.tail(first)
+		let value=t.take(end-first)
+		if not forma_is_ident(value): ok=false
+		next=forma_string(edit dst:, pos: next, s: value)
+		if j==stop: break
+		i=j+1
+	if not ok: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: b"an axis and its values are identifiers")
+	return next
+
+fn forma_meta_key(w: Slice[u8]) -> u32:
+	let eq=forma_find(s: w, start: 0, byte: 61)
+	if eq==w.len or eq+1==w.len or not forma_is_ident(w.take(eq)): return 0
+	return eq
+
+fn forma_value_end(value: Slice[u8], words: Slice[u32], count: u32, ranged: bool) -> u32:
+	facets no_gc, fuel
+	var end: u32=0
+	for i in 0..<count:
+		let at=words[i*2]
+		let tail=value.tail(at)
+		let w=tail.take(words[i*2+1]-at)
+		let meta=forma_meta_key(w)!=0
+		if ranged and (meta or (w.len==2 and w.eq_at(0,b"in"))): return i
+		if not meta: end=i+1
+	return end
+
+fn forma_meta_rows(value: Slice[u8], words: Slice[u32], first, count: u32, edit tmp: Slice[u8], edit dst: Slice[u8], pos, start: u32) -> u32:
+	facets no_gc, fuel
+	var n=start
+	for i in first..<count:
+		let at=words[i*2]
+		let t=value.tail(at)
+		let w=t.take(words[i*2+1]-at)
+		let k=forma_meta_key(w)
+		if k==0: return forma_syntax(edit dst:, pos:, a: b"`", b: w, c: b"`: editor metadata is `name=value`")
+		let key=w.take(k)
+		let decoded=forma_unquote(s: w.tail(k+1), edit dst: tmp)
+		let len=as_u32(decoded)
+		if (decoded>>32)==1:
+			return forma_issue(edit dst:, pos:, tag: FORMA_SYNTAX, a: b"`", b: key, c: b"=`: ", d: tmp.take(len), e: b"")
+		n=forma_string(edit dst:, pos: n, s: key)
+		n=forma_string(edit dst:, pos: n, s: tmp.take(len))
+	return n
+
+fn forma_kind(s: Slice[u8]) -> u32:
+	if s.len==5 and s.eq_at(0,b"color"): return 0
+	if s.len==6 and s.eq_at(0,b"length"): return 1
+	if s.len==6 and s.eq_at(0,b"number"): return 2
+	return 3
+
+@export_abi
+pub fn forma_dial_kind_name(kind: u32, edit dst: Slice[u8]) -> u32:
+	if kind==0: return forma_add(edit dst:, pos: 0, s: b"color")
+	if kind==1: return forma_add(edit dst:, pos: 0, s: b"length")
+	if kind==2: return forma_add(edit dst:, pos: 0, s: b"number")
+	return FORMA_SHORT
+
+fn forma_range_end(value: Slice[u8], words: Slice[u32], first, count: u32, edit tmp: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i=first
+	var size: u32=0
+	while i<count:
+		let at=words[i*2]
+		let t=value.tail(at)
+		let w=t.take(words[i*2+1]-at)
+		if forma_meta_key(w)!=0: break
+		size=forma_add(edit dst: tmp, pos: size, s: w)
+		i+=1
+	return (as_u64(i)<<32)|as_u64(size)
+
+// A component's params and dials share shape, range and editor metadata.
+fn forma_ranged(s, shape, what: Slice[u8], dial: bool, col: u32, edit words: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let colon=forma_find(s:, start: 0, byte: 58)
+	if colon==s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)
+	let eq=forma_find(s:, start: colon+1, byte: 61)
+	if eq==s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)
+	let a=forma_skip(s:, start: 0, stop: colon)
+	let b=forma_trim(s:, start: a, end: colon)
+	let lhs=s.tail(a)
+	let name=lhs.take(b-a)
+	if not forma_is_ident(name):
+		return forma_issue(edit dst:, pos:, tag: FORMA_SYNTAX, a: b"`", b: name, c: b"`: a ", d: what, e: b"'s name is an identifier")
+	let c=forma_skip(s:, start: colon+1, stop: eq)
+	let d=forma_trim(s:, start: c, end: eq)
+	if c==d:
+		return forma_issue(edit dst:, pos:, tag: FORMA_SYNTAX, a: b"`", b: name, c: b"` has no kind: ", d: shape, e: b"")
+	let middle=s.tail(c)
+	let kind=middle.take(d-c)
+	let value=s.tail(eq+1)
+	let count=as_u32(forma_words(s: value, edit rows: words))
+	let end=forma_value_end(value:, words:, count:, ranged: true)
+	if end==0:
+		return forma_issue(edit dst:, pos:, tag: FORMA_SYNTAX, a: b"`", b: name, c: b"` has no value: ", d: shape, e: b"")
+	let first=forma_skip(s: value, start: 0, stop: value.len)
+	let last=words[end*2-1]
+	let v0=forma_skip(s: value, start: 0, stop: last)
+	let v1=forma_trim(s: value, start: v0, end: last)
+	let vt=value.tail(v0)
+	var n=forma_string(edit dst:, pos: pos+16, s: name)
+	if dial: n=forma_write(edit dst:, pos: n, v: forma_kind(kind))
+	else: n=forma_string(edit dst:, pos: n, s: kind)
+	n=forma_write(edit dst:, pos: n, v: col+eq+1+first)
+	n=forma_string(edit dst:, pos: n, s: vt.take(v1-v0))
+	var i=end
+	if i<count and words[i*2+1]-words[i*2]==2 and value.eq_at(words[i*2],b"in"):
+		let result=forma_range_end(value:, words:, first: i+1, count:, edit tmp:)
+		i=as_u32(result>>32)
+		let size=as_u32(result)
+		var j: u32=0
+		while j+1<size and not tmp.take(size).eq_at(j,b".."):
+			j+=1
+		if j==0 or j+2>=size:
+			return forma_syntax(edit dst:, pos:, a: b"`in ", b: tmp.take(size), c: b"`: a range is `low..high`")
+		n=forma_write(edit dst:, pos: n, v: 1)
+		n=forma_string(edit dst:, pos: n, s: tmp.take(j))
+		n=forma_string(edit dst:, pos: n, s: tmp.tail(j+2).take(size-j-2))
+	else:
+		n=forma_write(edit dst:, pos: n, v: 0)
+	n=forma_meta_rows(value:, words:, first: i, count:, edit tmp:, edit dst:, pos:, start: n)
+	if n==FORMA_SHORT or dst.read_u32_le(pos+4)>=100: return n
+	if dial and forma_kind(kind)==3:
+		return forma_issue(edit dst:, pos:, tag: FORMA_SYNTAX, a: b"`", b: kind, c: b"`: ", d: shape, e: b"")
+	return n
+
+fn forma_token_row(s: Slice[u8], params: bool, col: u32, edit words: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if s.len>=5 and s.eq_at(0,b"when "):
+		let x=forma_skip(s:, start: 4, stop: s.len)
+		if x>=s.len or s[x]!=61:
+			return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: b"a `when` is indented under its token")
+	let eq=as_u32(forma_split_top(s:, sep: 61))
+	if eq>=s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: b"a token is `name = value`")
+	let colon=forma_find(s: s.take(eq), start: 0, byte: 58)
+	let a=forma_skip(s:, start: 0, stop: colon)
+	let b=forma_trim(s:, start: a, end: colon)
+	let left=s.tail(a)
+	let name=left.take(b-a)
+	if params:
+		if colon<eq:
+			return forma_syntax(edit dst:, pos:, a: b"`", b: name, c: b"`: a param's kind is its component's, not written here")
+		if not forma_param_name(name):
+			return forma_syntax(edit dst:, pos:, a: b"`", b: name, c: b"`: a param is named `Component.param`, or in full, `file.contract#Component.param`")
+	else if not forma_is_name(name) and not forma_role_spelling(name):
+		return forma_syntax(edit dst:, pos:, a: b"`", b: name, c: b"`: a token's name is identifiers joined by `.`, or a role's")
+	var n=forma_string(edit dst:, pos: pos+16, s: name)
+	if colon<eq:
+		let c=forma_skip(s:, start: colon+1, stop: eq)
+		let d=forma_trim(s:, start: c, end: eq)
+		let t=s.tail(c)
+		n=forma_string(edit dst:, pos: n, s: t.take(d-c))
+	else:
+		n=forma_write(edit dst:, pos: n, v: 0xffffffff)
+	let start=forma_skip(s:, start: eq+1, stop: s.len)
+	let value=s.tail(start)
+	let count=as_u32(forma_words(s: value, edit rows: words))
+	let end=forma_value_end(value:, words:, count:, ranged: false)
+	var size=value.len
+	if end<count: size=forma_trim(s: value, start: 0, end: words[end*2])
+	n=forma_write(edit dst:, pos: n, v: col+start)
+	n=forma_string(edit dst:, pos: n, s: value.take(size))
+	n=forma_meta_rows(value:, words:, first: end, count:, edit tmp:, edit dst:, pos:, start: n)
+	if n==FORMA_SHORT or dst.read_u32_le(pos+4)>=100: return n
+	if size==0: return forma_syntax(edit dst:, pos:, a: b"`", b: name, c: b"` has no value")
+	return n
+
+fn forma_when_row(s: Slice[u8], col: u32, edit tmp: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let shape=b"a `when` is `when axis=value \xe2\x80\xa6: value`"
+	if s.len<5 or not s.eq_at(0,b"when "): return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)
+	let rest=s.tail(5)
+	let cut=as_u32(forma_split_top(s: rest, sep: 58))
+	if cut>=rest.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)
+	let size=as_u32(forma_tight_equals(s: rest.take(cut), edit dst: tmp))
+	let start=forma_skip(s:, start: cut+6, stop: s.len)
+	var n=forma_write(edit dst:, pos: pos+16, v: col+start)
+	n=forma_string(edit dst:, pos: n, s: s.tail(start))
+	var at=forma_skip(s: tmp, start: 0, stop: size)
+	var any=false
+	while at<size:
+		let first=at
+		while at<size:
+			let step=forma_next(s: tmp, at:)
+			if forma_white(as_u32(step)): break
+			at=as_u32(step>>32)
+		let t=tmp.tail(first)
+		let word=t.take(at-first)
+		let eq=forma_meta_key(word)
+		if eq==0 or not forma_is_ident(word.tail(eq+1)):
+			return forma_issue(edit dst:, pos:, tag: FORMA_SYNTAX, a: b"`", b: word, c: b"`: ", d: shape, e: b"")
+		any=true
+		n=forma_string(edit dst:, pos: n, s: word.take(eq))
+		n=forma_string(edit dst:, pos: n, s: word.tail(eq+1))
+		at=forma_skip(s: tmp, start: at, stop: size)
+	if not any or start==s.len: return forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: shape)
+	return n
+
+// Tags 1 header, 2 axes, 3 dials, 4 theme, 5 icons, 6 params,
+// 7 exports, 8 component, 9 component param, 10 export, 11 when.
+fn forma_section(word: Slice[u8]) -> u32:
+	if word.len==4 and word.eq_at(0,b"axes"): return 2
+	if word.len==5 and word.eq_at(0,b"dials"): return 3
+	if word.len==5 and word.eq_at(0,b"theme"): return 4
+	if word.len==5 and word.eq_at(0,b"icons"): return 5
+	if word.len==6 and word.eq_at(0,b"params"): return 6
+	if word.len==7 and word.eq_at(0,b"exports"): return 7
+	if word.len==9 and word.eq_at(0,b"component"): return 8
+	return 0
+
+fn forma_next_code(lines: Slice[u32], start, count: u32) -> u32:
+	facets no_gc, fuel
+	for i in start..<count:
+		if lines[6*i]==0: return i
+	return count
+
+fn forma_known(dst: Slice[u8], start, stop, tag: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos=start
+	while pos<stop:
+		if dst.read_u32_le(pos+4)==tag and dst.read_u32_le(pos+16)==name.len:
+			let tail=dst.tail(pos+20)
+			if forma_equal(a: tail.take(name.len), b: name): return true
+		pos+=dst.read_u32_le(pos)
+	return false
+
+fn forma_component_param(s, component: Slice[u8], col, offset: u32, edit words: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let shape=b"a param is `name: kind = value [in low..high] [meta=\xe2\x80\xa6]`"
+	let n=forma_ranged(s:, shape:, what: b"param", dial: false, col:, edit words:, edit tmp:, edit dst:, pos:)
+	if n==FORMA_SHORT or dst.read_u32_le(pos+4)>=100: return n
+	let colon=forma_find(s:, start: 0, byte: 58)
+	let a=forma_skip(s:, start: 0, stop: colon)
+	let b=forma_trim(s:, start: a, end: colon)
+	let t=s.tail(a)
+	let name=t.take(b-a)
+	if forma_known(dst:, start: offset, stop: pos, tag: 9, name:):
+		return forma_issue(edit dst:, pos:, tag: FORMA_COMPONENT, a: b"a second param `", b: name, c: b"` in `component ", d: component, e: b"`")
+	return n
+
+// The Rust header refusal returns immediately after the lexical refusals.
+// Other diagnostics are in stable source order, even for invalid blocks.
+fn forma_no_header(lines: Slice[u32], count, first: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<count:
+		let p=6*i
+		if lines[p]==0: continue
+		let start=forma_open(edit dst:, pos:, tag: FORMA_INDENT, line: lines[p+4], col: lines[p+5])
+		let end=forma_add(edit dst:, pos: start, s: b"indent with spaces, as Contract does")
+		if end==FORMA_SHORT: return 0x200000000
+		let saved=forma_write(edit dst:, pos:, v: end-pos)
+		pos=end
+	var line: u32=1
+	var col: u32=1
+	if first<count:
+		line=lines[6*first+4]
+		col=lines[6*first+5]
+	let begin=forma_open(edit dst:, pos:, tag: FORMA_HEADER, line:, col:)
+	let n=forma_add(edit dst:, pos: begin, s: b"a design starts `forma <name>`")
+	if n==FORMA_SHORT: return 0x200000000
+	let size=forma_write(edit dst:, pos:, v: n-pos)
+	return 0x100000000|as_u64(n)
+
+fn forma_publish_errors(edit dst: Slice[u8], end: u32) -> u64:
+	facets no_gc, fuel
+	var from: u32=0
+	var to: u32=0
+	while from<end:
+		let size=dst.read_u32_le(from)
+		if dst.read_u32_le(from+4)>=100:
+			for i in 0..<size:
+				dst[to+i]=dst[from+i]
+			to+=size
+		from+=size
+	return 0x100000000|as_u64(to)
+
+fn forma_parse_rows(src: Slice[u8], lines: Slice[u32], count: u32, edit words: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let first=forma_next_code(lines:, start: 0, count:)
+	if first==count or lines[first*6+3]!=0 or lines[first*6+2]-lines[first*6+1]<6 or not src.eq_at(lines[first*6+1],b"forma "):
+		return forma_no_header(lines:, count:, first:, edit dst:)
+	var pos: u32=0
+	var failed=false
+	var seen: u32=0
+	var block: u32=0
+	var entry: u32=0
+	var deeper: u32=0
+	var token=false
+	var params: u32=0
+	var comp_a: u32=0
+	var comp_b: u32=0
+	var offset: u32=0
+	for i in 0..<count:
+		let slot=i*6
+		let begin=lines[slot+1]
+		let end=lines[slot+2]
+		let indent=lines[slot+3]
+		let line=lines[slot+4]
+		let col=lines[slot+5]
+		let rest=src.tail(begin)
+		let s=rest.take(end-begin)
+		let start=forma_open(edit dst:, pos:, tag: block, line:, col:)
+		if start==FORMA_SHORT: return 0x200000000
+		var n=start
+		if lines[slot]!=0:
+			n=forma_refuse(edit dst:, pos:, tag: FORMA_INDENT, message: b"indent with spaces, as Contract does")
+		else if i==first:
+			let name=s.tail(forma_skip(s:, start: 6, stop: s.len))
+			if forma_is_ident(name):
+				let tag=forma_write(edit dst:, pos: pos+4, v: 1)
+				n=forma_string(edit dst:, pos: start, s: name)
+			else:
+				n=forma_issue(edit dst:, pos:, tag: FORMA_HEADER, a: b"`forma ", b: name, c: b"`: the design's name is an identifier", d: b"", e: b"")
+		else if indent==0:
+			entry=0
+			deeper=0
+			token=false
+			params=0
+			let word=s.take(forma_find(s:, start: 0, byte: 32))
+			block=forma_section(word)
+			if block==0:
+				n=forma_issue(edit dst:, pos:, tag: FORMA_BLOCK, a: b"`", b: s, c: b"`: a block is `axes`, `dials`, `theme`, `icons`, `exports`, `params` or `component`", d: b"", e: b"")
+				block=99
+			else if block==8:
+				let x=forma_skip(s:, start: 9, stop: s.len)
+				let name=s.tail(x)
+				comp_a=begin+x
+				comp_b=end
+				offset=pos
+				let next=forma_next_code(lines:, start: i+1, count:)
+				if s.len<10 or not s.eq_at(0,b"component ") or not forma_is_ident(name):
+					n=forma_refuse(edit dst:, pos:, tag: FORMA_SYNTAX, message: b"a component is `component Name`, its `params` under it")
+					block=99
+				else if forma_known(dst:, start: 0, stop: pos, tag: 8, name:):
+					n=forma_issue(edit dst:, pos:, tag: FORMA_COMPONENT, a: b"a second `component ", b: name, c: b"`: a design declares a component once", d: b"", e: b"")
+					block=99
+				else if next==count or lines[next*6+3]==0:
+					n=forma_issue(edit dst:, pos:, tag: FORMA_COMPONENT, a: b"`component ", b: name, c: b"` holds one `params` block", d: b"", e: b"")
+					block=99
+				else if lines[next*6+2]-lines[next*6+1]!=6 or not src.eq_at(lines[next*6+1],b"params"):
+					block=98
+					continue
+				else:
+					let tag=forma_write(edit dst:, pos: pos+4, v: 8)
+					n=forma_string(edit dst:, pos: start, s: name)
+			else if word.len!=s.len:
+				n=forma_issue(edit dst:, pos:, tag: FORMA_BLOCK, a: b"`", b: word, c: b"` stands alone on its line", d: b"", e: b"")
+				block=99
+			else if (seen&(1<<block))!=0:
+				n=forma_issue(edit dst:, pos:, tag: FORMA_BLOCK, a: b"a second `", b: word, c: b"` block: a design has one of each", d: b"", e: b"")
+				block=99
+			else:
+				seen=seen|(1<<block)
+				if block!=7: continue
+				let tag=forma_write(edit dst:, pos: pos+4, v: 7)
+		else if block==99:
+			continue
+		else if block==0:
+			n=forma_refuse(edit dst:, pos:, tag: FORMA_INDENT, message: b"a block's lines are indented under its name")
+			block=99
+		else if block==8 or block==98:
+			let component=src.tail(comp_a).take(comp_b-comp_a)
+			if block==98:
+				n=forma_issue(edit dst:, pos:, tag: FORMA_COMPONENT, a: b"`component ", b: component, c: b"` holds one `params` block", d: b"", e: b"")
+				block=99
+			else if params==0:
+				params=indent
+				let next=forma_next_code(lines:, start: i+1, count:)
+				if next<count and lines[next*6+3]>params: continue
+				n=forma_issue(edit dst:, pos:, tag: FORMA_COMPONENT, a: b"`component ", b: component, c: b"` declares no params", d: b"", e: b"")
+			else if indent<=params:
+				n=forma_issue(edit dst:, pos:, tag: FORMA_COMPONENT, a: b"`", b: s, c: b"`: `component ", d: component, e: b"` holds one `params` block")
+				block=99
+			else:
+				if entry==0: entry=indent
+				if indent>entry and s.len>=5 and s.eq_at(0,b"when "):
+					n=forma_refuse(edit dst:, pos:, tag: FORMA_COMPONENT, message: b"a param's default has no `when`: the app's design sets it per mode, by name")
+				else if indent!=entry:
+					n=forma_refuse(edit dst:, pos:, tag: FORMA_INDENT, message: b"this block's lines share one indent")
+				else:
+					let tag=forma_write(edit dst:, pos: pos+4, v: 9)
+					n=forma_component_param(s:, component:, col:, offset:, edit words:, edit tmp:, edit dst:, pos:)
+		else:
+			if entry==0: entry=indent
+			if block>=4 and block<=6:
+				if indent>entry:
+					if not token or (deeper!=0 and deeper!=indent):
+						n=forma_refuse(edit dst:, pos:, tag: FORMA_INDENT, message: b"a deeper line is a `when` under the token above it")
+					else:
+						deeper=indent
+						let tag=forma_write(edit dst:, pos: pos+4, v: 11)
+						n=forma_when_row(s:, col:, edit tmp:, edit dst:, pos:)
+				else:
+					deeper=0
+					if indent<entry:
+						n=forma_refuse(edit dst:, pos:, tag: FORMA_INDENT, message: b"this block's tokens share one indent")
+					else:
+						n=forma_token_row(s:, params: block==6, col:, edit words:, edit tmp:, edit dst:, pos:)
+						if dst.read_u32_le(pos+4)<100: token=true
+			else if indent!=entry:
+				n=forma_refuse(edit dst:, pos:, tag: FORMA_INDENT, message: b"this block's lines share one indent")
+			else if block==2:
+				n=forma_axis_row(s:, edit tmp:, edit dst:, pos:)
+			else if block==3:
+				let shape=b"a dial is `name: color|length|number = value [in low..high] [meta=\xe2\x80\xa6]`"
+				n=forma_ranged(s:, shape:, what: b"dial", dial: true, col:, edit words:, edit tmp:, edit dst:, pos:)
+			else if not forma_is_name(s) and not forma_role_spelling(s):
+				n=forma_syntax(edit dst:, pos:, a: b"`", b: s, c: b"`: an export is a token's name")
+			else:
+				let tag=forma_write(edit dst:, pos: pos+4, v: 10)
+				n=forma_string(edit dst:, pos: start, s:)
+		if n==FORMA_SHORT: return 0x200000000
+		let saved=forma_write(edit dst:, pos:, v: n-pos)
+		if dst.read_u32_le(pos+4)>=100: failed=true
+		pos=n
+	if failed: return forma_publish_errors(edit dst:, end: pos)
+	return as_u64(pos)
+
+@export_abi
+pub fn forma_parse(src: Slice[u8], edit lines: Slice[u32], edit words: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let count=forma_lines(src:, edit rows: lines)
+	if count==0xffffffffffffffff: return 0x300000000
+	if count>as_u64(lines.len/6) or words.len<=src.len or tmp.len<src.len or tmp.len<48: return 0x200000000
+	return forma_parse_rows(src:, lines:, count: as_u32(count), edit words:, edit tmp:, edit dst:)

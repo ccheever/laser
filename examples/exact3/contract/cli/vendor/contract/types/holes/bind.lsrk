@@ -1,0 +1,12 @@
+// Each request concerns one pattern binding. The code selects no
+// binding, a subject, Failure, an unknown or a declared variant field.
+@export_abi
+pub fn ct_holes_bind(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a: b,b: b"_"): return 0
+	if p[0]!=0:
+		if p[1]!=0: return 0
+		if ct_ag_eq(a:,b: b"Ok") and p[2]!=0: return 0x100000000
+		if ct_ag_eq(a:,b: b"Failed"): return 0x200000000
+		return 0x300000000
+	if p[1]<p[3]: return 0x400000000
+	return 0

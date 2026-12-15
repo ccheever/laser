@@ -1,0 +1,25 @@
+from "types.lsrk" import AppleExchange
+from "exchanges.lsrk" import AppleCarried, apple_shared_exchange_put, apple_shared_exchange_find, apple_shared_exchange_cancel
+
+@export_abi
+pub fn test_apple_exchanges() -> bool:
+	facets fuel
+	var a: Arena[AppleCarried]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var old: u64=90
+	if apple_shared_exchange_put(edit rows: a, edit data:, key: b"x", handle: 0, ticket: 0, edit previous: old) or old!=90: return false
+	if not apple_shared_exchange_put(edit rows: a, edit data:, key: b"ab", handle: 1, ticket: 5, edit previous: old) or old!=0: return false
+	if not apple_shared_exchange_put(edit rows: a, edit data:, key: b"a", handle: 2, ticket: 5, edit previous: old): return false
+	if not apple_shared_exchange_put(edit rows: a, edit data:, key: b"ac", handle: 3, ticket: 7, edit previous: old): return false
+	if not apple_shared_exchange_put(edit rows: a, edit data:, key: b"", handle: 4, ticket: 8, edit previous: old): return false
+	if apple_shared_exchange_find(rows: a, data:, key: b"")!=0 or apple_shared_exchange_find(rows: a, data:, key: b"a")!=1: return false
+	if apple_shared_exchange_find(rows: a, data:, key: b"ab")!=2 or apple_shared_exchange_find(rows: a, data:, key: b"ac")!=3: return false
+	if apple_shared_exchange_find(rows: a, data:, key: b"ad")!=4 or apple_shared_exchange_find(rows: a, data:, key: b"aa")!=4: return false
+	if apple_shared_exchange_cancel(rows: a, ticket: 5)!=1 or apple_shared_exchange_cancel(rows: a, ticket: 0)!=4: return false
+	if not apple_shared_exchange_put(edit rows: a, edit data:, key: b"a", handle: 9, ticket: 0, edit previous: old): return false
+	if old!=2 or data.len!=5 or a.len!=4 or a.at(1).exchange.handle!=9 or apple_shared_exchange_cancel(rows: a, ticket: 5)!=2: return false
+	var tiny: Arena[AppleCarried]=arena_new(1)
+	var limited: Arena[u8]=arena_new(2)
+	if apple_shared_exchange_put(edit rows: tiny, edit data:, key: b"abc", handle: 1, ticket: 1, edit previous: old): return false
+	if apple_shared_exchange_put(edit rows: tiny, edit data: limited, key: b"abc", handle: 1, ticket: 1, edit previous: old): return false
+	return limited.len==0 and data.len==5 and a.len==4 and old==2

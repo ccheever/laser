@@ -53,3 +53,21 @@ fn positions(stops: &[Stop]) -> Vec<u64> {
 fn pixels(stops: &[(f32, Color)]) -> Vec<u64> {
     stops.iter().map(|&(p, c)| packed_point(p, c.0)).collect()
 }
+fn authored(c: ColorValue) -> [u32; 5] {
+    use ColorValue::*;
+    match c {
+        Fixed(x) => [0, x.0, 0, 0, 0],
+        LightDark(a, b) => [1, a.0, b.0, 0, 0],
+        Role(x) => [2, x.into(), 0, 0, 0],
+        Platform(x) => [3, x.into(), 0, 0, 0],
+        Wide(x) => [4, x.into(), 0, 0, 0],
+        Moving([a, b, c], alpha) => [
+            5,
+            a as u16 as u32,
+            b as u16 as u32,
+            c as u16 as u32,
+            alpha.into(),
+        ],
+        Profiled(x) => [6, x.into(), 0, 0, 0],
+    }
+}

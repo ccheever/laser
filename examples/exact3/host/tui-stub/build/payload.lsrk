@@ -1,0 +1,34 @@
+from "text.lsrk" import TuiText, tui_text_copy
+from "artifact.lsrk" import TuiArtifact, tui_artifact_create
+
+// Split a received control-frame payload after the wire header.
+// Codes 1..4 are bundle masks plus one. Kernel bytecode is present
+// even when empty. Refusals publish no lengths or output bytes.
+// 5 short bundle, 6 short kernel, 7 length overflow, 8 short loan.
+@export_abi
+pub fn tui_build_payload(sequence: u64,capacity: u32,kernel: bool,plan_len,ibc_len: u64,raw: Slice[u8],edit lengths: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if plan_len>0xffffffffffffffff-ibc_len: return 7
+	let total=plan_len+ibc_len
+	if total>as_u64(raw.len):
+		if kernel: return 6
+		return 5
+	if lengths.len<2 or total>as_u64(dst.len): return 8
+	let p=as_u32(plan_len)
+	let n=as_u32(ibc_len)
+	var flags: u32=0
+	if p!=0: flags=1
+	if kernel or n!=0: flags+=2
+	var bytes: Arena[u8]=arena_new(capacity)
+	var spans: Arena[TuiText]=arena_new(0)
+	var rows: Arena[TuiArtifact]=arena_new(0)
+	let slot=tui_artifact_create(edit bytes:,edit spans:,edit rows:,epoch: sequence,mask: flags,plan: raw.take(p),ibc: raw.tail(p).take(n))
+	if slot==0xffffffff: return 8
+	let item=rows.at(slot)
+	if item.plan!=0xffffffff:
+		if not tui_text_copy(row: spans.at(item.plan),bytes:,edit dst: dst.take_mut(p)): return 8
+	if item.ibc!=0xffffffff:
+		if not tui_text_copy(row: spans.at(item.ibc),bytes:,edit dst: dst.tail_mut(p)): return 8
+	lengths[0]=p
+	lengths[1]=n
+	return item.mask+1

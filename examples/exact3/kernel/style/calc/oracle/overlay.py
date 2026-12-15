@@ -28,7 +28,7 @@ def apply(dest):
     for name in ['bridge.rs','owner.rs']:
         (root/name).write_text((here/name).read_text())
     p=root/'mod.rs'
-    s=p.read_text().replace('mod owner;', 'mod bridge;\nmod owner;')
+    s=p.read_text().replace('mod owner;', 'pub(crate) mod bridge;\nmod owner;')
     for mod in ['parse','wire']:
         s=s.replace(f'mod {mod};',f'#[path="k_{mod}.rs"] mod {mod};')
     s=body(s,'pub fn parse(name:', '''        let unit=laser_style::ks_calc_unit(name.as_bytes()).unwrap();

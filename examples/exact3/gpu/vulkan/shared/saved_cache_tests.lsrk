@@ -1,0 +1,33 @@
+from "saved_cache.lsrk" import GvCacheOpen, gv_saved_cache_find, gv_saved_cache_store, gv_saved_cache_flags, gv_saved_cache_mode
+
+@export_abi
+pub fn test_gv_saved_cache_table() -> bool:
+	facets fuel
+	var rows: Arena[GvCacheOpen]=arena_new(0)
+	var item=GvCacheOpen(ticket: 4294967400, directory: 4294967401, path_start: 17, path_count: 18, file: 4294967404, operation: 4)
+	if not gv_saved_cache_store(edit rows:, item:): return false
+	let alt0=GvCacheOpen(ticket: 1, directory: 4294967401, path_start: 17, path_count: 18, file: 4294967404, operation: 4)
+	if not gv_saved_cache_store(edit rows:, item: alt0): return false
+	if gv_saved_cache_find(rows:, ticket: alt0.ticket)!=1: return false
+	item.operation=0
+	if not gv_saved_cache_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_saved_cache_find(rows:, ticket: item.ticket)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.operation!=0 or other.operation!=4: return false
+	if gv_saved_cache_flags(item)!=1 or gv_saved_cache_mode(item)!=448: return false
+	item.operation=1
+	if gv_saved_cache_flags(item)!=14 or gv_saved_cache_mode(item)!=0: return false
+	item.operation=2
+	if gv_saved_cache_flags(item)!=0 or gv_saved_cache_mode(item)!=0: return false
+	item.operation=3
+	if gv_saved_cache_flags(item)!=12 or gv_saved_cache_mode(item)!=384: return false
+	item.operation=4
+	return gv_saved_cache_flags(item)==61 and gv_saved_cache_mode(item)==384
+
+@export_abi
+pub fn reject_5_saved_cache(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvCacheOpen]=arena_new(0)
+	let item=GvCacheOpen(ticket: 4294967400, directory: 4294967401, path_start: 17, path_count: 18, file: 4294967404, operation: n)
+	return gv_saved_cache_store(edit rows:, item:)

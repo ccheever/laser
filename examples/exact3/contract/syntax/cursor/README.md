@@ -944,3 +944,16 @@ truncated declarations, properties, overloaded names and invalid
 numbers. The first difference prints its case index, source, offset,
 source identity and the two differing output windows. The parser
 still delegates several productions and normalization to Rust.
+
+## Occurrences and names on the parser session
+
+During the installed run, cs_p_store_extent either writes the next
+one-based ID or extends the range for an existing occurrence. The
+parser lends a spare row and publishes the returned count. Closing
+an interpolation calls cs_p_extent_close with its saved count even
+on refusal. cs_p_span_map takes the ten-word span pairs for a file
+and an optional five-word key. An empty key returns the first key
+and last value ordinals in coordinate order. The populated key
+returns zero or one value ordinal. IDs remain local to the same
+source. The Rust adapter packs transport words and returns the
+selected spans to grammar consumers still using Rust collections.

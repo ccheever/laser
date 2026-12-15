@@ -1,0 +1,133 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "inputs": {
+    "client.lsrk": "8698a477d715792b42e4f76a4971e17de4b0f16cb4ecb1ab90a790e3ebdb9c14",
+    "jobs.lsrk": "0fe8290ef32863eeb2be937cc3a2bdf1e4015cd7b82f39630251a2d76dd54dac",
+    "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
+    "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+    "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
+  },
+  "seed": 1,
+  "trials": [
+    {
+      "file": "jobs.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<rows.len:"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "rows.at(i).ticket>=ticket",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if rows.at(i).ticket>=ticket: return i"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "pos==rows.len or rows.at(pos).ticket!=ticket",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if pos==rows.len or rows.at(pos).ticket!=ticket: return rows.len"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if pos<rows.len and rows.at(pos).ticket==value.ticket:"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if pos<rows.len and rows.at(pos).ticket==value.ticket:"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "not rows.push(value)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not rows.push(value): return 0"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for offset in 0..<n-pos:"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "worker.jobs!=rows.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if worker.jobs!=rows.len: return false"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if worker.jobs!=rows.len: return false"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "pos==rows.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if pos==rows.len: return false"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if pos==rows.len: return false"
+    },
+    {
+      "file": "jobs.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in pos+1..<rows.len:"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+from "lock.lsrk" import AtStoreLock, at_lock_new, at_lock_opened, at_lock_acquired, at_lock_take, at_lock_find
+
+@export_abi
+pub fn test_at_lock_acquisition() -> bool:
+	var loan=at_lock_new(path: 4294967294)
+	if loan.file!=4294967295 or loan.path!=4294967294 or loan.held!=0: return false
+	if at_lock_acquired(edit loan:): return false
+	if not at_lock_opened(edit loan:, file: 4294967294): return false
+	if at_lock_opened(edit loan:, file: 2): return false
+	if loan.held!=0 or loan.file!=4294967294: return false
+	if not at_lock_acquired(edit loan:): return false
+	if loan.held!=1 or at_lock_acquired(edit loan:): return false
+	if at_lock_take(edit loan:)!=4294967294: return false
+	if loan.held!=0 or loan.file!=4294967295: return false
+	if at_lock_take(edit loan:)!=4294967295: return false
+	if not at_lock_opened(edit loan:, file: 0): return false
+	return at_lock_take(edit loan:)==0 and loan.held==0
+
+@export_abi
+pub fn test_at_lock_handoff() -> bool:
+	facets fuel
+	var loans: Arena[AtStoreLock]=arena_new(0)
+	var first=at_lock_new(path: 41)
+	var other=at_lock_new(path: 42)
+	if not at_lock_opened(edit loan: first, file: 0): return false
+	if not at_lock_opened(edit loan: other, file: 4294967294): return false
+	if not loans.push(first) or not loans.push(other): return false
+	if at_lock_find(loans:, file: 0)!=0 or at_lock_find(loans:, file: 4294967294)!=1: return false
+	let _=at_lock_take(edit loan: first)
+	loans[0]=first
+	return at_lock_find(loans:, file: 0)==4294967295 and at_lock_find(loans:, file: 42)==4294967295

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/readings.lsrk	10	1	>	>=	refused	2	if first>limit or count>limit-first: return false
+shared/readings.lsrk	24	1	==	!=	refused	5	if (f.flags&1)==0: return false
+shared/readings.lsrk	27	1	>	>=	refused	2	if x< -2147483648 or x>2147483647 or y< -2147483648 or y>2147483647: return false

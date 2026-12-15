@@ -1,0 +1,63 @@
+// The first 32 bytes hold eight chaining words. A partial block in the
+// next 64 bytes survives short reads. The remainder is the read window.
+fn fs_hash_update(edit b: Slice[u8], base: u32, total: u64, count: u32) -> bool:
+	facets no_gc, fuel
+	var h=base_sha256_init_state()
+	if total!=0:
+		for i in 0..<8: h[i]=b.read_u32_le(base+i*4)
+	var block: FixedArray[u8, 64]=fixed_new()
+	var used=as_u32(total%64)
+	for i in 0..<used: block[i]=b[base+32+i]
+	for i in 0..<count:
+		block[used]=b[base+96+i]
+		used+=1
+		if used==64:
+			let done=base_sha256_compress(edit h:, block:)
+			used=0
+	for i in 0..<used: b[base+32+i]=block[i]
+	for i in 0..<8:
+		let saved=fs_store(edit b:, at: base+i*4, value: h[i])
+	return true
+
+fn fs_hash_finish(edit b: Slice[u8], base: u32, total: u64) -> u32:
+	facets no_gc, fuel
+	var h=base_sha256_init_state()
+	if total!=0:
+		for i in 0..<8: h[i]=b.read_u32_le(base+i*4)
+	var block: FixedArray[u8, 64]=fixed_new()
+	let used=as_u32(total%64)
+	for i in 0..<used: block[i]=b[base+32+i]
+	block[used]=128
+	if used>=56:
+		let done=base_sha256_compress(edit h:, block:)
+		for i in 0..<64: block[i]=0
+	let padded=base_pad256(edit block:, size: total)
+	let last=base_sha256_compress(edit h:, block:)
+	for i in 0..<64:
+		let digit=(h[i/8]>>((7-i%8)*4))&15
+		b[base+4+i]=FS_HEX[digit]
+	return fs_finish(edit b:, p: base, n: 64)
+
+// Resume after the last block incorporated into the K state. On a
+// suspended close, replay EOF and close before overwriting that state.
+fn fs_inventory(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], dir, leaf: u32) -> u32:
+	facets no_gc, fuel
+	let fd=fs_file(edit io:, log:, b:, fd: dir, leaf:, flags: 0)
+	if io.err!=0: return 0
+	let base=fs_alloc(edit io:, cap: b.len, n: 65632)
+	var cursor=io.walk
+	if cursor.hash_pos!=0: io.pos=cursor.hash_pos
+	while io.err==0:
+		let n=fs_call(edit io:, log:, op: 8, fd:, a: base+96, b: 65536, c: 1, d: 0)
+		if io.err!=0 or n==0: break
+		if as_u64(n)>FS_MAX-cursor.hashed:
+			io.err=FS_FULL
+			break
+		let done=fs_hash_update(edit b:, base:, total: cursor.hashed, count: n)
+		cursor.hashed=cursor.hashed+as_u64(n)
+		cursor.hash_pos=io.pos
+		io.walk=cursor
+	let closed=fs_close(edit io:, log:, fd:)
+	if io.err!=0: return 0
+	io.top=base+69
+	return fs_hash_finish(edit b:, base:, total: cursor.hashed)

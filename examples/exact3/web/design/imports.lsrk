@@ -1,0 +1,153 @@
+from "design_rows.lsrk" import WebDesignImport, WebDesignComponent
+
+// Unix Path components in Ord order. Only the leading relative dot
+// survives. ParentDir is a component even after a normal name.
+fn web_design_component(path: Slice[u8], pos: u32) -> WebDesignComponent:
+	facets fuel
+	var i=pos
+	if i==0 and path.len>0:
+		if path[0]==47: return WebDesignComponent(rank: 1, start: 0, end: 1)
+	while i<path.len:
+		if path[i]==47:
+			i+=1
+			continue
+		let start=i
+		i+=1
+		while i<path.len and path[i]!=47: i+=1
+		if path[start]==46:
+			if i-start==1:
+				if start==0: return WebDesignComponent(rank: 2, start:, end: i)
+				continue
+			if i-start==2 and path[start+1]==46:
+				return WebDesignComponent(rank: 3, start:, end: i)
+		return WebDesignComponent(rank: 4, start:, end: i)
+	return WebDesignComponent(rank: 0, start: i, end: i)
+
+fn web_design_path_cmp(a, b: Slice[u8]) -> i32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	// Each nonempty component consumes at least one byte of a.
+	for step in 0..<a.len:
+		let x=web_design_component(path: a, pos: i)
+		let y=web_design_component(path: b, pos: j)
+		if x.rank<y.rank: return -1
+		if x.rank>y.rank: return 1
+		if x.rank==0: return 0
+		i=x.start
+		j=y.start
+		while i<x.end and j<y.end:
+			if a[i]<b[j]: return -1
+			if a[i]>b[j]: return 1
+			i+=1
+			j+=1
+		if i<x.end: return 1
+		if j<y.end: return -1
+	let last=web_design_component(path: b, pos: j)
+	if last.rank>0: return -1
+	return 0
+
+// Return the slot on equality and the complemented insertion point otherwise.
+fn web_design_lower(rows: Arena[WebDesignImport], data, key: Slice[u8]) -> i64:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		let order=web_design_path_cmp(a: data.take(row.body).tail(row.start), b: key)
+		if order==0: return as_i64(mid)
+		if order<0:
+			lo=mid+1
+		else:
+			hi=mid
+	return -1-as_i64(lo)
+
+fn web_design_move(edit dst: Slice[u8], old, next, used: u32) -> unit:
+	facets fuel
+	requires old<=used
+	requires used<=dst.len
+	requires next<=dst.len
+	requires used-old<=dst.len-next
+	if old<next:
+		var i=used-old
+		while i>0:
+			i-=1
+			dst[next+i]=dst[old+i]
+	if next<old:
+		for i in 0..<used-old: dst[next+i]=dst[old+i]
+
+// K owns the ordered table and its layout. The Rust interface returns
+// &str, so supply one contiguous loan for keys and UTF-8 values.
+owner WebDesignImports:
+	rows: Arena[WebDesignImport]=arena_new(0)
+	used: u32=0
+
+	fn count() -> u32:
+		return rows.len
+
+	fn row(slot: u32, edit span: Slice[u32]) -> bool:
+		if slot>=rows.len or span.len<3: return false
+		let r=rows.at(slot)
+		span[0]=r.start
+		span[1]=r.body
+		span[2]=r.end
+		return true
+
+	fn find(data, entry, key: Slice[u8]) -> i64:
+		facets fuel
+		if used>data.len: return -3
+		if web_design_path_cmp(a: entry, b: key)==0: return -2
+		let pos=web_design_lower(rows:, data:, key:)
+		if pos<0: return -1
+		return pos
+
+	// Entry edits return -2 and unknown checked imports return -4.
+	// No writes before all capacity checks and the fallible push.
+	fn put(entry, key, value: Slice[u8], checked: bool, edit data: Slice[u8]) -> i64:
+		facets fuel
+		if used>data.len: return -1
+		if checked and web_design_path_cmp(a: entry, b: key)==0: return -2
+		let pos=web_design_lower(rows:, data:, key:)
+		if checked and pos<0: return -4
+		var slot: u32=0
+		var start=used
+		var old=used
+		var body=used
+		if pos<0:
+			slot=as_u32(-1-pos)
+			if key.len>data.len-used: return -1
+			if slot<rows.len: start=rows.at(slot).start
+			body=start+key.len
+			old=start
+		else:
+			slot=as_u32(pos)
+			let r=rows.at(slot)
+			start=r.start
+			body=r.body
+			old=r.end
+			// BTreeMap collection keeps the last equivalent path as well
+			// as its value. A checked edit changes only the value.
+			if not checked:
+				if key.len>data.len-start: return -1
+				body=start+key.len
+		if value.len>data.len-body: return -1
+		let next=body+value.len
+		if used-old>data.len-next: return -1
+		let item=WebDesignImport(start:, body:, end: next)
+		if pos<0:
+			if not rows.push(item): return -1
+		web_design_move(edit dst: data, old:, next:, used:)
+		if not checked:
+			for i in 0..<key.len: data[start+i]=key[i]
+		for i in 0..<value.len: data[body+i]=value[i]
+		var n=rows.len-1
+		while n>slot:
+			var src=n
+			if pos<0: src-=1
+			let r=rows.at(src)
+			rows[n]=WebDesignImport(start: r.start-old+next, body: r.body-old+next, end: r.end-old+next)
+			n-=1
+		rows[slot]=item
+		used=used-old+next
+		return as_i64(used)

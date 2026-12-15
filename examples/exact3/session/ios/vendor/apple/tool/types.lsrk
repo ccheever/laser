@@ -1,0 +1,859 @@
+// Frozen cross-group descriptors. See PLAN.md for handles, flags and lifetimes.
+// Text, path, collection and child record fields are indices into the owning job.
+// No raw pointer or persistent loan crosses a return. Optional absent = 0xffffffff.
+pub record AtSpan:
+	start: u32
+	length: u32
+
+pub record AtJob:
+	generation: u64
+	sequence: u64
+	phase: u32
+	pending: u32
+	first_error: u32
+	cancelled: u8
+	progress: u32
+	remaining: u64
+	published: u32
+
+pub record AtRequest:
+	generation: u64
+	sequence: u64
+	op: u32
+	handle: u32
+	argument: u32
+	offset: u64
+	count: u64
+	flags: u32
+
+pub record AtCompletion:
+	generation: u64
+	sequence: u64
+	op: u32
+	handle: u32
+	result: i64
+	error: i32
+	data: u32
+	count: u64
+
+pub record AtResult:
+	status: u32
+	value: u32
+	progress: u32
+	remaining: u64
+
+pub record AtEmission:
+	start: u32
+	length: u32
+
+pub record AtControlHooks:
+	growing_textarea: u8
+	select_control: u8
+	captured_shown: u8
+	canvas_field_events: u8
+	date_picker: u8
+
+pub record AtLedger:
+	entries: u32
+
+pub record AtLedgerEntry:
+	name: u32
+	bytes: u64
+
+pub record AtResident:
+	session: u32
+	publication: u32
+
+pub record AtRouteSplit:
+	route: u32
+	width: u32
+	minimum: u32
+	maximum: u32
+
+pub record AtRouteDetents:
+	route: u32
+	words: u32
+
+pub record AtIosAdmissionRefusal:
+	key: u32
+	message: u32
+	guidance: u32
+	nodes: u32
+	binding: u32
+
+pub record AtValidation:
+	audio: u8
+	waveforms: u32
+
+pub record AtCanvasProduct:
+	archive: u32
+	rust_flags: u32
+	rust_features: u32
+	drawers: u32
+	fixture: u8
+	images: u8
+	clock: u8
+	field_events: u8
+	secure_field: u8
+	field_change: u8
+	field_submit: u8
+	field_keys: u8
+	hover: u8
+	accessibility_hidden: u8
+	status_announcements: u8
+	authored_inert: u8
+	prompt_fields: u8
+
+pub record AtCapturedInputs:
+	clock: u8
+	shown: u8
+
+pub record AtLinkSelection:
+	native: u8
+	reports: u8
+	development: u8
+	inspect: u8
+	companion: u8
+	accessible: u8
+	navigation: u8
+	core_in_app: u8
+	styled: u8
+	worker: u8
+
+pub record AtDialogEntries:
+	prefix: u32
+	commands: u8
+	guards: u8
+	resident: u8
+
+pub record AtFieldEntries:
+	origin: u32
+	canvas: u8
+	selected: u32
+	companion: u8
+	submit: u8
+	completion: u8
+	commands: u8
+	autofocus: u8
+	image_queue_probe: u8
+	secure: u8
+	shown: u8
+
+pub record AtResidentInputs:
+	directory: u32
+	configuration: u32
+	_lock: u32
+
+pub record AtReadFiles:
+	snapshot: u32
+	dirs: u32
+	cargo_home: u32
+	ancestor_cargo_home: u32
+	cargo_home_configs: u32
+
+pub record AtDeviceWrapper:
+	path: u32
+	digest: u32
+
+pub record AtSnapshot:
+	files: u32
+	library_directories: u32
+	listing: u32
+	manifests: u32
+
+pub record AtSettings:
+	hash: u32
+	bypass: u32
+	wrapper: u32
+	sysroot: u32
+	host: u32
+
+pub record AtInputs:
+	common: u32
+	bypass: u32
+	snapshot: u32
+	loader: u32
+	wrapper: u32
+	packages: u32
+	covered: u32
+	common_files: u32
+	shared_watch: u32
+	exempt: u32
+	host_library_directory: u32
+	targets: u32
+	source_roots: u32
+	source_owners: u32
+
+pub record AtHostInputs:
+	check: u32
+	session: u32
+	development: u32
+
+pub record AtStore:
+	root: u32
+	bytes: u64
+	disabled: u32
+
+pub record AtCataloguePublication:
+	store: u32
+	builder: u32
+
+// tag in declaration order from 0. Core, Seed, Tier2, DynamicCore.
+pub record AtOwn:
+	tag: u32
+	payload: u32
+
+pub record AtSelected:
+	packages: u32
+	development: u8
+	own: u32
+	observed: u8
+	stress_lab: u8
+	images: u8
+	worlds: u8
+	gestures: u8
+	ibex_carrier: u8
+	worker_haptics: u8
+	clipboard_writer: u8
+	bar_menus: u8
+	date_picker: u8
+	select_control: u8
+	links: u32
+
+pub record AtCoreArchivePlan:
+	target: u32
+	deployment_target: u32
+	development: u8
+	catalogue: u32
+	piece: u32
+	images: u8
+	worlds: u8
+	tier2: u8
+	gestures: u8
+	tier2_stress_lab: u8
+	literal_colours: u8
+	debug_info: u8
+	appkit_host: u8
+	mac_reader: u8
+	host_requires_std: u8
+	ibex_carrier: u8
+	app_modules: u8
+	app_module_views: u8
+	worker_haptics: u8
+	clipboard_writer: u8
+	bar_menus: u8
+	date_picker: u8
+	select_control: u8
+	mac_store: u32
+	mac_store_sources: u32
+
+pub record AtPatterns:
+	cues: u32
+	files: u32
+	audio: u8
+
+pub record AtImageEvents:
+	load: u8
+	error: u8
+
+pub record AtOperation:
+	key: u32
+	module: u32
+	name: u32
+	grants: u32
+
+pub record AtPackages:
+	providers: u32
+	receipt: u32
+	graph: u32
+	lock: u32
+	operations: u32
+	commands: u32
+	bindings: u32
+	legacy: u32
+	legacy_root: u32
+	purposes: u32
+	routes: u32
+	callbacks: u32
+	views: u8
+	calls: u8
+
+pub record AtPackageBuild:
+	output: u32
+	cache: u32
+	resources: u32
+	sdk: u32
+	sdk_name: u32
+	triple: u32
+	clipboard: u8
+
+pub record AtGraph:
+	packages: u32
+	frameworks: u32
+	bundles: u32
+
+pub record AtValidatedOrderFile:
+	bytes: u32
+	symbols: u32
+
+pub record AtStagedOrderFile:
+	path: u32
+	symbols: u32
+
+// tag in declaration order from 0. Standalone, Resident, Core.
+pub record AtOriginTarget:
+	tag: u32
+	payload: u32
+
+pub record AtOrigin:
+	envelope: u32
+	range: u32
+	collection: u32
+	account: u32
+
+pub record AtProbe:
+	name: u32
+	source: u32
+
+// tag in declaration order from 0. Core, Calls, Canvas, CanvasCalls.
+pub record AtResidentKind:
+	tag: u32
+	payload: u32
+
+pub record AtRecipe:
+	kind: u32
+
+pub record AtIdentity:
+	key: u32
+	sdk: u32
+
+pub record AtPrepared:
+	host: u32
+	key: u32
+	selection: u32
+	steps: u32
+
+pub record AtPublication:
+	product: u32
+	build: u32
+	data_app: u32
+	_output: u32
+	manifest: u32
+
+pub record AtOutput:
+	path: u32
+	lock: u32
+
+pub record AtMarkerExpectations:
+	flavor: u32
+	platform: u32
+	development: u8
+	reference: u8
+	resident: u8
+	launch_marks: u8
+	notes_checks: u8
+	observed: u8
+	own_observed: u8
+	admits_canvas: u8
+	sites_symbol: u32
+
+pub record AtSeedRegistry:
+	schema_version: u32
+	retired_seeds: u32
+	patches: u32
+
+pub record AtSeedPatch:
+	file: u32
+	seeds: u32
+	infrastructure: u8
+	find: u32
+	replace: u32
+
+// tag in declaration order from 0. All, Only.
+pub record AtSeedSelection:
+	tag: u32
+	payload: u32
+
+pub record AtCommands:
+	field_drain: u8
+	share: u8
+	reveal: u8
+	scheme: u8
+	open_url: u8
+
+// tag in declaration order from 0. None, View, Origin, Account.
+pub record AtDeliveryHooks:
+	tag: u32
+	payload: u32
+
+pub record AtSwiftHooks:
+	appearance: u8
+	heading: u8
+	text_styles: u8
+	typography: u8
+	button: u8
+	field: u8
+	header_search: u8
+	padded_fields: u8
+	field_input: u8
+	field_keys: u8
+	textarea: u8
+	growing_textarea: u8
+	native_hints: u8
+	vectors: u8
+	hrefs: u8
+	spring_links: u8
+	drag_links: u8
+	local_drops: u8
+	images: u8
+	image_events: u32
+	image_edges: u8
+	symbol_paint: u8
+	video: u8
+	native_views: u8
+	app_modules: u8
+	select_control: u8
+	slider: u8
+	switch_control: u8
+	date_picker: u8
+	material: u8
+	box_shadow: u8
+	transform: u8
+	scroll_edge: u8
+	refresh: u8
+	motion: u8
+	native_tab_bar: u8
+	custom_fonts: u8
+	hover: u8
+	visual_effects: u8
+	snap: u8
+	document_head: u8
+	test_identifiers: u8
+	scene_content: u8
+	scroll_only_automation_seed: u8
+	accessibility: u8
+	colour_scopes: u8
+	row_recycle: u8
+	row_raster: u8
+	worker_engine: u8
+	scroll: u8
+	scroll_touch: u8
+	pinned_headers: u8
+	chrome_badges: u8
+	viewport: u8
+	fold_env: u8
+	keyboard_geometry: u8
+	owner: u32
+	clock: u8
+	alerts: u8
+	captured_shown: u8
+	captured_clock: u8
+	canvas: u8
+	worlds: u8
+	world_surface: u32
+	contact_surfaces: u32
+	sdui: u8
+	canvas_field_events: u8
+	resident: u8
+	development: u8
+	observation: u8
+	simulator_nav_walk: u8
+	notes_acceptance: u8
+	tabs_acceptance: u8
+	navigation_acceptance: u8
+	appearance_acceptance: u8
+	alerts_acceptance: u8
+	fields_acceptance: u8
+	image_acceptance: u8
+	list_acceptance: u8
+	image_accessibility_acceptance: u8
+	accessibility_acceptance: u8
+	vector_acceptance: u8
+	scene_admission_acceptance: u8
+	canvas_acceptance: u8
+	captured_input_acceptance: u8
+	nested_paging_fixture: u8
+	dialog_access_fixture: u8
+	nav_pop_acceptance: u8
+	native_callback_acceptance: u8
+	ibex_carrier: u8
+	delivery: u32
+	auth: u32
+	gestures: u8
+	gesture_commits: u8
+	layout_pan: u8
+	window_host: u8
+	in_app_abi: u8
+	in_app_styled: u8
+	route_split: u8
+	modal_sheets: u8
+	route_splits: u32
+	route_detents: u32
+	window_split_acceptance: u8
+	tier2_text: u8
+	tier2_stress_lab: u8
+
+pub record AtOptInHosts:
+	video: u8
+	native_views: u8
+	select_control: u8
+	slider: u8
+	switch_control: u8
+	date_picker: u8
+	material: u8
+	box_shadow: u8
+	uses_transform: u8
+	transform: u8
+	scroll_edge: u8
+	refresh: u8
+	motion: u8
+	native_tab_bar: u8
+	custom_fonts: u8
+	app_fonts: u32
+
+pub record AtSwiftLinkInputs:
+	clipboard_writer: u8
+	app: u32
+	app_dir: u32
+	manifest: u32
+	output: u32
+	bundle: u32
+	executable: u32
+	identifier: u32
+	sdk_name: u32
+	sdk: u32
+	triple: u32
+	minimum_os: u32
+	swift_cache_root: u32
+	archive_root: u32
+	options: u32
+	platform: u32
+	flavor: u32
+	compile_only: u8
+	unused: u8
+	observed: u8
+	launch_marks: u8
+	launch_link: u8
+	notes_checks: u8
+	multiple_scenes: u8
+	resident: u32
+	canvas_product: u32
+	origin: u32
+	probe: u32
+	selected_inputs: u32
+	app_worlds: u32
+	two_contacts: u8
+	delivery_json: u32
+	auth: u32
+	own: u32
+	images: u8
+	image_load: u8
+	video: u8
+	native_views: u8
+	select_control: u8
+	slider: u8
+	switch_control: u8
+	date_picker: u8
+	material: u8
+	box_shadow: u8
+	transform: u8
+	scroll_edge: u8
+	refresh: u8
+	motion: u8
+	native_tab_bar: u8
+	custom_fonts: u8
+	app_fonts: u32
+	vectors: u8
+	sdui: u8
+	canvas: u8
+	canvas_images: u8
+	native_hints: u8
+	scene_admission: u8
+	field_change: u8
+	has_acceptance: u8
+	scroll: u8
+	accessibility_hidden: u8
+	reports: u8
+	image_reports: u8
+	clock: u8
+	heading: u8
+	button: u8
+	field: u8
+	field_policy: u8
+	field_input: u8
+	field_keys: u8
+	hover: u8
+	appearance: u8
+	box_paint: u8
+	text_styles: u8
+	typography: u8
+	alerts: u8
+	dialog_commands: u8
+	back_guards: u8
+	prompt_fields: u8
+	visual_effects: u8
+	snap: u8
+	nav_chrome: u8
+	hrefs: u8
+	viewport: u8
+	keyboard_host: u8
+	document_head: u8
+	landmarks: u8
+	status_announcements: u8
+	authored_inert: u8
+	colour_scopes: u8
+	image_control_hit: u8
+	accessibility: u8
+	test_identifiers: u8
+	navigation: u8
+	routed_paint: u8
+	nested_paging_fixture: u8
+	scene_admission_acceptance: u8
+	dialog_access_fixture: u8
+	nav_pop_acceptance: u8
+	native_callback_acceptance: u8
+	gestures: u8
+	ibex_carrier: u8
+	companion: u8
+	input_catalogue: u8
+	request_catalogue: u8
+
+pub record AtOwnerPolicy:
+	enabled: u8
+	keep_height: u8
+	owner_keyboard: u8
+	regions: u8
+	inspector: u8
+	search_detail: u8
+	inset_padding: u8
+	dynamic_inset_padding: u8
+	scroll_credit: u8
+	reorder_credit: u8
+	element_scroll: u8
+	scroll_indicators: u8
+	scroll_completion: u8
+	routed: u8
+
+// tag in declaration order from 0. Baked, None.
+pub record AtWorldRendererPolicy:
+	tag: u32
+	payload: u32
+
+pub record AtOptions:
+	simulator: u8
+	development: u8
+	reference: u8
+
+pub record AtProduct:
+	bundle: u32
+	executable: u32
+	identifier: u32
+	executable_bytes: u64
+	bundle_bytes: u64
+	ledger: u32
+
+// tag in declaration order from 0. Usage, Environment, Findings, Admission, Internal, Compile.
+pub record AtFailure:
+	tag: u32
+	payload: u32
+
+pub record AtHumanSimulator:
+	udid: u32
+	name: u32
+	runtime: u32
+	state: u32
+	device_type: u32
+
+// tag in declaration order from 0. Chosen, Ambiguous, NotFound.
+pub record AtSelection:
+	tag: u32
+	payload: u32
+
+// tag in declaration order from 0. Core, Current.
+pub record AtArm:
+	tag: u32
+	payload: u32
+
+pub record AtMark:
+	product: u32
+	launch: u32
+	process_start: u64
+	present_target: u64
+	ms: u64
+
+pub record AtLaunch:
+	round: u32
+	arm: u32
+	asked: u32
+	mark: u32
+
+// tag in declaration order from 0. Stage, Launch.
+pub record AtLaunchCommand:
+	tag: u32
+	payload: u32
+
+pub record AtNamed:
+	defined: u32
+	over: u32
+	types: u32
+	instantiated: u32
+
+pub record AtHeld:
+	group: u32
+	name: u32
+	owned: u64
+	inlined: u64
+	named: u64
+
+pub record AtForbidden:
+	objects: u32
+	crates: u32
+	sentinels: u32
+	unread: u32
+
+pub record AtCanvasSelection:
+	drawers: u32
+	has_undrawn: u8
+	refusals: u32
+	single_refusal: u32
+
+pub record AtRequiredLinks:
+	requests: u32
+	transport: u32
+	router: u32
+	settings: u32
+	lists: u32
+	canvas: u32
+	format: u32
+	geometry: u32
+	surface_answer: u32
+	keyframes: u32
+	components: u32
+
+// tag in declaration order from 0. Flat, Projected, Notebook.
+pub record AtOriginCollection:
+	tag: u32
+	payload: u32
+
+pub record AtKindRefusal:
+	key: u32
+	description: u32
+	guidance: u32
+	nodes: u32
+
+// tag in declaration order from 0. App, Refusal, SystemAlert.
+pub record AtSeen:
+	tag: u32
+	payload: u32
+
+pub record AtEvents:
+	child: u32
+	lines: u32
+
+pub record AtSimulatorPin:
+	runtime: u32
+	device_type: u32
+
+pub record AtSimulator:
+	id: u32
+	owns_device: u8
+	pids: u32
+	bundles: u32
+	name: u32
+	pin: u32
+
+pub record AtAppCalls:
+	seq: u64
+	app_calls: u32
+
+// tag in declaration order from 0. Take, Deliver, Inspect.
+pub record AtAppCallRequest:
+	tag: u32
+	payload: u32
+
+pub record AtAppCallExchange:
+	released: u32
+	cancelled: u32
+	verdict: u32
+	work: u32
+	inspection: u32
+
+pub record AtAppCallWork:
+	keys: u32
+	turns: u32
+	ticket_visits: u32
+
+pub record AtAppCallInspection:
+	calls: u32
+	turns: u32
+
+pub record AtAppCallTurn:
+	index: u64
+	cause: u32
+	reads: u32
+	writes: u32
+	verdict: u32
+	released: u32
+	cancelled: u32
+	url: u32
+
+// tag in declaration order from 0. Engine, Native.
+pub record AtAppCallCause:
+	tag: u32
+	payload: u32
+
+// tag in declaration order from 0. Event.
+pub record AtNativeCause:
+	tag: u32
+	payload: u32
+
+// tag in declaration order from 0. Native, Submit.
+pub record AtNativeInput:
+	tag: u32
+	payload: u32
+
+pub record AtAppCallRecord:
+	ticket: u32
+	target: u32
+	source: u32
+	settled: u32
+
+// tag in declaration order from 0. Compile, Link, LinkWithLaunchAudit, LinkOwn, LinkObserved, LinkOrigin, LinkOriginProbe, OriginLinkSeed, LinkImageFieldProbe, LinkScrollOnlyAutomationSeed, RecordSwift, PrepareAndLink.
+pub record AtBuildAction:
+	tag: u32
+	payload: u32
+
+pub record AtRequestFlag:
+	value: u8
+
+pub record AtListFlag:
+	value: u8
+
+pub record AtBuilding:
+	path: u32
+
+pub record AtDiagnostic:
+	id: u32
+	message: u32
+	lost: u32
+	fix: u32
+	location: u32
+
+pub record AtArtifact:
+	path: u32
+	bytes: u64
+	revision: u32
+
+pub record AtCommand:
+	program: u32
+	arguments: u32
+	directory: u32
+	environment: u32
+	stdout_bytes: u32
+	stderr_bytes: u32
+	exit_code: i32
+
+pub record AtLease:
+	generation: u64
+	slot: u32
+	held: u8

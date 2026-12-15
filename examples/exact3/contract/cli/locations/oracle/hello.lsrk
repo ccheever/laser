@@ -28,6 +28,15 @@ fn cli_loc_hello(plan,text,expected,verified,selection: Slice[u8],line,col,last,
 	if cli_source_map_selection_table(table: expected,selections: b"",edit dst: dst.as_mut_slice())!=as_i64(selection.len): return false
 	if not dst.as_slice().eq_at(0,selection): return false
 	if cli_source_map_development_table(plan:,data: input,sources: meta.as_slice(),sites: sites.as_slice(),files: rev,edit dst: dst.as_mut_slice().take_mut(85))!=-1: return false
+	var kind: FixedArray[u32,4]=fixed_new()
+	kind[0]=4
+	kind[1]=8
+	kind[3]=1
+	if cli_loc_snapshot(plan:,data: input,sources: meta.as_slice(),meta: kind.as_slice(),sites: sites.as_slice(),uses: true,revision: true,edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	kind[2]=1
+	if cli_loc_snapshot(plan:,data: input,sources: meta.as_slice(),meta: kind.as_slice(),sites: sites.as_slice(),uses: true,revision: true,edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if dst.as_slice().eq_at(0,expected): return false
 	meta[0]=end
 	meta[1]=0
 	if cli_source_map_development_table(plan:,data: input,sources: meta.as_slice(),sites: sites.as_slice(),files: rev,edit dst: dst.as_mut_slice())!=-8: return false

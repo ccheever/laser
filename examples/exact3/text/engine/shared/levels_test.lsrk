@@ -1,0 +1,23 @@
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_resolve, te_level_get
+
+@export_abi
+fn test_te_level_rows() -> bool:
+	var rows: Arena[TeLevelRow]=arena_new(0)
+	if te_level_get(rows:, base: 1, index: 77)!=1: return false
+	if te_level_add(edit rows:, original: 23, resolved: 0, level: 0): return false
+	if te_level_add(edit rows:, original: 0, resolved: 23, level: 0): return false
+	if te_level_add(edit rows:, original: 0, resolved: 0, level: 127): return false
+	if not te_level_add(edit rows:, original: 22, resolved: 22, level: 126): return false
+	if te_level_get(rows:, base: 0, index: 0)!=126: return false
+	if te_level_get(rows:, base: 0, index: 1)!=255: return false
+	if te_level_get(rows:, base: 0, index: 4294967296)!=255: return false
+	if te_level_resolve(edit rows:, index: 1, resolved: 1, level: 0): return false
+	if te_level_resolve(edit rows:, index: 0, resolved: 23, level: 1): return false
+	if te_level_resolve(edit rows:, index: 0, resolved: 0, level: 127): return false
+	if not te_level_resolve(edit rows:, index: 0, resolved: 1, level: 255): return false
+	if rows.len<1: return false
+	let r=rows.at(0)
+	if r.original!=22 or r.resolved!=1 or r.level!=255: return false
+	if not te_level_resolve(edit rows:, index: 0, resolved: 22, level: 126): return false
+	if not te_level_add(edit rows:, original: 1, resolved: 1, level: 255): return false
+	return te_level_get(rows:, base: 0, index: 0)==126 and te_level_get(rows:, base: 0, index: 1)==255

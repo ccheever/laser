@@ -1,0 +1,26 @@
+from "listener_commands.lsrk" import TuiListenerCommandsRow, tui_listener_commands_create, tui_listener_commands_find, tui_listener_commands_edit
+
+pub fn test_tui_listener_commands_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiListenerCommandsRow]=arena_new(0)
+	var full: Arena[TuiListenerCommandsRow]=arena_new(1)
+	var item=TuiListenerCommandsRow(owner: 1, token: 1, kind: 1, server_id: 1, listener: 1, scheme_host: 1, policy: 1, connections: 1, request_limit: 1, budget: 1, max_buffer: 1, shutdown: 1, events: 1, wake: 1, next_request: 1)
+	if tui_listener_commands_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_listener_commands_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_listener_commands_create(edit rows:,item:)!=0: return false
+	if tui_listener_commands_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_listener_commands_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_listener_commands_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.kind=2
+	item.owner=2
+	if tui_listener_commands_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_listener_commands_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=1: return false
+	if tui_listener_commands_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_listener_commands_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).kind!=2: return false
+	if tui_listener_commands_create(edit rows:,item:)!=2: return false
+	return tui_listener_commands_find(rows:,owner: 1,token: 1)==2 and tui_listener_commands_find(rows:,owner: 1,token: 2)==1

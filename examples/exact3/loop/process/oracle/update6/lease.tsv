@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+process/lease.lsrk	26	1	field==2	false	refused	12	if field==2: return lo_process_invalid_token(edit result:, st:, fallback: 100+tag)
+process/lease.lsrk	112	1	(seen&bit)!=0	false	refused	16	if (seen&bit)!=0: return lo_process_invalid(edit result:, code: 41+bit, cursor: state[0])
+process/lease.lsrk	116	1	!=	==	refused	14	if bit==1 and state[6]!=0: return lo_process_invalid(edit result:, code: 49, cursor: state[0])
+process/lease.lsrk	118	1	!=	==	refused	15	if seen!=3: return lo_process_invalid(edit result:, code: 40+(seen&1), cursor: state[0])
+process/lease.lsrk	142	1	<	<=	SURVIVED	15	if b.len<224 or input.len>b.len-200:
+process/lease.lsrk	148	1	==	!=	refused	13	if end==0 or (end==1 and path[0]==47):
+process/lease.lsrk	330	1	==	!=	refused	13	if tag==1: n=lo_process_put(edit dst:, at: 0, src: b"invalid type: sequence")
+process/lease.lsrk	367	1	code>=100	false	refused	18	if code>=100: n=lo_process_put(edit dst:, at: n, src: b", expected struct Holder")

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+authoring.lsrk	56	1	>	>=	refused	15	if lo-lo!=0.0 or hi-hi!=0.0 or lo>hi or gc_authoring_description_numeric_kind(nodes:, members:, node: a)==0:
+authoring.lsrk	60	1	a>members.len/2 or b>(members.len/2)-a	true	refused	17	if a>members.len/2 or b>(members.len/2)-a: return r
+authoring.lsrk	79	1	todo>0	true	refused	17	if todo>0:
+authoring.lsrk	127	1	and	or	refused	18	if n>8 or (n<8 and (x>>(n*%8))!=0):
+authoring.lsrk	131	1	>	>=	refused	17	if at>dst.len or n>dst.len-at:
+authoring.lsrk	236	1	not	(removed)	refused	16	if not gc_content_word(edit w:, edit dst:, x: as_u64(count), n: 4): return false
+authoring.lsrk	242	1	false	true	refused	16	if not gc_content_string(edit w:, edit dst:, text:, span: assets[j+3], raw: false, name: false): return false
+authoring.lsrk	376	1	or	and	refused	17	if tools.len<3 or role>6: return false

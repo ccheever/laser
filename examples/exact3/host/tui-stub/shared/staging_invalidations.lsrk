@@ -1,0 +1,28 @@
+pub record TuiStagingInvalidationsRow:
+	owner: u64
+	token: u64
+	source: u32
+	all: u32
+	ordinal: u64
+
+pub fn tui_staging_invalidations_create(edit rows: Arena[TuiStagingInvalidationsRow],item: TuiStagingInvalidationsRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_staging_invalidations_find(rows: Arena[TuiStagingInvalidationsRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_staging_invalidations_edit(edit rows: Arena[TuiStagingInvalidationsRow],slot: u32,item: TuiStagingInvalidationsRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

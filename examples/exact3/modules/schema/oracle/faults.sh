@@ -3,9 +3,9 @@ set -eu
 cd "$(dirname "$0")/.."
 source oracle/environment.sh
 export SCHEMA_ORIGINAL="$PWD" SCHEMA_CACHE="$TMPDIR/schema-mutations"
-mkdir -p "$SCHEMA_CACHE"
+mkdir -p "$SCHEMA_CACHE/shared"
 : > "$SCHEMA_CACHE/outcomes"
-if [ "$#" -eq 0 ]; then set -- *.lsrk; fi
+if [ "$#" -eq 0 ]; then set -- *.lsrk shared/*.lsrk; fi
 for SCHEMA_FILE in "$@"; do
     export SCHEMA_FILE
     echo "$SCHEMA_FILE"

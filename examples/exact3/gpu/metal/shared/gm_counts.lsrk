@@ -1,0 +1,48 @@
+from "shared.lsrk" import GmCounters
+
+// The field order is the frozen MetalCounters declaration in lib.rs.
+// Use a distinct result row so both snapshots remain available.
+@export_abi
+pub fn gm_counts_since(edit delta: GmCounters, now, before: GmCounters) -> bool:
+	delta.command_buffers_created=now.command_buffers_created-before.command_buffers_created
+	delta.command_buffers_committed=now.command_buffers_committed-before.command_buffers_committed
+	delta.encoders_opened=now.encoders_opened-before.encoders_opened
+	delta.draws=now.draws-before.draws
+	delta.bind_group_lookups=now.bind_group_lookups-before.bind_group_lookups
+	delta.pipeline_sets=now.pipeline_sets-before.pipeline_sets
+	delta.resource_binds=now.resource_binds-before.resource_binds
+	delta.size_uploads=now.size_uploads-before.size_uploads
+	delta.allocations=now.allocations-before.allocations
+	delta.staging_allocations=now.staging_allocations-before.staging_allocations
+	delta.upload_bytes_logical=now.upload_bytes_logical-before.upload_bytes_logical
+	delta.pipelines_created=now.pipelines_created-before.pipelines_created
+	delta.libraries_loaded=now.libraries_loaded-before.libraries_loaded
+	delta.presents=now.presents-before.presents
+	delta.presents_skipped=now.presents_skipped-before.presents_skipped
+	delta.present_scan_commands=now.present_scan_commands-before.present_scan_commands
+	delta.events_signaled=now.events_signaled-before.events_signaled
+	delta.objects_retired=now.objects_retired-before.objects_retired
+	return true
+
+@export_abi
+pub fn gm_counts_add(edit row: GmCounters, field: u32, amount: u64) -> bool:
+	requires field<18
+	if field==0: row.command_buffers_created=row.command_buffers_created+amount
+	if field==1: row.command_buffers_committed=row.command_buffers_committed+amount
+	if field==2: row.encoders_opened=row.encoders_opened+amount
+	if field==3: row.draws=row.draws+amount
+	if field==4: row.bind_group_lookups=row.bind_group_lookups+amount
+	if field==5: row.pipeline_sets=row.pipeline_sets+amount
+	if field==6: row.resource_binds=row.resource_binds+amount
+	if field==7: row.size_uploads=row.size_uploads+amount
+	if field==8: row.allocations=row.allocations+amount
+	if field==9: row.staging_allocations=row.staging_allocations+amount
+	if field==10: row.upload_bytes_logical=row.upload_bytes_logical+amount
+	if field==11: row.pipelines_created=row.pipelines_created+amount
+	if field==12: row.libraries_loaded=row.libraries_loaded+amount
+	if field==13: row.presents=row.presents+amount
+	if field==14: row.presents_skipped=row.presents_skipped+amount
+	if field==15: row.present_scan_commands=row.present_scan_commands+amount
+	if field==16: row.events_signaled=row.events_signaled+amount
+	if field==17: row.objects_retired=row.objects_retired+amount
+	return true

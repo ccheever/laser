@@ -1,0 +1,281 @@
+
+// Exact ABI words of the interim protocol, as oracle/adapter/interim.rs
+// reads them. Loans start with garbage so a missed or misplaced write shows.
+pub fn test_la_scene_interim_words() -> bool:
+	facets fuel
+	var space: FixedArray[u64, 37]=fixed_new()
+	space[0]=0
+	space[1]=4294967173
+	space[2]=2
+	space[34]=77
+	if not la_scene_root(edit words: space.as_mut_slice()): return false
+	var state: FixedArray[u64, 11]=fixed_new()
+	for i in 0..<11:
+		state[i]=99
+	if la_interim_job_new(edit state: state.as_mut_slice(), base: 5, live: 3, node: 4, env: 77, space: space.as_slice()): return false
+	if la_interim_job_new(edit state: state.as_mut_slice(), base: 5, live: 3, node: 3, env: 77, space: space.as_slice().take(36)): return false
+	if la_interim_job_new(edit state: state.as_mut_slice(), base: 5, live: 3, node: 3, env: 78, space: space.as_slice()): return false
+	if state[0]!=99: return false
+	// The last word, the writing direction, is part of the comparison.
+	space[36]=1
+	if la_interim_job_new(edit state: state.as_mut_slice(), base: 5, live: 3, node: 3, env: 77, space: space.as_slice()): return false
+	space[36]=0
+	if not la_interim_job_new(edit state: state.as_mut_slice(), base: 5, live: 3, node: 3, env: 77, space: space.as_slice()): return false
+	if state[0]!=5 or state[1]!=3 or state[2]!=1 or state[3]!=0 or state[4]!=99 or state[5]!=99: return false
+	if la_interim_job_step(edit state: state.as_mut_slice(), remaining: 0, spent: 6): return false
+	if state[2]!=1 or state[4]!=99: return false
+	if not la_interim_job_step(edit state: state.as_mut_slice(), remaining: 5, spent: 6): return false
+	if state[2]!=2 or state[3]!=0 or state[4]!=4 or state[5]!=7 or state[6]!=99: return false
+	if la_interim_job_step(edit state: state.as_mut_slice(), remaining: 5, spent: 6): return false
+	var releases: FixedArray[u64, 2]=fixed_new()
+	releases[0]=9
+	releases[1]=9
+	state[3]=4294967304
+	la_interim_job_drop(edit state: state.as_mut_slice(), edit releases: releases.as_mut_slice())
+	return releases[0]==5 and releases[1]==4294967304 and state[0]==0 and state[1]==3 and state[2]==0 and state[3]==0 and state[4]==4
+
+// Saturating parent-relative offsets at both ends of i64.
+pub fn test_la_scene_delta_ends() -> bool:
+	facets fuel
+	let bits: u64=9223372036854775808
+	let low=as_i64(bits)
+	if la_scene_delta(child: low, parent: 1)!=LU_MIN: return false
+	if la_scene_delta(child: 9223372036854775807, parent: -1)!=LU_MAX: return false
+	if la_scene_delta(child: low, parent: 0)!=LU_MIN: return false
+	if la_scene_delta(child: 5, parent: 0)!=5: return false
+	if la_scene_delta(child: -3, parent: 2)!=-5: return false
+	return la_scene_delta(child: 2147483648, parent: 1)==2147483647
+
+// Each plan refusal on its own, then a chain of four rows whose runs all
+// differ, with reuse found through the previous walk by node and index.
+pub fn test_la_scene_plan_words() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 11]=fixed_new()
+	var row: FixedArray[u64, 20]=fixed_new()
+	var plan: FixedArray[u64, 20]=fixed_new()
+	var zero: FixedArray[u64, 1]=fixed_new()
+	state[1]=10
+	row[0]=10
+	row[5]=11
+	row[6]=3
+	row[7]=4294967296
+	row[8]=4
+	row[9]=7
+	row[10]=12
+	row[12]=4294967297
+	row[15]=11
+	row[16]=2
+	row[17]=4294967298
+	row[19]=4294967295
+	if la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice(), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice()): return false
+	state[2]=2
+	if la_interim_plan(edit state: state.as_mut_slice().take_mut(10), published: row.as_slice(), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice()): return false
+	if la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice(), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice().take_mut(19)): return false
+	if la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice().take(19), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice()): return false
+	// A parent word above the 33-bit encoding is malformed.
+	row[17]=8589934592
+	if la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice(), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice()) or state[10]!=3: return false
+	row[17]=4294967298
+	// A previous scene: id 0 is node 10, id 1 is node 11 index 3 at y=7.
+	// Row 3's y of 2^32-1 saturates against its parent's 0.
+	var rows: FixedArray[u64, 52]=fixed_new()
+	var edges: FixedArray[u64, 3]=fixed_new()
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var map: FixedArray[u64, 4]=fixed_new()
+	var records: FixedArray[u64, 44]=fixed_new()
+	var positions: FixedArray[u64, 6]=fixed_new()
+	rows[0]=10
+	rows[4]=1
+	rows[26]=11
+	rows[27]=12884901888
+	edges[0]=1
+	edges[1]=7
+	if la_fresh_walk(rows: rows.as_slice(), edges: edges.as_slice(), root: 0, x: 0, y: 0, edit stack: stack.as_mut_slice(), edit map: map.as_mut_slice(), edit records: records.as_mut_slice(), edit positions: positions.as_mut_slice())!=2: return false
+	if positions[4]!=7 or positions[5]!=1: return false
+	// The caller zeroes the run counters; the rest of each row may hold garbage.
+	for i in 0..<4:
+		plan[i*5]=0
+		plan[i*5+1]=0
+		plan[i*5+2]=55
+		plan[i*5+3]=55
+		plan[i*5+4]=55
+	for i in 0..<11:
+		state[i]=99
+	state[1]=10
+	state[2]=2
+	if not la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice(), previous: records.as_slice(), positions: positions.as_slice(), map: map.as_slice(), edit plan: plan.as_mut_slice()): return false
+	if state[6]!=4 or state[7]!=1 or state[8]!=1 or state[9]!=1 or state[10]!=3: return false
+	// Runs 0..1, 1..2, 2..3, 3..3. Row 1 reuses id 1, row 0 id 0, row 3 nothing.
+	if plan[0]!=0 or plan[1]!=1 or plan[5]!=1 or plan[6]!=2 or plan[10]!=2 or plan[11]!=3 or plan[15]!=3 or plan[16]!=3: return false
+	if plan[2]!=4294967296 or plan[7]!=4294967297 or plan[12]!=0 or plan[17]!=0: return false
+	if plan[8]!=la_graph_xy(x: 4, y: 7) or plan[18]!=la_graph_xy(x: 0, y: 2147483647): return false
+	var req: FixedArray[u64, 5]=fixed_new()
+	var children: FixedArray[u64, 6]=fixed_new()
+	var expect: FixedArray[u64, 20]=fixed_new()
+	// index, start, end, prior, root bit for rows 3, 2, 1, 0.
+	expect[0]=3
+	expect[1]=3
+	expect[2]=3
+	expect[5]=2
+	expect[6]=2
+	expect[7]=3
+	expect[10]=1
+	expect[11]=1
+	expect[12]=2
+	expect[13]=4294967297
+	expect[16]=0
+	expect[17]=1
+	expect[18]=4294967296
+	expect[19]=1
+	for k in 0..<4:
+		for i in 0..<5:
+			req[i]=88
+		if not la_interim_next(state: state.as_slice(), plan: plan.as_slice(), edit request: req.as_mut_slice()): return false
+		for i in 0..<5:
+			if req[i]!=expect[k*5+i]: return false
+		let done=la_interim_installed(edit state: state.as_mut_slice(), published: row.as_slice(), edit plan: plan.as_mut_slice(), edit children: children.as_mut_slice(), id: 20+as_u32(k))
+		if done!=(k==3) or state[6]!=3-as_u64(k): return false
+	if la_interim_next(state: state.as_slice(), plan: plan.as_slice(), edit request: req.as_mut_slice()): return false
+	if state[2]!=0 or state[3]!=4294967319: return false
+	return children[0]==22 and children[1]==plan[8] and children[2]==21 and children[3]==plan[13] and children[4]==20 and children[5]==plan[18]
+
+// One fragment with a space, an incoming exclusion and an empty break
+// token in the last two words. Words 0 and 1 are padding; word 1 is large
+// so an absent entry read at offset 0 would not fit.
+fn la_scene_canon_fill(edit data: Slice[u64], edit refs: Slice[u64]) -> void:
+	facets fuel
+	for i in 0..<data.len:
+		data[i]=0
+	data[1]=1000
+	data[3]=26
+	data[31]=37
+	data[69]=5
+	data[70]=2
+	data[71]=1
+	data[72]=9
+	data[73]=8
+	for i in 0..<refs.len:
+		refs[i]=0
+	refs[0]=2
+	refs[1]=30
+	refs[2]=69
+	refs[3]=73
+
+fn la_scene_canon_try(root: u32, refs: Slice[u64], edit data: Slice[u64], s, m, t, b: u32) -> bool:
+	facets fuel
+	var stack: FixedArray[u64, 2]=fixed_new()
+	var mapped: FixedArray[u64, 2]=fixed_new()
+	var table: FixedArray[u64, 17]=fixed_new()
+	var buckets: FixedArray[u64, 21]=fixed_new()
+	return la_canonicalize_fragment_tree(root:, refs:, edit data:, edit stack: stack.as_mut_slice().take_mut(s), edit mapped: mapped.as_mut_slice().take_mut(m), edit table: table.as_mut_slice().take_mut(t), edit buckets: buckets.as_mut_slice().take_mut(b))
+
+// Each refusal of la_canonicalize_fragment_tree at its boundary, with the
+// exact fit accepted beside it.
+pub fn test_la_scene_canon_bounds() -> bool:
+	facets fuel
+	var data: FixedArray[u64, 75]=fixed_new()
+	var refs: FixedArray[u64, 8]=fixed_new()
+	let _=la_scene_canon_fill(edit data: data.as_mut_slice(), edit refs: refs.as_mut_slice())
+	if not la_scene_canon_try(root: 0, refs: refs.as_slice().take(7), edit data: data.as_mut_slice(), s: 1, m: 1, t: 16, b: 20): return false
+	for k in 0..<13:
+		let _=la_scene_canon_fill(edit data: data.as_mut_slice(), edit refs: refs.as_mut_slice())
+		var root: u32=0
+		var r: u32=7
+		var s: u32=1
+		var m: u32=1
+		var t: u32=16
+		var b: u32=20
+		var d: u32=75
+		if k==0: r=8
+		if k==1: root=1
+		if k==2: s=0
+		if k==3: m=0
+		if k==4: t=15
+		if k==5: t=5
+		if k==6: b=19
+		if k==7: refs[0]=0
+		if k==8: refs[1]=0
+		// The break token at the last two words claims one payload word.
+		if k==9: data[74]=1
+		// The break token entry starts one and two words too late.
+		if k==10: refs[3]=74
+		if k==11: refs[3]=75
+		// The loan is one word short of the break token entry.
+		if k==12: d=74
+		if la_scene_canon_try(root:, refs: refs.as_slice().take(r), edit data: data.as_mut_slice().take_mut(d), s:, m:, t:, b:): return false
+	// The exact fit again, after every refusal.
+	let _=la_scene_canon_fill(edit data: data.as_mut_slice(), edit refs: refs.as_mut_slice())
+	return la_scene_canon_try(root: 0, refs: refs.as_slice().take(7), edit data: data.as_mut_slice(), s: 1, m: 1, t: 16, b: 20)
+
+// Root 0 has children 1 and 2 from edge word 3; node 2 has children 3 and
+// 4 from edge word 9. Popping node 2 leaves node 1 on the stack, so the
+// stack needs three frames of five words.
+fn la_scene_walk_graph(edit rows: Slice[u64], edit edges: Slice[u64]) -> void:
+	facets fuel
+	for i in 0..<5:
+		rows[i*26]=as_u64(i)+1
+	rows[4]=12884901890
+	rows[56]=38654705666
+	edges[3]=1
+	edges[4]=la_graph_xy(x: 1, y: 2)
+	edges[6]=2
+	edges[7]=la_graph_xy(x: 3, y: 4)
+	edges[9]=3
+	edges[12]=4
+	edges[13]=la_graph_xy(x: -5, y: 6)
+
+fn la_scene_walk_try(rows, edges: Slice[u64], s, m, r, p: u32) -> u32:
+	facets fuel
+	var stack: FixedArray[u64, 15]=fixed_new()
+	var map: FixedArray[u64, 10]=fixed_new()
+	var records: FixedArray[u64, 110]=fixed_new()
+	var positions: FixedArray[u64, 15]=fixed_new()
+	return la_fresh_walk(rows:, edges:, root: 0, x: 0, y: 0, edit stack: stack.as_mut_slice().take_mut(s), edit map: map.as_mut_slice().take_mut(m), edit records: records.as_mut_slice().take_mut(r), edit positions: positions.as_mut_slice().take_mut(p))
+
+pub fn test_la_scene_walk_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 130]=fixed_new()
+	var edges: FixedArray[u64, 15]=fixed_new()
+	let _=la_scene_walk_graph(edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice())
+	if la_scene_walk_try(rows: rows.as_slice(), edges: edges.as_slice(), s: 15, m: 10, r: 110, p: 15)!=5: return false
+	if la_scene_walk_try(rows: rows.as_slice(), edges: edges.as_slice(), s: 14, m: 10, r: 110, p: 15)!=LA_SCENE_NONE: return false
+	if la_scene_walk_try(rows: rows.as_slice(), edges: edges.as_slice(), s: 4, m: 10, r: 110, p: 15)!=LA_SCENE_NONE: return false
+	if la_scene_walk_try(rows: rows.as_slice(), edges: edges.as_slice(), s: 15, m: 0, r: 110, p: 15)!=LA_SCENE_NONE: return false
+	if la_scene_walk_try(rows: rows.as_slice(), edges: edges.as_slice(), s: 15, m: 10, r: 109, p: 15)!=LA_SCENE_NONE: return false
+	if la_scene_walk_try(rows: rows.as_slice(), edges: edges.as_slice(), s: 15, m: 10, r: 110, p: 14)!=LA_SCENE_NONE: return false
+	return la_scene_walk_try(rows: rows.as_slice(), edges: edges.as_slice().take(14), s: 15, m: 10, r: 110, p: 15)==LA_SCENE_NONE
+
+// Each la_apply_receipt refusal alone, beside the exact fit.
+pub fn test_la_scene_apply_limits() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var records: FixedArray[u64, 66]=fixed_new()
+	var map: FixedArray[u64, 3]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	records[1]=1
+	ops[0]=LA_SCENE_INSERT
+	ops[1]=2
+	ops[22]=LA_SCENE_INSERT
+	ops[23]=3
+	for k in 0..<7:
+		state[0]=7
+		state[1]=7
+		state[2]=8
+		state[3]=1
+		var s: u32=4
+		var r: u32=66
+		var m: u32=3
+		var o: u32=44
+		if k==1: s=3
+		if k==2: r=65
+		if k==3: m=2
+		if k==4: o=43
+		if k==5: state[3]=4
+		if k==6: state[1]=6
+		var want: u32=2
+		if k==0: want=0
+		if k==6: want=1
+		if la_apply_receipt(edit state: state.as_mut_slice().take_mut(s), edit records: records.as_mut_slice().take_mut(r), edit map: map.as_mut_slice().take_mut(m), ops: ops.as_slice().take(o))!=want: return false
+		if k==0 and (state[0]!=8 or state[3]!=3): return false
+		if k!=0 and state[0]!=7: return false
+	return true
