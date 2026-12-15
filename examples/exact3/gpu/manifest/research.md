@@ -26,3 +26,12 @@ the binary stream. Three private probes use source extracted from the
 same pin (MD5, Metal library functions and the Metal digest). The initial
 capture had 1,640 calls from 23 tests and extra cases across 30 operations.
 The GPU workspace needed a single locked Cargo fetch for missing dependencies.
+
+[observed] The 1,640-vector native and Wasm passes matched. The first
+195 vector groups and one misuse test passed under laser test. Adding
+123 compression checkpoints from the reference brought this to 319,
+including every byte of the long FIPS input. The final segment pads
+the full stream. A separate full-size comparison guards the seams.
+K owns the checked packed representation. The adapter uses the original
+field declarations as trusted value transport. Structural and semantic
+file checks run inside K before any returned bytes are unpacked.
