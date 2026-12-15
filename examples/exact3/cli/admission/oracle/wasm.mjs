@@ -93,4 +93,102 @@ assert.equal(step(5,0,0),-2)
 set(2,0)
 set(1,1000)
 assert.equal(step(5,0,0),-2)
+
+function verify(fn,answer){
+    const size=answer.length
+    for(const cap of new Set([0,Math.max(size-1,0),size,size+1])){
+        mem[at(9)+cap]=0xcd
+        const n=call(fn(slice(9,cap)))
+        assert.equal(n,cap<size?-1:size)
+        if(n>0)assert.deepEqual(mem.subarray(at(9),at(9)+size),Buffer.from(answer))
+        assert.equal(mem[at(9)+cap],0xcd)
+    }
+}
+const clearRead=()=>mem.fill(0,at(1),at(1)+32)
+function read(bytes,limit,reply=0,count=0,cap=128,words=4){
+    return call(k.laser_xcli_check_read(loan(0,bytes),BigInt(limit),reply,BigInt(count),
+        slice(1,words),slice(2,cap),base+128))
+}
+for(const [kind,...v] of JSON.parse(fs.readFileSync('editor.json'))){
+    switch(kind){
+    case 'id':{
+        const [id,warn,expected]=v
+        assert.equal(k.laser_xcli_check_id(loan(0,id),Number(warn),base+128),0)
+        assert.equal(mem.readUInt32LE(base+128),expected)
+        calls++
+        break
+    }
+    case 'mode':{
+        const [host,target,alias,flags,expected]=v
+        const args=[loan(0,host),loan(1,target),loan(2,alias)]
+        flags.forEach((b,i)=>mem.writeUInt32LE(b,at(3)+4*i))
+        verify(dst=>k.laser_xcli_check(...args,slice(3,6),dst,base+128),expected)
+        assert.equal(call(k.laser_xcli_check(...args,slice(3,5),slice(9,0),base+128)),-2)
+        break
+    }
+    case 'path':{
+        const [path,reply,expected]=v
+        verify(dst=>k.laser_xcli_check_overlay(loan(0,"editor"),loan(1,path),reply,
+            slice(3,512),dst,base+128),expected)
+        break
+    }
+    case 'buffers':{
+        const [s,expected]=v
+        const input=loan(0,s),n=Buffer.byteLength(s)
+        verify(dst=>k.laser_xcli_check_buffers(input,slice(3,n),dst,base+128),expected)
+        if(n)assert.equal(call(k.laser_xcli_check_buffers(input,slice(3,n-1),slice(9,0),base+128)),-1)
+        break
+    }
+    case 'read':{
+        const [s,limit,err]=v
+        clearRead()
+        let pos=0,n=0
+        for(let i=0;i<8;i++){
+            const saved=Buffer.from(mem.subarray(at(1),at(1)+32))
+            const op=read(s.slice(0,pos),limit,0,n)
+            if(op===0){
+                assert.equal(state(0),2)
+                assert.equal(state(1),pos)
+                assert.equal(state(3),err?2:0)
+                if(err){
+                    assert.equal(mem.toString('utf8',at(2),at(2)+state(2)),err)
+                    saved.copy(mem,at(1))
+                    assert.equal(read(s.slice(0,pos),limit,0,n,Buffer.byteLength(err)-1),-1)
+                    assert.deepEqual(mem.subarray(at(1),at(1)+32),saved)
+                }
+                break
+            }
+            assert.equal(op,1)
+            assert.equal(state(2),Math.min(65536,Number(limit)-pos+1))
+            assert.ok(i<7)
+            n=Math.min(1,state(2),s.length-pos)
+            pos+=n
+        }
+        break
+    }
+    default:assert.fail(kind)
+    }
+}
+for(const limit of [65533,65534,65535,65536,65537,16777216]){
+    clearRead()
+    assert.equal(read([],limit),1)
+    assert.equal(state(2),Math.min(65536,limit+1))
+    const before=Buffer.from(mem.subarray(at(1),at(1)+32))
+    assert.equal(read([],limit,1),1)
+    assert.deepEqual(mem.subarray(at(1),at(1)+32),before)
+    assert.equal(read([],limit,2),0)
+    assert.equal(state(3),1)
+    assert.equal(read([],limit),-2)
+}
+clearRead()
+assert.equal(read([],0,0,0,0,3),-1)
+assert.equal(read([],0,1),-2)
+assert.equal(read([1],0,0,1),-2)
+assert.equal(read([],0),1)
+assert.equal(read([],0,3),-2)
+assert.equal(read([1],0,1,1),-2)
+assert.equal(read([1,2],0,0,2),-2)
+assert.equal(read([],0,0,1),-2)
+assert.equal(read([1],0),-2)
+assert.equal(call(k.laser_xcli_check_overlay(loan(0,''),loan(1,'x.contract'),3,slice(3,0),slice(9,0),base+128)),-2)
 console.log(calls)

@@ -56,3 +56,27 @@ The adapter still calls Contract's format_source_at. Its Rust dependency
 owns the actual Slate formatting and any imported style lookup. K owns
 the CLI choices and the replacement. The final JSON value is decoded
 into the Rust operation type. The Rust unit test remains byte-identical.
+
+## Editor input
+
+xcli_check takes six flags in this order, overlays, stdin, TextMate,
+tree-sitter, stdin-as present and target present. It selects refusal
+(0), TextMate (1), tree-sitter (2), overlays (3), stdin (4) or a file
+(5). A refusal includes a length-prefixed message. Modes 3–5 return
+the entry name. xcli_check_id selects the published finding name.
+
+xcli_check_read issues a read into a caller loan and consumes the
+completion. It owns the four progress words until terminal status,
+including retries on interruption. The final word selects a valid
+string, the saved I/O error or a K InvalidData message. The byte limit
+is inclusive. One extra byte proves overflow. The host supplies the
+read operation, the Vec backing the loan and Rust error construction.
+
+xcli_check_buffers validates the entire document before publishing
+a count and pairs of length-prefixed path and source bytes. Zero asks
+the adapter for the original serde diagnostic or an alternate accepted
+representation. A short destination returns −1 and publishes nothing.
+xcli_check_overlay selects refusal, lookup or insertion. The Contract
+session owns path canonicalization, map lifetime and alias lookup.
+Dropping a failed session discards its tentative edits. The compiler,
+grammar generation and the remaining report assembly still run in Rust.

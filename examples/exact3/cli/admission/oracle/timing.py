@@ -1,21 +1,22 @@
-"""Measure formatter commands in alternating Rust/K/Rust triples."""
+"""Measure formatter and editor commands in alternating Rust/K/Rust triples."""
 import json,os,random,statistics,sys
 
-def measure(w,oracle,report,tasks=('check','write'),output='bench.json'):
+def measure(w,oracle,report,tasks=('check','write','stdin','buffers','invalid'),output='bench.json'):
     previous=os.getcwd()
     os.chdir(w)
     rng=random.Random(20261215)
     median=statistics.median
     results={k:report[k] for k in ('compiler','exact3','rustc','host')}
     for task in tasks:
-        repeat={'check':128,'write':8}[task]
+        repeat={'check':128,'write':8,'stdin':64,'buffers':32,'invalid':32}[task]
         samples=[]
         for i in range(15):
             sample={}
             order=['rust','adapter','control']
             if i%2: order.reverse()
             for variant in order:
-                program=str(w/('kfmt' if variant=='adapter' else 'stockfmt'))
+                suite='fmt' if task in ('check','write') else 'stream'
+                program=str(w/(('k' if variant=='adapter' else 'stock')+suite))
                 with (w/'time').open('w') as f:
                     child=os.posix_spawn(program,[program,task],os.environ,
                         file_actions=[(os.POSIX_SPAWN_DUP2,f.fileno(),1)])

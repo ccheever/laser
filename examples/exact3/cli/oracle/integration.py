@@ -1,5 +1,6 @@
 """Put only the runtime adapter and generated ABI into an isolated Cargo tree."""
 import csv
+import sys
 import os
 import re
 import shutil
@@ -105,6 +106,13 @@ def install(oracle, work, dest):
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
     install_fix(oracle,src)
+    admission=oracle.parent/'admission/oracle'
+    sys.path.insert(0,str(admission))
+    try:
+        from install_check import install as install_check
+        install_check(admission,src/'ops/check.rs')
+    finally:
+        sys.path.pop(0)
     fmt=src/'ops/fmt.rs'
     original=fmt.read_text()
     fmt.write_text((oracle.parent/'admission/oracle/adapter/fmt.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
@@ -193,9 +201,12 @@ def compare_suites(oracle, work, tree):
     assert (dest/'cli/src/parse.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
     fmt=(tree/'cli/src/ops/fmt.rs').read_text()
     assert (dest/'cli/src/ops/fmt.rs').read_text().endswith(fmt[fmt.index('#[cfg(test)]'):])
+    check=(tree/'cli/src/ops/check.rs').read_text()
+    assert (dest/'cli/src/ops/check.rs').read_text().endswith(check[check.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
+                               'cli/src/ops/check.rs', 'cli/src/ops/check_overlays.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs',

@@ -54,3 +54,30 @@ nine argument words easier to audit. Shared value records work inside
 K. This boundary still has to cross the generated host ABI. No new
 language feature is necessary for this slice. The lane brief excludes
 external reviewers. The design panel seats remain open.
+
+## Input from editors
+
+[observed] The stock and adapted check handler agreed on 17 requests
+including malformed flag combinations and the two grammar outputs.
+The comparison hashes the serialized result, text, findings, next steps
+and artifacts together. The remaining 109 cases compare warning and
+error names, bounded reads, UTF-8 errors, five large read sizes and
+54 buffer sets, including duplicate paths through a symlink. The
+three-arm suite has 156 editor cases. The two suites together reach
+9,775 Wasm calls. All 24 seeded editor changes were refused.
+
+[observed] The generated comparison agreed on one million typed buffer
+decodes and path checks, with 560,891 accepted sets and 500,345 paths
+with the required extension. Keeping the path relative until the
+extension check matters for empty names and dot components. A serde
+struct may be a sequence with fields in declaration order. The K
+decoder accepts these in addition to explicit keys. Rust still formats
+errors for rejected input. Producing exact diagnostics for malformed
+JSON and all rejected shapes remains open.
+
+[observed] The first adapter installation replaced an expression inside
+its own newly added input function. Rust reported E0425 for check::run.
+Matching the original multiline target binding fixed the splice. A fresh
+stock and adapter run reproduced all 126 saved answers. Cargo emitted
+build dependencies after the release versions of serde and exact_schema.
+The harness selects the optimized artifacts to keep the ABI consistent.
