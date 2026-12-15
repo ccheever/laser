@@ -204,3 +204,17 @@ The first overlay extraction retained a duplicate Kotlin function after an
 indented Swift closing brace. Cargo failed with E0428 and E0425 for
 kotlin_header, kotlin_native and native_slice. The repaired extraction
 passed 34 schema and 6 receipts tests with the same K source and vector hashes.
+
+## Manifest reads
+
+Rust supplies app.json bytes in response to a K read request for nonempty
+grants or permissions. K validates raw JSON with base, decodes escaped strings
+into local rows and retains the last occurrence of each object key. It owns
+route validation, scheme case folding and filtering, Apple purpose trimming,
+Mac fallback and Android permission insertion order. The harness checks
+48 cases in an isolated app directory. The suite reached 451 vectors and
+96 mutations plus both linked suites. Missing file and invalid JSON diagnostics
+remain weaker than Rust. File access uses the existing child helper, and
+base_accept returns only a boolean. Malformed JSON returns "invalid JSON"
+without the source position or the detailed serde_json reason. This limits
+the scope of the Apple claim even though the valid JSON projections agree.

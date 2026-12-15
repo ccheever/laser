@@ -34,3 +34,6 @@ declaration.lsrk
 generated.lsrk
 native.lsrk
 names.lsrk
+manifest.lsrk
+apple.lsrk
+permissions.lsrk

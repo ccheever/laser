@@ -82,6 +82,10 @@ def replay(i,v):
     if name in ('solve_closure','target_schema_digest','host_support_table_generate','release_check'):
         size+=len(src)*3
     if name.startswith(('generate_kotlin','generate_swift6','generate_rust')): size+=len(src)*2
+    if name in ('protocol_routes','apple_access','android_permissions'):
+        prep=f'  var work: FixedArray[u8, {max(16, len(src)*5)}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), '
+        size=max(size, len(src)*2)
     if name=='export_declaration_json':
         size=max(size,len(src)*2,256)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'

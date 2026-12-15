@@ -293,3 +293,44 @@ fn files(result:Result<String,String>)->Result<Vec<GeneratedFile>,String> {
     let mut v=files(k::call(k::ms_{name},&(schema,{parts}).ms_bytes()))?;
     Ok('''+('v' if package else 'v.pop().unwrap()')+')\n}\n'
     cg.write_text(public)
+    body=local.read_text()+'''
+fn manifest_call(f:fn(&[u8],&mut[u8],&mut[u8])->Result<i64,k::LaserError>,input:&[u8])->Result<String,String>{
+    k::call(|s,d|{let mut work=vec![0;d.len()];f(s,&mut work,d)},input)
+}
+fn manifest_completion(app:&Path)->Result<String,String> {
+    fs::read_to_string(child(app,"app.json")?).map_err(|e|e.to_string())
+}
+'''
+    local.write_text(replace(body,'android_permissions','''pub fn android_permissions(app:&Path,schema:&mut ModuleSchema,names:&[String])->Result<(),String>{
+    let run=|raw:Option<&str>|manifest_call(k::ms_android_permissions,&(&schema.package_id,&schema.slices,names,raw).ms_bytes());
+    let result=match run(None) {
+        Err(v) if v=="read:app.json"=>run(Some(&manifest_completion(app)?)),
+        other=>other
+    }?;
+    for name in k::fields(&result) {schema.slices[0].contributions.push(BundleContribution::AndroidPermission{name});}
+    Ok(())
+}'''))
+    apple=src/'local/apple.rs'
+    apple.write_text(replace(apple.read_text(),'apple_access','''pub fn apple_access(app:&Path,id:&str,target:Target,required:&[GrantSpec])->Result<AppleAccess,String>{
+    let run=|raw:Option<&str>|manifest_call(k::ms_apple_access,&(id,target,required,raw).ms_bytes());
+    let result=match run(None) {
+        Err(v) if v=="read:app.json"=>run(Some(&manifest_completion(app)?)),
+        other=>other
+    }?;
+    let mut r=AppleAccess::default();
+    let mut v=k::fields(&result).into_iter();
+    if let Some(len)=v.next() {
+        r.names=v.by_ref().take(len.parse().unwrap()).collect();
+        for key in ["NSCameraUsageDescription","NSMicrophoneUsageDescription"] {
+            let value=v.next().unwrap();
+            if !value.is_empty() {r.purposes.insert(key.into(),value);}
+        }
+        r.schemes=v.collect();
+    }
+    Ok(r)
+}'''))
+    release.write_text(replace(release.read_text(),'protocol_routes','''pub fn protocol_routes(app:&Path)->Result<BTreeMap<String,String>,String>{
+    let raw=app.join("app.json").try_exists().map_err(|e|e.to_string())?.then(||manifest_completion(app)).transpose()?;
+    let result=manifest_call(k::ms_protocol_routes,&raw.ms_bytes())?;
+    Ok(k::fields(&result).chunks_exact(2).map(|r|(r[0].clone(),r[1].clone())).collect())
+}'''))

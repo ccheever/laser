@@ -30,6 +30,7 @@ fn main() {
     generated_cases();
     harvested_native();
     native_cases();
+    manifest_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -602,4 +603,82 @@ fn generate_rust(m:&ModuleSchema,slice:&str)->Result<codegen::GeneratedFile,Stri
     let expected=result.as_ref().map(|files|fields([files.relative_path.clone(),files.content.clone()])).map_err(Clone::clone);
     vector("generate_rust",(m,&[slice][..],"").ms_bytes(),expected);
     result
+}
+
+fn manifest_cases() {
+    use std::fs;
+    let app=std::env::temp_dir().join(format!("manifest-cases-{}",std::process::id()));
+    fs::create_dir(&app).unwrap();
+    let path=app.join("app.json");
+    let routes=|v:Option<String>|{
+        if let Some(raw)=&v {fs::write(&path,raw).unwrap();}
+        let expected=local::protocol_routes(&app).map(|m|fields(m.into_iter().flat_map(|(k,v)|[k,v])));
+        vector("protocol_routes",v.ms_bytes(),expected);
+    };
+    routes(None);
+    routes(Some("{}".into()));
+    for handlers in [json!(false),json!([]),json!([{}]),json!([{"protocol":"Shop+Demo","url":"/receipt?from=%s"}]),
+        json!([{"protocol":"shop+demo","url":"/order/%s"}]),
+        json!([{"protocol":"Demo","url":"/%s"},{"protocol":"demo","url":"/other/%s"}]),
+        json!([{"protocol":"shop","url":"/%s","distribution_only":true}]),
+        json!([{"protocol":"x","url":"/%s","distribution_only":0}]),
+        json!([{"protocol":"Z","url":"/%s"},{"protocol":"a","url":"/s/%s"},{"protocol":"http","url":"/nav/%s"}])] {
+        routes(Some(json!({"packages":["local/scanner","local/barcode"],"protocol_handlers":handlers}).to_string()));
+    }
+    for bad in ["//domain/%s","/open/%s#fragment","/empty","/%s/%s","/\n%s","/\\%s","/\u{2029}%s"] {
+        routes(Some(json!({"protocol_handlers":[{"protocol":"demo","url":bad}]}).to_string()));
+    }
+    let cap=|s:&str|GrantSpec::Capability{name:s.into()};
+    let apple=|target:Target,grants:&[GrantSpec],manifest:serde_json::Value|{
+        let raw=manifest.to_string();
+        fs::write(&path,&raw).unwrap();
+        let id="local/scanner";
+        let expected=local::apple_access(&app,id,target,grants).map(|a|{
+            if grants.is_empty() {return String::new()}
+            let mut v=vec![a.names.len().to_string()];
+            v.extend(a.names);
+            for k in ["NSCameraUsageDescription","NSMicrophoneUsageDescription"] {
+                v.push(a.purposes.get(k).cloned().unwrap_or_default());
+            }
+            v.extend(a.schemes);
+            fields(v)
+        });
+        vector("apple_access",(id,target,grants,&raw).ms_bytes(),expected);
+    };
+    apple(Target::Ios,&[],json!({}));
+    apple(Target::Ios,&[cap("media.camera")],json!({}));
+    apple(Target::Ios,&[GrantSpec::UrlOrigin{capability:"x".into(),arg:"url".into()}],json!({}));
+    let grants=[cap("media.camera"),cap("auth.redirect")];
+    for (camera,mic,scheme) in [("Scan","Input","auth"),("Scan","Updated","auth"),("Scan","Input","changed"),
+        ("Other","Input","auth"),("","Input","auth"),("Scan","Input","")] {
+        apple(Target::Ios,&grants,json!({"packages":["local/scanner"],"grants":["media.camera","auth.redirect"],
+           "host":{"ios":{"urlSchemes":[scheme]}},"apple":{"permissions":{"NSCameraUsageDescription":camera,"NSMicrophoneUsageDescription":mic}}}));
+    }
+    apple(Target::Macos,&[cap("media.microphone")],json!({"grants":["media.microphone"],"apple":{"permissions":{"NSMicrophoneUsageDescription":"  ü\r\n "}}}));
+    for target in [Target::Ios,Target::Macos] {
+        for scheme in ["http","HTTPS","auth/return","1auth","","RET","ret"] {
+            apple(target,&[cap("auth.redirect")],json!({"packages":["local/scanner"],"grants":["auth.redirect"],
+                "host":{(target.as_str()):{"urlSchemes":[scheme]}},
+                "protocol_handlers":[{"protocol":"ret","url":"/callback/%s"},{"protocol":"shop","url":"/nav/%s"}]}));
+        }
+    }
+    apple(Target::Macos,&[cap("auth.redirect")],json!({"grants":["auth.redirect"],
+         "protocol_handlers":[{"protocol":"Ret","url":"/return/%s"}]}));
+    let mut schema=sample_media_schema();
+    schema.package_id="local/barcode".into();
+    schema.slices[0].contributions.clear();
+    let grant="android.permission.CAMERA".to_string();
+    for (names,doc) in [(vec![grant.clone()],json!({"packages":["local/barcode","local/scanner"]})),
+        (vec![grant.clone()],json!({"packages":["local/barcode"],"android":{"permissions":[grant]}})),
+        (vec![grant.clone(),grant.clone()],json!({"android":{"permissions":[grant]}})),
+        (vec!["".into()],json!({"android":{"permissions":[""]}})),(vec![],json!({}))] {
+        let raw=doc.to_string();
+        fs::write(&path,&raw).unwrap();
+        let input=(&schema.package_id,&schema.slices,&names,&raw).ms_bytes();
+        let first=schema.slices[0].contributions.len();
+        let expected=local::android_permissions(&app,&mut schema,&names).map(|_|fields(
+            schema.slices[0].contributions[first..].iter().map(|v| match v {BundleContribution::AndroidPermission{name}=>name.clone(),_=>unreachable!()})));
+        vector("android_permissions",input,expected);
+    }
+    fs::remove_dir_all(app).unwrap();
 }

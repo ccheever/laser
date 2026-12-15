@@ -85,3 +85,12 @@ generate_kotlin_package	both generate the file	both generate file
 generate_kotlin_package	is named twice	is repeated
 generate_swift6_package	its slices are	declared slices are
 reachable_types_is_empty	value: ms_num(s:, p: 5)==0	value: ms_num(s:, p: 5)!=0
+protocol_routes	if seen: return false	if seen: return true
+protocol_routes	or v[1]==47	or v[1]==48
+protocol_routes	or cp==35	or cp==36
+protocol_routes	if ms_case_cmp(s:, a: name, b: ms_get	if 1==0 and ms_case_cmp(s:, a: name, b: ms_get
+apple_access	media.microphone	media.sound
+apple_access	if fallback:	if false:
+apple_access	not ms_scheme_ok(s:, p:) or ms_browser(s:, p:)	not ms_scheme_ok(s:, p:) or false
+android_permissions	if s.read_u32_le(p)==1 or not ms_has_string	if s.read_u32_le(p)==1 and not ms_has_string
+android_permissions	and not ms_permission_exists	and ms_permission_exists
