@@ -1,0 +1,353 @@
+// Generated differential. All answers come from the stock Cargo example.
+#[allow(dead_code, unused_imports)]
+mod k {
+    include!(env!("TERM_BINDINGS"));
+}
+mod decoder {
+    use exact_terminal::{Key, MouseEvent, MouseKind, TermInput};
+    include!("decoder.inc");
+    pub fn parse(spec: &str) -> Key {
+        project(
+            crate::k::term_keys_key_parse(spec.as_bytes()).unwrap(),
+            spec,
+        )
+    }
+}
+struct Seed(u64);
+impl Seed {
+    fn next(&mut self) -> u32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 as u32
+    }
+    fn pick<'a, T>(&mut self, vals: &'a [T]) -> &'a T {
+        &vals[self.next() as usize % vals.len()]
+    }
+}
+
+fn stream(i: usize, seed: &mut Seed) -> Vec<u8> {
+    let mut buf = Vec::new();
+    let n = seed.next() % 5;
+    for _ in 0..n {
+        let a = seed.next();
+        let b = seed.next() % 256;
+        match seed.next() % 16 {
+            0 => buf.push(a as u8),
+            1 => buf.extend_from_slice(format!("\x1b[{};{b}u", a % 65537).as_bytes()),
+            2 => buf.extend_from_slice(format!("\x1b[<{};{b};{}M", a % 68, a >> 16).as_bytes()),
+            3 => buf.extend_from_slice(format!("\x1b[1;{}:{}A", a % 18, b % 5).as_bytes()),
+            4 => buf.extend_from_slice(b"\x1b[200~"),
+            5 => buf.extend_from_slice(b"\x1b[201~"),
+            6 => buf.extend_from_slice(&[27, b'O', a as u8]),
+            7 => buf.extend_from_slice(&[27, b'[', a as u8, b as u8]),
+            8 => buf.extend_from_slice(&[27, b']', a as u8, b as u8, 7]),
+            9 => buf.extend_from_slice(&[27, a as u8]),
+            10 => buf.extend_from_slice(&[a as u8, b as u8, 0x7f]),
+            11 => buf.extend_from_slice("日\u{301}🙂".as_bytes()),
+            12 => buf.extend_from_slice(&[27, 27, 13, 10]),
+            13 => buf.extend_from_slice(&[27, b'P', b'q', a as u8, 0x9c]),
+            14 => buf.extend_from_slice(&[0xe2, 0x82, a as u8]),
+            _ => buf.extend_from_slice(&[27, b'[', b'1', b';', b'1', b'R']),
+        }
+    }
+    if i < 256 {
+        buf = vec![i as u8];
+    }
+    if (256..512).contains(&i) {
+        buf = vec![27, 91, i as u8];
+    }
+    if i % 8192 == 0 {
+        buf.extend_from_slice(
+            b"\x1b[1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1A",
+        );
+    }
+    buf
+}
+fn keyboard(count: usize) {
+    let mut seed = Seed(0xb70f4720);
+    let mut tried = 0;
+    for i in 0..count {
+        let bytes = stream(i, &mut seed);
+        let mut stock = exact_terminal::Decoder::new();
+        let mut k = decoder::Decoder::new();
+        let expect = seed.next() % 2 == 1;
+        stock.set_expect_cursor_pos(expect);
+        k.set_expect_cursor_pos(expect);
+        let split = seed.next() as usize % (bytes.len() + 1);
+        for chunk in [&bytes[..split], &bytes[split..], b"\x1b[201~Z"] {
+            let left = stock.feed(chunk);
+            let right = k.feed(chunk);
+            assert_eq!(
+                (&left, stock.has_pending_escape(), stock.is_in_interaction()),
+                (&right, k.has_pending_escape(), k.is_in_interaction()),
+                "case {i} split {split} want CPR {expect} input {bytes:02x?} chunk {chunk:02x?}"
+            );
+            if seed.next() % 8 == 0 {
+                assert_eq!(
+                    stock.flush_escape(),
+                    k.flush_escape(),
+                    "case {i} {bytes:02x?}"
+                );
+            }
+        }
+        tried += 1;
+    }
+    println!("decoder {tried}");
+}
+use exact_terminal::{grid, Key, PixelFormat, RasterMode, ScaleFit};
+include!("osc.inc");
+#[allow(dead_code)]
+mod images {
+    include!("image_private.inc");
+    pub fn header(bytes: &[u8]) -> u64 {
+        admitted_header(bytes).map_or(0, |(w, h)| u64::from(w) << 32 | u64::from(h))
+    }
+}
+fn limits() {
+    for n in (1 << 20) - 4..=(1 << 20) + 1 {
+        let mut bytes = b"\x1b[200~".to_vec();
+        bytes.resize(bytes.len() + n, b'a');
+        bytes.extend_from_slice("🙂bé\x1b[201~".as_bytes());
+        let left = exact_terminal::Decoder::new().feed(&bytes);
+        let right = decoder::Decoder::new().feed(&bytes);
+        assert!(left == right, "paste prefix length {n}");
+    }
+}
+fn chord(key: &Key) -> String {
+    let (v, text) = match key {
+        Key::Char(c) => (0x1000000 | *c as u32, ""),
+        Key::Ctrl(c) => (0x2000000 | *c as u32, ""),
+        Key::BackTab => (18, ""),
+        Key::Named(s) => (0, *s),
+        Key::Chord(s) => (0, s.as_str()),
+    };
+    let mut dst = vec![0; text.len() + 16];
+    let n = k::term_keys_key_chord(v, text.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
+}
+fn texts(count: usize) {
+    let mut seed = Seed(0x17cd900d);
+    let mut tried = 0;
+    let atoms = [
+        "",
+        "é",
+        "日",
+        "🙂",
+        "\u{200d}",
+        "\u{301}",
+        "\x1b[6n",
+        "\x1b",
+        "\r",
+        "\n",
+        "\r\n",
+        "\t",
+        " ",
+        "Ctrl+",
+        "Control+",
+        "Alt+",
+        "Shift+",
+        "Esc",
+        "Escape",
+        "Enter",
+        "Tab",
+        "BackTab",
+        "ArrowUp",
+        "Delete",
+        "X",
+        "z",
+        "Space",
+        "Backspace",
+        "contain",
+        "cover",
+        "stretch",
+        "rgb",
+        "rgba",
+        "rgb24",
+        "rgba32",
+        "braille",
+        "quadrant",
+        "mosaic",
+        "sextant",
+        "blocks",
+        "ansi",
+        "https://",
+        "%20",
+        "/",
+    ];
+    for i in 0..count {
+        let mut name = String::new();
+        for _ in 0..seed.next() % 7 {
+            name.push_str(seed.pick(&atoms));
+        }
+        if i % 4 == 1 {
+            name.push(char::from_u32(seed.next() % 0x110000).unwrap_or('\u{fffd}'));
+        }
+        if i < 256 {
+            name = char::from(i as u8).to_string();
+        }
+        if i % 65536 == 0 {
+            name.push_str(&"x".repeat(65536));
+        }
+        let s = name.as_bytes();
+        let key = Key::parse(&name);
+        assert_eq!(key, decoder::parse(&name), "parse {i} {name:?}");
+        assert_eq!(key.chord(), chord(&key), "chord {i} {name:?}");
+        assert_eq!(
+            PixelFormat::parse(&name).map_or(0, |p| p as u32 + 1),
+            k::term_surface_pixel_format_parse(s).unwrap(),
+            "format {i} {name:?}"
+        );
+        assert_eq!(
+            ScaleFit::parse(&name).map_or(0, |p| p as u32 + 1),
+            k::term_surface_scale_fit_parse(s).unwrap(),
+            "scale {i} {name:?}"
+        );
+        assert_eq!(
+            RasterMode::parse(&name).map_or(0, |p| p as u32 + 1),
+            k::term_surface_raster_mode_parse(s).unwrap(),
+            "mode {i} {name:?}"
+        );
+        assert_eq!(
+            grid::Grid::new(1, 1).link(&name) != 0,
+            k::term_grid_link_valid(s).unwrap(),
+            "link {i} {name:?}"
+        );
+        let multiline = seed.next() % 2 == 0;
+        let pasted = &name;
+        let clean = include!("paste.inc");
+        let mut dst = vec![0; s.len()];
+        let n = k::term_input_paste(s, multiline, &mut dst).unwrap();
+        assert_eq!(
+            clean.as_bytes(),
+            &dst[..n as usize],
+            "paste {i} {name:?} {multiline}"
+        );
+        let out = &name;
+        let queries = include!("queries.inc");
+        assert_eq!(
+            queries as u32,
+            k::term_vt_queries(s).unwrap(),
+            "query {i} {name:?}"
+        );
+        let width = unicode_width::UnicodeWidthStr::width(name.as_str());
+        assert_eq!(
+            exact_terminal::measure::cluster_cols(&name) as u32,
+            k::term_measure_cluster_cols(s, width as u64).unwrap(),
+            "cluster {i} {name:?}"
+        );
+        tried += 1;
+    }
+    for entry in [
+        "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster",
+    ] {
+        println!("{entry} {tried}");
+    }
+}
+fn binary(count: usize) {
+    let mut seed = Seed(0xcfece111);
+    let mut accepted = 0;
+    let mut tried = 0;
+    for i in 0..count {
+        let mut png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR".to_vec();
+        for _ in 0..2 {
+            let d = seed.next();
+            let dim = *seed.pick(&[0, 1, 8192, 8193, u32::MAX, d % 16384, d]);
+            png.extend_from_slice(&dim.to_be_bytes());
+        }
+        png.extend_from_slice(&[8, 6, 0, 0, 0, 0, 0, 0, 0]);
+        match seed.next() % 4 {
+            0 => png.truncate(seed.next() as usize % 34),
+            1 => png[seed.next() as usize % 33] = seed.next() as u8,
+            _ => (),
+        }
+        assert_eq!(
+            {
+                let answer = images::header(&png);
+                accepted += usize::from(answer != 0);
+                answer
+            },
+            k::term_image_header(&png).unwrap(),
+            "png {i} {png:02x?}"
+        );
+        let mut buf =
+            Vec::from(*seed.pick(&[&b""[..], b"x", b"\x1b]11;rgb:", b"\xc3\xa9", b"\xff"]));
+        buf.extend_from_slice(b"\x1b]11;rgb:");
+        for j in 0..*seed.pick(&[2, 3, 3, 3, 4]) {
+            if j > 0 {
+                buf.push(b'/');
+            }
+            for _ in 0..seed.next() % 7 {
+                buf.push(*seed.pick(b"0123456789abcdef09ABCDEF+z"));
+            }
+        }
+        buf.extend_from_slice(seed.pick(&[&b"\x07"[..], b"\x1b\\", b"\x1b\\x\x07", b"", b"\x07y"]));
+        if i < 256 || seed.next() % 7 == 0 {
+            buf.push(i as u8);
+        }
+        let mut span = [0; 2];
+        let code = k::term_unix_osc11(&buf, &mut span).unwrap();
+        let expected =
+            parse_osc11_dark(&buf).map(|(d, a, b)| (if d { 1 } else { 2 }, [a as u32, b as u32]));
+        assert_eq!(
+            expected,
+            (code != 0).then_some((code, span)),
+            "OSC {i} {buf:02x?}"
+        );
+        tried += 1;
+    }
+    assert!(accepted > 0 && accepted < tried);
+    println!("header {tried}\nosc {tried}");
+}
+fn environment(count: usize) {
+    let mut seed = Seed(0x93acdf00);
+    let mut tried = 0;
+    for i in 0..count {
+        let term = format!(
+            "{}{}{}",
+            seed.pick(&[
+                "", "xterm", "kitty", "foot", "wezterm", "dumb", "unknown", "tmux", "linux",
+                "rxvt", "ansi", "cygwin", "screen"
+            ]),
+            seed.pick(&["", "-", "=", "—"]),
+            seed.pick(&["", "kitty", "256color", "direct", "extra", "色"])
+        );
+        let disabled = seed.next() % 5 == 0;
+        let hint = *seed.pick(&["", "truecolor", "24bit", "yes", "TRUECOLOR"]);
+        let req = *seed.pick(&["kitty", "iterm", "blocks", "auto", ""]);
+        let program = *seed.pick(&["", "ghostty", "WezTerm", "iTerm.app", "x"]);
+        let mux = seed.next() % 2 == 0;
+        // Single-threaded example, all inputs are valid environment strings.
+        for (k, v) in [
+            ("TERM", &*term),
+            ("COLORTERM", hint),
+            ("NO_COLOR", if disabled { "1" } else { "" }),
+            ("EXACT_TERM_IMAGES", req),
+            ("TMUX", if mux { "x" } else { "" }),
+            ("TERM_PROGRAM", program),
+        ] {
+            unsafe { std::env::set_var(k, v) }
+        }
+        assert_eq!(
+            exact_terminal::ColorDepth::detect() as u32,
+            k::term_color_color_depth_detect(disabled, term.as_bytes(), hint.as_bytes()).unwrap(),
+            "color {i} {disabled} {term:?} {hint:?}"
+        );
+        assert_eq!(
+            images::Protocol::detect() as u32 + 1,
+            k::term_image_protocol(req.as_bytes(), mux, term.as_bytes(), program.as_bytes())
+                .unwrap(),
+            "protocol {i} {req:?} {mux} {term:?} {program:?}"
+        );
+        tried += 1;
+    }
+    println!("color {tried}\nprotocol {tried}");
+}
+fn main() {
+    limits();
+    keyboard(1_000_000);
+    texts(1_000_000);
+    binary(1_000_000);
+    environment(1_000_000);
+}

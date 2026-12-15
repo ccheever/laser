@@ -73,6 +73,12 @@ if mode=="build":
         Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     sys.exit()
 stock()
+env.pop("TERM_SKIP",None)
+if mode=="check" or mode=="record":
+    import re
+    stock_log=cargo("test")
+    evidence["reference_passed"]=sum(map(int,re.findall(r"test result: ok\. (\d+) passed",stock_log)))
+    assert evidence["reference_passed"]
 if mode=="bench":
     shutil.copyfile("oracle/bench.rs",crate/"examples/bench.rs")
     cargo("rustc","--config","profile.dev.package.exact-terminal.opt-level=3",
@@ -120,10 +126,22 @@ poll_body=unix[unix.index("let stdin_ready = fds[0]"):unix.index("        }\n   
 private = image[image.index("use crate::grid::Rgb;"):]
 private += fixtures[fixtures.index("fn crc32"):fixtures.index("/// The header cases")]
 (crate/"examples/image_private.inc").write_text(private)
+if mode!="harvest":
+    shutil.copyfile("oracle/adapter/keys.rs",crate/"examples/decoder.inc")
+    shutil.copyfile("oracle/generated.rs",crate/"examples/generated.rs")
+    cargo("rustc","--features","png-images","--example","generated","--","-Copt-level=3","-L",work,"-lstatic=terminal")
+    counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
+    print(counts,flush=True)
+    evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol".split())
+    assert min(evidence["generated"].values())>=1_000_000
+    (crate/"examples/generated.rs").unlink()
+    if mode=="generated": sys.exit()
 cargo("run","--features","png-images","--example","harvest")
 vectors = Path(env["TERM_VECTORS"]).read_text()
-if mode=="record":
+if mode in ("record","harvest"):
     committed.write_text(vectors)
+    if mode=="harvest": sys.exit()
 assert committed.read_text()==vectors, "reference drift"
 count = test(code,vectors)
 evidence["rung2"] = dict(three_arm_tests=count, vectors=Counter(l.split()[0] for l in vectors.splitlines()))
@@ -135,7 +153,7 @@ import re
 env["TERM_LIB"] = str(work)
 (crate/"examples/harvest.rs").unlink()
 adapt(crate, work)
-from adapter.trace import trace, calls
+from adapter.trace import trace, calls, negative_controls, require_witnesses
 env["TERM_BINDINGS"]=trace(env["TERM_BINDINGS"], work)
 evidence["integration"] = {}
 for package in ("exact-terminal","llp-terminal"):
@@ -146,9 +164,12 @@ for package in ("exact-terminal","llp-terminal"):
     totals = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored",log)
     passed, failed, ignored = map(sum,zip(*[map(int,row) for row in totals]))
     assert passed and not failed
+    if package=="exact-terminal": assert evidence["reference_passed"]==passed
     exercised=calls(log,witness)
     assert len(exercised)==passed and any(exercised.values()), (passed,exercised)
-    evidence["integration"][package] = dict(passed=passed,ignored=ignored,
+    require_witnesses(exercised,package)
+    bypass=negative_controls(exercised,package,tree,work,run)
+    evidence["integration"][package] = dict(passed=passed,ignored=ignored,negative_controls=bypass,
         through_k=sum(bool(v) for v in exercised.values()),calls=exercised)
     print(package,passed,"passed",evidence["integration"][package]["through_k"],"called K",flush=True)
 

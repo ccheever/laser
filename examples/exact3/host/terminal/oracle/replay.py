@@ -67,7 +67,7 @@ def replay(vectors):
             rows.sort(key=lambda v: not (v[0]=="_6162206364" and v[3]=="4" and v[4]=="true"))
         cases.extend(batch(op,rows))
     if keys:
-        cases.extend(["pub fn test_term_key_trace() -> bool:","\tvar st: FixedArray[u32,20]=fixed_new()","\tvar paste: FixedArray[u8,128]=fixed_new()",*keys,"\treturn true"])
+        cases.extend(["pub fn test_term_key_trace() -> bool:","\tvar st: FixedArray[u32,23]=fixed_new()","\tvar paste: FixedArray[u8,128]=fixed_new()",*keys,"\treturn true"])
     if events:
         cases.extend(["pub fn test_term_slot_trace() -> bool:","\tvar slot: FixedArray[u64,9]=fixed_new()",*events,"\treturn true"])
     for i in range(0, len(lines), 16):
