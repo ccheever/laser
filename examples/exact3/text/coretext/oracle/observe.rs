@@ -80,3 +80,4 @@ pub(crate) fn cache_trace() {
     std::fs::write("cache.bin", trace).unwrap();
     println!("cache_operations {operations}");
 }
+pub(crate) fn observed_snap(x:f64)->f32 { snap_x_offset(x) }

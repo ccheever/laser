@@ -716,7 +716,7 @@ pub fn test_ct_interval_order() -> bool:
 	var ends: FixedArray[u32,1]=fixed_new()
 	starts[1]=8
 	starts[2]=4
-	if not ct_sources(edit starts: starts.as_mut_slice(),glyphs: glyph.as_slice(),visible: 7,edit ends: ends.as_mut_slice()) or ends[0]!=4: return false
+	if not ct_source_ends(edit starts: starts.as_mut_slice(),glyphs: glyph.as_slice(),visible: 7,edit ends: ends.as_mut_slice()) or ends[0]!=4: return false
 	var rows: FixedArray[u64,4]=fixed_new()
 	var positions: FixedArray[u64,2]=fixed_new()
 	rows[2]=f64_to_bits(4.0)
@@ -1047,3 +1047,48 @@ pub fn test_ct_c_strings() -> bool:
 	buf[3]=97
 	if ct_c_string(buf:,path: false,edit dst:)!=0: return false
 	return ct_c_string(buf:,path: true,edit dst:)==4 and dst[3]==97
+
+pub fn test_ct_training_bounds() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	let r=a.as_mut_slice()
+	r[1]=5
+	if ct_lessons(text: "אא",ranges: r.take(1),requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=0x200000002
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0: return false
+	r[0]=0x200000001
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=5
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=4
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=0x200000004
+	return ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())==2
+
+pub fn test_ct_float_ties() -> bool:
+	facets no_gc, fuel
+	let neg=f64_from_bits(0x8000000000000000)
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if f64_to_bits(ct_max64(a: neg,b: 0.0))!=0: return false
+	if f64_to_bits(ct_min64(a: 0.0,b: neg))!=0x8000000000000000: return false
+	if ct_max64(a: nan,b: -7.0)!= -7.0 or ct_min64(a: nan,b: 3.0)!=3.0: return false
+	if ct_max64(a: -7.0,b: nan)!= -7.0 or ct_min64(a: 3.0,b: nan)!=3.0: return false
+	return f64_to_bits(ct_origin(left: neg,indent: 1.0,width: nan,used: neg,retained: neg,align: 2,rtl: true))==0
+
+pub fn test_ct_source_span() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[CtSource,3]=fixed_new()
+	cells[0]=CtSource(byte: 2,first: 8,last: 10)
+	cells[1]=CtSource(byte: 4,first: 14,last: 15)
+	cells[2]=CtSource(byte: 5,first: 18,last: 20)
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var c: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,4]=fixed_new()
+	a[0]=5
+	a[1]=2
+	b[0]=2
+	b[1]=5
+	if not ct_sources(cells: cells.as_slice(),edit starts: a.as_mut_slice(),clusters: b.as_slice(),visible: 5,edit ends: c.as_mut_slice(),edit spans: d.as_mut_slice()): return false
+	return d[0]==8 and d[1]==15 and d[2]==18 and d[3]==20

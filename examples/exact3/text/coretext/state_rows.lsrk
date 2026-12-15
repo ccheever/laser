@@ -34,3 +34,7 @@ pub record CtGlyph:
 	x: u32
 	y: u32
 	cluster: u32
+pub record CtSource:
+	byte: u32
+	first: u32
+	last: u32

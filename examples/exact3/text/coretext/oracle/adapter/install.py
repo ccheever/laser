@@ -289,11 +289,14 @@ types('        let mut starts: Vec<_> = starts.collect();','        // Core Text
         let mut starts:Vec<u32>=starts.map(|x|x as u32).collect();
         let glyph_starts:Vec<_>=glyphs.iter().map(|g|g.glyph.cluster).collect();
         let mut ends=vec![0;glyph_starts.len()];
-        assert!(k::ct_sources(&mut starts,&glyph_starts,visible as u32,&mut ends).unwrap());
-        for (glyph,end) in glyphs.iter_mut().zip(ends){
-            let first=flow.index(glyph.glyph.cluster as usize);
-            let last=flow.index(end as usize).max(first+1)-1;
-            glyph.source=flow.source(first).start..flow.source(last).end;
+        let source:Vec<_>=cells.clone().map(|i|{
+            let r=flow.source(i);
+            k::CtSource{byte:flow.cells[i].byte() as u32,first:r.start as u32,last:r.end as u32}
+        }).collect();
+        let mut spans=vec![0;2*glyphs.len()];
+        assert!(k::ct_sources(&source,&mut starts,&glyph_starts,visible as u32,&mut ends,&mut spans).unwrap());
+        for (glyph,r) in glyphs.iter_mut().zip(spans.chunks_exact(2)){
+            glyph.source=r[0] as usize..r[1] as usize;
         }
 ''')
 types('        let letter = shown.and_then(', '        if let Some(((id, font, advance), idx))',read('place.rs'))

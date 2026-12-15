@@ -8,6 +8,7 @@ mod typesetter;
 use fonts::Fonts;
 use std::fs;
 fn main() {
+    typesetter::float_edges();
     foreign_strings();
     fonts::record_fonts();
     typesetter::record_styles();
