@@ -44,6 +44,9 @@ message-bench for message-baseline.csv.
   passed 210 cases on each target and rejected all three repeated faults.
   See oracle/recheck.json. Commit b6eeb81dd1 preserves the original
   failing mutation status and full integration output.
+- The final sweep on 007 rejected 90 of 93 edits, with only the three
+  explained equivalents surviving and no timeout. All 15 source files
+  ran against the expanded replay. See mutation-results.tsv.
 - The source check found 138 declarations, eight variable-needle sites
   and ten unique rows. New tests cover unequal slices, nonzero offsets,
   short writes, malformed layouts, stale replies and exact diagnostics.

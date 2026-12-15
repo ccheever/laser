@@ -130,7 +130,7 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | Command | Work |
 |---|---|
 | ./check.sh k | Build and run the checked-in replay on native, sanitizer, Pilot and Wasm. Verify native and wasm32 release artifacts with Lean. |
-| ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in mutation-results.tsv. Write oracle/recheck.json. |
+| ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in oracle/initial-mutations.tsv. Write oracle/recheck.json. |
 | ./check.sh isolated | Reharvest and compare Rust answers, run the K checks, seed directed edits and sample 40 edits per message implementation file and one per other K file. Write evidence.json. |
 | ./check.sh | Run isolated checks, generated comparisons, stock controls and full linked web and routes suites. Fail on any unresolved difference or failed suite. |
 | ./check.sh message-bench | Compare successful and refused sends against the private Rust source with release dependencies. Write message-baseline.csv and oracle/message-bench.json. |
