@@ -104,6 +104,15 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("exact page header","if meta.len<LA_PG_HEADER: return false","if meta.len<=LA_PG_HEADER: return false"),
+    ("short page count","if meta.len<LA_PG_HEADER: return 0\n\treturn as_u32(meta[LA_PG_LIVE])","if false: return 0\n\treturn as_u32(meta[LA_PG_LIVE])"),
+    ("short page request","if meta.len<LA_PG_HEADER: return LA_PAGE_MORE_INDEX","if false: return LA_PAGE_MORE_INDEX"),
+    ("existing page request","if page==0:\n\t\tlet next=as_u64(LA_PG_HEADER)","if true:\n\t\tlet next=as_u64(LA_PG_HEADER)"),
+    ("different recycled bin","if order==8 and chunk:","if order==8 or chunk:"),
+    ("same recycled bin","if order==8 and chunk:","if order!=8 and chunk:"),
+    ("skip recycled chunk","if chunk and spare==0:","if chunk:"),
+    ("short recycled loan","if spare>=pool.len:","if spare>pool.len:"),
+    ("demotion reserve","and (key.lo>>16)!=meta[LA_PG_BASE]+64","and (key.lo>>16)!=meta[LA_PG_BASE]+65"),
     ("radix limb boundary","if bit>=64: return ((key.hi","if bit>64: return ((key.hi"),
     ("radix high branch","((key.hi>>(bit-64))&1)!=0","((key.hi>>(bit-64))&1)==0"),
     ("radix low branch","((key.lo>>bit)&1)!=0","((key.lo>>bit)&1)==0"),

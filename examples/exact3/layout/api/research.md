@@ -1055,3 +1055,25 @@ a Lean cutpoint in la_test_root_publication after the three arms
 passed. Extracting the two-fragment setup loop into a helper preserved
 the checks and allowed the direct build. Live provider integration
 remains open. These controls supply a solver answer and receipt.
+
+### Shared free list for page slots and the dense directory
+
+The first 40 seeded changes in slots returned 32 rejections. Two
+header checks are equivalent for a valid loan. Testing a short header,
+initializing an exact header and replacing a key without spare
+descriptor space exposed four others. The two remaining changes
+were in the conservative size calculation. Releasing a sparse page
+with slot 255 returns a 256-word block. Opening a full dense page
+needs two such blocks. The old code asked for 769 words including
+the zero sentinel, even with one block already returned. The new
+test failed on all three arms, 27/28 passed.
+
+Reserve in allocation order. If slots consume the first block, peek
+at its free link to decide if the dense directory can reuse the next.
+When the ring wraps it frees its oldest chunk before allocating the
+new chunk. A slot in a different size class can leave the entire
+256-word bin alone. With these changes 29/29 private controls passed
+and nine targeted faults failed. The four-stream Rust comparison
+matched native and Wasm release builds with ordinary and forced
+checks and the native sanitizer run. Each replay used 388,398 cases,
+83,218 marks, 1,753,581 page operations and 44,440 map operations.

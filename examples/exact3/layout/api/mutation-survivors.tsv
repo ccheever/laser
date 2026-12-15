@@ -18,3 +18,5 @@ core/radix.lsrk	54	<	<=	A leaf encodes LA_PG_LEAF plus a nonzero page offset at 
 core/radix.lsrk	57	<	<=	Search stops at zero or the new key's highest bit differing from the reached leaf. A split traversed to reach that leaf has equal bits in both keys. Real splits are always at least eight.
 core/radix.lsrk	65	<	<=	Only zero, a nonzero branch offset or a tagged page reaches link. The leaf tag with a zero payload cannot be a child.
 core/radix.lsrk	70	meta[LA_PG_ROOT]==0	false	The empty walk leaves the root edge at zero, making page zero. The lookup then returns zero whether or not its key matches the first two header words.
+core/slots.lsrk	18	<	<=	A valid 81-word header alone has space for zero page descriptors. Its live count is zero.
+core/slots.lsrk	56	<	<=	The first descriptor takes eight words. On a valid 81-word header both branches request 89 words.
