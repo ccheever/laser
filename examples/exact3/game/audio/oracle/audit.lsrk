@@ -38,3 +38,335 @@ pub fn test_ga_crossing_window() -> bool:
 	if ga_bits(ga_crossings(rate: 10, pcm: pcm.as_slice()))!=0: return false
 	if ga_bits(ga_crossings(rate: 19, pcm: pcm.as_slice()))!=0: return false
 	return ga_crossings(rate: 20, pcm: pcm.as_slice())==5.0
+
+@export_abi
+pub fn test_ga_pan_threshold() -> bool:
+	var m: FixedArray[u64,128]=fixed_new()
+	var bank: FixedArray[u64,24]=fixed_new()
+	m[26]=ga_bits(1.0)
+	m[87]=1
+	bank[15]=m[26]
+	bank[16]=m[26]
+	for i in 0..<3:
+		m[88]=as_u64(0x358637bc+i)
+		let pan=ga_spatial(m: m.as_slice(), bank: bank.as_slice(), s: 64)
+		if i<2 and (pan.l!=pan.r or pan.l==0.0): return false
+		if i==2 and (pan.l!=0.0 or pan.r!=1.0): return false
+	if ga_distance_gain(model: 0, a: 2.0, b: 1.0, c: 0.0, d: 4.0, seed: 57)!=0.25: return false
+	return ga_distance_gain(model: 0, a: 2.0, b: 1.0, c: 0.0, d: 4.0, seed: 0)==0.5
+
+@export_abi
+pub fn test_ga_wrap_position() -> bool:
+	var bank: FixedArray[u64,24]=fixed_new()
+	bank[3]=4294967295
+	bank[5]=2
+	let a=ga_prepare(a: bank.as_slice(), p: 0, rate: 1, fade: 1, seed: 0)
+	let data=b"\x00\x20\x00\x40"
+	var f=GaFrame(position: 0, noise: 1, l: 0.0, r: 0.0)
+	if not ga_frame(edit f:, a:, pitch: 2.0, rate: 1, data:, voice: true) or f.position!=GA_MAX: return false
+	f.position=1
+	if not ga_frame(edit f:, a:, pitch: 2.0, rate: 1, data:, voice: true) or f.position!=0: return false
+	f.position=6442450944
+	if not ga_frame(edit f:, a:, pitch: 2.0, rate: 1, data:, voice: true): return false
+	return f.position==6442450943 and f.l==0.375
+
+@export_abi
+pub fn test_ga_level_thresholds() -> bool:
+	var m: FixedArray[u64,16460]=fixed_new()
+	var levels: FixedArray[u64,4]=fixed_new()
+	m[28]=1
+	for i in 0..<3:
+		let x=f32_from_bits(0x357fffff+i)
+		let add=ga_meter(edit m: m.as_mut_slice(), b: GA_BUS, x:)
+		let read=ga_levels(edit m: m.as_mut_slice(), edit levels: levels.as_mut_slice(), tick: 0)
+		if levels[0]!=ga_bits(x) or levels[1]!=ga_bits(x): return false
+		if (levels[3]!=0)!=(i==0): return false
+		for j in 6..<10:
+			if m[GA_BUS+j]!=0: return false
+	for i in 0..<3:
+		let clip=ga_meter(edit m: m.as_mut_slice(), b: GA_BUS, x: f32_from_bits(0x3f7fffff+i))
+		if (m[GA_BUS+8]!=0)!=(i==2): return false
+	let finish=ga_levels(edit m: m.as_mut_slice(), edit levels: levels.as_mut_slice(), tick: 0)
+	for j in 6..<10:
+		if m[GA_BUS+j]!=0: return false
+	return levels[2]==1
+
+@export_abi
+pub fn test_ga_nan_seam() -> bool:
+	var x: FixedArray[f32,4]=fixed_new()
+	var f: FixedArray[u64,15]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	let nan=f32_from_bits(0x7fc00001)
+	x[0]=nan
+	x[3]=0.25
+	for i in 0..<3:
+		if i==1: x[3]=nan
+		if i==2: x[0]=0.5
+		let n=ga_facts(rate: 1, samples: x.as_slice(), levels: none, onsets: none, dropped: 0, late: 0, edit dst: f.as_mut_slice())
+		if i==0 and f[10]!=ga_bits(0.25): return false
+		if i==1 and ga_float(f[10])==ga_float(f[10]): return false
+		if i==2 and f[10]!=ga_bits(0.5): return false
+		if ga_float(f[9])==ga_float(f[9]): return false
+	return true
+
+@export_abi
+pub fn test_ga_release_boundaries() -> bool:
+	var bank: FixedArray[u64,24]=fixed_new()
+	var m: FixedArray[u64,128]=fixed_new()
+	m[0]=100
+	m[27]=1
+	m[113]=6
+	bank[1]=5
+	bank[10]=ga_bits(1.0)
+	bank[11]=ga_bits(0.03)
+	let src=ga_prepare(a: bank.as_slice(), p: 0, rate: 100, fade: 1, seed: 0)
+	if ga_envelope(m: m.as_slice(), s: 64, a: src, n: 4)!=f32_from_bits(0x3f2aaaab): return false
+	let same=ga_release(edit m: m.as_mut_slice(), bank: bank.as_slice(), s: 64, at: 3, fade: false)
+	if m[109]!=0: return false
+	let early=ga_release(edit m: m.as_mut_slice(), bank: bank.as_slice(), s: 64, at: 2, fade: false)
+	if m[109]!=1 or m[112]!=3: return false
+	if ga_envelope(m: m.as_slice(), s: 64, a: src, n: 4)!=f32_from_bits(0x3eaaaaab): return false
+	return ga_envelope(m: m.as_slice(), s: 64, a: src, n: 5)== -1.0
+
+@export_abi
+pub fn test_ga_rate_floors() -> bool:
+	var bank: FixedArray[u64,24]=fixed_new()
+	var m: FixedArray[u64,16460]=fixed_new()
+	var err: FixedArray[u64,8]=fixed_new()
+	for i in 0..<4:
+		let rate=1+i*999
+		if ga_mixer(edit m: m.as_mut_slice(), buses: bank.as_slice(), bank: bank.as_slice(), rate:, seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return false
+		if i<3 and m[27]!=1: return false
+		if i==3 and m[27]!=2: return false
+		if m[18]!=1: return false
+		let profile=ga_profile(edit m: m.as_mut_slice(), debug: i==0)
+		if (ga_count(m: m.as_slice(), field: 2)!=0)!=(i==0): return false
+	return true
+
+@export_abi
+pub fn test_ga_signal_states() -> bool:
+	var a: FixedArray[u64,24]=fixed_new()
+	a[1]=5
+	a[13]=ga_bits(1000.0)
+	let noise=ga_prepare(a: a.as_slice(), p: 0, rate: 8000, fade: 1, seed: 0)
+	var f=GaFrame(position: 0, noise: 8192, l: 0.0, r: 0.0)
+	if not ga_frame(edit f:, a: noise, pitch: 1.0, rate: 8000, data: b"", voice: true): return false
+	if ga_bits(f.l)!=0x3d008c40: return false
+	var pass=GaPass(low: 0.0, high: 0.0, prev: 0.0)
+	let first=ga_filter(edit state: pass, a: noise, x: 1.0)
+	if first!=noise.high or pass.prev!=1.0 or pass.high!=first: return false
+	let next=ga_filter(edit state: pass, a: noise, x: 0.0)
+	if next>=0.0 or pass.high!=next or pass.prev!=0.0: return false
+	a[1]=2
+	a[6]=ga_bits(1000.0)
+	let square=ga_prepare(a: a.as_slice(), p: 0, rate: 8000, fade: 1, seed: 0)
+	f.position=2147483648
+	return ga_frame(edit f:, a: square, pitch: 1.0, rate: 8000, data: b"", voice: true) and f.l==0.0
+
+@export_abi
+pub fn test_ga_ramp_sources() -> bool:
+	var m: FixedArray[u64,16460]=fixed_new()
+	var q: FixedArray[u64,32]=fixed_new()
+	var b: FixedArray[u64,24]=fixed_new()
+	var report: FixedArray[u64,20]=fixed_new()
+	m[0]=1000
+	m[5]=500
+	m[28]=1
+	m[103]=ga_bits(0.25)
+	m[104]=ga_bits(0.5)
+	let ramp=ga_ramp(edit m: m.as_mut_slice(), s: 64)
+	if m[105]!=m[103] or m[106]!=m[104] or m[107]!=2: return false
+	m[GA_BUS+1]=ga_bits(1.0)
+	m[GA_BUS+2]=ga_bits(0.25)
+	q[2]=5
+	q[11]=32768
+	let exec=ga_execute(edit m: m.as_mut_slice(), bank: b.as_slice(), q: q.as_slice(), p: 0, at: 0, edit report: report.as_mut_slice())
+	if ga_bus_next(edit m: m.as_mut_slice(), b: GA_BUS)!=0.25: return false
+	return ga_bus_next(edit m: m.as_mut_slice(), b: GA_BUS)==0.375
+
+// A public Level may contain negative zero, even though ga_levels normally
+// obtains its RMS from a nonnegative squared magnitude.
+@export_abi
+pub fn test_ga_rms_tie() -> bool:
+	var samples: FixedArray[f32,1]=fixed_new()
+	var level: FixedArray[u64,4]=fixed_new()
+	var f: FixedArray[u64,15]=fixed_new()
+	level[1]=2147483648
+	let n=ga_facts(rate: 1, samples: samples.as_slice(), levels: level.as_slice(), onsets: level.as_slice().take(0), dropped: 0, late: 0, edit dst: f.as_mut_slice())
+	if f[5]!=0: return false
+	if ga_db(f32_from_bits(0x358637bc))!= -120.0 or ga_db(f32_from_bits(0x358637bd))!= -120.0: return false
+	let factor: f32=20.0
+	let log10: f32=2.302585092994046
+	if ga_bits(factor*gm_ln(f32_from_bits(0x358637bd))/log10)!=ga_bits(-120.0): return false
+	return ga_db(f32_from_bits(0x358637be))>= -120.0
+
+@export_abi
+pub fn test_ga_clock_limits() -> bool:
+	var m: FixedArray[u64,16448]=fixed_new()
+	var bus: FixedArray[u64,24]=fixed_new()
+	var err: FixedArray[u64,1]=fixed_new()
+	let empty=bus.as_slice().take(0)
+	if ga_mixer(edit m: m.as_mut_slice(), buses: bus.as_slice(), bank: empty, rate: 2000, seed: 0, plain: false, edit err: err.as_mut_slice())!=8: return false
+	if ga_mixer(edit m: m.as_mut_slice(), buses: empty, bank: empty, rate: 2000, seed: 23, plain: false, edit err: err.as_mut_slice())!=0: return false
+	if m[27]!=1: return false
+	m[3]=1
+	m[5]=1
+	m[10]=9223372036854775807
+	if ga_shift(edit m: m.as_mut_slice(), frames: 1)!=0 or m[10]!=9223372036854775807: return false
+	m[1]=29
+	return ga_alloc_failure(edit m: m.as_mut_slice(), to: 3)==999 and m[8]==0
+
+@export_abi
+pub fn test_ga_live_prefix() -> bool:
+	var m: FixedArray[u64,16472]=fixed_new()
+	var q: FixedArray[u64,32]=fixed_new()
+	var report: FixedArray[u64,160]=fixed_new()
+	var b: FixedArray[u64,48]=fixed_new()
+	m[0]=10
+	m[5]=1
+	m[27]=1
+	m[28]=2
+	m[GA_BUS+12]=1
+	b[3]=10
+	b[5]=1
+	b[24]=1
+	b[27]=10
+	b[29]=1
+	q[2]=1
+	q[11]=ga_bits(1.0)
+	q[17]=ga_bits(1.0)
+	let start=ga_set(edit m: m.as_mut_slice(), bank: b.as_slice(), q: q.as_slice(), p: 0, at: 0, edit report: report.as_mut_slice())
+	if m[14]!=1 or m[29]!=1: return false
+	q[10]=1
+	let changed_bus=ga_set(edit m: m.as_mut_slice(), bank: b.as_slice(), q: q.as_slice(), p: 0, at: 0, edit report: report.as_mut_slice())
+	if report[7]!=1 or m[97]!=1: return false
+	q[9]=1
+	let change=ga_set(edit m: m.as_mut_slice(), bank: b.as_slice(), q: q.as_slice(), p: 0, at: 1, edit report: report.as_mut_slice())
+	if m[14]!=2 or m[13]!=1: return false
+	m[244]=77
+	let rebuild=ga_rebuild(edit m: m.as_mut_slice(), tick: 0, at: 1, edit report: report.as_mut_slice())
+	return m[244]==77
+
+@export_abi
+pub fn test_ga_cursor_equal() -> bool:
+	var m: FixedArray[u64,16460]=fixed_new()
+	var q: FixedArray[u64,32]=fixed_new()
+	var r: FixedArray[u64,40]=fixed_new()
+	var b: FixedArray[u64,24]=fixed_new()
+	m[0]=100
+	m[5]=10
+	m[8]=3
+	m[11]=30
+	m[15]=1
+	m[28]=1
+	m[1]=35
+	m[10]=10
+	m[14]=1
+	m[113]=100
+	q[0]=2
+	q[2]=5
+	q[11]=65536
+	let apply=ga_apply(edit m: m.as_mut_slice(), bank: b.as_slice(), q: q.as_slice(), at: 30, edit report: r.as_mut_slice())
+	if m[16]!=1 or m[31]!=0 or m[109]!=0: return false
+	m[16]=0
+	m[1]=33
+	q[0]=3
+	m[10]=0
+	let retry=ga_apply(edit m: m.as_mut_slice(), bank: b.as_slice(), q: q.as_slice(), at: 30, edit report: r.as_mut_slice())
+	return m[31]==0
+
+@export_abi
+pub fn test_ga_render_loans() -> bool:
+	var m: FixedArray[u64,16460]=fixed_new()
+	var b: FixedArray[u64,24]=fixed_new()
+	var r: FixedArray[u64,5120]=fixed_new()
+	var h: FixedArray[u64,8]=fixed_new()
+	var levels: FixedArray[u64,4]=fixed_new()
+	var bus: FixedArray[f32,512]=fixed_new()
+	var dst: FixedArray[f32,2]=fixed_new()
+	m[0]=1
+	m[5]=1
+	m[28]=1
+	m[17]=7
+	m[18]=9
+	if ga_count(m: m.as_slice(), field: 1)!=7: return false
+	if ga_render_finish(edit m: m.as_mut_slice(), bank: b.as_slice(), q: b.as_slice(), data: b"", edit report: r.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 0, clamp: false, ready: true, edit header: h.as_mut_slice())!=8: return false
+	if ga_render(edit m: m.as_mut_slice(), bank: b.as_slice(), q: b.as_slice(), data: b"", edit report: r.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: h.as_mut_slice(), to: 0, clamp: false)!=0 or m[32]!=0: return false
+	let x=ga_meter(edit m: m.as_mut_slice(), b: GA_BUS, x: 1.0)
+	let y=ga_meter(edit m: m.as_mut_slice(), b: GA_BUS, x: 0.5)
+	if m[GA_BUS+6]!=ga_bits(1.0): return false
+	return ga_render(edit m: m.as_mut_slice(), bank: b.as_slice(), q: b.as_slice(), data: b"", edit report: h.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: r.as_mut_slice(), to: 0, clamp: false)==8
+
+@export_abi
+pub fn test_ga_sum_order() -> bool:
+	var m: FixedArray[u64,16460]=fixed_new()
+	var b: FixedArray[u64,24]=fixed_new()
+	var r: FixedArray[u64,60]=fixed_new()
+	var bus: FixedArray[f32,512]=fixed_new()
+	var dst: FixedArray[f32,2]=fixed_new()
+	m[0]=1
+	m[5]=1
+	m[28]=1
+	m[14]=3
+	m[GA_BUS+1]=ga_bits(1.0)
+	b[3]=1
+	b[5]=2
+	for i in 0..<3:
+		let s=ga_slot(i)
+		m[s+37]=ga_bits(1.0)
+		m[s+38]=ga_bits(1.0)
+		m[s+49]=100
+		var v: f32=2.0
+		if i==2: v=f32_from_bits(0x33800000)
+		let gain=ga_constant(edit a: m.as_mut_slice(), p: s+11, value: v)
+		let pitch=ga_constant(edit a: m.as_mut_slice(), p: s+17, value: 1.0)
+	m[178]=4294967296
+	let mix=ga_mix(edit m: m.as_mut_slice(), bank: b.as_slice(), data: b"\x00\x40\x00\xc0", edit report: r.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst: dst.as_mut_slice(), at: 0, tick: 0, n: 1)
+	if ga_bits(dst[0])!=0x33000000 or m[17]!=3 or m[18]!=3: return false
+	let release=ga_profile(edit m: m.as_mut_slice(), debug: false)
+	let again=ga_mix(edit m: m.as_mut_slice(), bank: b.as_slice(), data: b"\x00\x40\x00\xc0", edit report: r.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst: dst.as_mut_slice(), at: 0, tick: 0, n: 1)
+	return m[17]==0 and m[18]==0
+
+@export_abi
+pub fn test_ga_voice_controls() -> bool:
+	var b: FixedArray[u64,24]=fixed_new()
+	var m: FixedArray[u64,128]=fixed_new()
+	b[1]=2
+	b[6]=ga_bits(1000.0)
+	b[9]=ga_bits(0.5)
+	b[10]=ga_bits(0.25)
+	b[11]=ga_bits(0.25)
+	b[12]=ga_bits(1000.0)
+	let src=ga_prepare(a: b.as_slice(), p: 0, rate: 8000, fade: 1, seed: 0)
+	if src.low<0.43 or src.low>0.45: return false
+	if ga_held(a: src, n: 2001)!=0.625 or ga_held(a: src, n: 4001)!=0.25: return false
+	var pass=GaPass(low: 0.0, high: 0.0, prev: 0.0)
+	if ga_filter(edit state: pass, a: src, x: 1.0)!=src.low: return false
+	if ga_blep(t: 1.0, dt: 0.0)!=0.0: return false
+	var f=GaFrame(position: 1073741824, noise: 1, l: 0.0, r: 0.0)
+	if not ga_frame(edit f:, a: src, pitch: 1.0, rate: 8000, data: b"", voice: true) or f.l!=1.0: return false
+	m[0]=8000
+	m[27]=1
+	m[113]=4000
+	let fade=ga_release(edit m: m.as_mut_slice(), bank: b.as_slice(), s: 64, at: 1, fade: true)
+	if m[112]!=1: return false
+	return ga_track_past(tick_lo: 2, tick_hi: 2, start_lo: 2, start_hi: 1)
+
+@export_abi
+pub fn test_ga_envelope_read_order() -> bool:
+	var b: FixedArray[u64,24]=fixed_new()
+	var m: FixedArray[u64,128]=fixed_new()
+	var bus: FixedArray[f32,2]=fixed_new()
+	b[3]=8000
+	b[5]=1
+	m[0]=8000
+	m[27]=2
+	m[101]=ga_bits(1.0)
+	m[102]=m[101]
+	m[113]=100
+	let gain=ga_constant(edit a: m.as_mut_slice(), p: 75, value: 1.0)
+	let pitch=ga_constant(edit a: m.as_mut_slice(), p: 81, value: 1.0)
+	let seg=GaSegment(first: 0, tick: 0, start: 0, length: 1, n: 1, rate: 8000, seed: 0)
+	if ga_frames_into(edit m: m.as_mut_slice(), bank: b.as_slice(), s: 64, data: b"\x00\x40", edit bus: bus.as_mut_slice(), seg:)!=1: return false
+	return m[18]==1 and m[103]==ga_bits(1.0) and bus[0]==0.0
