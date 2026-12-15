@@ -18,6 +18,16 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'paint.rs',lower/'lower_paint_k.rs')
+    shutil.copyfile(here/'class_cover.rs',lower/'lower_cover_k.rs')
+    shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
+    shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
+    shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
+    shutil.copyfile(here/'class_pairs.rs',lower/'lower_pairs_k.rs')
+    shutil.copyfile(here/'class_select.rs',lower/'lower_select_k.rs')
+    shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
+    shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
+    shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
     shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
@@ -26,6 +36,16 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_paint_k;\n')
+        file.write('\nmod lower_cover_k;\n')
+        file.write('\nmod lower_index_k;\n')
+        file.write('\nmod lower_check_k;\n')
+        file.write('\nmod lower_merge_k;\n')
+        file.write('\nmod lower_pairs_k;\n')
+        file.write('\nmod lower_select_k;\n')
+        file.write('\nmod lower_absolute_k;\n')
+        file.write('\nmod lower_projection_k;\n')
+        file.write('\nmod lower_class_k;\n')
         file.write('\nmod lower_style_k;\n')
     for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
         path = lower/(module+'.rs')
@@ -33,11 +53,120 @@ def install_styles(lower, tag_data):
         if module in ('atoms','decorations'):
             flag = 'true' if module=='atoms' else 'false'
             text = replace(text,'fn check_field(',f'    crate::lower_style_k::field(tag, attrs, {flag})')
+        if module=='decorations':
+            start=text.index('                if !PAINT.contains')
+            end=text.index('                    let component = Attr',start)
+            text=text[:start]+"""                {
+                    let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr)?;
+"""+text[end:]
+            start=text.index('            if self\n                .decorations')
+            end=text.index('\n        }\n        Ok(())',start)
+            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), Value::Array(rows)).is_some();
+            crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
+            text=text[:text.index("/// What CSS's")]
         if module=='atoms':
             text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
         if module=='class':
+            start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
+            end=text.index('            let capture = self',start)
+            text=text[:start]+'''            for a in &s.attrs {
+                if let Err(e)=crate::lower_check_k::validate(&s.name,a) {
+                    self.errors.push(e);
+                }
+            }
+''' + text[end:]
+            start=text.index('        for s in &file.styles {',text.index('fn declare_styles('))
+            end=text.index('            for a in &s.attrs',start)
+            text=text[:start]+'''        let plan=crate::lower_index_k::index(self.styles.keys(),&file.styles);
+        for row in plan.chunks_exact(3) {
+            let s=&file.styles[row[0] as usize];
+''' + text[end:]
+            start=text.index('            if omitted.is_empty()',start)
+            end=text.index('\n        }\n    }',start)
+            text=text[:start]+'''            let (insert,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
+            if insert {
+                self.omitted_styles.insert(s.name.clone(),omitted);
+            } else {
+                self.omitted_styles.remove(&s.name);
+            }
+            self.styles.insert(s.name.clone(),kept);
+            if let Some(e)=error { self.errors.push(e); }''' + text[end:]
+            start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
+            sides=text.index('            // Resolve the side defaults',start)
+            finish=text.index('            Ok(Some((format!',sides)
+            end=text.index('\n}',finish)
+            text=text[:start]+'''    let keys=crate::lower_select_k::names(attrs);
+    let Some(index)=crate::lower_select_k::find(&keys,"class") else { return Ok(None) };
+    let c=&attrs[index];
+    let own=|name:&str|crate::lower_select_k::find(&keys,name).is_some();
+    let (label,sa,sb)=crate::lower_select_k::select(c,style)?;
+    let Some(sb)=sb else {
+        return Ok(Some((label,sa.iter().filter(|s| !own(&s.name)).cloned().collect())));
+    };
+    let Expr::Ternary(cond,yes,no,span)=&c.value else { unreachable!() };
+    let (Expr::Ident(a,_),Expr::Ident(b,_))=(&**yes,&**no) else { unreachable!() };
+''' + text[sides:finish] + '    Ok(Some((label, rows)))' + text[end:]
+            start=text.index('            for s in sa.iter().chain(&sb)',sides)
+            end=text.index('                // @ref',start)
+            text=text[:start]+'''            let sources: Vec<_> = sa.iter().chain(&sb).collect();
+            let picks=crate::lower_pairs_k::pairs(&keys,&sa,&sb,grouped);
+            for item in picks.chunks_exact(5) {
+                let s=sources[item[0] as usize];
+                let side=|id:u32| if id==u32::MAX {
+                    absent(s, unwritten, *span).unwrap_or(Expr::None(*span))
+                } else {
+                    sources[id as usize].value.clone()
+                };
+                let (va,vb)=(side(item[1]),side(item[2]));
+''' + text[end:]
+            start=text.index('                    let choice = |side:',start)
+            end=text.index('                    choices.insert(',start)
+            text=text[:start]+'''                    let choice=|id:u32,value:&Expr| if id==u32::MAX {
+                        crate::selection::Choice::unwritten(s.span)
+                    } else {
+                        crate::selection::Choice::row(value,sources[id as usize].span)
+                    };
+''' + text[end:]
+            text=text.replace('choice(&sa, &va)','choice(item[3], &va)').replace('choice(&sb, &vb)','choice(item[4], &vb)')
+            start=text.index('                // @ref',text.index('for item in picks.chunks_exact(5)'))
+            end=text.index('                if let Some(choices)',start)
+            text=text[:start]+'''                let (literal,written)=crate::lower_merge_k::merge(s,a,b,&va,&vb)?;
+''' + text[end:]
+            start=text.index('                // The same literal',start)
+            end=text.index('                rows.push(Attr',start)
+            text=text[:start]+'''                let value=if literal {va} else {
+                    Expr::Ternary(cond.clone(), Box::new(va), Box::new(vb), *span)
+                };
+''' + text[end:]
+            text=text.replace('if !attrs.iter().any(|a| a.name == "class") {',
+                'if crate::lower_select_k::find(&crate::lower_select_k::names(attrs),"class").is_none() {')
+            text=text.replace('if !default_axes(attrs) || !default_axes(class) {',
+                'if !crate::lower_cover_k::cover("scroll",attrs,class,&[]).unwrap() {')
+            start=text.index('                Some((cx, tag)) if match tag {')
+            end=text.index(' => Some((',start)
+            text=text[:start]+'''                Some((cx,tag)) if crate::lower_cover_k::cover(tag,attrs,sa,sb)?''' + text[end:]
+            start=text.index('fn may_hold_absolute(')
+            opening=text.index('{',start)+1
+            end=text.index('\n    }',opening)
+            text=text[:opening]+'\n        crate::lower_absolute_k::absolute(self, nodes)'+text[end:]
             text = replace(text,'fn default_axes(','    crate::lower_style_k::axes(attrs)')
+            text = replace(text,'fn longhands(', '    crate::lower_projection_k::longhands(a)')
+            text = replace(text,'fn absent(','    crate::lower_class_k::absent(a, unwritten, span)')
+            text = replace(text,'fn by_row(','''    let peers = crate::lower_class_k::pool(both);
+    let mut output = Vec::new();
+    for a in style {
+        let rows = crate::lower_class_k::ids(a);
+        let mixed = absent(a, unwritten, a.span).is_none();
+        let split = cl_ffi::cl_styles_class_split(a.name.as_bytes(), &rows, &peers, mixed).unwrap();
+        crate::tags::record("class_split");
+        match split {
+            0 => output.push(a.clone()),
+            1 => output.extend(longhands(a).unwrap_or_else(|| vec![a.clone()])),
+            _ => panic!("invalid class row projection"),
+        }
+    }
+    output''')
         if module in ('atoms/style','shorthands'):
             flag = 'true' if module=='atoms/style' else 'false'
             text = replace(text,'fn words(',f'    crate::lower_style_k::words(text, {flag})')
@@ -64,6 +193,7 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn literals(', '    crate::lower_style_k::literals(e)')
     text=replace(text,'fn portable_literal(', '    crate::lower_style_k::portable_literal(value, name)')
     text=replace(text,'fn text_box(', '    crate::lower_style_k::text_box(name, text, span)')
+    text=replace(text,'fn vertical_align(', '    crate::lower_style_k::vertical_align(text, span)')
     text=replace(text,'fn timeline(', '    crate::lower_style_k::timeline(name, text, span)')
     text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
     text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')

@@ -14,10 +14,10 @@ pub fn wg_take(staged, remaining: u64) -> u64:
 	return room
 
 @export_abi
-pub fn wg_upload(edit belt: Slice[u64], edit op: Slice[u64], target: u32, offset: u64, remaining: u32) -> u32:
+pub fn wg_upload(edit belt: Slice[u64], edit op: Slice[u64], target: u32, offset, remaining: u64) -> u32:
 	if remaining==0: return 0
 	let at=belt[0]
-	let take=wg_take(staged: at, remaining: as_u64(remaining))
+	let take=wg_take(staged: at, remaining: remaining)
 	op[0]=at/WG_RUN
 	op[1]=at%WG_RUN
 	op[2]=as_u64(target)
@@ -77,3 +77,76 @@ pub fn wg_trim(staged, ops, free: u64, keep: bool) -> u32:
 	if ops>8192: actions=actions|2
 	if free>8: actions=actions|4
 	return actions
+
+// A write lends the source once. The cursor holds the completed prefix,
+// repetition, source start and staging start. 1 writes directly to a
+// browser queue, 2 borrows a destination range for a native copy.
+@export_abi
+pub fn wg_feed(edit belt: Slice[u64], edit cursor: Slice[u64], edit op: Slice[u64], target: u32, offset, size: u64, web, excess: bool) -> u32:
+	if size==0: return 0
+	if cursor[0]==size:
+		if not excess or cursor[1]!=0: return 0
+		cursor[1]=1
+		cursor[0]=0
+	if web:
+		cursor[0]=size
+		belt[6]=belt[6]+size
+		return 1
+	let start=cursor[0]
+	cursor[2]=start
+	cursor[3]=belt[0]
+	let n=wg_upload(edit belt:, edit op:, target:, offset: offset+start, remaining: size-start)
+	cursor[0]=start+as_u64(n)
+	return 2
+
+// Resume after completing the previous request. Cursor words are phase,
+// mapped prefix, chunk count, next copy, next return, range start, length.
+// A map completion arrives independently through wg_belt events 4 and 5.
+@export_abi
+pub fn wg_flush(edit belt: Slice[u64], edit cursor: Slice[u64], keep: bool) -> u32:
+	if cursor[0]==0:
+		if belt[1]==0: return 0
+		cursor[0]=1
+		return 1
+	if cursor[0]==1:
+		if cursor[1]<belt[0]:
+			let n=wg_take(staged: cursor[1], remaining: belt[0]-cursor[1])
+			cursor[5]=cursor[1]
+			cursor[6]=n
+			cursor[1]=cursor[1]+n
+			cursor[2]=cursor[2]+1
+			if wg_belt(edit belt:, event: 1, count: n, keep:)==1: return 3
+			return 2
+		cursor[0]=2
+		return 4
+	if cursor[0]==2:
+		if cursor[3]<belt[1]:
+			cursor[3]=cursor[3]+1
+			return 5
+		cursor[0]=3
+		return 6
+	if cursor[0]==3:
+		let submitted=wg_belt(edit belt:, event: 2, count: 0, keep:)
+		cursor[0]=4
+	if cursor[4]<cursor[2]:
+		cursor[4]=cursor[4]+1
+		if wg_belt(edit belt:, event: 3, count: 0, keep:)==1: return 7
+		return 8
+	return 9
+
+@export_abi
+pub fn wg_pool_limit() -> u64:
+	return WG_FREE
+
+// Three additional debug words carry excess, unpacked and keep-all.
+// The host stores their zero-initialized backing alongside the counters.
+@export_abi
+pub fn wg_seed_belt(edit belt: Slice[u64], option: u32, enabled: bool) -> bool:
+	belt[7+option]=0
+	if enabled: belt[7+option]=1
+	return true
+
+@export_abi
+pub fn wg_meter(belt: Slice[u64], slot: u32) -> u64:
+	if slot==10: return belt[2]+belt[3]
+	return belt[slot]

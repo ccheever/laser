@@ -3,6 +3,11 @@ import json
 import os
 from pathlib import Path
 import link_tests
+import registry_tests
+import parent_tests
+import viewport_tests
+import wake_tests
+import kind_tests
 import re
 import subprocess
 import tempfile
@@ -66,6 +71,25 @@ pub fn test_at_selection_hit_status() -> bool:
 	sites[26]=1
 	return at_selection_image_control_hit(sites: sites.as_slice(), edit scratch: scratch.as_mut_slice())==3
 
+pub fn test_at_selection_parent_status() -> bool:
+	facets fuel
+	var sites: FixedArray[u32, 36]=fixed_new()
+	var scratch: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u8, 33]=fixed_new()
+	var bindings: FixedArray[u8, 12]=fixed_new()
+	nodes[0]=5
+	nodes[17]=1
+	bindings[1]=15
+	sites[0]=1
+	sites[1]=26
+	sites[26]=PLAN_NONE
+	sites[27]=PLAN_NONE
+	sites[28]=5
+	if at_selection_prompt_fields(sites: sites.as_slice(), nodes: nodes.as_slice(), bindings: bindings.as_slice(), pool: b"", spans: b"", text: b"", edit scratch: scratch.as_mut_slice())!=2: return false
+	if at_selection_header_search(sites: sites.as_slice(), nodes: nodes.as_slice(), bindings: bindings.as_slice(), derives: sites.as_slice().take(0), pool: b"", spans: b"", text: b"", router: true, edit scratch: scratch.as_mut_slice())!=2: return false
+	sites[26]=1
+	return at_selection_header_search(sites: sites.as_slice(), nodes: nodes.as_slice(), bindings: bindings.as_slice(), derives: sites.as_slice().take(0), pool: b"", spans: b"", text: b"", router: true, edit scratch: scratch.as_mut_slice())==3
+
 pub fn test_at_selection_roots_short() -> bool:
 	facets fuel
 	var dest: FixedArray[u8, 6]=fixed_new()
@@ -98,6 +122,30 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
+        if "kind_rows" in row:
+            parts.append(kind_tests.test_lines(i, row, byte_literal))
+            continue
+        if "wake_rows" in row:
+            parts.append(wake_tests.test_lines(i, row, byte_literal))
+            continue
+        if "viewport_rows" in row:
+            parts.append(viewport_tests.test_lines(i, row, byte_literal))
+            continue
+        if "parents" in row:
+            parts.append(parent_tests.test_lines(i, row, byte_literal))
+            continue
+        if "styles" in row:
+            lines = [f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
+            for field in ["nodes","bindings"]:
+                lines.append(f"\tlet {field}={byte_literal(row[field])}")
+            for fn,answer in row["styles"].items():
+                args = "nodes:, bindings:" if fn in ("text_styles","typography") else "bindings:"
+                lines.append(f"\tif at_selection_{fn}({args})!={str(answer).lower()}: return false")
+            parts.append("\n".join(lines+["\treturn true\n"]))
+            continue
+        if "registry_case" in row or "grid_fragment" in row:
+            parts.append(registry_tests.test_lines(i, row, byte_literal))
+            continue
         if "link_case" in row or "opener" in row:
             parts.append(link_tests.test_lines(i, row, byte_literal))
             continue
@@ -135,6 +183,10 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         check("textarea", "nodes:, bindings:, " + args, "textarea")
         check("secure_field_text", "nodes:, bindings:, " + args, "secure")
         check("growing_textarea", "bindings:, " + args, "growing")
+        if row["access"]:
+            for fn,answer in zip(["accessibility","landmarks","status_announcements","separator_keys"],row["access"]):
+                args = "nodes:, bindings:, events:" if fn=="separator_keys" else "bindings:"
+                check(fn,args+", pool: code, spans:, text:",answer)
         if canvas := row["canvas"]:
             lines.append("\tvar path: FixedArray[u8, 15]=fixed_new()")
             for mode, answers in enumerate(canvas["requested"]):
@@ -209,7 +261,7 @@ def replay(folder, program, data):
     if result.returncode or "3-arm parity" not in result.stdout:
         raise SystemExit(1)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data)+4:
+    if passed != total or total != len(data)+5:
         raise SystemExit(1)
     return passed
 

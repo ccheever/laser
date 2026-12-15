@@ -1,0 +1,497 @@
+// Fixed seed, no host randomness. Each iteration compares both row API
+// modes, the two registration grammars and both diagnostic renderers.
+use data::{DecodeError, Field, Record, Shape, Str, Writer};
+use exact_game_core::*;
+#[allow(dead_code, unused_imports)]
+mod gc {
+    include!(env!("SCHEMA_ABI"));
+}
+include!("adapter/shapes.rs");
+include!("adapter/transport.rs");
+
+const CASES: u32 = 1_000_000;
+struct Stream(u64);
+impl Stream {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn pick(&mut self, n: usize) -> usize {
+        (self.next() as usize) % n
+    }
+}
+#[derive(Clone, Copy, Data)]
+enum Choice {
+    Empty,
+    Value(u16),
+    Nested(Option<[u8; 2]>),
+}
+#[derive(Clone, Copy, Data)]
+struct Item {
+    flag: bool,
+    choice: Choice,
+    label: Option<Str<8>>,
+}
+#[derive(Clone, Copy, Data)]
+struct Numbers {
+    bytes: [i16; 2],
+    enabled: bool,
+}
+#[derive(Clone, Copy, Data)]
+struct Strings {
+    a: Str<255>,
+    b: Str<255>,
+}
+components! {saved: [Item, Numbers, Strings]}
+fn item(r: &mut Stream, out: &mut Vec<u8>) {
+    out.push(r.pick(2) as u8);
+    let tag = r.pick(3) as u32;
+    out.extend(tag.to_le_bytes());
+    if tag == 1 {
+        out.extend((r.next() as u16).to_le_bytes());
+    }
+    if tag == 2 {
+        let some = r.pick(2) as u8;
+        out.push(some);
+        if some != 0 {
+            out.extend((r.next() as u16).to_le_bytes());
+        }
+    }
+    let label = r.pick(2) as u8;
+    out.push(label);
+    if label != 0 {
+        let texts = ["", "\0\n", "❤️", "abcdefgh", "μ", "\r\n\t", "x"];
+        let text = texts[r.pick(texts.len())];
+        out.extend((text.len() as u32).to_le_bytes());
+        out.extend(text.as_bytes());
+    }
+}
+
+fn corrupt(r: &mut Stream, i: u32, bytes: &mut Vec<u8>) {
+    let n = bytes.len();
+    match r.pick(12) {
+        0 => bytes.truncate(r.pick(n + 1)),
+        1 => bytes.push(r.next() as u8),
+        2 if n > 0 => bytes[r.pick(n)] = r.next() as u8,
+        3 if n >= 4 => bytes[..4].fill(255),
+        4 if n >= 5 => bytes[1..5].copy_from_slice(&(i % 256).to_le_bytes()),
+        5 if n > 0 => bytes[n - 1] = 0xff,
+        6 => {
+            bytes.clear();
+            for _ in 0..r.pick(32) {
+                bytes.push(r.next() as u8);
+            }
+        }
+        _ => (),
+    }
+}
+
+struct Plan {
+    header: Vec<u8>,
+    caps: Vec<u32>,
+    payload: u64,
+}
+impl Plan {
+    fn new(shape: Shape, payload: u64) -> Self {
+        let mut h = Writer::new();
+        shape.encode(&mut h);
+        let mut caps = vec![];
+        capacities(&shape, &mut caps);
+        Self {
+            header: h.into_bytes(),
+            caps,
+            payload,
+        }
+    }
+    fn check(
+        &self,
+        i: u32,
+        n: u32,
+        src: &[u8],
+        store: bool,
+        want: Result<Vec<u8>, DecodeError>,
+    ) -> bool {
+        let mut nodes = vec![0; 8 * self.caps.len()];
+        let mut dst = vec![0; src.len()];
+        let res = gc::gc_registration_read_rows(
+            &self.header,
+            &self.caps,
+            n,
+            src,
+            store,
+            self.payload,
+            64,
+            &mut nodes,
+            &mut dst,
+        );
+        let row = res.unwrap_or_else(|e| {
+            panic!(
+                "case {i} store={store} n={n} shape={:?} src={src:?} {e:?}",
+                self.header
+            )
+        });
+        let got = match row.code {
+            0 => {
+                dst.truncate(row.written as usize);
+                Ok(dst)
+            }
+            1 => Err(DecodeError::End {
+                at: row.at as usize,
+            }),
+            2 => Err(DecodeError::Invalid {
+                at: row.at as usize,
+                what: match row.why {
+                    1 => "a bool",
+                    2 => "a length within the bytes",
+                    3 => "a count within the bytes",
+                    4 => "UTF-8",
+                    5 => "the end of the value",
+                    6 => "a growing list whose items encode to at least one byte",
+                    7 => "no row",
+                    9 => "table row count exceeds remaining input bytes",
+                    10 => "table allocation exceeds remaining input budget",
+                    _ => "unexpected shape error",
+                },
+            }),
+            5 => Err(DecodeError::UnknownVariant {
+                ty: row.ty,
+                tag: row.tag,
+            }),
+            6 => Err(DecodeError::TooLong {
+                capacity: row.ty as usize,
+                len: row.tag as usize,
+            }),
+            x => panic!(
+                "case {i} store={store} n={n} shape={:?} src={src:?} code={x}",
+                self.header
+            ),
+        };
+        assert_eq!(
+            got, want,
+            "case {i} store={store} n={n} shape={:?} src={src:?}",
+            self.header
+        );
+        got.is_ok()
+    }
+}
+fn decode<T: Data>(src: &[u8]) -> Result<Vec<u8>, DecodeError> {
+    data::decode::<T>(src).map(|x| data::encode(&x))
+}
+fn rows(r: &mut Stream) -> [u32; 2] {
+    let reg = Registration::new().list(list());
+    let plans = [Item::ID, Numbers::ID, Strings::ID].map(|id| {
+        let (entry, shape) = reg.saved_column(id).unwrap();
+        Plan::new(shape, (entry.kind)(64).page_bytes())
+    });
+    let types = [
+        Item::shape(),
+        Vec::<Option<u16>>::shape(),
+        Str::<8>::shape(),
+        f32::shape(),
+        f64::shape(),
+        data::Seq::<u16, 4>::shape(),
+    ];
+    let typed = types.map(|shape| Plan::new(shape, 0));
+    let mut store = 0;
+    let mut plain = 0;
+    let mut src = vec![];
+    for i in 0..CASES {
+        src.clear();
+        let kind = r.pick(6);
+        match kind {
+            0 => item(r, &mut src),
+            1 | 5 => {
+                let len = r.pick(7) as u32;
+                src.extend(len.to_le_bytes());
+                for _ in 0..len {
+                    if kind == 1 {
+                        let bit = r.pick(2) as u8;
+                        src.push(bit);
+                        if bit == 0 {
+                            continue;
+                        }
+                    }
+                    src.extend((r.next() as u16).to_le_bytes());
+                }
+            }
+            2 => {
+                let len = r.pick(11);
+                src.extend((len as u32).to_le_bytes());
+                for _ in 0..len {
+                    src.push(r.pick(128) as u8);
+                }
+            }
+            3 => src.extend((r.next() as u32).to_le_bytes()),
+            _ => src.extend(r.next().to_le_bytes()),
+        }
+        corrupt(r, i, &mut src);
+        let result = match kind {
+            0 => decode::<Item>(&src),
+            1 => decode::<Vec<Option<u16>>>(&src),
+            2 => decode::<Str<8>>(&src),
+            3 => decode::<f32>(&src),
+            4 => decode::<f64>(&src),
+            _ => decode::<data::Seq<u16, 4>>(&src),
+        };
+        plain += typed[kind].check(i, 1, &src, false, result) as u32;
+        src.clear();
+        let k = r.pick(3);
+        let n = if i % 101 == 0 {
+            [63, 64, 65, 66][r.pick(4)]
+        } else {
+            r.pick(5) as u32
+        };
+        for _ in 0..n {
+            match k {
+                0 => item(r, &mut src),
+                1 => {
+                    src.extend((r.next() as u32).to_le_bytes());
+                    src.push(r.pick(2) as u8);
+                }
+                _ => {
+                    for _ in 0..2 {
+                        let len = match r.pick(32) {
+                            0 => 255,
+                            1 => 256,
+                            _ => r.pick(4),
+                        };
+                        src.extend((len as u32).to_le_bytes());
+                        for _ in 0..len {
+                            src.push(r.pick(128) as u8);
+                        }
+                    }
+                }
+            }
+        }
+        corrupt(r, i, &mut src);
+        let id = [Item::ID, Numbers::ID, Strings::ID][k];
+        let mut dst = Writer::new();
+        let result = reg.read_rows(id, n, &src, &mut dst).unwrap().map(|bytes| {
+            assert_eq!(bytes, dst.as_bytes().len());
+            dst.into_bytes()
+        });
+        store += plans[k].check(i, n, &src, true, result) as u32;
+    }
+    [plain, store]
+}
+
+fn record(id: u64, name: &'static str, shapes: Vec<Shape>) -> Shape {
+    let fields = shapes
+        .into_iter()
+        .enumerate()
+        .map(|(i, shape)| Field {
+            tag: i as u32,
+            name: "x",
+            shape,
+            default: None,
+        })
+        .collect();
+    Shape::Record(Record {
+        id,
+        name,
+        fields,
+        retired: Default::default(),
+    })
+}
+fn layouts(r: &mut Stream) -> u32 {
+    let check = audit_layout();
+    let mut accepted = 0;
+    for i in 0..CASES {
+        let id = r.next();
+        let kind = match r.pick(5) {
+            0 => Shape::U32,
+            1 => Shape::Str(data::Cap(8)),
+            2 => Shape::Array(Box::new(Shape::U8), r.next() as u32),
+            3 => Shape::Bool,
+            _ => Shape::Seq(Box::new(Shape::F64), data::Cap::NONE),
+        };
+        let a = record(id, "first", vec![kind]);
+        let mut b = match r.pick(4) {
+            0 => a.clone(),
+            1 => record(r.next(), "other", vec![]),
+            2 => record(id, "other", vec![Shape::U8]),
+            _ => record(id, "other", vec![]),
+        };
+        for _ in 0..r.pick(6) {
+            b = Shape::Option(Box::new(b));
+        }
+        let shape = record(r.next(), "outer", vec![a, b]);
+        let mut w = Writer::new();
+        shape.encode(&mut w);
+        let src = w.as_bytes();
+        let k = gc::gc_schema_check_layouts(src, false, &mut vec![0; src.len() * 3])
+            .unwrap_or_else(|e| panic!("layout {i} {src:?} {e:?}"));
+        match check(shape) {
+            Ok(()) => {
+                assert_eq!(k.code, 0, "layout {i} {src:?}");
+                accepted += 1;
+            }
+            Err(SimError::DuplicateId {
+                name: "other",
+                other: "first",
+            }) => assert_eq!((k.code, k.first, k.second), (4, 2, 1), "layout {i} {src:?}"),
+            Err(e) => panic!("layout {i} {src:?} {e:?}"),
+        }
+    }
+    accepted
+}
+
+fn admission(r: &mut Stream, names: &[&'static str]) -> u32 {
+    // Registration retains static lists. Bound the fixture pool independently
+    // of the number of cases. Some lists intentionally share ids or columns.
+    let pool: Vec<&'static List> = (0..128)
+        .map(|i| {
+            let cols = match i % 5 {
+                0 => &list().columns[..1],
+                1 => &list().columns[1..],
+                _ => &[][..],
+            };
+            &*Box::leak(Box::new(List {
+                id: ListId(100 + i % 48),
+                name: names[i as usize],
+                path: "fuzz",
+                columns: cols,
+                looks: &[],
+                resources: &[],
+                cues: &[],
+                deadlines: None,
+            }))
+        })
+        .collect();
+    let mut accepted = 0;
+    for i in 0..CASES {
+        let hz = match r.pick(16) {
+            0 => 0,
+            1 => 1,
+            _ => r.next() as u32,
+        };
+        let pages = [64, 512, 64, 512, 63, 64, 512][r.pick(7)];
+        let mut reg = Registration::new().hz(hz).page_rows(pages);
+        for _ in 0..r.pick(9) {
+            reg = reg.list(pool[r.pick(pool.len())]);
+        }
+        let wire = WireLists::lists(reg.lists());
+        let mut table = vec![0; wire.words.len() * 2];
+        let k = gc::gc_schema_new(hz, pages as u64, &wire.words, &wire.text, 0, &mut table)
+            .unwrap_or_else(|e| panic!("admit {i} hz={hz} rows={pages} {:?} {e:?}", wire.words));
+        let result = audit_registration(reg);
+        let ok = match result {
+            Ok((c, s)) => {
+                accepted += 1;
+                k.code == 0 && k.columns as usize == c && k.resources as usize == s
+            }
+            Err(SimError::Shape { .. }) => k.code == if hz == 0 { 1 } else { 2 },
+            Err(SimError::DuplicateList { name }) => {
+                k.code == 3 && wire.names.get(k.first as usize) == Some(&name)
+            }
+            Err(SimError::DuplicateId { name, other }) => {
+                k.code == 4
+                    && wire.names.get(k.first as usize) == Some(&name)
+                    && wire.names.get(k.second as usize) == Some(&other)
+            }
+            _ => false,
+        };
+        assert!(
+            ok,
+            "admit {i} hz={hz} rows={pages} {:?} {:?} {result:?} K code={} first={} second={}",
+            wire.words, wire.text, k.code, k.first, k.second
+        );
+    }
+    accepted
+}
+
+enum Owner {
+    Core,
+    Capability(&'static str),
+    None,
+}
+fn denial(owner: Owner, name: &str) -> String {
+    include!(env!("DENIAL_SOURCE"))
+}
+
+fn messages(r: &mut Stream, names: &[&'static str]) -> [u32; 2] {
+    use SimError::*;
+    let mut accepted = [0; 2];
+    let mut out = [0u8; 1024];
+    for i in 0..CASES {
+        let a = names[r.pick(names.len())];
+        let b = names[r.pick(names.len())];
+        let x = r.next();
+        let y = r.next();
+        let (tag, error) = match r.pick(8) {
+            0 => (3, DuplicateList { name: a }),
+            1 => (4, DuplicateId { name: a, other: b }),
+            2 => (5, DerivedReadsNothing { name: a }),
+            3 => (6, DerivedReadsUnknown { name: a, id: x }),
+            4 => (
+                7,
+                DuplicateCapability {
+                    name: a,
+                    first: x as usize,
+                    second: y as usize,
+                },
+            ),
+            5 => (8, Content { id: x, why: b }),
+            6 => (14, Shape { what: b }),
+            _ => (15, Pause { field: a, why: b }),
+        };
+        let owner = r.pick(3) as u32;
+        let panic = denial(
+            match owner {
+                0 => Owner::Core,
+                1 => Owner::Capability(b),
+                _ => Owner::None,
+            },
+            a,
+        );
+        for (index, want) in [error.to_string(), panic].iter().enumerate() {
+            let n = want.len();
+            let cap = match r.pick(4) {
+                0 => n - 1,
+                1 => r.pick(n),
+                2 => n,
+                _ => out.len(),
+            };
+            let bad = i % 17 == 0;
+            let invalid = [0xff, i as u8];
+            let name = if bad { &invalid[..] } else { a.as_bytes() };
+            let result = if index == 0 {
+                gc::gc_schema_message(tag, name, b.as_bytes(), x, y, &mut out[..cap])
+            } else {
+                gc::gc_engine_denial(owner, name, b.as_bytes(), &mut out[..cap])
+            };
+            let ok = if bad || cap < n {
+                result == Ok(u32::MAX)
+            } else {
+                accepted[index] += 1;
+                result == Ok(n as u32) && &out[..n] == want.as_bytes()
+            };
+            assert!(ok,"format {i} index={index} cap={cap} tag={tag} owner={owner} a={name:?} b={b:?} x={x} y={y} expected {want:?} got {result:?}");
+        }
+    }
+    accepted
+}
+fn count(label: &str, n: u32) {
+    println!("{label} {n} {}", CASES - n);
+}
+fn main() {
+    let mut r = Stream(0x20c3b10d);
+    let [typed, stored] = rows(&mut r);
+    count("data", typed);
+    count("store", stored);
+    count("layouts", layouts(&mut r));
+    let mut names: Vec<&'static str> = vec!["", "\n", "💡", "\0", "\r\n", "\x60", "é", "x"];
+    for _ in 0..1024 {
+        let mut s = String::new();
+        for _ in 0..r.pick(32) {
+            s.push(char::from_u32(r.pick(0x110000) as u32).unwrap_or('λ'));
+        }
+        names.push(Box::leak(s.into_boxed_str()));
+    }
+    count("admission", admission(&mut r, &names));
+    let [errors, denials] = messages(&mut r, &names);
+    count("messages", errors);
+    count("denials", denials);
+}

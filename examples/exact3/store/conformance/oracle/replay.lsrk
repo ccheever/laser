@@ -247,3 +247,36 @@ fn sc_wire_test() -> bool:
 	if sc_lookup(reg: reg.as_slice(), leases: leases.as_slice(), db: db.as_slice(), token: h, key: b"a", edit offsets: offsets.as_mut_slice()): return false
 	if sc_rows(reg: reg.as_slice(), edit leases: leases.as_mut_slice(), db: db.as_slice(), token: h, lo: b"", hi: b"", left: 0, right: 0, limit: 1, reverse: false, edit offsets: offsets.as_mut_slice())!=4294967295: return false
 	return true
+
+fn sc_output_test() -> bool:
+	facets no_gc, fuel
+	var large: FixedArray[u8, 1060]=fixed_new()
+	var small: FixedArray[u8, 63]=fixed_new()
+	var exact: FixedArray[u8, 64]=fixed_new()
+	if sc_difference(expected: b"\xff", found: b"", edit dst: large.as_mut_slice())!=0: return false
+	if sc_difference(expected: b"", found: b"\xff", edit dst: large.as_mut_slice())!=0: return false
+	if sc_difference(expected: b"", found: b"", edit dst: large.as_mut_slice())!=17: return false
+	if sc_display(seed: 0, step: 0, operation: b"", detail: b"", edit dst: small.as_mut_slice())!=0: return false
+	if sc_display(seed: 0, step: 0, operation: b"", detail: b"", edit dst: exact.as_mut_slice())==0: return false
+	if sc_display(seed: 0, step: 0, operation: b"\xff", detail: b"", edit dst: large.as_mut_slice())!=0: return false
+	if sc_display(seed: 0, step: 0, operation: b"", detail: b"\xff", edit dst: large.as_mut_slice())!=0: return false
+	var pool: FixedArray[u8, 1033]=fixed_new()
+	pool[0]=4
+	pool[5]=4
+	if sc_key(pool: pool.as_slice(), index: 0, edit dst: large.as_mut_slice(), pos: 0)!=1028: return false
+	pool[4]=1
+	return sc_key(pool: pool.as_slice(), index: 0, edit dst: large.as_mut_slice(), pos: 0)==0
+
+fn sc_visitor_refusals() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 2]=fixed_new()
+	var spans: FixedArray[u32, 2]=fixed_new()
+	var data: FixedArray[u8, 24]=fixed_new()
+	if not sc_remember(edit cursor: state.as_mut_slice(), edit spans: spans.as_mut_slice(), edit keys: data.as_mut_slice(), key: b"k"): return false
+	if sc_remember(edit cursor: state.as_mut_slice(), edit spans: spans.as_mut_slice(), edit keys: data.as_mut_slice(), key: b"l"): return false
+	state[0]=0
+	state[1]=0
+	if sc_collect(edit state: state.as_mut_slice(), edit dst: data.as_mut_slice(), count: 0, key: b"", value: b"", nested: b"", success: true)!=0: return false
+	if sc_collect(edit state: state.as_mut_slice(), edit dst: data.as_mut_slice(), count: 1, key: b"", value: b"", nested: b"", success: false)!=2: return false
+	if sc_collect(edit state: state.as_mut_slice(), edit dst: data.as_mut_slice(), count: 2, key: b"", value: b"", nested: b"", success: true)!=3: return false
+	return state.at(0)==0 and state.at(1)==1

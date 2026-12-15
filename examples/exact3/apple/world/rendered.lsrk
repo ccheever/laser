@@ -1,0 +1,46 @@
+// Surface record state. Zero means empty, one owns a string slot,
+// two owes one refusal. A missing observation does not clear a slot.
+@export_abi
+pub fn aw_refresh(edit state: AwPublication, has_record: bool, size: u64) -> u32:
+	if not has_record: return 0
+	state.size=size
+	state.pending=1
+	if size>AW_RECORD: state.pending=2
+	return state.pending
+
+@export_abi
+pub fn aw_record(edit state: AwPublication, custom: bool) -> u32:
+	if not custom: return 3
+	let action=state.pending
+	state.pending=0
+	if action==1: state.sequence=aw_add(a: state.sequence, b: 1)
+	return action
+
+@export_abi
+pub fn aw_cues(queued, incoming: u64) -> u64:
+	if queued>=as_u64(GH_MAX_PENDING_HAPTICS): return 0
+	return aw_drain(count: incoming, capacity: as_u64(GH_MAX_PENDING_HAPTICS)-queued)
+
+@export_abi
+pub fn aw_anchors(count: u64) -> u64:
+	return aw_drain(count:, capacity: AW_ANCHORS)
+
+@export_abi
+pub fn aw_notify(hosted, custom: u64, published: bool) -> bool:
+	return hosted!=0 or custom!=0 or published
+
+// Bit 0 publishes the gamepad flag. Bits 1 and 2 bind audio and wake.
+@export_abi
+pub fn aw_rendered(wants, audio: bool) -> u32:
+	var flags: u32=0
+	if wants: flags=1
+	if audio: flags=flags|6
+	return flags
+
+// 0 step, 1 pointer, 2 contact, 3 left, 4 action, 5 button, 6 axis.
+// Return 7 and 8 for the corresponding index errors.
+@export_abi
+pub fn aw_map_device(kind: u32, index: u8) -> u32:
+	if kind==5 and not aw_button(index): return 7
+	if kind==6 and index>5: return 8
+	return kind

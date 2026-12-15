@@ -51,7 +51,7 @@ pub(super) fn probe_schedule(){
                 groups.extend(std::iter::repeat_n(0,4-g.rows().len()));
             }
             let k=n*12;
-            let scratch=size+n+8;
+            let scratch=if rolls && n==1 {1}else{size+n+8};
             let batches=2*n+4;
             let words=6*n;
             println!(r#"["schedule",[{rows:?},{sweeps:?},{dynamic:?},{room},false,{rolls},{size},{k},{k},{scratch},{batches},{n},{words}],[{result:?},{:?},{:?},{groups:?}]]"#,s.roots,s.sequence);

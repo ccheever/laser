@@ -14,7 +14,7 @@ fn run_indices(m: Manifest) -> impl Iterator<Item = run::File> {
         .map(move |i| m.runs[i as usize].unwrap())
 }
 
-fn loan(m: Manifest) -> [u64; 28] {
+pub(crate) fn loan(m: Manifest) -> [u64; 28] {
     let mut f = [0; 28];
     f[..6].copy_from_slice(&[
         m.generation,

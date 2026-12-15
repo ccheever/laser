@@ -150,28 +150,37 @@ where
             .collect()
     }
     pub fn set_webpage_origin(&mut self, origin: Option<String>) {
-        let src = origin.as_deref().unwrap_or("").as_bytes();
-        let mut dst = vec![0; src.len()];
-        self.window.webpage_origin =
-            match k::ce_set_webpage_origin(origin.is_some(), src, &mut dst).unwrap() {
+        let mut dst = Vec::new();
+        let mut result = None;
+        for src in parts(origin.as_deref().unwrap_or("")) {
+            let at = dst.len();
+            dst.resize(at + src.len(), 0);
+            result = match k::ce_set_webpage_origin(origin.is_some(), src, &mut dst[at..]).unwrap()
+            {
                 0 => None,
-                3 => Some(String::from_utf8(dst).unwrap()),
+                3 => Some(()),
                 _ => unreachable!(),
             };
+        }
+        self.window.webpage_origin = result.map(|_| String::from_utf8(dst).unwrap());
         self.sync_window_target()
     }
     #[cfg(exact_host_appkit)]
     pub fn set_window_name(&mut self, name: String) {
         let mut dst = vec![0; name.len()];
-        assert_eq!(
-            k::ce_set_window_name(
-                cfg!(debug_assertions) && self.session.is_some(),
-                name.as_bytes(),
-                &mut dst
-            )
-            .unwrap(),
-            3
-        );
+        let mut at = 0;
+        for src in parts(&name) {
+            assert_eq!(
+                k::ce_set_window_name(
+                    cfg!(debug_assertions) && self.session.is_some(),
+                    src,
+                    &mut dst[at..at + src.len()]
+                )
+                .unwrap(),
+                3
+            );
+            at += src.len();
+        }
         self.host
             .facts
             .get_or_insert_with(Default::default)
@@ -288,19 +297,28 @@ where
                         })
                         .collect();
                     keep.resize(issued.len(), 0);
-                    let actions = k::ce_sync_auth_fence(
-                        seen,
-                        snapshot.0,
-                        cfg!(exact_back_fence_active),
-                        self.reply_epoch.is_some(),
-                        R,
-                        self.session.is_some(),
-                        self.window.is_primary,
-                        !self.plan.route_guards.is_empty(),
-                        &issued,
-                        &mut keep,
-                    )
-                    .unwrap();
+                    let mut actions;
+                    let mut at = 0;
+                    loop {
+                        let end = (at + PAGE).min(issued.len());
+                        actions = k::ce_sync_auth_fence(
+                            seen,
+                            snapshot.0,
+                            cfg!(exact_back_fence_active),
+                            self.reply_epoch.is_some(),
+                            R,
+                            self.session.is_some(),
+                            self.window.is_primary,
+                            !self.plan.route_guards.is_empty(),
+                            &issued[at..end],
+                            &mut keep[at..end],
+                        )
+                        .unwrap();
+                        if end == issued.len() {
+                            break;
+                        }
+                        at = end;
+                    }
                     return Ok((actions as u64, 0));
                 }
                 op::CLEAR => {

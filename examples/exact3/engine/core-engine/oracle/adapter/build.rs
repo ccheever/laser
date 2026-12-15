@@ -21,15 +21,24 @@ fn main() {
             2 => env::var_os(value).is_some(),
             3 => match fs::read(value) {
                 Ok(input) => {
-                    let room = laser::ce_build_capacity(input.len() as u64).unwrap() as usize;
-                    db.resize(room, 0);
-                    let mut refs = vec![0; input.len() + 1];
-                    output.resize(room, 0);
-                    let n = laser::ce_sides(&input, &mut db, &mut refs, &mut output).unwrap();
-                    if n >= 0 {
-                        output.truncate(n as usize);
+                    let mut refs = Vec::new();
+                    loop {
+                        let step = laser::ce_build_render(
+                            &input, &mut db, &mut refs, &mut output,
+                        ).unwrap();
+                        let room = step as u32 as usize;
+                        match step >> 32 {
+                            0 => {
+                                output.truncate(room);
+                                break true;
+                            }
+                            1 => db.resize(room, 0),
+                            2 => refs.resize(room, 0),
+                            3 => output.resize(room, 0),
+                            4 => break false,
+                            action => panic!("invalid build action {action}"),
+                        }
                     }
-                    n >= 0
                 }
                 Err(error) => {
                     io = format!("{error:?}");
@@ -50,10 +59,9 @@ fn main() {
                 directory.is_some()
             }
             0 => {
-                // The image loan has expired and already fits a render failure.
-                if db.len() < io.len() + 64 {
-                    db.resize(io.len() + 64, 0);
-                }
+                // Reuse the image loan for either kind of diagnostic.
+                let room = laser::ce_build_message_room(io.as_bytes(), &output).unwrap();
+                db.resize(room as usize, 0);
                 let n = laser::ce_build_failure(cursor, io.as_bytes(), &output, &mut db).unwrap();
                 panic!("{}", std::str::from_utf8(&db[..n as usize]).unwrap());
             }

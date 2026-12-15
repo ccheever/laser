@@ -1,4 +1,4 @@
-// Negative dependency probe for src/flush.rs:103. Join with the frozen declarations.
-// Request to resume root validation and return the receipt batch. No fallback in the probe.
-fn cl_probe_flush(edit owner_words: Slice[u32], roots: LaSpan, edit budget: LaBudget) -> u32:
-	return la_layout_job_txn_revalidate_roots(edit owner_words:, roots:, edit budget:)
+// src/flush.rs:103 needs live loans for this operation in txn/revalidate.lsrk.
+fn cl_probe_flush(key: LaNodeKey, root: bool, questions: u32, inside: bool) -> LaTxnBoundary:
+	facets fuel
+	return la_layout_job_txn_revalidate_roots(key:, root:, questions:, inside:)

@@ -34,8 +34,17 @@ def join(core, root):
 
 def fixtures(root):
     vendor = Path(os.environ.get('SCHEMA_CORE',root.parent)).parent/'data'
-    private = 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
-    private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','view'])
+    # Game data's view renderer uses scalar decoding and shortest decimal
+    # formatting. Take these definitions straight from the published base.
+    base = max(p for p in (vendor.parents[1]/'base/snapshot').iterdir() if p.name.isdigit())
+    number = (base/'number.lsrk').read_text()
+    text = (base/'text.lsrk').read_text()
+    private = (base/'fields.lsrk').read_text().split('pub record BaseJsonStep:')[0]
+    private += number[number.index('fn base_format_width('):number.index('fn base_exact(')]
+    private += number[number.index('@export_abi\npub fn base_digits('):number.index('fn base_render(')]
+    private += text[text.index('@export_abi\npub fn base_scalar('):].split('\n\n')[0]+'\n'
+    private += 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
+    private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','escape','view'])
     # Use content's own encoder and digest in the private declaration replay.
     content = Path(os.environ.get('SCHEMA_CORE',root.parent))/'content'
     raw = (content/'content.lsrk').read_text()

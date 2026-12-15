@@ -6,22 +6,28 @@ use exact_scene::{PaintOrder, Side, Tables};
 include!("ce_facts.rs");
 
 pub(super) fn can_change(plan: &exact_plan::Plan, site: Site) -> bool {
-    if !k::ce_declaration(site.declaration).unwrap() {
-        return false;
-    }
-    let mut bindings = Vec::new();
-    for id in plan.node(exact_plan::NodesId(site.declaration)).bindings.iter() {
-        let b = plan.binding(id);
-        let style = b.kind == exact_plan::BindingKind::Style;
-        let field = u32::from(b.id) | ((style as u32) << 16);
-        bindings.extend_from_slice(&field.to_le_bytes());
-        bindings.extend_from_slice(&b.expr.offset.to_le_bytes());
-        bindings.extend_from_slice(&b.expr.len.to_le_bytes());
-    }
-    match k::ce_stack_bindings(site.declaration, &bindings, &plan.code).unwrap() {
-        0 => false,
-        1 => true,
-        n => panic!("malformed plan binding loan {n}"),
+    let mut prior = 0;
+    let (mut first, mut count) = (0, 0);
+    let (mut field, mut start, mut size) = (0, 0, 0);
+    loop {
+        prior = k::ce_stack_query(
+            site.declaration, prior, first, count, field, start, size, &plan.code,
+        ).unwrap();
+        match prior {
+            0 => return false,
+            1 => return true,
+            2 => {
+                let range = plan.node(exact_plan::NodesId(site.declaration)).bindings;
+                (first, count) = (range.start, range.len);
+            }
+            3 => panic!("malformed plan binding loan"),
+            token => {
+                let b = plan.binding(exact_plan::BindingsId((token - 4).try_into().unwrap()));
+                let style = b.kind == exact_plan::BindingKind::Style;
+                field = u32::from(b.id) | ((style as u32) << 16);
+                (start, size) = (b.expr.offset, b.expr.len);
+            }
+        }
     }
 }
 

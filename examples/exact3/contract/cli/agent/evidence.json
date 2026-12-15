@@ -1,0 +1,319 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "name": "join_analysis",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/scans.py",
+        "exit": 0
+      },
+      {
+        "name": "verify_values",
+        "cwd": "$WORK",
+        "command": "$LASER verify values.lsrk --lean",
+        "exit": 0,
+        "approved": 81,
+        "residual": 87
+      },
+      {
+        "name": "build_values",
+        "cwd": "$WORK",
+        "command": "$LASER build values.lsrk --release --lean --emit-abi abi --static-lib libvalues.a",
+        "exit": 0,
+        "approved": 945,
+        "residual": 641
+      },
+      {
+        "name": "verify_faces",
+        "cwd": "$WORK",
+        "command": "$LASER verify faces.lsrk --lean",
+        "exit": 0,
+        "approved": 47,
+        "residual": 86
+      },
+      {
+        "name": "build_faces",
+        "cwd": "$WORK",
+        "command": "$LASER build faces.lsrk --release --lean --emit-abi abi --static-lib libfaces.a",
+        "exit": 0,
+        "approved": 992,
+        "residual": 727
+      },
+      {
+        "name": "verify_manifest_value",
+        "cwd": "$WORK",
+        "command": "$LASER verify manifest_value.lsrk --lean",
+        "exit": 0,
+        "approved": 64,
+        "residual": 59
+      },
+      {
+        "name": "build_manifest_value",
+        "cwd": "$WORK",
+        "command": "$LASER build manifest_value.lsrk --release --lean --emit-abi abi --static-lib libmanifest_value.a",
+        "exit": 0,
+        "approved": 1009,
+        "residual": 700
+      },
+      {
+        "name": "verify_projection",
+        "cwd": "$WORK",
+        "command": "$LASER verify projection.lsrk --lean",
+        "exit": 0,
+        "approved": 44,
+        "residual": 39
+      },
+      {
+        "name": "build_projection",
+        "cwd": "$WORK",
+        "command": "$LASER build projection.lsrk --release --lean --emit-abi abi --static-lib libprojection.a",
+        "exit": 0,
+        "approved": 1053,
+        "residual": 739
+      },
+      {
+        "name": "verify_mcp",
+        "cwd": "$WORK",
+        "command": "$LASER verify mcp.lsrk --lean",
+        "exit": 0,
+        "approved": 36,
+        "residual": 11
+      },
+      {
+        "name": "build_mcp",
+        "cwd": "$WORK",
+        "command": "$LASER build mcp.lsrk --release --lean --emit-abi abi --static-lib libmcp.a",
+        "exit": 0,
+        "approved": 1045,
+        "residual": 711
+      },
+      {
+        "name": "verify_web",
+        "cwd": "$WORK",
+        "command": "$LASER verify web.lsrk --lean",
+        "exit": 0,
+        "approved": 26,
+        "residual": 51
+      },
+      {
+        "name": "build_web",
+        "cwd": "$WORK",
+        "command": "$LASER build web.lsrk --release --lean --emit-abi abi --static-lib libweb.a",
+        "exit": 0,
+        "approved": 1079,
+        "residual": 790
+      },
+      {
+        "name": "verify_face_read",
+        "cwd": "$WORK",
+        "command": "$LASER verify face_read.lsrk --lean",
+        "exit": 0,
+        "approved": 18,
+        "residual": 49
+      },
+      {
+        "name": "build_face_read",
+        "cwd": "$WORK",
+        "command": "$LASER build face_read.lsrk --release --lean --emit-abi abi --static-lib libface_read.a",
+        "exit": 0,
+        "approved": 791,
+        "residual": 631
+      },
+      {
+        "name": "verify_effects",
+        "cwd": "$WORK",
+        "command": "$LASER verify effects.lsrk --lean",
+        "exit": 0,
+        "approved": 6,
+        "residual": 0
+      },
+      {
+        "name": "build_effects",
+        "cwd": "$WORK",
+        "command": "$LASER build effects.lsrk --release --lean --emit-abi abi --static-lib libeffects.a",
+        "exit": 0,
+        "approved": 271,
+        "residual": 173
+      },
+      {
+        "name": "verify_schema",
+        "cwd": "$WORK",
+        "command": "$LASER verify schema.lsrk --lean",
+        "exit": 0,
+        "approved": 69,
+        "residual": 77
+      },
+      {
+        "name": "build_schema",
+        "cwd": "$WORK",
+        "command": "$LASER build schema.lsrk --release --lean --emit-abi abi --static-lib libschema.a",
+        "exit": 0,
+        "approved": 1125,
+        "residual": 863
+      },
+      {
+        "name": "verify_tool_schema",
+        "cwd": "$WORK",
+        "command": "$LASER verify tool_schema.lsrk --lean",
+        "exit": 0,
+        "approved": 42,
+        "residual": 65
+      },
+      {
+        "name": "build_tool_schema",
+        "cwd": "$WORK",
+        "command": "$LASER build tool_schema.lsrk --release --lean --emit-abi abi --static-lib libtool_schema.a",
+        "exit": 0,
+        "approved": 1167,
+        "residual": 928
+      },
+      {
+        "name": "verify_routes",
+        "cwd": "$WORK",
+        "command": "$LASER verify routes.lsrk --lean",
+        "exit": 0,
+        "approved": 66,
+        "residual": 118
+      },
+      {
+        "name": "build_routes",
+        "cwd": "$WORK",
+        "command": "$LASER build routes.lsrk --release --lean --emit-abi abi --static-lib libroutes.a",
+        "exit": 0,
+        "approved": 1191,
+        "residual": 981
+      },
+      {
+        "name": "verify_agent_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER verify agent_manifest.lsrk --lean",
+        "exit": 0,
+        "approved": 56,
+        "residual": 97
+      },
+      {
+        "name": "build_agent_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER build agent_manifest.lsrk --release --lean --emit-abi abi --static-lib libagent_manifest.a",
+        "exit": 0,
+        "approved": 1348,
+        "residual": 1161
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "prepare",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/prepare.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "faces_answers",
+        "cwd": "$WORK",
+        "command": "./vectors",
+        "exit": 0,
+        "cases": 52
+      },
+      {
+        "name": "generate_faces",
+        "cwd": "$WORK",
+        "command": "python3 replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_values",
+        "cwd": "$WORK",
+        "command": "$LASER test values_test.lsrk",
+        "exit": 0,
+        "passed": 18,
+        "tests": 18
+      },
+      {
+        "name": "replay_faces",
+        "cwd": "$WORK",
+        "command": "$LASER test faces_test.lsrk",
+        "exit": 0,
+        "passed": 38,
+        "tests": 38
+      },
+      {
+        "name": "compile_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "control_faces",
+        "cwd": "$WORK",
+        "command": "./sweep control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_type_text",
+        "cwd": "$WORK",
+        "command": "./sweep type_text",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_tool_signature",
+        "cwd": "$WORK",
+        "command": "./sweep tool_signature",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_face_digest",
+        "cwd": "$WORK",
+        "command": "./sweep face_digest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "generated_faces",
+        "cwd": "$WORK",
+        "command": "./sweep",
+        "exit": 0,
+        "seed": "5ca7a117",
+        "per_entry": 1000000
+      },
+      {
+        "name": "compile_projections",
+        "cwd": "$WORK",
+        "command": "rustc @projections.args",
+        "exit": 1,
+        "error": "error[E0432]: unresolved import `exact_plan`\n --> agent_transport.rs:2:5\n  |\n2 | use exact_plan::Plan;\n  |     ^^^^^^^^^^ use of unresolved module or unlinked crate `exact_plan`\n  |\n  = help: you might be missing a crate named `exact_plan`\n\nerror[E0432]: unresolved import `exact_plan`\n --> original.rs:6:5\n  |\n6 | use exact_plan::{Plan, TypeKind, TypesId};\n  |     ^^^^^^^^^^ use of unresolved module or unlinked crate `exact_plan`\n  |\n  = help: you might be missing a crate named `exact_plan`\n\nerror: aborting due to 2 previous errors\n\nFor more information about this error, try `rustc --explain E0432`.\n"
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": [
+    "compile_projections: error[E0432]: unresolved import `exact_plan`\n --> agent_transport.rs:2:5\n  |\n2 | use exact_plan::Plan;\n  |     ^^^^^^^^^^ use of unresolved module or unlinked crate `exact_plan`\n  |\n  = help: you might be missing a crate named `exact_plan`\n\nerror[E0432]: unresolved import `exact_plan`\n --> original.rs:6:5\n  |\n6 | use exact_plan::{Plan, TypeKind, TypesId};\n  |     ^^^^^^^^^^ use of unresolved module or unlinked crate `exact_plan`\n  |\n  = help: you might be missing a crate named `exact_plan`\n\nerror: aborting due to 2 previous errors\n\nFor more information about this error, try `rustc --explain E0432`.\n"
+  ]
+}

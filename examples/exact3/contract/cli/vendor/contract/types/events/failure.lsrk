@@ -1,0 +1,36 @@
+// Status resolution asks the driver for a lookup, then consults
+// collection status only on an unbound name in a component.
+fn ct_ev_failure_id(name: Slice[u8]) -> u32:
+	if ct_ag_eq(a: name, b: b"pending"): return 1
+	if ct_ag_eq(a: name, b: b"current"): return 2
+	if ct_ag_eq(a: name, b: b"failed"): return 3
+	if ct_ag_eq(a: name, b: b"failure"): return 4
+	return 0
+
+@export_abi
+pub fn ct_ev_status(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len<3: return 0xfffffffe00000000
+	if p[0]==0:
+		if p[1]==2: return 0x100000000
+		if p[1]==3: return 0x200000000
+		if p[1]==0xffffffff and p[2]!=0: return 0x300000000
+		return 0
+	let page=ct_ev_page_op(a)
+	if page!=0: return as_u64(128+page)<<32
+	let id=ct_ev_failure_id(a)
+	if id==0: return 0
+	let code=id<<4
+	if p[1]==0:
+		if id==2: return ct_ag_msg(code: code+1, fmt: b"`$a(x)` names one resource", a:, b:, c:, d:, edit dst:)
+		return ct_ag_msg(code: code+1, fmt: b"`$a(x)` names one resource or mutation", a:, b:, c:, d:, edit dst:)
+	let status=p[2]
+	if status==0xffffffff: return 0x600000000
+	if status==1 or status==3 or ((status==2 or status==4) and id!=2):
+		if id==4: return 0x800000000
+		return 0x700000000
+	if status==4: return ct_ag_msg(code: code+2, fmt: b"`$b` names a write; read `pending($b)` or `failed($b)`", a:, b:, c:, d:, edit dst:)
+	if status==0 and p.len>=4:
+		if p[3]==0xffffffff: return 0x900000000
+		if p[3]==1: return ct_ag_msg(code: code+2, fmt: b"`$b` names a write in another file; read the write status in the file of the action that writes", a:, b:, c:, d:, edit dst:)
+	if id==2: return ct_ag_msg(code: code+2, fmt: b"`$b` is not a resource", a:, b:, c:, d:, edit dst:)
+	return ct_ag_msg(code: code+2, fmt: b"`$b` is not a resource or mutation", a:, b:, c:, d:, edit dst:)

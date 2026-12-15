@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rungs": {
     "1": [
       {
@@ -31,8 +31,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 436,
-        "lean_residual": 445
+        "lean_approved": 477,
+        "lean_residual": 468
       },
       {
         "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
@@ -151,11 +151,11 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "operations": 1147,
-        "traces": 15,
+        "operations": 1293,
+        "traces": 18,
         "private": 1,
-        "passed": 16,
-        "tests": 16
+        "passed": 19,
+        "tests": 19
       },
       {
         "command": "$LASER test mut_generation_start.lsrk",
@@ -163,7 +163,7 @@
         "exit": 1,
         "seed": "generation_start",
         "passed": 2,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -171,8 +171,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "duplicate",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -180,8 +180,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "existing",
-        "passed": 15,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -189,8 +189,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "position",
-        "passed": 12,
-        "tests": 16,
+        "passed": 14,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -198,8 +198,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "swap_end",
-        "passed": 12,
-        "tests": 16,
+        "passed": 13,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -207,8 +207,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "empty_pop",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -216,8 +216,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "retire",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -225,8 +225,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preserve",
-        "passed": 15,
-        "tests": 16,
+        "passed": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -234,8 +234,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "rebuild",
-        "passed": 14,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -243,8 +243,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "row_undo",
-        "passed": 11,
-        "tests": 16,
+        "passed": 13,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -252,8 +252,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "membership_undo",
-        "passed": 5,
-        "tests": 16,
+        "passed": 7,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -261,8 +261,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "commit",
-        "passed": 11,
-        "tests": 16,
+        "passed": 14,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -271,7 +271,7 @@
         "exit": 1,
         "seed": "prefix",
         "passed": 4,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -279,8 +279,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "find",
-        "passed": 13,
-        "tests": 16,
+        "passed": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -288,8 +288,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "min_epoch",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -298,7 +298,7 @@
         "exit": 1,
         "seed": "stale",
         "passed": 6,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -306,8 +306,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "measure_overflow",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -316,7 +316,7 @@
         "exit": 1,
         "seed": "row_epoch",
         "passed": 6,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -324,8 +324,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "missing_key",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -333,8 +333,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "invalidate",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -342,8 +342,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "all_epoch",
-        "passed": 11,
-        "tests": 16,
+        "passed": 14,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -351,8 +351,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "noise",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -360,8 +360,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "zero_noise",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -369,8 +369,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "spread",
-        "passed": 15,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -378,8 +378,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "resize",
-        "passed": 14,
-        "tests": 16,
+        "passed": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -387,8 +387,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "padding",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -396,8 +396,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "max_offset",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -405,8 +405,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "anchor",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -414,8 +414,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "survivor",
-        "passed": 15,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -423,8 +423,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "restore",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -432,8 +432,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "zero_band",
-        "passed": 14,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -441,8 +441,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "pin",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -450,8 +450,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "visible",
-        "passed": 11,
-        "tests": 16,
+        "passed": 14,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -459,8 +459,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "overscan",
-        "passed": 12,
-        "tests": 16,
+        "passed": 15,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -468,8 +468,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "merge",
-        "passed": 14,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -477,8 +477,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "splice_fresh",
-        "passed": 14,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -486,8 +486,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "splice_reuse",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -495,8 +495,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "splice_duplicate",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -504,8 +504,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_leaf",
-        "passed": 13,
-        "tests": 16,
+        "passed": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -513,8 +513,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_cleanup",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -522,8 +522,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_work",
-        "passed": 14,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -531,8 +531,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_total",
-        "passed": 13,
-        "tests": 16,
+        "passed": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -540,8 +540,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "preview_skip",
-        "passed": 13,
-        "tests": 16,
+        "passed": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -550,7 +550,7 @@
         "exit": 1,
         "seed": "tree_visits",
         "passed": 4,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -558,8 +558,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "negative_zero",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -568,7 +568,7 @@
         "exit": 1,
         "seed": "read_work",
         "passed": 2,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -577,7 +577,7 @@
         "exit": 1,
         "seed": "work_output",
         "passed": 3,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -585,8 +585,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "keyed_token",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -594,8 +594,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "keyed_measure",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -604,7 +604,7 @@
         "exit": 1,
         "seed": "order",
         "passed": 3,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -613,7 +613,7 @@
         "exit": 1,
         "seed": "copy",
         "passed": 3,
-        "tests": 16,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -621,8 +621,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "diagnostic",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -630,8 +630,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "capacity",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -639,8 +639,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "utf8",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -648,8 +648,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "generation_limit",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -657,8 +657,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "epoch_limit",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -666,8 +666,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_charge",
-        "passed": 15,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -675,8 +675,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_bytes",
-        "passed": 15,
-        "tests": 16,
+        "passed": 17,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -684,8 +684,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_busy",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -693,8 +693,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_undo",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -702,8 +702,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "copy_trim",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -711,8 +711,8 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "span_exact",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       },
       {
@@ -720,8 +720,125 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "span_overflow",
-        "passed": 15,
-        "tests": 16,
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_saved.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_saved",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_log.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_log",
+        "passed": 17,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_charge.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_charge",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_tree.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_tree",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_rows.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_rows",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_refusal.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_refusal",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_arm_copy_cleanup.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "arm_copy_cleanup",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_collision.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "collision",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_collision_anchor.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "collision_anchor",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_range_spread.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "range_spread",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_unused.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_unused",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_reversed.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_reversed",
+        "passed": 18,
+        "tests": 19,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_splice_odd.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "splice_odd",
+        "passed": 18,
+        "tests": 19,
         "mutation_refused": true
       }
     ],
@@ -737,8 +854,8 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (942600) panicked at engine/core-plan/tests/census.rs:344:9:",
-          "thread 'app_and_declared_fixture_plans' (942599) panicked at engine/core-plan/tests/census.rs:355:10:"
+          "thread '<unnamed>' (4037762) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread 'app_and_declared_fixture_plans' (4037761) panicked at engine/core-plan/tests/census.rs:355:10:"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
@@ -768,8 +885,8 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1052218) panicked at engine/core-plan/tests/census.rs:344:9:",
-          "thread 'app_and_declared_fixture_plans' (1052217) panicked at engine/core-plan/tests/census.rs:355:10:"
+          "thread '<unnamed>' (339197) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread 'app_and_declared_fixture_plans' (339196) panicked at engine/core-plan/tests/census.rs:355:10:"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
@@ -785,8 +902,8 @@
         "ignored": 6,
         "failures": [],
         "first_revision_bytes": {
-          "one": 154008,
-          "ten_thousand": 81682092,
+          "one": 153422,
+          "ten_thousand": 81682068,
           "per_row": 8153
         },
         "same_outcomes_as_stock": true
@@ -795,7 +912,7 @@
         "command": "adapted_session",
         "steps": [
           {
-            "command": "cargo build --locked --offline --message-format=json -p exact-core-link -p contract",
+            "command": "cargo build --locked --offline --message-format=json-render-diagnostics -p exact-core-link -p contract",
             "cwd": "$BUILD/overlay",
             "exit": 0
           },
@@ -811,19 +928,125 @@
           }
         ],
         "exit": 0,
-        "operations": 724,
+        "numeric_actions": 17,
+        "numeric_stores": 30,
+        "journal_batches": [
+          [
+            8,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "geometry_calls": 50,
+        "geometry_misses": 39,
+        "command_drains": [
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            4,
+            1
+          ]
+        ],
+        "direct_writes": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "operations": 1081,
         "same_vectors_as_stock": true,
-        "sha256": "d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15"
+        "sha256": "1639d1e72c2328677b92c84fde54d30be64f27dcf39c30312bf8f6862bfdf5d6"
       }
     ]
   },
   "failure": "2 integration runs failed or diverged. See rung 3.",
   "combined": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-    "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
     "landed": [
       "index",
       "catalogue",
@@ -868,8 +1091,8 @@
             "command": "$LASER verify trace.lsrk --lean",
             "cwd": "$BUILD",
             "exit": 0,
-            "lean_approved": 436,
-            "lean_residual": 445
+            "lean_approved": 477,
+            "lean_residual": 468
           }
         ],
         "replays": [
@@ -891,15 +1114,15 @@
             "command": "$LASER test trace.lsrk",
             "cwd": "$BUILD",
             "exit": 0,
-            "operations": 1147,
-            "traces": 15,
+            "operations": 1293,
+            "traces": 18,
             "private": 1,
-            "passed": 16,
-            "tests": 16
+            "passed": 19,
+            "tests": 19
           }
         ],
-        "mutations": 71,
-        "refused": 71,
+        "mutations": 84,
+        "refused": 84,
         "integration": [
           {
             "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
@@ -912,8 +1135,8 @@
               "app_and_declared_fixture_plans"
             ],
             "errors": [
-              "thread '<unnamed>' (942600) panicked at engine/core-plan/tests/census.rs:344:9:",
-              "thread 'app_and_declared_fixture_plans' (942599) panicked at engine/core-plan/tests/census.rs:355:10:"
+              "thread '<unnamed>' (4037762) panicked at engine/core-plan/tests/census.rs:344:9:",
+              "thread 'app_and_declared_fixture_plans' (4037761) panicked at engine/core-plan/tests/census.rs:355:10:"
             ],
             "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
             "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
@@ -943,8 +1166,8 @@
               "app_and_declared_fixture_plans"
             ],
             "errors": [
-              "thread '<unnamed>' (1052218) panicked at engine/core-plan/tests/census.rs:344:9:",
-              "thread 'app_and_declared_fixture_plans' (1052217) panicked at engine/core-plan/tests/census.rs:355:10:"
+              "thread '<unnamed>' (339197) panicked at engine/core-plan/tests/census.rs:344:9:",
+              "thread 'app_and_declared_fixture_plans' (339196) panicked at engine/core-plan/tests/census.rs:355:10:"
             ],
             "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
             "diagnostic": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
@@ -960,8 +1183,8 @@
             "ignored": 6,
             "failures": [],
             "first_revision_bytes": {
-              "one": 154008,
-              "ten_thousand": 81682092,
+              "one": 153422,
+              "ten_thousand": 81682068,
               "per_row": 8153
             },
             "same_outcomes_as_stock": true
@@ -970,7 +1193,7 @@
             "command": "adapted_session",
             "steps": [
               {
-                "command": "cargo build --locked --offline --message-format=json -p exact-core-link -p contract",
+                "command": "cargo build --locked --offline --message-format=json-render-diagnostics -p exact-core-link -p contract",
                 "cwd": "$BUILD/overlay",
                 "exit": 0
               },
@@ -986,9 +1209,115 @@
               }
             ],
             "exit": 0,
-            "operations": 724,
+            "numeric_actions": 17,
+            "numeric_stores": 30,
+            "journal_batches": [
+              [
+                8,
+                4
+              ],
+              [
+                3,
+                2
+              ],
+              [
+                3,
+                2
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "geometry_calls": 50,
+            "geometry_misses": 39,
+            "command_drains": [
+              [
+                7,
+                0
+              ],
+              [
+                7,
+                3
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                2
+              ],
+              [
+                6,
+                0
+              ],
+              [
+                6,
+                2
+              ],
+              [
+                4,
+                1
+              ]
+            ],
+            "direct_writes": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                0,
+                2
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "operations": 1081,
             "same_vectors_as_stock": true,
-            "sha256": "d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15"
+            "sha256": "1639d1e72c2328677b92c84fde54d30be64f27dcf39c30312bf8f6862bfdf5d6"
           }
         ],
         "failure": "2 integration runs failed or diverged. See rung 3.",
@@ -1001,8 +1330,15 @@
         "step": "catalogue/check.sh",
         "command": "bash ./check.sh",
         "exit": 0,
-        "vectors": 28,
-        "verified": [],
+        "vectors": 4173,
+        "verified": [
+          {
+            "command": "$LASER build catalogue.lsrk --release --lean --emit-abi abi --static-lib abi/libcatalogue.a",
+            "exit": 0,
+            "approved": 211,
+            "residual": 62
+          }
+        ],
         "replays": [],
         "mutations": 0,
         "refused": 0,
@@ -1011,123 +1347,731 @@
       {
         "step": "bytecode/check.sh",
         "command": "bash ./check.sh",
-        "exit": 0,
+        "exit": 1,
         "verified": [
           {
             "command": "$LASER build bytecode.lsrk --release --lean --emit-abi abi --static-lib abi/libcpbc.a",
             "exit": 0,
             "cwd": "$BUILD",
-            "approved": 388,
-            "residual": 565
+            "approved": 589,
+            "residual": 963
+          },
+          {
+            "command": "$LASER build replay.lsrk --target=wasm32 --release --lean -o bytecode.wasm",
+            "exit": 0,
+            "cwd": "$BUILD",
+            "approved": 1834,
+            "residual": 1056
+          },
+          {
+            "command": "$LASER build more.lsrk --target=wasm32 --release --lean -o more.wasm",
+            "exit": 0,
+            "cwd": "$BUILD",
+            "approved": 1893,
+            "residual": 1056
           }
         ],
         "replays": [
           {
-            "vectors": 74,
+            "vectors": 3358,
             "command": "$LASER test replay.lsrk",
             "exit": 0,
             "cwd": "$BUILD",
-            "passed": 8,
-            "total": 8
+            "passed": 462,
+            "total": 462
+          },
+          {
+            "vectors": 3358,
+            "command": "node $PORT/oracle/wasm.js bytecode.wasm 462",
+            "exit": 0,
+            "cwd": "$BUILD",
+            "passed": 462,
+            "total": 462
+          },
+          {
+            "extra_private": 4,
+            "command": "$LASER test more.lsrk",
+            "exit": 0,
+            "cwd": "$BUILD",
+            "passed": 466,
+            "total": 466
+          },
+          {
+            "command": "node $PORT/oracle/wasm.js more.wasm 466",
+            "exit": 0,
+            "cwd": "$BUILD",
+            "passed": 466,
+            "total": 466
           }
         ],
-        "mutations": 2,
-        "refused": 2,
-        "integration": []
+        "mutations": 33,
+        "refused": 33,
+        "integration": [
+          {
+            "command": "cargo test --offline --locked --config profile.dev.package.\"*\".opt-level=0 -p exact-core-plan -p exact-core-cost --no-fail-fast -- --test-threads=2",
+            "cwd": "stock",
+            "exit": 101,
+            "passed": 482,
+            "failed": 1,
+            "ignored": 6,
+            "packages": {
+              "exact-core-cost": {
+                "passed": 25,
+                "failed": 0,
+                "ignored": 6
+              },
+              "exact-core-plan": {
+                "passed": 457,
+                "failed": 1,
+                "ignored": 0
+              }
+            },
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "errors": [
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+              "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+              "error: 1 target failed:"
+            ]
+          },
+          {
+            "command": "cargo test --offline --locked --config profile.dev.package.\"*\".opt-level=0 -p exact-core-plan -p exact-core-cost --no-fail-fast -- --test-threads=2",
+            "cwd": "adapter",
+            "exit": 101,
+            "passed": 482,
+            "failed": 1,
+            "ignored": 6,
+            "packages": {
+              "exact-core-cost": {
+                "passed": 25,
+                "failed": 0,
+                "ignored": 6
+              },
+              "exact-core-plan": {
+                "passed": 457,
+                "failed": 1,
+                "ignored": 0
+              }
+            },
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "errors": [
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+              "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+              "error: 1 target failed:"
+            ],
+            "same_tests": true,
+            "same_census": true
+          }
+        ],
+        "diagnostics": []
       },
       {
         "step": "clocks/check.sh",
         "command": "bash ./check.sh",
         "exit": 1,
-        "failure": "no fresh evidence",
-        "diagnostics": [
-          "[LSR0102] Error line 710:2 (11383..11462): unknown K function `base_floor`",
-          "[LSR0102] Error line 755:2 (13032..13093): unknown K function `base_validate`",
-          "RuntimeError: $LASER verify clocks.lsrk --lean"
-        ]
+        "verified": [
+          {
+            "command": "$LASER verify clocks.lsrk --lean",
+            "cwd": "$BUILD",
+            "exit": 0,
+            "approved": 364,
+            "residual": 250
+          },
+          {
+            "command": "$LASER build clocks.lsrk --release --lean --emit-abi abi --static-lib abi/libclocks.a",
+            "cwd": "$BUILD",
+            "exit": 0,
+            "approved": 364,
+            "residual": 250
+          },
+          {
+            "command": "$LASER build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
+            "cwd": "$BUILD",
+            "exit": 0,
+            "approved": 934,
+            "residual": 260
+          }
+        ],
+        "replays": [
+          {
+            "command": "cargo test --offline --locked -p exact-core-plan --lib cp_clock_ -- --nocapture --test-threads=1",
+            "cwd": "$TREE",
+            "exit": 0,
+            "passed": 5,
+            "vectors": 380
+          },
+          {
+            "command": "$LASER test replay.lsrk",
+            "cwd": "$BUILD",
+            "exit": 0,
+            "vectors": 380,
+            "passed": 40,
+            "total": 40
+          },
+          {
+            "command": "node $PORT/oracle/wasm.js replay.wasm",
+            "cwd": "$BUILD",
+            "exit": 0,
+            "vectors": 380,
+            "passed": 40,
+            "total": 40
+          }
+        ],
+        "mutations": 12,
+        "refused": 12,
+        "integration": [
+          {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test census -- --test-threads=2",
+            "mode": "stock",
+            "exit": 101,
+            "passed": 0,
+            "failed": 1,
+            "ignored": 0,
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "diagnostic": "thread '<unnamed>' (2834218) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2834216) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.83s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+          },
+          {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+            "mode": "overlay",
+            "exit": 0,
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6,
+            "failures": []
+          },
+          {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+            "mode": "overlay",
+            "exit": 101,
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0,
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "matches_stock": true,
+            "diagnostic": "thread '<unnamed>' (3220414) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (3220413) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.84s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+          }
+        ],
+        "diagnostics": []
       },
       {
         "step": "paint/check.sh",
         "command": "bash ./check.sh",
-        "exit": 0,
+        "exit": 1,
         "verified": [
           {
             "command": "$LASER verify paint.lsrk --lean",
             "exit": 0,
-            "approved": 40,
-            "residual": 0
+            "approved": 404,
+            "residual": 302
           }
         ],
         "replays": [
           {
             "command": "$LASER test replay.lsrk",
             "exit": 0,
-            "vectors": 166,
-            "passed": 11,
-            "tests": 11
+            "vectors": 604,
+            "passed": 43,
+            "tests": 43
           }
         ],
-        "mutations": 3,
-        "refused": 3,
-        "integration": []
+        "mutations": 15,
+        "refused": 15,
+        "integration": [
+          {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+            "tree": "stock",
+            "exit": 101,
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0,
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "diagnostics": [
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+              "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+              "error: 1 target failed:"
+            ]
+          },
+          {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+            "tree": "stock",
+            "exit": 0,
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6,
+            "failures": []
+          },
+          {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+            "tree": "adapted",
+            "exit": 101,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "failures": [],
+            "matches_stock": false,
+            "diagnostics": [
+              "error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/a8256eaaf23ade0d/out/paint_ffi.rs`",
+              "error: could not compile `exact-core-plan` (lib) due to 1 previous error"
+            ]
+          },
+          {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+            "tree": "adapted",
+            "exit": 101,
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "failures": [],
+            "matches_stock": false,
+            "diagnostics": [
+              "error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/587e9a8648c09c60/out/paint_ffi.rs`",
+              "error: could not compile `exact-core-plan` (lib) due to 1 previous error"
+            ]
+          }
+        ],
+        "failure": "Integration failures [('stock', 'exact-core-plan'), ('adapted', 'exact-core-plan'), ('adapted', 'exact-core-cost')]",
+        "diagnostics": []
       },
       {
         "step": "links/check.sh",
         "command": "bash ./check.sh",
         "exit": 1,
-        "failure": "no fresh evidence",
-        "diagnostics": [
-          "error[E0425]: cannot find value `Str` in this scope",
-          "error[E0425]: cannot find value `Str` in this scope",
-          "error[E0425]: cannot find value `Str` in this scope",
-          "error[E0425]: cannot find value `Float` in this scope",
-          "error[E0425]: cannot find value `Int` in this scope",
-          "error[E0425]: cannot find value `Int` in this scope",
-          "error: aborting due to 16 previous errors"
-        ]
-      },
-      {
-        "step": "display/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
+        "vectors": {
+          "line": 13,
+          "kinds": 12,
+          "state": 107,
+          "integral": 68,
+          "source": 85,
+          "fixture0": 5,
+          "needs": 2,
+          "remove": 52,
+          "fixture1": 4,
+          "publish": 122,
+          "forest": 7,
+          "dispatch": 75,
+          "held": 49,
+          "route": 6,
+          "mask": 33,
+          "textpair": 5,
+          "border": 32,
+          "selection": 32,
+          "shape": 168
+        },
         "verified": [
           {
-            "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
+            "command": "$LASER build production.lsrk --release --lean --emit-abi abi --static-lib abi/liblinks.a",
             "exit": 0,
-            "lean_approved": 0,
-            "lean_residual": 0
+            "approved": 261,
+            "residual": 119
+          },
+          {
+            "command": "$LASER build links.lsrk --release --lean --emit-abi links_abi --static-lib links_abi/liblinks.a",
+            "exit": 0,
+            "approved": 41,
+            "residual": 0
+          },
+          {
+            "command": "$LASER build columns.lsrk --release --lean --emit-abi columns_abi --static-lib columns_abi/libcolumns.a",
+            "exit": 0,
+            "approved": 284,
+            "residual": 182
+          },
+          {
+            "command": "$LASER verify production.lsrk --lean",
+            "exit": 0,
+            "approved": 261,
+            "residual": 119
           },
           {
             "command": "$LASER verify suite.lsrk --lean",
             "exit": 0,
-            "lean_approved": 4,
-            "lean_residual": 3
+            "approved": 3838,
+            "residual": 133
           },
           {
-            "command": "$LASER build suite.lsrk --target=wasm32 --release --lean -o suite.wasm",
+            "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
             "exit": 0,
-            "lean_approved": 4,
-            "lean_residual": 3
+            "approved": 3838,
+            "residual": 133
           }
         ],
         "replays": [
           {
             "command": "$LASER test suite.lsrk",
             "exit": 0,
-            "vectors": 292,
-            "passed": 1,
-            "tests": 1
+            "group": "all",
+            "vectors": 877,
+            "passed": 142,
+            "tests": 142
+          },
+          {
+            "command": "node $CARGO_TARGET_DIR/cp_combined_6sme8ofw/port/links/oracle/wasm.js suite.wasm",
+            "exit": 0,
+            "passed": 142
+          }
+        ],
+        "mutations": 44,
+        "refused": 44,
+        "integration": [
+          {
+            "mode": "stock",
+            "package": "exact-core-plan",
+            "command": [
+              "cargo",
+              "test",
+              "--offline",
+              "--locked",
+              "--config",
+              "profile.dev.package.\"*\".opt-level=0",
+              "--no-fail-fast",
+              "-p",
+              "exact-core-plan",
+              "--",
+              "--test-threads=2"
+            ],
+            "exit": 101,
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0,
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "column_cases": [
+              "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+              "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "census": [
+              "apps\t83",
+              "plans\t103",
+              "fixtures\t16"
+            ],
+            "diagnostics": [
+              "thread '<unnamed>' (4088283) panicked at engine/core-plan/tests/census.rs:344:9:",
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+              "thread 'app_and_declared_fixture_plans' (4088282) panicked at engine/core-plan/tests/census.rs:355:10:",
+              "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+              "error: 1 target failed:"
+            ]
+          },
+          {
+            "mode": "stock",
+            "package": "exact-core-cost",
+            "command": [
+              "cargo",
+              "test",
+              "--offline",
+              "--locked",
+              "--config",
+              "profile.dev.package.\"*\".opt-level=0",
+              "--no-fail-fast",
+              "-p",
+              "exact-core-cost",
+              "--",
+              "--test-threads=2"
+            ],
+            "exit": 0,
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6,
+            "failures": []
+          },
+          {
+            "mode": "adapted",
+            "package": "exact-core-plan",
+            "command": [
+              "cargo",
+              "test",
+              "--offline",
+              "--locked",
+              "--config",
+              "profile.dev.package.\"*\".opt-level=0",
+              "--no-fail-fast",
+              "-p",
+              "exact-core-plan",
+              "--",
+              "--test-threads=2"
+            ],
+            "exit": 101,
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0,
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+            "column_cases": [
+              "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+              "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "census": [
+              "apps\t83",
+              "plans\t103",
+              "fixtures\t16"
+            ],
+            "same_outcomes": true,
+            "same_census": true,
+            "diagnostics": [
+              "thread '<unnamed>' (165285) panicked at engine/core-plan/tests/census.rs:344:9:",
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+              "thread 'app_and_declared_fixture_plans' (165284) panicked at engine/core-plan/tests/census.rs:355:10:",
+              "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+              "error: 1 target failed:"
+            ]
+          },
+          {
+            "mode": "adapted",
+            "package": "exact-core-cost",
+            "command": [
+              "cargo",
+              "test",
+              "--offline",
+              "--locked",
+              "--config",
+              "profile.dev.package.\"*\".opt-level=0",
+              "--no-fail-fast",
+              "-p",
+              "exact-core-cost",
+              "--",
+              "--test-threads=2"
+            ],
+            "exit": 0,
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6,
+            "failures": [],
+            "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+            "same_outcomes": true
+          }
+        ],
+        "failure": "integration failed, see rung 3 in evidence.json",
+        "diagnostics": []
+      },
+      {
+        "step": "display/check.sh",
+        "command": "bash ./check.sh",
+        "exit": 1,
+        "vectors": 877,
+        "verified": [
+          {
+            "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
+            "exit": 0,
+            "lean_approved": 695,
+            "lean_residual": 654
+          },
+          {
+            "command": "$LASER verify suite.lsrk --lean",
+            "exit": 0,
+            "lean_approved": 835,
+            "lean_residual": 703
+          },
+          {
+            "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=131072 -o suite.wasm",
+            "exit": 0,
+            "lean_approved": 835,
+            "lean_residual": 703
+          }
+        ],
+        "replays": [
+          {
+            "command": "./whitespace",
+            "exit": 0,
+            "comparison": "char::is_whitespace on every Unicode scalar",
+            "passed": 1112064,
+            "tests": 1112064
+          },
+          {
+            "command": "$LASER test suite.lsrk",
+            "exit": 0,
+            "vectors": 877,
+            "passed": 114,
+            "tests": 114
           },
           {
             "command": "node $PORT/oracle/wasm.js suite.wasm",
             "exit": 0,
-            "passed": 1,
-            "tests": 1
+            "passed": 114,
+            "tests": 114
           }
         ],
-        "mutations": 1,
-        "refused": 1,
-        "integration": []
+        "mutations": 506,
+        "refused": 500,
+        "integration": [
+          {
+            "phase": "stock",
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test census",
+            "exit": 101,
+            "counts": {
+              "exact-core-plan": {
+                "passed": 0,
+                "failed": 1,
+                "ignored": 0
+              }
+            },
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "diagnostics": [
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "census": [
+              "apps\t83",
+              "plans\t103",
+              "fixtures\t16"
+            ]
+          },
+          {
+            "phase": "observe",
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan",
+            "exit": 101,
+            "counts": {
+              "exact-core-plan": {
+                "passed": 457,
+                "failed": 1,
+                "ignored": 0
+              }
+            },
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "diagnostics": [
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "census": [
+              "apps\t83",
+              "plans\t103",
+              "fixtures\t16"
+            ],
+            "calls": 535,
+            "distinct": 206,
+            "matches": true
+          },
+          {
+            "phase": "adapter",
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-engine-origin",
+            "exit": 101,
+            "counts": {
+              "exact-core-plan": {
+                "passed": 457,
+                "failed": 1,
+                "ignored": 0
+              },
+              "exact-engine-origin": {
+                "passed": 176,
+                "failed": 0,
+                "ignored": 2
+              }
+            },
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "diagnostics": [
+              "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+              "error[E0463]: can't find crate for `exact_core_data`",
+              "error[E0463]: can't find crate for `exact_core_regions`",
+              "error[E0463]: can't find crate for `exact_core_engine`",
+              "error[E0463]: can't find crate for `exact_core_plan`",
+              "error[E0463]: can't find crate for `exact_origin_state`",
+              "error[E0463]: can't find crate for `exact_core_fetch`"
+            ],
+            "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+            "census": [
+              "apps\t83",
+              "plans\t103",
+              "fixtures\t16"
+            ],
+            "same_ledger": true
+          }
+        ],
+        "failure": "mutation check incomplete or survivor ledger differs",
+        "diagnostics": [],
+        "mutation_batches": [
+          {
+            "mutation": "kmutate --seed 1, default maximum 40 per file",
+            "tried": 503,
+            "refused": 497,
+            "survivors": [
+              {
+                "file": "common.lsrk",
+                "line": "17",
+                "class": "1",
+                "was": "false",
+                "became": "true",
+                "result": "SURVIVED",
+                "seconds": "1",
+                "source": "let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)"
+              },
+              {
+                "file": "common.lsrk",
+                "line": "18",
+                "class": "1",
+                "was": "end<0",
+                "became": "false",
+                "result": "SURVIVED",
+                "seconds": "2",
+                "source": "if end<0: return CP_DISPLAY_NONE"
+              },
+              {
+                "file": "common.lsrk",
+                "line": "18",
+                "class": "1",
+                "was": "<",
+                "became": "<=",
+                "result": "SURVIVED",
+                "seconds": "2",
+                "source": "if end<0: return CP_DISPLAY_NONE"
+              },
+              {
+                "file": "scope.lsrk",
+                "line": "14",
+                "class": "1",
+                "was": ">=",
+                "became": ">",
+                "result": "SURVIVED",
+                "seconds": "2",
+                "source": "if pc>=a.len or a.len-pc<2: return false"
+              },
+              {
+                "file": "scope.lsrk",
+                "line": "174",
+                "class": "1",
+                "was": "r==12",
+                "became": "false",
+                "result": "SURVIVED",
+                "seconds": "2",
+                "source": "if r==12: continue"
+              },
+              {
+                "file": "blocks.lsrk",
+                "line": "47",
+                "class": "1",
+                "was": "and",
+                "became": "or",
+                "result": "SURVIVED",
+                "seconds": "2",
+                "source": "if a[i+3]!=2 and picked==CP_DISPLAY_NONE:"
+              }
+            ],
+            "all_survivors_explained": false
+          }
+        ]
       },
       {
         "step": "sites/check.sh",
@@ -1137,8 +2081,8 @@
           {
             "command": "$LASER build query.lsrk --release --lean --emit-abi abi --static-lib abi/libcpsites.a",
             "exit": 0,
-            "approved": 10,
-            "residual": 5
+            "approved": 414,
+            "residual": 483
           }
         ],
         "replays": [
@@ -1157,67 +2101,56 @@
       {
         "step": "native/check.sh",
         "command": "bash ./check.sh",
-        "exit": 1,
+        "exit": 0,
         "verified": [
           {
             "command": "$LASER build words.lsrk --release --lean --emit-abi words --static-lib words/libwords.a",
             "cwd": "$BUILD",
             "exit": 0,
-            "source_sha256": "86fc3b51bf5fc78a3400459c6478c06fb9e6b5499f98b5f32d085b4acca73265",
-            "approved": 70,
-            "residual": 38
-          }
-        ],
-        "replays": [],
-        "mutations": 0,
-        "refused": 0,
-        "integration": [],
-        "failure": "rustc --edition=2024 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/deb",
-        "diagnostics": [
-          "error: the generated executable for the input file \"$PORT/oracle/words.rs\" conflicts with the existing directory \"words\"",
-          "error: aborting due to 1 previous error"
-        ]
-      },
-      {
-        "step": "session/check.sh",
-        "command": "bash ./check.sh",
-        "exit": 0,
-        "verified": [
-          {
-            "command": "$LASER verify trace.lsrk --lean",
-            "cwd": "$BUILD",
-            "exit": 0,
-            "lean_approved": 308,
-            "lean_residual": 152
+            "source_sha256": "dc93527564894b27f47d4d4dc2dec8b1c3caa0e9cf39d2c357d6fe0c1aa1f048",
+            "approved": 31,
+            "residual": 12
           },
           {
-            "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
+            "command": "$LASER verify words_suite.lsrk --lean",
             "cwd": "$BUILD",
             "exit": 0,
-            "lean_approved": 355,
-            "lean_residual": 0
+            "approved": 164,
+            "residual": 12
           }
         ],
         "replays": [
           {
-            "command": "$LASER test trace.lsrk",
+            "command": "$LASER test words_suite.lsrk",
             "cwd": "$BUILD",
             "exit": 0,
-            "traces": 23,
-            "operations": 724,
-            "passed": 26,
-            "tests": 26
+            "vectors": 113,
+            "passed": 16,
+            "tests": 16
           },
           {
-            "command": "node wasm.js portable.wasm test_cp_portable",
+            "command": "node $PORT/oracle/wasm.js words.wasm 16",
             "cwd": "$BUILD",
             "exit": 0,
-            "vectors": 61
+            "vectors": 113,
+            "tests": 16
           }
         ],
-        "mutations": 43,
-        "refused": 43,
+        "mutations": 7,
+        "refused": 7,
         "integration": []
+      },
+      {
+        "step": "session/check.sh",
+        "command": "bash ./check.sh",
+        "exit": 1,
+        "verified": [],
+        "replays": [],
+        "mutations": 0,
+        "refused": 0,
+        "integration": [],
+        "failure": "cargo build --locked --offline --message-format=json-render-diagnostics -p exact-core-link -p contract",
+        "diagnostics": []
       },
       {
         "step": "types",
@@ -1240,6 +2173,24 @@
         "tests": 1
       },
       {
+        "step": "types_wasm",
+        "command": "$LASER build client.lsrk --release --lean --target=wasm32 -o schema.wasm",
+        "exit": 0,
+        "records": 90,
+        "fields": 473,
+        "consumers": 2,
+        "lean_approved": 181,
+        "lean_residual": 0
+      },
+      {
+        "step": "imports_wasm",
+        "command": "node wasm.js schema.wasm test_cp_imports",
+        "exit": 0,
+        "records": 90,
+        "fields": 473,
+        "consumers": 2
+      },
+      {
         "step": "joined",
         "command": "$LASER verify joined.lsrk --lean",
         "exit": 0,
@@ -1255,9 +2206,9 @@
           "native",
           "session"
         ],
-        "sha256": "8752453aa39bce3fe2cb35d07afea20196420693f87bcca05bf6b2bb5c3c5050",
-        "lean_approved": 1330,
-        "lean_residual": 1392
+        "sha256": "9d768a473b00a2d0d3bd32b91b91f09dc3c3f4fba8c9e3c1e4c0bde6c1a27b8d",
+        "lean_approved": 4206,
+        "lean_residual": 4202
       },
       {
         "step": "library",
@@ -1281,6 +2232,7 @@
         "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a abi_0/libCpSizeIndex.a abi_1/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
         "exit": 0
       }
-    ]
+    ],
+    "aggregation": "Mutation totals recalculated from retained group evidence. The original display summary counted one batch as a single mutation."
   }
 }

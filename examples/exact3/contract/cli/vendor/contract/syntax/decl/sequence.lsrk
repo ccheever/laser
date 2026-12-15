@@ -31,13 +31,18 @@ fn cs_p_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
   let name_result=cs_p_ident(edit p:, tokens:, text:)
   if name_result.status!=CS_OK: return name_result
   let name=name_result.value
+  let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if name_mark==CS_NONE: return cs_decl_full()
+  a[name_mark+3]=start
+  a[name_mark+4]=name
+  let link26=cs_decl_append(edit a:, head: 0+11, item: name_mark)
   let gate_result=cs_p_gate(edit p:, tokens:, text:, edit a:, replies:)
   if gate_result.status!=CS_OK: return gate_result
   let gate=gate_result.value
   if gate==CS_NONE:
     return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-task-start|`sequence %x` plays from `mount`, or while a condition holds: `when cond`, `when cond key=expr` or `key=expr`", x: name, y: CS_NONE)
-  let res27=cs_decl_header(edit p:, tokens:, text:)
-  if res27.status!=CS_OK: return res27
+  let res30=cs_decl_header(edit p:, tokens:, text:)
+  if res30.status!=CS_OK: return res30
   let root=cs_decl_row(edit a:, ty: 156, tag: 0, n: 7)
   if root==CS_NONE: return cs_decl_full()
   a[root+3]=name
@@ -47,16 +52,18 @@ fn cs_p_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
   if not cs_decl_indent(edit p:, tokens:): return cs_decl_bad(edit a:, at: start, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
   if not cs_p_block_more(edit p:, tokens:): return cs_decl_bad(edit a:, at: start, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
   let at=p.pos
-  let res33=cs_decl_child(edit p:, edit a:, replies:, op: 6, arg: CS_NONE)
-  if res33.status!=CS_OK: return res33
+  let res36=cs_decl_child(edit p:, edit a:, replies:, op: 6, arg: CS_NONE)
+  if res36.status!=CS_OK: return res36
   // A call projection consists of its callee and five words per argument.
   let off=a[2]
+  if replies.len-off<2 or replies[off+1]>(replies.len-off-2)/5:
+    return CsResult(status: CS_DECL_INPUT, value: p.pos)
   let callee=replies[off]
   if callee==CS_NONE: return cs_decl_bad(edit a:, at: at, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
   if not cs_decl_is(tokens:, text:, idx: callee, word: b"play"):
     return cs_decl_bad(edit a:, at: at, msg: b"contract-sequence-body|`%x(\xe2\x80\xa6)` is not `play`: a sequence body is one `play(tracks, bpm=\xe2\x80\xa6)`: the tracks, then `bpm=` (or `clock=`), `from=`, `countIn=`, `clockOut=` and `ended=` by name", x: callee, y: CS_NONE)
-  let res40=cs_p_newline(edit p:, tokens:)
-  if res40.status!=CS_OK: return res40
+  let res45=cs_p_newline(edit p:, tokens:)
+  if res45.status!=CS_OK: return res45
   if cs_p_block_more(edit p:, tokens:): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
   let count=replies[off+1]
   a[2]=off+2+count*5
@@ -84,5 +91,5 @@ fn cs_p_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
       a[item+3]=option
       a[item+4]=replies[j+4]
       a[item+5]=span
-      let link63=cs_decl_append(edit a:, head: root+7, item: item)
+      let link68=cs_decl_append(edit a:, head: root+7, item: item)
   return CsResult(status: CS_OK, value: root)

@@ -4,9 +4,9 @@ store/collection-host/src/lib.rs,32,src,complete,2,lib.lsrk canonical.lsrk link.
 store/collection-host/src/queue.rs,274,src,complete,2,types.lsrk price.lsrk queue.lsrk native_store.lsrk owner.lsrk packed.lsrk session.lsrk,Shared K scheduler. Price vectors exercise both final additions at and over u64::MAX. Caller holds opaque R.
 store/collection-host/src/schema.rs,35,src,complete,2,schema.lsrk,Full descriptor and text test catalog
 store/collection-host/src/slab.rs,6,src,complete,2,slab.lsrk lib.lsrk link.lsrk,Projected root linked and executed separately. Uses the same session ABI as canonical
-store/collection-host/src/source.rs,215,src,partial,1,source.lsrk price.lsrk reason.lsrk,Direct reads separated. Private schemas still limited. Rust marshals engine types.
-store/collection-host/src/view.rs,91,src,partial,1,view.lsrk reason.lsrk source.lsrk,Receipt polling separated. Adapter delegation check pending.
-store/collection-host/src/wasm.rs,477,src,partial,1,wasm.lsrk backend.lsrk turn.lsrk carrier.lsrk session.lsrk,K preserves preparation across Busy. Missing synchronous web-host ABI.
+store/collection-host/src/source.rs,215,src,complete,2,source.lsrk page.lsrk price.lsrk reason.lsrk,K selects and validates direct reads and explicit descriptor batches. Rust marshals external Engine arguments and results.
+store/collection-host/src/view.rs,91,src,complete,2,view.lsrk reason.lsrk source.lsrk,K separates receipt polling from read and manages the lease. Rust marshals external Engine arguments and results.
+store/collection-host/src/wasm.rs,477,src,partial,2,wasm.lsrk backend.lsrk turn.lsrk carrier.lsrk session.lsrk,K preserves preparation across Busy. Missing synchronous web-host session ABI and live browser file provider.
 store/collection-host/tests/native/source.rs,486,test,replayed,1,source.lsrk queue.lsrk,Five unmodified native tests via K adapter. No three-arm full engine
 store/collection-host/tests/queue.rs,297,test,replayed,2,queue.lsrk price.lsrk,All ten cases including distinct cap lengths
 store/collection-host/tests/reference/schedules.rs,572,test,replayed,1,source.lsrk view.lsrk,1132 steps on native adapter with memory store

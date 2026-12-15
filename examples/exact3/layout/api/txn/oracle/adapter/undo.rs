@@ -108,7 +108,8 @@ impl LayoutJob {
                     *self.state.patched_above.get_or_insert_with(id,||0)+=1;
                     live.push(id);
                 }
-                return live.len()==chain.len();
+                return txn_k::la_txn_patch_request(10,live.len().try_into().unwrap(),
+                    chain.len().try_into().unwrap(),true).unwrap()==0;
             }
             _ => return true,
         };

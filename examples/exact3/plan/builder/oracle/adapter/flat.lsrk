@@ -1,0 +1,11 @@
+fn plan_bridge_text(word: u64) -> PlanText:
+	facets no_gc
+	return PlanText(offset: as_u32(word), len: as_u32(word>>32), lent: true)
+
+fn plan_bridge_code(word: u64) -> PlanCode:
+	facets no_gc
+	return PlanCode(offset: as_u32(word), len: as_u32(word>>32))
+
+fn plan_bridge_range(word: u64) -> PlanRange:
+	facets no_gc
+	return PlanRange(start: as_u32(word), len: as_u32(word>>32))

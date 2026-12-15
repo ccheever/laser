@@ -1,0 +1,85 @@
+// Inputs are name offset and length, property, operand classification,
+// computed state (0 none, 1 static, 2 dynamic), flags. Output starts
+// with box flags and literal colour state. Each diagnostic stream
+// conserves declaration order including a repeated computed binding.
+fn core_binding_seen(names: Slice[u8], at, size, state, used: u32, edit seen: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state==0: return 0
+	let index=core_admission_find(pool: names, rows: seen, used:, key: names.tail(at).take(size))
+	if index==4294967295: return 3
+	let pos=(index/2)*3
+	if (index&1)==0:
+		if used>=seen.len/3: return 3
+		var j=used*3
+		while j>pos:
+			j-=1
+			seen[j+3]=seen[j]
+		seen[pos]=as_u64(at)|(as_u64(size)<<32)
+		seen[pos+1]=as_u64(state)
+		return 1
+	let old=seen[pos+1]
+	seen[pos+1]=as_u64(state)
+	if old==2 or state==2: return 2
+	return 0
+
+@export_abi
+pub fn core_binding_inspect(kind: u32, direct: bool, names: Slice[u8], bindings: Slice[u32], edit seen: Slice[u64], edit answer: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=bindings.len/6
+	if bindings.len%6!=0 or answer.len<2+4*n: return CORE_NO_PARENT
+	let text=(kind&1)!=0
+	let button=(kind&2)!=0
+	let button_box=(kind&4)!=0
+	let control=(kind&8)!=0
+	let field=(kind&16)!=0
+	let image=(kind&32)!=0
+	let metadata=(kind&64)!=0
+	var flags: u32=0
+	if text or image or metadata: flags=1
+	if text and not field: flags+=2
+	if button or button_box: flags+=4
+	var colour: u32=0
+	var end: u32=2
+	var used: u32=0
+	for i in 0..<n:
+		let row=i*6
+		let at=bindings[row]
+		let size=bindings[row+1]
+		if at>names.len or size>names.len-at: return CORE_NO_PARENT
+		let prop=bindings[row+2]
+		let value=bindings[row+3]
+		let state=bindings[row+4]
+		let bits=bindings[row+5]
+		if (bits&1)!=0: flags=flags|8
+		let added=core_binding_seen(names:, at:, size:, state:, used:, edit seen:)
+		if added==3: return CORE_NO_PARENT
+		if added==1: used+=1
+		if added==2:
+			answer[end]=1
+			end+=1
+		if state==2:
+			if prop>=32 and prop<=35: flags=flags|16
+			if core_viewport_edge(prop): flags=flags|32
+		if prop==3:
+			colour=1
+			if value==3: colour=2
+		if prop==15 and (bits&2)!=0: flags=flags|64
+		if prop==5: flags=flags|128
+		if prop==17:
+			if button_box and value==2: flags=flags&251
+			if value==1 and control and not button:
+				answer[end]=2
+				end+=1
+		if (bits&4)!=0 and not text:
+			answer[end]=3
+			end+=1
+		if core_refusal_equal(a: names.tail(at).take(size), b: b"prop.imageSource"):
+			if not image:
+				answer[end]=4
+				end+=1
+			if image and not direct:
+				answer[end]=5
+				end+=1
+	answer[0]=flags
+	answer[1]=colour
+	return end

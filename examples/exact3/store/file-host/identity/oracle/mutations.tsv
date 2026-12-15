@@ -1,0 +1,21 @@
+db	SQLite format 3	SQLite format 4
+app	68,b"EXST"	67,b"EXST"
+low	version>=2	version>2
+high	version<=4	version<4
+namespace	not enabled	enabled
+stage	leaf.len>=6	leaf.len>6
+incarnation	fh_core_incarnation(leaf)	false
+marker	bytes.len==25	bytes.len>=25
+witness	ancestor-v1	ancestor-v2
+foreign	first or second	first and second
+marked	not marked	marked
+short	suffix<=255	suffix<255
+above	above and not published	above or not published
+published	not published	published
+hidden	if yes: return 30	if yes: return 0
+cleanup	completed!=19	completed==19
+rollback	completed==20	completed==21
+restore	if present: op=17	if not present: op=17
+lease	op=11	op=10
+listing	if ordinary: op=13	if not ordinary: op=13
+barrier	completed==22	completed==21

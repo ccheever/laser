@@ -90,3 +90,7 @@ pub fn generate(r: &mut crate::Stream, i: usize) {
     };
     assert_eq!(code, Ok(expected), "paged {paged:?}");
 }
+
+pub fn search(r: &mut crate::Stream, i: usize) {
+    decisions::generated(r, i);
+}

@@ -1,0 +1,184 @@
+// Private scratch for a single two-body operation. A point keeps the
+// order of its two anchors through refresh, warm start and relaxation.
+record P3RowEnd:
+	p: GMV3
+	q: GMQuat
+	mass: f32
+	inertia: P3Sym
+	vel: P3BodyVel
+
+record P3RowState:
+	closing: bool
+	approach: f32
+	responded: bool
+	bounces: bool
+
+record P3RowSlot:
+	la: GMV3
+	lb: GMV3
+	j: f32
+	t: GMV2
+	a: GMV3
+	b: GMV3
+	na: GMV3
+	nb: GMV3
+	ta: GMV3
+	tb: GMV3
+	ua: GMV3
+	ub: GMV3
+	kn: f32
+	kt: GMV3
+	gap: f32
+	state: P3RowState
+
+record P3RowWork:
+	a: P3RowEnd
+	b: P3RowEnd
+	p0: P3RowSlot
+	p1: P3RowSlot
+	p2: P3RowSlot
+	p3: P3RowSlot
+	n: GMV3
+	order: u32
+	coupling: GMV2
+	slop: f32
+	roll: P3Roll
+	visits: u64
+
+record P3RowLimit:
+	h: f32
+	threshold: f32
+	cap: f32
+	slop: f32
+
+fn p3_row_slot(w: P3RowWork, i: u32) -> P3RowSlot:
+	if i==0: return w.p0
+	if i==1: return w.p1
+	if i==2: return w.p2
+	return w.p3
+
+fn p3_row_store(edit w: P3RowWork, i: u32, p: P3RowSlot) -> u32:
+	if i==0: w.p0=p
+	else if i==1: w.p1=p
+	else if i==2: w.p2=p
+	else: w.p3=p
+	return i+1
+
+fn p3_row_id(order, i: u32) -> u32:
+	return (order>>(i*8))&255
+
+@export_abi
+pub fn p3_row_disk(v: GMV2, limit: f32) -> GMV2:
+	let squared=v.x*v.x+v.y*v.y
+	if squared>limit*limit: return gm_v2_scale(a: v, k: limit/gm_sqrt(squared))
+	return v
+
+@export_abi
+pub fn p3_row_relative(a, b: P3BodyVel, ra, rb: GMV3) -> GMV3:
+	let va=gm_v3_add(a: a.v, b: gm_cross(a: a.spin, b: ra))
+	let vb=gm_v3_add(a: b.v, b: gm_cross(a: b.spin, b: rb))
+	return gm_v3_sub(a: vb, b: va)
+
+@export_abi
+pub fn p3_row_capture_point(vn, raw: f32, swept_rest: bool, h, threshold, approach: f32, responded: bool) -> P3RowState:
+	let inf=f32_from_bits(0x7f800000)
+	let closing=swept_rest and raw>0.0 and vn< -threshold
+	var speed=approach
+	var used=responded
+	if raw>0.0 and vn<0.0 and speed==inf:
+		speed=0.0
+		used=false
+	if raw<=gm_max(a: -vn*h, b: 0.0) and speed!=inf:
+		speed=gm_min(a: speed, b: vn)
+	return P3RowState(closing:, approach: speed, responded: used, bounces: speed< -threshold)
+
+@export_abi
+pub fn p3_row_effective(a, b: P3RowEnd, ra, rb, m, n: GMV3) -> f32:
+	let wa=p3_mul_vec(m: a.inertia, v: gm_cross(a: ra, b: n))
+	let wb=p3_mul_vec(m: b.inertia, v: gm_cross(a: rb, b: n))
+	let base=(a.mass+b.mass)*gm_v3_dot(a: m, b: n)
+	return base+gm_v3_dot(a: gm_cross(a: ra, b: m), b: wa)+gm_v3_dot(a: gm_cross(a: rb, b: m), b: wb)
+
+fn p3_row_end(body: P3RowEnd, v, spin: GMV3) -> P3RowEnd:
+	var result=body
+	result.vel=P3BodyVel(v:, spin:)
+	return result
+
+fn p3_row_push(edit w: P3RowWork, impulse, wa, wb: GMV3) -> bool:
+	let va=gm_v3_sub(a: w.a.vel.v, b: gm_v3_scale(a: impulse, k: w.a.mass))
+	let vb=gm_v3_add(a: w.b.vel.v, b: gm_v3_scale(a: impulse, k: w.b.mass))
+	w.a=p3_row_end(body: w.a, v: va, spin: gm_v3_sub(a: w.a.vel.spin, b: wa))
+	w.b=p3_row_end(body: w.b, v: vb, spin: gm_v3_add(a: w.b.vel.spin, b: wb))
+	return true
+
+@export_abi
+pub fn p3_row_gap(p: P3RowSlot, slop: f32) -> f32:
+	if not p.state.closing and p.gap>0.0 and p.gap<=slop: return 0.0
+	return p.gap
+
+@export_abi
+pub fn p3_row_width(row: P3Row) -> u64:
+	if row.has_joint: return as_u64(row.count)
+	return 3*as_u64(row.count)
+
+@export_abi
+pub fn p3_row_loaded(row: P3Row, w: P3RowWork) -> bool:
+	facets fuel
+	if not row.swept or row.has_joint: return false
+	for i in 0..<row.count:
+		let p=p3_row_slot(w:, i:)
+		if p.j>0.0 and p.gap<=row.depth: return true
+	return false
+
+fn p3_row_speed(w: P3RowWork, p: P3RowSlot) -> f32:
+	let v=p3_row_relative(a: w.a.vel, b: w.b.vel, ra: p.a, rb: p.b)
+	return gm_v3_dot(a: v, b: w.n)
+
+fn p3_row_bounce_point(edit w: P3RowWork, p: P3RowSlot, rest: f32) -> bool:
+	let length=gm_max(a: gm_v3_length(w.a.p), b: gm_v3_length(w.b.p))
+	let scale=gm_max(a: length, b: 1.0)
+	if p.gap>f32_from_bits(f32_to_bits(scale)+1)-scale: return false
+	let v=p3_row_speed(w:, p:)
+	let k=gm_max(a: (-rest*p.state.approach-v)/p.kn, b: 0.0)
+	let impulse=gm_v3_scale(a: w.n, k:)
+	let wa=p3_mul_vec(m: w.a.inertia, v: gm_cross(a: p.a, b: impulse))
+	let wb=p3_mul_vec(m: w.b.inertia, v: gm_cross(a: p.b, b: impulse))
+	return p3_row_push(edit w:, impulse:, wa:, wb:)
+
+fn p3_resist(edit w: P3RowWork, count: u32) -> bool:
+	facets fuel
+	let n=w.n
+	let spin=gm_v3_sub(a: w.b.vel.spin, b: w.a.vel.spin)
+	let rolling=gm_v3_div(a: gm_cross(a: gm_cross(a: n, b: spin), b: n), k: gm_v3_dot(a: n, b: n))
+	let speed=gm_v3_length(rolling)
+	var held=w.roll.spent
+	if speed>0.0:
+		let axis=gm_v3_div(a: rolling, k: speed)
+		let ka=gm_v3_dot(a: p3_mul_vec(m: w.a.inertia, v: axis), b: axis)
+		let kb=gm_v3_dot(a: p3_mul_vec(m: w.b.inertia, v: axis), b: axis)
+		if ka+kb>0.0: held=gm_v3_add(a: held, b: gm_v3_scale(a: axis, k: speed/(ka+kb)))
+	var sum_j: f32=0.0
+	for i in 0..<count: sum_j=sum_j+p3_row_slot(w:, i:).j
+	let bound=w.roll.arm*sum_j
+	let length=gm_v3_length(held)
+	if length>bound:
+		if bound>0.0: held=gm_v3_scale(a: held, k: bound/length)
+		else: held=gm_v3_zero()
+	let change=gm_v3_sub(a: held, b: w.roll.spent)
+	w.roll=P3Roll(arm: w.roll.arm, spent: held)
+	let va=gm_v3_add(a: w.a.vel.spin, b: p3_mul_vec(m: w.a.inertia, v: change))
+	let vb=gm_v3_sub(a: w.b.vel.spin, b: p3_mul_vec(m: w.b.inertia, v: change))
+	w.a=p3_row_end(body: w.a, v: w.a.vel.v, spin: va)
+	w.b=p3_row_end(body: w.b, v: w.b.vel.v, spin: vb)
+	return true
+
+record P3RowImpact:
+	applied: bool
+	a: P3BodyVel
+	b: P3BodyVel
+
+@export_abi
+pub fn p3_row_impacts(input: P3RowWork, rest: f32) -> P3RowImpact:
+	var w=input
+	let applied=p3_row_bounce_point(edit w:, p: input.p0, rest:)
+	return P3RowImpact(applied:, a: w.a.vel, b: w.b.vel)

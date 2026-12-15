@@ -1,0 +1,21 @@
+"""Expose private sinks only inside disposable comparison builds."""
+from pathlib import Path
+def install(root,integrated):
+    home=root/'src/style/calc'
+    def item(file,name):
+        s=(home/file).read_text()
+        i=s.index('fn '+name+'(')
+        return s[i:s.index('\n}',i)+2]+'\n'
+    source=(Path(__file__).parent/'probe.inc').read_text()
+    source+=item('text.rs','value').replace('number(v)','decimal(v)')
+    source+='pub '+item('k_parse.rs' if integrated else 'parse.rs','number')
+    if integrated:
+        source+='fn raw(r:&mut Reader)->Option<Node>{super::bridge::scan(r)}\n'
+    else:
+        source+='const REM:u8=128;\n'+item('wire.rs','node')
+        source+='fn raw(r:&mut Reader)->Option<Node>{node(r,0,&mut 0)}\n'
+    (home/'ks_observe.rs').write_text(source)
+    p=home/'mod.rs'
+    s=p.read_text()
+    if 'pub mod ks_observe;' not in s:
+        with p.open('a') as f:f.write('\n#[doc(hidden)] pub mod ks_observe;\n')

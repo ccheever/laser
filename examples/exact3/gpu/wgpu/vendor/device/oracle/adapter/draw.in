@@ -1,0 +1,32 @@
+// The private draw test constructs a validator with a deliberately
+// inconsistent read index. Load that index into K independently of the
+// descriptor and preserve both values up to the draw.
+#[cfg(test)]
+impl Validator<'_> {
+    fn draw(&self,indexed:bool)->Result<(),String>{
+        use gd_api::ffi as k;
+        assert!(self.table.changes.entries.is_empty() && self.vertices.is_empty());
+        let original=self.pass.unwrap();
+        let mut pass=original.clone();
+        pass.reads=self.pass_reads.iter().copied().collect();
+        let mut commands=vec![Command::BeginRenderPass(pass)];
+        if let Some((h,_))=&self.pipeline {commands.push(Command::SetPipeline(*h));}
+        commands.extend(self.groups.iter().map(|(&slot,&h)|Command::SetBindGroup(slot,h)));
+        let unit=||Span{start:0,end:1};
+        commands.push(if indexed{Command::DrawIndexed(unit(),0,unit())}else{Command::Draw(unit(),unit())});
+        let f=Frame{commands,bytes:vec![]};
+        let bytes=encode(&f);
+        let mut w=import_k(self.table.base,&bytes);
+        assert_eq!(k::gd_begin(&mut w,&bytes,false,false,false).unwrap(),0);
+        for _ in 1..f.commands.len(){assert_eq!(k::gd_step(&mut w).unwrap(),0);}
+        w.truncate(w[0] as usize);
+        w[23]=original.pack(&mut w);
+        w[28]=self.indexed.map_or(0,|x|x as u32+1);
+        w[29]=self.constant as u32;
+        w[0]=w.len() as u32;
+        w.resize(w.len()+1024,0);
+        let code=k::gd_step(&mut w).unwrap();
+        if code!=0{return Err(reason_k(&w,code))}
+        Ok(())
+    }
+}

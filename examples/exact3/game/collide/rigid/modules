@@ -24,7 +24,7 @@ vendor/collide/placed.lsrk
 vendor/tiles/types.lsrk
 vendor/tiles/lib.lsrk
 vendor/tiles/query.lsrk
-vendor/base/004/checksum.lsrk
-vendor/base/004/radix.lsrk
+vendor/base/006/checksum.lsrk
+vendor/base/006/radix.lsrk
 errors.lsrk
 limits.lsrk

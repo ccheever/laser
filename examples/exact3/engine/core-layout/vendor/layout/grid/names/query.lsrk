@@ -24,8 +24,8 @@ fn gd_query(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines
 		let pair=gd_resolve_pair(keys:, buckets:, entries:, lines:, a:, b:, tracks: as_i32(n), unknown: flag)
 		first=GdLine(tag: pair.first_tag, value: pair.first)
 		last=GdLine(tag: pair.last_tag, value: pair.last)
-	let left=gd_edge_bits(tag: first.tag, value: first.value)
-	let right=gd_edge_bits(tag: last.tag, value: last.value)
+	let left=gd_edge_bits(first)
+	let right=gd_edge_bits(last)
 	if (left>>32)==3 or (right>>32)==3: return false
 	dst[0]=left
 	dst[1]=right

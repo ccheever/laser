@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/entries_delta.rs,286,src,partial,1,wire.lsrk entries.lsrk,Native and wasm32 build. Checking the scene projection and adapter.
+android/hybrid/tests/predictive_back/main.rs,1489,test,untouched,0,,Pending navigation replay.
+android/hybrid/tests/predictive_back/incoming.rs,321,test,untouched,0,,Pending navigation replay.
+android/hybrid/tests/predictive_back/jvm.rs,444,test,untouched,0,,Pending navigation replay.
+android/hybrid/tests/tab_bar.rs,432,test,untouched,0,,Pending navigation replay.
+android/hybrid/tests/wire/tab_back.rs,42,test,untouched,0,,Pending navigation replay.

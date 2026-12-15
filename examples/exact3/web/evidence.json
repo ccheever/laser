@@ -1,0 +1,193 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "failures": [
+    "Integration failed ['exact-static-web', 'exact-web-routes-check'], observed 18 K calls"
+  ],
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/webembed.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/webembed.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/webembed.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebembed.a",
+      "$LASER build $TMPDIR/webembed.lsrk --release --lean --target=wasm32 -o $TMPDIR/webembed.wasm"
+    ],
+    "base": {
+      "fields.lsrk": "006",
+      "json.lsrk": "006",
+      "number.lsrk": "006",
+      "pull.lsrk": "006",
+      "radix.lsrk": "006",
+      "text.lsrk": "006"
+    },
+    "sha256": "1ce7a3ab2ffa6c832473947dd05d7f5e4dc46a233e243cc65ab65ad66e319c0c",
+    "native64": {
+      "approved": 60,
+      "residual": 36,
+      "full_graph": {
+        "approved": 529,
+        "residual": 400
+      }
+    },
+    "wasm32": {
+      "approved": 60,
+      "residual": 36,
+      "full_graph": {
+        "approved": 529,
+        "residual": 400
+      }
+    }
+  },
+  "inventory": {
+    "files": 342,
+    "lines": 151241,
+    "groups": 44,
+    "smallest": 913,
+    "largest": 5849
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
+      "rustc oracle/harvest.rs -Cpanic=abort --edition=2021 -O @$TMPDIR/rustlibs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "rustc oracle/compare.rs -Cpanic=abort --edition=2021 -O @$TMPDIR/rustlibs -L $TMPDIR -lstatic=webembed -o $TMPDIR/compare",
+      "$TMPDIR/compare 1200000",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "rustc --edition=2021 $TMPDIR/bypass/bypass.rs -L $TMPDIR -lstatic=webembed -o $TMPDIR/bypass/replay",
+      "$TMPDIR/bypass/replay",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/webembed.wasm"
+    ],
+    "vectors": 97,
+    "sha256": "fb69a5f54379ccd317b9b0e6848168f4b0bc91a61ebe7667b2ce305412aed4fe",
+    "generated": {
+      "windowed": 530,
+      "valid_per_writer": 1065159,
+      "invalid_per_writer": 134841,
+      "seed": "121200234ac0"
+    },
+    "skipped_adapter_refused": [
+      "pub fn shadow_css(",
+      "pub fn light_scope_css(",
+      "pub fn embed_adapter(",
+      "impl Default for HistoryMode",
+      "impl Default for EmbedBuild"
+    ],
+    "passed": 106,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "shadow selector",
+      "light selector",
+      "media order",
+      "embed default",
+      "standalone default",
+      "document emits bytes",
+      "memory stamp",
+      "hash teardown",
+      "URL quoting",
+      "invalid tag",
+      "exact capacity",
+      "undersized reservation",
+      "lookahead",
+      "window overlap",
+      "hash framing",
+      "window offer"
+    ],
+    "wasm": {
+      "calls": 189,
+      "bytes": 157352
+    },
+    "mutations": {
+      "commands": [
+        "WEB_MUTATE=$WEB/oracle/mutate.py kmutate embed/route_embed.lsrk --root embed --max 1000 --jobs 1 --seed 1212 --timeout 90 --out $TMPDIR/route_embed.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"'",
+        "WEB_MUTATE=$WEB/oracle/mutate.py kmutate embed/windows.lsrk --root embed --max 1000 --jobs 1 --seed 1212 --timeout 90 --out $TMPDIR/windows.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"'"
+      ],
+      "route_embed.lsrk": {
+        "refused": 217,
+        "SURVIVED": 21
+      },
+      "windows.lsrk": {
+        "refused": 163,
+        "SURVIVED": 4
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name web_embed_adapter -L native=$TMPDIR -l static=webembed $TMPDIR/observed.rs -o $TMPDIR/libweb_embed_adapter.rlib",
+      "CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web",
+      "CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check"
+    ],
+    "internet_sockets_disabled": true,
+    "exact-static-web": {
+      "passed": 1033,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "failure_output": "oracle/failures/exact-static-web.txt"
+    },
+    "lead_suite": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s",
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "failure_output": "oracle/failures/exact-web-routes-check.txt"
+    },
+    "observed_calls": {
+      "embedded_memory_and_hash_history_adapters_and_shadow_css_isolate_host_page\tembed_adapter": 3,
+      "embedded_memory_and_hash_history_adapters_and_shadow_css_isolate_host_page\tshadow_css": 1,
+      "first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002\tembed_adapter": 2,
+      "first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002\tlight_scope_css": 2,
+      "first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002\tshadow_css": 2,
+      "p2_embed_build_combines_abort_signal_and_escapes_backslash_in_by_id\tembed_adapter": 1,
+      "p2_embed_build_combines_abort_signal_and_escapes_backslash_in_by_id\tlight_scope_css": 1,
+      "p2_embed_build_combines_abort_signal_and_escapes_backslash_in_by_id\tshadow_css": 1,
+      "web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts\tembed_adapter": 2,
+      "web_keep::tests::web_keep_and_serve_immutable_assets_verified_in_bun_1240_006\tembed_adapter": 1,
+      "web_keep::tests::web_keep_and_serve_immutable_assets_verified_in_bun_1240_006\tlight_scope_css": 1,
+      "web_keep::tests::web_keep_and_serve_immutable_assets_verified_in_bun_1240_006\tshadow_css": 1
+    },
+    "complete": false,
+    "doc_retry": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "command": "python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --doc",
+      "exit": 0,
+      "output": "oracle/failures/doc-retry.txt"
+    }
+  }
+}

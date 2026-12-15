@@ -290,8 +290,9 @@ def integrate(run, work, rust, target, laser):
             assert cases,key
             tested[key]=cases
             if key in ('mesh','round2_mesh'):
+                # A substring filter for mesh:: also runs round2_mesh::.
                 pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
-                           key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+                           '--','--exact',*cases,'--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
                 assert sorted(successes(pixels))==sorted(cases)
                 readback(key,pixels,len(cases))
         tested['suite']=[case for case in suite if '::' not in case]

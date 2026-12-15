@@ -19,8 +19,8 @@ def ops():
 
 GEOM="lib destination types turn path builders stroke raster clip blur gpu_blur positions".split()
 FAMILIES={
-    "path":{0,1,15}, "stroke":{2}, "raster":{3,18}, "clip":{4,5,11,12},
-    "blur":{6,7}, "gpu_blur":{8,9,10}, "builders":{13,14}, "turn":{14},
+    "path":{0,1,15,23,24}, "stroke":{2,20}, "raster":{3,18,26}, "clip":{4,5,11,12,21},
+    "blur":{6,7,19,25}, "gpu_blur":{8,9,10,22}, "builders":{13,14}, "turn":{14},
     "positions":{16,17}, "types":{0,1,2,3,7,9,14,16,17}
 }
 ENGINE={
@@ -56,7 +56,7 @@ def suite(name):
     if name in FAMILIES:
         return geometry(FAMILIES[name])
     if name=='glyph':
-        return read('vendor/base/004/text','glyph','oracle/exgl_replay')+'\n'.join(exgl.generate(stored('exgl')))
+        return read('vendor/base/006/text','glyph','oracle/exgl_replay')+'\n'.join(exgl.generate(stored('exgl')))
     if name=='copies':
         return copies.source()+read('oracle/copy_replay')+'\n'.join(copies.generate(stored('copies')))
     if name in ENGINE:
@@ -90,7 +90,7 @@ def focus(src):
 
 def main(name):
     import boundaries
-    body,names=focus(suite(name)+boundaries.extra(name))
+    body,names=focus(suite(name)+boundaries.extra(name)+(boundaries.extra("audit") if name in ("blur","turn") else ""))
     if not native(body,names,False): sys.exit(1)
     print(name,len(names),'passed')
 

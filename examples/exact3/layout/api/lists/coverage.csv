@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/child_list.rs,886,src,partial,3,store.lsrk child_list.lsrk,Inline release traps. Missing give flush.
-layout/api/src/lanes.rs,224,src,partial,2,store.lsrk lanes.lsrk,Rust snapshot cache bypasses K reads. Debug and scale gaps.
-layout/api/src/space.rs,587,src,partial,3,store.lsrk space.lsrk,Direction and payload test gaps. Fixed buckets and monotone Rust views.
+layout/api/src/child_list.rs,886,src,complete,3,store.lsrk child_list.lsrk,K owns chunks and release transitions and renders Debug. Rust lends point views and routes graph events.
+layout/api/src/lanes.rs,224,src,complete,3,store.lsrk lanes.lsrk,K owns chunks and growing snapshot index and reads all fields. Rust reuses Rc identity after K comparison.
+layout/api/src/space.rs,587,src,complete,3,store.lsrk space.lsrk,K normalizes and compares values and owns both growing indexes. Rust materializes typed views for live IDs.
