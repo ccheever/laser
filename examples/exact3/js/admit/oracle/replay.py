@@ -21,7 +21,7 @@ while data:
     size = next(x for x in sizes if x>=n)
     calls.append(f'  if not ja_replay_{size}(s:{src},o:{o},g:{g},w:{w},answer:{answer}): return false')
     data=data[11+n+m:]
-assert len(calls)==591
+assert len(calls)==592
 with (tmp/'vectors.lsrk').open('w') as f:
     for size in sizes:
         print(f'''
@@ -39,4 +39,4 @@ fn ja_replay_{size}(s: Slice[u8], o, g, w: u32, answer: Slice[u8]) -> bool:
         print(f'\npub fn test_ja_vectors_{i}() -> bool:\n  facets no_gc, fuel',file=f)
         print(*calls[i:i+16],sep='\n',file=f)
         print('  return true',file=f)
-print(len(calls),'Rust vectors (191 matrix calls, 336 boundaries, 64 random)')
+print(len(calls),'Rust vectors (191 matrix calls, 337 boundaries, 64 random)')
