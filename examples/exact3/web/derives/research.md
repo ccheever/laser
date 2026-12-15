@@ -37,3 +37,21 @@ hooks in bindings and shapes are local until those groups land.
 Node and arm triples replace parent references. The caller supplies facts
 from projection, active and bindings. K walks ancestry and removes slots
 on any incompatible use. These functions have build evidence only.
+
+## Visit writes
+
+[observed] Moving callback and branch joins into web_derives_join cleared
+the earlier cutpoint failure. K owns vertex, edge, worklist, branch,
+callback and local arenas for one call. Inputs are decoded instructions
+and site facts. The adapter still resolves the original plan and maps
+sink identities. It cannot yet transfer a whole generation by handle.
+
+[observed] The initial arity fixture, like the K array, counted only
+declared parameters. The generator in plan/build.rs adds the implicit
+locale. The new replay includes every function and all nonempty
+functions with one argument missing, in both graph modes. The graph
+fixture uses the Rust stack walker and closure verbatim. A separate
+native check compares one million deterministic text mixtures.
+The six mutations now each run an affected case. The first attempt
+at a scope mutation ran only the unscoped, unjournaled fast path,
+so that mutation escaped until the selector was corrected.

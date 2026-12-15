@@ -74,6 +74,16 @@ pub fn cases() {
     for op in [Add, Sub, Mul, Div, Rem, Eq, Ne, Lt, Le, Gt, Ge, Concat] {
         cases.push(vec![(LoadSlot,0),(Number,0),(op,0)]);
     }
+    for (id,&n) in ARITIES.iter().enumerate() {
+        let mut ops=vec![(LoadSlot,0); n];
+        ops.push((Call,id as u64));
+        cases.push(ops);
+        if n>0 {
+            let mut short=vec![(LoadSlot,0); n-1];
+            short.push((Call,id as u64));
+            cases.push(short);
+        }
+    }
     for carried in [false,true] {
         for case in &cases {
             let mut graph = Graph {

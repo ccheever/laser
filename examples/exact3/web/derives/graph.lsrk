@@ -311,4 +311,4 @@ pub fn web_visit_writes(carried: u8, limit: u32, program, urls, seeds: Slice[u32
 	if active: return -4
 	return web_derives_close(edit nodes:, edges:, seeds:, edit marked:)
 
-const WEB_DERIVES_ARITY: Slice[u8]=b"031111222221222111221121132223311222331222221111322411131113211"
+const WEB_DERIVES_ARITY: Slice[u8]=b"041111222221222111221121132224411222331222221111322511131113211"

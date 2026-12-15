@@ -33,7 +33,7 @@ def visit(root):
     v = (src/'visit_writes.rs').read_text()
     schema = json.loads((root/'plan/tables/format.json').read_text())
     op = ','.join(row['name'] for row in schema['opcodes'])
-    arities = ','.join(str(len(row['params'])) for row in schema['stdlib'])
+    arities = ','.join(str(len(row['params'])+row.get('locale',False)) for row in schema['stdlib'])
     return '\n'.join([
         function(v, 'autofill'), Path('oracle/fields.rs').read_text(),
         'mod graph {',

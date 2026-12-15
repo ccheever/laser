@@ -86,6 +86,10 @@ def cases():
             import leaf_vectors
             yield leaf_vectors.case(i, args, result, literal)
             continue
+        if op in ('field','graph'):
+            import visit_vectors
+            yield visit_vectors.case(i, op, args, result)
+            continue
         a, b = args
         yield f"""pub fn test_web_derives_{i}() -> bool:
 	facets fuel
@@ -102,6 +106,8 @@ def cases():
 
 def replay():
     tests = list(cases())
+    for t in Path('oracle/bounds.lsrk').read_text().split('pub fn ')[1:]:
+        tests.append('pub fn '+t)
     source = k.read_text()
     path = w/'replay.lsrk'
     path.write_text(source+'\n'+'\n'.join(tests))
@@ -110,9 +116,16 @@ def replay():
     assert r['ok'] and r['passed'] == len(tests)
     assert r['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot']
     stage.update(passed=r['passed'], arms=r['arms'], refused=[])
-    for old, new in [('if scoped==1:', 'if scoped==0:'), ('if journal==1:', 'if journal==0:')]:
+    for old, new, group in [
+        ('if scoped==1:', 'if scoped==0:', 'derives_3'),
+        ('if journal==1:', 'if journal==0:', 'derives_3'),
+        ('if (flags&2)!=0: n=web_derives_changing', 'if (flags&2)==0: n=web_derives_changing', 'leaf_63'),
+        ('if autocomplete==0:', 'if autocomplete==1:', 'derives_field'),
+        ('if copied or not leaf', 'if not copied or not leaf', 'derives_selection'),
+        ('if src==clean:', 'if src!=clean:', 'derives_graph'),
+    ]:
         assert source.count(old) == 1
-        path.write_text(source.replace(old, new)+'\n'+'\n'.join(tests))
+        path.write_text(source.replace(old, new)+'\n'+'\n'.join(t for t in tests if 'test_web_'+group in t))
         result = json.loads(run(laser, 'test', path, '--pilot-fuel', '200000000', '--json', refuse=True))
         assert result['failed'] > 0
         stage['refused'].append(old)
