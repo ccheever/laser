@@ -297,7 +297,8 @@ def scene(s):
                     let body=&text[projection.body as usize..];
 ''')
     s=change(s,'self.record_seq.saturating_add(1)','crate::k::aw_advance(self.record_seq).unwrap()')
-    return s
+    from fixture_driver import install
+    return install(s,body,change,region)
 
 def launch(s):
     s=change(s,'fn run<D, H, M>(',Path('oracle/adapter/effects.inc').read_text()+'fn run<D, H, M>(')

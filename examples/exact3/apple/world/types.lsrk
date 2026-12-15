@@ -107,3 +107,9 @@ record AwPace:
 record AwNull:
 	generation: u32
 	pending: u64
+
+record AwFixture:
+	known: bool
+	taps: u32
+	messages: u32
+	haptic: u32

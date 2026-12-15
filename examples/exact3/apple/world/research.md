@@ -353,3 +353,12 @@ world table still expands arbitrary constructor paths and embedded
 expressions into an application-specific static table and exported
 symbol. A request can dispatch an existing table entry at runtime.
 It cannot create a new symbol or expand an application's Rust macro.
+
+### Hosted fixture and batches
+
+K selects release order for held keys and pointers, computes step counts and
+identities, decides whether to publish a new anchor and updates fixture
+counters and observations. The driver lends the typed input records and
+calls the registered game. The guest and its component registration are
+still Rust. The overlay passed all 33 library tests and the joined suite
+passed 59 tests on each of three arms.
