@@ -7,8 +7,9 @@ regions=tree/'web/src/regions'
 def prepare():
     if not (tree/'Cargo.toml').exists():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (tree/'target').mkdir(exist_ok=True)
     shutil.copyfile(root/'web/src/regions.rs',tree/'web/src/regions.rs')
-    for f in ('data_split.rs','data_arms.rs','data_library.rs'):
+    for f in ('data_split.rs','data_arms.rs','data_library.rs','eligibility.rs'):
         shutil.copyfile(root/'web/src/regions'/f,regions/f)
     for f in ('src/regions/data_split_tests.rs','tests/delivery-cold-scroll.rs'):
         assert (tree/'web'/f).read_bytes()==(root/'web'/f).read_bytes()
