@@ -11,8 +11,13 @@ spends the caller's credit even on an ordinary refusal. The painter sees
 geometry only after a successful cut. A short read preserves the result.
 A new cut cancels an unread one. Repeated calls can reuse output capacity.
 
-The shared source snapshot is the coordinator branch at 57ddbe47c. All
-32 vendored K files match their originals. The join in oracle/check.py uses
+The 32 vendored K files match the coordinator snapshot at 9a723f226.
+Canvas types, codes, list and geom come from the painter's own vendor
+directory. The newer standalone Canvas list also needs its formatting
+stack. Combining it with this painter snapshot failed with
+`LSR0102 unknown K function` for `num_float`. Keeping the painter's
+matching set resolved that failure. Both required libm sources and their
+license match base snapshot 005. The join in oracle/check.py uses
 base/libm remainder and roots, GPU painter types and path, Canvas types, codes, list and geom, painter
 types, then dash types, cursor, accept, pattern, measure, walk and dash.
 Add unit for the native owner. The Canvas exchange test instead adds the
@@ -65,7 +70,7 @@ words, 16,500 frame bytes, 5,000 metered steps and 1,024 destination
 words for private measurements. Pilot has a five million step limit per
 test and copies slice arguments on calls. Large cases run through the
 native ABI as described in compiler workaround 13. The three arms also
-cover 14 private cases, the Canvas exchange and
+cover 19 private cases, the Canvas exchange and
 174 acceptance cases including f64 extrema and seeded random bits.
 The status-only wasm32 export passes the same 174 cases under Node.
 
@@ -87,7 +92,7 @@ expected eight steps. The interval arrival at the end brings the count to
 nine. The final set changes four acceptance rules, one published credit,
 39 geometry and metering rules and eight session rules. Every mutant
 must compile. Owner mutants must reach a failed assertion. The piece
-cursor mutant can fail before the first paid arrival. Bounded K arenas
+cursor mutant skips the first paid arrival. Bounded K arenas
 test allocation refusal for intervals, output headers and segment points.
 System allocator failure was not injected. An ordinary exhaustion is covered separately
 from a trap.
@@ -105,8 +110,8 @@ in the dash modules with Rust libm 0.2.16 and the K base functions.
 It returns the Rust libm result to the instrumented copy. The links to
 the stock public crate and the integrated Rust painter stay separate.
 On Linux x86-64 all 4,175,708 sqrtf, 21 sqrt and 138 fmodf calls matched
-bit for bit. The platform and libm differed on zero inputs, with maximum
-distance zero ULP for each operation. Results are specific to this host.
+bit for bit. No platform result differed from libm. The maximum
+distance was zero ULP for each operation. Results are specific to this host.
 
 The original private push adapter ignored the measured coordinates when
 they differed from the stored ones. It now forwards both and returns K's
@@ -141,7 +146,7 @@ checks. Geometry is tested through differential replay.
   `undefined symbol: laser_host__ko8_DashUnit_f50f21bbf3b92d24_method1`.
   Each mutant now uses the binding emitted for its own library.
 - The full freestanding wasm32 build fails with
-  `<stdin>:1663:24: error: unknown type name 'LaserArena'`.
+  `<stdin>:1676:24: error: unknown type name 'LaserArena'`.
   A single Arena push reproduces the missing runtime. See the lane's
   BLOCKERS.md and the separate wasm_cut result in evidence.json.
 
@@ -159,13 +164,16 @@ conversion and result copy. The test stops at the centreline. Rasterization
 is covered by correctness tests only.
 
 [The nine paired samples](oracle/bench.txt) alternate which implementation
-runs first. Median elapsed time per batch was 38.34 ms for Rust and 39.89 ms
-for K. The median of the nine K/Rust ratios was 1.086, with values from
-0.874 to 1.198. Consecutive Rust controls varied by a median absolute
-17.0 percent relative to the first of each pair. The shared machine is
+runs first. Median elapsed time per batch was 119.36 ms for Rust and 138.54 ms
+for K. The median of the nine K/Rust ratios was 1.122, with values from
+0.545 to 1.985. Consecutive Rust controls varied by a median absolute
+39.9 percent relative to the first of each pair. The shared machine is
 too noisy for a parity claim. Median peak process RSS was 2,304 KiB for
 both. This coarse reading cannot isolate arena retention or peak live
-geometry.
+geometry. An earlier wait4 probe included the Python launcher's peak
+of 20,736 KiB in every sample. These samples use the system timer's
+per-process report. Linux reports KiB with -f %M. The macOS branch
+converts the bytes from -l to KiB. Only Linux x86-64 ran here.
 
 [An earlier run](oracle/bench-first.txt) with the default optimization
 of the generated Rust binding, concurrent checks and no control measured

@@ -56,7 +56,7 @@ environment already set up. Each command tests the temporary copy.
 
 ```sh
 for file in *.lsrk; do
-    kmutate "$file" --root . --run './check.sh probe' --out "$TMPDIR/$file.tsv"
+    kmutate "$file" --root . --run './check.sh probe' --timeout 90 --out "$TMPDIR/$file.tsv"
 done
 ```
 
@@ -122,7 +122,7 @@ vectors and logs. Only the eight production K files count toward the port.
 | Adapter Rust under oracle/adapter | 596 |
 | Adapter K for private tests | 171 |
 | Oracle and benchmark Rust | 782 |
-| Oracle K | 319 |
-| Python drivers | 543 |
+| Oracle K | 387 |
+| Python drivers | 545 |
 | C replay and JavaScript wasm runner | 40 + 16 |
 | check.sh | 8 |

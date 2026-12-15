@@ -1,3 +1,6 @@
 file	line	was	became	reason
 accept.lsrk	8	>	>=	Only n equal to the widened maximum finite f32 changes branch. Converting that input or the limit back to f32 yields 0x7f7fffff.
 accept.lsrk	9	<	<=	Only n equal to the negated maximum changes branch. Both conversions yield 0xff7fffff.
+unit.lsrk	5	0	1	Only state 3 permits cut. Reaching it requires a successful acceptance which overwrites total before the first read.
+unit.lsrk	27	1	2	Only zero is distinguished from nonzero for ready. A successful read or new cut resets it to zero.
+unit.lsrk	39	words.len>0	false	After read, ready is zero and neither size nor read can see the words. The next cut clears them before use. Both paths retain the allocation until drop. Only the time of clearing changes.
