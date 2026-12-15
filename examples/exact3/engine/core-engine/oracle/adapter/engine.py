@@ -152,23 +152,7 @@ def install(package):
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',
                  Path('oracle/adapter/launch.rs').read_text() + '\n')
     src = splice(src, '        let routed = ROUTES && self.plan.router.is_some();',
-                 '                let mut writes = Vec::new();', '''
-        let action = ce_bindings::ce_open(ROUTES, self.plan.router.is_some(),
-            self.session.is_some(), url.as_bytes()).unwrap();
-        let canonical = match action {
-            1 => return Err(Refusal {
-                reason: Reason::UnknownRoute,
-                detail: url.into(),
-                fix: "open / for a plan without routes",
-            }),
-            2 => url.into(),
-            3 => return Ok(self.url.clone()),
-            4 | 5 => exact_core_route::canonical_url(&self.plan, Some(url))?,
-            _ => panic!("invalid URL loan"),
-        };
-        if action == 5 {
-            {
-''')
+                 '    fn record_with_arrival(', Path('oracle/adapter/open.rs').read_text() + '\n')
     src = splice(src, '    fn open_kept(&mut self,', '\n}\n\n#[cfg(test)]\nmod seed_tests;', '''
     fn open_kept(&mut self, url: &str, kept: &[u8]) -> Result<String, Refusal> {
         self.ce_boot(url, None, kept)

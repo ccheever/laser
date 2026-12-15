@@ -102,3 +102,28 @@ asks ce_product_tabs whether to inspect the plan, then whether to refuse
 a product missing its tab links. ce_product_loans selects the location
 check, delta folding, original viewport and reply retention. The session,
 generation, plan admission and scene constructors still run in Rust.
+
+## Opening a session
+
+Use the result of ce_open once. Reject an unknown route on 1, use the
+root on 2 and return the installed URL on 3. On 4 and 5, resolve the
+canonical URL before requesting any side effects. An error here ends
+the operation without a turn. Feed 2, 4 or 5 to ce_launch_next with
+prior zero. Carry the returned action to the next call.
+
+| Action | Completion |
+| --- | --- |
+| 1 | Find the root's nearest navigation handler. Return presence. |
+| 2, 3 | Dispatch the handler or route directly. Retain the verdict and writes. |
+| 4 | Record the navigation turn. Return whether accepted. |
+| 5, 6 | Return its refusal or the installed URL. |
+| 7, 8 | Boot normally or rooted. Retain the result and return success. |
+| 9 | Record commit refusal and return the boot error. |
+| 10 | Project the session onto the route table. Return presence. |
+| 11, 12 | Transfer refused layout retirement to the closing queue, then record and return failure. |
+| 13, 14 | Prepare initial writes and entries. Clear covered sites on 14. |
+| 15, 16 | Install the session and clock, then publish the projected URL and update the window target. |
+| 17 | Record acceptance with initial writes and return the projected URL. |
+
+All loans belong to one open. A failed operation never retries a side
+effect. A saved-image fallback starts another open with fresh loans.

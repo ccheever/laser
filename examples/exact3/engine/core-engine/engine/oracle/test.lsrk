@@ -382,3 +382,34 @@ fn ce_test_wake(session, turn: u64, data: Slice[u8], verdict, count: u32) -> boo
 	for i in 0..<7:
 		if row[3+i]!=arm[i]: return false
 	return true
+
+// Bits in replies are indexed by the completed request. A terminal
+// action never yields an additional operation even with a true reply.
+fn ce_launch_trace(start, replies: u32, routes, rooted: bool, expect: Slice[u8]) -> bool:
+	facets fuel
+	var prior: u32=0
+	for i in 0..<expect.len:
+		let success=(replies&(1<<prior))!=0
+		prior=ce_launch_next(start:,prior:,routes:,rooted:,success:)
+		if prior!=as_u32(expect[i]): return false
+	return ce_launch_next(start:,prior:,routes:,rooted:,success:true)==0
+
+@export_abi
+fn test_ce_navigate_trace() -> bool:
+	facets fuel
+	if not ce_launch_trace(start:5,replies:0,routes:true,rooted:false,expect:b"\x01\x03\x04\x05"): return false
+	if not ce_launch_trace(start:5,replies:2,routes:true,rooted:false,expect:b"\x01\x02\x04\x05"): return false
+	if not ce_launch_trace(start:5,replies:16,routes:true,rooted:true,expect:b"\x01\x03\x04\x06"): return false
+	return ce_launch_trace(start:5,replies:18,routes:true,rooted:true,expect:b"\x01\x02\x04\x06")
+
+@export_abi
+fn test_ce_boot_trace() -> bool:
+	facets fuel
+	if not ce_launch_trace(start:2,replies:0,routes:false,rooted:true,expect:b"\x07\x09"): return false
+	if not ce_launch_trace(start:4,replies:0,routes:true,rooted:true,expect:b"\x08\x09"): return false
+	if not ce_launch_trace(start:4,replies:128,routes:true,rooted:false,expect:b"\x07\x0a\x0b\x0c"): return false
+	if not ce_launch_trace(start:2,replies:256,routes:true,rooted:true,expect:b"\x08\x0a\x0b\x0c"): return false
+	if not ce_launch_trace(start:2,replies:1152,routes:false,rooted:false,expect:b"\x07\x0a\x0d\x0f\x10\x11"): return false
+	if not ce_launch_trace(start:4,replies:1280,routes:true,rooted:true,expect:b"\x08\x0a\x0d\x0e\x0f\x10\x11"): return false
+	if not ce_launch_trace(start:2,replies:1152,routes:true,rooted:false,expect:b"\x07\x0a\x0d\x0e\x0f\x10\x11"): return false
+	return ce_launch_next(start:3,prior:0,routes:true,rooted:false,success:true)==0
