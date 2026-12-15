@@ -25,6 +25,7 @@ fn main() {
         return entry(&op);
     }
     round_two();
+    number_cases();
     for mode in [0, 1, 3] {
         let mut writer = Writer(mode, vec![]);
         let err = send(&mut writer, &true).unwrap_err();
@@ -214,4 +215,33 @@ fn delivery_errors() {
         count += 1;
     }
     println!("{count}");
+}
+
+fn number_cases() {
+    let v = OpenVerdict {
+        result: serde_json::json!(26237218680.016754),
+        text: "t".into(),
+        findings: vec![],
+    };
+    send_case(0, "verdict", &v);
+    send_case(0, "open_done", &Answer::OpenDone(v));
+    for token in [
+        "118446744073709551615",
+        "118446744073709551615.0",
+        "1.18446744073709551615e20",
+        "-118446744073709551615",
+        "26237218680.01675307002",
+        r#"{"a":[118446744073709551615,{"b":null}]}"#,
+    ] {
+        let input = format!(r#"{{"result":{token},"text":"t","findings":[]}}"#);
+        let mut line = input.as_bytes();
+        let item = receive::<OpenVerdict>(&mut line).unwrap().unwrap();
+        println!("verdict {token} {:?} {}", item.result, line.len());
+        let handle = format!(r#"{{"handle":"1","stage":"read","kind":"x","host":"engine","url":"/","started_at_ms":0,"state":"running","stage_elapsed_ms":12,"verdict":{input}}}"#);
+        let work = receive::<WorkHandle>(&mut handle.as_bytes()).unwrap().unwrap();
+        println!("work {token} {:?}",work.verdict.unwrap().result);
+        let answer = format!(r#"{{"handle":{handle}}}"#);
+        let value = receive::<Answer>(&mut answer.as_bytes()).unwrap().unwrap();
+        println!("answer {token} {}",serde_json::to_string(&value).unwrap());
+    }
 }
