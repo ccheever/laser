@@ -85,3 +85,21 @@ match r.request{
     _=>unreachable!()
 }''')
 p.write_text(t)
+# One driver for both forms. K controls event order, cuts and missing samples.
+p=src/'lib.rs'
+t=p.read_text()
+for parallel in [False,True]:
+    start=t.index('let mut idx = 0usize;')
+    stop=t.index('let branch_pages =' if parallel else 'pages_copied =\n',start)
+    args=['0','0','sample_cap','page_cap','1'] if parallel else ['total_samples as u64','pages_copied','budget.max_trace_samples as u64','budget.max_pages_copied','0']
+    driver=Path('oracle/adapter/branch.rs').read_text()
+    for k,v in zip(['INITIAL','PRIOR','SAMPLES','PAGES','PAR'],args):
+        driver=driver.replace(k,v)
+    if not parallel:driver+='total_samples=state[3] as usize;any_truncated|=branch_truncated;\n'
+    t=t[:start]+driver+t[stop:]
+t=t.replace('pairs.sort_by_key(|(trace, _)| trace.branch_index);','''let keys:Vec<_>=pairs.iter().map(|(t,_)|t.branch_index as u32).collect();
+let mut order=vec![0;keys.len()];
+assert!(port_ffi::fs_schedule(&keys,&mut order).unwrap());
+let mut slots:Vec<_>=pairs.into_iter().map(Some).collect();
+let pairs=order.into_iter().map(|i|slots[i as usize].take().unwrap());''')
+p.write_text(t)
