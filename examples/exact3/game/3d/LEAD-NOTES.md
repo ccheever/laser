@@ -172,3 +172,13 @@ In game/3d/src/socket_motion.rs and game/3d/src/socket_draw.rs, replace
 the Rust binary searches on the palette's playing slots with this call
 on the borrowed K index and rows. A spare row after the active prefix
 is never visible.
+
+## Provider refresh at 3dfd1fda9d
+
+The 15:24 merge followed unchanged checks at 14:37, 14:52 and 15:08.
+All groups are still assigned. There were no requests in group notes.
+The compiler is 335a4d45 and base remains at 007. The refresh includes
+new core and render-core modules and a changed game-math interpolation
+body. The joined library uses gm_exact_lerp, so the new revision needs
+its own evidence. All three record layouts and the original 91 types
+remain unchanged.

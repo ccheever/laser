@@ -11,7 +11,7 @@ fixes the build order and assigns each Rust path to one group.
 all thirteen groups. Of 142 Rust paths, 140 have integrated evidence,
 including all 41 source files and eight examples. The implementation
 has 9,723 K lines across 77 group files, 3 shared modules and the frozen
-schema. The 350 vendor files, generated bindings and scaffolding have
+schema. The 383 vendor files, generated bindings and scaffolding have
 separate counts.
 
 Of 93 Rust test paths, 90 are replayed and one has partial coverage.
