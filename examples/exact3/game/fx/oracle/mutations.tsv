@@ -1,0 +1,25 @@
+let a=hi>>	let a=lo>>
+(as_u32(4294967295)-b)	(as_u32(4294967294)-b)
+low&as_u32(65535)	low&as_u32(65534)
+2146121005	2146121007
+2654435769	2654435768
+16777216.0)	16777215.0)
+<density	<=density
+(slot/m)*q	(slot/m)*m
+if ended and gm_exact_track_started	if not ended and gm_exact_track_started
+c: rem<offset	c: rem>offset
+362880.0)	3628.0)
+39916800.0)	399.0)
+return origin+velocity	return -gravity+velocity
+return velocity*gm_exp	return gravity*gm_exp
+return life+jitter	return life-jitter
+let radius=gm_powf	let radius=gm_sqrt(x: r2)+gm_powf
+gm_cos(x: spread)	gm_sin(x: spread)
+return first+gm_u32	return first+as_u32(1)+gm_u32
+channel: as_u32(7)	channel: as_u32(6)
+)*extent	)+extent
+as_u32(127))/as_u32(255)	as_u32(1))/as_u32(255)
+colour>>as_u32(24)	colour>>as_u32(23)
+c==43 or c==45	c==43 or c==44
+return 97	return 96
+if n>src.len: return false	if n>=src.len: return false

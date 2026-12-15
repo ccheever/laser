@@ -5,12 +5,15 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
+      "$LASER build expand.lsrk --lean --release --target=wasm32 -o expand.wasm",
+      "node $FX/shaders/expand.mjs",
       "$LASER verify fx.lsrk --lean --json",
       "$LASER build fx.lsrk --lean --release --emit-abi native",
-      "$LASER build fx.lsrk --lean --release --target=wasm32 -o fx.wasm"
+      "$LASER build fx.lsrk --lean --release --target=wasm32 -o fx.wasm",
+      "node $FX/shaders/emit.mjs"
     ],
-    "approved": 0,
-    "residual": 3
+    "approved": 544,
+    "residual": 129
   },
   "rung2": {
     "commands": [
@@ -18,16 +21,76 @@
       "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release/deps -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/78ed27ad992c16c5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/0078e2abedd38b67/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/fe49fdf7c51404c2/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/00ba0ff52fcc8329/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/4146f756fc7637a3/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/vectors.rs -o $TMPDIR/vectors",
       "./vectors",
       "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
+      "$LASER test test.lsrk --json",
       "$LASER test test.lsrk --json"
     ],
     "division": 184,
     "sha256": "fc3585e6baca0d7c69218558f05290346a4c713d6b399f286b053ab3291d7687",
-    "tests": 1,
+    "density": 36,
+    "motion": 180,
+    "draw": 96,
+    "compact": 8,
+    "definition_bytes": 7565,
+    "full_bytes": 11101,
+    "local_bytes": 6826,
+    "vertex_bytes": 912,
+    "picture_bytes": 253,
+    "tests": 5,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations": 1
+    "rejected": [
+      "let a=hi>>",
+      "(as_u32(4294967295)-b)",
+      "low&as_u32(65535)",
+      "2146121005",
+      "2654435769",
+      "16777216.0)",
+      "<density",
+      "(slot/m)*q",
+      "if ended and gm_exact_track_started",
+      "c: rem<offset",
+      "362880.0)",
+      "39916800.0)",
+      "return origin+velocity",
+      "return velocity*gm_exp",
+      "return life+jitter",
+      "let radius=gm_powf",
+      "gm_cos(x: spread)",
+      "return first+gm_u32",
+      "channel: as_u32(7)",
+      ")*extent",
+      "as_u32(127))/as_u32(255)",
+      "colour>>as_u32(24)",
+      "c==43 or c==45",
+      "return 97",
+      "if n>src.len: return false"
+    ],
+    "mutations": 25
   }
 }
