@@ -254,17 +254,19 @@ pub fn k_interface(module: &IrModule) -> ModuleInterface {
 
 // @ref LLP 0040.001.000#schema-only-revision — every field combination is
 // constructible. Never admit ownership, nested nominal IDs or re-exports.
+// @ref LLP 0043.001#one-graph — native and Wasm use the same checked
+// nominal declaration for floating leaves and fixed-width integers.
 fn plain_record(r: &crate::RecordDef) -> bool {
-    use crate::ScalarTy::{I32, I64, U8, U32, U64};
+    use crate::ScalarTy::{F32, F64, I32, I64, U8, U32, U64};
     (r.is_pub || r.defining_mod.is_some())
         && r.size > 0
         && r.align > 0
         && r.layout_kind == crate::LayoutKind::Default
         && r.ownership == crate::OwnershipKind::Copy
         && !r.fields.is_empty()
-        && r.fields.iter().all(|f| {
-            matches!(f.ty, Ty::Scalar(U8 | U32 | U64 | I32 | I64))
-        })
+        && r.fields
+            .iter()
+            .all(|f| matches!(f.ty, Ty::Scalar(U8 | U32 | U64 | I32 | I64 | F32 | F64)))
 }
 
 // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration — the
@@ -395,7 +397,7 @@ pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> 
                 _ => false,
             };
             if shared(f.ret_ty) || params().any(|p| shared(p.ty)) {
-                return Some("shared records require a contract-free function with read-only inputs, plain integer records and no projections".into());
+                return Some("shared records require a contract-free function with read-only inputs, plain numeric records and no projections".into());
             }
         }
         return excluded(f.ret_ty, f.params.iter().map(|id| {

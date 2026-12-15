@@ -380,8 +380,10 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 return Err(fail("expected one typed field per line"));
             }
             if let Some(fields) = &mut public_fields {
-                if !matches!(ty, ["u8" | "u32" | "u64" | "i32" | "i64"]) {
-                    return Err(fail("public record fields require a fixed-width integer"));
+                if !matches!(ty, ["u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64"]) {
+                    return Err(fail(
+                        "public record fields require a fixed-width integer, f32 or f64",
+                    ));
                 }
                 if !fields.insert(*field) {
                     return Err(fail("duplicate public record field"));
