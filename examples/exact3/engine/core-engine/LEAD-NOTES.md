@@ -237,3 +237,12 @@ snapshot as described above. The new core-route declaration provider
 checks for identical location helpers before reusing them. Both the
 native and fields assemblers produced identical sources in all three
 configurations (native subset, fields subset and full graph).
+
+## windows at aa1a78cb3
+
+The combined runner reproduced E0063 at
+engine/core-link/tests/fixtures/body.expr:1:1, missing Links.clipboard.
+The stock contract target gives the same error. Keep this failure
+visible until the source pin changes. No change to your adapter or
+tests is requested. Your other targets passed, including 41 worker
+tests, 248 engine tests and the replay of 372 adapter records.

@@ -32,7 +32,17 @@ results. No layout or ledger changed. The 98-input build before the new
 launch continuation had 6,683 approved sites and 7,377 residual sites
 per target. The older 123-input adapter reproduced 302 engine
 observations, passed all 41 worker tests and 89 library tests with
-four ignored, and failed at the same stock contract fixture.
+four ignored, and failed at the same stock contract fixture. Its
+separate diagnostic with the external fixture regenerated passed 326
+tests with six ignored. The check exited 1. Its snapshot matches the
+19bfa2eb6 archive. See oracle/joined-19bfa2eb6.json.
+
+The windows check in the ongoing group run passed 117 tests on each
+native arm and Wasm, refused 30 targeted faults and rejected 244 of
+246 sampled faults with two reviewed equivalents. The adapter matched
+372 records, passed 41 worker cases and 248 other engine tests with
+six ignored. The stock and adapted contract builds both exited 101
+on E0063. The next group is fields.
 
 The launch continuation at 31c804df5 passed 19 tests on each native
 arm and Wasm. Its 307 observations matched Rust, with 78 targeted
