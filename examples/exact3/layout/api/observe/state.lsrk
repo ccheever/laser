@@ -222,6 +222,7 @@ pub fn la_layout_job_state_text(m, rows, questions, counts, checks: Slice[u64], 
 	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
 	let needed=as_u64(held.len)+as_u64(n)+as_u64(questions.len/3)+1
 	if order.len<n or as_u64(owners.len)<needed: return 0
+	if not la_obs_dump_valid(m:, rows:, questions:, counts:, checks:, bytes: data.len): return 0
 	let _=la_obs_order(rows:, edit order:)
 	var pos: u64=0
 	var count: u32=0
@@ -299,3 +300,33 @@ pub fn la_layout_job_state_text(m, rows, questions, counts, checks: Slice[u64], 
 		let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 	let _=la_obs_audit(edit dst:, edit pos:, counts:, owners: owners.take(count), queued: m[28])
 	return pos
+
+// The owner encodes each UTF-8 leaf as (offset, byte count). Validate
+// before the first write, including the question ranges used to size owners.
+fn la_obs_span_ok(span: u64, bytes: u32) -> bool:
+	return (span>>32)+(span&4294967295)<=as_u64(bytes)
+
+fn la_obs_dump_valid(m, rows, questions, counts, checks: Slice[u64], bytes: u32) -> bool:
+	facets fuel
+	if not la_obs_span_ok(span: m[2], bytes:) or not la_obs_span_ok(span: m[3], bytes:): return false
+	if not la_obs_span_ok(span: m[16], bytes:) or not la_obs_span_ok(span: m[17], bytes:): return false
+	for i in 0..<checks.len:
+		if not la_obs_span_ok(span: checks[i], bytes:): return false
+	for i in 0..<(counts.len/2):
+		if counts[i*2]>4294967295: return false
+	for i in 0..<(questions.len/3):
+		if not la_obs_span_ok(span: questions[i*3], bytes:) or not la_obs_span_ok(span: questions[i*3+1], bytes:): return false
+	var remaining=as_u64(questions.len/3)
+	for i in 0..<(rows.len/14):
+		let r=rows.tail(i*14)
+		if r[0]==1:
+			if r[12]>as_u64(questions.len) or r[12]%3!=0: return false
+			if r[13]>6 or r[13]>remaining or r[12]+3*r[13]>as_u64(questions.len): return false
+			remaining=remaining-r[13]
+			if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[11], bytes:): return false
+		else if r[0]==2:
+			if not la_obs_span_ok(span: r[2], bytes:) or not la_obs_span_ok(span: r[3], bytes:) or not la_obs_span_ok(span: r[5], bytes:): return false
+		else if r[0]==3:
+			if not la_obs_span_ok(span: r[3], bytes:): return false
+		else if r[0]!=4: return false
+	return true

@@ -1,5 +1,6 @@
 from work import *
 from stock import stock
+from exercised import exercised
 from faults import faults
 from vectors import save_vectors,replay_rows
 from collect import install
@@ -110,6 +111,7 @@ if __name__=='__main__':
     run(LASER,'build','wasm.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
     print(run('node',ROOT/'oracle/wasm.mjs','replay.wasm',str(len(names))))
     assert len(names)==e['rung2']['tests']['passed']
+    e['rung2']['exercised']=exercised(len(names))
     e['rung2'].update(wasm_passed=len(names),wasm_command='laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 && node oracle/wasm.mjs replay.wasm '+str(len(names)),
                       mutation_command='laser test fault.lsrk --json',mutants_refused=faults(replay_src))
     e['producers']=dict(command='python3 oracle/join.py',tests=json.loads(run('python3',ROOT/'oracle/join.py')))

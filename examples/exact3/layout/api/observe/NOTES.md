@@ -1,5 +1,12 @@
 ## For the lead
 
+Remove the five `layout/api/src/incremental/` rows for `children.rs`,
+`observe.rs`, `state.rs`, `state/compare.rs` and `unfinished.rs` from
+the lead's coverage.csv. They are present here at their wc -l counts.
+R6 requires one row per file across all groups. The lead's assignments()
+currently expects the complete path set in the root ledger. Read that
+set from GROUPS.tsv and check it against the union of the group ledgers.
+
 No shared changes requested. Job and transaction storage remain with their
 respective owners. Keep the production files in SOURCES order.
 

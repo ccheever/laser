@@ -1,5 +1,11 @@
 from work import *
 seeds=[
+    ('oversize index','value>4294967295 or','value>4294967296 or'),
+    ('missing frame','if entering: return 1','if entering: return 2'),
+    ('dirty range successor','index>=4294967294','index>4294967294'),
+    ('question span','r[13]>remaining','r[13]>7'),
+    ('UTF-8 span','4294967295)<=as_u64(bytes)','4294967295)<as_u64(bytes)'),
+    ('resume range','first: c[0], end: c[1]','first: c[1], end: c[0]'),
     ('mismatch message','b" differs from fresh "','b" differs from stale "'),
     ('refusal message','b"fresh sizing refusal "','b"fresh sizing error "'),
     ('transaction eligibility','if e[26]==1: ops[0]=2','if e[26]!=0: ops[0]=2'),
