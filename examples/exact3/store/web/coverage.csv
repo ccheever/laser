@@ -14,7 +14,7 @@ store/web/src/native/parts/cut.rs,335,src,complete,3,E/cut.lsrk E/parts.lsrk,"Sw
 store/web/src/native/parts/mod.rs,118,src,complete,3,E/plan.lsrk E/parts.lsrk types.lsrk,"Limits, packed family keys and offsets, debug order check, lookup and part descriptors."
 store/web/src/native/parts/plan.rs,252,src,complete,3,E/plan.lsrk,"K owns the sweep, work and callback policy. Rust lends keys and projects ranges, metadata and suspend loans."
 store/web/src/native/parts/table.rs,735,src,partial,3,E/table.lsrk E/tree.lsrk E/edit.lsrk,"Page codecs, sums, lookup, group and traversal cursors, edit and reuse decisions. Rust retains recursive call frames, capacity projections and page loans."
-store/web/src/native/runs/blocks.rs,277,src,untouched,0,,group I
+store/web/src/native/runs/blocks.rs,277,src,partial,3,I/blocks.lsrk D/pointers.lsrk,Hash and collision chains and LRU plus charging policy and retirement. Rust retains pins and executes checked data conversion and counters.
 store/web/src/native/runs/budget.rs,143,src,partial,3,J/budget.lsrk,Header accounting and read credit plus chunk planning. Rust keeps page pins and traversal.
 store/web/src/native/runs/clean.rs,275,src,untouched,0,,group J
 store/web/src/native/runs/hold.rs,1076,src,untouched,0,,group J
@@ -88,7 +88,7 @@ store/web/tests/checks/upgrade.rs,501,test,replayed,3,C/manifest.lsrk C/log.lsrk
 store/web/tests/checks/upgrade_fixture.rs,214,test,untouched,0,,group C
 store/web/tests/measure/mod.rs,75,test,untouched,0,,group H
 store/web/tests/native_parts/advice.rs,312,test,untouched,0,,group I
-store/web/tests/native_parts/blocks.rs,173,test,untouched,0,,group I
+store/web/tests/native_parts/blocks.rs,173,test,replayed,3,I/blocks.lsrk D/pointers.lsrk,All six block cache tests including measured allocation bounds.
 store/web/tests/native_parts/cache.rs,159,test,replayed,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,All four native page and range tests integrated.
 store/web/tests/native_parts/fills.rs,349,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All six cases including work bounds and intentional defects through K.
 store/web/tests/native_parts/jobs.rs,539,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All 13 job tests integrated including generated whole-run comparisons.

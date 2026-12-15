@@ -6,5 +6,6 @@ fn main() {
     println!("{}", include_str!("read_tests.lsrk"));
     println!("{}", include_str!("lease_tests.lsrk"));
     println!("{}", include_str!("pin_tests.lsrk"));
+    println!("{}", include_str!("block_tests.lsrk"));
     space::vectors();
 }

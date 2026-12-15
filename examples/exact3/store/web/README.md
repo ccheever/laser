@@ -168,9 +168,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 5,969 lines and the benchmark has 32. The adapter
-has 3,898 lines including its overlay scripts. Python and JS runners
-add 405 lines. K replay helpers use 1,081 lines. These counts exclude
+The Rust harness has 6,080 lines and the benchmark has 32. The adapter
+has 4,045 lines including its overlay scripts. Python and JS runners
+add 408 lines. K replay helpers use 1,143 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -397,3 +397,17 @@ chooses an insertion point and the least recently used victim,
 including the 256-slot and 1 MiB bounds. The adapter holds the
 page references. K checks a range's separate key, value and
 detached-value limits before delivery.
+
+## Block map
+
+Each slot owns one file and offset, two links for age and a link
+for hash collisions. K allocates slots from a free list, doubles
+the bucket array on exhaustion and rebuilds chains without moving
+any pin. The host lends the backing arrays and holds one raw or
+checked loan per occupied slot. A hit moves a slot to the newest
+end only after the descriptor check. Retirement uses a half-open
+offset range. When a new block would exceed the charged bound K
+first asks for optional pointer layouts to be discarded and only
+then chooses a victim. The admission charge still uses the Rust
+format's conservative node accounting. The actual allocation
+tests run on both small and full cache limits.

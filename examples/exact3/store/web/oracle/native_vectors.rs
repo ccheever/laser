@@ -51,6 +51,7 @@ pub(crate) fn capture() {
     spare::cases();
     remaining();
     read::cases();
+    blocks::cases();
     let mut store = example();
     let mut random = 0xf00dcafeu64;
     let mut next = || {

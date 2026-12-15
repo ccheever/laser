@@ -421,5 +421,7 @@ def install(lane,work):
     change_native_jobs(src,forward)
     from adapter.pins import change_pins
     change_pins(src,forward,replace)
+    from adapter.blocks import change_blocks
+    change_blocks(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

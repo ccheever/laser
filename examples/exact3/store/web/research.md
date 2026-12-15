@@ -477,3 +477,16 @@ recorder attaches observers to private Rust modules in scratch and
 uses a host with an initially empty native layout. Window probes
 compare actual read cost and suffix reuse. They do not model a
 crash in the host or cover every native maintenance path.
+
+## Native block cache
+
+[observed] The reference uses two trees. K uses an indexed hash
+table and two links per pin for the eviction order. Ten histories
+of 85 operations deliberately collide aligned keys and compare the
+first and last addresses, hits and live counts at every step.
+The other vectors use the Rust allocator rounding and the original
+two-pointer fixture through its checked and raw cache transitions.
+All 59 focused cases passed on the three arms and Wasm. All 17
+mutants were refused. The active integrated run passed 347, three
+and 106 cases including all six private block cache tests.
+Logs are scratch/bprobe1.log, bmut1.log and babi1.log.

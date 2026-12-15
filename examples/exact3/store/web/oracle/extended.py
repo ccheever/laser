@@ -28,6 +28,8 @@ def file_evidence(evidence,schedule):
             prefix={"group_tests":"native::group::tests"}.get(name,"native::"+name)
         elif name=="pointer_hits":
             prefix="run::levels::pointer_hits"
+        elif name=="blocks":
+            prefix="native::runs::blocks::allocation_tests"
         elif name=="cache":
             prefix="native::runs::read::cache_tests"
         elif "/native_parts/" in key:

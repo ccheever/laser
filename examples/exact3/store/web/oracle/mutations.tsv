@@ -560,3 +560,20 @@ partbounds	clamp_upper	if high: return cmp>0	if high: return cmp>=0
 partbounds	clamp_lower	return cmp<0	return cmp<=0
 partbounds	below_empty	if lower==0: return false	if lower==0: return true
 partbounds	below_equal	cmp==0 and lower==2	cmp==0 and lower==1
+blocksize	block_round	(length+31)/16	(length+32)/16
+blocksize	block_min	if length<=16: return 32	if length<=16: return 16
+blockroom	block_max	if length>4096	if length>=4096
+blockroom	block_repeat	if same: return 1	if same: return 4
+blockroom	block_layout	if layouts: return 2	if layouts: return 3
+blockroom	block_evict	return 3	return 4
+blockroom	block_upgrade	held+roots+layout+full<=limit	held+layout<=limit
+blockmap	block_find	if nodes[at]==as_u64(file)+1 and nodes[at+1]==offset	if nodes[at]==as_u64(file)+1 and nodes[at+1]!=offset
+blockmap	block_bucket	link=as_u32(nodes[at+4])	link=0
+blockmap	block_grow	if nodes[i*5]!=0:	if nodes[i*5]==0:
+blockmap	block_oldest	s[0]=newer	s[0]=0
+blockmap	block_latest	s[1]=link	s[1]=tail
+blockmap	block_touch	if not fresh and not sw_block_unlink	if fresh and not sw_block_unlink
+blockmap	block_chain	nodes[at+4]=as_u64(buckets[bucket])	nodes[at+4]=0
+blockmap	block_forget	nodes[at+1]>=start	nodes[at+1]>start
+blockmap	block_end	nodes[at+1]<end	nodes[at+1]<=end
+blockmap	block_reuse	nodes[at+1]=offset	nodes[at+1]=offset+1
