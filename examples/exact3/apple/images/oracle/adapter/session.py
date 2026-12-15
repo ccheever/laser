@@ -32,4 +32,20 @@ def session(text):
     text=text.replace('SEED != SKIP_EARLIER_INPUT','action!=1').replace('SEED == KERNEL_SLOT_ONLY','action==2').replace('SEED == ALLOW_OLD_SCROLL','action==4')
     text=text.replace('Ok(Verdict::Accepted | Verdict::Idle) => s.base.run()','Ok(v) if k::aim_scroll_finish(v as u32,SEED.into()).unwrap()==1=>s.base.run()')
     text=text.replace('Ok(Verdict::Dropped) if SEED != REFUSE_DROPPED_SCROLL','Ok(v) if k::aim_scroll_finish(v as u32,SEED.into()).unwrap()==2')
+    text=section(text,'        match result {\n            Ok(r) => r.map_or','\n    }\n}',"""        match k::aim_finish_take(result.is_ok(),matches!(result, Ok(Some(_)))).unwrap() {
+            0 => ptr::null_mut(),
+            1 => Box::into_raw(Box::new(result.unwrap().unwrap())).cast(),
+            2 => {
+                self.base.record(Err(result.err().unwrap()));
+                ptr::null_mut()
+            }
+            _=>unreachable!()
+        }""")
+    text=section(text,'    let value = (*raw.cast::<snapshot::Held>())','    *count = value.len();',"""    let row=(*raw.cast::<snapshot::Held>()).scene.row::<scene::ImageSource>(node);
+    let value=match k::aim_source_slot(row.is_some()).unwrap() {
+        0=>"",
+        1=>row.unwrap().1.as_str(),
+        _=>unreachable!()
+    };
+""")
     return text

@@ -414,3 +414,10 @@ pub fn test_aim_field_and_dialog_views() -> bool:
 	if n!=expected.len or not e.as_slice().eq_at(0,expected): return false
 	a[0]=3
 	return aim_dialog_list(actions: a.as_slice(),edit flags: f.as_mut_slice(),edit error: e.as_mut_slice())==0 and f[0]==1
+
+pub fn test_aim_finish_take() -> bool:
+	if aim_finish_take(ok: false,published: false)!=2: return false
+	if aim_finish_take(ok: true,published: false)!=0: return false
+	if aim_finish_take(ok: true,published: true)!=1: return false
+	if aim_source_slot(present: false)!=0 or aim_source_slot(present: true)!=1: return false
+	return aim_query_posted(pending: 0) and not aim_query_posted(pending: 1)
