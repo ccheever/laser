@@ -18,7 +18,7 @@ def assemble():
     source = "\n".join(re.sub('^from "shared.lsrk" import .*$', '', p.read_text(), flags=re.M)
                        for p in paths)
     # Only the adapter uses these typed calls. Rust supplies validated chars and str.
-    source = re.sub(r"^fn (te_grapheme_(?:step|advance|start|new)|te_work_due_chunk|te_break_(?:new|push|allows)|te_(?:push_)?token|te_lb_restore|te_lb_unpack|te_tokens_step|te_parts_(?:new|index|add|take)|te_page_charges|te_next_chunk|te_table_step)\(",
+    source = re.sub(r"^fn (te_grapheme_(?:step|advance|start|new)|te_work_due_chunk|te_break_(?:new|push|allows)|te_(?:push_)?token|te_lb_write|te_lb_restore|te_lb_unpack|te_tokens_step|te_parts_(?:new|index|add|take)|te_page_charges|te_next_chunk|te_table_step)\(",
                     r"@export_abi\npub fn \1(", source, flags=re.M)
     (scratch / "engine.lsrk").write_text(source)
     return source

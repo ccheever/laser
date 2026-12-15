@@ -12,6 +12,7 @@ from workspace import prepare
 from integrate import integrate
 import line_cases
 import parts
+import scan
 
 laser = os.environ["LASER"]
 rust_pin = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -38,7 +39,8 @@ def run(*args, cwd=scratch, failure=False, env=None, probe=False):
     if cwd != scratch:
         shown = f"(cd $TMPDIR/{cwd.relative_to(scratch)} && {shown})"
     if env is not None and "engine_k=" in env.get("RUSTFLAGS", ""):
-        shown = "integrated " + shown
+        flags = env["RUSTFLAGS"].replace(str(scratch), "$TMPDIR")
+        shown = shown.replace("&& cargo", f'&& RUSTFLAGS="{flags}" RUSTDOCFLAGS="{flags}" cargo')
     commands.append(shown)
     print(shown, flush=True)
     proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -140,8 +142,17 @@ def main():
     passed += test(corpus_suite, "corpus")
     lines = line_cases.cases(source, counts, literal)
     passed += test(lines, "lines")
-    passed += test(line_cases.cases(source, counts, literal, True), "line_corpus")
+    line_corpus = line_cases.cases(source, counts, literal, True)
+    passed += test(line_corpus, "line_corpus")
+    owners = scan.source(source) + "\n" + (oracle / "scan.lsrk").read_text()
+    passed += test(owners, "scan_edges")
+    for name, suite in (("g", tests), ("corpus", corpus_suite), ("l", lines), ("lines", line_corpus)):
+        passed += test(scan.cases(source, suite), "owned_"+name)
+    passed += test(scan.traces(source, counts, literal), "owned_traces")
     mutants = {}
+    for key, old, new in scan.mutations():
+        assert owners.count(old)==1, (key, old)
+        mutants[key] = test(owners.replace(old, new), key, True)
     for name, suite, mutations in parts.suites(source, counts, literal):
         passed += test(suite, name)
         for key, old, new in mutations:
@@ -169,8 +180,13 @@ def main():
     lean = build()
     lean["owner"] = parts.owner(run)
     lean["sibling"] = parts.sibling(run)
+    lean["scan_owner"] = scan.build(run, source)
     lean["commands"] = commands.copy()
     commands.clear()
+    scans = scan.binding(run)
+    assert scans["cancellations"] == 8
+    for name in ("grapheme", "corpus", "line", "line_corpus", "schedule", "tokens"):
+        assert scans[name] == counts[name]
     owner = parts.binding(run)
     assert owner == dict(cases=counts["parts"], cancellations=10)
     replay_commands.extend(commands)
@@ -187,11 +203,11 @@ def main():
         rungs={
             "1": lean,
             "2": dict(commands=replay_commands, passed_per_arm=passed, vectors=counts,
-                      mutations_refused=mutants, paged_native=owner,
+                      mutations_refused=mutants, paged_native=owner, native_scans=scans,
                       sha256={name: hashlib.sha256((scratch/(name+".bin")).read_bytes()).hexdigest()
                               for name in counts}),
             "3": dict(commands=integrated_commands, tests=integration,
-                      bypassed=["grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
+                      bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
                                 "page accounting and addressing", "table chunk sizes and charges"]),
         })
     print("core", sum(counts.values()), "vectors,", passed, "tests per arm,",

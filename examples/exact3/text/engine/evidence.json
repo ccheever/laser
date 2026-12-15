@@ -13,23 +13,23 @@
       "ok": false,
       "output": [
         "FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`",
-        "3-arm parity test tiny.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 508.00 ms"
+        "3-arm parity test tiny.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 536.42 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 235,
-        "residual": 163
+        "approved": 238,
+        "residual": 167
       },
       "wasm32": {
-        "approved": 235,
-        "residual": 163
+        "approved": 238,
+        "residual": 167
       },
       "wasm_tests": {
         "replay": 4,
-        "lines": 4,
+        "lines": 5,
         "tables_replay": 4
       },
       "owner": {
@@ -39,6 +39,10 @@
       "sibling": {
         "approved": 2,
         "residual": 2
+      },
+      "scan_owner": {
+        "approved": 288,
+        "residual": 176
       },
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
@@ -52,7 +56,8 @@
         "$LASER build tables_replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs",
         "$LASER build parts.lsrk --owner TePartsOwner --paged --release --lean --emit-abi parts --static-lib libparts.a --json",
-        "(cd $TMPDIR/sibling && $LASER build work.lsrk --release --lean --emit-abi graph)"
+        "(cd $TMPDIR/sibling && $LASER build work.lsrk --release --lean --emit-abi graph)",
+        "$LASER build scan.lsrk --owner TeScanOwner --release --lean --emit-abi scan --static-lib libscan.a --json"
       ]
     },
     "2": {
@@ -66,6 +71,22 @@
         "$LASER test corpus.lsrk --target=native64 --json",
         "$LASER test lines.lsrk --target=native64 --json",
         "$LASER test line_corpus.lsrk --target=native64 --json",
+        "$LASER test scan_edges.lsrk --target=native64 --json",
+        "$LASER test owned_g.lsrk --target=native64 --json",
+        "$LASER test owned_corpus.lsrk --target=native64 --json",
+        "$LASER test owned_l.lsrk --target=native64 --json",
+        "$LASER test owned_lines.lsrk --target=native64 --json",
+        "$LASER test owned_traces.lsrk --target=native64 --json",
+        "$LASER test scan_mode.lsrk --target=native64 --json",
+        "$LASER test scan_seed.lsrk --target=native64 --json",
+        "$LASER test scan_flags.lsrk --target=native64 --json",
+        "$LASER test scan_invalid.lsrk --target=native64 --json",
+        "$LASER test scan_carry.lsrk --target=native64 --json",
+        "$LASER test scan_commit.lsrk --target=native64 --json",
+        "$LASER test scan_capacity.lsrk --target=native64 --json",
+        "$LASER test scan_rollback.lsrk --target=native64 --json",
+        "$LASER test scan_copy.lsrk --target=native64 --json",
+        "$LASER test scan_fence.lsrk --target=native64 --json",
         "$LASER test partcases.lsrk --target=native64 --json",
         "$LASER test page_boundary.lsrk --target=native64 --json",
         "$LASER test page_borrow.lsrk --target=native64 --json",
@@ -88,6 +109,9 @@
         "$LASER test destination.lsrk --target=native64 --json",
         "$LASER test disabled.lsrk --target=native64 --json",
         "$LASER test wide_charge.lsrk --target=native64 --json",
+        "$LASER test token_short.lsrk --target=native64 --json",
+        "$LASER test token_invalid.lsrk --target=native64 --json",
+        "$LASER test line_short.lsrk --target=native64 --json",
         "$LASER test token_merge.lsrk --target=native64 --json",
         "$LASER test token_gather.lsrk --target=native64 --json",
         "$LASER test token_request.lsrk --target=native64 --json",
@@ -111,10 +135,12 @@
         "$LASER test zwj.lsrk --target=native64 --json",
         "$LASER test invalid.lsrk --target=native64 --json",
         "$LASER test capacity.lsrk --target=native64 --json",
+        "rustc --edition=2021 -O -L native=. -l static=scan $ENGINE/oracle/scan.rs -o scan_test",
+        "./scan_test",
         "rustc --edition=2021 -O -L native=. -l static=parts $ENGINE/oracle/owner.rs -o owner",
         "./owner"
       ],
-      "passed_per_arm": 22,
+      "passed_per_arm": 43,
       "vectors": {
         "grapheme": 397,
         "corpus": 271,
@@ -127,6 +153,16 @@
         "schedule": 30
       },
       "mutations_refused": {
+        "scan_mode": 1,
+        "scan_seed": 1,
+        "scan_flags": 1,
+        "scan_invalid": 2,
+        "scan_carry": 1,
+        "scan_commit": 2,
+        "scan_capacity": 2,
+        "scan_rollback": 1,
+        "scan_copy": 1,
+        "scan_fence": 2,
         "page_boundary": 1,
         "page_borrow": 1,
         "page_offset": 1,
@@ -147,9 +183,12 @@
         "destination": 1,
         "disabled": 3,
         "wide_charge": 1,
+        "token_short": 1,
+        "token_invalid": 2,
+        "line_short": 1,
         "token_merge": 1,
         "token_gather": 1,
-        "token_request": 1,
+        "token_request": 2,
         "mandatory": 4,
         "line_crlf": 1,
         "numeric": 1,
@@ -158,7 +197,7 @@
         "lookahead": 2,
         "line_end": 2,
         "line_capacity": 1,
-        "strict": 3,
+        "strict": 4,
         "forced": 2,
         "resume_before": 1,
         "charge": 1,
@@ -174,6 +213,15 @@
       "paged_native": {
         "cases": 120,
         "cancellations": 10
+      },
+      "native_scans": {
+        "cancellations": 8,
+        "grapheme": 397,
+        "corpus": 271,
+        "line": 598,
+        "line_corpus": 271,
+        "schedule": 30,
+        "tokens": 35
       },
       "sha256": {
         "grapheme": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768",
@@ -192,12 +240,15 @@
         "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
         "llvm-ar rcsD libengine.a engine.o",
         "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "rustc --crate-type=rlib --crate-name scan_k --edition=2021 -O -L native=. -l static=scan scan/scan.rs -o libscan_k.rlib",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
-        "integrated (cd $TMPDIR/integrated && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "integrated (cd $TMPDIR/integrated && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-typeset)",
-        "integrated (cd $TMPDIR/integrated && cargo test --locked --offline -p exact-text-typeset)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
       ],
       "tests": {
         "exact-text": {
@@ -211,9 +262,14 @@
         "exact-text-typeset": {
           "passed": 12,
           "ignored": 0
+        },
+        "hourly": {
+          "passed": 3,
+          "ignored": 0
         }
       },
       "bypassed": [
+        "Unicode allocation and publication",
         "grapheme",
         "linebreak (excluding css)",
         "Work::due",

@@ -3,24 +3,31 @@ import json
 import os
 from workspace import prepare
 import parts
+import scan
 from statistics import median
 from integrate import link
+from layout_bench import layout
 from assemble import scratch, here, assemble
 
 
 def bench(run, release):
     stock = prepare("stock")
     run("cargo", "build", "--release", "--offline", "--locked", "-p", "exact-text", "-p", "exact-layout", "-p", "exact-text-tables", cwd=stock)
-    assemble()
+    engine = assemble()
     run(os.environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
         "--target=native64", "--emit-abi", "native")
     link(run)
     parts.owner(run)
+    scan.build(run, engine)
+    run("rustc", "--crate-type=rlib", "--crate-name", "scan_bench", "--edition=2021", "-O",
+        "scan/scan.rs", "-o", "libscan_bench.rlib")
     work = (stock / "text/engine/src/work.rs").read_text()
     (scratch / "stock_work.rs").write_text(work.replace("//!", "//") + (here / "oracle/work_bench.rs").read_text())
     run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-include", here / "oracle/meter.h",
         "-c", "parts/parts.c", "-o", "measured.o")
-    run("llvm-ar", "rcsD", "libmeasured.a", "measured.o")
+    run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-include", here / "oracle/meter.h",
+        "-c", "scan/scan.c", "-o", "measured_scan.o")
+    run("llvm-ar", "rcsD", "libmeasured.a", "measured.o", "measured_scan.o")
     # Same Rust predicates, same sliding lookahead and checked destination as K.
     raw = (stock / "text/engine/src/linebreak.rs").read_text()
     stream = raw[:raw.index("async fn tokens(")] + raw[raw.index("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]"):raw.index("pub struct Opportunity")].rsplit("#[derive", 1)[0]
@@ -28,9 +35,10 @@ def bench(run, release):
     result = {"before":run("uptime").strip(), "cases":{}}
     for kind in ("ns", "peak_bytes"):
         extra = (["--cfg", "meter", "-l", "static=measured"] if kind == "peak_bytes"
-                 else ["-l", "static=parts"])
+                 else ["-l", "static=parts", "-l", "static=scan"])
         run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
             "-L", f"dependency={release}/deps", "-L", "native=.", "--extern", "engine_k=libengine_k.rlib",
+            "--extern", "scan_k=libscan_bench.rlib",
             "--extern", f"exact_layout={release}/libexact_layout.rlib",
             "--extern", f"exact_text={release}/libexact_text.rlib", "--extern",
             f"exact_text_tables={release}/libexact_text_tables.rlib", here / "oracle/bench.rs",
@@ -43,6 +51,7 @@ def bench(run, release):
             rows = result["cases"].setdefault(name, {}).setdefault(kind, [])
             assert int(i) == len(rows)
             rows.append(list(map(int, row)))
+    result["cases"]["layout"] = layout(run, release)
     for name, case in result["cases"].items():
         assert len(case["ns"]) == len(case["peak_bytes"]) == 21
         for column, label in ((1,"k"),(2,"noise")):

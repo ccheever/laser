@@ -171,3 +171,45 @@ final publication. Compare both kernels with the matched writers and
 also time the generated session plus publication, conversion and retirement
 against the shipping public calls. Include the same independent byte meter.
 Test the small pages, a chunk split at CRLF and refusal followed by retry.
+
+For the integrated cost, prepare and lay out the same 271 paragraphs
+at width 320 with the style and direction protocol of prepared_footprint.
+Compare every formatted Line field before timing. Warm each process once,
+then time one full corpus including preparation, layout and destruction.
+Keep input construction outside the timed interval. Alternate stock,
+integrated and duplicate stock in the same 21-pair protocol. Apply the
+same separate peak live byte measurement. The hybrid still exercises
+Rust itemization, preparation and painting and has no adoption claim.
+
+## Native scan ownership
+
+[observed] One private native session now owns unpublished grapheme,
+line offset, opportunity and token data. Portable and native paths share
+the same UTF-8 reader, Unicode rules, work and window transitions.
+Native output uses a K arena. A previously published result cannot be
+edited. Work, open tokens and cursor changes commit only on a successful
+poll. A capacity refusal rolls back every new row. The caller retains
+the same immutable str and can retry with a larger limit. The owner
+returns 1 for a checkpoint and 2 for a strictness request. Reading
+is permitted only after 0. Destroying the native owner releases the
+entire arena, including on cancellation. Rust is responsible for the
+returned API Vec and for the lifetime of the input loan.
+
+[observed] The first paged builds failed with "unsupported function
+base_kind in page trial" and "unsupported function tt_raw_line_break
+in page trial". Passing a single constant byte slice to a helper
+reproduces the issue. Ordinary native ownership verifies. The paged
+work list remains separate. The window uses a 256-word temporary and
+retains one open pair on the token path. Neither partial batch nor a
+strictness request publishes a result.
+
+[observed] The native binding checked 1,602 scan recordings, including
+credit and callback order for 65 traces. The ordinary owner survived eight
+destroy and recreate checks. The paged ID owner matched 120 traces and
+ten cancellations, with the table writer matching 35 more traces.
+The remaining 128 rows compare ASCII properties. The 1,885 total counts
+each input once even where both storage paths replay it. The suite
+refused 56 seeded defects. The three non-data release tests that Cargo
+normally ignores passed through both builds. Four full-data tests
+require the absent pinned Unicode 18 files. The 10 and 47 bundled rows
+are a subset. Bidi and contextual shaping remain separate groups.

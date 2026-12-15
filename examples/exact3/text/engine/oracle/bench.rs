@@ -2,6 +2,9 @@
 #[cfg(meter)]
 mod memory;
 #[allow(dead_code)]
+#[path = "adapter/scan.rs"]
+mod scan;
+#[allow(dead_code)]
 mod reference {
     include!(concat!(env!("TMPDIR"), "/stream.rs"));
 }
@@ -49,12 +52,7 @@ fn k_scan(bytes: &[u8], dst: &mut [u32]) -> i64 {
 }
 
 fn k_allocated(text: &str) -> Vec<usize> {
-    let mut dst = vec![0; text.len() + 1];
-    let n = k_scan(text.as_bytes(), &mut dst);
-    dst[..usize::try_from(n).unwrap()]
-        .iter()
-        .map(|&x| x as usize)
-        .collect()
+    scan::Scan::synchronous(text, 1, &[]).offsets()
 }
 
 fn k_line(bytes: &[u8], dst: &mut [u32]) -> i64 {
@@ -62,12 +60,7 @@ fn k_line(bytes: &[u8], dst: &mut [u32]) -> i64 {
 }
 
 fn k_line_allocated(text: &str) -> Vec<usize> {
-    let mut dst = vec![0; text.len() + 1];
-    let n = k_line(text.as_bytes(), &mut dst);
-    dst[..usize::try_from(n).unwrap()]
-        .iter()
-        .map(|&x| x as usize)
-        .collect()
+    scan::Scan::synchronous(text, 2, &[]).offsets()
 }
 
 fn measure(mut f: impl FnMut(), repeats: usize) -> usize {

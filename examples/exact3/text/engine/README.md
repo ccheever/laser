@@ -251,15 +251,25 @@ there. See [research.md](research.md) for study limits and local helpers.
 Coverage uses the brief's split-on-newline counts, including the empty final
 segment in each file. The total is 12,687 source lines and 4,280 test lines.
 
-K owns both Unicode scans, UTF-8 admission, token normalization, break
-histories, work charges, pause and retry. The caller lends scratch space,
-discards it on cancellation and publishes only on success. Rust allocates
-the output buffers and supplies the CSS strictness callback. The integrated
-adapter replaces grapheme, linebreak except its CSS submodule, the Work
-charge operations, batch sizing, page transitions, addressing and page
-charges. Rust keeps its generic payloads, vectors, drop handlers, iterator
-and future polling. A native K owner stores row IDs and handles admission,
-gather and discard. Its paged binding has independent tests.
+K owns the two Unicode scans, admission, token normalization, histories,
+charges and pause and retry. TeScanOwner admits the same immutable text
+loan on every poll. Mode 1 produces grapheme offsets, 2 line offsets,
+3 full opportunity histories and 4 CSS token pairs. The owner validates
+UTF-8 and seed tags at admission. Rust keeps the original str alive. It
+answers a strictness request only for a CJ scalar. K retains that scalar
+and the last open token. A failed poll rolls back the cursor, work charge
+and new rows. Only a finished job allows readout. K releases its native
+arena when the session is destroyed or dropped. The adapter converts
+batches of at most 256 words into the final Rust Vec. Portable callers
+supply their own checked destination slices. The separate CSS rules are
+still Rust.
+
+The Work adapter uses K charge operations, batch sizes, page transitions,
+addressing and page charges. Rust keeps its generic payloads, vectors,
+drop handlers, iterators and future polling. A native K owner stores
+row IDs and handles admission, gather and discard. Its paged binding
+has independent tests. It does not yet replace the generic payloads of
+the item, itemization and preparation groups.
 
 For a separate checkout export absolute RUST_TREE, CARGO_TARGET_DIR,
 LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR. Set LASER_PIN to the compiler
@@ -271,7 +281,10 @@ for that assembly. The full check records the exact commands, input
 digests, both pins and the outstanding tiny-arena probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-There are 653 lines of Rust recording and owner tests, 370 of Rust timing
-and allocation measurement and 339 in the Rust adapter. The remaining
-scaffolding comprises 506 Python lines, 353 K replay and probe lines,
-38 C and 17 JavaScript lines, plus check.sh.
+There are 819 lines of Rust recording and owner tests, 432 of Rust timing
+and allocation measurement and 373 in the Rust adapter. Other harness
+files comprise 667 Python lines, 520 K replay and probe lines, 38 C and
+17 JavaScript lines, plus check.sh. Each run records fresh little-endian
+vectors in scratch from the pin, with their digests in evidence.json.
+Set EXACT_UCD_DIR only with the complete pinned external data. The check
+verifies its listed digests before running the additional four cases.

@@ -1,0 +1,41 @@
+"""Time the public preparation and layout caller with each engine."""
+import hashlib
+import os
+from assemble import here, scratch
+from integrate import stage
+
+
+def layout(run, stock_release):
+    dest = stage("bench_integrated")
+    target = scratch / "bench_target"
+    flags = (f"--extern engine_k={scratch}/libengine_k.rlib --extern scan_k={scratch}/libscan_bench.rlib"
+             f" -L native={scratch} -L dependency={scratch}")
+    run("cargo", "build", "--locked", "--offline", "--release", "-p", "exact-text", "-p", "exact-layout",
+        env=dict(os.environ, CARGO_TARGET_DIR=str(target), RUSTFLAGS=flags), cwd=dest)
+    result = {}
+    for kind in ("ns", "peak_bytes"):
+        for name, lib in (("stock", stock_release), ("hybrid", target / "release")):
+            extra = ["--cfg", "meter"] if kind == "peak_bytes" else []
+            if name == "hybrid":
+                extra += ["-l", "static=measured" if kind == "peak_bytes" else "static=scan"]
+            run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
+                "-L", f"dependency={lib}/deps", "-L", "dependency=.", "-L", "native=.",
+                "--extern", f"exact_text={lib}/libexact_text.rlib", "--extern", f"exact_layout={lib}/libexact_layout.rlib",
+                here / "oracle/layout_bench.rs", *extra, "-o", "layout_"+name)
+        a = run("./layout_stock", "stock.out")
+        b = run("./layout_hybrid", "hybrid.out")
+        assert int(a) == int(b) and int(a) > 0
+        reference = (scratch / "stock.out").read_bytes()
+        assert reference and reference == (scratch / "hybrid.out").read_bytes()
+        result["lines"] = int(a)
+        result["sha256"] = hashlib.sha256(reference).hexdigest()
+        print(kind, "case,i,rust,k,control")
+        samples = result[kind] = []
+        for i in range(21):
+            order = (0, 1, 2) if i%2 == 0 else (2, 1, 0)
+            row = [0, 0, 0]
+            for column in order:
+                row[column] = int(run("./layout_hybrid" if column == 1 else "./layout_stock"))
+            print(f"layout,{i}", *row, sep=",", flush=True)
+            samples.append(row)
+    return result

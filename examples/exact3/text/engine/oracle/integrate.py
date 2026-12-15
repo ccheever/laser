@@ -2,19 +2,31 @@
 from pathlib import Path
 import os
 import re
+import hashlib
 from workspace import prepare, scratch, src, here
 
 adapter = here / "adapter"
 
 
-def suite(run, workspace, package, integrated=False):
+def suite(run, workspace, package, integrated=False, hourly=False):
     args = ["cargo", "test", "--locked", "--offline", "-p", package]
+    if hourly:
+        args.extend(["--release", "--test", "streaming_edits", "--test", "walk_and_tight"])
+        if os.environ.get("EXACT_UCD_DIR"):
+            root = Path(os.environ["EXACT_UCD_DIR"])
+            assert root.is_absolute()
+            for line in (src / "text/engine/tests/ucd.sha256").read_text().splitlines():
+                digest, name = line.split()
+                assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+            args.extend(["--test", "unicode_conformance"])
+        args.extend(["--", "--ignored"])
     flags = {}
     if integrated:
-        ext = f"--extern engine_k={scratch}/libengine_k.rlib -L native={scratch} -L dependency={scratch}"
+        ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern scan_k={scratch}/libscan_k.rlib -L native={scratch} -L dependency={scratch}"
         flags = dict(RUSTFLAGS=ext, RUSTDOCFLAGS=ext)
     log = run(*args, cwd=workspace, env=dict(os.environ, **flags))
-    (workspace / f"{package}.log").write_text(log)
+    suffix = "-hourly" if hourly else ""
+    (workspace / f"{package}{suffix}.log").write_text(log)
     rows = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored", log)
     assert rows
     return dict(zip(("passed", "ignored"), (sum(map(int, col)) for col in zip(*rows))))
@@ -27,9 +39,8 @@ def link(run):
         "-L", "native=.", "-l", "static=engine", "native/engine.rs", "-o", "libengine_k.rlib")
 
 
-def integrate(run):
-    link(run)
-    dest = prepare("integrated")
+def stage(name):
+    dest = prepare(name)
     engine = dest / "text/engine/src"
     g = engine / "grapheme.rs"
     original = g.read_text()
@@ -49,10 +60,18 @@ def integrate(run):
     w.write_text(before[:before.index("    #[inline]")].replace("    steps: u8,", "    pub(crate) steps: u8,")
                  + (adapter / "work.rs").read_text() + before[before.index("\n}\n\npub(crate) async fn checkpoint"):])
     w.write_text(w.read_text().split("/// The elements one charge")[0]
-                 + (adapter / "collections.rs").read_text())
+                 + (adapter / "collections.rs").read_text() + "\n" + (adapter / "scan.rs").read_text())
     for f in (src / "text/engine/tests").rglob("*"):
         if f.is_file():
             assert f.read_bytes() == (dest / f.relative_to(src)).read_bytes()
+    return dest
+
+
+def integrate(run):
+    link(run)
+    run("rustc", "--crate-type=rlib", "--crate-name", "scan_k", "--edition=2021", "-O",
+        "-L", "native=.", "-l", "static=scan", "scan/scan.rs", "-o", "libscan_k.rlib")
+    dest = stage("integrated")
     result = {}
     for package in ("exact-text", "exact-text-balance", "exact-text-typeset"):
         reference = suite(run, scratch / "stock", package)
@@ -60,4 +79,14 @@ def integrate(run):
         assert reference == observed
         print(package, observed, flush=True)
         result[package] = observed
+    result["hourly"] = hourly_suite(run, dest)
     return result
+
+
+def hourly_suite(run, dest):
+    reference = suite(run, scratch / "stock", "exact-text", hourly=True)
+    observed = suite(run, dest, "exact-text", True, True)
+    assert reference == observed
+    assert observed["passed"] == (7 if os.environ.get("EXACT_UCD_DIR") else 3)
+    print("hourly", observed, flush=True)
+    return observed
