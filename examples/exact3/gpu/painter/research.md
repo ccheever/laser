@@ -122,7 +122,7 @@ product in K works on both targets.
 
 ## Destination reads and saved clips
 
-28 copy fixtures check span splitting, stable row order, per-chunk cost,
+30 copy fixtures check span splitting, stable row order, per-chunk cost,
 exact box placement and grouping, per-pixel shading, fractional erase and
 addition and all three refusal counters. The replay compares span metadata
 including byte lengths. The bridge borrows the corresponding byte ranges
@@ -190,7 +190,7 @@ and compares commands and resulting pipeline masks. K schedules lazy
 creation, pass boundaries, copies, scissor and constant state, and both
 blur axes. The Rust device owns the actual GPU handles.
 
-The geometry replay now has 384 cases. The new ones include positioning,
+At this stage the geometry replay had 384 cases. The new ones include positioning,
 bearings, repeated keys, bitmaps with missing bytes, decorations and
 sparse clip masks. K uses local pixel floor and round helpers. The native
 adapter also runs the private repeated-glyph test with 4,096 occurrences.
@@ -336,3 +336,61 @@ K interprets the ink tag, converts floored channels, decides transparency
 and requests samples for opaque shader loans. It folds emitted batch
 descriptors after clipping to determine which resources the executor must
 create. The bridge still has typed batch construction and storage.
+
+## Verification after the audit
+
+The full command ran from a fresh build directory with the pins and
+host recorded in [evidence.json](evidence.json). All vendored base files
+match snapshot 006. K joins only the reachable shared math declarations.
+Each archive was also built without the Rust checkout variables. The
+five standalone joins agree with the corresponding oracle sources
+apart from blank lines.
+
+| Library | Fixed vectors | Changes refused | Wasm | Lean approved | Residual |
+|---|---:|---:|---:|---:|---:|
+| Predicates and geometry | 428 | 38 | 26 | 825 | 383 |
+| EXGL | 318 | 7 | 318 | 208 | 81 |
+| Engine | 511 | 46 | 511 | 504 | 342 |
+| Copies | 30 | 9 | 30 | 94 | 117 |
+| Driver and producer | 156 | 26 | 156 | 262 | 95 |
+| Private depth and handle guards | 0 | 2 | 0 | — | — |
+| Total | 1,443 | 128 | 1,041 | 1,893 | 1,018 |
+
+The 50 boundary tests in 23 files are additional to the fixed vectors.
+Lean counts shared declarations once per archive. Residuals keep runtime
+checks. See [the audit response](AUDIT-RESPONSE.md) for all ten audit
+changes and the separate kmutate sample.
+
+The generated EXGL comparison matched 1,200,000 encodes and
+1,200,000 decode attempts. Rust accepted 472,833 and refused 727,167.
+The platform results below are for Linux-6.8.0-149-generic-x86_64-with-glibc2.39.
+Every K comparison to libm 0.2.16 passed, with NaNs compared by class.
+
+| Function | Inputs | Platform differences | Maximum ULP distance |
+|---|---:|---:|---:|
+| sin | 200,000 | 1,360 | 1 |
+| cos | 200,000 | 1,302 | 1 |
+| hypot | 200,000 | 2,544 | 1 |
+| exp | 200,000 | 17,859 | 1 |
+
+The descending-edge comparison matched each word of each mask.
+These are single observations on a shared machine. Rust includes path
+flattening and K starts with the flat points. The timings are useful for
+spotting growth in the sort, with limited value as throughput estimates.
+
+| Edges | Rust ms | K ms | Mask words |
+|---:|---:|---:|---:|
+| 2,000 | 11.571 | 29.576 | 103,010 |
+| 8,000 | 34.313 | 120.274 | 103,010 |
+| 20,000 | 110.686 | 379.621 | 103,010 |
+
+The live probe and the internal test run exercised 93 distinct K bindings.
+Replacing the five reviewed modules with their original Rust bodies left
+the probe answers correct and removed 12 required calls. The runtime
+check detected the missing calls. In separate scratch runs each of the
+three audited early returns failed the probe.
+
+The adapter passed 46 regular painter tests, all seven ignored tests run
+explicitly and 51 dependent tests. Six painter tests failed at the same
+GPU discovery step as stock Rust. All 72 native frame hashes and
+763,664 wire bytes agreed. The check wrote evidence and exited 1.
