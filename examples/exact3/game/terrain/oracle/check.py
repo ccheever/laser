@@ -5,28 +5,37 @@ from pathlib import Path
 here=Path.cwd()
 cfg=json.loads(Path("oracle/config.json").read_text())
 package="exact-game-"+cfg["name"]
-target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-target.mkdir(parents=True,exist_ok=True)
-work=Path(tempfile.mkdtemp(dir=target.parent,prefix=cfg["name"]+"-"))
+# Only build products go into the scratch tree. The input checkout can be read-only.
+work=Path(tempfile.mkdtemp(prefix=cfg["name"]+"-")).resolve()
 print(work,flush=True)
 os.environ["TMPDIR"]=str(work)
-tree=Path(os.environ.get("RUST_TREE") or Path(os.environ["LANE_ROOT"])/"rust").resolve()
-game=tree/"game"
+target=Path(os.environ.get("CARGO_TARGET_DIR",work/"target")).resolve()
+os.environ["CARGO_TARGET_DIR"]=str(target)
+os.environ.setdefault("LASER_CACHE_DIR",str(work/"laser-cache"))
 laser=os.environ["LASER"]
 bench=sys.argv[1:]==["bench"]
-pin=Path(os.environ.get("KPORT","."))/"compiler-pin"
-def compiler_commit():
-    if pin.exists(): return pin.read_text().strip()
-    if "LASER_COMMIT" in os.environ: return os.environ["LASER_COMMIT"]
-    return subprocess.check_output(["git","-C",str(Path(laser).resolve().parent),"rev-parse","HEAD"],text=True).strip()
+standalone=sys.argv[1:] in (["k-only"],["replay"])
+if sys.argv[1:] not in ([],["quick"],["bench"],["k-only"],["replay"]):
+    sys.exit("usage: ./check.sh [k-only|replay|quick|bench]")
+tree=game=None
+if not standalone:
+    tree=Path(os.environ.get("RUST_TREE") or os.environ["EXACT3_BASE"]).resolve()
+    game=tree/"game"
+    target.mkdir(parents=True,exist_ok=True)
 
-info=dict(package=package,exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-          compiler_pin=compiler_commit(),
+def compiler_commit():
+    return os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+
+info=dict(package=package,compiler_pin=compiler_commit(),
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           host=platform.platform(),rungs={},commands=[])
+if not standalone: info["exact3_pin"]=os.environ["EXACT3_PIN"]
+
 def clean(s):
-    for a,b in [(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"),(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
-        s=s.replace(a,b)
+    replacements=[(laser,"laser"),(str(target),"$CARGO_TARGET_DIR"),
+                  (str(work),"$OUT"),(str(here),"$HERE")]
+    if tree: replacements.append((str(tree),"$RUST_TREE"))
+    for a,b in replacements: s=s.replace(a,b)
     return s
 
 def run(*args,cwd=work,allow=False):
@@ -80,7 +89,9 @@ def build():
         wasm_replay(code+Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/vectors.txt").read_text())
         shutil.rmtree(work)
         sys.exit(0)
-    info["rustc"]=run("rustc","--version",cwd=game).stdout.strip()
+    if not standalone:
+        info["rustc"]=run("rustc","--version",cwd=game).stdout.strip()
+        if info["rustc"].split()[1]!="1.100.1": sys.exit("expected the Rust reference toolchain 1.100.1")
     info["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
     (work/"port.lsrk").write_text(code)
     lean={}
@@ -90,11 +101,23 @@ def build():
         n=v["lean_approved_sites"]
         lean[t]=dict(approved=n,residual=v["lean_total_sites"]-n)
     run(laser,"build","port.lsrk","--release","--lean","--emit-abi","abi")
-    run("clang","-O3","-std=c11","-ffp-contract=off","-c","abi/port.c","-o","port.o")
-    run("llvm-ar","rcs","libport.a","port.o")
+    run(os.environ.get("CC","clang"),"-O3","-std=c11","-ffp-contract=off","-c","abi/port.c","-o","port.o")
+    run(os.environ.get("AR","ar"),"rcs","libport.a","port.o")
     run(laser,"build","port.lsrk","--release","--lean","--target=wasm32","-o","port.wasm")
     info["rungs"][1]=lean
     os.environ["PORT_ABI"]=str(work/"abi/port.rs")
+    if standalone:
+        tests=code+Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/vectors.txt").read_text()
+        groups=re.findall(r"pub fn test_(\w+)",tests)
+        check_join(tests)
+        (work/"suite.lsrk").write_text(tests)
+        report=run(laser,"test","suite.lsrk").stdout
+        assert groups and f"{len(groups)}/{len(groups)} passed" in report,report
+        wasm_replay(tests)
+        info["standalone_groups"]=len(groups)
+        (work/"k-only.json").write_text(json.dumps(info,indent=2)+"\n")
+        print(f"{len(groups)} groups on three arms and Wasm, no Rust tree")
+        sys.exit(0)
     return code
 
 def oracle():
@@ -102,13 +125,18 @@ def oracle():
     names=[package]+cfg["libs"]
     flags=["--release"] if bench else []
     result=run("cargo","build","--message-format=json","--offline","--locked",*flags,*sum((["-p",p] for p in names),[]),cwd=game)
-    lib=target/("release" if bench else "debug")
-    dirs={Path(f).resolve().parent for line in result.stdout.splitlines() if line.startswith("{")
-          for f in json.loads(line).get("filenames",[])}
+    messages=[json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
+    artifacts=[m for m in messages if m.get("reason")=="compiler-artifact"]
+    dirs={Path(f).resolve().parent for m in artifacts for f in m["filenames"]}
     args=["rustc","--edition=2021","-Awarnings"]+["-Ldependency="+str(d) for d in sorted(dirs)]
-    for p in names:
-        name=p.replace("-","_")
-        args+=["--extern",name+"="+str(lib/f"lib{name}.rlib")]
+    def rlib(name):
+        files={f for m in artifacts if m["target"]["name"]==name
+               for f in m["filenames"] if f.endswith(".rlib")}
+        if len(files)!=1: raise ValueError(f"{name} expected one Cargo library, got {files}")
+        return files.pop()
+    for package_name in names:
+        name=package_name.replace("-","_")
+        args+=["--extern",name+"="+rlib(name)]
     os.environ["GAME_SRC"]=str(game)
     if bench:
         args+=["-O","-C","overflow-checks=yes"]
@@ -142,7 +170,7 @@ def replay(code):
             raise ValueError("adapter vector mismatch, compare expected and observed")
         info["adapter_vectors_equal"]=True
     committed=Path("oracle/vectors.txt")
-    if "record" in sys.argv: committed.write_text(data)
+    (work/"vectors.txt").write_text(data)
     assert committed.read_text()==data, "stock answers changed"
     tests=code+Path("oracle/replay.lsrk").read_text()+"\n"+data
     info["unique_suite_declarations"]=check_join(tests)
@@ -232,13 +260,22 @@ def measure():
     for i in range(6):
         checks=[]
         for side in (["Rust","K"] if i%2 else ["K","Rust"]):
-            line=run("/usr/bin/time","-f","%M","./record",side).stdout
-            ns,h,rss=line.split()
+            # wait4 returns the peak of this child only. Darwin reports bytes.
+            binary=str(work/"record")
+            with tempfile.TemporaryFile(dir=work) as output:
+                pid=os.posix_spawn(binary,[binary,side],os.environ,
+                    file_actions=[(os.POSIX_SPAWN_DUP2,output.fileno(),1)])
+                _,status,usage=os.wait4(pid,0)
+                if status: raise RuntimeError(f"{side} benchmark failed: {status}")
+                output.seek(0)
+                ns,h=output.read().decode().split()
+            rss=usage.ru_maxrss
+            if sys.platform=="darwin": rss=(rss+1023)//1024
             rows.append(f"{i},{side},{ns},{h},{rss}")
             checks.append(h)
         assert checks[0]==checks[1]
     print("\n".join(rows))
-    Path("oracle/bench.csv").write_text("\n".join(rows)+"\n")
+    (work/"bench.csv").write_text("\n".join(rows)+"\n")
 
 source=build()
 oracle()
@@ -251,6 +288,7 @@ else:
     if "quick" in sys.argv: sys.exit(0)
     assert info["compiler_pin"]==compiler_commit()
     assert info["compiler_sha256"]==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-    Path("evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+    (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+    print("Evidence written to",work/"evidence.json",flush=True)
     checks=[info["stock"],info["stock_dependent"],*info["rungs"][3].values()]
     sys.exit(int(any("error" in v for v in checks)))
