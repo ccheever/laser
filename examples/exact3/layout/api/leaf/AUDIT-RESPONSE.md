@@ -63,6 +63,27 @@ its unconditional assignment. The signed floors, hidden overflow,
 keyword decisions and high-water guard have separate compiled mutations
 in the default check.
 
+### Current verification
+
+The clean run used compiler `3214567e49a7c269f30b969994aa3e2fde1541a2`
+and rustc 1.100.1. The environment had advanced past the 335a4d45
+pin mentioned in the review. The [evidence](evidence.json) includes
+the observed compiler, host, joined source and vector hashes. The
+runner now records the basename of the generated test file. Applying
+that change to the complete report preserved all other fields exactly.
+
+- The full check ran from a clean archive outside the checkout. The
+  leaf directory stayed unchanged. The Rust-free build produced the
+  same joined source. Native64 and wasm32 each had 4,315 of 7,597
+  sites approved by Lean and 3,282 residual checks.
+- The Rust observer passed 71 tests and recorded 1,689 calls, including
+  all 12 fixtures. Its 1,038 distinct observations plus 316 generated
+  vectors matched on Wasm and all three native test modes. All 47 K
+  tests passed. All 100 selected faults compiled and produced a mismatch.
+- The integrated API, flex and boundary suites passed 112, 67 and 9
+  tests respectively. The Rust-only control passed all 12 fixtures and
+  the witness rejected it for making zero visits to K.
+
 ## Earlier two reviews
 
 Both earlier reviews assigned the implementation partial status at rung 2. They

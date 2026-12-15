@@ -158,6 +158,13 @@ def main():
                     laser=compiler_commit(), host=platform.platform(),
                     rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
                     rung1=checks, rung2=proof, rung3=integration)
+    write_evidence(evidence)
+
+
+def write_evidence(evidence):
+    # Laser report v2 includes the absolute path of the generated test file.
+    for entry in evidence["rung2"]["tests"].get("entries", []):
+        entry["path"] = Path(entry["path"]).name
     data = json.dumps(evidence, indent=2)+"\n"
     (OUT / "evidence.json").write_text(data)
     # The group runner removes the old report in its isolated target copy.
