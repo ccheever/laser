@@ -398,3 +398,35 @@ the pairing. Rust ranged from 103.73 to 180.26 ms and K from 65.60
 to 184.91 ms. Process high-water marks were 2448 KiB for Rust and
 2440 KiB for K. The noisy results remain inconclusive. The samples
 are in [bench.csv](oracle/bench.csv) and [memory.csv](oracle/memory.csv).
+
+## Current evidence
+
+The [file ledger](coverage.csv) covers all 14 inputs. Four sources
+are complete, six are partial and all three test files are replayed
+at rung 3. Rust's re-export module has no port credit. There are no
+rows whose highest rung is 1, 2 or 4. The assembled library verifies
+without Rust on native64 and wasm32. Each has 1,168 Lean-approved
+sites and 827 residual sites. The latter retain runtime checks.
+
+The [check results](evidence.json) cover 1,009 differential vectors
+in 40 families. The 69 replay and private tests passed on optimized
+native, ASan/UBSan, Pilot and Wasm, as did the separate flick error
+guard. The latest independent sample again refused 68 of 68. New
+conditions in interop.lsrk changed the four sampled locations there.
+
+All 19 playtest tests called K across 70 distinct ABI entries.
+The additional entry was the held-save identity check. The same
+four of 16 passing Drift tests exercised playtest. The 19 trace
+files matched the preceding build and the Rust reference byte for
+byte. The allocations, ownership limits and further work in the
+[interface](README.md) still apply. The experiment leaves shipping
+Rust in place.
+
+Each of the 170 hand-selected changes triggered a named test
+failure. The evidence records 4 verification and build commands,
+180 differential and mutation commands and 8 integration commands.
+The compiler hash and commit matched at entry and exit. All 187
+vendored K files matched the corresponding base 005 or game sources
+from coordinator 9a723f226. The only whitespace warning compared
+with that branch is the existing final blank line in its
+core/tree/index_types.lsrk, preserved in the vendor copy.

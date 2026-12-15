@@ -27,10 +27,10 @@ input.lsrk	58	1	op==1 or op==2	false	refused	if op==1 or op==2:
 input.lsrk	92	1	not	(removed)	refused	let closing=old!=0 and not adding and not remaining
 input.lsrk	150	1	==	!=	refused	if s[prev+1]==s[p+1] and tag==3 and s.read_u32_le(prev+6)<s.read_u32_le(p+6): break
 input.lsrk	176	1	count>as_u64((dst.len-2)/4)	false	refused	if count>as_u64((dst.len-2)/4): return 8
-interop.lsrk	25	1	!=	==	refused	if c!=10 and c!=13: break
-interop.lsrk	89	1	==	!=	refused	if adopt==0: return 0
-interop.lsrk	143	1	op==15	true	refused	if op==15: dst[1]=as_u64(pt_event_difference(a: left.take(m),b: right.take(n)))
-interop.lsrk	147	1	x==a.len and y==b.len	false	refused	if x==a.len and y==b.len: return false
+interop.lsrk	41	1	and	or	refused	if pending and enqueue<=step: return 1
+interop.lsrk	75	1	x==a.len or y==b.len	false	refused	if x==a.len or y==b.len: return i
+interop.lsrk	99	1	done<actions	false	refused	if done<actions: return 1
+interop.lsrk	147	1	and	or	refused	if x==a.len and y==b.len: return false
 json.lsrk	23	1	==	!=	refused	if domain==2: return pt_word(table: PT_MASKS,key:)
 json.lsrk	46	1	or	and	refused	if applied or tag==0 or tag==6: return 2
 json.lsrk	47	1	tag==16 or tag==17	true	refused	if tag==16 or tag==17: return 0
