@@ -146,9 +146,10 @@ pub fn state_values() {
     let k=NodeKey{index:u32::MAX,generation:0x7fffffff};
     let address=core::ptr::without_provenance::<()>(0x1af002);
     let list=vec![k,k];
-    let debug=format!("{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+    let pointer=|v|Some(Some(core::ptr::without_provenance::<()>(v)));
+    let debug=format!("{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
         Some(k), None::<usize>, list, Epoch(u64::MAX), Epoch(0),
-        vec![0u32,64], None::<Option<*const ()>>, Some(None::<*const ()>), Some(Some(address)),
+        vec![0u32,64], None::<Option<*const ()>>, Some(None::<*const ()>), Some(Some(address)),pointer(0x9),pointer(0x89abcdef),
         Some(u32::MAX), Vec::<u32>::new(), vec![u32::MAX,0], Some(0usize));
     println!("state_values {debug}");
 }

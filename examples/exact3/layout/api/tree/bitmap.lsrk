@@ -79,29 +79,30 @@ fn la_tree_bitmap(m, h: Slice[u64], r, op, i, to: u32, refused: bool) -> LaTreeB
 	b.row=r
 	b.index=i
 	let n=as_u32(m[r+20])
-	let size=n*64
+	let size=as_u64(n)*64
 	if op==0:
 		b.set_last=refused
-		if not refused and as_u64(i)==m[r+18]: return la_tree_no_bits()
-		if as_u64(i)==m[r+18] or i>=size: return b
+		if as_u64(i)==m[r+18] or as_u64(i)>=size:
+			if not refused: return la_tree_no_bits()
+			return b
 		b.low=i
-		b.high=size-1
+		b.high=as_u32(size-1)
 		b.up=true
 		b.extend_to=n
-		if la_tree_has(m:, h:, r:, i: size-1):
+		if size<=0xffffffff and la_tree_has(m:, h:, r:, i: as_u32(size-1)):
 			b.extend_to=n+1
-			b.high=size
+			b.high=as_u32(size)
 		return b
 	if n==0: return la_tree_no_bits()
 	let marked=la_tree_has(m:, h:, r:, i:)
 	if op==1:
 		b.clear_first=true
-		b.truncate=(to+63)/64
-		if i<size and (m[r+21]>1 or not marked):
+		b.truncate=as_u32((as_u64(to)+63)/64)
+		if as_u64(i)<size and (m[r+21]>1 or not marked):
 			b.low=i
-			b.high=size-1
+			b.high=as_u32(size-1)
 		return b
-	if i==to or (i>=size and to>=size): return la_tree_no_bits()
+	if i==to or (as_u64(i)>=size and as_u64(to)>=size): return la_tree_no_bits()
 	b.low=i
 	b.high=to
 	b.up=to<i
@@ -110,11 +111,12 @@ fn la_tree_bitmap(m, h: Slice[u64], r, op, i, to: u32, refused: bool) -> LaTreeB
 		b.high=i
 	b.extend_to=n
 	if marked:
-		if to>=size: b.extend_to=to/64+1
+		if as_u64(to)>=size: b.extend_to=to/64+1
 		b.carry=as_u64(1)<<(to%64)
 	else:
-		if b.up and i>=size and la_tree_has(m:, h:, r:, i: size-1): b.extend_to=n+1
-		if b.high>=b.extend_to*64: b.high=b.extend_to*64-1
+		if b.up and as_u64(i)>=size and la_tree_has(m:, h:, r:, i: as_u32(size-1)): b.extend_to=n+1
+		let limit=as_u64(b.extend_to)*64
+		if as_u64(b.high)>=limit: b.high=as_u32(limit-1)
 	return b
 
 fn la_tree_advance_bitmap(edit m: Slice[u64], edit h: Slice[u64], edit b: LaTreeBitmapEdit, edit left: u32) -> bool:

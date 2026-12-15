@@ -123,7 +123,7 @@ def admission(line):
 def state_values(line):
     values=line.split(" ",1)[1].split("|")
     pairs=[(2,[(4294967295,2147483647)]),(3,[None]),(4,[(4294967295,2147483647)]*2+[None]),
-           (5,[2**64-1]),(6,[0]),(10,[0,64,None]),(11,[None]),(11,[0]),(11,[0x1af002]),
+           (5,[2**64-1]),(6,[0]),(10,[0,64,None]),(11,[None]),(11,[0]),(11,[0x1af002]),(11,[0x9]),(11,[0x89abcdef]),
            (13,[2**32-1]),(16,[None]),(16,[2**32-1,0,None]),(3,[0])]
     s="""fn la_tree_fixture_compare_bytes(expected, actual: Slice[u8], edit pos: u32) -> bool:
 	for x in 0..<actual.len:

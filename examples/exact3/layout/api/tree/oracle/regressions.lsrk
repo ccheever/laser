@@ -28,3 +28,37 @@ pub fn test_la_tree_pending_empty() -> u32:
 	if pending or data[0]!=0: return 2
 	if la_tree_undo_request(bitmap: pending, refusal: false, deps: false, keywords: false, credit: false)!=0: return 3
 	return 0
+
+// A 64-child group must absorb its neighbour after a deletion. With 65
+// children or no neighbour the original group is shortened independently.
+fn la_tree_fixture_join(edit m: Slice[u64], edit h: Slice[u64], first, extra: u32) -> bool:
+	facets fuel
+	let n=first+extra
+	let r=la_tree_row(0)
+	m[1]=as_u64(n+1)
+	m[r+18]=as_u64(n)
+	m[r+19]=as_u64(n)
+	for j in 0..<n:
+		h[j]=as_u64(j+1)
+		let slot=la_tree_row(j+1)
+		m[slot+1]=1
+		m[slot+2]=1
+	let _=la_tree_number(edit m:, h:, base: 0, start: 0, end: first)
+	let _=la_tree_number(edit m:, h:, base: 0, start: first, end: n)
+	m[9]=0
+	let b=la_tree_detach_at(edit m:, edit h:, r:, key: LaNodeKey(index: first, generation: 0))
+	if b.row!=0 or m[r+18]!=as_u64(n-1): return false
+	let head=la_tree_group(m:, r: la_tree_row(1))
+	if first==64 and extra==64:
+		return head.count==127 and m[9]==127
+	if extra==0: return head.count==63 and m[9]==1
+	return head.count==64 and m[9]==2
+
+pub fn test_la_tree_group_limit() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 7320]=fixed_new()
+	var h: FixedArray[u64, 129]=fixed_new()
+	if not la_tree_fixture_join(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), first: 64, extra: 64): return 1
+	if not la_tree_fixture_join(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), first: 65, extra: 64): return 2
+	if not la_tree_fixture_join(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), first: 64, extra: 0): return 3
+	return 0

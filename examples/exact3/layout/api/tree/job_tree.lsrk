@@ -18,6 +18,9 @@ record LaSimpleTree:
 	identity: u64
 
 fn la_tree_row(i: u32) -> u32:
+	// This offset is only for a complete row in a single packed loan.
+	// External NodeKeys never need to be multiplied by this stride.
+	if i>=(LA_TREE_NONE-LA_TREE_HEADER)/LA_TREE_ROW: return LA_TREE_NONE
 	return LA_TREE_HEADER+i*LA_TREE_ROW
 
 fn la_simple_tree_new(edit m: Slice[u64], edit h: Slice[u64], identity: u64) -> bool:
@@ -42,6 +45,7 @@ fn la_tree_unpack(word: u64) -> LaNodeKey:
 fn la_simple_tree_contains(m: Slice[u64], key: LaNodeKey) -> bool:
 	if m.len<LA_TREE_HEADER or as_u64(key.index)>=m[1]: return false
 	let r=la_tree_row(key.index)
+	if r>=m.len or m.len-r<2: return false
 	return m[r+1]!=0 and m[r]==as_u64(key.generation&0x7fffffff)
 
 fn la_tree_writable(m: Slice[u64], key: LaNodeKey) -> bool:

@@ -1,5 +1,6 @@
 // The harness wraps the unmodified private Rust planner from admission.rs.
 include!("tree.rs");
+#[allow(dead_code)]
 mod stock {
     include!("planner.rs");
 
