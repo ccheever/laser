@@ -36,16 +36,19 @@ and owner answers separated by byte 1. Byte 1 means no owner in the final
 section. Inside a path, bytes 0, 1 and 2 become byte 2 followed by the corresponding
 ASCII digit. The Rust adapter keeps the original request for later owner queries and reruns the K
 batch. It marshals an existing toml::Table to text for the single-row call.
-K parses text itself. See research.md for remaining TOML differences.
+The adapter checks input and event slice sizes before allocation. K parses
+text itself. The public API returns no floating point values. For TOML
+metadata, NaNs compare unequal and signed zeros compare equal as in Rust. See research.md for remaining TOML differences.
 
 ## Reproduction
 
-Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
-and `RUST_TREE` to the pinned tools, private build directories and Exact3
-checkout. Set `LASER_COMMIT` when the compiler is outside a Git tree
-and no `KPORT/compiler-pin` is available. Use Rust 1.100.1 and an offline
-Cargo cache. The full check needs Python 3, Node, LLVM and the macOS SDK
-on the measured host. Run from this directory.
+Set `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or `LASER_PIN`) and
+`RUSTUP_TOOLCHAIN` from the pinned environment. Set `RUST_TREE` to the
+Exact3 checkout or use `EXACT3_BASE`. For an archive without Git metadata,
+supply `EXACT3_PIN`. Use private `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`
+directories. The check needs Rust 1.100.1, an offline Cargo cache, Bash,
+Python 3.9+, Node, LLVM and a native linker. On macOS it uses the active
+SDK via xcrun. Run from this directory.
 
 ```bash
 bash check.sh
@@ -55,7 +58,9 @@ bash check.sh bench
 The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
 and WebAssembly, verifies both targets with Lean, tests seeded faults,
-and records the integration exit status in `evidence.json`.
+and writes fresh evidence including the integration exit status to
+`$CARGO_TARGET_DIR/tmp/piece-table/evidence.json`. The committed copy is a
+snapshot. The check leaves the source tree unchanged.
 `bash oracle/fault.sh` uses only local K and committed test data. To
 repeat the fault search, run the following for each implementation file.
 
@@ -68,7 +73,20 @@ failures at this pin. The check preserves their nonzero exit status.
 `bash check.sh loop` runs the additional exact-loop experiment separately.
 The benchmark measures paired source counts.
 
-The check script, top-level oracle scripts, and private tests contain
-1,098 lines of scaffolding. There are also 156 adapter lines and 126
-generated vector lines. All are excluded from coverage. The original
-six Rust tests have K equivalents from before the replay rule changed.
+To record which local functions the committed replay actually enters,
+run this optional check from the crate directory. The probes use an extra
+memory page in a temporary copy of the unoptimized Wasm module.
+
+```bash
+unset RUST_TREE
+source oracle/env.sh
+work=$(mktemp -d "$TMPDIR/trace.XXXXXX")
+python3 oracle/join.py "$work"
+"$LASER" build "$work/replay.lsrk" --lean --dev --target=wasm32 \
+    --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o "$work/test.wasm"
+node oracle/trace.js "$work/test.wasm"
+```
+
+The check script, top-level oracle files and private tests contain
+1,279 lines of scaffolding, plus 168 adapter lines and 141 generated
+vector lines. These counts exclude the port and do not earn coverage.

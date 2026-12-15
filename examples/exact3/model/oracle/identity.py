@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 
 def digest(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -14,10 +15,7 @@ tree=Path(os.environ['RUST_TREE'])
 for name,sha in reference['files'].items():
     if digest(tree/name)!=sha:
         raise SystemExit('Rust reference changed: '+name)
-pin_file=os.environ.get('MODEL_PIN_FILE')
-if not pin_file and os.environ.get('KPORT'):
-    pin_file=Path(os.environ['KPORT'])/'compiler-pin'
-pin=Path(pin_file or 'oracle/compiler-pin').read_text().strip()
+pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
 if not re.fullmatch('[0-9a-f]{40}',pin):
     raise SystemExit('Invalid compiler pin')
 print(json.dumps({
@@ -25,7 +23,9 @@ print(json.dumps({
     'rust_files_checked':len(reference['files']),
     'reference_manifest_sha256':digest('oracle/reference.json'),
     'compiler_pin':pin,
-    'compiler_pin_source':'external file' if pin_file else 'checked-in pin',
+    'compiler_pin_source':'K_PIN' if os.environ.get('K_PIN') else 'LASER_PIN',
+    'rustc_version':subprocess.check_output(['rustc','--version'],text=True).strip(),
+    'cargo_version':subprocess.check_output(['cargo','--version'],text=True).strip(),
     'compiler_sha256':digest(shutil.which(os.environ['LASER'])),
     'lean_checker_sha256':digest(shutil.which(os.environ['LASER_LEAN_CHECK'])),
 },sort_keys=True))

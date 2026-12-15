@@ -1,0 +1,63 @@
+@export_abi
+pub fn cl_styles_rows(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let ordinal=cl_tags_find(family: 6, name:)
+  if ordinal==CL_NONE: return CL_NONE
+  return cl_tags_entry(ordinal:, edit dst:)
+
+@export_abi
+pub fn cl_styles_symmetric_logical(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: name, b: b"padding-inline") or cl_same(a: name, b: b"padding-block") or cl_same(a: name, b: b"margin-inline") or cl_same(a: name, b: b"margin-block")
+
+// Return ordered longhand names separated by NUL for authored identifiers.
+// Reject embedded separators so a malformed key cannot publish extra rows.
+@export_abi
+pub fn cl_styles_longhands(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  for i in 0..<name.len:
+    if name[i]==0: return CL_NONE
+  if cl_same(a: name, b: b"border-radius"):
+    return cl_put(edit dst:, pos: 0, part: b"border-top-left-radius\x00border-top-right-radius\x00border-bottom-right-radius\x00border-bottom-left-radius")
+  if cl_same(a: name, b: b"inset"): return cl_put(edit dst:, pos: 0, part: b"top\x00right\x00bottom\x00left")
+  if cl_same(a: name, b: b"gap"): return cl_put(edit dst:, pos: 0, part: b"row-gap\x00column-gap")
+  if cl_same(a: name, b: b"overflow") or cl_same(a: name, b: b"overscroll-behavior"):
+    var n=cl_put(edit dst:, pos: 0, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"-x\x00")
+    n=cl_put(edit dst:, pos: n, part: name)
+    return cl_put(edit dst:, pos: n, part: b"-y")
+  if cl_same(a: name, b: b"padding-inline"): return cl_put(edit dst:, pos: 0, part: b"padding-left\x00padding-right")
+  if cl_same(a: name, b: b"padding-block"): return cl_put(edit dst:, pos: 0, part: b"padding-top\x00padding-bottom")
+  if cl_same(a: name, b: b"margin-inline"): return cl_put(edit dst:, pos: 0, part: b"margin-left\x00margin-right")
+  if cl_same(a: name, b: b"margin-block"): return cl_put(edit dst:, pos: 0, part: b"margin-top\x00margin-bottom")
+  let border=name.len>=7 and name.eq_at(0,b"border-")
+  var pos: u32=0
+  for j in 0..<4:
+    if j!=0: pos=cl_put(edit dst:, pos:, part: b"\x00")
+    if border:
+      pos=cl_put(edit dst:, pos:, part: b"border-")
+    else:
+      pos=cl_put(edit dst:, pos:, part: name)
+      pos=cl_put(edit dst:, pos:, part: b"-")
+    if j==0: pos=cl_put(edit dst:, pos:, part: b"top")
+    if j==1: pos=cl_put(edit dst:, pos:, part: b"right")
+    if j==2: pos=cl_put(edit dst:, pos:, part: b"bottom")
+    if j==3: pos=cl_put(edit dst:, pos:, part: b"left")
+    if border:
+      pos=cl_put(edit dst:, pos:, part: b"-")
+      pos=cl_put(edit dst:, pos:, part: name.tail(7))
+  return pos
+
+@export_abi
+pub fn cl_styles_text_box_trim_refusal(name, tag: Slice[u8], module: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(tag): return CL_NONE
+  if module or cl_tags_paragraph(tag): return 0
+  if not cl_same(a: name, b: b"text-box-trim") and not cl_same(a: name, b: b"text-box"): return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` trims a `text`, not `")
+  n=cl_put(edit dst:, pos: n, part: tag)
+  return cl_put(edit dst:, pos: n, part: b"`; write it on the `text` inside (`text-box-edge` may stay here: it is inherited)")

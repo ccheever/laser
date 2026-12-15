@@ -6,6 +6,7 @@ fn view_cases() {
         for place in [true,false] {examples.push(box_items(paint,place));}
     }
     for mode in [Normal,PreLine,Pre] {
+        if mode == Pre { examples.push(Items::plain(&"界".repeat(1025))); }
         let styles=[TextStyle{white_space:mode,..Default::default()},
                     TextStyle{white_space:PreLine,..Default::default()}];
         for items in &examples {
@@ -28,7 +29,8 @@ fn view_cases() {
                     _=>unreachable!(),
                 };
                 let same=if i==0 {true} else {f.same_text_item(i-1,i)};
-                words(&mut input,&[tag,payload,copied.byte(i) as u32,same as u32]);
+                let shape=if f.space_or_hyphen_shapes.contains(&(i as u32)) { i as u32 } else { u32::MAX };
+                words(&mut input,&[tag,payload,copied.byte(i) as u32,same as u32,shape]);
                 assert_eq!(*c,copied.cells[i]);
             }
             for i in 0..=f.cells.len() {

@@ -20,19 +20,6 @@ frame.lsrk	35	162	==	!=	test_lc_frame_purpose
 frame.lsrk	0	163	and	or	test_lc_frame_purpose
 frame.lsrk	2	163	not root.auto_fill and frame.count>1	false	test_lc_frame_purpose
 frame.lsrk	14	163	not	(removed)	test_lc_frame_purpose
-intrinsic.lsrk	13	7	cursor[1]!=0	false	test_lc_admission_edges
-intrinsic.lsrk	0	23	grows	false	test_lc_admission_edges
-intrinsic.lsrk	25	23	grows	true	test_lc_admission_edges
-intrinsic.lsrk	16	29	>	>=	test_lc_admission_edges
-intrinsic.lsrk	21	29	or	and	test_lc_admission_edges
-intrinsic.lsrk	24	29	false	true	test_lc_admission_edges
-intrinsic.lsrk	28	29	result.len<2 or columns>65535	false	test_lc_admission_edges
-intrinsic.lsrk	19	32	count==0	false	test_lc_admission_edges
-intrinsic.lsrk	4	36	preferred	false	test_lc_admission_edges
-intrinsic.lsrk	8	41	not	(removed)	test_lc_admission_edges
-intrinsic.lsrk	9	41	not fixed	true	test_lc_admission_edges
-intrinsic.lsrk	20	41	not fixed	false	test_lc_admission_edges
-intrinsic.lsrk	7	49	<	<=	test_lc_admission_edges
 owner.lsrk	21	60	f.columns	true	equivalent
 owner.lsrk	23	73	and	or	retained_credit_and_record
 owner.lsrk	31	86	==	!=	retained_credit_and_record
@@ -86,17 +73,11 @@ scope.lsrk	31	9	and	or	test_lc_nested_boundaries
 scope.lsrk	30	44	and	or	test_lc_nested_boundaries
 scope.lsrk	24	45	or	and	test_lc_nested_boundaries
 scope.lsrk	19	86	>=	>	test_lc_nested_boundaries
-tracks.lsrk	16	29	rest!=integral	true	test_lc_gap_saturation
-tracks.lsrk	6	32	<	<=	equivalent
-tracks.lsrk	33	40	delta>=0.0	true	test_lc_gap_saturation
-tracks.lsrk	0	41	delta>=9223372036854775808.0	true	test_lc_gap_saturation
-tracks.lsrk	7	52	>=	>	test_lc_gap_saturation
-tracks.lsrk	17	53	hi<0 and high<0 and top>=0	false	test_lc_gap_saturation
-tracks.lsrk	1	59	>	>=	equivalent
-tracks.lsrk	8	59	top>0 or raw>2147483647	false	test_lc_gap_saturation
-tracks.lsrk	37	59	or	and	test_lc_gap_saturation
-tracks.lsrk	31	68	<	<=	equivalent
-tracks.lsrk	4	92	<=	<	equivalent
+tracks.lsrk	12	34	>=	>	test_lc_gap_saturation
+tracks.lsrk	36	40	>=	>	equivalent
+tracks.lsrk	14	53	>=	>	test_lc_gap_saturation
+tracks.lsrk	35	56	>=	>	equivalent
+tracks.lsrk	18	68	<	<=	equivalent
 tree.lsrk	9	34	and	or	test_lc_clamp_and_text
 tree.lsrk	35	90	or	and	test_lc_clamp_and_text
 types.lsrk	3	3	64	63	test_lc_last_trial

@@ -1,9 +1,15 @@
+record GbPacked:
+	total: f32
+	status: u32
+
 record GbJoinLaw:
+	status: u32
 	matched: u64
 	words: u64
 	pages: u64
 
 record GbCopyLaw:
+	status: u32
 	pages: u64
 	copied: u64
 	hashed: u64

@@ -8,6 +8,9 @@ def main():
     tests(src)
     full=(OUT/'replay.lsrk').read_text()
     logs=sorted(Path('oracle/sweeps').glob('*.tsv'))
+    with open('mutation-survivors.tsv') as f:
+        equivalent={(r['file'],int(r['line']),r['was'],r['became'])
+                    for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip()}
     report={}
     env=dict(os.environ)
     if os.uname().sysname=='Darwin':env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
@@ -25,18 +28,12 @@ def main():
             line=int(entry['line'])
             old=entry['was']
             new=entry['became']
-            if (name,line,old,new)in {('unfinished.lsrk',10,'32','33'),('state.lsrk',5,'<','<=')}:
-                counts['equivalent']+=1
-                continue
             file=Path(name).read_text()
             lines=file.splitlines(keepends=True)
             original=lines[line-1]
             recorded=entry['source'].strip()
-            # The final wire sends three txn bits instead of one derived boolean.
-            if (name,line,old)==('observe.lsrk',154,'e[26]!=0'):
-                old='e[26]==1'
-                recorded=recorded.replace(entry['was'],old)
             assert original.strip()==recorded,entry
+            allowed=(name,line,old,new) in equivalent
             # kmutate reports a line and text, without a column offset.
             # Try every matching token where the line is ambiguous.
             locs=list(re.finditer(r'(?<!\w)'+re.escape(old)+r'(?!\w)' if old.isalpha() else re.escape(old),original))
@@ -50,6 +47,8 @@ def main():
                 p=subprocess.run([LASER,'test',path,'--json'],env=env,cwd=OUT,capture_output=True,text=True)
                 if p.returncode and '"failed"' in p.stdout and json.loads(p.stdout)['failed']:
                     counts['recheck_refused']+=1
+                elif allowed and not p.returncode and json.loads(p.stdout)['ok']:
+                    counts['equivalent']+=1
                 else:
                     print('Investigate',key,p.stdout[-100:],p.stderr[-120:],flush=True)
                     counts['unresolved']+=1

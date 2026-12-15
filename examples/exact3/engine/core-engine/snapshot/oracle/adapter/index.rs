@@ -17,12 +17,7 @@
                 _ => unreachable!(),
             }
         }).collect::<Vec<_>>();
-        let root_children=children(0);
-        let children_by_parent=(1..=n).map(children).collect();
-        let children_by_arm=(0..a).map(|i|children(n+1+i)).collect();
+        let groups=(0..=n+a).map(children).collect();
         let each_by_parent=each.into_iter().map(|id|id.checked_sub(1).map(RegionsId)).collect();
-        let slots_by_owner=(0..a).filter_map(|i| {
-            let group=bucket(1+n+a+i);
-            (!group.is_empty()).then(||(ArmsId(i as u32),group.iter().map(|&at|
-                SlotsId(wire[at as usize*6+1])).collect()))
-        }).collect();
+        let slots_by_owner=(0..a).map(|i| bucket(1+n+a+i).iter().map(|&at|
+            SlotsId(wire[at as usize*6+1])).collect()).collect();

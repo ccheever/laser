@@ -38,3 +38,25 @@ pub fn test_gd_sz_already_satisfied() -> bool:
 	if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
 	let result=tracks.at(0)
 	return result.base==9 and s.node==GD_SZ_NIL and dirty.len==0
+
+// Stage 2 still respects the fit-content ceiling after the initial cap.
+// The private prepare result must report success along with the room.
+pub fn test_gd_sz_fit_ceiling() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	var entry=gd_sz_blank()
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.min_tag=GD_AUTO
+	t.max_tag=GD_FIT
+	t.max_raw=12
+	t.base=4
+	t.has_limit=1
+	t.limit=8
+	var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 2, target: 32, gap: 0, flexible: false, group: 1)
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if entry.beyond!=12 or entry.cap!=8: return false
+	p.targets=2
+	entry.increase=4
+	if not gd_sz_prepare(edit p:, edit entry:): return false
+	return entry.room==4 and dirty.len==0

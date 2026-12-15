@@ -70,9 +70,9 @@ pub fn plan_schema_icon_path(table, field: Slice[u8]) -> bool:
 	return base_compare(a: table, b: b"icons")==0 and base_compare(a: field, b: b"path")==0
 
 @export_abi
-pub fn plan_schema_row_width(tags: Slice[u8]) -> u32:
+pub fn plan_schema_row_width(tags: Slice[u8]) -> u64:
 	facets no_gc
-	var n: u32=0
+	var n: u64=0
 	for i in 0..<tags.len:
-		n+=plan_schema_width(as_u32(tags[i]))
+		n+=as_u64(plan_schema_width(as_u32(tags[i])))
 	return n

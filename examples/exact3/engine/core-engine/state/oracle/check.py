@@ -20,6 +20,8 @@ def run(*cmd, cwd=None, fail=False):
     return p.stdout
 
 def build(name, body):
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',body,re.M)
+    assert len(declarations)==len(set(declarations)), 'duplicate declaration'
     path = tmp / (name+'.lsrk')
     path.write_text(body)
     stats = report['rungs']['1'][name] = {}
@@ -29,7 +31,8 @@ def build(name, body):
         assert v['ok'] and v['lean_certify_ok'] and v['verification_mode']=='lean4'
         n = v['lean_approved_sites']
         stats[target] = dict(approved=n,residual=v['lean_total_sites']-n,functions=v['total_fns'])
-        out = ['--emit-abi',tmp,'--static-lib',tmp/f'lib{name}.a'] if target=='native64' else ['-o',tmp/f'{name}.wasm']
+        out = ['--emit-abi',tmp,'--static-lib',tmp/f'lib{name}.a'] if target=='native64' else ['-o',tmp/f'{name}.wasm',
+            '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576']
         run(laser,'build',path,*flags,'--release',*out)
     print(name,stats)
 
@@ -73,12 +76,12 @@ def clamp():
 
     assert raw==file.read_text()
     tests=''
-    for i,line in enumerate(raw.splitlines()):
+    for i,line in enumerate(raw.rstrip('\n').split('\n')):
         x,y,z=line.split()
         if i%8==0: tests+=f'@export_abi\npub fn test_ce_clamp_{i}() -> bool:\n'
         tests+=f'\tif f64_to_bits(ce_clamp_clock(sample: f64_from_bits(0x{x}), floor: f64_from_bits(0x{y})))!=0x{z}: return false\n'
-        if i%8==7 or i+1==len(raw.splitlines()): tests+='\treturn true\n'
-    replay('clock',body,tests,len(raw.splitlines()),[('sample>=floor','sample>floor'),('sample<=CE_STATE_MAX_CLOCK','sample<CE_STATE_MAX_CLOCK')])
+        if i%8==7 or i+1==len(raw.rstrip('\n').split('\n')): tests+='\treturn true\n'
+    replay('clock',body,tests,len(raw.rstrip('\n').split('\n')),[('sample>=floor','sample>floor'),('sample<=CE_STATE_MAX_CLOCK','sample<CE_STATE_MAX_CLOCK')])
 
 parts=['refusal','journal','state','clock_arm']
 
@@ -98,28 +101,34 @@ def main():
     if mode not in ('all','differential','replay'):
         raise SystemExit('expected build, bench, differential, replay, mutations, or no arguments')
     raw=Path('oracle/vectors.tsv').read_text()
-    ulps=[abs(int(row[3])-int(row[4])) for row in map(str.split,raw.splitlines()) if row[0]=='metric']
+    ulps=[abs(int(row[3])-int(row[4])) for row in map(str.split,raw.rstrip('\n').split('\n')) if row[0]=='metric']
     report['ceilf_scaled']=dict(samples=len(ulps),libm='0.2.16',platform_differences=sum(n!=0 for n in ulps),max_ulp=max(ulps))
     if mode!='replay':
         report['commands'].append('cargo test --offline --locked -p exact-core-engine --lib state_oracle::state_vectors')
         assert reference.harvest(rust,tmp)==raw, 'changed oracle/vectors.tsv'
     clamp()
     build('state_k',body)
+    (tmp/'escape.rs').write_bytes(Path('oracle/escape.rs').read_bytes())
+    run('rustc','--edition=2021','-O',tmp/'escape.rs','-o',tmp/'unicode_table')
+    assert run(tmp/'unicode_table')==Path('support/escapes.lsrk').read_text()
+    run('rustc','--edition=2021','-O','--cfg','compare',tmp/'escape.rs','-o',tmp/'cmpescape','-L',tmp,'-lstatic=state_k')
+    run(tmp/'cmpescape')
+    report['debug_escape_scalars']=0x110000-0x800
     for name in parts:
         tests,n=getattr(vectors,name)(raw)
         assert n>0
         replay(name,join.join([name],tests),tests,n,vectors.faults[name])
-    assert sum(report['rungs']['2'][name]['vectors'] for name in parts)==len(raw.splitlines())
+    assert sum(report['rungs']['2'][name]['vectors'] for name in parts)==len(raw.rstrip('\n').split('\n'))
     report['rungs']['2']['arms']=['Native -O3','ASan/UBSan forced checks','Pilot','Wasm32']
     print('differential passed')
+    if mode!='replay':
+        (tmp/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode=='all':
         from adapter.run import integrated
         report['rungs']['3']=integrated(rust,tmp)
         report['rung']=3 if report['rungs']['3']['passed'] else 2
-    if mode!='replay':
-        path=Path('evidence.json') if mode=='all' else tmp/'differential.json'
-        path.write_text(json.dumps(report,indent=2)+'\n')
+        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode=='all' and not report['rungs']['3']['passed']:
-        raise SystemExit('Rung 3 blocked by pinned core-link fixture (E0063). See evidence.json.')
+        raise SystemExit('Rung 3 blocked. See evidence.json for the compiler and test failures.')
 
 if __name__=='__main__': main()

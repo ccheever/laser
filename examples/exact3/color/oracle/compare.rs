@@ -22,7 +22,7 @@ fn check_hue() {
                     _ => ((seed >> 16) as f64 / 128., (seed & 65535) as f64 / 128.),
                 };
                 let got = k::color_hue(a, b, mode as u32, written).unwrap();
-                assert_eq!(got.to_bits(), hue_arc(a, b, mode, written).to_bits());
+                assert_eq!(bits(got), bits(hue_arc(a, b, mode, written)));
                 count += 1;
             }
         }
@@ -105,7 +105,7 @@ const METHODS: [HueMethod; 4] = [
 ];
 
 fn bits(v: f64) -> u64 {
-    v.to_bits()
+    if v.is_nan() { f64::NAN.to_bits() } else { v.to_bits() }
 }
 fn triple(v: [f64; 3]) -> [u64; 3] {
     v.map(bits)
@@ -516,8 +516,8 @@ fn check_raw() {
         let word = |i: usize| u64::from_le_bytes(row[5 + i * 8..13 + i * 8].try_into().unwrap());
         let [a, b, c] = [0, 1, 2].map(word);
         let p = k::color_observe(mode, a, b, c).unwrap();
-        let got = [p.x, p.y, p.z].map(f64::to_bits);
-        let expected = [3, 4, 5].map(word);
+        let got = [p.x, p.y, p.z].map(bits);
+        let expected = [3, 4, 5].map(|i| bits(f64::from_bits(word(i))));
         if got != expected {
             eprintln!(
                 "raw row {cases} mode {mode} {a:x} {b:x} {c:x} got {got:x?} expected {expected:x?}"

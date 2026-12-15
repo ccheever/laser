@@ -96,3 +96,24 @@ fn te_flow_push_copied_cell(edit rows: Arena[TeFlowRaw], edit j: TeFlowTask, sou
 	j.written+=1
 	j.bytes+=width
 	return true
+
+// A compact Flow needs only the atomic item IDs and shape indices.
+// Each missing entry uses the reserved ID, including on plain rows.
+fn te_flow_project(rows: Arena[TeFlowRaw], j: TeFlowTask, start: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+	let n=dst.len/7
+	if n>j.written-start: return false
+	for i in 0..<n:
+		let index=start+i
+		let v=rows.at(index)
+		let p=i*7
+		dst[p]=v.byte
+		dst[p+1]=v.cp|(v.tag<<24)
+		dst[p+2]=v.lo
+		dst[p+3]=v.hi
+		dst[p+4]=v.style
+		dst[p+5]=te_flow_atomic(v)
+		dst[p+6]=0xffffffff
+		if v.tag==2 or v.tag==3: dst[p+6]=index
+	return true

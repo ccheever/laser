@@ -1,8 +1,8 @@
-#[link(name = "gd", kind = "static")]
+#[link(name = "gdur", kind = "static")]
 extern "C" {
-    fn laser_gd_code_index(status: u32, out: &mut u32) -> u32;
-    fn laser_gd_valid_name(x: Input<u8>, out: &mut u32) -> u32;
-    fn laser_gd_action(
+    fn laser_gdur_code_index(status: u32, out: &mut u32) -> u32;
+    fn laser_gdur_valid_name(x: Input<u8>, out: &mut u32) -> u32;
+    fn laser_gdur_action(
         m: Loan<u64>,
         data: Loan<u8>,
         op: u32,
@@ -12,7 +12,7 @@ extern "C" {
         v: Input<u8>,
         out: &mut u32,
     ) -> u32;
-    fn laser_gd_fetch(
+    fn laser_gdur_fetch(
         m: Input<u64>,
         data: Input<u8>,
         name: Input<u8>,
@@ -20,7 +20,7 @@ extern "C" {
         list: bool,
         out: &mut u64,
     ) -> u32;
-    fn laser_gd_duplicate(
+    fn laser_gdur_duplicate(
         m: Input<u64>,
         data: Input<u8>,
         n: Loan<u64>,
@@ -28,7 +28,7 @@ extern "C" {
         reopen: bool,
         out: &mut bool,
     ) -> u32;
-    fn laser_gd_format(tag: u32, size: u64, dst: Loan<u8>, table: bool, out: &mut u32) -> u32;
+    fn laser_gdur_format(tag: u32, size: u64, dst: Loan<u8>, table: bool, out: &mut u32) -> u32;
 }
 fn result(code: u32, size: usize) -> Result<(), Refusal> {
     match code {
@@ -46,7 +46,7 @@ pub fn valid_name(name: &str) -> Result<(), Refusal> {
     }
     let mut code = 0;
     assert_eq!(
-        unsafe { laser_gd_valid_name(input(name.as_bytes()), &mut code) },
+        unsafe { laser_gdur_valid_name(input(name.as_bytes()), &mut code) },
         0
     );
     result(code, 0)
@@ -62,7 +62,7 @@ impl Refusal {
     }
     pub fn code(&self) -> &'static str {
         let mut index = 0;
-        assert_eq!(unsafe { laser_gd_code_index(self.tag(), &mut index) }, 0);
+        assert_eq!(unsafe { laser_gdur_code_index(self.tag(), &mut index) }, 0);
         refusal::TABLE[index as usize].0
     }
 }
@@ -76,7 +76,7 @@ impl fmt::Display for Refusal {
             0
         };
         assert_eq!(
-            unsafe { laser_gd_format(self.tag(), size, loan(&mut dst), false, &mut n) },
+            unsafe { laser_gdur_format(self.tag(), size, loan(&mut dst), false, &mut n) },
             0
         );
         f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
@@ -104,7 +104,7 @@ impl FaultStore {
         let mut ok = false;
         assert_eq!(
             unsafe {
-                laser_gd_duplicate(
+                laser_gdur_duplicate(
                     input(&self.meta),
                     input(self.data.bytes()),
                     loan(&mut dst.meta),
@@ -132,7 +132,7 @@ impl FaultStore {
         let mut code = 0;
         assert_eq!(
             unsafe {
-                laser_gd_action(
+                laser_gdur_action(
                     loan(&mut self.meta),
                     loan(self.data.loans().0),
                     op,
@@ -155,7 +155,7 @@ impl FaultStore {
         let mut answer = 0;
         assert_eq!(
             unsafe {
-                laser_gd_fetch(
+                laser_gdur_fetch(
                     input(&self.meta),
                     input(self.data.bytes()),
                     input(name.as_bytes()),

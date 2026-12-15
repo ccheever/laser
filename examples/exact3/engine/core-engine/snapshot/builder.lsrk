@@ -199,3 +199,77 @@ pub fn ce_snapshot_collection_rows(sites, frames: Slice[u32], parent, region: u3
 			if frames[p+1]>=frame: return -2
 			frame=frames[p+1]
 	return as_i64(n)
+
+// First pass evaluates Mode bindings against the parent tuple. The
+// second visits *all* bindings, including those Mode expressions, under
+// the final pinned tuple. Each input row is (kind, property/style id).
+// Each output is (operation, binding ordinal). Operation 0 enters theme,
+// 1 evaluates a pin, 2 visits a property and 3 visits a style.
+@export_abi
+pub fn ce_snapshot_binding_schedule(rows: Slice[u32], mode_id: u32, edit schedule: Slice[u32]) -> i64:
+	if rows.len%2!=0: return -2
+	let n=rows.len/2
+	var count: u32=0
+	for i in 0..<n:
+		let kind=rows[2*i]
+		if kind>1: return -2
+		if kind==1 and rows[2*i+1]==mode_id:
+			if count>=schedule.len/2: return -1
+			schedule[2*count]=1
+			schedule[2*count+1]=i
+			count+=1
+	if count>=schedule.len/2 or n>=schedule.len/2-count: return -1
+	schedule[2*count]=0
+	schedule[2*count+1]=0
+	count+=1
+	for i in 0..<n:
+		schedule[2*count]=2+rows[i*2]
+		schedule[2*count+1]=i
+		count+=1
+	return as_i64(count)
+
+// Trapped expressions and invalid props have distinct journal entries.
+// Failed styles emit nothing. A successful style that touched tokens
+// stores authored text in preference to the first recorded name.
+@export_abi
+pub fn ce_snapshot_binding_result(prop, evaluated, accepted, named, authored: bool) -> u32:
+	if not evaluated: return 1
+	if prop:
+		if accepted: return 2
+		return 3
+	if not accepted: return 0
+	if not named: return 4
+	if authored: return 5
+	return 6
+
+// TextColor reset, animation, exit animation, SetStyle. A mode boundary
+// alone can require SetStyle even when no style evaluation succeeded.
+@export_abi
+pub fn ce_snapshot_finish_patch(parent, tuple: u32, written, styled, animation, exit_animation: bool) -> u32:
+	var effects: u32=0
+	if tuple!=parent and not written: effects=1
+	if not styled and effects==0: return 0
+	if animation: effects=effects|2
+	if exit_animation: effects=effects|4
+	return effects|8
+
+// Key code runs under a temporary row frame. A trap uses the same
+// decimal index as a row with no key. A successful key uses the plan's
+// untyped value formatter and retains its typed value as well.
+@export_abi
+pub fn ce_snapshot_row_key(length, ordinal: u32, completed, accepted: bool, edit text: Slice[u8]) -> i64:
+	facets fuel
+	if length!=0:
+		if not completed: return -3
+		if accepted: return 0
+	var digits: u32=1
+	var remaining=ordinal
+	while remaining>=10:
+		digits+=1
+		remaining=remaining/10
+	if text.len<digits: return -1
+	remaining=ordinal
+	for i in 0..<digits:
+		text[digits-i-1]=as_u8(48+remaining%10)
+		remaining=remaining/10
+	return as_i64(digits)

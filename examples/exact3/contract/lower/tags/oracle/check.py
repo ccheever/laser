@@ -9,7 +9,7 @@ from replay import lit
 from capture import prepare,tree,target
 
 def code():
-    return library()+'\n'+'\n'.join(joined(f) for f in sources(src))
+    return library(syntax=True)+'\n'+'\n'.join(joined(f) for f in sources(src))
 
 def tests(raw):
     cases=collections.defaultdict(list)
@@ -89,7 +89,7 @@ if __name__=='__main__':
     assert raw==committed,'Rust vectors changed'
     cases=tests(raw)
     source=code()
-    prefix=library()
+    prefix=library(syntax=True)
     assert source.startswith(prefix)
     body=source[len(prefix):]
     (work/'catalog.lsrk').write_text(source)

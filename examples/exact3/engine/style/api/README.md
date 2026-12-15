@@ -50,7 +50,7 @@ does not offer other Serde data formats or preserve parser diagnostics.
 
 ## Scaffolding
 
-The local oracle has 494 lines including vectors, manifests and test
+The local oracle has 524 lines including vectors, manifests and test
 drivers. A further 75 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

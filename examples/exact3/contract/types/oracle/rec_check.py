@@ -14,10 +14,8 @@ def harvest(ctx):
     with (root/"lib.rs").open("a") as f:
         f.write("\nmod rec_wire;\nmod harvest;\nfn main(){harvest::run();}\n")
     libs=["contract_syntax","exact_num","exact_plan","exact_route","exact_stdlib"]
-    ctx.run("cargo","build","--offline","--locked","--release",
-            *[arg for c in libs for arg in ["-p",c.replace("_","-")]],cwd=ctx.rust)
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",root/"lib.rs",*ctx.dependencies(),
-            *[v for lib in libs for v in ("--extern",f"{lib}={ctx.target}/lib{lib}.rlib")],
+            *[v for lib in libs for v in ("--extern",ctx.external(lib))],
             "-o",ctx.work/"records",cwd=ctx.rust)
     return ctx.run("./records")
 

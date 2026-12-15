@@ -16,6 +16,11 @@ fn gd_counting_breadth(track: LaGridTrackSize, basis: LaOptionalUnit, calc: Slic
 	facets fuel
 	return gd_track_count(gd_track_lookup(track:, basis:, calc:, comparisons:, sizes:))
 
+// Keep the two selection sentinels outside the range of pattern offsets.
+fn gd_track_pattern_fits(implicit: LaSpan, count: u32) -> bool:
+	if implicit.count>GD_TRACK_ABSENT or implicit.start>count: return false
+	return implicit.count<=count-implicit.start
+
 fn gd_track_new(index: i64, count: u32, explicit: GdTrackIndex, implicit: LaSpan, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool, sizes: Arena[LaGridTrackSize]) -> GdTrackResult:
 	facets fuel
 	var track=gd_track_auto()
@@ -23,8 +28,7 @@ fn gd_track_new(index: i64, count: u32, explicit: GdTrackIndex, implicit: LaSpan
 		if explicit.index>=sizes.len: return gd_track_bad_slot()
 		track=sizes.at(explicit.index)
 	else:
-		if implicit.count>GD_TRACK_ABSENT or implicit.start>sizes.len: return gd_track_bad_slot()
-		if implicit.count>sizes.len-implicit.start: return gd_track_bad_slot()
+		if not gd_track_pattern_fits(implicit:, count: sizes.len): return gd_track_bad_slot()
 		let at=gd_track_select(index:, count:, present: false, implicit_count: implicit.count)
 		if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)
 	return gd_track_lookup(track:, basis:, calc:, comparisons:, sizes:)

@@ -163,3 +163,26 @@ pub fn gr_folded(state: GrValidation, value, expected: u64, boundary, rewrite, s
 	else:
 		q.tick=state.tick+1
 	return q
+
+// Each event precedes the first saved world. The host lends the topic
+// bytes and carries only the selected static code into the typed error.
+@export_abi
+pub fn gr_input_gate(message: bool, topic: Slice[u8], delivery: bool, edit reason: Slice[u8]) -> u32:
+	var tag: u32=0
+	if message: tag=5
+	let code=gc_development_capsule_input(tag:, topic:, delivery:)
+	if code!=0:
+		let size=gc_development_reason(code:, delivery:, edit dst: reason)
+		if size==GD_NONE: return GD_NONE
+	return code
+
+// A missing starting save leaves the checkpoint indices unchanged.
+// GD_NONE signals end. A first save uses the reserved GD_NONE-1 slot.
+@export_abi
+pub fn gr_inspect_slot(starting: bool, count, step: u32) -> u32:
+	var index=step
+	if starting:
+		if step==0: return GD_NONE-1
+		index=step-1
+	if index>=count: return GD_NONE
+	return index

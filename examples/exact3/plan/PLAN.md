@@ -161,6 +161,8 @@ After schema/wire.lsrk and schema/rows.lsrk include generated/constants.lsrk
 and generated/typed.lsrk once. These two checked-in files are outputs of
 the K schema generator on the schema group's format.json.gz. The root
 gate compares them with fresh native and Wasm output. The semantics
-oracle has an identical private typed snapshot, excluded from production.
-Place texts/requests.lsrk immediately after texts/hour.lsrk. The
-semantics order file follows texts.
+oracle has the same typed rows with one fewer final LF. Exclude that
+private copy from production. Place semantics/paths, sources, components
+and topology before code, values and texts. Keep texts/requests.lsrk
+immediately after texts/hour.lsrk. The remainder of semantics/order
+follows texts. The ordered list is assembled in oracle/groups.py.

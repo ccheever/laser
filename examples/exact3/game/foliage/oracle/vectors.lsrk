@@ -515,3 +515,55 @@ pub fn test_fl_bad_shader_utf8() -> bool:
 	if dst[0]!=83: return false
 	if not fl_shader(cloud: b"", road: b"", shadow: b"", field: b"", edit dst: dst.as_mut_slice()): return false
 	return dst[0]==10 and dst[1]==10 and dst[2]==10 and dst[3]==0
+
+// Each repair unmasks the next error. Keep all other invalid inputs live.
+pub fn test_fl_refusal_order() -> bool:
+	var r: FixedArray[u32, 80]=fixed_new()
+	r[50]=0x7fc00000
+	if fl_validate(r.as_slice().take(79))!=6: return false
+	if fl_validate(r.as_slice())!=1: return false
+	r[50]=0
+	if fl_validate(r.as_slice())!=2: return false
+	r[44]=1
+	r[47]=1
+	if fl_validate(r.as_slice())!=3: return false
+	r[58]=1
+	if fl_validate(r.as_slice())!=4: return false
+	r[54]=1
+	r[55]=1
+	if fl_validate(r.as_slice())!=5: return false
+	r[60]=1
+	r[61]=1
+	if fl_validate(r.as_slice())!=0: return false
+	r[45]=0x80000001
+	return fl_validate(r.as_slice())==2
+
+pub fn test_fl_clamp_neighbors() -> bool:
+	var row: FixedArray[u32, 80]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	row[3]=0x80000001
+	row[11]=1
+	row[19]=0x80000000
+	row[47]=0x3d4ccccc
+	row[66]=0x40ffffff
+	row[67]=0x41400001
+	if not fl_encode(row: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst.as_slice().read_u32_le(12)!=0 or dst.as_slice().read_u32_le(44)!=1 or dst.as_slice().read_u32_le(76)!=0: return false
+	if dst.as_slice().read_u32_le(188)!=0x3d4ccccd: return false
+	if dst.as_slice().read_u32_le(264)!=0x41000000 or dst.as_slice().read_u32_le(268)!=0x41400001: return false
+	row[47]=0x3d4cccce
+	row[66]=0x41000001
+	row[67]=0x413fffff
+	if not fl_encode(row: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst.as_slice().read_u32_le(188)!=0x3d4cccce: return false
+	return dst.as_slice().read_u32_le(264)==0x41000001 and dst.as_slice().read_u32_le(268)==0x41400000
+
+pub fn test_fl_motion_boundary() -> bool:
+	let near=f32_from_bits(0x38d1b717)
+	let past=f32_from_bits(0x38d1b718)
+	if fl_until(held: true, wind: -near, cloud: near)!=0: return false
+	if fl_until(held: false, wind: past, cloud: -past)!=0: return false
+	if fl_until(held: true, wind: -past, cloud: near)==0: return false
+	if fl_until(held: true, wind: near, cloud: -past)==0: return false
+	if fl_extra(seed: true, count: 999)!=1 or fl_extra(seed: true, count: 1000)!=1: return false
+	return fl_extra(seed: true, count: 1999)==1 and fl_extra(seed: true, count: 2000)==2

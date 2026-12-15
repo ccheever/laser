@@ -5,7 +5,6 @@ plan.lsrk	34	<	<=	Only Step tag 7 emits command 8. The tag is rejected before qu
 run/replay.lsrk	11	<	<=	When both ticks are equal either selection stores the same u64.
 run/replay.lsrk	26	phase==0	false	For phase zero the final phase<8 branch returns 0+1. None of the intervening checks match zero.
 sweep.lsrk	27	<=	<	Only 2^53-1 changes path. Its high 41 bits are all ones. Both paths round to 2^53 at binary32 precision.
-sweep.lsrk	50	>	>=	At equality returning n and returning threads are identical.
 start.lsrk	8	<	<=	Only signed zero changes branch. Both +0.5 and -0.5 truncate to integer zero.
 start.lsrk	67	origin.tag==0	true	Each other admitted tag overwrites the initial request in a later independent if before publication.
 start.lsrk	86	not gd_utf8(name)	false	Every stored name is validated by sc_end. Malformed UTF-8 cannot equal a validated byte sequence and the search returns false.

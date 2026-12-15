@@ -1,7 +1,119 @@
 // The same public consumer runs once against each crate.
 use exact_js_intl_catalogue::*;
+fn provider_calls() {
+    use icu_provider::buf::BufferMarker;
+    use icu_provider::prelude::*;
+    fn marker(name: &'static str) -> DataMarkerInfo {
+        DataMarkerInfo::from_id(icu_provider::marker::DataMarkerId::from_name(name).unwrap())
+    }
+
+    let m = marker("IntlTestV1");
+    let empty = marker("IntlEmptyV1");
+    let mut builder = BlobBuilder::default();
+    builder.register_marker(empty);
+    builder.register_marker(m);
+    builder.insert_entry(m, Some(42), "und", "", vec![0xff, 1]);
+    builder.insert_entry(m, Some(43), "en", "attr", b"first".to_vec());
+    builder.insert_entry(m, None, "en", "attr", vec![0xff, 1]);
+    let bytes = builder.finish().unwrap();
+    let p = PostcardBlobProvider::from_bytes(&bytes).unwrap();
+    println!(
+        "wire {bytes:?} {} {} {:?}",
+        p.marker_count(),
+        p.unique_payload_count(),
+        p.marker_byte_breakdown()
+    );
+    for (info, locale, attr, prefix) in [
+        (m, "en", "at", true),
+        (m, "en", "at", false),
+        (m, "en", "attr", false),
+        (m, "fr", "", false),
+        (empty, "und", "", false),
+        (marker("IntlMissingV1"), "en", "attr", false),
+    ] {
+        let loc = locale.parse().unwrap();
+        let mut req = DataRequest::default();
+        req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+            DataMarkerAttributes::try_from_str(attr).unwrap(),
+            &loc,
+        );
+        req.metadata.attributes_prefix_match = prefix;
+        match DynamicDataProvider::<BufferMarker>::load_data(&p, info, req) {
+            Ok(r) => println!(
+                "load {locale} {attr} {prefix} {:?} {:?} {:?}",
+                r.metadata.checksum,
+                r.metadata.locale,
+                r.payload.get()
+            ),
+            Err(e) => println!("load {locale} {attr} {prefix} {:?}", e.kind),
+        }
+    }
+    println!(
+        "defaults {:?} {:?} {:?} {}",
+        NumberNotation::default(),
+        NumberOptions::default(),
+        DateTimeOptions::default(),
+        MAX_FORMATTER_CACHE_ENTRIES
+    );
+}
+
+fn precedence(raw: &[u8]) {
+    let mut cat = IntlCatalogue::from_postcard(raw).unwrap();
+    for (zone, tag, ms) in [
+        ("No/Such_Zone", "!", i64::MAX),
+        ("UTC", "!", i64::MAX),
+        ("UTC", "!", 0),
+        ("UTC", "en", -8334601228800001),
+        ("UTC", "en", -8334601228800000),
+        ("UTC", "en", 8210266876799999),
+        ("UTC", "en", 8210266876800000),
+        ("UTC", "!", -377705116800001),
+        ("UTC", "en", -377705116800001),
+        ("UTC", "en", -377705116800000),
+        ("UTC", "en", 253402300799999),
+        ("UTC", "en", 253402300800000),
+        ("America/Los_Angeles", "en", 253402300800000),
+        ("Asia/Kolkata", "en", 253402300799999),
+    ] {
+        let opts = DateTimeOptions {
+            time_zone: Some(zone.to_owned()),
+            ..Default::default()
+        };
+        println!(
+            "bounds {zone} {tag} {ms} {:?} {:?} {}",
+            cat.format_datetime(tag, &opts, ms),
+            cat.cache_len(),
+            cat.formatter_builds()
+        );
+    }
+    let bad = NumberOptions {
+        style: NumberStyle::Currency {
+            code: "?".to_owned(),
+            display: CurrencyDisplay::Symbol,
+        },
+        ..Default::default()
+    };
+    for tag in ["!", "en"] {
+        println!(
+            "bad options {tag} {:?} {:?} {:?} {:?}",
+            cat.format_number(tag, &bad, f64::NAN),
+            cat.select_plural(tag, PluralKind::Ordinal, f64::NAN),
+            cat.format_relative_time(
+                tag,
+                RelativeUnit::Day,
+                RelativeWidth::Long,
+                RelativeNumeric::Always,
+                f64::INFINITY
+            ),
+            cat.cache_len()
+        );
+    }
+}
+
 fn main() {
     let raw = std::fs::read(std::env::var("INTL_ASSET").unwrap()).unwrap();
+    provider_calls();
+    precedence(&raw);
     let mut c = IntlCatalogue::from_postcard(&raw).unwrap();
     println!(
         "{} {}",
@@ -454,6 +566,75 @@ fn main() {
             bad.formatter_builds()
         );
     }
+    // Keep the marker directory intact and enlarge one length-prefixed
+    // payload at a time. Postcard references payloads by ordinal.
+    let replace = |original: &[u8], payload: Vec<u8>| {
+        let mut bytes = raw.clone();
+        let at = bytes
+            .windows(original.len())
+            .position(|v| v == original)
+            .unwrap();
+        let mut size = payload.len();
+        let mut frame = Vec::new();
+        while size >= 128 {
+            frame.push((size as u8) | 128);
+            size >>= 7;
+        }
+        frame.push(size as u8);
+        frame.extend(payload);
+        bytes.splice(at..at + original.len(), frame);
+        IntlCatalogue::from_postcard(&bytes).unwrap()
+    };
+    let mut symbols = b"\x88\x02\x01\x01\x02\x02\x03\xfe-+.".to_vec();
+    symbols.extend([b','; 251]);
+    symbols.extend_from_slice(b"latn\x03\x03\x01");
+    let mut wide = replace(
+        b"\x12\x0e\x01\x01\x02\x02\x03\x04-+.,latn\x03\x03\x01",
+        symbols,
+    );
+    let number = wide
+        .format_number(
+            "en",
+            &NumberOptions {
+                style: NumberStyle::Percent,
+                ..Default::default()
+            },
+            1e60,
+        )
+        .unwrap();
+    assert_eq!(number.len(), 5084);
+    println!(
+        "wide percent {number} {:?} {}",
+        wide.cache_len(),
+        wide.formatter_builds()
+    );
+
+    // Make the first day period 514 bytes longer. All three subsequent
+    // offsets and both enclosing lengths move by the same amount.
+    let mut names = b"\x9a\x04\x04\x00\x04\x02\x06\x02\x0a\x02".to_vec();
+    names.extend([b'A'; 514]);
+    names.extend_from_slice(b"AMPMnoonmidnight");
+    let mut wide = replace(
+        b"\x19\x18\x04\x00\x02\x00\x04\x00\x08\x00AMPMnoonmidnight",
+        names,
+    );
+    let date = wide
+        .format_datetime(
+            "en",
+            &DateTimeOptions {
+                date_style: Some(StyleLength::Medium),
+                time_style: Some(StyleLength::Short),
+                time_zone: None,
+            },
+            0,
+        )
+        .unwrap();
+    assert!(date.len() > 512);
+    println!(
+        "wide clock {date} {:?} {}",
+        wide.cache_len(),
+        wide.formatter_builds()
+    );
     // Fill the FIFO past the adapter's initial pool, then revisit both
     // ends and force compaction without promoting hits.
     let mut large = IntlCatalogue::from_postcard(&raw).unwrap();

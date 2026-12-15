@@ -5,8 +5,10 @@ pub fn rg_settle(since,pending,through: u64) -> u64:
 	return through-since
 
 @export_abi
-pub fn rg_version(since,pending: u64) -> u64:
-	return since+pending
+pub fn rg_version(since,pending: u64,edit dst: Slice[u64]) -> bool:
+	if pending>RG_MAX-since: return false
+	dst[0]=since+pending
+	return true
 
 // Request one sample at a time in Z then X order, including the last line.
 @export_abi
@@ -38,7 +40,7 @@ fn rg_tile_mark(p,kind: u64) -> u64:
 	return rg_mark(p:,value: kind)
 
 fn rg_within(key: u64,i: u32) -> u64:
-	return rg_pair(x: rg_x(key)*8+as_i32(i%8),y: rg_y(key)*8+as_i32(i/8))
+	return rg_pair(x: gt_least(rg_x(key))+as_i32(i%8),y: gt_least(rg_y(key))+as_i32(i/8))
 
 // The layer provides changed chunk keys. K extracts journal entries,
 // ignoring paint changes and ordering by offset within each chunk.
@@ -46,7 +48,8 @@ fn rg_within(key: u64,i: u32) -> u64:
 pub fn rg_chunk(key: u64,prior,now: Slice[u64],edit dst: Slice[u64]) -> u32:
 	facets fuel
 	var n: u32=0
-	var delta: u64=0
+	if dst[65]==RG_MAX: return 65
+	var delta=dst[0]
 	for i in 0..<64:
 		var a: u64=0
 		if prior.len!=0: a=rg_kind(prior[i])
@@ -57,6 +60,7 @@ pub fn rg_chunk(key: u64,prior,now: Slice[u64],edit dst: Slice[u64]) -> u32:
 			n=n+1
 			dst[n]=p
 	dst[0]=delta
+	dst[65]=dst[65]+1
 	return n
 
 // Observation requests 0 cold, 1 changed keys, 2 every key, 3 no read.
@@ -77,10 +81,13 @@ pub fn rg_observe(op: u32,flags: u64,a: Slice[u64],edit dst: Slice[u64]) -> u32:
 		return 4
 	var now=a[6]
 	if warm: now=now+%a[2]
-	dst[0]=a[7]+a[8]
+	dst[0]=a[7]
 	dst[1]=a[9]
-	if not warm:
-		dst[0]=a[7]
+	if warm:
+		if a[8]>RG_MAX-a[7]: return 7
+		dst[0]=a[7]+a[8]
+	else:
+		if a[8]>RG_MAX-a[9]: return 7
 		dst[1]=a[9]+a[8]
 	dst[2]=now
 	if followed: return 6

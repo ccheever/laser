@@ -1,0 +1,818 @@
+file	line	class	was	became	result	seconds	source
+sort.lsrk	6	2	<<	>>	refused	1	return as_u64(blend)<<49
+sort.lsrk	6	3	49	50	refused	1	return as_u64(blend)<<49
+sort.lsrk	10	2	&	|	refused	1	let mag=bits&0x7fffffff
+sort.lsrk	11	1	mag>=0x7f800000	true	refused	1	if mag>=0x7f800000: return G2_REJECT
+sort.lsrk	11	1	mag>=0x7f800000	false	refused	1	if mag>=0x7f800000: return G2_REJECT
+sort.lsrk	11	1	>=	>	refused	1	if mag>=0x7f800000: return G2_REJECT
+sort.lsrk	11	3	0x7f800000	0x7f800001	refused	1	if mag>=0x7f800000: return G2_REJECT
+sort.lsrk	12	1	mag==0	false	refused	1	if mag==0: return 0x7fffffff
+sort.lsrk	12	1	==	!=	refused	2	if mag==0: return 0x7fffffff
+sort.lsrk	12	1	mag==0	true	refused	1	if mag==0: return 0x7fffffff
+sort.lsrk	12	3	0	1	refused	1	if mag==0: return 0x7fffffff
+sort.lsrk	13	1	bits>=0x80000000	true	refused	1	if bits>=0x80000000: return as_u64(bits)
+sort.lsrk	13	1	>=	>	SURVIVED	1	if bits>=0x80000000: return as_u64(bits)
+sort.lsrk	13	1	bits>=0x80000000	false	refused	1	if bits>=0x80000000: return as_u64(bits)
+sort.lsrk	13	3	0x80000000	0x7fffffff	SURVIVED	1	if bits>=0x80000000: return as_u64(bits)
+sort.lsrk	18	3	0x80000000	0x7fffffff	refused	1	var low=as_u64(word^0x80000000)
+sort.lsrk	19	1	mode==0	false	refused	1	if mode==0:
+sort.lsrk	19	1	mode==0	true	refused	1	if mode==0:
+sort.lsrk	19	1	==	!=	refused	1	if mode==0:
+sort.lsrk	21	1	low==G2_REJECT	false	SURVIVED	1	if low==G2_REJECT: return G2_REJECT
+sort.lsrk	21	1	low==G2_REJECT	true	refused	1	if low==G2_REJECT: return G2_REJECT
+sort.lsrk	21	1	==	!=	refused	1	if low==G2_REJECT: return G2_REJECT
+sort.lsrk	22	2	&	|	refused	1	let row=as_u64((layer&65535)^32768)
+sort.lsrk	22	3	65535	65534	refused	1	let row=as_u64((layer&65535)^32768)
+sort.lsrk	22	3	65535	65536	refused	1	let row=as_u64((layer&65535)^32768)
+sort.lsrk	22	3	32768	32769	refused	1	let row=as_u64((layer&65535)^32768)
+sort.lsrk	23	2	|	&	refused	1	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+sort.lsrk	23	2	|	&	refused	1	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+sort.lsrk	23	2	|	&	refused	1	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+sort.lsrk	23	2	<<	>>	refused	1	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+sort.lsrk	23	2	<<	>>	refused	1	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+sort.lsrk	23	3	33	32	refused	1	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+sort.lsrk	23	3	33	34	refused	1	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+sort.lsrk	27	2	&	|	refused	1	return (key&0xffffffff00000000)|g2_encode_y(bits)
+sort.lsrk	27	2	|	&	refused	1	return (key&0xffffffff00000000)|g2_encode_y(bits)
+sort.lsrk	31	1	(key&0x100000000)==0	true	refused	1	if (key&0x100000000)==0: return 0
+sort.lsrk	31	1	(key&0x100000000)==0	false	refused	1	if (key&0x100000000)==0: return 0
+sort.lsrk	31	1	==	!=	refused	1	if (key&0x100000000)==0: return 0
+sort.lsrk	31	2	&	|	refused	1	if (key&0x100000000)==0: return 0
+sort.lsrk	32	2	&	|	refused	1	return (key&0x1ffffffff)^0x80000000
+encode.lsrk	9	1	((as_u32(0xb34)>>bit)&1)!=0	true	refused	3	if ((as_u32(0xb34)>>bit)&1)!=0: return 0x3f000000
+encode.lsrk	9	1	!=	==	refused	3	if ((as_u32(0xb34)>>bit)&1)!=0: return 0x3f000000
+encode.lsrk	9	1	((as_u32(0xb34)>>bit)&1)!=0	false	refused	3	if ((as_u32(0xb34)>>bit)&1)!=0: return 0x3f000000
+encode.lsrk	9	2	>>	<<	refused	3	if ((as_u32(0xb34)>>bit)&1)!=0: return 0x3f000000
+encode.lsrk	17	1	or	and	refused	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	1	dst.len<4 or w>0xffffffff-x or h>0xffffffff-y	false	refused	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	1	<	<=	refused	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	1	or	and	refused	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	1	>	>=	SURVIVED	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	1	dst.len<4 or w>0xffffffff-x or h>0xffffffff-y	true	refused	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	1	false	true	refused	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	1	>	>=	SURVIVED	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	17	2	-	+	refused	3	if dst.len<4 or w>0xffffffff-x or h>0xffffffff-y: return false
+encode.lsrk	19	2	&	|	refused	3	let v=(flip>>1)&1
+encode.lsrk	23	2	+	-	refused	4	dst[2-u*2]=f32_to_bits(g2_float(x+w)/width)
+encode.lsrk	23	2	-	+	refused	3	dst[2-u*2]=f32_to_bits(g2_float(x+w)/width)
+encode.lsrk	24	2	+	-	refused	3	dst[1+v*2]=f32_to_bits(g2_float(y)/height)
+encode.lsrk	25	2	-	+	refused	3	dst[3-v*2]=f32_to_bits(g2_float(y+h)/height)
+encode.lsrk	25	2	+	-	refused	3	dst[3-v*2]=f32_to_bits(g2_float(y+h)/height)
+encode.lsrk	26	1	true	false	refused	3	return true
+encode.lsrk	30	1	words.len!=12 or dst.len!=48	true	refused	3	if words.len!=12 or dst.len!=48: return false
+encode.lsrk	30	1	words.len!=12 or dst.len!=48	false	refused	3	if words.len!=12 or dst.len!=48: return false
+encode.lsrk	30	1	false	true	refused	3	if words.len!=12 or dst.len!=48: return false
+encode.lsrk	30	1	or	and	refused	3	if words.len!=12 or dst.len!=48: return false
+encode.lsrk	30	1	!=	==	refused	3	if words.len!=12 or dst.len!=48: return false
+encode.lsrk	30	1	!=	==	refused	3	if words.len!=12 or dst.len!=48: return false
+encode.lsrk	31	1	<	<=	refused	1	for i in 0..<12:
+encode.lsrk	34	2	+	-	refused	3	dst[i*4+1]=as_u8(v>>8)
+encode.lsrk	35	2	>>	<<	refused	3	dst[i*4+2]=as_u8(v>>16)
+encode.lsrk	35	2	+	-	refused	3	dst[i*4+2]=as_u8(v>>16)
+encode.lsrk	36	2	>>	<<	refused	3	dst[i*4+3]=as_u8(v>>24)
+encode.lsrk	37	1	true	false	refused	3	return true
+encode.lsrk	41	2	<<	>>	refused	3	return (kind&15)|(blend<<4)|(by_y<<6)|(glyph<<8)|(layer<<16)
+encode.lsrk	41	2	|	&	refused	3	return (kind&15)|(blend<<4)|(by_y<<6)|(glyph<<8)|(layer<<16)
+encode.lsrk	41	2	|	&	refused	4	return (kind&15)|(blend<<4)|(by_y<<6)|(glyph<<8)|(layer<<16)
+encode.lsrk	45	1	blend==0 and alpha!=255	false	refused	3	if blend==0 and alpha!=255: return 204
+encode.lsrk	45	1	blend==0 and alpha!=255	true	refused	3	if blend==0 and alpha!=255: return 204
+encode.lsrk	45	1	and	or	refused	3	if blend==0 and alpha!=255: return 204
+encode.lsrk	45	1	==	!=	refused	3	if blend==0 and alpha!=255: return 204
+encode.lsrk	45	1	!=	==	refused	3	if blend==0 and alpha!=255: return 204
+kinds.lsrk	5	3	0	1	refused	1	var start: u32=0
+kinds.lsrk	6	1	index==1	false	refused	1	if index==1: start=7
+kinds.lsrk	6	1	==	!=	refused	1	if index==1: start=7
+kinds.lsrk	6	1	index==1	true	refused	1	if index==1: start=7
+kinds.lsrk	6	3	1	0	refused	1	if index==1: start=7
+kinds.lsrk	6	3	1	2	refused	1	if index==1: start=7
+kinds.lsrk	6	3	7	6	refused	1	if index==1: start=7
+kinds.lsrk	7	1	index==2	false	refused	2	if index==2: start=15
+kinds.lsrk	7	1	==	!=	refused	3	if index==2: start=15
+kinds.lsrk	7	1	index==2	true	refused	6	if index==2: start=15
+kinds.lsrk	7	3	2	3	refused	1	if index==2: start=15
+kinds.lsrk	7	3	2	1	refused	1	if index==2: start=15
+kinds.lsrk	8	1	index==3	false	refused	6	if index==3:
+kinds.lsrk	8	1	index==3	true	refused	3	if index==3:
+kinds.lsrk	8	1	==	!=	refused	1	if index==3:
+kinds.lsrk	8	3	3	4	refused	1	if index==3:
+kinds.lsrk	9	3	20	19	refused	1	start=20
+kinds.lsrk	9	3	20	21	refused	1	start=20
+kinds.lsrk	10	1	builder!=0	false	refused	6	if builder!=0: start=46
+kinds.lsrk	10	1	builder!=0	true	refused	3	if builder!=0: start=46
+kinds.lsrk	10	1	!=	==	refused	1	if builder!=0: start=46
+kinds.lsrk	10	3	0	1	refused	1	if builder!=0: start=46
+kinds.lsrk	10	3	46	47	refused	1	if builder!=0: start=46
+kinds.lsrk	10	3	46	45	refused	1	if builder!=0: start=46
+kinds.lsrk	11	1	index==4	false	refused	1	if index==4: start=36
+kinds.lsrk	11	1	index==4	true	refused	3	if index==4: start=36
+kinds.lsrk	11	1	==	!=	refused	2	if index==4: start=36
+kinds.lsrk	11	3	36	35	refused	1	if index==4: start=36
+kinds.lsrk	11	3	4	5	refused	1	if index==4: start=36
+kinds.lsrk	11	3	4	3	refused	1	if index==4: start=36
+kinds.lsrk	12	1	>=	>	SURVIVED	2	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	1	index>=5 or pos>=labels.len-start	false	SURVIVED	1	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	1	>=	>	SURVIVED	6	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	1	or	and	SURVIVED	2	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	1	index>=5 or pos>=labels.len-start	true	refused	1	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	2	-	+	SURVIVED	1	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	3	5	4	refused	1	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	3	0	1	SURVIVED	1	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	12	3	5	6	SURVIVED	1	if index>=5 or pos>=labels.len-start: return 0
+kinds.lsrk	13	2	+	-	refused	1	return labels[start+pos]
+font.lsrk	13	1	i==2	false	refused	4	if i==2: return G2_FONT_WIDTH
+font.lsrk	15	1	==	!=	refused	4	if i==4: return 0x41000000
+font.lsrk	15	1	i==4	true	refused	4	if i==4: return 0x41000000
+font.lsrk	16	1	==	!=	refused	4	if i==5: return 0x40e00000
+font.lsrk	17	1	i==6	true	SURVIVED	4	if i==6: return 63
+font.lsrk	22	1	or	and	refused	5	if ch<32 or ch>126 or glyph.len<8: return false
+font.lsrk	22	1	<	<=	refused	5	if ch<32 or ch>126 or glyph.len<8: return false
+font.lsrk	22	1	<	<=	refused	5	if ch<32 or ch>126 or glyph.len<8: return false
+font.lsrk	31	1	true	false	refused	4	return true
+font.lsrk	35	1	index>=14	false	refused	4	if index>=14: return 0
+font.lsrk	40	1	>	>=	refused	4	if ch<32 or ch>126: return G2_REJECT
+font.lsrk	40	1	<	<=	refused	4	if ch<32 or ch>126: return G2_REJECT
+font.lsrk	41	1	numbers!=0	true	refused	4	if numbers!=0:
+font.lsrk	43	1	<	<=	refused	0	for i in 0..<14:
+font.lsrk	44	1	g2_char(i)==ch	false	refused	4	if g2_char(i)==ch: found=true
+font.lsrk	45	1	not found	false	refused	4	if not found: return G2_REJECT
+font.lsrk	45	1	not found	true	refused	4	if not found: return G2_REJECT
+font.lsrk	59	1	numbers!=0	true	refused	4	if numbers!=0: index=g2_char(g)-32
+font.lsrk	59	1	!=	==	refused	5	if numbers!=0: index=g2_char(g)-32
+font.lsrk	59	1	numbers!=0	false	refused	4	if numbers!=0: index=g2_char(g)-32
+font.lsrk	66	1	<	<=	refused	0	for c in 0..<4: dst[at+c]=channel
+font.lsrk	67	1	true	false	refused	6	return true
+font.lsrk	81	1	digits>255 or decimals>255 or dst.len<513	true	refused	4	if digits>255 or decimals>255 or dst.len<513: return 0
+font.lsrk	81	1	digits>255 or decimals>255 or dst.len<513	false	refused	4	if digits>255 or decimals>255 or dst.len<513: return 0
+font.lsrk	81	1	>	>=	refused	4	if digits>255 or decimals>255 or dst.len<513: return 0
+font.lsrk	81	1	<	<=	refused	4	if digits>255 or decimals>255 or dst.len<513: return 0
+font.lsrk	82	1	!=	==	refused	4	let negative=(raw>>63)!=0
+font.lsrk	84	1	negative	true	refused	4	if negative: value=as_u64(0)-%raw
+font.lsrk	86	1	ignore==0	false	refused	4	if ignore==0:
+font.lsrk	86	1	ignore==0	true	refused	4	if ignore==0:
+font.lsrk	90	1	decimals>0	false	refused	4	if decimals>0:
+font.lsrk	98	1	==	!=	refused	4	if clock!=0 and ignore==0:
+font.lsrk	105	1	<	<=	refused	2	for i in 0..<19:
+font.lsrk	109	1	==	!=	refused	4	if value==0: break
+font.lsrk	109	1	value==0	false	refused	5	if value==0: break
+font.lsrk	114	1	negative	true	refused	4	if negative:
+font.lsrk	122	1	words.len<760	true	refused	4	if words.len<760: return 0
+font.lsrk	123	1	<	<=	refused	1	for i in 0..<95:
+font.lsrk	130	1	!=	==	refused	5	if seed!=0: return advance
+font.lsrk	130	1	seed!=0	false	refused	4	if seed!=0: return advance
+text.lsrk	6	1	<	<=	refused	5	return bits>0 and bits<0x7f800000
+text.lsrk	13	1	not g2_positive(size)	false	SURVIVED	4	if not g2_positive(size): return 281
+text.lsrk	14	1	or	and	SURVIVED	4	if not g2_finite(gap) or gap>0x80000000: return 282
+text.lsrk	14	1	not g2_finite(gap) or gap>0x80000000	true	refused	4	if not g2_finite(gap) or gap>0x80000000: return 282
+text.lsrk	28	1	<	<=	SURVIVED	5	if left<prev or (left==prev and right<ch):
+text.lsrk	38	1	<	<=	refused	5	while lo<hi:
+text.lsrk	58	1	text.len>G2_TEXT_BYTES	true	refused	5	if text.len>G2_TEXT_BYTES: return 280
+text.lsrk	60	1	!=	==	refused	5	if status!=0: return status
+text.lsrk	61	1	!=	==	refused	4	if base_validate(text)!=as_u64(text.len): return 1
+text.lsrk	62	1	>	>=	refused	4	if align>2 or dst.len<7+text.len*12: return 2
+text.lsrk	63	1	glyphs.len%8!=0 or replacement>=glyphs.len/8 or pairs.len%3!=0	false	SURVIVED	4	if glyphs.len%8!=0 or replacement>=glyphs.len/8 or pairs.len%3!=0: return 283
+text.lsrk	64	1	not	(removed)	refused	4	if not g2_positive(line_height) or not g2_finite(baseline): return 285
+text.lsrk	80	1	false	true	timeout	30	var more=false
+text.lsrk	105	1	align==1	true	refused	5	if align==1: pen= -width*half
+text.lsrk	123	1	px<left	false	refused	5	if px<left: left=px
+text.lsrk	124	1	py<top	true	SURVIVED	4	if py<top: top=py
+text.lsrk	124	1	py<top	false	refused	5	if py<top: top=py
+text.lsrk	129	1	not more	true	refused	3	if not more: break
+text.lsrk	129	1	not	(removed)	refused	4	if not more: break
+text.lsrk	134	1	f32_to_bits(left)==0x7f7fffff	false	refused	5	if f32_to_bits(left)==0x7f7fffff:
+text.lsrk	147	1	<	<=	refused	1	for i in 0..<95:
+text.lsrk	148	1	not g2_builtin_glyph(ch: 32+i, seed:, advance:, edit glyph: table.as_mut_slice().tail_mut(i*8))	true	SURVIVED	5	if not g2_builtin_glyph(ch: 32+i, seed:, advance:, edit glyph: table.as_mut_slice().tail_mut(i*8)): return 2
+text.lsrk	159	1	or	and	refused	4	if not g2_positive(line) or not g2_finite(base): return 285
+text.lsrk	159	1	not g2_positive(line) or not g2_finite(base)	false	refused	5	if not g2_positive(line) or not g2_finite(base): return 285
+text.lsrk	160	1	glyphs.len%8!=0 or pairs.len%3!=0	false	SURVIVED	4	if glyphs.len%8!=0 or pairs.len%3!=0: return 1
+text.lsrk	168	1	not g2_inside(at: glyphs[p+1], n: glyphs[p+3], side: w)	false	refused	5	if not g2_inside(at: glyphs[p+1], n: glyphs[p+3], side: w): return ch|287
+text.lsrk	169	1	not g2_inside(at: glyphs[p+2], n: glyphs[p+4], side: h)	false	refused	4	if not g2_inside(at: glyphs[p+2], n: glyphs[p+4], side: h): return ch|287
+text.lsrk	179	1	pairs[p-3]==pairs[p] and pairs[p-2]>=pairs[p+1]	false	refused	4	if pairs[p-3]==pairs[p] and pairs[p-2]>=pairs[p+1]: return 290
+text.lsrk	199	1	w>8192 or h>8192	true	refused	4	if w>8192 or h>8192: return (as_u64(i)<<32)|297
+text.lsrk	199	1	>	>=	refused	5	if w>8192 or h>8192: return (as_u64(i)<<32)|297
+text.lsrk	200	1	x+w>8192	true	refused	5	if x+w>8192:
+text.lsrk	200	1	>	>=	refused	4	if x+w>8192:
+text.lsrk	200	1	x+w>8192	false	refused	5	if x+w>8192:
+text.lsrk	209	1	width<x	true	refused	5	if width<x: width=x
+text.lsrk	218	1	==	!=	refused	4	if width==0 or width>8192 or w>width or h>8192 or x>width-w or y>8192-h: return false
+text.lsrk	218	1	>	>=	refused	5	if width==0 or width>8192 or w>width or h>8192 or x>width-w or y>8192-h: return false
+text.lsrk	218	1	>	>=	SURVIVED	5	if width==0 or width>8192 or w>width or h>8192 or x>width-w or y>8192-h: return false
+text.lsrk	219	1	or	and	SURVIVED	5	if image.len!=w*h*4 or atlas.len<(y+h)*width*4: return false
+text.lsrk	244	1	glyphs[i*8]==replacement	false	refused	5	if glyphs[i*8]==replacement: found=i
+text.lsrk	253	1	!=	==	refused	5	if bytes.len!=G2_TEXT_BYTES or base_validate(text)!=as_u64(text.len): return 1
+report.lsrk	4	1	glyphs.len<24 or pairs.len<3	false	SURVIVED	3	if glyphs.len<24 or pairs.len<3: return false
+report.lsrk	4	1	or	and	SURVIVED	3	if glyphs.len<24 or pairs.len<3: return false
+report.lsrk	4	1	<	<=	refused	3	if glyphs.len<24 or pairs.len<3: return false
+report.lsrk	5	1	<	<=	refused	0	for i in 0..<3:
+report.lsrk	9	1	i==2	false	refused	3	if i==2: glyphs[at]=86
+report.lsrk	28	1	custom==0	true	refused	3	if custom==0:
+report.lsrk	29	1	!=	==	refused	4	if g2_ascii_set(edit words: table.as_mut_slice())!=95: return 1
+report.lsrk	44	1	<	<=	refused	0	for align in 0..<3:
+report.lsrk	46	1	status!=0	true	refused	2	if status!=0: return 0
+report.lsrk	46	1	status!=0	false	SURVIVED	3	if status!=0: return 0
+report.lsrk	55	1	<	<=	refused	1	for j in 0..<4: h=g2_feed(h:, word: dst[at+2+j])
+report.lsrk	64	1	false	true	refused	3	if producer.len!=7 or not producer.eq_at(0,b"sprites") or data.len<6: return false
+report.lsrk	64	1	producer.len!=7 or not producer.eq_at(0,b"sprites") or data.len<6	false	refused	3	if producer.len!=7 or not producer.eq_at(0,b"sprites") or data.len<6: return false
+report.lsrk	64	1	!=	==	refused	2	if producer.len!=7 or not producer.eq_at(0,b"sprites") or data.len<6: return false
+report.lsrk	67	1	kind==1	false	refused	3	if kind==1:
+report.lsrk	69	1	==	!=	refused	3	if ch==0: return false
+report.lsrk	69	1	ch==0	true	refused	3	if ch==0: return false
+report.lsrk	70	1	kind==8	false	refused	3	else if kind==8:
+report.lsrk	70	1	==	!=	refused	3	else if kind==8:
+report.lsrk	70	1	kind==8	true	refused	3	else if kind==8:
+report.lsrk	72	1	kind==11 or kind==12 or (kind==13 and debug)	false	refused	2	else if kind==11 or kind==12 or (kind==13 and debug):
+report.lsrk	77	1	==	!=	refused	3	if blend==3: blend=2
+report.lsrk	89	1	producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3	true	refused	3	if producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3: return false
+report.lsrk	89	1	<	<=	SURVIVED	3	if producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3: return false
+report.lsrk	89	1	!=	==	refused	3	if producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3: return false
+report.lsrk	89	1	or	and	refused	2	if producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3: return false
+report.lsrk	89	1	!=	==	refused	3	if producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3: return false
+report.lsrk	89	1	false	true	refused	3	if producer.len!=7 or not producer.eq_at(0,b"sprites") or (meta&15)!=10 or data.len<3: return false
+report.lsrk	99	1	or	and	refused	3	if length!=48 or (meta&128)!=0 or kind>=14: return 0
+report.lsrk	99	1	!=	==	refused	3	if length!=48 or (meta&128)!=0 or kind>=14: return 0
+report.lsrk	100	1	==	!=	refused	3	if kind==0 or kind==11 or kind==12: return 2
+report.lsrk	100	1	kind==0 or kind==11 or kind==12	true	refused	3	if kind==0 or kind==11 or kind==12: return 2
+report.lsrk	105	1	<	<=	refused	0	for i in 0..<4:
+report.lsrk	115	1	action==0 or dst.len<7	true	refused	3	if action==0 or dst.len<7: return false
+report.lsrk	123	1	==	!=	refused	2	if action==2 or (debug and kind==13) or kind==1 or kind==9 or kind==10:
+report.lsrk	123	1	==	!=	refused	3	if action==2 or (debug and kind==13) or kind==1 or kind==9 or kind==10:
+report.lsrk	123	1	or	and	refused	3	if action==2 or (debug and kind==13) or kind==1 or kind==9 or kind==10:
+report.lsrk	138	1	action==2	false	refused	2	if action==2: dst[5]=g2_rgba(tint: colour, sample:)
+report.lsrk	138	1	action==2	true	refused	3	if action==2: dst[5]=g2_rgba(tint: colour, sample:)
+report.lsrk	140	1	true	false	refused	2	return true
+atlas.lsrk	5	1	pixels==0 or pixels>0x3fffffffffffffff or (pixels<<2)!=bytes	true	refused	4	if pixels==0 or pixels>0x3fffffffffffffff or (pixels<<2)!=bytes: return 200
+atlas.lsrk	5	1	pixels==0 or pixels>0x3fffffffffffffff or (pixels<<2)!=bytes	false	refused	4	if pixels==0 or pixels>0x3fffffffffffffff or (pixels<<2)!=bytes: return 200
+atlas.lsrk	5	1	>	>=	SURVIVED	5	if pixels==0 or pixels>0x3fffffffffffffff or (pixels<<2)!=bytes: return 200
+atlas.lsrk	6	1	==	!=	refused	4	if cols==0 or rows==0: return 201
+atlas.lsrk	7	1	or	and	refused	4	if w%cols!=0 or h%rows!=0: return 201
+atlas.lsrk	7	1	w%cols!=0 or h%rows!=0	false	refused	5	if w%cols!=0 or h%rows!=0: return 201
+atlas.lsrk	7	1	!=	==	refused	5	if w%cols!=0 or h%rows!=0: return 201
+atlas.lsrk	12	1	==	!=	refused	4	if columns==0 or cell==0 or size.len<3: return 200
+atlas.lsrk	12	1	or	and	refused	5	if columns==0 or cell==0 or size.len<3: return 200
+atlas.lsrk	12	1	or	and	refused	4	if columns==0 or cell==0 or size.len<3: return 200
+atlas.lsrk	14	1	>	>=	refused	5	if count>0: rows=1+(count-1)/columns
+atlas.lsrk	14	1	count>0	true	refused	4	if count>0: rows=1+(count-1)/columns
+atlas.lsrk	15	1	>	>=	SURVIVED	4	if cell>0xffffffff/columns or cell>0xffffffff/rows: return 200
+atlas.lsrk	15	1	cell>0xffffffff/columns or cell>0xffffffff/rows	true	refused	4	if cell>0xffffffff/columns or cell>0xffffffff/rows: return 200
+atlas.lsrk	18	1	>	>=	refused	5	if w>0x3fffffff/h: return 200
+atlas.lsrk	18	1	w>0x3fffffff/h	true	refused	4	if w>0x3fffffff/h: return 200
+atlas.lsrk	27	1	colours.len%4!=0	true	refused	3	if colours.len%4!=0: return false
+atlas.lsrk	27	1	false	true	refused	4	if colours.len%4!=0: return false
+atlas.lsrk	27	1	!=	==	refused	4	if colours.len%4!=0: return false
+atlas.lsrk	29	1	g2_flat_size(cell:, columns:, count: colours.len/4, edit size: size.as_mut_slice())!=0	true	refused	3	if g2_flat_size(cell:, columns:, count: colours.len/4, edit size: size.as_mut_slice())!=0: return false
+atlas.lsrk	29	1	!=	==	refused	5	if g2_flat_size(cell:, columns:, count: colours.len/4, edit size: size.as_mut_slice())!=0: return false
+atlas.lsrk	29	1	false	true	refused	5	if g2_flat_size(cell:, columns:, count: colours.len/4, edit size: size.as_mut_slice())!=0: return false
+atlas.lsrk	29	1	g2_flat_size(cell:, columns:, count: colours.len/4, edit size: size.as_mut_slice())!=0	false	refused	5	if g2_flat_size(cell:, columns:, count: colours.len/4, edit size: size.as_mut_slice())!=0: return false
+atlas.lsrk	32	1	!=	==	refused	4	if rgba.len!=w*h*4: return false
+atlas.lsrk	32	1	rgba.len!=w*h*4	false	refused	4	if rgba.len!=w*h*4: return false
+atlas.lsrk	33	1	<	<=	refused	0	for y in 0..<h:
+atlas.lsrk	37	1	<	<=	refused	0	for c in 0..<4:
+atlas.lsrk	39	1	<	<=	refused	4	if src<colours.len: channel=colours[src+c]
+atlas.lsrk	49	1	dst.len<5	true	refused	4	if dst.len<5: return 1
+atlas.lsrk	49	1	dst.len<5	false	refused	4	if dst.len<5: return 1
+atlas.lsrk	51	1	admission!=0	true	refused	4	if admission!=0: return admission
+atlas.lsrk	56	1	==	!=	refused	5	if kind==0:
+atlas.lsrk	57	1	cell>=g2_cells(cols:, rows:)	false	refused	4	if cell>=g2_cells(cols:, rows:): return 202
+atlas.lsrk	57	1	cell>=g2_cells(cols:, rows:)	true	refused	5	if cell>=g2_cells(cols:, rows:): return 202
+atlas.lsrk	63	1	not	(removed)	refused	4	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	63	1	kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah)	false	refused	4	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	63	1	not	(removed)	refused	4	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	63	1	or	and	refused	4	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	63	1	!=	==	refused	5	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	64	1	not g2_uv(x: left, y: top, w: width, h: height, aw:, ah:, flip:, edit dst:)	true	refused	4	if not g2_uv(x: left, y: top, w: width, h: height, aw:, ah:, flip:, edit dst:): return 203
+shapes.lsrk	5	1	<	<=	refused	2	if words.len<8: return 1
+shapes.lsrk	5	1	words.len<8	true	refused	1	if words.len<8: return 1
+shapes.lsrk	18	1	kind==2	true	refused	1	if kind==2:
+shapes.lsrk	18	1	==	!=	refused	1	if kind==2:
+shapes.lsrk	19	1	not g2_positive(a)	false	refused	1	if not g2_positive(a): return 205
+shapes.lsrk	19	1	not g2_positive(a)	true	refused	1	if not g2_positive(a): return 205
+shapes.lsrk	20	1	kind==3 or kind==4	false	refused	2	else if kind==3 or kind==4:
+shapes.lsrk	20	1	==	!=	refused	2	else if kind==3 or kind==4:
+shapes.lsrk	21	1	not g2_positive(a) or not g2_positive(b)	false	refused	6	if not g2_positive(a) or not g2_positive(b): return 203+kind
+shapes.lsrk	21	1	not	(removed)	refused	7	if not g2_positive(a) or not g2_positive(b): return 203+kind
+shapes.lsrk	21	1	not	(removed)	refused	3	if not g2_positive(a) or not g2_positive(b): return 203+kind
+shapes.lsrk	21	1	not g2_positive(a) or not g2_positive(b)	true	refused	1	if not g2_positive(a) or not g2_positive(b): return 203+kind
+shapes.lsrk	21	1	or	and	refused	1	if not g2_positive(a) or not g2_positive(b): return 203+kind
+shapes.lsrk	25	1	==	!=	refused	1	if kind==4:
+shapes.lsrk	25	1	kind==4	false	refused	1	if kind==4:
+shapes.lsrk	25	1	kind==4	true	SURVIVED	1	if kind==4:
+shapes.lsrk	26	1	or	and	refused	1	if not g2_finite(c) or not g2_finite(d): return 207
+shapes.lsrk	29	1	kind==5	true	refused	2	else if kind==5:
+shapes.lsrk	29	1	kind==5	false	refused	1	else if kind==5:
+shapes.lsrk	30	1	or	and	refused	6	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	30	1	or	and	refused	1	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	30	1	>	>=	SURVIVED	1	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	30	1	>	>=	SURVIVED	1	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	30	1	not	(removed)	refused	1	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	30	1	>	>=	refused	1	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	30	1	or	and	SURVIVED	1	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	30	1	or	and	refused	1	if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+shapes.lsrk	34	1	==	!=	refused	2	else if kind==6 or kind==7:
+shapes.lsrk	34	1	kind==6 or kind==7	true	SURVIVED	1	else if kind==6 or kind==7:
+shapes.lsrk	34	1	or	and	refused	1	else if kind==6 or kind==7:
+shapes.lsrk	35	1	or	and	SURVIVED	7	if not g2_finite(a) or not g2_finite(b) or not g2_positive(c): return 203+kind
+shapes.lsrk	35	1	not g2_finite(a) or not g2_finite(b) or not g2_positive(c)	true	refused	3	if not g2_finite(a) or not g2_finite(b) or not g2_positive(c): return 203+kind
+shapes.lsrk	35	1	or	and	refused	1	if not g2_finite(a) or not g2_finite(b) or not g2_positive(c): return 203+kind
+shapes.lsrk	35	1	not	(removed)	refused	1	if not g2_finite(a) or not g2_finite(b) or not g2_positive(c): return 203+kind
+shapes.lsrk	35	1	not	(removed)	refused	1	if not g2_finite(a) or not g2_finite(b) or not g2_positive(c): return 203+kind
+shapes.lsrk	35	1	not	(removed)	refused	1	if not g2_finite(a) or not g2_finite(b) or not g2_positive(c): return 203+kind
+shapes.lsrk	42	1	kind==7	true	refused	1	if kind==7:
+shapes.lsrk	42	1	kind==7	false	refused	1	if kind==7:
+shapes.lsrk	49	1	f32_to_bits(square)==0	false	refused	1	if f32_to_bits(square)==0:
+shapes.lsrk	49	1	f32_to_bits(square)==0	true	refused	1	if f32_to_bits(square)==0:
+pictures.lsrk	6	1	or	and	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	6	1	>	>=	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	6	1	>	>=	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	6	1	<	<=	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	6	1	or	and	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	6	1	cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]	true	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	6	1	cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]	false	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	6	3	1	0	refused	1	if cursor.len<3 or cursor[0]>total or cursor[1]>cursor[0]: return 3
+pictures.lsrk	7	1	cursor[2]!=cursor[0]-cursor[1]	false	refused	1	if cursor[2]!=cursor[0]-cursor[1]: return 3
+pictures.lsrk	7	1	cursor[2]!=cursor[0]-cursor[1]	true	refused	1	if cursor[2]!=cursor[0]-cursor[1]: return 3
+pictures.lsrk	7	1	!=	==	refused	1	if cursor[2]!=cursor[0]-cursor[1]: return 3
+pictures.lsrk	7	2	-	+	refused	1	if cursor[2]!=cursor[0]-cursor[1]: return 3
+pictures.lsrk	8	1	cursor[0]==total	false	refused	1	if cursor[0]==total: return 0
+pictures.lsrk	8	1	==	!=	refused	1	if cursor[0]==total: return 0
+pictures.lsrk	8	1	cursor[0]==total	true	refused	1	if cursor[0]==total: return 0
+pictures.lsrk	9	3	1	2	refused	1	return 1
+pictures.lsrk	13	1	g2_pending_request(total:, cursor:)!=1	false	refused	1	if g2_pending_request(total:, cursor:)!=1: return 3
+pictures.lsrk	13	1	g2_pending_request(total:, cursor:)!=1	true	refused	1	if g2_pending_request(total:, cursor:)!=1: return 3
+pictures.lsrk	13	1	!=	==	refused	1	if g2_pending_request(total:, cursor:)!=1: return 3
+pictures.lsrk	13	3	1	0	refused	1	if g2_pending_request(total:, cursor:)!=1: return 3
+pictures.lsrk	14	1	result.len==0	false	refused	1	if result.len==0:
+pictures.lsrk	14	1	result.len==0	true	refused	1	if result.len==0:
+pictures.lsrk	14	1	==	!=	refused	1	if result.len==0:
+pictures.lsrk	15	2	+	-	refused	1	cursor[1]=cursor[1]+1
+pictures.lsrk	16	2	+	-	refused	1	cursor[0]=cursor[0]+1
+pictures.lsrk	18	1	!=	==	refused	1	if result.len!=48 or payload.len!=48: return 3
+pictures.lsrk	18	1	or	and	refused	1	if result.len!=48 or payload.len!=48: return 3
+pictures.lsrk	18	1	result.len!=48 or payload.len!=48	true	refused	1	if result.len!=48 or payload.len!=48: return 3
+pictures.lsrk	18	1	result.len!=48 or payload.len!=48	false	refused	1	if result.len!=48 or payload.len!=48: return 3
+pictures.lsrk	18	1	!=	==	refused	1	if result.len!=48 or payload.len!=48: return 3
+pictures.lsrk	18	3	3	2	refused	1	if result.len!=48 or payload.len!=48: return 3
+pictures.lsrk	19	1	<	<=	refused	0	for i in 0..<48: payload[i]=result[i]
+pictures.lsrk	20	2	+	-	refused	1	cursor[2]=cursor[2]+1
+pictures.lsrk	21	2	+	-	refused	1	cursor[0]=cursor[0]+1
+pictures.lsrk	29	3	0x3f000000	0x3effffff	refused	1	words[2]=0x3f000000
+pictures.lsrk	31	3	15	16	refused	1	words[11]=15
+pictures.lsrk	32	1	debug!=0	true	refused	1	if debug!=0: words[11]=13
+pictures.lsrk	32	1	debug!=0	false	SURVIVED	1	if debug!=0: words[11]=13
+pictures.lsrk	32	1	!=	==	refused	1	if debug!=0: words[11]=13
+pictures.lsrk	32	3	13	12	SURVIVED	1	if debug!=0: words[11]=13
+hud.lsrk	6	1	side==1	true	refused	1	if side==1: origin=before+(end-before-length)*half
+hud.lsrk	7	1	side==2	true	refused	2	if side==2: origin=end-length
+hud.lsrk	22	1	not	(removed)	refused	1	if not g2_finite(x) or not g2_finite(y): return false
+hud.lsrk	23	1	<=	<	refused	2	return g2_finite(w) and g2_finite(h) and w<=0x80000000 and h<=0x80000000
+hud.lsrk	23	1	and	or	refused	1	return g2_finite(w) and g2_finite(h) and w<=0x80000000 and h<=0x80000000
+hud.lsrk	28	1	not g2_positive(size)	false	refused	1	if not g2_positive(size): return as_u32(2)
+hud.lsrk	28	1	not	(removed)	refused	1	if not g2_positive(size): return as_u32(2)
+hud.lsrk	36	1	key.len!=4	true	refused	2	if key.len!=4: return count
+hud.lsrk	39	1	==	!=	refused	1	if table[p]==key[0] and table[p+1]==key[1] and table[p+2]==key[2] and table[p+3]==key[3]: return i
+hud.lsrk	39	1	table[p]==key[0] and table[p+1]==key[1] and table[p+2]==key[2] and table[p+3]==key[3]	false	refused	1	if table[p]==key[0] and table[p+1]==key[1] and table[p+2]==key[2] and table[p+3]==key[3]: return i
+hud.lsrk	39	1	==	!=	refused	1	if table[p]==key[0] and table[p+1]==key[1] and table[p+2]==key[2] and table[p+3]==key[3]: return i
+hud.lsrk	47	1	!=	==	refused	1	if table.len/5<=count or (prior.len!=0 and prior.len!=4) or (rect.len!=0 and rect.len!=4): return G2_REJECT
+hud.lsrk	47	1	table.len/5<=count or (prior.len!=0 and prior.len!=4) or (rect.len!=0 and rect.len!=4)	false	refused	1	if table.len/5<=count or (prior.len!=0 and prior.len!=4) or (rect.len!=0 and rect.len!=4): return G2_REJECT
+hud.lsrk	47	1	!=	==	refused	2	if table.len/5<=count or (prior.len!=0 and prior.len!=4) or (rect.len!=0 and rect.len!=4): return G2_REJECT
+hud.lsrk	47	1	and	or	refused	1	if table.len/5<=count or (prior.len!=0 and prior.len!=4) or (rect.len!=0 and rect.len!=4): return G2_REJECT
+hud.lsrk	51	1	==	!=	refused	1	if prior.len==4: release=0x1000000000
+hud.lsrk	52	1	==	!=	refused	2	if rect.len==0: return release
+hud.lsrk	52	1	rect.len==0	false	refused	1	if rect.len==0: return release
+hud.lsrk	53	1	found<count	true	refused	2	if found<count:
+hud.lsrk	54	1	old==found	false	refused	1	if old==found: return 0x100000000|as_u64(found)
+hud.lsrk	56	1	table[p]==0xffffffff	true	refused	2	if table[p]==0xffffffff: return G2_REJECT
+hud.lsrk	56	1	==	!=	refused	1	if table[p]==0xffffffff: return G2_REJECT
+hud.lsrk	59	1	and	or	refused	1	if old<count and table[old*5+4]==1:
+hud.lsrk	59	1	==	!=	refused	1	if old<count and table[old*5+4]==1:
+hud.lsrk	62	1	<	<=	refused	0	for j in 0..<4: table[count*5+j]=rect[j]
+hud.lsrk	71	1	old==count	true	refused	1	if old==count: return 0xffffffff
+hud.lsrk	71	1	==	!=	refused	1	if old==count: return 0xffffffff
+hud.lsrk	73	1	>	>=	refused	1	if table[p]>1:
+hud.lsrk	73	1	table[p]>1	true	refused	1	if table[p]>1:
+hud.lsrk	86	1	<	<=	refused	1	if dst.len<12288 or align>2 or base_validate(text)!=as_u64(text.len): return 0xffffffff
+hud.lsrk	101	1	<	<=	timeout	30	while at<text.len and count<256:
+hud.lsrk	101	1	and	or	timeout	30	while at<text.len and count<256:
+hud.lsrk	101	1	at<text.len and count<256	false	refused	1	while at<text.len and count<256:
+hud.lsrk	104	1	<	<=	refused	16	while at<text.len:
+hud.lsrk	112	1	==	!=	refused	1	if align==2: start=start-width
+hud.lsrk	115	1	<	<=	refused	1	for i in 0..<columns:
+hud.lsrk	123	1	not g2_uv(x: ascii*5, y: 0, w: 5, h: 7, aw: G2_ASCII_WIDTH, ah: 7, flip: 0, edit dst: words.as_mut_slice().tail_mut(4))	true	refused	1	if not g2_uv(x: ascii*5, y: 0, w: 5, h: 7, aw: G2_ASCII_WIDTH, ah: 7, flip: 0, edit dst: words.as_mut_slice().tail_mut(4)): return 0xffffffff
+hud.lsrk	126	1	count==256	false	refused	1	if count==256: return count
+hud.lsrk	126	1	count==256	true	refused	1	if count==256: return count
+hud.lsrk	126	1	==	!=	refused	1	if count==256: return count
+lib.lsrk	4	1	not enabled	true	refused	1	if not enabled: return false
+lib.lsrk	4	1	false	true	refused	1	if not enabled: return false
+lib.lsrk	4	1	not	(removed)	refused	1	if not enabled: return false
+lib.lsrk	4	1	not enabled	false	SURVIVED	1	if not enabled: return false
+lib.lsrk	5	3	4	3	refused	1	let count=rgba.len/4
+lib.lsrk	5	3	4	5	refused	1	let count=rgba.len/4
+lib.lsrk	6	1	<	<=	refused	1	for i in 0..<count:
+lib.lsrk	7	1	rgba[i*4+3]!=255	false	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	1	!=	==	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	1	true	false	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	1	rgba[i*4+3]!=255	true	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	2	+	-	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	3	4	3	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	3	3	4	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	3	3	2	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	3	4	5	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	3	255	254	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	7	3	255	256	refused	1	if rgba[i*4+3]!=255: return true
+lib.lsrk	8	1	false	true	refused	1	return false
+lib.lsrk	12	1	and	or	refused	1	return debug and (flags&(1<<bit))!=0
+lib.lsrk	12	1	!=	==	refused	1	return debug and (flags&(1<<bit))!=0
+lib.lsrk	12	2	&	|	refused	1	return debug and (flags&(1<<bit))!=0
+lib.lsrk	12	2	<<	>>	refused	1	return debug and (flags&(1<<bit))!=0
+lib.lsrk	12	3	1	0	refused	1	return debug and (flags&(1<<bit))!=0
+lib.lsrk	12	3	1	2	refused	1	return debug and (flags&(1<<bit))!=0
+lib.lsrk	12	3	0	1	refused	1	return debug and (flags&(1<<bit))!=0
+pixel.lsrk	6	1	not g2_finite(factor)	false	refused	1	if not g2_finite(factor): return 294
+pixel.lsrk	6	1	not g2_finite(factor)	true	refused	1	if not g2_finite(factor): return 294
+pixel.lsrk	6	1	not	(removed)	refused	1	if not g2_finite(factor): return 294
+pixel.lsrk	7	3	2	3	refused	1	let count=table.len/2
+pixel.lsrk	8	1	<	<=	refused	1	for i in 0..<count:
+pixel.lsrk	9	1	table[i*2]==layer	false	refused	1	if table[i*2]==layer: return 295
+pixel.lsrk	9	1	==	!=	refused	1	if table[i*2]==layer: return 295
+pixel.lsrk	9	1	table[i*2]==layer	true	refused	1	if table[i*2]==layer: return 295
+pixel.lsrk	9	3	2	3	refused	1	if table[i*2]==layer: return 295
+pixel.lsrk	15	1	not	(removed)	refused	1	if not ignore:
+pixel.lsrk	15	1	not ignore	true	refused	1	if not ignore:
+pixel.lsrk	15	1	not ignore	false	refused	1	if not ignore:
+pixel.lsrk	17	1	<	<=	refused	1	for i in 0..<count:
+pixel.lsrk	18	1	table[i*2]==layer	false	refused	1	if table[i*2]==layer: return table[i*2+1]
+pixel.lsrk	18	1	==	!=	refused	1	if table[i*2]==layer: return table[i*2+1]
+pixel.lsrk	18	1	table[i*2]==layer	true	refused	1	if table[i*2]==layer: return table[i*2+1]
+pixel.lsrk	18	2	+	-	refused	2	if table[i*2]==layer: return table[i*2+1]
+pixel.lsrk	18	3	2	1	refused	1	if table[i*2]==layer: return table[i*2+1]
+pixel.lsrk	19	3	0x3f800000	0x3f7fffff	refused	1	return 0x3f800000
+pixel.lsrk	25	1	false	true	refused	1	if dst.len<16: return false
+pixel.lsrk	25	1	dst.len<16	false	refused	1	if dst.len<16: return false
+pixel.lsrk	25	1	dst.len<16	true	refused	1	if dst.len<16: return false
+pixel.lsrk	25	1	<	<=	SURVIVED	1	if dst.len<16: return false
+pixel.lsrk	25	3	16	15	refused	1	if dst.len<16: return false
+pixel.lsrk	27	3	0	1	refused	1	var snapping: u32=0
+pixel.lsrk	28	1	seed	true	refused	1	if seed: depth=z
+pixel.lsrk	28	1	seed	false	refused	1	if seed: depth=z
+pixel.lsrk	29	1	snap	false	refused	1	if snap: snapping=1
+pixel.lsrk	29	1	snap	true	refused	1	if snap: snapping=1
+pixel.lsrk	29	3	1	2	refused	1	if snap: snapping=1
+pixel.lsrk	30	1	<	<=	refused	1	for i in 0..<4:
+pixel.lsrk	32	2	>>	<<	refused	1	dst[i]=as_u8(x>>shift)
+pixel.lsrk	33	2	+	-	refused	1	dst[4+i]=as_u8(y>>shift)
+pixel.lsrk	33	2	>>	<<	refused	2	dst[4+i]=as_u8(y>>shift)
+pixel.lsrk	33	3	4	5	refused	1	dst[4+i]=as_u8(y>>shift)
+pixel.lsrk	34	2	+	-	refused	1	dst[8+i]=as_u8(depth>>shift)
+pixel.lsrk	34	2	>>	<<	refused	1	dst[8+i]=as_u8(depth>>shift)
+pixel.lsrk	35	2	+	-	refused	1	dst[12+i]=as_u8(snapping>>shift)
+pixel.lsrk	35	2	>>	<<	SURVIVED	1	dst[12+i]=as_u8(snapping>>shift)
+pixel.lsrk	36	1	true	false	refused	1	return true
+layers.lsrk	4	1	==	!=	refused	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	4	1	or	and	SURVIVED	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	4	1	count==0 or count>G2_MAX_LAYERS or w==0 or h==0	true	refused	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	4	1	>	>=	refused	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	4	1	or	and	refused	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	4	1	or	and	refused	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	4	1	==	!=	refused	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	4	1	==	!=	refused	1	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+layers.lsrk	6	1	>	>=	SURVIVED	1	if pixels>0x3fffffffffffffff/as_u64(count): return 0
+layers.lsrk	6	1	pixels>0x3fffffffffffffff/as_u64(count)	false	SURVIVED	1	if pixels>0x3fffffffffffffff/as_u64(count): return 0
+layers.lsrk	11	1	words.len!=6	false	SURVIVED	1	if words.len!=6: return 1
+layers.lsrk	11	1	words.len!=6	true	refused	1	if words.len!=6: return 1
+layers.lsrk	11	1	!=	==	refused	1	if words.len!=6: return 1
+layers.lsrk	12	1	>=	>	refused	1	if layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 279
+layers.lsrk	12	1	or	and	refused	1	if layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 279
+layers.lsrk	12	1	layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah)	true	refused	1	if layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 279
+layers.lsrk	12	1	not	(removed)	refused	1	if layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 279
+layers.lsrk	12	1	or	and	refused	1	if layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 279
+layers.lsrk	13	1	not	(removed)	refused	1	if not g2_uv(x:, y:, w:, h:, aw:, ah:, flip:, edit dst: words): return 279
+layers.lsrk	13	1	not g2_uv(x:, y:, w:, h:, aw:, ah:, flip:, edit dst: words)	false	refused	1	if not g2_uv(x:, y:, w:, h:, aw:, ah:, flip:, edit dst: words): return 279
+layers.lsrk	13	1	not g2_uv(x:, y:, w:, h:, aw:, ah:, flip:, edit dst: words)	true	refused	1	if not g2_uv(x:, y:, w:, h:, aw:, ah:, flip:, edit dst: words): return 279
+layers.lsrk	21	1	kind!=11 and kind!=12	true	refused	1	if kind!=11 and kind!=12: return sample
+layers.lsrk	21	1	kind!=11 and kind!=12	false	refused	1	if kind!=11 and kind!=12: return sample
+layers.lsrk	34	1	hook	false	refused	1	if hook:
+layers.lsrk	35	1	<	<=	refused	1	for i in 0..<src.len:
+layers.lsrk	36	1	==	!=	refused	1	if src[i]==102 and g2_matches(src:, start: i, pattern: b"fn particle_vertex("):
+layers.lsrk	36	1	and	or	refused	2	if src[i]==102 and g2_matches(src:, start: i, pattern: b"fn particle_vertex("):
+layers.lsrk	37	1	true	false	refused	1	particle_only=true
+layers.lsrk	41	1	<	<=	refused	0	for i in 0..<src.len:
+layers.lsrk	42	1	<	<=	refused	1	if i<end: continue
+layers.lsrk	42	1	i<end	true	refused	1	if i<end: continue
+layers.lsrk	42	1	i<end	false	refused	1	if i<end: continue
+layers.lsrk	43	1	and	or	refused	1	if src[i]==105 and g2_matches(src:, start: i, pattern: b"if (kind <= 1u"):
+layers.lsrk	44	1	particle_only	false	refused	1	if particle_only:
+layers.lsrk	44	1	particle_only	true	refused	1	if particle_only:
+layers.lsrk	50	1	at==0xffffffff	true	refused	1	if at==0xffffffff: return at
+layers.lsrk	50	1	==	!=	refused	1	if at==0xffffffff: return at
+layers.lsrk	51	1	at<dst.len	true	SURVIVED	1	if at<dst.len: dst[at]=src[i]
+layers.lsrk	51	1	at<dst.len	false	refused	1	if at<dst.len: dst[at]=src[i]
+layers.lsrk	51	1	<	<=	SURVIVED	1	if at<dst.len: dst[at]=src[i]
+late.lsrk	4	1	false	true	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	4	1	bytes.len!=48 or placement.len!=7	false	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	4	1	or	and	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	4	1	bytes.len!=48 or placement.len!=7	true	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	4	1	!=	==	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	4	1	!=	==	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	4	3	7	8	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	4	3	48	47	refused	1	if bytes.len!=48 or placement.len!=7: return false
+late.lsrk	5	1	<	<=	refused	2	for i in 0..<7:
+late.lsrk	5	3	7	6	refused	1	for i in 0..<7:
+late.lsrk	6	2	+	-	refused	2	var at=8+i*4
+late.lsrk	6	3	4	5	refused	1	var at=8+i*4
+late.lsrk	6	3	4	3	refused	1	var at=8+i*4
+late.lsrk	7	1	==	!=	refused	1	if i==6: at=40
+late.lsrk	7	1	i==6	true	refused	1	if i==6: at=40
+late.lsrk	7	1	i==6	false	refused	1	if i==6: at=40
+late.lsrk	8	1	<	<=	refused	1	for j in 0..<4: bytes[at+j]=as_u8(placement[i]>>(j*8))
+late.lsrk	8	2	+	-	refused	1	for j in 0..<4: bytes[at+j]=as_u8(placement[i]>>(j*8))
+late.lsrk	8	2	>>	<<	refused	1	for j in 0..<4: bytes[at+j]=as_u8(placement[i]>>(j*8))
+late.lsrk	9	1	true	false	refused	1	return true
+late.lsrk	15	3	0	1	refused	1	var actions: u32=0
+late.lsrk	16	1	removed	false	refused	1	if removed: actions=1
+late.lsrk	16	1	removed	true	refused	1	if removed: actions=1
+late.lsrk	17	1	and	or	refused	1	if next and not ready: return actions|2
+late.lsrk	17	1	next and not ready	false	refused	1	if next and not ready: return actions|2
+late.lsrk	17	1	not	(removed)	refused	1	if next and not ready: return actions|2
+late.lsrk	17	1	next and not ready	true	refused	2	if next and not ready: return actions|2
+late.lsrk	17	2	|	&	refused	1	if next and not ready: return actions|2
+late.lsrk	17	3	2	1	refused	1	if next and not ready: return actions|2
+late.lsrk	18	1	not present	true	refused	1	if not present: return actions
+late.lsrk	18	1	not present	false	refused	1	if not present: return actions
+late.lsrk	18	1	not	(removed)	refused	1	if not present: return actions
+late.lsrk	19	1	count==1	false	refused	1	if count==1: return actions|12
+late.lsrk	19	1	==	!=	refused	1	if count==1: return actions|12
+late.lsrk	19	1	count==1	true	refused	1	if count==1: return actions|12
+late.lsrk	19	2	|	&	refused	1	if count==1: return actions|12
+late.lsrk	19	3	1	0	refused	1	if count==1: return actions|12
+late.lsrk	19	3	12	13	refused	1	if count==1: return actions|12
+late.lsrk	20	2	|	&	refused	1	return actions|4
+late.lsrk	20	3	4	5	refused	1	return actions|4
+particles.lsrk	5	1	or	and	refused	1	if credit.len!=3 or credit[2]==0: return false
+particles.lsrk	5	1	false	true	refused	1	if credit.len!=3 or credit[2]==0: return false
+particles.lsrk	5	1	!=	==	refused	1	if credit.len!=3 or credit[2]==0: return false
+particles.lsrk	6	1	>	>=	refused	1	if slots>credit[0] or entries>credit[1]:
+particles.lsrk	6	1	slots>credit[0] or entries>credit[1]	false	refused	1	if slots>credit[0] or entries>credit[1]:
+particles.lsrk	15	1	!=	==	refused	1	if a.len!=7 or b.len!=7: return false
+particles.lsrk	15	1	a.len!=7 or b.len!=7	false	refused	1	if a.len!=7 or b.len!=7: return false
+particles.lsrk	16	1	<	<=	refused	0	for i in 0..<6:
+particles.lsrk	17	1	false	true	refused	1	if a[i]!=b[i]: return false
+particles.lsrk	17	1	a[i]!=b[i]	true	refused	1	if a[i]!=b[i]: return false
+particles.lsrk	18	1	==	!=	refused	1	return a[5]==0 or a[6]==b[6]
+particles.lsrk	22	1	has_ring!=0	true	refused	1	if has_ring!=0: return capacity+1
+particles.lsrk	22	1	!=	==	refused	1	if has_ring!=0: return capacity+1
+particles.lsrk	27	1	!=	==	refused	1	if settings.len!=3: return false
+particles.lsrk	31	1	true	false	refused	1	return true
+particles.lsrk	44	1	end>previous	true	refused	1	if end>previous: return end
+particles.lsrk	44	1	end>previous	false	refused	1	if end>previous: return end
+particles.lsrk	49	1	!=	==	refused	1	if fresh or prior.len!=48 or bytes.len!=48: return true
+particles.lsrk	49	1	fresh or prior.len!=48 or bytes.len!=48	false	refused	1	if fresh or prior.len!=48 or bytes.len!=48: return true
+particles.lsrk	49	1	fresh or prior.len!=48 or bytes.len!=48	true	refused	2	if fresh or prior.len!=48 or bytes.len!=48: return true
+particles.lsrk	49	1	true	false	refused	1	if fresh or prior.len!=48 or bytes.len!=48: return true
+particles.lsrk	50	1	<	<=	refused	1	for i in 0..<48:
+particles.lsrk	51	1	prior[i]!=bytes[i]	true	refused	1	if prior[i]!=bytes[i]: return true
+particles.lsrk	52	1	false	true	refused	1	return false
+particles.lsrk	56	1	or	and	refused	1	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)
+particles.lsrk	56	1	not	(removed)	refused	1	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)
+particles.lsrk	56	1	!=	==	refused	1	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)
+particles.lsrk	56	1	or	and	refused	1	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)
+particles.lsrk	56	1	or	and	refused	1	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)
+particles.lsrk	62	1	not	(removed)	refused	1	if kind==2 and not regions: return 1
+particles.lsrk	63	1	kind!=1 and world	false	refused	1	if kind!=1 and world: return 2
+particles.lsrk	63	1	and	or	refused	1	if kind!=1 and world: return 2
+particles.lsrk	64	1	bytes.len!=192	false	refused	1	if bytes.len!=192: return 3
+particles.lsrk	64	1	bytes.len!=192	true	refused	1	if bytes.len!=192: return 3
+particles.lsrk	64	1	!=	==	refused	1	if bytes.len!=192: return 3
+particles.lsrk	65	1	==	!=	refused	1	if kind==1:
+particles.lsrk	65	1	kind==1	false	refused	1	if kind==1:
+particles.lsrk	65	1	kind==1	true	refused	1	if kind==1:
+particles.lsrk	66	1	<	<=	refused	1	for i in 0..<192: bytes[i]=0
+particles.lsrk	68	1	<	<=	refused	1	for i in 0..<4:
+particle_report.lsrk	5	1	phase==0x3f800000 or tick==0	false	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	5	1	==	!=	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	5	1	or	and	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	5	1	==	!=	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	5	1	phase==0x3f800000 or tick==0	true	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	5	3	0	1	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	5	3	0x3f800000	0x3f7fffff	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	5	3	0x3f800000	0x3f800001	refused	1	if phase==0x3f800000 or tick==0: return tick
+particle_report.lsrk	6	2	-	+	refused	1	return tick-1
+particle_report.lsrk	6	3	1	2	refused	1	return tick-1
+particle_report.lsrk	6	3	1	0	refused	1	return tick-1
+particle_report.lsrk	10	1	==	!=	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	1	or	and	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	1	or	and	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	1	tick==0 or phase==0x3f800000 or phase>0x7f800000	true	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	1	>	>=	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	1	tick==0 or phase==0x3f800000 or phase>0x7f800000	false	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	1	==	!=	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	3	0	1	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	3	0x7f800000	0x7f800001	SURVIVED	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	3	0	1	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	3	0x3f800000	0x3f7fffff	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	3	0x7f800000	0x7f7fffff	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	10	3	0x3f800000	0x3f800001	refused	1	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
+particle_report.lsrk	11	1	phase>0x3f800000	false	refused	1	if phase>0x3f800000: return 255
+particle_report.lsrk	11	1	phase>0x3f800000	true	refused	1	if phase>0x3f800000: return 255
+particle_report.lsrk	11	1	>	>=	SURVIVED	1	if phase>0x3f800000: return 255
+particle_report.lsrk	11	3	0x3f800000	0x3f800001	SURVIVED	1	if phase>0x3f800000: return 255
+particle_report.lsrk	11	3	255	254	refused	1	if phase>0x3f800000: return 255
+particle_report.lsrk	11	3	0x3f800000	0x3f7fffff	SURVIVED	1	if phase>0x3f800000: return 255
+particle_report.lsrk	11	3	255	256	refused	1	if phase>0x3f800000: return 255
+numbers.lsrk	5	1	not g2_size_valid(size:)	true	refused	1	if not g2_size_valid(size:): return 212
+numbers.lsrk	5	1	not g2_size_valid(size:)	false	refused	1	if not g2_size_valid(size:): return 212
+numbers.lsrk	5	1	not	(removed)	refused	1	if not g2_size_valid(size:): return 212
+numbers.lsrk	6	1	info.len!=7 or col>=count or glyph>=14	true	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	1	>=	>	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	1	!=	==	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	1	or	and	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	1	info.len!=7 or col>=count or glyph>=14	false	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	1	or	and	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	1	>=	>	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	3	7	8	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	6	3	1	0	refused	1	if info.len!=7 or col>=count or glyph>=14: return 1
+numbers.lsrk	8	1	!=	==	refused	2	if metrics!=0: line=7.0
+numbers.lsrk	8	1	metrics!=0	true	refused	1	if metrics!=0: line=7.0
+numbers.lsrk	8	1	metrics!=0	false	refused	1	if metrics!=0: line=7.0
+numbers.lsrk	8	3	0	1	refused	1	if metrics!=0: line=7.0
+numbers.lsrk	13	2	+	-	refused	1	let pen=g2_float(col+1)*f32_from_bits(advance)
+numbers.lsrk	14	3	5	4	refused	1	let placed=g2_place(scale: f32_to_bits(scale), baseline: g2_font_metric(i: 5), x: f32_to_bits(-pen), y: 0, dx: 0, dy: 0, height: G2_GLYPH_HEIGHT)
+numbers.lsrk	14	3	5	6	refused	1	let placed=g2_place(scale: f32_to_bits(scale), baseline: g2_font_metric(i: 5), x: f32_to_bits(-pen), y: 0, dx: 0, dy: 0, height: G2_GLYPH_HEIGHT)
+numbers.lsrk	14	3	0	1	SURVIVED	1	let placed=g2_place(scale: f32_to_bits(scale), baseline: g2_font_metric(i: 5), x: f32_to_bits(-pen), y: 0, dx: 0, dy: 0, height: G2_GLYPH_HEIGHT)
+numbers.lsrk	15	2	+	-	refused	1	info[0]=3+col
+numbers.lsrk	15	3	3	2	refused	1	info[0]=3+col
+numbers.lsrk	16	1	left!=0	false	refused	2	if left!=0: info[0]=3+(count-1-col)
+numbers.lsrk	16	1	left!=0	true	refused	1	if left!=0: info[0]=3+(count-1-col)
+numbers.lsrk	16	1	!=	==	refused	1	if left!=0: info[0]=3+(count-1-col)
+numbers.lsrk	16	2	+	-	refused	1	if left!=0: info[0]=3+(count-1-col)
+numbers.lsrk	16	2	-	+	refused	1	if left!=0: info[0]=3+(count-1-col)
+numbers.lsrk	16	2	-	+	refused	1	if left!=0: info[0]=3+(count-1-col)
+numbers.lsrk	16	3	0	1	refused	1	if left!=0: info[0]=3+(count-1-col)
+numbers.lsrk	17	3	1	2	refused	1	info[1]=f32_to_bits(width*scale)
+numbers.lsrk	20	2	+	-	refused	1	info[4]=f32_to_bits(g2_float(glyph+1)*width/atlas)
+numbers.lsrk	21	2	&	|	refused	1	info[5]=as_u32(placed&0xffffffff)
+numbers.lsrk	22	2	>>	<<	SURVIVED	1	info[6]=as_u32(placed>>32)
+numbers.lsrk	22	3	6	7	refused	1	info[6]=as_u32(placed>>32)
+numbers.lsrk	22	3	6	5	refused	1	info[6]=as_u32(placed>>32)
+numbers.lsrk	23	1	metrics!=0	true	refused	1	if metrics!=0:
+numbers.lsrk	23	1	metrics!=0	false	refused	1	if metrics!=0:
+numbers.lsrk	23	1	!=	==	refused	1	if metrics!=0:
+numbers.lsrk	25	2	-	+	refused	1	info[6]=f32_to_bits(f32_from_bits(info[6])-height*half)
+numbers.lsrk	25	3	6	7	refused	1	info[6]=f32_to_bits(f32_from_bits(info[6])-height*half)
+sync.lsrk	6	1	<	<=	refused	1	for i in 0..<bytes.len: h=(h^as_u64(bytes[i]))*%0x100000001b3
+sync.lsrk	11	1	rewrite or old_key!=key or old_colour!=colour or old_meta!=meta	false	refused	1	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+sync.lsrk	11	1	!=	==	refused	1	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+sync.lsrk	11	1	or	and	refused	1	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+sync.lsrk	11	1	or	and	refused	1	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+sync.lsrk	11	1	rewrite or old_key!=key or old_colour!=colour or old_meta!=meta	true	refused	1	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+sync.lsrk	11	1	!=	==	refused	1	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+sync.lsrk	11	1	or	and	refused	1	if rewrite or old_key!=key or old_colour!=colour or old_meta!=meta: return false
+sync.lsrk	12	1	old.len!=48 or next.len!=48	false	refused	1	if old.len!=48 or next.len!=48: return false
+sync.lsrk	12	1	false	true	refused	1	if old.len!=48 or next.len!=48: return false
+sync.lsrk	12	1	!=	==	refused	1	if old.len!=48 or next.len!=48: return false
+sync.lsrk	14	1	old[i]!=next[i]	true	refused	1	if old[i]!=next[i]: return false
+sync.lsrk	14	1	old[i]!=next[i]	false	refused	2	if old[i]!=next[i]: return false
+sync.lsrk	14	1	false	true	refused	1	if old[i]!=next[i]: return false
+sync.lsrk	22	1	!=	==	refused	1	if (flags&8)!=0 and blend!=0:
+sync.lsrk	22	1	(flags&8)!=0 and blend!=0	true	refused	2	if (flags&8)!=0 and blend!=0:
+sync.lsrk	22	1	and	or	refused	1	if (flags&8)!=0 and blend!=0:
+sync.lsrk	22	1	!=	==	refused	1	if (flags&8)!=0 and blend!=0:
+sync.lsrk	26	1	!=	==	refused	1	else if (flags&1)!=0 and mode==0:
+sync.lsrk	26	1	(flags&1)!=0 and mode==0	false	refused	1	else if (flags&1)!=0 and mode==0:
+sync.lsrk	26	1	and	or	refused	1	else if (flags&1)!=0 and mode==0:
+sync.lsrk	26	1	==	!=	refused	1	else if (flags&1)!=0 and mode==0:
+sync.lsrk	26	1	(flags&1)!=0 and mode==0	true	refused	1	else if (flags&1)!=0 and mode==0:
+sync.lsrk	29	1	and	or	refused	1	if (flags&32768)!=0 and m!=0:
+sync.lsrk	29	1	!=	==	refused	1	if (flags&32768)!=0 and m!=0:
+sync.lsrk	29	1	(flags&32768)!=0 and m!=0	true	refused	1	if (flags&32768)!=0 and m!=0:
+sync.lsrk	29	1	(flags&32768)!=0 and m!=0	false	refused	1	if (flags&32768)!=0 and m!=0:
+sync.lsrk	30	1	>	>=	SURVIVED	1	if w>0xffffff and w<0x80000000: w=0xffffff
+sync.lsrk	30	1	and	or	refused	1	if w>0xffffff and w<0x80000000: w=0xffffff
+sync.lsrk	30	1	w>0xffffff and w<0x80000000	true	refused	1	if w>0xffffff and w<0x80000000: w=0xffffff
+sync.lsrk	30	1	w>0xffffff and w<0x80000000	false	refused	1	if w>0xffffff and w<0x80000000: w=0xffffff
+sync.lsrk	30	1	<	<=	SURVIVED	1	if w>0xffffff and w<0x80000000: w=0xffffff
+sync.lsrk	31	1	w>=0x80000000 and w<0xff000000	false	refused	1	if w>=0x80000000 and w<0xff000000: w=0xff000000
+sync.lsrk	31	1	<	<=	SURVIVED	1	if w>=0x80000000 and w<0xff000000: w=0xff000000
+sync.lsrk	31	1	>=	>	SURVIVED	1	if w>=0x80000000 and w<0xff000000: w=0xff000000
+sync.lsrk	33	1	==	!=	refused	1	if packed==G2_REJECT or (flags&32768)==0: return packed
+sync.lsrk	33	1	or	and	refused	2	if packed==G2_REJECT or (flags&32768)==0: return packed
+sync.lsrk	33	1	packed==G2_REJECT or (flags&32768)==0	false	refused	2	if packed==G2_REJECT or (flags&32768)==0: return packed
+sync.lsrk	33	1	packed==G2_REJECT or (flags&32768)==0	true	refused	1	if packed==G2_REJECT or (flags&32768)==0: return packed
+sync.lsrk	33	1	==	!=	refused	1	if packed==G2_REJECT or (flags&32768)==0: return packed
+refusal.lsrk	5	1	id==0	true	refused	1	if id==0: return 0x0
+refusal.lsrk	5	1	id==0	false	SURVIVED	1	if id==0: return 0x0
+refusal.lsrk	9	1	id==2	false	refused	1	if id==2: return 0x4444
+refusal.lsrk	15	1	id==5	true	refused	1	if id==5: return 0x11
+refusal.lsrk	19	1	id==7	false	refused	1	if id==7: return 0x4
+refusal.lsrk	23	1	id==9	true	refused	1	if id==9: return 0x33
+refusal.lsrk	25	1	id==10	false	refused	1	if id==10: return 0x3333
+refusal.lsrk	29	1	id==12	false	refused	1	if id==12: return 0x333
+refusal.lsrk	31	1	==	!=	refused	1	if id==13: return 0x333
+refusal.lsrk	35	1	==	!=	refused	1	if id==15: return 0x3
+refusal.lsrk	35	1	id==15	true	refused	1	if id==15: return 0x3
+refusal.lsrk	37	1	id==16	false	refused	1	if id==16: return 0x3
+refusal.lsrk	41	1	id==18	false	refused	1	if id==18: return 0x3
+refusal.lsrk	53	1	id==24	true	refused	1	if id==24: return 0x11
+refusal.lsrk	61	1	==	!=	refused	1	if id==28: return 0x11
+refusal.lsrk	61	1	id==28	false	refused	1	if id==28: return 0x11
+refusal.lsrk	67	1	id==31	true	refused	1	if id==31: return 0x32
+refusal.lsrk	77	1	==	!=	refused	1	if id==36: return 0x1111
+refusal.lsrk	83	1	==	!=	refused	1	if id==0: return 217
+refusal.lsrk	83	1	id==0	false	refused	1	if id==0: return 217
+refusal.lsrk	84	1	id==1	false	refused	1	if id==1: return 851
+refusal.lsrk	84	1	==	!=	refused	1	if id==1: return 851
+refusal.lsrk	85	1	==	!=	refused	1	if id==2: return 850
+refusal.lsrk	87	1	id==4	true	refused	1	if id==4: return 201
+refusal.lsrk	90	1	id==7	false	refused	1	if id==7: return 204
+refusal.lsrk	91	1	id==8	false	refused	1	if id==8: return 205
+refusal.lsrk	95	1	==	!=	refused	1	if id==12: return 209
+refusal.lsrk	95	1	id==12	false	refused	1	if id==12: return 209
+refusal.lsrk	102	1	id==19	true	refused	1	if id==19: return 282
+refusal.lsrk	104	1	id==21	true	refused	1	if id==21: return 284
+refusal.lsrk	105	1	id==22	true	refused	1	if id==22: return 285
+refusal.lsrk	107	1	id==24	false	refused	1	if id==24: return 287
+refusal.lsrk	108	1	==	!=	refused	1	if id==25: return 288
+refusal.lsrk	109	1	id==26	true	refused	1	if id==26: return 289
+refusal.lsrk	112	1	==	!=	refused	1	if id==29: return 292
+refusal.lsrk	113	1	id==30	true	refused	1	if id==30: return 293
+refusal.lsrk	115	1	id==32	true	refused	1	if id==32: return 295
+refusal.lsrk	118	1	==	!=	refused	1	if id==35: return 298
+refusal.lsrk	118	1	id==35	false	refused	1	if id==35: return 298
+refusal.lsrk	130	1	and	or	refused	1	if raw.len>0 and (schema>>((raw.len-1)*4))==0: return 0
+shader.lsrk	6	1	at>0xffffffff-part.len	false	refused	1	if at>0xffffffff-part.len: return 0xffffffff
+shader.lsrk	22	1	narrow	false	refused	1	if narrow: flags=flags|16
+shader.lsrk	25	1	radial	true	refused	1	if radial: flags=flags|128
+shader.lsrk	48	1	!=	==	refused	1	if (parts&32)!=0:
+shader.lsrk	53	1	!=	==	refused	1	if (parts&32)!=0:
+shader.lsrk	53	1	(parts&32)!=0	false	refused	1	if (parts&32)!=0:
+shader.lsrk	58	1	!=	==	refused	1	if (parts&32)!=0:
+shader.lsrk	77	1	(parts&2)!=0	false	refused	1	if (parts&2)!=0:
+shader.lsrk	79	1	(parts&4)!=0	true	refused	1	if (parts&4)!=0:
+shader.lsrk	101	1	false	true	refused	1	if pattern.len>src.len-start: return false
+shader.lsrk	101	1	pattern.len>src.len-start	true	refused	1	if pattern.len>src.len-start: return false
+shader.lsrk	101	1	>	>=	refused	1	if pattern.len>src.len-start: return false
+shader.lsrk	115	1	and	or	refused	1	if c==64 and (op==1) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	119	1	c==105 and (op==1) and g2_matches(src:, start: i, pattern: b"if (kind <= 1u)")	false	refused	1	if c==105 and (op==1) and g2_matches(src:, start: i, pattern: b"if (kind <= 1u)"):
+shader.lsrk	127	1	c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;")	false	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	127	1	c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;")	true	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	127	1	==	!=	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+shader.lsrk	131	1	==	!=	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@vertex"):
+shader.lsrk	131	1	==	!=	refused	1	if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@vertex"):
+shader.lsrk	133	1	op==3	false	refused	2	if op==3:
+shader.lsrk	138	1	and	or	refused	1	if c==32 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"    var out: VertexOut;"):
+shader.lsrk	138	1	==	!=	refused	1	if c==32 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"    var out: VertexOut;"):
+shader.lsrk	142	1	==	!=	refused	1	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	142	1	==	!=	refused	1	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	142	1	and	or	refused	1	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	142	1	==	!=	refused	1	if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+shader.lsrk	146	1	and	or	refused	1	if c==44 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b", 0.0)))"):
+shader.lsrk	150	1	==	!=	refused	1	if c==114 and (op==4) and g2_matches(src:, start: i, pattern: b"return select(s, vec4f(s.rgb, 1.0), blend == 0u);"):
+shader.lsrk	157	1	==	!=	refused	1	if c==40 and (op==6) and g2_matches(src:, start: i, pattern: b"(1.0 + f32("):
+shader.lsrk	157	1	==	!=	refused	1	if c==40 and (op==6) and g2_matches(src:, start: i, pattern: b"(1.0 + f32("):
+shader.lsrk	157	1	and	or	refused	1	if c==40 and (op==6) and g2_matches(src:, start: i, pattern: b"(1.0 + f32("):
+shader.lsrk	161	1	c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)")	true	refused	1	if c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)"):
+shader.lsrk	161	1	c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)")	false	refused	1	if c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)"):
+shader.lsrk	165	1	==	!=	refused	1	if c==48 and (op==8) and g2_matches(src:, start: i, pattern: b"0x1p-22f"):
+shader.lsrk	165	1	==	!=	refused	1	if c==48 and (op==8) and g2_matches(src:, start: i, pattern: b"0x1p-22f"):
+shader.lsrk	169	1	==	!=	refused	1	if c==115 and (op==9) and g2_matches(src:, start: i, pattern: b"select(z, min(z, p.w), p.z <= p.w)"):
+shader.lsrk	174	1	at==0xffffffff	true	refused	1	if at==0xffffffff: return at
+shader.lsrk	174	1	at==0xffffffff	false	SURVIVED	1	if at==0xffffffff: return at
+shader.lsrk	176	1	==	!=	refused	1	if op>=5 and end==0: return 0xffffffff
+shader.lsrk	184	1	cutout	false	refused	1	if cutout: plan=plan|0x40000
+examples.lsrk	11	1	dst.len<19	true	refused	3	if dst.len<19: return false
+examples.lsrk	11	1	<	<=	refused	3	if dst.len<19: return false
+examples.lsrk	11	1	dst.len<19	false	refused	3	if dst.len<19: return false
+examples.lsrk	11	1	false	true	refused	3	if dst.len<19: return false
+examples.lsrk	11	3	19	18	refused	4	if dst.len<19: return false
+examples.lsrk	14	3	48	47	refused	3	dst[0]=48
+examples.lsrk	14	3	0	1	refused	5	dst[0]=48
+examples.lsrk	15	3	1	2	refused	5	dst[1]=120
+examples.lsrk	15	3	120	119	refused	3	dst[1]=120
+examples.lsrk	15	3	120	121	refused	3	dst[1]=120
+examples.lsrk	16	1	<	<=	refused	0	for i in 0..<16:
+examples.lsrk	16	3	16	17	refused	3	for i in 0..<16:
+examples.lsrk	17	2	>>	<<	refused	3	let digit=as_u32((hash>>as_u64((15-i)*4))&15)
+examples.lsrk	17	2	-	+	refused	3	let digit=as_u32((hash>>as_u64((15-i)*4))&15)
+examples.lsrk	17	2	&	|	refused	3	let digit=as_u32((hash>>as_u64((15-i)*4))&15)
+examples.lsrk	17	3	15	16	refused	3	let digit=as_u32((hash>>as_u64((15-i)*4))&15)
+examples.lsrk	17	3	15	16	refused	3	let digit=as_u32((hash>>as_u64((15-i)*4))&15)
+examples.lsrk	17	3	15	14	refused	4	let digit=as_u32((hash>>as_u64((15-i)*4))&15)
+examples.lsrk	18	2	+	-	refused	3	dst[2+i]=alphabet[digit]
+examples.lsrk	19	3	10	9	refused	4	dst[18]=10
+examples.lsrk	19	3	18	19	refused	4	dst[18]=10
+examples.lsrk	19	3	10	11	refused	3	dst[18]=10
+examples.lsrk	20	1	true	false	refused	3	return true
+examples.lsrk	27	1	dst.len<4 or bytes.len!=dst.len-4	false	refused	3	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	27	1	false	true	refused	3	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	27	1	!=	==	refused	3	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	27	1	dst.len<4 or bytes.len!=dst.len-4	true	refused	2	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	27	1	or	and	refused	3	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	27	1	<	<=	refused	3	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	27	2	-	+	refused	3	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	27	3	4	5	refused	3	if dst.len<4 or bytes.len!=dst.len-4: return false
+examples.lsrk	28	1	<	<=	refused	0	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
+examples.lsrk	28	2	>>	<<	refused	3	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
+examples.lsrk	28	3	4	5	refused	3	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
+examples.lsrk	28	3	8	9	refused	3	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
+examples.lsrk	28	3	8	7	refused	3	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
+examples.lsrk	29	1	<	<=	refused	1	for i in 0..<bytes.len: dst[i+4]=bytes[i]
+examples.lsrk	29	2	+	-	refused	3	for i in 0..<bytes.len: dst[i+4]=bytes[i]
+examples.lsrk	29	3	4	5	refused	5	for i in 0..<bytes.len: dst[i+4]=bytes[i]
+examples.lsrk	30	1	true	false	refused	3	return true

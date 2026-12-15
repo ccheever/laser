@@ -1,6 +1,6 @@
 set -eu
 d="$JV_OUT"
-cd "$d/integrated"
+cd "$d/adapter-src"
 export CARGO_TARGET_DIR="$d/ibex-target"
 export CARGO_ENCODED_RUSTFLAGS="-Lnative=$d/adapter-build"$'\x1f'"-lstatic=jv"
 export CARGO_PROFILE_TEST_DEBUG=0

@@ -9,10 +9,10 @@ pub fn plan_hour_cycle(s: Slice[u8]) -> u32:
 	var start: u32=0
 	while start<s.len:
 		var p=start
-		while p<s.len:
+		while true:
+			if p==s.len: return 0
 			if s[p]==45: break
 			p+=1
-		if p==s.len: return 0
 		if p-start==2 and plan_texts_lower(s[start])==104 and plan_texts_lower(s[start+1])==99:
 			if s.len-p<4: return 0
 			if s.len-p>4 and s[p+4]!=45: return 0

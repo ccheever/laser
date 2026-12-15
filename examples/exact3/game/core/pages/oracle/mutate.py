@@ -7,6 +7,21 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('slot_order','command==1 and present: return 3','command==1 and present: return 4','typed_slots'),
+    ('spelling','if previous: result.right=2','if previous: result.right=1','observation'),
+    ('first_pair','if side==0 or held: return result','if side==0: return result','observation'),
+    ('typed_range','tag: 8): plan.bound=1','tag: 9): plan.bound=1','typed_slots'),
+    ('shared_stream','if state.unit==0: return 1','if state.unit!=0: return 1','typed_slots'),
+    ('initializer','t.command=2\n\t\t\tt.poison=0','t.command=2\n\t\t\tt.poison=1','request_order'),
+    ('relocate','if c==14 and present','if c==14 and not present','request_order'),
+    ('select','if not keep:','if keep:','request_order'),
+    ('schema','f.child=2+ordinal','f.child=1+ordinal','wire_order'),
+    ('callback','if op==2 and cached','if op==3 and cached','wire_order'),
+    ('wire','w.previous=1','w.previous=0','wire_order'),
+    ('sparse','if a==b or pos==32','if pos==32','sparse_paths'),
+    ('height','if pos==0: return node','if pos!=0: return node','cross_height'),
+    ('reuse','if page==0:', 'if true:', 'last_guard'),
+    ('cursor','if start:', 'if true:', 'last_guard'),
     ('direction','p[node+4+2*n], slot: 1','p[node+4+2*n], slot: 0','order'),
     ('schedule','if cmp!=3: path[36]','if cmp==1: path[36]','order'),
     ('live','live[index]!=4294967296+generation','live[index]==4294967296+generation','transactions'),
@@ -29,7 +44,7 @@ cases=[
     ('probe','if s.command==3: reply=item.key==key','if s.command==3: reply=false','map_1'),
     ('digest','final_rounds: 3)','final_rounds: 2)','map_0'),
     ('cache','if cached and p[node+3]!=0','if false and p[node+3]!=0','map_1'),
-    ('delta','if va.slot==vb.slot and va.key==vb.key','if va.key==vb.key','map_2'),
+    ('delta','if a.kind==b.kind and a.slot==b.slot','if a.kind==b.kind','map_2'),
     ('sort','return not previous or order==1','return not previous or order<=2','refusal'),
     ('truncated','if n>src.len-4','if n>src.len','refusal'),
     ('capacity','if count*%stride+4>','if count*%stride+4+1000>','map_0'),
@@ -46,7 +61,7 @@ for name,old,new,test in cases:
     elif test.startswith('map'): body=production+read('oracle/map_replay.lsrk')
     else:
         body={'control':read('policy.lsrk'),'stream_policy':read('stream.lsrk').split('// Numeric game')[0]}.get(test,production)
-        body+=select(read('oracle/edges.lsrk'),test)
+        body+=select(read('oracle/edges.lsrk')+read('oracle/boundaries.lsrk'),test)
     assert old in body,(name,old)
     file=Path('seed_'+name+'.lsrk')
     file.write_text(body.replace(old,new)+select(vectors,test))

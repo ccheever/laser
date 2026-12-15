@@ -21,9 +21,9 @@ fixture there. This is separate from results with the unmodified fixture.
 ## Limits on full replacement
 
 The lead holds paint and engine. The coordinator owns assignment of
-the other eighteen groups, with fourteen ready and four awaiting the
-joined runtime. At ff3c572c6 none of those groups had a directory or a
-request for the lead. The file assignments are frozen. Their boundaries
+the other eighteen groups, all now ready against the frozen interface or
+the partial runtime. At 95645d51d state, windows, fields, native and snapshot
+had landed. Their requests need no shared declaration changes. The file assignments are frozen. Their boundaries
 are listed in PLAN.md and GROUPS.tsv.
 
 * build.rs has a bounded JSON image from the schema port. The reader's
