@@ -83,12 +83,36 @@ events with independent flags.
 
 ## Timing and memory
 
-In the 91ed8193 paired run the medians per thousand calls were
-132,492,625 ns for Rust and 1,726,900,292 ns for K, about 13 times
+In the 335a4d45 paired run the medians per thousand calls were
+309,013,625 ns for Rust and 2,817,226,667 ns for K, about 9 times
 as long. See baseline.txt. Each input is 4,557 bytes and the outputs
 match at 4,637 bytes. Rust retained 7,234 bytes of output capacity,
 K used a 4,685-byte destination, and the joint benchmark reached
-2,144 KiB RSS. Output capacity does not measure intermediate allocation,
+2,128 KiB RSS. Output capacity does not measure intermediate allocation,
 and the joint peak cannot be attributed to either implementation.
 K checks UTF-8 and scans and shifts one destination repeatedly. The
 loaded host and this isolated operation give no whole-page speed result.
+
+## Integrated evidence
+
+The original test profile took 252m 52s to build offline with two jobs
+on this host. The original library ran all 61 resource tests with
+ignored tests included. Two joined-visit browser requests failed to
+resolve the checkout's playwright-core and the other 59 passed.
+
+A scratch rustc metadata check against the pinned test dependencies
+accepted the adapter. A separate attempt to link bar before Cargo
+finished rebuilding those dependencies in scratch stopped with E0460
+for exact_kernel_style. That attempt supplies no execution evidence.
+
+The scratch adapter records the test thread name on the first observed
+successful entry through the live probe, heading fold or a byte writer.
+A missing name is inconclusive for a worker-thread fixture. Even complete
+name coverage only establishes contact with K, not full page ownership.
+Compiled providers, the mutable plan caches and the census remain Rust.
+
+The 335a4d45 compiler can pass borrowed arenas across modules and
+specialize a private visitor on a known K function. The missing
+providers here need the captured expression environment and mutable
+census, or a host callback. A static operation alone cannot supply them.
+The children and navigation loops already own their working arenas in K.

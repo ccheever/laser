@@ -6,6 +6,7 @@ fn draft(capacity: usize, mut fill: impl FnMut(&mut [u8]) -> i64) -> Checked<Str
         match fill(&mut dst) {
             -1 => dst.resize(dst.len().max(8).checked_mul(2).unwrap(), 0),
             n if n >= 0 => {
+                observe_call();
                 dst.truncate(n.try_into().unwrap());
                 return Ok(String::from_utf8(dst).unwrap());
             }
@@ -42,6 +43,7 @@ pub(crate) fn each_runtime(plan: &Plan, source: &str, flat: bool) -> Checked<Str
     let mut dst = vec![0; source.len() + 128];
     let n =
         web_resource_each_runtime(source.as_bytes(), flat as u8, scoped as u8, &mut dst).unwrap();
+    observe_call();
     if n < 0 {
         return Err(draft(140, |dst| {
             web_resource_hook_error((-n).try_into().unwrap(), dst).unwrap()
@@ -93,4 +95,29 @@ fn fragment(code: u32, args: &[&str]) -> Checked<String> {
     draft(fields.len() + 64, |dst| {
         web_resource_fragment(code, &fields, dst).unwrap()
     })
+}
+
+// Test-only evidence. Write at most one observation per test thread
+// after a successful call into the generated ABI.
+pub(crate) fn observe_call() {
+    thread_local! {
+        static FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    }
+    if !FIRST.with(|v| v.replace(false)) {
+        return;
+    }
+    let Some(path) = std::env::var_os("RESOURCE_TRACE") else {
+        return;
+    };
+    let thread = std::thread::current();
+    let Some(name) = thread.name() else {
+        return;
+    };
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .unwrap();
+    file.write_all(format!("{name}\n").as_bytes()).unwrap();
 }

@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+script.lsrk	130	1	not	(removed)	refused	406	if not web_resources_put(edit dst:, edit pos:, s: b";"): return -1

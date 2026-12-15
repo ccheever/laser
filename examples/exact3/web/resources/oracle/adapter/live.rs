@@ -47,7 +47,9 @@ fn probe(which: u32, fact: impl Fn(u32) -> bool) -> bool {
     let mut known = 0u32;
     let mut answers = 0u32;
     loop {
-        match web_resource_probe(which, known, answers).unwrap() {
+        let answer = web_resource_probe(which, known, answers).unwrap();
+        observe_call();
+        match answer {
             0 => return false,
             1 => return true,
             next => {

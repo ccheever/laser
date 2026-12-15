@@ -99,12 +99,19 @@ def integrate():
         command=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args]
         print(' '.join(command),flush=True)
         log=work/(label+'.log')
+        trace=work/(label+'.calls')
+        trace.write_text('')
         with log.open('w') as out:
-            p=subprocess.run(command,cwd=tree,env=dict(os.environ,WEB_RESOURCES=str(work),RUST_TEST_THREADS='2',**fixture_env),
+            p=subprocess.run(command,cwd=tree,env=dict(os.environ,WEB_RESOURCES=str(work),RUST_TEST_THREADS='2',RESOURCE_TRACE=str(trace),**fixture_env),
                              stdout=out,stderr=subprocess.STDOUT)
         data=log.read_text()
         totals=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data,re.M)
         results[label]=dict(exit=p.returncode,counts=[sum(map(int,x)) for x in zip(*totals)],command=command)
+        if label in ('focused','fixtures'):
+            names=set(re.findall(r'^test (.+?) \.\.\. (?:ok|FAILED)$',data,re.M))
+            called=set(trace.read_text().splitlines())
+            results[label]['observed']=sorted(names & called)
+            results[label]['unobserved']=sorted(names - called)
         if p.returncode:
             print(data[-2400:],flush=True)
             results[label]['tail']=data[-3000:].replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')

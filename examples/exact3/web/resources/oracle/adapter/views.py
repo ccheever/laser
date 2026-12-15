@@ -46,7 +46,7 @@ def install(body,patch):
 ''')
     body=patch(body,'            match (region.kind, arms.as_slice()) {','        };\n        if region.kind == RegionKind::Each','''
             let tag=match region.kind {
-                RegionKind::When=>0,RegionKind::Each=>1,RegionKind::Match=>2,_=>3,
+                RegionKind::When=>0,RegionKind::Each=>1,RegionKind::Match=>2,
             };
             let expr=if tag==1 && arms.len()==1 { key()? } else { String::new() };
             let args=pack(&[&subject,arms.first().map_or("",String::as_str),arms.get(1).map_or("",String::as_str),
@@ -77,7 +77,7 @@ def install(body,patch):
             continue;
         }
 """)
-    return body
+    return body.replace('        let indexed = joined && crate::expr::indexed(plan);','')
 
 def order(body,patch):
     body=patch(body,'    let live_styles: Vec<String>', '    if census.control_paint', """
