@@ -68,6 +68,27 @@ def replay(line):
     if kind in ("json","uri","glb"):
         code,src,words,text,data=args
         return f'return ab_document_case(src:{raw(src)}, json:{str(kind=="json").lower()}, code:{code}, words:{raw(words)}, text:{raw(text)}, bytes:{raw(data)})'
+    if kind in ("settings","manifest"):
+        src,words,strings=args
+        return f'return ab_config_case(src:{raw(src)}, words:{raw(words)}, strings:{raw(strings)}, manifest:{str(kind=="manifest").lower()})'
+    if kind=="access":
+        return f'return ab_access_case(src:{raw(args[0])}, bin:{raw(args[1])}, expected:{raw(args[2])})'
+    if kind=="budget":
+        nodes,base,limit,used,family,code,src,label=args
+        return f'return ab_budget_case(src:{raw(src)}, nodes:{nodes}, base:{base}, limit:{limit}, used:{used}, family:{family}, code:{code}, location:{raw(label)})'
+    if kind=="z1digest":
+        return f'return ab_astc_z1_digest()=={args[0]}'
+    if kind=="ktx":
+        srgb,code,enc,src,answer=args
+        return f'return ab_ktx_case(src:{raw(src)}, srgb:{srgb}, code:{code}, enc:{enc}, expected:{raw(answer)})'
+    if kind=="transcode":
+        return f'return ab_transcode_case(src:{raw(args[1])}, want:{args[0]})'
+    if kind=="pack":
+        enc,w,h,px,answer=args
+        return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
+    if kind=="resample":
+        w,h,size,srgb,src,expected=args
+        return f'return ab_resample_case(src:{raw(src)}, expected:{raw(expected)}, w:{w}, h:{h}, size:{size}, srgb:{srgb})'
     raise ValueError(kind)
 
 
@@ -83,13 +104,37 @@ def rust(name):
     root = Path(env["RUST_TREE"]) / "game/asset-bake"
     profile = "release" if name == "bench" else "debug"
     flags = ["--release"] if profile == "release" else []
-    run("cargo", "build", "--locked", "--offline", "-p", "exact-game-asset-bake", *flags, cwd=root)
+    run("cargo", "build", "--locked", "--offline", "-p", "exact-game-asset-bake", "-p", "exact-game-asset", "-p", "exact-game-core", *flags, cwd=root)
     lib = target / profile
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy("oracle/zlib.rs",d)
     for part in ["gltf_json","gltf_document","gltf_accessor"]:
         shutil.copy(root/f"src/{part}.rs",d)
     shutil.copy("oracle/document.rs",d)
+    # Capture the private methods verbatim and add only a counter observer.
+    def read(mod):
+        return (root/"src"/(mod+".rs")).read_text()
+    def section(mod,start,end):
+        data=read(mod)
+        a=data.index(start)
+        return data[a:data.index(end,a)]
+    (d/"budget.rs").write_text(read("gltf_animation_budget")+
+        "\nimpl Budget { pub fn spent(&self)->usize {self.used} }\n")
+    (d/"model.rs").write_text(section("lib","pub struct Fault","    pub(crate) fn nearest")+"}\n"+
+        "mod gltf { use crate::Fault;\n"+section("gltf","pub(crate) fn model_fault","pub(crate) fn geometry")+"}\n"+
+        "mod gltf_motion {use crate::Fault;\n"+section("gltf_motion","pub(crate) fn no(","pub(crate) fn build(")+"}\n")
+
+    shutil.copy("oracle/settings.rs",d)
+    lookup=section("model_picture","let linear: [f32; 256]", "let level = if")
+    scale=section("model_picture","fn resample(","/// Decodes a PNG once, generates")
+    (d/"resample.rs").write_text(Path("oracle/resample.rs").read_text()+
+        "fn lookup(srgb:bool)->[f32;256]{"+lookup+"linear}\n"+scale)
+    pict=(root/'tests/model_pictures.rs').read_text()
+    demo=(root/'examples/asset_bake_wasm.rs').read_text()
+    ktx=Path('oracle/adapter/ktx.rs').read_text()
+    (d/'ktx_errors.rs').write_text(ktx[ktx.index('const KTX_ERRORS'):])
+    (d/'ktx.rs').write_text(Path('oracle/ktx.rs').read_text()+pict[pict.index('fn build_ktx2('):pict.index('#[test]\nfn bounded_ktx2')]+demo[demo.index('pub extern "C" fn astc_z1_digest'):])
+
     table=Path("oracle/adapter/document.rs").read_text()
     (d/"messages.rs").write_text(table[table.index("pub const MESSAGES"):])
     f=(root/"src/facts.rs").read_text()
@@ -111,17 +156,54 @@ def rust(name):
         deps += ["-L", "dependency=" + str(folder)]
     run("rustc", "--edition=2021", "-O", "-C", "overflow-checks=yes",
         d / (name + ".rs"), "--extern", f"exact_game_asset_bake={lib}/libexact_game_asset_bake.rlib",
-        *deps, "-L", d, "-l", "static=bake", "-o", d / name)
+        "--extern",f"exact_game_core={lib}/libexact_game_core.rlib",
+        "--extern",f"exact_game_asset={lib}/libexact_game_asset.rlib", *deps, "-L", d, "-l", "static=bake", "-o", d / name)
     return run(d / name)
 
 
-src = '\n'.join(re.sub(r'(?m)^from "fields.lsrk" import .*$', '', Path(p).read_text()) for p in Path('modules').read_text().split())
+def subset(unit):
+    # Keep complete function bodies. Prune unrelated entry points only for
+    # mutation probes to avoid compiling the entire library for each edit.
+    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n(?:\t.*|(?=\n)))*')
+    funcs = {m[1]: m[0] for m in decl.finditer(unit)}
+    assert len(funcs)==len(list(decl.finditer(unit))), "duplicate functions before pruning"
+    todo = [key for key in funcs if key.startswith('test_ab_')]
+    seen = set()
+    while todo:
+        key = todo.pop()
+        if key not in seen:
+            seen.add(key)
+            todo.extend(n for n in re.findall(r'\b(\w+)\(',funcs[key]) if n in funcs)
+    subset = decl.sub('',unit)+'\n'+'\n'.join(body for k,body in funcs.items() if k in seen)+'\n'
+
+
+    names = set(re.findall(r'\b[A-Z][A-Z0-9_]+\b', '\n'.join(funcs[k] for k in seen)))
+    return re.sub(r'(?m)^const (BASE_\w+): Slice\[u8\]=b".*"$',
+                  lambda m: m[0] if m[1] in names else '',subset)
+
+
+def module(name):
+    source=Path(name).read_text()
+    if name=="vendor/game/math/scalar.lsrk":
+        return source[:source.index("pub fn gm_sin(")]
+    if name=="vendor/game/asset/lib.lsrk":
+        # Common byte helpers and constants precede the first crate export.
+        return source[:source.index("@export_abi")]
+    return re.sub(r'(?m)^from "fields.lsrk" import .*$', '', source)
+
+
+src = '\n'.join(module(p) for p in Path("modules").read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
 helpers = "\n"+Path("oracle/replay.lsrk").read_text()
 if mode == "replay":
     rows = gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
-    unit.write_text(src + helpers + '\n' + '\n'.join(emit(rows).values()))
+    groups = env.get("AB_GROUPS","").split()
+    if groups:
+        rows = [r for r in rows if r.split()[0] in groups]
+        assert rows
+    program = src + helpers + '\n' + '\n'.join(emit(rows).values())
+    unit.write_text(subset(program) if groups else program)
     print(run(laser, "test", unit))
     sys.exit()
 run(laser, "build", unit, "--release", "--lean", "--emit-abi", d / "abi",
@@ -157,23 +239,17 @@ assert a == b == len(cases) > 0
 run(laser, "build", suite, "--target=wasm32", "--lean", "--release", "-o", d / "suite.wasm")
 wasm = int(run("node", "oracle/wasm.mjs", d / "suite.wasm"))
 assert wasm == a
-def subset(unit):
-    # Keep complete function bodies. Prune unrelated entry points only for
-    # mutation probes to avoid compiling the entire library for each edit.
-    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n(?:\t.*|(?=\n)))*')
-    funcs = {m[1]: m[0] for m in decl.finditer(unit)}
-    todo = [key for key in funcs if key.startswith('test_ab_')]
-    seen = set()
-    while todo:
-        key = todo.pop()
-        if key not in seen:
-            seen.add(key)
-            todo.extend(n for n in re.findall(r'\b(\w+)\(',funcs[key]) if n in funcs)
-    return decl.sub('',unit)+'\n'+'\n'.join(body for k,body in funcs.items() if k in seen)+'\n'
-
-
 mutants = []
 for group, before, after in [
+        ("settings","h[10]=t[0]", "h[10]=t[0]+1"),
+        ("manifest","h[3]>16384","h[3]>=16384"),
+        ("resample","let weight=wx*wy","let weight=wx*wy*0.5"),
+        ("pack","dst[0]=64\n\tfor i in 0..<8:","dst[0]=65\n\tfor i in 0..<8:"),
+        ("ktx","if vk==145 or vk==146: enc=3","if vk==172 or vk==146: enc=3"),
+        ("transcode","edit info:info.as_mut_slice())!=0: return -1","edit info:info.as_mut_slice())!=0: return -2"),
+        ("z1digest","rgba[p]=200","rgba[p]=201"),
+        ("budget","state[6]=1","state[6]=2"),
+        ("access","if t[list]!=5: return 47","if t[list]!=5: return 50"),
         ("json","if b==110:", "if b==111:"),
         ("uri","if s[p+3]==61: pad=1","if s[p+3]==60: pad=1"),
         ("glb","if p!=20: return 44","if p==20: return 44"),
@@ -185,12 +261,12 @@ for group, before, after in [
         ("zlib", "if sym==256: return 0", "if sym==256: return 1"),
         ("solid", "dst[1]=253", "dst[1]=252"),
         ("wav", "-128)*256", "-128)*255"),
-        ("adler", "b+=a", "b+=1"),
+        ("adler", "b+=a\n", "b+=1\n"),
 ]:
     bad = d / f"bad_{group}.lsrk"
     assert src.count(before)==1
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
-    probe = probes[-1] if group=="place" else probes[0]
+    probe = probes[-1] if group in ("place","pack") else probes[0]
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))
     try:
@@ -212,6 +288,10 @@ for name,line in zip(["wav","zlib","size","png"],generated):
     assert accepted+refused==1000000 and min(accepted,refused)>0
     report["2"]["generated_"+name]=dict(accepted=accepted,refused=refused)
 report["2"]["commands"].extend(["rustc oracle/fuzz.rs (linked stock and K)", "$S/fuzz"])
+chains=int(rust("textures"))
+assert chains==20
+report["2"]["full_chains"]=chains
+report["2"]["commands"].extend(["rustc oracle/textures.rs (linked stock and K)", "$S/textures"])
 if mode=="portable":
     report["3"] = dict(commands=[], tests=0)
     (d/"portable.json").write_text(json.dumps(report,indent=2)+"\n")

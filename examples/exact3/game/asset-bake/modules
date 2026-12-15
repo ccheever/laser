@@ -19,3 +19,17 @@ vendor/base/006/radix.lsrk
 gltf_json.lsrk
 gltf_document.lsrk
 gltf_accessor.lsrk
+accessor.lsrk
+gltf_animation_budget.lsrk
+vendor/game/data/types.lsrk
+vendor/game/data/digest.lsrk
+vendor/game/data/text.lsrk
+vendor/game/asset/lib.lsrk
+vendor/game/asset/model_picture.lsrk
+asset_bake_wasm.lsrk
+model_picture.lsrk
+compress.lsrk
+blocks.lsrk
+vendor/game/math/types.lsrk
+vendor/game/math/scalar.lsrk
+vendor/game/math/power.lsrk

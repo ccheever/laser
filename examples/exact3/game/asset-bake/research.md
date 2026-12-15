@@ -113,3 +113,47 @@ giving “expected a field name and type”. Keeping intra-function blank lines
 fixed that harness defect. 596 cases passed all builds, including the 75
 document cases. Twelve seeded faults failed. No claim of complete failure
 branch coverage follows from these counts.
+
+## Accessor and sidecar checks
+
+The animation budget driver exposes the original private used counter
+after preflight. It compares the last successful charge and error
+location even on failure. Sparse binary search overlays each matching
+sparse row and preserves zero rows when no base view exists. The first
+accessor replay used a reserved identifier in a test helper. It failed
+to lower with LSR0002. The renamed helper passed 36 cases, and 29
+preflight cases matched including exact budgets and failing offsets.
+
+Sidecar syntax is scanned before interpreting any settings. K retains
+both successful line values and ordered semantic diagnostics until
+final checks on layer and keeper counts. The adapter converts fixed
+fields and row ranges into Rust Settings and Manifest values. The
+settings corpus passed 69 comparisons including the exact message,
+nearest suggestion and fix. The keeper bound of eight is a local
+projection of asset::KEPT.len(). The imported asset K has no KEPT
+symbol. The remaining Rust defaults and public string constants do
+not yet use generated K bindings.
+
+## Texture work and the mixed bridge
+
+The texture reader uses game/asset model_picture and the preceding
+byte helpers from lib. I copied game/data for the digest, plus the
+scalar and power routines in game/math for linear light. The module
+builder takes the scalar prefix through the last needed primitive.
+The first 77 compression replays passed including whole KTX2 levels,
+block bytes, transcode failures and the example digest. Full texture
+chain checks and the wasm replay are pending. A direct Z1 call currently
+uses an intermediate RGBA record. Dual family orchestration remains Rust.
+
+On the earlier document bridge, asset-bake passed 113 active tests,
+three ignored. Scene-text passed 210, two ignored. The remaining test,
+includes_far_past_their_ceiling_are_refused, failed with “the check
+gives a verdict: Timeout”. The scratch dependent needs a physical copy
+to make its nested manifests work. The original tests are unchanged.
+The optimized K library and both Lean targets built for the subsequent
+settings, accessor and budget additions. The 730 native comparisons
+passed. The wasm replay failed the Lean gate on two test helpers.
+Binding loop lengths locally cleared the accessor failure in isolation.
+I split comparison of the successful config, row and fault results.
+The risk of oracle drift and these certification failures prevent
+raising the recorded evidence until a fresh end-to-end check.

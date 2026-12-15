@@ -55,7 +55,7 @@ fn decode(bytes: &[u8], json: bool) -> Result<(Json, Cow<'_, [u8]>)> {
                     Cow::Borrowed(&bytes[start..start+len])
                 };
                 let value=unpack(&tape,&text,6);
-                return Ok((value, data))
+                return Ok((Json::Document(Box::new(value),tape,text), data))
             }
             255 => tape.resize(tape.len()*2, 0),
             254 => bin.resize(info[1] as usize, 0),
@@ -79,4 +79,13 @@ pub const MESSAGES: &[&str] = &[
     "truncated chunk header", "chunk length is not aligned", "truncated chunk",
     "duplicate or misplaced chunk", "JSON must be the first chunk", "missing binary chunk",
     "expected an array", "export one embedded binary buffer", "buffer length differs from binary chunk",
+    "index past its array", "buffer view names another buffer", "invalid byte stride",
+    "buffer view past buffer", "sparse data cannot be interleaved", "misaligned accessor",
+    "accessor past its view", "accessor count outside its bound", "unknown accessor component type",
+    "attribute is not a scalar or vector", "expected a boolean", "invalid normalized component type",
+    "sparse count past accessor", "invalid sparse index component",
+    "sparse indices must be ordered within accessor", "expected a vector accessor",
+    "accessor index out of range", "non-finite attribute",
+    "animation data exceeds the 128 MiB model limit; split the model or remove unused nodes and keys",
+    "missing sampler",
 ];
