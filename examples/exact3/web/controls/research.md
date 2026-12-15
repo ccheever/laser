@@ -320,3 +320,16 @@ All 58 evaluator tests passed on all three arms and wasm.
 repeat was -0.0001% [-0.78,0.34]. Activation Rust repeat was +1.81%
 [-3.24,13.08]. Sizes and capacities were unchanged. These comparisons
 omit the new cold service and report bridge.
+
+## Auditing the evaluator copy
+
+[observed] The merge of 0b618a2e6 advanced the evaluator while the full
+run was in progress. The new evaluator accepts an extra table of
+full-width positions for caller-edited public steps. This control
+path accepts bytecode and uses ce_lower, with no editable step input.
+It retains the 17-word interface. To keep the test reproducible, the
+snapshot identifies 74a884c05, the revision supplying the 41 modules.
+I compared the roster, each raw module and the eight-line wasm test
+driver with that Git revision. The check now verifies the raw hashes
+and still compares the embedded base files with the numbered snapshot.
+The evaluator changes at 0b618a2e6 are outside this measurement.

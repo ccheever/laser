@@ -4,14 +4,16 @@ import os,json,hashlib
 
 def build(work,run):
     root=Path('vendor/engine/core-eval')
-    source=Path('../../engine/core-eval')
-    assert (root/'modules').read_bytes()==(source/'modules').read_bytes()
+    snapshot=json.loads((root/'snapshot.json').read_text())
     modules=(root/'modules').read_text().split()
+    names=['modules',*modules,'oracle/wasm.js']
+    assert set(names)==set(snapshot['sha256'])
+    for name in names:
+        assert hashlib.sha256((root/name).read_bytes()).hexdigest()==snapshot['sha256'][name],name
     parts=[]
     ver=max(p.name for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
     for name in modules:
         body=(root/name).read_bytes()
-        assert body==(source/name).read_bytes(),name
         s=body.decode()
         if name.startswith('vendor/base/'):
             assert body==(Path('../../base/snapshot')/ver/name[12:]).read_bytes(),name
@@ -21,7 +23,7 @@ def build(work,run):
     k=work/'ce.lsrk'
     k.write_text('\n'.join(parts)+'\n')
     laser=os.environ['LASER']
-    info=dict(files=len(modules),sha256=hashlib.sha256(k.read_bytes()).hexdigest())
+    info=dict(snapshot=snapshot['commit'],files=len(modules),sha256=hashlib.sha256(k.read_bytes()).hexdigest())
     for target in ['native64','wasm32']:
         result=json.loads(run(laser,'verify',k,'--target='+target,'--lean','--json'))
         assert result['ok'] and result['lean_certify_ok']
