@@ -1,0 +1,42 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify session.lsrk --lean",
+        "exit": 0,
+        "name": "verify",
+        "approved": 8,
+        "residual": 7
+      },
+      {
+        "command": "$LASER build session.lsrk --lean --release --emit-abi abi --static-lib libsession.a",
+        "exit": 0,
+        "name": "build"
+      }
+    ],
+    "2": [
+      {
+        "command": "$LASER test $WORK/replay.lsrk",
+        "exit": 0,
+        "name": "replay",
+        "passed": 18,
+        "total": 18
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_sort",
+        "passed": 4,
+        "total": 18,
+        "refused": true
+      }
+    ],
+    "3": []
+  },
+  "failed_steps": [],
+  "reference": "committed vectors only"
+}

@@ -1,0 +1,124 @@
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+env = os.environ
+root = Path.cwd()
+rust = Path(env['RUST_TREE']).resolve()
+target = Path(env['CARGO_TARGET_DIR']).resolve()
+work = target / 'contract-session'
+work.mkdir(parents=True, exist_ok=True)
+env['TMPDIR'] = str(work)
+env['CARGO_MANIFEST_DIR'] = str(rust / 'contract/cli')
+laser = env['LASER']
+pin = (Path(env['KPORT'])/'exact3-pin').read_text().strip() if 'KPORT' in env else env['EXACT3_PIN']
+report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], exact3_pin=pin,
+              rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+              rungs={'1': [], '2': [], '3': []}, failed_steps=[])
+modes = sys.argv[1:]
+assert modes in ([],['bench'],['--refresh'],['--k-only'])
+assert report['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+assert pin in (root/'../PLAN.md').read_text()
+
+
+def run(rung, name, args, cwd=work, reject=False):
+    cmd = shlex.join(list(map(str,args)))
+    cmd = cmd.replace(str(work),'$WORK').replace(laser,'$LASER').replace(str(root),'$SESSION')
+    print(name,cmd)
+    result = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    log = result.stdout+result.stderr
+    (work/(name+'.log')).write_text(log)
+    step = dict(command=cmd,exit=result.returncode,name=name)
+    report['rungs'][str(rung)].append(step)
+    if m:=re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',log):
+        step.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
+    ok = result.returncode == 0
+    if args[:2]==[laser,'test']:
+        m=re.search(r'(\d+)/(\d+) passed \(Native',log)
+        assert m and int(m[2])>0,log[-2000:]
+        step.update(passed=int(m[1]),total=int(m[2]))
+        if reject:
+            ok=not ok and int(m[1])<int(m[2]) and 'FAIL test_cli_' in log
+            step['refused']=ok
+        else:
+            ok=ok and m[1]==m[2]
+    if not ok:
+        report['failed_steps'].append(name)
+        raise RuntimeError(log[-2000:])
+    print(step)
+    return result.stdout
+
+
+def prepare():
+    for path in [root/'../shared.lsrk',*(root/'vendor/base').glob('*.lsrk')]:
+        shutil.copyfile(path,work/path.name)
+    modules=(root/'order').read_text().split()
+    return '\n'.join((root/(m+'.lsrk')).read_text() for m in modules)
+
+
+def reference():
+    cargo=run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract',
+                          '--lib','--message-format=json'],rust)
+    artifacts=[json.loads(line) for line in cargo.splitlines()]
+    files=[Path(p) for a in artifacts if a['reason']=='compiler-artifact'
+           for p in a['filenames'] if p.endswith(('.rlib','.so','.dylib'))]
+    deps=[]
+    for parent in sorted({p.parent for p in files}):
+        deps+=['-L','dependency='+str(parent)]
+    for name in ['contract']:
+        lib=next(p for p in files if re.match('lib'+name+r'(-\w+)?\.rlib$',p.name))
+        deps+=['--extern',name+'='+str(lib)]
+    (work/'deps.args').write_text('\n'.join(deps)+'\n')
+
+
+def compile_rs(name,*extra):
+    run(2,'rustc_'+name,['rustc','--edition=2024','-O','-C','panic=abort',
+                          root/'oracle'/(name+'.rs'),'@deps.args','-o',name,*extra])
+
+
+def vectors(name):
+    compile_rs(name)
+    result=run(2,name,['./'+name])
+    path=root/'oracle'/(name+'_vectors.lsrk')
+    if modes==['--refresh']:
+        path.write_text(result)
+    assert result==path.read_text() and result.count('pub fn test_cli_')>0
+    return result
+
+
+def check():
+    src=prepare()
+    (work/'session.lsrk').write_text(src)
+    run(1,'verify',[laser,'verify','session.lsrk','--lean'])
+    run(1,'build',[laser,'build','session.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libsession.a'])
+    if modes==['--k-only']:
+        report['reference']='committed vectors only'
+        tests=(root/'oracle/observe_vectors.lsrk').read_text()
+    else:
+        reference()
+        tests=vectors('observe')
+    tests+=(root/'oracle/private.lsrk').read_text()
+    replay=work/'replay.lsrk'
+    replay.write_text(src+tests)
+    run(2,'replay',[laser,'test',replay])
+    for name,before,after in [('sort','paths[mid]<path','paths[mid]>path')]:
+        assert src.count(before)==1
+        (work/'mutant.lsrk').write_text(src.replace(before,after)+tests)
+        run(2,'reject_'+name,[laser,'test','mutant.lsrk'],reject=True)
+
+
+try:
+    check()
+except Exception as e:
+    if not report['failed_steps']:
+        report['failed_steps'].append(str(e)[:500] or 'assertion')
+    raise
+finally:
+    if modes!=['bench']:
+        (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

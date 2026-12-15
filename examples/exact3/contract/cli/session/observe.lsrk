@@ -1,0 +1,32 @@
+// Inputs are interned path IDs in Unix Path order. A nested callback
+// borrows a suffix, then leaves its unique paths in the parent's prefix.
+const CLI_SESSION_NONE: u32=4294967295
+
+@export_abi
+pub fn cli_compile_session_record_input_lookup(edit paths: Slice[u32], used, path: u32, active: bool) -> u32:
+	if not active: return used
+	if used>=paths.len: return CLI_SESSION_NONE
+	paths[used]=path
+	return used+1
+
+@export_abi
+pub fn cli_compile_session_observe_source_paths(edit paths: Slice[u32], start, used: u32) -> u32:
+	facets no_gc, fuel
+	if start>used or used>paths.len: return CLI_SESSION_NONE
+	var count=start
+	for i in start..<used:
+		let path=paths[i]
+		var lo=start
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if paths[mid]<path: lo=mid+1
+			else: hi=mid
+		if lo<count and paths[lo]==path: continue
+		var cursor=count
+		while cursor>lo:
+			paths[cursor]=paths[cursor-1]
+			cursor-=1
+		paths[lo]=path
+		count+=1
+	return count

@@ -1,0 +1,430 @@
+pub fn test_cli_observe_0() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=0: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=0: return false
+	return true
+
+pub fn test_cli_observe_1() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=1: return false
+	if p[0]!=3: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=1: return false
+	if p[0]!=3: return false
+	return true
+
+pub fn test_cli_observe_2() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 1, used: n)
+	if n!=2: return false
+	if p[1]!=2: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=1: return false
+	if p[0]!=2: return false
+	return true
+
+pub fn test_cli_observe_3() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 1, used: n)
+	if n!=3: return false
+	if p[1]!=2: return false
+	if p[2]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=3: return false
+	if p[0]!=1: return false
+	if p[1]!=2: return false
+	if p[2]!=4: return false
+	return true
+
+pub fn test_cli_observe_4() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 2, used: n)
+	if n!=4: return false
+	if p[2]!=0: return false
+	if p[3]!=1: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=3: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=3: return false
+	return true
+
+pub fn test_cli_observe_5() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 2, used: n)
+	if n!=4: return false
+	if p[2]!=0: return false
+	if p[3]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=3: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=4: return false
+	return true
+
+pub fn test_cli_observe_6() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 3, used: n)
+	if n!=6: return false
+	if p[3]!=0: return false
+	if p[4]!=1: return false
+	if p[5]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=5: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=2: return false
+	if p[3]!=3: return false
+	if p[4]!=4: return false
+	return true
+
+pub fn test_cli_observe_7() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 3, used: n)
+	if n!=6: return false
+	if p[3]!=0: return false
+	if p[4]!=1: return false
+	if p[5]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=4: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=2: return false
+	if p[3]!=4: return false
+	return true
+
+pub fn test_cli_observe_8() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 4, used: n)
+	if n!=6: return false
+	if p[4]!=0: return false
+	if p[5]!=2: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=4: return false
+	if p[0]!=0: return false
+	if p[1]!=2: return false
+	if p[2]!=3: return false
+	if p[3]!=4: return false
+	return true
+
+pub fn test_cli_observe_9() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 4, used: n)
+	if n!=7: return false
+	if p[4]!=0: return false
+	if p[5]!=3: return false
+	if p[6]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=5: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=2: return false
+	if p[3]!=3: return false
+	if p[4]!=4: return false
+	return true
+
+pub fn test_cli_observe_10() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 5, used: n)
+	if n!=9: return false
+	if p[5]!=0: return false
+	if p[6]!=2: return false
+	if p[7]!=3: return false
+	if p[8]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=4: return false
+	if p[0]!=0: return false
+	if p[1]!=2: return false
+	if p[2]!=3: return false
+	if p[3]!=4: return false
+	return true
+
+pub fn test_cli_observe_11() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 5, used: n)
+	if n!=9: return false
+	if p[5]!=0: return false
+	if p[6]!=1: return false
+	if p[7]!=2: return false
+	if p[8]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=5: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=2: return false
+	if p[3]!=3: return false
+	if p[4]!=4: return false
+	return true
+
+pub fn test_cli_observe_12() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 6, used: n)
+	if n!=10: return false
+	if p[6]!=1: return false
+	if p[7]!=2: return false
+	if p[8]!=3: return false
+	if p[9]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=4: return false
+	if p[0]!=1: return false
+	if p[1]!=2: return false
+	if p[2]!=3: return false
+	if p[3]!=4: return false
+	return true
+
+pub fn test_cli_observe_13() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 6, used: n)
+	if n!=10: return false
+	if p[6]!=0: return false
+	if p[7]!=1: return false
+	if p[8]!=2: return false
+	if p[9]!=3: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=4: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=2: return false
+	if p[3]!=3: return false
+	return true
+
+pub fn test_cli_observe_14() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 7, used: n)
+	if n!=11: return false
+	if p[7]!=1: return false
+	if p[8]!=2: return false
+	if p[9]!=3: return false
+	if p[10]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=5: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=2: return false
+	if p[3]!=3: return false
+	if p[4]!=4: return false
+	return true
+
+pub fn test_cli_observe_15() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 0, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 7, used: n)
+	if n!=11: return false
+	if p[7]!=1: return false
+	if p[8]!=2: return false
+	if p[9]!=3: return false
+	if p[10]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=5: return false
+	if p[0]!=0: return false
+	if p[1]!=1: return false
+	if p[2]!=2: return false
+	if p[3]!=3: return false
+	if p[4]!=4: return false
+	return true
+
+pub fn test_cli_observe_16() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32, 16]=fixed_new()
+	var n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: 0, path: 4, active: false)
+	if n!=0: return false
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 2, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 1, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 4, active: true)
+	n=cli_compile_session_record_input_lookup(edit paths: p.as_mut_slice(), used: n, path: 3, active: true)
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 8, used: n)
+	if n!=12: return false
+	if p[8]!=1: return false
+	if p[9]!=2: return false
+	if p[10]!=3: return false
+	if p[11]!=4: return false
+	n=cli_compile_session_observe_source_paths(edit paths: p.as_mut_slice(), start: 0, used: n)
+	if n!=4: return false
+	if p[0]!=1: return false
+	if p[1]!=2: return false
+	if p[2]!=3: return false
+	if p[3]!=4: return false
+	return true
+
