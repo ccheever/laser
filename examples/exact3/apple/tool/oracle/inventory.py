@@ -18,6 +18,7 @@ def audit():
                         for name in files if name.endswith(".rs"))
     seen, groups, lead = set(), set(), set()
     lines = 0
+    writers = {}
     for row in csv.DictReader(Path("GROUPS.tsv").read_text().splitlines(), delimiter="\t"):
         name = row["group"]
         paths = row["paths"].split(",")
@@ -25,6 +26,7 @@ def audit():
             raise ValueError("duplicate writer or path at " + name)
         if row["needs"] != "-" and not set(row["needs"].split(",")) <= groups:
             raise ValueError("missing or out-of-order prerequisite at " + name)
+        writers[name] = set(paths)
         groups.add(name)
         seen.update(paths)
         if row["state"] == "lead":
@@ -32,12 +34,16 @@ def audit():
         lines += sum(len((root / path).read_bytes().splitlines()) for path in paths)
     if seen != expected:
         raise ValueError(sorted(seen ^ expected))
-    coverage = list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
-    if len(lead) != len(coverage) or lead != {row["rust_path"] for row in coverage}:
-        raise ValueError("writer coverage does not match manifest")
-    for row in coverage:
-        if int(row["rust_lines"]) != len((root / row["rust_path"]).read_bytes().splitlines()):
-            raise ValueError(row["rust_path"])
+    for name, owned in writers.items():
+        file = Path("coverage.csv") if name == "controls" else Path(name) / "coverage.csv"
+        if not file.exists() and not owned.intersection(lead):
+            continue
+        coverage = list(csv.DictReader(file.read_text().splitlines()))
+        if len(owned) != len(coverage) or owned != {r["rust_path"] for r in coverage}:
+            raise ValueError("writer coverage does not match manifest for " + name)
+        for row in coverage:
+            if int(row["rust_lines"]) != len((root / row["rust_path"]).read_bytes().splitlines()):
+                raise ValueError(row["rust_path"])
     digest = hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest()
     if digest not in Path("PLAN.md").read_text():
         raise ValueError("shared layout changed")
