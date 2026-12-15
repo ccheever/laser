@@ -1,0 +1,201 @@
+file	line	was	became	result
+path.lsrk	7	base.len==0 or base[0]!=47	true	refused
+path.lsrk	7	!=	==	refused
+path.lsrk	7	base.len==0 or base[0]!=47	false	refused
+path.lsrk	7	==	!=	refused
+path.lsrk	7	or	and	refused
+path.lsrk	7	10	11	refused
+path.lsrk	7	47	48	refused
+path.lsrk	8	!=	==	refused
+path.lsrk	8	key.len!=64	true	refused
+path.lsrk	8	key.len!=64	false	refused
+path.lsrk	9	<	<=	refused
+path.lsrk	11	>	>=	refused
+path.lsrk	11	(c<48 or c>57) and (c<97 or c>102)	false	refused
+path.lsrk	11	<	<=	refused
+path.lsrk	11	or	and	refused
+path.lsrk	11	(c<48 or c>57) and (c<97 or c>102)	true	refused
+path.lsrk	11	>	>=	refused
+path.lsrk	11	and	or	refused
+path.lsrk	11	or	and	refused
+path.lsrk	11	<	<=	refused
+path.lsrk	11	48	47	refused
+path.lsrk	12	+	-	refused
+path.lsrk	13	base[base.len-1]!=47	true	refused
+path.lsrk	13	base[base.len-1]!=47	false	refused
+path.lsrk	13	!=	==	refused
+path.lsrk	13	-	+	refused
+path.lsrk	13	47	48	refused
+path.lsrk	18	n>4294967295	false	refused
+path.lsrk	18	n>4294967295	true	refused
+path.lsrk	18	>	>=	refused
+path.lsrk	25	size<=11	true	refused
+path.lsrk	25	<=	<	refused
+path.lsrk	25	size<=11	false	refused
+path.lsrk	26	dst.len<size	false	refused
+path.lsrk	26	<	<=	refused
+path.lsrk	26	dst.len<size	true	refused
+path.lsrk	28	base[base.len-1]!=47	true	refused
+path.lsrk	28	base[base.len-1]!=47	false	refused
+path.lsrk	28	!=	==	refused
+path.lsrk	28	-	+	refused
+refused.lsrk	6	!=	==	refused
+refused.lsrk	7	family==1	false	refused
+refused.lsrk	8	==	!=	refused
+refused.lsrk	8	or	and	refused
+refused.lsrk	8	==	!=	refused
+refused.lsrk	8	or	and	refused
+refused.lsrk	9	family==2 or family==3	true	refused
+refused.lsrk	9	or	and	refused
+refused.lsrk	10	==	!=	refused
+refused.lsrk	11	==	!=	refused
+refused.lsrk	11	and	or	refused
+refused.lsrk	12	or	and	refused
+refused.lsrk	30	or	and	refused
+refused.lsrk	30	kind==0 or kind>12	true	refused
+refused.lsrk	33	or	and	refused
+refused.lsrk	33	not	(removed)	refused
+refused.lsrk	33	not sapi_utf8(name) or not sapi_utf8(detail) or not sapi_utf8(app)	true	refused
+refused.lsrk	33	not	(removed)	refused
+refused.lsrk	33	not	(removed)	refused
+refused.lsrk	37	==	!=	refused
+refused.lsrk	37	kind==7 and family==2 and code==305	false	refused
+refused.lsrk	37	and	or	refused
+refused.lsrk	37	and	or	refused
+refused.lsrk	41	kind==2	false	refused
+refused.lsrk	41	==	!=	refused
+refused.lsrk	42	kind==5	true	refused
+refused.lsrk	42	==	!=	refused
+refused.lsrk	43	kind==6	false	refused
+refused.lsrk	43	==	!=	refused
+refused.lsrk	47	==	!=	refused
+refused.lsrk	47	and	or	refused
+refused.lsrk	47	==	!=	refused
+refused.lsrk	47	kind==7 and family==1 and code==SAPI_DENIED	true	refused
+refused.lsrk	49	==	!=	refused
+refused.lsrk	58	kind==10	true	refused
+refused.lsrk	58	kind==10	false	refused
+refused.lsrk	59	kind==11	false	refused
+refused.lsrk	59	kind==11	true	refused
+refused.lsrk	60	kind==12	false	refused
+refused.lsrk	60	kind==12	true	refused
+account.lsrk	5	partition	true	refused
+account.lsrk	5	partition	false	refused
+account.lsrk	6	source	false	refused
+account.lsrk	11	stage==0	true	refused
+account.lsrk	12	empty	false	refused
+account.lsrk	13	account	true	refused
+account.lsrk	14	not partition	false	refused
+account.lsrk	16	not absolute	false	refused
+account.lsrk	16	not absolute	true	refused
+account.lsrk	17	projected!=writer	true	refused
+account.lsrk	17	!=	==	refused
+account.lsrk	19	stage==20	false	refused
+account.lsrk	20	not	(removed)	refused
+account.lsrk	20	not ok	true	refused
+account.lsrk	21	account	true	refused
+account.lsrk	21	account	false	refused
+account.lsrk	22	partition	false	refused
+account.lsrk	24	==	!=	refused
+account.lsrk	24	stage==25	true	refused
+account.lsrk	24	stage==25	false	refused
+account.lsrk	28	==	!=	refused
+account.lsrk	28	stage==21	false	refused
+account.lsrk	29	not ok	true	refused
+account.lsrk	30	not	(removed)	refused
+account.lsrk	30	and	or	refused
+account.lsrk	30	pages and not account	false	refused
+account.lsrk	30	pages and not account	true	refused
+account.lsrk	32	and	or	refused
+account.lsrk	32	==	!=	refused
+account.lsrk	32	not	(removed)	refused
+account.lsrk	33	==	!=	refused
+account.lsrk	33	stage==24 and not ok	false	refused
+account.lsrk	43	<	<=	refused
+account.lsrk	45	<	<=	refused
+account.lsrk	45	dst.len<opened.len	true	refused
+account.lsrk	45	dst.len<opened.len	false	refused
+account.lsrk	50	stage==0	false	refused
+account.lsrk	50	stage==0	true	refused
+account.lsrk	51	not ok	true	refused
+account.lsrk	51	not	(removed)	refused
+launch.lsrk	4	mode==2	true	refused
+launch.lsrk	4	mode==2	false	refused
+launch.lsrk	6	event==2	true	refused
+launch.lsrk	7	event==3	false	refused
+launch.lsrk	7	event==3	true	refused
+launch.lsrk	13	==	!=	refused
+launch.lsrk	13	>=	>	refused
+launch.lsrk	21	==	!=	refused
+launch.lsrk	21	stage==0	false	refused
+launch.lsrk	23	stage==20	true	refused
+launch.lsrk	23	stage==20	false	refused
+launch.lsrk	23	==	!=	refused
+launch.lsrk	24	stage==21	false	refused
+launch.lsrk	25	==	!=	refused
+launch.lsrk	26	==	!=	refused
+launch.lsrk	26	result==1	true	refused
+launch.lsrk	29	or	and	refused
+launch.lsrk	31	stage==22	true	refused
+launch.lsrk	33	stage==23	false	refused
+launch.lsrk	34	result!=0	true	refused
+launch.lsrk	36	stage==24	false	refused
+launch.lsrk	36	==	!=	refused
+launch.lsrk	37	result==0	false	refused
+launch.lsrk	39	stage==25	false	refused
+launch.lsrk	39	stage==25	true	refused
+launch.lsrk	40	result!=0	false	refused
+launch.lsrk	42	==	!=	refused
+launch.lsrk	42	or	and	refused
+launch.lsrk	42	stage==26 or stage==32	false	refused
+launch.lsrk	42	==	!=	refused
+launch.lsrk	43	stage==27	true	refused
+launch.lsrk	43	==	!=	refused
+launch.lsrk	45	==	!=	refused
+launch.lsrk	45	result==3	true	refused
+launch.lsrk	46	==	!=	refused
+launch.lsrk	46	result==304	false	refused
+launch.lsrk	47	result==306	false	refused
+launch.lsrk	47	==	!=	refused
+launch.lsrk	47	result==306	true	refused
+launch.lsrk	48	result>=301 and result<=315	false	refused
+run.lsrk	20	==	!=	refused
+run.lsrk	20	==	!=	refused
+run.lsrk	28	==	!=	refused
+run.lsrk	28	s[9]==4	false	refused
+run.lsrk	36	or	and	refused
+run.lsrk	36	s[11]!=0 or s[0]==0	false	refused
+run.lsrk	36	!=	==	refused
+run.lsrk	36	==	!=	refused
+run.lsrk	42	step>=1 and step<=5	false	refused
+run.lsrk	45	==	!=	refused
+run.lsrk	46	step==2	true	refused
+run.lsrk	46	step==2	false	refused
+run.lsrk	47	==	!=	refused
+run.lsrk	51	==	!=	refused
+run.lsrk	52	s[10]!=0	true	refused
+run.lsrk	54	==	!=	refused
+run.lsrk	54	step==10	true	refused
+run.lsrk	58	step==11 or step==24	true	refused
+run.lsrk	63	a!=1 or s[0]==0	true	refused
+run.lsrk	66	==	!=	refused
+run.lsrk	68	==	!=	refused
+run.lsrk	68	s[9]==3	false	refused
+run.lsrk	72	a!=0	true	refused
+run.lsrk	79	b==0 and c!=0	true	refused
+run.lsrk	79	and	or	refused
+run.lsrk	79	!=	==	refused
+run.lsrk	81	==	!=	refused
+run.lsrk	82	a==2	false	refused
+run.lsrk	85	==	!=	refused
+run.lsrk	87	<=	<	refused
+run.lsrk	87	step>=15 and step<=19	false	refused
+run.lsrk	89	s[3]!=0	false	refused
+run.lsrk	91	step==21	false	refused
+run.lsrk	92	==	!=	refused
+run.lsrk	97	==	!=	refused
+run.lsrk	99	==	!=	refused
+run.lsrk	102	==	!=	refused
+run.lsrk	102	step==25	false	refused
+run.lsrk	112	step==27	true	refused
+run.lsrk	121	s[3]!=0	true	refused

@@ -53,3 +53,74 @@ verdicts. Each sequence includes five returned posts, four accepted posts,
 an orderly close refusal and a second end. The first test observer's
 generic closure helper failed with E0310. Inlining the callback at its
 original lifetime fixed the harness. The original targets are unchanged.
+
+## Dependencies and scope
+
+The build joins vendor/store/api/store.lsrk (copy, UTF-8 and store codes)
+and vendor/engine/api/model.lsrk (verdict constants) before the five local
+files. The remaining unchanged vendor files document the plan, door,
+collection, and paged-load types or protocols used at the boundary.
+The merged partition-writer port contains load admission only. It has no
+Worker implementation to bind. The local stand-ins are the completion
+codes in account.lsrk for plan and product queries, launch.lsrk for
+reports and run.lsrk for work, door and asynchronous worker requests.
+They have no queues or simulated store. The real host adapter calls the
+Rust dependency implementations, including CollectionPlan::decode_flat,
+account_call, selection, the worker and nested Display implementations.
+The original origin-start library is absent during integration. A full
+K application still needs the K dependency providers. No extra helper
+crate or fork of a shared record is required.
+
+## Evidence and limits
+
+[observed] The stock targets provide 41 macOS cases including the flat
+link probe. The separate observer recorded 77 admitted-plan attempts,
+four reader refusals, 49 engine open calls, 57 terminal progress values,
+21 end snapshots, four paged-worker calls and three ordered store traces.
+The observer decodes a second time for metadata in its own test process.
+The unmodified targets do no extra decoding. They cover races that are
+not modeled in the deterministic K vectors. K tests also cover invalid
+request order, capacity failures, asynchronous disconnect, debug-only
+post misuse and the exact silence boundary. Test-only end doubles use
+the real launch and check a second end, four accepted reports, five
+returned operations and all Verdict discriminants. Neither the Rust
+scheduler nor the generic host objects cross into Pilot or wasm32.
+
+[observed] An early account mutant skipped refusal before the account
+source query. Its final error was unchanged in the replay because the
+second check also saw the partition. The replay now asserts the request
+before the query. An invalid launch stage could also be accepted as a
+poll without changing valid traces. Added the invalid-stage case. The
+operator campaign samples 40 faults per file with seed 1. A separate
+20-fault suite requires an actual wrong test result from compiled wasm.
+Operator rejections can include compiler errors and traps. Neither
+campaign is exhaustive.
+
+[observed] On arm64 macOS with the updated compiler, the medians in
+[the paired baseline](oracle/baseline.csv) are 161.70 ns per Rust call
+and 74.90 ns per K call including the boundary. Observed ranges were
+154.51–182.57 ns and 71.71–82.73 ns respectively. Rust requested 433
+bytes across seven allocation or reallocation events per call. The K
+caller requested 92 bytes once. These are cumulative requests, not live
+or peak memory. The K path validates twice, once for sizing and once
+before writing. The host's allocator counters affect the two routines
+unequally. This workload says nothing about full account startup speed,
+lease wait or failure latency. Keep shipping Rust.
+
+[observed] The supplemental account runner exercised eight and 64
+siblings and the two deliberately expensive list and draft workloads.
+This machine cannot run Linux strace or the /proc thread count. Runtime
+checks remain at residual Lean sites. The ABI does not protect against
+a driver forging private state or supplying an unrelated completion.
+
+## Final verification
+
+[observed] With the compiler identified in [evidence.json](evidence.json),
+Lean approved 152 of 272 sites in the joined library and retained 120
+checks. The wasm32 replay including tests approved 847 and retained 149.
+All 239 tests passed on optimized native, forced-check sanitizers,
+Pilot and wasm32. The final [operator sample](mutation-results.tsv)
+rejected 200 of 200 with no timeout, and every named fault had a
+runtime witness. The final native integration passed 41 origin-start
+and 65 auth-door tests. The observed runs of the fixture suite are
+repetitions and do not increase those totals.

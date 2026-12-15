@@ -5,6 +5,7 @@ fn ost_admission_case(account, empty, absolute, partition, projected, writer, pa
 	if (action==20)!=(selection!=0): return false
 	if action==20:
 		action=ost_admit(stage: action, account:, empty:, absolute:, partition:, projected:, writer:, source: false, pages:, ok: selection!=1)
+		if partition and not account and selection>1 and action!=5: return false
 		if action==25:
 			action=ost_admit(stage: action, account:, empty:, absolute:, partition:, projected:, writer:, source: selection==3, pages:, ok: true)
 	if (action==21)!=(catalog!=0): return false
@@ -62,4 +63,5 @@ pub fn test_ost_wait_intervals() -> bool:
 	if ost_launch(stage: 27, result: 304)!=8 or ost_launch(stage: 27, result: 306)!=9: return false
 	if ost_launch(stage: 27, result: 301)!=17 or ost_launch(stage: 27, result: 315)!=17: return false
 	if ost_launch(stage: 27, result: 300)!=99 or ost_launch(stage: 27, result: 316)!=99: return false
+	if ost_launch(stage: 99, result: 3)!=99: return false
 	return ost_launch(stage: 21, result: 3)==99 and ost_launch(stage: 27, result: 1)==99

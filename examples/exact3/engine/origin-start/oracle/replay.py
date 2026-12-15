@@ -66,3 +66,25 @@ def cases():
 	return d.as_slice().eq_at(0, b"{text}")
 '''
     return code
+
+def paths():
+    code = ''
+    for i,row in enumerate((Path("oracle/vectors.tsv")).read_text().splitlines()):
+        kind,b,k,v = row.split('\t')
+        n = {'relative':10,'key':11}.get(v,len(v)//2)
+        size = n if n>11 else 100
+        code+=f'''pub fn test_ost_{i}() -> bool:
+	var d: FixedArray[u8, {size}]=fixed_new()
+	let n=ost_path(base: {lit(b)}, key: {lit(k)}, edit dst: d.as_mut_slice())
+	if n!={n}: return false
+'''
+        if n>11: code+=f'	return d.as_slice().eq_at(0, {lit(v)})\n'
+        else: code+='	return d[0]==0\n'
+    return code+'''pub fn test_ost_short() -> bool:
+	var d: FixedArray[u8, 80]=fixed_new()
+	let n=ost_path(base: b"/", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", edit dst: d.as_mut_slice())
+	if n!=2 or d[0]!=0: return false
+	var short: FixedArray[u8, 82]=fixed_new()
+	let m=ost_path(base: b"/x", key: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", edit dst: short.as_mut_slice())
+	return m==2 and short[0]==0
+'''

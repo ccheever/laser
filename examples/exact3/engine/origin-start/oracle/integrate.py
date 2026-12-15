@@ -8,13 +8,6 @@ def install(tree,S):
     for p in Path("oracle/adapter").glob("*.rs"):
         shutil.copyfile(p,(crate if p.name=="build.rs" else crate/"src")/p.name)
 
-def reset(tree):
-    crate=tree/"engine/origin-start"
-    for p in [crate/"build.rs",*(crate/"src").glob("*.rs")]:
-        if p.is_file(): p.unlink()
-    for p in (Path(os.environ["RUST_TREE"])/"engine/origin-start/src").glob("*.rs"):
-        shutil.copyfile(p,crate/"src"/p.name)
-
 def probes(tree,S,run):
     import re
     root=tree/"engine/origin-start/tests"
