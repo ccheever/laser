@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 loader/src/cache.rs,757,src,complete,3,cache.lsrk headers.lsrk url.lsrk payload.lsrk common.lsrk types.lsrk,Key pool and LRU book plus K-packed response loans. Host provides backing allocations
 loader/src/cases_tests.rs,161,test,replayed,3,faults.lsrk,All copied cases.toml rows and order through the integrated transport
 loader/src/core.rs,826,src,complete,3,core.lsrk cache.lsrk common.lsrk,K token state and dispatch and waiter slabs and failures. Host executes requested callbacks and preserves opaque capabilities and original allocations
-loader/src/exls.rs,662,src,partial,3,digest.lsrk exls.lsrk common.lsrk plan.lsrk debug.lsrk tables/unicode.lsrk,Wire codec admission digest refusal text and filtering in K. encode_for_plan needs the external plan projection
+loader/src/exls.rs,662,src,partial,3,digest.lsrk exls.lsrk common.lsrk plan.lsrk debug.lsrk tables/unicode.lsrk,Wire codec admission digest refusal text and filtering in K. encode_for_plan still calls Rust Plan::decode and LaunchSet::derive
 loader/src/faults.rs,198,src,complete,3,faults.lsrk common.lsrk debug.lsrk tables/unicode.lsrk,Indexed action records and payload queue and selection and timing and failures in K. K quotes raw header tuples. Host supplies typed buffers
-loader/src/launch.rs,472,src,partial,3,launch.lsrk top.lsrk plan.lsrk,K routing guards terms and request bytes. requests needs the external plan projection
+loader/src/launch.rs,472,src,partial,3,launch.lsrk top.lsrk plan.lsrk,K routing guards terms and request bytes. requests still calls Rust Plan::decode and LaunchSet::derive
 loader/src/lib.rs,94,src,complete,3,core.lsrk cache.lsrk,Initialization complete dispatch and close. Rust types and Drop forward through the ABI
 loader/src/loaded.rs,306,src,complete,3,loaded.lsrk core.lsrk faults.lsrk,K clock refusal payloads indexing pruning and drive. Engine and count callbacks are host operations
 loader/src/rfc1240_tests.rs,1354,test,replayed,3,cache.lsrk payload.lsrk headers.lsrk url.lsrk core.lsrk,Full RFC cases including reference seeds
