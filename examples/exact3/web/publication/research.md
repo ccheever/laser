@@ -36,7 +36,7 @@ The Rust helper supplies a fixed hash only in these vectors.
 
 [observed] In baseline.json, the paired tag median is within one percent
 of Rust, with signs on either side of zero. The 1,000-call memory mode
-script median was about 55 percent faster than Rust. These are separate
+script median was about 62 percent faster than Rust. These are separate
 optimized helper loops. The script sample covers only one shrinking
 input. It charges K for a caller Vec and both temporary arenas, and Rust
 for all replacement Strings. It measures lengths after materialization.
@@ -87,8 +87,10 @@ for Astra 6.3, Fable and Neon remain open under the lane's reviewer ban.
 [observed] The optimized binding matched all 393,216 combinations of 17
 region predicates and three cold policies. The producer predicates were
 supplied. One million generated cases each compared module bytes, tag
-usage and ordered summaries. The generator has a fixed deployment key,
-one accepted element spelling or none, and three findings per summary.
+usage and ordered summaries. The generator feeds up to three ordered name, pattern and parent rows
+and an optional deployment ID through the pinned Rust app_id_hash and
+K web_window_hash. It compares the complete module for each arm. There
+is one accepted element spelling or none, and three findings per summary.
 It uses the actual private bundle body, Rust string debugging and a
 BTreeMap for independent ordering. These native comparisons supplement
 the smaller three-arm replay. Calling a published Rust entry also exercises
@@ -99,24 +101,59 @@ the outcomes of those calls. It cannot check their implementation.
 from or to and. Testing malformed bytes in each field caught it. A change
 from present to false in the entry policy survived a reduced harness.
 Including the linked entry vectors caught it. With these fixes the sample
-refused 88 of 90 changes without a timeout. Both remaining changes add
-a zero test to a result which can never be zero. See mutations.json and
+refused 113 of 116 changes in 11 implementation files without a timeout.
+Two survivors add a zero test to a result which can never be zero. The
+other tests <= in a branch where equality was already excluded. The
+reruns added a failed full retry, malformed clock and path completions,
+and a check that a skipped pass leaves the old scratch contents intact. See mutations.json and
 mutation-survivors.tsv. The sample leaves many possible changes untried.
 
-[observed] The lead assembler and laser check accepted the 42-source
+[observed] The lead assembler and laser check accepted the 44-source
 publication closure. Including routing as well duplicates the routing
 exports carried by history. The first all-group join found a
-duplicate NumWidth. At 7ed7c602a the join reports motion conflicts, even
+duplicate NumWidth. At b6a8643bd the join reports motion conflicts, even
 with the three holds, because CSS pulls styles back in. See NOTES.md. A whole-crate
 link also requires settlement, page and document projection and output
 publication. Without those producers the Rust path continues to own
-the draft tables, effects, releases and final receipt.
+the draft tables, host I/O, releases and final receipt.
 
 [inferred] The summary scans all findings once per distinct ID, trading
 quadratic worst-case work for no allocation. Long, diverse diagnostics
 and large asset frames could regress. Measure both and compare streaming
 input hashes before deciding whether to change the representation.
 The mixed adapter cannot establish whole-application parity.
+
+## Ownership and negative controls on compiler 335a4d45
+
+[observed] The scratch adapter now sends the actual region predicates to
+K in stages. The transaction check sees the initial split decision first.
+The adapter also forwards clock and canonical path requests, embed setup,
+warning text and sorted refusal indices. The order algorithm validates
+UTF-8, optional values and row ends before writing its first index.
+A stable bottom-up merge requires two u32 arrays of finding count length.
+The caller additionally packs the three keys per finding. Large combined
+keys that exceed u32 are outside the current adapter boundary. Rust retains
+the source diagnostics, finished files, external resources and ownership
+of the real session. A tag and an index alone cannot settle a plan.
+
+[observed] An early return from the initializer originally allowed the
+host to request work using an all-zero state. Requests and completions
+now reject epoch zero. With the normal bindings each control passes.
+Returning defaults from the 18 selected bindings one at a time triggers
+the corresponding comparison, as does bypassing the tag adapter. The
+checks establish dependence on K for those comparisons. They do not
+establish that each mixed Cargo test exercised each binding. No serde
+derive runs in the forwarding adapter.
+
+[observed] Seeded native checks compare one million instances each of
+ordering, ordered input hashing, embed initialization, Duration conversion,
+fragment root validation and both warning writers. The sorting oracle
+uses the actual Rust tuple comparator, including None before Some("")
+and stability of duplicate keys. Hash cases vary the ordered input map
+with arbitrary binary values and use fixed sibling plan and asset bytes.
+The synthetic clock checks include u64 wrap after millisecond conversion.
+The fixed invalid UTF-8 and malformed record tests cover extra K inputs
+outside Rust's typed string and record domains.
 
 ## Script size regression
 
@@ -129,18 +166,25 @@ again. RSS includes process startup and the allocated input.
 
 | Activation | Calls per sample | K time change, median [Q1, Q3] | Rust repeat median | Rust / K median peak bytes |
 |---|---:|---:|---:|---:|
-| 70 bytes | 1,000 | −57.1% [−61.6%, −54.6%] | +3.8% | 2,654,208 / 2,605,056 |
-| 688,156 bytes | 2 | +1,561.2% [+1,352.7%, +1,691.0%] | +8.1% | 8,929,280 / 7,290,880 |
+| 70 bytes | 1,000 | −63.2% [−77.2%, −54.0%] | +11.9% | 2,654,208 / 2,572,288 |
+| 688,156 bytes | 2 | +257.1% [+209.7%, +288.2%] | +12.5% | 8,060,928 / 6,766,592 |
 
-The larger input repeats the same pair of JS statements 16,384 times.
-It reveals a severe regression, about 16.6 times Rust's elapsed time.
-Keep Rust. Neither input estimates the distribution of real applications.
+The larger input repeats two JS statements 16,384 times. The previous
+script copied its full input through most of the 33 memory-mode passes.
+For inputs of at least 256 bytes the new code indexes adjacent byte pairs
+in a 256-byte table. A missing pair rules out the entire match. Collisions
+still use the ordinary ordered rewrite. Rebuild the index after each
+materialized pass, since even a deletion may create the next match.
+The three-arm regression suite includes 255, 256, 257 and 1,024-byte
+cases, plus an injected shape that itself needs rewriting.
 
-[inferred] The memory-history path runs 33 passes, typically clearing and
-refilling a whole arena even when there is no match. Profile those copies
-and the byte-at-a-time search in an integrated build. A future pass can
-skip output materialization when a replacement has no match, retaining
-the existing ordered semantics and differential tests.
+[observed] In a scratch copy using script.lsrk from 8d44ec635 and the
+same current check and compiler, the large-input median was 15.45 times
+Rust's time. See footprint-before.json. The revised median is 3.57 times
+Rust's time. The runs are independent, Rust repeats vary materially, and
+neither input estimates the application distribution. Retain Rust.
+Profile allocation, UTF-8 scans and remaining copies in the integrated
+publisher once its other stages exist. No parity result is available.
 
 ## Linked replay
 
@@ -155,9 +199,9 @@ session-web probe also failed on socket path lengths and a missing
 Playwright installation. No failed result was converted to a pass.
 
 [observed] With the Rust tree set to an absent path and a fresh target,
-check.sh k passed the 303 three-arm cases and both wasm32 batches. The
+check.sh k passed the 349 three-arm cases and both wasm32 batches. The
 693 additional wasm32 calls cover the decision table, usage, summaries,
 input identities and the typed build, finish and publish transitions.
-The original 169 calls cover byte writers and tags. The publication
+The other 174 calls cover byte writers and tags. The publication
 closure still passes after the integration merge. No page or output
 publication provider appeared in that merge.
