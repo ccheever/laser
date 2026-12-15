@@ -24,7 +24,7 @@ src.write_text(prod)
 check_names([src])
 for target in ("native64","wasm32"):
     e.setdefault("rung1",{})[target] = verify(src,target)
-e["rung1"].update(sources=sources+["graph/"+p for p in paths],
+e["rung1"].update(unit_product="core/product.lsrk via oracle/run.py source()",sources=sources+["graph/"+p for p in paths],
     joined_sha256=hashlib.sha256(prod.encode()).hexdigest(),commands=[
     "laser verify graph.lsrk --target={native64,wasm32} --lean --json",
     "laser build graph_api.lsrk --target=native64 --release --lean --static-lib libgraph.a --emit-abi . --json",
