@@ -616,7 +616,7 @@ checkpoint storage and allocation accounting still require the typed
 game. The scratch provider bounds index size by twice the input count
 and rejects lengths over 2,147,483,647 before doubling.
 
-The [eight ordering pairs](bench.csv) on Update 6 gave median times of
+The [first eight ordering pairs](bench-update6-before-merge.csv) on Update 6 gave median times of
 135.37 ms in Rust and 57.34 ms in K per 2,000 overlapping orders.
 The combined child peaked at 20,736 KiB. These measurements cover the
 ordering kernel only and include contention from the shared host.
@@ -666,3 +666,26 @@ to the additional suite. The original implementation files are
 unchanged. The full check still runs their live fault witnesses.
 No variable floating-point inputs enter the new games. Timed uses
 the original fixed positive-zero Track and integer deadlines.
+
+## Integration refresh
+
+The first clean archive at 0f8fe6e000 passed the Core, Drift and
+release runs. Receipt generation then failed with FileNotFoundError
+for instances.txt. Its private input harvester had already compared
+the fresh vectors in memory. It now returns those same 26 rows so
+the main program can save them with the other scratch observations.
+
+The merge at d620eb944c brought a wider Reads slot type and the
+lead's fix for the GcStatus import probe. The public record probe
+now accepts 37 of 49 layouts. The Frames library uses the core join
+for its sum-bearing dependencies. The private games import each new
+record directly from the module that defines it. The merged Frames
+build approved 485 sites with 375 residual checks on each target.
+The six separate programs have independent counts in evidence.json.
+The full core join now has 209 sources and verification approved
+6,895 of 12,535 sites on each target.
+
+The new [benchmark](bench.csv) gave medians of 120.29 ms Rust and
+53.91 ms K for 2,000 overlapping orders across eight rounds. The
+combined child peaked at 24,472 KiB. As before, these figures describe
+the small ordering routine on the shared machine.

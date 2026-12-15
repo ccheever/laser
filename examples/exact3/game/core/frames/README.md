@@ -156,7 +156,7 @@ mutation commands and the limits of the implementation.
 The core join includes 804 lines of Frames K. The five additional
 game modules contain 411 lines of K. Separate scaffolding comprises
 824 lines of Rust harvesters, 1,927 lines of K tests and private
-providers, 1,005 lines of Python, 19 lines of JavaScript and a
+providers, 1,008 lines of Python, 19 lines of JavaScript and a
 45-line shell entry. The adapter directory adds 552 lines of Rust,
 Python and shell. Counts exclude generated bindings, vectors and
 upstream fixtures.

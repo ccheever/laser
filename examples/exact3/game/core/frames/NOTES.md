@@ -1,7 +1,7 @@
 # Frames
 
-Use the ordered join. The shared vocabulary includes nested records
-and tags that exceed the current native plain field import format.
+Use the ordered join. The core join includes sum-bearing layouts.
+Use the lead provider for eligible records in standalone graphs.
 
 ## For the lead
 
@@ -9,12 +9,9 @@ The 16 Frames paths total 5,661 lines by wc -l. The combined
 ledger with --groups --newlines accepts them. No frozen type change
 is needed for the closed games.
 
-The core import probe at b6a8643bd7 emitted GcProgress without
-GcStatus and stopped with LSR0101 and LSR0203. Include the defining
-declarations of nested records and import their dependencies directly.
-A sum field still needs its own handling. Building the unmodified
-201-source join directly passed on both targets with 6,815 approved
-of 12,411 sites.
+The earlier GcProgress import probe failure was resolved in
+1c8318c03b. The current probe supplies dependencies and accepts
+37 of 49 layouts. No change to those layouts is requested.
 
 The remaining integrated paths need these shared interfaces.
 
