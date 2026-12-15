@@ -45,6 +45,7 @@ deps+=(--extern "exact_$crate=$rlib")
 if [[ ${1:-} != bench ]]; then
 export BAD_CASES="$work/bad_cases.rs"
 export FONTS="$work/fonts.rs"
+export PATHS="$work/paths.rs"
 export OUTLINE="$work/outline.rs"
 printf '#[path="%s/canvas/src/outline.rs"] mod outline;\n' "$PWD" > "$OUTLINE"
 export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
