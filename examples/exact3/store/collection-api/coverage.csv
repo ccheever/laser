@@ -1,20 +1,20 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/collection-api/src/apart.rs,573,src,complete,3,apart.lsrk layout.lsrk storage.lsrk schema.lsrk,"K issues key lists and bounded ranges, host completes I/O. 168 native open traces passed"
+store/collection-api/src/apart.rs,573,src,complete,3,apart.lsrk layout.lsrk storage.lsrk schema.lsrk,"K issues keys, bounded ranges and staged writes. Host supplies Access I/O and publishes successful output. 168 open traces"
 store/collection-api/src/descriptor.rs,384,src,complete,3,descriptor.lsrk schema.lsrk projection.lsrk,"Projection and order keys, including private null rejection"
 store/collection-api/src/digest.rs,33,src,complete,3,digest.lsrk boundary.lsrk,Streaming parts with individual u32 byte counts and shared K hash state
 store/collection-api/src/evolution.rs,138,src,complete,3,evolution.lsrk,K at runtime for durability and range predicates and both field operations. Rust constructor packs fields. Runtime methods lose const qualification
 store/collection-api/src/evolution_tests.rs,91,test,complete,3,evolution_tests.lsrk,
 store/collection-api/src/lib.rs,49,src,complete,3,lib.lsrk types.lsrk oracle/order vendor/base/text.lsrk,K guard with runtime bypass test. Offset leases and first error statuses. Base 006 validates UTF-8 suffixes
-store/collection-api/src/ordered.rs,439,src,complete,3,ordered.lsrk generic.lsrk types.lsrk,K search and split requests. Rust holds opaque payloads and calls Ord and keep
+store/collection-api/src/ordered.rs,439,src,complete,3,ordered.lsrk generic.lsrk types.lsrk,"K selects searches, splits, moves, retention and ranges. Generic Rust glue stores opaque leaves and invokes Ord and user callbacks"
 store/collection-api/src/ordered_tests.rs,167,test,replayed,3,oracle/ordered.lsrk,"Bidirectional ranges, lookup and move budgets with actual linear and unsplit faults"
-store/collection-api/src/origin.rs,496,src,complete,3,origin.lsrk session.lsrk digest.lsrk ordered.lsrk messages.lsrk,"Delivery, sorted runs, authority, diagnostics, recovery and uninterrupted histories"
+store/collection-api/src/origin.rs,496,src,complete,3,origin.lsrk session.lsrk digest.lsrk ordered.lsrk messages.lsrk,"K owns delivery, recovery, diagnostics and indexes. Host serializes shared scratch loans and mirrors the stored head for damage tests"
 store/collection-api/src/origin/tests.rs,247,test,replayed,3,oracle/origin.lsrk oracle/retained.py,Complete 1000 and 8000 row histories with private work counters
 store/collection-api/src/records.rs,335,src,complete,3,records.lsrk codec.lsrk remedy.lsrk store.lsrk types.lsrk vendor/store-api/store.lsrk,Standalone edit and borrowed record operations over handles. Store constants from the published API
 store/collection-api/src/schema.rs,160,src,complete,3,schema.lsrk messages.lsrk boundary.lsrk,Ownership validation and diagnostic formatting bypass both original Rust bodies
-store/collection-api/src/source.rs,470,src,complete,3,source.lsrk forward.lsrk view.lsrk,"K requests iterator callbacks and owns plan, ordered visits and refusal rewind"
+store/collection-api/src/source.rs,470,src,complete,3,source.lsrk forward.lsrk view.lsrk,"K owns plan, conversion, key tables, refusal rewind and iterator requests. Host advances View and loans text by index"
 store/collection-api/src/source/number.rs,226,src,complete,3,number.lsrk,"Decimal grammar, exact integer acceptance and rounded numeric conversion through K"
 store/collection-api/src/validate.rs,114,src,complete,3,validate.lsrk boundary.lsrk,All ten validators use K on typed input. Raw transport preserves nonfinite values and error precedence
-store/collection-api/src/wire.rs,215,src,complete,3,wire.lsrk records.lsrk validate.lsrk,"Structural and checked packets with UTF-8, numeric and trailing byte failures"
+store/collection-api/src/wire.rs,215,src,complete,3,wire.lsrk records.lsrk validate.lsrk,"K owns framing, sequence budgets, cursor and codecs. Host allocates results and invokes generic Wire and Record callbacks"
 store/collection-api/tests/origin.rs,376,test,replayed,3,oracle/origin.lsrk oracle/traces.py,Uninterrupted histories including the 1440-case Rust driver
 store/collection-api/tests/origin/edges.rs,362,test,replayed,3,oracle/origin.lsrk oracle/limit.py bulk.lsrk,4 MiB refusal replayed with grouped reads and a larger stack
 store/collection-api/tests/origin/seeds.rs,196,test,replayed,3,oracle/origin.lsrk,"Fault drivers call observed Rust origin, K compares uncorrupted operation results"
