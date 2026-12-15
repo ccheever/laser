@@ -24,6 +24,10 @@
       "exit": 0
     },
     {
+      "command": "node $ROOT/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-foliage --lib port_oracle::harvest",
       "exit": 0,
       "passed": 1,
@@ -36,12 +40,174 @@
     {
       "command": "$LASER test mutant0.lsrk",
       "exit": 1
+    },
+    {
+      "command": "$LASER test mutant1.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant2.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant3.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant4.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant5.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant6.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant7.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant8.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant9.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant10.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant11.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant12.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant13.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant14.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant15.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant16.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant17.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant18.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant19.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant20.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant21.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant22.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant23.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant24.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant25.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant26.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant27.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant28.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant29.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant30.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant31.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant32.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant33.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant34.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant35.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant36.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant37.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant38.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-foliage --no-fail-fast -p exact-game-storm",
+      "exit": 0,
+      "passed": 7,
+      "failed": 0
     }
   ],
   "lean": {
-    "approved": 0,
-    "residual": 0
+    "approved": 74,
+    "residual": 40
   },
-  "three_arm_tests": 9,
-  "refused_mutations": 1
+  "three_arm_tests": 26,
+  "refused_mutations": 39,
+  "integrated": {
+    "dependent": "exact-game-storm",
+    "passed": 7
+  }
 }
