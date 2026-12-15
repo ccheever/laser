@@ -158,15 +158,51 @@ def replay(code):
         sha256=hashlib.sha256(data.encode()).hexdigest())
 
 def cargo_tests(root,pkg,*flags):
+    if pkg==cfg["dependent"]: flags=(*flags,"--","--nocapture")
     r=run("cargo","test","--offline","--locked","--no-fail-fast","-p",pkg,*flags,cwd=root,allow=True)
     counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
     result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
+    if pkg==cfg["dependent"]:
+        result["readback_metrics"]=next((s for s in r.stdout.splitlines() if "storm 320x180 metrics:" in s),None)
+        if "software_vulkan" in info and not result["readback_metrics"]:
+            result["error"]="Storm returned before the Vulkan readback"
     if r.returncode or not counts:
         result["error"]=clean(r.stdout[-2000:])
     print(pkg,result,flush=True)
     return result
 
+def configure_vulkan():
+    # Use the caller's Vulkan installation first. On Linux without a loader,
+    # an already installed Playwright Chromium may provide software Vulkan.
+    if not sys.platform.startswith("linux"): return
+    selected=os.environ.get("SWIFTSHADER_DIR")
+    if selected:
+        directory=Path(selected).resolve()
+    else:
+        if os.environ.get("VK_DRIVER_FILES") or os.environ.get("VK_ICD_FILENAMES"): return
+        import ctypes
+        try:
+            ctypes.CDLL("libvulkan.so.1")
+            return
+        except OSError:
+            pass
+        cache=Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH",Path.home()/".cache/ms-playwright"))
+        versions=[p for p in cache.glob("chromium-*/chrome-linux*/vk_swiftshader_icd.json")
+                  if p.parents[1].name[9:].isdigit()]
+        if not versions: return
+        directory=max(versions,key=lambda p:int(p.parents[1].name[9:])).parent
+    manifest=directory/"vk_swiftshader_icd.json"
+    files=[manifest,directory/"libvulkan.so.1",directory/"libvk_swiftshader.so"]
+    info["software_vulkan"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    os.environ["VK_DRIVER_FILES"]=os.environ["VK_ICD_FILENAMES"]=str(manifest)
+    os.environ["LD_LIBRARY_PATH"]=os.pathsep.join(filter(None,[str(directory),os.environ.get("LD_LIBRARY_PATH")]))
+    for key in ["XDG_CACHE_HOME","XDG_RUNTIME_DIR"]:
+        d=work/key
+        d.mkdir(mode=0o700)
+        os.environ[key]=str(d)
+
 def integrated():
+    configure_vulkan()
     info["stock"]=cargo_tests(game,package)
     if not Path("oracle/adapter/lib.rs").exists(): return
     root=work/"copy"
