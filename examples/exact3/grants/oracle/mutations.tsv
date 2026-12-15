@@ -3,3 +3,5 @@ local.lsrk	if cloud: return false	if cloud: return true	test_gr_local_0
 local.lsrk	(v>>24)==127	(v>>24)==126	test_gr_local_1
 sha256.lsrk	if p>=56:	if p>56:	test_gr_nist
 sha256.lsrk	0123456789abcdef	0123456789abcdfe	test_gr_nist
+paths.lsrk	units>255	units>=255	test_gr_native_names
+paths.lsrk	if c==10: return 110	if c==10: return 116	test_gr_display

@@ -43,4 +43,34 @@ fn main() {
         data.push(next() as u8);
     }
     println!("1025 digests and encodings matched");
+    for i in 0..2048 {
+        let mut path=["c:/",r"\\?\d:\","doc:/","/","home:/","app:/","bundle:/","D:"][i%8].to_string();
+        for _ in 0..(next()%6) {
+            path.push_str(["a","ß","b💾","NUL","..","x:y","foo ","hello world","x\\y","雪","\n",""][next() as usize%12]);
+            path.push('/');
+        }
+        let mut buf=[0;1024];
+        for norm in [true,false] {
+            let result=ffi::gr_windows_path(path.as_bytes(),norm,&mut buf).unwrap();
+            match reference::WindowsPath::parse(&path,norm) {
+                Ok(w)=> {
+                    assert_eq!(result as usize,w.spelling().len(),"{path}");
+                    assert_eq!(&buf[..result as usize],w.spelling().as_bytes());
+                    for j in 0..=w.parts.len(){
+                        assert_eq!(ffi::gr_windows_prefix(&buf[..result as usize],j as u32).unwrap() as usize,w.prefix(j).len());
+                    }
+                }
+                Err(e)=>assert_eq!(result>>32,match e.to_string().as_str(){
+                    "not a native filesystem name"=>1,"filesystem name too long"=>2,
+                    "path must be a fully qualified local drive path"=>3,"path escapes its drive root"=>4,_=>panic!("{e}")},"{path}"),
+            }
+        }
+        let n=ffi::gr_path(path.as_bytes(),&mut buf).unwrap();
+        if let Some(p)=reference::PathPrefix::new(&path) {
+            let mut dst=[0;1024];
+            let m=ffi::gr_display(&buf[..n as usize],&mut dst).unwrap();
+            assert_eq!(&dst[..m as usize],p.to_string().as_bytes(),"{path}");
+        } else {assert_eq!(n,u32::MAX,"{path}");}
+    }
+    println!("2048 paths matched");
 }
