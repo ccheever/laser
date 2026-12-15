@@ -44,7 +44,8 @@ done
 This native check joins the implementation, loads the committed vectors
 and uses a C driver to call K. The full check also runs three-arm replay
 and requires the fixed negative tests to compile and fail as expected.
-See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalent edits.
+[The fault ledger](oracle/faults.tsv) maps each initial survivor to a
+test or to [the equivalence notes](mutation-survivors.tsv).
 
 ## Interface and ownership
 
@@ -95,8 +96,8 @@ projects private counters into the unchanged unit tests. Geometry, paint,
 sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
-There are 2,036 lines of local engine K. Scaffolding consists of 720 lines
-under oracle/adapter and 1,127 lines in check.sh and the top-level oracle
+There are 2,036 lines of local engine K. Scaffolding consists of 721 lines
+under oracle/adapter and 2,061 lines in check.sh and the top-level oracle
 Rust, Python, JS and K sources, including the two compiler reproducers.
 Counts exclude vectors, mutation data, generated bindings, vendored code
 and the separate dash port.

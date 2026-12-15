@@ -100,8 +100,8 @@ literals. Explicit f32 complements in interpolation restored intermediate
 rounding. Four invalid texture maps still produced a different quiet NaN
 sign. Encoding the pinned invalid result as raw bits fixed those samples.
 
-Three-arm testing replays 303 compact sessions, 34 solids
-and the private tests. Session selection excludes the large hostile
+The 429 three-arm tests cover 305 compact sessions (382 callbacks),
+34 solid vectors, 33 boundary groups and 57 private checks. Session selection excludes the large hostile
 streams, unit exchanges and multi-list callbacks, and samples repeated
 opcode failures. The full streams run on native. Hashes can collide and
 the shader probes constrain only their coordinates. The integration and
@@ -137,6 +137,9 @@ missing-gradient query returns a K sentinel that the binding converts
 back to the Rust indexing panic. The boundary probe checks this on both
 trees. It also duplicates an empty centreline with usize::MAX credit.
 The K copy operation now separates failure from the returned allowance.
+A first archive failed Rust compilation with E0502. Checking the image
+handle in an argument closure borrowed the context also lent to K.
+Converting the handle before taking the mutable loan fixes the conflict.
 K handles the fieldless Exhausted conversion. Opcode names and Debug
 string quoting still use the host's dependency and formatting APIs.
 
@@ -145,6 +148,26 @@ failed draws and cache invalidation. The tests in oracle/edges.lsrk cover
 small allocation loans, callback replies, exact scalar and shader edges,
 failure ordering and the internal graph. The diagnostics table checks
 message bytes independently of the status probes.
+
+## Fault seeding
+
+The first pass used kmutate with seed 1 and 40 edits per local K
+implementation file. It tested a fresh copy for every edit. The native
+command joins the K from that copy, replays the committed vectors and
+runs the private probes. The first two files used the K-only driver.
+Later copies moved test dispatch into a C main to reduce compilation
+time. The comparison and all engine work still run in K.
+
+The 14 first passes rejected 510 out of 560 faults with zero timeouts.
+The test set grew during the runs. The initial survivors and their
+resolution are in oracle/faults.tsv. Reapplying those 50 edits with
+the added tests rejected 42. Capacity tests target the corresponding
+expressions in cp_capacity_for after its extraction. The other eight
+edits preserve results as described in mutation-survivors.tsv. Two
+of those may scan extra empty rows. This comparison observes results
+and point charges, and does not check performance equivalence. The
+native mutation command treats a compiler refusal or checked trap as
+a rejection. The separate fixed mutation suite requires test failures.
 
 ## Timing and memory
 
