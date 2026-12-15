@@ -33,7 +33,7 @@ for row in records():
     op,a,b,w=row
     if op and len(a)+len(b)+len(w)<4000:
         for label,_,_,x,needle in edits:
-            if x==op and (x!=18 or w==bytes([1])) and needle in a+b and label not in small:
+            if x==op and (x!=10 or w[0]==0) and (x!=18 or w==bytes([1])) and needle in a+b and label not in small:
                 small[label]=row
 results=[]
 for label,old,new,op,_ in edits:
