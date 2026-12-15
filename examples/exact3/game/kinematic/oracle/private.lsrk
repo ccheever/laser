@@ -395,3 +395,25 @@ fn audit_math_text() -> bool:
 	if gm_pose_text(edit dst: buf.as_mut_slice()).status!=0 or not buf.as_slice().eq_at(0,b"fn exact_pose_mix"): return false
 	if gm_ramp_text(edit dst: buf.as_mut_slice()).status!=0 or not buf.as_slice().eq_at(0,b"fn ramp_height"): return false
 	return gm_sampling_text(edit dst: buf.as_mut_slice()).status==0 and buf.as_slice().eq_at(0,b"fn exact_track_started")
+
+fn audit_refusal_precedence() -> bool:
+	let z=gm_v3_zero()
+	let bad=GMV3(x: f32_from_bits(0x7fc00000), y: 0.0, z: 0.0)
+	let valid=kin_character_new(radius: 1.0, height: 2.0)
+	var c=valid
+	c.radius=0.0
+	if kin_refusal(c:, motion: bad, present: false, parent: true, transform: false)!=321: return false
+	if kin_refusal(c:, motion: bad, present: true, parent: true, transform: false)!=320: return false
+	if kin_refusal(c: valid, motion: bad, present: true, parent: true, transform: false)!=322: return false
+	if kin_refusal(c: valid, motion: z, present: true, parent: true, transform: false)!=323: return false
+	if kin_refusal(c: valid, motion: z, present: true, parent: false, transform: false)!=324: return false
+	c=valid
+	c.skin=c.radius
+	if kin_refusal(c:, motion: z, present: true, parent: false, transform: true)!=320: return false
+	c.skin=f32_from_bits(0x3f7fffff)
+	c.slope=f32_from_bits(0x3fc90fda)
+	if kin_refusal(c:, motion: z, present: true, parent: false, transform: true)!=0: return false
+	c.slope=kin_right
+	if kin_refusal(c:, motion: z, present: true, parent: false, transform: true)!=320: return false
+	if kin_limit(saved: 3, delta: 1, most: 3, early: false)!=4: return false
+	return kin_register(most: 0, bodies: true, riding: true)==4
