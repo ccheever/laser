@@ -4,12 +4,12 @@ engine/core-eval/src/callback.rs,149,src,complete,3,callback.lsrk,Frame and pred
 engine/core-eval/src/calls.rs,547,src,complete,3,calls.lsrk decimal.lsrk vendor/base/libm/trig.lsrk vendor/base/libm/elementary.lsrk vendor/base/text.lsrk wire.lsrk routes.lsrk redirect.lsrk,K roster and typed redirects. Host supplies clock and geometry. Base 006 sin and cos checked against libm on a million inputs each. All scalars checked for case.
 engine/core-eval/src/expressions.rs,350,src,complete,3,expressions.lsrk lib.lsrk,All operators. Checked lexical cut.
 engine/core-eval/src/format/locale.rs,479,src,complete,3,locale.lsrk format.lsrk,CLDR templates grouping plurals and wall time.
-engine/core-eval/src/format/mod.rs,701,src,complete,3,format.lsrk numbers.lsrk decimal.lsrk locale.lsrk,Date and digits with built-in English table and plan selection.
-engine/core-eval/src/lib.rs,1083,src,complete,3,lib.lsrk types.lsrk wire.lsrk expressions.lsrk value.lsrk traps.lsrk handles.lsrk debug_ranges.lsrk,"K selects handlers and atomic operand widths. Indexed causes preserve optional full PCs. Growable type checks. Adapter supplies Scope, storage, Reader cursor and handler symbols."
+engine/core-eval/src/format/mod.rs,701,src,partial,3,format.lsrk numbers.lsrk decimal.lsrk locale.lsrk,G3 November formatter boundary unguarded.
+engine/core-eval/src/lib.rs,1083,src,partial,3,lib.lsrk types.lsrk wire.lsrk expressions.lsrk value.lsrk traps.lsrk handles.lsrk debug_ranges.lsrk,W1 public wide fields panic in adapter. G1 G5 G6 unguarded.
 engine/core-eval/src/lists.rs,325,src,complete,3,lists.lsrk value.lsrk handles.lsrk,Counted prefix values and stable merge with caller scratch.
-engine/core-eval/src/native_props.rs,347,src,complete,3,native_props.lsrk record.lsrk,Schema JSON and typed traversal in K with borrowed scratch.
+engine/core-eval/src/native_props.rs,347,src,partial,3,native_props.lsrk record.lsrk,G2 raw control-byte schema rejection unguarded.
 engine/core-eval/src/record.rs,74,src,complete,3,record.lsrk value.lsrk numbers.lsrk,Growable K traversal with caller scratch. Streaming quote and numeric writes. Nested through depth 130 in integration.
-engine/core-eval/src/strings.rs,444,src,complete,3,strings.lsrk strings_test.lsrk,Quadratic limit case via native differential. Borrowed destination and split endpoints.
+engine/core-eval/src/strings.rs,444,src,partial,3,strings.lsrk strings_test.lsrk,G4 quadratic precheck boundary under review.
 engine/core-eval/tests/format_locales.rs,263,test,replayed,3,oracle/replay.lsrk,14252 evaluator calls through replay and the live adapter. Contract table provenance assertions stay Rust.
 engine/core-eval/tests/record.rs,57,test,replayed,3,oracle/replay.lsrk,All record and prop outputs including offsets.
 engine/core-eval/tests/untrusted.rs,290,test,replayed,3,oracle/wire.lsrk oracle/replay.lsrk,Wire cases including both filter runs and slot read counts. Adapter restores expected panics.
