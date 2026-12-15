@@ -476,7 +476,7 @@ have 11,569 lines. The 29 test files without full replay have 9,780.
 The count in the original assignment included an empty segment after
 each final newline. No path was removed.
 
-The first archive stopped with `AssertionError: if lo>=budget:`.
+The first checkout audit archive stopped with `AssertionError: if lo>=budget:`.
 Widening the hit budget had changed the spelling of the comparison.
 The seeded mutation now changes the same inclusive guard using the
 widened operand. A separate K-only experiment omitted every previous
@@ -526,3 +526,19 @@ zero, median times were 469,458 ns for Rust and 772,541 ns for K.
 All paired checksums agreed. Peak RSS of the combined child was
 2,015,232 bytes. The driver uses the child resource counters, converting
 Linux KiB to bytes. These measurements are from macOS arm64.
+
+
+The expanded sample exposed a heap cursor mutation that stopped
+making progress on an empty heap. The private test now checks the first
+comparison of a six-element heap before running the empty case. A
+second finding concerned two less-than comparisons on a single line
+of contact reconciliation. Comparing the low handles inclusively can
+invert the event order for a shared low handle. A test checks both
+events in that order. Comparing the high handles inclusively is
+equivalent because an identical pair has already continued. Separate
+lines now give those mutations distinct identities in the audit.
+
+The aa1a78cb3 merge refreshed the game/core snapshot. All 250 game
+sources and three base files match their source snapshots. The runtime
+manifest still uses game/core page registration. The additional files
+do not supply the missing tier-specific transactions or map keys.

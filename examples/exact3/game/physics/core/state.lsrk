@@ -75,7 +75,8 @@ pub fn pc_contacts(before, after: Slice[u64], edit events: Slice[u64]) -> u32:
 				i=i+%2
 				j=j+%2
 				continue
-			ended=x<y or (x==y and a<b)
+			let low_before=x<y
+			ended=low_before or (x==y and a<b)
 		if events.len-%at<3: return 0xffffffff
 		if ended:
 			events[at]=before[i]

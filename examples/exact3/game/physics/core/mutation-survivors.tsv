@@ -22,3 +22,4 @@ boundary.lsrk	27	>	>=	When bodies equals total the extra assignment leaves total
 tier_query.lsrk	15	0	1	co_allows examines only bits 16 and 32 in seeds. Both 0 and 1 leave both clear.
 turning.lsrk	83	>	>=	When clock minus 65535 equals limit the extra assignment writes the same limit.
 state.lsrk	55	<=	<	When count equals limit the unchanged subtraction returns zero, the same as the early return.
+state.lsrk	79	<	<=	The high handles are compared only when x equals y. Equal high handles have already continued, so a and b differ here.

@@ -177,10 +177,10 @@ The adapter is the executable specification of the Rust projections.
 
 ## Scaffolding
 
-The 3,486 implementation lines exclude vendor files and scaffolding.
+The 3,487 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
 programs use 1,274 lines. The adapter uses 500 Rust and 1,007 Python
 lines. Build, traversal and evidence scripts add 990 Python lines.
-The checks use 1,357 K lines including shape fixtures, eight lines of
+The checks use 1,359 K lines including shape fixtures, eight lines of
 JavaScript and 19 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

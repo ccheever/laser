@@ -33,6 +33,8 @@ pub fn test_extra_batches() -> bool:
 	return true
 
 pub fn test_extra_boundary() -> bool:
+	var heap=pc_heap_begin(6)
+	if pc_heap_advance(edit h: heap, less: false)!=2 or heap.a!=2 or heap.b!=5: return false
 	if pc_counting_bytes(span: 2, bodies: 3, rows: 1, islands: true)!=20: return false
 	var word: FixedArray[u32, 1]=fixed_new()
 	var scratch: FixedArray[u32, 1]=fixed_new()
