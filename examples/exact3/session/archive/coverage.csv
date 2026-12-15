@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/abandoned.rs,980,src,partial,2,filters.lsrk ring.lsrk spill.lsrk,K owns RAM rotation and lookup over completed row projections. Wire and host integration pending
+session/src/abandoned.rs,980,src,partial,2,filters.lsrk ring.lsrk spill.lsrk pool.lsrk schema.lsrk encode.lsrk decode.lsrk,K owns row allocation and payload storage plus lookup rotation and JSON. Rust lends contiguous buffers and caches get_ram projections and performs OS requests. Full suite fails on stock too
