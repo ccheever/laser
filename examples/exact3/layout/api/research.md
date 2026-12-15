@@ -516,3 +516,11 @@ to core/budget.lsrk (13) and core/pages.lsrk (6). In core/lib.lsrk ten
 of 14 faults failed the check. The other four select between equivalent
 seed constructors. See mutation-survivors.tsv. All three unchanged
 controls passed and none of these 33 mutants timed out.
+
+The host audit rejected 39 of 40 seeds. Removing the entire guard in
+la_host_padding survived because every absent reply in the public vectors
+was zero-filled. The new private case puts 19 raw units in a skipped Auto
+slot and in an absent intrinsic reply. Both must contribute zero. The case
+also exercises an actual 19-unit answer. A focused run passed 19/19 private
+checks across all three arms. The original seed and both single-clause
+deletions now fail one test each with 18 passing controls.
