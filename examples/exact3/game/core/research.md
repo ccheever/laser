@@ -2051,3 +2051,30 @@ a draw before returning the record. The first chance run rejected
 three-byte leading value and every zero field on both error paths.
 The revised sweep rejected all 160 edits with zero timeouts. The
 clock survivor is recorded in base/mutation-survivors.tsv.
+
+## Setup and tick through the queued argument record
+
+[observed] Scene from examples/physics_baseline.rs, Field from
+tests/present_cost.rs, Ordinary from tests/content.rs and Example
+from tests/scratch.rs select four closed implementations. A persistent
+tag selects the game. A named operation creates Field rows and Blob
+words and another updates the Field values. Only the prefix selected
+by the K count is active. The Blob representation trades memory for
+a uniform row type. It takes eight bytes per logical byte here.
+
+[observed] Eleven simulations, twelve observations of four fields
+each, gave 528 words identical to the Rust games on native and Wasm.
+The harness rejected both omitting the call and replacing a returned
+word. All three K tests passed every native arm and Wasm with 37/80
+approved on both targets and 43 residual checks. The first automatic
+run rejected 180/181. A small arena and a low configured limit can
+both reject a setup. Give the arena room while setting the limit to
+zero so omitting the policy check becomes observable.
+The new test distinguished those paths. All 181 changes were
+refused on the repeat sweep, with no timeouts. This addresses one
+dependency on eight partial files totaling 4,597 lines. The exact
+group changes are in LEAD-NOTES.md. No group row was promoted.
+The joined build at core.qoH2H3m4 approved 7,014/12,697 on native
+and Wasm with 5,683 residual checks per target. The 542,358-byte
+module exported all 825 public entries. This shared provider has no
+host-facing production entry. Use it through the simulation root.

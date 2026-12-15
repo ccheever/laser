@@ -37,6 +37,7 @@ bash oracle/base/record.sh "$out"
 bash oracle/base/arguments.sh "$out"
 bash oracle/base/payload.sh "$out"
 bash oracle/base/declaration.sh "$out"
+bash oracle/base/calls.sh "$out"
 bash oracle/base/compare.sh "$out"
 cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests,section_tests}.lsrk \
     oracle/base/blocks.lsrk > "$out/tests.lsrk"

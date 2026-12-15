@@ -164,3 +164,26 @@ After full success clear displaced values. Read before only when the
 slot's changed serial equals the requested presentation and before has
 a live token. Reuse an idle declaration for the next presentation of
 that key. The linear fallback serves small tables or a stale hint.
+
+## Setup and tick
+
+Import shared/calls.lsrk and GcQueuedArgs from arguments.lsrk.
+Keep one GcGameCalls and one Arena[u64] in each simulation root.
+The first count words are live. Spare words need no cleanup. Do
+not share the writable arena with another game or use it for the
+queued argument rows.
+
+| Name | Contract |
+|---|---|
+| GcGameCalls, gc_calls_new | Start a game at tick zero with a configured row limit. Closed tags are 0 Scene, 1 Field, 2 Ordinary and 3 Example. |
+| gc_calls_setup | Takes the setup argument at tick zero. Creates the Field values, Ordinary byte values or Example total. Idempotent refusal once ready. |
+| gc_calls_tick | Takes admitted, unpaused arguments. Requires count within the row arena. Advance logical time only on success. |
+
+Both calls return 1 on success, 2 on arithmetic failure, 3 on
+invalid arguments or lifecycle and 4 on exhaustion. Discard or
+poison a root on 2. Earlier row edits can already be visible. A
+failed reservation leaves only spare storage. Scene accepts unit
+encoded as zero, Field and Ordinary take unsigned 32-bit counts and
+Example takes a boolean word. Ordinary uses one u64 per logical byte.
+These tags cover the named game implementations only. A new game
+needs its own body and checked registration.

@@ -88,3 +88,20 @@ if (name === 'declaration') {
   }
   console.log('Wasm matched', values.length, 'Rust declaration observations')
 }
+
+if (name === 'calls') {
+  const values = readFileSync(new URL('../oracle/base/calls.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  const inputs = [[0, 0], ...[0, 1, 7, 64].flatMap(n => [[1, n], [2, n]]), [3, 0], [3, 1]]
+  assert.equal(values.length, inputs.length * 48)
+  for (const [i, [game, arg]] of inputs.entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 48, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 48 * 8).fill(0xff)
+    assert.equal(k.laser_gc_calls_trace(game, BigInt(arg), ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 48)], values.slice(i * 48, i * 48 + 48))
+  }
+  console.log('Wasm matched', values.length, 'Rust setup and tick observations')
+}

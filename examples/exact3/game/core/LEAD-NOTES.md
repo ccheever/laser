@@ -2057,3 +2057,47 @@ select the four current files from base/join together, in manifest
 order. A direct inclusion of current/text.lsrk alone misses the three
 text primitives and base_digits. The old paths remain available to
 independent group checks until those checks migrate.
+
+## Setup and tick callbacks
+
+### History
+
+For src/sim.rs replace the stored setup and tick pointers for the
+four games in EXPORTS.md with GcGameCalls from shared/calls.lsrk.
+Keep the same tag on restore. Create with gc_calls_new, call
+gc_calls_setup on the setup argument, then use gc_args_admit from
+shared/arguments.lsrk and pass the new current value to gc_calls_tick.
+Return the result before advancing any external clock. A 2 must take
+the poison path in tests/poison.rs. Keep tests/edges.rs open for
+the unbound game and error callbacks. Do not silently run Scene.
+
+### Content
+
+In src/content.rs and tests/content.rs bind Ordinary to 2 in
+shared/calls.lsrk. Pass Args.bytes to gc_calls_setup as a word. Read
+the first count rows as the Blob values and call gc_calls_tick
+with the admitted argument. The four sizes including zero in
+oracle/base/calls.rs exercise the original game. Content claims and
+the alternate setup that omits content still need their own checks.
+
+### World
+
+For tests/scratch.rs bind Example to 3 in shared/calls.lsrk and
+compare total after setup and each gc_calls_tick. Keep leaking scratch
+separate from the buffer reset at each tick. For tests/dense.rs and
+tests/dense/twins.rs use the same named-operation pattern to bind
+the ordinary and dense Twins variants to their corresponding K
+traversals. Neither is Field. Preserve the existing shared look
+publication, the change sets, the poison test and observer order.
+
+### Pages
+
+Both initial combined runs reached the same unmodified release
+assertion. At the pinned Rust revision game/store/src/column/codec.rs
+lines 176–184 read the four copy counters only with debug_assertions.
+The other branch explicitly uses (0, 0, 0, 0). The unconditional
+game/core/tests/cow_paging_020.rs test at lines 67–68 then expects
+hot_512.pages_copied == 16 at line 101. This explains the stock and
+integrated failures. Keep both results and the assertion. This needs
+an upstream decision on release counter availability. The debug test
+already exercises the actual counts.
