@@ -11,6 +11,15 @@ pub(super) fn checks() {
             Insets{left,right:0.0,top:0.0,bottom:0.0},Vec2::ZERO,Vec2::new(dx,0.0));
         crate::row("zeroanchor",&[width.to_bits(),left.to_bits(),dx.to_bits(),p.x.to_bits(),u32::from(crate::last_zero())]);
     }
+    for (extent,inset,length) in std::hint::black_box([
+        (3.0f32,1e-8f32,3.0f32), (3.0,-1e-8,3.0), (3.0,1e-7,3.0),
+        (16777216.0,0.25,16777216.0), (4.0,0.25,3.0),
+    ]) {
+        let p=HudAnchor::Center.place(Size{width:extent,height:extent},
+            Insets{left:inset,right:0.0,top:inset,bottom:0.0},
+            Vec2::new(length,length),Vec2::ZERO);
+        crate::row("centering",&[extent.to_bits(),inset.to_bits(),length.to_bits(),p.x.to_bits(),p.y.to_bits()]);
+    }
     for i in 0..9 {
         let anchor = [
             HudAnchor::TopLeft,
