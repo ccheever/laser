@@ -383,3 +383,17 @@ pub fn test_forma_theme_nested_reply() -> bool:
 	let b=forma_twstep(s:,tab: tab.as_slice(),edit memo: memo.as_mut_slice(),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice())
 	if b!=1 or pool.as_slice().read_u32_le(1)!=1: return false
 	return pool.as_slice().eq_at(9,b"its `var()`s write out past 64 KiB")
+
+// A short write is retriable. A completed error belongs to every
+// suspended reference, at that reference's caller depth.
+@export_abi
+pub fn test_forma_theme_cached_error() -> bool:
+	var memo: FixedArray[u32,103]=fixed_new()
+	let root=forma_twpush(id: 1,depth: 0,start: 0,edit memo: memo.as_mut_slice())
+	let first=forma_twpush(id: 2,depth: 1,start: 0,edit memo: memo.as_mut_slice())
+	let second=forma_twpush(id: 1,depth: 2,start: 0,edit memo: memo.as_mut_slice())
+	if forma_twabort(at: FORMA_SHORT,edit memo: memo.as_mut_slice())!=FORMA_SHORT: return false
+	if memo[72]!=0 or memo[87]!=0: return false
+	if forma_twabort(at: 3,edit memo: memo.as_mut_slice())!=3: return false
+	if memo[72]!=3 or memo[87]!=3: return false
+	return memo[71]==0 and memo[88]==0 and memo[70]==0

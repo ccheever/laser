@@ -30,3 +30,4 @@ themes/owners.lsrk	81	true	false	The registration result is unused. The table re
 themes/shadow.lsrk	58	found==0	false	A missing reference encodes zero start and end. The ensuing lookup of an empty string misses since every indexed CSS variable begins with two hyphens. The next guard skips the same edge.
 themes/slots.lsrk	41	wild!=0	true	When wild is zero the namespace table is empty. Every lookup in twqueue misses and its cursor stays unchanged. The guard only saves work.
 themes/compose.lsrk	54	p==FORMA_SHORT	false	The returned cursor stays short. All later failures forward it through the group report. A later success passes it to forma_write and exits at the header guard before lending a tail.
+themes/memo.lsrk	29	>	>=	At equality the assignment sets the length to the identical room value. Every other input follows the same branch.

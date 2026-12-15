@@ -209,3 +209,5 @@ expand	written_chain	past 16"	past 17"
 expand	expand_work	if memo.len<71 or	if memo.len<72 or
 expand	substitution_tag	take(size-4),tag: 1	take(size-4),tag: 0
 compose	type_join_limit	if s.read_u32_le(head)==2 and forma_twpast(size)	if false
+memo	cache_depth	return 71+16*(id-1)+depth	return 71+16*(id-1)+0
+memo	error_cache	if at==FORMA_SHORT: return at	if true: return at

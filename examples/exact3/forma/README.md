@@ -376,7 +376,7 @@ exchange only.
 |---|---:|
 | Rust boundary and callback adapter | 492 |
 | Input packets, Rust examples and stress tests | 1018 |
-| K replay | 456 |
+| K replay | 470 |
 | Python setup, case transcripts and binding checks | 399 |
 | Shell launcher | 14 |
 
