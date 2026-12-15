@@ -114,20 +114,21 @@ would be worth measuring before changing the compiler.
 
 The final table includes every direct invocation observed from the
 original lower tests and five constructed families. Capture observed
-48,456 calls. A second independent capture compared byte for byte with
-the 9,741 distinct committed vectors. Cases include edit fixture values,
+48,469 calls. A second independent capture compared byte for byte with
+the 9,754 distinct committed vectors. Cases include edit fixture values,
 neighbors of 4.0, nonfinite numbers and a sequence starting from seed
 71. The remaining generators enumerate style, shape, layout, path,
 shadowing, alias, index and guard cases. All twelve diagnostic codes
 appear among the expected answers. Capture deduplicates whole calls
 while retaining the full order and multiplicity within each result.
 
-All 260 batches and 15 additional private checks passed on native,
+All 263 batches and 37 additional private checks passed on native,
 ASan/UBSan, Pilot and freestanding Wasm in Node. Private checks include
-short capacity and retry for every operation, empty input, broken row
-links, bad offsets, invalid UTF-8 and an unknown operation. Native Lean
+zero, one byte short, exact and ample capacity for every operation.
+They also cover empty input, broken row links, bad offsets, invalid
+UTF-8, unknown operations, missing envelopes and drag property limits. Native Lean
 approved 1,821 sites with 655 residual. Wasm including tests approved
-2,158 with 677 residual. The marks certify individual checks. The
+2,344 with 677 residual. The marks certify individual checks. The
 boundary still assumes producer-correct typed rows and service replies.
 
 All 18 manual faults produced a false result on all three builds. For
@@ -135,9 +136,16 @@ each fault `oracle/faults.py` copies the changed function and its callers,
 renames them independently and runs that operation's original cases.
 A compile failure cannot satisfy this check. The separate [kmutate
 sample](oracle/kmutate.tsv) refused one change per implementation file
-with seed 1116. Those samples span the individual checkpoints. A change
-inside `1..<n` in the container file produced invalid syntax. The
-independent container fault inverts a grid decision and does execute.
+with seed 1116 except for container, which uses 42. The first
+container seed changed range syntax. The new one changes a numeric
+comparison. All 15 samples now compile and fail at run time.
+
+The first access sample set the known-row early return unconditionally.
+It survived a run restricted to container visitors. Adding operations
+14 and 15 to that sample brought in 202 projections returning one or
+more ordinals. With the same seed, five of the 30 tests failed on all
+three arms. The full gate already includes those operations.
+
 The samples are limited. They cannot establish that every possible
 branch or arbitrary producer tree is covered.
 
@@ -167,3 +175,34 @@ I separately ran the generated integration workspace's original
 three full-width tests passed in 162.86 s and the trace recorded four
 additional horizontal-flex calls. These cases are separate from the
 default Cargo and harvest counts.
+
+## Independent replay preparation
+
+The first runtime trace reached 147 of 150 layout functions. The old
+next-sibling helper had no callers. Removing it and exercising class
+styles and overlapping pairs of templates brought the trace to 149
+of 149. Run `python3 oracle/reached.py` after the gate to repeat this
+diagnostic. It inserts counters in a scratch copy of emitted C and
+uses the committed input list. The release library, three execution
+arms and Wasm replay use unmodified compiler output.
+
+The private ABI is the only byte entry to this group. Its input is a
+loan of a typed tree. Rust has no corresponding raw buffer API. One
+million seeded choice trees compared ordered diagnostic content with
+the unmodified Rust multiplier. Another million broken projections
+tested invalid root tags, subtree ends, parent IDs, lengths and UTF-8.
+The generated decimal comparison against Rust parsing gave 243,757
+errors in a million cases, all matched. It checks NaNs by class and
+other values by bits. The seed and counts are in the evidence.
+
+The first short-buffer check with slot 31 on a drag handle failed
+on all three arms. It returned retry while writing an earlier warning.
+Validation now checks the property indices before visiting any paths.
+The focused comparison went from 42/43 to 43/43. Rust supplies slots
+0 through 30 in the committed examples. The Rust drag path's
+`split_last().unwrap()` follows the push of the current handle and
+has no empty-path caller. No reachable public panic was found in the
+assigned visitors. The adapter checks the combined row and text byte
+count before building the projection and reserves the top two reply
+lengths for invalid input and retry. Overflow tests use arithmetic on
+the limiting values without an allocation of that size.
