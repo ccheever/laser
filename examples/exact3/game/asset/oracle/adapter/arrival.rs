@@ -148,6 +148,7 @@ impl Arrival {
         bound: u32,
         models: bool,
     ) -> Result<Self, Refused> {
+        crate::count(catalogue.len())?;
         let mut s = [0; 16];
         let mut sizes = [0; 4];
         let (mut order, mut slots) = (vec![], vec![]);

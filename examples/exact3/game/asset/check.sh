@@ -41,6 +41,7 @@ rustc "${args[@]}" oracle/adapter/probe.rs -o "$S/probe"
 python3 oracle/harvest.py
 rustc "${args[@]}" oracle/vectors.rs -o "$S/vectors-bin"
 "$S/vectors-bin" > "$S/vectors"
+python3 -c 'from pathlib import Path;import gzip,os;assert gzip.decompress(Path("oracle/vectors.gz").read_bytes())==(Path(os.environ["S"])/"vectors").read_bytes(),"Rust vector drift"'
 python3 oracle/replay.py
 "$LASER" test "$S/suite.lsrk" --target=native64 | tee "$S/test.log"
 for target in native64 wasm32; do

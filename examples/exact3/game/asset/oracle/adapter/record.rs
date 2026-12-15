@@ -35,6 +35,7 @@ pub struct PictureRecord<'a> {
     info: [u32; 12],
 }
 fn open_picture(data: &[u8], seed: u32) -> Result<PictureRecord<'_>, Refused> {
+    crate::count(data.len())?;
     let mut info = [0; 12];
     result(k::ga_picture(data, seed, &mut info).unwrap())?;
     Ok(PictureRecord {
@@ -107,11 +108,15 @@ pub fn write_picture(
     cut: Cut,
     pixels: &[u8],
 ) -> Vec<u8> {
+    crate::count(pixels.len()).expect("pixel bytes");
+    if let Cut::Rects(r) = &cut {
+        crate::capacity(r.len(), 32, 28).expect("rectangle bytes");
+    }
     let (form, a, b, rects) = match cut {
         Cut::Grid { cols, rows } => (0, cols, rows, vec![]),
         Cut::Rects(r) => (
             1,
-            r.len() as u32,
+            crate::count(r.len()).expect("rectangle count"),
             0,
             r.iter().flat_map(rect_words).collect(),
         ),
@@ -133,7 +138,7 @@ pub fn write_picture(
     };
     let mut dst = vec![0; write(&mut []) as usize];
     write(&mut dst);
-    picture(&dst).expect("a picture record the reader refuses");
+    assert!(picture(&dst).is_ok(), "a picture record the reader refuses");
     dst
 }
 #[derive(Clone, Copy, Debug)]
@@ -144,6 +149,7 @@ pub struct SoundRecord<'a> {
     data: &'a [u8],
 }
 fn open_sound(data: &[u8], seed: u32) -> Result<SoundRecord<'_>, Refused> {
+    crate::count(data.len())?;
     let mut info = [0; 5];
     result(k::ga_sound(data, seed, &mut info).unwrap())?;
     Ok(SoundRecord {
@@ -173,9 +179,11 @@ impl SoundRecord<'_> {
 }
 fn pcm(rate: u32, channels: u8, samples: &[i16], packed: u32) -> Vec<u8> {
     let src = k::pcm_bytes(samples);
-    let mut dst = vec![0; src.len() + 16];
-    result(k::ga_write_sound(rate, channels.into(), packed, src, &mut dst).unwrap())
-        .expect("a sound record the reader refuses");
+    let mut dst = vec![0; crate::capacity(samples.len(), 2, 16).expect("sample size") as usize];
+    assert!(
+        result(k::ga_write_sound(rate, channels.into(), packed, src, &mut dst).unwrap()).is_ok(),
+        "a sound record the reader refuses"
+    );
     dst
 }
 pub fn write_sound(rate: u32, channels: u8, samples: &[i16]) -> Vec<u8> {
