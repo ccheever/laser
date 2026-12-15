@@ -872,7 +872,7 @@ for dependency status, reader imports and shared type decisions.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 
-The envelope group has 954 additional oracle lines, four launcher lines and a 39-line
+The envelope group has 990 additional oracle lines, four launcher lines and a 39-line
 Rust build-script I/O adapter. Its K generator runs in the root gate
 before compiling exact-plan. The check compares all three emitted
 files with the stock build and verifies that the crate and dependent

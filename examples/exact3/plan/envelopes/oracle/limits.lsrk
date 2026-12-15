@@ -32,6 +32,11 @@ pub fn test_plan_env_root() -> bool:
 	let n=plan_schema_read(input: data, edit ends: tape.as_mut_slice(), edit dst: buf.as_mut_slice())
 	if n<=0: return false
 	if plan_env_root(s: buf.as_slice().take(as_u32(n)), ends: tape.as_slice()): return false
+	if plan_env_root(s: b"", ends: tape.as_slice()): return false
+	var dst: Arena[u8]=arena_new(0)
+	var ends: FixedArray[u32, 3]=fixed_new()
+	if plan_collection_schema(data:, regions: 3, edit dst:, edit ends: ends.as_mut_slice()): return false
+	if dst.len!=0 or ends[0]!=0 or ends[1]!=0 or ends[2]!=0: return false
 	let array=b"[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"
 	if not plan_schema_index(s: array, edit ends: tape.as_mut_slice()): return false
 	return not plan_env_root(s: array, ends: tape.as_slice())
