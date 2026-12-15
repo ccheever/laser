@@ -13,6 +13,12 @@ def order_module(original):
 def poses_module(original, endpoints=False):
     adapter=Path(__file__).resolve().parent/'adapter'
     if endpoints:
+        original=(original[:original.index('impl Generations {')]+
+                  (adapter/'generations.rs').read_text().rstrip()[:-1]+original[original.index('    fn len(&self) -> u32 {'):])
+        original=(original[:original.index('impl Instances {')]+(adapter/'instances.rs').read_text()+
+                  original[original.index('/// Entity generations can be read'):])
+        original=original.replace('self.instances.data.fresh.contains(slot) {\n            return Pose::IDENTITY;',
+                                  'self.instances.data.fresh.contains(slot) {\n            return self.instances.data.resolve(slot,false,false,true);')
         original=(original[:original.index('#[inline(always)]\nfn encode_words')]+
                   (adapter/'endpoints.rs').read_text()+original[original.index('/// One range of slots'):])
         original=original.replace('pose.admitted()', 'admitted(pose)').replace('{Lerp, Pose','{Pose')

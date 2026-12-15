@@ -115,3 +115,23 @@ edits.extend([
     ('pose_word','dst[at]=as_u8(word&255)','dst[at]=as_u8(word&126)'),
     ('pose_short','at+3<src.len: dst[i]=src.read_u32_le(at)','at+4<src.len: dst[i]=src.read_u32_le(at)'),
 ])
+edits.extend([
+    ('pose_break','if first or breaks:', 'if first and breaks:'),
+    ('pose_now','plan[1]=now','plan[1]=now^1'),
+    ('pose_second','plan[2]=now^1','plan[2]=now'),
+    ('pose_settled','plan[3]=0','plan[3]=1'),
+    ('pose_pages','((count-1)>>12)+%1','((count-1)>>13)+%1'),
+    ('pose_turn','return (now^1)|2','return now^1'),
+    ('pose_stale','if stale: return 2','if stale: return 1'),
+    ('pose_identity','if fresh>0: return 3','if fresh>0: return 0'),
+    ('pose_latest','if before or pending:', 'if before:'),
+    ('pose_generation','if generation>=0xffffffff: return 0','if generation>=0xffffffff: return 1'),
+    ('pose_owner','held.owner==wanted.owner','held.owner==held.owner'),
+    ('pose_name','held.renderer==wanted.renderer','held.renderer==held.renderer'),
+    ('pose_drop','as_u64(users-1)<<32','as_u64(users)<<32'),
+    ('pose_side','return index|0x80000000','return index'),
+])
+edits.extend([
+    ('dirty_two','if count<2: return count','if count<=2: return count'),
+    ('dirty_nested','else if (current&0xffffffff)>(last&0xffffffff):','else if true:'),
+])

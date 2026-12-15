@@ -106,3 +106,76 @@ pub fn harvest_endpoints(){
         super::words("codec",&row);
     }
 }
+
+pub fn harvest_generations(){
+    for now in [0,1] {
+        for first in [false,true] {
+            for breaks in [false,true] {
+                for (slot,count) in [(1,1),(INSTANCE+1,1),(63,2),(4095,4097)] {
+                    if first && count!=1 {continue}
+                    let mut g=Generations::default();
+                    if now==1 {g.turn();}
+                    if first {g.fresh.update_run(slot,1,true);}
+                    let mut pose=Pose::IDENTITY;
+                    pose.translation.x=3.0;
+                    let n=if count==1 {g.write(slot,&pose,breaks)}else{
+                        g.write_entity_run(slot,count,breaks,|dst|{
+                            for item in dst.chunks_exact_mut(40){item.copy_from_slice(&encode(&pose));}
+                        })
+                    };
+                    let (a,b)=g.pair(slot);
+                    let row=[now,slot,count,first as u32,breaks as u32,n as u32,g.moving() as u32,
+                             g.set_visits as u32,g.mirror_writes as u32,a.translation.x.to_bits(),b.translation.x.to_bits()];
+                    super::words("generation",&row);
+                }
+            }
+        }
+    }
+
+    let mut p=Poses::default();
+    let key=(Some(ViewId(7)),Owner::Entity(exact_game_core::Entity{index:7,generation:1}));
+    let mut digest=0u64;
+    let mut feed=|word:u64|{digest=digest.wrapping_mul(1099511628211)^word;};
+    let mut seed=17u32;
+    for frame in 0..512u32 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        if frame%3!=0{p.turn();}
+        let slot=p.instances.acquire(&key);
+        assert_eq!(p.instances.acquire(&key),slot);
+        let run=p.instances.take_run(3,frame,0xabcdef015ab);
+        assert!(p.instances.named(run).is_some());
+        for other in [PoseRange{owner:frame+1,..run},PoseRange{generation:run.generation+1,..run},
+             PoseRange{len:1,..run},PoseRange{renderer:0,..run}]{
+            assert!(p.instances.named(other).is_none());
+        }
+        let mut pose=Pose::IDENTITY;
+        pose.translation.x=frame as f32+0.25;
+        feed(u64::from(p.latest(slot).translation.x.to_bits()));
+        if frame%7!=0 {feed(p.write(slot,&pose,false));}
+        feed(p.write(run.first+1,&pose,frame%2==1));
+        let at=seed%8192;
+        feed(p.write(at,&pose,frame%7==2));
+        feed(p.write_entity_run(4093,8,frame%5==0,|bytes|{
+            for part in bytes.chunks_exact_mut(40){part.copy_from_slice(&encode(&pose));}
+        }));
+        for id in [slot,run.first,run.first+1,at,4094,4099]{
+            feed(u64::from(p.latest(id).translation.x.to_bits()));
+            let (a,b)=p.pair(id);
+            feed(u64::from(a.translation.x.to_bits()));
+            feed(u64::from(b.translation.x.to_bits()));
+        }
+        feed(p.finish(frame%23==0,frame%11==0));
+        feed(p.holds(at) as u64);
+        feed(p.moving() as u64);
+        feed(p.now() as u64);
+        let c=p.counters();
+        for n in [c.0,c.1,c.2]{feed(n);}
+        p.instances.give_run(run);
+        p.instances.release(&key);
+        assert_eq!(p.slot(&key),Some(slot));
+        p.instances.release(&key);
+        assert_eq!(p.slot(&key),None);
+        if frame%61==23 {p.forget_entities();p.cover(16);}
+    }
+    super::words("stream",&[digest as u32,(digest>>32) as u32]);
+}

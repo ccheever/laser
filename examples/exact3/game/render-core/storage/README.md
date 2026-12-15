@@ -87,3 +87,15 @@ integer words cross the boundary. oracle/providers.py in the crate root
 imports the provider's unchanged type declarations, constants and the
 27 functions reachable from gm_admitted and gm_pose_lerp. This includes
 the exact generated lerp definition and its shader select helper.
+
+## Generations
+
+rc_poses_set chooses the two addressed mirrors, encodes the first-write
+break, and determines unsettled membership and work. rc_poses_turn and
+rc_poses_finish control rotation, pending copies and identity writes.
+rc_pose_read resolves the visible endpoint before settlement. The
+adapter transports the writer callback and directory loans. rc_pose_use,
+rc_pose_next and rc_pose_named validate reference and generation tokens.
+Scope lookup, key ownership, sparse page indexing and physical backing
+are still provided by Rust. The native differential harness also hashes
+512 frames of churn and checks stale range tokens and reference release.

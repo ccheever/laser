@@ -228,3 +228,16 @@ pub fn test_rc_query_refusals() -> bool:
 	if s[18]!=8704 or s[19]!=8707: return false
 	s[0]=77
 	return rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 1, first: 0, last: 0, key: 0)==7
+
+pub fn test_rc_heap_boundary() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,3]=fixed_new()
+	if rc_dirty_sift(edit runs: words.as_mut_slice(),root: 0,size: 4): return false
+	words[0]=0x0000000600000007
+	words[1]=0x000000020000000a
+	if rc_dirty_merge(edit runs: words.as_mut_slice(),count: 2)!=1: return false
+	if words[0]!=0x000000020000000a: return false
+	words[0]=0x000000090000000b
+	words[1]=0x0000000100000002
+	if rc_dirty_merge(edit runs: words.as_mut_slice(),count: 2)!=2: return false
+	return words[0]==0x0000000100000002 and words[1]==0x000000090000000b

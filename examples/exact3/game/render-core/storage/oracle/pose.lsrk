@@ -135,3 +135,68 @@ fn rc_replay_codec(v: Slice[u8]) -> bool:
 			if bytes[i]!=r[88+i]: return false
 		offset+=128
 	return true
+
+fn rc_replay_generation(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u32,6]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<44: return false
+		let now=r.read_u32_le(0)
+		let slot=r.read_u32_le(4)
+		let count=r.read_u32_le(8)
+		if not rc_poses_set(edit plan: plan.as_mut_slice(),now:,slot:,count:,first: r[12]!=0,breaks: r[16]!=0): return false
+		if plan[0]!=(slot&0x7fffffff) or plan[1]!=now: return false
+		if plan[3]!=r.read_u32_le(24) or plan[4]!=r.read_u32_le(28) or plan[5]!=r.read_u32_le(32): return false
+		if r.read_u32_le(40)!=1077936128: return false
+		if plan[2]==2:
+			if r.read_u32_le(36)!=0: return false
+		else:
+			if r.read_u32_le(36)!=1077936128 or plan[2]==now or plan[2]>1: return false
+		if (((plan[0]+%count)*%40)*%plan[5])!=r.read_u32_le(20): return false
+		offset+=44
+	return true
+
+pub fn test_rc_generation_limits() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32,6]=fixed_new()
+	if rc_poses_set(edit plan: p.as_mut_slice(),now: 0,slot: 0,count: 0,first: false,breaks: false): return false
+	if rc_poses_set(edit plan: p.as_mut_slice(),now: 1,slot: 2147483647,count: 2,first: false,breaks: false): return false
+	if rc_poses_turn(now: 0,reallocate: true)!=3 or rc_poses_turn(now: 1,reallocate: false)!=0: return false
+	if rc_poses_turn(now: 2,reallocate: false)!=0xffffffff: return false
+	if rc_poses_finish(pending: 1,fresh: 1,stale: true)!=2: return false
+	if rc_poses_finish(pending: 9,fresh: 1,stale: false)!=1: return false
+	if rc_poses_finish(pending: 0,fresh: 1,stale: false)!=3: return false
+	if rc_poses_finish(pending: 0,fresh: 0,stale: true)!=0: return false
+	if rc_pose_read(now: 0,slot: 0x80000013,before: false,pending: false,fresh: true)!=0xffffffffffffffff: return false
+	if rc_pose_read(now: 0,slot: 0x80000013,before: false,pending: true,fresh: false)!=0x100000013: return false
+	if rc_pose_read(now: 1,slot: 13,before: true,pending: false,fresh: true)!=13: return false
+	if rc_pose_read(now: 0,slot: 19,before: false,pending: false,fresh: false)!=19: return false
+	if rc_pose_cover(first: 1,second: 3,slots: 3)!=1: return false
+	if rc_pose_cover(first: 3,second: 1,slots: 3)!=2: return false
+	if rc_pose_cover(first: 1,second: 1,slots: 2)!=3: return false
+	var a: FixedArray[u8,40]=fixed_new()
+	var b: FixedArray[u8,40]=fixed_new()
+	if rc_pose_holds(a: a.as_slice(),b: a.as_slice(),identity: a.as_slice()): return false
+	b[39]=1
+	if not rc_pose_holds(a: b.as_slice(),b: a.as_slice(),identity: a.as_slice()): return false
+	return rc_pose_holds(a: a.as_slice(),b: b.as_slice(),identity: a.as_slice())
+
+pub fn test_rc_instance_tokens() -> bool:
+	facets no_gc
+	if rc_pose_use(slot: 7,users: 0,acquire: false)!=0xffffffffffffffff: return false
+	if rc_pose_use(slot: 7,users: 0xffffffff,acquire: true)!=0xffffffffffffffff: return false
+	if rc_pose_use(slot: 7,users: 1,acquire: true)!=0x200000007: return false
+	if rc_pose_use(slot: 7,users: 1,acquire: false)!=7: return false
+	if rc_instance_slot(index: 7,collide: false)!=0x80000007: return false
+	if rc_instance_slot(index: 7,collide: true)!=7: return false
+	if rc_instance_slot(index: 0x7fffffff,collide: false)!=0xffffffff: return false
+	if rc_pose_next(generation: 0xffffffff)!=0 or rc_pose_next(generation: 0xfffffffe)!=0xffffffff: return false
+	let a=RcPoseRange(first: 13,owner: 7,renderer: 0x100000000,len: 3,generation: 5)
+	if not rc_pose_named(held: a,wanted: a): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 7,renderer: 0,len: 3,generation: 5)): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 8,renderer: 0x100000000,len: 3,generation: 5)): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 12,owner: 7,renderer: 0x100000000,len: 3,generation: 5)): return false
+	if rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 7,renderer: 0x100000000,len: 4,generation: 5)): return false
+	return not rc_pose_named(held: a,wanted: RcPoseRange(first: 13,owner: 7,renderer: 0x100000000,len: 3,generation: 6))

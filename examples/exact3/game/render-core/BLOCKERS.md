@@ -197,3 +197,21 @@ and the final write after removal left one more. Lean reported
 site and another after the helper call take the allocator from 426/429
 to 429/429 with the rest of storage. Desired form uses the prefix
 bound once and retains the slice length across calls.
+
+### Endpoint and counter checks
+
+The K parser refuses a local named out with
+`[LSR0002] expected binding name; found out`. The replay uses output.
+
+```text
+pub fn rc_increment(users: u32) -> u32:
+	facets no_gc
+	if users>=0xffffffff: return 0
+	return users+1
+```
+
+In rc_pose_use and rc_pose_next, an equality guard against the unsigned
+maximum left `cannot prove users <= 4294967294` and
+`cannot prove generation <= 4294967294`. Using >= instead of ==
+closes both sites. The desired form recognizes that excluding the
+maximum of u32 proves room for the increment.

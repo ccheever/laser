@@ -28,3 +28,10 @@ Include every function provider in the join or import its declaration.
 Keep f32 literals in typed locals before arithmetic. The copies named
 in SILENT-FINDINGS.md are outside the current join. Recheck reachability
 before including a provider.
+
+## Integration at e1c90be60
+
+No additional group directories or requests were present. Math and
+manifest were refreshed. The joined math subset supplies gm_admitted
+and gm_pose_lerp, including their dependencies. Do not duplicate
+those declarations in a group.

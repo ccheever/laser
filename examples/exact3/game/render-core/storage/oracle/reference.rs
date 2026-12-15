@@ -16,6 +16,7 @@ fn main() {
     poses::harvest_pages();
     poses::harvest_runs();
     poses::harvest_endpoints();
+    poses::harvest_generations();
     order::harvest();
     order::exercise();
     order::decisions();

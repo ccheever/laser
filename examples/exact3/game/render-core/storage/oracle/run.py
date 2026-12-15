@@ -145,11 +145,16 @@ def check():
             continue
         assert 'FAIL test_rc_' in log,label
     assert not missed,missed
-    evidence=dict(host=platform.platform(),commands=commands,
-        exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-        compiler=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ.get('LASER_PIN','unknown'),
+    def pin(filename,key):
+        if 'KPORT' in os.environ:
+            return (Path(os.environ['KPORT'])/filename).read_text().strip()
+        return os.environ[key]
+    version=run('rustc','--version',cwd=game).strip()
+    assert version.startswith('rustc 1.100.1 ')
+    evidence=dict(host=platform.platform(),commands=commands,rustc=version,
+        exact3=pin('exact3-pin','EXACT3_PIN'), compiler=pin('compiler-pin','LASER_PIN'),
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
     print(evidence['rungs'])
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
