@@ -1,9 +1,9 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 game/host/src/anchors.rs,161,complete,anchors.lsrk,tests/anchors.lsrk and oracle/geometry.rs,K allocated row storage
 game/host/src/audio.rs,78,untouched,,,
-game/host/src/lib.rs,226,untouched,,,
+game/host/src/lib.rs,226,partial,bytes.lsrk placement.lsrk,tests/queue.lsrk,world dispatch and host types remain
 game/host/src/placement.rs,16,complete,placement.lsrk,oracle/check.rs,exact clamp
-game/host/src/queue.rs,269,untouched,,,
+game/host/src/queue.rs,269,complete,queue.lsrk,tests/queue.lsrk and oracle/queue.rs,device payload by value or opaque u64 identity
 game/host/src/record.rs,72,untouched,,,
 game/host/src/scale.rs,220,complete,scale.lsrk,tests/render_scale.lsrk and oracle/geometry.rs,split open protocol
 game/host/src/text.rs,18,untouched,,,
@@ -12,8 +12,8 @@ game/host/tests/drive.rs,1011,untouched,,,
 game/host/tests/interim/mod.rs,597,untouched,,,
 game/host/tests/interim/picture.rs,183,untouched,,,
 game/host/tests/laws/mod.rs,448,untouched,,,
-game/host/tests/mutations/mod.rs,309,untouched,,,
+game/host/tests/mutations/mod.rs,309,partial,tests/mutations.lsrk oracle/mutate.py,laser test,record limit remains
 game/host/tests/placement.rs,60,complete,tests/placement.lsrk,laser test,310 intervals and endpoints
 game/host/tests/render_scale.rs,52,complete,tests/render_scale.lsrk,laser test,both cases
-game/host/tests/review/mod.rs,1070,untouched,,,
+game/host/tests/review/mod.rs,1070,partial,tests/queue.lsrk tests/mutations.lsrk tests/render_scale.lsrk,laser test,world and record cases remain
 game/host/tests/stamps/mod.rs,154,untouched,,,
