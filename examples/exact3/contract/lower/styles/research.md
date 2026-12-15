@@ -61,3 +61,31 @@ space. This is a temporary projection. No expression is folded yet.
 Median K/Rust 1.60 (range 1.05–1.83), median Rust/Rust 1.00 (range
 0.71–1.03). The process peak was 1,536 KiB. Concurrent checks and
 the control spread limit the precision. No speedup claim.
+
+## Token and length projections
+
+The vendored kernel/style snapshot does not include
+style/theme/typeface.rs. The local type size and part-presence scan
+in type_tokens.lsrk is a temporary subset of typeface::parts. It
+consumes the base 004 floating-point and integer parsers. Type sizes
+accept parsed nonfinite numbers and weight is a u16. Atom lengths
+refuse nonfinite numbers and preserve the bit pattern of signed zero.
+Their strings use base_display with the Rust display mode. The keyframe
+theme projection is a string row followed by a boolean row for each
+theme entry. The first row carries the name and value. The second key
+is the optional role or empty, and its bit records whether the entry
+has slices. Only nonempty parts ever look up a role. The projection
+does no matching in Rust. No function-body constant folding is claimed.
+
+The expanded Rust probe initially failed with E0433 because the
+verbatim keyframe helper names crate::theme::ThemeEntry. Re-exporting
+the probe module at the root resolved it without changing Rust. The
+first K build rejected an unparenthesized shift before a comparison
+(LSR0010). Binding the shift in parentheses worked. The 30-file join
+then verified with 1,007/1,663 sites approved, 656 residuals, and
+passed 190 three-arm tests comparing 2,900 answers. The two new rows
+remain partial, and the earlier atom word claim still applies only to
+splitting until the new length probes complete mutation testing.
+
+The optimized Wasm build also ran all 190 tests successfully, with
+3,962/4,625 sites approved for the suite including test code.

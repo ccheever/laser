@@ -5,13 +5,14 @@ oracle=Path(__file__).resolve().parent
 src=oracle.parent
 sys.path.insert(0,str(src.parent/'oracle'))
 from join import library,joined
-from groups import sources
+from groups import entries,sources
 from replay import lit
 from capture import prepare,tree,target
 
 
 def prefix_code():
-    return library()+'\n'+'\n'.join(joined(f) for f in sources(src.parent/'tags'))
+    extra=[Path(name).stem for name in entries(src,'base.txt')]
+    return library(extra=extra)+'\n'+'\n'.join(joined(f) for f in sources(src.parent/'tags'))
 
 
 def body_code():
@@ -21,7 +22,12 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='press':
+        if tag in ('px','line_width'):
+            test=f'cl_styles_{tag}({lit(key)})=={code}'
+        elif tag in ('measure','type_rows','tokens'):
+            op=['measure','type_rows','tokens'].index(tag)
+            test=f'cl_styles_test_tokens(op: {op}, key: {lit(key)}, data: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='press':
             test=f'cl_same(a: CL_PRESS_OPACITY_TO, b: {lit(expected)})'
         elif tag=='target':
             test=f'cl_styles_active_target({lit(key)})=={code}'
@@ -44,6 +50,7 @@ def tests(raw):
 def replay(cases):
     result=(oracle/'replay.lsrk').read_text()
     result+=(oracle/'state_tests.lsrk').read_text()
+    result+=(oracle/'token_tests.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),16):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -71,7 +78,7 @@ if __name__=='__main__':
     bench=sys.argv[1:]==['bench']
     if sys.argv[1:] and not bench:
         sys.exit('usage: ./check.sh [bench]')
-    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style']
+    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma']
     subprocess.run(cmd,cwd=tree,check=True)
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'

@@ -32,6 +32,11 @@ def prepare(work):
              ('fn admitted(', "/// `row`'s value split into its longhands"),
              ('pub(crate) fn row_name(', '/// The press row an')]
     (work/'state_rules.rs').write_text(''.join(section('states',*pair) for pair in parts))
+    (work/'entry.rs').write_text(section('theme','pub(crate) struct ThemeEntry', "/// The plan's `theme.kind`"))
+    (work/'type_rows.rs').write_text(section('type_tokens','fn longhands(', 'impl Lowerer'))
+    (work/'lengths.rs').write_text(section('atoms/style','fn line_width(', "/// A shorthand's words"))
+    (work/'frame_tokens.rs').write_text(section('keyframes','pub(crate) fn tokens(', '#[cfg(test)]'))
+    shutil.copyfile(here/'tokens.rs',work/'tokens.rs')
     shutil.copyfile(here/'states.rs',work/'states.rs')
     shutil.copyfile(rust/'error.rs',work/'error.rs')
     shutil.copyfile(here.parents[1]/'tags/oracle/adapter/attrs.rs',work/'attrs.rs')
@@ -49,7 +54,7 @@ def prepare(work):
     (work/'fixtures.txt').write_text('\n'.join(sorted(fixtures)))
     paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
     deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for name in ['contract_lower','contract_syntax','exact_kernel_style']:
+    for name in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma']:
         deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
     subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/'capture.rs',
                     *deps,'-o',work/'capture'],cwd=tree,check=True)

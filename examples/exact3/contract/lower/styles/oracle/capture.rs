@@ -75,7 +75,10 @@ fn field(tag: &str, entries: &[(&str, Expr)]) {
     }
 }
 mod states;
+mod tokens;
+use tokens::theme;
 fn main() {
+    tokens::run();
     states::run();
     let at = Span::default();
     let text = |s: &str| Expr::Str(s.into(), at);

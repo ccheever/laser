@@ -8,7 +8,7 @@ contract/lower/src/anatomy/platform.rs,598,src,untouched,0,,anatomy
 contract/lower/src/anatomy/slot.rs,664,src,untouched,0,,anatomy
 contract/lower/src/asserts.rs,344,src,untouched,0,,expressions
 contract/lower/src/atoms.rs,265,src,partial,2,styles/fields.lsrk,Field admission and scheme only. Rust owns declarations and bindings.
-contract/lower/src/atoms/style.rs,346,src,partial,2,styles/words.lsrk,Unicode word ranges only. Rust owns units and paint.
+contract/lower/src/atoms/style.rs,346,src,partial,2,styles/words.lsrk styles/lengths.lsrk,"Unicode word ranges at rung 2. Pixel, em and line widths verified separately. Rust owns paint and geometry."
 contract/lower/src/attrs.rs,691,src,untouched,0,,attributes
 contract/lower/src/box_transform.rs,238,src,untouched,0,,values
 contract/lower/src/bundled.rs,291,src,untouched,0,,assets
@@ -58,7 +58,7 @@ contract/lower/src/icons/confined.rs,112,src,untouched,0,,assets
 contract/lower/src/identity.rs,11,src,complete,3,foundation/identity.lsrk,Package version 0.1.0 at pin
 contract/lower/src/images.rs,207,src,untouched,0,,assets
 contract/lower/src/intersect.rs,40,src,untouched,0,,locales
-contract/lower/src/keyframes.rs,532,src,untouched,0,,styles
+contract/lower/src/keyframes.rs,532,src,partial,1,styles/keyframes.lsrk,Theme name and role replacement including axis errors. Rust owns the constant folder.
 contract/lower/src/lib.rs,1274,src,untouched,0,,entry
 contract/lower/src/lint.rs,967,src,untouched,0,,diagnostics
 contract/lower/src/live_time.rs,83,src,untouched,0,,locales
@@ -131,7 +131,7 @@ contract/lower/src/theme/scheme.rs,92,src,untouched,0,,design
 contract/lower/src/timers.rs,187,src,untouched,0,,sources
 contract/lower/src/tips.rs,52,src,untouched,0,,controls
 contract/lower/src/tools.rs,195,src,untouched,0,,sources
-contract/lower/src/type_tokens.rs,322,src,untouched,0,,styles
+contract/lower/src/type_tokens.rs,322,src,partial,1,styles/type_tokens.lsrk,Typeface row presence and order. Rust owns theme stacks and token resolution.
 contract/lower/src/values.rs,1451,src,untouched,0,,values
 contract/lower/src/values/prop_syntax.rs,68,src,untouched,0,,values
 contract/lower/src/values/style_syntax.rs,146,src,untouched,0,,values

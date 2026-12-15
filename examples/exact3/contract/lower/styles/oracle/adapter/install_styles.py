@@ -21,7 +21,7 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_style_k;\n')
-    for module in ('atoms','decorations','class','atoms/style','shorthands','states'):
+    for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
         path = lower/(module+'.rs')
         text = path.read_text()
         if module in ('atoms','decorations'):
@@ -39,6 +39,12 @@ def install_styles(lower, tag_data):
             text = shorthand_bridge(text,tag_data)
         if module=='states':
             text = state_bridge(text)
+        if module=='atoms/style':
+            text = length_bridge(text)
+        if module=='type_tokens':
+            text = type_bridge(text)
+        if module=='keyframes':
+            text = frame_bridge(text)
         path.write_text(text)
 
 
@@ -105,3 +111,51 @@ def state_bridge(text):
     Some(["color","background-color","opacity","box-shadow","-exact-tint-color","scale",
           "border-top-color","border-right-color","border-bottom-color","border-left-color"]
           .into_iter().find(|&s|s==name).unwrap())''')
+
+
+def length_bridge(text):
+    for name,param in [('line_width','word'),('px','text')]:
+        text=replace(text, f'fn {name}(',f'''
+    let bits=cl_ffi::cl_styles_{name}({param}.as_bytes()).unwrap();
+    crate::tags::record("atom_{name}");
+    (bits!=u64::MAX).then(||f64::from_bits(bits))''')
+    return replace(text,'fn px_or_em(','''
+    let mut dst=vec![0;352];
+    let n=cl_ffi::cl_styles_px_or_em(text.as_bytes(),&mut dst).unwrap();
+    crate::tags::record("atom_measure");
+    (n!=0).then(||crate::lower_style_k::text(dst,n))''')
+
+
+def type_bridge(text):
+    return replace(text,'fn longhands(','''
+    let mut dst=[0;5];
+    let n=cl_ffi::cl_styles_type_longhands(value.as_bytes(),&mut dst).unwrap();
+    crate::tags::record("type_longhands");
+    (n!=0).then(||dst[..n as usize].iter().map(|&id|StyleId::ALL[id as usize]).collect())''')
+
+
+def frame_bridge(text):
+    return replace(text,'fn tokens(','''
+    use contract_syntax::{Expr,Span};
+    let mut stream=crate::tags::attrs::Stream::new();
+    for entry in theme {
+        stream.push(&entry.name,&Expr::Str(entry.value.clone(),Span::default()));
+        stream.push(entry.role.as_deref().unwrap_or(""),&Expr::Bool(!entry.slices.is_empty(),Span::default()));
+    }
+    let mut dst=vec![0;value.len()+128];
+    loop {
+        let status=cl_ffi::cl_styles_tokens(value.as_bytes(),&stream.data,&mut dst).unwrap();
+        if status==u64::MAX {
+            let next=dst.len().checked_mul(2).unwrap();
+            assert!(u32::try_from(next).is_ok());
+            dst.resize(next,0);
+            continue;
+        }
+        crate::tags::record("keyframe_tokens");
+        let out=crate::lower_style_k::text(dst,status as u32);
+        return match status>>32 {
+            0 => Ok(out),
+            1 => Err(out),
+            _ => unreachable!(),
+        };
+    }''')

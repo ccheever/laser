@@ -46,10 +46,20 @@ The state projection includes runner, host and active admission. It
 leaves the fold, provenance and press scaling to the next slice.
 
 The root overlay installs the [helper adapter](oracle/adapter/).
-It replaces the 14 selected runtime calls in the five literal modules
+It replaces the 19 selected runtime calls in the literal and token modules
 and states, and projects the press constant from the K declaration.
 The adapter preserves Rust expression identity and spans. Only the
 helpers cross this boundary. The rest of each module still runs Rust.
 The independent source audit is `styles/oracle/mutate.sh`, with the
 same pinned inputs as check.sh. It exercises the relevant Rust
 families and boundary cases in Wasm in each mutated copy.
+
+The next helpers take validated UTF-8 and use the additional unchanged
+number module declared in base.txt. cl_styles_px and cl_styles_line_width
+return f64 bits, with all ones for no finite value. cl_styles_px_or_em
+and cl_styles_type_longhands return zero for no match and a byte count
+for a result. The latter publishes style IDs in font order.
+cl_styles_tokens takes paired string and boolean attribute rows as
+specified in [research](research.md). A high word of 1 selects the
+first axis diagnostic. A high word of 0 publishes the substituted
+string. The low word is its length. All ones discards private work.

@@ -13,6 +13,9 @@ families = {
     'words': ['atom', 'short'],
     'class': ['axes'],
     'shorthands': ['rows', 'long', 'trim'],
+    'lengths': ['px','line_width','measure'],
+    'type_tokens': ['type_rows'],
+    'keyframes': ['tokens'],
     'states': ['press', 'row_name', 'target', 'state', 'lint', 'value'],
 }
 cases = tests((oracle/'vectors.tsv').read_text())
