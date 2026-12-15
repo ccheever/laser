@@ -115,7 +115,7 @@ def routing(src):
     return canonical_module()+patch(src).replace('exact_core_route::canonical_url','canonical::canonical_url')
 
 def dialogs(src):
-    return part('names')+part('dialog')
+    return part('names')+part('top')+part('dialog')
 
 def canonical_module():
     import json,providers

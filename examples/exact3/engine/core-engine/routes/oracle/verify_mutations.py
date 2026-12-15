@@ -6,6 +6,7 @@ def verify(src):
     # Rebuild deterministic changes in one test graph. Each private
     # clone has the same inputs as its unchanged control.
     changes=[
+        ('selection.lsrk','if names[i]!=active: continue','if names[i]==active: continue'),
         ('flight.lsrk','state.flying=n','state.flying=0'),
         ('reader.lsrk','return value==0','return value!=0'),
         ('cursor.lsrk','cursor[0]=outlet','cursor[0]=0'),

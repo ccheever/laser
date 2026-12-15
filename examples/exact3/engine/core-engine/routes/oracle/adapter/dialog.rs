@@ -156,8 +156,16 @@ where
             };
             let mut matching = 0;
             let mut back = 0;
-            let number = numbers.held(slot).or_else(|| reader.number(slot));
-            let mut flags = (number.is_some() as u32) << 6;
+            let held = numbers.held(slot);
+            let current = reader.number(slot);
+            let number = k::ce_routes_dialog_number(
+                held.is_some(),
+                current.is_some(),
+                held.unwrap_or_default(),
+                current.unwrap_or_default(),
+            )
+            .unwrap();
+            let mut flags = (number >> 32) as u32;
             if let Some(want) = top {
                 use exact_core_plan::vocab::PropId;
                 let nav = row.properties.string(StringProperty::NavigationKey);
@@ -169,8 +177,9 @@ where
                     .owned(StringProperty::NavigationBack)
                     .ok()
                     .flatten()
-                    .filter(|s| !s.is_empty())
-                    .map_or(0, |s| loan.names.name(&s));
+                    .map_or(0, |s| {
+                        k::ce_routes_back_label(loan.names.name(&s), s.len() as _).unwrap()
+                    });
                 flags |= nav.is_some() as u32;
                 flags |= ((row.properties.flag(PropId::Inert as u16) == Some(true)) as u32) << 1;
                 flags |= (session
@@ -181,16 +190,8 @@ where
                 flags |= (self.view.slot_inert(&reader, slot) as u32) << 4;
                 flags |= (self.view.is_active_modal_slot(Some(&reader), slot) as u32) << 5;
             }
-            loan.rows.extend([
-                start,
-                len,
-                parent,
-                id,
-                matching,
-                back,
-                flags,
-                number.unwrap_or_default(),
-            ]);
+            loan.rows
+                .extend([start, len, parent, id, matching, back, flags, number as u32]);
         }
         loan
     }
@@ -341,7 +342,7 @@ where
     fn guard_response(&self) -> Option<(u32, Loan)> {
         let session = self.session.as_ref()?;
         let (routes, value) = session.route()?;
-        let top = exact_route::top(&routes.router(value)?)?.id;
+        let top = route_top(&routes.router(value)?)?.id;
         let loan = self.dialog_reader(None, Some(top), Names::default());
         let entry = |id| {
             self.view

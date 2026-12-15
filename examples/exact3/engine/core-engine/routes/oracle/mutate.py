@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
         subprocess.run(['rustc','--edition=2021','book.rs','--cfg','sweep','-L','abi','-lstatic=routes'],cwd=d,check=True)
         subprocess.run(['./book'],cwd=d,check=True)
         sys.exit(0)
+    elif name=='selection':
+        code=providers.deps().replace('  ','\t')+providers.join(['routing.lsrk','selection.lsrk','oracle/selection_test.lsrk'])
     elif name=='flight':
         code=providers.join(['dialogs.lsrk','flight_row.lsrk','flight.lsrk','oracle/flight_test.lsrk'])
     elif name=='actions':

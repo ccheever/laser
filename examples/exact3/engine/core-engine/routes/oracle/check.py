@@ -141,9 +141,13 @@ def refuse(stage):
     stage['sweeps']=verify_mutations.results()
     stage['sweep_command']='./oracle/mutations.sh '+' '.join(P(f).stem for f in stage['sweeps'])
     stage['refused']={}
-    for file,changed in verify_mutations.verify(source()):
+    trials=list(verify_mutations.verify(source()))
+    provider=(work/'packet_tests.lsrk').read_text()
+    assert provider.count('if parent!=0:')==1
+    trials.append(('packet.lsrk',provider.replace('if parent!=0:', 'if false:')))
+    for file,changed in trials:
         trial=work/('fault_'+file)
-        trial.write_text(changed+replay())
+        trial.write_text(changed if file=='packet.lsrk' else changed+replay())
         name='laser test '+trial.name+' --json'
         print('Checking',name,flush=True)
         p=subprocess.run([laser,'test',trial,'--json'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
