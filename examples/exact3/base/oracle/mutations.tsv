@@ -53,3 +53,4 @@ cursor	c.err!=0	c.err==99
 cursor	<<(i*8)	<<(i*7)
 cursor	>>(i*8)	>>(i*7)
 cursor	+i]=s[i]	+i]=s[i]^1
+checksum	0x100000001b3	0x100000001b1

@@ -1,0 +1,9 @@
+// FNV-1a as in game/data. Pass the offset basis for the first chunk.
+@export_abi
+pub fn base_fnv64(prior: u64, s: Slice[u8]) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var h=prior
+	for i in 0..<s.len:
+		h=(h^as_u64(s[i]))*%0x100000001b3
+	return h

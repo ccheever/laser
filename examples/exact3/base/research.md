@@ -180,3 +180,8 @@ The state is two caller words because record arguments across modules
 still require a slice interface. The claim helper reads a shared BaseCursor
 locally. Sticky errors, exact fits and overflows are exercised separately.
 No internal buffer allocation is required.
+
+[observed] Streaming FNV-1a needs one u64 across calls. Keep little-endian
+serialization and length prefixes in each format. A whole-word xor is
+a distinct hash. The oracle splits streams at arbitrary byte boundaries
+and compares the final value against fnv with a non-default seed.

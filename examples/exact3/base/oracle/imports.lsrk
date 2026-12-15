@@ -1,3 +1,4 @@
+from "checksum.lsrk" import base_fnv64
 from "cursor.lsrk" import base_reserve, base_append, base_read_le, base_write_le
 from "radix.lsrk" import base_nibble, base_hex_digit, base_hex4, base_padded
 from "text.lsrk" import base_compare, base_find, base_split, base_ascii, base_scalar, base_validate, base_case, base_encode_scalar, base_whitespace
@@ -31,6 +32,7 @@ pub fn test_base_imports() -> bool:
 	state[0]=0
 	if base_reserve(edit state: state.as_mut_slice(), limit: 3, n: 1)!=0: return false
 	if base_read_le(s: tmp.as_slice(), edit state: state.as_mut_slice(), n: 2)!=412: return false
+	if base_fnv64(prior: 0, s: b"\x01")!=0x100000001b3: return false
 	ops[0]=0x100000000
 	if base_compare(a: b"1", b: b"2")!=-1: return false
 	if base_find(s: b"123", needle: b"3", start: 1)!=2: return false

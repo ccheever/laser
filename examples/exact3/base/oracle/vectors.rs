@@ -165,6 +165,7 @@ fn main() {
         }
         "radix" => radix(),
         "cursor" => cursor(),
+        "checksum" => checksum(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),

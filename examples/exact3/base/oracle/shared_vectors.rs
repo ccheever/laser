@@ -137,3 +137,23 @@ fn cursor() {
         end();
     }
 }
+
+fn checksum() {
+    use std::hash::Hasher;
+    let all: Vec<_> = (0..=255).collect();
+    for (i, s) in [b"" as &[u8], b"123456789", b"foobar", b"\x00\xff", &all]
+        .into_iter()
+        .enumerate()
+    {
+        start(i);
+        let mut h = fnv::FnvHasher::default();
+        let prior = h.finish();
+        h.write(s);
+        println!(
+            "\tif base_fnv64(prior: {prior}, s: {})!={}: return false",
+            lit(s),
+            h.finish()
+        );
+        end();
+    }
+}
