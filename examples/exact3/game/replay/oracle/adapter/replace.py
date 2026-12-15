@@ -200,37 +200,10 @@ def apply(src):
         955=>crate::refusal::utf8_incomplete(e.valid_up_to()).0,
         _=>unreachable!()
     }''')
-    region('text','            let (key, rest) = line.split_once', '            room(&w, bytes.len())?', '''            let plan=grbindings::ffi::gr_line(line.as_bytes(),current.unwrap_or_default(),current.is_some()).unwrap();
-            match plan.code{
-                0=>{},
-                945=>return Err(refusal::text_field()),
-                946=>return Err(refusal::text_number()),
-                948=>return Err(refusal::text_tick_first()),
-                950=>return Err(refusal::optional_payload()),
-                951=>return Err(refusal::text_part()),
-                _=>unreachable!()
-            }
-            let tag=plan.tag as u16;
-            let required=plan.required!=0;
-            let rest=&line[plan.body as usize..];
-            let bytes=match plan.format{
-                0=>vec![],
-                1=>{
-                    let mut v=rest.split_whitespace();
-                    let id=Identity{logic:parse(v.next())?,content:parse(v.next())?};
-                    if v.next().is_some(){return Err(refusal::identity_field());}
-                    data::encode(&id)
-                }
-                2=>payload(&w,rest)?,
-                3=>data::encode(&(plan.value as u32)),
-                4=>{
-                    if tag==20{current=Some(plan.value);}
-                    data::encode(&plan.value)
-                }
-                5=>frame(&w,plan.value,rest,&shapes)?,
-                _=>unreachable!()
-            };
-''')
+    region('text','const NAMES:', 'fn utf8(', '')
+    region('text','fn parse<','fn malformed(', '')
+    text=src/'text.rs'
+    text.write_text(text.read_text().split('fn frame(')[0]+shim('lines'))
     swap('codec','capsule::{digest, FrameData}', 'capsule::FrameData')
     with (src/'codec.rs').open('a') as f:
         f.write('\n#[cfg(all(test,debug_assertions))] use crate::capsule::digest;\n')

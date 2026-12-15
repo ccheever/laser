@@ -228,3 +228,14 @@ record GrValidation:
 	tick: u64
 	chain: u64
 	write: u64
+
+record GrIdentity:
+	code: u32
+	logic: u64
+	content: u64
+
+record GrTextPart:
+	written: u32
+	tick: u64
+	events: u32
+	code: u32

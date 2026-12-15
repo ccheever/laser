@@ -322,3 +322,14 @@ the original bytes and saved simulations. A mutation dropping resource
 entries survived the first schema vector because Still had none. The
 legacy fixture game adds a nonempty resource section and refuses that
 same mutation. The five sparse probes cover gaps and missing endpoints.
+
+### Text format
+
+K emits line labels, ticks, ordinals, numbered players, scalar and hex
+payloads, and the separators between event strings. K also scans CRLF
+lines, event spans and Unicode whitespace in identity fields. The bridge
+projects typed fields, calls the events module for one event and calls
+the codec module for the resulting parts. Every original valid line
+probe now has a reverse probe carrying its part and external event text.
+Seven identity probes include missing and extra fields, overflow, plus
+and whitespace. Both directions passed on all three builds.
