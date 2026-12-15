@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/geometry/poly.rs,447,src,untouched,0,,Rust
+game/physics/3d/src/geometry/clip.rs,262,src,untouched,0,,Rust
+game/physics/3d/src/geometry/rounded.rs,322,src,untouched,0,,Rust
+game/physics/3d/tests/unit/face_preference.rs,212,test,untouched,0,,Rust
+game/physics/3d/tests/unit/geometry_corpus.rs,758,test,untouched,0,,Rust
+game/physics/3d/tests/geometry.rs,256,test,untouched,0,,Rust
+game/physics/3d/tests/point_hull.rs,411,test,untouched,0,,Rust
+game/physics/3d/tests/prism.rs,408,test,untouched,0,,Rust
+game/physics/3d/tests/architecture/added_shapes.rs,91,test,untouched,0,,Rust

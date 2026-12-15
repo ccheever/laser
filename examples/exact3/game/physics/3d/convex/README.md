@@ -1,0 +1,13 @@
+# Convex geometry
+
+| Rust entry | K entry | Owner |
+|---|---|---|
+| ConvexHull3D, seal | P3Hull, p3_hull_seal | The shape table publishes a sealed hull after checking all oriented faces and paired edges. A rejected build keeps no loans. |
+| Data::shape, encode, decode | p3_hull_shape, p3_hull_encode, p3_hull_decode | The wire stream contains vertices and face lists. Decode seals before publication. |
+| Geometry face, normal, point, support, incident and edges | p3_convex_ functions with the same suffix | Queries borrow P3Geometry and the matching numeric hull store. Boxes derive local topology from the feature ordinals. |
+| rounded::closest, segments, core, pair, against | p3_convex_closest, p3_convex_segments, p3_convex_core, p3_convex_pair, p3_convex_against | Per-query values. P3Patch owns up to four ordered witnesses. |
+| rounded::clip_interval, spans_face | p3_convex_clip_interval, p3_convex_spans_face | A clipped parameter span stays with the caller. |
+| clip::plane, feature, faces, reduce | p3_clip_plane, p3_clip_feature, p3_clip_faces, p3_reduce | The caller loans point and witness buffers. K owns clipping, order, feature identity and reduction. |
+| poly::sat, source_material | p3_sat, p3_convex_source_material | Contact query scratch lives through one pair. A caller releases all loans on return. |
+
+The table defines the interface. See coverage.csv for the current ownership.
