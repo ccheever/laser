@@ -50,7 +50,7 @@ def run(n, label, cmd, allow_failure=False):
 
 def harvest():
     run(2,"fixtures",["python3",src/"oracle/fixtures.py"])
-    for kind in ("vectors","native"):
+    for kind in ("vectors","native","measure"):
         run(2,"record-"+kind,["bash",src/"oracle/rust.sh",kind])
     results["vectors"]={}
     for name in join.vectors:

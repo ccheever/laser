@@ -5,7 +5,11 @@ export TMPDIR="$LANE_ROOT/scratch"
 src="$LANE_ROOT/laser/examples/exact3/scene"
 cd "$LANE_ROOT/rust"
 compiler=$(rustup which rustc)
-if [ "$1" = native ]; then
+if [ "$1" = measure ]; then
+    export CARGO_TARGET_DIR="$TMPDIR/measure-oracle"
+    export RUSTFLAGS="--cfg exact_core_no_std"
+    cargo build --offline --locked --release -p exact-scene
+elif [ "$1" = native ]; then
     export CARGO_TARGET_DIR="$TMPDIR/native-oracle"
     export RUSTFLAGS="--cfg exact_native --cfg exact_typography"
     cargo build --offline --locked --release -p exact-scene
@@ -16,7 +20,10 @@ cd "$TMPDIR"
 deps=()
 for dir in "$CARGO_TARGET_DIR"/release/{deps,build/*/*/out}; do deps+=(-L "dependency=$dir"); done
 flags=(--edition 2021 -C panic=abort -C opt-level=3 "${deps[@]}" --extern exact_scene="$CARGO_TARGET_DIR/release/libexact_scene.rlib")
-if [ "$1" = native ]; then
+if [ "$1" = measure ]; then
+    "$compiler" "${flags[@]}" "$src/oracle/measure.rs" -o measure
+    ./measure
+elif [ "$1" = native ]; then
     "$compiler" "${flags[@]}" "$src/oracle/native.rs" -o native-vectors
     ./native-vectors
 else
