@@ -326,3 +326,20 @@ pub(crate) use mail::Mailbox;
     section("paint.rs","        let spare = rect.w","        frame.text(line,",'''        let pos=crate::k::lx_line_position(line.as_bytes(),rect.x,rect.y,rect.w,scale,index as u32,alignment as u32).unwrap();
         let (left,top)=(pos as i32,(pos>>32) as i32);
 ''')
+    section("host.rs","        let mut held: Vec<&str> = nodes.", "            if let Some(picture) = pictures(source)",'''        let held:Vec<_>=nodes.filter_map(|m|m.image_source.as_deref()).collect();
+        let mut bytes=Vec::new();
+        let mut ends=vec![0];
+        for name in &held {
+            bytes.extend_from_slice(name.as_bytes());
+            ends.push(bytes.len().try_into().unwrap());
+        }
+        let mut ids=vec![0;held.len()];
+        let n=crate::k::lx_sources(&bytes,&ends,&mut ids).unwrap();
+        assert_ne!(n,u32::MAX);
+        ids.truncate(n as usize);
+        let before=self.given.len();
+        self.given.retain(|source,_|crate::k::lx_keep_picture(&bytes,&ends,&ids,source.as_bytes()).unwrap());
+        if self.given.len()!=before {crate::k::lx_changed(&mut self.session,false).unwrap();}
+        for i in ids {
+            let source=held[i as usize];
+''')

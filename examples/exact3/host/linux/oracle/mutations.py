@@ -3,6 +3,8 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("sources","j: ids[j])!=0","j: ids[j])==0","test_lx_pictures"),
+    ("keep_picture","if cmp==0: return true","if cmp==0: return false","test_lx_pictures"),
     ("face","if empty:","if not empty:","test_lx_faces"),
     ("line_position","if not base_whitespace(c):","if true:","test_lx_faces"),
     ("mail_slot","cursor.len!=2 or","cursor.len!=2 and","test_lx_reply_bounds"),

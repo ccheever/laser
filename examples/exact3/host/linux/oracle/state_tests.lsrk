@@ -491,3 +491,21 @@ pub fn test_lx_faces() -> bool:
   if lx_paragraph(font: false,heading: true,size: 0,title: 0x42000000,w: 21)!=8589934602: return false
   let pos=lx_line_position(s: b"a \xc2\xa0",x: 0,y: 0,w: 40,scale: 1,index: 1,alignment: 2)
   return as_u32(pos)==40-lx_width(b"a") and as_u32(pos>>32)==18
+
+pub fn test_lx_pictures() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,6]=fixed_new()
+  ends[1]=1
+  ends[2]=3
+  ends[3]=4
+  ends[4]=5
+  ends[5]=5
+  var ids: FixedArray[u32,5]=fixed_new()
+  let bytes=b"zabaa"
+  if lx_sources(bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=4: return false
+  if ids[0]!=4 or ids[2]!=1 or ids[3]!=0: return false
+  if not lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b"z"): return false
+  if not lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b""): return false
+  if lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b"abc"): return false
+  ends[2]=0
+  return lx_sources(bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice())==0xffffffff
