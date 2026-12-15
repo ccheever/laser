@@ -54,3 +54,11 @@ numeric kinds. K selects the first diagnostic and renders mismatched JSON,
 using base quote and number routines. The existing js/value port supplies
 no matching Shape and serde_json node interface. The six inline inputs and
 15 additional cases passed, with five refused mutations.
+
+Surface record decoding uses a local iterative JSON reader because this
+API exposes byte offsets and custom errors for malformed strings, keys
+and numbers. It uses exact-num's num_read_decimal and a temporary tape
+of eight u32 words per node, decoded text and 33 shape frames. Matching
+89 cases includes duplicate escaped keys, surrogate pairs, list maxima,
+missing records and published host fields. Nine seeded faults failed.
+The vectors exercise the size message without embedding a 16 MiB literal.

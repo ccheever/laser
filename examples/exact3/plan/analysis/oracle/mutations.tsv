@@ -53,3 +53,12 @@ check	: missing	: absent
 check	true or false	bool
 check	k==4 and v!=3	k==4 and v!=2
 check	v: 91+32	v: 90+32
+surface	if depth>=32 and	if depth>=33 and
+surface	if top>32 or (node	if top>31 or (node
+surface	published and top==1	published and top==2
+surface	if limit>0 and n>limit	if limit>0 and n<limit
+surface	duplicate key	duplicate name
+surface	if b==116 or b==102	if b==116 or b==101
+surface	exactSurface takes	exactSurface accepts
+surface	if error==19:	if error==20:
+surface	if y<56320 or y>57343	if y<56321 or y>57343

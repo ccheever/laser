@@ -41,7 +41,8 @@ mod scans;
 mod values;
 mod tool_wire{include!("adapter/tool_wire.rs");}
 mod tools;
-fn main(){tools::harvest();values::harvest();scans::harvest();delivery::harvest();device::harvest();page();viewport();}
+mod surface;
+fn main(){surface::harvest();tools::harvest();values::harvest();scans::harvest();delivery::harvest();device::harvest();page();viewport();}
 fn viewport(){
     use facts::*;
     use a::viewport::*;
