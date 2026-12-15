@@ -1,0 +1,161 @@
+trial	seed_number	file	line	was	became	initial	final	follow_up
+sampling	1	sampling.lsrk	10	not (x>zero)	false	refused	refused	-
+sampling	2	sampling.lsrk	10	not	(removed)	refused	refused	-
+sampling	3	sampling.lsrk	10	>	>=	SURVIVED	equivalent	mutation-survivors.tsv
+sampling	4	sampling.lsrk	10	not (x>zero)	true	refused	refused	-
+sampling	5	sampling.lsrk	11	>=	>	SURVIVED	equivalent	mutation-survivors.tsv
+sampling	6	sampling.lsrk	12	>=	>	refused	refused	-
+sampling	7	sampling.lsrk	16	c	true	refused	refused	-
+sampling	8	sampling.lsrk	20	<	<=	refused	refused	-
+sampling	9	sampling.lsrk	33	or	and	refused	refused	-
+sampling	10	sampling.lsrk	33	<=	<	SURVIVED	refused	test_gc_mix_extremes
+sampling	11	sampling.lsrk	34	or	and	refused	refused	-
+sampling	12	sampling.lsrk	55	and	or	refused	refused	-
+sampling	13	sampling.lsrk	55	>=	>	refused	refused	-
+sampling	14	sampling.lsrk	55	or	and	refused	refused	-
+sampling	15	sampling.lsrk	59	>	>=	refused	refused	-
+sampling	16	sampling.lsrk	59	>=	>	refused	refused	-
+sampling	17	sampling.lsrk	59	and	or	refused	refused	-
+sampling	18	sampling.lsrk	62	tick_lo>=start_lo	false	refused	refused	-
+sampling	19	sampling.lsrk	62	tick_lo>=start_lo	true	refused	refused	-
+sampling	20	sampling.lsrk	62	>=	>	refused	refused	-
+sampling	21	sampling.lsrk	71	==	!=	refused	refused	-
+sampling	22	sampling.lsrk	71	curve==as_u32(1)	true	refused	refused	-
+sampling	23	sampling.lsrk	73	==	!=	refused	refused	-
+sampling	24	sampling.lsrk	77	curve==as_u32(4)	false	refused	refused	-
+sampling	25	sampling.lsrk	91	not	(removed)	refused	refused	-
+sampling	26	sampling.lsrk	91	not gc_sampling_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	true	refused	refused	-
+sampling	27	sampling.lsrk	93	gc_sampling_exact_track_past(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi)	false	refused	refused	-
+sampling	28	sampling.lsrk	97	>	>=	refused	refused	-
+sampling	29	sampling.lsrk	97	whole>as_u32(4294967295)-(units>>as_u32(16))	false	refused	refused	-
+sampling	30	sampling.lsrk	97	whole>as_u32(4294967295)-(units>>as_u32(16))	true	refused	refused	-
+sampling	31	sampling.lsrk	103	==	!=	refused	refused	-
+sampling	32	sampling.lsrk	103	ticks==as_u32(0)	true	refused	refused	-
+sampling	33	sampling.lsrk	107	elapsed>=ticks	false	refused	refused	-
+sampling	34	sampling.lsrk	110	==	!=	refused	refused	-
+sampling	35	sampling.lsrk	115	t>=literal_1_0	true	refused	refused	-
+sampling	36	sampling.lsrk	115	t>=literal_1_0	false	refused	refused	-
+sampling	37	sampling.lsrk	124	fraction>=literal_1_0	true	refused	refused	-
+sampling	38	sampling.lsrk	131	fraction<=literal_0_0	true	refused	refused	-
+sampling	39	sampling.lsrk	133	fraction>=literal_1_0	false	refused	refused	-
+sampling	40	sampling.lsrk	133	>=	>	SURVIVED	equivalent	mutation-survivors.tsv
+guards	1	guards.lsrk	6	>=	>	refused	refused	-
+guards	2	guards.lsrk	10	start_phase<=65535 or ticks==0	true	refused	refused	-
+guards	3	guards.lsrk	10	==	!=	refused	refused	-
+guards	4	guards.lsrk	10	or	and	refused	refused	-
+guards	5	guards.lsrk	10	start_phase<=65535 or ticks==0	false	refused	refused	-
+guards	6	guards.lsrk	10	true	false	refused	refused	-
+guards	7	guards.lsrk	10	<=	<	SURVIVED	equivalent	mutation-survivors.tsv
+guards	8	guards.lsrk	10	0	1	refused	refused	-
+guards	9	guards.lsrk	10	65535	65534	SURVIVED	equivalent	mutation-survivors.tsv
+guards	10	guards.lsrk	10	65535	65536	SURVIVED	equivalent	mutation-survivors.tsv
+guards	11	guards.lsrk	11	not gc_sampling_exact_track_started(tick_lo:,tick_hi:,start_lo:,start_hi:)	false	refused	refused	-
+guards	12	guards.lsrk	11	true	false	refused	refused	-
+guards	13	guards.lsrk	11	not	(removed)	refused	refused	-
+guards	14	guards.lsrk	11	not gc_sampling_exact_track_started(tick_lo:,tick_hi:,start_lo:,start_hi:)	true	refused	refused	-
+guards	15	guards.lsrk	12	true	false	refused	refused	-
+guards	16	guards.lsrk	12	gc_sampling_exact_track_past(tick_lo:,tick_hi:,start_lo:,start_hi:)	true	refused	refused	-
+guards	17	guards.lsrk	12	gc_sampling_exact_track_past(tick_lo:,tick_hi:,start_lo:,start_hi:)	false	refused	refused	-
+guards	18	guards.lsrk	16	>>	<<	refused	refused	-
+guards	19	guards.lsrk	16	16	15	refused	refused	-
+guards	20	guards.lsrk	16	16	17	refused	refused	-
+guards	21	guards.lsrk	17	whole>4294967295-carry	false	refused	refused	-
+guards	22	guards.lsrk	17	>	>=	refused	refused	-
+guards	23	guards.lsrk	17	whole>4294967295-carry	true	refused	refused	-
+guards	24	guards.lsrk	17	true	false	refused	refused	-
+guards	25	guards.lsrk	17	-	+	refused	refused	-
+guards	26	guards.lsrk	17	4294967295	4294967296	refused	refused	-
+guards	27	guards.lsrk	17	4294967295	4294967294	refused	refused	-
+guards	28	guards.lsrk	18	whole+carry==0	false	refused	refused	-
+guards	29	guards.lsrk	18	==	!=	refused	refused	-
+guards	30	guards.lsrk	18	whole+carry==0	true	refused	refused	-
+guards	31	guards.lsrk	18	true	false	refused	refused	-
+guards	32	guards.lsrk	18	+	-	refused	refused	-
+guards	33	guards.lsrk	18	0	1	refused	refused	-
+guards	34	guards.lsrk	19	<=	<	refused	refused	-
+guards	35	guards.lsrk	19	+	-	refused	refused	-
+guards	36	guards.lsrk	19	&	|	refused	refused	-
+guards	37	guards.lsrk	19	65535	65534	refused	refused	-
+guards	38	guards.lsrk	19	65536	65537	refused	refused	-
+guards	39	guards.lsrk	19	65535	65536	refused	refused	-
+guards	40	guards.lsrk	19	65536	65535	refused	refused	-
+index	1	index.lsrk	16	a<b	false	refused	refused	-
+index	2	index.lsrk	23	==	!=	refused	refused	-
+index	3	index.lsrk	26	a[x+1]!=b[y+1]	false	refused	refused	-
+index	4	index.lsrk	29	left!=0 and right!=0	false	refused	refused	-
+index	5	index.lsrk	30	<	<=	refused	refused	-
+index	6	index.lsrk	31	!=	==	refused	refused	-
+index	7	index.lsrk	34	!=	==	refused	refused	-
+index	8	index.lsrk	43	cmp<0	true	refused	refused	-
+index	9	index.lsrk	51	s[link]!=as_u64(old)	false	refused	refused	-
+index	10	index.lsrk	51	!=	==	refused	refused	-
+index	11	index.lsrk	51	s[link]!=as_u64(old)	true	refused	refused	-
+index	12	index.lsrk	53	child!=0	false	refused	refused	-
+index	13	index.lsrk	54	true	false	refused	refused	-
+index	14	index.lsrk	60	s[parent+tree+2]==as_u64(child)	true	refused	refused	-
+index	15	index.lsrk	78	cmp>0	true	refused	refused	-
+index	16	index.lsrk	83	parent!=0	false	refused	refused	-
+index	17	index.lsrk	93	left!=0 and right!=0	false	refused	refused	-
+index	18	index.lsrk	93	!=	==	refused	refused	-
+index	19	index.lsrk	120	<	<=	refused	refused	-
+index	20	index.lsrk	139	true	false	refused	refused	-
+index	21	index.lsrk	145	<	<=	refused	refused	-
+index	22	index.lsrk	148	i!=0	false	refused	refused	-
+index	23	index.lsrk	148	i!=0	true	refused	refused	-
+index	24	index.lsrk	149	i+1<count	true	refused	refused	-
+index	25	index.lsrk	149	i+1<count	false	refused	refused	-
+index	26	index.lsrk	152	s[1]>s[2]	true	refused	refused	-
+index	27	index.lsrk	166	p!=0	false	refused	refused	-
+index	28	index.lsrk	168	next==0	true	refused	refused	-
+index	29	index.lsrk	168	==	!=	refused	refused	-
+index	30	index.lsrk	175	!=	==	refused	refused	-
+index	31	index.lsrk	175	>=	>	refused	refused	-
+index	32	index.lsrk	175	<	<=	SURVIVED	equivalent	mutation-survivors.tsv
+index	33	index.lsrk	175	>	>=	refused	refused	-
+index	34	index.lsrk	175	s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0	false	refused	refused	-
+index	35	index.lsrk	176	==	!=	refused	refused	-
+index	36	index.lsrk	182	s[parent+11]==as_u64(p)	false	refused	refused	-
+index	37	index.lsrk	190	or	and	refused	refused	-
+index	38	index.lsrk	190	s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0	false	refused	refused	-
+index	39	index.lsrk	191	or	and	refused	refused	-
+index	40	index.lsrk	191	s[row]!=1 or s[row+4]!=as_u64(dst.len)	false	refused	refused	-
+deadlines	1	deadlines.lsrk	20	code==2	true	refused	refused	-
+deadlines	2	deadlines.lsrk	22	code==4	false	refused	refused	-
+deadlines	3	deadlines.lsrk	26	code==8	true	refused	refused	-
+deadlines	4	deadlines.lsrk	56	dev	true	refused	refused	-
+deadlines	5	deadlines.lsrk	66	false	true	refused	refused	-
+deadlines	6	deadlines.lsrk	66	or	and	refused	refused	-
+deadlines	7	deadlines.lsrk	85	s.len<16 or batch.len<16 or not gc_motion_extent(s)	false	refused	refused	-
+deadlines	8	deadlines.lsrk	105	>	>=	refused	refused	-
+deadlines	9	deadlines.lsrk	106	!=	==	refused	refused	-
+deadlines	10	deadlines.lsrk	106	not	(removed)	refused	refused	-
+deadlines	11	deadlines.lsrk	108	!=	==	refused	refused	-
+deadlines	12	deadlines.lsrk	139	has	true	refused	refused	-
+deadlines	13	deadlines.lsrk	139	has	false	refused	refused	-
+deadlines	14	deadlines.lsrk	149	or	and	refused	refused	-
+deadlines	15	deadlines.lsrk	156	>=	>	SURVIVED	refused	test_gc_motion_replay_header
+deadlines	16	deadlines.lsrk	157	prior[0]==0 and prior[1]==0 and prior[5]==0	true	refused	refused	-
+deadlines	17	deadlines.lsrk	157	==	!=	refused	refused	-
+deadlines	18	deadlines.lsrk	158	not gc_motion_extent(prior) or prior[5]>4294967295	false	SURVIVED	refused	test_gc_motion_replay_header
+deadlines	19	deadlines.lsrk	167	!=	==	refused	refused	-
+deadlines	20	deadlines.lsrk	170	s[6]!=0	true	refused	refused	-
+deadlines	21	deadlines.lsrk	171	batch[1]>18446744073709551615-s[4]	true	refused	refused	-
+deadlines	22	deadlines.lsrk	183	not	(removed)	refused	refused	-
+deadlines	23	deadlines.lsrk	183	true	false	SURVIVED	refused	test_gc_motion_status
+deadlines	24	deadlines.lsrk	191	true	false	SURVIVED	refused	test_gc_motion_status
+deadlines	25	deadlines.lsrk	201	true	false	SURVIVED	refused	test_gc_motion_status
+deadlines	26	deadlines.lsrk	210	s.len<16 or batch.len<16 or batch[4]!=1	false	refused	refused	-
+deadlines	27	deadlines.lsrk	212	false	true	refused	refused	-
+deadlines	28	deadlines.lsrk	219	gc_motion_replay(s:,batch:) and prior.len>=16	true	refused	refused	-
+deadlines	29	deadlines.lsrk	223	gc_motion_contract(capacity: s[2],used: s[1])	true	refused	refused	-
+deadlines	30	deadlines.lsrk	225	s[6]!=0	true	SURVIVED	refused	test_gc_motion_release_compaction
+deadlines	31	deadlines.lsrk	237	s.len<16	true	refused	refused	-
+deadlines	32	deadlines.lsrk	245	<	<=	refused	refused	-
+deadlines	33	deadlines.lsrk	261	paused or not gc_motion_cursor(s:,row:)	false	refused	refused	-
+deadlines	34	deadlines.lsrk	269	keep.selector!=GC_KEEP_DEADLINES	false	refused	refused	-
+deadlines	35	deadlines.lsrk	278	>	>=	SURVIVED	refused	test_gc_motion_release_compaction
+deadlines	36	deadlines.lsrk	292	<	<=	SURVIVED	equivalent	mutation-survivors.tsv
+deadlines	37	deadlines.lsrk	293	>	>=	refused	refused	-
+deadlines	38	deadlines.lsrk	298	not	(removed)	refused	refused	-
+deadlines	39	deadlines.lsrk	298	not gc_motion_cursor(s:,row:)	false	refused	refused	-
+deadlines	40	deadlines.lsrk	310	true	false	refused	refused	-
