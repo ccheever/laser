@@ -610,3 +610,40 @@ fn st_reports(data: Slice[u8]) -> u32:
 		if st_report(records: records.as_slice().take(n), ends: ends.as_slice().take(count), edit dst: buf.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return at
 		if not buf.as_slice().eq_at(0,expected): return at
 	return 0
+
+fn st_bounds(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var edges: FixedArray[u64,24]=fixed_new()
+	var steps: FixedArray[u64,28]=fixed_new()
+	var result: FixedArray[u64,6]=fixed_new()
+	var faults: FixedArray[u32,6]=fixed_new()
+	var charge: FixedArray[u64,3]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let mode=as_u32(data[at])
+		let n=as_u32(data[at+1])
+		let over=data[at+2]!=0
+		let count=as_u32(data[at+3])*4
+		let own=data.read_u64_le(at+4)
+		let prior=data.read_u64_le(at+12)
+		at+=20
+		for i in 0..<count:
+			edges[i]=data.read_u64_le(at)
+			at+=8
+		for i in 0..<count+4:
+			steps[i]=data.read_u64_le(at)
+			at+=8
+		var flags=mode
+		if mode==3: flags=0
+		if st_expand(own:, edges: edges.as_slice().take(count), flags:, edit result: result.as_mut_slice(), edit faults: faults.as_mut_slice())!=n: return at
+		if st_path_charge(steps: steps.as_slice().take(count+4), previous: prior, refused: result[2]!=0, unbounded: mode==3, edit result: charge.as_mut_slice())!=over: return at
+		for i in 0..<6:
+			if result[i]!=data.read_u64_le(at): return at
+			at+=8
+		for i in 0..<3:
+			if charge[i]!=data.read_u64_le(at): return at
+			at+=8
+		for i in 0..<n:
+			if faults[i]!=as_u32(data[at]): return at
+			at+=1
+	return 0
