@@ -8,9 +8,9 @@ probes. Shipping Rust remains in place.
 
 ## Interface and ownership
 
-The table maps Linux backend reexports to joined K functions and records.
+The table maps Unix backend reexports to joined K functions and records.
 The binary has no public Rust API. The NT implementation and its tests
-stay untouched under the platform rule. Shared rows describe Linux only.
+stay untouched under the platform rule. The live evidence is from Linux x86-64.
 
 | Rust | K counterpart | State and publication |
 |---|---|---|
@@ -46,43 +46,49 @@ partially committed operation blindly. The OS may already have published it.
 
 ## Run
 
-From this lane on Linux x86-64, use Bash with the pinned compiler,
-Lean checker, local Rust tree, offline Cargo cache, clang, ar, Python 3
-and GNU time. The driver creates a disposable overlay under scratch.
-Run these commands sequentially because they share that overlay.
+Run from the crate directory with Bash, the pinned `LASER` and
+`LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN`, Rust 1.100.1, the offline
+Cargo cache, clang, ar, Python 3, Node and kmutate. Set `RUST_TREE` to
+the unmodified Exact3 checkout. Its default is `EXACT3_BASE`. Use a
+dedicated `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`. The driver
+recreates a disposable copy at `$CARGO_TARGET_DIR/filesystem-work/overlay`.
+The dependent uses fixtures under `$LASER_CACHE_DIR/filesystem-fixtures` so its temporary paths can be outside Cargo’s target directory.
+No source generation from Rust is needed to compile K.
 
 ```bash
-source /home/ccheever/k-port/lanes/filesystem/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/filesystem"
 ./check.sh
-./check.sh bench
-cd "$LANE_ROOT/laser"
-npm_config_offline=true npm_config_update_notifier=false npm run check
 ```
 
-The check writes [evidence.json](evidence.json) and returns
-nonzero on a failing check. The full contract suite has stock failures
-so the evidence stops at rung 2. Run the separate benchmark even after
-that nonzero exit. The CLI built at `$LANE_ROOT/scratch/filesystem`
-accepts newline-delimited JSON and `--serve-reads`.
-The Rust library is conditional on Unix or Windows. There is no
-freestanding Wasm filesystem target.
+The check writes [evidence.json](evidence.json) and returns nonzero on
+any failed stage. The optional `./check.sh bench` uses GNU time on
+Linux. The program under `$CARGO_TARGET_DIR/filesystem-work/filesystem`
+accepts newline-delimited JSON and `--serve-reads`. Run the check and
+benchmark separately because they share the overlay.
+
+The [joiner](oracle/join.py) includes the reachable definitions of
+[base snapshot 006](../base/snapshot/006/INDEX.md). It checks for
+duplicate symbols. The check compares all eight source copies with
+the published snapshot using the base refresh tool. Run
+`python3 oracle/join.py` for the standalone K source. Test-only
+`oracle/decoder.lsrk` exports the filesystem projection for the
+generated Rust comparison. It is included in the audited build.
 
 ## Calling convention
 
 The source order is in [order](order). All records live in
 [types.lsrk](types.lsrk). `fs_step` accepts a JSON line, process id,
-session record, read-only flag, EOF flag, mutable byte loan and a
+session record, read-only flag, EOF flag, Darwin flag, mutable byte loan and a
 read-only completion log. `fs_api` exposes the directory operations
 over the same convention. Start with a zeroed session and empty log.
 Keep the session opaque. Never accept a log or record from a client.
 
 * On op 1, grow the initialized byte loan to at least `a` bytes.
   Preserve its contents and repeat the same input without logging growth.
-* On ops 2 through 20, execute the one requested effect. Append the
+* On ops 2 through 22, execute the one requested effect. Append the
   six u64 words for result, errno, mode, size, device and inode.
   Retain read data at the requested offsets. Operations 19 and 20
-  synchronously invoke the visitor or commit hook. Their ordinary
+  synchronously invoke the visitor or commit hook. Operations 21 and 22
+  create and dispose the opaque directory stream for operation 12. Their ordinary
   failure is recoverable. The Rust adapter preserves the caller's error.
 * On op 0 consume the status. For a CLI reply publish `b` bytes at
   offset `a`. Start a fresh log for the next request, preserve the
@@ -119,20 +125,52 @@ The unchanged tests.rs exercises private entry points through a small
 test bridge. The original directory test module is appended verbatim.
 A second harness compares the public API, including cancellation,
 retry and visitor order. The dependent is the full contract package.
-On failure check.sh restores the stock backend in scratch and compares
-the failing test names. Logs remain in scratch/check-*.log. The lane
-root holds BLOCKERS.md and REPORT.md.
+On failure the check restores the stock backend in the overlay and
+compares failing test names. Logs remain in `filesystem-work/check-*.log`.
 
-Excluded scaffolding comprises 551 lines of Rust under oracle/adapter
-(281 library conversions, 153 host driver, 96 private test bridge and
-21 CLI), 830 lines of harness code directly under oracle/ and 15 lines
-of check.sh. Data files and generated bindings are separate. The joined
-K sources contain 1,941 lines including 74 lines of tests from before
-the vector requirement.
+The [seeded generator](oracle/decoder.rs) compares one million inputs
+per entry. It checks JSON labels and positions and serializes the
+projection consumed by the filesystem. False, negative and floating
+numbers have the same projection because no request uses them as
+unsigned values, strings, arrays, objects or true. There are no
+floating-point results to compare. It also checks asset indexes,
+UTF-8 and path predicates, tokens, generation and completion records,
+Base64 and SHA-256. The CLI comparison checks exit code, stdout and
+stderr, including malformed first lines and every byte in a string.
 
-Linux directory calls use Linux flags and getdents64. No macOS
-driver or NT backend is qualified. The CLI has a request-sized u32
-address space and retains inventory data. The JSON reader implements
-the request and index subset, with different malformed-input diagnostics
-and handling of out-of-range numbers. Missing first-line fields are tested separately from ordinary JSON replies.
-Keep shipping Rust.
+[Committed receipts](oracle/receipts.gz) are a gzip stream of u32
+little-endian length-prefixed Linux cases in the format decoded by
+[fs_replay](oracle/replay.lsrk). Wasm and the copy mutation runner
+consume this immutable corpus. Live vectors come from the Rust harvest
+and the current host. Neither replay invokes a kernel operation. The
+Wasm suite has a 2 MiB stack for the replay arrays. No live Wasm
+filesystem is claimed. To reproduce a single mutation pass, run
+
+```bash
+kmutate visit.lsrk --root . --run 'python3 oracle/fault.py'
+```
+
+The copy runner rebuilds K and calls its ABI on the committed receipts
+and private tests. [Equivalences](mutation-survivors.tsv) are checked
+by location and edit. The negative control in [bypass.py](oracle/bypass.py)
+makes each dispatch return early and requires a failing test that
+reached the inserted return. It restores the source before integration
+with the dependent. The private Rust test bridge translates already
+constructed test Values. The production adapter has no serde derives.
+
+## Limits and accounting
+
+The K directory stream uses POSIX fdopendir, readdir and closedir with
+platform flags selected by K. Linux is exercised live. Darwin remains
+unverified. The NT backend and its tests remain untouched. Rust supplies
+kernel calls, ABI conversions, physical loans, callbacks and standard
+line I/O. The current replay design must keep request bytes, filesystem
+inputs and response in one u32-addressed store. This includes inventory
+contents that stock can hash incrementally. The two wide-storage probes
+under [repro](repro/) document the unqualified range. Keep shipping Rust.
+
+Local K sources contain 2,059 lines including 323 lines of tests.
+Excluded scaffolding comprises 616 Rust lines under oracle/adapter
+(282 library, 221 host, 96 private test bridge and 17 CLI), 1,468 lines
+of harness code directly under oracle/ and 25 lines of check.sh.
+Vendor files, fixtures, compiler probes and bindings are separate.

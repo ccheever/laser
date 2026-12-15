@@ -1,0 +1,70 @@
+// A rigid vertex takes its world row. A skin vertex accumulates the four
+// joint rows in order, including zero weights. Rows are twelve f32 words.
+fn g3_animation_deform(b: Slice[u8], pos, node, weight, count: u32, rows: Slice[f32], edit dst: Slice[f32]) -> u32:
+	facets fuel
+	var xyz: FixedArray[f32,3]=fixed_new()
+	for i in 0..<3: xyz[i]=ga_float(b:, p: pos+4*i)
+	if weight==0xffffffff:
+		if node>=count: return 2
+		return ga_point(a: rows.tail(node*12), v: xyz.as_slice(), edit dst:)
+	var p: FixedArray[f32,3]=fixed_new()
+	for i in 0..<3: dst[i]=0.0
+	for i in 0..<4:
+		let joint=count+as_u32(b[weight+i])
+		if joint>=rows.len/12: return 2
+		let _=ga_point(a: rows.tail(joint*12), v: xyz.as_slice(), edit dst: p.as_mut_slice())
+		let scale=ga_float(b:, p: weight+4+i*4)
+		for j in 0..<3: dst[j]=dst[j]+p[j]*scale
+	return 0
+
+fn g3_animation_project(world, local: Slice[f32], view: Slice[u32], size: u32, edit bounds: Slice[f32]) -> u32:
+	facets fuel
+	var p: FixedArray[f32,3]=fixed_new()
+	var query: FixedArray[u32,9]=fixed_new()
+	var pixel: FixedArray[u32,6]=fixed_new()
+	let _=ga_point(a: world, v: local, edit dst: p.as_mut_slice())
+	for i in 0..<3: query[i]=f32_to_bits(p[i])
+	let code=rc_view_project(m: view, query: query.as_slice(), edit dst: pixel.as_mut_slice())
+	if code!=0: return code
+	let x=f32_from_bits(pixel[0])
+	let y=f32_from_bits(pixel[1])
+	if x<bounds[0]: bounds[0]=x
+	if y<bounds[1]: bounds[1]=y
+	if x>bounds[2]: bounds[2]=x
+	if y>bounds[3]: bounds[3]=y
+	bounds[4]=bounds[4]+f32_from_bits(pixel[2])/f64_to_f32(u32_to_f64(size))
+	return 0
+
+// 0 placed, 1 behind the view, 2 absent part or invalid borrowed ranges.
+@export_abi
+pub fn g3_animation_report(b: Slice[u8], spans: Slice[u32], part: u32, rows, world: Slice[f32], view: Slice[u32], edit bounds: Slice[f32]) -> u32:
+	facets fuel
+	if not g3_animation_bounds(b:, spans:) or view.len<26 or world.len<12 or bounds.len<5: return 2
+	let count=b.read_u32_le(12)
+	if rows.len/12<count+b.read_u32_le(16): return 2
+	if spans[0]>spans[1] or spans[1]>spans[2] or spans[2]>spans[6]: return 2
+	if part>=(spans[6]-spans[2])/48 or part>=(spans[10]-spans[9])/8: return 2
+	let binding=spans[9]+8*part
+	let node=b.read_u32_le(binding)
+	let weights=b.read_u32_le(binding+4)
+	let pos=spans[2]+48*part
+	let first=b.read_u32_le(pos)
+	let size=b.read_u32_le(pos+4)
+	let room=(spans[1]-spans[0])/36
+	if first>room or size>room-first: return 2
+	if weights!=0xffffffff:
+		let used=(spans[11]-spans[10])/20
+		if weights>used or size>used-weights: return 2
+	bounds[0]=f32_from_bits(0x7f7fffff)
+	bounds[1]=f32_from_bits(0x7f7fffff)
+	bounds[2]=f32_from_bits(0xff7fffff)
+	bounds[3]=f32_from_bits(0xff7fffff)
+	bounds[4]=0.0
+	var v: FixedArray[f32,3]=fixed_new()
+	for i in 0..<size:
+		var weight=weights
+		if weight!=0xffffffff: weight=spans[10]+(weights+i)*20
+		if g3_animation_deform(b:, pos: spans[0]+36*(first+i), node:, weight:, count:, rows:, edit dst: v.as_mut_slice())!=0: return 2
+		let code=g3_animation_project(world:, local: v.as_slice(), view:, size:, edit bounds:)
+		if code!=0: return code
+	return 0

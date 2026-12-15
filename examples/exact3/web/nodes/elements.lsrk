@@ -105,3 +105,58 @@ pub fn web_nodes_element(kind, control: u32, editable, href, symbol, semantic: b
 		n=web_nodes_emit(kind:, field: 0, edit dst:)
 	if n>=0: ns[0]=space
 	return n
+
+// Synchronous selection from immutable lowering facts. Control kind is
+// the schema ordinal. A failed finite image expression is signalled
+// separately from a finite set containing no symbols.
+@export_abi
+pub fn web_nodes_plan_element(kind, control: u32, editable, href, symbolic, other_sources, finite, scoped, dynamic_type, router, tint, preview, custom, surface, semantic: bool, tag, custom_tag: Slice[u8], edit ns: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(tag) or not web_nodes_valid(custom_tag): return -2
+	if kind>=WEB_NODES_NODE.len/15 or (kind==8 and editable): return -3
+	if scoped and symbolic and (other_sources or not finite): return -3
+	if dynamic_type and (kind!=5 or not router): return -3
+	if kind==2 and not symbolic and tint: return -3
+	if ns.len==0: return -1
+	if preview or custom:
+		var n: i64=0
+		if preview:
+			n=web_nodes_put(edit dst:, pos: 0, data: b"exact-preview")
+		else:
+			n=web_nodes_put(edit dst:, pos: 0, data: custom_tag)
+		if n>=0: ns[0]=0
+		return n
+	var selected=kind
+	if surface: selected=0
+	return web_nodes_element(kind: selected, control:, editable:, href:, symbol: symbolic, semantic:, tag:, edit ns:, edit dst:)
+
+// A packed sequence of UTF-8 key NUL value NUL pairs for the
+// projection consumer. Drag and haptic policy stay with their owners.
+@export_abi
+pub fn web_nodes_input(kind: u32, tag, drag, haptic: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(tag) or not web_nodes_valid(drag) or not web_nodes_valid(haptic): return -2
+	if kind>=WEB_NODES_NODE.len/15: return -3
+	var pos: i64=0
+	if web_nodes_eq(a: tag, b: b"iframe"):
+		pos=web_nodes_put(edit dst:, pos:, data: b"referrerpolicy\x00no-referrer\x00")
+	else if kind==11 and web_nodes_eq(a: tag, b: b"exact-preview"):
+		pos=web_nodes_put(edit dst:, pos:, data: b"data-exact-preview\x00\x00")
+	var key=true
+	var first: u32=0
+	for i in 0..<drag.len:
+		if drag[i]==0:
+			if key and first==i: return -3
+			key=not key
+			first=i+1
+	if first!=drag.len or not key: return -3
+	pos=web_nodes_put(edit dst:, pos:, data: drag)
+	if haptic.len!=0:
+		for i in 0..<haptic.len:
+			if haptic[i]==0: return -3
+		pos=web_nodes_put(edit dst:, pos:, data: haptic)
+		pos=web_nodes_put(edit dst:, pos:, data: b"\x00\x00")
+	return pos
+
+@export_abi
+pub fn web_nodes_extra(parent, chosen: bool, selected, view: u64, edit dst: Slice[u8]) -> i64:
+	if parent and chosen and selected==view: return web_nodes_put(edit dst:, pos: 0, data: b" selected")
+	return 0

@@ -1116,3 +1116,31 @@ panic checks and the treatment of text runs. The generated
 oracle uses two streams, advancing the map once per grammar
 iteration. The integration copy keeps the original inputs to
 the schema digest unchanged.
+
+## Compiler 91ed8193
+
+[observed] The combined run through properties and text began
+on 9d7587d8. It exited successfully with 707 changes refused,
+210 binding skips detected, 153 style tests and 30 SVG tests.
+The validation of the pin after the run failed. The installed
+compiler had changed while the suite ran. Its binary digest
+no longer matched the one in the report. The run is excluded
+from published evidence. The new check includes lengths.
+The first fetch at 0b618a2e6 had the new compiler commit on
+the compiler branch only. The test reads the commit by pin
+and uses the installed tools. No local compiler was built.
+
+### Lengths, scales and themes
+
+The [group findings](lengths/research.md) cover scale fallback
+after a missed theme lookup, CSS and Unicode whitespace, and
+comparison requests in relative rows. The integration build
+selects sibling modules for relative units and the wire reader
+to preserve the input to the schema digest.
+
+[observed] The benchmark on 91ed8193 matched all position-try
+outputs. Across nine pairs of 140,000 calls after 7,000 warmups,
+the median paired time change was -16.39%. Median peak resident
+bytes were 2,326,528 for stock and 2,211,840 for integrated.
+Other jobs were active on the shared machine and individual
+samples varied widely. See [the raw values](baseline.json).

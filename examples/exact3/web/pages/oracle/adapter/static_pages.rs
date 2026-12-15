@@ -160,20 +160,18 @@ pub(crate) fn expand_route_documents(
     };
     let mut docs = Vec::with_capacity(values.len());
     for value in values {
-        let path = plan
-            .route_table()
-            .path(plan.str(route.name), &[&value])
+        let path = crate::pages_bridge::path(plan.route_table(), plan.str(route.name), &value)
             .map_err(|e| {
                 refusal(
                     INPUT,
                     format!(
                         "Invalid static page segment {value:?} on route {pattern}: {}",
-                        e.message
+                        e
                     ),
                     "Produce non-empty, non-dot URL segments in `pages=`",
                 )
             })?;
-        let url = exact_route::canonical(&path);
+        let url = crate::pages_bridge::canonical(&path);
         let file = text(|dst| k::web_static_pages_read(url.as_bytes(), dst));
         docs.push((url, file));
     }
@@ -255,15 +253,18 @@ pub(crate) fn check_url_continuity(
         .routes
         .iter()
         .filter(|r| !r.notfound && !plan.str(r.pattern).contains(':'));
-    let old: Vec<_> = previous.iter().map(|u| exact_route::canonical(u)).collect();
+    let old: Vec<_> = previous
+        .iter()
+        .map(|u| crate::pages_bridge::canonical(u))
+        .collect();
     let literals: Vec<_> = literal
         .clone()
-        .map(|r| exact_route::canonical(plan.str(r.pattern)))
+        .map(|r| crate::pages_bridge::canonical(plan.str(r.pattern)))
         .collect();
     let patterns: Vec<_> = plan
         .redirects
         .iter()
-        .map(|r| exact_route::canonical(plan.str(r.from_pattern)))
+        .map(|r| crate::pages_bridge::canonical(plan.str(r.from_pattern)))
         .collect();
     let (bytes, ends) = pack(
         old.iter()

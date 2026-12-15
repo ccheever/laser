@@ -1,0 +1,46 @@
+// Select a reader before admitting the declaration or touching the body.
+fn plan_collection_plan_decode_flat(source: Slice[u8], admission: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	return plan_collection_plan_decode_with(source:, admission:, extended: false, projected: false, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+
+fn plan_collection_plan_decode(source: Slice[u8], admission: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	return plan_collection_plan_decode_with(source:, admission:, extended: false, projected: true, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+
+fn plan_collection_plan_decode_served_extended(source: Slice[u8], admission: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	return plan_collection_plan_decode_with(source:, admission:, extended: true, projected: false, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+
+fn plan_collection_plan_decode_extended(source: Slice[u8], admission: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	return plan_collection_plan_decode_with(source:, admission:, extended: true, projected: true, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+
+// The view refers to the same table, cell and span stores throughout.
+// Taking it transfers those stores and the normalized byte loan to
+// the recipient. The caller releases the separate declaration arenas.
+fn plan_collection_plan_plan(view: PlanCodecView) -> PlanCodecView:
+	facets no_gc
+	return view
+
+fn plan_collection_plan_into_plan(edit view: PlanCodecView, edit opened: PlanCollectionPlan) -> PlanCodecView:
+	facets no_gc
+	let inner=view
+	view=plan_codec_view()
+	opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+	return inner
+
+// These are counted checks. Re-read the same units on each request so
+// that an account-work observer also sees the site exposures.
+fn plan_collection_plan_argument_site_visits(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], pages: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var visits: u32=0
+	var instructions: u32=0
+	if plan_collection_arguments(tables:, cells:, data:, spans:, text:, code:, d:, sites:, edit work:, pages:, edit map:, edit visits:, edit instructions:)!=0: return PLAN_NONE
+	return visits
+
+fn plan_collection_plan_argument_instruction_visits(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], pages: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var visits: u32=0
+	var instructions: u32=0
+	if plan_collection_arguments(tables:, cells:, data:, spans:, text:, code:, d:, sites:, edit work:, pages:, edit map:, edit visits:, edit instructions:)!=0: return PLAN_NONE
+	return instructions

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+delta/rgba.lsrk	3	2	|	&	refused	7	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	2	<<	>>	refused	9	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	2	&	|	refused	5	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	2	>>	<<	refused	10	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	3	8	9	refused	6	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	3	8	7	refused	9	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	3	255	254	refused	8	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	3	24	23	refused	7	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	3	255	256	refused	11	return ((rgba&255)<<24)|(rgba>>8)
+delta/rgba.lsrk	3	3	24	25	refused	8	return ((rgba&255)<<24)|(rgba>>8)
