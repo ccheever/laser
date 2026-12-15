@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/tui-stub/src/wire.rs,276,src,partial,2,signature.lsrk conversion.lsrk,K owns signature lookup and conversion policy and reply bytes. Rust decodes Plan arguments and traverses VM values.
+host/tui-stub/src/wire.rs,276,src,partial,2,signature.lsrk args.lsrk conversion.lsrk,K owns signature lookup and Plan argument decoding and conversion policy and reply bytes. Rust traverses VM values and formats diagnostics.
 host/tui-stub/src/surface_js.rs,766,src,partial,2,frames.lsrk session.lsrk properties.lsrk,K owns frame and mount validation plus staging and listener retirement and VM property order. Rust holds VM objects and calls the terminal store.

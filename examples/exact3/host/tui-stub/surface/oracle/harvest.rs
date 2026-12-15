@@ -599,3 +599,89 @@ fn surface_keys() {
     println!("\treturn true");
     surface_js::clear_surface_tui_api();
 }
+
+fn argument_vectors() {
+    use exact_plan::Value as V;
+    let mut inputs = vec![
+        (vec![], 1),
+        (vec![255], 0),
+        (vec![0, 1], 1),
+        (vec![1, 255], 1),
+        (vec![2, 1, 0, 0, 0, 255], 1),
+        (vec![3, 4, 255], 1),
+        (vec![4], 1),
+        (vec![5, 3], 0),
+        (vec![5, 3], 1),
+        (vec![5; 65], 1),
+        (vec![6, 0, 0, 0, 0], 0),
+        (vec![6, 0, 0, 0, 0], 1),
+        (vec![6, 1, 0, 0, 0, 3], 2),
+        (vec![7, 255, 255, 255, 255], 1),
+        (vec![6, 0, 0, 0, 4], 0),
+        (vec![6, 1, 0, 0, 4], 1),
+        (vec![2, 3, 0, 0, 0, b'a'], 1),
+        (vec![7, 1, 0, 0, 0, 5, 0], 1),
+        (vec![5, 42], 1),
+        (V::Number(-0.0).to_bytes(), 1),
+        (V::Number(f64::INFINITY).to_bytes(), 1),
+        (V::Number(f64::NAN).to_bytes(), 1),
+        (V::str("a🚆雪\0").to_bytes(), 1),
+        (V::str("").to_bytes(), 1),
+        (V::str("és").to_bytes(), 0),
+        (
+            V::list(vec![V::record(vec![]), V::list(vec![]), V::Unit]).to_bytes(),
+            3,
+        ),
+        (
+            V::list(vec![
+                V::str("first"),
+                V::record(vec![
+                    V::list(vec![V::Bool(true), V::Bool(false)]),
+                    V::Number(-1.5),
+                ]),
+                V::str("a much longer text here"),
+                V::str("last"),
+            ])
+            .to_bytes(),
+            4,
+        ),
+    ];
+    let mut deep = vec![5; 64];
+    deep.push(3);
+    inputs.push((deep, 1));
+    let mut vm = Vm::new(VmConfig::default()).unwrap();
+    let mut builder = exact_plan::builder::PlanBuilder::new(0, 0);
+    let unit = builder.primitive(exact_plan::TypeKind::Unit);
+    println!("pub fn test_tui_args_decode() -> bool:");
+    for (input, arity) in inputs {
+        let expected = arg_answer(&input, arity);
+        let saved = vm.roots.handles.len();
+        let reply = wire::decode_call_args_to_js(
+            &mut vm,
+            builder.plan(),
+            &vec![unit; arity as usize],
+            &input,
+        );
+        assert_eq!(saved, vm.roots.handles.len());
+        let reply = match reply {
+            Ok(v) => format!("ok:{}", v.len()),
+            Err(e) => e,
+        };
+        let blob: Vec<_> = expected
+            .heads
+            .iter()
+            .zip(&expected.data)
+            .flat_map(|(&a, &b)| a.to_le_bytes().into_iter().chain(b.to_le_bytes()))
+            .collect();
+        let [pos, x, y, n] = expected.progress;
+        println!("\t// VM answer in UTF-8 bytes {}", bytes(&reply));
+        println!(
+            "\tif not tui_args_case(raw: {},arity: {arity},code: {},pos: {pos},x: {x},y: {y},n: {n},nodes: {},text: {}): return false",
+            binary(&input),
+            expected.code,
+            binary(&blob),
+            binary(&expected.text)
+        );
+    }
+    println!("\treturn true");
+}

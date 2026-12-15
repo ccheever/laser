@@ -570,6 +570,56 @@
       "expected": "test failure"
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/args.lsrk",
+        "before": "if arity!=count:",
+        "after": "if arity==count:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/args.lsrk",
+        "before": "let list=plan_values_wire_tag(root)==6",
+        "after": "let list=plan_values_wire_tag(root)==7"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/args.lsrk",
+        "before": "if tag==2:",
+        "after": "if tag==3:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/args.lsrk",
+        "before": "else if tag>=5:",
+        "after": "else if tag>5:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/args.lsrk",
+        "before": "progress[1]=err.x",
+        "after": "progress[1]=err.y"
+      },
+      "expected": "test failure"
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0,
       "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
@@ -615,6 +665,14 @@
       "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk",
       "plan/reader.lsrk": "../../plan/reader.lsrk",
       "plan/types.lsrk": "../../plan/types.lsrk",
+      "plan/values/encode.lsrk": "../../plan/values/encode.lsrk",
+      "plan/values/fields.lsrk": "../../plan/values/fields.lsrk",
+      "plan/values/page.lsrk": "../../plan/values/page.lsrk",
+      "plan/values/scalar.lsrk": "../../plan/values/scalar.lsrk",
+      "plan/values/shared.lsrk": "../../plan/values/shared.lsrk",
+      "plan/values/slots.lsrk": "../../plan/values/slots.lsrk",
+      "plan/values/text.lsrk": "../../plan/values/text.lsrk",
+      "plan/values/value.lsrk": "../../plan/values/value.lsrk",
       "plan/writer.lsrk": "../../plan/writer.lsrk"
     },
     "debug_toggles": 1825
@@ -651,8 +709,8 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 922,
-    "residual": 400
+    "approved": 1272,
+    "residual": 504
   },
   "groups": {
     "order": [
@@ -671,11 +729,11 @@
     ],
     "additional_sources": [],
     "inventory": 19,
-    "approved": 922,
-    "residual": 400
+    "approved": 1272,
+    "residual": 504
   },
   "rung2": {
-    "tests_per_arm": 76,
+    "tests_per_arm": 78,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -683,10 +741,10 @@
     ],
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
-    "wasm": 76,
-    "vectors": 913,
+    "wasm": 78,
+    "vectors": 941,
     "wake_traces": 26,
-    "mutations_refused": 50,
+    "mutations_refused": 55,
     "by_module": {
       "native": 3,
       "status": 2,
@@ -700,10 +758,12 @@
       "frames": 4,
       "session": 5,
       "conversion": 6,
-      "properties": 4
+      "properties": 4,
+      "args": 5
     },
     "generated_per_surface_option_and_signature": 1000000,
     "generated_wire_strings": 1000000,
+    "generated_arg_decodes": 1000000,
     "generated_per_parser": 1000000,
     "invalid_utf8": 365089,
     "overlay_errors": 604948
@@ -733,6 +793,7 @@
     "calls": {
       "integration_tests": [
         "tui_admit",
+        "tui_args",
         "tui_capacity",
         "tui_diagnostic",
         "tui_frame",
@@ -763,6 +824,7 @@
       ],
       "probe_calls": [
         "tui_admit",
+        "tui_args",
         "tui_capacity",
         "tui_diagnostic",
         "tui_frame",
@@ -796,12 +858,13 @@
       ],
       "stock_substitution_refused": true
     },
-    "adapter_vectors": 661,
+    "adapter_vectors": 689,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 31,
+      "refused": 32,
       "results": {
         "tui_admit": "process failure",
+        "tui_args": "process failure",
         "tui_capacity": "process failure",
         "tui_diagnostic": "answer mismatch",
         "tui_frame": "process failure",

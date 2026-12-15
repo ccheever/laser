@@ -1,76 +1,96 @@
 # exact-tui-stub lead report
 
-The crate is partial. The lead ported the reload group and froze
-types.lsrk before planning the other six writers. PLAN.md and GROUPS.tsv
-cover all 19 Rust files and 14,089 physical lines once. An inventory
-check against the pinned tree verified file names, group order, line
-counts, exclusive ownership and the three lead coverage rows. Split
-coverage follows WORKAROUNDS.md R6. The 16 files and 12,720 lines in
-the other groups have no lead coverage claim.
+The crate is partial. GROUPS.tsv partitions 19 Rust files and 14,089
+physical lines once in dependency order. The lead owns reload and
+surface. Their coverage files list five paths and 2,411 lines. The
+five ready groups serve, kernel, build, worker and driver cover the
+remaining 14 paths and 11,678 lines. No additional group directory
+or shared type request had landed by the latest merge. No lead claim
+is made for their code or tests.
 
 | Highest lead rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
 | 0 | 1 | 29 | lib.rs untouched |
 | 1 only | 0 | 0 | |
-| 2 | 2 | 1,340 | wake.rs complete (50), reload.rs partial (1,290) |
+| 2 | 4 | 2,382 | wake.rs complete, reload.rs, surface_js.rs and wire.rs partial |
 | 3 | 0 | 0 | |
 | 4 | 0 | 0 | |
 
-Rust lines measure file scope. Only wake.rs is complete. K drives pipe
-setup and cleanup, bounded history, text conversion, registry ordering,
-metric publication, hot reload generation changes, status updates,
-callback and timer control, request IDs, JS validation and object keys.
-The Rust overlay retains live VM resources, dispatch code, allocations,
-thread synchronization, aggregate and promise construction, exceptions
-and channels. No test file has been counted as replayed by the lead.
+Only the 50 lines of wake.rs are in a complete file. The 2,332 lines
+in partial files measure scope. K owns wake requests and cleanup,
+bounded history, text conversion, registry ordering, metrics, status,
+hot session decisions and JS field order. K also controls surface
+staging, frame validation, wake decisions, listener retirement, method
+registration order, typed wire admission, argument decoding and Plan
+reply bytes. The two coverage files and README describe the boundaries.
 
-## Results
+## Integration
 
-* The native library with unchanged helpers has 475 Lean approvals and
-  200 residual sites. K tests passed 50 per arm on native O3, native
-  ASan/UBSan and Pilot, plus 50 on Wasm. There are 690 vector assertions
-  including 26 scripted wake histories with observed descriptor release.
-* Phase and overlay parsing matched one million generated inputs each.
-  Those include 365,089 malformed UTF-8 inputs. Overlay returned 604,948
-  exact error messages on valid strings.
-* All 28 explicit K mutations failed tests. The eight kmutate jobs
-  refused 317 of 320 seeds. Three equivalents remained and no seed timed
-  out in the final runs. See mutation-results.tsv and mutation-survivors.tsv.
-* The stock crate and mixed adapter passed the same 15 unmodified
-  default integration tests each. The tests reached 19 TUI exports.
-  The linked probe reached all 21, including the real pipe, and matched
-  438 vector assertions. The audit rejected every individual early
-  return and the unmodified stock substitution. Cargo metadata found
-  zero dependents. Native results apply to Linux x86-64.
-* The ring baseline includes nine optimized triples of 200,000 pushes.
-  Median wall times were 9.334 ms Rust, 11.055 ms second Rust run and
-  11.602 ms K. All peak RSS readings were 12 MiB. Noise precludes a
-  conclusion about speed.
-* Repository checks passed, including 22 budget regression tests and
-  zero invalid or unchecked references.
+All 20 shared records passed a sibling import and field-by-field round
+trip on native O3, native ASan/UBSan, Pilot and Wasm. No layout or
+published path changed. Imports replace joins for shared records.
+Private helpers and the single generated Rust binding still need a
+source join. PLAN.md gives the build order. The root check validates
+the Rust path inventory, runs each landed group's check in order and
+builds one archive across owners. It also checks the unchanged vendor
+copies against their providers and the latest base snapshot.
+
+## Verification
+
+* Both native archives have 1,272 Lean approvals and 504 residual
+  checks. The full replay passed 78 cases each on optimized native,
+  ASan/UBSan, Pilot and Wasm. Pilot reported no fuel exhaustion.
+* The 941 vector assertions include 26 scripted wake histories.
+  Eight million generated comparisons passed across parsing, frame
+  options, signature selection and wire conversion. All 22 vendor
+  files matched their providers.
+* All 55 explicit mutations failed tests. The 14 kmutate samples
+  caught 553 of 560 changes. The seven equivalents are documented
+  in mutation-survivors.tsv. No timeout remained.
+* Both Rust builds passed the same 15 named default tests. The
+  adapted tests reached 29 K exports. Linked probes reached all 32
+  and matched 689 assertions. The audit rejected every individual
+  early return and the unmodified stock substitution.
+* The repository checks passed, including 22 budget tests and
+  reference checks with zero errors and zero unchecked references.
+
+## Timing
+
+The ring benchmark ran nine optimized triples of 200,000 pushes.
+Median wall times were 5.774 ms for Rust, 5.493 ms for a second Rust
+run and 6.632 ms for K. Each peak RSS was 14,942,208 bytes. The
+paired K changes ranged from −7.15% to +36.37%. The workload covers
+history and its call boundary. It gives no VM performance estimate.
 
 ## Blockers and failures
 
-* src/lib.rs needs feature gates and reexports for the other owners.
-  Public reexports in the K facade probe returned
+* src/lib.rs holds module declarations, feature gates and reexports.
+  The public import probe returned
   `lib.lsrk: K line 1: expected fn or pub fn`.
-* src/reload.rs still needs a VM and heap owner and a worker integration
-  boundary for root lifetimes and reentrant callbacks. The extern and
-  slice-field failures are reproduced in BLOCKERS.md. The mixed runtime
-  cannot establish full replacement.
-* There is no dependent at the Rust pin for the second half of rung 3.
-  The coordinator can staff surface, serve, kernel, build, worker and
-  driver from GROUPS.tsv. The two TCP tests are feature gated and
-  outside the allowed network scope.
-* The original mutation of an unbounded metrics loop failed to terminate.
-  The bounded implementation was retested. The earlier archiver, Rust
-  keyword and test-double errors and fixes are in BLOCKERS.md and
-  research.md. No failing port test was waived.
-* The full branch whitespace check reports
+* The live Ibex VM, GC roots, reentrant dispatch, coercions, exception
+  formatting, JS and promise allocations, channels, atomics, backing
+  stores and terminal effects still need host or provider support.
+  The worker and driver owners have yet to join. These gaps prevent
+  full replacement of reload.rs, surface_js.rs and wire.rs. See
+  BLOCKERS.md for the minimal compiler and integration probes.
+* Cargo metadata found no real dependent of exact-tui-stub at this
+  pin, so the second half of rung 3 cannot run. The two feature-gated
+  network tests belong to serve and require TCP. No test file is
+  counted as replayed by this lead.
+* A previous unbounded metrics mutant stopped making progress. A
+  bounded search passed the rerun. Earlier archive argument, Rust
+  keyword, test-double, private import, frame mutation selection,
+  mutable loan and scratch ABI errors are recorded in BLOCKERS.md,
+  research.md and surface/research.md with their fixes.
+* The decoder test originally reported
+  `tui_args_case (function 329) failed Lean cutpoint check`. Moving
+  the loop to a helper resolved it. Node then reported
+  `Error: laser_test_tui_args_decode` because Wasm growth detached
+  the result view. Refreshing the view passed the same binary.
+* A previous whitespace check reported
   `vendor/plan/kernel-helpers/types.lsrk:52: new blank line at EOF.`
-  This vendored types file must stay identical to its provider. The
-  byte comparison passed and the authored files passed git diff --check.
+  That file remains identical to the provider. No vendor edits were
+  made to silence a check.
 
-Next integration needs the six named writers and a K-capable Ibex
-resource boundary. Keep shipping Rust. See README.md for reproduction
-and the measured size of all excluded scaffolding.
+Next integration needs the five open owners and a K-capable VM and
+resource boundary. Keep shipping Rust.

@@ -18,6 +18,7 @@ SURFACE = {
     "session": ("session",),
     "conversion": ("conversion",),
     "properties": ("properties",),
+    "args": ("args",),
 }
 MODULES.update(SURFACE)
 
@@ -38,6 +39,8 @@ TERMINAL = [
     "vendor/host/terminal/surface.lsrk",
 ]
 PLAN = ["vendor/plan/" + f + ".lsrk" for f in ("types", "reader", "writer")]
+VALUES = ["vendor/plan/values/" + f + ".lsrk"
+          for f in ("slots", "scalar", "page", "fields", "shared", "text", "value", "encode")]
 LABELS = [
     "vendor/base/text.lsrk",
     "vendor/grants/text.lsrk",
@@ -46,7 +49,7 @@ LABELS = [
     "vendor/plan/kernel-helpers/types.lsrk",
     "vendor/plan/kernel-helpers/debug.lsrk",
 ]
-VENDORS = [*LABELS, *TERMINAL, *PLAN]
+VENDORS = [*LABELS, *TERMINAL, *PLAN, *VALUES]
 
 
 def read(*files):
@@ -79,6 +82,8 @@ def focused(name, answers):
         prior += read("vendor/base/text.lsrk")
     if name == "labels":
         prior += read(*LABELS)
+    if name == "args":
+        prior += read("vendor/base/text.lsrk", *PLAN, *VALUES)
     if name == "conversion":
         prior += read("vendor/base/text.lsrk", *PLAN)
     if name == "frames":

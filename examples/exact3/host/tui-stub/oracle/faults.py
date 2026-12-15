@@ -61,3 +61,11 @@ FAULTS += [
     ("properties", 'b"mountGen"', 'b"generation"'),
     ("properties", 'b"dropped"', 'b"drop"'),
 ]
+
+FAULTS += [
+    ("args", "if arity!=count:", "if arity==count:"),
+    ("args", "let list=plan_values_wire_tag(root)==6", "let list=plan_values_wire_tag(root)==7"),
+    ("args", "if tag==2:", "if tag==3:"),
+    ("args", "else if tag>=5:", "else if tag>5:"),
+    ("args", "progress[1]=err.x", "progress[1]=err.y"),
+]

@@ -23,7 +23,7 @@ fn main() {
     from runpy import run_path
     surface = run_path("surface/oracle/adapter/install.py")
     surface["install_surface"](src, replace_between)
-    surface["install_wire"](src, replace_between)
+    surface["install_wire"](src)
     reload=src/"reload.rs"
     code=reload.read_text()
     code=code.replace('#[cfg(feature = "dev-reload")]\nuse std::collections::VecDeque;', "use crate::tui_abi::ffi;")

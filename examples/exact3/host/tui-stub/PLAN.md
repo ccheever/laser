@@ -66,8 +66,9 @@ unknown. Do not retry an already published effect.
   orders pipe setup, signal, drain and close. The module facade preserves
   the Unix, builder, dev and net feature boundaries.
 * **surface** (1,042). tui_signature reads a plan and name and returns
-  TuiSignature. The tui_args and tui_reply paths use tui_wire_action
-  and tui_wire_emit for admission and canonical reply bytes. Rust holds
+  TuiSignature. tui_args decodes the first Plan value, checks arity and
+  publishes sibling ranges. The reply path uses tui_wire_action and
+  tui_wire_emit for admission and canonical reply bytes. Rust holds
   transient roots during conversion. tui_surface_step controls staging
   and wakes. tui_surface_add tags each listener using TuiSurface.
   tui_surface_field publishes names, native opcodes and property order. Surface owns subscription indices until generation

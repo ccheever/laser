@@ -1,4 +1,44 @@
 file	line	class	was	became	result
+surface/args.lsrk	12	1	progress.len<4	true	refused
+surface/args.lsrk	12	1	progress.len<4	false	refused
+surface/args.lsrk	12	1	<	<=	refused
+surface/args.lsrk	22	1	!=	==	refused
+surface/args.lsrk	22	1	err.tag!=PLAN_OK	false	refused
+surface/args.lsrk	23	1	==	!=	refused
+surface/args.lsrk	26	1	list	true	refused
+surface/args.lsrk	26	1	list	false	refused
+surface/args.lsrk	28	1	arity!=count	false	refused
+surface/args.lsrk	28	1	!=	==	refused
+surface/args.lsrk	32	1	not nodes.push(cells.at(args.start+i))	true	refused
+surface/args.lsrk	32	1	not	(removed)	refused
+surface/args.lsrk	32	1	not nodes.push(cells.at(args.start+i))	false	refused
+surface/args.lsrk	34	1	not nodes.push(root)	true	refused
+surface/args.lsrk	34	1	not	(removed)	refused
+surface/args.lsrk	34	1	not nodes.push(root)	false	refused
+surface/args.lsrk	42	1	tag==2	false	refused
+surface/args.lsrk	42	1	tag==2	true	refused
+surface/args.lsrk	42	1	==	!=	refused
+surface/args.lsrk	45	1	as_u64(bytes)+as_u64(size)<=as_u64(text.len)	true	refused
+surface/args.lsrk	45	1	as_u64(bytes)+as_u64(size)<=as_u64(text.len)	false	refused
+surface/args.lsrk	46	1	<	<=	refused
+surface/args.lsrk	48	1	>=	>	refused
+surface/args.lsrk	48	1	tag>=5	true	refused
+surface/args.lsrk	48	1	tag>=5	false	refused
+surface/args.lsrk	52	1	<	<=	refused
+surface/args.lsrk	53	1	not	(removed)	refused
+surface/args.lsrk	53	1	not nodes.push(cells.at(span.start+j))	false	refused
+surface/args.lsrk	53	1	not nodes.push(cells.at(span.start+j))	true	refused
+surface/args.lsrk	54	1	i<header.len and i<data.len	false	refused
+surface/args.lsrk	54	1	i<header.len and i<data.len	true	refused
+surface/args.lsrk	54	1	<	<=	refused
+surface/args.lsrk	54	1	<	<=	refused
+surface/args.lsrk	60	1	>	>=	refused
+surface/args.lsrk	60	1	nodes.len>header.len or nodes.len>data.len or bytes>text.len	true	refused
+surface/args.lsrk	60	1	>	>=	refused
+surface/args.lsrk	60	1	nodes.len>header.len or nodes.len>data.len or bytes>text.len	false	refused
+surface/args.lsrk	60	1	or	and	refused
+surface/args.lsrk	60	1	or	and	refused
+surface/args.lsrk	60	1	>	>=	refused
 surface/conversion.lsrk	7	1	depth>64	false	refused
 surface/conversion.lsrk	8	1	reply	true	refused
 surface/conversion.lsrk	11	1	not	(removed)	refused

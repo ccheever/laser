@@ -83,26 +83,10 @@ def install_surface(src, replace_between):
     path.write_text(code)
 
 
-def install_wire(src, replace_between):
+def install_wire(src):
     path = src / "wire.rs"
-    code = path.read_text().split("/// Convert a JS return value")[0]
-    code = code.replace("use std::rc::Rc;", "").replace("const MAX_DEPTH: usize = 64;", "")
-    code = replace_between(code, "pub fn source_signature(", "/// Decode canonical",
-                           Path("surface/oracle/adapter/signature.rs").read_text())
-    code = replace_between(code, "    if depth > MAX_DEPTH {", "        (TypeKind::Number,", """
-    let tag=match val {
-        PlanValue::Number(_)=>0,PlanValue::Bool(_)=>1,
-        PlanValue::HeapStr(_)|PlanValue::InlineStr(_)=>2,PlanValue::Unit=>3,
-        PlanValue::Option(None)=>4,PlanValue::Option(Some(_))=>5,
-        PlanValue::List(_)=>6,PlanValue::Record(_)=>7,
-    };
-    let action=wire_action(plan,ty,depth,false,tag,0)?;
-    let row=&plan.types[ty.0 as usize];
-    match (action, val) {""")
-    for tag, kind in enumerate(("Number", "Bool", "String", "Unit", "Option", "Option", "List", "Record")):
-        old = f"(TypeKind::{kind},"
-        assert old in code
-        code = code.replace(old, f"({tag},", 1)
-    for kind in ("list", "option"):
-        code = code.replace(f'row.elem.ok_or("{kind} type missing elem")?', "row.elem.unwrap()")
-    path.write_text(code + Path("surface/oracle/adapter/conversion.rs").read_text())
+    imports, marker, _ = path.read_text().partition("const MAX_DEPTH: usize = 64;")
+    assert marker
+    adapter = Path("surface/oracle/adapter")
+    path.write_text(imports + "\n".join((adapter / name).read_text() for name in
+                                         ("signature.rs", "args.rs", "conversion.rs")))

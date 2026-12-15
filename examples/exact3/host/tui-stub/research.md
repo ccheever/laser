@@ -34,7 +34,7 @@ six tests passed all three arms and Wasm, and both deliberate mutations
 failed. Lean approved 10 of 21 production sites. Checks stay live on
 the other 11.
 
-[Raw baseline](bench.csv) for the ring at b71af7c28 on Linux x86-64.
+The initial ring baseline at b71af7c28 ran on Linux x86-64.
 The median K arm took 11.602 ms versus 9.334 ms for stock and 11.055 ms
 for the second stock arm. The paired K changes ranged from −43.36% to
 +139.39%. All child high water marks were 12 MiB, which can include
@@ -247,3 +247,35 @@ arena on Wasm as well as native. With these modules Lean approved 922
 sites and kept 400 runtime checks. All 76 tests passed on each arm and
 Wasm with no Pilot exhaustion. No other group or shared type request
 had landed at 3b5476346.
+
+## Renewed ring measurement
+
+The [raw results](bench.csv) from compiler update 4 use the same
+200,000-push workload and rotating order. Medians were 5.774 ms for
+stock Rust, 5.493 ms for the second Rust arm and 6.632 ms for K.
+Paired K changes ranged from −7.15% to +36.37%. Every child reached
+14,942,208 bytes of peak RSS. The checksum was 25,001,850,000 for
+all 27 samples. Process high water marks include startup and do not
+measure the size of the ring. The ring module did not change when the
+argument decoder was added. This timing says nothing about VM latency.
+
+## Incoming wire and final combined check
+
+[Surface results](surface/research.md) now include the unchanged Plan
+value decoder and 28 incoming argument cases. The root check ran 78
+tests per K arm including Wasm, 941 assertions and 55 explicit single
+faults. The Pilot reported zero fuel exhaustions. Each parser or
+option stream matched one million generated inputs. All 22 vendored
+files matched their providers. The joined and runtime archives each
+have 1,272 Lean approvals and 504 residual checks. The widened check
+for text capacity adds one runtime check compared with the earlier
+two-comparison draft. Preserving the exact-fit behavior is covered by
+poisoning the output and comparing it after a retry.
+
+Each of the 14 implementation files has 40 mutation samples, with 553
+refusals and seven documented equivalents. None timed out in these
+runs. Integration reached 29 exports through the original 15 tests.
+The adapted probe matched 689 assertions and reached all 32 exports.
+The 32 early-return controls produced 19 process failures, 11 changed
+answers and two missing K calls. Cargo metadata still shows zero
+dependents. These checks support differential evidence only.

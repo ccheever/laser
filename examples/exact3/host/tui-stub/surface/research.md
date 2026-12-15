@@ -31,14 +31,14 @@ root balance after a missing record field and an invalid list item.
 K supplies every reply extent with the Plan writer in an internal
 arena, including the header for each nested value. Rust traverses the
 VM, performs coercions, maintains roots and accumulates the extents.
-The reference Plan argument decoder remains in the adapter.
+The argument decoder was replaced in the next step below.
 
 The generator compares one million keys, one million inputs for each
 of format, raster and fit, and one million UTF-8 wire strings. It
 compares valid input to the provider and refuses invalid UTF-8 before
 passing it to any Rust str interface. The full check includes two
 million more phase and overlay comparisons. Input streams share atoms
-and seeds. These counts describe comparisons, not unique strings.
+and seeds. The same raw input can contribute to multiple comparisons.
 
 ## Failures and changes
 
@@ -84,3 +84,49 @@ helpers resolved all three. The frame run passed 60 cases per arm. The
 session run reached 63, wire conversions 74 and property order 76.
 The last run also passed 76 on Wasm, refused 50 explicit faults and
 matched the same 15 named integration tests before and after adaptation.
+
+## Incoming Plan bytes
+
+The checked-in Plan values modules are copied unchanged. Their
+plan_value_decode consumes one value, exactly like the Call.args reader.
+A remaining suffix is legal. The stricter plan_value_from_bytes would
+incorrectly reject it. The outer list supplies the parameters in order.
+Any other value occupies one slot. K checks arity, owns the decode
+arenas and writes the roots followed by each node's adjacent children.
+The argument table contains tags, lengths and numeric bits or offsets
+into child or text loans. The adapter retries a short loan using the
+measured sizes. Only a successful call publishes the result. K releases
+the temporary stores on return. The VM adapter traverses the columns
+and still reconstructs a Plan value for Debug formatting on mismatch.
+
+The stock Plan reader supplies 28 new cases. K checks exact consumption,
+error tags and arguments, arity, child order, scalar bits, text, short
+loans and retries. The comments record the VM answers from the
+unmodified crate. The adapter run must reproduce these bytes, including
+the public diagnostics. A seeded million additional comparisons use all
+tag bytes, truncated payloads, malformed text, noncanonical booleans,
+both sides of the count and depth limits, repeated subtrees, arity
+mismatches and trailing data. The generator compares both error operands
+and every published column. This brings the lead total to eight million
+generated comparisons in each combined check.
+
+## Decoder reruns
+
+The first Wasm build failed before execution.
+
+    Lean certify gate failed on `cases` (731 residual site(s)): tui_args_case (function 329) failed Lean cutpoint check, test_tui_args_decode (function 343) failed Lean cutpoint check
+
+Moving the comparison loop into a helper taking the count explicitly
+passed Lean. The next Node run printed `Error: laser_test_tui_args_decode`.
+The ABI status was 0 and the result byte was 1. Memory grew from
+327,680 to 393,216 bytes while the decoder was running. The stale JS
+view's length fell from 1 to 0. The harness now takes a fresh view at
+the same address after every call. The same Wasm binary then passed 78
+tests. The check continues to require both the status and the result
+byte on every test.
+
+One kmutate sample of the original text writer reported
+`SURVIVED args.lsrk:45 <= to <`. That line checked two inequalities
+on remaining capacity. The writer now compares a widened sum against
+the loan length. Replay poisons the buffer and checks all text bytes
+again after a retry with exactly the measured size.

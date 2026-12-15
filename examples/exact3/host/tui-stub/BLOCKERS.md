@@ -148,6 +148,40 @@ The trace now spells `edit a: Slice[u64], edit b: Slice[u64]` to mark
 both loans. A diagnostic pointing to the second parameter and showing
 where to repeat edit would have helped.
 
+### Wasm cutpoint for the argument replay
+
+In the wire.rs argument oracle, I wanted the decode, the loop comparing
+its published columns and the short-output retries together. The
+three-arm replay passed. The Lean build failed in that loop. A reduced
+scratch file with the same diagnostic is shown here. The argument
+decoder itself has been reduced to a return and the column reads removed.
+
+```
+fn tui_args(raw: Slice[u8], arity: u32, edit progress: Slice[u64], edit header: Slice[u64], edit data: Slice[u64], edit text: Slice[u8]) -> u32:
+	return arity
+@export_abi
+pub fn tui_args_case(raw: Slice[u8],arity,code: u32,pos,x,y,n: u64,nodes,text: Slice[u8]) -> bool:
+	var progress: FixedArray[u64, 4]=fixed_new()
+	var heads: FixedArray[u64, 65]=fixed_new()
+	var data: FixedArray[u64, 65]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let status=tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice())
+	let count=as_u32(x)
+	for i in 0..<count:
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice().take_mut(count-1),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice())!=0xfffffffd: return false
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice().take_mut(count-1),edit text: dst.as_mut_slice())!=0xfffffffd: return false
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice().take_mut(text.len-1))!=0xfffffffd: return false
+	return tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice().take_mut(count),edit data: data.as_mut_slice().take_mut(count),edit text: dst.as_mut_slice().take_mut(text.len))==0
+```
+
+Running `laser build cut7.lsrk --release --lean --target=wasm32 -o cut7.wasm` printed
+
+    error: wasm32 Lean certify gate failed (0/14 sites Lean-certified)
+    cut7.tui_args_case (function 1), declared on K line 4: Lean cutpoint check failed. Function not proved. See the loop on K line 11.
+
+The test now passes the count to a separate column comparison function.
+No change to the decoder or its depth limit was needed for Lean.
+
 ## Work assigned to other writers
 
 GROUPS.tsv leaves 14 files, 11,678 Rust lines, with the five ready
@@ -174,6 +208,6 @@ owner. No K stand-in for those effects is credited.
 The same boundary applies to surface_js.rs and wire.rs. The scratch
 adapter still invokes VM coercions, dispatches methods, extracts typed
 arrays and retains rooted JS objects during recursive conversions. The
-terminal store and Plan argument decoder are Rust. K owns the terminal
-frame validation, the admission decision at each conversion and reply
-byte encoding. Neither partial file earns a full replacement claim.
+terminal store and VM object construction are Rust. K owns terminal
+frame validation, Plan argument decoding, admission at each conversion
+and reply byte encoding. Neither partial file earns a full replacement claim.

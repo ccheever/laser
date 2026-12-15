@@ -106,12 +106,13 @@ def challenge(answers):
 def parse_generated():
     env["TUI_ABI"] = str(tmp / "tui.rs")
     src = crate / "examples/generated.rs"
-    src.write_text(read("oracle/generated.rs", "surface/oracle/generated.rs"))
+    src.write_text(read("oracle/generated.rs", "surface/oracle/generated.rs", "surface/oracle/args.rs"))
     cargo("rustc", "--example", "generated", "--", "-Copt-level=3", "-L", tmp, "-lstatic=tui")
-    total, invalid, refused, surface = map(int, run(target / "debug/examples/generated").split())
+    total, invalid, refused, surface, args = map(int, run(target / "debug/examples/generated").split())
+    assert args >= 1_000_000
     assert surface >= 1_000_000 and total >= 1_000_000 and 0 < invalid < total and 0 < refused < total
     src.unlink()
-    return dict(generated_per_surface_option_and_signature=surface, generated_wire_strings=surface, generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
+    return dict(generated_per_surface_option_and_signature=surface, generated_wire_strings=surface, generated_arg_decodes=args, generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
 
 
 def test_names():
