@@ -18,8 +18,10 @@ a compiler change to proceed.
 The compiler rejected an editable record slice passed to a read-only
 helper (LSR0105, SlabView). ce_routes_lower now borrows edit rows as
 well. Local fixed record arrays did not support as_mut_slice (LSR0107).
-The native oracle lends generated CeRoutesVisit rows instead. Read-only
-reborrows and fixed record arrays in K tests would simplify both.
+The native oracle lends generated CeRoutesVisit rows instead. Update 7
+now supports fixed numeric row arrays up to 4,096 padded bytes. The
+variable-size production visit and reader arrays still use caller loans.
+The new compiler continues to reject the nested URL probe below.
 
 A shifted status had to be written `(step>>32)!=0` (LSR0010).
 Listing the two conflicting operators would help. The decimal loop

@@ -72,7 +72,9 @@ Use a fresh target directory when changing the Rust checkout.
   regenerates the observed Rust data in scratch, compares the original
   tests under the adapter and runs the extended native comparisons.
   evidence.json records the highest verified rung and the separate
-  integration result. A matching stock and adapted E0063 leaves the
+  integration result. With test report version 2 it checks the requested
+  filename, completion status, unique test names and outcome totals.
+  A matching stock and adapted E0063 leaves the
   integration result false. Other unexpected errors fail the command.
 * `./check.sh k` builds and runs the K suite without Rust source.
   `./check.sh refresh` rewrites the two vector files from the pin.
@@ -93,7 +95,7 @@ submodule and nine in declarative_scene_1209.rs. The brief treats
 heading.rs as kind src even though it contains only tests.
 
 Scaffolding counts use newline counts. The top-level py, rs, lsrk,
-js and sh files in oracle contain 3,226 lines, plus nine in check.sh.
+js and sh files in oracle contain 3,245 lines, plus nine in check.sh.
 Direct files in oracle/adapter contain 1,220 lines. The two unchanged
 core-route adapter files contribute 540 more. These counts exclude
 vectors, measurements, mutation logs, vendored production sources,

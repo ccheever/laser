@@ -122,6 +122,19 @@ def compare(stage):
         assert not missing,missing
         stage['captured_cases'][file]=dict(total=len(items),product_probes=len(set(items)&probes.keys()))
 
+def test_entry(data,file):
+    # The archived Update 6 compiler predates per-entry reports.
+    if 'test_report_version' not in data:
+        assert 'entries' not in data
+        return
+    assert data['test_report_version']==2 and data['entry_errors']==0
+    entry,=data['entries']
+    assert P(entry['path']).name==file and entry['status']=='complete'
+    names=[row['name'] for row in entry['tests']]
+    assert len(set(names))==len(names)==data['passed']+data['failed'] and names
+    assert sum(t['status']=='passed' for t in entry['tests'])==data['passed']
+    assert sum(t['status']=='failed' for t in entry['tests'])==data['failed']
+
 def suite_tests(stage):
     suite=work/'suite.lsrk'
     text=source()+replay()
@@ -129,6 +142,7 @@ def suite_tests(stage):
     result=run(laser,'test',suite,'--json')
     tests=stage['tests']=json.loads(result)
     assert tests['ok'] and tests['passed']==text.count('pub fn test_ce_') and len(tests['arms'])==3
+    test_entry(tests,suite.name)
     print(result[:650],flush=True)
     stage['coverage_vectors']=len(P('oracle/coverage.jsonl').read_text().splitlines())
     if mode=='mutant': return
@@ -155,6 +169,7 @@ def refuse(stage):
         p=subprocess.run([laser,'test',trial,'--json'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         data=json.loads(p.stdout)
         assert p.returncode and data['failed'] and not data['ok'] and not data['fuel_exhausted'],p.stdout[-800:]
+        test_entry(data,trial.name)
         stage['refused'][file]=dict(command=name,failed=data['failed'])
 
 def provider_tests():
@@ -162,6 +177,7 @@ def provider_tests():
     suite.write_text(providers.bundle()+P('oracle/packet_cases.lsrk').read_text().expandtabs(2)+P('oracle/spelling_cases.lsrk').read_text().expandtabs(2))
     results=json.loads(run(laser,'test',suite,'--json'))
     assert results['ok'] and results['passed'] and len(results['arms'])==3
+    test_entry(results,suite.name)
     run(laser,'build',suite,'--lean','--release','--target=wasm32','-o',work/'packet_tests.wasm')
     results['wasm_passed']=int(run('node',P('oracle/wasm.js').resolve(),work/'packet_tests.wasm'))
     assert results['wasm_passed']==results['passed']
