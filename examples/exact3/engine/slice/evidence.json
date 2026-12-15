@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
-  "sha256": "8bc1797ba32f5064c2e536d564a4bde5131013391495bb0412bb42f9c3140c28",
+  "sha256": "37580af382f14f97a6c092ab321dbca5182e0beb15febf17998bd9103c5d3056",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=native64 --json",
@@ -11,12 +11,12 @@
       "$LASER build $LANE_ROOT/scratch/slice/slice.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/slice --static-lib $LANE_ROOT/scratch/slice/libslice.a"
     ],
     "native64": {
-      "approved": 379,
-      "residual": 271
+      "approved": 405,
+      "residual": 302
     },
     "wasm32": {
-      "approved": 379,
-      "residual": 271
+      "approved": 405,
+      "residual": 302
     }
   },
   "rung2": {
@@ -40,10 +40,17 @@
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json"
     ],
     "vectors": 271,
-    "private": 3,
+    "private": 4,
     "vectors_sha256": "17ebce0afcd4aa329ae9e3ceadca1cc4b26193fe5bab01b63e159e8752165586",
     "arms": [
       "native-o3",
@@ -122,6 +129,34 @@
       [
         "name.len>bytes.len-at: return -1",
         "name.len>bytes.len-at: return -2"
+      ],
+      [
+        "b: name)<=0: break",
+        "b: name)>=0: break"
+      ],
+      [
+        "if not found: return false",
+        "if not found: return true"
+      ],
+      [
+        "if not reads: return",
+        "if reads: return"
+      ],
+      [
+        "b: want)!=0: return false",
+        "b: want)==0: return false"
+      ],
+      [
+        "(text[start]&192)==128",
+        "(text[start]&192)==192"
+      ],
+      [
+        "(text[end]&192)==128",
+        "(text[end]&192)==192"
+      ],
+      [
+        "has_seen and want==seen",
+        "has_seen or want==seen"
       ]
     ]
   },
@@ -130,7 +165,7 @@
       "$LASER build $LANE_ROOT/scratch/slice/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/slice/suite.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/slice/suite.wasm"
     ],
-    "passed": 274
+    "passed": 275
   },
   "integration": {
     "commands": [

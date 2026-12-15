@@ -1,0 +1,63 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "laser verify lists.lsrk --target={native64,wasm32} --lean --json",
+      "laser build lists.lsrk --release --lean --target=native64 --emit-abi . --static-lib liblists.a",
+      "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
+    ],
+    "native64": {
+      "approved": 220,
+      "total": 331,
+      "residual": 111
+    },
+    "wasm32": {
+      "approved": 220,
+      "total": 331,
+      "residual": 111
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout",
+      "rustc oracle/make.rs --extern exact_layout=<rlib> -o make",
+      "./make",
+      "laser test replay.lsrk --json",
+      "node oracle/check.mjs",
+      "laser test changed.lsrk --json per seeded mutation"
+    ],
+    "harvest": {
+      "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+      "passed": 112,
+      "ignored": 0,
+      "failed": 0,
+      "calls": 706,
+      "unique": 51
+    },
+    "vectors": 307,
+    "sha256": "366753f5d7908995fa78b79be616a3363f65d3761102c72e556fe0910392f732",
+    "tests": {
+      "ok": true,
+      "passed": 5,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 1105.383
+    },
+    "wasm": 307,
+    "rejected": {
+      "inline calc": 4,
+      "block percent": 5,
+      "fixed inline": 3,
+      "block offer": 5,
+      "clearance": 5,
+      "inline proof": 4
+    }
+  },
+  "passed": true
+}

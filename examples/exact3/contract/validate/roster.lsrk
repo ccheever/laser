@@ -1,0 +1,104 @@
+// Format 7 from plan/tables/format.json at the reference pin.
+fn vl_std(h: Slice[u32],name: u32) -> u32:
+	facets no_gc, fuel
+	if vl_is(h:, a: name, t: b"performanceNow"): return 0
+	if vl_is(h:, a: name, t: b"formatTime"): return 1
+	if vl_is(h:, a: name, t: b"length"): return 2
+	if vl_is(h:, a: name, t: b"isEmpty"): return 3
+	if vl_is(h:, a: name, t: b"toString"): return 4
+	if vl_is(h:, a: name, t: b"floor"): return 5
+	if vl_is(h:, a: name, t: b"max"): return 6
+	if vl_is(h:, a: name, t: b"min"): return 7
+	if vl_is(h:, a: name, t: b"open"): return 8
+	if vl_is(h:, a: name, t: b"push"): return 9
+	if vl_is(h:, a: name, t: b"replace"): return 10
+	if vl_is(h:, a: name, t: b"back"): return 11
+	if vl_is(h:, a: name, t: b"select"): return 12
+	if vl_is(h:, a: name, t: b"go"): return 13
+	if vl_is(h:, a: name, t: b"reset"): return 14
+	if vl_is(h:, a: name, t: b"stack"): return 15
+	if vl_is(h:, a: name, t: b"top"): return 16
+	if vl_is(h:, a: name, t: b"depth"): return 17
+	if vl_is(h:, a: name, t: b"params"): return 18
+	if vl_is(h:, a: name, t: b"searchParam"): return 19
+	if vl_is(h:, a: name, t: b"encodeURIComponent"): return 20
+	if vl_is(h:, a: name, t: b"encodeRouteSegment"): return 21
+	if vl_is(h:, a: name, t: b"includes"): return 22
+	if vl_is(h:, a: name, t: b"trim"): return 23
+	if vl_is(h:, a: name, t: b"first"): return 24
+	if vl_is(h:, a: name, t: b"t"): return 25
+	if vl_is(h:, a: name, t: b"map"): return 26
+	if vl_is(h:, a: name, t: b"filter"): return 27
+	if vl_is(h:, a: name, t: b"join"): return 28
+	if vl_is(h:, a: name, t: b"formatDate"): return 29
+	if vl_is(h:, a: name, t: b"formatNumber"): return 30
+	if vl_is(h:, a: name, t: b"frame"): return 31
+	if vl_is(h:, a: name, t: b"measure"): return 32
+	if vl_is(h:, a: name, t: b"at"): return 33
+	if vl_is(h:, a: name, t: b"startsWith"): return 34
+	if vl_is(h:, a: name, t: b"endsWith"): return 35
+	if vl_is(h:, a: name, t: b"slice"): return 36
+	if vl_is(h:, a: name, t: b"replaceAll"): return 37
+	if vl_is(h:, a: name, t: b"toLowerCase"): return 38
+	if vl_is(h:, a: name, t: b"concat"): return 39
+	if vl_is(h:, a: name, t: b"indexOf"): return 40
+	if vl_is(h:, a: name, t: b"split"): return 41
+	if vl_is(h:, a: name, t: b"elementFromPoint"): return 42
+	if vl_is(h:, a: name, t: b"elementsFromPoint"): return 43
+	if vl_is(h:, a: name, t: b"querySelectorAll"): return 44
+	if vl_is(h:, a: name, t: b"parseNumber"): return 45
+	if vl_is(h:, a: name, t: b"ceil"): return 46
+	if vl_is(h:, a: name, t: b"round"): return 47
+	if vl_is(h:, a: name, t: b"calendarDiff"): return 48
+	if vl_is(h:, a: name, t: b"toFixed"): return 49
+	if vl_is(h:, a: name, t: b"formatDecimal"): return 50
+	if vl_is(h:, a: name, t: b"formatDay"): return 51
+	if vl_is(h:, a: name, t: b"sin"): return 52
+	if vl_is(h:, a: name, t: b"cos"): return 53
+	if vl_is(h:, a: name, t: b"sum"): return 54
+	if vl_is(h:, a: name, t: b"sortBy"): return 55
+	if vl_is(h:, a: name, t: b"toUpperCase"): return 56
+	if vl_is(h:, a: name, t: b"range"): return 57
+	if vl_is(h:, a: name, t: b"flat"): return 58
+	if vl_is(h:, a: name, t: b"rangeFrame"): return 59
+	if vl_is(h:, a: name, t: b"sharedFiles"): return 60
+	if vl_is(h:, a: name, t: b"fragment"): return 61
+	if vl_is(h:, a: name, t: b"escapeHtml"): return 62
+	return 255
+
+fn vl_arity(id: u32) -> u32:
+	facets no_gc, fuel
+	let widths=b"\x00\x04\x01\x01\x01\x01\x02\x02\x02\x02\x02\x01\x02\x02\x02\x01\x01\x01\x02\x02\x01\x01\x02\x01\x01\x03\x02\x02\x02\x04\x04\x01\x01\x02\x02\x02\x03\x03\x01\x02\x02\x02\x02\x02\x01\x01\x01\x01\x03\x02\x02\x05\x01\x01\x01\x03\x01\x01\x01\x03\x02\x01\x01"
+	if id>=widths.len: return 255
+	return as_u32(widths[id])
+
+fn vl_unknown(edit h: Slice[u32],op: u32) -> u32:
+	facets no_gc, fuel
+	if op==10: return vl_error(edit h:, t: b"opcode `LoadItem` outside Stage 2")
+	if op==11: return vl_error(edit h:, t: b"opcode `LoadBound` outside Stage 2")
+	if op==31: return vl_error(edit h:, t: b"opcode `JumpIfNone` outside Stage 2")
+	if op==32: return vl_error(edit h:, t: b"opcode `Unwrap` outside Stage 2")
+	if op==43: return vl_error(edit h:, t: b"opcode `PendingResource` outside Stage 2")
+	if op==44: return vl_error(edit h:, t: b"opcode `PendingMutation` outside Stage 2")
+	if op==45: return vl_error(edit h:, t: b"opcode `FailedResource` outside Stage 2")
+	if op==46: return vl_error(edit h:, t: b"opcode `NativeProps` outside Stage 2")
+	if op==47: return vl_error(edit h:, t: b"opcode `LoadIndex` outside Stage 2")
+	if op==48: return vl_error(edit h:, t: b"opcode `Map` outside Stage 2")
+	if op==49: return vl_error(edit h:, t: b"opcode `Filter` outside Stage 2")
+	if op==50: return vl_error(edit h:, t: b"opcode `FailureResource` outside Stage 2")
+	if op==51: return vl_error(edit h:, t: b"opcode `FailedMutation` outside Stage 2")
+	if op==52: return vl_error(edit h:, t: b"opcode `FailureMutation` outside Stage 2")
+	if op==53: return vl_error(edit h:, t: b"opcode `CurrentResource` outside Stage 2")
+	if op==54: return vl_error(edit h:, t: b"opcode `MoreResource` outside Stage 2")
+	if op==55: return vl_error(edit h:, t: b"opcode `RetryResource` outside Stage 2")
+	if op==56: return vl_error(edit h:, t: b"opcode `HasMoreResource` outside Stage 2")
+	if op==57: return vl_error(edit h:, t: b"opcode `CappedResource` outside Stage 2")
+	if op==58: return vl_error(edit h:, t: b"opcode `PendingMoreResource` outside Stage 2")
+	if op==59: return vl_error(edit h:, t: b"opcode `FailedMoreResource` outside Stage 2")
+	if op==60: return vl_error(edit h:, t: b"opcode `FailureMoreResource` outside Stage 2")
+	let v=vl_str(edit h:, t: b"bad opcode 0x00")
+	let digits=b"0123456789abcdef"
+	h[v+14]=as_u32(digits[op>>4])
+	h[v+15]=as_u32(digits[op&15])
+	h[3]=v
+	return 0

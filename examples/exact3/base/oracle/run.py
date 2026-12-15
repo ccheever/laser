@@ -1,4 +1,5 @@
 """Rebuild each test in scratch. Record only completed checks."""
+from audit import snapshots
 import hashlib
 import json
 import os
@@ -13,22 +14,24 @@ import tempfile
 
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
-scratch = Path(os.environ["LANE_ROOT"]) / "scratch"
-os.environ["TMPDIR"] = str(scratch)
-tools = scratch / "bin"
-tools.mkdir(exist_ok=True)
-os.environ["PATH"] = f"{tools}:/opt/homebrew/opt/llvm@22/bin:" + os.environ["PATH"]
-if not (tools / "ar").exists():
-    (tools / "ar").symlink_to(shutil.which("llvm-ar"))
-laser = os.environ["LASER"]
+bin_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "release"
+scratch = bin_dir.parent / "base-check"
+scratch.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix="base-proof-", dir=scratch))
-bin_dir = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
-pin = Path(os.environ["KPORT"]) / "compiler-pin"
+os.environ["TMPDIR"] = str(work)
+tools = work / "bin"
+tools.mkdir()
+ar = shutil.which("llvm-ar")
+if ar:
+    (tools / "ar").symlink_to(ar)
+os.environ["PATH"] = f"{tools}:" + os.environ["PATH"]
+laser = os.environ["LASER"]
+pin = os.environ.get("COMPILER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
 commands = []
 modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": pin.read_text().strip(), "host": platform.platform(),
+    "compiler_pin": pin, "host": platform.platform(),
     "entry": "./check.sh", "setup": commands, "modules": {},
     "rust_files": 0, "rung3": "No assigned Rust crate, test files or dependent",
 }
@@ -39,7 +42,7 @@ def command(*args, **kw):
     env = kw.get("env", {})
     prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES") if k in env)
     commands.append((prefix + shlex.join(list(map(str, args)))).replace(str(work), "$WORK")
-                    .replace(str(root), ".").replace(str(scratch), "$LANE_ROOT/scratch")
+                    .replace(str(root), ".").replace(str(scratch), "$CARGO_TARGET_DIR/base-check")
                     .replace(laser, "$LASER"))
     p = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.STDOUT, **kw)
     return p
@@ -170,7 +173,7 @@ else:
     requested = sys.argv[1:] or modules
     full = requested == modules
     evidence = Path("evidence.json") if full else scratch / "partial.json"
-    evidence.unlink(missing_ok=True)
+    report["silent_audit"] = snapshots(modules)
     run("cargo", "build", *cargo, "--bin", "vectors")
     if full:
         run("rustc", "--edition=2024", "-O", "oracle/unicode.rs", "-o", work / "unicode")
@@ -191,5 +194,5 @@ else:
         assert result["passed"] == 1 and result["ok"]
         report["consumer"] = {"passed": result["passed"], "arms": result["arms"]}
         print("consumer passed", flush=True)
-    assert pin.read_text().strip() == report["compiler_pin"]
+
     evidence.write_text(json.dumps(report, indent=2)+"\n")

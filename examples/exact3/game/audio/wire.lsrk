@@ -93,6 +93,9 @@ fn ga_wire_command(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], edit w
 
 @export_abi
 pub fn ga_wire(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h: Slice[u64], writing, seed, single: u32) -> GDReader:
+	return ga_wire_rows(src:, edit dst:, edit w:, edit h:, writing:, seed:, single:, count_limit: GD_NONE)
+
+fn ga_wire_rows(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h: Slice[u64], writing, seed, single: u32, count_limit: u32) -> GDReader:
 	var r=gd_reader()
 	r.written=writing
 	r.fault=seed
@@ -112,6 +115,7 @@ pub fn ga_wire(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h: 
 		let err=ga_invalid(edit r:, at: 12, why: 7)
 		return r
 	var n=w.len/GA_CMD
+	if count_limit<n: n=count_limit
 	if writing==0:
 		n=gd_length(edit r:, src:, count: true)
 	else:

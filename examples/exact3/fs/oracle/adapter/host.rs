@@ -148,10 +148,10 @@ pub fn read_bounded_file(
 pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
     let size = efs_algorithm(alg.as_bytes()).unwrap();
     if size == 0 {
-        return Err(format!(
-            "TypeError: digest: SHA-256, SHA-384 or SHA-512, not {}",
-            alg.to_ascii_uppercase()
-        ));
+        let mut buf = vec![0; alg.len() + 64];
+        let n = efs_digest_error(alg.as_bytes(), &mut buf).unwrap();
+        buf.truncate(n as usize);
+        return Err(String::from_utf8(buf).unwrap());
     }
     let mut block = vec![0; 256 << 10];
     let (mut h, mut wide, mut text) = ([0; 26], [0; 25], [0; 128]);
