@@ -91,6 +91,8 @@ def adapter():
     put(src/'generate.rs',(original[:start+1]+'\n    crate::lc_generator::generate(seed)'+original[end:]).encode())
     put(src/'lc_generator.rs',Path('generator/oracle/adapter.rs').read_bytes())
     put(src/'main.rs',(src/'main.rs').read_bytes()+b'\nmod lc_generator;\nuse lc as lc_gen;\n')
+    import runpy
+    runpy.run_path('engine/oracle/overlay.py')['install'](src,RUST/'layout/corpus/src')
     return root
 
 

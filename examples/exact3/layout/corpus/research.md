@@ -5,7 +5,7 @@
 Frames covers box_page, geometry, ranges and scroll_hosts, or 793 Rust
 lines. The lead also owns the 13 [inline files](inline/coverage.csv)
 with 2,468 Rust lines. [scope.tsv](scope.tsv) and [GROUPS.tsv](GROUPS.tsv)
-reserve the remaining 85 files for 14 other writers. The root coverage
+track the published groups. The lead is taking unstaffed groups in order. The root coverage
 table claims only frames. Each additional group records its own results. The stock corpus is
 a binary. The real cross-crate consumer includes box_page.rs by path
 in layout/parity. See [README.md](README.md) for the ownership boundary.
