@@ -1,0 +1,43 @@
+// A zero stream sequence means the request cannot publish. Only commit a
+// returned sequence after the engine accepts the value.
+@export_abi
+pub fn apple_calls_sequence(nested: bool, prior: u64) -> u64:
+	if nested or prior==18446744073709551615: return 0
+	return prior+1
+
+@export_abi
+pub fn apple_calls_local(package: Slice[u8]) -> bool:
+	return package.len>=6 and package.eq_at(0,b"local/")
+
+@export_abi
+pub fn apple_calls_open(plan: bool, size: u64, code: bool, length: u64) -> bool:
+	return plan and size!=0 and code and length!=0
+
+@export_abi
+pub fn apple_calls_pump(turn: u32, count: u64) -> bool:
+	return turn<64 and count!=0
+
+// Match a whole line. A terminal CR is data unless an LF follows.
+// A final LF never adds an empty member.
+@export_abi
+pub fn apple_calls_store(sources: Slice[u8], name: Slice[u8]) -> bool:
+	facets fuel
+	var first: u32=0
+	for i in 0..<sources.len:
+		if sources[i]==10:
+			var end=i
+			if end>first and sources[end-1]==13: end-=1
+			if end-first==name.len and sources.eq_at(first,name): return true
+			first=i+1
+	return first<sources.len and sources.len-first==name.len and sources.eq_at(first,name)
+
+@export_abi
+pub fn apple_calls_idle(present: bool, waiting: u64) -> bool:
+	return present and waiting==0
+
+// 0 ignores a late result, 1 retires a call, 2 resumes it.
+@export_abi
+pub fn apple_calls_resume(live: bool, result: bool, completed: bool) -> u32:
+	if not live: return 0
+	if result and completed: return 2
+	return 1

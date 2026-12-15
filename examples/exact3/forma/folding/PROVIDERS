@@ -1,0 +1,13 @@
+base/libm/binary.lsrk
+base/libm/cube.lsrk
+base/libm/elementary.lsrk
+base/libm/fused.lsrk
+base/libm/integral.lsrk
+base/libm/logarithm.lsrk
+base/libm/power.lsrk
+base/libm/remainder.lsrk
+base/libm/roots.lsrk
+base/libm/selection.lsrk
+base/libm/single.lsrk
+base/libm/trig.lsrk
++base_pow num_js

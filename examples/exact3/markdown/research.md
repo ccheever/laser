@@ -501,3 +501,15 @@ Three counters preserve overlapping and nested styles. The low flags
 for links and code survive this pass. The full paired timing series is
 in [the audit response](AUDIT-RESPONSE.md). The original one-shot
 video-suffix workload above was not repeated.
+
+### Reproduction on update 4
+
+Archive 950e3f22e passed on compiler 9d7587d8 with Rust 1.100.1.
+The full run took 20 min 34 s. A standalone build without RUST_TREE
+used identical joined K and compiler bytes. The archived crate had
+identical hashes before and after both runs. Lean approved 1,893 of
+4,426 sites with 2,533 residual. The 195 local functions all ran.
+The 233 additional mutations yielded twelve new regression tests,
+eight equivalences including one repeat and 213 immediate rejections.
+[The clean rerun](AUDIT-RESPONSE.md#clean-rerun-on-update-4) records
+the test counts and the remaining host limits.

@@ -1,0 +1,40 @@
+73	bf0a55bdc02d6731	ok
+81	e99b9d654e703ae9	ok
+83	07399ddf6c5602b7	ok
+73	888a00e90865571e	ok
+81	dcb15a8437135d6c	ok
+83	1bf4de05075f0384	ok
+69	fc35be1b1703747d	ok
+77	6b7799291e4c7f4d	ok
+79	4cb16e89f5b3d05a	ok
+69	82906c16845a28bf	ok
+77	be6c60203f734cd9	ok
+79	1ed1bc1b00fa3926	ok
+118	d339440d97d2535b	ok
+66	14e5c4916c6f9024	type-shape-recursive 2:3 shape field `next` makes a recursive type cycle (Row -> Row); plan values are finite trees
+67	4cb8f17328145cc4	type-shape-recursive 2:3 shape field `next` makes a recursive type cycle (Row -> Row); plan values are finite trees
+76	1c5afe05be339a31	type-shape-recursive 2:3 shape field `next` makes a recursive type cycle (Row -> Row); plan values are finite trees
+105	1f40f1243a23abcd	type-shape-recursive 5:3 shape field `previous` makes a recursive type cycle (Row -> Other -> Row); plan values are finite trees
+75	6c1f89541b62562b	type-unknown 2:10 unknown type `Missing`; known named types: `number`, `string`, `bool`, `unit`, `action`, `AtomEvent`, `AtomFace`, `ClipboardEvent`, `DOMRect`, `DOMRectReadOnly`, `DragDataItem`, `DragEvent`, `Failure`, `FocusEvent`, `FrameCapture`, `FrameDownload`, `FrameNavigation`, `FrameNewWindow`, `FrameUserPrompt`, `Geometry`, `HistorySwipeEvent`, `InputEvent`, `IntersectionObserverEntry`, `KeyboardEvent`, `KeyboardGeometryEvent`, `MIDIMessageEvent`, `MarkdownSelection`, `MediaMetadata`, `MediaSessionActionDetails`, `MouseEvent`, `Picked`, `PointerEvent`, `ReorderEvent`, `Row`, `ScrollDragEvent`, `ScrollEvent`, `Selection`, `TextDecorationSpan`, `TextDecorations`, `ToggleEvent`, `WheelEvent`
+155	9835d7c1d756785f	type-option-option 5:10 `option<option<number>>` holds `option<number>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<number>`)
+137	813ee10a8fb5d4a4	type-option-option 7:13 `option<option<number>>` holds `option<number>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<number>`)
+134	a11325ade4e6b126	type-option-option 7:13 `option<option<?>>` holds `option<?>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<?>`)
+141	ccf284f3d9af97cd	type-option-option 7:13 `option<option<number>>` holds `option<number>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<number>`)
+98	8db1b1a6ef73001c	type-option-option 3:17 `option<option<number>>` holds `option<number>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<number>`)
+88	36f269b990fd5097	type-option-option 2:32 `option<option<string>>` holds `option<string>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<string>`)
+71	6f77a63c03e87c0d	type-option-option 2:23 `option<option<string>>` holds `option<string>` directly inside an option, and `some(none)` would be `none` on the web: hold the inner option in a record field instead (`shape Maybe` with a field `value: option<string>`)
+184	82b350ce91b470e0	ok
+1654	5b6ed700a1d5cecb	ok
+1679	c4f77cf24b524dc7	type-too-deep 193:1 `S64` nests 65 levels deep, and a value nests at most 64
+1631	3466825a8f1f731a	ok
+1673	b93d4307ee93a03b	type-too-deep 196:13 `option<S63>` nests 65 levels deep, and a value nests at most 64
+202	a93c0d12cafec724	ok
+204	679f13c0e7e11dc4	type-too-deep 2:34 `number[][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][][]` nests 65 levels deep, and a value nests at most 64
+1814	aa5c834d173d1ce2	ok
+1814	73710ba94b328adf	ok
+1842	ff618e57d370926d	type-too-deep 1:1 `S0` nests 65 levels deep, and a value nests at most 64
+1842	a63f93fd8757655b	type-too-deep 193:1 `S0` nests 65 levels deep, and a value nests at most 64
+657822	0280fc2af7e7860c	type-too-deep 1:1 `S0` nests 20000 levels deep, and a value nests at most 64
+657822	e24ecba1f679f33d	type-too-deep 193:1 `S19935` nests 65 levels deep, and a value nests at most 64
+657822	0a5e822e0e7bb8d4	type-shape-recursive 59999:3 shape field `next` makes a recursive type cycle (S19990 -> S19991 -> S19992 -> S19993 -> S19994 -> S19995 -> S19996 -> S19997 -> S19998 -> S19999 -> S19990); plan values are finite trees
+236723	f53bbebf2bc35044	ok

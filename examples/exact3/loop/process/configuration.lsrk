@@ -1,0 +1,152 @@
+// The four equal byte regions contain a LIFO path stack, canonical names,
+// length-framed hash input and transient OS replies. Word 20 is region
+// length. Words 21..23 are high water marks. 24/25 is the current path.
+fn lo_process_frame(edit b: Slice[u8], at, start: u32, kind: u8) -> u32:
+	lo_process_set32(edit b:, at:, x: start)
+	b[at+4]=kind
+	return at+5
+
+fn lo_process_candidate(edit s: Slice[u64], edit b: Slice[u8], dir: Slice[u8], home: bool) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(s[21])
+	if as_u64(dir.len)+28>s[20]-s[21]: return false
+	var pos=lo_process_put(edit dst: b, at: start, src: dir)
+	if dir.len!=0 and dir[dir.len-1]!=47:
+		b[pos]=47
+		pos+=1
+	if not home: pos=lo_process_put(edit dst: b, at: pos, src: b".cargo/")
+	pos=lo_process_put(edit dst: b, at: pos, src: b"config")
+	s[21]=as_u64(lo_process_frame(edit b:, at: pos, start:, kind: 0))
+	return true
+
+fn lo_process_path_request(edit s: Slice[u64], op, stage: u32) -> u32:
+	let next=lo_process_request(edit s:, op:, stage:, slot: 0)
+	s[7]=s[24]
+	s[8]=s[25]
+	s[9]=s[20]*3
+	s[10]=s[20]
+	return next
+
+fn lo_process_config_next(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let pos=as_u32(s[21])
+	if pos==0:
+		if s[23]==s[20]*2:
+			s[12]=as_u64(lo_process_put(edit dst: b, at: 0, src: b"none"))
+			return lo_process_done(edit s:)
+		let op=lo_process_request(edit s:, op: 20, stage: 89, slot: 0)
+		s[7]=s[20]*2
+		s[8]=s[23]-s[7]
+		s[10]=32
+		return op
+	s[24]=as_u64(b.read_u32_le(pos-5))
+	s[25]=as_u64(pos-5)-s[24]
+	s[26]=as_u64(b[pos-1])
+	if s[26]==2: return lo_process_path_request(edit s:, op: 37, stage: 81)
+	return lo_process_path_request(edit s:, op: 6, stage: 80)
+
+fn lo_process_configuration(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<16: return lo_process_reap_error(edit s:, code: 80)
+	let n=input.read_u64_le(0)
+	let h=input.read_u64_le(8)
+	if n>as_u64(input.len-16) or h!=as_u64(input.len-16)-n: return lo_process_reap_error(edit s:, code: 80)
+	s[20]=as_u64(b.len/4)
+	if s[20]<64: return lo_process_reap_error(edit s:, code: 85)
+	s[22]=s[20]
+	s[23]=s[20]*2
+	if h!=0:
+		if not lo_process_candidate(edit s:, edit b:, dir: input.tail(16+as_u32(n)), home: true): return lo_process_reap_error(edit s:, code: 85)
+	let dir=input.tail(16).take(as_u32(n))
+	if dir.len==0 or dir[0]!=47: return lo_process_reap_error(edit s:, code: 80)
+	if not lo_process_candidate(edit s:, edit b:, dir: dir.take(1), home: false): return lo_process_reap_error(edit s:, code: 85)
+	for i in 1..<dir.len:
+		if dir[i]!=47 and (i+1==dir.len or dir[i+1]==47):
+			if not lo_process_candidate(edit s:, edit b:, dir: dir.take(i+1), home: false): return lo_process_reap_error(edit s:, code: 85)
+	return lo_process_config_next(edit s:, edit b:)
+
+fn lo_process_hash_part(edit s: Slice[u64], edit b: Slice[u8], tag: Slice[u8], start, size: u32) -> bool:
+	facets no_gc, fuel
+	if as_u64(tag.len)+as_u64(size)+16>(s[20]*3)-s[23]: return false
+	var pos=as_u32(s[23])
+	if tag.len!=0:
+		for j in 0..<8: b[pos+j]=as_u8(as_u64(tag.len)>>(j*8))
+		pos=lo_process_put(edit dst: b, at: pos+8, src: tag)
+	for j in 0..<8: b[pos+j]=as_u8(as_u64(size)>>(j*8))
+	pos+=8
+	for j in 0..<size: b[pos+j]=b[start+j]
+	pos+=size
+	s[23]=as_u64(pos)
+	return true
+
+fn lo_process_seen(edit s: Slice[u64], edit b: Slice[u8], count: u32) -> u32:
+	facets no_gc, fuel
+	let from_pos=as_u32(s[20]*3)
+	var i=as_u32(s[20])
+	while i<as_u32(s[22]):
+		let n=b.read_u32_le(i)
+		i+=4
+		if n==count and lo_process_equal_at(s: b, offset: i, key: b.tail(from_pos).take(count)): return 1
+		i+=n
+	if as_u64(count)+4>(s[20]*2)-s[22]: return 2
+	lo_process_set32(edit b:, at: i, x: count)
+	for j in 0..<count: b[i+4+j]=b[from_pos+j]
+	s[22]+=4+as_u64(count)
+	s[27]=as_u64(i+4)
+	s[28]=as_u64(count)
+	return 0
+
+fn lo_process_copy_range(edit b: Slice[u8], dst, src, count: u32) -> unit:
+	facets no_gc, fuel
+	for j in 0..<count: b[dst+j]=b[src+j]
+
+fn lo_process_config_reply(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s[17]!=0: return lo_process_done(edit s:)
+	if r[5]>s[10]: return lo_process_reap_error(edit s:, code: 85)
+	let pos=as_u32(s[24])
+	let n=as_u32(s[25])
+	if s[4]==83:
+		if r[2]!=0: return lo_process_reap_error(edit s:, code: r[2])
+		s[21]+=r[5]
+		return lo_process_config_next(edit s:, edit b:)
+	if s[4]==89:
+		if r[2]!=0 or r[5]!=32: return lo_process_reap_error(edit s:, code: 89)
+		let hex=b"0123456789abcdef"
+		for j in 0..<32:
+			let i=31-j
+			let byte=as_u32(b[i])
+			b[i*2]=hex[byte>>4]
+			b[(i*2)+1]=hex[byte&15]
+		s[12]=64
+		return lo_process_done(edit s:)
+	if s[4]==80:
+		if r[2]==0: return lo_process_path_request(edit s:, op: 37, stage: 81)
+		if s[26]==0:
+			let end=lo_process_put(edit dst: b, at: pos+n, src: b".toml")
+			s[25]=as_u64(end-pos)
+			s[26]=1
+			return lo_process_path_request(edit s:, op: 6, stage: 80)
+		s[21]=s[24]
+		return lo_process_config_next(edit s:, edit b:)
+	let count=as_u32(r[5])
+	if s[4]==81:
+		s[21]=s[24]
+		if r[2]!=0: return lo_process_config_next(edit s:, edit b:)
+		let seen=lo_process_seen(edit s:, edit b:, count:)
+		if seen==2: return lo_process_reap_error(edit s:, code: 85)
+		if seen==1:
+			if not lo_process_hash_part(edit s:, edit b:, tag: b"seen", start: pos, size: n): return lo_process_reap_error(edit s:, code: 85)
+			if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: as_u32(s[20]*3), size: count): return lo_process_reap_error(edit s:, code: 85)
+			return lo_process_config_next(edit s:, edit b:)
+		return lo_process_path_request(edit s:, op: 3, stage: 82)
+	if r[2]!=0: return lo_process_reap_error(edit s:, code: 82)
+	if not lo_process_hash_part(edit s:, edit b:, tag: b"file", start: pos, size: n): return lo_process_reap_error(edit s:, code: 85)
+	let offset=as_u32(s[20]*3)
+	if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: offset, size: count): return lo_process_reap_error(edit s:, code: 85)
+	let op=lo_process_request(edit s:, op: 20, stage: 83, slot: 0)
+	s[7]=as_u64(offset)
+	s[8]=as_u64(count)
+	s[9]=s[21]
+	s[10]=s[20]-s[21]
+	return op

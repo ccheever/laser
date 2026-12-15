@@ -1,0 +1,245 @@
+// A journal is a borrowed UTF-8 file. Rows refer to immutable byte
+// offsets, with no stored loan. Return 0 at EOF, 1 skip, 2 panic,
+// 3 ended, 4 malformed key, 5 invalid cursor or result buffer.
+// row = next, line start/end, path start/end, body start, key,
+// checkpoint start/end, input list start.
+fn vfy_until(s: Slice[u8], start: u32, delimiter: u8) -> u32:
+  facets fuel
+  var at=start
+  while at<s.len and s[at]!=delimiter: at+=1
+  return at
+
+fn vfy_eol(s: Slice[u8], start, stop: u32) -> u32:
+  if stop<s.len and stop>start and s[stop-1]==13: return stop-1
+  return stop
+
+@export_abi
+pub fn vfy_journal(text: Slice[u8], cursor: u32, edit row: Slice[u64]) -> u32:
+  if row.len<10 or cursor>text.len: return 5
+  if cursor==text.len: return 0
+  let lf=vfy_until(s: text,start: cursor,delimiter: 10)
+  var next=lf
+  if lf<text.len: next+=1
+  let end=vfy_eol(s: text,start: cursor,stop: lf)
+  row[0]=as_u64(next)
+  row[1]=as_u64(cursor)
+  row[2]=as_u64(end)
+  let s=text.take(end)
+  let sep=vfy_until(s:,start: cursor,delimiter: 9)
+  if sep==end: return 1
+  let kind=s.take(sep).tail(cursor)
+  let p=sep+1
+  let q=vfy_until(s:,start: p,delimiter: 9)
+  if q==end: return 1
+  row[3]=as_u64(p)
+  row[4]=as_u64(q)
+  let k=q+1
+  row[5]=as_u64(k)
+  let j=vfy_until(s:,start: k,delimiter: 9)
+  if vfy_same(a: kind,b: b"panicked"):
+    if j==end: return 2
+    return 1
+  if not vfy_same(a: kind,b: b"ended") or j==end: return 1
+  let a=j+1
+  let b=vfy_until(s:,start: a,delimiter: 9)
+  if b==end: return 1
+  if vfy_until(s:,start: b+1,delimiter: 9)!=end: return 1
+  var key: FixedArray[u64,1]=fixed_new()
+  if base_integer(s: s.take(j).tail(k),is_signed: false,edit dst: key.as_mut_slice())!=0: return 4
+  row[6]=key[0]
+  row[7]=as_u64(a)
+  row[8]=as_u64(b)
+  row[9]=as_u64(b+1)
+  return 3
+
+// The empty list encoding means a single empty string, as in str::split.
+@export_abi
+pub fn vfy_input(s: Slice[u8], start: u32) -> u32:
+  return vfy_until(s:,start:,delimiter: 31)
+
+// Journal appends preserve earlier entries. Probe backwards so the last
+// value for the same path and outcome wins. A completion of 0 is absent,
+// 1 is the supplied candidate, n+2 requests ordinal n.
+@export_abi
+pub fn vfy_previous(before: u32, supplied: bool, want, actual: Slice[u8]) -> u64:
+  if supplied and vfy_same(a: want,b: actual): return 1
+  if before==0: return 0
+  return as_u64(before)+1
+
+fn vfy_line(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
+  facets fuel
+  let end=at+as_u64(s.len)
+  if end<=as_u64(dst.len):
+    for i in 0..<s.len:
+      var c=s[i]
+      if c==9 or c==10 or c==13 or c==31: c=32
+      dst[as_u32(at)+i]=c
+  return end
+
+// 1 fork, 2 done, 3 reached, 4 input, 5 malformed key. The record
+// builder is called once per input, including empty inputs.
+@export_abi
+pub fn vfy_record(kind: u32, path, checkpoint: Slice[u8], key: u64, edit dst: Slice[u8]) -> u64:
+  if kind==2: return vfy_append(edit dst:,at: 0,data: b"done")
+  if kind==4:
+    var p: u64=0
+    if key!=0: p=vfy_append(edit dst:,at: 0,data: b"\x1f")
+    return vfy_append(edit dst:,at: p,data: path)
+  if kind==5:
+    let p=vfy_append(edit dst:,at: 0,data: b"a journal line `")
+    let q=vfy_append(edit dst:,at: p,data: path)
+    return vfy_append(edit dst:,at: q,data: b"`")
+  if kind==1:
+    let p=vfy_append(edit dst:,at: 0,data: b"fork\t")
+    return vfy_line(edit dst:,at: p,s: path)
+  if kind!=3: return 0
+  var pos=vfy_append(edit dst:,at: 0,data: b"reached\t")
+  pos=vfy_line(edit dst:,at: pos,s: path)
+  pos=vfy_append(edit dst:,at: pos,data: b"\t")
+  pos=vfy_decimal(edit dst:,at: pos,value: key)
+  pos=vfy_append(edit dst:,at: pos,data: b"\t")
+  pos=vfy_append(edit dst:,at: pos,data: checkpoint)
+  return vfy_append(edit dst:,at: pos,data: b"\t")
+
+// Find the final panic header. Join CRLF and LF lines until the first
+// backtrace note. The output buffer is scratch until trim has completed.
+fn vfy_panic(printed: Slice[u8], edit tmp: Slice[u8]) -> u32:
+  facets fuel
+  let marker=b"panicked at "
+  var cursor: u32=0
+  for i in 0..<printed.len:
+    if printed.len-i>=marker.len and printed.eq_at(i,marker): cursor=i+marker.len
+  if cursor==0: return 0
+  cursor=vfy_until(s: printed,start: cursor,delimiter: 10)
+  if cursor==printed.len: return 0
+  cursor+=1
+  var lines: u32=0
+  var n: u32=0
+  while cursor<printed.len:
+    if printed.len-cursor>=5 and printed.eq_at(cursor,b"note:"): break
+    let stop=vfy_until(s: printed,start: cursor,delimiter: 10)
+    let end=vfy_eol(s: printed,start: cursor,stop:)
+    if lines!=0:
+      tmp[n]=32
+      n+=1
+    for i in cursor..<end:
+      tmp[n]=printed[i]
+      n+=1
+    lines+=1
+    if stop==printed.len: break
+    cursor=stop+1
+  return n
+
+// The host reads the file only once and appends the returned line. Zero
+// means the child exited outside a named fork. A short scratch loan is
+// refused before writing (u64::MAX).
+@export_abi
+pub fn vfy_noted(text, printed: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if tmp.len<printed.len: return 0xffffffffffffffff
+  if text.len==0: return 0
+  var end=text.len
+  if text[end-1]==10:
+    end=end-1
+    if end>0 and text[end-1]==13: end=end-1
+  var start=end
+  while start>0 and text[start-1]!=10: start=start-1
+  let last=text.take(end).tail(start)
+  if last.len>=8 and last.eq_at(0,b"reached\t"):
+    let p=vfy_append(edit dst:,at: 0,data: b"ended\t")
+    return vfy_append(edit dst:,at: p,data: last.tail(8))
+  if last.len<5 or not last.eq_at(0,b"fork\t"): return 0
+  var pos=vfy_append(edit dst:,at: 0,data: b"panicked\t")
+  pos=vfy_append(edit dst:,at: pos,data: last.tail(5))
+  pos=vfy_append(edit dst:,at: pos,data: b"\t")
+  let n=vfy_panic(printed:,edit tmp:)
+  let left=vfy_left(s: tmp.take(n),start: 0)
+  let right=vfy_right(s: tmp,end: n)
+  if left>=right: return vfy_append(edit dst:,at: pos,data: b"a panic without a message")
+  return vfy_line(edit dst:,at: pos,s: tmp.take(right).tail(left))
+
+const VFY_JOURNAL: Slice[u8]=b"EXACT_VERIFY_JOURNAL"
+
+// A successful completion requests the next host operation. Codes 20..23
+// retain the outstanding reason until wait + journal classification.
+// 1 exe, 2 directory, 3 create session, 4 stderr, 5 spawn, 6 stdout,
+// 7 ready, 8 connect, 9 start, 10 handle, 11 close, 12 wait successful
+// child, 13 wait failed child, 14 classify journal, 15 append, 16
+// return verdict. 30..39 are terminal errors. 0 rejects protocol misuse.
+@export_abi
+pub fn vfy_child(step: u32, ok: bool, value: Slice[u8], edit run: Slice[u64]) -> u32:
+  if run.len==0: return 0
+  if step==0:
+    run[0]=0
+    return 1
+  if step==1:
+    if not ok: return 30
+    return 2
+  if step==2 or step==15:
+    if not ok: return 31
+    run[0]+=1
+    return 3
+  if step==3 or step==4:
+    if not ok: return 31
+    return step+1
+  if step==5:
+    if not ok: return 32
+    return 6
+  if step==6:
+    if not ok: return 33
+    return 7
+  if step==7:
+    let left=vfy_left(s: value,start: 0)
+    let right=vfy_right(s: value,end: value.len)
+    if left>=right: return 20
+    if not vfy_same(a: value.take(right).tail(left),b: b"ready"): return 20
+    return 8
+  if step==8:
+    if not ok: return 21
+    return 9
+  if step==9:
+    if not ok: return 22
+    return 10
+  if step==10:
+    if not ok: return 23
+    return 11
+  if step==11: return 12
+  if step==12: return 16
+  if step>=20 and step<=23: return 13
+  if step==13:
+    if not ok: return 31
+    return 14
+  if step==14:
+    if not ok: return 34
+    return 15
+  return 0
+
+@export_abi
+pub fn vfy_child_text(kind: u32, run: u64, a,b,c: Slice[u8], edit dst: Slice[u8]) -> u64:
+  var n: u64=0
+  if kind==3 or kind==4:
+    if kind==3: n=vfy_append(edit dst:,at: 0,data: b"session-")
+    else: n=vfy_append(edit dst:,at: 0,data: b"stderr-")
+    return vfy_decimal(edit dst:,at: n,value: run)
+  if kind==20:
+    n=vfy_append(edit dst:,at: 0,data: b"the child session said `")
+    let p=vfy_left(s: a,start: 0)
+    let q=vfy_right(s: a,end: a.len)
+    if p<q: n=vfy_append(edit dst:,at: n,data: a.take(q).tail(p))
+    return vfy_append(edit dst:,at: n,data: b"`")
+  if kind==21 or kind==31: return vfy_append(edit dst:,at: 0,data: a)
+  if kind==22: n=vfy_append(edit dst:,at: 0,data: b"the child answered the walk with ")
+  else if kind==23: n=vfy_append(edit dst:,at: 0,data: b"the child's walk ended with ")
+  else if kind==30: n=vfy_append(edit dst:,at: 0,data: b"this process's binary: ")
+  else if kind==32: n=vfy_append(edit dst:,at: 0,data: b"start a child session: ")
+  else if kind==33: return vfy_append(edit dst:,at: 0,data: b"the child's output")
+  else if kind==35: n=vfy_append(edit dst:,at: 0,data: b"the walk's journal: ")
+  else if kind==34:
+    n=vfy_append(edit dst:,at: 0,data: b"the walk's process ended (")
+    n=vfy_append(edit dst:,at: n,data: a)
+    n=vfy_append(edit dst:,at: n,data: b") outside a fork: ")
+    n=vfy_append(edit dst:,at: n,data: b)
+    n=vfy_append(edit dst:,at: n,data: b"; it printed ")
+    return ks_debug_str(edit dst:,pos: n,value: c)
+  else: return 0
+  return vfy_append(edit dst:,at: n,data: a)

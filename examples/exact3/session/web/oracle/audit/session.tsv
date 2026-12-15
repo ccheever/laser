@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	9	1	<	<=	refused	0	for i in 0..<12:
+session.lsrk	12	1	state[11]!=0	false	refused	2	if state[11]!=0: return 0
+session.lsrk	13	1	==	!=	refused	1	if event==1:
+session.lsrk	15	1	n==0	true	refused	2	if n==0: return 0
+session.lsrk	15	1	n==0	false	refused	2	if n==0: return 0
+session.lsrk	19	1	!=	==	refused	1	if id==0 or id!=state[0] or state[1]!=0: return 0
+session.lsrk	19	1	or	and	refused	1	if id==0 or id!=state[0] or state[1]!=0: return 0
+session.lsrk	19	1	id==0 or id!=state[0] or state[1]!=0	true	refused	1	if id==0 or id!=state[0] or state[1]!=0: return 0
+session.lsrk	25	1	or	and	refused	1	if id==0 or id!=state[1]: return 0
+session.lsrk	26	1	event==3	false	refused	1	if event==3:
+session.lsrk	26	1	==	!=	refused	1	if event==3:
+session.lsrk	32	1	==	!=	refused	2	if event==5:
+session.lsrk	37	1	event==6	false	refused	2	if event==6:
+session.lsrk	41	1	event==7	true	refused	1	if event==7:
+session.lsrk	52	1	state[7]==0	true	refused	2	if state[7]==0: return 0
+session.lsrk	53	1	<	<=	refused	0	for i in 4..<7:
+session.lsrk	58	1	event==11	false	refused	1	if event==11:
+session.lsrk	58	1	event==11	true	refused	1	if event==11:
+session.lsrk	58	1	==	!=	refused	2	if event==11:
+session.lsrk	66	1	last==0	false	refused	1	if last==0: return 1
+session.lsrk	66	1	==	!=	refused	2	if last==0: return 1
+session.lsrk	67	1	last==13	true	refused	1	if last==13: return 14
+session.lsrk	69	1	==	!=	refused	1	if last==7 or last==10: return 13
+session.lsrk	71	1	last==3	false	refused	1	if last==3:
+session.lsrk	71	1	last==3	true	refused	1	if last==3:
+session.lsrk	88	1	not	(removed)	refused	2	if not equal: return 2
+session.lsrk	92	1	not imports	false	refused	2	if not imports: return 1
+session.lsrk	92	1	not imports	true	refused	1	if not imports: return 1
+session.lsrk	93	1	checked	true	refused	2	if checked: return 2
+session.lsrk	93	1	checked	false	refused	1	if checked: return 2
+session.lsrk	94	1	reopen	true	refused	2	if reopen: return 3
+session.lsrk	101	1	last==0	true	refused	1	if last==0: return 1
+session.lsrk	101	1	last==0	false	refused	1	if last==0: return 1
+session.lsrk	102	1	last==10	false	refused	2	if last==10: return 0
+session.lsrk	102	1	==	!=	refused	1	if last==10: return 0
+session.lsrk	103	1	last==11	true	refused	1	if last==11: return 12
+session.lsrk	106	1	last<5	false	refused	2	if last<5: return 13
+session.lsrk	107	1	last<7	false	refused	1	if last<7: return 12
+session.lsrk	112	1	and	or	refused	2	return not offered and not selection
+session.lsrk	116	1	field==0 or field==1	false	refused	1	if field==0 or field==1: return host_copy(s: b"web",edit dst:)

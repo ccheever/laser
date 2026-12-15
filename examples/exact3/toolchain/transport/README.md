@@ -29,10 +29,10 @@ not accept a partial body.
 
 ## Evidence boundary
 
-355 fixed comparisons and a private protocol suite run in the native
+823 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
-release hex decoders, commit names, HTTP response headers, release heads and commit records. The
+release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
 Rust harness borrows the original private decoder, timeout expression
 and status, length and successful read branches. The header and byte
 source are modeled. The five request paths come from fetch_tests.rs.
@@ -109,3 +109,180 @@ The 37 deadline traces run methods extracted from fetch.rs against
 scripted clock, spawn, wait and HTTP effects. Native comparisons check
 both event order and refusals. K replay checks each requested operation,
 ticket and terminal tag. The workspace tests use real host effects.
+
+## Staging and replacement
+
+Use a zeroed six-word job for xtc_release_stage. Mode false creates
+a temporary file in the supplied directory, writes the suffix starting
+at word 4, applies the supplied permissions and syncs the handle. Those
+requests are 1 through 4. For write completions use status 2 for
+interruption and word 2 for bytes transferred on success. Status 1
+is a host error. Op 5 drops an unpublished temporary file and op 6
+syncs a borrowed directory after replacement in mode true. Tag 6
+reports uncertain durability, 7 a zero write, 1 the retained host
+error and 99 cancellation. On successful staging word 5 transfers the
+file. The host supplies the tempfile library's unique-name operation.
+
+The live Unix oracle checks bytes, mode and drop cleanup. Failed
+creation includes a random six-character suffix in each error. The
+harness checks the suffix grammar and compares the full stable
+prefix, code and remedy. A borrowed socket supplies the failed sync.
+
+## Archive verification
+
+xtc_release_archives_step receives the API usage ordinal or 7 for all
+archives. It borrows the core and up to eleven sorted public part
+rows. Start with eight zeroed words. Word 3 selects a row, word 4 a
+pin to compare. Op 1 reads a part name. Ops 2 and 3 invoke the fetch
+and unpack callbacks. Op 4 requests manifest commit, component and
+part count. Op 5 compares one core pin's presence, digest and size.
+Only op 6 transfers bytes and extracted files to the accept callback.
+Completion tag 1 names a fetch or unpack error with the archive hash,
+2 is a manifest mismatch and 3 preserves the accept callback's full
+error. Terminal success is tag zero. Canceling drops held outputs.
+
+The oracle extracts the pinned selection and manifest methods. The
+fixtures mock fetch, unpack and accept, including errors from each.
+The native comparison checks the actual callback sequence and all
+refusal fields. Replay also validates every requested pin index.
+Unpacking in the integrated workspace is still the Rust archive
+group's responsibility. The small local usage table in archives.lsrk
+is temporary until that group publishes its parts_for interface.
+
+## Origin and object routing
+
+The driver asks K whether to open a located origin or a local
+directory. Storage owns the spelling and local-origin policy. The
+OS supplies the path as UTF-8 when possible. K selects the exact
+development CA bundle variable first, then the curl compatibility
+variable. An empty value still wins. A disabled policy reads neither.
+
+xtc_transport_route takes the object ordinal from the wire table, a
+remote flag, an optional size and an initially zero seven-word job.
+Requests 1 through 4 select local head, optional confined metadata,
+record and blob reads. Requests 5 and 6 call required and optional
+downloads. Words 3 through 6 select byte limit, missing and bounds
+diagnostics and exact-size checking. Reply with the ticket, status
+and returned length. Status 0 means bytes, 1 a retained failure and
+2 a confirmed optional miss. Tag 2 on completion refuses an archive
+of the wrong recorded length. The host supplies the OS handle and
+service callbacks. The fixed comparisons extract the Rust origin
+methods and record the effect name, path, limit, error codes and
+final outcome. CA probes record the order of environment accesses.
+
+## Transport error mapping
+
+The adapter projects ureq and I/O error variants as integers.
+xtc_http_error maps them to refusal classes, text and optional remedies.
+It recognizes the Linux empty-store diagnostic and reads the borrowed
+directory search path to decide whether it contains any nonempty
+component. The output spans share no storage with the original error.
+Two u64 lengths report required reason and remedy sizes.
+
+The oracle links the pinned error types and extracts map_error_ref.
+A separate Linux comparison uses the same refusal function with only
+its platform gate and environment reads supplied by the fixture.
+That comparison does not exercise a Linux TLS installation.
+
+## CA certificate decoding
+
+xtc_pem_certificates borrows up to 4 MiB of input and two private
+byte loans of the same length. Give it three header words and an
+offset and length pair for each possible section, at most one pair
+per 53 bytes. Result zero publishes the count in word 0 and spans
+in words 3 onward, in input order. A first error invalidates every
+earlier output. Pass its tag, the input and header to xtc_pem_error
+to render the reason. Tag 255 means invalid loan sizes.
+
+K validates the base64 of all recognized section types and emits
+only certificate sections. The decoder strips ASCII whitespace and
+tracks padding in eight-symbol batches to retain the pinned parser's
+error order. It does not validate X.509 or implement the TLS library.
+The Rust oracle projects successful items to their raw DER bytes.
+
+## Nonblocking CA file reader
+
+Use a six-word job for xtc_bundle_step. Start with action 0. On
+action 1 pass the ticket and two completion words for status and
+count. Action 2 cancels a request before issue. Request 1 opens a
+nonblocking read handle. Request 2 reads at byte offset in word 3,
+up to word 4 bytes. Report status zero with the count, 1 with a
+read error, 2 on interruption and 3 on WouldBlock. Request 3 checks
+the deadline. Pass status 1 on expiry or 0 and the remaining time
+in nanoseconds. Request 4 sleeps for word 4 nanoseconds. Request 5
+calls the K PEM decoder and request 6 drops the handle. Only word
+5 at terminal op zero authorizes publishing certificates.
+
+The reference uses the original read_to_end loop with scripted
+Read, clock and sleep effects. Its buffer growth depends on the
+standard library. The oracle compares contiguous byte counts between
+observable events and splits them at K's 64 KiB chunk size for
+replay. At the limit, one more byte can distinguish EOF from overflow.
+Tests compare all reported sleeps, interruptions, errors, close
+events, successful certificates and remedies. The original FIFO test
+uses the Unix adapter. Native Windows reads remain untested.
+
+Each targeted change builds the production graph in its own scratch
+directory. A known change must fail its original assertion. The
+input is pinned by digest in oracle/witnesses.json, or named private
+for a private protocol assertion. A missing input fails the check.
+New changes run all cases until the first assertion. Clean builds
+and independent kmutate checks always use the complete replay. At most two workers run, bounded by
+CARGO_BUILD_JOBS. The report lists results in seed order.
+
+## Platform roots and explicit bundles
+
+Call xtc_roots_step with a validated URL, the macOS flag and a
+five-word job. Path states are 0 for absent, 1 for empty and 2 for
+present. Request 1 reads SSL_CERT_FILE and takes its path state as
+a completion. The explicit path takes priority, including an empty
+path. Word 4 selects either that path (1) or the environment (2).
+For request 2 give xtc_roots_text the selected path's display bytes
+and the object label. It returns the reader label and remedy. Issue
+the read through the worker deadline job. Reply with 0 for certificates,
+1 for a timeout or 2 for a retained error.
+
+Terminal tags 0 and 1 select the platform or a specific certificate
+set. Render an empty path (2) and a late read (3) through
+xtc_roots_text. Tag 4 keeps the original error. Cancellation drops any
+unpublished result. The standard library still presents the native
+path and ureq constructs its platform objects. The oracle replaces
+the environment and CA read with fixtures and checks lookup count,
+selected path, reader arguments, returned certificates and refusals.
+
+## Release settings
+
+Supply the compiled public pin to xtc_release_pin with queried false.
+Result 1 requests the development environment value once. Retry with
+queried true. A present but malformed pin refuses without that lookup.
+Result zero publishes the 32 bytes. Any other result is the refusal
+length. xtc_release_time accepts the signed epoch offset and publishes
+whole seconds or an error message. The host supplies clock measurements.
+
+xtc_release_observe receives debug mode, operation, object kind and
+byte count. Result 1 requests the presence of the work-count setting.
+Zero emits nothing. Other results are the required bytes without the
+trailing newline. The host writes the exact bytes to stderr.
+
+The oracle uses synthetic public test values, an injected setting
+probe and real SystemTime offsets around the epoch. It checks lazy
+lookups and complete refusal text in both debug and release policy.
+
+## HTTP attempts
+
+xtc_http_attempt runs a seven-word job. The six requests validate the
+URL, create an absolute deadline, load TLS roots, sample remaining
+time, issue one direct GET and process its response. At request 5,
+word 4 enables the same timeout for the global budget, connection,
+response headers and body. Word 5 is the redirect limit. The low
+three bits of word 6 govern redirect errors, HTTP status errors and
+proxy lookup. K selects a zero limit and clears all three bits.
+
+Reply with the ticket and 0 for success, 1 for an error or 2 for
+a confirmed miss at request 6. Only optional callers can receive
+that miss as a successful empty result. K stops after a refusal.
+The adapter owns the sockets, platform verifier and library values
+while K holds the attempt state. The fixture builder records every
+timeout and agent option from the original Rust method and supplies
+a scripted failure at each step. No HTTP server is needed for this
+comparison. The unchanged loopback test runs through the full adapter.

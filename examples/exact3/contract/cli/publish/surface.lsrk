@@ -1,0 +1,37 @@
+const CLI_SURFACE_ARGUMENTS_FILE: Slice[u8]=b".shells/surfaces.json"
+
+// The host lends paths straight from read_dir. Rust Path orders whole
+// components, so a separator sorts before every byte of a child name.
+fn cli_publish_before(a, b: Slice[u8]) -> bool:
+	for i in 0..<a.len:
+		if i==b.len: return false
+		if a[i]!=b[i]:
+			if a[i]==47: return true
+			if b[i]==47: return false
+			return a[i]<b[i]
+	return a.len<b.len
+
+fn cli_surface_source(path: Slice[u8]) -> bool:
+	var start: u32=0
+	for i in 0..<path.len:
+		if path[i]==47: start=i+1
+	let name=path.tail(start)
+	if name.len==10 and name.eq_at(0,b"Cargo.toml"): return true
+	return name.len>3 and name.eq_at(name.len-3,b".rs")
+
+// Times are ordered seconds (sign bit biased) and nanoseconds. An empty
+// incumbent means the threshold is the declaration itself. Equal time
+// may improve a candidate but can never qualify a stale declaration.
+@export_abi
+pub fn cli_surface_newer_rust_than(path: Slice[u8], sec: u64, ns: u32, best: Slice[u8], prior: u64, sub: u32) -> bool:
+	if not cli_surface_source(path): return false
+	if sec!=prior: return sec>prior
+	if ns!=sub: return ns>sub
+	return best.len!=0 and cli_publish_before(a: path, b: best)
+
+@export_abi
+pub fn cli_surface_newer_rust(edit dst: Slice[u8]) -> i64:
+	if dst.len<CLI_SURFACE_ARGUMENTS_FILE.len: return -1
+	for i in 0..<CLI_SURFACE_ARGUMENTS_FILE.len:
+		dst[i]=CLI_SURFACE_ARGUMENTS_FILE[i]
+	return as_i64(CLI_SURFACE_ARGUMENTS_FILE.len)

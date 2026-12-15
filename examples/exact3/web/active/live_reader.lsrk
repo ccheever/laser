@@ -1,0 +1,9 @@
+// A refused resize leaves the old input live. Regrowth clears truncated bytes.
+@export_abi
+pub fn web_active_reader_prepare(old, size: u32, edit data: Slice[u8]) -> i64:
+	facets fuel
+	if size>16384 or size>data.len: return -1
+	if old>data.len: return -3
+	if size>old:
+		for i in old..<size: data[i]=0
+	return as_i64(size)

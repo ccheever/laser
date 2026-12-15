@@ -1,0 +1,7 @@
+file	line	was	became	reason
+geometry/contact.lsrk	39	true	false	The box SAT screen is a conservative skip of edge axes that cannot improve the winner. The unscreened path evaluates the same axes and returns the same patch. The convex face-preference tests compare the screened and full walks.
+geometry/contact.lsrk	40	>	>=	Only count 1 changes branches. Assigning 1 to that count leaves it unchanged.
+geometry/tables.lsrk	35	as_u64(pos)+4>as_u64(dst.len)	false	gd_put checks the same width before writing. A failure yields GD_NONE. Every further item writer rejects that offset before writing any bytes.
+geometry/tables.lsrk	44	pos==GD_NONE	false	A failed item writer returns GD_NONE. Each later writer rejects that offset and propagates GD_NONE. Sealed item boundaries are valid for the entire loan.
+geometry/sweep.lsrk	134	>	>=	A start equal to the current cluster root assigns the same index to itself.
+geometry/mesh_poly.lsrk	48	<	<=	Only feature 6 changes the guard. The interior mask is built from three vertex bits and three edge bits in mesh/seal.lsrk. Its bit 6 is zero for every sealed triangle so the skip is still false.

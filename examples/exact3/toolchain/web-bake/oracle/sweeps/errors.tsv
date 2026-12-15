@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+errors.lsrk	18	1	==	!=	refused	6	if code==5: return wb_put(edit dst:, at: 0, s: b"web.rust-bake-table")
+errors.lsrk	21	1	==	!=	refused	5	if code<=9 or code==16 or code==17 or code==99: return wb_put(edit dst:, at: 0, s: b"web.rust-bake-execution")
+errors.lsrk	27	1	code==1	false	refused	4	if code==1: return wb_put(edit dst:, at: 0, s: b"Invalid bake WebAssembly: malformed or unsupported module")
+errors.lsrk	36	1	code==6	true	refused	5	if code==6: return wb_put(edit dst:, at: 0, s: b"Invalid bake WebAssembly: artifact exceeds 16 MiB")
+errors.lsrk	38	1	code==8	true	refused	6	if code==8: return wb_put(edit dst:, at: 0, s: b"Bounded evaluation failed: wasm `unreachable` instruction executed")
+errors.lsrk	42	1	==	!=	refused	4	if code==18: return wb_put(edit dst:, at: 0, s: b"Fresh and retained instance replies differ")
+errors.lsrk	45	1	code==10	false	refused	4	if code==10: return wb_put(edit dst:, at: n, s: b"input exceeds the value budget")
+errors.lsrk	62	1	code==116	false	refused	7	if code==116: n=wb_put(edit dst:, at: n, s: b"UnknownValueTag(")

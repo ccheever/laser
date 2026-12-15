@@ -217,6 +217,8 @@ pub fn test_g3_particle_rows() -> bool:
 @export_abi
 pub fn test_g3_particle_register() -> bool:
 	facets fuel
+	if g3_particles_corner(corner: 4, i: 2, half: 1.5)!=1.5: return false
+	if g3_particles_corner(corner: 4, i: 1, half: 1.5)!=-1.5: return false
 	var name: FixedArray[u8, 32]=fixed_new()
 	for i in 0..<14:
 		let r=g3_particles_3d_register(i)
@@ -237,3 +239,66 @@ pub fn test_g3_particle_register() -> bool:
 		if i==2 and h!=gd_fnv1a(b"p3d_fragment"): return false
 		if i==3 and n!=0: return false
 	return true
+
+@export_abi
+pub fn test_g3_emitter_edit_limits() -> bool:
+	facets fuel
+	let e=g3_emitter_burst(count: 2, start_tick: 0, seed: 4)
+	var a: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<8:
+		a[i]=f32_to_bits(10.0)+i
+	let life=g3_emitter_edit(value: e, op: 0, args: a.as_slice().take(2))
+	if life.life_min!=a[0] or life.life_max!=a[1]: return false
+	if g3_emitter_edit(value: e, op: 0, args: a.as_slice().take(1)).life_min!=e.life_min: return false
+	if g3_emitter_edit(value: e, op: 2, args: a.as_slice().take(4)).velocity_spread!=a[3]: return false
+	if g3_emitter_edit(value: e, op: 2, args: a.as_slice().take(3)).vx!=e.vx: return false
+	if g3_emitter_edit(value: e, op: 3, args: a.as_slice().take(3)).az!=a[2]: return false
+	if g3_emitter_edit(value: e, op: 3, args: a.as_slice().take(2)).ax!=e.ax: return false
+	if g3_emitter_edit(value: e, op: 6, args: a.as_slice().take(7)).end_r!=e.end_r: return false
+	if g3_emitter_edit(value: e, op: 7, args: a.as_slice().take(2)).size_end!=a[1]: return false
+	if g3_emitter_edit(value: e, op: 7, args: a.as_slice().take(1)).size_start!=e.size_start: return false
+	a[0]=2
+	if g3_emitter_edit(value: e, op: 11, args: a.as_slice().take(1)).world_space!=1: return false
+	if g3_emitter_edit(value: e, op: 10, args: a.as_slice().take(1)).blend!=0: return false
+	a[0]=4
+	if g3_emitter_edit(value: e, op: 9, args: a.as_slice().take(1)).shape!=1: return false
+	if g3_emitter_ticks(f32_from_bits(0x5f800000))!=0xffffffffffffffff: return false
+	if g3_emitter_ticks(f32_from_bits(0x5f7fffff))!=0xffffff0000000000: return false
+	var dst: FixedArray[u32, 40]=fixed_new()
+	let spawn=G3SpawnShape(tag: 0, x: 13, y: 29, z: 7)
+	if not g3_emitter_encode(e:, spawn:, x: 0, y: 0, z: 0, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0 and dst[1]==0 and dst[2]==0 and dst[3]==0
+
+fn g3_probe_row(scope, view: u32, key: Slice[u8], e: G3Emitter3D, edit bank: Slice[u32], edit pool: Slice[u8]) -> u32:
+	facets fuel
+	var payload: FixedArray[u32, 40]=fixed_new()
+	let spawn=G3SpawnShape(tag: 0, x: 0, y: 0, z: 0)
+	return g3_particles_3d_sync(scope:, view:, key:, present: true, e:, spawn:, x: 0, y: 0, z: 0, edit bank:, edit pool:, edit dst: payload.as_mut_slice()).op
+
+@export_abi
+pub fn test_g3_particle_row_limits() -> bool:
+	facets fuel
+	var bank: FixedArray[u32, 12]=fixed_new()
+	var pool: FixedArray[u8, 8]=fixed_new()
+	var e=g3_emitter_burst(count: 2, start_tick: 9, seed: 44)
+	if g3_particles_3d_space(rows: 0, used: 0, extra: 1).first!=12: return false
+	if g3_particles_3d_space(rows: 536870911, used: 0, extra: 1).first!=0: return false
+	if g3_particles_3d_space(rows: 536870910, used: 0, extra: 1).first!=0xfffffffc: return false
+	if g3_particles_3d_until(view: 0, bank: bank.as_slice().take(4)).status!=0: return false
+	bank[2]=1
+	if g3_particles_3d_draw(ready: true, colour: true, linear: true, blend: 0, bank: bank.as_slice().take(4)).op!=1: return false
+	bank[2]=0
+	bank[1]=9
+	if g3_particles_3d_forget(view: 0, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	bank[1]=0
+	if g3_probe_row(scope: 0, view: 0, key: b"", e:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice())!=0: return false
+	if g3_probe_row(scope: 0, view: 2, key: b"x", e:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice())!=0: return false
+	if g3_probe_row(scope: 2, view: 0, key: b"x", e:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice())!=0: return false
+	e.blend=2
+	if g3_probe_row(scope: 1, view: 2, key: b"x", e:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice())!=0: return false
+	e.blend=0
+	if g3_probe_row(scope: 1, view: 2, key: b"x", e:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice())!=3: return false
+	if g3_particles_3d_until(view: 2, bank: bank.as_slice()).detail!=1: return false
+	if g3_particles_3d_until(view: 1, bank: bank.as_slice()).detail!=0: return false
+	bank[2]=0
+	return g3_probe_row(scope: 1, view: 2, key: b"x", e:, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice())==0

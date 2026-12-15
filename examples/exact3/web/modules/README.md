@@ -1,0 +1,29 @@
+# Static web modules
+
+This group owns the ten paths in coverage.csv. The table fixes the intended interface.
+Coverage and evidence distinguish implemented operations from planned ones.
+
+| Rust item in web/src | K entry or table | State and release |
+|---|---|---|
+| modules::Modules, loaders, configs, grants, views | WebModules and web_modules_read | Module builder indexes extensions, asset paths, ordered grants, view and operation rows, then transfers the admitted tables to plan facts and census. |
+| Modules::init, read | web_modules_init, web_modules_read | Builder selects clipboard, reached slices and callbacks. The host executes file requests. |
+| Modules::enabled, can_share_data, has_views | web_modules_enabled, web_modules_can_share_data, web_modules_has_views | Read the loader and activation facts of one attempt. |
+| Modules::admits_view, view_tag, native_view_tag, view_row_field | web_modules_admits_view, web_modules_view_tag, web_modules_native_view_tag, web_modules_view_row_field | Borrow node bindings and tag map. Expressions supplies collected props. |
+| Modules::has_operation, data_operations, is_local, has_command, resource | web_modules_has_operation, web_modules_data_operations, web_modules_is_local, web_modules_has_command, web_modules_resource | Read operation index, resource and send names. Caller takes ordered subset. |
+| Modules::command, call, runtime | web_modules_command, web_modules_call, web_modules_runtime | Module emitter owns command selection, loader integrity and script bytes. |
+| modules::local::bundle | web_modules_local_bundle | Local builder owns provider admission, generated API and content address. Host owns child process, temporary directory and file handles. |
+| local::resource_row, handler | web_modules_local_resource_row, web_modules_local_handler | Emitter borrows expression results and walks handler parameter types. |
+| preview::Previews, managed, admit, document_head | web_preview_managed, web_preview_admit, web_preview_document_head | Admission owns the ordered origin set and live flag. Successful document emission transfers the script asset once. |
+| world::Worlds, read, init | WebWorlds, web_world_read, web_world_init | World builder owns selected names, delivery map, options and scale expressions until handoff. |
+| Worlds::enabled, admits, has_live_scale, scale, contains, surface_name, on_route | web_world_enabled, web_world_admits, web_world_has_live_scale, web_world_scale, web_world_contains, web_world_surface_name, web_world_on_route | Borrow admitted tables and selected route arms. |
+| world::active_surface_runtime, resource, resource_row | web_active_surface_runtime, web_world_resource, web_world_resource_row | Resource emitter owns positional defaults and decoder text. |
+| world::CANVAS_STYLE, cold_canvas_html, children, runtime, wire | WEB_MODULES_CANVAS_STYLE, web_world_cold_canvas_html, web_world_children, web_world_runtime, web_world_wire | Read frozen facts and rendered scale. Each writer publishes a single prefix on success. |
+| world::bundle::Delivery (url, messages), Selected (site, options, scale, delivery), select, publish | web_world_bundle_select, web_world_bundle_emit | Builder owns listed input and asset deltas, late marker and URL. Only listed files enter the digest. |
+| world::message::send and world::send | web_world_send | Message emitter owns projection stack, path diagnostics and command output. |
+
+All text boundaries use UTF-8. Span offsets are relative to an immutable store for one call.
+Negative byte lengths publish nothing. The caller owns storage and releases failed scratch.
+The group imports the lead's types unchanged. See PLAN.md for integration order and publication.
+
+Run ./check.sh with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
+LASER_CACHE_DIR and CARGO_TARGET_DIR set. The oracle and adapter are scaffolding.

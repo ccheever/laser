@@ -1,4 +1,3 @@
-from "text.lsrk" import base_validate
 
 fn web_modes_valid(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -39,3 +38,38 @@ pub fn web_modes_attribute(words: Slice[u8], edit dst: Slice[u8]) -> i64:
 			web_modes_put(edit dst:, edit p:, s:words.tail(i).take(1))
 	web_modes_put(edit dst:, edit p:, s:b"\"")
 	return p
+
+fn web_modes_number(edit dst: Slice[u8], edit p: i64, value: u32) -> unit:
+	facets no_gc, fuel
+	if p<0: return
+	let used=base_digits(bits:as_u64(value), is_signed:false, edit dst:dst.tail_mut(as_u32(p)))
+	if used<0:
+		p=-1
+		return
+	p+=used
+
+// Quote a validated piece inside a JSON string in an inline script.
+fn web_modes_piece(edit dst: Slice[u8], edit p: i64, s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		if p<0: return
+		let pair=base_scalar(s:, at:i)
+		let code=as_u32(pair)
+		if code==60:
+			web_modes_put(edit dst:, edit p:, s:b"\\u003c")
+		else if code==62 and i>=2 and s.eq_at(i-2,b"--"):
+			web_modes_put(edit dst:, edit p:, s:b"\\u003e")
+		else if code==8232:
+			web_modes_put(edit dst:, edit p:, s:b"\\u2028")
+		else if code==8233:
+			web_modes_put(edit dst:, edit p:, s:b"\\u2029")
+		else:
+			p=base_escape(edit dst:, at:as_u32(p), x:code)
+		i=as_u32(pair>>32)
+
+fn web_modes_quote(edit dst: Slice[u8], edit p: i64, text: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	web_modes_put(edit dst:, edit p:, s:b"\"")
+	web_modes_piece(edit dst:, edit p:, s:text)
+	web_modes_put(edit dst:, edit p:, s:b"\"")

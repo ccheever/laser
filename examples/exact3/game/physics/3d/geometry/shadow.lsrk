@@ -1,0 +1,87 @@
+// A cluster covers the other footprint when any one projected triangle
+// has no separating shadow axis. Nodes outside the query skip a subtree.
+record P3GeoTriangle:
+	a: GMV3
+	b: GMV3
+	c: GMV3
+
+fn p3_shadow_apart(other: P3Geometry, s: Slice[u32], tri: P3GeoTriangle, axis: GMV3) -> bool:
+	facets fuel
+	let n=gm_v3_unit(axis)
+	let x=gm_v3_dot(a: tri.a, b: n)
+	let y=gm_v3_dot(a: tri.b, b: n)
+	let z=gm_v3_dot(a: tri.c, b: n)
+	let high=gm_max(a: gm_max(a: x, b: y), b: z)
+	return p3_lowest(g: other, s:, n:)>high
+
+fn p3_shadow_meets(other: P3Geometry, s: Slice[u32], tri: P3GeoTriangle, n: GMV3) -> bool:
+	facets fuel
+	let rounded=p3_geo_tag(other)==1
+	var a=tri.a
+	var b=tri.b
+	for j in 0..<3:
+		let side=gm_cross(a: gm_v3_sub(a: b, b: a), b: n)
+		if p3_shadow_apart(other:, s:, tri:, axis: side): return false
+		if rounded:
+			let seg=p3_convex_core(centre: other.centre, axis: other.y, half: other.half.y)
+			let u=p3_mesh_project(p: seg.a, n:, origin: tri.a)
+			let v=p3_mesh_project(p: seg.b, n:, origin: tri.a)
+			let pair=p3_convex_segments(a: u, b: v, c: a, d: b)
+			let axis=gm_cross(a: n, b: gm_cross(a: gm_v3_sub(a: pair.a, b: pair.b), b: n))
+			if p3_shadow_apart(other:, s:, tri:, axis:): return false
+		a=b
+		b=tri.a
+		if j==0: b=tri.c
+	if rounded: return true
+	let edges=p3_convex_edges(g: other, s:)
+	for j in 0..<edges:
+		let e=p3_geo_edge(g: other, s:, i: j)
+		let side=gm_cross(a: gm_v3_sub(a: e.b, b: e.a), b: n)
+		if p3_shadow_apart(other:, s:, tri:, axis: side): return false
+		if p3_shadow_apart(other:, s:, tri:, axis: gm_v3_neg(side)): return false
+	return true
+
+fn p3_geo_triangle(g: P3Geometry, s: Slice[u32], m: P3Mesh, i: u32) -> P3GeoTriangle:
+	let a=p3_convex_vertex(g:, v: p3_mesh_corner(s:, m:, tri: i, j: 0))
+	let b=p3_convex_vertex(g:, v: p3_mesh_corner(s:, m:, tri: i, j: 1))
+	let c=p3_convex_vertex(g:, v: p3_mesh_corner(s:, m:, tri: i, j: 2))
+	return P3GeoTriangle(a:, b:, c:)
+
+@export_abi
+fn p3_geo_covers(frame: P3ConvexFrame, s: Slice[u32], cluster: u32, shape: P3ConvexFrame, points: Slice[u32]) -> bool:
+	facets fuel
+	if frame.tag!=4: return false
+	let g=p3_geometry(frame)
+	let other=p3_geometry(shape)
+	let m=p3_mesh_view(s)
+	let origin=p3_mesh_origin(s:, m:, cluster:)
+	let normal=p3_mesh_axis(s:, m:, cluster:)
+	let local=p3_convex_inverse(g:, v: gm_v3_sub(a: other.centre, b: g.centre))
+	let centre=p3_mesh_project(p: local, n: normal, origin:)
+	let r=p3_geo_reach(g: other, s: points, centre: other.centre)
+	let half=gm_v3_splat(r.total)
+	let query=P3Box(lo: gm_v3_sub(a: centre, b: half), hi: gm_v3_add(a: centre, b: half))
+	var at=s[m.clusters.start+cluster]
+	let end=s[m.nodes.start+8*at+6]
+	while at<end:
+		let node=m.nodes.start+8*at
+		let area=P3Box(lo: p3_mesh_vec(s:, at: node), hi: p3_mesh_vec(s:, at: node+3))
+		if not p3_mesh_overlaps(a: query, b: area):
+			at=s[node+6]
+			continue
+		at=at+1
+		let i=s[node+7]
+		if i==0xffffffff: continue
+		let tri=p3_geo_triangle(g:, s:, m:, i:)
+		let n=p3_convex_vector(g:, v: p3_mesh_vec(s:, at: m.normals.start+3*i))
+		if p3_shadow_meets(other:, s: points, tri:, n:): return true
+	return false
+
+@export_abi
+fn p3_query_node(frame: P3MeshFrame, s: Slice[u32], area: P3Box, start: u32) -> u32:
+	facets fuel
+	return p3_mesh_query_triangles(s:, m: p3_mesh_view(s), frame:, lo: pc_point_from(area.lo), hi: pc_point_from(area.hi), start:)
+
+@export_abi
+fn p3_query_corner(frame: P3MeshFrame, s: Slice[u32], node, j: u32) -> PcPoint:
+	return p3_mesh_query_corner(s:, m: p3_mesh_view(s), frame:, node:, j:)

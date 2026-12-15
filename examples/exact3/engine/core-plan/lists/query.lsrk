@@ -1,0 +1,118 @@
+fn cp_lists_optional(id,n:u32) -> bool:
+	return id==CP_LISTS_VIEW or id<n
+
+fn cp_lists_span(start,count,n:u32) -> bool:
+	return start<=n and count<=n-start
+
+fn cp_lists_value_ok(d:Slice[u32],s:Slice[u8],v:u32) -> bool:
+	if not cp_lists_span(start:v,count:5,n:d.len): return false
+	if d[v+3]>1 or d[v+4]>3: return false
+	if d[v]==2:
+		if not cp_lists_span(start:d[v+1],count:d[v+2],n:s.len): return false
+		return base_validate(s.tail(d[v+1]).take(d[v+2]))==as_u64(d[v+2])
+	if d[v]==3: return d[v+1]<=1
+	return d[v]<=1
+
+fn cp_lists_domain_ok(d:Slice[u32],s:Slice[u8],start,count:u32) -> bool:
+	if count==CP_LISTS_VIEW: return true
+	if start>d.len or count>(d.len-start)/5: return false
+	for i in 0..<count:
+		if not cp_lists_value_ok(d:,s:,v:start+5*i): return false
+	return true
+
+fn cp_lists_valid(d:Slice[u32],s:Slice[u8]) -> bool:
+	facets fuel
+	if d.len<18: return false
+	let tables=18+as_u64(d[0])*10+as_u64(d[1])*12+as_u64(d[2])*5+as_u64(d[4])*2+as_u64(d[5])*3
+	if tables>as_u64(d.len): return false
+	if d[7]>1 or d[8]>1 or d[9]>1: return false
+	for i in 13..<18:
+		if d[i]>1: return false
+	for i in 0..<d[0]:
+		let n=cp_lists_node(i)
+		if d[n]>255 or d[n+9]>1: return false
+		if not cp_lists_optional(id:d[n+1],n:d[0]) or not cp_lists_optional(id:d[n+2],n:d[3]) or not cp_lists_optional(id:d[n+3],n:d[0]): return false
+		if not cp_lists_span(start:d[n+5],count:d[n+6],n:d[1]) or not cp_lists_span(start:d[n+7],count:d[n+8],n:d.len): return false
+		var p=d[n+4]
+		var steps:u32=0
+		while p!=CP_LISTS_VIEW:
+			if p>=d[0] or steps>=d[0]: return false
+			steps+=1
+			p=cp_lists_parent(d:,id:p)
+	for i in 0..<d[1]:
+		let b=cp_lists_binding(d:,id:i)
+		if d[b]>131071 or d[b+1]>1: return false
+		if not cp_lists_value_ok(d:,s:,v:d[b+2]) or not cp_lists_value_ok(d:,s:,v:d[b+9]): return false
+		if not cp_lists_domain_ok(d:,s:,start:d[b+3],count:d[b+4]) or not cp_lists_domain_ok(d:,s:,start:d[b+5],count:d[b+6]): return false
+		let start=d[b+10]
+		if start>d.len or d[b+11]>(d.len-start)/2: return false
+		for j in 0..<d[b+11]:
+			let at=start+j*2
+			if d[at]>255 or d[at+1]>31: return false
+	for i in 0..<d[2]:
+		let r=cp_lists_region(d:,id:i)
+		if not cp_lists_optional(id:d[r],n:d[0]) or not cp_lists_optional(id:d[r+1],n:d[3]): return false
+		if d[r+2]>2 or not cp_lists_span(start:d[r+3],count:d[r+4],n:d[3]): return false
+	for i in 0..<d[4]:
+		let e=cp_lists_extra(d)+2*i
+		if not cp_lists_optional(id:d[e],n:d[0]) or not cp_lists_optional(id:d[e+1],n:d[3]): return false
+	for i in 0..<d[5]:
+		let e=cp_lists_fills(d)+3*i
+		if not cp_lists_optional(id:d[e],n:d[3]) or d[e+1]>=d[6] or d[e+2]>=d[3]: return false
+	return true
+
+fn cp_lists_options_write(d:Slice[u32],s:Slice[u8],id:u32,edit dst:Slice[u32]) -> u32:
+	var opts=CpOptions(estimate_bits:0,initial:0,margin:0,follow_end:0)
+	var m=cp_margin_default()
+	let status=cp_options(d:,s:,id:,edit opts:,edit margin:m)
+	dst[0]=status
+	if status!=0: return 1
+	dst[1]=as_u32(opts.estimate_bits)
+	dst[2]=as_u32(opts.estimate_bits>>32)
+	dst[3]=opts.initial
+	dst[4]=as_u32(opts.follow_end)
+	dst[5]=as_u32(m.before_bits)
+	dst[6]=as_u32(m.before_bits>>32)
+	dst[7]=as_u32(m.after_bits)
+	dst[8]=as_u32(m.after_bits>>32)
+	dst[9]=as_u32(m.before_percent)
+	dst[10]=as_u32(m.after_percent)
+	return 11
+
+fn cp_lists_flag(value:bool) -> u32:
+	if value: return 1
+	return 0
+
+// Each reply includes at least one word. Zero denotes malformed facts,
+// 0xffffffff insufficient output. The caller publishes only a valid prefix.
+fn cp_lists_run(d:Slice[u32],s:Slice[u8],op,id,arg:u32,edit dst:Slice[u32]) -> u32:
+	if op==0 or op>10: return 0
+	if ((op>=2 and op<=6) or op==9) and id>=d[0]: return 0
+	if (op==7 or op==8 or op==10) and id>1: return 0
+	var need:u64=1
+	if op==5: need=11
+	if op==6: need=17
+	if op==7: need=1+2*as_u64(d[2])
+	if op==8: need=2+as_u64(d[3])+as_u64(d[6])
+	if op==9:
+		need=16+3*as_u64(d[0])+6*as_u64(d[cp_lists_node(id)+6])
+		for i in 0..<d[0]:
+			need+=3*as_u64(d[cp_lists_node(i)+6])
+	if op==10: need=4+as_u64(d[0])
+	if as_u64(dst.len)<need: return CP_LISTS_VIEW
+	if op==1: dst[0]=cp_lists_flag(cp_uses_window(d))
+	if op==2: dst[0]=cp_lists_flag(cp_lists_enabled(d:,id:))
+	if op==3: dst[0]=cp_lists_flag(cp_lists_fallback(d:,s:,id:))
+	if op==4: dst[0]=cp_lists_flag(cp_cells_pads_rows(d:,id:))
+	if op==5: return cp_lists_options_write(d:,s:,id:,edit dst:)
+	if op==6: return cp_cells_rules(mask:cp_lists_defaults(d:,s:,id:),inset:d[10],order:arg,edit dst:)
+	if op==7: return cp_lists_window_regions(d:,s:,contextual:id==1,edit dst:)
+	if op==8: return cp_lists_window_arms(d:,s:,contextual:id==1,edit dst:)
+	if op==9: return cp_lists_inspect(d:,s:,id:,edit dst:)
+	if op==10: return cp_cells_select(d:,s:,kept:id,edit dst:)
+	return 1
+
+@export_abi
+pub fn cp_lists_query(d:Slice[u32],s:Slice[u8],op,id,arg:u32,edit dst:Slice[u32]) -> u32:
+	if not cp_lists_valid(d:,s:): return 0
+	return cp_lists_run(d:,s:,op:,id:,arg:,edit dst:)
