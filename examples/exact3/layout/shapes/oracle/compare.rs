@@ -107,6 +107,41 @@ mod fixtures {
         exact_layout_shapes::next_band_y(y, s)
     }
 }
+include!("audit.rs");
+fn audit_cases() {
+    for &(top, bottom, ox, margin, even_odd, vertices) in POLYGONS {
+        let points = vertices
+            .iter()
+            .map(|&(x, y)| LayoutPoint {
+                x: unit(x),
+                y: unit(y),
+            })
+            .collect();
+        let mut s = PlacedShape::new(ShapeOutside::Polygon { points, even_odd });
+        s.origin.x = unit(ox);
+        s.shape_margin = unit(margin);
+        same(400000, top, bottom, &[s]);
+    }
+    for flow in [WrapFlow::Start, WrapFlow::End, WrapFlow::Clear] {
+        let shapes = [(-100, 100), (640, 100), (-100, 50), (700, 50)].map(|(x, w)| {
+            let mut s = PlacedShape::new(ShapeOutside::Inset {
+                rect: LayoutRect {
+                    x: unit(x),
+                    y: unit(0),
+                    width: unit(w),
+                    height: unit(50),
+                },
+                radii: [LayoutSize {
+                    width: unit(0),
+                    height: unit(0),
+                }; 4],
+            });
+            s.wrap_flow = flow;
+            s
+        });
+        same(640, 0, 64, &shapes);
+    }
+}
 fn boundaries() {
     for m in [-1, 0, 1, 192, 320, i32::MAX] {
         let mut s = PlacedShape::new(ShapeOutside::Circle {
@@ -323,6 +358,7 @@ fn main() {
         same(2560, 64 * j, 64 * j + 64, &mixed);
     }
     LOG.with_borrow(|log| println!("{} original and benchmark fixture inputs", log.count));
+    audit_cases();
     boundaries();
     spill_partial_rows_and_limits();
     coincident_crossings_and_chunked_vertices();

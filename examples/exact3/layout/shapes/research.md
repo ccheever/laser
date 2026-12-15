@@ -181,3 +181,14 @@ bounded slope norm with split products and square root. The experiment
 checks public rounded results and cannot guarantee identical intermediate
 bits to platform hypot. Portable slice counts stop at u32. Keep the
 shipping implementation in place.
+
+## Independent audit reproduction
+
+Before changing polygon arithmetic, I harvested the six polygons from
+the audit with the unmodified crate. Replaying each line of
+`oracle/polygons.jsonl` separately with `node oracle/replay.mjs` failed
+on both the previous release and forced Wasm builds. In input order the
+assertions reported actual edges 220, 54524, 5581, 11208, 4084, 15470
+against expected 221, 54525, 5582, 11207, 4085, 15471. I lowered the
+polygon rung pending correction. The harness also includes the three
+wrap flows on the four insets touching or outside the container.
