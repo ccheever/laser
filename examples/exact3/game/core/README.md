@@ -948,8 +948,9 @@ rolls independently. The following steps cover the finished base slice.
    compares it against fresh Rust output before writing evidence.
    The K replay drivers under
    oracle/base compare statuses, offsets, lengths, key words and values
-   including each published byte. Only the single largest decode uses an
-   arena specialization in laser test. See [research](research.md).
+   including each published byte. The largest laser test fills a local
+   byte arena and lends its initialized slice to the same decoder.
+   See [research](research.md).
 3. Run the separate ownership, negative and previously restated tests,
    reject each mutation with a test failure, and verify both library
    targets and the native test join with Lean. Runtime checks stay enabled
@@ -977,7 +978,7 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,452 lines of oracle/base code and 1,006 lines of oracle/adapter
+The 1,447 lines of oracle/base code and 1,006 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 590
 lines forward Rust calls, 43 exercise the adapter and 373 prepare
 and run the overlay and bypass checks.

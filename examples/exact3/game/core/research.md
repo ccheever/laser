@@ -930,3 +930,13 @@ declarations directly. Native three-arm and Wasm tests preserved
 the bit patterns for negative zero, the smallest positive f32
 subnormal and the largest finite positive f32. Both builds
 approved three of three sites. Shared declarations stayed frozen.
+
+[observed] At 9d7587d8 a local Arena[u8] supplies its initialized
+prefix as an exclusive slice. The largest captured decode is
+1,048,581 bytes, five over the FixedArray ceiling. The previous
+test substituted an arena parameter and omitted compression from
+the one-record replay driver. Removing the source substitution
+let this test use the production decoder and the ordinary block
+comparator unchanged. That full record passed on native, ASan/UBSan
+and Pilot in 6.04 seconds. A small local arena also built for
+freestanding Wasm. A borrowed arena parameter still cannot lend.

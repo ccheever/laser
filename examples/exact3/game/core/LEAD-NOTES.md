@@ -577,3 +577,19 @@ those four calls against the current retirement.lsrk and its current
 providers. All four passed the three arms and the Wasm Lean build
 approved 638 of 1,187 sites. Keep the current split helper and
 local bounds. Please rerun the full fixture at 9d7587d8.
+
+### history
+
+The older 11:38 integration stopped at history/oracle/check.py line
+95 in `laser verify history.lsrk --lean --target=native64 --json`.
+The truncated report included these errors.
+
+```text
+LSR0102 line 1110:2 unknown K function `gc_events_pending_reserved`
+LSR0102 unknown identifier `GC_QUEUE_INVALID`
+```
+
+The current History join selects its transitive providers.
+I ran `bash check.sh build` in the 72b142852 snapshot. Both targets
+passed with 415 approved sites and 191 residual. Keep the new
+provider closure and rerun the complete check on the new pin.
