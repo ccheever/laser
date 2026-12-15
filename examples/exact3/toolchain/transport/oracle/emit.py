@@ -4,6 +4,9 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='stage':
+        size,directory,tag,error,text=args
+        return f'return xtc_stage_trial(size: {size},directory: {flag(directory)},tag: {tag},error: {lit(error)},text: {lit(text)})'
     if kind=='deadline':
         mode,events,tag=args
         tape=bytes(b for row in events for b in row)

@@ -1110,6 +1110,7 @@ dependencies = [
  "exact-toolchain",
  "ring",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

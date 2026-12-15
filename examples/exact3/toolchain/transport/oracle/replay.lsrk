@@ -67,7 +67,11 @@ fn xtc_http_fault(kind: u64) -> bool:
 
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
-	if not xtc_deadline_private(): return false
+	if not xtc_deadline_private() or not xtc_stage_guards(): return false
+	for op in 1..<5:
+		if not xtc_stage_private(fault: op,cancel: false): return false
+		if not xtc_stage_private(fault: op,cancel: true): return false
+	if not xtc_stage_private(fault: 7,cancel: false): return false
 	for i in 1..<10:
 		if not xtc_read_fault(fault: i): return false
 	var msg: FixedArray[u8, 120]=fixed_new()
@@ -239,3 +243,86 @@ fn xtc_deadline_private() -> bool:
 	if xtc_transport_step(action: 1,mode: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
 	if xtc_transport_step(action: 2,mode: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=0: return false
 	return j[2]==99
+
+fn xtc_stage_trial(size: u64, directory: bool, tag: u64, error, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	var seen: u32=0
+	for i in 0..<6:
+		let op=xtc_release_stage(action:,directory:,size:,edit job: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if j[2]!=tag: return false
+			if directory:
+				if seen!=6 or j[5]!=0: return false
+				if tag==0: return true
+				var dst: FixedArray[u8, 256]=fixed_new()
+				let n=xtc_release_read_reason(tag:,limit: 0,kind: b"app.json",error:,edit dst: dst.as_mut_slice())
+				return n==as_u64(text.len) and dst.as_slice().eq_at(0,text)
+			if tag==1: return seen==1 and j[5]==0
+			if size==0: return seen==134 and j[5]==1
+			return seen==1234 and j[4]==size and j[5]==1
+		if op>6 or j[5]!=0: return false
+		seen=10*seen+op
+		r[0]=j[1]
+		if tag!=0: r[1]=1
+		if op==2: r[2]=size
+		action=1
+	return false
+
+fn xtc_stage_private(fault: u32, cancel: bool) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	var writes: u32=0
+	var dropped=false
+	var tag: u64=1
+	if cancel: tag=99
+	if fault==7: tag=7
+	for i in 0..<12:
+		let op=xtc_release_stage(action:,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())
+		if op==0: return j[2]==tag and j[5]==0 and dropped==(fault!=1)
+		if op>5 or j[5]!=0: return false
+		action=1
+		r[0]=j[1]
+		r[1]=0
+		r[2]=0
+		if op==5:
+			if dropped: return false
+			dropped=true
+			r[1]=1
+			continue
+		if op==fault:
+			if cancel: action=2
+			else: r[1]=1
+		else if op==2:
+			if fault==7: continue
+			if writes==0: r[1]=2
+			else:
+				if j[4]!=as_u64(writes-1): return false
+				r[2]=1
+			writes+=1
+		else if op==3 and (j[4]!=4 or writes!=5): return false
+	return false
+
+fn xtc_stage_guards() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	if xtc_release_stage(action: 0,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	r[0]=1
+	if xtc_release_stage(action: 1,directory: false,size: 5,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_release_stage(action: 1,directory: true,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=2: return false
+	r[0]=2
+	r[2]=5
+	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_release_stage(action: 2,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=5: return false
+	if xtc_release_stage(action: 2,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=5: return false
+	r[0]=3
+	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=0: return false
+	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	return j[2]==99 and j[5]==0

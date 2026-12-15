@@ -1,8 +1,8 @@
 use exact_toolchain::{http, release, Refusal, ReleaseHead, Result};
 use serde_json::json;
 use std::{ffi::OsStr, io::Read, os::unix::ffi::OsStrExt};
-mod driver;
 mod clock;
+mod driver;
 #[allow(unused_imports, dead_code)]
 mod xtc;
 struct Raw(Vec<u8>);
@@ -83,6 +83,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    stage_cases();
     clock::cases();
     records();
     heads();
@@ -591,5 +592,70 @@ fn records() {
         "".into(),
     ] {
         compare_record(s.as_bytes(), "C", None, true);
+    }
+}
+
+fn stage_cases() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    let work = tempfile::tempdir().unwrap();
+    let directory = work.path();
+    let mut held = vec![];
+    for (len, mode) in [
+        (0, 0o600),
+        (1, 0o400),
+        (25, 0o755),
+        (65536, 0o644),
+        (65537, 0o600),
+    ] {
+        let bytes = (0..len).map(|i| i as u8).collect::<Vec<_>>();
+        let permissions = fs::Permissions::from_mode(mode);
+        let a = release::staged_file(directory, &bytes, permissions.clone()).unwrap();
+        let b = driver::staged_file(directory, &bytes, permissions).unwrap();
+        for f in [a, b] {
+            assert_eq!(f.path().parent(), Some(directory));
+            assert_eq!(fs::read(f.path()).unwrap(), bytes);
+            assert_eq!(
+                fs::metadata(f.path()).unwrap().permissions().mode() & 0o777,
+                mode
+            );
+            assert!(!held.contains(&f.path().to_owned()));
+            held.push(f.path().to_owned());
+        }
+        assert!(held.iter().all(|p| !p.exists()));
+        println!("{}", json!(["stage", len, false, 0, "", ""]));
+    }
+    for path in [directory.join("absent"), directory.join("absent/child")] {
+        let mode = fs::Permissions::from_mode(0o644);
+        let a = view(release::staged_file(&path, b"x", mode.clone()).map(drop));
+        let b = view(driver::staged_file(&path, b"x", mode).map(drop));
+        // Each operation independently requests a unique random basename.
+        // Validate that suffix before comparing the entire stable prefix.
+        let normalize = |(code, text, remedy): (&'static str, String, Option<String>)| {
+            let (base, token) = text.rsplit_once("/.tmp").unwrap();
+            assert_eq!(token.len(), 7);
+            assert!(
+                token.ends_with('"') && token.as_bytes()[..6].iter().all(u8::is_ascii_alphanumeric)
+            );
+            assert!(base.ends_with(&format!("at path {}{}", char::from(34), path.display())));
+            (code, base.to_owned(), remedy)
+        };
+        assert_eq!(normalize(a.unwrap_err()), normalize(b.unwrap_err()));
+        println!("{}", json!(["stage", 1, false, 1, "", ""]));
+    }
+    let object = "app.json";
+    let dir = fs::File::open(directory).unwrap();
+    let (socket, _other) = std::os::unix::net::UnixStream::pair().unwrap();
+    let invalid = fs::File::from(std::os::fd::OwnedFd::from(socket));
+    for f in [&dir, &invalid] {
+        let a = view(release::sync_after_replace(f, object));
+        let b = view(driver::sync_after_replace(f, object));
+        assert_eq!(a, b);
+        let (tag, error, text) = if let Err((code, reason, None)) = a {
+            assert_eq!(code, "toolchain.durability-uncertain");
+            (6, f.sync_all().unwrap_err().to_string(), reason)
+        } else {
+            (0, String::new(), String::new())
+        };
+        println!("{}", json!(["stage", 0, true, tag, error, text]));
     }
 }

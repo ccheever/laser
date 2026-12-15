@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-355 fixed comparisons and a private protocol suite run in the native
+364 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads and commit records. The
@@ -109,3 +109,21 @@ The 37 deadline traces run methods extracted from fetch.rs against
 scripted clock, spawn, wait and HTTP effects. Native comparisons check
 both event order and refusals. K replay checks each requested operation,
 ticket and terminal tag. The workspace tests use real host effects.
+
+## Staging and replacement
+
+Use a zeroed six-word job for xtc_release_stage. Mode false creates
+a temporary file in the supplied directory, writes the suffix starting
+at word 4, applies the supplied permissions and syncs the handle. Those
+requests are 1 through 4. For write completions use status 2 for
+interruption and word 2 for bytes transferred on success. Status 1
+is a host error. Op 5 drops an unpublished temporary file and op 6
+syncs a borrowed directory after replacement in mode true. Tag 6
+reports uncertain durability, 7 a zero write, 1 the retained host
+error and 99 cancellation. On successful staging word 5 transfers the
+file. The host supplies the tempfile library's unique-name operation.
+
+The live Unix oracle checks bytes, mode and drop cleanup. Failed
+creation includes a random six-character suffix in each error. The
+harness checks the suffix grammar and compares the full stable
+prefix, code and remedy. A borrowed socket supplies the failed sync.

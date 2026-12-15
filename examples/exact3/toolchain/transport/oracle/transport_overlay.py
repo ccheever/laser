@@ -13,6 +13,8 @@ def install_transport(base,replace):
         Ok(Self{commit:row.commit,tree:row.tree,version:row.version,target:row.target,
             core:archive(row.core),parts:row.parts.into_iter()
                 .map(|(name,v)|(name,archive(v))).collect()})""",
+        'staged_file':'crate::xtc_transport::staged_file(directory,bytes,mode)',
+        'sync_after_replace':'crate::xtc_transport::sync_after_replace(directory,object)',
         'verify_head':'observe("verify", "head", 1); crate::xtc_transport::verify_head(bytes,key)',
         'read_object':'''crate::xtc_transport::read_object(path,limit,exact,kind,code,|absolute,invalid|{
         if absolute{regular(parent,path,code,invalid)}

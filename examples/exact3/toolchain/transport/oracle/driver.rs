@@ -433,3 +433,88 @@ pub(crate) fn download(
     }
     Err(deadline_failure(tag, object, ""))
 }
+
+fn stage_reason(tag: u64, object: &str, error: &str) -> String {
+    let mut dst = vec![0; object.len() + error.len() + 128];
+    let len = xtc::xtc_release_read_reason(tag, 0, object.as_bytes(), error.as_bytes(), &mut dst)
+        .unwrap();
+    dst.truncate(len as usize);
+    String::from_utf8(dst).unwrap()
+}
+pub(crate) fn staged_file(
+    directory: &std::path::Path,
+    bytes: &[u8],
+    mode: std::fs::Permissions,
+) -> Result<tempfile::NamedTempFile> {
+    use std::io::Write;
+    let mut stage = None;
+    let mut permissions = Some(mode);
+    let mut job = [0; 6];
+    let mut reply = [0; 3];
+    let mut action = 0;
+    let mut failure = None;
+    loop {
+        let op =
+            xtc::xtc_release_stage(action, false, bytes.len() as u64, &mut job, &reply).unwrap();
+        reply = [job[1], 0, 0];
+        action = 1;
+        let result = match op {
+            0 => break,
+            1 => tempfile::NamedTempFile::new_in(directory).map(|file| stage = Some(file)),
+            2 => stage
+                .as_mut()
+                .unwrap()
+                .write(&bytes[job[4] as usize..])
+                .map(|n| reply[2] = n as u64),
+            3 => stage
+                .as_ref()
+                .unwrap()
+                .as_file()
+                .set_permissions(permissions.take().unwrap()),
+            4 => stage.as_ref().unwrap().as_file().sync_all(),
+            5 => {
+                drop(stage.take());
+                Ok(())
+            }
+            _ => panic!("invalid stage request {op}"),
+        };
+        if let Err(e) = result {
+            reply[1] = if e.kind() == ErrorKind::Interrupted {
+                2
+            } else {
+                1
+            };
+            failure = Some(e);
+        }
+    }
+    match job[2] {
+        0 => {
+            assert_eq!(job[5], 1);
+            Ok(stage.take().unwrap())
+        }
+        1 => Err(Refusal::new("toolchain.io", failure.unwrap().to_string())),
+        7 => Err(Refusal::new("toolchain.io", stage_reason(7, "", ""))),
+        _ => unreachable!(),
+    }
+}
+pub(crate) fn sync_after_replace(directory: &std::fs::File, object: &str) -> Result<()> {
+    let mut job = [0; 6];
+    assert_eq!(
+        xtc::xtc_release_stage(0, true, 0, &mut job, &[]).unwrap(),
+        6
+    );
+    let result = directory.sync_all();
+    let reply = [job[1], result.is_err() as u64, 0];
+    assert_eq!(
+        xtc::xtc_release_stage(1, true, 0, &mut job, &reply).unwrap(),
+        0
+    );
+    match job[2] {
+        0 => Ok(()),
+        6 => Err(Refusal::new(
+            "toolchain.durability-uncertain",
+            stage_reason(6, object, &result.unwrap_err().to_string()),
+        )),
+        _ => unreachable!(),
+    }
+}

@@ -517,3 +517,21 @@ Across the full transport suite Lean approved 2,211 sites and retained
 1,188. Nine million generated comparisons passed and all 70 targeted
 mutations were refused. The CLI returned the same fixture failure
 with 166 passes. All checked calls came from the actual bindings.
+
+## Staging and directory durability
+
+The K job keeps a temporary file private until the final sync. Tests
+cover short and interrupted writes, a zero write, cancellation, stale
+or repeated completions and cleanup after permission and sync failures.
+The live Unix oracle checks five lengths and modes, two missing parents
+and successful and failed directory sync. The temporary filename
+operation is still supplied by tempfile. Its errors include independently
+random names. The first exact text comparison failed on those six
+characters. Both suffixes now have to match the six-character alphanumeric
+grammar. Everything else, including the full path prefix, must match.
+
+A sampled edit accepting a repeated completion led to an additional
+terminal-state test. All six sampled edits to stage.lsrk then failed.
+The 364 fixed replays, private suite and nine million generated cases
+passed. The gate refused 79 targeted changes. Lean approved 2,246 sites
+and retained 1,191.
