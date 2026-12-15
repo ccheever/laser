@@ -1,10 +1,15 @@
 """Replay fresh answers in K, then run long cases through emitted bindings."""
 from pathlib import Path
-import os, json, subprocess, hashlib
+import os, json, subprocess, hashlib, platform
 
 src = Path(os.environ["CORE"])
 group = src/"storage"
 laser = os.environ["LASER"]
+pin_file=Path(os.environ.get("KPORT","."))/"compiler-pin"
+def pin():
+    if pin_file.is_file(): return pin_file.read_text().strip()
+    return os.environ.get("LASER_PIN") or "sha256:"+hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+
 cases = [
     ("shared", "pool", "full_pool"),
     ("retention", "retention", "retention"),
@@ -59,6 +64,9 @@ source = "\n".join(p.read_text() for p in [
     *(group/p for p in (group/"join.txt").read_text().splitlines()),
 ])
 info = {
+    "compiler_pin": pin(),
+    "host": {"rust": subprocess.check_output([os.environ["RUSTC"],"--version"],text=True).strip(),
+             "system": platform.platform()},
     "inputs": {}, "mutations": [],
     "production_sha256": hashlib.sha256(source.encode()).hexdigest(),
     "command": "bash storage/check.sh",
@@ -124,4 +132,5 @@ for stem, before, after, *test in seeds:
     assert "FuelExhausted" not in r.stdout
     print(expected, repr(before), "rejected")
     info["mutations"].append(dict(test=expected,before=before,after=after))
+assert info["compiler_pin"]==pin(), "compiler changed during this run"
 (group/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")

@@ -35,3 +35,15 @@ fn test_core_discarded_page_reuse() -> bool:
 	if core_pages_ensure(edit directory:, edit cells:, slot: 67)!=0: return false
 	let read=core_paged_column_get(directory:, cells:, id: core_slot_id_initial(67))
 	return cells.len==128 and not read.present and core_pages_get(directory:, slot: 67)==index
+
+fn test_core_column_budget() -> bool:
+	facets no_gc, fuel
+	var one: Arena[u32]=arena_new(4)
+	var cells: Arena[CoreColumnCell]=arena_new(120)
+	if core_pages_ensure(edit directory: one, edit cells:, slot: 0)!=CORE_ALLOCATION_REFUSED: return false
+	if one.len!=1 or cells.len!=0: return false
+	var directory: Arena[u32]=arena_new(0)
+	if core_pages_ensure(edit directory:, edit cells:, slot: 64)!=CORE_ALLOCATION_REFUSED: return false
+	if directory.len!=3 or cells.len!=0 or core_pages_get(directory:, slot: 64)!=CORE_NO_SLOT: return false
+	if core_pages_ensure(edit directory:, edit cells:, slot: 65536)!=CORE_ALLOCATION_REFUSED: return false
+	return cells.len==0 and directory.len==3 and core_pages_get(directory:, slot: 65536)==65536
