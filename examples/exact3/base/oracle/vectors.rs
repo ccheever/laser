@@ -409,6 +409,7 @@ fn json() {
     let random = format!("[null,{},-0.0,1.25]", seed(723648));
     for (i, s) in [
         r#"{"z":1,"a":null,"\u0061":[{},2]}"#,
+        r#"{"b":[],"x":[1.0,{},true],"a":{"c":3}}"#,
         "[1,]",
         "1e400",
         "-0",
@@ -429,12 +430,24 @@ fn json() {
             "\tvar tape: FixedArray[u32, 128]=fixed_new()\n\tvar buf: FixedArray[u8, 256]=fixed_new()"
         );
         println!("\tif base_accept({input})!={}: return false", value.is_ok());
+        let pretty = value
+            .as_ref()
+            .map(serde_json::to_vec_pretty)
+            .ok()
+            .map(Result::unwrap);
         let want = value.map(|v| serde_json::to_vec(&v).unwrap());
         println!(
             "\tif base_json(s: {input}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())!={}: return false",
             want.as_ref().map_or(-2, |v| v.len() as i64)
         );
         if let Ok(v) = want {
+            bytes("buf", &v);
+        }
+        println!(
+            "\tif base_json_pretty(s: {input}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())!={}: return false",
+            pretty.as_ref().map_or(-2, |v| v.len() as i64)
+        );
+        if let Some(v) = pretty {
             bytes("buf", &v);
         }
         let quoted = serde_json::to_vec(s).unwrap();

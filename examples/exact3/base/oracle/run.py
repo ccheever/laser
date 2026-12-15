@@ -1,5 +1,5 @@
 """Rebuild each test in scratch. Record only completed checks."""
-from audit import snapshots
+from audit import audit, snapshots
 import hashlib
 import json
 import os
@@ -113,10 +113,15 @@ def check(name):
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
     if name in ("json", "pull"):
-        for dep in (["text", "number", "radix"] if name=="json" else ["text", "radix"]):
+        for dep in (["text", "number", "radix", "pull"] if name=="json" else ["text", "radix"]):
             path = Path(dep + ".lsrk")
             shutil.copy(path, d / path.name)
-            deps += re.sub(r"(?m)^from .*\n", "", path.read_text())
+            source = path.read_text()
+            if dep == "number":
+                # JSON needs only Display. Drop the independent decimal parser
+                # in the standalone target unit, after copying the real module.
+                source = source[:source.index("fn base_exact(")] + source[source.index("@export_abi\npub fn base_digits("):]
+            deps += re.sub(r"(?m)^from .*\n", "", source)
     if raw.startswith("from "):
         imported = d / "imports.lsrk"
         imported.write_text(raw + "\n" + tests)
@@ -129,6 +134,7 @@ def check(name):
         return "\n".join(l for l in lines if l.strip() and not l.lstrip().startswith("//"))+"\n"
     src.write_text(join(raw))
     assert len(src.read_text().splitlines()) <= 1500
+    info["joined_audit"] = audit([src])
     assert len(Path(name + ".lsrk").read_text().splitlines()) <= 1500
     verdict = json.loads(run(laser, "test", src, "--json"))
     assert verdict["ok"] and verdict["passed"] == count + tests.count("pub fn test_base_")

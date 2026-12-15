@@ -23,10 +23,8 @@ codec	BASE_HEX[v>>4]	BASE_HEX[v>>5]
 codec	return y-87	return y-88
 codec	dst[at+3]=61	dst[at+3]=60
 codec	(b&15)!=0	(b&14)!=0
-json	if depth==127	if depth==1
 json	if x==10: code=110	if x==10: code=114
 json	tape[prev]=key	tape[prev]=old
-json	if bits>=0x7ff0000000000000	if bits>0x7ff0000000000000
 digest	(size<<3)	(size<<2)
 digest	w[15]=total<<3	w[15]=total<<2
 order	as_i64(keys[p[mid]])<key	as_i64(keys[p[mid]])<=key
@@ -36,7 +34,6 @@ vector	if n==0xffffffff:	if n==0xfffffffe:
 vector	if n>cap-mark:	if n>=cap-mark:
 number	if neg: return 4	if neg: return 3
 codec	if s.len%4!=0: return -2	if s.len%4!=0: return -1
-json	if s[i]!=44: return -2	if s[i]==44: return -2
 digest	if dst.len<32: return 0	if dst.len<32: return 1
 digest	if dst.len<64: return 0	if dst.len<64: return 1
 radix	c<=70	c<70
@@ -70,3 +67,8 @@ pull	code: 28, offset: i+1-(size-invalid)	code: 28, offset: i+1
 pull	if y<56320 or y>57343	if y<=56320 or y>57343
 pull	if c<32:	if c<10:
 pull	offset: start+j+1	offset: start+j
+json	dst[n]=32	dst[n]=9
+json	depth*2+1	depth*3+1
+json	if pretty and not empty:	if pretty:
+json	if kind==11:	if kind==12:
+json	if event==5:	if event==4:

@@ -286,3 +286,13 @@ The initial native corpus covered 215,367 documents with 130,597
 error kind and cursor matches. It includes every distinct string,
 byte-string and numeric literal harvested from the packaged test tree.
 These are input replays against Value, not all typed Rust assertions.
+
+[observed] The compact and pretty writers share validation and object
+ordering. Both passed 215,367 document pairs, with output compared as
+bytes and one-byte-short buffers refused. The first standalone assembly
+omitted base_digits from the Display dependency. The compiler accepted
+the missing call and the exponent vector failed (20 passed, 1 failed).
+The runner now includes base_digits and scans every joined unit too.
+All 21 JSON replay tests passed after that correction. Increasing
+object keys in sorted order can require quadratic list traversal.
+The pull reader skips the index altogether.
