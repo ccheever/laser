@@ -23,4 +23,21 @@ use super::vector;
     job+=section('reclaim/job','    pub(crate) fn encode','pub(crate) fn load')
     job+=section('reclaim/job','#[derive(Clone, Default, PartialEq)]')
     (ex/'job.inc').write_text(job+open('oracle/jobs.rs').read())
-    (ex/'private.inc').write_text(text+open('oracle/private.rs').read())
+    logic=section("reclaim","let mut strict = plan.complete","        Ok(!self.jobs.is_empty())")
+    cut=section("reclaim","let (_, version) = split_version(&key)?;","\n            }\n        };")
+    code=open("oracle/reclaim.rs").read().replace("/*commit*/",logic).replace("/*find*/",cut)
+    decision=open('oracle/decisions.rs').read()
+    for marker,file,start,end in [
+        ('credit','window/mod','let superseded = generation != active.generation;', '        let pending = (active.refresh'),
+        ('near','window/read','let nearer = |cut:', '        let mut next = boundary'),
+        ('project','window/origin','let short = positions.len()', '        (links.read)'),
+        ('bounds','window/origin','let at = [family.as_slice()', '    let mut positions'),
+        ('edit','origin','if edit.collection != origin.collection.id', '        let successor = OriginHead'),
+        ('offer','pages','if !position.order.starts_with','            let old = point::gather'),
+        ('omit','pages','row.stamp <= capture && order == current',' {\n')]:
+        decision=decision.replace('omit_marker!()' if marker=='omit' else '/*'+marker+'*/', section(file,start,end))
+    (ex/'private.inc').write_text(text+open('oracle/private.rs').read()+code+decision)
+    changes=open('oracle/diff.rs').read().replace('/*diff*/',section('window/change','pub(super) fn diff')).replace('/*packet*/',open('oracle/adapter/packet.rs').read())
+    with (ex/'private.inc').open('a') as f: f.write(changes)
+    (ex/'tickets.inc').write_text(section('tickets','use crate::coverage','#[cfg(test)]')+open('oracle/tickets.rs').read())
+    (ex/'covers.inc').write_text('impl SpanKeys {'+section('coverage','    pub(crate) fn covers','fn prefix_key'))

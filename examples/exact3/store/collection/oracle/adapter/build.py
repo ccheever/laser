@@ -126,3 +126,83 @@ path="lib.rs"
     original=job.read_text()
     job.write_text(original[:original.index('    pub(crate) fn encode')]+'}\n'+
         original[original.index('pub(crate) fn load'):original.index('impl Cursor {')]+Path('oracle/adapter/job.rs').read_text())
+    engine=p/'lib.rs'
+    original=engine.read_text()
+    engine.write_text(original[:original.index('        if input.seq <= head {')]+'''
+        let mut number=[0];
+        let successor=match col_boundary::col_delivery(head,input.seq,needs_strict,
+            input.durability==Durability::Strict,&mut number).unwrap() {
+            1=>return Ok(Prepared::Repeated(number[0])),
+            2=>return Err(Refusal::Gap(number[0])),
+            3=>return Err(Refusal::StrictRequired),
+            4=>number[0],
+            _=>crate::invariant("invalid delivery command")
+        };
+'''+original[original.index('        let mut writes = point::Writes::new(limit);',original.index('        if input.seq <= head {')):])
+    replace(engine,'commit_store','''
+        let result=self.store.commit(batch,durability);
+        let code=match result {
+            Ok(())=>0,Err(StoreRefusal::Busy)=>1,
+            Err(StoreRefusal::HostFailure(_))=>2,Err(_)=>3,
+        };
+        let flags=col_boundary::col_committed(self.maintenance_owed,
+            durability==exact_store_api::Durability::Strict,code).unwrap();
+        self.maintenance_owed=flags&2!=0;
+        self.durable=flags&1!=0;
+        if flags&4!=0 {self.lose_reply();}
+        result''')
+    path=p/'reclaim.rs'
+    original=path.read_text()
+    original=original[:original.index('        let mut strict = plan.complete')]+Path('oracle/adapter/reclaim.inc.rs').read_text()+original[original.index('        Ok(!self.jobs.is_empty())'):]
+    original=original.replace('strict: bool,','steps: u8,',1).replace('if strict { 0 } else { self.reclaim_steps + 1 }','steps')
+    start=original.index('let (_, version) = split_version(&key)?;')
+    path.write_text(original[:start]+'''let mut found=[0];
+                match col_boundary::col_find_cut(&key,&value,generation,&mut found).unwrap() {
+                    2=>Search::Found(Change{key,generation:found[0]}),
+                    1=>Search::After(key),
+                    _=>return Err(Refusal::DamagedStore)
+                }'''+original[original.index('\n            }\n        };',start):])
+    def segment(file,start,end,body):
+        path=p/(file+'.rs')
+        src=path.read_text()
+        a=src.index(start)
+        path.write_text(src[:a]+body+src[src.index(end,a):])
+    segment('window/mod','let superseded = generation != active.generation;', '            .then(|| {','''let prior=active.presented.as_ref().map_or(0,|(base,_)| *base);
+        let command=col_boundary::col_credit(revision,generation,active.generation,base,prior,repaired.is_some(),active.refresh).unwrap();
+        if command==0 {return Ok(None)}
+        let accepted=command&2!=0;
+        let repair=command&4!=0;
+        let superseded=command&8!=0;
+        let pending=(command&16!=0)
+''')
+    segment('window/mod','superseded && !active.refresh,','                )','''command&32!=0,
+                    command&64!=0,
+''')
+    segment('window/read','let nearer = |cut:', '        let mut next = boundary','''let nearer=|cut:&[u8],other:&[u8]| col_boundary::col_nearer(at,cut,other,forward).unwrap();
+''')
+    segment('window/origin','let short = positions.len()', '        (links.read)','''let edge=match from{Cut::Low=>0,Cut::High=>2,_=>1};
+        let complete=col_boundary::col_projection(edge,reverse,positions.len() as u64,limit as u64).unwrap();
+''')
+    segment('window/origin','let at = [family.as_slice()', '    let mut positions','''let mut dst=vec![0;family.len()*2+cut.len()+1];
+    let split=col_boundary::col_origin_bounds(&family,&cut,reverse,&mut dst).unwrap();
+    let (lo,hi)=dst.split_at(split as usize);
+''')
+    segment('origin','if edit.collection != origin.collection.id', '        let successor = OriginHead','''let mut next=[0];
+        let seq=match col_boundary::col_origin_edit(edit.collection,origin.collection.id,
+            &records::encode_head(head), &records::encode_head(edit.expected_head),edit.op.epoch,edit.op.counter,
+            edit.writes.len() as u64,&mut next).unwrap(){
+            1=>return Err(NotOpen),
+            2=>return origin.checked(Err(Damaged)),
+            3=>return Err(EditSize(edit.writes.len())),
+            4=>next[0],
+            _=>crate::invariant("edit command")
+        };
+''')
+    segment('pages','if !position.order.starts_with','            let old = point::gather','''if !col_boundary::col_offer(&at,&span.lo,&span.hi,position.order.starts_with(&ticket.span.prefix),
+                supplied.add(point.key.clone())).unwrap() {return Err(Refusal::WrongPage)}
+''')
+    segment('pages','row.stamp <= capture && order == current',' {\n','col_boundary::col_omit(order,&current,row.stamp,capture).unwrap()')
+    change=p/'window/change.rs'
+    change.write_text(change.read_text().split('pub(super) fn diff')[0]+
+        Path('oracle/adapter/packet.rs').read_text()+Path('oracle/adapter/diff.rs').read_text())
+    shutil.copyfile('oracle/adapter/tickets.rs',p/'tickets.rs')
