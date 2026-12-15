@@ -5,7 +5,7 @@ CORE_RUSTC="$(rustup which rustc)"
 export CORE_RUSTC
 cp -a "$RUST_TREE" workspace
 python3 "$CORE/$1/oracle/adapter/setup.py"
-for dir in engine/core/tests engine/core-plan sdui/host; do
+for dir in engine/core/tests engine/core-plan engine/core-layout sdui/host; do
     diff -qr "workspace/$dir" "$RUST_TREE/$dir"
 done
 printf '#![no_std]\ninclude!("native/unit.rs");\n' > core_k.rs
@@ -23,9 +23,12 @@ export CARGO_TARGET_DIR="$TMPDIR/adapter-target"
 export CARGO_PROFILE_DEV_DEBUG=0
 cd workspace
 status=0
-for package in exact-core exact-sdui-host exact-core-plan; do
+packages=(exact-core exact-sdui-host exact-core-plan)
+if [[ $1 == style ]]; then packages+=(exact-core-layout); fi
+for package in "${packages[@]}"; do
     args=(test --offline --locked --no-fail-fast -p "$package")
     if [[ $package == exact-core-plan ]]; then args+=(--test hello); fi
+    if [[ $package == exact-core-layout ]]; then args+=(--test fresh); fi
     echo "cargo ${args[*]}" > "$BRIDGE/$package.cmd"
     export LLVM_PROFILE_FILE="$BRIDGE/$package-%p.profraw"
     if ! cargo "${args[@]}" > "$BRIDGE/$package.log" 2>&1; then

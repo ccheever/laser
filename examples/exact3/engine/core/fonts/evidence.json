@@ -139,7 +139,7 @@
       },
       {
         "command": "$LASER test fault.lsrk --target=native64",
-        "rejected": 70
+        "rejected": 76
       }
     ],
     "3": [
@@ -258,8 +258,8 @@
   ],
   "lean": {
     "native64": {
-      "approved": 928,
-      "residual": 454
+      "approved": 936,
+      "residual": 457
     },
     "wasm32": {
       "approved": 660,
@@ -621,6 +621,36 @@
       "visit",
       "while visit.remaining==0:",
       "while visit.remaining!=0:"
+    ],
+    [
+      "mark_budget",
+      "while j<held.listed:",
+      "while j<=held.listed:"
+    ],
+    [
+      "extension_budget",
+      "if decorate:",
+      "if true:"
+    ],
+    [
+      "extension_budget",
+      "if ancestor!=0:",
+      "if true:"
+    ],
+    [
+      "extension_budget",
+      "a.tag!=b.tag or a.a!=b.a",
+      "a.tag!=b.tag and a.a!=b.a"
+    ],
+    [
+      "extension_budget",
+      "a.a!=b.a or a.b!=b.b",
+      "a.a!=b.a and a.b!=b.b"
+    ],
+    [
+      "extension_budget",
+      "a.b!=b.b or a.c!=b.c",
+      "a.b!=b.b and a.c!=b.c"
     ]
   ],
   "integration": {
@@ -632,15 +662,15 @@
       "calls": {
         "laser_core_style_value_named_font": 15708,
         "laser_core_set_leading": 14,
-        "laser_core_font_points": 3469142,
+        "laser_core_font_points": 3468994,
         "laser_core_leading_flags": 1,
         "laser_core_em_length": 10,
-        "laser_core_white_space": 93289,
-        "laser_core_range_font_size": 216796,
+        "laser_core_white_space": 93286,
+        "laser_core_range_font_size": 216784,
         "laser_core_font_column_from_index": 750,
-        "laser_core_face_wire_size": 250054,
+        "laser_core_face_wire_size": 250073,
         "laser_core_named_start": 6585,
-        "laser_core_font_start_line_height": 93310,
+        "laser_core_font_start_line_height": 93299,
         "laser_core_literal_export": 545,
         "laser_core_face_encode": 1750,
         "laser_core_named_size": 103186
@@ -660,8 +690,8 @@
       "ignored": 0,
       "calls": {
         "laser_core_accepts_fraction": 2,
-        "laser_core_basis_points": 4192,
-        "laser_core_font_points": 26258,
+        "laser_core_basis_points": 4194,
+        "laser_core_font_points": 26256,
         "laser_core_em_length": 7,
         "laser_core_clears": 39,
         "laser_core_white_space": 3545,
