@@ -968,3 +968,94 @@ slicetail	sliceStartLimit	finished>=lists or finished>=starts	finished>=lists or
 slicetail	sliceNext	return finished	return finished+1
 slicetail	sliceRead	if not crosses: return 0	if crosses: return 0
 slicetail	sliceBlocked	if not ready: return 1	if ready: return 1
+cursorwalk	cursorHigh	cmp==0 and high==1	cmp==0 and high==2
+cursorwalk	cursorOpen	if high==0: return true	if high==0: return false
+cursorwalk	cursorLateral	if started: return 5	if started: return 8
+cursorwalk	cursorCache	if cached and not scan	if not cached and not scan
+cursorwalk	cursorVacant	if not root or not sw_cursor_within	if not sw_cursor_within
+cursorwalk	cursorLast	if high==0: return 2	if high==0: return 1
+cursorwalk	cursorUpper	return 4	return 2
+cursorwalk	cursorFirst	if low==0: return 1	if low!=0: return 1
+cursorwalk	cursorFallback	if request==3 and not moved: return 1	if request==3 and not moved: return 8
+cursorwalk	cursorExclusive	request==4 and high==2	request==4 and high==1
+cursorwalk	cursorLimit	if reverse and low!=0	if not reverse and low!=0
+cursorwalk	cursorBefore	b: lower)<=0	b: lower)<0
+cursorwalk	cursorLeaf	if leaf: return 3	if leaf: return 2
+cursorwalk	cursorPop	if beside: return 1	if not beside: return 1
+cursorrow	cursorIndex	if reverse: return count-1	if reverse: return 0
+cursorrow	cursorReverse	return at-1	return at
+cursorrow	cursorAfter	if at+1==count: return SW_NONE	if at==count: return SW_NONE
+cursorrow	cursorRetain	return at==SW_NONE and not cached	return at==SW_NONE and cached
+cursorrow	cursorEmpty	not present and not done	not present or not done
+cursorpath	cursorNext	b: upper)<0	b: upper)<=0
+cursorpath	cursorKey	if keyed and (not bounded	if not keyed and (not bounded
+runstorage	readRoom	if cached and size<4096	if not cached and size<4096
+runstorage	readWindow	if not ahead or most==0	if ahead or most==0
+runstorage	readThreshold	not force and size>=most	not force and size>most
+runstorage	readSeek	at>=start and at-start<=held	at>start and at-start<=held
+runstorage	readCover	size<=held-(at-start)	size<held-(at-start)
+runstorage	readSize	if index-at<want: want=index-at	if index-at>want: want=index-at
+runstorage	readCopy	held.tail(as_u32(offset)).take(dst.len)	held.tail(as_u32(offset)).take(dst.len-1)
+runforward	readPrepositioned	if positioned: return 0	if positioned: return 1
+runforward	readPosition	if started: return 5	if not started: return 5
+runforward	readCredit	if size>room: return SW_LIMIT	if size>=room: return SW_LIMIT
+runforward	readBound	if room<most: return room	if room>most: return room
+runforward	readUpper	return sw_cursor_within(first:, bound:, high:)	return not sw_cursor_within(first:, bound:, high:)
+runread	readBody	if n==0: return 2	if n==0: return 0
+runread	readRowKey	c[1]=c[0]+6	c[1]=c[0]+5
+runread	readRowNext	c[0]+=n	c[0]+=0
+runread	readRowLimit	c[2]>maximum	c[2]>=maximum
+runread	readRowFirst	if cmp!=0 and not (below	if cmp==0 and not (below
+runread	readRowPrev	if cmp>=0: return false	if cmp>0: return false
+runread	readRowDelete	if not deletes: return false	if deletes: return false
+runread	readEmpty	return any and (not checked	return not any and (not checked
+runread	readFilter	bound and sa_compare(a: filter, b: expected)==0	bound and sa_compare(a: filter, b: expected)!=0
+runread	readBoundSum	bound and sa_compare(a: filter, b: expected)==0	sa_compare(a: filter, b: expected)==0
+runforward	readPrepaid	if size<most and sw_run_held	if size>most and sw_run_held
+runforward	readPrefix	plan[1]=at-start	plan[1]=0
+runforward	readIndex	if bound>room: return SW_NONE	if bound<room: return SW_NONE
+runhit	hitWait	if cmp>0: return 0	if cmp>0: return 1
+runhit	hitSkip	if cmp<0: return 1	if cmp<0: return 3
+runhit	hitDelete	if past or size>4096	if not past or size>4096
+runhit	hitPut	if size>4096: return 4	if size<=4096: return 4
+runhit	hitPointer	if pointed: return held-1-position	if pointed: return held-position
+runlarge	hitWhole	if size>4096: return 4	if size>=4096: return 4
+runlarge	hitThreshold	if size>4096: return 4	if size>4097: return 4
+runlarge	hitCopy	block[i]=block[start+i]	block[i]=block[start+i-1]
+runlookup	hitFirst	if size>4096: return sa_compare	if size>=4096: return sa_compare
+runlookup	hitFull	if size>4096: return sa_compare	if size>4097: return sa_compare
+runlookup	hitEquality	sa_compare(a: first, b: key)==0	sa_compare(a: first, b: key)!=0
+runlookup	hitAdmission	return sw_run_admits(filter:, hash:)	return true
+runpageio	pageIoProbe	if op==0 and cached	if op==0 and not cached
+runpageio	pageIoHit	if op==1 and hit	if op==1 and not hit
+runpageio	pageIoMiss	if cached: c[1]+=1	if not cached: c[1]+=1
+runpageio	pageIoLength	if size>4096: return SW_NONE	if size>=4096: return SW_NONE
+runpageio	pageIoRead	c[0]=2	c[0]=5
+runpageio	pageIoTwice	if op==2 and twice	if op==2 and not twice
+runpageio	pageIoVerify	if op==2 or op==3	if op==3
+runpageio	pageIoLongest	if longest>maximum	if longest>=maximum
+runpageio	pageIoLimit	if longest>maximum	if longest<maximum
+runpageio	pageIoRetain	c[0]=5	c[0]=6
+runpageio	pageIoReturn	if op!=4 and op!=5	if op!=4 or op!=5
+runfinish	buildSize	as_u64(used)+6+as_u64(key)	as_u64(used)+5+as_u64(key)
+runfinish	buildBranch	if pointed: n=sw_part_put	if not pointed: n=sw_part_put
+runfinish	buildDelete	value:, deleted:, edit dst:	value:, deleted: false, edit dst:
+runfinish	buildFilter	sw_run_mark(edit filter:, hash:)	sw_run_mark(edit filter:, hash: hash+1)
+runfinish	buildChecksum	sw_build_sum(edit dst: block, sum:)	sw_build_sum(edit dst: block, sum: sum+1)
+runfinish	buildFirst	if part: level=65	if part: level=1
+runfinish	buildNamed	sa_copy(edit dst: named, pos: 0, src: filter)	sa_copy(edit dst: named, pos: 0, src: filter.take(15))
+runfinish	buildDescriptor	pos: 16, n: sum	pos: 16, n: sum+1
+runfinish	buildLift	return 65536+fields[0]	return fields[0]
+runaccess	accessTag	let at=start&(~tag)	let at=start
+runaccess	accessKey	let mid=at+as_u64(key)	let mid=at+as_u64(key)-1
+runaccess	accessEnd	if value!=SW_NONE: end+=as_u64(value)	if value!=SW_NONE: end+=0
+runaccess	accessLimit	if end>as_u64(length)	if end>=as_u64(length)
+runaccess	accessPointer	if at!=start: f[3]=1	if at==start: f[3]=1
+runlevel	levelLeaf	return (level&63)==1	return level==1
+runlevel	levelAfter	let after=as_u32(f[6])	let after=as_u32(f[5])
+runlevel	levelStart	range[0]=as_u32(f[5])	range[0]=as_u32(f[5])-1
+runlevel	levelEnd	range[1]=as_u32(f[6])	range[1]=as_u32(f[6])-1
+runsteps	pathDepth	if depth>=32: return SW_NONE	if depth>32: return SW_NONE
+runsteps	pathTop	return depth-1	return depth
+runsteps	pathZero	if depth==0 or depth>32	if depth==0 or depth>=32
+runsteps	pathData	return index-16	return index-15

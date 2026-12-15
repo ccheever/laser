@@ -786,3 +786,30 @@ a single evidence file for these results. The 61 replayed sources
 include seven helper modules whose consumers ran in these suites.
 Integrated coverage reflects only the paths named for each of the
 20 partial sources. It does not show replacement of every Rust body.
+
+## Range reads and block ownership
+
+[observed] The path tests missed an incorrect reverse exclusion
+step because the replay accepted any response as a lateral step.
+Checking the operation caught cursorLateral. The first block tests
+also missed rejection of a key at the maximum. Replaying equality
+caught readRowLimit. The new reader passed 73 cursor and 132 block
+cases on three arms and Wasm, refusing 21 and 25 mutations. The
+ordinary and profiling tests passed 456 and 457 cases in rdabi1.log.
+
+[observed] The page recorder initially exposed only 35 bytes to a
+4,096-byte read, panicking at journal.rs:45. Supplying the entire
+invalid image fixed the fixture. The second version failed to
+count a repeated read, so pageIoTwice survived. Counting all reads
+caught it. The 74 cases rejected 23 changes and passed on Wasm
+and all three arms. See hitprobe3.log, hitmut3.log and hitwasm3.log.
+
+[observed] Block replay needed parentheses around the packed width
+comparison, the new file in the explicit join and take_mut for a
+short writable loan. The earlier attempts reported LSR0010,
+LSR0102 and LSR0105 with LSR1003 in blprobe1 through blprobe3.
+The block tests passed 72 cases and rejected 22 changes on retry.
+The integrated overlay passed 456 ordinary and 457 profiling
+tests. The recorder filenames now distinguish run blocks from
+the preexisting native block map. The two suites use separate
+Rust executables in the full join.
