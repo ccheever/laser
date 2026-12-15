@@ -20,11 +20,11 @@ fn main() {
                 for (ts, end) in &rows {
                     let ts = black_box(ts.as_slice());
                     let found = if k {
-                        cs_view_end(ts, (ts.len() / 11) as u32).unwrap()
+                        cs_view_end(ts, u32::try_from(ts.len() / 11).unwrap()).unwrap()
                     } else {
                         ts.chunks_exact(11)
                             .rposition(|t| !matches!(t[0], 6..=9))
-                            .map_or(u32::MAX, |i| i as u32)
+                            .map_or(u32::MAX, |i| u32::try_from(i).unwrap())
                     };
                     assert_eq!(found, *end);
                     checksum += found as u64;
@@ -37,9 +37,4 @@ fn main() {
             );
         }
     }
-    let mem = std::fs::read_to_string("/proc/self/status").unwrap();
-    println!(
-        "{}",
-        mem.lines().find(|line| line.starts_with("VmHWM")).unwrap()
-    );
 }
