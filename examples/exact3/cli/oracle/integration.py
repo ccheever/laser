@@ -1,4 +1,5 @@
 """Put only the runtime adapter and generated ABI into an isolated Cargo tree."""
+import csv
 import os
 import re
 import shutil
@@ -86,12 +87,26 @@ def integration(oracle, work, tree):
             install(oracle, work, dest)
         runs[label] = {package: run_suite(dest, package, label, target)
                        for package in ('exact-cli', 'exact-session-verify')}
+    # The overlay can replace three implementations and add module and
+    # linkage glue. Check every tracked test and all other original files.
+    with (oracle.parent/'coverage.csv').open() as f:
+        paths = [r['rust_path'] for r in csv.DictReader(f)]
+    paths.append('session/verify/tests/cli.rs')
+    changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
+    assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
+                               'cli/src/reference.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:
         def names(label):
             text = (target/'xcli'/f'{label}-{package}.log').read_text()
             return sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)', text, re.M))
-        runs['adapter'][package]['same_test_outcomes'] = names('stock') == names('adapter')
+        expected, actual = names('stock'), names('adapter')
+        for label, outcomes in [('stock', expected), ('adapter', actual)]:
+            r = runs[label][package]
+            r['named_cases'] = len(outcomes)
+            r['all_cases_named'] = len(outcomes) == r['passed'] + r['failed'] + r['ignored']
+        runs['adapter'][package]['same_test_outcomes'] = (expected == actual and all(
+            row[package]['all_cases_named'] for row in runs.values()))
     return runs
 
 

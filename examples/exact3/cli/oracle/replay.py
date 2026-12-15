@@ -35,6 +35,8 @@ fn xcli_case(data: Slice[u8], row: u32, writes: bool, usage, verb: Slice[u8]) ->
                      f'usage: {lit(usage)}, verb: {lit(verb)})')
     tests.append(f"""pub fn test_xcli_top() -> bool:
 \tvar dst: FixedArray[u8, {len(top)}]=fixed_new()
+\tlet short=xcli_top(data: XCLI_INPUT, edit dst: dst.as_mut_slice().take_mut({len(top)-1}))
+\tif short!={len(top)}: return false
 \tlet n=xcli_top(data: XCLI_INPUT, edit dst: dst.as_mut_slice())
 \treturn n=={len(top)} and dst.as_slice().eq_at(0,{lit(top)})
 
@@ -54,13 +56,31 @@ pub fn test_xcli_refusals() -> bool:
     tests.append('\treturn true')
     if page:
         expected = (oracle / 'page.md').read_bytes()
-        tests.append(f"""pub fn test_xcli_page() -> bool:
+        size = (oracle / 'grammar.bin').stat().st_size
+        tests.append(f"""pub fn test_xcli_invalid_schema() -> bool:
+\tfacets fuel
+\tvar data: FixedArray[u8, {size}]=fixed_new()
+\tfor i in 0..<{size}:
+\t\tdata[i]=XCLI_INPUT[i]
+\tlet row=XCLI_INPUT.read_u32_le(XCLI_INPUT.read_u32_le(4)+4)
+\tlet schema=XCLI_INPUT.read_u32_le(row+56)
+\tdata[schema+4]=33
+\tvar tape: FixedArray[u32, 16384]=fixed_new()
+\tvar pretty: FixedArray[u8, 32768]=fixed_new()
+\tvar dst: FixedArray[u8, 1]=fixed_new()
+\treturn xcli_page(data: data.as_slice(), edit tape: tape.as_mut_slice(), edit pretty: pretty.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_xcli_page() -> bool:
 \tfacets fuel
 \tvar dst: FixedArray[u8, {len(expected)}]=fixed_new()
 \tvar tape: FixedArray[u32, 16384]=fixed_new()
 \tvar pretty: FixedArray[u8, 32768]=fixed_new()
 \tlet short=xcli_page(data: XCLI_INPUT, edit tape: tape.as_mut_slice().take_mut(0), edit pretty: pretty.as_mut_slice(), edit dst: dst.as_mut_slice())
 \tif short!=-1: return false
+\tlet no_space=xcli_page(data: XCLI_INPUT, edit tape: tape.as_mut_slice(), edit pretty: pretty.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())
+\tif no_space!=-1: return false
+\tlet required=xcli_page(data: XCLI_INPUT, edit tape: tape.as_mut_slice(), edit pretty: pretty.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut({len(expected)-1}))
+\tif required!={len(expected)}: return false
 \tlet n=xcli_page(data: XCLI_INPUT, edit tape: tape.as_mut_slice(), edit pretty: pretty.as_mut_slice(), edit dst: dst.as_mut_slice())
 \treturn n=={len(expected)} and dst.as_slice().eq_at(0,{lit(expected)})""")
     return '\n'.join(tests)+'\n'

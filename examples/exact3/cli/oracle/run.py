@@ -132,6 +132,7 @@ def mutations(body):
         ('verb', 'b"Arguments:', 'b"Args:'),
         ('refusals', 'offsets[i]=xcli_elem', 'offsets[i]=1+xcli_elem'),
         ('total', 'return total\n', 'return total+1\n'),
+        ('invalid-schema', 'if used<0: return used', 'if used<0: return -1'),
         ('links', '](../diag/REFERENCE.md#', '](../diag/REFERENCE.md?'),
         ('page', 'if used<0: return used', 'if used<0: return 0'),
     ]
@@ -144,7 +145,7 @@ def mutations(body):
         replay(words.replace(before, 'text: b"?"'), word_tests(), True)
         report['mutations'].append(word)
     for label, before, after in seeds:
-        with_page = label in ('links', 'page')
+        with_page = label in ('links', 'page', 'invalid-schema')
         src = body if with_page else stage(False)
         assert src.count(before) == 1, before
         replay(src.replace(before, after), render(oracle, with_page), True)
@@ -174,6 +175,7 @@ def main():
         return
     from integration import integration, probe
     report['adapter_skips_refused'] = probe(oracle, work, link, run)
+    report['generated'] = json.loads((oracle/'generated.json').read_text())
     if mode == 'probe':
         print('adapter entry bypasses refused:', report['adapter_skips_refused'])
         return
