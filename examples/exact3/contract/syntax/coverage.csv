@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/syntax/src/anatomy.rs,121,src,partial,1,shared.lsrk members/anatomy.lsrk members/payload.lsrk,Joined build verified. Differential pending
 contract/syntax/src/ast.rs,1425,src,partial,1,shared.lsrk tree/schema.lsrk tree/store.lsrk,Checked payloads only
 contract/syntax/src/ast/collections.rs,260,src,partial,1,shared.lsrk tree/schema.lsrk tree/store.lsrk,Checked payloads only
-contract/syntax/src/ast/controls.rs,243,src,complete,1,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/controls.lsrk,Attribute and expression queries. Joined build only pending the group rerun.
+contract/syntax/src/ast/controls.rs,243,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/controls.lsrk,Attribute and expression queries
 contract/syntax/src/ast/extent_tests.rs,330,test,replayed,3,lex/lex_raw.lsrk lex/lexer.lsrk,parse_cases. All lexical inputs replayed. Rust still owns consumers.
-contract/syntax/src/ast/spelling.rs,55,src,complete,1,tree/spelling.lsrk,ASCII edits and ranked candidate selection. Joined build only pending the group rerun.
+contract/syntax/src/ast/spelling.rs,55,src,complete,3,tree/spelling.lsrk,ASCII edits and ranked candidate selection
 contract/syntax/src/ast/vnext.rs,521,src,partial,1,shared.lsrk tree/schema.lsrk tree/store.lsrk,Checked payloads only
 contract/syntax/src/ast_routes.rs,119,src,complete,1,shared.lsrk tree/schema.lsrk tree/store.lsrk,Checked payloads only
 contract/syntax/src/clock.rs,221,src,untouched,0,,scope
@@ -70,7 +70,7 @@ contract/syntax/src/parser/tool.rs,128,src,untouched,0,,decl
 contract/syntax/src/parser/view.rs,505,src,untouched,0,,view
 contract/syntax/src/parser/vnext.rs,1098,src,untouched,0,,expr
 contract/syntax/src/parser/vnext_decls.rs,1230,src,untouched,0,,view
-contract/syntax/src/part.rs,12,src,complete,1,tree/state.lsrk,Validated attribute construction and state splitting. Joined build only pending the group rerun.
+contract/syntax/src/part.rs,12,src,complete,3,tree/state.lsrk,Validated attribute construction and state splitting
 contract/syntax/src/routes.rs,450,src,untouched,0,,decl
 contract/syntax/src/scope.rs,1499,src,untouched,0,shared.lsrk,scope group. Declarations only. No behavior claimed.
 contract/syntax/src/scope/motion.rs,156,src,untouched,0,,scope
@@ -78,7 +78,7 @@ contract/syntax/src/scope/summary.rs,543,src,untouched,0,shared.lsrk,scope group
 contract/syntax/src/sequence.rs,39,src,partial,1,shared.lsrk members/params.lsrk members/payload.lsrk,Joined build verified. Differential pending
 contract/syntax/src/share.rs,246,src,untouched,0,,substitute
 contract/syntax/src/spans.rs,633,src,untouched,0,,walk
-contract/syntax/src/state.rs,21,src,complete,1,tree/state.lsrk,Validated attribute construction and state splitting. Joined build only pending the group rerun.
+contract/syntax/src/state.rs,21,src,complete,3,tree/state.lsrk,Validated attribute construction and state splitting
 contract/syntax/src/tap.rs,50,src,partial,1,shared.lsrk members/payload.lsrk,Joined build verified. Differential pending
 contract/syntax/src/test_steps.rs,634,src,partial,1,shared.lsrk members/test_steps.lsrk members/payload.lsrk,Joined build verified. Differential pending
 contract/syntax/src/tool.rs,70,src,partial,1,shared.lsrk members/tool.lsrk members/payload.lsrk,Joined build verified. Differential pending

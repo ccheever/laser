@@ -510,3 +510,14 @@ so two occurrences matched. Restrict this seed to the production
 write's src argument. All 88 patterns are now unique in the captured
 cursor test module. The original sixth snapshot still has the
 ambiguous selector.
+
+[observed] The isolated tree rerun finished successfully using the
+repaired join and separate Cargo directory. The 749 state captures
+collapsed to 41 distinct inputs. All 424 vectors in 21 tests passed
+across the three builds, all eight mutations failed as expected, and
+the adapter passed the 167 unmodified syntax tests and one validation
+test. Wasm passed four state queries. The row for controls and the
+three spelling, state and part rows now match the tree group's rung 3
+coverage. The property-message seed with the qualified write and the
+grouped-use seed both failed their intended cursor tests. These are
+reruns, separate from the first combined check.

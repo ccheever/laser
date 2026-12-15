@@ -822,3 +822,9 @@ the same package and test names capture different input formats.
 The join warns when a group's ledger mentions an implementation
 missing from its manifest and appends that file in ledger order.
 Only direct production files in that group's own directory qualify.
+
+The [sixth merge results](lead-evidence.json) record the repaired
+standalone join and the individual tree, members and walk runs. The
+first combined attempt failed during tree input capture. The root
+evidence file remains the last successful lexer run, with its own
+pins and narrower scope.

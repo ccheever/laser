@@ -106,3 +106,7 @@ Please still list controls.lsrk in the manifest.
 The recovered 37-source join builds for both targets without Rust.
 Lean approved 1,651 of 2,834 sites. The first members check passed
 nine tests. The walk check passed its one test with 39 observations.
+
+The isolated tree rerun passed with controls included. All 424 vectors,
+21 parity tests, eight mutations, four Wasm queries and 168 integrated
+cases passed. The aggregate now includes the four integrated tree rows.
