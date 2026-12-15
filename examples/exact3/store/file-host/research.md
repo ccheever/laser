@@ -929,3 +929,12 @@ The long-name fallback also calls this private helper. A bounded
 iterator adapter now sends its unframed bytes through the same
 K multiply with the format offset as the incoming state. Generated
 tests compare the fallback too, including lengths 254 through 259.
+
+## Pin change during integration
+
+While the fill, volume and native integrations were in progress the
+shared compiler changed from 2f0700f0 to 9d7587d8. The fill gate passed
+both suites, then refused to stamp this mixed run with
+`AssertionError: inputs changed during check`. The outstanding
+joins waiting for the old compiler were retired. Discard the mixed
+runs and regenerate the evidence under the new compiler.
