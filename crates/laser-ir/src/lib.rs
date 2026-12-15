@@ -7,6 +7,7 @@ pub mod aggregates;
 pub mod builtins;
 mod constants;
 mod sizes;
+mod operations;
 mod constructors;
 pub mod drops;
 pub mod elaborate;
@@ -21,7 +22,8 @@ pub mod laws;
 mod laws_audit;
 mod laws_ctrl;
 mod k_program;
-pub use k_program::{k_interface, load_k_kernel_graph, load_k_program};
+mod shared_records;
+pub use k_program::{k_interface, load_k_kernel_graph, load_k_owner, load_k_program, native_k_interface};
 pub mod module_graph;
 mod local_reads;
 mod loop_writes;
@@ -437,3 +439,6 @@ mod fixed_arrays {
 
 #[cfg(test)]
 mod constant_tests;
+
+#[cfg(test)]
+mod operation_tests;
