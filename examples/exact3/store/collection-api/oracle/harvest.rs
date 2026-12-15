@@ -96,8 +96,9 @@ fn invalid(op: u8, input: &[u8], r: Result<Vec<u8>, Invalid>) {
 }
 
 mod ports {
+    use super::{ObservedSchema,encode,decode_structure};
     use super::{invalid, spec, wire};
-    include!(concat!(env!("S"), "/ports.rs"));
+    include!(concat!(env!("S"), "/ports_observed.rs"));
     fn sweep<T: Record>(schema: &Descriptor, b: &[u8]) {
         let one = |bytes: &[u8]| {
             invalid(
@@ -331,4 +332,39 @@ mod apart {
 mod private {
     use crate::{Field,Holding,Projection,Scalar,Value};
     include!(concat!(env!("S"),"/private.rs"));
+}
+
+trait ObservedSchema {fn observed_schema(&self)->Result<(),DescriptorError>;}
+impl ObservedSchema for Descriptor<'_> {
+    fn observed_schema(&self)->Result<(),DescriptorError>{ schema(self,false) }
+}
+trait ObservedPage {fn observed_page(&self,d:&Descriptor)->Result<(),Invalid>;}
+impl ObservedPage for Delta {
+    fn observed_page(&self,d:&Descriptor)->Result<(),Invalid>{
+        let r=self.validate(d);
+        let b=[vec![1,Delta::TAG],wire(self)].concat();
+        invalid(57,&[spec(d),b].concat(),r.map(|_|vec![]));
+        r
+    }
+}
+fn encode<T:Record>(d:&Descriptor,v:&T)->Result<Vec<u8>,Invalid>{
+    let r=api::encode(d,v);
+    let mut b=vec![1,T::TAG];
+    if v.write(&mut b).is_ok() {invalid(58,&[spec(d),b].concat(),r.clone())}
+    r
+}
+fn decode_structure<T:Record>(b:&[u8])->Result<T,Invalid>{
+    let r=api::decode_structure::<T>(b);
+    source_vectors::pause(||invalid(59,b,r.as_ref().map(|v|[vec![1,T::TAG],wire(v)].concat()).map_err(|e|*e)));
+    r
+}
+fn position(d:&Descriptor,row:&Row,prefix:&[Value],pos:&Position){
+    let c=&d.collections[0];
+    let x=[spec(d),wire(row),wire(&prefix.to_vec())].concat();
+    let mut y=wire(pos);
+    for b in [c.prefix_key(prefix),c.position_key(pos),c.cut_key(prefix,&Cut::Low),
+      c.cut_key(prefix,&Cut::Before(pos.clone())),c.cut_key(prefix,&Cut::After(pos.clone())),c.cut_key(prefix,&Cut::High)]{
+        y.extend(wire(&b.unwrap()));
+    }
+    emit(60,&x,0,&y);
 }

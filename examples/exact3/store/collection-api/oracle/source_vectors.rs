@@ -1,5 +1,6 @@
 #![allow(unused_mut)]
-include!(concat!(env!("S"), "/source.rs"));
+include!(concat!(env!("S"), "/source_observed.rs"));
+use super::{ObservedSchema,ObservedPage,decode_structure,encode};
 struct Plan {
     inner: RustPlan,
     spec: Vec<u8>,
@@ -130,4 +131,10 @@ pub fn numbers() {
             number(t, &format!("{n}e{}", x as i32 - 360))
         }
     }
+}
+
+pub fn pause(call: impl FnOnce()){
+    let prior=METER.replace(None);
+    call();
+    METER.set(prior);
 }

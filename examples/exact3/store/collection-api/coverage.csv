@@ -18,6 +18,6 @@ store/collection-api/src/wire.rs,215,src,complete,1,wire.lsrk records.lsrk valid
 store/collection-api/tests/origin.rs,376,test,partial,1,oracle/origin.lsrk,Native replay passed. Three-build trace replay pending
 store/collection-api/tests/origin/edges.rs,362,test,partial,1,oracle/origin.lsrk,Native replay passed. Three-build trace replay pending
 store/collection-api/tests/origin/seeds.rs,196,test,partial,1,oracle/origin.lsrk,Native replay passed. Three-build trace replay pending
-store/collection-api/tests/ports.rs,775,test,partial,2,ports_tests.lsrk,validation and ordering pending
-store/collection-api/tests/source.rs,1345,test,partial,1,number_tests.lsrk,plan and reply tests pending
+store/collection-api/tests/ports.rs,775,test,partial,1,oracle/packets.lsrk ports_tests.lsrk,"Native packet, descriptor, position and cut comparison, new parity run pending"
+store/collection-api/tests/source.rs,1345,test,partial,1,oracle/replay.lsrk oracle/packets.lsrk,Native snapshots and pages. Oversized cases exceed test buffer
 store/collection-api/tests/support/apart_index.rs,92,test,partial,1,oracle/apart.lsrk,Native replay passed. Three-build and prefix mutant pending

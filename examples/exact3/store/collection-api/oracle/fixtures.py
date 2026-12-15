@@ -101,3 +101,15 @@ pub fn run(){
 """)
 lib=(tests.parent/"src/lib.rs").read_text()
 with (out/"private.rs").open("a") as f:f.write(lib[lib.index("fn require("):])
+
+# Distinct fixture copies for the pure Rust packet observer and the
+# native roundtrip driver. Neither changes the linked Rust library.
+for stem in ["source","ports"]:
+    text=(out/(stem+".rs")).read_text().replace(".validate()",".observed_schema()")
+    if stem=="source":
+        text=text.replace(".validate(",".observed_page(")
+    else:
+        text=text.replace("let position = COLLECTION.position(&row).unwrap();",
+            """let position = COLLECTION.position(&row).unwrap();
+        super::position(&SCHEMA,&row,&prefix,&position);""")
+    (out/(stem+"_observed.rs")).write_text(text)
