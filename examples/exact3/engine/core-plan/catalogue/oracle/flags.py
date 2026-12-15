@@ -1,7 +1,10 @@
 """Ask the original build script about every combination of its seven switches."""
 import os, re, subprocess
+import matrix
 
-def flags(tree,work,items,evidence):
+def flags(tree,work,items,evidence,run):
+    program=matrix.emit(work,run) if run else None
+    rows=0
     build,=[r["filenames"][0] for r in items if "exact-core-plan" in r.get("package_id","") and
             r.get("target",{}).get("kind")==["custom-build"]]
     out=work/"reference-flags"
@@ -15,6 +18,7 @@ def flags(tree,work,items,evidence):
         subprocess.run([build],cwd=tree/"engine/core-plan",env=env|active,stdout=subprocess.DEVNULL,check=True)
         a=(out/"admission.rs").read_text()
         c=(out/"catalog.rs").read_text()
+        if program: rows+=matrix.compare(program,mask,c+a)
         suffix=re.search(r'CATALOGUE: &str = "(.*)";',c)[1]
         roles=c.split("pub const ROLES:")[1].split("];")[0]
         carried=dict(re.findall(r"^\((\d+), (\d+)\),",a.split("const CARRIED:")[1].split("];")[0],re.M))
@@ -24,6 +28,12 @@ def flags(tree,work,items,evidence):
               int(re.search(r'\("alert", (\d+)\)',roles)[1]),int("KEYBOARDS:" in c)]
         nums.extend(int(carried.get(str(k),4294967295)) for k in (72,114,266))
         nums.extend(int(reader.get(str(k),0)) for k in (57,114))
+        support=a.split("const SUPPORT:")[1].split("];")[0]
+        nums.append(len(re.findall(r'^\("',support,re.M)))
+        for kind in ("Circle","Ellipse","Group","Line","Path","Polygon","Polyline","Rect"):
+            nums.append(int(f'("node.Svg{kind}", Node(LayoutKind::Metadata))' in support))
         records.append("target\t"+suffix+"\t"+"\t".join(map(str,nums))+"\n")
     evidence["rungs"]["2"].append(dict(command="OUT_DIR=<scratch> build_script_build (oracle/flags.py)",combinations=len(records),switches=switches,exit=0))
+    if program:
+        evidence["rungs"]["2"].append(dict(command="./matrix <mask> false false false (oracle/matrix.py)",combinations=len(records),tables=10,ordered_rows=rows,keys_only=["SUPPORT","LIST_SUPPORT","UNREAD"],exit=0))
     return "".join(records)

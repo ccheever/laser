@@ -86,5 +86,12 @@ is published. No Rust map remains.
 
 The Pilot copies slice arguments and has a test step limit. A single
 schema-wide test is expensive. The replay uses packed batches of
-32 to 350 vectors with an index identifying the first mismatch.
+8 to 350 vectors with an index identifying the first mismatch.
 A borrowed slice view across calls would simplify this test.
+
+Adding eight SVG comparisons and the support count to the replay
+dispatcher made the Wasm proof fail despite native replay passing.
+The first reported downstream diagnostic was
+`tests.test_cp_catalogue_target_0 (function 135), declared on K line 2100: Lean cutpoint check failed. Function not proved. Calls cp_catalogue_batch, whose cutpoint check also failed.`
+I wanted to keep all operations in the dispatcher. Extracting the
+target case as a separate K function now verifies with the same checks.

@@ -34,7 +34,7 @@ def run(rung, *cmd, cwd=work, **kwargs):
     if cmd[0]==laser: print(log[-400:],flush=True)
     return p.stdout
 
-def harvest(bench=False):
+def harvest(bench=False,compare=False):
     tree = Path(os.environ["RUST_TREE"]).resolve()
     env = dict(os.environ, CARGO_TARGET_DIR=str(target/"catalogue"))
     raw = run(2,"cargo","build","--offline","--locked","--config",'profile.dev.package."*".opt-level=0',
@@ -57,7 +57,7 @@ def harvest(bench=False):
     from flags import flags
     data=run(2,"./harvest")
     evidence["platform_comparison"]=(work/"platform.txt").read_text()
-    return data+flags(tree,work,items,evidence)
+    return data+flags(tree,work,items,evidence,run if compare else None)
 
 from join import join
 
@@ -92,7 +92,7 @@ def main(mode):
         pin=Path(os.environ.get("KPORT","."))/"compiler-pin"
         evidence["compiler"]=pin.read_text().strip() if pin.exists() else os.environ.get("LASER_PIN") or run(None,"git","rev-parse","HEAD",cwd=Path(laser).resolve().parent).strip()
         evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-        assert harvest()==data, "reference vectors changed"
+        assert harvest(compare=True)==data, "reference vectors changed"
     evidence["vectors"]=len(data.splitlines())
     evidence["vectors_sha256"]=hashlib.sha256(data.encode()).hexdigest()
     suite=tests(data)

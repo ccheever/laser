@@ -32,7 +32,7 @@ def tests(data):
             groups[op].append(bytes([ops.index(op),len(key),len(vals)])+struct.pack("<%dI"%len(vals),*vals)+key)
     code+="\treturn 0\n"
     for group,rows in groups.items():
-        limit={"lookup":50,"named":32,"links":100}.get(group,350)
+        limit={"target":8,"lookup":50,"named":32,"links":100}.get(group,350)
         for i in range(0,len(rows),limit):
             code+=f"\n@export_abi\npub fn test_cp_catalogue_{group}_{i}() -> u32:\n\tfacets no_gc, fuel\n"
             b=literal(b''.join(rows[i:i+limit]))

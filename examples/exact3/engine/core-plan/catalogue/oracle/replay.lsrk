@@ -1,6 +1,39 @@
 fn cp_catalogue_pair(lo, hi: u32) -> u64:
 	return as_u64(lo)|(as_u64(hi)<<32)
 
+fn cp_catalogue_target(key: Slice[u8], v: Slice[u32]) -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let flags=v[0]
+	let suffix=cp_catalogue_suffix(flags)
+	let n=cp_catalogue_word(group: CP_SPECIAL,i: suffix,edit dst: dst.as_mut_slice())
+	if n!=key.len or not dst.as_slice().eq_at(0,key): return false
+	if cp_catalogue_images(flags)!=(v[1]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.Head",flags:)==2566)!=(v[2]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.Image",flags:)==3078)!=(v[3]!=0): return false
+	if (cp_catalogue_lookup(key: b"prop.imageSource",flags:)==656898)!=(v[4]!=0): return false
+	if (cp_catalogue_row(group: CP_ROLES,i: 7,flags:)==6)!=(v[5]!=0): return false
+	if cp_catalogue_row(group: CP_ROLES,i: 9,flags:)!=v[6]: return false
+	if (cp_catalogue_row(group: CP_KEYBOARDS,i: 0,flags:)==0)!=(v[7]!=0): return false
+	if cp_catalogue_carried(prop: 72,flags:)!=v[8]: return false
+	if cp_catalogue_carried(prop: 114,flags:)!=v[9]: return false
+	if cp_catalogue_carried(prop: 266,flags:)!=v[10]: return false
+	if cp_catalogue_native_reader(prop: 57,flags:)!=v[11]: return false
+	if cp_catalogue_native_reader(prop: 114,flags:)!=v[12]: return false
+	let total=cp_catalogue_count(CP_SUPPORT)
+	var present: u32=0
+	for i in 0..<total:
+		if cp_catalogue_row(group: CP_SUPPORT,i:,flags:)!=0xffffffff: present+=1
+	if present!=v[13]: return false
+	if (cp_catalogue_lookup(key: b"node.SvgCircle",flags:)==2566)!=(v[14]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.SvgEllipse",flags:)==2566)!=(v[15]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.SvgGroup",flags:)==2566)!=(v[16]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.SvgLine",flags:)==2566)!=(v[17]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.SvgPath",flags:)==2566)!=(v[18]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.SvgPolygon",flags:)==2566)!=(v[19]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.SvgPolyline",flags:)==2566)!=(v[20]!=0): return false
+	if (cp_catalogue_lookup(key: b"node.SvgRect",flags:)==2566)!=(v[21]!=0): return false
+	return true
+
 fn cp_catalogue_replay(op: u32, key: Slice[u8], v: Slice[u32]) -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
 	if op==0: return cp_catalogue_uikit_viewport(host: v[0],column: v[1])==(v[2]!=0)
@@ -96,23 +129,7 @@ fn cp_catalogue_replay(op: u32, key: Slice[u8], v: Slice[u32]) -> bool:
 				let count=cp_catalogue_word(group:,i: first+j,edit dst: dst.as_mut_slice().tail_mut(pos))
 				pos+=count
 		return pos==key.len and dst.as_slice().eq_at(0,key)
-	if op==18:
-		let flags=v[0]
-		let suffix=cp_catalogue_suffix(flags)
-		let n=cp_catalogue_word(group: CP_SPECIAL,i: suffix,edit dst: dst.as_mut_slice())
-		if n!=key.len or not dst.as_slice().eq_at(0,key): return false
-		if cp_catalogue_images(flags)!=(v[1]!=0): return false
-		if (cp_catalogue_lookup(key: b"node.Head",flags:)==2566)!=(v[2]!=0): return false
-		if (cp_catalogue_lookup(key: b"node.Image",flags:)==3078)!=(v[3]!=0): return false
-		if (cp_catalogue_lookup(key: b"prop.imageSource",flags:)==656898)!=(v[4]!=0): return false
-		if (cp_catalogue_row(group: CP_ROLES,i: 7,flags:)==6)!=(v[5]!=0): return false
-		if cp_catalogue_row(group: CP_ROLES,i: 9,flags:)!=v[6]: return false
-		if (cp_catalogue_row(group: CP_KEYBOARDS,i: 0,flags:)==0)!=(v[7]!=0): return false
-		if cp_catalogue_carried(prop: 72,flags:)!=v[8]: return false
-		if cp_catalogue_carried(prop: 114,flags:)!=v[9]: return false
-		if cp_catalogue_carried(prop: 266,flags:)!=v[10]: return false
-		if cp_catalogue_native_reader(prop: 57,flags:)!=v[11]: return false
-		return cp_catalogue_native_reader(prop: 114,flags:)==v[12]
+	if op==18: return cp_catalogue_target(key:,v:)
 	if op==20: return cp_catalogue_lower_property(v[0])==v[1]
 	if op==19:
 		let mask=cp_features(table: v[0],fields: v.tail(2),method: b"",body: b"")

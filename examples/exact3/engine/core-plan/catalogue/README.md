@@ -104,8 +104,8 @@ in the reference checkout are changed.
 
 ## Scope and scaffolding
 
-The production group has 570 lines of K plus unmodified vendor inputs.
-Handwritten scaffolding has 1,564 lines in check.sh and the top level
+The production group has 571 lines of K plus unmodified vendor inputs.
+Handwritten scaffolding has 1,636 lines in check.sh and the top level
 of oracle (including the benchmark and replay) and 674 in oracle/adapter
 (601 Rust and 73 Python). Counts exclude vectors, generated bindings
 and scratch code. None of the scaffolding earns coverage.
