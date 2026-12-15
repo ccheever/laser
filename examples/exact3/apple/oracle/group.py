@@ -32,6 +32,15 @@ def providers():
         copy=here/'vendor'/name
         assert copy.read_bytes()==(root.parent/name).read_bytes(),name
         files.append(copy.read_text())
+    if 'base' in unit:
+        import join
+        directory=Path.cwd()
+        try:
+            os.chdir(root)
+            snapshot=sorted(Path('../base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
+            assert Path('vendor/base/text.lsrk').read_bytes()==(snapshot/'text.lsrk').read_bytes()
+            files.append(join.take('base/text',unit['base']))
+        finally:os.chdir(directory)
     return ''.join(t+'\n' for t in files)
 
 def source():
