@@ -107,3 +107,57 @@ ranged from −16.39% to +8.84%. Both median peak process sizes were
 in one executable. The K validator uses a 96-byte output loan and a
 20-byte digit buffer. The benchmark includes no scheduler, reducer or OS
 work. Shared machine noise and seven samples preclude a parity claim.
+
+## Independent fault sample
+
+[observed] kmutate with seed 1 tried ten changes per file except for
+schema.lsrk, where it found only one numeric initializer. The runner checks
+wasm32 against the committed oracle and private tests. It sampled 61 edits
+in total and accepted five on the first pass. It does not classify compile
+errors separately. The targeted three-arm tests check the declaration
+strings and other changes that this sample missed.
+
+[observed] One accepted edit changed the comma test in bg_after from
+`and` to `or`. In the previous cases the next caller stopped anyway on
+a non-key or the end of an array. A nested array now checks that the
+last child returns the missing-position sentinel. Another edit removed
+the short-key guard from bg_step. The Rust ABI supplies valid quoted
+strings, so a private test truncates the wire after the opening quote.
+With the guard removed the subtraction traps. Both edits now have
+dedicated three-arm mutation witnesses. The three remaining equivalent
+changes are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+The two flags on the same decimal formatting line were disambiguated by
+changing the radix flag separately. That changed a remaining count from
+16 to 10, while changing uppercase has no effect on decimal digits.
+
+[observed] K record imports can now share scalar fields. They do not let
+a caller pass its live ModuleDoor by reference. The explicit request
+loop keeps the external effects visible. The projection of the Rust
+package tests includes a source-only case. A separate Swift typecheck
+inside the code generation test is gated on macOS. Any live Swift result
+would need its own run on that platform.
+
+## Reproduction results
+
+[observed] A fresh-cache build of the joined K alone, with RUST_TREE
+unset, compiled a native static library. The module had the same SHA-256
+as the one checked in the integration run. Lean approved 980 of 1,328
+check sites, leaving 348 runtime checks. The standalone wasm32 build
+reported the same counts.
+
+[observed] The replay had 135 Rust-derived vectors, including 339 commands
+in 21 stateful traces, and 11 private K cases. All 146 passed in optimized
+native, forced-check sanitizer and Pilot builds. The 288 source searches
+bring the total to 434 per build. Node replayed all 135 production vectors
+on wasm32. Integration with the adapter passed all nine Linux background
+tests and 41 registry tests. The registry marked 23 other tests ignored.
+
+[observed] Repeating the same ten automatic faults each on wire.lsrk and
+reducer.lsrk rejected all twenty. Across the seven implementation files
+the [final sample](oracle/automatic.tsv) rejected 58 of 61, with three
+equivalent changes and zero timeouts. This sample and the targeted
+mutations overlap and should be counted separately.
+
+[observed] The final six batches each rejected all sixteen targeted
+changes. The harness required all 96 distinct failing test IDs. The
+unaltered tests passed first. A diagnostic alone cannot meet that check.

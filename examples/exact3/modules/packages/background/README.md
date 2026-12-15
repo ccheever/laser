@@ -38,7 +38,9 @@ the backing storage after the last borrow.
 | destroy | bg_destroy | K clears schedules and history |
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. `./check.sh bench` compares registration
+CARGO_TARGET_DIR and RUST_TREE set. The lane supplies KPORT for the compiler-pin and
+exact3-pin files. Without it, use a compiler in its Git checkout and a
+Rust tree with Git metadata. `./check.sh bench` compares registration
 validation on identical ASCII, Unicode, blank and out-of-range inputs.
 Alternate optimized Rust and K after warmup, compare every result and report
 raw nanoseconds and memory. This baseline cannot establish shipping parity.
@@ -71,8 +73,28 @@ foreign grants, scheduling, resumed outcomes and teardown. Rust supplies
 backing buffers and a lazy typed view for the borrowed history signature.
 
 The adapter in `oracle/adapter` is 399 lines including its build script.
-The oracle and benchmark use 789 Rust lines. The drivers use 390 Python
-and 60 JavaScript lines. The 43 private K test lines, generated bindings,
+The oracle and benchmark use 789 Rust lines. The drivers use 437 Python
+and 61 JavaScript lines. The 93 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
 describes the limits of the comparison.
+
+## Mutation audit
+
+The regular check seeds independent changes against specific witnesses under
+`laser test`. It also runs the original module on wasm32. To repeat the
+separate automatic sample, use the same environment as above with TMPDIR
+in scratch. Run this in the package directory with kmutate on PATH.
+
+```sh
+for file in *.lsrk
+do
+  kmutate "$file" --root . --max 10 --seed 1 --jobs 2 --timeout 120 \
+    --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$file.tsv"
+done
+```
+
+The automatic runner uses only scratch copies, building wasm32 and checking
+the committed Rust vectors and private K tests. It can also reject a change
+at compile time. See [equivalent changes](mutation-survivors.tsv) for the
+accepted edits. The sample covers up to ten faults per file.

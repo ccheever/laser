@@ -90,6 +90,16 @@ seeds=[
 ('first','id<=low','id>=low',137),
 ('delivered','second: c, edit dst','second: outcome, edit dst',138),
 ('schedule','UnknownOperation','Unsupported',139),
+('after','e<s.len and s[e]==44','e<s.len or s[e]==44',143),
+('unit','c==102','c==103',142),
+('granted','if h>g.len-i: return false','if h>g.len-i: return true',140),
+('ids','if e>=s.len: return BG_FULL-1','if e>=s.len: return BG_FULL',141),
+('native','base_validate(s)!=as_u64(s.len) or ','',141),
+('door',' or base_validate(c)!=as_u64(c.len)','',141),
+('settled_reply','if custom==s.len: return BG_FULL-1','if custom==s.len: return BG_FULL',141),
+('step','if base_validate(s)!=as_u64(s.len): return BG_FULL-1','if base_validate(s)!=as_u64(s.len): return BG_FULL',141),
+('step','if end<begin: return BG_FULL-1','if false: return BG_FULL-1',144),
+('concat','if other<right.len','if other<=right.len',145),
 ]
 
 def mutation_group(src,tests,start,end):

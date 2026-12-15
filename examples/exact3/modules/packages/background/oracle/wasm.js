@@ -57,4 +57,5 @@ for(const [kind,...row] of rows) {
         assert.equal(read(4,n),value)
     }
 }
+if (x.laser_bg_private) assert.equal(call('private'),0)
 console.log(rows.length+' wasm32 vectors passed')
