@@ -1769,3 +1769,28 @@ each of native O3, sanitizers, Pilot and Wasm. It rejected short
 loans, 14 type-boundary faults and checked 40 schema records with
 153 fields. Test inputs include distinct original occurrences at
 the same coordinates with a common expanded body.
+
+## Compiler update 7
+
+Merged `e8e8008207` locally at `f4f4daf10c` and read Update 7.
+The pin is `3214567e49a7c269f30b969994aa3e2fde1541a2`.
+Each of 27 test call sites in the lead and group runners names
+exactly one file. The shared runner now checks the version 2 report
+against that path, the complete entry, all individual test states
+and counts, exit status and `ok`. A timeout, rejected entry or
+missing test cannot satisfy a negative test. Native runs can take
+up to an hour on this host. The archived `128b5efba4` runs started
+before this additional validation, on the same compiler.
+
+An independent exercise of the new report checks passed the document
+test and recognized the two intended short-loan failures and all
+14 type-boundary faults. It rejected seven bad reports covering a
+missing entry, an invalidation, a wrong path, a skipped test, a
+rejected entry, an entry error and an unexpected pass.
+
+A local array of two imported `CtComponentTypes` records survived
+cross-module editing on O3, sanitizers and Pilot. The first Wasm
+probe failed with `Error: no test exports` because its name lacked
+the `test_ct_` prefix the Node runner selects. Using that prefix,
+one test passed on each arm and Wasm. Lean approved four of four
+sites on both targets. No production K source changed in that probe.

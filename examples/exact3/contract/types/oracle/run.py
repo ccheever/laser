@@ -44,7 +44,25 @@ stage = report
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
+def completed_test(output, path, cwd, reject):
+    # A compile error or timeout is never evidence against a mutant.
+    # Each caller requests exactly one file, even for a negative test.
+    result=json.loads(output)
+    assert result["test_report_version"]==2 and result["entry_errors"]==0
+    entry,=result["entries"]
+    assert (cwd/entry["path"]).resolve()==(cwd/path).resolve(),entry["path"]
+    assert entry["status"]=="complete",entry.get("error")
+    tests=entry["tests"]
+    assert tests and all(t["status"] in ("passed","failed") for t in tests)
+    passed=sum(t["status"]=="passed" for t in tests)
+    assert (passed,len(tests)-passed)==(result["passed"],result["failed"])
+    assert result["ok"]==(not reject) and (passed!=len(tests))==reject
+
 def run(*args, cwd=work, reject=False):
+    is_test=args[:2]==(laser,"test")
+    if is_test:
+        assert len(args)==4 and args[3]=="--json",args
+        args=(*args,"--native-timeout-ms","3600000")
     cmd = shlex.join(list(map(str, args)))
     info = (f"(cd {cwd} && {cmd})").replace(str(work), "$WORK").replace(laser,"$LASER")
     for path, key in [(root, "."), (rust, "$RUST_TREE"), (target.parent, "$CARGO_TARGET_DIR")]:
@@ -55,6 +73,12 @@ def run(*args, cwd=work, reject=False):
         (work/"failure.log").write_text(info+"\n"+p.stdout)
         print(cmd[:130], p.stdout[-1350:])
         raise RuntimeError(f"unexpected exit {p.returncode}")
+    if is_test:
+        try:
+            completed_test(p.stdout,Path(args[2]),Path(cwd),reject)
+        except Exception:
+            (work/"failure.log").write_text(info+"\n"+p.stdout)
+            raise
     return p.stdout
 
 REFERENCE=("contract-types","contract-syntax","exact-plan","exact-num","exact-route","exact-stdlib")

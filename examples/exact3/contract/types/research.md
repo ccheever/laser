@@ -1296,3 +1296,17 @@ copy cost and memory traffic separately, then include the full
 component check. Reject an implementation that increases retained
 capacity or weakens initialization checks. The review seats stay
 open under the lane brief.
+
+### Record slots after compiler update 7
+
+The imported-array part of this proposal is now implemented.
+A small caller imported `CtComponentTypes` from the frozen schema
+and lent a `FixedArray[CtComponentTypes,2]` to a sibling with
+`edit rows: Slice[CtComponentTypes]`. The sibling rejected index
+two and wrote slots one and zero. A change to the source record
+between writes left the first copy intact. Both targets approved
+all four sites. This addresses short-lived scratch space. The
+4,096-byte limit and function lifetime still leave the checker's
+unbounded published directory in the caller's loan. The existing
+layout remains stable. A fixed-size scratch result does not establish
+throughput or allocation parity for the full checker.
