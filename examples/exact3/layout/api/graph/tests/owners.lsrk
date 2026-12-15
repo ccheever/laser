@@ -149,3 +149,13 @@ pub fn test_la_graph_normalization() -> bool:
 	if la_fragment_arena_intern_space_hashed(arena:, reply:, edit holds: holds.as_mut_slice())!=1: return false
 	let wrong=la_fragment_arena_space(arena:, id: 1, reply:)
 	return not wrong.id.present and holds[0]==la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: 1)
+
+pub fn test_la_graph_column_order() -> bool:
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	if la_graph_column_step(edit cursor: cursor.as_mut_slice(), count: 2, pieces: 2)!=la_graph_pair(hi: 1, lo: 0): return false
+	if la_graph_column_step(edit cursor: cursor.as_mut_slice(), count: 2, pieces: 2)!=la_graph_pair(hi: 1, lo: 1): return false
+	if la_graph_column_step(edit cursor: cursor.as_mut_slice(), count: 2, pieces: 2)!=la_graph_pair(hi: 2, lo: 0): return false
+	if cursor[0]!=1 or cursor[1]!=0: return false
+	if la_graph_column_step(edit cursor: cursor.as_mut_slice(), count: 2, pieces: 0)!=la_graph_pair(hi: 2, lo: 1): return false
+	if la_graph_column_step(edit cursor: cursor.as_mut_slice(), count: 2, pieces: 0)!=la_graph_pair(hi: 3, lo: 0): return false
+	return la_graph_column_step(edit cursor: cursor.as_mut_slice(), count: 2, pieces: 0)==0

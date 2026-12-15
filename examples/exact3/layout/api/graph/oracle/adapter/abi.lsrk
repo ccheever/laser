@@ -177,3 +177,8 @@ pub fn la_graph_count(slots: Slice[u32]) -> u32:
 pub fn la_graph_live(slots: Slice[u32], id: u32) -> bool:
 	facets fuel
 	return la_fragment_arena_contains(slots:, id:)
+
+@export_abi
+pub fn la_graph_hold_chunk(edit slots: Slice[u32], children: Slice[u32]) -> bool:
+	facets fuel
+	return la_fragment_arena_own(edit slots:, children:)

@@ -133,3 +133,22 @@ fn la_fragment_arena_retire_column_record(edit table: Slice[u64], edit fifo: Sli
 			table[p+1]=0
 			return old
 	return LaOptionalId(present: false, id: 0)
+
+// Retiring a column costs a step even when it contains no pieces. Emit
+// content once after the last column. A final poll consumes the cursor.
+// Lend [column, piece] initially zeroed and the current column's length.
+// The low half of the result indexes the payload for actions 1 and 2.
+@export_abi
+pub fn la_graph_column_step(edit cursor: Slice[u32], count, pieces: u32) -> u64:
+	let column=cursor[0]
+	let piece=cursor[1]
+	if column==count:
+		if piece!=0: return 0
+		cursor[1]=1
+		return la_graph_pair(hi: 3, lo: 0)
+	if piece==pieces:
+		cursor[0]=column+1
+		cursor[1]=0
+		return la_graph_pair(hi: 2, lo: column)
+	cursor[1]=piece+1
+	return la_graph_pair(hi: 1, lo: piece)

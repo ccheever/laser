@@ -52,21 +52,45 @@ impl Graph {
             return false;
         }
         let record = Rc::unwrap_or_clone(self.records.remove(&(result as u32)).unwrap());
-        let pieces = record.columns.into_iter().flat_map(|column| {
-            column
-                .pieces
-                .into_iter()
-                .map(|p| Some(p.fragment))
-                .chain([None])
-        });
-        let store = Rc::downgrade(store);
-        let steps = pieces.chain([Some(record.content)]).map(move |id| {
-            if let Some((id, store)) = id.zip(store.upgrade()) {
-                FragmentArena { store }.release(id);
-            }
-        });
+        let steps = ColumnSteps {
+            record,
+            store: Rc::downgrade(store),
+            cursor: [0; 2],
+        };
         self.payloads
             .insert(cursor, Release::Items(Box::new(steps)));
+        true
+    }
+}
+
+struct ColumnSteps {
+    record: ColumnRecord,
+    store: alloc::rc::Weak<core::cell::RefCell<Storage>>,
+    cursor: [u32; 2],
+}
+impl Steps for ColumnSteps {
+    fn step(&mut self) -> bool {
+        let column = self.cursor[0] as usize;
+        let columns = &mut self.record.columns;
+        let count = columns.get(column).map_or(0, |c| c.pieces.len());
+        let action =
+            k::la_graph_column_step(&mut self.cursor, columns.len() as u32, count as u32).unwrap();
+        let index = action as u32 as usize;
+        let id = match action >> 32 {
+            0 => return false,
+            1 => columns[column].pieces[index].fragment,
+            2 => {
+                let retired = &mut columns[index];
+                retired.pieces = Vec::new();
+                retired.next = None;
+                return true;
+            }
+            3 => self.record.content,
+            _ => unreachable!(),
+        };
+        if let Some(store) = self.store.upgrade() {
+            FragmentArena { store }.release(id);
+        }
         true
     }
 }

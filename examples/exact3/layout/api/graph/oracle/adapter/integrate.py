@@ -68,6 +68,11 @@ def overlay():
         let mut dst=[0];
     """
     bodies={
+        "own":"""if chunk.retain(&self.store) {
+            let ids:Vec<_>=chunk.iter().map(|c|c.fragment.0).collect();
+            let mut s=self.store.borrow_mut();
+            assert!(k::la_graph_hold_chunk(&mut s.graph.slots,&ids).unwrap());
+        }""",
         "column_record":"""let mut s=self.store.borrow_mut();
             let id=s.graph.column(node)?;
             s.graph.records.get(&id).cloned()""",
