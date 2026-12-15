@@ -66,6 +66,7 @@ the joined source and the same file can build for Wasm.
 
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
+| hier | Forest.setup, tick and measure | gb_forest, gb_translate, gb_profile, gb_measured | K requests spawn, parenting, movement, simulation and timing. The host retains the entity handles. |
 | lib | least callback | gb_time, gb_elapsed | K requests one sample at a time and retains the least. |
 | copies | Run.tick, Journal.tick | gb_capture, gb_journal | Host performs ordered capture actions. K writes row and page loans. |
 | joins | rows, read and write | gb_rows, gb_query | K updates matching entries of the borrowed C column. |

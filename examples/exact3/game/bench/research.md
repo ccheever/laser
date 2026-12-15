@@ -75,8 +75,8 @@ checks run at runtime.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 471,396.0 | 1,966,080 |
-| K | 1,040,917.0 | 1,966,080 |
+| Rust | 501,354.5 | 1,966,080 |
+| K | 2,174,250.0 | 1,966,080 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
