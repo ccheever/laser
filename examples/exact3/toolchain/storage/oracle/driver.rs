@@ -178,3 +178,87 @@ pub(crate) fn drive(
         bytes,
     }))
 }
+
+pub(crate) fn record(origin: &Path, cache: &Path) -> Option<String> {
+    let a = origin.as_os_str().as_bytes();
+    let b = cache.as_os_str().as_bytes();
+    let mut dst = vec![0; xtc::xtc_local_record_bound(a, b).unwrap() as usize];
+    let n = xtc::xtc_local_record(a, b, &mut dst).unwrap();
+    observe();
+    if n == -2 {
+        return None;
+    }
+    assert!(n >= 0);
+    dst.truncate(n as usize);
+    Some(String::from_utf8(dst).unwrap())
+}
+
+pub(crate) fn keep_name(app: &Path, which: u32, now: std::time::Duration) -> std::path::PathBuf {
+    let mut buf = [0u8; 96];
+    let size = xtc::xtc_keep_name(
+        which,
+        std::process::id() as u64,
+        now.as_secs(),
+        now.subsec_nanos() as u64,
+        &mut buf,
+    )
+    .unwrap();
+    app.join(OsStr::from_bytes(&buf[..size as usize]))
+}
+pub(crate) fn keep(origin: &Path, cache: &Path, app: &Path) {
+    use std::{fs, io::Write};
+    let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+    let name = |i| keep_name(app, i, now);
+    let record = record(origin, cache).unwrap_or_default();
+    let links = !cfg!(debug_assertions) || std::env::var_os("EXACT_TOOLCHAIN_NO_LINKS").is_none();
+    let mut file = None;
+    let mut j = [0; 16];
+    let mut r = [0; 5];
+    let mut action = 0;
+    loop {
+        let op = xtc::xtc_keep_step(action, record.len() as u64, links, &mut j, &r).unwrap();
+        if op == 0 {
+            break;
+        }
+        let which = j[2] as u32;
+        r = [0; 5];
+        r[0] = j[1];
+        let status = (|| -> io::Result<()> {
+            match op {
+                1 => fs::create_dir_all(name(which))?,
+                2 => {
+                    let m = fs::symlink_metadata(name(which))?;
+                    r[2] = m.mode() as u64;
+                    r[3] = m.len();
+                }
+                3 => file = Some(File::create_new(name(which))?),
+                4 => file = Some(File::options().append(true).open(name(which))?),
+                5 => {
+                    let bytes = if which == 3 {
+                        record.as_bytes()
+                    } else {
+                        b"*\n"
+                    };
+                    r[4] = file
+                        .as_mut()
+                        .unwrap()
+                        .write(&bytes[j[3] as usize..(j[3] + j[4]) as usize])?
+                        as u64;
+                }
+                6 => drop(file.take().unwrap()),
+                7 => fs::hard_link(name(which), name(2))?,
+                8 => fs::remove_file(name(which))?,
+                9 => fs::rename(name(which), name(4))?,
+                _ => panic!("bad keep request {op}"),
+            }
+            Ok(())
+        })();
+        if let Err(e) = status {
+            r[1] = e.raw_os_error().unwrap_or(-1) as u64
+        }
+        action = 1;
+    }
+    assert!(file.is_none());
+    assert_eq!(&j[8..12], &[0; 4]);
+    observe();
+}

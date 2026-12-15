@@ -93,6 +93,9 @@ fn xtc_storage_read(edit j: Slice[u64], capacity: u32) -> u32:
 		return xtc_storage_bad(edit j:, tag: 7)
 	var amount: u64=65536
 	if limit-used<65536: amount=limit-used+1
+	if j[18]==9:
+		if used==limit: return xtc_storage_end(edit j:)
+		amount=limit-used
 	if used+amount>0xffffffff: amount=0xffffffff-used
 	if amount==0: return xtc_storage_bad(edit j:, tag: 98)
 	j[9]=amount
@@ -104,10 +107,11 @@ fn xtc_storage_read(edit j: Slice[u64], capacity: u32) -> u32:
 
 fn xtc_storage_start(path: Slice[u8], kind: u32, limit: u64, edit j: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if kind>8 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
+	if kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
 	j[18]=as_u64(kind)
 	j[19]=limit
 	if kind==2: j[19]=1048576
+	if kind==9: j[19]=65536
 	if kind==0 or kind==1 or kind==4:
 		let tag=xtc_storage_validate(path:, edit j:)
 		if tag!=0: return xtc_storage_bad(edit j:, tag:)
@@ -187,6 +191,7 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 		return xtc_storage_req(edit j: job, op: 6, handle: result)
 	if op==6:
 		if (reply[3]&0xf000)!=0x8000: return xtc_storage_bad(edit j: job, tag: 5)
+		if job[18]==9: return xtc_storage_read(edit j: job, capacity: bytes.len)
 		if job[18]>=3: return xtc_storage_transfer(edit j: job)
 		if reply[4]>job[19]:
 			if job[18]==2: return xtc_storage_bad(edit j: job, tag: 8)

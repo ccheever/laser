@@ -36,6 +36,23 @@ def install(base):
     let ok=crate::xtc::xtc_local_require_origin(bytes,cfg!(debug_assertions),airgapped).unwrap();
     crate::xtc_storage::observe();
     if ok {Ok(())} else {Err(refuse("toolchain.origin-invalid",crate::xtc_storage::reason(13,origin,"",0)))}''')
+    s=replace(s,'record','    crate::xtc_storage::record(origin,cache)')
+    s=replace(s,'keep','    crate::xtc_storage::keep(origin.as_ref(),cache,app)')
+    s=replace(s,'checked','''    use std::os::unix::ffi::OsStrExt;
+    let path=crate::xtc_storage::keep_name(app,4,std::time::Duration::ZERO);
+    let Ok(Some(read))=crate::xtc_storage::drive(CWD,&path,9,0,"","",|_,_|{}) else {return false};
+    let (a,b)=(origin.as_bytes(),cache.as_os_str().as_bytes());
+    let mut scratch=vec![0;crate::xtc::xtc_local_record_bound(a,b).unwrap() as usize];
+    crate::xtc::xtc_local_checked(a,b,&read.bytes,&mut scratch).unwrap()''')
+    s=replace(s,'confirm','''        for (path,expected) in &self.0 {
+            let (d,i)=expected.unwrap_or_default();
+            let actual=expected.and_then(|_|identity(path).ok().flatten());
+            let (v,n)=actual.unwrap_or_default();
+            let same=crate::xtc::xtc_local_confirm(expected.is_some(),d,i,actual.is_some(),v,n,false).unwrap();
+            crate::xtc_storage::observe();
+            if !same {return Err(refuse("toolchain.directory-changed",CHANGED))}
+        }
+        Ok(())''')
     s=replace(s,'holds','''        let expected=self.0[index].1;
         let actual=held.metadata().ok().map(|m|(m.dev(),m.ino()));
         let (d,i)=expected.unwrap_or_default();

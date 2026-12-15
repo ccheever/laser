@@ -80,6 +80,7 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_keep_private(): return false
 	if not xtc_storage_cancel(99) or not xtc_storage_cancel(7) or not xtc_storage_cancel(11): return false
 	if xtc_cache_stale(b".hash.1.0.stage",3600,true): return false
 	if not xtc_cache_stale(b".hash.1.0.stage",3601,true): return false
@@ -93,3 +94,51 @@ pub fn test_xtc_storage_private() -> bool:
 	var dst: FixedArray[u8, 32]=fixed_new()
 	if xtc_cache_stage_name(hash: b"abc", pid: 39, attempt: 12, edit dst: dst.as_mut_slice())!=16: return false
 	return dst.as_slice().eq_at(0,b".abc.39.12.stage")
+
+// A short write, interruption, failed link, and failed in-place fill.
+// Rename failure can remove only the temporary record. Cancel before a
+// write and require close followed by deletion of just the owned name.
+fn xtc_keep_trace(cancel, rename: bool) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 16]=fixed_new()
+	var r: FixedArray[u64, 5]=fixed_new()
+	var action: u32=0
+	let sequence=b"\x01\x02\x02\x03\x05\x05\x05\x06\x07\x08\x03\x05\x06\x08\x03\x05\x06\x09\x08"
+	let which=b"\x00\x00\x02\x01\x01\x01\x01\x01\x01\x01\x02\x02\x02\x02\x03\x03\x03\x03\x03"
+	for i in 0..<20:
+		let op=xtc_keep_step(action:, length: 7, links: true, edit j: j.as_mut_slice(), reply: r.as_slice())
+		if op==0:
+			if j[8]!=0 or j[9]!=0 or j[10]!=0 or j[11]!=0: return false
+			if cancel: return i==18 and j[13]==1 and j[12]==0
+			if rename: return i==18 and j[12]==1
+			return i==19 and j[12]==0
+		if i>=19 or op==255: return false
+		if cancel and i==16:
+			if op!=6 or j[2]!=3: return false
+		else if cancel and i==17:
+			if op!=8 or j[2]!=3: return false
+		else:
+			if op!=as_u32(sequence[i]) or j[2]!=as_u64(which[i]): return false
+		r[0]=j[1]
+		r[1]=0
+		r[2]=0x4000
+		r[4]=0
+		if i==2: r[1]=2
+		if i==4 or i==6: r[4]=1
+		if i==5:
+			if j[3]!=1 or j[4]!=1: return false
+			r[1]=4
+		if i==8 or (i==17 and not rename): r[1]=5
+		if i==15: r[4]=7
+		action=1
+		if i==15 and cancel: action=2
+	return false
+
+fn xtc_keep_private() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 100]=fixed_new()
+	let n=xtc_keep_name(which: 1, pid: 23, seconds: 123, nanos: 4, edit dst: buf.as_mut_slice())
+	let path=b".exact/.gitignore.23.123000000004"
+	if n!=as_u64(path.len) or not buf.as_slice().eq_at(0,b".exact/.gitignore.23.123000000004"): return false
+	if xtc_local_checked(origin: b"", cache: b"", read: b"[\x22\x22,\x22x\x22]", edit scratch: buf.as_mut_slice()): return false
+	return xtc_keep_trace(cancel: true, rename: false) and xtc_keep_trace(cancel: false, rename: false) and xtc_keep_trace(cancel: false, rename: true)

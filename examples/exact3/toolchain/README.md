@@ -57,7 +57,7 @@ and WorkingDirectory map to the same parent handle convention. Internal
 cache operations lock, write_tree, differs, unread, restamp, fast,
 archive_bytes, stage, publish and sweep map to xtc_cache_.
 
-## Running the payload slice
+## Running the checks
 
 Supply the pinned compiler and checker in LASER and LASER_LEAN_CHECK,
 writable LASER_CACHE_DIR and CARGO_TARGET_DIR, EXACT3_PIN, K_PIN or

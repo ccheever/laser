@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 toolchain/src/cache.rs,385,src,partial,2,storage/cache.lsrk storage/confined.lsrk,"Unix lock, key and stamp comparisons, stage spelling and age. Marker codec and installation pending."
 toolchain/src/cache_windows.rs,130,src,partial,2,storage/cache.lsrk,"K converts file ticks, NT calls unported."
 toolchain/src/cache_windows_tests.rs,162,test,untouched,0,,Assigned to storage
-toolchain/src/local.rs,583,src,partial,2,storage/local.lsrk storage/confined.lsrk,"K owns confined reads, limits and identity primitives. OS calls and physical backing in driver. Resolution and checked records pending."
+toolchain/src/local.rs,583,src,partial,2,storage/local.lsrk storage/confined.lsrk storage/record.lsrk storage/keep.lsrk,"K owns confined reads, identity predicates, record codec and publication. Rust performs OS calls and path resolution."
 toolchain/src/local_windows.rs,142,src,untouched,0,,Assigned to storage
 toolchain/src/payload.rs,1008,src,partial,2,types.lsrk payload/policy.lsrk payload/words.lsrk payload/macho.lsrk payload/apple.lsrk payload/pe.lsrk payload/elf.lsrk payload/paths.lsrk payload/verify.lsrk payload/message.lsrk payload/walk.lsrk payload/diagnostic.lsrk,"K owns policy, validation, Unix mode checks, sorted traversal and diagnostics. Rust performs OS calls and backs u32 loans. Windows driver and larger loans unverified."
 toolchain/src/payload_tests.rs,718,test,untouched,0,,8 of 9 cases reached K via overlay. The archive limit case calls the compressor in archive/lib.rs only.

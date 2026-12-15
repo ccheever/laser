@@ -44,20 +44,43 @@ def harvest():
     def body(code,prefix):
         i=code.index(prefix)
         return code[i:code.index('\n}',i)+2]+'\n'
-    reference=body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'fn names<A, B>')+body(win,'fn timestamp(')
+    local=(tree/'toolchain/src/local.rs').read_text()
+    reference=body(local,'fn record(')+body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'fn names<A, B>')+body(win,'fn timestamp(')
+    reference+=''.join(line+'\n' for line in local.splitlines() if line.startswith(('const RECORD:', 'const NO_LINKS:')))
+    reference+=body(local,'pub(crate) fn keep(')
     (work/'reference.rs').write_text(reference)
-    for name in ['driver.rs','main.rs','extra.rs','Cargo.lock']:
+    for name in ['driver.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
-    return run(2,[target/'release/xtc-storage-oracle']).encode()
+    exe=target/'release/xtc-storage-oracle'
+    report['rungs']['2']['keep_pairs']=int(run(2,[exe,'keep']))
+    results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
+    assert len(results)==5 and all(r['ok']+r['refused']>=1_000_000 for r in results)
+    report['rungs']['2']['generated']=results
+    print(sum(r['ok']+r['refused'] for r in results),'generated storage comparisons',flush=True)
+    return run(2,[exe]).encode()
 
 def lit(b):return 'b"'+''.join(f'\\x{x:02x}' for x in b)+'"'
 def check_case(row):
     k,*args=row
     if k=='located':return f'return xtc_local_located({lit(args[0].encode())})=={str(args[1]).lower()}'
+    if k=='record':
+        origin,cache,result=args
+        size=0 if result is None else len(result)
+        head=f'''var dst: FixedArray[u8, {size+1}]=fixed_new()
+	dst[{size}]=172
+	let a={lit(origin)}
+	let b={lit(cache)}
+	let n=xtc_local_record(origin: a, cache: b, edit dst: dst.as_mut_slice().take_mut({size}))
+	if dst[{size}]!=172: return false
+	'''
+        if result is None:return head+'return n==0-2'
+        return head+f'''if n!={size} or not dst.as_slice().eq_at(0,{lit(result)}): return false
+	if xtc_local_record(origin: a, cache: b, edit dst: dst.as_mut_slice().take_mut({size-1}))!=0-1: return false
+	return xtc_local_checked(origin: a, cache: b, read: {lit(result)}, edit scratch: dst.as_mut_slice())'''
     if k=='timestamp':
         t,sec,ns=args
         return f'''var buf: FixedArray[i64, 2]=fixed_new()

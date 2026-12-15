@@ -13,7 +13,8 @@ Pass an immutable header of one operation byte and a little-endian u64
 limit, then the raw path bytes. Kind 0 reads an optional file, 1 reads a
 required one, 2 reads app.json, 3 transfers a regular file, 4 transfers
 a confined file, 5 opens a directory, 6 opens an optional regular file
-and 7 or 8 acquires an optional or required directory lock. A zeroed
+and 7 or 8 acquires an optional or required directory lock. Kind 9
+reads the record prefix of at most 65,536 bytes. A zeroed
 32-word job starts on action 0. For action 1 submit the outstanding
 ticket and raw completion. Action 2 cancels an unissued operation.
 Keep completing close requests after cancellation. See confined.lsrk.
@@ -34,16 +35,33 @@ Missing optional files do not publish. The root is never closed by K.
 
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
-against the pinned library and replays 133 vectors plus a cleanup test
+against the pinned library and replays 161 vectors plus a cleanup test
 with three K builds and Wasm. The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
 trace. It does not provide an independent oracle for the syscall order.
 The other vectors cover 15 schemes, 49 ordered sets of cache names and
-11 conversions of Windows timestamps. The latter two use the exact
+11 conversions of Windows timestamps plus 28 JSON path pairs. The latter two use the exact
 private function bodies extracted from the reference into scratch.
-The harness also refuses 13 K edits in Wasm.
+The harness also seeds changes in the K implementation and requires Wasm comparisons to fail.
 
 The native overlay runs only on Unix. Path resolution, Windows handles,
 marker coding, hashing and installation still need K bodies. The two
 Windows test files and their junction helper have no execution credit.
+
+## Publication of checked paths
+
+K encodes both paths with the shared JSON writer, checks the persisted
+prefix, and decides whether the new file can be published. The keep job
+retains which names it created and one active handle. It retries partial
+writes and interruption, attempts a hard link for a complete ignore rule,
+falls back to exclusive creation and removes only its own unpublished
+names. Cancellation drains the same resources. K decides when to rename
+and which failures can be ignored. The driver supplies the clock, process
+id, environment flag and the requested filesystem effect.
+
+The generated comparison covers one million inputs each for recognition,
+origin requirements, record encoding and both public confined reads.
+Filesystem pairs compare snapshots of the unmodified keep body against
+the K driver across regular files, missing names, links and non-text
+cache paths. All generated files live under the Cargo target directory.

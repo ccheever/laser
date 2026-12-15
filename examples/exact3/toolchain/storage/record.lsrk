@@ -1,0 +1,32 @@
+from "json.lsrk" import base_quote
+
+// The app retains exactly the compact JSON pair. Invalid path bytes
+// do not admit publication. A too-small output is never a record.
+@export_abi
+pub fn xtc_local_record_bound(origin, cache: Slice[u8]) -> u64:
+	return 7+6*(as_u64(origin.len)+as_u64(cache.len))
+
+@export_abi
+pub fn xtc_local_record(origin, cache: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(origin)!=as_u64(origin.len) or base_validate(cache)!=as_u64(cache.len): return -2
+	if dst.len<7: return -1
+	dst[0]=91
+	let a=base_quote(s: origin, edit dst: dst.tail_mut(1))
+	if a<0: return a
+	let comma=1+as_u32(a)
+	if comma>=dst.len: return -1
+	dst[comma]=44
+	let b=base_quote(s: cache, edit dst: dst.tail_mut(comma+1))
+	if b<0: return b
+	let end=comma+1+as_u32(b)
+	if end>=dst.len: return -1
+	dst[end]=93
+	return as_i64(end)+1
+
+@export_abi
+pub fn xtc_local_checked(origin, cache, read: Slice[u8], edit scratch: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=xtc_local_record(origin:, cache:, edit dst: scratch)
+	if n<0 or n>65536 or as_u32(n)!=read.len: return false
+	return base_compare(a: read, b: scratch.take(as_u32(n)))==0
