@@ -1,0 +1,46 @@
+
+// Additional private inputs, appended only to disposable crate copies after
+// the original suites. Run the very same test against the stock Rust bodies.
+#[test]
+fn txn_runtime_observations() {
+    let mut tree = SimpleTree::default();
+    let root = tree.insert(None, BoxStyle::default());
+    let child = tree.insert(Some(root), BoxStyle::default());
+    let _other = tree.insert(Some(root), BoxStyle::default());
+    let mut job = LayoutReleases::default().into_job(
+        1, 1, tree, SolverRegistry::new(|_, _| unreachable!()));
+    for px in [0., -0., -0., 0., 9.5, 9.5] {
+        let id = job.intern_calc(CalcExpression { px, ..Default::default() });
+        println!("TXN calc {} {}", px.to_bits(), id.0);
+    }
+    for i in 0..1025 {
+        job.tree.calc.insert(CalcExpression { px: 100.+f64::from(i), ..Default::default() });
+    }
+    for px in [1120.,1121.,1124.,1125.] {
+        let id=job.intern_calc(CalcExpression { px, ..Default::default() });
+        println!("TXN chunk {px} {}",id.0);
+    }
+    job.begin_txn();
+    let fragment = job.state.arena.insert_in_space(&ConstraintSpace::default(),
+        job.tree.deps(root), job.tree.hints(root), job.tree.epoch(root),
+        Fragment { node: root, ..Default::default() });
+    let arena=job.state.arena.clone();
+    job.state.bookmarks.keep(&arena, root, fragment, 7);
+    let bad=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        job.txn_reparent(child,root,usize::MAX);
+    })).unwrap_err();
+    let msg=bad.downcast_ref::<&str>().copied().or_else(|| bad.downcast_ref::<String>().map(String::as_str)).unwrap();
+    println!("TXN range refusal {msg}");
+    job.txn_reparent(child, root, 1);
+    let (lo,hi)=job.state.bookmarks.get(&root).unwrap().dirty_range();
+    println!("TXN range {lo} {hi}");
+    job.state.txn.undo.push(TxnUndo::PatchedLive {
+        key: child, old: Some((fragment, vec![root; 65])),
+    });
+    for _ in 0..3 {
+        let done=job.restore_patched();
+        let n=job.state.patched_live.get(&child).unwrap().1.len();
+        println!("TXN patch {done} {n}");
+    }
+    while job.rollback_txn(&mut Budget::new(1)).is_none() {}
+}

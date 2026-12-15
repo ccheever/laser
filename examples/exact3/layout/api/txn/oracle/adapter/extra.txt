@@ -1,0 +1,15 @@
+TXN calc 0 0
+TXN calc 9223372036854775808 1
+TXN calc 9223372036854775808 1
+TXN calc 0 0
+TXN calc 4621537642612260864 2
+TXN calc 4621537642612260864 2
+TXN chunk 1120 1023
+TXN chunk 1121 1024
+TXN chunk 1124 1027
+TXN chunk 1125 1028
+TXN range refusal attempt to add with overflow
+TXN range 0 2
+TXN patch false 0
+TXN patch false 64
+TXN patch true 65

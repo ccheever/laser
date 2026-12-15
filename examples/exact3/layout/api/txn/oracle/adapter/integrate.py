@@ -103,18 +103,18 @@ def overlay(with_styles=False):
 """)
     s=s.replace("\n            if w.stack.is_empty() {","\n            if action==2 {",1)
     s=s.replace("if w.resuming.get_mut().is_some() {","if action==3 {")
-    s=s.replace("let id = if provisional.is_none() {", """
-                            let flags=txn_k::la_txn_finish_frame(true,true,provisional.is_some(),
-                                w.stack.is_empty(),self.registry.is_default()).unwrap();
-                            let id = if flags&4==0 {""")
+    s=s.replace("match (answer, frame.input) {", """
+                    let flags=txn_k::la_txn_finish_frame(
+                        matches!(answer,FrameAnswer::Layout(_)),
+                        matches!(frame.input,CacheInput::Box(..)),provisional.is_some(),
+                        w.stack.is_empty(),self.registry.is_default()).unwrap();
+                    if flags==0 {panic!("solver answered a different question");}
+                    match (answer, frame.input) {""")
+    s=s.replace("let id = if provisional.is_none() {","let id = if flags&4==0 {")
     s=s.replace("if w.stack.is_empty() {\n                                self.state.last_root_run_serial", "if flags&8!=0 {\n                                self.state.last_root_run_serial")
-    s=s.replace("if provisional.is_none() {\n                                cache.store_intrinsic", """
-                            let flags=txn_k::la_txn_finish_frame(false,false,provisional.is_some(),
-                                w.stack.is_empty(),self.registry.is_default()).unwrap();
-                            if flags&16!=0 {
-                                cache.store_intrinsic""")
+    s=s.replace("if provisional.is_none() {\n                                cache.store_intrinsic", "if flags&16!=0 {\n                                cache.store_intrinsic")
     s=s.replace("if !w.stack.is_empty() {","if flags&32!=0 {")
-    assert s.count("la_txn_finish_frame")==2 and "if action==2" in s
+    assert s.count("la_txn_finish_frame")==1 and "if action==2" in s
     from control import controls, frame_events
     s=frame_events(controls(s,src))
     path.write_text(s+"\nmod obs_wire;\n")
@@ -233,18 +233,23 @@ def overlay(with_styles=False):
         assert f.read_bytes()==(work/f.relative_to(RUST)).read_bytes()
     return work
 
-def binding():
-    lib=out/"libtxn_k.rlib"
+def binding(traced=False):
+    lib=(out/"traced" if traced else out)/"libtxn_k.rlib"
+    lib.parent.mkdir(exist_ok=True)
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=txn_k","-Copt-level=3",
-        out/"txn.rs",f"-Lnative={out}","-lstatic=txn","-o",lib,cwd=RUST)
-    return f"-Ldependency={out} --extern=txn_k={lib}"
+        out/("traced.rs" if traced else "txn.rs"),f"-Lnative={out}","-lstatic=txn","-o",lib,cwd=RUST)
+    return f"-Ldependency={lib.parent} --extern=txn_k={lib}"
 
 def integrate(with_styles=False):
     work=overlay(with_styles)
     target=out/("adapted_styles" if with_styles else "adapted")
-    flags=binding()
+    if with_styles:
+        import runtime
+        runtime.instrument(work)
+    flags=binding(with_styles)
     env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(target)}
     env.pop("CCC_OVERRIDE_OPTIONS",None)
+    if with_styles: env["TXN_TRACE"]=str(runtime.trace)
     suites=[]
     for pkg in ("exact-layout","exact-layout-grid"):
         cmd=["cargo","test","--offline","--locked","-p",pkg,"--","--include-ignored"]
@@ -266,5 +271,7 @@ def integrate(with_styles=False):
     cmd=["cargo","build","--offline","--locked","--release","-p","exact-layout","--examples","--message-format=json"]
     artifacts=run(*cmd,cwd=work,env=env,capture=True)
     bins={r["target"]["name"]:r["executable"] for r in map(json.loads,artifacts.splitlines()) if r.get("executable")}
-    compared=compare(bins)
-    return suites,dict(command=" ".join(cmd),paired_outputs=compared)
+    compared=compare(bins,env=env)
+    products=dict(command=" ".join(cmd),paired_outputs=compared)
+    if with_styles: products["private_vectors"]=runtime.extra(work,env)
+    return suites,products

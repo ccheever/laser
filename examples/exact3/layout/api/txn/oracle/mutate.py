@@ -64,7 +64,7 @@ if os.environ.get("KMUTATE_ROOT"):
 os.environ["TXN_ORIGINAL"]=str(here)
 os.environ["TMPDIR"]=str(out)
 if sys.platform=="darwin":os.environ["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
-cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py'
+cmd="python3 -B oracle/mutate.py"
 exceptions=list(csv.DictReader(Path("mutation-survivors.tsv").open(),delimiter="\t"))
 def accepted(row):
     if row["result"]=="refused": return True
