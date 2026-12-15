@@ -46,7 +46,7 @@ offline Cargo. Builds and temporary indexed copies stay in scratch.
 Only stable Rust observations are frozen. Live replay includes the two
 test-generated temporary paths whose names change each run. Each
 fixture has a separate Cargo target. Read [evidence.json](evidence.json)
-for the commands. The adapter covers three original table tests, four original
+for the commands. The adapter covers four original table tests, four original
 schedule resource tests and the contract. See [the study](research.md) for two failures of
 the wider unmodified suite. Reproduce that diagnostic separately with
 `bash check.sh stock`. It returns nonzero on any failed suite.
@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 2,218 Rust lines of capture and
-measurement, 663 lines of adapters and their local contracts, 29 lines
-of query contract, 2,172 Python lines, 1,015 JavaScript lines and 125 Bash
+Scaffolding outside the K port totals 2,367 Rust lines of capture and
+measurement, 726 lines of adapters and their local contracts, 30 lines
+of query contract, 2,328 Python lines, 1,052 JavaScript lines and 133 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -341,4 +341,23 @@ returns the total length and leaves a short destination untouched.
 
 ```bash
 (cd .. && kmutate units/review.lsrk --root . --run 'bash units/check.sh review' --max 500 --jobs 1 --timeout 40)
+```
+
+## Blocking row selection
+
+lo_units_route receives the gate value, presence of the source and
+preparation command, which scope to select, and path spans in one byte
+pool. If package is true the last span is the package directory or an
+empty string for a missing package. Only ordinary path spans can be
+workspace controls. The input list must contain at least one path
+after dropping those controls for the row to qualify for game scope.
+
+Start with action zero. A return of zero skips this row. One asks for
+its violations. Two and three ask the scope to validate the check and
+preparation command respectively. Four and five ask for their Bun
+paths to be checked. On success resume with that number. On failure
+resume with one. K orders these calls and short-circuits on failure.
+
+```bash
+kmutate route.lsrk --root . --run 'bash check.sh route' --max 500 --jobs 1 --timeout 40
 ```

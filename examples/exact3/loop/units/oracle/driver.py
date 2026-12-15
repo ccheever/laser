@@ -19,6 +19,7 @@ import command
 import margin
 import scope
 import review
+import route
 
 
 def driver(run,tree,work,path,mode):
@@ -35,6 +36,7 @@ def driver(run,tree,work,path,mode):
     margin.generator(tree,dest)
     scope.generator(tree,dest)
     review.generator(tree,dest)
+    route.generator(tree,dest)
     cmd = ['cargo','build','--release','--offline','--locked','-p','exact-loop',
            '--example','compare_units','--message-format=json']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'release-target'))
@@ -50,9 +52,9 @@ def driver(run,tree,work,path,mode):
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
         return
-    queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews=map(int,output.split())
-    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews)>=1_000_000
-    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,commands=commands,margins=margins,scope=scoped,reviews=reviews,
+    queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes=map(int,output.split())
+    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes)>=1_000_000
+    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,commands=commands,margins=margins,scope=scoped,reviews=reviews,routes=routes,
                 entries=['gate','hourly_host','price','hard_over','file_unit','control',
                          'game_path','literal','read_only_prepare'])
 
@@ -71,6 +73,7 @@ def prepare_adapter(tree,dest):
     margin.adapter(dest)
     scope.adapter(dest)
     review.adapter(dest)
+    route.adapter(dest)
 
 
 def adapter(run,tree,work,path,cargo,filters):
@@ -86,7 +89,7 @@ def adapter(run,tree,work,path,cargo,filters):
     assert contract in names
     binary = dest/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
     denied = []
-    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message','command_step','command_message','every','margin','game_step','violations']:
+    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message','command_step','command_message','every','margin','game_step','violations','route']:
         output = run([binary,'--exact',contract],cwd=dest,
                      env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {contract} ... FAILED' in output
@@ -95,11 +98,14 @@ def adapter(run,tree,work,path,cargo,filters):
     trigger_refusals = trigger_bypasses(run,binary,dest,trigger_case)
     policy, = [name for name in names if name.endswith('::blocking_policy_refuses_each_invariant')]
     blocked=[]
-    for key in ('command_step','command_message','violations'):
+    for key in ('command_step','command_message','violations','route'):
         output=run([binary,'--exact',policy],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {policy} ... FAILED' in output
         blocked.append(key)
-    return dict(policy_bypasses=blocked,command=' '.join(cmd),passed=len(names),cases=names,claimed=False,
+    scope_case, = [name for name in names if '::game_scope_failures_reach_' in name]
+    output=run([binary,'--exact',scope_case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS='game_step'),reject=True)
+    assert f'test {scope_case} ... FAILED' in output
+    return dict(scope_bypass=scope_case,policy_bypasses=blocked,command=' '.join(cmd),passed=len(names),cases=names,claimed=False,
                 registry=registry.compare(run,tree,dest,env),
                 bypass_command='LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact '+contract,
                 bypasses_rejected=denied,trigger_probe=trigger_refusals)

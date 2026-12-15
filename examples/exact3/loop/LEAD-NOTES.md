@@ -71,8 +71,8 @@ lookup, file reads and declared trigger paths. The workspace sum and
 price conflicts now use the same command grouping as the path sweep.
 The command parser checks assignments, Cargo and Bun arguments
 and requests file validation. The budget warnings use shared decimal
-and Unicode data. Game step checks and ordered row refusals now run
-in K. Product checks use an artifacts check-key presence flag.
+and Unicode data. K decides game step checks, blocking row selection
+and ordered refusals. Product checks use an artifacts check-key presence flag.
 Discovery, selection and the rest of the report remain in progress.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.

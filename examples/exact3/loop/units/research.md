@@ -538,3 +538,29 @@ observations. The release comparison tested a million of each. The
 seven original cases, unit contract and separate registry case passed.
 All 30 contract bypasses failed. The two command bypasses and the
 row bypass also failed the unmodified blocking policy case.
+
+## Blocking row selection
+
+The stock predicate decides which rows receive the blocking policy and
+which fall under game scope. Capture records both kinds of command
+callback, their order, short circuits and final membership for each
+row. The standalone Rust predicate extracts the filter and substitutes
+the gate and package projections and scripted callbacks. It supplies
+268 rows, 264 distinct. All three K modes passed 17 batches. The
+Wasm runner compared every request and final answer.
+
+The initial targeted runner stopped at AssertionError for toolchain.
+Both catalog and route contained the literal under test. Limiting the
+replacement to the file under test let all nine named faults run and
+all nine failed comparison. The automatic sweep detected all 89
+mutations with zero timeouts.
+
+## Row selection in the group
+
+All three K modes passed 1,351 batches. The Wasm runner compared
+586 row selections, including live calls from the Rust suite.
+The optimized run passed a million generated rows, including the
+callback order. Eight original cases, the contract and the registry
+case passed. All 31 contract bypasses failed, including the selection
+bypass, which also failed the unmodified blocking case. Disabling the
+game step failed the original missing workspace and metadata case.

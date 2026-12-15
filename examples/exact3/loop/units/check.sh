@@ -18,6 +18,14 @@ if [[ ${1:-} == step || ${1:-} == message ]]; then
     node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
     exit
 fi
+if [[ ${1:-} == route ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk game_scope.lsrk route.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/route.js "$probe/check.wasm" oracle/route.jsonl
+    exit
+fi
 if [[ ${1:-} == review ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

@@ -9,6 +9,7 @@ fn lo_contract() {
     game_scope::lo_scope_contract();
     blocking_policy::lo_command_contract();
     blocking_policy::lo_review_contract();
+    blocking_policy::lo_route_contract();
     lo_trigger_contract();
     lo_product_contract();
     blocking_policy::lo_flag_contract();
