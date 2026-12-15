@@ -9,6 +9,7 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import glyph_tests
 import transform_tests
 import conflict_tests
 import roster_tests
@@ -150,6 +151,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             continue
         if "transforms" in row:
             parts.append(transform_tests.test_lines(i, row, byte_literal))
+            continue
+        if "glyph" in row:
+            parts.append(glyph_tests.test_lines(i,row,byte_literal))
             continue
         if "display_rows" in row:
             parts.append(tier_tests.test_lines(i, row, byte_literal))

@@ -21,6 +21,7 @@ include!("at_wake.in");
 include!("at_kind_type.in");
 include!("at_kinds.in");
 include!("at_tier.in");
+include!("at_glyph.in");
 include!("at_transforms.in");
 include!("at_conflicts.in");
 include!("at_roster.in");

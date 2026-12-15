@@ -65,6 +65,21 @@ def harvest(work, root):
 """ + decisions + """
         u32::from(gesture)+2*u32::from(reorder_handle)+4*u32::from(competing_pan)
 }""")
+    shutil.copyfile("oracle/glyph.rs", examples / "at_glyph.in")
+    a=selection.index("    let vectors =",selection.index("pub(crate) fn style_refusals_for_product("))
+    b=selection.index("    plan.nodes\n",a)
+    c=selection.index("                    let conflicts =",b)
+    d=selection.index("                    let (name, carried) =",c)
+    excerpts.append("""fn style_scope(plan:&Plan,tier2:bool)->Vec<u8> {
+    use exact_schema::StyleId;
+    use selection::requires_label_breaks;
+""" + selection[a:b] + """
+    plan.nodes.iter().enumerate().map(|(i,n)|{
+        let id=StyleId::Hyphens as u32;
+""" + selection[c:d] + """
+        u8::from(vectors.contains(&(i as u32))) | (2*u8::from(conflicts))
+    }).collect()
+}""")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)

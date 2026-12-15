@@ -356,3 +356,14 @@ index is invalid or the expression scratch is short. Canvas competes
 with every local pan. Other products require a gesture, a reorder handle
 or a height or transform drag binding. at_selection_gesture_carried_style
 recognizes styles that may follow the moving layer.
+
+## Admission and text promotion
+
+at_selection_style_scope writes one byte per site. Bit 0 excludes the
+authored SVG subtree and bit 1 marks sites where a glyph promotion
+affects Hyphens and TextBoxTrim. The caller lends the display projection
+and its pool, site and parent tables, boundary parents and binding bytes.
+It also lends one ID and one mark per node, the ancestor stack, promotion
+triples and the result bytes. The query returns 0 on success, 2 for
+short storage and 3 for inconsistent counts. The adapter publishes
+only a successful result.

@@ -9,6 +9,7 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import glyph_tests
 import transform_tests
 import conflict_tests
 import roster_tests
@@ -77,6 +78,9 @@ def checker():
             continue
         if "transforms" in r:
             lines.extend(transform_tests.comparison(r))
+            continue
+        if "glyph" in r:
+            lines.extend(glyph_tests.comparison(r))
             continue
         if "display_rows" in r:
             lines.extend(tier_tests.comparison(r))

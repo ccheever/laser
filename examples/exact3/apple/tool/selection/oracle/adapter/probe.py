@@ -30,6 +30,7 @@ def verify():
         (scratch / "at_viewport.in").write_bytes((parent / "viewport.rs").read_bytes())
         (scratch / "at_wake.in").write_bytes((parent / "wake.rs").read_bytes())
         (scratch / "at_transforms.in").write_bytes((parent / "transforms.rs").read_bytes())
+        (scratch / "at_glyph.in").write_bytes((parent / "glyph.rs").read_bytes())
         (scratch / "at_tier.in").write_bytes((parent / "tier.rs").read_bytes())
         (scratch / "at_kinds.in").write_bytes((parent / "kinds.rs").read_bytes())
         generated = (lib / "abi/apple_join.rs").read_text()
@@ -48,6 +49,8 @@ def verify():
             if unit == "queries":
                 src += "\n" + (parent / "adapter/conflicts.rs").read_text()
                 src = src.replace("fn gesture_carried_style(", "pub(super) fn gesture_carried_style(")
+                src += "\n" + (parent / "adapter/glyph.rs").read_text()
+                src = src.replace("fn style_scope(", "pub(super) fn style_scope(")
                 src = src.replace("fn pan_conflict(", "pub(super) fn pan_conflict(")
                 src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
                 src = src.replace("fn authored_native_hints(", "pub(super) fn authored_native_hints(")
@@ -62,7 +65,7 @@ def verify():
             for name in re.findall(r"\bfn (\w+)\(",src):
                 key = "selection_" + name
                 names.append(key)
-                result = {"pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -81,7 +84,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict, style_scope}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};

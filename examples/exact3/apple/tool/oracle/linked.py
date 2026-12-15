@@ -42,8 +42,18 @@ def install_selection(tool):
             let gesture=at_flags&1!=0;
             let reorder_handle=at_flags&2!=0;
             let competing_pan=at_flags&4!=0;
-            let (parents,promoted)=(&parents,&promoted);
 """ + source[b:]
+            source += "\n" + (adapter / "glyph.rs").read_text()
+            a = source.index("    let vectors =",source.index("pub(crate) fn style_refusals_for_product("))
+            b = source.index(setup,a)
+            c = source.index("                    let conflicts =",b)
+            d = source.index("                    let (name, carried) =",c)
+            pre = source[b:c].replace("!vectors.contains(&(*i as u32))","at_scope[*i]&1==0")
+            pre = pre.replace("            let is_input =", "            let related=at_scope[i]&2!=0;\n            let is_input =")
+            source = source[:a] + "    let at_scope=style_scope(plan,tier2);\n" + pre + """
+                    let conflicts=related && (id==StyleId::Hyphens as u32 ||
+                                               id==StyleId::TextBoxTrim as u32);
+""" + source[d:]
         target.write_text(source)
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)

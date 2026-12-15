@@ -579,3 +579,20 @@ The 85-source archive passed 2,252 replays on each native arm and Wasm.
 Both original pan tests ran through the adapter in the 125 passing
 library cases. All 13 active macOS cases passed and all 80 result
 substitutions failed. The remaining style filter still runs in Rust.
+
+## Authored SVG and glyph conflicts
+
+Admission excludes every authored SVG tree before style classification.
+This differs from presentation, where the vector compiler supplies
+accepted roots. K scans the authored kinds, reuses the descendant walk,
+then joins the promotion rows with dynamic alignment and wrap sites
+when a trim or hyphenation binding requires the check. A promoted site,
+its ancestors and its descendants conflict. A sibling alone does not.
+
+The 488 reference plans supplied 2,730 sites in each mode. Both modes
+excluded 578 sites. Enabling Tier 2 changed 90 plans, adding 260 conflicts.
+Of these, 20 lie inside excluded trees. The native boundary check tried
+short storage, wrong counts, dirty output and reuse across mode changes.
+The 86-source build passed 2,740 replays per arm and the same count on
+Wasm. The joined probe observed 976 scope calls. All 81 bypasses failed
+and the Apple and macOS filters passed 125 and 13 tests respectively.
