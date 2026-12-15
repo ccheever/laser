@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 def stage(run,s,here):
-    run('llvm-ar','rcs',s/'librigid.a',s/'rigid.o')
+    run('ar','rcs',s/'librigid.a',s/'rigid.o')
     run('python3',here/'oracle/adapter/stage.py')
 def integrate(run,s,here,game,e):
     counts={}

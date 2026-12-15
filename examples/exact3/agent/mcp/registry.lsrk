@@ -133,7 +133,7 @@ pub fn mcp_context(s: Slice[u8], epoch: u64, edit dst: Slice[u8]) -> u64:
 	let ctx=mcp_begin(s:, p: 1)
 	if not mcp_present(s:, p: ctx): return 0
 	let route=mcp_get(s:, p: ctx, key: b"active_route")
-	let bad=mcp_route(s:, route:, routes: mcp_next(s:, p: ctx), params: 0, edit dst:)
+	let bad=mcp_route(s:, route:, routes: mcp_get(s:, p: mcp_get(s:, p: mcp_next(s:, p: ctx), key: b"m"), key: b"routes"), params: 0, edit dst:)
 	if bad!=0: return bad
 	let params=mcp_get(s:, p: ctx, key: b"query_params")
 	let count=mcp_count(s:, p: params)
@@ -183,8 +183,11 @@ fn mcp_reads(s: Slice[u8], reads: u32, edit dst: Slice[u8], at: u32) -> u32:
 pub fn mcp_register(s: Slice[u8], query: bool, edit dst: Slice[u8]) -> u64:
 	facets fuel
 	let reg=mcp_begin(s:, p: 1)
-	let catalog=mcp_next(s:, p: reg)
-	let routes=mcp_next(s:, p: catalog)
+	let cfg=mcp_next(s:, p: reg)
+	var section: u32=1
+	if query: section=2
+	let catalog=mcp_section(s:, cfg:, section:)
+	let routes=mcp_get(s:, p: mcp_get(s:, p: cfg, key: b"m"), key: b"routes")
 	let name=mcp_get(s:, p: reg, key: b"name")
 	if mcp_blank(s:, p: name): return mcp_done(tag: 1, n: 0)
 	if mcp_lookup(s:, p: catalog, name:)!=0: return mcp_done(tag: 2, n: 0)
@@ -234,7 +237,7 @@ pub fn mcp_register(s: Slice[u8], query: bool, edit dst: Slice[u8]) -> u64:
 pub fn mcp_label(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	let row=mcp_begin(s:, p: 1)
-	let labels=mcp_next(s:, p: row)
+	let labels=mcp_section(s:, cfg: mcp_next(s:, p: row), section: 3)
 	var n: u32=0
 	n=mcp_put(edit dst:, at: n, text: b"[")
 	n=mcp_copy(edit dst:, at: n, s:, p: row)
@@ -280,3 +283,32 @@ pub fn mcp_display(tag: u32, msg: Slice[u8], a, b: u64, edit dst: Slice[u8]) -> 
 	n=mcp_num(edit dst:, at: n, v: b)
 	if tag!=3: n=mcp_put(edit dst:, at: n, text: b")")
 	return n
+
+// The published catalog is one canonical byte store. Its sections are
+// addressed by offsets only while a loan is active. The change request
+// is [candidate,old catalog]. Tag zero constructs [allow,id,manifest].
+fn mcp_section(s: Slice[u8], cfg, section: u32) -> u32:
+	if section==1: return mcp_get(s:, p: cfg, key: b"o")
+	if section==2: return mcp_get(s:, p: cfg, key: b"q")
+	if section==3: return mcp_get(s:, p: cfg, key: b"l")
+	return mcp_get(s:, p: cfg, key: b"c")
+
+@export_abi
+pub fn mcp_catalog(s: Slice[u8], section: u32, edit dst: Slice[u8]) -> u32:
+	let value=mcp_begin(s:, p: 1)
+	let cfg=mcp_next(s:, p: value)
+	if section==0:
+		var n=mcp_put(edit dst:, at: 0, text: b"{\"a\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: value)
+		n=mcp_put(edit dst:, at: n, text: b",\"c\":null,\"d\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: cfg)
+		n=mcp_put(edit dst:, at: n, text: b",\"l\":[],\"m\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: mcp_next(s:, p: cfg))
+		return mcp_put(edit dst:, at: n, text: b",\"o\":[],\"q\":[]}")
+	if section>4: return 0
+	let old=mcp_section(s:, cfg:, section:)
+	if old==0: return 0
+	let end=mcp_end(s:, p: old)
+	var n=mcp_put(edit dst:, at: 0, text: s.tail(cfg).take(old-cfg))
+	n=mcp_copy(edit dst:, at: n, s:, p: value)
+	return mcp_put(edit dst:, at: n, text: s.tail(end).take(mcp_end(s:, p: cfg)-end))

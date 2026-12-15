@@ -105,7 +105,9 @@ pub fn ce_restore_nav_snapshot(stage: u32, routes: bool, schema: u32, expected, 
 		if not session: return 14
 		if not table: return 15
 		return 4
-	if stage==4: return 5
+	if stage==4:
+		if not accepted: return 18
+		return 5
 	if stage==5:
 		if guard==0: return 6
 		if guard==1: return 7

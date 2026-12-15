@@ -76,10 +76,10 @@ The library counts below exclude replay code.
 
 [Evidence](evidence.json) records the Exact3 pin, compiler pin, host, joined
 library digest and replay digest. The [file inventory](coverage.csv) covers
-7,021 lines by the brief’s count, including one final empty line per file. All 27 files have integration evidence. The 13 source files and the
+6,994 lines measured with wc -l. All 27 files have integration evidence. The 13 source files and the
 example have K counterparts. The 13 test and fixture files stay Rust.
 
-The 1,707 vectors include regular and seeded refusals, all 384 truncated
+The 2,104 packets include regular and seeded refusals, all 384 truncated
 triangle lengths, motion count attacks, exact writer bytes, metadata, raw
 matrix bits, palette and PCM outputs, bundle prefixes and sixteen variants
 of the device mask. The small delivery traces use zero, one, two and eight
@@ -89,12 +89,12 @@ row progress, completion, readiness and lookup visibility. K-only checks
 also cover remaining credit and the cancellation release list. The Rust
 owner's drop is implicit. There is no Rust cancellation-event API.
 
-All 71 groups passed optimized native, forced checks with ASan and UBSan,
+All 133 groups passed optimized native, forced checks with ASan and UBSan,
 Pilot and Node wasm32. The Rust wasm example and K returned identical
 hostile and model hashes and three count refusals. Node displays the model
 hash as a signed i64. The 44 independent mutations all yielded false in
-all three native arms. Lean approved 1,213 of 2,771 library sites on each
-target. The remaining 1,558 sites limit the proof. No assembly verification
+all three native arms. Lean approved 1,222 of 2,808 library sites on each
+target. The remaining 1,586 sites limit the proof. No assembly verification
 or timing equivalence follows.
 
 For complete case coverage the stock and overlay Cargo runs use the test
@@ -108,6 +108,40 @@ messages and callbacks are exercised in native integration. The portable
 vectors cover selected operations on those inputs and compact analogues.
 They do not serialize every call made by every Rust test. A passing
 case transcript alone does not imply byte equality for unobserved fields.
+
+The corpus includes 7,266 wire corruptions grouped into 117 packets
+with competing errors. These comprise 1,012 pictures, 71 sounds,
+1,443 catalogues, 1,947 models and 2,793 animated models. There are
+also 280 length and stride decisions. The
+length tests pass counts without allocating a multi-gigabyte buffer.
+Counts that fail the u32 capacity check stop before conversion. The
+adapter recreates the Rust panic at interfaces that panic. The suite
+uses an explicit 1 MiB wasm stack. Three test functions need larger
+arrays than the 4 KiB production limit. Their aggregate array budgets
+are checked separately, including the 43,808 bytes for the complete
+compressed mip round trip.
+
+The [kmutate results](oracle/mutation-results.tsv) use seed 1 and a
+limit of 40 per file. The last run for each implementation file gave
+516 refusals in 520 attempts, with zero timeouts. The tool found no
+eligible edits in the type declarations or literal example inputs.
+Four changes were equivalent. The [reason table](mutation-survivors.tsv)
+also includes the two equivalent changes from earlier samples in
+bundle.lsrk and model_picture.lsrk. The tool reports those files as
+having no survivors on their current samples. Selection can change
+when refactoring a guard changes the list of possible edits.
+
+Each run joins the copied implementation and selects packets by file
+before compiling a single entry point. The selection is fixed before
+any fault runs. Some private-state checks supplement the packets.
+For example, a three-generation hierarchy distinguishes the nearest
+joint from the root. Truncated motion checks inspect the last span
+published, and a failed dependency admission checks the release list.
+The example-specific campaign extends a real name pool to put a count
+exactly at the end of the buffer and one byte past the end. The sweep
+omits large motion payloads above 4 KiB in its motion group. The full
+check includes them. A fault that traps counts as refused by kmutate.
+The 44 hand-written cases separately require a normal false result.
 
 Changing the array target to a producer target at first passed the
 selected test. That case already sent a producer write. The replacement
@@ -139,7 +173,7 @@ six record shapes and field tags, name and ownership metadata, skip via
 game/data, and the list id with a single supplied Facts resource. The
 shape test compares every field name and the actual encoded Shape against
 the derived Rust types. The adapter constructs the closed table of typed
-callbacks from K field tags. An extra client compares 190 output lines
+callbacks from K field tags. An extra client compares 196 output lines
 from the two libraries, including short reads, reordered or missing fields,
 shapes, compile-time uses, refusal arguments and supplied ids. The 129
 cursor vectors compare positions and refusals separately in portable K.
@@ -176,8 +210,8 @@ an invalid rectangle or a field that cannot be saved.
 ## Costs and limits
 
 The [final benchmark](oracle/final-bench.txt) again has 11 measured pairs.
-Median Rust time was 2.440 ms, K 3.424 ms and median paired excess 0.997 ms.
-The combined process high water was 2,624 KiB. Both checksums were
+Median Rust time was 6.669 ms, K 10.117 ms and median paired excess 2.297 ms.
+The combined process high water was 2,356 KiB. Both checksums were
 191147861056 in every pair. This scalar measurement includes the binding
 call and ran on a shared host. It says little about whole-game delivery.
 The linear palette lookup, repeated catalogue validation on construction,

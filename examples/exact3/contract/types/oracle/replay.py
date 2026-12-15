@@ -12,10 +12,13 @@ def codes(modules):
 def test_code(modules,tests):
     return "".join(re.sub(r"(?m)^from .*\n","",code)+"\n" for code in modules.values())+tests
 
-def check(ctx,name,modules,mutation_file,render,expected,extras=(),providers=()):
+def check(ctx,name,modules,mutation_file,render,expected,extras=(),providers=(),harvester=None):
     stage=ctx.step(name+"_rung2")
-    ctx.compile_rust(name,"--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",*extras)
-    results=ctx.run("./"+name)
+    if harvester:
+        results=harvester(ctx)
+    else:
+        ctx.compile_rust(name,"--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",*extras)
+        results=ctx.run("./"+name)
     (ctx.work/(name+".tsv")).write_text(results)
     assert Path(f"oracle/{name}.tsv").read_text()==results
     rows=list(csv.reader(results.splitlines(),delimiter="\t"))

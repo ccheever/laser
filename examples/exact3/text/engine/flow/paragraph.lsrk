@@ -13,6 +13,8 @@ record TeFlowRaw:
 record TeFlowEdge:
 	at: u32
 	item: u32
+	kind: u32
+	paint_only: u32
 
 record TeFlowTask:
 	phase: u32
@@ -74,7 +76,7 @@ fn te_flow_box(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit 
 			j.last=j.before
 		j.open_at=0xffffffff
 		if j.decorated!=0 and node==j.root: j.decorated=0
-	return edges.push(TeFlowEdge(at: rows.len, item: j.item))
+	return edges.push(TeFlowEdge(at: rows.len, item: j.item, kind: meta[0], paint_only: meta[1]))
 
 // ItemKind order is frozen in PLAN.md. Atomic payload is the place bit
 // here, since the full atomic row stays reachable through its item ID.
@@ -184,7 +186,7 @@ fn te_phase_one(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit
 					j.phase=6
 					if te_work_due(edit work: w): return 1
 				let e=edges.at(j.edge)
-				edges[j.edge]=TeFlowEdge(at: j.bytes, item: e.item)
+				edges[j.edge]=TeFlowEdge(at: j.bytes, item: e.item, kind: e.kind, paint_only: e.paint_only)
 				j.edge+=1
 				j.phase=5
 			if j.i==rows.len:

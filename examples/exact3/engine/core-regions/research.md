@@ -363,9 +363,9 @@ subsystem. A compiler change alone would not implement that owner.
 
 | File | Affected source spans | Single dependency and minimal probe |
 |---|---|---|
-| lib.rs | 30–38, 45–359, 813–928. At most 440/990 (44.4%) | A live evaluator scope owner for isolating, merging and returning active subscriptions and publishing through Turn. [read_set](repro/reads.lsrk) fails LSR1002 when the returned view may come from either root. |
-| gated.rs | 62–160, 224–239, 251–286, 348–388, 397–524. At most 320/525 (61.0%) | A single writer for Instances and suspended hook state across a child call. [invoke](repro/gate.lsrk) fails LSR1003 for two edit loans into one owner despite different indices. |
-| template.rs | 20–48, 111–401, 449–518, 568–679, 760–872, 1024–1043, 1098–1160, 1241–1269, 1290–1351. At most 789/1,429 (55.2%) | A retained frame owner spanning the compiled Core tree, window replay and evaluator. [Frame](repro/enclosing.lsrk) fails LSR1001 if a foreign caller view is retained with the program and parent offsets. |
+| lib.rs | 30–38, 45–359, 813–928. At most 440/989 (44.5%) | A live evaluator scope owner for isolating, merging and returning active subscriptions and publishing through Turn. [read_set](repro/reads.lsrk) fails LSR1002 when the returned view may come from either root. |
+| gated.rs | 62–160, 224–239, 251–286, 348–388, 397–524. At most 320/524 (61.1%) | A single writer for Instances and suspended hook state across a child call. [invoke](repro/gate.lsrk) fails LSR1003 for two edit loans into one owner despite different indices. |
+| template.rs | 20–48, 111–401, 449–518, 568–679, 760–872, 1024–1043, 1098–1160, 1241–1269, 1290–1351. At most 789/1,428 (55.3%) | A retained frame owner spanning the compiled Core tree, window replay and evaluator. [Frame](repro/enclosing.lsrk) fails LSR1001 if a foreign caller view is retained with the program and parent offsets. |
 
 [inferred] The next integration should expose a single indexed context
 store to Core and the evaluator. Keep gate state and the candidate in
@@ -558,3 +558,69 @@ reference and its ledger remain unchanged.
     app_and_declared_fixture_plans ... FAILED
     census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
     error: test failed, to rerun pass `-p exact-core-plan --test census`
+
+## Standalone audit at ff3c572c6
+
+### Work and limits
+
+[observed] The untouched starting check passed with compiler 378c10b8
+and rustc 1.100.1. The scan listed ten false alarms and zero confirmed
+changes here. The implementation uses no f32 literals. The earlier
+coverage inventory included a final empty field per file. Counting
+newlines gives 3,758 lines across the six Rust sources. The 14 K
+implementation files have 1,321 lines. The vendor and adapter stay
+outside that count.
+
+[observed] The landing bridge used to map a raw numeric run to u32
+before checking the Rust usize additions. Positive infinity saturates
+to the largest usize. Adding one then panics with overflow checks on.
+A zero length skips both additions. A range outside the old list
+prevents evaluation of the new end. Ten new Rust cases observe success,
+fallback or precisely the addition panic. The single-threaded generator
+restores its panic hook and checks the payload before it records a panic.
+K decodes the 64-bit host cast and requests the debug panic separately
+from fallback. The adapter assumes the standard debug overflow profile.
+Release overflow wrapping for unrepresentable inputs remains outside
+the supported projection. The Wasm tests use the same 64-bit oracle.
+
+[observed] The first decoder build reported LSR0105, different operand
+types u64 and u32. Keeping the shift count in u64 made both shifts
+well typed. The key reply now prioritizes failed evaluation over the
+debug ownership assertion. A checked extent validates the stride,
+count and suffix before projecting tables. The adapter returns a trap
+or fallback where the API allows one. Infallible interfaces reject an
+oversized projection explicitly. Generated bindings also check every
+slice length. Validated plan references remain an input assumption.
+
+### Runtime evidence
+
+[observed] The runner builds a second binding for the test adapter and
+records a marker only after the checked ABI returns successfully. The
+three unchanged suites reached 4, 48 and 62 distinct exports respectively.
+Their union contains 63 of 71 exports. The app-modules stream reaches
+47, including four more exports. The function inventory restricts rung
+3 to the union of the unchanged suites. It caps private helpers at 2
+even when their callers run in the integration. The record lookup
+cr_member and the nested containment test cr_contains stay at 1.
+Their private tests alone cannot show differential parity. A successful
+return establishes that the call ran. It gives no branch coverage for
+other inputs.
+
+### Paired address cost
+
+[observed] The [audit samples](oracle/address-audit.csv) repeat two
+warmups and 15 alternating rounds of 100,000 operations per arm.
+The shipping Rust control repeated at a median ratio of 0.992 with an
+IQR of 0.933–1.003. All checksums were 8,100,000.
+
+| Arm | Median ms | Median paired K ratio | Ratio IQR |
+|---|---:|---:|---:|
+| Shipping Rust | 2.585 | 10.557 | 9.844–11.071 |
+| Rust with three UTF-8 checks | 3.994 | 6.829 | 6.454–7.130 |
+| K via safe bindings | 27.160 | 1 | — |
+
+[observed] K lost all pairs against both Rust arms. Each arm reserved
+47 output bytes and K used a further 20 decimal scratch bytes. This
+measures the address path through the generated bindings. It excludes
+the adapter's count checks and does not establish integrated cost or peak
+memory. Keep the shipping implementation.

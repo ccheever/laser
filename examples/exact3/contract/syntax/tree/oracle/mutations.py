@@ -15,8 +15,14 @@ def select(code, tests):
         pending.extend(set(re.findall(r"\b\w+\b",names[n])) & names.keys() - keep)
     return "".join(unit for key,unit in names.items() if key in keep)
 seeds = [
+    ("store", "d.rows=id+1","d.rows=id","store"),
+    ("control","case_eq(a: word, b: b\"checkbox","case_eq(a: word, b: b\"CheckX","vector_"),
+    ("arms","tag==18","tag==19","vector_"),
+    ("text","scratch[a]&scratch[b]","scratch[a]|scratch[b]","vector_"),
     ("part", "dst[pos]=32", "dst[pos]=33", "failed_attribute"),
     ("state", "attr[0]!=58", "attr[0]==58", "vector_"),
+    ("spelling", "a.len>64", "a.len>=64", "vector_"),
+    ("suggest", "found=i", "found=0", "vector_"),
 ]
 if __name__=="__main__":
     with open('rejected','w') as log:

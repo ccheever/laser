@@ -43,4 +43,5 @@ for profile,config in [('default','default'),('selected','exact_typography+exact
     canvas=str('exact_canvas_draw' in config).lower()
     vectors.append(test(profile+'_drawing_selection',f'ea_drawing_selected(canvas: {canvas}, protocols: {paths})'))
     print(profile,len(active),'rows and one drawing selection')
-(s/'matrix.lsrk').write_text(Path('vendor/base/text.lsrk').read_text()+Path('oracle/matrix.lsrk').read_text()+''.join(vectors))
+assert ''.join(vectors)==Path('oracle/vectors/matrix.lsrk').read_text(), 'stock matrix changed'
+(s/'matrix.lsrk').write_text(Path('vendor/base/text.lsrk').read_text()+Path('oracle/matrix.lsrk').read_text()+''.join(vectors)+Path('oracle/matrix-limits.lsrk').read_text())

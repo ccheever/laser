@@ -281,3 +281,26 @@ The integrated catalog tests exercised these paths. The differential
 traces are a subset of the full origin suite and do not justify marking
 all the individual Rust test files replayed. The current fault counts
 cover our explicit seeds. The expanded mutation audit is pending.
+
+### Origin edit staging
+
+A K heap records the changes, unique keys and locators. Two gathers
+read only the requested primaries and positions, in order. Invalid
+changes remain pending until earlier errors have been checked. K applies
+successive edits to the staged version of each row. A batch is published
+only after conflict, width and storage charge checks. The adapter lends
+the backing store and converts ordered requests to Store calls. A
+32-trace replay checks every observed read and the entire batch of
+puts and deletes, matching entries independently of map iteration order.
+There are 24 more range traces, and 16 combinations of generation,
+stamp, and key equality. The harvest initially failed with E0425 and
+E0308 because the original module's PrimaryRecord and the library's
+PrimaryRecord are distinct types. The harness now uses the defining
+module at each boundary.
+
+The check reads both pins from the coordinator's pin commands in the
+lane and captures rustc --version. For an independent checkout set
+RUST_TREE to the Exact3 Git checkout, CARGO_TARGET_DIR to a dedicated
+scratch target, and select the pinned toolchain and Laser tools. Without
+the coordinator environment the check reads the repository commits
+from the tool and Rust checkouts.

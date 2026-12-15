@@ -68,20 +68,22 @@ torn prefix, classifies names and accounts for observed work. It advances
 seeded identity words, latches the first failure and issues the ordered
 publication requests in [core/NOTES.md](core/NOTES.md). K also derives
 the staging name from Unix bytes and handles interrupted, short and
-zero-length positioned writes. Rust still owns
+zero-length positioned writes. K decides when optional work may start,
+which created names remain after a rename or unlink, and how many bytes
+and operations to charge even on failure. Rust still owns
 the trace vectors, file model callbacks, temporary path storage, raw
 host calls, error text and the surrounding
 store and disk. The native names and fault files are partial.
 
-The 641 lines of core K use the frozen 349-line shared schema.
+The 747 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 996 |
-| Rust adapter and constant exporter | 570 |
-| K replay decoder and tests | 344 |
-| Python capture, replay, integration, measurement and runner | 721 |
+| Rust observer, oracle and benchmark | 1,110 |
+| Rust adapter and constant exporter | 656 |
+| K replay decoder and tests | 438 |
+| Python capture, replay, integration, measurement and runner | 755 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 

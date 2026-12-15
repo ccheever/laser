@@ -246,3 +246,47 @@ The compiler has no version subcommand. The driver reads the deployed
 compiler pin and records the executable hash before and after the check.
 The environment's older K_PIN disagreed with the deployment file, so
 the deployment file is authoritative on this machine.
+
+## Foundation mutation follow-up
+
+The wider kmutate sample found missing checks of private operand refusal
+values, the even overflowing local count, an empty ID at the pool end,
+a colour insertion at the start of a message, a JSON hint at the end
+and a short final repair buffer. Additional Rust examples exercise
+token boundaries with leading digits and letters and near-miss URL
+prefixes. Private checks cover the case-folding endpoints. The capacity
+guard now excludes the reserved all-ones cursor before writing, using
+a predicate testable without a 4 GiB allocation. The two operand
+survivors were both refused in the second 40-fault pass.
+[Equivalent mutations](mutation-survivors.tsv) lists redundant length,
+cursor and digit tests and a search that cannot start at zero.
+
+## Tag group
+
+The [tag study](tags/research.md) covers the literal tables, role and
+spelling traversal, diagnostics and host-transform selection. All
+implementations use the common prefix. The first differential slice
+checked 2,349 vectors. Its integrated run against the native joined
+library passed 205 default crate and 177 default dependent tests plus
+all three operand cases and both model sessions. Both default suites
+reached tag, attribute, valued, rows and role calls. Spelling needed a
+separate adapter probe. The expanded group records the subsequent
+validation and tree results separately. A source snapshot must stay
+fixed across the positive and mutation runs. One early run re-read
+a changing foundation length during mutation generation and produced
+a truncated module. The driver now captures the prefix once.
+
+## Joined library on base 004
+
+The full tag library, the combined build and the adapter input have the
+same source digest bc94c6db89239e404db15efb98bc98755e91c41898927c357a90bb7030b58f2e.
+The tag driver passed 2,581 fixtures and 61 seeded mutations. Its own
+coverage stops at rung 2. The root adapter adds rung 3 for all four
+tag files. All 205 default crate tests and 177 default dependent tests
+passed with tag, valued, role, row, validation, link and recipient calls
+observed in both. The 3 ignored width tests and 2 ignored model tests
+passed separately. One additional adapter probe reached spelling.
+The original driver has 224 three-arm and portable tests. The private
+spelling boundary case later increased both counts to 225 in separate
+replays. Five unused Rust declarations in other modules generate
+warnings because K now selects the literal descriptors.

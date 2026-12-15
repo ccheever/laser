@@ -431,6 +431,8 @@ pub fn test_ga_bank_edges() -> bool:
 	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
 	if a[14]!=1 or a[18]!=3: return false
 	if ga_bank_decode(src: b"\x01\x00\x00\x00\x01\x00\x00\x00\xff\x00\x00\x00\x00", edit buses: buses.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: e.as_mut_slice())!=472 or e[0]!=4: return false
+	// Do not let a second, truncated count replace the invalid UTF-8 offset.
+	if ga_bank_decode(src: b"\x01\x00\x00\x00\x01\x00\x00\x00\xff", edit buses: buses.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: e.as_mut_slice())!=472 or e[0]!=4: return false
 	if ga_bank_decode(src: b"\x01\x00\x00\x00\x06\x00\x00\x00\x6d\x61\x73\x74\x65\x72\x00\x00\x00\x00", edit buses: buses.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: e.as_mut_slice())!=473: return false
 	if ga_bank_decode(src: b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x78\x00\x00\x40\x1f\x00\x00\x02\x00\x00\x00\x78\x78", edit buses: buses.as_mut_slice(), edit a: small.as_mut_slice(), seed: 0, plain: false, edit info: e.as_mut_slice())!=8: return false
 	if ga_bank_decode(src: b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x78\x07\x00\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x02\x00\x00\x00\x78\x78", edit buses: buses.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: e.as_mut_slice())!=0: return false
@@ -501,6 +503,13 @@ pub fn test_ga_wave_edges() -> bool:
 	a[11]=ga_bits(0.2)
 	let noise=ga_prepare(a: a.as_slice(), p: 0, rate: 100, fade: 2, seed: 0)
 	if not ga_frame(edit f:, a: noise, pitch: 1.0, rate: 100, data: b"", voice: true) or f.noise!=270369: return false
+	// Probe the internal oscillator dispatcher with no matching wave.
+	a[1]=6
+	let unknown=ga_prepare(a: a.as_slice(), p: 0, rate: 8000, fade: 2, seed: 0)
+	f.position=0
+	f.l=0.125
+	if not ga_frame(edit f:, a: unknown, pitch: 1.0, rate: 8000, data: b"", voice: true) or f.l!=0.125: return false
+	a[1]=5
 	m[0]=100
 	m[27]=2
 	m[113]=100
