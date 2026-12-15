@@ -648,3 +648,37 @@ substituting the result name for the reply value. The probe now sets
 the name with no value for an error completion and clears the name
 after the validation check for a value delivery. Both directions are
 required to disambiguate these slots and test the epoch update.
+
+### Compiler and dependency cross-check
+
+I read the Update 7 notes after publication. The replay, positive
+control and changed control each select one file. The version 2 check
+rejects an incomplete entry and requires the expected tests to be
+complete. Pilot exhaustion is checked separately. Nested fixed arrays
+and private unsigned cases do not supply a Rust trait parameter or a
+borrow that can escape an owner. The serde, generic, callback, const and
+borrow probes still fail on 3214567e as recorded in BLOCKERS.md.
+
+The eight base files match 007. The vendored grant files and shared
+engine types match the merged tree. I retained the audited schema
+snapshot from 549c1a092f. Twenty of its 21 K files still match the
+merged schema tree. validate.lsrk has blob 3b2d428c16 at the audited
+revision. Upstream now accepts another layout in the separate
+ms_module_schema_validate entry and removes redundant nonempty checks
+on package suffixes. Door calls ms_host_support_table_generate, which
+uses ms_validate directly. The shared ms_slug_valid already refuses
+empty suffixes. This lane does not call the changed entry or require
+the new schema lease format. There is no local edit of the schema port.
+
+### Mutation results after the independent audit
+
+The final reply pass refused all 119 edits. Bytes refused 61 of 62.
+Storage and owner each refused 40 of 40. These four files account for
+260 of 261 under 3214567e. The extra bytes scratch word at line 28
+remains unread. The 16 unaffected files retain their original per-file
+records, 239 of 240 under 335a4d45 and 322 of 323 under 9d7587d8.
+Together the samples refused 821 of 824 with zero timeouts. The three
+remaining edits have individual explanations in mutation-survivors.tsv.
+The samples count compilation and execution failures. The 41 directed
+edits have a separate requirement that every changed test completes and
+fails, and its original counterpart completes and passes.
