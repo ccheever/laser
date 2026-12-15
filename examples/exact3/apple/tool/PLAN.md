@@ -138,6 +138,41 @@ with the remaining checks in order. A failed manifest read returns its
 own refusal before requesting haptics. This boundary lets the admission
 writer replay both completions before the haptics body lands.
 
+### Window policy, capture and origin
+
+The windows writer can begin with route lists, session hooks, owner
+policy and motion. The plan owner lends the plan and style columns for
+one call. Return all AtOwnerPolicy flags in field order. The window
+emitter borrows the window-host, ABI, styled, resident and split flags,
+ordered split quadruples, and ordered pairs of route ID and detent word
+spans. Append only to its own output. The effect emitter consumes the
+scroll_edge, refresh and motion fields of AtSwiftHooks.
+
+For the window and scroll fixtures, capture takes a plan plus clock,
+scroll, companion and dialog booleans. The caller lends the window
+decision as the scroll bit where the original test does so. Capture
+publishes an optional AtCapturedInputs handle. Sharing borrows it and
+AtCommands with reveal set from element_scroll. Capture retains the
+descriptor until the last emitter finishes. For fixtures that also
+call admission, pass the original directory and compile-only flag.
+Return success or the ordered AtIosAdmissionRefusal list separately.
+Until those writers publish their functions, record their completions
+as fixtures. A recorded provider answer does not cover its body.
+
+The origin writer can start with account selection, target dispatch
+and product recipes. The compiler provider supplies either an ordinary
+plan and map, or a collection plan, map and envelope. Preserve target
+check failures before dispatch. Borrow the source path, map and
+AtOriginTarget. A standalone payload holds the app directory and
+compile-only bit. The resident and core tags have no payload.
+Selection accepts the original envelope at at_selection_wire_origin
+and at_selection_wire_origin_registry. On success origin owns AtOrigin
+and its envelope, optional source range, AtOriginCollection and optional
+account record. Keep those handles live through the link job. Return
+the ordinary plan with no origin handle on the ordinary branch.
+The account field fixture lends AtFieldEntries with the selected view
+prefix to capture. Record provider completions separately until joined.
+
 ## Writer order and calls
 
 Read each row with its exact source and test paths in GROUPS.tsv.

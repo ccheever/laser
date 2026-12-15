@@ -18,8 +18,8 @@ Four source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
 is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
-other 257 paths and 111,891 lines are assigned to 32 open groups, 15
-marked ready. Diagnostics, symbols and seeds have implementations.
+other 257 paths and 111,891 lines are assigned to 32 open groups, 17
+marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
 Admission can use the haptics completion in PLAN.md. Catalogue can begin
 with its store and the frozen host artifact handoff. Discovery and
 verification still require the catalogue input provider.

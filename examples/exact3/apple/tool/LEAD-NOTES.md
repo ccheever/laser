@@ -97,6 +97,20 @@ Both pan cases pass with at_selection_pan_conflict and
 at_selection_gesture_carried_style. Selection now publishes the final
 style, pan and invalid-handle rows in product order.
 
+## windows
+
+Ready on the window handoff in PLAN.md. Use the selection exports for
+style reads, literal values and scroll policy. Route ordering, owner
+flags, source attachment and hook emission can run independently of
+capture. Keep the sharing and admission assertions in the cross-checks.
+
+## origin
+
+Ready on the origin handoff in PLAN.md. The envelope and registry calls
+are in selection/README.md. The joined comparison includes all six
+origin registry cases and 13 account-origin tests. Preserve the
+source-range and account failures before any product selection.
+
 ## catalogue
 
 Ready on the frozen handoff in PLAN.md. The store and host artifact
