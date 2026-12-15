@@ -1,0 +1,25 @@
+// Borrow decoded top-level fields in map order. Each pair of exclusive
+// offsets ends the key and its string value. A non-string has no bytes.
+@export_abi
+pub fn xtc_archive_pin(data: Slice[u8], ends: Slice[u32], strings: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if (ends.len&1)!=0 or ends.len/2!=strings.len or dst.len<64: return 255
+	var pos: u32=0
+	var valid=false
+	var hash: u32=0
+	for i in 0..<strings.len:
+		let mid=ends[2*i]
+		let end=ends[2*i+1]
+		if mid<pos or mid>end or end>data.len or strings[i]>1: return 255
+		if mid-pos==9 and data.eq_at(pos,b"toolchain"):
+			valid=false
+			if strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:"):
+				hash=mid+7
+				valid=xtc_archive_hex(s: data.tail(hash).take(64),n: 64)
+		pos=end
+	if pos!=data.len: return 255
+	if not valid:
+		return xtc_archive_put(edit dst:,pos: 0,text: b"set app.json toolchain to sha256:<hash>")
+	for i in 0..<64:
+		dst[i]=data[hash+i]
+	return 0

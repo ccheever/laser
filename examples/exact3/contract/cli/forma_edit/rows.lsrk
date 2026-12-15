@@ -73,10 +73,15 @@ pub fn cli_edit(text, value: Slice[u8], start,end: u32, edit dst: Slice[u8]) -> 
 	if base_validate(text)!=as_u64(text.len) or base_validate(value)!=as_u64(value.len): return -2
 	if end<start or not cli_fe_boundary(s: text, i: start) or not cli_fe_boundary(s: text, i: end): return -2
 	let size=as_u64(text.len-(end-start))+as_u64(value.len)
-	if size>0xffffffff: return -3
-	if size>as_u64(dst.len): return -1
+	let code=cli_fe_replace_size(size:, capacity: dst.len)
+	if code!=0: return code
 	var w=CliFeWriter(n: 0, status: 0)
 	let _=cli_fe_put(edit w:, edit dst:, bytes: text.take(start))
 	let _=cli_fe_put(edit w:, edit dst:, bytes: value)
 	let _=cli_fe_put(edit w:, edit dst:, bytes: text.tail(end))
 	return cli_fe_done(w)
+
+fn cli_fe_replace_size(size: u64, capacity: u32) -> i64:
+	if size>0xffffffff: return -3
+	if size>as_u64(capacity): return -1
+	return 0

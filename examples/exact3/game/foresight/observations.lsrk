@@ -1,0 +1,40 @@
+// Stable index by (entity index, generation) and original slot. Only the
+// final slot for a repeated key is live, matching collect into a BTreeMap.
+@export_abi
+pub fn fs_index(keys: Slice[u64],edit order: MutSlice[u32],edit used: MutSlice[u8]) -> bool:
+	if order.len!=keys.len or used.len!=keys.len: return false
+	if not base_sort64(keys:,edit p: order): return false
+	for i in 0..<keys.len:
+		let j=order[i]
+		used[j]=0
+		if i+1<keys.len and keys[j]==keys[order[i+1]]: used[j]=1
+	return true
+
+// Known keys skip the opaque equality callback. A missing key requests
+// insertion, otherwise return the one live slot and consume it.
+@export_abi
+pub fn fs_probe(key: u64,known,keys: Slice[u64],order: Slice[u32],edit used: MutSlice[u8]) -> u64:
+	if fs_known(key:,keys: known): return 0x100000000
+	if order.len!=keys.len or used.len!=keys.len: return 0xffffffff
+	if keys.len<=1: return as_u64(fs_match(key:,keys:,edit used:))
+	var end=keys.len
+	if key!=0xffffffffffffffff:
+		let after=base_lower64(keys:,p: order,key: key+1)
+		if after<0: return 0xffffffff
+		end=as_u32(after)
+	if end==0: return 0xffffffff
+	let j=order[end-1]
+	if j>=keys.len or keys[j]!=key or used[j]!=0: return 0xffffffff
+	used[j]=1
+	return as_u64(j)
+
+// Only B observations left after A has been consumed can create new rows.
+@export_abi
+pub fn fs_remaining(other: Slice[u64],used: Slice[u8],tick: u64,edit keys: MutSlice[u64],edit ticks: MutSlice[u64],count: u32) -> u32:
+	if other.len!=used.len or count>keys.len or count>ticks.len: return 0xffffffff
+	var n=count
+	for i in 0..<other.len:
+		if used[i]==0:
+			n=fs_remember(key: other[i],tick:,edit keys:,edit ticks:,count: n)
+			if n==0xffffffff: return n
+	return n
