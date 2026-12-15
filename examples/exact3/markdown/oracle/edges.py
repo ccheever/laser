@@ -9,8 +9,7 @@ from pathlib import Path
 def check_edges():
     raw=D/'edges.fixtures'
     raw.write_bytes(b'')
-    libs=list((Path(os.environ['CARGO_TARGET_DIR'])/'release/deps').glob('libexact_markdown*.rlib'))
-    lib=max(libs, key=lambda path:path.stat().st_mtime_ns)
+    lib=(D/'rlib').read_text()
     subprocess.run(['rustc','--edition','2021','--test','-O','oracle/edges.rs',
                     '--extern',f'exact_markdown={lib}','-o',D/'edges'],check=True)
     subprocess.run([D/'edges','--exact','edges'],env=dict(os.environ,LOG=str(raw)),check=True)
