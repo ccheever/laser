@@ -10,6 +10,7 @@ from fixtures import harvest_fixtures
 
 sys.path.insert(0, "oracle")
 import check as c
+from growth import scaled_growth
 
 
 def cases(rows):
@@ -35,12 +36,14 @@ def replay(rows):
     # checks belong to the targeted suite and run once in the Wasm join.
     phase = Path("oracle/phase_replay.lsrk").read_text().split("// Eight hash")[0]
     base = c.source() + c.native() + edges + Path("oracle/replay.lsrk").read_text()
-    stock = "\n".join(cases(rows))
+    limits = scaled_growth() + Path("oracle/stock/limits.lsrk").read_text()
+    private = limits.count("pub fn test_gd_")
+    stock = limits + "\n".join(cases(rows))
     src = c.work / "stock.lsrk"
     src.write_text(base + phase + stock)
     result = json.loads(c.run(c.laser, "test", src, "--json"))
     print(result, flush=True)
-    assert result["ok"] and result["passed"] == len(rows) and not result["fuel_exhausted"]
+    assert result["ok"] and result["passed"] == len(rows) + private and not result["fuel_exhausted"]
     assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
 
     # Use the same functions on Wasm, including occupancy and allocation
@@ -50,7 +53,7 @@ def replay(rows):
     tests = tests.replace("test_gd_", "test_gd_targeted_")
     suite = c.phase_helpers() + tests + stock
     count = suite.count("pub fn test_gd_")
-    assert count == len(targeted) + len(rows) + 2
+    assert count == len(targeted) + len(rows) + private + 2
     src.write_text(base + suite.replace("pub fn test_gd_", "pub fn gd_check_"))
     wasm = c.work / "stock.wasm"
     c.run(c.laser, "build", src, "--target=wasm32", "--lean", "--release", "-o", wasm)
@@ -72,7 +75,12 @@ def main():
     raw = ("\n".join(rows) + "\n").encode()
     assert gzip.decompress((here / "vectors.txt.gz").read_bytes()) == raw
     data["sha256"] = hashlib.sha256(raw).hexdigest()
-    data.update(replay(rows))
+    binary = c.work / "boundaries"
+    c.run("rustc", c.root / here / "boundaries.rs", *c.harness(), "-o", binary, cwd=c.rust)
+    fresh = c.run(binary)
+    assert fresh == (here / "boundaries.txt").read_text()
+    data["repeat_boundaries"] = len(fresh.splitlines())
+    data.update(replay(rows + fresh.splitlines()))
     (here / "evidence.json").write_text(json.dumps(data, indent=2) + "\n")
 
 

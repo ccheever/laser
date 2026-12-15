@@ -1,0 +1,126 @@
+// The public repeat operation selects the axis before asking for geometry.
+pub fn test_gd_repeat_axis_boundary() -> bool:
+	return gd_repeat_needs_geometry(axis: 1, present: 1) and not gd_repeat_needs_geometry(axis: 2, present: 1) and not gd_repeat_needs_geometry(axis: 0, present: 0)
+
+// Exercise growth and each of the two allocation refusals independently.
+pub fn test_gd_cell_storage() -> bool:
+	facets fuel
+	var slots: Arena[u32]=arena_new(0)
+	var words: Arena[GdCellWord]=arena_new(0)
+	var store=GdCellStore(wide: 0, clearing: false)
+	for j in 0..<9:
+		if not gd_cell_set(edit store:, edit slots:, edit words:, c: 64, r: j): return false
+	if slots.len!=16 or store.wide!=9: return false
+	for j in 0..<9:
+		if not gd_cell_contains(slots:, words:, c: 64, r: j): return false
+	var short: Arena[u32]=arena_new(28)
+	var empty: Arena[GdCellWord]=arena_new(0)
+	var fresh=GdCellStore(wide: 0, clearing: false)
+	if gd_cell_set(edit store: fresh, edit slots: short, edit words: empty, c: 0, r: 0): return false
+	if empty.len!=0: return false
+	var full: Arena[u32]=arena_new(32)
+	var tiny: Arena[GdCellWord]=arena_new(1)
+	if gd_cell_set(edit store: fresh, edit slots: full, edit words: tiny, c: 64, r: 0): return false
+	return tiny.len==0 and fresh.wide==0
+
+// The first cell checks both extents. A continuation positioned in the
+// middle of a row has already consumed that check.
+pub fn test_gd_cell_resume_limit() -> bool:
+	facets fuel
+	var slots: Arena[u32]=arena_new(0)
+	var words: Arena[GdCellWord]=arena_new(0)
+	let store=GdCellStore(wide: 0, clearing: false)
+	let s=GdScan(first_i: 0, first_b: 0, end_i: 1, end_b: 1, span_i: 2, span_b: 1, maximum: 1, column_flow: false, auto_group: false, locked: false)
+	var p=GdCandidate(col: 0, row: 0, x: 0, y: 0)
+	if gd_cells_probe(store:, slots:, words:, s:, edit p:)!=2: return false
+	p.x=1
+	return gd_cells_probe(store:, slots:, words:, s:, edit p:)==1
+
+fn gd_audit_child(s: GdPlaceState, data: Slice[u64], expected: u32, span: i64) -> bool:
+	facets fuel
+	var state=s
+	var entries: Arena[GdPlaceEntry]=arena_new(0)
+	var oof: Arena[u64]=arena_new(0)
+	var heap: Arena[GdRank]=arena_new(0)
+	var zeros: Arena[u32]=arena_new(0)
+	let status=gd_place_gather(edit s: state, data:, edit entries:, edit oof:, edit heap:, edit zeros:)
+	return expected==status and state.auto_span==span
+
+pub fn test_gd_child_loan() -> bool:
+	facets fuel
+	let row=gd_place_new(i: 0, b: 0, maximum: 3, column: false, dense: false)
+	let col=gd_place_new(i: 0, b: 0, maximum: 3, column: true, dense: false)
+	var data: FixedArray[u64,13]=fixed_new()
+	data[0]=2
+	data[5]=2
+	data[6]=3
+	data[9]=2
+	data[10]=2
+	if not gd_audit_child(s: row, data: data.as_slice(), expected: 0, span: 3): return false
+	if not gd_audit_child(s: col, data: data.as_slice(), expected: 0, span: 2): return false
+	data[6]=4
+	if not gd_audit_child(s: row, data: data.as_slice(), expected: 2, span: 0): return false
+	data[0]=3
+	if not gd_audit_child(s: row, data: data.as_slice(), expected: 3, span: 0): return false
+	return gd_audit_child(s: row, data: data.as_slice().take(0), expected: 3, span: 0)
+
+pub fn test_gd_lock_does_not_retreat() -> bool:
+	facets fuel
+	var table: Arena[u32]=arena_new(0)
+	var values: Arena[GdCursorValue]=arena_new(0)
+	var s=gd_place_new(i: 0, b: 0, maximum: 12, column: false, dense: false)
+	let key=gd_cursor_line(kind: GD_CURSOR_LOCK, line: 1)
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: 3, major: 0): return false
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: 7, major: 0): return false
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: 4, major: 0): return false
+	let v=values.at(0)
+	return v.minor==7 and s.cursors==1 and values.len==1
+
+pub fn test_gd_span_waits_for_auto_group() -> bool:
+	var s=gd_place_new(i: 0, b: 0, maximum: 3, column: false, dense: false)
+	s.auto_span=3
+	if gd_place_group(edit s:)!=0 or s.end_i!=0: return false
+	return gd_place_group(edit s:)==0 and s.end_i==3
+
+// Additional instances of the grow routines have a ceiling of eight.
+// The initial table can double once. Further growth must refuse cleanly.
+pub fn test_gd_growth_at_limit() -> bool:
+	facets fuel
+	var slots: Arena[u32]=arena_new(0)
+	var words: Arena[GdCellWord]=arena_new(0)
+	var table: Arena[u32]=arena_new(0)
+	var values: Arena[GdCursorValue]=arena_new(0)
+	for j in 0..<2:
+		if not gd_scaled_cell_rehash(edit slots:, edit words:): return false
+		if not gd_scaled_cursor_grow(edit table:, edit values:): return false
+	if gd_scaled_cell_rehash(edit slots:, edit words:): return false
+	if gd_scaled_cursor_grow(edit table:, edit values:): return false
+	return table.len==16 and slots.len==16
+
+// A sparse walk ignores a saved dense key. A bad phase must discard the
+// draft instead of falling through to the lock-row operation.
+pub fn test_gd_sparse_and_invalid_phase() -> bool:
+	facets fuel
+	var s=gd_place_new(i: 3, b: 3, maximum: 6, column: false, dense: false)
+	var entries: Arena[GdPlaceEntry]=arena_new(0)
+	var oof: Arena[u64]=arena_new(0)
+	var heap: Arena[GdRank]=arena_new(0)
+	var zeros: Arena[u32]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	var table: Arena[u32]=arena_new(0)
+	var values: Arena[GdCursorValue]=arena_new(0)
+	var store=GdCellStore(wide: 0, clearing: false)
+	var slots: Arena[u32]=arena_new(0)
+	var words: Arena[GdCellWord]=arena_new(0)
+	var data: FixedArray[u64,13]=fixed_new()
+	data[0]=2
+	if gd_place_gather(edit s:, data: data.as_slice(), edit entries:, edit oof:, edit heap:, edit zeros:)!=0: return false
+	let entry=entries.at(0)
+	let key=gd_dense_key(column: false, item: entry.item)
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: 2, major: 2): return false
+	s.group=2
+	let _=gd_place_start(edit s:, edit entries:, id: 1, table:, values:)
+	let p=s.candidate
+	if p.col!=0 or p.row!=0: return false
+	s.phase=99
+	return gd_place_step(edit s:, data: data.as_slice(), edit entries:, edit oof:, edit heap:, edit zeros:, edit order:, edit table:, edit values:, edit store:, edit slots:, edit words:)==3
