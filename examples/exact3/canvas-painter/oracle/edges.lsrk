@@ -320,7 +320,13 @@ pub fn test_cp_verb_limits() -> bool:
 	if not cp_line_to(edit verbs:,tag: 0,p: bad) or verbs.len!=0: return false
 	let box=cp_Box(x: gp_zero,y: gp_zero,w: gp_one,h: gp_one)
 	if cp_rect(edit verbs:,box:,stroke: true): return false
-	return not cp_circle(edit verbs:,x: gp_one,y: gp_one,r: gp_one)
+	if cp_circle(edit verbs:,x: gp_one,y: gp_one,r: gp_one): return false
+	// Allow the initial Move, then refuse the first Line.
+	var rect: Arena[gp_Verb]=arena_new(32)
+	var circle: Arena[gp_Verb]=arena_new(32)
+	if cp_rect(edit verbs: rect,box:,stroke: false) or rect.len!=1: return false
+	if cp_circle(edit verbs: circle,x: gp_one,y: gp_one,r: gp_one): return false
+	return circle.len==1
 
 pub fn test_cp_run_limits() -> bool:
 	facets no_gc, fuel
@@ -648,4 +654,10 @@ pub fn test_cp_edge_loan() -> bool:
 	if not cs.push(gp_Contour(start: 0,end: 2,closed: true)): return false
 	var left: u64=4
 	var edges: Arena[cp_Edge]=arena_new(1)
+	// Even a contour with no edges needs the path header.
+	var empty: Arena[gp_Contour]=arena_new(0)
+	var small: FixedArray[u64,303]=fixed_new()
+	if cp_new(edit h: small.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	if cp_aliased(edit h: small.as_mut_slice(),pts:,cs: empty,edit left:,edit edges:)!=cp_GROW: return false
+	if small[24]!=304 or small[0]!=300 or left!=4: return false
 	return cp_aliased(edit h: h.as_mut_slice(),pts:,cs:,edit left:,edit edges:)==90 and edges.len==0 and left==4
