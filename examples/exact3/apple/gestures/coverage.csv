@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/src/gestures.rs,1500,src,partial,1,bridge.lsrk,Lifecycle projection only. Pointer batches replayed. Mutation checks pending
+apple/src/gestures.rs,1500,src,partial,1,bridge.lsrk queues.lsrk snapshot.lsrk reorder.lsrk,Lean bridge with typed host storage. Four isolated integration cases passed. Full comparison pending

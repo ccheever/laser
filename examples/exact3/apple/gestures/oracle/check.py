@@ -12,7 +12,10 @@ def run(*args,cwd=root,**options):
     cmd=shlex.join(map(str,args)).replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR').replace(laser,'$LASER').replace(str(root),'.')
     print(cmd,flush=True)
     report["commands"].append(cmd)
-    return subprocess.check_output(args,cwd=cwd,text=True,**options)
+    p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,**options)
+    if p.returncode: print(p.stdout[:2400],flush=True)
+    p.check_returncode()
+    return p.stdout
 
 def stock():
     quick=target/"gesture-quick"
@@ -43,11 +46,13 @@ def replay(vectors):
 
 def main():
     report["rustc"]=run("rustc","--version").strip()
-    source=Path("bridge.lsrk").read_text()
+    shutil.copyfile("../types.lsrk",d/"types.lsrk")
+    source='from "types.lsrk" import AppleGesture, AppleRequest, AppleCompletion, AppleProgress, AppleReorderRow\n'+"\n".join(Path(f).read_text() for f in Path("join").read_text().splitlines())
     src=d/"gestures.lsrk"
     src.write_text(source)
     v=json.loads(run(laser,"verify",src,"--lean","--json"))
-    report["rung1"]=v
+    assert v["lean_certify_ok"]
+    report["rung1"]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
     run(laser,"build",src,"--release","--lean","--emit-abi",d,"--static-lib",d/"libgestures.a","--json")
     if env.get("APPLE_LIBRARIES"): Path(env["APPLE_LIBRARIES"]).write_text(str(d/"libgestures.a")+"\n")
     if sys.argv[1:]==["build"]: return
