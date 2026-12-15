@@ -20,7 +20,8 @@ Run `./check.sh` from this directory with the environment below.
 Use `./check.sh build` for just the two Lean gates and release builds,
 `./check.sh bench` for the paired scan samples and `./oracle/audit.sh`
 for a separate kmutate pass. The audit samples two generated faults from
-each implementation file. Increase TREE_FAULTS for a wider sample.
+each implementation file and each K file in oracle/adapter. Increase
+TREE_FAULTS for a wider sample.
 A content hash avoids rerunning an identical passing replay within the
 audit. The main gate always regenerates Rust observations and compares
 them with the committed vectors. It writes answers.txt, reach.tsv and
@@ -72,7 +73,7 @@ present=false. The state row is partial while Rust formats the six
 nested values. The packed same-session comparator is a separate API.
 
 The adapter directory contains 1,529 lines including its K wire codecs
-and bypass probes. The other oracle files contain 2,192 lines of harness
+and bypass probes. The other oracle files contain 2,436 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 
@@ -87,8 +88,8 @@ an uncalled entry fails the gate. The stock suites use bindings without these ho
 
 A separate diagnostic build exports a driver for every case from both
 K suites. It records function entry in a copy of the generated native C
-and checks every answer again. A missing function from SOURCES fails
-the gate. This measures direct K replay. The adapter bypass controls
+and checks every answer again. A missing entry from SOURCES or the three K files in
+oracle/adapter fails the gate. This measures direct K replay. The adapter bypass controls
 separately establish which K entries the Rust driver uses.
 
 The method probe separately arms a named K entry for each LayoutTree

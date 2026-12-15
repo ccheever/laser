@@ -6,7 +6,9 @@ import run_tree as tree
 
 def measure():
     owned={}
-    for name in Path("SOURCES").read_text().split():
+    files=Path("SOURCES").read_text().split()
+    codecs=sorted(str(p) for p in Path("oracle/adapter").glob("*.lsrk"))
+    for name in files+codecs:
         for fn in re.findall(r"^(?:pub )?fn (\w+)\(",Path(name).read_text(),re.M):
             assert fn not in owned
             owned[fn]=name
@@ -49,7 +51,9 @@ int main(void) {{
     rows.extend(f"{file}\t{name}\t{int(name in hits)}" for name,file in owned.items())
     (tree.out/"reach.tsv").write_text("\n".join(rows)+"\n")
     print(len(hits),"of",len(owned),"functions entered. Absent from direct replay",sorted(owned.keys()-hits))
-    return dict(entered=len(hits),functions=len(owned),absent=sorted(owned.keys()-hits))
+    return dict(entered=len(hits),functions=len(owned),absent=sorted(owned.keys()-hits),
+                production=sum(file in files for file in owned.values()),
+                adapter=sum(file in codecs for file in owned.values()))
 
 
 if __name__=="__main__":
