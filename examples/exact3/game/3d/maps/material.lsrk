@@ -1,0 +1,42 @@
+// Build the surface and vertex expansions separately. The second
+// vertex strips overrides and uses the reserved missing payload.
+fn g3_map_vertices(src: Slice[u8], used: u32, edit dst: Slice[u8], edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	let first=gd_find(src:, pat: b"@vertex\nfn lit_vertex")
+	let end=gd_find(src:, pat: b"\nfn lit_det")
+	if first==GD_NONE or end==GD_NONE or end<first: return GD_NONE
+	let body=src.take(end).tail(first)
+	var n=gd_replace(edit dst: a, src: body, pat: b"lit_vertex", to: b"model_vertex")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"@builtin(instance_index)", to: b"@location(3) uv: vec2f, @builtin(instance_index)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"out.material = record.payload;", to: b"out.material = record.word0;\n    out.over = select(0u, record.payload, (record.word1 & 0x80000000u) != 0u);\n    out.uv = uv;")
+	if n==GD_NONE: return GD_NONE
+	let at=gd_copy(edit dst:, at: used, src: a.take(n))
+	if at==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"model_vertex", to: b"model_missing_vertex")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"out.material = record.word0;", to: b"out.material = 1u;")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"out.over = select(0u, record.payload, (record.word1 & 0x80000000u) != 0u);", to: b"out.over = 0u;")
+	if n==GD_NONE: return GD_NONE
+	return gd_copy(edit dst:, at:, src: c.take(n))
+
+@export_abi
+pub fn g3_model_draw_text(src, model, sampling: Slice[u8], edit dst: Slice[u8], edit a: Slice[u8], edit c: Slice[u8]) -> u32:
+	facets fuel
+	var n=gd_replace(edit dst: a, src:, pat: b"@location(3) @interpolate(flat) material: u32,", to: b"@location(3) @interpolate(flat) material: u32,\n    @location(4) uv: vec2f,\n    @location(5) @interpolate(flat) over: u32,")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"let m = lit_payloads[in.material].v;", to: b"let m = model_surface(in);")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"let base = m[0].rgb * in.colour.rgb;", to: b"let base = m[0].rgb * in.colour.rgb * model_picture(in).rgb;")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: c, src: a.take(n), pat: b"let n = lit_normal(in, front);", to: b"let n = model_normal(in, front, m[5].x, m[6].x);")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: a, src: c.take(n), pat: b"c += ambient * l[4].w;", to: b"c += ambient * l[4].w * m[5].w;")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst:, src: a.take(n), pat: b"lit_payloads[in.material].v[0].a", to: b"model_material(in)[0].a * model_picture(in).a")
+	if n==GD_NONE: return GD_NONE
+	n=g3_map_vertices(src:, used: n, edit dst:, edit a:, edit c:)
+	n=gd_copy(edit dst:, at: n, src: model)
+	return gd_copy(edit dst:, at: n, src: sampling)

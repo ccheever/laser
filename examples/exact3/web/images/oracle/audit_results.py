@@ -7,7 +7,7 @@ def retry(work,r):
     import subprocess, sys, tempfile, shutil
     cmd=[sys.executable,'-B',str(Path('oracle/mutant.py').resolve())]
     p=Path(r['file'])
-    source=Path('plan')/p if p.name=='resource.lsrk' else p
+    source=Path('plan')/p if p.name in ('resource.lsrk','stream.lsrk') else p
     lines=source.read_text().splitlines(keepends=True)
     index=int(r['line'])-1
     line=lines[index]
@@ -15,7 +15,7 @@ def retry(work,r):
     assert was in line
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         root=Path(tmp)
-        for f in Path('order').read_text().split()+['order','oracle/state.lsrk','plan/resource.lsrk']:
+        for f in Path('order').read_text().split()+['order','oracle/state.lsrk','plan/resource.lsrk','plan/stream.lsrk']:
             shutil.copyfile(f,root/Path(f).name)
         for at in [-1]+[i for i in range(len(line)) if line.startswith(was,i)]:
             if at>=0:
@@ -35,7 +35,7 @@ def audit(work,files):
     summary={}
     for file in files:
         p=Path(file+'.lsrk')
-        if file=='resource': p=Path('plan')/p
+        if file in ('resource','stream'): p=Path('plan')/p
         data=rows(work/(file+'.tsv'))
         text=p.read_text().splitlines()
         assert len(data)==40
@@ -75,6 +75,11 @@ def original_tests(work):
             source=source[source.index(start):]
             assert linked.endswith(source),path
         checks[str(path)]=hashlib.sha256(source).hexdigest()
+    path=Path('contract/lower/src/images.rs')
+    source=(rust/path).read_bytes()
+    tests=source[source.index(b'#[cfg(test)]\npub(crate) mod tests'):]
+    assert (copy/path).read_bytes().endswith(tests)
+    checks[str(path)]=hashlib.sha256(tests).hexdigest()
     return checks
 
 def check_trace(stage):
@@ -85,7 +90,11 @@ def check_trace(stage):
         return {r[0] for r in records},{r[-1] for r in records}
     names,api=entries(unit)
     required={'collect','dims','inspect','install','media','policy','row','url_for','urls','walk'}
-    assert required|{'decode'}<=api and len(names)>=9
+    assert required|{'decode','hint'}<=api and len(names)>=10
+    hints=[n for n in names if 'image_hint_tests::' in n]
+    assert len(hints)==4
+    assert all('cl_images_check_value' in stage['binding_calls'][n] for n in hints)
+    stage['hint_cases']=sorted(hints)
     calls,api=entries(root)
     assert required<=api and len(calls)==5
     assert all(root['observed'].get(name+chr(9)+'collect',0)>0 for name in calls)
@@ -108,7 +117,7 @@ def assemble(work,integrated=True):
     assert faults['seeds']['refused']==[f[0] for f in requested]
     out['rung2']['commands'].extend(['./check.sh seeds','./check.sh mutations'])
     out['rung2']['refused']=faults['seeds']['refused']
-    out['rung2']['kmutate']=dict(seed=41,files=audit(work/'mutations',['resource']+[f[:-5] for f in files if f!='imports.lsrk']))
+    out['rung2']['kmutate']=dict(seed=41,files=audit(work/'mutations',['resource','stream']+[f[:-5] for f in files if f!='imports.lsrk']))
     assert out['rung1']['plan']==whole['rung1']['plan']
     if not integrated:
         Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')

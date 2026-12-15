@@ -6,6 +6,7 @@ fn wake_record(p:&Plan,encoded:bool) {
     let v=views::project(p);
     let t=views::bytecode::Tables::new(p);
     let sources=encoded.then(|| {
+        typed_case(p,None);
         let data=p.encode();
         let names=app_sources(&data).unwrap();
         let result=required_links(&data);
@@ -57,8 +58,25 @@ fn wake_cases(bound:&Plan) {
         let path=exact_apple_tool::root().join(format!("apps/{app}/app.contract"));
         wake_record(&contract::compile_path(&path).unwrap(),true);
     }
-    for bytes in include!("at_link_plans.in") {
+    for (path,clock) in include!("at_clocks.in").into_iter().zip([false,false,true,true]) {
+        let plan=contract::compile_path(std::path::Path::new(path)).unwrap();
+        // Emit the observed value before checking the fixture. A
+        // disabled adapter must disagree with the recorded vector.
+        wake_record(&plan,true);
+        assert_eq!(selection::clock(&plan),clock,"{path}");
+    }
+    // Replay the selection inputs even if an ignored archive test
+    // stops in a toolchain step before it calls the row emitter.
+    let root=exact_apple_tool::root();
+    let hello=contract::compile_path(&root.join("apps/hello/app.contract")).unwrap().encode();
+    for bytes in std::iter::once(hello).chain(include!("at_link_plans.in")) {
+        let rows=required_rows(&required_links(&bytes).unwrap());
+        registry_record(&rows,false,0,0,false,false);
         wake_record(&Plan::decode(&bytes).unwrap(),true);
+    }
+    let fixture=root.join("apple/tool/tests/canvas");
+    for name in ["resident/app.contract","retired-wake.contract"] {
+        wake_record(&contract::compile_path(&fixture.join(name)).unwrap(),true);
     }
     wake_record(&include!("at_credential.in"),true);
     for (k,v) in [("AuThOrIzAtIoN","test"),("cOOkIe","test"),("X-Example","test{secret:ref}"),
@@ -207,4 +225,39 @@ fn wake_cases(bound:&Plan) {
     *p.nodes.to_mut()=vec![head;128];
     p.handlers.clear();
     wake_record(&p,false);
+}
+
+// Record the admitted plan projection separately from the byte path.
+// Development admission can provide plans the shipping reader refuses.
+fn typed_case(p:&Plan,opened:Option<&exact_plan::collection::CollectionPlan>) {
+    let t=views::bytecode::Tables::new(p);
+    let (counts, columns)=views::code_columns(p);
+    let pairs=&t.p[t.p[26] as usize..t.p[27] as usize];
+    println!("{}",json!({"unit_counts":counts,"unit_columns":columns,"unit_answer":pairs}));
+    let headers:Vec<_>=p.fetches.iter().flat_map(|r|[r.headers.start,r.headers.len]).collect();
+    let parts:Vec<_>=p.fetch_parts.iter().flat_map(|r|[r.name.0,r.value.0]).collect();
+    let sites:Vec<_>=opened.into_iter().flat_map(|o|o.declaration().sites.iter())
+        .flat_map(|s|[s.argument.offset,s.argument.len]).collect();
+    let collection=opened.map(|opened|{
+    let plan=opened.plan();
+    let d=opened.declaration();
+    let r=d.served.as_ref();
+    let operations:Vec<_>=d.sites.iter().map(|site|site.operation as u8).collect();
+    let columns=[d.key.0,d.authority as u32,u32::from(r.is_some()),r.map_or(0,|s|s.source.0),
+                 r.and_then(|s|s.second_key).map_or(u32::MAX,|v|v.0),
+                 r.map_or(0,|s|s.field_pointers.len() as u32),u32::from(opened.paging().is_some())];
+    let flags=[d.has_mapped_fields(),d.has_composite_key(),d.is_in_served_order(),d.has_projected_order(),
+               opened.paging().is_some(),exact_engine_origin::notebook_write_stamps(opened),r.is_some()];
+    let facts:u32=flags.into_iter().enumerate().map(|(j,b)|u32::from(b)<<j).sum();
+    json!({"columns":columns,"application":hex(plan.app_id.as_bytes()),"name":hex(d.name.as_bytes()),
+           "order":hex(&d.order),"operations":hex(&operations),"facts":facts})
+    });
+    let l=views::links(p,|_|{});
+    let v=views::project(p);
+    println!("{}",json!({"typed_answer":link_words(typed_links(p,opened)),
+        "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"spans":hex(&v.spans),"text":hex(&v.text),
+        "meta":l.meta,"sources":l.sources,"resources":l.resources,"slots":l.slots,"derives":v.derives,
+        "collection":collection,"typed_rows":t.p,"names":hex(&t.text),"code":hex(&p.code),
+        "headers":headers,"parts":parts,"sites":sites,"account":classify_account(p),
+        "clocks":opened.map(clock_entries)}));
 }

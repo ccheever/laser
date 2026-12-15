@@ -75,6 +75,9 @@ assert checks['audit_mutations_rejected']==len(Path('oracle/audit_mutations.tsv'
 checks['commands'].append('python3 oracle/audit_mutations.py')
 checks['total_mutations_rejected']=checks['audit_mutations_rejected']+checks['runtime_mutations_rejected']
 e['rungs']['1']['wasm_scope']='Codec, queue, scripted scheduler and growing arena storage.'
+assert read('edges-reference.txt')==read('edges-integrated.txt')
+checks['edge_records']=len(read('edges-reference.txt').splitlines())
+assert checks['edge_records']>=63
 refusals=counts('refusals-integrated.log')
 assert counts('refusals-reference.log')==refusals>0
 assert counts('integration.log')==sum(primary.values())+refusals

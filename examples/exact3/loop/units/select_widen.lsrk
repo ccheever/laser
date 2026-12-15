@@ -1,0 +1,39 @@
+// A control map can override a hit even on a non-control path.
+fn lo_units_select_control(path: Slice[u8], span: u64, hits: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not lo_units_control(path:): return false
+	if span==0xffffffffffffffff: return true
+	if not lo_units_equal(text: path, word: b"Cargo.lock"): return false
+	let start=as_u32(span>>32)
+	for i in 0..<as_u32(span):
+		if hits[start+i]==0: return false
+	return true
+
+fn lo_units_select_member(owner: u64, closure: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if owner==0xffffffffffffffff: return false
+	var low: u32=0
+	var high=closure.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let order=lo_units_span_cmp(text:, a: closure[mid], b: owner)
+		if order==1: return true
+		if order==0:
+			low=mid+1
+		else:
+			high=mid
+	return false
+
+fn lo_units_select_widen(all: bool, paths: Slice[u64], hits,text: Slice[u8], edit s: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	s[3]=0
+	if all:
+		s[3]=1
+		return
+	for i in 0..<paths.len/2:
+		let key=paths[2*i]
+		let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if lo_units_select_control(path:, span: paths[2*i+1], hits:):
+			s[3]=2
+			s[4]=as_u64(i)
+			return

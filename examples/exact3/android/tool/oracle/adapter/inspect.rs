@@ -50,8 +50,7 @@ pub(crate) fn inspect(sdk: &Sdk, signed: &Path) -> Result<(String, String)> {
     loop {
         let result = match op {
             0 => return Ok((badge, tree)),
-            9 => crate::ffi::at_scheme(signature.as_bytes())
-                .unwrap()
+            9 => crate::signed_scheme(&signature)
                 .then_some(String::new())
                 .ok_or_else(|| {
                     "APK signature requires v2 or later; sign the aligned APK with apksigner"

@@ -1,0 +1,205 @@
+// Replay one capture.rs record (layout in tests.py) with the account
+// envelope comparators. 0 is a match; 100, 101 and 102 ask for more
+// normalized, scratch or map room; other codes name the first difference.
+
+fn plan_ctest_label(edit r: PlanReader, record: Slice[u8], n, i: u32) -> PlanBytes:
+	facets no_gc
+	if i>=n: return PlanBytes(offset: 0, len: 0)
+	return plan_envelope_take(edit r:, data: record)
+
+// Rust's Display text of a collection error against K's. The caller
+// supplies a nested plan error's labels, here the ones Rust's carried.
+fn plan_ctest_display(e: PlanCollectionError, names, plan: Slice[u8], edit r: PlanReader, record: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let text=plan_envelope_take(edit r:, data: record)
+	let n=as_u32(plan_reader_u8(edit r:, data: record))
+	let a=plan_ctest_label(edit r:, record:, n:, i: 0)
+	let b=plan_ctest_label(edit r:, record:, n:, i: 1)
+	let c=plan_ctest_label(edit r:, record:, n:, i: 2)
+	if plan_sticky_failed(r) or n>3: return 60
+	var shown: Arena[u8]=arena_new(0)
+	let first=record.tail(a.offset).take(a.len)
+	let second=record.tail(b.offset).take(b.len)
+	let third=record.tail(c.offset).take(c.len)
+	if not plan_collection_error_display(e:, source: names, resource: plan, a: first, b: second, c: third, edit dst: shown): return 61
+	if not plan_envelope_arena_is(a: shown, record:, b: text): return 62
+	return 0
+
+fn plan_ctest_failed(e: PlanCollectionError, names, plan: Slice[u8], edit r: PlanReader, record: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=plan_envelope_error(e:, edit r:, record:, names:, plan:)
+	if code!=0: return code
+	return plan_ctest_display(e:, names:, plan:, edit r:, record:)
+
+// A host string of any length: the wire reader's limit is what the
+// tests' oversized names probe, so it must not stop them here.
+fn plan_ctest_text(edit r: PlanReader, aux: Slice[u8]) -> PlanText:
+	facets no_gc
+	let b=plan_envelope_take(edit r:, data: aux)
+	return PlanText(offset: b.offset, len: b.len, lent: true)
+
+fn plan_ctest_texts(edit r: PlanReader, aux: Slice[u8], edit texts: Arena[PlanText]) -> PlanRange:
+	facets no_gc, fuel
+	let start=texts.len
+	let n=plan_reader_u32(edit r:, data: aux)
+	for i in 0..<n:
+		let t=plan_ctest_text(edit r:, aux:)
+		if plan_sticky_failed(r) or not texts.push(t): return PlanRange(start:, len: PLAN_NONE)
+	return PlanRange(start:, len: n)
+
+fn plan_ctest_sites(edit r: PlanReader, aux: Slice[u8], edit sites: Arena[PlanWriteSite]) -> PlanRange:
+	facets no_gc, fuel
+	let start=sites.len
+	let n=plan_reader_u32(edit r:, data: aux)
+	for i in 0..<n:
+		let site=plan_env_read_site(edit r:, data: aux)
+		if plan_sticky_failed(r) or not sites.push(site): return PlanRange(start:, len: PLAN_NONE)
+	return PlanRange(start:, len: n)
+
+// One declaration as a host holds it, with no wire limits.
+fn plan_ctest_declaration(edit r: PlanReader, aux: Slice[u8], edit sites: Arena[PlanWriteSite], edit texts: Arena[PlanText], edit parts: Arena[PlanServedPart]) -> PlanDeclaration:
+	facets no_gc, fuel
+	let name=plan_ctest_text(edit r:, aux:)
+	let shape=plan_reader_u32(edit r:, data: aux)
+	let key=plan_reader_u32(edit r:, data: aux)
+	let authority=plan_reader_u8(edit r:, data: aux)
+	let order_len=plan_reader_u8(edit r:, data: aux)
+	let order=plan_reader_bytes(edit r:, data: aux, n: as_u64(order_len))
+	let region=plan_reader_u32(edit r:, data: aux)
+	let pitch=plan_reader_f64(edit r:, data: aux)
+	let pending=plan_reader_u32(edit r:, data: aux)
+	let current=plan_reader_u32(edit r:, data: aux)
+	let failure=plan_reader_u32(edit r:, data: aux)
+	let rows=plan_ctest_sites(edit r:, aux:, edit sites:)
+	let entities=plan_ctest_texts(edit r:, aux:, edit texts:)
+	var served=PLAN_NONE
+	if plan_reader_u8(edit r:, data: aux)==1:
+		let source=plan_reader_u32(edit r:, data: aux)
+		let second=plan_reader_u32(edit r:, data: aux)
+		let pointers=plan_ctest_texts(edit r:, aux:, edit texts:)
+		served=parts.len
+		if not parts.push(PlanServedPart(source:, second_key: second, field_pointers: pointers)): r.error=plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	if rows.len==PLAN_NONE or entities.len==PLAN_NONE: r.error=plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	let group=PlanWriteSites(rows:, work: PLAN_NONE)
+	return PlanDeclaration(name:, shape:, key:, authority:, order:, region:, pitch:, pending:, current:, failure:, sites: group, entities:, served:)
+
+// Each declaration of aux. Returns the count, the first in d, or PLAN_NONE.
+fn plan_ctest_declarations(aux: Slice[u8], edit d: PlanDeclaration, edit sites: Arena[PlanWriteSite], edit texts: Arena[PlanText], edit parts: Arena[PlanServedPart]) -> u32:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let count=plan_reader_u32(edit r:, data: aux)
+	if plan_sticky_failed(r): return PLAN_NONE
+	for i in 0..<count:
+		let item=plan_ctest_declaration(edit r:, aux:, edit sites:, edit texts:, edit parts:)
+		if plan_sticky_failed(r): return PLAN_NONE
+		if i==0: d=item
+	if plan_reader_remaining(r:, data: aux)!=0: return PLAN_NONE
+	return count
+
+// Op 8: K's encode of the plan Rust encoded with Rust's declarations.
+fn plan_ctest_encode(input, aux: Slice[u8], edit r: PlanReader, record: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	// The host holds a terminal or snapshot plan in its own read mode.
+	var read=plan_codec_read(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if read.tag!=0: read=plan_codec_read(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_TERMINAL, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if read.tag!=0: read=plan_codec_read(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_SNAPSHOT, entry: b"snapshot", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if read.tag!=0: return 70
+	var d=plan_collection_empty()
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	let count=plan_ctest_declarations(aux:, edit d:, edit sites:, edit texts:, edit parts:)
+	if count==PLAN_NONE: return 71
+	let code=input.tail(view.code.offset).take(view.code.len)
+	let bytes=input.tail(view.bytes.offset).take(view.bytes.len)
+	var work: Arena[u64]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	let e=plan_collection_plan_encode(header: view.header, tables:, cells:, data: input, spans:, text: input, bytes:, code:, source: aux, count:, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst:)
+	let room=plan_envelope_room(e)
+	if room!=0: return room
+	if e.tag!=0:
+		// Rust returns no bytes with a refusal; K must leave dst as it was.
+		if dst.len!=0: return 75
+		return plan_ctest_failed(e:, names: aux, plan: input, edit r:, record:)
+	if as_u32(plan_reader_u8(edit r:, data: record))!=0: return 72
+	let frame=plan_envelope_take(edit r:, data: record)
+	if plan_sticky_failed(r): return 73
+	if not plan_envelope_arena_is(a: dst, record:, b: frame): return 74
+	return 0
+
+// Op 10: the ordinary decoder on what the tests hand Plan::decode.
+fn plan_ctest_ordinary(input: Slice[u8], reader: u32, edit r: PlanReader, record: Slice[u8], edit scratch: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var e=plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	if reader==1:
+		e=plan_decode_admitted(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_TERMINAL, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	else if reader==3:
+		e=plan_decode_admitted(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_SNAPSHOT, entry: b"snapshot", lent: true, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	else:
+		e=plan_decode_admitted(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	if e.tag==PLAN_CAPACITY: return 101
+	let status=as_u32(plan_reader_u8(edit r:, data: record))
+	if status==1:
+		if e.tag==PLAN_OK: return 80
+		return plan_envelope_plan_error(e:, edit r:, record:)
+	if status!=0 or e.tag!=PLAN_OK: return 81
+	let image=plan_envelope_take(edit r:, data: record)
+	let code=input.tail(view.code.offset).take(view.code.len)
+	let bytes=input.tail(view.bytes.offset).take(view.bytes.len)
+	var output: Arena[u8]=arena_new(0)
+	if not plan_encode(header: view.header, tables:, cells:, data: input, spans:, text: input, bytes:, code:, edit dst: output): return 82
+	if not plan_envelope_arena_is(a: output, record:, b: image): return 83
+	return 0
+
+fn plan_ctest_case(record: Slice[u8], edit normalized: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let _=plan_envelope_take(edit r:, data: record)
+	let op=as_u32(plan_reader_u8(edit r:, data: record))
+	let reader=as_u32(plan_reader_u8(edit r:, data: record))
+	let admission=as_u32(plan_reader_u8(edit r:, data: record))
+	let i=plan_envelope_take(edit r:, data: record)
+	let a=plan_envelope_take(edit r:, data: record)
+	if plan_sticky_failed(r): return 1
+	let input=record.tail(i.offset).take(i.len)
+	let aux=record.tail(a.offset).take(a.len)
+	if op==8: return plan_ctest_encode(input:, aux:, edit r:, record:, edit body:, edit scratch:, edit map:)
+	if op==10: return plan_ctest_ordinary(input:, reader:, edit r:, record:, edit scratch:)
+	if op!=7: return 2
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var pagings: Arena[PlanPaging]=arena_new(0)
+	var opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+	var visits: u32=0
+	var instructions: u32=0
+	let e=plan_collection_plan_read(reader:, source: input, admission:, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	let room=plan_envelope_room(e)
+	if room!=0: return room
+	if e.tag!=0: return plan_ctest_failed(e:, names: input, plan: normalized.take(normalized.len), edit r:, record:)
+	let size=plan_envelope_body_len(input)
+	if size>normalized.len: return 9
+	let data=normalized.take(size)
+	return plan_envelope_opened(edit opened:, view:, tables:, cells:, data:, names: input, input:, spans:, sites:, pagings:, edit r:, record:)
+
+// The three-arm replay's fixed workspace.
+fn plan_ctest_fixed(record: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var normalized: FixedArray[u8,16384]=fixed_new()
+	var body: FixedArray[u8,16384]=fixed_new()
+	var scratch: FixedArray[u32,4096]=fixed_new()
+	var map: FixedArray[u64,2048]=fixed_new()
+	return plan_ctest_case(record:, edit normalized: normalized.as_mut_slice(), edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice())

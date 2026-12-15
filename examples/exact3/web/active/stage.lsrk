@@ -1,0 +1,94 @@
+// Per-write input bits: numeric target, arithmetic, finite by construction,
+// identity load. Each read end indexes one flat array of slot dependencies.
+// The first occurrence of a repeated target needs its own temporary. The
+// final occurrence retains the name that the commit and guard expressions use.
+// Per-write output bits: use a suffixed temporary, require a finite check.
+// Return bits: guard, trap and stage. A failed draft never reaches emission.
+@export_abi
+pub fn web_active_stage_plan(ids, flags, ends, reads, guards: Slice[u32], temporaries, named, stages: u32, edit choices: Slice[u32]) -> i64:
+	facets fuel
+	if flags.len!=ids.len or ends.len!=ids.len: return -3
+	if choices.len<ids.len: return -1
+	var guarded=guards.len>0
+	var trapping=temporaries!=0 or named!=0 or stages!=0
+	var snapshot=false
+	for j in 0..<guards.len:
+		if guards[j]!=0: trapping=true
+	var at: u32=0
+	for i in 0..<ids.len:
+		let end=ends[i]
+		if end<at or end>reads.len or flags[i]>15: return -3
+		var choice: u32=0
+		if web_active_index(ids: ids.tail(i+1), key: ids[i])>=0: choice=1
+		if (flags[i]&3)==3:
+			guarded=true
+			choice+=2
+			if (flags[i]&4)==0: trapping=true
+		if not snapshot:
+			for j in 0..<i:
+				if (flags[j]&8)!=0: continue
+				if web_active_index(ids: reads.tail(at).take(end-at), key: ids[j])>=0:
+					snapshot=true
+					break
+		at=end
+		choices[i]=choice
+	if at!=reads.len: return -3
+	var bits: i64=0
+	if guarded: bits+=1
+	if trapping: bits+=2
+	if snapshot or guarded or trapping: bits+=4
+	return bits
+
+@export_abi
+pub fn web_active_slot_name(id, index, choice: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if choice>3: return -3
+	var pos=web_events_copy(s: b"v", edit dst:)
+	let _=web_active_decimal(x: id, edit dst:, edit pos:)
+	if (choice&1)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"_")
+		let _=web_active_decimal(x: index, edit dst:, edit pos:)
+	return pos
+
+@export_abi
+pub fn web_active_handler_end(id, event, extended, control, press, single, submit: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	if extended!=0: let _=web_events_put(edit dst:, edit pos:, s: b"}});")
+	else: let _=web_events_put(edit dst:, edit pos:, s: b"};")
+	if (press!=0 and single==0 and event==0) or (submit!=0 and event==6):
+		let _=web_events_put(edit dst:, edit pos:, s: b"acts.set(")
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b",")
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		if event==0: let _=web_events_put(edit dst:, edit pos:, s: b".onclick);")
+		else: let _=web_events_put(edit dst:, edit pos:, s: b"._submitRun);")
+	if control!=0 and event==1:
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b".onchange=e=>controlRun(")
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b",e,")
+		let _=web_active_n(id:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b"._change);")
+	return pos
+
+// The low bits mean action replay and ordered replay. A nonzero high
+// part carries one plus the only button ID for direct draining.
+@export_abi
+pub fn web_active_cold(press, reader, submit: u32, handlers: Slice[u32]) -> i64:
+	facets fuel
+	if handlers.len%2!=0: return -3
+	var flags: u64=0
+	if press!=0: flags=flags|WEB_HOOKS_COLD_PRESS
+	if reader!=0: flags=flags|WEB_HOOKS_COLD_READER
+	if submit!=0: flags=flags|WEB_HOOKS_COLD_SUBMIT
+	var result: i64=0
+	if web_hooks_actions(f: flags): result=1
+	if web_hooks_ordered(f: flags): result+=2
+	if press==0 or reader!=0 or submit!=0: return result
+	var button: i64=0
+	for i in 0..<handlers.len/2:
+		if handlers[i*2+1]!=0: continue
+		if button!=0: return result
+		button=as_i64(handlers[i*2])+1
+	return result+button*4

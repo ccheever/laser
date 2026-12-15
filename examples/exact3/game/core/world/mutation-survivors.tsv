@@ -8,3 +8,19 @@ proof.lsrk	34	2	3	The comparator copies its tick argument only into result.tick.
 proof.lsrk	34	2	1	The comparator never branches on tick. The alternate word reaches only the unused result.tick field. The failure report still uses the original tick in state[2].
 scratch_text.lsrk	16	2	3	For every nonempty interval a one-third pivot is still in [lo, hi). It preserves the same upper bound and shrinks the search by at least one entry per iteration. The loop allows one iteration per boundary.
 scratch_text.lsrk	35	15	16	Zero was returned before hexadecimal encoding. A nonzero scalar has at least one nonzero digit. Checking the last digit for zero cannot consume it.
+staging_keys.lsrk	25	>	>=	When words equals limit, assigning limit leaves words unchanged. The two comparisons agree on every other value.
+epochs.lsrk	11	text.len<message.len	false	gd_copy at offset zero already rejects a short destination before any write, returning the identical GD_NONE value of u32 max.
+break_pages.lsrk	21	<	<=	On equality count is already room. Assigning as_u32(extra) leaves the same count and end because room is between one and 256.
+break_owner.lsrk	6	2048	2049	Both byte budgets permit exactly 256 whole eight-byte GcEntity rows. The append guard independently stops at that count.
+break_owner.lsrk	7	false	true	With zero initial rows a read fails in either state. The first take or append can only clear an empty arena and leaves the same flag and contents.
+break_owner.lsrk	14	>=	>	At 256 rows the arena has used all 2048 bytes. A further push returns false without modifying storage, which agrees with the early refusal.
+break_owner.lsrk	14	rows.len>=256	false	A 2048-byte arena admits exactly 256 GcEntity rows. The checked push returns the identical refusal on every full page.
+break_owner.lsrk	14	256	257	The only extra attempted push is at 256 rows. It fails on the byte budget and leaves the page unchanged.
+stage_owner.lsrk	12	64	65	The count argument bounds k modulo 64, so it admits exactly the same ordinals. With one word available the requested word already exists and the upper length guard accepts one for either count.
+stage_owner.lsrk	27	64	65	The count argument admits all local ordinals 0 through 63 and accepts the one-word loan with either value. The mask is computed from the unchanged local ordinal.
+column_owner.lsrk	25	2	3	The third-point pivot remains in [lo, hi). Each miss excludes at least one entry so the count bound suffices for the same match or refusal. Probe count is private.
+column_owner.lsrk	28	1	0	Keeping the smaller pivot still shrinks any interval of size at least two and never discards the target. At size one a miss can repeat until the entry count bound. It returns the same sentinel with more probes and never changes the directory.
+scratch_owner.lsrk	10	0	1	The epoch initializer cannot be observed. All accepted operations require start, which always overwrites it before setting initialized. The give path before start finds no slots.
+scratch_owner.lsrk	26	4	5	The temporary header always has zero slots and accesses only its first four words. Both lengths leave zero complete six-word entries. No extra word crosses the call.
+guard_owner.lsrk	19	result.status==0	true	Every refusal from gc_resource_open returns its input holds unchanged. Writing those holds and the unchanged content flag to the same arena entry preserves the slot on all refusals.
+cell_owner.lsrk	8	0	1	The changed final digest argument goes to gc_cell_set with known=false. gc_resource_stamp always returns zero digest for a cache miss. The separate edit to the initial revision failed the release test.

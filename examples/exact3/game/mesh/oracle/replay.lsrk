@@ -22,7 +22,7 @@ fn gmsh_admission() -> bool:
 	if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=4: return false
 	ranges[1]=3
 	if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0: return false
-	if sizes[0]!=8 or sizes[1]!=16 or sizes[2]!=3 or sizes[3]!=25: return false
+	if sizes[0]!=8 or sizes[1]!=1 or sizes[2]!=3 or sizes[3]!=25: return false
 	// Simulate full slabs without allocating gigabytes. The exact maxima fit.
 	s[4]=268435454
 	s[5]=0xfffffffc
@@ -30,8 +30,9 @@ fn gmsh_admission() -> bool:
 	s[1]=16
 	s[3]=1073741822
 	if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0: return false
-	if sizes[0]!=0xfffffffc or sizes[1]!=0xfffffff0 or sizes[2]!=0xffffffff or sizes[3]!=4294967275: return false
+	if sizes[0]!=0xfffffffc or sizes[1]!=1 or sizes[2]!=0xffffffff or sizes[3]!=4294967275: return false
 	for field in 3..<7:
+		if field==4: continue
 		s[field]+=1
 		if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=5: return false
 		s[field]-=1
@@ -40,8 +41,16 @@ fn gmsh_admission() -> bool:
 	s[5]=0
 	s[6]=0
 	s[1]=0
-	if gmsh_reserve(s: s.as_slice(), vertices: 268435455, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0 or sizes[1]!=0xfffffff0: return false
-	if gmsh_reserve(s: s.as_slice(), vertices: 268435456, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=5: return false
+	// Row counts straddle the old four-GiB byte boundary, including the
+	// same crossing on an append to a nonempty producer.
+	for j in 0..<4:
+		var n=268435454+j
+		if j==3: n=0xffffffff
+		if gmsh_reserve(s: s.as_slice(), vertices: n, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0 or sizes[1]!=n: return false
+	s[4]=268435455
+	let n: u32=1
+	if gmsh_reserve(s: s.as_slice(), vertices: n, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0 or sizes[1]!=1: return false
+	s[4]=0
 	var models: FixedArray[u32,8]=fixed_new()
 	models[7]=256
 	var parts: FixedArray[u32,6400]=fixed_new()
@@ -94,6 +103,9 @@ fn gmsh_copy(raw: Slice[u8], edit dst: Slice[u32], at, count: u32) -> u32:
 		dst[i]=raw.read_u32_le(at+4*i)
 	return at+4*count
 
+fn gmsh_vertex(raw: Slice[u8], i: u32) -> GmshVertex:
+	return GmshVertex(x: raw.read_u32_le(i), y: raw.read_u32_le(i+4), z: raw.read_u32_le(i+8), colour: raw.read_u32_le(i+12))
+
 fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p: Slice[u32], edit geometry: Slice[u8], edit indices: Slice[u32], id, start: u32) -> u32:
 	facets no_gc, fuel
 	var desc: FixedArray[u32,12]=fixed_new()
@@ -102,11 +114,26 @@ fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p:
 	let v=raw.read_u32_le(i)
 	let n=raw.read_u32_le(i+4)
 	let m=raw.read_u32_le(i+8)
-	var verts: FixedArray[u32,48]=fixed_new()
+	var verts: FixedArray[GmshVertex,12]=fixed_new()
 	var ix: FixedArray[u32,18]=fixed_new()
 	var ranges: FixedArray[u32,6]=fixed_new()
 	var mats: FixedArray[u32,33]=fixed_new()
-	i=gmsh_copy(raw:, edit dst: verts.as_mut_slice(), at: i+12, count: 4*v)
+	// The largest fixture has twelve vertices. Keep the writes explicit
+	// because Lean cannot certify a loop that fills a record array here.
+	if v>12: return 0
+	if v>0: verts[0]=gmsh_vertex(raw:, i: start+12)
+	if v>1: verts[1]=gmsh_vertex(raw:, i: start+28)
+	if v>2: verts[2]=gmsh_vertex(raw:, i: start+44)
+	if v>3: verts[3]=gmsh_vertex(raw:, i: start+60)
+	if v>4: verts[4]=gmsh_vertex(raw:, i: start+76)
+	if v>5: verts[5]=gmsh_vertex(raw:, i: start+92)
+	if v>6: verts[6]=gmsh_vertex(raw:, i: start+108)
+	if v>7: verts[7]=gmsh_vertex(raw:, i: start+124)
+	if v>8: verts[8]=gmsh_vertex(raw:, i: start+140)
+	if v>9: verts[9]=gmsh_vertex(raw:, i: start+156)
+	if v>10: verts[10]=gmsh_vertex(raw:, i: start+172)
+	if v>11: verts[11]=gmsh_vertex(raw:, i: start+188)
+	i=start+12+16*v
 	i=gmsh_copy(raw:, edit dst: ix.as_mut_slice(), at: i, count: n)
 	i=gmsh_copy(raw:, edit dst: ranges.as_mut_slice(), at: i, count: 2*m)
 	i=gmsh_copy(raw:, edit dst: mats.as_mut_slice(), at: i, count: 11*m)
@@ -114,7 +141,10 @@ fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p:
 	let ii=ix.as_slice()
 	let rr=ranges.as_slice()
 	if gmsh_reserve(s: s.tail(0), vertices: v, indices: ii.take(n), ranges: rr.take(2*m), edit size: desc.as_mut_slice(), edit args: args.as_mut_slice())!=0: return 0
-	if gmsh_append(edit s:, edit models:, edit geometry: geometry, edit ix: indices, edit p:, vertices: vv.take(v*4), indices: ii.take(n), ranges: rr.take(m*2), materials: mats.as_slice())!=id: return 0
+	let loan=geometry.tail_mut(s[4]*16)
+	if gmsh_pack(vertices: vv, count: v, edit geometry: loan.take_mut(16*v-1))!=0: return 0
+	if gmsh_pack(vertices: vv, count: v, edit geometry: loan.take_mut(16*v))!=16*v: return 0
+	if gmsh_append(edit s:, edit models:, edit ix: indices, edit p:, vertices: vv, count: v, indices: ii.take(n), ranges: rr.take(m*2), materials: mats.as_slice())!=id: return 0
 	return i
 
 fn gmsh_build(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p: Slice[u32]) -> u32:
@@ -159,6 +189,7 @@ fn gmsh_seen(d: Slice[u8], s, models: Slice[u32], edit p: Slice[u32], matrix: Sl
 
 fn gmsh_frame(d: Slice[u8], s, models: Slice[u32], edit p: Slice[u32], matrix: Slice[f32], viewport: Slice[u32], old: u32) -> u32:
 	facets no_gc, fuel
+	var work: FixedArray[u32,48]=fixed_new()
 	let model=d.read_u32_le(0)
 	let tint=d.read_u32_le(4)
 	let count=d.read_u32_le(16)
@@ -171,7 +202,7 @@ fn gmsh_frame(d: Slice[u8], s, models: Slice[u32], edit p: Slice[u32], matrix: S
 	changes[0]=model
 	changes[1]=1
 	var log: FixedArray[u32,7]=fixed_new()
-	if gmsh_sync(s:, models:, edit p:, meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0xffffffffffffffff, edit log: log.as_mut_slice())!=0: return 0
+	if gmsh_sync(s:, models:, edit p:, meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0xffffffffffffffff, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return 0
 	if log[2]!=d.read_u32_le(24) and model==0: return 0
 	var counts: FixedArray[u32,2]=fixed_new()
 	if not gmsh_change(models:, old:, model:, show: true, edit counts: counts.as_mut_slice()): return 0
@@ -185,6 +216,7 @@ fn gmsh_frame(d: Slice[u8], s, models: Slice[u32], edit p: Slice[u32], matrix: S
 
 fn gmsh_preflight_edges() -> bool:
 	facets no_gc, fuel
+	var work: FixedArray[u32,48]=fixed_new()
 	var models: FixedArray[u32,4]=fixed_new()
 	models[3]=2
 	var p: FixedArray[u32,50]=fixed_new()
@@ -193,7 +225,7 @@ fn gmsh_preflight_edges() -> bool:
 	var reason: FixedArray[u32,2]=fixed_new()
 	changes[0]=1
 	changes[1]=1
-	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice())!=1: return false
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
 	if reason[0]!=1 or reason[1]!=0: return false
 	changes[1]=0
 	// Owner 1's earlier destination is free for owner 2.
@@ -205,13 +237,13 @@ fn gmsh_preflight_edges() -> bool:
 	rows[12]=2
 	rows[16]=2
 	rows[17]=1
-	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice())!=0: return false
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
 	rows[14]=1
-	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice())!=2: return false
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
 	if reason[0]!=0 or reason[1]!=1: return false
 	rows[7]=3
 	rows[13]=2
-	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice())!=1: return false
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0, edit reason: reason.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
 	if reason[0]!=3 or reason[1]!=1: return false
 	var counts: FixedArray[u32,2]=fixed_new()
 	if gmsh_change(models: models.as_slice(), old: 0, model: 1, show: true, edit counts: counts.as_mut_slice()): return false
@@ -221,6 +253,7 @@ fn gmsh_preflight_edges() -> bool:
 // Exercise private compaction and ensure failed preflight publishes nothing.
 fn gmsh_claims() -> bool:
 	facets no_gc, fuel
+	var work: FixedArray[u32,48]=fixed_new()
 	var s: FixedArray[u32,7]=fixed_new()
 	var models: FixedArray[u32,4]=fixed_new()
 	models[3]=2
@@ -240,26 +273,26 @@ fn gmsh_claims() -> bool:
 	rows[8]=1
 	rows[9]=99
 	rows[11]=1
-	if gmsh_tokens(pool: pool.as_slice(), edit rows: rows.as_mut_slice())!=2: return false
+	if gmsh_tokens(pool: pool.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
 	if rows[4]!=0 or rows[10]!=1: return false
 	let empty=s.as_slice()
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=0: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
 	if p[14]!=1 or p[39]!=6 or log[2]!=1 or log[4]!=77: return false
 	rows[0]=10
 	rows[6]=5
-	let n=gmsh_tokens(pool: pool.as_slice(), edit rows: rows.as_mut_slice())
+	let n=gmsh_tokens(pool: pool.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice())
 	if rows[0]!=1: return false
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 0x100000009, edit log: log.as_mut_slice())!=2: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 0x100000009, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
 	rows[8]=0
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=2: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
 	if p[14]!=1 or p[39]!=6 or log[2]!=0: return false
 	rows[5]=0
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=0: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
 	if p[14]!=6 or p[39]!=0 or log[2]!=2 or log[4]!=51 or log[6]!=99: return false
-	if gmsh_collect(edit pool: pool.as_mut_slice(), edit p: p.as_mut_slice())!=5: return false
+	if gmsh_collect(edit pool: pool.as_mut_slice(), edit p: p.as_mut_slice(), edit work: work.as_mut_slice())!=5: return false
 	if p[14]!=1 or pool[4]!=98: return false
 	rows[8]=2
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=1: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
 	return log[1]==2 and p[10]==99
 
 // Axis-aligned input scales to [2,4] x [4,8] x [6,12] in world space.
@@ -317,6 +350,7 @@ fn gmsh_projection() -> bool:
 // preflight bypass still releases the old owner before checking new slots.
 fn gmsh_transfer_edges() -> bool:
 	facets no_gc, fuel
+	var work: FixedArray[u32,48]=fixed_new()
 	var s: FixedArray[u32,7]=fixed_new()
 	var models: FixedArray[u32,4]=fixed_new()
 	models[3]=2
@@ -331,37 +365,52 @@ fn gmsh_transfer_edges() -> bool:
 	rows[8]=1
 	rows[10]=1
 	rows[11]=1
-	if gmsh_leaving(rows: rows.as_slice(), owner: 7, model: 0, part: 0): return false
-	if not gmsh_leaving(rows: rows.as_slice(), owner: 7, model: 1, part: 0): return false
-	if not gmsh_leaving(rows: rows.as_slice(), owner: 7, model: 0, part: 1): return false
-	p[11]=1
+	if gmsh_leaving(rows: rows.as_slice(), last: 1, model: 0, part: 0): return false
+	if not gmsh_leaving(rows: rows.as_slice(), last: 1, model: 1, part: 0): return false
+	if not gmsh_leaving(rows: rows.as_slice(), last: 1, model: 0, part: 1): return false
+	if not gmsh_bound(edit p: p.as_mut_slice(), slot: 0): return false
 	p[14]=9
 	if not gmsh_tint(edit p: p.as_mut_slice(), at: 0, tint: 8, edit log: log.as_mut_slice()): return false
-	if not gmsh_release(edit p: p.as_mut_slice(), scope: 0, owner: 9, keep: 0, edit log: log.as_mut_slice()): return false
+	if not gmsh_claims_by_owner(p: p.as_slice(), scope: 0, edit work: work.as_mut_slice()): return false
+	if not gmsh_release(edit p: p.as_mut_slice(), owner: 9, keep: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice()): return false
 	if p[14]!=9 or log[2]!=1: return false
-	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit reason: log.as_mut_slice())!=2: return false
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit reason: log.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
 	p[14]=7
-	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit reason: log.as_mut_slice())!=0: return false
+	if gmsh_preflight(models: models.as_slice(), p: p.as_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit reason: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
 	p[39]=8
 	rows[2]=1
 	rows[8]=0
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice())!=0: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
 	if p[14]!=8 or p[39]!=7: return false
 	s[1]=32
 	rows[2]=2
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice())!=1: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
 	if log[1]!=2 or p[39]!=0: return false
+	// The fault bypasses preflight. Pass two must still refuse an occupied
+	// destination, identify the part and preserve the original claim.
+	rows[2]=0
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
+	if log[0]!=0 or log[1]!=0 or p[14]!=8 or p[39]!=0: return false
 	// Two changes to the same owner. No release may occur on pass two.
 	rows[2]=1
 	rows[6]=7
 	rows[10]=0
 	p[14]=0
 	s[1]=0
-	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice())!=0: return false
-	return p[14]==7 and p[39]==7
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+	if p[14]!=7 or p[39]!=7: return false
+	// A single removal releases just the first matching part. The
+	// assignment pass must leave the second link intact.
+	rows[5]=0
+	let removal=rows.as_slice()
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: removal.take(6), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+	return p[14]==0 and p[39]==7
 
 fn replay_gmsh_producer(d: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not gmsh_sorted_claims(): return false
+	if not gmsh_merge_edges(): return false
+	if not gmsh_link_edges(): return false
 	if not gmsh_transfer_edges(): return false
 	if not gmsh_projection(): return false
 	if not gmsh_preflight_edges(): return false
@@ -433,3 +482,97 @@ fn replay_gmsh_shader(data: Slice[u8]) -> bool:
 	var why: FixedArray[u32,1]=fixed_new()
 	if gmsh_model(registered: s[2]!=0, vertices: 0, indices: cmd.as_slice(), ranges: cmd.as_slice(), edit reason: why.as_mut_slice())!=1: return false
 	return gmsh_edges() and cmd[9]==10 and cmd[10]==11 and cmd[11]==0
+
+fn replay_gmsh_extremum(raw: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	var models: FixedArray[u32,4]=fixed_new()
+	var p: FixedArray[u32,25]=fixed_new()
+	var indices: FixedArray[u32,3]=fixed_new()
+	var geometry: FixedArray[u8,48]=fixed_new()
+	var desc: FixedArray[u32,12]=fixed_new()
+	var matrix: FixedArray[f32,16]=fixed_new()
+	var viewport: FixedArray[u32,4]=fixed_new()
+	let init=gmsh_init(edit s: s.as_mut_slice())
+	let i=gmsh_one(raw:, edit s: s.as_mut_slice(), edit models: models.as_mut_slice(), edit p: p.as_mut_slice(), edit geometry: geometry.as_mut_slice(), edit indices: indices.as_mut_slice(), id: 0, start: 0)
+	if i==0 or not gmsh_register(edit s: s.as_mut_slice(), edit descriptor: desc.as_mut_slice()): return false
+	for j in 0..<48:
+		if geometry[j]!=raw[j+12]: return false
+	for j in 0..<16:
+		matrix[j]=f32_from_bits(raw.read_u32_le(i+4*j))
+	let at=gmsh_copy(raw:, edit dst: viewport.as_mut_slice(), at: i+64, count: 4)
+	return gmsh_frame(d: raw.tail(at), s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), matrix: matrix.as_slice(), viewport: viewport.as_slice(), old: GMSH_NONE)==raw.len-at
+
+// Seven unaligned names include two equal pairs, a prefix and an empty key.
+// Input order differs from both storage order and sort order.
+fn gmsh_sorted_claims() -> bool:
+	facets no_gc, fuel
+	let data=b"\x01\x00\x00\x00c\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00a\x00\x00\x00\x00\x02\x00\x00\x00aa\x01\x00\x00\x00b"
+	let offsets=b"\x1e\x00\x0f\x18\x14\x0a\x05"
+	let tokens=b"\x0b\x01\x06\x19\x15\x0b\x06"
+	let ranks=b"\x04\x06\x01\x03\x00\x04\x01"
+	var pool: FixedArray[u8,35]=fixed_new()
+	var rows: FixedArray[u32,42]=fixed_new()
+	var p: FixedArray[u32,75]=fixed_new()
+	var work: FixedArray[u32,48]=fixed_new()
+	for i in 0..<data.len: pool[i]=data[i]
+	for i in 0..<7: rows[6*i]=as_u32(offsets[i])
+	let scratch=work.as_mut_slice()
+	if gmsh_tokens(pool: data, edit rows: rows.as_mut_slice(), edit work: scratch.take_mut(31))!=GMSH_NONE: return false
+	if gmsh_tokens(pool: data, edit rows: rows.as_mut_slice(), edit work: scratch.take_mut(32))!=7: return false
+	for i in 0..<7:
+		if rows[6*i]!=as_u32(tokens[i]) or rows[6*i+4]!=as_u32(ranks[i]): return false
+	p[14]=25
+	p[39]=6
+	p[64]=25
+	if gmsh_collect(edit pool: pool.as_mut_slice(), edit p: p.as_mut_slice(), edit work: scratch.take_mut(7))!=GMSH_NONE: return false
+	if gmsh_collect(edit pool: pool.as_mut_slice(), edit p: p.as_mut_slice(), edit work: scratch.take_mut(8))!=11: return false
+	if p[14]!=6 or p[39]!=1 or p[64]!=6: return false
+	let packed=pool.as_slice()
+	if not packed.eq_at(0,b"\x01\x00\x00\x00a\x02\x00\x00\x00aa"): return false
+	scratch[4]=0
+	let first=gmsh_link(edit work: scratch, head: 4, slot: 1)
+	let second=gmsh_link(edit work: scratch, head: 4, slot: 2)
+	let third=gmsh_link(edit work: scratch, head: 4, slot: 0)
+	return scratch[4]==1 and scratch[0]==2 and scratch[1]==3 and scratch[2]==0
+
+// Interleaved runs [a,c] and [b,d] exhaust the left run after b.
+// The unpaired z starts beyond the last complete pair of width two.
+fn gmsh_merge_edges() -> bool:
+	facets no_gc, fuel
+	let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00c\x01\x00\x00\x00b\x01\x00\x00\x00d\x01\x00\x00\x00z"
+	var buf: FixedArray[u32,10]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let scratch=buf.as_mut_slice()
+	let rows=empty.as_mut_slice()
+	if gmsh_tokens(pool: data, edit rows: rows.take_mut(0), edit work: scratch.take_mut(0))!=0: return false
+	for i in 0..<5: scratch[i]=i*5
+	let sorted=gmsh_sort(pool: data, n: 5, stride: 5, edit work: scratch)
+	return scratch[0]==0 and scratch[1]==10 and scratch[2]==5 and scratch[3]==15 and scratch[4]==20
+
+// A retained claim must occupy exactly one link even in single-pass mode.
+// The normal adapter lends no work words when there are no tint rows.
+fn gmsh_link_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	var models: FixedArray[u32,4]=fixed_new()
+	var p: FixedArray[u32,25]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var log: FixedArray[u32,9]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	models[3]=1
+	let model=models.as_slice()
+	let empty=model.take(0)
+	if gmsh_held(models: model, model: 1, part: 0): return false
+	if not gmsh_held(models: model, model: 0, part: 0): return false
+	p[14]=1
+	let scratch=work.as_mut_slice()
+	if gmsh_sync(s: s.as_slice(), models: model, edit p: p.as_mut_slice(), meshes: empty, rows: empty, scope: 0, edit log: log.as_mut_slice(), edit work: scratch.take_mut(0))!=0: return false
+	if p[14]!=1 or log[2]!=0: return false
+	s[1]=8
+	rows[0]=1
+	rows[5]=1
+	if gmsh_sync(s: s.as_slice(), models: model, edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: scratch)!=0: return false
+	if scratch[2]!=1 or scratch[0]!=0: return false
+	if not gmsh_release(edit p: p.as_mut_slice(), owner: 2, keep: GMSH_NONE, edit log: log.as_mut_slice(), edit work: scratch): return false
+	return p[14]==1 and log[2]==0

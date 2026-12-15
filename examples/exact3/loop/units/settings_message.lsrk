@@ -1,0 +1,34 @@
+// For a settings collision the subject is a command to debug quote.
+// The other row failures use the id verbatim.
+@export_abi
+pub fn lo_units_settings_message(code: u32, subject: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==1 or code==2:
+		var early: FixedArray[u8, 32]=fixed_new()
+		let size=lo_schedule_early_name(edit dst: early.as_mut_slice())
+		let reserved=early.as_slice().take(size)
+		let tail=b"\x22, which the hourly loop reserves for its early target pool; choose another resource name"
+		if code==2:
+			return lo_units_reason(id: subject, prefix: b": exclusive names \x22", name: reserved, middle: tail, publisher: b"", suffix: b"", edit dst:)
+		let intro=b"settings.hourly_resources: \x22"
+		let glue=b"\x22 names \x22"
+		let count=lo_units_debug(path: subject, write: false, edit dst:)
+		if count==0xffffffffffffffff: return count
+		let need=count+as_u64(intro.len+glue.len+size+tail.len)
+		if need>as_u64(dst.len): return need
+		let a=lo_units_append(at: 0, text: intro, edit dst:)
+		let width=lo_units_debug(path: subject, write: true, edit dst: dst.tail_mut(a))
+		let b=lo_units_append(at: a+as_u32(width), text: glue, edit dst:)
+		let c=lo_units_append(at: b, text: reserved, edit dst:)
+		return as_u64(lo_units_append(at: c, text: tail, edit dst:))
+	if code==3:
+		return as_u64(lo_units_limit_write(line: b"settings.hourly_tools: name an existing command", edit dst:))
+	if code==4:
+		return as_u64(lo_units_limit_write(line: b"settings.hourly_builds: name existing commands and state reasons", edit dst:))
+	if code==5:
+		return as_u64(lo_units_limit_write(line: b"settings.hourly_resources: name existing commands and list nonempty resources", edit dst:))
+	if code==6:
+		return lo_units_reason(id: subject, prefix: b": set a positive linux_budget_ms before assigning a timed or quiet row to Linux", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if code==7:
+		return lo_units_reason(id: subject, prefix: b": a row that holds the simulator or an Apple cache runs on macOS; remove platform = \x22linux\x22", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	return 0

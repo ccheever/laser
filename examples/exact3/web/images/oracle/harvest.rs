@@ -17,7 +17,7 @@ fn web_images_vectors() {
             hex(s),
             hex(t),
             hex(&wire),
-            hex(answer.as_bytes())
+            if op==13 && answer.is_empty() { "-".into() } else { hex(answer.as_bytes()) }
         )
         .unwrap();
     };
@@ -213,4 +213,5 @@ fn web_images_vectors() {
             );
         }
     }
+    axes(record);
 }

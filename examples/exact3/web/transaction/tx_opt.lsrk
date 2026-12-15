@@ -1,0 +1,184 @@
+@export_abi
+pub fn web_transaction_no_resources(development, split, single, resources: bool) -> bool:
+	return not development and (split or single) and not resources
+
+@export_abi
+pub fn web_transaction_newest_only_no_resources(development, split, single, resources: bool, modes: Slice[u8]) -> bool:
+	facets fuel
+	if not web_transaction_no_resources(development:, split:, single:, resources:) or modes.len==0: return false
+	for i in 0..<modes.len:
+		if modes[i]!=0: return false
+	return true
+
+@export_abi
+pub fn web_transaction_release_single_session(development, fragment, embed, edit_only, regions, visit, platforms, window, split: bool, nodes: u32) -> bool:
+	return not (development or fragment or embed or edit_only or regions or visit or platforms or window) and (split or nodes>=48)
+
+@export_abi
+pub fn web_transaction_no_delivery_routed(development, cold, fetches, resources, mutations, timers, commands, drawings, platforms, window: bool) -> bool:
+	return not (development or cold or fetches or resources or mutations or timers or commands or drawings or platforms or window)
+
+@export_abi
+pub fn web_transaction_cold_patch_eligible(tx_split, development, restore_readers, split_regions, visit, platforms, focus, scoped_ids, retire, list_windows, virtualized, mode_children, split, drawing, worlds, modules, motion, media, mode_sheet, count_platform, viewport_lists, persisted, leaf_updates: bool, nodes: u32) -> bool:
+	let scope=tx_split or (not split_regions and not visit and nodes>=48)
+	if not scope or development or restore_readers or platforms or focus or scoped_ids or retire: return false
+	if list_windows or virtualized or mode_children or split or drawing or worlds or modules or motion: return false
+	return not (media or mode_sheet or count_platform or viewport_lists or persisted or leaf_updates)
+
+@export_abi
+pub fn web_transaction_defer_nav_eligible(tx_split, development, startup, visit, embed, split, resources, guards, redirects, query, parse_url, typed_params, dynamic_routes: bool) -> bool:
+	if not tx_split or development or startup or visit or embed or split: return false
+	return not (resources or guards or redirects or query or parse_url or typed_params or dynamic_routes)
+
+fn web_transaction_strip_adopt(edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let head=b"function adopt(parent,rows){"
+	let start=base_find(s: dst.take(n), needle: head, start: 0)
+	if start<0: return true
+	var depth: u32=1
+	var quote: u8=0
+	var escape=false
+	for i in as_u32(start)+head.len..<n:
+		let c=dst[i]
+		if quote!=0:
+			if escape: escape=false
+			else if c==92: escape=true
+			else if c==quote: quote=0
+		else if c==39 or c==34 or c==96: quote=c
+		else if c==123: depth+=1
+		else if c==125:
+			depth-=1
+			if depth==0:
+				return web_transaction_splice(edit dst:, edit n:, first: as_u32(start), end: i+1, value: b"")
+	return true
+
+fn web_transaction_multiple(s, key: Slice[u8]) -> bool:
+	facets fuel
+	let pos=base_find(s:, needle: key, start: 0)
+	return pos>=0 and base_find(s:, needle: key, start: as_u32(pos)+key.len)>=0
+
+// Replacement order matters. Remove whole functions before rewriting
+// call sites or their old signatures will no longer match.
+@export_abi
+pub fn web_tx_opt(runtime: Slice[u8], development, delivery, drop_adopt, split, single, resources, visit: bool, nodes: u32, modes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(runtime)!=as_u64(runtime.len): return -2
+	var n: u32=0
+	if not web_transaction_append(edit dst:, edit used: n, part: runtime): return -1
+	if drop_adopt:
+		if not web_transaction_strip_adopt(edit dst:, edit n:): return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"const saved=snapshot();", value: b"const saved=coldPatch?null:snapshot();", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"putBack(saved);", value: b"if(saved)putBack(saved);", fault: 0)!=0: return -1
+	if delivery and web_transaction_no_resources(development:, split:, single:, resources:):
+		let newest=web_transaction_newest_only_no_resources(development:, split:, single:, resources:, modes:)
+		if web_transaction_replace(edit dst:, edit n:, key: b"function reconcile(index){for(const r of mutations[index].refresh)if(!mutations.some(m=>(m.active.length||m.waiting.length)&&m.refresh.includes(r)))forced.add(r);}", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"function gates(){const before=resources.map(r=>r.enabled);let changed;do{changed=false;for(const r of resources){const enabled=r.gate();if(enabled!==r.enabled){r.enabled=enabled;r.pending=enabled;r.failed=false;r.failure=null;changed=true;}}}while(changed);resources.forEach((r,index)=>{if(!r.enabled){r.pending=false;r.failed=false;r.failure=null;r.active=null;}else if(r.enabled!==before[index]||forced.has(index)){r.pending=true;r.failed=false;r.failure=null;r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};}});forced.clear();}", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"function routeGates(){forced.clear();}", value: b"", fault: 0)!=0: return -1
+		if newest:
+			if web_transaction_replace(edit dst:, edit n:, key: b"function basis(){return JSON.stringify([read(),resources.map(r=>r.value)]);}", value: b"", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"function idle(m){return !m.active.length&&!Number.isFinite(m.due)&&!Number.isFinite(m.next)&&m.stalled===null;}", value: b"", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"function scan(stood){const now=sample();for(const m of mutations){if(stood&&m.stalled!==null&&m.stalled!==basis())m.stalled=null;if(m.waiting.length&&idle(m))m.next=now;}}", value: b"", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"function conclude(m,number){if(m.mode==='parallel'&&m.concluded>number)return false;m.concluded=number;return true;}", value: b"", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"function send(index,source,args){args.forEach(finite);const mutation=mutations[index],head={mutation:index,source,args,number:++sequence};if(mutation.mode==='queue'&&(!idle(mutation)||mutation.waiting.length)){if(mutation.waiting.length>=64)throw Error('queue full');mutation.waiting.push(head);}else{if(mutation.mode==='parallel'&&mutation.active.length>=64)throw Error('parallel full');head.request=requestFor(source,args);if(mutation.mode==='newest'){if(mutation.active.length)ended.add(index);mutation.active=[];}mutation.active.push(head);}}", value: b"function send(index,source,args){args.forEach(finite);const mutation=mutations[index],head={mutation:index,source,args,number:++sequence};head.request=requestFor(source,args);mutation.active=[head];}", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"function send(index,source,args){const mutation=mutations[index],head={mutation:index,source,args,number:++sequence};if(mutation.mode==='queue'&&(!idle(mutation)||mutation.waiting.length)){if(mutation.waiting.length>=64)throw Error('queue full');mutation.waiting.push(head);}else{if(mutation.mode==='parallel'&&mutation.active.length>=64)throw Error('parallel full');head.request=requestFor(source,args);if(mutation.mode==='newest'){if(mutation.active.length)ended.add(index);mutation.active=[];}mutation.active.push(head);}}", value: b"function send(index,source,args){const mutation=mutations[index],head={mutation:index,source,args,number:++sequence};head.request=requestFor(source,args);mutation.active=[head];}", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"function land(){if(hidden)return verdict='Accepted';pumping=true;let result='Accepted';while(true){const due=mutations.flatMap((m,i)=>[{m,i,at:m.due,kind:0},{m,i,at:m.next,kind:1}]).filter(t=>Number.isFinite(t.at)&&t.at<=sample()).sort((a,b)=>a.at-b.at||a.kind-b.kind||a.i-b.i)[0];if(!due)break;const {m,i,kind}=due;if(kind===0){m.due=Infinity;result=turn(m.then);}else{m.next=Infinity;result=turn(()=>{const head=m.waiting.shift();m.failure=null;head.request=requestFor(head.source,head.args);m.active.push(head);});if(result==='CommitRefused'){m.next=Infinity;m.stalled=basis();}}if(result==='CommitRefused')break;}pumping=false;schedule();return verdict=result;}", value: b"function land(){if(hidden)return verdict='Accepted';pumping=true;let result='Accepted';while(true){const due=mutations.map((m,i)=>({m,i,at:m.due})).filter(t=>Number.isFinite(t.at)&&t.at<=sample()).sort((a,b)=>a.at-b.at||a.i-b.i)[0];if(!due)break;due.m.due=Infinity;result=turn(due.m.then);if(result==='CommitRefused')break;}pumping=false;schedule();return verdict=result;}", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"forced=new Set(),", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"forced=new Set();", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"forced.clear();", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b",ended=new Set()", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"ended=new Set();", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"for(const m of ended)reconcile(m);", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"if(!success)reconcile(entry.mutation);", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"if(success){for(const r of mutation.refresh)forced.add(r);}", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"resources:resources.map(r=>({...r})),", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"resources.splice(0,resources.length,...saved.resources);", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"routeGates();", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"gates();", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"const wanted=[...resources.map(r=>r.active).filter(Boolean),...mutations.flatMap(m=>m.active).sort((a,b)=>a.number-b.number)];", value: b"const wanted=mutations.flatMap(m=>m.active).sort((a,b)=>a.number-b.number);", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"if(request.method==='GET')options.cache=forced?'reload':'default';", value: b"", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"const row=entry.mutation===undefined?resources[entry.resource]:mutations[entry.mutation],source=entry.mutation===undefined?row.source:sourceNames[entry.source],origin=entry.mutation===undefined?row.origin:origins[entry.source];", value: b"const row=mutations[entry.mutation],source=sourceNames[entry.source],origin=origins[entry.source];", fault: 0)!=0: return -1
+		if web_transaction_replace(edit dst:, edit n:, key: b"if(entry.mutation===undefined){const row=resources[entry.resource];row.active=null;row.pending=false;row.failed=!success;row.failure=answer.failure||null;if(success)row.value=answer.value;}else{const mutation=mutations[entry.mutation];", value: b"{const mutation=mutations[entry.mutation];", fault: 0)!=0: return -1
+		if newest:
+			if web_transaction_replace(edit dst:, edit n:, key: b"scan(true);", value: b"", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"scan(false);", value: b"", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"if(conclude(mutation,entry.number)){mutation.failure=answer.failure||null;if(success)mutation.value=answer.value;}", value: b"mutation.failure=answer.failure||null;if(success)mutation.value=answer.value;", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b",waiting:[...m.waiting]", value: b"", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"m.pending=!!(m.active.length||m.waiting.length);", value: b"m.pending=!!m.active.length;", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"if(mutations.some(m=>Number.isFinite(m.due)||Number.isFinite(m.next)))", value: b"if(mutations.some(m=>Number.isFinite(m.due)))", fault: 0)!=0: return -1
+			if web_transaction_replace(edit dst:, edit n:, key: b"for(const m of mutations){m.waiting=[];m.due=m.next=Infinity;}", value: b"for(const m of mutations)m.due=Infinity;", fault: 0)!=0: return -1
+		if not web_transaction_multiple(s: dst.take(n), key: b"scalar("):
+			if web_transaction_replace(edit dst:, edit n:, key: b"function scalar(value,type){if(typeof value!==type||(type==='number'&&!Number.isFinite(value)))throw Error('expected '+type+', got '+(value===null?'null':typeof value));return value;}", value: b"", fault: 0)!=0: return -1
+		if not web_transaction_multiple(s: dst.take(n), key: b"array("):
+			if web_transaction_replace(edit dst:, edit n:, key: b"function array(value){if(!Array.isArray(value))throw Error('expected list, got '+typeof value);return value;}", value: b"", fault: 0)!=0: return -1
+		if not web_transaction_multiple(s: dst.take(n), key: b"field("):
+			if web_transaction_replace(edit dst:, edit n:, key: b"function field(value,name,decode){if(!value||typeof value!=='object'||Array.isArray(value))throw Error('expected an object, got '+(Array.isArray(value)?'an array':value===null?'null':typeof value));if(!Object.hasOwn(value,name))throw Error('field `'+name+'` is missing');try{return decode(value[name]);}catch(error){throw Error('field `'+name+'`: '+error.message);}}", value: b"", fault: 0)!=0: return -1
+	if not development and (split or (not visit and nodes>=48)):
+		if web_transaction_replace(edit dst:, edit n:, key: b"function each(rows,key,emit,site){const counts=new Map();return rows.flatMap(v=>{const id=JSON.stringify(key(v,site)),ordinal=counts.get(id)||0;counts.set(id,ordinal+1);return emit(v,id+':'+ordinal,site);});}", value: b"function each(rows,key,emit,site){const counts=new Map(),out=[];for(let i=0;i<rows.length;i++){const v=rows[i],id=JSON.stringify(key(v,site)),o=counts.get(id)||0;counts.set(id,o+1);const r=emit(v,id+':'+o,site);for(let j=0;j<r.length;j++)out.push(r[j]);}return out;}", fault: 0)!=0: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_transaction_apply_write(empty, newest, no_resources: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if empty:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"function applyWrite(i,v){const a=read();a[i]=v;restore(a);}"): return -1
+	else if newest:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"function applyWrite(i,v){const a=read();a[i]=v;restore(a);if(writes[i]>=0){const m=mutations[writes[i]];m.failure=null;m.active=[];}}"): return -1
+	else if no_resources:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"function applyWrite(i,v){const a=read();a[i]=v;restore(a);if(writes[i]>=0){const m=mutations[writes[i]];m.failure=null;if(m.mode==='newest')m.active=[];}}"): return -1
+	else:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"function applyWrite(i,v){const a=read();a[i]=v;restore(a);if(writes[i]>=0){const m=mutations[writes[i]];m.failure=null;if(m.mode==='newest'){if(m.active.length)ended.add(writes[i]);m.active=[];}}}"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_transaction_hoist_mutations_eligible(split, newest, selected: bool, count: u32) -> bool:
+	return split and newest and selected and count>1
+
+// Modes 0, 1 and 2 are newest, queue and parallel. A dormant row
+// keeps its slot identity but carries neither decoder nor continuation.
+@export_abi
+pub fn web_transaction_mutation_row(slot, mode: u32, compact, dormant: bool, refs: Slice[u32], then_fn, decoder: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>2: return -3
+	if base_validate(then_fn)!=as_u64(then_fn.len) or base_validate(decoder)!=as_u64(decoder.len): return -2
+	var n: u32=0
+	if not web_transaction_append(edit dst:, edit used: n, part: b"{get value(){return s"): return -1
+	if not web_transaction_decimal(edit dst:, edit n:, number: slot): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"},set value(v){s"): return -1
+	if not web_transaction_decimal(edit dst:, edit n:, number: slot): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"=v},"): return -1
+	if dormant:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"pending:false,failure:null,active:[],then:null,due:Infinity},"): return -1
+		return as_i64(n)
+	if not compact:
+		if mode==0:
+			if not web_transaction_append(edit dst:, edit used: n, part: b"mode:\"newest\","): return -1
+		else if mode==1:
+			if not web_transaction_append(edit dst:, edit used: n, part: b"mode:\"queue\","): return -1
+		else:
+			if not web_transaction_append(edit dst:, edit used: n, part: b"mode:\"parallel\","): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"pending:false,failure:null,active:[],"): return -1
+	if not compact and not web_transaction_append(edit dst:, edit used: n, part: b"waiting:[],"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"then:"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: then_fn): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b",due:Infinity,"): return -1
+	if not compact:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"next:Infinity,stalled:null,concluded:0,refresh:["): return -1
+		for i in 0..<refs.len:
+			if i!=0 and not web_transaction_append(edit dst:, edit used: n, part: b","): return -1
+			if not web_transaction_decimal(edit dst:, edit n:, number: refs[i]): return -1
+		if not web_transaction_append(edit dst:, edit used: n, part: b"],"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"decode:v=>"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: decoder): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"},"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_transaction_emit_cold_boot(hydrate: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if hydrate:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"const keptBoot=keptHasAny();if(keptBoot){coldPatch=true;try{patch(r,view());}finally{coldPatch=false;}turn(()=>{});}else{"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch=true;try{turn(()=>{});}finally{coldPatch=false;}"): return -1
+	if hydrate and not web_transaction_append(edit dst:, edit used: n, part: b"}"): return -1
+	return as_i64(n)

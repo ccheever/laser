@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
@@ -11,6 +11,8 @@
       "$TMPDIR/script",
       "rustc --edition=2021 $TMPDIR/regions.rs -o $TMPDIR/regions",
       "$TMPDIR/regions",
+      "rustc --edition=2021 $TMPDIR/fragments.rs -o $TMPDIR/fragments",
+      "$TMPDIR/fragments",
       "$LASER verify $TMPDIR/webresources.lsrk --target=native64 --lean --json",
       "$LASER verify $TMPDIR/webresources.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/webresources.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libresources.a",
@@ -18,15 +20,15 @@
       "node oracle/wasm.mjs $TMPDIR/resources.wasm"
     ],
     "native64": {
-      "approved": 330,
-      "residual": 109
+      "approved": 374,
+      "residual": 142
     },
     "wasm32": {
-      "approved": 330,
-      "residual": 109
+      "approved": 374,
+      "residual": 142
     },
     "wasm_runtime": {
-      "calls": 459
+      "calls": 529
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -35,14 +37,35 @@
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/fault.lsrk --json --pilot-fuel 200000000"
     ],
-    "passed": 284,
+    "vectors": {
+      "fragments": 35,
+      "hooks": 84,
+      "regions": 96,
+      "script": 96
+    },
+    "passed": 325,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations_refused": 6,
+    "mutations_refused": 9,
     "faults": [
+      [
+        "tag.len==6 and tag.eq_at",
+        "tag.len==6 or tag.eq_at",
+        "property()"
+      ],
+      [
+        "code==31: return web_expr_print",
+        "code==99: return web_expr_print",
+        "fragment_31"
+      ],
+      [
+        "code==6:",
+        "code==16:",
+        "projection_decisions()"
+      ],
       [
         "control==2",
         "control==3",

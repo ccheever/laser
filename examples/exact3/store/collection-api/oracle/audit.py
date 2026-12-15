@@ -18,6 +18,10 @@ def check_copy():
         with p.open('ab') as target:
             target.write(b'\n'+Path('oracle/audit.lsrk').read_bytes())
             target.write(b'\n'+Path('oracle/witness.lsrk').read_bytes())
+            # The three-arm owner suite runs the union of these tests.
+            guard=Path('oracle/guards')/env['CA_FILE']
+            if guard.exists():
+                target.write(b'\n'+guard.read_bytes())
     digest=hashlib.sha256(p.read_bytes()+env['CA_PIN'].encode()+Path(env['LASER']).read_bytes()).hexdigest()
     wasm=out/(digest+'.wasm')
     log=out/(digest+'.log')
@@ -32,7 +36,7 @@ def classify(name,row):
     with open('mutation-survivors.tsv') as table:
         for record in csv.DictReader(table,delimiter='\t'):
             if record['file']==name and all(record[k]==row[k] for k in ('line','was','became')):
-                assert record['reason'] and row['source'].strip()=='if s[i]>=128:'
+                assert record['reason'] and row['source'].strip()==record['source']
                 return dict(row,result='equivalent',reason=record['reason'])
     return row
 
@@ -60,7 +64,7 @@ def sweep():
         print(path.name,flush=True)
         env=dict(os.environ,CA_FILE=path.name)
         command=['kmutate',path.name,'--root','.','--run',RUN,
-                 '--max','1','--seed','1','--jobs','1','--timeout','600','--out',str(out/(path.stem+'.tsv'))]
+                 '--max','2','--seed','1','--jobs','1','--timeout','600','--out',str(out/(path.stem+'.tsv'))]
         p=subprocess.run(command,env=env,capture_output=True,text=True)
         log=p.stdout+p.stderr
         (out/(path.stem+'.txt')).write_text(log)
@@ -68,13 +72,13 @@ def sweep():
         if p.returncode and 'SURVIVED' not in log: p.check_returncode()
         with (out/(path.stem+'.tsv')).open() as report:
             rows=list(csv.DictReader(report,delimiter='\t'))
-        assert len(rows)==1 or (not rows and '0 possible faults' in log)
+        assert len(rows)==2 or (not rows and '0 possible faults' in log)
         results[path.name]=[{k:v for k,v in classify(path.name,r).items() if k not in ('file','seconds','source')} for r in rows]
     assert results
     failures=[name for name,rows in results.items() if any(r['result'] not in ('refused','equivalent') for r in rows)]
     assert not failures,failures
     if not selected:
-        stamp.write_text(json.dumps(dict(inputs=digest.hexdigest(),results=results,seed=1,max_per_file=1)))
+        stamp.write_text(json.dumps(dict(inputs=digest.hexdigest(),results=results,seed=1,max_per_file=2)))
 
 if __name__=='__main__':
     if 'KMUTATE_ROOT' in os.environ: check_copy()

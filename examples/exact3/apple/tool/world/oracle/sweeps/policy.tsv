@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	48	1	==	!=	refused	10	if e[examples]==5 or e[examples]==6:
+policy.lsrk	63	1	e[row]==14	false	refused	10	else if e[row]==14:
+policy.lsrk	67	1	linked and not found	true	refused	10	else if linked and not found:
+policy.lsrk	82	1	failed	false	refused	11	if failed: at_world_put(edit d:, edit n:, s: b"cannot read world manifest ")

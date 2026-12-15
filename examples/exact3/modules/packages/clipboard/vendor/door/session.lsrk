@@ -62,6 +62,7 @@ fn door_start(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 	s.f+=1
 	r[1]=s
 	let status=door_admit(edit r:,x:)
+	if status==9: return status
 	if status>3:
 		let refused=door_event(edit r:,kind: 2,id: s.f,pkg: x[0],name: x[1],detail: status)
 	return status
@@ -182,7 +183,13 @@ fn door_session(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==105 or op==106: return door_cancel(edit r:,req: x[0],stale: op==106)
 	if op==107:
 		var s=r.at(1)
-		s.b+=1
+		// Generation is caller writable. A checked increment cannot
+		// produce zero, so reserve it for refusal without a state change.
+		if s.b==18446744073709551615:
+			if x[0]==0: return 0
+			s.b=0
+		else:
+			s.b+=1
 		r[1]=s
 		return s.b
 	if op==108:

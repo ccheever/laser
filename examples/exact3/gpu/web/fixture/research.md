@@ -90,3 +90,26 @@ which retains the earlier storage explanations too.
 Eight [pairs of 2,500 encodings](oracle/bench.csv) gave medians of
 57.43 ms for Rust and 71.20 ms for K. K won two pairs. Joint peak
 RSS was 25,384 KiB, which includes launch overhead.
+
+## Third audit round (compiler 91ed8193)
+
+The [run](evidence.json) passed 25 cases (20 generated, 5 private) on
+the three test arms and Wasm. Lean approved 433 sites and kept 293
+checks. All 16 fixed mutations failed, including the one-byte-short
+destination the audit found unpinned. Both profiles matched Rust in
+11 cases each. 12 client checks, two byte-identical files and two
+crate tests passed. WGPU passed 104 and ignored two on this host, so
+the frame row is now rung 3. The check also replaces each of four K
+calls with a fixed answer and requires the client to fail each time.
+
+The [seed-17 sample](oracle/kmutate.tsv) seeded 219 changes (150 in
+frame.lsrk, all 69 in replies.lsrk). 12 survived. Each one has a
+reason in mutation-survivors.tsv. Two were checked by hand and
+mutate failure returns that the fixed corpus never reaches.
+
+Eight [pairs of 2,500 encodings](oracle/bench.csv) gave medians of
+17.33 ms for Rust (16.61 to 26.58) and 18.53 ms for K (18.44 to
+21.49). K won 3 of 8 pairs and the median ratio is 1.07. The pairs
+cross, so this is not a measured win and not evidence of parity on
+a noisy shared host. Peak RSS of the paired child was 26,208 KiB
+including launch overhead.

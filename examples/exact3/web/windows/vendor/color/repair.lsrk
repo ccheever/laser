@@ -160,7 +160,7 @@ fn color_repair(name,body: Slice[u8],edit output: Slice[u8]) -> u64:
 @export_abi
 fn color_refusal(input: Slice[u8],edit scratch: Slice[u8]) -> u32:
 	certify no_alloc
-	if not color_utf8(input): return 0
+	if not num_utf8(input): return 0
 	let original=color_parse(input)
 	if original.tag!=0: return 0
 	let lo=color_skip(s: input,lo: 0,hi: input.len)

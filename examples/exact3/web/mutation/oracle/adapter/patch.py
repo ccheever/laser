@@ -1,6 +1,6 @@
 """Replace selected bodies only in the isolated workspace. Tests stay intact."""
 from pathlib import Path
-import os, shutil
+import os, shutil, re
 
 def edit(src,name,body):
     at=src.index('fn '+name+'(')
@@ -132,7 +132,12 @@ def prepare(work,reference,run):
     build=(rust/'web/build.rs').read_text()
     lib=(rust/'web/src/lib.rs').read_text()
     if not capture:
-        os.environ['BINDINGS']=str(work/'webmutation.rs')
+        observed,n=re.subn(r'(?m)^(    let st = unsafe \{ laser_web_mutation_(\w+)\(.*)$',
+            r'\1\n    super::trace("\2");',(work/'webmutation.rs').read_text())
+        assert n>=28
+        bindings=work/'observed.rs'
+        bindings.write_text(observed)
+        os.environ['BINDINGS']=str(bindings)
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','mutation_bridge',
             '-L','native='+str(work),'-l','static=webmutation','oracle/adapter/bridge.rs','-o',work/'libmutation_bridge.rlib')
         lib+='\nextern crate mutation_bridge;\n'
@@ -166,7 +171,7 @@ def script(src):
     if census.split_regions && local {local_request_rows(plan)?;}
 '''+src[end:]
     start=src.index('        let declaration = format!("let s')
-    end=src.index('    }\\n    let initializers',start)
+    end=src.index('    }\n    let initializers',start)
     src=src[:start]+Path("oracle/adapter/slots.rs").read_text()+src[end:]
     start=src.index('    let values = (0..reached.len())')
     end=src.index('    if crate::resource::sources::extended(plan)',start)

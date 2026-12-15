@@ -12,6 +12,7 @@ fn call(f: Kernel, op: u32, s: &[u8]) -> Vec<u8> {
         let mut d = vec![0; cap];
         let mut w = vec![0; cap];
         let n = f(op, s, &mut d, &mut w).expect("discard trapped analysis");
+        CALLS.set(CALLS.get().wrapping_add(1));
         match n {
             4294967294 => panic!("invalid plan index or bound"),
             4294967293 => panic!("analysis exceeds portable capacity"),

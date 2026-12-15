@@ -135,7 +135,26 @@ fn llp_before(index,keys: Slice[u32], names: Slice[u8], x,y: u32) -> bool:
 		if i>=m: return false
 		if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
 	if n<m: return true
-	return base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))<0
+	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
+	// Break ties by input position so equal rows keep Rust's stable order.
+	if cmp==0: return x<y
+	return cmp<0
+
+// Restore a max heap in order[0..end]. At each step the gap moves
+// down one level. The row width bounds end by u32::MAX / 4.
+fn llp_sift(index,keys: Slice[u32], names: Slice[u8], edit order: Slice[u32], root,end: u32) -> bool:
+	facets no_gc, fuel
+	var i=root
+	let x=order[i]
+	while i<end/2:
+		var j=i*2+1
+		if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+		let child=order[j]
+		if not llp_before(index:,keys:,names:,x:,y: child): break
+		order[i]=child
+		i=j
+	order[i]=x
+	return true
 
 @export_abi
 pub fn llp_order(index,keys: Slice[u32], names: Slice[u8], edit order: Slice[u32]) -> bool:
@@ -143,16 +162,18 @@ pub fn llp_order(index,keys: Slice[u32], names: Slice[u8], edit order: Slice[u32
 	let n=index.len/4
 	if n>order.len: return false
 	for i in 0..<n:
-		var lo: u32=0
-		var hi=i
-		while lo<hi:
-			let mid=lo+(hi-lo)/2
-			let y=order[mid]
-			if llp_before(index:, keys:, names:, x: i, y:): hi=mid
-			else: lo=mid+1
-		for j in lo..<i:
-			order[i-(j-lo)]=order[i-(j-lo)-1]
-		order[lo]=i
+		order[i]=i
+	var start=n/2
+	while start>0:
+		start-=1
+		let _=llp_sift(index:,keys:,names:,edit order:,root: start,end: n)
+	var end=n
+	while end>1:
+		end-=1
+		let last=order[0]
+		order[0]=order[end]
+		order[end]=last
+		let _=llp_sift(index:,keys:,names:,edit order:,root: 0,end:)
 	return true
 
 @export_abi

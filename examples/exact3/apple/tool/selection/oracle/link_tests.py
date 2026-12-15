@@ -1,11 +1,36 @@
 """Encode all eleven outputs and the classification request as independent checks."""
 from pathlib import Path
 import shutil
+import functools
+import json
 
 OPENERS = ["exact_origin_view_open_clocked", "exact_origin_view_open_wall",
            "exact_origin_view_open_monotonic", "exact_origin_view_open"]
 WORDS = ("meta", "sources", "resources", "slots", "units", "derives")
 BYTES = ("nodes", "bindings", "pool", "spans", "text")
+
+@functools.lru_cache(maxsize=1)
+def spellings():
+    # The full registry vectors enumerate the unmodified Rust NAMES
+    # table. Do not infer the expected strings from the K declarations.
+    with Path(__file__).with_name("vectors.jsonl").open() as f:
+        all_keys={tuple(r["registry_case"]) for r in map(json.loads,f)
+                  if len(r.get("registry_case", []))==13}
+    names,=all_keys
+    if len(set(names))!=13:
+        raise ValueError("ambiguous link names")
+    return names
+
+
+def key_bytes(row):
+    names=spellings()
+    data=bytearray()
+    ends=[]
+    for item in row["rows"]:
+        data.extend(names[item].encode())
+        ends.append(len(data))
+    return bytes(data),ends
+
 
 def install_types(folder):
     shutil.copyfile(Path(__file__).resolve().parents[2] / "types.lsrk", folder / "types.lsrk")
@@ -46,6 +71,16 @@ def test_lines(index, row, literal):
               f"\tif at_selection_required_rows(required: got.as_slice(), edit rows: rows.as_mut_slice())!={len(row['rows'])}: return false"]
     for j, item in enumerate(row["rows"]):
         lines.append(f"\tif rows[{j}]!={item}: return false")
+    data,ends=key_bytes(row)
+    n,size=len(ends),len(data)
+    lines.extend([f"\tvar ends: FixedArray[u32, {n+1}]=fixed_new()",
+                  f"\tvar keys: FixedArray[u8, {size+1}]=fixed_new()",
+                  f"\tends[{n}]=91", f"\tkeys[{size}]=77",
+                  f"\tif at_selection_link_keys(rows: rows.as_slice().take({n}), edit ends: ends.as_mut_slice().take_mut({n}), edit keys: keys.as_mut_slice().take_mut({size}))!={size}: return false",
+                  f"\tif ends[{n}]!=91 or keys[{size}]!=77: return false",
+                  f"\tif not keys.as_slice().eq_at(0,{literal(data.hex())}): return false"])
+    for j,end in enumerate(ends):
+        lines.append(f"\tif ends[{j}]!={end}: return false")
     return "\n".join(lines + ["\treturn true\n"])
 
 def comparison(row):
@@ -79,4 +114,19 @@ def comparison(row):
     lines.append(f"if(laser_at_selection_required_rows((LaserSliceU32){{got,11}},(LaserMutSliceU8){{ids,13}},&id)||id!={len(row['rows'])})return 1;")
     for j, item in enumerate(row["rows"]):
         lines.append(f"if(ids[{j}]!={item})return 1;")
-    return lines + ["if(ids[id]!=77 || got[11]!=77)return 1; }"]
+    data,ends=key_bytes(row)
+    n,size=len(ends),len(data)
+    lines.extend(["if(ids[id]!=77 || got[11]!=77)return 1;",
+                  f"uint32_t ends[{n+1}]; uint8_t keys[{size+1}];",
+                  f"ends[{n}]=91;keys[{size}]=77;"])
+    def check(count,capacity,want):
+        return (f"if(laser_at_selection_link_keys((LaserSliceU8){{ids,{n}}},"
+                f"(LaserMutSliceU32){{ends,{count}}},(LaserMutSliceU8){{keys,{capacity}}},"
+                f"&id)||id!={want})return 1;")
+    if n:
+        lines.extend([check(n-1,size,"UINT32_MAX"),check(n,size-1,"UINT32_MAX")])
+    lines.extend([check(n,size,size),
+                  f'if(ends[{n}]!=91||keys[{size}]!=77||memcmp(keys,"{data.decode()}",{size}))return 1;'])
+    for j,end in enumerate(ends):
+        lines.append(f"if(ends[{j}]!={end})return 1;")
+    return lines+["}"]

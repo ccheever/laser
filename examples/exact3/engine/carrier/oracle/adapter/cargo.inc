@@ -1,9 +1,5 @@
         if !output.status.success(){
-            let text=String::from_utf8_lossy(&output.stderr);
-            let mut dst=vec![0;crate::extent(text.len(),1,64)?];
-            let n=ffi::ec_stderr(text.as_bytes(),&mut dst).unwrap();
-            dst.truncate(n as usize);
-            return Err(String::from_utf8(dst).unwrap())
+            return Err(cargo_failure(&output.stderr)?);
         }
         for line in String::from_utf8_lossy(&output.stdout).lines(){
             let n=line.len();
@@ -17,4 +13,22 @@
         }
         Err("Cargo did not report the exact-carrier executable".into())
     })
+}
+
+fn cargo_failure(stderr: &[u8]) -> Result<String,String> {
+    let text=String::from_utf8_lossy(stderr);
+    let mut dst=vec![0;crate::extent(text.len(),1,64)?];
+    let n=ffi::ec_stderr(text.as_bytes(),&mut dst).unwrap();
+    dst.truncate(n as usize);
+    Ok(String::from_utf8(dst).unwrap())
+}
+
+#[test]
+fn cargo_refusal_and_metadata() {
+    let lines=(0..23).map(|i|format!("line {i}")).collect::<Vec<_>>();
+    let stderr=lines.join("\r\n")+"\r\n";
+    assert_eq!(cargo_failure(stderr.as_bytes()).unwrap(), format!("the data crate did not build:\n{}",lines[3..].join("\n")));
+    assert_eq!(package("[package]\nname = \"\"\n"),Some(String::new()));
+    assert_eq!(package("[package]\n"),None);
+    assert_eq!(manifest_path_deps(r#"target = { "cfg(unix)" = { dependencies = { a = { path = "p" } } } }"#).unwrap(),vec![PathBuf::from("p")]);
 }

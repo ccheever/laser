@@ -1,0 +1,2 @@
+pub fn press_targets() -> u32:
+	return 2

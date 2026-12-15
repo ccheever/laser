@@ -1,0 +1,404 @@
+pub fn test_web_sources_reversed_hooks() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	return web_sources_members(gates: b"\n        return index;const row=resources[index],enabled=f.gate(item)", app: 0, edit dst: dst.as_mut_slice())== -13
+
+pub fn test_web_sources_invalid_child() -> bool:
+	var rows: FixedArray[u32,5]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	var offsets: FixedArray[u32,2]=fixed_new()
+	fields[0]=1
+	return not web_sources_types(rows: rows.as_slice(), fields: fields.as_slice(), offsets: offsets.as_slice(), names: b"")
+
+pub fn test_web_sources_empty_arguments() -> bool:
+	var words: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var expr: FixedArray[u8,32]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	let n=web_sources_encode(rows: words.as_slice().take(0), fields: words.as_slice().take(0), offsets: words.as_slice(), names: b"", params: 0, edit expr: expr.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), pos: 0)
+	return n==10 and dst.as_slice().eq_at(0,b"'{'+''+'}'")
+
+pub fn test_web_sources_invalid_message() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	return web_sources_error(code: -999, edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_sources_bad_utf8() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if web_sources_selected(pointer: b"\xc0", value: b"v", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_sources_pages_emit(runtime: b"\x80", keyed: 0, app: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	return web_sources_page_helpers(app: 2, edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_sources_retain_and_reindex() -> bool:
+	var refs: FixedArray[u32,1]=fixed_new()
+	var pages: FixedArray[u32,1]=fixed_new()
+	var map: FixedArray[u32,3]=fixed_new()
+	refs[0]=2
+	pages[0]=1
+	let n=web_sources_omit_unread_viewport(platform: b"\x01\x00\x01", refs: refs.as_slice(), pages: pages.as_slice(), edit mapping: map.as_mut_slice())
+	if n!=2 or map[0]!=4294967295 or map[1]!=0 or map[2]!=1: return false
+	pages[0]=0
+	return web_sources_omit_unread_viewport(platform: b"\x01\x00\x01", refs: refs.as_slice(), pages: pages.as_slice(), edit mapping: map.as_mut_slice())== -3
+
+pub fn test_web_sources_capacity() -> bool:
+	var dst: FixedArray[u8,8952]=fixed_new()
+	if web_sources_page_helpers(app: 1, edit dst: dst.as_mut_slice().take_mut(8951))!= -1: return false
+	if web_sources_page_helpers(app: 1, edit dst: dst.as_mut_slice())!=8952: return false
+	return web_sources_members(gates: b"", app: 2, edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_sources_state_order() -> bool:
+	var args: FixedArray[u32,2]=fixed_new()
+	args[0]=1
+	let flags=b"\x00\x00"
+	if web_sources_state(index: 1, router: 3, owner: false, late: false, persist: false, code: b"\x06\x08", flags:, args: args.as_slice())!=1: return false
+	if web_sources_state(index: 1, router: 1, owner: false, late: false, persist: false, code: b"\x06\x08", flags:, args: args.as_slice())!=2: return false
+	if web_sources_state(index: 1, router: 1, owner: true, late: false, persist: false, code: b"\x06\x08", flags:, args: args.as_slice())!=0: return false
+	return not web_sources_constant(b"\x06") and web_sources_constant(b"\x05\x0c\x0e\x25\x28")
+
+pub fn test_web_sources_value_stack() -> bool:
+	var payload: FixedArray[u64,4]=fixed_new()
+	var offsets: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	payload[0]=2
+	payload[1]=1
+	payload[2]=0x8000000000000000
+	let n=web_sources_value(tags: b"\x07\x05\x00\x05", payload: payload.as_slice(), text: b"", offsets: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit remaining: stack.as_mut_slice())
+	if n!=11 or not dst.as_slice().eq_at(0,b"[-0.0,null]"): return false
+	payload[2]=0x7ff0000000000000
+	return web_sources_value(tags: b"\x07\x05\x00\x05", payload: payload.as_slice(), text: b"", offsets: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit remaining: stack.as_mut_slice())== -79
+
+pub fn test_web_sources_check_order() -> bool:
+	var views: FixedArray[u32,16]=fixed_new()
+	views[1]=2
+	views[5]=10
+	views[9]=2
+	views[13]=1
+	views[14]=1
+	views[15]=4
+	var dst: FixedArray[u8,256]=fixed_new()
+	let expected=b"check:row=>{if(pageView(row,1).length>4)throw Error('ValueTooLarge');pageView(row,10);pageView(row,2);},"
+	let n=web_sources_projection_checks(resource: 0, views: views.as_slice(), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and web_sources_at(s: dst.as_slice(), offset: 0, word: expected)
+
+pub fn test_web_sources_origin() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=web_sources_keyed_row(each: false, app: false, pages: true, source: 0, params: 0, argc: 0, list: b"", key: b"", initial: b"0", args: b"", gate: b"p0=>true", decode: b"v", name: b"read", origin: b"serving", edit dst: dst.as_mut_slice())
+	let suffix=b",origin:\"serving\"}"
+	return n>=as_i64(suffix.len) and web_sources_at(s: dst.as_slice(), offset: as_u32(n)-suffix.len, word: suffix)
+
+pub fn test_web_sources_nonidentity() -> bool:
+	var order: FixedArray[u32,2]=fixed_new()
+	order[0]=1
+	var dst: FixedArray[u8,256]=fixed_new()
+	let expected=b"[1, 0].forEach(family=>{const f=resources[family];"
+	let n=web_sources_order_gates(text: b"resources.forEach((f,family)=>{", order: order.as_slice(), keyed: 1, part: 0, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and web_sources_at(s: dst.as_slice(), offset: 0, word: expected)
+
+pub fn test_web_sources_keyed_log() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	let hook=b"row.failed=!success;row.failure=answer.failure||null;"
+	let n=web_sources_log(runtime: hook, flags: b"\x00", keyed: 1, edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	let row=b"row.family??entry.resource"
+	return n>0 and web_sources_once(s: dst.as_slice().take(as_u32(n)), hook: row)>=0
+
+pub fn test_web_sources_rewrite_all_or_none() -> bool:
+	var code: FixedArray[u8,10]=fixed_new()
+	var map: FixedArray[u32,2]=fixed_new()
+	var positions: FixedArray[u32,2]=fixed_new()
+	code[0]=8
+	code[1]=1
+	code[5]=59
+	positions[0]=1
+	positions[1]=6
+	map[0]=4294967295
+	if web_sources_rewrite(positions: positions.as_slice(), mapping: map.as_slice(), edit code: code.as_mut_slice())!= -3 or code[1]!=1: return false
+	map[0]=513
+	if web_sources_rewrite(positions: positions.as_slice(), mapping: map.as_slice(), edit code: code.as_mut_slice())!=0: return false
+	if code[1]!=0 or code[6]!=1 or code[7]!=2: return false
+	return web_sources_reference(50)==9 and web_sources_reference(60)==17 and web_sources_reference(6)==0
+
+pub fn test_web_sources_bad_shape() -> bool:
+	return web_sources_element(4294967295)== -83 and web_sources_element(3)==3 and web_sources_arity(params: 2, argc: 1)== -77
+
+pub fn test_web_sources_quote_chunks() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n0=web_sources_quote(edit dst: dst.as_mut_slice(), n: 0, s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-->b")
+	if n0!=169 or not dst.as_slice().eq_at(0,b"\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--\\u003eb\""): return false
+	let n1=web_sources_quote(edit dst: dst.as_mut_slice(), n: 0, s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-->b")
+	if n1!=170 or not dst.as_slice().eq_at(0,b"\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--\\u003eb\""): return false
+	let n2=web_sources_quote(edit dst: dst.as_mut_slice(), n: 0, s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2\x82\xacb")
+	if n2!=165 or not dst.as_slice().eq_at(0,b"\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2\x82\xacb\""): return false
+	let n3=web_sources_quote(edit dst: dst.as_mut_slice(), n: 0, s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<b")
+	if n3!=169 or not dst.as_slice().eq_at(0,b"\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\u003cb\""): return false
+	return true
+
+pub fn test_web_sources_gate_only() -> bool:
+	var gates: FixedArray[u32,2]=fixed_new()
+	if web_sources_can_reask(handlers: 0, regions: 0, gates: gates.as_slice()): return false
+	gates[1]=1
+	return web_sources_can_reask(handlers: 0, regions: 0, gates: gates.as_slice())
+
+pub fn test_web_sources_dynamic_bytes() -> bool:
+	let s=b"abac"
+	let needle=s.tail(2)
+	if not web_sources_at(s:, offset: 2, word: needle): return false
+	if web_sources_at(s:, offset: 0, word: needle): return false
+	if web_sources_at(s:, offset: 3, word: needle): return false
+	if web_sources_at(s:, offset: 5, word: b""): return false
+	if not web_sources_at(s:, offset: 4, word: b""): return false
+	if web_sources_same(s: s.take(2), word: needle): return false
+	return web_sources_once(s:, hook: needle)==2
+
+pub fn test_web_sources_page_flow() -> bool:
+	for i in 0..<5:
+		if web_sources_page_step(done: as_u8(i), app: false)!=as_i32(i)+1: return false
+	if web_sources_page_step(done: 5, app: true)!=9: return false
+	if web_sources_page_step(done: 5, app: false)!=6: return false
+	if web_sources_page_step(done: 6, app: false)!=7: return false
+	if web_sources_page_step(done: 7, app: false)!=8: return false
+	if web_sources_page_step(done: 8, app: false)!=10: return false
+	if web_sources_page_step(done: 9, app: true)!=10: return false
+	if web_sources_page_step(done: 10, app: true)!=11: return false
+	if web_sources_page_step(done: 11, app: false)!=12: return false
+	return web_sources_page_step(done: 12, app: true)== -3
+
+pub fn test_web_sources_view_filter() -> bool:
+	if web_sources_view(found: 0, resource: 0, wanted: 0)!=0: return false
+	if web_sources_view(found: 2, resource: 0, wanted: 0)!= -3: return false
+	if web_sources_view(found: 1, resource: 0, wanted: 1)!=0: return false
+	return web_sources_view(found: 1, resource: 1, wanted: 1)==1
+
+pub fn test_web_sources_section_zero() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	let n=web_sources_put(edit dst: dst.as_mut_slice(), n: 0, s: b"a--b")
+	let m=web_sources_section(edit dst: dst.as_mut_slice(), n:, start: b"a", end: b"b", body: b"X", err: -11)
+	return m==2 and dst.as_slice().eq_at(0,b"Xb")
+
+pub fn test_web_sources_template_limits() -> bool:
+	var cuts: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	cuts[1]=1
+	if web_sources_expand(text: b"{x}", names: b"x", offsets: cuts.as_slice(), url: true, edit dst: dst.as_mut_slice())!=22: return false
+	if not dst.as_slice().eq_at(0,b"\"\"+$encode(args[0])+\"\""): return false
+	if web_sources_expand(text: b"{x}", names: b"x", offsets: cuts.as_slice(), url: true, edit dst: dst.as_mut_slice().take_mut(21))!= -1: return false
+	if web_sources_expand(text: b"{", names: b"x", offsets: cuts.as_slice(), url: false, edit dst: dst.as_mut_slice())!= -68: return false
+	if web_sources_expand(text: b"{y}", names: b"x", offsets: cuts.as_slice(), url: false, edit dst: dst.as_mut_slice())!= -69: return false
+	if web_sources_expand(text: b"{secret:t}", names: b"x", offsets: cuts.as_slice(), url: false, edit dst: dst.as_mut_slice())!= -70: return false
+	if web_sources_expand(text: b"\xff", names: b"x", offsets: cuts.as_slice(), url: false, edit dst: dst.as_mut_slice())!= -2: return false
+	return web_sources_expand(text: b"", names: b"", offsets: cuts.as_slice(), url: false, edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_sources_wire_actions() -> bool:
+	let all=b"\x01\x02\x03\x04\x05\x06\x07\x08\x09"
+	for i in 0..<all.len:
+		if web_sources_wire_step(done: as_u8(i), routed: false, pages: true, development: true, rich: true)!=as_i32(all[i]): return false
+	if web_sources_wire_step(done: 2, routed: true, pages: false, development: false, rich: false)!=5: return false
+	if web_sources_wire_step(done: 5, routed: true, pages: false, development: false, rich: false)!=7: return false
+	if web_sources_wire_step(done: 7, routed: false, pages: true, development: true, rich: false)!=9: return false
+	return web_sources_wire_step(done: 9, routed: false, pages: false, development: false, rich: false)== -3
+
+pub fn test_web_sources_member_actions() -> bool:
+	let steps=b"\x01\x02\x03\x04\x05\x07\x08\x08\x09\x0a"
+	for i in 0..<steps.len:
+		if web_sources_member_step(done: as_u8(i), each: true, app: false)!=as_i32(steps[i]): return false
+	if web_sources_member_step(done: 1, each: false, app: true)!=3: return false
+	if web_sources_member_step(done: 4, each: false, app: true)!=6: return false
+	return web_sources_member_step(done: 10, each: false, app: true)== -3
+
+pub fn test_web_sources_row_modes() -> bool:
+	if web_sources_modes(family: false, pages: false, rows: b"\x03\x04")!=0: return false
+	if web_sources_modes(family: true, pages: true, rows: b"\x03\x04")!=1: return false
+	if web_sources_modes(family: true, pages: false, rows: b"\x03\x04")!=3: return false
+	if web_sources_modes(family: true, pages: false, rows: b"\x01\x02\x05\x06")!=0: return false
+	if web_sources_log_flags(platform: true, world: false, app: true, paged: false)!=3: return false
+	if web_sources_log_flags(platform: false, world: true, app: false, paged: true)!=5: return false
+	return web_sources_log_flags(platform: false, world: false, app: false, paged: false)==0
+
+pub fn test_web_sources_positions() -> bool:
+	var pos: FixedArray[u32,4]=fixed_new()
+	var marks: FixedArray[u8,9]=fixed_new()
+	pos[0]=8
+	pos[1]=3
+	pos[2]=8
+	pos[3]=3
+	if web_sources_positions(edit positions: pos.as_mut_slice(), edit marks: marks.as_mut_slice())!=2: return false
+	if pos[0]!=3 or pos[1]!=8: return false
+	if web_sources_slot(names: pos.as_slice(), name: 8)!=1: return false
+	if web_sources_slot(names: pos.as_slice(), name: 5)!=4294967295: return false
+	return web_sources_positions(edit positions: pos.as_mut_slice(), edit marks: marks.as_mut_slice().take_mut(8))== -3
+
+pub fn test_web_sources_order_failures() -> bool:
+	var order: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	order[0]=1
+	let text=b"function routeGates(){"
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 0, part: 1, edit dst: dst.as_mut_slice())!= -23: return false
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 0, part: 0, edit dst: dst.as_mut_slice())!= -24: return false
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 1, part: 0, edit dst: dst.as_mut_slice())!= -21: return false
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 1, part: 1, edit dst: dst.as_mut_slice())!=as_i64(text.len): return false
+	order[0]=0
+	order[1]=1
+	return web_sources_order_gates(text:, order: order.as_slice(), keyed: 0, part: 1, edit dst: dst.as_mut_slice())==as_i64(text.len)
+
+fn web_sources_test_packed(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var tags: FixedArray[u8,32]=fixed_new()
+	var bits: FixedArray[u64,32]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var offsets: FixedArray[u32,33]=fixed_new()
+	var remaining: FixedArray[u32,32]=fixed_new()
+	return web_sources_placeholder(data:, edit tags: tags.as_mut_slice(), edit bits: bits.as_mut_slice(), edit text: text.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit remaining: remaining.as_mut_slice(), edit dst:)
+
+pub fn test_web_sources_packed() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	let data=b"\x07\x04\x00\x00\x00\x05\x01\x01\x04\x03\x02\x01\x00\x00\x00x"
+	let n=web_sources_test_packed(data:, edit dst: dst.as_mut_slice())
+	if n!=25 or not dst.as_slice().eq_at(0,b"[true,null,undefined,\"x\"]"): return false
+	if web_sources_test_packed(data: data.take(data.len-1), edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x00", edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x01", edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x02", edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x08", edit dst: dst.as_mut_slice())!= -80: return false
+	return web_sources_test_packed(data: b"", edit dst: dst.as_mut_slice())== -80
+
+pub fn test_web_sources_mark_after_child() -> bool:
+	var rows: FixedArray[u32,10]=fixed_new()
+	var cols: FixedArray[u32,1]=fixed_new()
+	var mark: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[4]=75
+	rows[5]=3
+	mark[0]=1
+	let rejected=web_sources_decode(root: 0, rows: rows.as_slice(), fields: cols.as_slice().take(0), offsets: cols.as_slice(), names: b"", value: b"v", path: b"r", named: 1, strict: 1, structured: 0, page: 0, edit dst: dst.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit marks: mark.as_mut_slice())
+	if rejected!= -60 or mark[0]!=0: return false
+	rows[5]=0
+	let n=web_sources_decode(root: 0, rows: rows.as_slice(), fields: cols.as_slice().take(0), offsets: cols.as_slice(), names: b"", value: b"v", path: b"r", named: 1, strict: 1, structured: 0, page: 0, edit dst: dst.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit marks: mark.as_mut_slice())
+	return n>0 and mark[0]==1
+
+pub fn test_web_sources_admission_precedence() -> bool:
+	if web_sources_resource(placeholder: true, reader: true, keep: true, fetch: false, initial: true)!= -71: return false
+	if web_sources_resource(placeholder: false, reader: true, keep: true, fetch: false, initial: true)!= -72: return false
+	if web_sources_resource(placeholder: false, reader: false, keep: true, fetch: false, initial: true)!= -73: return false
+	if web_sources_resource(placeholder: false, reader: false, keep: true, fetch: true, initial: true)!= -74: return false
+	if web_sources_resource(placeholder: false, reader: false, keep: true, fetch: true, initial: false)!=0: return false
+	if web_sources_family_member(each: true, ty: 7, elem: 4294967295)!= -75: return false
+	if web_sources_family_member(each: false, ty: 7, elem: 4294967295)!=7: return false
+	return web_sources_family_member(each: true, ty: 7, elem: 4)==4
+
+pub fn test_web_sources_gate_range() -> bool:
+	if web_sources_gates(start: 4294967294, len: 3, index: 1)!=4294967295: return false
+	if web_sources_gates(start: 4294967294, len: 3, index: 2)!= -3: return false
+	if web_sources_gates(start: 4294967294, len: 3, index: 3)!= -1: return false
+	return web_sources_gates(start: 1, len: 0, index: 0)== -1
+
+pub fn test_web_sources_fetch_order() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	ends[3]=3
+	if web_sources_fetch(name: b"x", sources: b"yxx", offsets: ends.as_slice(), paginated: false)!=1: return false
+	if web_sources_fetch(name: b"z", sources: b"yxx", offsets: ends.as_slice(), paginated: false)!= -76: return false
+	if web_sources_fetch(name: b"z", sources: b"yxx", offsets: ends.as_slice(), paginated: true)!= -22: return false
+	return web_sources_fetch(name: b"x", sources: b"yxx", offsets: ends.as_slice().take(3), paginated: false)== -2
+
+pub fn test_web_sources_mount_seam() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let template=b"/*resource.mount*/"
+	if web_sources_request_mount(template:, mutations: 0, resources: b"\x07", edit dst: dst.as_mut_slice())!=0: return false
+	if web_sources_request_mount(template:, mutations: 0, resources: b"\x08", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_sources_request_mount(template: b"", mutations: 1, resources: b"", edit dst: dst.as_mut_slice())!= -30: return false
+	if web_sources_request_mount(template: b"/*resource.mount*//*resource.mount*/", mutations: 1, resources: b"", edit dst: dst.as_mut_slice())!= -30: return false
+	let s=b"if(!r.isConnected)return 'OwnerGone';"
+	let n=web_sources_request_mount(template:, mutations: 0, resources: b"\x01\x00", edit dst: dst.as_mut_slice())
+	return n==as_i64(s.len) and web_sources_at(s: dst.as_slice(), offset: 0, word: s)
+
+pub fn test_web_sources_fact_codes() -> bool:
+	if web_sources_form(2)!=0 or web_sources_form(3)!=4 or web_sources_form(4)!=1: return false
+	if web_sources_form(5)!=2 or web_sources_form(6)!=3 or web_sources_form(7)!= -3: return false
+	if web_sources_init_action(refused: true, delayed: true)!=2: return false
+	if web_sources_init_action(refused: false, delayed: true)!=1: return false
+	if web_sources_init_action(refused: false, delayed: false)!=0: return false
+	if web_sources_platform(b"exactViewport")!=1 or web_sources_platform(b"exactViewporT")!=0: return false
+	if web_sources_platform(b"exactTime")!=1 or web_sources_platform(b"exactPage")!=1: return false
+	if web_sources_viewport_field(b"width")!=1 or web_sources_viewport_field(b"height")!=2: return false
+	if web_sources_viewport_field(b"pointer")!=3 or web_sources_viewport_field(b"unknown")!=0: return false
+	return web_sources_viewport_field(b"\xff")== -2 and web_sources_platform(b"\xff")== -2
+
+pub fn test_web_sources_argument_access() -> bool:
+	var offsets: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	for i in 0..<8:
+		let pages=(i&1)!=0
+		let routes=(i&2)!=0
+		let keyed=(i&4)!=0
+		if web_sources_access_needed(pages:, routes:, family: keyed)!=(i==0): return false
+		let n=web_sources_arguments(pages:, routes:, keyed:, changing: true, values: b"", offsets: offsets.as_slice(), edit dst: dst.as_mut_slice())
+		if i==0 and n!= -78: return false
+		if i!=0 and n!=0: return false
+	return true
+
+pub fn test_web_sources_count_limit() -> bool:
+	if web_sources_count(0)!=0 or web_sources_count(4294967295)!=4294967295: return false
+	return web_sources_count(4294967296)== -3 and web_sources_count(0xffffffffffffffff)== -3
+
+pub fn test_web_sources_state_refusals() -> bool:
+	var args: FixedArray[u32,1]=fixed_new()
+	let missing=4294967295
+	if web_sources_state(index: missing, router: 0, owner: true, late: false, persist: true, code: b"", flags: b"", args: args.as_slice())!= -81: return false
+	if web_sources_state(index: missing, router: 0, owner: false, late: false, persist: true, code: b"", flags: b"", args: args.as_slice())!= -82: return false
+	if web_sources_state(index: 0, router: 0, owner: true, late: false, persist: false, code: b"", flags: b"", args: args.as_slice())!= -3: return false
+	return web_sources_state(index: 0, router: 0, owner: false, late: false, persist: true, code: b"\x06", flags: b"\x00", args: args.as_slice())==0
+
+pub fn test_web_sources_bad_reference() -> bool:
+	var ids: FixedArray[u32,1]=fixed_new()
+	var marks: FixedArray[u8,1]=fixed_new()
+	var map: FixedArray[u32,1]=fixed_new()
+	ids[0]=4294967295
+	if web_sources_positions(edit positions: ids.as_mut_slice(), edit marks: marks.as_mut_slice())!= -3: return false
+	if web_sources_omit_unread_viewport(platform: b"\x00", refs: ids.as_slice(), pages: ids.as_slice().take(0), edit mapping: map.as_mut_slice())!= -3: return false
+	ids[0]=0
+	return web_sources_positions(edit positions: ids.as_mut_slice(), edit marks: marks.as_mut_slice())==1
+
+pub fn test_web_sources_diagnostics() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_sources_cycle(edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"derives.cycle"): return false
+	let message=b"source state initializer instruction: DecodeError { pc: 4294967295 }"
+	let n=web_sources_decode_error(pc: 4294967295, edit dst: dst.as_mut_slice())
+	return n==as_i64(message.len) and dst.as_slice().eq_at(0,message)
+
+pub fn test_web_sources_keyed_admission() -> bool:
+	for i in 0..<64:
+		let each=(i&1)!=0
+		let router=(i&2)!=0
+		let pages=(i&4)!=0
+		let fetched=(i&8)!=0
+		let carried=(i&16)!=0
+		let body=(i&32)!=0
+		let active=(i&14)==8
+		let literal=(i&62)==8
+		if web_sources_keyed(each:, router:, pages:, fetched:, carried:, body:, args: b"")!=each: return false
+		if web_sources_keyed(each:, router:, pages:, fetched:, carried:, body:, args: b"\x00\x01")!=(each or active): return false
+		if web_sources_keyed(each:, router:, pages:, fetched:, carried:, body:, args: b"\x02")!=(each or literal): return false
+	return true
+
+pub fn test_web_sources_missing_operand() -> bool:
+	var args: FixedArray[u32,1]=fixed_new()
+	args[0]=4294967295
+	let none: u32=4294967295
+	if web_sources_state(index: 0, router: none, owner: false, late: false, persist: false, code: b"\x06", flags: b"\x08", args: args.as_slice())!= -3: return false
+	if web_sources_state(index: 0, router: none, owner: true, late: false, persist: false, code: b"\x06", flags: b"\x08", args: args.as_slice())!= -3: return false
+	if web_sources_state(index: 0, router: none, owner: true, late: false, persist: true, code: b"\x06", flags: b"\x08", args: args.as_slice())!= -81: return false
+	if web_sources_state(index: 0, router: none, owner: false, late: false, persist: false, code: b"\x08", flags: b"\x08", args: args.as_slice())!= -3: return false
+	return web_sources_state(index: 0, router: none, owner: false, late: true, persist: false, code: b"\x08", flags: b"\x08", args: args.as_slice())==0
+
+pub fn test_web_sources_record_order() -> bool:
+	var rows: FixedArray[u32,5]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[1]=4294967295
+	if web_sources_records(roots: ids.as_slice(), rows: rows.as_slice())!= -3: return false
+	rows[0]=6
+	if web_sources_records(roots: ids.as_slice(), rows: rows.as_slice())!=1: return false
+	ids[0]=4294967295
+	ids[1]=0
+	return web_sources_records(roots: ids.as_slice(), rows: rows.as_slice())== -3

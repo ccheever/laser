@@ -1,0 +1,24 @@
+fn web_projection_control_rows(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<data.len/7:
+		let row=data.tail(i*7)
+		let bits=row.read_u16_le(3)
+		let want=row.read_u16_le(5)
+		let got=web_projection_control(kind: as_u32(row[0]), tag: as_u32(row[1]), ty: as_u32(row[2]), routed: (bits&1)!=0, interactive: (bits&2)!=0, inert: (bits&4)!=0, disabled: (bits&8)!=0, reader: (bits&16)!=0, bound: (bits&32)!=0, press: (bits&64)!=0, live: (bits&128)!=0, control: (bits&256)!=0)
+		if want!=got: return false
+	return true
+
+pub fn test_web_projection_control_cut() -> bool:
+	if web_projection_control_cut(flags: 4095, outside: true)!=3136: return false
+	if web_projection_control_cut(flags: 4095, outside: false)!=4095: return false
+	if web_projection_css_action(development: true, native: false, sheet: false, share_class: false, excluded: false, hoist_prefix: true, hoist_site: false, static_empty: false, dynamic_empty: true)!=1: return false
+	if web_projection_css_action(development: false, native: true, sheet: true, share_class: false, excluded: true, hoist_prefix: true, hoist_site: false, static_empty: false, dynamic_empty: true)!=4: return false
+	if web_projection_css_action(development: false, native: false, sheet: true, share_class: false, excluded: false, hoist_prefix: true, hoist_site: true, static_empty: false, dynamic_empty: true)!=2: return false
+	return web_projection_css_action(development: false, native: false, sheet: true, share_class: true, excluded: true, hoist_prefix: true, hoist_site: false, static_empty: true, dynamic_empty: false)==5
+
+pub fn test_web_projection_local_href() -> bool:
+	facets no_gc, fuel
+	if web_projection_href(href: b"/x#v", anchor: true, matches: true, live: false, native: false, declared: true, defer: true, deferred_site: true, collect: true)!=6: return false
+	if web_projection_href(href: b"/x", anchor: true, matches: true, live: false, native: false, declared: false, defer: false, deferred_site: true, collect: true)!=-3: return false
+	if web_projection_href(href: b"/", anchor: true, matches: true, live: false, native: true, declared: false, defer: false, deferred_site: true, collect: true)!=5: return false
+	return web_projection_href(href: b"//x", anchor: true, matches: false, live: false, native: false, declared: false, defer: false, deferred_site: true, collect: true)==1

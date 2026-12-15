@@ -37,6 +37,10 @@ pub fn all() {
             &[unsets(id as u16, &V::str(s)).into()],
         );
     }
+    // An id that is no style unsets nothing, even for `unset`.
+    for s in ["unset", "inherit"] {
+        emit("unset", s.as_bytes(), 0xfffe, &[unsets(0xfffe, &V::str(s)).into()]);
+    }
     for (id, v) in [
         (S::FontFamily, V::str("initial")),
         (S::FontFamily, V::str("bogus")),
@@ -99,6 +103,46 @@ pub fn all() {
             &[patch.written.has(S::Mode).into()],
         );
     }
+    // A binding for a style other than Mode: the written-metric refusal, an
+    // unknown id, a platform colour inside and outside the plan's strings.
+    // 0 accepted, 8 unknown style, 9 wrong kind.
+    for (id, s, written, keep) in [
+        (S::Width as u16, V::str("-exact-grouped-section-width"), true, false),
+        (S::Width as u16, V::str(" auto "), true, false),
+        (S::Height as u16, V::str("-exact-grouped-section-width"), false, false),
+        (S::Width as u16, V::str("15%"), true, false),
+        (S::Width as u16, V::Number(32.), true, false),
+        (S::BackgroundColor as u16, V::str("-exact-platform-color(ios labelColor, #000)"), true, false),
+        (S::BackgroundColor as u16, V::str("-exact-platform-color(ios labelColor, #000)"), true, true),
+        (S::TextColor as u16, V::str("red"), true, false),
+        (S::TextColor as u16, V::str("-exact-grouped-section-width"), true, false),
+        (0xfffe, V::str("auto"), true, false),
+        (0xfffe, V::str("-exact-grouped-section-width"), true, false),
+        (0xfffe, V::str("-exact-platform-color(ios labelColor, #000)"), false, false),
+    ] {
+        let mut b = new();
+        b.axis("mode", &["dark", "light"]);
+        if keep {
+            b.str(s.text());
+        }
+        let mut x = binding(&mut b, P::Text, "");
+        x.id = id;
+        x.written = written;
+        let mut patch = StyleProps::default();
+        let code = match set_binding_style(&mut patch, &x, &s, b.plan()) {
+            Ok(_) => 0,
+            Err(BridgeError::UnknownStyle(_)) => 8,
+            Err(BridgeError::StyleKind { .. }) => 9,
+            Err(e) => panic!("{id} {s:?}: {e:?}"),
+        };
+        let mut v = Wire::default();
+        v.value(&s);
+        let mut w = Wire::default();
+        w.words(&[id.into(), written.into(), word(v.0.len())]);
+        w.0.extend(&v.0);
+        w.0.extend(pack::plan(b.plan(), &[]));
+        emit("plan_style", &w.0, code, b"");
+    }
     for s in [
         "#ff0000",
         "light-dark(red, blue)",
@@ -107,6 +151,10 @@ pub fn all() {
         "transparent",
         "red",
         "bad",
+        "var(--exact-accent, Canvas)",
+        "var(--exact-accent, -exact-label)",
+        "var(--exact-accent, var(--exact-linktext))",
+        "-exact-label",
     ] {
         let (tag, a, b) = match role_colour(s) {
             Some(C::Fixed(c)) => (1, c.0, 0),
@@ -122,14 +170,17 @@ pub fn all() {
             &[a.to_le_bytes(), b.to_le_bytes()].concat(),
         );
     }
-    let mut b = new();
-    b.axis("mode", &["dark", "light"]);
-    b.theme_token("paint", "Canvas", "red", 0, &["black", "white"]);
-    b.theme_token("family", "", "serif", 6, &[]);
-    b.theme_token("heading", "", "italic 400 12px/1.5 serif", 5, &[]);
-    b.theme_token("tint", "LinkText", "red", 0, &[]);
-    b.node(0, None, None, 0, &[], &[], None);
-    let finished = b.finish().unwrap();
+    let build = || {
+        let mut b = new();
+        b.axis("mode", &["dark", "light"]);
+        b.theme_token("paint", "Canvas", "red", 0, &["black", "white"]);
+        b.theme_token("family", "", "serif", 6, &[]);
+        b.theme_token("heading", "", "italic 400 12px/1.5 serif", 5, &[]);
+        b.theme_token("tint", "LinkText", "red", 0, &[]);
+        b.node(0, None, None, 0, &[], &[], None);
+        b.finish().unwrap()
+    };
+    let finished = build();
     let p = &finished;
     assert_eq!(role_overrides(p).iter().map(|x|x.0).collect::<Vec<_>>(), [0,2]);
     for tuple in [0, 1, 7] {
@@ -142,43 +193,90 @@ pub fn all() {
         drop(scope);
         emit("theme", &pack::plan(p, &[]), tuple as u64, &expected.0);
     }
-    let mut actions = Wire::default();
-    let mut results = Wire::default();
-    for (name, value, slices) in [
-        ("paint", "red", &["black", "white"][..]),
-        ("paint", "green", &["green", "yellow"]),
-        ("paint", "green", &["green", "yellow"]),
-        ("missing", "red", &[]),
-        ("paint", "brown", &["purple"]),
-        ("paint", "blue", &[]),
-        ("", "", &[]),
-    ] {
-        let mut token = Wire::default();
-        if name.is_empty() {
-            let _ = role_overrides(p);
-            results.words(&[0]);
-        } else {
-            token.blob(name.as_bytes());
-            token.blob(value.as_bytes());
-            token.words(&[word(slices.len())]);
-            for s in slices {
-                token.blob(s.as_bytes());
-            }
-            results.words(&[edit_token(p, name, value, slices).into()]);
-        }
-        actions.blob(&token.0);
-        let old = set_tuple(1);
-        let table = theme_table(p);
-        let scope = theme::bind(&table);
-        results.blob(theme::declared("paint").unwrap().as_bytes());
-        results.words(&[std::sync::Arc::ptr_eq(&table, &theme_table(p)).into()]);
-        drop(scope);
-        set_tuple(old);
+    // Type tokens with one weight too many or a word that is no weight, a
+    // colour token naming a stack (only a family or type token resolves
+    // one), and a kind past the last, which declares nothing.
+    let tokens: &[(&str, u8)] = &[
+        ("400 500 12px serif", 5),
+        ("italic italic 12px serif", 5),
+        ("bold 12px serif", 5),
+        ("70000 12px serif", 5),
+        ("400 italic 12px serif", 5),
+        ("italic 400 12px serif", 5),
+        ("12px serif", 5),
+        ("serif", 6),
+        ("serif", 0),
+        ("serif", 1),
+        ("serif", 4),
+        ("red", 7),
+        ("serif", 9),
+    ];
+    let mut b = new();
+    for (i, &(value, kind)) in tokens.iter().enumerate() {
+        b.theme_token(&format!("t{i}"), "", value, kind, &[]);
     }
-    let mut w = Wire::default();
-    w.blob(&actions.0);
-    w.0.extend(pack::plan(p, &[]));
-    emit("edits", &w.0, 0, &results.0);
+    b.node(0, None, None, 0, &[], &[], None);
+    let typed = b.finish().unwrap();
+    let table = theme_table_at(&typed, 0);
+    let scope = theme::bind(&table);
+    let mut expected = Wire::default();
+    for i in 0..tokens.len() {
+        expected.optional(theme::declared(&format!("t{i}")).as_deref());
+    }
+    drop(scope);
+    emit("typeface", &pack::plan(&typed, &[]), tokens.len() as u64, &expected.0);
+    // A second plan's first edits differ from its originals in the value
+    // alone or in one slice alone (another plan, so no edit carries over).
+    let second = build();
+    let sequences: [(&exact_plan::Plan, &[(&str, &str, &[&str])]); 2] = [
+        (p, &[
+            ("paint", "red", &["black", "white"][..]),
+            ("paint", "green", &["green", "yellow"]),
+            ("paint", "green", &["green", "yellow"]),
+            ("missing", "red", &[]),
+            ("paint", "brown", &["purple"]),
+            ("paint", "blue", &[]),
+            ("", "", &[]),
+        ]),
+        (&second, &[
+            ("paint", "red", &["black", "grey"][..]),
+            ("tint", "blue", &[]),
+            ("tint", "red", &[]),
+            ("paint", "red", &["black", "white"]),
+            ("paint", "red", &["black", "white"]),
+        ]),
+    ];
+    for (p, edits) in sequences {
+        let mut actions = Wire::default();
+        let mut results = Wire::default();
+        for &(name, value, slices) in edits {
+            let mut token = Wire::default();
+            if name.is_empty() {
+                let _ = role_overrides(p);
+                results.words(&[0]);
+            } else {
+                token.blob(name.as_bytes());
+                token.blob(value.as_bytes());
+                token.words(&[word(slices.len())]);
+                for s in slices {
+                    token.blob(s.as_bytes());
+                }
+                results.words(&[edit_token(p, name, value, slices).into()]);
+            }
+            actions.blob(&token.0);
+            let old = set_tuple(1);
+            let table = theme_table(p);
+            let scope = theme::bind(&table);
+            results.blob(theme::declared("paint").unwrap().as_bytes());
+            results.words(&[std::sync::Arc::ptr_eq(&table, &theme_table(p)).into()]);
+            drop(scope);
+            set_tuple(old);
+        }
+        let mut w = Wire::default();
+        w.blob(&actions.0);
+        w.0.extend(pack::plan(p, &[]));
+        emit("edits", &w.0, 0, &results.0);
+    }
     for css in [
         "bad",
         "from {opacity:0} to {opacity:1}",

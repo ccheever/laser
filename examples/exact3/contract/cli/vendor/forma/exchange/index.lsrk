@@ -1,0 +1,69 @@
+// The first 48 bytes are the checker Design header. Lists of proposed
+// tokens and axes at 48 and 52 reuse its token and axis row layouts.
+// Byte 56 points to the list of owned axis names.
+fn forma_xeq(s: Slice[u8],a,b: u32) -> bool:
+	return forma_hsame(s:,x: s.read_u32_le(a),y: s.read_u32_le(b))
+
+fn forma_xfield(s: Slice[u8],field,i: u32) -> u32:
+	return s.read_u32_le(field)+4+4*i
+
+fn forma_xmember(s,key: Slice[u8],field: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field:)
+	for i in 0..<n:
+		let row=forma_xfield(s:,field:,i:)
+		if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key): return true
+	return false
+
+fn forma_xindex(s: Slice[u8],field,start: u32,last: bool,edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field:)
+	let count=2*n+1
+	if start>tab.len or count>(tab.len-start)/3: return 0
+	for i in 0..<count: tab[start+3*i+2]=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field:,i:)
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table: tab,start:,count:)
+		if last or tab[slot+2]==0:
+			let used=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: i+1)
+	return count
+
+fn forma_xlookup(s,key: Slice[u8],tab: Slice[u32],start,count: u32) -> u32:
+	return tab[forma_bucket(data: s,key:,table: tab,start:,count:)+2]
+
+fn forma_xinclude(s: Slice[u8],a,b: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: a)
+	if n!=forma_count(s:,field: b): return false
+	for i in 0..<n:
+		let x=forma_entry(s:,field: a,i:)
+		var matched=false
+		for j in 0..<n:
+			let y=forma_entry(s:,field: b,i: j)
+			if forma_xeq(s:,a: x,b: y) and forma_xeq(s:,a: x+4,b: y+4):
+				matched=true
+				break
+		if not matched: return false
+	return true
+
+fn forma_xwhen(s: Slice[u8],row,key: u32,both: bool) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: row+28)
+	for i in 0..<n:
+		let w=forma_entry(s:,field: row+28,i:)
+		if forma_xinclude(s:,a: w+20,b: key) and (not both or forma_xinclude(s:,a: key,b: w+20)): return w
+	return 0
+
+fn forma_xkept(s: Slice[u8],w,row: u32,both: bool) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: w+20)
+	for i in 0..<n:
+		let pair=forma_entry(s:,field: w+20,i:)
+		if not forma_xmember(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),field: 56): return true
+	return forma_xwhen(s:,row:,key: w+20,both:)!=0
+
+fn forma_xevent(edit dst: Slice[u8],pos,tag,i,j,k: u32) -> u32:
+	let a=forma_write(edit dst:,pos:,v: tag)
+	let b=forma_write(edit dst:,pos: a,v: i)
+	let c=forma_write(edit dst:,pos: b,v: j)
+	return forma_write(edit dst:,pos: c,v: k)
