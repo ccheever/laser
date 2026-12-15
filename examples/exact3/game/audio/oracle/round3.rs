@@ -7,6 +7,15 @@ fn main() {
         let err = Audio::decode(input).unwrap_err();
         println!("debug {err:?}\n{err:#?}");
     }
+    for cap in [1usize << 60, usize::MAX / 2, usize::MAX / 2 + 1, usize::MAX] {
+        let failed = std::panic::catch_unwind(|| PcmReverseRing::new(cap)).unwrap_err();
+        let message = failed
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| failed.downcast_ref::<String>().map(String::as_str))
+            .unwrap();
+        println!("overflow {cap} {message}");
+    }
     for cap in [0usize, 1, 3, 2147483647, 2147483648, 4294967295, 4294967296] {
         let result = std::panic::catch_unwind(|| {
             let mut ring = PcmReverseRing::new(cap);

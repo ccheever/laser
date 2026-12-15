@@ -8,6 +8,9 @@ impl PcmReverseRing {
     pub fn new(capacity_frames: usize) -> Self {
         let mut meta = [0; 3];
         let size = ga_ring_request(capacity_frames as u64).unwrap();
+        if size == u64::MAX {
+            panic!("attempt to multiply with overflow");
+        }
         if size == 0 {
             panic!("capacity overflow");
         }

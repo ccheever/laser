@@ -86,8 +86,8 @@ assert sorted(entries) == sorted(required) and required
 assert {'ga_wire','ga_ledger_apply','ga_ring_push','ga_facts','ga_count','ga_crossings','ga_debug'} <= set(entries)
 round3 = log('stock.round3')
 assert round3 == log('overlay.round3')
-extra = Counter(line.split()[0] for line in round3.splitlines() if line.startswith(('ring ', 'debug ', 'filter ', 'full ', 'clear ', 'tie ')))
-assert all(extra[k] for k in ('ring','debug','filter','full','clear','tie'))
+extra = Counter(line.split()[0] for line in round3.splitlines() if line.startswith(('ring ', 'debug ', 'filter ', 'full ', 'clear ', 'tie ', 'overflow ')))
+assert all(extra[k] for k in ('ring','debug','filter','full','clear','tie','overflow'))
 
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))

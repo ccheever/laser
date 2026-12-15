@@ -4,13 +4,16 @@ const GA_RING_CHUNK: u64=2147483647
 
 @export_abi
 pub fn ga_ring_request(frames: u64) -> u64:
+	// A stereo word count is even. GA_MAX identifies multiplication
+	// overflow, while zero identifies a Vec layout larger than isize.
+	if frames>GA_MAX/2: return GA_MAX
 	if frames>1152921504606846975: return 0
 	return ga_max(a: frames, b: 1)*2
 
 @export_abi
 pub fn ga_ring_new(edit ring: Slice[u64], frames: u64) -> u64:
 	let need=ga_ring_request(frames)
-	if need==0 or ring.len<3: return 0
+	if need==0 or need==GA_MAX or ring.len<3: return 0
 	ring[0]=need/2
 	ring[1]=0
 	ring[2]=0
@@ -19,7 +22,7 @@ pub fn ga_ring_new(edit ring: Slice[u64], frames: u64) -> u64:
 @export_abi
 pub fn ga_ring_bind(edit ring: Slice[u64], available, frames: u64) -> bool:
 	let need=ga_ring_request(frames)
-	if need==0 or available<need: return false
+	if available<need: return false
 	return ga_ring_new(edit ring:, frames:)!=0
 
 @export_abi

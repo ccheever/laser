@@ -382,7 +382,10 @@ pub fn test_ga_wide_ring() -> bool:
 	var dst: FixedArray[f32,4]=fixed_new()
 	let limit: u64=1152921504606846975
 	if ga_ring_request(limit)!=2305843009213693950 or ga_ring_request(limit+1)!=0: return false
-	if ga_ring_request(GA_MAX)!=0: return false
+	if ga_ring_request(GA_MAX/2)!=0: return false
+	if ga_ring_request(GA_MAX/2+1)!=GA_MAX or ga_ring_request(GA_MAX)!=GA_MAX: return false
+	if ga_ring_bind(edit ring: m.as_mut_slice(), available: GA_MAX, frames: GA_MAX): return false
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: GA_MAX)!=0: return false
 	if ga_ring_bind(edit ring: m.as_mut_slice(), available: GA_MAX, frames: limit+1): return false
 	if ga_ring_new(edit ring: short.as_mut_slice(), frames: 2)!=0: return false
 	for i in 0..<4:
@@ -434,6 +437,7 @@ pub fn test_ga_ring_loans() -> bool:
 	if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 4, edit span: span.as_mut_slice())!=GD_NONE: return false
 	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 2147483647)!=17179869176: return false
 	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: pcm.as_mut_slice(), src: src.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: 0, count: 0, edit dst: src.as_mut_slice())!=GD_NONE: return false
 	m[1]=2147483646
 	m[2]=2147483647
 	if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 4, edit span: span.as_mut_slice())!=4: return false
