@@ -43,3 +43,16 @@ if not changed: return false	if not changed: return true
 if selectors[p+1]!=0:	if selectors[p+1]==0:
 if bytes.len==mark: return false	if bytes.len==mark: return true
 if cd_name_order(names:, a: row.name, b: name)<0:	if cd_name_order(names:, a: row.name, b: name)>0:
+if header.len-i>=8 and header.eq_at	if header.len-i>8 and header.eq_at
+if projector!=1: return 0	if projector==1: return 0
+if not terminal or not linked: return current_id	if not terminal and not linked: return current_id
+if account.len!=0: size=12	if account.len!=0: size=11
+if field>=fields.len: return plan_values_bad()	if field==0: return plan_values_bad()
+if projector==2: return 0	if projector==1: return 0
+words[2]=row.seq	words[2]=row.seq+1
+if run.stage!=stage	if run.stage==stage
+if run.paged and tag!=1	if run.paged and tag==1
+if index>=count: return CD_NONE	if index>count: return CD_NONE
+if slot.linked or projector==0	if not slot.linked or projector==0
+if not linked or argc!=params	if not linked or argc==params
+pending.seq!=seq	pending.seq==seq
