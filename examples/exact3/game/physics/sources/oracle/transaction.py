@@ -20,32 +20,7 @@ mod saved;''')
     f='revise.rs'
     body(f,'pub fn binding(\n    w:',(root/'adapter/binding.rs').read_text())
     span(f,'fn within(', '/// Check the declared','')
-    replace(f,'let mut order: Vec<_> = inputs','let owners:Vec<_>=was.iter().map(|s|entity(s.binding.collider)).collect();\n        let unordered: Vec<_> = inputs')
-    span(f,'let previous = was','(idx, binding, input.motion()', '''let previous=was.get(k::ps_lookup(&owners,entity(binding.collider)).unwrap() as usize);
-                ''')
-    replace(f,'order.sort_unstable_by_key(|(_, b, _, _)| b.collider);','''let keys:Vec<_>=unordered.iter().map(|r|entity(r.1.collider)).collect();
-        let mut indices=vec![0;keys.len()];
-        k::ps_order(&keys,&mut indices).unwrap();
-        let order:Vec<_>=indices.into_iter().map(|i|unordered[i as usize]).collect();''')
-    replace(f,'motion.placement(Endpoint::Start) != k.motion.placement(Endpoint::End)',
-        '!k::ps_continuous(&windows::motion(k.motion,false),&windows::motion(motion,false)).unwrap()')
-    replace(f,'!within(b.min, 1048576.) || !within(b.max, 1048576.)','!k::ps_domain(&windows::bounds(b)).unwrap()')
-    span(f,'let replaced = !known','let stale = changes','''let flags=k::ps_revision(known,previous.is_some(),
-                previous.is_some_and(|p|p.binding.root==binding.root),
-                previous.is_some_and(|p|p.binding==saved),
-                previous.is_some_and(|p|p.motion==motion),
-                visits,budget.used(Charge::Visits)).unwrap();
-            let replaced=flags&1!=0;
-            let material_changed=flags&2!=0;
-            let slots=if replaced { Slots::default() } else { previous.unwrap().slots.clone() };
-            if flags&4!=0 {receipt=previous.unwrap().receipt.clone();}
-            dirty|=flags&8!=0;
-            ''')
-    replace(f,'wake || !patches[1 - i].contains(&Some(*p))',
-        'k::ps_stale(wake,&p.words(),&patches[1-i].iter().flatten().flat_map(|q|q.words()).collect::<Vec<_>>()).unwrap()')
-    span(f,'let removed = was','Ok(Self {','''let keys:Vec<_>=revisions.iter().map(|r|entity(r.kept.binding.collider)).collect();
-        let removed=was.iter().filter(|p|k::ps_lookup(&keys,entity(p.binding.collider)).unwrap() as usize==keys.len()).cloned().collect();
-        ''')
+    body(f,'pub fn revise(',(root/'adapter/revise.rs').read_text())
     replace(f,'self.dirty || w.try_resource::<R::Store>().is_none()', 'k::ps_commit(self.dirty,w.try_resource::<R::Store>().is_some()).unwrap()')
     replace(f,'Charge, Endpoint, Window','Charge, Window')
     f='kind.rs'

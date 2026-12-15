@@ -134,3 +134,69 @@ pub fn ps_step(solved, refused: bool) -> u32:
 	if solved: return 0
 	if refused: return 1
 	return 2
+
+// One attempt borrows nine words: phase, cursor, length, scratch limit,
+// staged bytes, transient bytes, required bytes, dirty bit, sticky error.
+// It may be dropped at any request. Only phase 3 can enter publication.
+const PS_VALIDATE: u64=1
+const PS_READ: u64=2
+const PS_READY: u64=3
+const PS_REFUSED: u64=4
+
+fn ps_stop(edit state: Slice[u64], code: u32) -> u32:
+	state[0]=PS_REFUSED
+	state[8]=as_u64(code)
+	return code
+
+fn ps_reserve(edit state: Slice[u64], lane: u32, count, stride: u64) -> u32:
+	var total: FixedArray[u64, 1]=fixed_new()
+	let code=pc_limits_scratch_bytes(limit: as_u32(state[3]), used: state[lane], count:, stride:, edit total: total.as_mut_slice())
+	state[6]=total[0]
+	if code!=0: return ps_stop(edit state:, code:)
+	state[lane]=total[0]
+	return 0
+
+@export_abi
+pub fn ps_begin(limit, inputs, old: u32, edit state: Slice[u64]) -> u32:
+	for i in 0..<9: state[i]=0
+	state[0]=PS_VALIDATE
+	state[2]=as_u64(inputs)
+	state[3]=as_u64(limit)
+	if inputs!=old: state[7]=1
+	return ps_reserve(edit state:, lane: 4, count: as_u64(inputs), stride: 256)
+
+// Each successful request advances the cursor. Validation of the entire
+// sorted list must finish before a single provider can spend credit.
+@export_abi
+pub fn ps_revise(keys: Slice[u64], tags: Slice[u32], planar: bool, edit state: Slice[u64]) -> u32:
+	if state[0]==PS_REFUSED: return as_u32(state[8])
+	if state[0]==PS_VALIDATE and state[1]==state[2]:
+		state[0]=PS_READ
+		state[1]=0
+	if state[0]==PS_READ and state[1]==state[2]: state[0]=PS_READY
+	let i=as_u32(state[1])
+	if state[0]==PS_VALIDATE:
+		if i!=0 and keys[i-1]==keys[i]: return ps_stop(edit state:, code: 5)
+		state[1]=state[1]+1
+		return 3
+	if state[0]==PS_READ:
+		if planar and (tags[i]&1)!=0: return ps_stop(edit state:, code: 6)
+		state[5]=state[4]
+		state[1]=state[1]+1
+		return 4
+	return 0
+
+@export_abi
+pub fn ps_change(edit state: Slice[u64]) -> u32:
+	if state[0]==PS_REFUSED: return as_u32(state[8])
+	return ps_reserve(edit state:, lane: 5, count: 1, stride: 1024)
+
+@export_abi
+pub fn ps_stage(count: u32, edit state: Slice[u64]) -> u32:
+	if state[0]==PS_REFUSED: return as_u32(state[8])
+	return ps_reserve(edit state:, lane: 4, count: as_u64(count), stride: 256)
+
+@export_abi
+pub fn ps_finish(flags: u32, edit state: Slice[u64]) -> bool:
+	if (flags&8)!=0: state[7]=1
+	return state[7]!=0

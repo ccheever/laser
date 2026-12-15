@@ -70,3 +70,13 @@ pub fn test_ps_intersection() -> bool:
 	m[0]=3
 	if not ps_query_window(motion: m.as_slice(), world: a.as_slice(), extent: b.as_slice(), edit dst: dst.as_mut_slice()): return false
 	return dst[1]==0xbf000000 and dst[4]==0x3f000000
+
+pub fn test_ps_unregistered_or_fixed() -> bool:
+	if ps_surface(tiles: false, heights: false, planar: false, front: false)!=0: return false
+	var m: FixedArray[u32, 22]=fixed_new()
+	var w: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	// A fixed frame ignores inactive payload lanes, including stale high coordinates.
+	m[12]=0x49000000
+	if not ps_query_window(motion: m.as_slice(), world: w.as_slice(), extent: w.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0 and dst[3]==0

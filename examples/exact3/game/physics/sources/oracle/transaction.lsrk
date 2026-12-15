@@ -129,3 +129,33 @@ pub fn test_ps_continuity_retains_depth() -> bool:
 	if ps_continuous(previous: a.as_slice(), motion: b.as_slice()): return false
 	b[4]=0x3f800000
 	return ps_continuous(previous: a.as_slice(), motion: b.as_slice())
+
+pub fn test_ps_attempt_retry() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var tags: FixedArray[u32, 2]=fixed_new()
+	if ps_begin(limit: 511, inputs: 2, old: 2, edit state: s.as_mut_slice())!=2 or s[6]!=512 or s[4]!=0: return false
+	if ps_begin(limit: 512, inputs: 2, old: 2, edit state: s.as_mut_slice())!=0 or s[4]!=512: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=3 or s[1]!=1: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=5: return false
+	keys[1]=1
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=5: return false
+	if ps_begin(limit: 1536, inputs: 2, old: 1, edit state: s.as_mut_slice())!=0 or s[7]!=1: return false
+	tags[1]=3
+	for i in 0..<2:
+		if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=4 or s[1]!=1: return false
+	if ps_change(edit state: s.as_mut_slice())!=0 or s[5]!=1536: return false
+	if ps_stage(count: 1, edit state: s.as_mut_slice())!=0 or s[4]!=768: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=6: return false
+	if ps_begin(limit: 1280, inputs: 1, old: 1, edit state: s.as_mut_slice())!=0: return false
+	tags[0]=1
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	if ps_change(edit state: s.as_mut_slice())!=0 or ps_change(edit state: s.as_mut_slice())!=2: return false
+	if ps_change(edit state: s.as_mut_slice())!=2 or ps_stage(count: 1, edit state: s.as_mut_slice())!=2: return false
+	if s[6]!=2304 or s[4]!=256 or s[5]!=1280: return false
+	if ps_begin(limit: 0, inputs: 0, old: 0, edit state: s.as_mut_slice())!=0: return false
+	if ps_revise(keys: keys.as_slice(), tags: tags.as_slice(), planar: true, edit state: s.as_mut_slice())!=0 or s[0]!=3: return false
+	if ps_finish(flags: 4, edit state: s.as_mut_slice()): return false
+	return ps_finish(flags: 9, edit state: s.as_mut_slice()) and ps_finish(flags: 4, edit state: s.as_mut_slice())

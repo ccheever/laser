@@ -59,7 +59,7 @@ def suite(data):
     for i in range(0,len(cases),64):
         literal=''.join('\\x%02x'%b for b in b''.join(cases[i:i+64]))
         txt+=f'\npub fn test_ps_batch_{i}() -> bool:\n\treturn ps_replay(b"{literal}")\n'
-    return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()+(root/'selection.lsrk').read_text()+(root/'geometry.lsrk').read_text()
+    return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()+(root/'selection.lsrk').read_text()+(root/'geometry.lsrk').read_text()+(root/'terrain.lsrk').read_text()
 def build(src):
     (work/'ps.lsrk').write_text(src)
     v=json.loads(run(laser,'verify','ps.lsrk','--lean','--json'))

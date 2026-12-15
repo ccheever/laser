@@ -64,6 +64,8 @@ def adapter():
     transaction.install()
     import selection
     selection.install()
+    import terrain
+    terrain.install()
 
 def private():
     src=crate/'src'

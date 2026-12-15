@@ -103,16 +103,43 @@ impl Slots {
         )
         .unwrap()
     }
-    pub fn retire_contact(&mut self, m: ManifoldKey) -> bool {
-        let Some(c) = self.parts.get(&m).copied() else {
-            return false;
+    fn apply(&mut self, m: ManifoldKey, fresh: Option<Contact>, ids: [u32; 5]) -> bool {
+        let old = self.parts.get(&m).copied();
+        let words = |row: Option<Contact>| {
+            let mut data = Vec::new();
+            if let Some(c) = row {
+                data.extend(c.patch.key());
+                for f in c.far {
+                    data.extend(f.map_or([0, 0, 1 << 32], Name::key));
+                }
+            }
+            data
         };
-        self.parts.remove(&m);
-        update(&mut self.assigned, c.patch, None);
-        for key in c.far.into_iter().flatten() {
-            update(&mut self.far, key, None);
+        let mut ops = [0; 12];
+        let n = k::ps_replace(&words(old), &words(fresh), &mut ops).unwrap();
+        for &op in &ops[..n as usize] {
+            match op as usize {
+                0 => {
+                    self.parts.remove(&m);
+                }
+                1 => update(&mut self.assigned, old.unwrap().patch, None),
+                j @ 2..=5 => update(&mut self.far, old.unwrap().far[j - 2].unwrap(), None),
+                6 => update(&mut self.assigned, fresh.unwrap().patch, Some(ids[0])),
+                j @ 7..=10 => update(
+                    &mut self.far,
+                    fresh.unwrap().far[j - 7].unwrap(),
+                    Some(ids[j - 6]),
+                ),
+                11 => {
+                    self.parts.insert(m, fresh.unwrap());
+                }
+                _ => unreachable!(),
+            }
         }
-        true
+        n != 0
+    }
+    pub fn retire_contact(&mut self, m: ManifoldKey) -> bool {
+        self.apply(m, None, [0; 5])
     }
     pub fn contact(
         &mut self,
@@ -131,21 +158,12 @@ impl Slots {
             patch,
             far: std::array::from_fn(|j| picked.get(j).map(|&i| names.named[i as usize].1)),
         };
-        if self.parts.get(&m) == Some(&c) {
-            return false;
+        let mut numbers = [0; 5];
+        numbers[0] = [m.low_subshape, m.high_subshape][end];
+        for (dst, &i) in numbers[1..].iter_mut().zip(picked) {
+            *dst = ids[i as usize];
         }
-        self.retire_contact(m);
-        update(
-            &mut self.assigned,
-            patch,
-            Some([m.low_subshape, m.high_subshape][end]),
-        );
-        for &i in picked {
-            let (id, f) = names.named[i as usize];
-            update(&mut self.far, f, Some(id));
-        }
-        self.parts.insert(m, c);
-        true
+        self.apply(m, Some(c), numbers)
     }
 }
 fn update<K: Name>(map: &mut PagedMap<K, Slot>, key: K, index: Option<u32>) {
@@ -167,6 +185,7 @@ struct Numbers {
     added: Vec<u64>,
     next: u64,
     high: u64,
+    occupied: bool,
 }
 impl Numbers {
     fn new(first: u32) -> Self {
@@ -174,6 +193,7 @@ impl Numbers {
             added: Vec::new(),
             next: first.into(),
             high: first.into(),
+            occupied: false,
         }
     }
     fn assign<K: Name>(
@@ -193,6 +213,7 @@ impl Numbers {
         )
         .unwrap();
         [self.next, self.high, _] = state;
+        self.occupied |= state[2] != 0 || id == 1u64 << 32;
         if state[2] != 0 {
             self.added.extend(key.key());
             self.added.extend([id, 0]);
@@ -216,7 +237,11 @@ impl Default for Names {
 }
 impl Names {
     pub fn after_patches(&self, slots: &Slots) -> u32 {
-        k::ps_after(&rows(&slots.assigned), self.patches.high).unwrap() as u32
+        if self.patches.occupied {
+            self.patches.high as u32
+        } else {
+            k::ps_after(&rows(&slots.assigned), 0).unwrap() as u32
+        }
     }
     pub fn patch(&mut self, slots: &Slots, owner: Entity, p: Patch) -> Result<u32, Refusal> {
         self.patches.assign(&slots.assigned, p, u32::MAX - 2, owner)
@@ -236,8 +261,9 @@ impl Names {
                 ordinal: f.ordinal,
             };
             let id = self.features.assign(&slots.far, key, u32::MAX, owner)?;
-            if let Err(i) = self.named.binary_search_by_key(&id, |p| p.0) {
-                self.named.insert(i, (id, key));
+            let ids: Vec<_> = self.named.iter().map(|p| p.0).collect();
+            if let Ok(i) = u32::try_from(k::ps_remember(&ids, id).unwrap()) {
+                self.named.insert(i as usize, (id, key));
             }
             f.ordinal = id;
         }

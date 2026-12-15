@@ -174,3 +174,48 @@ pub fn ps_valid(owner: u64, patches, far, parts: Slice[u64]) -> bool:
 				if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3): return false
 		pos=pos+19
 	return ps_counts(rows: patches, parts:, far: false) and ps_counts(rows: far, parts:, far: true)
+
+// Each contact has one patch and up to four far features. Issue map edits
+// in dependency order. 0 removes the old contact, 1..5 release its names,
+// 6..10 retain new names, 11 publishes the replacement. No edits on a hit.
+@export_abi
+pub fn ps_replace(old, fresh: Slice[u64], edit ops: Slice[u32]) -> u32:
+	facets fuel
+	var same=old.len==fresh.len
+	if same:
+		for i in 0..<old.len:
+			if old[i]!=fresh[i]: same=false
+	if same: return 0
+	var n: u32=0
+	if old.len!=0:
+		ops[0]=0
+		ops[1]=1
+		n=2
+		for j in 0..<4:
+			if old[5+3*j]!=PS_NONE:
+				ops[n]=2+j
+				n=n+1
+	if fresh.len!=0:
+		ops[n]=6
+		n=n+1
+		for k in 0..<4:
+			if fresh[5+3*k]!=PS_NONE:
+				ops[n]=7+k
+				n=n+1
+		ops[n]=11
+		n=n+1
+	return n
+
+// Maintain the reverse name list in slot order. The length sentinel
+// PS_NONE distinguishes a hit from insertion at the end.
+@export_abi
+pub fn ps_remember(ids: Slice[u32], id: u32) -> u64:
+	facets fuel
+	var lo: u32=0
+	var hi=ids.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		if ids[i]<id: lo=i+1
+		else: hi=i
+	if lo<ids.len and ids[lo]==id: return PS_NONE
+	return as_u64(lo)

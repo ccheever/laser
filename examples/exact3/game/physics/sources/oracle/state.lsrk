@@ -144,3 +144,24 @@ pub fn test_ps_two_live_features() -> bool:
 	if not ps_valid(owner: 0, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice()): return false
 	far[8]=2147483649
 	return not ps_valid(owner: 0, patches: patch.as_slice(), far: far.as_slice(), parts: parts.as_slice())
+
+pub fn test_ps_release_plan() -> bool:
+	facets fuel
+	var old: FixedArray[u64, 15]=fixed_new()
+	var fresh: FixedArray[u64, 15]=fixed_new()
+	var ops: FixedArray[u32, 12]=fixed_new()
+	if ps_replace(old: old.as_slice(), fresh: fresh.as_slice(), edit ops: ops.as_mut_slice())!=0: return false
+	old[14]=4294967296
+	if ps_replace(old: old.as_slice(), fresh: fresh.as_slice(), edit ops: ops.as_mut_slice())!=11: return false
+	if ops[0]!=0 or ops[4]!=4 or ops[5]!=6 or ops[10]!=11: return false
+	if ps_replace(old: fresh.as_slice(), fresh: old.as_slice().take(0), edit ops: ops.as_mut_slice())!=6: return false
+	if ops[5]!=5: return false
+	if ps_replace(old: fresh.as_slice().take(0), fresh: old.as_slice(), edit ops: ops.as_mut_slice())!=5: return false
+	if ops[0]!=6 or ops[4]!=11: return false
+	ops[0]=3
+	ops[1]=5
+	ops[2]=7
+	if ps_remember(ids: ops.as_slice().take(3), id: 5)!=4294967296: return false
+	if ps_remember(ids: ops.as_slice().take(3), id: 4)!=1: return false
+	if ps_remember(ids: ops.as_slice().take(3), id: 2)!=0: return false
+	return ps_remember(ids: ops.as_slice().take(3), id: 8)==3
