@@ -130,3 +130,8 @@ payload_reason tables|+5|+4
 physical physical|return 5|return 4
 bindings physical|return 6|return 5
 device physical|return 4|return 3
+batch batch|return 128|return 64
+retain batch|!=0|==0
+message batch|return 2|return 1
+room batch|65536|65535
+commit batch|return 4|return 3

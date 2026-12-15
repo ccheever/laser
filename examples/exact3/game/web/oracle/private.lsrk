@@ -536,3 +536,35 @@ pub fn test_physical() -> bool:
 	if gw_device(completed: 2, valid: true, failed: false, stamped: true, world: false, bits: 0)!=4: return false
 	if gw_device(completed: 2, valid: true, failed: false, stamped: false, world: true, bits: 0)!=4: return false
 	return gw_device(completed: 2, valid: true, failed: false, stamped: true, world: true, bits: 0x7ff8000000000000)==4
+
+pub fn test_batch() -> bool:
+	facets fuel
+	let seq: Slice[u8]=b"\x01\x02\x04\x08\x10\x20\x40"
+	var step: u32=0
+	for i in 0..<seq.len:
+		if gw_batch(flags: 63, completed: step, failed: true)!=128: return false
+		step=gw_batch(flags: 63, completed: step, failed: false)
+		if step!=as_u32(seq[i]): return false
+	if gw_batch(flags: 0, completed: 0, failed: false)!=64 or gw_batch(flags: 48, completed: 4, failed: false)!=16: return false
+	if gw_retain(waiting: b"a", offered: b"a") or not gw_retain(waiting: b"aa", offered: b"a"): return false
+	if gw_message(header: true, lost: 0, message: true)!=0 or gw_message(header: true, lost: 1, message: false)!=2: return false
+	if gw_message(header: false, lost: 4, message: false)!=0 or gw_message(header: false, lost: 0, message: true)!=1: return false
+	if gw_room(which: 0, used: 0, n: 1)!=65536 or gw_room(which: 0, used: 0, n: 0)!=0: return false
+	if gw_room(which: 1, used: 7, n: 3)!=18 or gw_room(which: 2, used: 0, n: 0)!=17: return false
+	if gw_room(which: 3, used: 4, n: 0)!=0 or gw_room(which: 3, used: 13, n: 1)!=13: return false
+	if gw_commit(kind: 0, flags: 1)!=4 or gw_commit(kind: 1, flags: 2)!=4: return false
+	return gw_commit(kind: 3, flags: 512)==3
+
+pub fn test_bridge_edges() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 24]=fixed_new()
+	if gw_held(edit map: b.as_mut_slice(), used: 0, name: b"x", op: 0, size: 5)!=9: return false
+	if gw_held(edit map: b.as_mut_slice(), used: 9, name: b"", op: 1, size: 0)!=0: return false
+	if gw_held(edit map: b.as_mut_slice(), used: 9, name: b"xy", op: 1, size: 0)!=0: return false
+	if gw_held(edit map: b.as_mut_slice(), used: 9, name: b"xy", op: 3, size: 0)!=9: return false
+	if gw_refusal(edit dst: b.as_mut_slice().take_mut(9), unit: 5, actual: 1, limit: 1, field: b"")!=9: return false
+	b[4]=73
+	if gw_row(edit dst: b.as_mut_slice().take_mut(13), used: 4, count: 0, kind: 1, name: b"x", data: b"")!=GW_BAD or b[4]!=73: return false
+	if gw_row(edit dst: b.as_mut_slice().take_mut(13), used: 4, count: 0, kind: 1, name: b"", data: b"x")!=GW_BAD or b[4]!=73: return false
+	if gw_row(edit dst: b.as_mut_slice(), used: 4, count: 0, kind: 1, name: b"\xff", data: b"")!=GW_BAD or b[4]!=73: return false
+	return gw_row(edit dst: b.as_mut_slice(), used: 4, count: GW_BAD, kind: 1, name: b"x", data: b"")==GW_BAD and b[4]==73
