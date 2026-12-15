@@ -76,14 +76,11 @@ impl Stacking {
         let n = u32::try_from(children.len()).unwrap();
         let room = k::ce_stack_room(&nodes, n).unwrap();
         assert_ne!(room, u64::MAX);
-        let width = room as u32 as usize;
         let mut dst = vec![0; (room >> 32) as usize];
-        let count = k::ce_stack_publish(
+        let count = k::ce_stack_export(
             &mut self.0,
             &nodes,
-            &children,
-            &mut vec![0; width],
-            &mut vec![0; width],
+            &mut children,
             &mut dst,
         )
         .unwrap();

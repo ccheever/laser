@@ -28,7 +28,7 @@ def probe(root):
     layouts = fields()
     types = 'from "types.lsrk" import ' + ', '.join(layouts) + '\n'
     provider = types
-    funcs = [fn + k for k in layouts for fn in ('probe_', 'echo_')]
+    funcs = [fn + k for k in layouts for fn in ('probe_', 'echo_', 'append_')]
     checks = types + 'from "read.lsrk" import ' + ', '.join(funcs) + '\n'
     for name, row in layouts.items():
         args = []
@@ -40,8 +40,12 @@ def probe(root):
         create = f"\tlet v={name}({','.join(args)})\n"
         provider += f"\npub fn probe_{name}(v: {name}) -> bool:\n\treturn " + ' and '.join(validate) + '\n'
         provider += f"\npub fn echo_{name}(v: {name}) -> {name}:\n\treturn v\n"
+        provider += f"\npub fn append_{name}(edit rows: Arena[{name}], v: {name}) -> bool:\n\treturn rows.push(v)\n"
         checks += f"\n@export_abi\nfn test_ce_{name}() -> bool:\n" + create
-        checks += f'\tlet back=echo_{name}(v)\n\treturn probe_{name}(v) and '
+        checks += f'\tlet echoed=echo_{name}(v)\n\tif not probe_{name}(echoed): return false\n'
+        checks += f'\tvar rows: Arena[{name}]=arena_new(0)\n'
+        checks += f'\tif not append_{name}(edit rows:,v:echoed): return false\n'
+        checks += f'\tif rows.len!=1: return false\n\tlet back=rows.at(0)\n\treturn probe_{name}(v) and '
         checks += ' and '.join(item.replace('v.', 'back.') for item in validate) + '\n'
     (root / 'read.lsrk').write_text(provider)
     (root / 'app.lsrk').write_text(checks)
@@ -50,7 +54,7 @@ def probe(root):
     assert f'{len(layouts)}/{len(layouts)} passed' in text, text[-1000:]
     print(text.strip(), flush=True)
     stats = dict(command='laser test app.lsrk', records=len(layouts),
-                 fields=sum(map(len, layouts.values())), consumers=2)
+                 fields=sum(map(len, layouts.values())), consumers=2, borrowed_arenas=len(layouts))
     flags = ['build', 'app.lsrk', '--release', '--lean', '--emit-abi', 'abi', '--static-lib', 'abi/libapp.a']
     result = subprocess.check_output([laser, *flags], cwd=root, text=True, stderr=subprocess.STDOUT)
     assert (root / 'abi/libapp.a').stat().st_size and 'LEAN' in result

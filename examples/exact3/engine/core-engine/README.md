@@ -318,12 +318,15 @@ accounting and conversion into the Rust scene container. See
 * ce_stack_room takes preorder node and cumulative-end pairs plus
   the flat child count. Reject the u64 maximum. The low word sizes
   both the u32 flags and the byte mask for the widest sibling group.
-  The high word sizes the u64 output for triples. Lend these buffers
-  to ce_stack_publish with an exclusive candidate map, the same pairs
-  and a flat array of child IDs. The count selects a prefix of node, signed
-  rank bits and flags (isolation bit 0, policy bit 1). Discard scratch
-  and candidate together on failure. The projection owner publishes
-  only the successful prefix, keyed by node.
+  The high word sizes the u64 output for triples. The live adapter
+  calls ce_stack_export with an exclusive candidate map, the same
+  pairs, mutable child IDs and the output. K restores the IDs on
+  success and releases its byte arena at return. For immutable IDs
+  use ce_stack_publish and provide separate flag and mask loans.
+  Only the returned prefix contains published rows. Each triple
+  holds the node, signed rank bits and flags (isolation bit 0,
+  policy bit 1). The projection owner publishes these keyed by
+  node. Discard all scratch and the candidate on failure.
 
 ## Checks
 
@@ -353,13 +356,15 @@ checks without repeating each individual group check.
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
 order. The lead runs paint directly. Group evidence is embedded under
-combined.groups. The bridge uses the joined library. The differential
+combined.groups. A zero exit still fails the aggregate when a group
+or rung explicitly reports failure or the fresh evidence is missing.
+The bridge uses the joined library. The differential
 mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 4,188 lines of lead oracle code, 4,990 lines under
-engine/oracle and 2,848 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+Scaffolding includes 4,275 lines of lead oracle code, 4,990 lines under
+engine/oracle and 2,845 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical

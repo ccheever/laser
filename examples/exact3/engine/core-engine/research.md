@@ -1418,3 +1418,36 @@ million values at seed a2ea15b0 exercise both directions, including
 signed zero, nonfinite refusal, nested options and repeating rows.
 The adapter matched the stock image checks on 1,000,369 inputs and
 101,982 outputs using these codecs.
+
+## Sibling workspace reuse at 335a4d45
+
+[observed] The scene projection supplies children and a destination
+with three words per child. During reverse traversal the committed
+count never exceeds the number of children already visited. Each
+next sibling group fits after that prefix. K stages IDs and packed
+inputs there, then replaces each child ID with its schema flags.
+The schema sees one contiguous slice per group and a K-owned
+isolation mask. The second pass reads staging slots in ascending
+order and emits at most one triple per slot. The output cursor
+cannot overtake the next unread slot. This also removes the second
+sorted lookup for every child.
+
+[observed] ce_stack_export needs one byte of initialized sibling
+mask per child of the widest parent. The earlier live adapter needed
+five bytes per sibling in two separate vectors. Both counts exclude
+the input, output, candidate, allocator overhead and spare capacity.
+ce_stack_publish still accepts disjoint storage. The replay compares
+the candidate words, restored child IDs and every published triple
+between the two calls before checking Rust's ranks and policies.
+
+## Borrowing the shared rows at 335a4d45
+
+[observed] All 68 records from types.lsrk passed through an imported
+function that appends the echoed value to a K arena lent by its caller.
+The caller read the inserted row and compared all fields. The record
+probe now checks scalar and row transfer as well as storage. Both
+explicit targets approved 74 sites out of 74. See
+[record loans](oracle/record-loans.json). The arena lives in the K
+invocation. A session crossing Rust calls still needs an external
+owner for non-Copy event objects and callbacks. The graph still joins
+private functions from unchanged providers.

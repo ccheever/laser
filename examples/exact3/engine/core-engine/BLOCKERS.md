@@ -298,3 +298,26 @@ The actual probe reported
 A function returning a view into literal storage would suffice. The
 working probe calls ce_usage with the literal at each branch and
 returns its scalar token. No persistent owner retains the slice.
+
+### Sibling scratch at 335a4d45
+
+The schema decides isolation using Slice[u32] flags and edit Slice[u8]
+mask. I wanted to grow both in K, then lend their initialized slices.
+This file fails under laser check with
+`[LSR0107] unknown Arena method as_mut_slice`. The read-only
+as_slice call also gets LSR0107. Changing u32 to u8 passes.
+
+```text
+pub fn test_lend() -> bool:
+	var flags: Arena[u32]=arena_new(0)
+	if not flags.push(1): return false
+	let loan=flags.as_mut_slice()
+	return loan[0]==1
+```
+
+The live publication now holds a K byte arena for the mask and
+borrows the initialized mutable child words for flags. K saves
+the original child IDs with their packed inputs in the unpublished
+part of the destination. It restores the IDs as it commits the
+selected prefix. The checked entry with disjoint slices remains
+available to callers holding immutable child IDs.

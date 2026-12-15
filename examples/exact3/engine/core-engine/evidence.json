@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": false,
   "rungs": {
@@ -29,12 +29,12 @@
           "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
         ],
         "native64": {
-          "approved": 9670,
-          "residual": 8247
+          "approved": 10801,
+          "residual": 6793
         },
         "wasm32": {
-          "approved": 9670,
-          "residual": 8247
+          "approved": 10801,
+          "residual": 6793
         }
       },
       "paint": {
@@ -45,12 +45,12 @@
           "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
         ],
         "native64": {
-          "approved": 688,
-          "residual": 408
+          "approved": 693,
+          "residual": 428
         },
         "wasm32": {
-          "approved": 688,
-          "residual": 408
+          "approved": 693,
+          "residual": 428
         }
       },
       "sides": {
@@ -77,12 +77,12 @@
           "laser build urls.lsrk --lean --target=wasm32 --release -o urls.wasm"
         ],
         "native64": {
-          "approved": 2227,
-          "residual": 378
+          "approved": 2241,
+          "residual": 390
         },
         "wasm32": {
-          "approved": 2227,
-          "residual": 378
+          "approved": 2241,
+          "residual": 390
         }
       }
     },
@@ -255,13 +255,18 @@
           "rustc bindings.rs with the pinned and adapted can_change bodies",
           "rustc -O expressions.rs against the reported artifacts then expressions"
         ],
-        "tests": 76,
+        "tests": 79,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
           "Pilot"
         ],
         "refused": [
+          "child restoration",
+          "staged position",
+          "owned candidate",
+          "owned output",
+          "owned mask",
           "stack allocation",
           "stack width",
           "offset order",
@@ -317,7 +322,7 @@
           "ce_absent_get",
           "ce_absent_empty"
         ],
-        "wasm_tests": 76,
+        "wasm_tests": 79,
         "vectors": 234,
         "kinds": {
           "absent": 4,
@@ -484,6 +489,10 @@
   "base": {
     "newest": "006",
     "versions": {
+      "fields/vendor/base/006/ascii.lsrk": [
+        "005",
+        "006"
+      ],
       "fields/vendor/base/006/codec.lsrk": [
         "006"
       ],
@@ -514,14 +523,10 @@
         "006"
       ],
       "native/vendor/base/number.lsrk": [
-        "003",
-        "004",
-        "005"
+        "006"
       ],
       "native/vendor/base/radix.lsrk": [
-        "003",
-        "004",
-        "005"
+        "006"
       ],
       "native/vendor/base/text.lsrk": [
         "005",
@@ -619,6 +624,58 @@
         "005",
         "006"
       ],
+      "viewport/vendor/base/006/libm/binary.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/cube.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/elementary.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/fused.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/integral.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/logarithm.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/power.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/remainder.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/roots.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/selection.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/single.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/libm/trig.lsrk": [
+        "005",
+        "006"
+      ],
+      "viewport/vendor/base/006/text.lsrk": [
+        "005",
+        "006"
+      ],
       "windows/vendor/base/checksum.lsrk": [
         "003",
         "004",
@@ -632,7 +689,7 @@
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "commands": [
     "rustc --version",
     "read compiler-pin and exact3-pin",
@@ -701,6 +758,7 @@
       "snapshot/support/key_quote.lsrk",
       "snapshot/support/programs.lsrk",
       "snapshot/support/fields.lsrk",
+      "viewport/support/schema.lsrk",
       "viewport/support/api.lsrk",
       "viewport/support/copy.lsrk",
       "viewport/vendor/api/viewport.lsrk",
@@ -708,6 +766,7 @@
       "viewport/vendor/core/fonts/range.lsrk",
       "viewport/vendor/core/geometry/env.lsrk",
       "viewport/vendor/core/geometry/driver.lsrk",
+      "viewport/vendor/core/geometry/refusal.lsrk",
       "fields/oracle/join.py (shared providers)",
       "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
       "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
@@ -769,6 +828,10 @@
       "viewport/sample.lsrk",
       "viewport/resize.lsrk",
       "viewport/owner.lsrk",
+      "viewport/scroll.lsrk",
+      "viewport/host.lsrk",
+      "viewport/measure.lsrk",
+      "viewport/effects.lsrk",
       "engine/product.lsrk",
       "engine/lib.lsrk",
       "engine/lifecycle.lsrk",
@@ -782,8 +845,11 @@
       "engine/turn.lsrk",
       "engine/resources.lsrk",
       "engine/pairs.lsrk",
+      "engine/image.lsrk",
       "vendor/scene/row_pairs.lsrk",
+      "vendor/kernel/schema/metrics.lsrk (sc_column_index)",
       "vendor/engine/core-data/kept.lsrk (cd_kept_declared)",
+      "vendor/engine/core-data/image.lsrk (with plan values)",
       "vendor/engine/core-route/declarations.lsrk (with location)"
     ],
     "groups": {},
@@ -793,19 +859,20 @@
       "records": 68,
       "fields": 323,
       "consumers": 2,
+      "borrowed_arenas": 68,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 3/3 CAS hits, 289.46 ms, elided=6, emitted=0, cache=387198 KiB, LEAN 6/6)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 179.13 ms, elided=74, emitted=0, cache=542776 KiB, LEAN 74/74)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 175.87 ms, elided=6, emitted=0, cache=387198 KiB, LEAN 6/6)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6da2ab98cc89.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=4, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 113.05 ms, elided=74, emitted=0, cache=542776 KiB, LEAN 74/74)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=9e762f5ba3ea.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=72, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 35403 bytes, 1828.27 ms, elided=6, emitted=0, LEAN 6/6)\n  wasm: app.wasm",
+        "output": "built app (wasm32 freestanding, -O3, 80014 bytes, 1432.85 ms, elided=74, emitted=0, LEAN 74/74)\n  wasm: app.wasm",
         "tests": 68
       }
     },
@@ -822,7 +889,7 @@
       ],
       "passed": 1
     },
-    "sha256": "df5cc8dad8bb7066a98156870506923c17cebc95002806b1b302009909c6dedc",
+    "sha256": "74be97a5ce6c0ca2fba77a322785a5e9739b3519758ddf5c2eac80c061feea34",
     "threshold": {
       "command": "rustc -O oracle/threshold.rs && ./threshold srgb.bin",
       "colours": 16777216,
@@ -845,5 +912,5 @@
     "snapshot",
     "viewport"
   ],
-  "snapshot_sha256": "3cd27a49f2b923f2e7cb059e7b0954e9793833e6243adbc0bb3c0f2fb483ef34"
+  "snapshot_sha256": "a05575ebdf229383243eae99c332a0a133113bfcfe1cc431afd2d4eb4202cc65"
 }

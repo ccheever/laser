@@ -1,0 +1,90 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "2": {
+      "stack": {
+        "commands": [
+          "laser test stack_test.lsrk",
+          "repeat for each source mutation",
+          "laser build stack_test.lsrk --lean --target=wasm32 --release -o stack_test.wasm",
+          "node oracle/wasm_test.js stack_test.wasm"
+        ],
+        "tests": 77,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "child restoration",
+          "staged position",
+          "owned candidate",
+          "owned output",
+          "owned mask"
+        ],
+        "wasm_tests": 77,
+        "vectors": 234,
+        "kinds": {
+          "absent": 4,
+          "bindings": 85,
+          "read": 112,
+          "retained": 1,
+          "tree": 32
+        },
+        "input": "oracle/stack.jsonl"
+      }
+    },
+    "1": {
+      "paint": {
+        "commands": [
+          "laser verify paint.lsrk --lean --target=native64 --json",
+          "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+          "laser verify paint.lsrk --lean --target=wasm32 --json",
+          "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+        ],
+        "native64": {
+          "approved": 693,
+          "residual": 428
+        },
+        "wasm32": {
+          "approved": 693,
+          "residual": 428
+        }
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 85,
+      "lines": 46580
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 31,
+      "lines": 14820
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116
+}
