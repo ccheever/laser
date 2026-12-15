@@ -114,3 +114,22 @@ pub fn test_fs_codec_boundaries() -> bool:
 	b[p]=251
 	let over=fs_encode(edit io:, edit b:, p:)
 	return over==0 and io.err==FS_FULL
+
+pub fn test_fs_get_capacity() -> bool:
+	facets no_gc, fuel
+	if fs_capacity(old: 0, minimum: 100)!=100: return false
+	if fs_capacity(old: 100, minimum: 101)!=200: return false
+	if fs_capacity(old: 67108864, minimum: 67108865)!=83886080: return false
+	if fs_capacity(old: 4000000000, minimum: FS_NONE)!=FS_NONE: return false
+	var buf: FixedArray[u8, 28]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	let p=fs_text(edit io:, edit b:, s: b"abcd")
+	let short=fs_get_reply(edit io:, edit b:, p:)
+	if short!=0 or io.err!=FS_MORE or io.a!=29 or not fs_eq(b:, p:, s: b"abcd"): return false
+	var full: FixedArray[u8, 29]=fixed_new()
+	let dst=full.as_mut_slice()
+	io=fs_init(1)
+	let text=fs_text(edit io:, edit b: dst, s: b"abcd")
+	let exact=fs_get_reply(edit io:, edit b: dst, p: text)
+	return exact==p and io.top==29 and dst.eq_at(p,b"{\"value\":\"YWJjZA==\"}\n")

@@ -135,12 +135,8 @@ pub fn run(
         assert_eq!(q.err, 10000);
         if q.op == 1 {
             assert!(q.a as usize > bytes.len());
-            bytes.resize(
-                (q.a as usize)
-                    .max(bytes.len().saturating_mul(2))
-                    .min(u32::MAX as usize),
-                0,
-            );
+            let capacity = ffi::fs_capacity(bytes.len() as u32, q.a).expect("K capacity");
+            bytes.resize(capacity as usize, 0);
             continue;
         }
         let row = effect(&mut stream, q, bytes, callback);

@@ -48,8 +48,7 @@ fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[
 	else:
 		if fs_eq(b:, p: op, s: b"get"):
 			let bytes=fs_read(edit io:, log:, edit b:, dir: parent.fd, leaf: parent.leaf, maximum: FS_MAX)
-			let encoded=fs_encode(edit io:, edit b:, p: bytes)
-			value=fs_result(edit io:, edit js:, node: fs_node(tag: 1, val: encoded))
+			value=fs_result(edit io:, edit js:, node: fs_node(tag: 7, val: bytes))
 		else:
 			if fs_eq(b:, p: op, s: b"list"):
 				value=fs_list(edit io:, log:, edit b:, edit js:, dir: parent.fd, leaf: parent.leaf)

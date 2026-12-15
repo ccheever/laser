@@ -85,7 +85,11 @@ fn fs_document(edit io: FsIo, edit b: Slice[u8], edit js: Arena[FsNode], s: Slic
 	var st: FixedArray[u32, 135]=fixed_new()
 	var dst: Arena[u8]=arena_new(0)
 	var next: FixedArray[u32, 1]=fixed_new()
+	// Each successful token consumes at least one source byte.
+	var budget=as_u64(s.len)+1
 	while io.err==0:
+		if budget==0: return fs_fail(edit io:, code: FS_BAD)
+		budget=budget-1
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event==0:
 			let top=js.at(root)
