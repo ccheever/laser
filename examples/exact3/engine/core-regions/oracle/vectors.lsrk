@@ -1,7 +1,7 @@
 pub fn test_cr_full_node() -> bool:
 	var rows: FixedArray[u64, 9]=fixed_new()
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: 4294967295, control: CR_NONE, text: b"")!=2: return false
-	return cr_node(rows: rows.as_slice().take(2), slot: 0, gen: 0)==18446744073709551615
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: 4294967295, control: CR_NONE, text: b"")!=3: return false
+	return cr_node(rows: rows.as_slice().take(3), slot: 0, gen: 0)==4294967296
 pub fn test_cr_wide_0() -> bool:
 	if not cr_wide_key(id: b"d4294967294:s:a", pool: b"d4294967294:s:as:a", want: b"\x64\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x3a\x73\x3a\x61"): return false
 	return true
@@ -19,6 +19,10 @@ pub fn test_cr_wide_4() -> bool:
 	return true
 pub fn test_cr_wide_5() -> bool:
 	if not cr_wide_key(id: b"d18446744073709551616:s:a", pool: b"d18446744073709551616:s:as:a", want: b"\x73\x3a\x61"): return false
+	return true
+pub fn test_cr_nested_leaf() -> bool:
+	if cr_nested_leaf(code: b"\x0a\x00\x00\x28")!=true: return false
+	if cr_nested_leaf(code: b"\x06\x00\x00\x00\x00\x28")!=false: return false
 	return true
 pub fn test_cr_opcodes() -> bool:
 	if cr_own(body: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28", index: true)!=true: return false
@@ -845,36 +849,36 @@ pub fn test_cr_events() -> bool:
 	if cr_handler(row: 4, nodes: 1, first: 0, kind: 0, events: b"\x00\x0d\x31\x44\x5a\x45\x57\x00")!=0: return false
 	if cr_handler(row: 4, nodes: 1, first: 0, kind: 49, events: b"\x00\x0d\x31\x44\x5a\x45\x57\x00")!=0: return false
 	if cr_handler(row: 4, nodes: 1, first: 0, kind: 1, events: b"\x00\x0d\x31\x44\x5a\x45\x57\x00")!=0: return false
-	var rows: FixedArray[u64, 6]=fixed_new()
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 10, gen: 0, node: 0, control: 0, text: b"")!=2: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 2, slot: 10, want: 18446744069414584320): return false
+	var rows: FixedArray[u64, 15]=fixed_new()
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 10, gen: 0, node: 0, control: 0, text: b"")!=3: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 3, slot: 10, want: 18446744069414584320): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: false, named: false, evaluator: false)!=4: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 2, slot: 1, gen: 0, node: 0, control: 1, text: b"\x6f\x72\x64\x69\x6e\x61\x72\x79")!=4: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 4, slot: 1, want: 18446744069414584320): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 3, slot: 1, gen: 0, node: 0, control: 1, text: b"\x6f\x72\x64\x69\x6e\x61\x72\x79")!=9: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 9, slot: 1, want: 18446744069414584320): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: false, named: false, evaluator: false)!=4: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 4, slot: 7, gen: 0, node: 0, control: 2, text: b"\x43\x48\x45\x43\x4b\x42\x4f\x58")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 8589934592): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 9, slot: 7, gen: 0, node: 0, control: 2, text: b"\x43\x48\x45\x43\x4b\x42\x4f\x58")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 8589934592): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: true, named: false, evaluator: false)!=2: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 6, slot: 7, gen: 0, node: 0, control: 3, text: b"\x72\x41\x44\x69\x6f")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 12884901888): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 15, slot: 7, gen: 0, node: 0, control: 3, text: b"\x72\x41\x44\x69\x6f")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 12884901888): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: true, named: false, evaluator: false)!=2: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 6, slot: 7, gen: 0, node: 0, control: 4, text: b"\x46\x69\x6c\x65")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 17179869184): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 15, slot: 7, gen: 0, node: 0, control: 4, text: b"\x46\x69\x6c\x65")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 17179869184): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: true, named: false, evaluator: false)!=2: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 6, slot: 7, gen: 0, node: 0, control: 5, text: b"\x64\x61\x74\x65")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 21474836480): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 15, slot: 7, gen: 0, node: 0, control: 5, text: b"\x64\x61\x74\x65")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 21474836480): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: true, named: false, evaluator: false)!=2: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 6, slot: 7, gen: 0, node: 0, control: 6, text: b"\x74\x69\x6d\x65")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 25769803776): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 15, slot: 7, gen: 0, node: 0, control: 6, text: b"\x74\x69\x6d\x65")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 25769803776): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: true, named: false, evaluator: false)!=2: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 6, slot: 7, gen: 0, node: 0, control: 7, text: b"\x44\x61\x54\x65\x74\x69\x6d\x65\x2d\x6c\x6f\x63\x61\x6c")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 30064771072): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 15, slot: 7, gen: 0, node: 0, control: 7, text: b"\x44\x61\x54\x65\x74\x69\x6d\x65\x2d\x6c\x6f\x63\x61\x6c")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 30064771072): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: true, named: false, evaluator: false)!=2: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 6, slot: 7, gen: 0, node: 0, control: 8, text: b"\x64\x61\x74\xc3\xa9")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 18446744069414584320): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 15, slot: 7, gen: 0, node: 0, control: 8, text: b"\x64\x61\x74\xc3\xa9")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 18446744069414584320): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: false, named: false, evaluator: false)!=4: return false
-	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 6, slot: 7, gen: 0, node: 0, control: 9, text: b"\x72\x61\x64\x69\x6f\x20")!=6: return false
-	if not cr_check_site(rows: rows.as_slice(), count: 6, slot: 7, want: 18446744069414584320): return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 15, slot: 7, gen: 0, node: 0, control: 9, text: b"\x72\x61\x64\x69\x6f\x20")!=15: return false
+	if not cr_check_site(rows: rows.as_slice(), count: 15, slot: 7, want: 18446744069414584320): return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: false, named: false, evaluator: false)!=4: return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: false, named: false, evaluator: true)!=1: return false
 	if cr_invocation(kind: 0, cursor: 0, args: 0, takes: 1, payload: true, control: false, named: false, evaluator: true)!=1: return false

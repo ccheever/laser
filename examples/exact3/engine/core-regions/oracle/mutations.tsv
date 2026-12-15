@@ -28,7 +28,7 @@ event.lsrk	named	if n!=expected: return -1	if n==expected: return -1
 event.lsrk	spans	spans[2*n+1]=end	spans[2*n+1]=i
 template.lsrk	template	base_digits(bits: n, is_signed: false, edit dst:)	base_digits(bits: n, is_signed: true, edit dst:)
 template.lsrk	refusal	if needed>as_u64(dst.len): return needed	if needed>as_u64(dst.len): return 0
-mounted.lsrk	site_refusal	if rows.len-count<2: return CR_NONE	if rows.len-count<2: return 0
+mounted.lsrk	site_refusal	if rows.len-count<6 or count>=CR_NONE-6: return CR_NONE	if rows.len-count<6 or count>=CR_NONE-6: return 0
 event.lsrk	named_capacity	if n>spans.len/2: return -3	if n>spans.len/2: return -1
 landing.lsrk	delivery_abort	if places[state[0]]>=size: return 0	if places[state[0]]>size: return 0
 lib.lsrk	limits	if pos>as_u64(dst.len): return -3	if pos>as_u64(dst.len): return -2
@@ -74,9 +74,18 @@ landing.lsrk	run_precedence	if beyond and debug: return 2	if beyond or debug: re
 lib.lsrk	extent_limit	count>as_u64((CR_NONE-extra)/stride)	count>=as_u64((CR_NONE-extra)/stride)
 gated.lsrk	gates	i=ends[i]	i+=1
 mounted.lsrk	events	if c!=b[i]: return false	if c==b[i]: return false
-mounted.lsrk	events	return lo*2	return rows.len
+mounted.lsrk	events	if mask<=stop: return at	if mask<=stop: return CR_NONE
 topology.lsrk	topo_3	arms[a]==region: return true	arms[a]==region: return false
 topology.lsrk	topo_2	work[pos]=work[pos]+1	work[pos]=work[pos]+2
 event.lsrk	named	if depth==0 and c==44: return i	if depth==0 and c==44: return s.len
 event.lsrk	named	if as_u32(unit)==0: return j==name.len	if as_u32(unit)==0: return false
 landing.lsrk	run_overflow	if bits>=0x43f0000000000000: return 18446744073709551615	if bits>=0x43f0000000000000: return 0
+matching.lsrk	trim_budget	(state[0]==0 or size<old) and cr_refused	state[0]==0 and cr_refused
+forest.lsrk	wide_branch	+2*as_u64(offsets.len)	+as_u64(offsets.len)
+forest.lsrk	nested_leaf	if edges[e]==0 and edges[e+1]==target: return true	if edges[e]==0 and edges[e+1]==target: return false
+lib.lsrk	wide_1	if n[0]==18446744073709551615: return -4	if n[0]>=4294967295: return -4
+lib.lsrk	wide_2	if n[0]==18446744073709551615: return -4	if n[0]>4294967295: return -4
+lib.lsrk	mut_lib	if prior==18446744073709551615: return -4	if prior==18446744073709551615: return -1
+mounted.lsrk	full_node	if count==0:	if count==0 and node!=CR_NONE:
+argument.lsrk	record_args	if not count and cr_name	if count and cr_name
+lib.lsrk	mut_lib	if not found: return -3	if not found: return 0

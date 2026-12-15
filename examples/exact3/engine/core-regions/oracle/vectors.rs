@@ -40,6 +40,7 @@ fn parse_case(s: &str) {
 
 fn main() {
     audit_edges();
+    leaf_descent();
     delivered();
     components();
     events();
@@ -297,7 +298,7 @@ fn events() {
             println!("\tif cr_handler(row: {row}, nodes: 1, first: 0, kind: {}, events: {events})!={tag}: return false",kind as u32);
         }
     }
-    println!("\tvar rows: FixedArray[u64, 6]=fixed_new()");
+    println!("\tvar rows: FixedArray[u64, 15]=fixed_new()");
     let mut count = 0;
     for (slot, s) in [
         (10, ""),
@@ -329,7 +330,7 @@ fn events() {
         let code = if rejected { control.0 } else { u32::MAX };
         let tag = if rejected { 2 } else { 4 };
         let prev = count;
-        count = (count + 2).min(6);
+        count = if count == 0 { 3 } else { (count + 6).min(15) };
         println!("\tif cr_sites_mount(edit rows: rows.as_mut_slice(), count: {prev}, slot: {slot}, gen: 0, node: 0, control: {}, text: {text})!={count}: return false",control.0);
         let node = sites.node(target).unwrap().0;
         println!("\tif not cr_check_site(rows: rows.as_slice(), count: {count}, slot: {slot}, want: {}): return false",((code as u64)<<32)|node as u64);
@@ -1054,8 +1055,8 @@ fn audit_edges() {
     sites.mount(&Plan::default(), id, NodesId(u32::MAX), None).unwrap();
     let node = sites.node(id).unwrap().0;
     println!("pub fn test_cr_full_node() -> bool:\n\tvar rows: FixedArray[u64, 9]=fixed_new()");
-    println!("\tif cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: {node}, control: CR_NONE, text: b\"\")!=2: return false");
-    println!("\treturn cr_node(rows: rows.as_slice().take(2), slot: 0, gen: 0)==18446744073709551615");
+    println!("\tif cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: {node}, control: CR_NONE, text: b\"\")!=3: return false");
+    println!("\treturn cr_node(rows: rows.as_slice().take(3), slot: 0, gen: 0)==4294967296");
     let p = simple_plan();
     let f = forest(&p);
     for (i, n) in ["4294967294","4294967295","4294967296","+4294967296","18446744073709551613","18446744073709551616"].iter().enumerate() {
@@ -1068,4 +1069,28 @@ fn audit_edges() {
         println!("pub fn test_cr_wide_{i}() -> bool:");
         println!("\tif not cr_wide_key(id: b\"{name}\", pool: b\"{name}s:a\", want: {}): return false\n\treturn true",lit(key.identity.as_bytes()));
     }
+}
+
+fn leaf_descent() {
+    use exact_plan::*;
+    println!("pub fn test_cr_nested_leaf() -> bool:");
+    for external in [false, true] {
+        let mut p = simple_plan();
+        p.arms.push(ArmsRow { region: RegionsId(1) });
+        p.arms.push(ArmsRow { region: RegionsId(1) });
+        let subject = if external { Code{offset:0,len:6} } else { Code{offset:6,len:4} };
+        p.regions.push(RegionsRow {
+            parent: None, arm: Some(ArmsId(0)), order: 0, kind: RegionKind::When,
+            subject, key: Code::default(), arms: ArmsRange {start:1,len:2},
+        });
+        p.nodes.to_mut().push(NodesRow {
+            node_type: 0, arm: Some(ArmsId(2)), parent: None, order: 0,
+            bindings: Default::default(), handlers: Default::default(), surface: None,
+        });
+        let f = forest(&p);
+        let found = f.prepare_leaf_plan(0, 1, &p).is_some();
+        assert_eq!(found, !external);
+        println!("\tif cr_nested_leaf(code: {})!={found}: return false", lit(p.code(subject)));
+    }
+    println!("\treturn true");
 }
