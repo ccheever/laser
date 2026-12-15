@@ -171,3 +171,32 @@ pub fn oa_post(s: Slice[u8],local: bool,edit policy: Slice[u64]) -> bool:
   policy[4]=0
   if local: policy[4]=1
   return true
+
+// Materialize the exact request, including the original loopback Host.
+// The input is the serialization of the transport's Url argument.
+// Words 5..8 are cumulative ends of target, Host, Content-Type and Accept.
+@export_abi
+pub fn oa_http_request(s: Slice[u8],local: bool,edit policy: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if dst.len<96 or s.len>dst.len-96: return false
+  if not oa_post(s:,local:,edit policy:): return false
+  var p: u32=0
+  if local:
+    let rest=s.tail(7)
+    var n=gr_find(s: rest,c: 47)
+    let q=gr_find(s: rest,c: 63)
+    if q<n: n=q
+    let host=rest.take(n)
+    p=gr_put(edit dst:,p:,s: b"http://127.0.0.1")
+    p=gr_put(edit dst:,p:,s: rest.tail(gr_find(s: host,c: 58)))
+    policy[5]=as_u64(p)
+    p=gr_put(edit dst:,p:,s: host)
+  else:
+    p=gr_put(edit dst:,p:,s:)
+    policy[5]=as_u64(p)
+  policy[6]=as_u64(p)
+  p=gr_put(edit dst:,p:,s: b"application/x-www-form-urlencoded")
+  policy[7]=as_u64(p)
+  p=gr_put(edit dst:,p:,s: b"application/json")
+  policy[8]=as_u64(p)
+  return p!=gr_NONE

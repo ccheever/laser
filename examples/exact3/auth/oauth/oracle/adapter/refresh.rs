@@ -103,11 +103,7 @@ impl Refresh {
         })
     }
     pub fn run(&self, backend: &impl LeasedBackend, transport: &impl TokenTransport) -> Commit {
-        match self.prepare(backend) {
-            Err(e) => Commit::Done(Err(e)),
-            Ok(Prepared::Done(done)) => Commit::Done(Ok(done)),
-            Ok(Prepared::Send(r)) => r.send(transport).settle(backend),
-        }
+        execute(&self.0, 0, None, backend, transport, || self.clone()).0
     }
 }
 impl RefreshRequest {
@@ -160,23 +156,59 @@ impl RefreshCompletion {
             })),
         )
     }
-    fn settle(self, backend: &impl LeasedBackend) -> Commit {
-        let mut at = 0;
-        let mut pause = ffi::oa_pause(0, 0).unwrap();
-        let mut answer = self;
-        loop {
-            std::thread::sleep(Duration::from_millis(pause.into()));
-            match answer.commit(backend) {
-                Commit::Again(e, a) => {
-                    at += 1;
-                    pause = ffi::oa_pause(at, e.tag()).unwrap();
-                    if pause == 1000 {
-                        return Commit::Again(e, a);
-                    }
-                    answer = a;
+}
+
+// Each slot holds a host guard until the K route consumes or returns it.
+fn execute(
+    frame: &Frame,
+    intent: u32,
+    mut pending: Option<RefreshCompletion>,
+    backend: &impl LeasedBackend,
+    transport: &impl TokenTransport,
+    detach: impl Fn() -> Refresh,
+) -> (Commit, bool) {
+    let mut plan = [0; 4];
+    let mut request: Option<RefreshRequest> = None;
+    let mut answer = None;
+    let mut reload = false;
+    loop {
+        let again = matches!(answer, Some(Commit::Again(_, _)));
+        let revision = pending.as_ref().map_or(0, |c| c.refresh.revision());
+        match ffi::oa_route(
+            &frame.m,
+            intent,
+            &mut plan,
+            pending.is_some(),
+            revision,
+            request.is_some(),
+            again,
+        )
+        .unwrap()
+        {
+            0 => return (answer.unwrap(), reload),
+            1 => {
+                drop(pending.take());
+                match detach().prepare(backend) {
+                    Err(e) => answer = Some(Commit::Done(Err(e))),
+                    Ok(Prepared::Done(done)) => answer = Some(Commit::Done(Ok(done))),
+                    Ok(Prepared::Send(r)) => request = Some(r),
                 }
-                done => return done,
             }
+            2 => pending = Some(request.take().unwrap().send(transport)),
+            3 => {
+                let result = pending.take().unwrap().commit(backend);
+                plan[3] = result.result().err().map_or(0, |e| u64::from(e.tag()));
+                answer = Some(result);
+            }
+            4 => {
+                if let Some(Commit::Again(_, c)) = answer.take() {
+                    pending = Some(c);
+                }
+                std::thread::sleep(Duration::from_millis(plan[2]));
+            }
+            5 => reload = true,
+            6 => return (Commit::Done(Err(AuthError::NoRefreshToken)), false),
+            _ => unreachable!(),
         }
     }
 }
@@ -222,27 +254,36 @@ impl<B: LeasedBackend, T: TokenTransport> AuthSessionController<'_, B, T> {
             .prepare(self.backend)
     }
     pub fn complete_refresh(&mut self, c: RefreshCompletion) -> Commit {
-        let done = c.commit(self.backend);
-        let _ = self.load_initial();
-        done
+        let (answer, reload) = execute(
+            &self.frame,
+            1,
+            Some(c),
+            self.backend,
+            &self.transport,
+            || unreachable!(),
+        );
+        if reload {
+            let _ = self.load_initial();
+        }
+        answer
     }
     pub fn refresh_access(&mut self) -> Result<Refreshed, AuthError> {
-        let kept = self
-            .unsettled
-            .take()
-            .filter(|c| ffi::oa_keep(&self.frame.m, c.refresh.revision()).unwrap());
-        let answer = match kept {
-            Some(c) => c.commit(self.backend),
-            None => self
-                .refresh()
-                .ok_or(AuthError::NoRefreshToken)?
-                .run(self.backend, &self.transport),
-        };
+        let pending = self.unsettled.take();
+        let (answer, reload) = execute(
+            &self.frame,
+            2,
+            pending,
+            self.backend,
+            &self.transport,
+            || self.refresh().unwrap(),
+        );
         let result = answer.result();
         if let Commit::Again(_, c) = answer {
             self.unsettled = Some(c)
         }
-        let _ = self.load_initial();
+        if reload {
+            let _ = self.load_initial();
+        }
         result
     }
 }

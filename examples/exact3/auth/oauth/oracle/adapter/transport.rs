@@ -49,20 +49,19 @@ impl TokenTransport for HttpsTokenTransport {
     }
 }
 fn post(url: &Url, form: &str, local: bool) -> Result<TokenResponse, AuthError> {
-    let mut p = [0; 5];
-    if !ffi::oa_post(url.as_str().as_bytes(), local, &mut p).unwrap() {
+    let mut p = [0; 9];
+    let mut bytes = vec![0; url.as_str().len() + 96];
+    if !ffi::oa_http_request(url.as_str().as_bytes(), local, &mut p, &mut bytes).unwrap() {
         return Err(AuthError::InvalidConfig(if local {
             "Use a loopback HTTP token URL for the fixture."
         } else {
             "Use an HTTPS token URL."
         }));
     }
-    let mut endpoint = url.clone();
-    if p[4] != 0 {
-        endpoint
-            .set_host(Some("127.0.0.1"))
-            .map_err(|_| AuthError::TokenTransport)?;
-    }
+    let fields = std::str::from_utf8(&bytes[..p[8] as usize]).unwrap();
+    let (endpoint, headers) = fields.split_at(p[5] as usize);
+    let (host, types) = headers.split_at((p[6] - p[5]) as usize);
+    let (content_type, accept) = types.split_at((p[7] - p[6]) as usize);
     let tls = TlsConfig::builder()
         .root_certs(RootCerts::PlatformVerifier)
         .build();
@@ -77,11 +76,11 @@ fn post(url: &Url, form: &str, local: bool) -> Result<TokenResponse, AuthError> 
         .build()
         .new_agent();
     let mut req = agent
-        .post(endpoint.as_str())
-        .header("Content-Type", "application/x-www-form-urlencoded")
-        .header("Accept", "application/json");
+        .post(endpoint)
+        .header("Content-Type", content_type)
+        .header("Accept", accept);
     if p[4] != 0 {
-        req = req.header("Host", url.authority())
+        req = req.header("Host", host)
     }
     let mut reply = req
         .send(form.as_bytes())

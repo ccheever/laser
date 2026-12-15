@@ -14,3 +14,6 @@ if standing!=0: return oa_finished	if standing==0: return oa_finished
 if m[14]==2:	if m[14]!=2:
 if port==standard: return p	if port!=standard: return p
 t[OA_SECRET]=t[55]	t[OA_SECRET]=t[59]
+if delay<1000:	if delay<=1000:
+b"http://127.0.0.1"	b"http://127.0.0.2"
+m[39]=as_u64(1)	m[39]=as_u64(6)

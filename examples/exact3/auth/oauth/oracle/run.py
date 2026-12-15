@@ -33,7 +33,7 @@ def module(f):
 
 raw = "".join(module(f) for f in P("order").read_text().split())
 src.write_text(raw)
-report = dict(host=platform.platform(), compiler_pin=env["LASER_PIN"],
+report = dict(host=platform.platform(), compiler_pin=env.get("LASER_PIN") or env.get("K_PIN"),
               source_sha256=hashlib.sha256(raw.encode()).hexdigest())
 def stage(name):
     global section
@@ -50,6 +50,11 @@ def run(*args, reject=False, cwd=None):
 
 def build():
     stage("rung1")
+    if not mode:
+        pin=run("git","rev-parse","--verify",(report["compiler_pin"] or "HEAD")+"^{commit}").strip()
+        run("git","diff","--exit-code",pin,"HEAD","--",":/crates",":/lean",":/std")
+        report["compiler_pin"]=pin
+        report["compiler_sha256"]=hashlib.sha256(P(shutil.which(laser)).read_bytes()).hexdigest()
     r=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert r["ok"] and r["lean_certify_ok"]
     n=r["lean_approved_sites"]
@@ -130,6 +135,12 @@ def suites(name):
         names=sorted(re.findall(r"^test (\S+) \.\.\. ok$",log,re.M))
         counts[pkg]=dict(passed=sum(int(a) for a,b in totals),ignored=sum(int(b) for a,b in totals),cases=names)
         assert len(names)==counts[pkg]["passed"]>0
+    (crate/"examples").mkdir(exist_ok=True)
+    probe=crate/"examples/detached.rs"
+    shutil.copyfile("oracle/detached.rs",probe)
+    extra=run("cargo","run",*cargo,"--quiet","--example","detached",cwd=ws)
+    probe.unlink()
+    counts["detached_probe"]=next(line for line in extra.splitlines() if line.startswith("detached: "))
     section.update(counts)
     return counts
 

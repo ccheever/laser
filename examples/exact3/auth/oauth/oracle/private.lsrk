@@ -84,3 +84,34 @@ pub fn test_oa_detach() -> bool:
   if not oa_detach(m: m.as_slice(),d: b"abcdefg!",edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
   if t[0]!=7 or t[9]!=0 or t[OA_VERIFIER]!=0 or t[49]!=42: return false
   return t[OA_SECRET]==t[55] and dst.as_slice().eq_at(0,b"abcdefg")
+
+pub fn test_oa_refresh_route() -> bool:
+  var m: FixedArray[u64,135]=fixed_new()
+  var p: FixedArray[u64,4]=fixed_new()
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: false,again: false)!=6: return false
+  m[48]=1
+  m[49]=8
+  m[59]=1
+  p[0]=0
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: true,rev: 8,request: false,again: false)!=3: return false
+  p[3]=6
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: false,again: true)!=5: return false
+  p[0]=0
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: true,rev: 7,request: false,again: false)!=1: return false
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: true,again: false)!=2: return false
+  for i in 0..<3:
+    if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: i==0,rev: 8,request: false,again: i!=0)!=4: return false
+    if p[2]!=as_u64(oa_pause(at: i,e: 6)): return false
+    if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: true,rev: 8,request: false,again: false)!=3: return false
+  return oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: false,again: true)==5
+
+pub fn test_oa_loopback_request() -> bool:
+  facets no_gc, fuel
+  var policy: FixedArray[u64,9]=fixed_new()
+  var dst: FixedArray[u8,192]=fixed_new()
+  if not oa_http_request(s: b"http://localhost:8181/t?q=1",local: true,edit policy: policy.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  let target=b"http://127.0.0.1:8181/t?q=1"
+  if policy[5]!=as_u64(target.len) or not dst.as_slice().eq_at(0,target): return false
+  if policy[6]-policy[5]!=14 or not dst.as_slice().eq_at(target.len,b"localhost:8181"): return false
+  if not dst.as_slice().eq_at(as_u32(policy[6]),b"application/x-www-form-urlencoded"): return false
+  return dst.as_slice().eq_at(as_u32(policy[7]),b"application/json")

@@ -173,3 +173,36 @@ pub fn oa_detach(m: Slice[u64],d: Slice[u8],edit t: Slice[u64],edit dst: Slice[u
       if not oa_save(edit m: t,edit d: dst,k: i,s: d.tail(oa_at(x)).take(oa_len(x))): return false
   t[OA_SECRET]=t[55]
   return true
+
+// Route the outer operation around the single-use host handles.
+// Intent 0 runs a detached login, 1 completes a supplied answer,
+// 2 refreshes a controller (possibly with an unsettled answer).
+// Words: previous request, attempts, sleep milliseconds, error tag.
+// Host reports which resources the last request produced.
+@export_abi
+pub fn oa_route(m: Slice[u64],intent: u32,edit plan: Slice[u64],pending: bool,rev: u64,request,again: bool) -> u32:
+  let last=plan[0]
+  var next: u32=0
+  if last==0:
+    next=1
+    if intent==1 or (intent==2 and pending and oa_keep(m:,rev:)):
+      next=3
+    else if intent==2 and not oa_available(m):
+      next=6
+  else if last==1 and request:
+    next=2
+  else if last==2:
+    plan[1]=0
+    plan[2]=0
+    next=4
+  else if last==4:
+    plan[1]+=1
+    next=3
+  else if last==3 and again and plan[1]!=0:
+    let delay=oa_pause(at: as_u32(plan[1]),e: as_u32(plan[3]))
+    if delay<1000:
+      plan[2]=as_u64(delay)
+      next=4
+  if next==0 and last!=5 and intent!=0: next=5
+  plan[0]=as_u64(next)
+  return next

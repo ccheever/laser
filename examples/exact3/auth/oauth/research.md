@@ -106,3 +106,25 @@ contains only the committed login, client and endpoint. A private test
 checks the copied range. An error returned by a custom transport can
 carry a static diagnostic. The adapter keeps that borrow through commit.
 The integration run after these changes passed 85 plus 32 tests.
+
+## Host resources and storage faults
+
+The outer refresh loop now accepts commands from oa_route for preparation,
+send, sleep, commit, reload and disposal of a stale answer. The host
+stores the move-only flight handle while the K plan counts attempts and
+selects their delays. The loopback target, original authority, content
+type and Accept bytes come from oa_http_request. The platform performs
+a direct POST and supplies trust verification. The extra detached.rs
+probe compares the public API in both builds, including the refresh
+error, endpoint text, equality, encoded replacement byte sequence and
+authorization URL.
+
+An additional 74 Rust traces interpose locked, I/O and busy failures at
+18 sign-in and sign-out effects. Ten writes also report an uncertain
+commit after changing the memory store, with both successful and failed
+durability confirmation. The first run reported 80/82. Traces 61 and 71
+failed on all three builds. After the first deletion failed confirmation
+and the second succeeded, the saved error was treated as a new uncertain
+write. The slot continuation now records that the deletion is complete.
+All 82 traces then passed. The last mutation restores the stale action.
+These doubles cannot establish filesystem or crash behavior.

@@ -32,6 +32,9 @@ fn oa_clear_next(edit m: Slice[u64],edit d: Slice[u8]) -> u32:
     return oa_issue(edit m:,pc: 301,action: 6)
   if m[24]!=0 and m[2]!=3: m[2]=m[24]
   m[1]=m[21]
+  // The second deletion is complete. A saved failure of the first
+  // deletion must not request confirmation of the second one.
+  m[39]=as_u64(1)
   return 1
 
 fn oa_cleanup(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:

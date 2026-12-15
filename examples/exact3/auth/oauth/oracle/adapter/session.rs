@@ -1,7 +1,7 @@
 use crate::{
     error::secret, ffi, AuthConfig, AuthError, AuthOutcome, TokenResponse, TokenTransport,
 };
-#[cfg(test)]
+#[cfg(all(test, unix, not(any(target_vendor = "apple", target_os = "android"))))]
 use exact_secrets::SecretError;
 use exact_secrets::{CredentialLease, Flight, LeasedBackend};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

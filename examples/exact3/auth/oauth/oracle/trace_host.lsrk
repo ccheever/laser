@@ -21,7 +21,7 @@ fn oa_test_init(edit m: Slice[u64],edit d: Slice[u8]) -> bool:
   if not oa_save(edit m:,edit d:,k: OA_CALLBACK,s: b"fixture://login/callback"): return false
   return oa_save(edit m:,edit d:,k: OA_SECRET,s: b"auth.access")
 
-fn oa_trace(fault: u32,body,events: Slice[u8],code,generation,revision,turn: u64,signed: bool) -> bool:
+fn oa_trace(fault,stop,cause: u32,body,events: Slice[u8],code,generation,revision,turn: u64,signed: bool) -> bool:
   facets no_gc, fuel
   var m: FixedArray[u64,141]=fixed_new()
   var d: FixedArray[u8,4096]=fixed_new()
@@ -46,10 +46,11 @@ fn oa_trace(fault: u32,body,events: Slice[u8],code,generation,revision,turn: u64
         continue
       if m[14]==5:
         if m[2]==as_u64(fault) and fault>=20: continue
-        if m[2]!=code: return false
         if fault==2:
+          if m[2]!=0: return false
           m[14]=6
           continue
+        if m[2]!=code: return false
         if fault==3:
           if not oa_available(m.as_slice()): return false
           m[14]=9
@@ -71,8 +72,14 @@ fn oa_trace(fault: u32,body,events: Slice[u8],code,generation,revision,turn: u64
       if op==12: n=16
       if not oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: random.as_slice().take(n)): return false
       continue
-    if p>=events.len or as_u32(events[p])!=op: return false
+    var event=op
+    if op==17: event=8
+    if p>=events.len or as_u32(events[p])!=event: return false
     p+=1
+    if p==stop and cause<7:
+      m[2]=as_u64(cause)
+      continue
+    if op==17 and cause==17: m[2]=4
     if op==14: m[OA_REPLY]=m[135]
     if op==7 or op==15:
       m[135]=m[OA_VALUE]
@@ -82,6 +89,7 @@ fn oa_trace(fault: u32,body,events: Slice[u8],code,generation,revision,turn: u64
       if slot==0: return false
       if op==5: m[OA_REPLY]=m[slot]
       if op==6: m[slot]=m[OA_VALUE]
+    if p==stop and cause>=7: m[2]=7
     if op==10:
       if fault>=20 and not failed:
         m[2]=as_u64(fault)
