@@ -66,7 +66,11 @@ def counts(name,data):
             result["refusals"]+=word()
             advance(8)
             continue
-        if name=="emit":
+        if name=="ui":
+            span()
+            span()
+            span()
+        elif name=="emit":
             span()
             span()
         elif name=="rich":

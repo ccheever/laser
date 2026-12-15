@@ -118,3 +118,7 @@ Path("refresh_index.rs").write_text(cat)
 Path("generators.rs").write_text("".join(
     '#[path="'+str(src/("codegen_"+name+".rs"))+'"] mod '+name+';\n'
     for name in ("exgl","shadow","motion")))
+
+Path("native_emitter.rs").write_text(build[build.index("macro_rules! w"):build.index("/// The stored fields")]+
+    build[build.index("/// A "+chr(96)+"#[repr(u32)]"):build.index("fn rust_type(")]+
+    '#[path="'+str(src/'native_build.rs')+'"] mod native_build;\n')

@@ -776,3 +776,25 @@ fn scene_replay_motion_source(b: Slice[u8]) -> bool:
 		i+=expected
 	return i==b.len
 
+fn scene_replay_ui(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u8, 17000]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let n=b.read_u32_le(i)
+		let tail=b.tail(i+4)
+		let packet=tail.take(n)
+		i+=4+n
+		if scene_generate_native(b: tail.take(n-1), swift: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+		for j in 0..<2:
+			let expected=b.read_u32_le(i)
+			i+=4
+			if expected>1 and scene_generate_native(b: packet, swift: j==1, edit slots: slots.as_mut_slice(), edit dst: small.as_mut_slice())!=-1: return false
+			let used=scene_generate_native(b: packet, swift: j==1, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if used!=as_i64(expected): return false
+			for k in 0..<expected:
+				if dst[k]!=b[i+k]: return false
+			i+=expected
+	return i==b.len

@@ -47,6 +47,8 @@ else
         ./emit-test
         "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/generators.rs" -o generators
         ./generators
+        "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/native_emit.rs" -o native-emit
+        ./native-emit
     else
         "$compiler" "${flags[@]}" "$src/oracle/main.rs" -L . -l static=scene -o compare
         ./compare "$1"

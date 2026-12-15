@@ -5,7 +5,7 @@ scene/codegen_kotlin.rs,338,src,untouched,0,,Platform source generation or platf
 scene/codegen_layout.rs,127,src,complete,2,codegen_layout.lsrk layout_source.lsrk,Placement and exact Rust declaration and catalogue emission over stored field descriptors
 scene/codegen_motion.rs,860,src,complete,2,motion.lsrk shadow.lsrk motion_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
 scene/codegen_shadow.rs,410,src,complete,2,shadow.lsrk shadow_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
-scene/native_build.rs,88,src,partial,2,native_build.lsrk,Commands and field tokens. Rust emits source and formats errors
+scene/native_build.rs,88,src,complete,2,native_build.lsrk native_source.lsrk,Core and field event ordering and admission enums plus Rust command and UIKit trait source on typed schema tokens
 scene/src/apply_bench_tests.rs,121,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_growth_tests.rs,498,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_refusal_tests.rs,1060,test,untouched,0,,Full side ownership and retained work counters remain Rust
