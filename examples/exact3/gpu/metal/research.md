@@ -200,3 +200,38 @@ to provisional slot defaults, repeated callbacks and reservation limits.
 Private tests now check those fields and failed operations directly.
 See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalent
 programs that still pass.
+
+## Result of the combined run
+
+The [checked evidence](evidence.json) covers the five entry libraries in
+the reports group on macOS arm64. Each library passed its release Lean
+build. Counts refer to CheckIr sites in that build, including dependencies.
+A residual site still has a run-time check.
+
+| Entry | Approved | Residual |
+|---|---:|---:|
+| sampling | 34 | 39 |
+| feedback | 34 | 47 |
+| memory | 6 | 15 |
+| counter | 2 | 3 |
+| probe | 3 | 4 |
+
+All nine harvesting tests and 126 K tests passed. Optimized native,
+native with ASan and UBSan, and Pilot agreed. All 25 targeted changes
+failed their corresponding replay. The five-library overlay then passed
+247 Metal and 60 painter tests, including both tests that had failed
+on earlier runs. The harness reported five ignored Metal and seven
+ignored painter tests. The custom pacing binary additionally reported
+one skipped window check. Six bypasses reached expected failures in five
+distinct original tests. The lookup and range controls use separate runs
+of the same indexed indirect case. Skipping lookup during opening returned
+"Metal timestamp counter set unavailable". Replacing capability detection
+would instead have made that test skip the device path.
+
+These checks establish runtime use of the report implementations.
+The mixed device still runs Rust queue, resource and transfer logic.
+The remaining ten groups have separate owners in [GROUPS.tsv](GROUPS.tsv).
+Of the six lead rows, two are complete, two partial and one test file
+fully replayed. These five rows represent 600 Rust lines at rung 3.
+The 751-line device test file stays at rung 0 pending its other subjects.
+The shipping implementation is unchanged.

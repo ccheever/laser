@@ -31,12 +31,40 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $GM_WORK/probe.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_probe.a",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/oracle/Cargo.toml -p exact-gpu-metal --lib gm_oracle -- --nocapture",
       "exit": 0
     },
     {
       "command": "$LASER test $GM_WORK/replay.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $GM_WORK/replay.lsrk --json",
@@ -131,6 +159,10 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -146,16 +178,21 @@
     },
     "memory": {
       "approved": 6,
-      "residual": 14
+      "residual": 15
     },
     "counter": {
       "approved": 2,
       "residual": 3
+    },
+    "probe": {
+      "approved": 3,
+      "residual": 4
     }
   },
   "rung2": {
     "oracle": {
-      "tests": 7,
+      "tests": 9,
+      "paged_passes": 30738,
       "counter_inputs": 1000000,
       "counter_valid": 366586,
       "platform_round_differences": 0
@@ -168,9 +205,11 @@
       "memory": 40,
       "pool_events": 153,
       "passes": 2105,
-      "counter": 96
+      "counter": 96,
+      "probe_traces": 65,
+      "probe_errors": 5
     },
-    "tests": 112,
+    "tests": 126,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -180,6 +219,9 @@
       "ticks: now.cpu<=base.cpu -> now.cpu<base.cpu": 1,
       "ticks: end-start -> end-%start+%1": 1,
       "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13,
+      "probe: if observed: return 4 -> if observed: return 2": 7,
+      "probe: if output.len<n -> if output.len<=n": 5,
+      "probe: prefix.len+i -> prefix.len+0": 4,
       "counter: count!=0 -> count==0": 8,
       "counter: count<=available -> count<available": 8,
       "counter: count)*8 -> count)*7": 8,
@@ -188,6 +230,9 @@
       "sampling: slot>=2048 -> slot>2048": 1,
       "sampling: if n==3 -> if n==2": 1,
       "sampling: reply[0]=as_u64(passes[slot+2]) -> reply[0]=as_u64(passes[slot+1])": 10,
+      "memory: if not present: return 5 -> if not present: return 6": 40,
+      "sampling: if not first_page or -> if first_page or": 11,
+      "sampling: (words<<32)|1 -> (words<<32)|0": 1,
       "memory: totals[2]+bytes -> totals[2]-%bytes": 39,
       "memory: kind==0 or kind==1 -> kind==0 or kind==2": 38,
       "duration: remainder>half -> remainder>=half": 2,
@@ -214,7 +259,8 @@
       "steady_indexed_indirect_frames_make_zero_allocations",
       "timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration",
       "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
-      "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder"
+      "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder"
     ]
   }
 }
