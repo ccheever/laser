@@ -70,20 +70,23 @@ publication requests in [core/NOTES.md](core/NOTES.md). K also derives
 the staging name from Unix bytes and handles interrupted, short and
 zero-length positioned writes. K decides when optional work may start,
 which created names remain after a rename or unlink, and how many bytes
-and operations to charge even on failure. Rust still owns
-the trace vectors, file model callbacks, temporary path storage, raw
-host calls, error text and the surrounding
-store and disk. The native names and fault files are partial.
+and operations to charge even on failure.
 
-The 747 lines of core K use the frozen 349-line shared schema.
+For numbered faults K rebuilds the file images from a history of calls
+and computes the last reply. The adapter compares every callback with
+an independent Rust model and returns K's answer. Rust owns the trace
+vectors, test schedules, temporary paths, host calls, error text and the
+surrounding store and disk. The native names and fault files are partial.
+
+The 791 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,110 |
-| Rust adapter and constant exporter | 656 |
-| K replay decoder and tests | 438 |
-| Python capture, replay, integration, measurement and runner | 755 |
+| Rust observer, oracle and benchmark | 1,213 |
+| Rust adapter and constant exporter | 782 |
+| K replay decoder and tests | 505 |
+| Python capture, replay, integration, measurement and runner | 768 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -129,7 +132,7 @@ pool.rs and selected methods of fault.rs and native/names.rs. See
 
 ## Additional mutation audit
 
-Run the following once for each file in core/join.txt from this directory.
+Run the following once for each local file in core/join.txt from this directory.
 The mutation command replays the committed Rust fixtures and boundary
 vectors and the private-state checks on all three arms in an isolated copy.
 

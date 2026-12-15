@@ -392,3 +392,48 @@ test name and outcome comparison matched all 1,187 entries, including
 ignored cases. Two hourly cases passed separately, bringing the total
 to 1,065. The error explorer reported 5,459 failed operations
 and no findings. The number of attempted faults varies across runs.
+
+## Numbered file images
+
+The original numbered test observes each file operation through Files.
+K now reconstructs its in-memory files, buffered edits and refusal state
+from the immutable history on each callback, using sf_step directly.
+An independent Rust Files receives each call and checks its complete
+answer. The adapter returns the K result, including the observed bytes.
+The replay retains failures because a write that reports no space can
+still change the prefix. Rust retains the call log, callback transport,
+error strings, oracle and test schedules. Replaying a growing history
+copies earlier bytes repeatedly. This cost limits the model to short
+histories. It does not implement physical storage or crash masks.
+
+Joining the provider's entire session brought in sf_below from masks.lsrk.
+Verification reported `"ok":true`, `"lean_certify_ok":true` and
+`"counterexamples":1`. The root rejected that build. The lane's
+BLOCKERS.md reproduces a possible remainder by zero at the helper
+boundary. That witness alone says nothing about reachability from its
+callers. The two unchanged provider modules used here contain the
+required disk operations. They verify with zero counterexamples.
+
+The first adapter trial reported `` error: type `fault::Files` is private ``
+at disk.rs lines 230, 244, 317 and 338. The overlay now exposes the
+handle to its parent. All 18 focused tests passed with one normally
+ignored case. The original positioned-fault test passed a 76-call
+control and 67 injections, covering 20 host failures, 26 short reads,
+10 no-space errors and 11 tears. A separate observer harvested 107
+prefixes, including inventory after deletion and a tear spanning byte 512.
+
+The first 40 mutations of model.lsrk left seven survivors. New boundary
+tests cover the last valid file id and read size, an empty input at the
+end of the loan, provider capacity, exact output space and overflow.
+Changing the final length guard from >= to > still passed all 329 core
+tests on all three builds. The equality result is already the reserved
+sentinel. This case is recorded in mutation-survivors.tsv and the
+overflow trap remains a required mutation. Repeating the independent
+sample refused 39 of 40 changes with no timeouts. The same equality
+was the only survivor.
+
+The 13-source build passed 608 K tests on 38,009 observations.
+Lean approved 220 sites and left 181 runtime checks. The eleven paired
+admission runs gave median times of 1,836,042 ns for Rust and 3,149,500
+ns for K. Process peaks were 2,244,608 and 2,260,992 bytes respectively.
+This workload excludes reconstruction of the numbered file history.
