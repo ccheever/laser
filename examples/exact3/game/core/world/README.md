@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 1,415 lines of oracle code include the Rust observers, K replay driver,
+Its 1,718 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -89,3 +89,27 @@ gc_lending_end before advancing. The column owner supplies a unique
 writable page before starting, then records marks on touched rows.
 This specialization leaves page detachment, watch delivery and generic
 query scheduling to store.
+
+## Dense digest example
+
+Call gc_dense_digest(ticks) with a u32 tick count. The return is the
+u64 digest over the 1, 513 and 1,600-row games in Rust layout order.
+K allocates one frame, initializes each world, lends matching runs of
+up to 512 rows, applies both updates and reuses a slot every 37 ticks.
+The frame holds 14,640 words. Every call starts fresh. The public
+example contains no variable layout, presentation, input or panic
+injection. Those general simulation operations remain separate.
+
+[Twins](dense/twins.lsrk) stores the generation, presence mask, setup
+ordinal, count, heat, vertical position and rotation of each row. Spin
+repeats every 60 ordinals. The ordinal determines horizontal position
+and Step except on a replacement row. [Digest](dense/digest.lsrk)
+folds the allocator, pending input, outbox and the saved column roots
+in wire order using game/data. One local implementation covers the
+uncached row and root operations missing from game/store. Vendor
+versions are pinned in [SNAPSHOT](vendor/game/SNAPSHOT).
+
+The [recorder](oracle/dense/record.rs) links the unmodified example
+and compares ordinary and dense hashes after every step. Native and
+Wasm run all layouts. Pilot and the two other laser test arms use
+the smaller layouts. The receipt gives the counts separately.

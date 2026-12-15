@@ -93,3 +93,37 @@ traversals matched each arm, with 14 native tests and 89 refused
 edits. The full World library approved 249/476 Lean sites per target.
 The remaining 227 checks stay enabled. The next root check repeats
 the whole group from one scratch directory.
+
+[observed] The clean World run at a4758abd confirmed the separate
+runs above. The receipt covers four partial sources and three test
+files replayed at rung 2. A new Recorder for the dense example has
+harvested 21 initial worlds, 1,912 tick hashes and six digests from
+the unmodified Rust release crate. The ordinary and dense games agree.
+
+## Dense example
+
+[observed] The first Wasm probe failed even at zero ticks with
+`RuntimeError: memory access out of bounds`. It had 96,000 bytes
+of local storage on a 64 KiB stack. Sharing the Spin table and storing
+the setup ordinal reduced the local array to 58,560 bytes. No linker
+override was needed. The first K draft also used statement calls.
+The compiler required an explicit binding at line 1179.
+
+[observed] The generated native ABI and Wasm export each matched
+21 initial worlds, 1,912 subsequent hashes and six digests including
+0x0e47decd82bc672e at 600 ticks. The three-arm tests matched the
+15 smaller layouts, 108 steps and the zero-tick digest. Large calls
+use the ABI per WORKAROUNDS.md 13 because Pilot copies slices at
+each call and has a five-million-step ceiling. The 27 Wasm edits
+all reached a hash mismatch. The first attempt to shorten a run
+also shortened the cursor advance. That hung on a single row
+(`Surviving or invalid edit run`). I stopped it and changed the edit
+to shorten only the inner loop. A timeout does not earn credit.
+
+[observed] At a4758abd game/store supplied the allocator, upcoming
+span and dense page operations. World now uses those exact sources for
+generation transitions, reuse planning, stale checks and run scans.
+The selected game/math operations retain the original arithmetic
+order. The math types file contains its original extra blank line
+at EOF, flagged by git diff --check. It compares byte for byte with
+the source, as required for vendored files.

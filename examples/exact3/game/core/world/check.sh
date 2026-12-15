@@ -20,6 +20,7 @@ pin() {
 }
 pin > compiler-pin
 bash "$here/oracle/record.sh" "$out"
+bash "$here/oracle/dense/check.sh" "$out"
 cmp staging.txt "$here/oracle/staging.txt"
 bash "$here/oracle/lending/record.sh" "$out"
 cmp lending.txt "$here/oracle/lending/lending.txt"

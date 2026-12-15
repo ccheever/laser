@@ -1,4 +1,5 @@
 """Print the aggregate ledger after checking the group's evidence and path ownership."""
+import argparse
 import collections
 import csv
 import hashlib
@@ -22,6 +23,10 @@ def claim_source(group, name):
     raise ValueError(f'{group} has no file {name}')
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--groups', action='store_true',
+                    help='report individual group receipts while a new combined run is pending')
+args = parser.parse_args()
 rows = read(g / 'coverage.csv')
 index = {r['rust_path']: r for r in rows}
 assert len(rows) == len(index) == 166 and sum(int(r['rust_lines']) for r in rows) == 55081
@@ -36,12 +41,16 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
     claims = read(ledger)
     owned = set(plan['paths'].split(','))
     assert len(claims) == len(owned) and {r['rust_path'] for r in claims} == owned, group
-    if group not in receipts:
-        raise ValueError(f'{group} is missing from the successful combined check')
-    receipt = receipts[group]
-    raw = (g / receipt['evidence']).read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == receipt['sha256'], group
+    raw = (g / group / 'evidence.json').read_bytes()
+    recorded = receipts.get(group, {})
+    if hashlib.sha256(raw).hexdigest() != recorded.get('sha256'):
+        if not args.groups:
+            raise ValueError(f'{group} has no matching combined receipt')
+        print(group, 'individual receipt only', file=sys.stderr)
     proof = json.loads(raw)
+    if group == 'world':
+        level_two = {r['rust_path'] for r in claims if r['rung'] == '2'}
+        assert level_two == set(proof['rungs']['2']['files']), group
     for pin in ('compiler', 'exact3'):
         assert proof.get(pin + '_pin', proof.get(pin)) == checks[pin + '_pin'], (group, pin)
     for claim in claims:
@@ -59,6 +68,10 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
         if path in base:
             # The stronger World entry describes only the runtime adapter methods.
             assert path == 'game/core/src/world.rs' and row['rung'] == '3'
+            assert claim['status'] == 'partial'
+            sources = [claim_source(group, name) for name in claim['k_paths'].split()]
+            row.update(k_paths=' '.join(['base/world_chance.lsrk', *sources]),
+                       notes='Four roll methods at rung 3. World group at rung 2. ' + claim['notes'])
             continue
         paths = [claim_source(group, name) for name in claim['k_paths'].split()]
         assert bool(paths) == (level != '0'), path
