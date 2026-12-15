@@ -19,3 +19,30 @@ store	if done==6 and a==1	if done==6 and a==0
 store	if b>epoch	if b<epoch
 store	if a!=0: next=DEL_MISSING	if a!=0: next=DEL_SUCCESS
 store	if done==16 and a!=b	if done==16 and a==b
+boot	now-first<DEL_STABILITY	now-first<=DEL_STABILITY
+boot	armed and not os	armed and os
+boot	s[8]>=2	s[8]>=3
+boot	state[5]=1	state[5]=0
+boot	if bytes[8]!=1	if bytes[8]!=0
+boot	if not verified and not embedded	if not verified and embedded
+collection	if s.len!=64	if s.len==64
+collection	j[4]=32	j[4]=31
+collection	if done==5 and status==1: return 8	if done==5 and status==1: return 9
+collection	if status==2: next=5	if status==2: next=4
+collection	if done==4 and status==1: return 7	if done==4 and status==1: return 5
+collection	return recorded<=16777216	return recorded<=16777217
+trust	floor-now>300	floor-now>=300
+trust	if seq<floor	if seq<=floor
+trust	if after and now>=expires	if after and now>expires
+trust	if dup: continue	if not dup: continue
+signature	q: 120)	q: 60)
+host	if now==0: return 1	if now==0: return 0
+host	if bytes>DEL_METADATA_LIMIT	if bytes>=DEL_METADATA_LIMIT
+host	if done==5 and failed: return 6	if done==5 and failed: return 7
+host	if healthy:	if not healthy:
+assets	ch==58	ch==57
+assets	base<distance	base>distance
+assets	data[start+i]	data[i]
+assets	j[1]>=64	j[1]>=63
+assets	next=15	next=14
+assets	status==1: return 5	status==1: return 7
