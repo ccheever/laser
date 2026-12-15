@@ -1,0 +1,12 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+vector/src/lib.rs,40,untouched,,,Rust reference
+vector/src/lower.rs,968,untouched,,,Rust reference
+vector/src/record.rs,675,untouched,,,Rust reference
+vector/tests/arguments.rs,567,untouched,,,Rust reference
+vector/tests/convergence_boundaries.rs,261,untouched,,,Rust reference
+vector/tests/folding.rs,243,untouched,,,Rust reference
+vector/tests/lowering.rs,306,untouched,,,Rust reference
+vector/tests/no_kernel_dep.rs,82,untouched,,,Rust reference
+vector/tests/runtime_bounds.rs,168,untouched,,,Rust reference
+vector/tests/seed.rs,103,untouched,,,Rust reference
+vector/tests/support/oracle.rs,149,untouched,,,Rust reference

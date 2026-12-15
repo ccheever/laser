@@ -1,0 +1,12 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+canvas/src/context/image.rs,650,untouched,,,Rust reference
+canvas/src/context/text.rs,292,untouched,,,Rust reference
+canvas/src/context.rs,1371,untouched,,,Rust reference
+canvas/src/font.rs,666,untouched,,,Rust reference
+canvas/src/geom.rs,409,untouched,,,Rust reference
+canvas/src/lib.rs,192,untouched,,,Rust reference
+canvas/src/list.rs,627,untouched,,,Rust reference
+canvas/src/outline.rs,157,untouched,,,Rust reference
+canvas/src/path2d.rs,845,untouched,,,Rust reference
+canvas/src/seam.rs,249,untouched,,,Rust reference
+canvas/tests/cases.rs,707,untouched,,,Rust reference
