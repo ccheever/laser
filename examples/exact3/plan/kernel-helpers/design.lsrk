@@ -34,7 +34,7 @@ pub fn kh_tokens(p: Slice[u8], edit dst: Slice[u8]) -> u32:
 	return pos
 
 @export_abi
-pub fn kh_structure(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn kh_sha(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var hash: FixedArray[u8,32]=fixed_new()
 	if base_sha256(s:,edit dst:hash.as_mut_slice())!=32 or dst.len<64: return KH_NO
@@ -54,7 +54,7 @@ pub fn kh_digest(p: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
 		pos=kh_le(edit dst:tmp,pos:,v:p.read_u32_le(at))
 		if pos==KH_NO: return pos
 		a=end
-	return kh_structure(s:tmp.take(pos),edit dst:)
+	return kh_sha(s:tmp.take(pos),edit dst:)
 
 fn kh_num_text(edit dst: Slice[u8], pos, v: u32) -> u32:
 	facets no_gc, fuel
@@ -100,7 +100,7 @@ fn kh_type_shape(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
 				n=gr_put(edit dst:,p:n,s:b"None")
 			else:
 				n=gr_put(edit dst:,p:n,s:b"Some(")
-				n=kh_quote(edit dst:,pos:n,s:s.tail(a).take(gr_trim(s)-a))
+				n=kh_debug(s:s.tail(a).take(gr_trim(s)-a),edit dst:,pos:n)
 				n=gr_put(edit dst:,p:n,s:b")")
 			if n==KH_NO: return n
 			let saved=kh_le(edit dst:,pos:,v:n-pos-4)
@@ -150,7 +150,7 @@ pub fn kh_shape(p: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
 		pos=kh_append_str(p:,id:kh_get(p:,t:17,i:i*2),edit dst:tmp,pos:)
 		pos=kh_append_str(p:,id:kh_get(p:,t:17,i:i*2+1),edit dst:tmp,pos:)
 	if pos==KH_NO: return pos
-	return kh_structure(s:tmp.take(pos),edit dst:)
+	return kh_sha(s:tmp.take(pos),edit dst:)
 
 fn kh_same_blob(p: Slice[u8], a: u32, q: Slice[u8], b: u32) -> bool:
 	facets no_gc, fuel

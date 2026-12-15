@@ -85,3 +85,54 @@ prop:93,prop:94	while id==KH_PropId_Popover	while id!=KH_PropId_Popover
 prop:99	if n>64: return KH_NO	if n>=64: return KH_NO
 prop:103	if kh_bad_float(bits): return KH_NO	if not kh_bad_float(bits): return KH_NO
 prop:104	if bits==0x8000000000000000: bits=0	if bits==0: bits=0
+wake:1	id<kh_count(p:,t:8) and	id>kh_count(p:,t:8) and
+wake:4	b"(height "	b"(width "
+wake:2	b"not all and "	b"not all or "
+wake:7	b"(prefers-reduced-motion: reduce)"	b"(motion: reduce)"
+wake:10	b"(prefers-reduced-transparency: reduce)"	b"(transparency: reduce)"
+wake:13	b"(prefers-color-scheme: dark)"	b"(prefers-color-scheme: light)"
+wake:16	b"(prefers-contrast: "	b"(contrast: "
+wake:19	b"(display-mode: "	b"(display: "
+wake:22	b"(hover: "	b"(hover "
+wake:25	b"(pointer: "	b"(pointer "
+wake:28	if fact==23: return 0	if fact==22: return 0
+wake:38	x!=0 and x!=23	x==0 and x!=23
+wake:40	cmp=op+2	cmp=op
+wake:41	q[w+i]=result	q[w+i]=0
+wake:43	q[w*5+j]=param	q[w*5+j]=0
+wake:46	and kh_same_const(p:,a:value	and not kh_same_const(p:,a:value
+wake:47	r.n+=1	r.n+=0
+unset:4	b"revert") or gr_ci(a:b,b:b"revert-layer"	b"reverter") or gr_ci(a:b,b:b"revert-layer"
+unset:3	(flags&2)!=0 and gr_ci	(flags&2)==0 and gr_ci
+style:3	if index>=stacks:	if index>stacks:
+style:5	x<4503599627370496.0	x<0.0
+style:7	and kh_auto(s): return 5	and kh_auto(s): return 4
+style:8	payload[0]=num.bits	payload[0]=0
+style:11	metric:): return 7	metric:): return 1
+mode:0	as_u64(as_u32(result))+1	as_u64(as_u32(result))+2
+mode:1	if written: return bits|mask	if not written: return bits|mask
+theme:2	k=n-1	k=0
+theme:1	if kind==0 and s.len!=0: flags=3	if kind==0 and s.len!=0: flags=1
+theme:0	a=kh_type_family(trimmed)	a=KH_NO
+theme:0	(KH_FLAGS[id])-48)&4	(KH_FLAGS[id])-48)&0
+edits:0	if not found: same=kh_original	if found: same=kh_original
+edits:0	if same or boot: return as_u64(pos)	if boot: return as_u64(pos)
+edits:0	if tuple<n:	if tuple>n:
+edits:0	if slots[i]==tuple: return i+2	if slots[i]!=tuple: return i+2
+frames:0	state[done]=as_u8(parsed)	state[done]=1
+frames:1	state[i]!=2 and kh_is	state[i]==2 and kh_is
+frames:1	matches no keyframes: no animation	matches no keyframes: none
+structure:1	whole and q[n+i]==1	whole and q[n+i]==2
+structure:2	pos:start+arg,v:q[3*n+id]	pos:start+arg,v:id
+structure:4	needle:b"(--"	needle:b"(--!"
+structure:2	if not kh_mark_tables(p:	if kh_mark_tables(p:
+structure:6	id>=code or q[4*n+id]==0	id>=code or q[4*n+id]!=0
+structure:2	used=kh_le(edit dst:,pos:used,v:q[3*n+id])	used=kh_le(edit dst:,pos:used,v:id)
+shape:5	if cp<127: return cp<32	if cp<127: return false
+paint:5	c>>(28-i*4)	c>>(27-i*3)
+paint:6	field==1: entry=gr_field	field==0: entry=gr_field
+paint:7	n=kh_hex_color(c:color[1]	n=kh_hex_color(c:color[0]
+paint:8	j[parent+2]!=i	j[parent+2]==i
+paint:9	kh_face_color(raw:buf.take(as_u32(result))	kh_face_color(raw:buf.take(0)
+syntax:0	s: b"EOF while parsing a value"	s: b"EOF at value"
+syntax:8	s: b"number out of range"	s: b"bad number"

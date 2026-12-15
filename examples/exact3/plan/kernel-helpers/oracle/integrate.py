@@ -14,16 +14,15 @@ def overlay(rust,work):
         s=f.read_text()
         orig=rust/'plan/kernel-helpers/src'/f.name
         source=orig.read_text() if orig.exists() else ''
-        if f.stem in ('bridge','activation'):
-            if f.stem=="bridge":
-                source=source[:source.index("/// Session-scoped CSS")]+source[source.index("/// One CSS family"): ]
-            # Retain exactly those unported Rust functions listed in coverage.
-            for name in re.findall(r'(?m)^pub fn (\w+)',s):
-                source,n=re.subn(r'(?ms)^pub fn '+name+r'\b.*?^\}\n','',source)
-                assert n==1,name
-            if f.stem=='activation':
-                source=source[:source.index('/// Whether the plan holds')]
-            s=source.rstrip()+'\n'+s
+        if f.stem=='bridge':
+            def excerpt(a,b):
+                return source[source.index(a):source.index(b,source.index(a))]
+            s=(excerpt('use exact_kernel_style','use std::collections')+
+               excerpt('/// One CSS family','/// Members of a runtime')+
+               excerpt('/// Why a binding','\n}\n')+'\n}\n'+
+               s)
+        elif f.stem=='activation':
+            s=source[source.index('use exact_plan::{'):source.index('/// The viewport comparisons')].replace('{Media, Reads}','Media').replace('BindingKind, ','')+s
         elif f.stem=='head':
             s=source[:source.index('/// Whether `id` lies')]+s
         elif f.stem=='design':
