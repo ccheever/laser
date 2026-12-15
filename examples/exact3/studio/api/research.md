@@ -1,5 +1,10 @@
 # Port study
 
+The pre-audit rerun and pinned benchmark below give the current results.
+Earlier checkpoints record how the implementation changed.
+
+## Earlier checkpoints
+
 The first differential runs Rust-generated tests on Pilot and both native
 builds, then checks each export on Wasm. A single mutation checks the
 initial slice. See evidence.json for counts. The oracle builds in scratch
@@ -29,7 +34,7 @@ The runner now supplies them before building.
 For 50,000 serializations per pair K took 6.64–7.59 ms and Rust 2.39–3.01 ms.
 The peak 2,280 KiB is joint RSS. Output equality and allocation are included,
 while session traffic and double marshaling in the bridge are excluded.
-See oracle/bench.csv. Keep shipping Rust. No language change proposed.
+Keep shipping Rust. No language change proposed.
 
 ## Pre-audit rerun
 
