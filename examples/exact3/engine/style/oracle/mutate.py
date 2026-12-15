@@ -17,8 +17,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR') or os.environ['CAR
         # Discovery runs in the copied tree. check.sh also compares the
         # same predicates on all native arms and on release Wasm.
         subprocess.run([os.environ['LASER'], 'build', path, '--target=wasm32',
-                        '--dev', '--lean', '--wasm-ld-arg', '-z', '--wasm-ld-arg',
-                        'stack-size=1048576', '-o', 'replay.wasm'], cwd=d, check=True)
+                        '--dev', '--lean', '--wasm-ld-arg', '-zstack-size=1048576', '-o', 'replay.wasm'], cwd=d, check=True)
         result = subprocess.check_output(['node', root/'oracle/wasm.js', 'replay.wasm'],
                                          cwd=d, text=True)
         assert int(result.split()[0]) == src.count('fn test_')

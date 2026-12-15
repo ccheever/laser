@@ -156,3 +156,9 @@ tape-clears	if supplying and not keep: return 6	if supplying and keep: return 6
 detach-poison	if not poisoned: plan=plan|8	if poisoned: plan=plan|8
 invalid-phase	phase>=zero and phase<=one	phase>zero and phase<=one
 frame-gate	arriving and not show: return 6	arriving and show: return 6
+elapsed-underflow	now<previous: return GsPending	now<=previous: return GsPending
+elapsed-overflow	pending>18446744073709551615-elapsed	pending>=18446744073709551615-elapsed
+level-overflow	delta>18446744073709551615-level.elapsed	delta>=18446744073709551615-level.elapsed
+level-clamp	else: level.position=9	else: level.position=10
+invalid-elapsed	messages[2*i]==7	messages[2*i]==8
+parse-before-count	header.present!=0 and refused	header.present!=0 and not refused

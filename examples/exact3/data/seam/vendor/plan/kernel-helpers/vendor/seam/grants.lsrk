@@ -96,7 +96,7 @@ pub fn seam_grants_admitting(spec,scope,url: Slice[u8],scoped: bool,sun_path: u3
 	if scoped and not seam_grants_valid(spec: scope,edit t:,edit tmp:,edit error:): return 0
 	let unix=seam_listen_unix_path(address: url,sun_path:)==0
 	if unix and scoped and not seam_subset(admitted: spec,scope:): return 0
-	let origin=gr_origin_of(s: url,edit dst: host)
+	let origin=gr_origin_of(s: url,edit dst: host,edit scratch: tmp)
 	if not unix and origin==0: return 0
 	let scheme=as_u32(origin>>48)
 	var family: u32=1

@@ -47,3 +47,19 @@ calling the specialized K initializer.
 The aggregate verification at this merge stops at tree/batch.lsrk:114
 with LSR0105. The call site expects u64 and now receives GcPoseCount,
 as already described in LEAD-NOTES.md. No changes were made to Tree.
+
+## Integration at 9a723f226
+
+Tree now checks the overflow bit and reads the count field. The 140-source
+aggregate passed ../check.sh build on both targets with compiler 2f0700f0.
+The previous Tree/Pose build issue is resolved.
+
+## Receipt for the lead
+
+The current content receipt uses 2f0700f0. The independent ledger run
+`python3 ../oracle/ledger.py --groups` at 9a723f226 stopped on Delivery's
+378c10b8 receipt before reaching Content. The aggregate production build
+succeeds. The content paths, source line counts, runtime trace, vector
+hash and unchanged tests were checked separately. No declaration edit
+is requested. The no-content setup case needs the checkpoint owner's
+trace before the test file can be credited in full.

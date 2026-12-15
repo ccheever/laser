@@ -14,7 +14,8 @@ fn problem(code: u32, path: &std::ffi::OsStr, detail: String) -> String {
 fn main() -> Result<(), String> {
     use exact_windows::ffi::win_start;
     let args = std::env::args_os().skip(1);
-    let command = win_start(cfg!(windows), args.len() as u32, 0, false).unwrap();
+    let argc = u32::try_from(args.len()).map_err(|_| exact_windows::message(6))?;
+    let command = win_start(cfg!(windows), argc, 0, false).unwrap();
     #[cfg(windows)]
     if command == 1 {
         let path = args.into_iter().next().unwrap();

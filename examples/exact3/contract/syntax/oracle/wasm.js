@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict")
-const bytes = require("node:fs").readFileSync("syntax.wasm")
+const bytes = require("node:fs").readFileSync(process.argv[2] ?? "syntax.wasm")
 const api = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
 const heap = api.memory.grow(1) * 65536
 const data = new Uint8Array(api.memory.buffer)

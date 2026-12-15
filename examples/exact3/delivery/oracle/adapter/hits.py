@@ -20,6 +20,10 @@ def cases(log):
     return set(re.findall(r"^test ([\w:]+)(?: - should panic)? \.\.\. ok$",log,re.M))
 
 
+class MissingCall(AssertionError):
+    pass
+
+
 def compare(work,rust,baseline,result):
     actual=cases(result)
     stock=cases(baseline)
@@ -43,5 +47,10 @@ def compare(work,rust,baseline,result):
             stats["observed"]+=int(passed and bool(functions))
             out.append("\t".join([file,name,str(int(passed))," ".join(functions) or "-"]))
         counts[file]=stats
-    Path("oracle/cases.tsv").write_text("\n".join(out)+"\n")
+    for file, stats in counts.items():
+        if not file.endswith("/clean_machine.rs"):
+            if stats["passed"]!=stats["observed"]:
+                raise MissingCall((file,stats))
+    assert sum(s["observed"] for s in counts.values())>0
+    (work/"cases.tsv").write_text("\n".join(out)+"\n")
     return counts

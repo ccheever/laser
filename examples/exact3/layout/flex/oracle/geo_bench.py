@@ -30,7 +30,7 @@ def measure():
     shutil.copyfile(HERE / "oracle/geo_bench.rs", example / "main.rs")
     shutil.copyfile(FLEX / "src/geometry.rs", example / "fx_stock.rs")
     shutil.copyfile(work / "layout/flex/src/geometry.rs", example / "fx_port.rs")
-    log = run("cargo","build","--release","--locked","--offline","-p","exact-layout-flex",
+    log = run("cargo","build","--jobs","1","--release","--locked","--offline","-p","exact-layout-flex",
               "--example","fx_geometry","--message-format=json",cwd=work,env=env,log="geo-bench-build.log")
     results=[json.loads(x) for x in log.stdout.splitlines() if x.startswith("{")]
     [exe]=[r["executable"] for r in results if r.get("executable") and r["target"]["name"]=="fx_geometry"]

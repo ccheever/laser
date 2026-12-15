@@ -18,3 +18,28 @@ The group has no public Rust exports.
 | prepare_grid_frame_for_pool, recycle_grid_frame | gd_prepare_grid_frame_for_pool and gd_recycle_grid_frame choose reset operations on the frame owner's slots. Refuse reuse with outstanding holds. |
 
 See [coverage](coverage.csv) for the implemented subset.
+
+## Frame calls
+
+* Pass one 32-word node projection to gd_intrinsic_step and keep its
+  104-word u64 stack for the duration of one request. Status 0 declines,
+  1 publishes, 2 asks for the child at the returned parent and index,
+  and 3 asks for a measurement. Supply three words for the latter.
+  The stack owns no node or memo references. Release it at termination.
+* GdHolds owns the optional IDs and retained queue. A positive return
+  below GD_BAD_HOLD encodes FragmentId plus one. Zero means empty for
+  a take. The adapter calls the API release once per returned ID. During
+  cancellation the API receives an iterator that owns the session.
+  A normal release pops the tail. A cancelled frame drains the head.
+* The frame passes its outstanding counts, capacities and measured-row
+  presence bits to gd_prepare_grid_frame_for_pool. Only a successful
+  result authorizes a reset. The adapter applies the mask to the live
+  Rust slots. The K hold arenas die with their session. The free Rust
+  frame can then receive the reset fields from gd_recycle_grid_frame.
+
+Run ./check.sh here to regenerate [the oracle](oracle/vectors.tsv) and
+[evidence](evidence.json). The replay and owner modes reuse these rows.
+The bench mode measures 262,144 placement decisions per arm. At the grid
+root, ./check.sh handoffs runs the joined adapter on stock tests, compares
+all five sizing and placement operations and probes actual drop and frame
+reuse. See the [handoff results](../oracle/handoffs.json).

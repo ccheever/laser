@@ -10,10 +10,19 @@ pub fn replay() {
         assert!(matches!(result,Ok(_)|Err(Error::AssetPath(_))),"{result:?}");
         println!("del_path({})=={}",literal(name.as_bytes()),result.is_ok());
     }
+    for (pid,attempt,seconds,nanos) in [(0,0,0,0),(123,63,0,7),(8,1,1,0),(9,20,123,999999999),(u32::MAX,63,u64::MAX,3)]{
+        let nonce=std::time::Duration::new(seconds,nanos).as_nanos();
+        let name=format!("{pid}-{nonce}-{attempt}");
+        println!("del_expect_name(pid: {pid},attempt: {attempt},seconds: {seconds},nanos: {nanos},expected: {})",literal(name.as_bytes()));
+    }
     let f=Fixture::new();
     let mut store=f.open();
     let id=f.install(&mut store,1,&[("plan",b"abcdef")]);
     let g=store.open_generation(ActiveRelease::Staged(id)).unwrap();
+    for name in ["plan","missing"]{
+        let code=match g.open_asset(name){Ok(_)=>7,Err(Error::MissingAsset(_))=>8,_=>panic!()};
+        println!("del_expect_asset(present: {})=={code}",name=="plan");
+    }
     use SeekFrom::*;
     for (start,seek) in [(0,Start(0)),(1,Current(-2)),(2,Current(-1)),(2,End(-2)),(0,End(8)),
                          (0,Start(u64::MAX)),(u64::MAX,Current(1)),(3,End(i64::MIN)),(6,Current(0))] {

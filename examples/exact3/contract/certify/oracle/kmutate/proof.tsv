@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+proof.lsrk	5	1	and	or	refused	23	while pending!=0 and h[2]==0:
+proof.lsrk	5	1	pending!=0 and h[2]==0	false	refused	16	while pending!=0 and h[2]==0:
+proof.lsrk	7	1	cc_eq(h:, a: key, b: y)	false	refused	13	if cc_eq(h:, a: key, b: y): return true
+proof.lsrk	9	1	!=	==	SURVIVED	8	if cc_find(h:, rows: seen, name: key)!=0: continue
+proof.lsrk	12	1	!=	==	SURVIVED	23	while it!=0 and h[2]==0:
+proof.lsrk	12	1	it!=0 and h[2]==0	false	SURVIVED	16	while it!=0 and h[2]==0:
+proof.lsrk	14	1	cc_eq(h:, a: h[row], b: key)	true	refused	19	if cc_eq(h:, a: h[row], b: key): pending=cc_pair(edit h:, a: h[row+1], b: pending)
+proof.lsrk	14	1	cc_eq(h:, a: h[row], b: key)	false	SURVIVED	15	if cc_eq(h:, a: h[row], b: key): pending=cc_pair(edit h:, a: h[row+1], b: pending)
+proof.lsrk	15	1	cc_eq(h:, a: h[row+1], b: key)	true	refused	21	if cc_eq(h:, a: h[row+1], b: key): pending=cc_pair(edit h:, a: h[row], b: pending)
+proof.lsrk	15	1	cc_eq(h:, a: h[row+1], b: key)	false	SURVIVED	16	if cc_eq(h:, a: h[row+1], b: key): pending=cc_pair(edit h:, a: h[row], b: pending)
+proof.lsrk	22	1	!=	==	SURVIVED	9	return d==0 or h[d+1]!=0
+proof.lsrk	22	1	==	!=	SURVIVED	20	return d==0 or h[d+1]!=0
+proof.lsrk	27	1	!=	==	refused	12	if h[2]!=0: return 0
+proof.lsrk	28	1	cc_assume(edit h:, st:, expr: goal, negated: 1)==0 or h[2]!=0	false	refused	17	if cc_assume(edit h:, st:, expr: goal, negated: 1)==0 or h[2]!=0: return 0
+proof.lsrk	31	1	==	!=	refused	13	while it!=0 and h[2]==0:
+proof.lsrk	31	1	it!=0 and h[2]==0	false	refused	11	while it!=0 and h[2]==0:
+proof.lsrk	31	1	!=	==	refused	19	while it!=0 and h[2]==0:
+proof.lsrk	34	1	!=	==	refused	24	if prev!=0 and h[prev+1]!=h[row+1]: return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 1, a: h[row])
+proof.lsrk	38	1	==	!=	refused	21	while it!=0 and h[2]==0:
+proof.lsrk	42	1	and	or	refused	18	if cc_finite(h:, st:, name: x) and cc_finite(h:, st:, name: y) and cc_reachable(edit h:, edges: h[st+3], x:, y:): return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 2, a: row)
+proof.lsrk	45	1	==	!=	refused	15	if witness==0: return cc_named(edit h:, left: b"could not certify `", a: ob, right: b"`")
+proof.lsrk	56	1	stack!=0 and h[2]==0	false	refused	15	while stack!=0 and h[2]==0:
+proof.lsrk	56	1	and	or	refused	17	while stack!=0 and h[2]==0:
+proof.lsrk	56	1	==	!=	refused	13	while stack!=0 and h[2]==0:
+proof.lsrk	60	1	h[e]==10 and h[e+1]==11	false	refused	13	if h[e]==10 and h[e+1]==11:
+proof.lsrk	60	1	and	or	refused	18	if h[e]==10 and h[e+1]==11:
+proof.lsrk	60	1	==	!=	refused	17	if h[e]==10 and h[e+1]==11:
+proof.lsrk	66	1	==	!=	refused	14	if h[e]==10 and h[e+1]==5:
+proof.lsrk	66	1	h[e]==10 and h[e+1]==5	false	refused	19	if h[e]==10 and h[e+1]==5:
+proof.lsrk	66	1	h[e]==10 and h[e+1]==5	true	refused	17	if h[e]==10 and h[e+1]==5:
+proof.lsrk	66	1	and	or	refused	12	if h[e]==10 and h[e+1]==5:
+proof.lsrk	66	1	==	!=	refused	14	if h[e]==10 and h[e+1]==5:
+proof.lsrk	69	1	h[2]!=0	false	SURVIVED	24	if h[2]!=0: return 0
+proof.lsrk	74	1	h[a]==1 and h[b]==1	true	refused	11	if h[a]==1 and h[b]==1:
+proof.lsrk	78	1	cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::le"))==0	true	refused	18	if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::le"))==0: return 0
+proof.lsrk	78	1	cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::le"))==0	false	refused	23	if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::le"))==0: return 0
+proof.lsrk	80	1	cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::ge"))==0	true	refused	8	if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::ge"))==0: return 0
+proof.lsrk	80	1	cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::ge"))==0	false	refused	16	if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::ge"))==0: return 0
+proof.lsrk	82	1	cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: e, ob:)==0	false	refused	17	if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: e, ob:)==0: return 0
+proof.lsrk	82	1	==	!=	refused	18	if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: e, ob:)==0: return 0

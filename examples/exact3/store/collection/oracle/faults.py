@@ -3,7 +3,7 @@ from pathlib import Path
 import os,sys,re,subprocess,tempfile
 code=Path('oracle/check.py').read_text()
 exec(code[:code.index('ex=workspace(stock)')])
-exec(code[code.index('src=join_wire()'):code.index("module=s/'col.lsrk'")])
+exec(code[code.index('number=Path('):code.index("module=s/'col.lsrk'")])
 exec(code[code.index('spans=Path('):code.index("owner=s/'spans.lsrk'")])
 exec(code[code.index("writes='"):code.index("wsrc=s/'writes.lsrk'")])
 vectors=Path('oracle/vectors.txt').read_text()

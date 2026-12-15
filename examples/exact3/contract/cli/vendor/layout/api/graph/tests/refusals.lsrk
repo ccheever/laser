@@ -1,0 +1,103 @@
+pub fn test_la_graph_payload_bounds() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var rows: FixedArray[u64, 52]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	let yes=LaOptionalId(present: true, id: 0)
+	let no=LaOptionalId(present: false, id: 0)
+	var f=la_graph_blank()
+	if la_graph_can_insert(slots: slots.as_slice(), rows: rows.as_slice().take(51), f:): return false
+	slots[0]=LA_GRAPH_NONE
+	if la_graph_can_insert(slots: slots.as_slice(), rows: rows.as_slice(), f:): return false
+	slots[0]=0
+	f.size=LaLayoutSize(width: 1, height: -1)
+	f.has_scroll=true
+	if not la_graph_can_insert(slots: slots.as_slice(), rows: rows.as_slice(), f:): return false
+	f.baselines=LaBaselines(first: LaOptionalUnit(present: true, raw: 7), last: f.baselines.last)
+	if la_graph_can_insert(slots: slots.as_slice(), rows: rows.as_slice(), f:): return false
+	f.size=LaLayoutSize(width: 1, height: 0)
+	if not la_graph_can_insert(slots: slots.as_slice(), rows: rows.as_slice(), f:): return false
+	f.has_scroll=false
+	let child=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: true)
+	let copy=la_fragment_arena_get(slots: slots.as_slice(), rows: rows.as_slice(), id: child)
+	if copy.baselines.first.raw!=7: return false
+	f.children=LaChildList(directory: 3, count: 1)
+	ids[0]=5
+	if la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice(), reserved: true)!=LA_GRAPH_NONE: return false
+	ids[0]=0
+	let parent=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice(), reserved: true)
+	if la_graph_can_insert(slots: slots.as_slice(), rows: rows.as_slice(), f:): return false
+	if la_fragment_arena_prev_child_at(slots: slots.as_slice(), rows: rows.as_slice(), parent:, index: 0, node: f.node, child: no).present: return false
+	if la_fragment_arena_prev_child_at(slots: slots.as_slice(), rows: rows.as_slice(), parent: 8, index: 0, node: f.node, child: yes).present: return false
+	if la_fragment_arena_prev_child_at(slots: slots.as_slice(), rows: rows.as_slice(), parent:, index: 0, node: f.node, child: LaOptionalId(present: true, id: 9)).present: return false
+	rows[24]=1
+	if la_fragment_arena_prev_child_at(slots: slots.as_slice(), rows: rows.as_slice(), parent:, index: 0, node: f.node, child: yes).present: return false
+	rows[24]=0
+	if la_fragment_arena_reuse_child_if_matches(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), parent:, index: 0, node: f.node, child: yes, epoch: 0, normalized: no).present: return false
+	slots[7]=LA_GRAPH_NONE
+	return not la_fragment_arena_reuse_child_if_matches(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), parent:, index: 0, node: f.node, child: yes, epoch: 0, normalized: yes).present
+
+pub fn test_la_graph_services_read() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 37]=fixed_new()
+	var holds: FixedArray[u64, 6]=fixed_new()
+	let a=LaFragmentArena(session: 11, capacity: 0)
+	let b=LaFragmentArena(session: 12, capacity: 0)
+	let yes=LaOptionalId(present: true, id: 2)
+	let none=LaOptionalId(present: false, id: 0)
+	let reply=LaGraphSpace(session: 11, id: yes, value: la_space_read(words.as_slice()))
+	if not la_fragment_arena_space(arena: a, id: 2, reply:).id.present: return false
+	if la_fragment_arena_space(arena: b, id: 2, reply:).id.present: return false
+	if la_fragment_arena_intern_space_hashed(arena: b, reply:, edit holds: holds.as_mut_slice())!=LA_GRAPH_NONE: return false
+	if la_fragment_arena_intern_space_hashed(arena: a, reply:, edit holds: holds.as_mut_slice())!=0: return false
+	if holds[0]!=0: return false
+	let span=LaSpan(start: 9, count: 2)
+	let resource=LaGraphResource(session: 11, id: yes, span:)
+	let short_span=LaSpan(start: 9, count: 1)
+	if not la_fragment_arena_intern_exclusions(arena: a, value: LaExclusionSpace(rects: span), reply: resource).present: return false
+	if la_fragment_arena_intern_exclusions(arena: a, value: LaExclusionSpace(rects: short_span), reply: resource).present: return false
+	if la_fragment_arena_intern_exclusions(arena: b, value: LaExclusionSpace(rects: span), reply: resource).present: return false
+	if not la_fragment_arena_exclusions(arena: a, id: 2, reply: resource).id.present: return false
+	if la_fragment_arena_release_exclusions(arena: a, id: 3, reply: resource): return false
+	if la_fragment_arena_intern_break(arena: b, bytes: b"ab", reply: resource).present: return false
+	if not la_fragment_arena_break_token(arena: a, id: 2, reply: resource).id.present: return false
+	if la_graph_holds(edit holds: holds.as_mut_slice(), space: 0, transferred: false, exclusions: none, token: none, explicit_ex: none, lines: none, explicit_token: none)!=1: return false
+	return holds[1]==0
+
+pub fn test_la_graph_services_poll() -> bool:
+	facets fuel
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	let a=LaFragmentArena(session: 11, capacity: 0)
+	var lookup=LaGraphLookup(begun: false, session: 11, finished: false)
+	let span=LaSpan(start: 9, count: 10)
+	let unused=LaOptionalSpan(present: false, value: span)
+	let offered=LaOptionalSpan(present: true, value: span)
+	var reply=LaGraphResource(session: 11, id: LaOptionalId(present: true, id: 2), span:)
+	if la_fragment_arena_poll_lines(arena: a, edit lookup:, edit fifo: fifo.as_mut_slice(), reply:, offered: unused).present: return false
+	if not la_graph_begin_poll(arena: a, edit lookup:, fifo: fifo.as_slice()): return false
+	reply.session=10
+	if la_fragment_arena_poll_lines(arena: a, edit lookup:, edit fifo: fifo.as_mut_slice(), reply:, offered: unused).present: return false
+	reply.session=11
+	if not la_graph_enqueue(edit fifo: fifo.as_mut_slice(), tag: LA_GRAPH_LINES, id: 0): return false
+	if la_fragment_arena_poll_lines(arena: a, edit lookup:, edit fifo: fifo.as_mut_slice(), reply:, offered:).present: return false
+	let _=la_graph_pop(edit fifo: fifo.as_mut_slice())
+	if not la_fragment_arena_poll_lines(arena: a, edit lookup:, edit fifo: fifo.as_mut_slice(), reply:, offered: unused).present: return false
+	return fifo[0]==0 and not la_fragment_arena_poll_lines(arena: a, edit lookup:, edit fifo: fifo.as_mut_slice(), reply:, offered: unused).present
+
+pub fn test_la_graph_values_style() -> bool:
+	var words: FixedArray[u64, 7]=fixed_new()
+	words[6]=3
+	let key=la_graph_input(data: words.as_slice(), at: 0)
+	if not key.ignore_inline_bounds or not key.ignore_preferred_inline_size: return false
+	let zero=LaCounts(first: 0, second: 0)
+	let deps=LaSubtreeDeps(percentage: zero, calc: zero, available_block: 0, viewport: 0, clearance: 0, nan_lengths: 0)
+	let hints=la_subtree_hints_unproven()
+	let style=la_tree_init_box_style()
+	let answer=la_intrinsic_input_normalize_for(key:, solver: LA_SOLVER_BLOCK, deps:, hints:, style:, has_leaf: false)
+	if answer.ignore_inline_bounds or answer.ignore_preferred_inline_size: return false
+	words[6]=0
+	let next=la_graph_input(data: words.as_slice(), at: 0)
+	if next.ignore_inline_bounds or next.ignore_preferred_inline_size: return false
+	let below=la_graph_clamp(value: LaOptionalUnit(present: true, raw: -1), height: 7)
+	let above=la_graph_clamp(value: LaOptionalUnit(present: true, raw: 8), height: 7)
+	return below.present and above.present and below.raw==0 and above.raw==7

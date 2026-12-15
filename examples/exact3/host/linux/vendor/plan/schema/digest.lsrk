@@ -1,0 +1,228 @@
+// Exact3 LLP 1248 D4 — extension wire bytes participate in the table ABI.
+fn plan_schema_core_array(s: Slice[u8], ends: Slice[u32], arr: u32, ops: bool, edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_put(edit dst:, edit w:, text: b"["): return false
+	var p=arr+1
+	var comma=false
+	while p<ends[arr]-1:
+		let ext=plan_schema_get(s:, ends:, obj: p, key: b"format_extension")
+		if ext==s.len or (ops and s[ext]==110) or (not ops and s[ext]!=116):
+			if comma and not plan_schema_put(edit dst:, edit w:, text: b","): return false
+			if not plan_schema_copy(edit dst:, edit w:, s:, a: p, b: ends[p]): return false
+			comma=true
+		p=ends[p]+1
+	return plan_schema_put(edit dst:, edit w:, text: b"]")
+
+record PlanSchemaDigest:
+	ok: bool
+	bits: u64
+
+fn plan_schema_message(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if not plan_schema_put(edit dst:, edit w:, text: b"EXACT.PLAN.FORMAT.SHA256.V1\x00"): return 0
+	if not plan_schema_put(edit dst:, edit w:, text: s): return 0
+	return w.pos
+
+fn plan_digest(s: Slice[u8], edit dst: Slice[u8]) -> PlanSchemaDigest:
+	facets no_gc, fuel
+	let n=plan_schema_message(s:, edit dst:)
+	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
+	return PlanSchemaDigest(ok: true, bits: plan_schema_hash(dst.take(n)))
+
+fn plan_schema_before_key(s: Slice[u8], ends: Slice[u32], p: u32, key: Slice[u8]) -> bool:
+	facets no_gc
+	let n=ends[p]-p-2
+	for j in 0..<key.len:
+		if j>=n: return true
+		if s[p+1+j]!=key[j]: return s[p+1+j]<key[j]
+	return false
+
+// serde_json's mutable indexing inserts null for an absent key. A null
+// root becomes an object. Every other non-object root is a refusal.
+fn plan_schema_core_abi_message(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or (s[0]!=123 and s[0]!=110): return 0
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if not plan_schema_put(edit dst:, edit w:, text: b"EXACT.PLAN.FORMAT.CORE_ABI.SHA256.V1\x00{"): return 0
+	var p: u32=1
+	var stop=s.len-1
+	if s[0]==110: stop=1
+	var comma=false
+	for j in 0..<2:
+		let keys=b"opcodestables"
+		let key=keys.tail(j*7).take(7-j)
+		while p<stop and plan_schema_before_key(s:, ends:, p:, key:):
+			if comma and not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+			let end=ends[ends[p]+1]
+			if not plan_schema_copy(edit dst:, edit w:, s:, a: p, b: end): return 0
+			comma=true
+			p=end+1
+		if comma and not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+		comma=true
+		if j==0:
+			if not plan_schema_put(edit dst:, edit w:, text: b"\x22opcodes\x22:"): return 0
+		else:
+			if not plan_schema_put(edit dst:, edit w:, text: b"\x22tables\x22:"): return 0
+		if p<stop and plan_schema_is(s:, p:, text: key):
+			let arr=ends[p]+1
+			if s[arr]==91:
+				if not plan_schema_core_array(s:, ends:, arr:, ops: j==0, edit dst:, edit w:): return 0
+			else if not plan_schema_copy(edit dst:, edit w:, s:, a: arr, b: ends[arr]): return 0
+			p=ends[arr]+1
+		else if not plan_schema_put(edit dst:, edit w:, text: b"null"): return 0
+	if p<stop:
+		if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+		if not plan_schema_copy(edit dst:, edit w:, s:, a: p, b: stop): return 0
+	if not plan_schema_put(edit dst:, edit w:, text: b"}"): return 0
+	return w.pos
+
+fn plan_core_abi_digest(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> PlanSchemaDigest:
+	facets no_gc, fuel
+	let n=plan_schema_core_abi_message(s:, ends:, edit dst:)
+	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
+	return PlanSchemaDigest(ok: true, bits: plan_schema_hash(dst.take(n)))
+
+// Immutable indexing uses JSON null for missing keys. Match before
+// removing prose, including inside an object-valued extension.
+// Only JSON float zero compares equal across two canonical spellings.
+// Preserve both spellings in the bytes subsequently passed to SHA-256.
+fn plan_schema_skip_sign(s: Slice[u8], ends: Slice[u32], i: u32) -> u32:
+	facets no_gc
+	if s[i]==45 and ends[i]==i+4 and s[i+1]==48 and s[i+2]==46 and s[i+3]==48: return i+1
+	return i
+
+fn plan_schema_match(s: Slice[u8], ends: Slice[u32], ext, name: u32) -> bool:
+	facets no_gc, fuel
+	if name==s.len or s[name]==110: return ext==s.len or s[ext]==110
+	if ext==s.len: return false
+	var a=ext
+	var b=name
+	while a<ends[ext] and b<ends[name]:
+		if s[a]==34:
+			if s[b]!=34 or not plan_schema_same(s:, ends:, a:, b:): return false
+			a=ends[a]
+			b=ends[b]
+		else:
+			if s[a]!=s[b]:
+				a=plan_schema_skip_sign(s:, ends:, i: a)
+				b=plan_schema_skip_sign(s:, ends:, i: b)
+				if s[a]!=s[b]: return false
+			a+=1
+			b+=1
+	return a==ends[ext] and b==ends[name]
+
+// Write a range of complete tokens to the table message, dropping prose
+// only after the opcode selection. Never need a tape for the larger message.
+fn plan_schema_clean_copy(s: Slice[u8], ends: Slice[u32], a, b: u32, edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
+	facets no_gc, fuel
+	var i=a
+	var start=a
+	while i<b:
+		if s[i]!=34:
+			i+=1
+			continue
+		let stop=ends[i]
+		if stop<b and s[stop]==58 and s[i+1]==95:
+			if not plan_schema_copy(edit dst:, edit w:, s:, a: start, b: i): return false
+			i=ends[stop+1]
+			if s[i]==44:
+				i+=1
+			else if w.pos>0 and dst[w.pos-1]==44:
+				w.pos-=1
+			start=i
+		else:
+			i=stop
+	return plan_schema_copy(edit dst:, edit w:, s:, a: start, b:)
+
+fn plan_schema_table_message(s: Slice[u8], ends: Slice[u32], table, ops: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if table>=s.len or table==ops or ops>=s.len or s[ops]!=91: return 0
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if not plan_schema_put(edit dst:, edit w:, text: b"EXACT.PLAN.TABLE.SHA256.V1\x00"): return 0
+	let name=plan_schema_get(s:, ends:, obj: table, key: b"name")
+	var split=table+1
+	while s[table]==123 and split<ends[table]-1 and plan_schema_before_key(s:, ends:, p: split, key: b"opcodes"):
+		split=ends[ends[split]+1]+1
+	var p=ops+1
+	var i: u32=0
+	var found=false
+	while p<ends[ops]-1:
+		let ext=plan_schema_get(s:, ends:, obj: p, key: b"format_extension")
+		if plan_schema_match(s:, ends:, ext:, name:):
+			if not found:
+				if s[table]==110:
+					if not plan_schema_put(edit dst:, edit w:, text: b"{"): return 0
+				else:
+					if s[table]!=123: return 0
+					if split==ends[table]: split-=1
+					if not plan_schema_clean_copy(s:, ends:, a: table, b: split, edit dst:, edit w:): return 0
+					if dst[w.pos-1]!=123 and dst[w.pos-1]!=44:
+						if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+				if not plan_schema_put(edit dst:, edit w:, text: b"\x22opcodes\x22:["): return 0
+				found=true
+			else:
+				if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+			if not plan_schema_put(edit dst:, edit w:, text: b"["): return 0
+			if not plan_schema_decimal(edit dst:, edit w:, n: as_u64(i)): return 0
+			if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+			if not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:): return 0
+			if not plan_schema_put(edit dst:, edit w:, text: b"]"): return 0
+		i+=1
+		p=ends[p]+1
+	var start=table
+	if found:
+		if not plan_schema_put(edit dst:, edit w:, text: b"]"): return 0
+		if s[table]==110:
+			if not plan_schema_put(edit dst:, edit w:, text: b"}"): return 0
+			return w.pos
+		start=split
+		if plan_schema_is(s:, p: split, text: b"opcodes"):
+			start=ends[ends[split]+1]
+		else if s[split]!=125:
+			if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+	if not plan_schema_clean_copy(s:, ends:, a: start, b: ends[table], edit dst:, edit w:): return 0
+	return w.pos
+
+fn plan_table_digest(s: Slice[u8], ends: Slice[u32], table, ops: u32, edit dst: Slice[u8]) -> PlanSchemaDigest:
+	facets no_gc, fuel
+	let n=plan_schema_table_message(s:, ends:, table:, ops:, edit dst:)
+	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
+	return PlanSchemaDigest(ok: true, bits: plan_schema_hash(dst.take(n)))
+
+// Inputs are disjoint scratch loans. Publish the answer only after hashing.
+@export_abi
+pub fn plan_schema_digest(input: Slice[u8], mode, id: u32, edit ends: Slice[u32], edit canonical, edit tmp: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len==0: return 1
+	var size: i64=0
+	if mode==2:
+		size=base_json(s: input, edit tape: ends, edit dst: canonical)
+		if size>0 and not plan_schema_index(s: canonical.take(as_u32(size)), edit ends:): return 1
+	else:
+		size=plan_schema_read(input:, edit ends:, edit dst: canonical)
+	if size<0: return as_u32(0-size)
+	let s=canonical.take(as_u32(size))
+	var hash=PlanSchemaDigest(ok: false, bits: 0)
+	if mode==0:
+		hash=plan_digest(s:, edit dst: tmp)
+	else if mode==1:
+		if s[0]!=123 and s[0]!=110: return 2
+		hash=plan_core_abi_digest(s:, ends:, edit dst: tmp)
+	else if mode==2:
+		let arr=plan_schema_get(s:, ends:, obj: 0, key: b"tables")
+		let ops=plan_schema_get(s:, ends:, obj: 0, key: b"opcodes")
+		let table=plan_schema_nth(s:, ends:, arr:, i: id)
+		if table==s.len or ops==s.len or s[ops]!=91 or s[arr]!=91: return 2
+		if s[table]!=123 and s[table]!=110:
+			var p=ops+1
+			while p<ends[ops]-1:
+				let ext=plan_schema_get(s:, ends:, obj: p, key: b"format_extension")
+				if ext==s.len or s[ext]==110: return 2
+				p=ends[p]+1
+		hash=plan_table_digest(s:, ends:, table:, ops:, edit dst: tmp)
+	else:
+		return 2
+	if not hash.ok: return 1
+	result[0]=hash.bits
+	return 0

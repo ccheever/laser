@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 5,199 lines of oracle code include the Rust observers, K replay driver,
+Its 6,214 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -70,6 +70,29 @@ the individual operations. During unwinding its scoped variables
 release the histories in reverse order. Scratch callbacks and typed
 destructors remain Rust.
 
+## Hook dispatch in the integrated build
+
+The [bridge](../oracle/adapter/boundary.rs) creates a hook presence
+byte per registered capability on the first boundary, then shares
+that immutable table with copies using the same schema. K issues
+one callback index at a time. Rust lends the actual trait object
+and holds the store read-only guard for the requested interval.
+On unwinding, the host signals an interrupted callback, restores the
+boxes and continues with the original panic payload. Rust retains
+the cause of that interruption. The K replay distinguishes the
+write refusal and the explicit panic from the recorded fixture.
+
+## Capability lookup
+
+Use [gc_world_capability or gc_world_capability_mut](capabilities.lsrk)
+with the number of registered capabilities. Keep the list unchanged
+throughout the search. Action 1 requests a shared type check for the
+given slot. Return its result to gc_world_capability_result. A different
+slot or an answer after completion is refused. Action 0 signals absence.
+Actions 2 and 3 select a shared or exclusive downcast, respectively.
+The game can observe each as_any call, so the search stops requesting
+comparisons as soon as one matches.
+
 ## Resources and capability boundaries
 
 Resources currently specialize on one u32 payload per schema slot, as
@@ -83,6 +106,18 @@ to end it. Mutable access refuses content and frozen worlds. Hash after
 releasing the writer. K hashes the presence byte and canonical word
 with game/data's length-prefixed SipHash and invalidates the digest on
 change. A content owner supplies its sealed digest on replacement.
+
+The [typed path](access.lsrk) keeps a u64 per slot. Zero is free,
+u64 max means one writer, and other values count readers. Pass the
+current word and the backing borrow result to gc_resource_open.
+Only a zero status grants access. Status 1 means unset, 2 conflict,
+3 frozen world, 4 immutable content and 5 exhausted reader count.
+Keep the returned word until another admission or release changes
+it. Call gc_resource_close once for each successful guard, using
+the current word and the guard's mode. The Rust host retains
+RefCell for memory safety and for borrows through internal codecs.
+A drop handler returns each guard to K during unwinding as well.
+The Counter specialization uses these same K transitions.
 
 gc_world_boundary borrows all capabilities, preserving the previous
 read-only setting. Pass a stable registration-order vector of hook bits
@@ -313,3 +348,34 @@ against all initial, cloned and inserted rows. These counters are a
 private invariant. The Rust cases check actual values and sharing.
 The harness runs with ordinary rustc. It does not invoke Miri or
 implement the rest of the simulation, its allocator or its hash.
+
+## EntityMap snapshots
+
+[gc_world_liveness](liveness.lsrk) fills a u64 loan for the Pages
+pruning operation. Supply one word per slot through the world's
+highest allocated index. A shorter loan is refused before writing.
+Zero represents absence. A live word has the generation in the low
+32 bits and one in the high word. Reusing an output loan after
+restoring a smaller world clears the old suffix. Consume the snapshot
+before the next world mutation.
+
+The [fixture replay](oracle/entities/replay.lsrk) joins the production
+Pages owner and World. It checks every handle from the allocation
+sequence, the encoded EntityMap resource and its digest, a separate
+loaded map, the removal count, and the final bytes and digest. The
+original test still compares the whole simulation hash in Rust. This
+replay covers the EntityMap part of cow_paging_020.rs. The [other map cases](oracle/ergonomics) use the same Rust run.
+The wide map lends 43,000 zeroed u64 words to Pages. An append-only
+array of 2,003 u64 values preserves all payloads through the fork's
+last read. The fixture checks the single changed key, both digests
+before and after compaction and every retained entry. A second
+world starts at 2^48 so a missing high half changes the answer.
+A set needs no row root. Pages supplies the operation windows for
+a failing update, a missing key's initializer and a retain predicate.
+Rust still executes the real closures and catches their unwinds.
+
+[The claim writer](oracle/claims.py) runs after the full adapter
+suites and the receipt writer. It updates the World rows from the
+actual file lists under rungs 2 and 3. The aggregate reader then
+compares those lists to the group CSV. Focused runs leave both
+published files alone.

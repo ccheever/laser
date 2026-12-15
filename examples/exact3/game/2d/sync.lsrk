@@ -68,3 +68,44 @@ pub fn g2_seek(count, op, reply: u32, edit state: Slice[u32]) -> u32:
 pub fn g2_index_seed(enabled: bool, index: u32) -> u64:
 	if not enabled: return 0
 	return as_u64(index)+1
+
+// Per-record flags for the renderer. The debug seeds deliberately
+// bypass the ordinary incremental pose path.
+@export_abi
+pub fn g2_by_pose(meta: u32, resort, notify: bool) -> bool:
+	return (meta&64)!=0 and not resort and not notify
+
+@export_abi
+pub fn g2_sprite_effects(placed, pending, extras: bool, extra: u32) -> u32:
+	var plan: u32=0
+	if not placed:
+		plan=1
+		if pending: plan=3
+	if extra==0 and extras: plan=plan|4
+	return plan
+
+// A placement reply contains four UV words, the sampled RGBA and
+// the packed picture word. An absent reply selects a placeholder.
+@export_abi
+pub fn g2_sprite_payload(input, reply: Slice[u32], fallback: u32, debug: bool, edit words: Slice[u32]) -> bool:
+	if input.len!=7 or words.len!=13 or (reply.len!=6 and reply.len!=0): return false
+	for i in 0..<4: words[i]=input[i]
+	words[8]=input[4]
+	words[9]=input[5]
+	words[11]=input[6]
+	if reply.len==0:
+		for i in 4..<8: words[i]=0
+		if debug: words[7]=0x3f800000
+		words[10]=0
+		words[12]=fallback
+	else:
+		for i in 0..<4: words[i+4]=reply[i]
+		words[10]=reply[4]
+		words[12]=reply[5]
+	return true
+
+@export_abi
+pub fn g2_sprite_batch(key: u64, picture: u32, per_binding: bool) -> u64:
+	let tag=picture&15
+	if per_binding and tag>10: return key|(as_u64(tag-10)<<46)
+	return key

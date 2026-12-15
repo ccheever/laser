@@ -49,13 +49,13 @@ impl Dependency {
         use Dependency::*;
         let a = words[1];
         match words[0] {
-            0 => Row(a as usize, words[2] as u32),
-            1 => Column(a as usize),
-            2 => Resource(a as usize),
+            0 => Row(usize::try_from(a).unwrap(), words[2].try_into().unwrap()),
+            1 => Column(usize::try_from(a).unwrap()),
+            2 => Resource(usize::try_from(a).unwrap()),
             3 => Look(a, words[2]),
-            4 => Life(a as u32),
+            4 => Life(a.try_into().unwrap()),
             5 => Lives,
-            6 => Epoch(a as u32),
+            6 => Epoch(a.try_into().unwrap()),
             7 => Tick,
             8 => Revision,
             9 => Reset,
@@ -65,19 +65,21 @@ impl Dependency {
     }
 
     pub fn kind(self) -> usize {
-        k::gc_read_kind(self.encode()[0] as u32).unwrap() as usize
+        k::gc_read_kind(self.encode()[0].try_into().unwrap()).unwrap() as usize
     }
     pub fn column(self) -> Option<usize> {
         let [tag, a, _] = self.encode();
-        let col = k::gc_read_column(tag as u32, a).unwrap();
-        (col != u64::MAX).then_some(col as usize)
+        let col = k::gc_read_column(tag.try_into().unwrap(), a).unwrap();
+        k::gc_read_has_column(tag.try_into().unwrap())
+            .unwrap()
+            .then(|| col.try_into().unwrap())
     }
 }
 impl Ord for Dependency {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         let [t, a, b] = self.encode();
         let [u, x, y] = other.encode();
-        k::gc_read_compare(t as u32, a, b, u as u32, x, y)
+        k::gc_read_compare(t.try_into().unwrap(), a, b, u.try_into().unwrap(), x, y)
             .unwrap()
             .cmp(&0)
     }
@@ -95,7 +97,8 @@ impl PartialEq for Dependency {
 impl std::fmt::Debug for Dependency {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut bytes = [0; 16];
-        let n = k::gc_read_dependency_name(self.encode()[0] as u32, &mut bytes).unwrap();
+        let n =
+            k::gc_read_dependency_name(self.encode()[0].try_into().unwrap(), &mut bytes).unwrap();
         let mut tuple = f.debug_tuple(std::str::from_utf8(&bytes[..n as usize]).unwrap());
         use Dependency::*;
         match self {
@@ -138,7 +141,8 @@ impl Dependencies {
         self.own.truncate(s.words as usize);
         self.other.truncate(s.count as usize);
     }
-    fn mark(&mut self, slot: u32) {
+    fn mark(&mut self, slot: usize) {
+        let slot = narrow(slot);
         let used = narrow(self.own.len());
         self.own
             .resize(k::gc_read_words(used, slot).unwrap() as usize, 0);
@@ -179,7 +183,7 @@ impl Dependencies {
 fn lookup(mut ids: impl ExactSizeIterator<Item = u64>, id: u64) -> u64 {
     let mut buf = [0u64; 32];
     let mut base = 0;
-    while ids.len() != 0 {
+    loop {
         let n = ids.len().min(buf.len());
         for v in &mut buf[..n] {
             *v = ids.next().unwrap();
@@ -188,9 +192,11 @@ fn lookup(mut ids: impl ExactSizeIterator<Item = u64>, id: u64) -> u64 {
         if pos != u32::MAX {
             return base + u64::from(pos);
         }
+        if ids.len() == 0 {
+            panic!("called `Option::unwrap()` on a `None` value");
+        }
         base += n as u64;
     }
-    panic!("missing schema registration")
 }
 
 impl Recorder<'_> {
@@ -218,13 +224,14 @@ impl Recorder<'_> {
             step,
         )
         .unwrap();
+        assert_ne!(effect.target, u32::MAX, "invalid read arguments");
         let wake = k::gc_read_wake(op, effect.target).unwrap();
         if wake {
             self.wake.set(Some(crate::present::scopes::wake_due));
         }
         match effect.target {
             0 => (),
-            1 => self.reads.borrow_mut().mark(effect.a as u32),
+            1 => self.reads.borrow_mut().mark(effect.a.try_into().unwrap()),
             2 => self.reads.borrow_mut().apply(effect, wake),
             3 => self.outside.borrow_mut().apply(effect, wake),
             _ => unreachable!(),
@@ -341,9 +348,19 @@ impl<'w> Read<'w> {
     pub fn require<C: Stored>(&self, e: Entity) -> Ref<'w, C> {
         let note = self.row_notice::<C>(1, e);
         note(1);
-        let value = self.world.store.require(e);
-        note(2);
-        value
+        let value = self.world.store.get::<C>(e);
+        let status =
+            k::gc_read_required(value.is_some(), value.is_none() && self.world.alive(e)).unwrap();
+        let state = match status {
+            0 => {
+                note(2);
+                return value.unwrap();
+            }
+            1 => "has no",
+            2 => "is not alive, so it has no",
+            _ => unreachable!(),
+        };
+        panic!("entity {e} {state} `{}`", std::any::type_name::<C>())
     }
     #[track_caller]
     pub fn query<Q: Reads>(&self) -> Query<'w, Q> {

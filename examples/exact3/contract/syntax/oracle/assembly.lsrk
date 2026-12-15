@@ -1,0 +1,146 @@
+// Exercise the actual lexer, cursor, expression pattern parser and tree
+// validator together. Zero-length bodies are valid match arms.
+fn cs_joint_match(src: Slice[u8], want_multi: bool, expect_arms: u32) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 500]=fixed_new()
+  var toks: FixedArray[u32, 700]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 64]=fixed_new()
+  var input: FixedArray[u8, 160]=fixed_new()
+  var msg: FixedArray[u8, 320]=fixed_new()
+  var events: FixedArray[u32, 48]=fixed_new()
+  var slots: FixedArray[u32, 3]=fixed_new()
+  var items: FixedArray[u32, 8]=fixed_new()
+  var frame: FixedArray[u32, 5]=fixed_new()
+  var row_store: FixedArray[u32, 160]=fixed_new()
+  var cell_store: FixedArray[u64, 190]=fixed_new()
+  var range_store: FixedArray[u32, 128]=fixed_new()
+  var kind_store: FixedArray[u8, 64]=fixed_new()
+  var edge_store: FixedArray[u32, 96]=fixed_new()
+  var output: FixedArray[u8, 200]=fixed_new()
+  let r=cs_lex(src:, line: 1, col: 1, source_id: 97, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: input.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0: return false
+  let text=input.as_slice().take(r.bytes)
+  let tokens=toks.as_slice().take(r.count*11)
+  var p=cs_p_init(r.count)
+  p.cst=0
+  let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
+  if request.status!=CS_ST_MATCH: return false
+  let keyword=cs_p_next(edit p:, tokens:)
+  let ident=cs_p_next(edit p:, tokens:)
+  var x=cs_ex_new()
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), edit buf: output.as_mut_slice(), i: 1)
+  let subject=cs_ex_node(edit x:, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice(), edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), tag: 7, a: name, b: 0, c: 0, d: 0, at: ident.span)
+  if x.status!=0: return false
+  let multi=cs_p_is_enum_match_ahead(p:, tokens:, text:)
+  if multi!=want_multi: return false
+  if not cs_p_match_init(edit slots: slots.as_mut_slice()): return false
+  if cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())!=0: return false
+  while true:
+    let op=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+    if op==CS_P_DONE: break
+    if op!=CS_P_ITEM: return false
+    let saved=p
+    let at=cs_p_peek(p:, tokens:)
+    let arm=cs_p_match_arm(edit p:, tokens:, text:, multi:, slots: slots.as_slice())
+    var pattern=CS_NONE
+    if arm.status==CS_M_PATTERN:
+      let child=cs_p_parse_match_pattern(edit p:, tokens:, text:, edit x:, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice(), edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), edit buf: output.as_mut_slice(), edit stk: stack.as_mut_slice(), edit msg: msg.as_mut_slice(), arm: at.span)
+      if child.status!=0: return false
+      pattern=child.value
+    let header=cs_p_match_header(edit p:, tokens:, text:, arm:)
+    if header.status!=0: return false
+    let end=cs_p_newline(edit p:, tokens:)
+    if end.status!=0: return false
+    var tree=x.tree
+    let body=cs_tree_list(edit t: tree, edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), ids: items.as_slice().take(0))
+    let item=cs_p_arm_row(edit t: tree, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice(), ranges: range_store.as_slice(), edges: edge_store.as_slice(), kinds: kind_store.as_slice(), arm:, pattern:, body:, at: at.span, edit slots: slots.as_mut_slice())
+    if item.status!=0: return false
+    x.tree=tree
+    if cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events: events.as_mut_slice(), edit items: items.as_mut_slice())!=0: return false
+  let done=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: false, edit events: events.as_mut_slice())
+  if done.status!=0 or done.value!=expect_arms: return false
+  let arms=items.as_slice().take(done.value)
+  var tree=x.tree
+  let before=tree.doc
+  let count=tree.ranges
+  let limit=before.cells+6
+  let short=cs_p_match_row(tokens:, text:, edit t: tree, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice().take_mut(limit), edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), edit buf: output.as_mut_slice(), slots: slots.as_slice(), arms:, multi:, subject:, head: 0)
+  if short.status!=CS_TOKEN_FULL or short.value!=CS_NONE: return false
+  let after=tree.doc
+  if after.rows!=before.rows or after.cells!=before.cells or after.bytes!=before.bytes or after.edges!=before.edges or tree.ranges!=count: return false
+  let built=cs_p_match_row(tokens:, text:, edit t: tree, edit rows: row_store.as_mut_slice(), edit cells: cell_store.as_mut_slice(), edit ranges: range_store.as_mut_slice(), edit kinds: kind_store.as_mut_slice(), edit edges: edge_store.as_mut_slice(), edit buf: output.as_mut_slice(), slots: slots.as_slice(), arms:, multi:, subject:, head: 0)
+  let stmt=cs_p_stmt_end(edit p:, tokens:, text:, request:, child: built)
+  if stmt.status!=0 or p.stmt_depth!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_EOF: return false
+  let rows=row_store.as_slice()
+  let cells=cell_store.as_slice()
+  let root=cs_tree_read(id: stmt.value, rows:)
+  if root.type_id!=51 or cs_tree_cell(id: stmt.value, field: 0, rows:, cells:)!=subject: return false
+  let a=cs_tree_cell(id: stmt.value, field: 1, rows:, cells:)
+  let b=cs_tree_cell(id: stmt.value, field: 2, rows:, cells:)
+  if multi:
+    if root.variant!=9 or a!=CS_NONE: return false
+    let list=cs_tree_range(id: b, ranges: range_store.as_slice())
+    if list.end-list.start!=expect_arms: return false
+    for i in 0..<expect_arms:
+      if edge_store[list.start+i]!=arms[i]: return false
+      let pattern=cs_tree_cell(id: arms[i], field: 0, rows:, cells:)
+      if cs_tree_tag(id: pattern, rows:)!=i: return false
+    return true
+  if root.variant!=8 or b!=slots[2]: return false
+  let tuple=cs_tree_read(id: a, rows:)
+  if tuple.type_id!=182 or cs_tree_cell(id: a, field: 1, rows:, cells:)!=slots[1]: return false
+  let key=cs_tree_cell(id: a, field: 0, rows:, cells:)
+  return cs_ex_equals(ranges: range_store.as_slice(), buf: output.as_slice(), id: key, word: b"item")
+
+pub fn test_cs_joint_option() -> bool:
+  return cs_joint_match(src: b"match x:\n  case none:\n  case some(item):\n", want_multi: false, expect_arms: 2)
+
+pub fn test_cs_joint_enum() -> bool:
+  return cs_joint_match(src: b"match x:\n  case Result.Ok(a, _):\n  case \x22red\x22 | \x22blue\x22:\n  case _:\n", want_multi: true, expect_arms: 3)
+
+// Construct two pending arms sharing one previously checked statement.
+// Force exhaustion after the inner statement and before the parent.
+pub fn test_cs_joint_fold() -> bool:
+  var rows: FixedArray[u32, 60]=fixed_new()
+  var cells: FixedArray[u64, 80]=fixed_new()
+  var ranges: FixedArray[u32, 16]=fixed_new()
+  var kinds: FixedArray[u8, 8]=fixed_new()
+  var edges: FixedArray[u32, 8]=fixed_new()
+  var buf: FixedArray[u8, 6]=fixed_new()
+  var items: FixedArray[u32, 1]=fixed_new()
+  var tokens: FixedArray[u32, 22]=fixed_new()
+  var arms: FixedArray[u32, 6]=fixed_new()
+  tokens[1]=7
+  tokens[12]=12
+  var x=cs_ex_new()
+  let at=cs_span_point(line: 9, col: 3)
+  let cond=cs_ex_number(edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), bits: 0, at:)
+  let name=cs_ex_text(edit x:, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), value: b"item")
+  let span=cs_ex_pos(edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), span: at)
+  let stmt=cs_ex_row(edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), kind: 51, tag: 4, n: 2, a: name, b: span, c: 0, d: 0, e: 0, g: 0)
+  if x.status!=0: return false
+  items[0]=stmt
+  var tree=x.tree
+  let body=cs_tree_list(edit t: tree, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: items.as_slice())
+  let empty=cs_tree_list(edit t: tree, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), ids: items.as_slice().take(0))
+  let first=cs_p_if_then(head: 0, condition: cond, body:, count: 0, edit arms: arms.as_mut_slice())
+  let second=cs_p_if_then(head: 1, condition: cond, body:, count: first.value, edit arms: arms.as_mut_slice())
+  if second.value!=2: return false
+  let before=tree.doc
+  let count=tree.ranges
+  let short=cs_p_if_row(tokens: tokens.as_slice(), edit t: tree, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice().take_mut(before.cells+17), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), arms: arms.as_slice(), otherwise: empty)
+  let restored=tree.doc
+  if short!=CS_NONE or restored.cells!=before.cells or restored.rows!=before.rows or restored.edges!=before.edges or tree.ranges!=count: return false
+  let id=cs_p_if_row(tokens: tokens.as_slice(), edit t: tree, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice().take_mut(before.cells+18), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), arms: arms.as_slice(), otherwise: empty)
+  if id!=before.rows+3 or tree.ranges!=count+1: return false
+  let outer=cs_tree_read(id:, rows: rows.as_slice())
+  if outer.type_id!=51 or outer.variant!=7: return false
+  let tail=cs_tree_cell(id:, field: 2, rows: rows.as_slice(), cells: cells.as_slice())
+  let nested=cs_tree_range(id: tail, ranges: ranges.as_slice())
+  if nested.end!=nested.start+1: return false
+  let child=edges[nested.start]
+  if child!=before.rows+1 or cs_tree_cell(id: child, field: 2, rows: rows.as_slice(), cells: cells.as_slice())!=empty: return false
+  let inner_span=cs_ex_site(rows: rows.as_slice(), cells: cells.as_slice(), id: child)
+  let outer_span=cs_ex_site(rows: rows.as_slice(), cells: cells.as_slice(), id:)
+  return inner_span.line==12 and outer_span.line==7

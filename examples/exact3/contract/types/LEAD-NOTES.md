@@ -80,3 +80,14 @@ finished at 02:38. It passed 1,715 vectors, 232 tests per arm and
 all 285 active integration tests. The 137 directed changes were
 rejected. Native and Wasm joined graphs each approved 1,161 sites
 and retained 1,020 residual. The schema remains unchanged.
+
+## 03:22 Pacific
+
+Merged 9a723f226 in 19cbf726f and read compiler update 3. No group
+directory arrived. The compiler pin is now 2f0700f0. All 40 records
+pass by value between two modules with explicit record imports at
+both ends. The schema check now passes them through another module
+and compares all 153 fields on return. Native, sanitizers, Pilot and
+Wasm passed. The combined native and Wasm graph of lead and algebra
+approved 1,814 sites and retained 1,456. The joined test now links
+one library to both sets of adapters in the same scratch tree.

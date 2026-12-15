@@ -11,7 +11,7 @@ def canonical(text):
 
 def join():
     paths = Path('oracle/order').read_text().splitlines()
-    return '\n'.join(canonical(Path(p).read_text()) for p in paths)
+    return '\n'.join(canonical(Path(p).read_text().removeprefix('from "fields.lsrk" import base_Decimal, base_Width\n')) for p in paths)
 
 
 def tests():
