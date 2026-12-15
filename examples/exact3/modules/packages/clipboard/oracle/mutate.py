@@ -8,7 +8,7 @@ import sys
 work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "clipboard_faults"
 work.mkdir(exist_ok=True,parents=True)
 env = dict(os.environ, TMPDIR=str(work))
-command = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . oracle/sdk.sh; python3 -B oracle/fault.py'
+command = "python3 -B oracle/fault.py"
 allowed = collections.Counter()
 for line in Path("mutation-survivors.tsv").read_text().splitlines()[1:]:
     file, number, old, new, reason = line.split("\t")
@@ -38,5 +38,5 @@ for path in sorted(Path(".").glob("*.lsrk")):
             errors.append(line)
 assert rows
 if len(sys.argv)==1:
-    Path("oracle/kmutate.tsv").write_text("\n".join(rows)+"\n")
+    (work / "kmutate.tsv").write_text("\n".join(rows)+"\n")
 assert not errors,errors

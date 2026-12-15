@@ -9,7 +9,6 @@ target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 work=target/"clipboard_audit"
 work.mkdir(parents=True,exist_ok=True)
 tree=work/"exact"
-rust=Path(os.environ["RUST_TREE"]).resolve()
 crate=tree/"modules/packages/clipboard"
 laser=os.environ["LASER"]
 env=dict(os.environ,TMPDIR=str(work))
@@ -17,7 +16,9 @@ mode=sys.argv[1:]
 if mode not in ([],["build"],["capture"],["integrate"],["bench"],["mutate"]):
     sys.exit("usage: check.sh [bench|build|integrate|mutate|capture]")
 if mode==["mutate"]:
-    sys.exit(subprocess.call([sys.executable,"-B","oracle/mutate.py"],env=env))
+    subprocess.run([sys.executable,"-B","oracle/mutate.py"],env=env,check=True)
+    shutil.copyfile(target/"clipboard_faults/kmutate.tsv", work/"kmutate.tsv")
+    sys.exit()
 evidence=dict(compiler_pin=env["K_PIN"],rust_pin=env["EXACT3_PIN"],host=platform.platform(),
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 def stage(n):
@@ -51,6 +52,7 @@ data.update(approved=proof["lean_approved_sites"],residual=proof["lean_total_sit
 print("Lean",data["approved"],"approved",data["residual"],"residual",flush=True)
 run(laser,"build","clipboard.lsrk","--target=wasm32","--lean","--release","-o","clipboard.wasm")
 if mode==["build"]: sys.exit()
+rust=Path(env["RUST_TREE"]).resolve()
 if not mode:
     # Two fault workers run beside the main check. Its copies
     # build in separate directories and share only the content cache.
@@ -70,7 +72,7 @@ if mode==["bench"]:
     cargo("rustc","--release","--example","bench","--","-Lnative="+str(work),"-lstatic=clipboard")
     def sample(arm):
         mac=sys.platform=="darwin"
-        r=subprocess.run(["/usr/bin/time",*(["-l"] if mac else ["-f","%M"]),target/"release/examples/bench",arm],
+        r=subprocess.run(["time",*(["-l"] if mac else ["-f","%M"]),target/"release/examples/bench",arm],
                          capture_output=True,text=True,check=True,env=env)
         ns,total=map(int,r.stdout.split())
         rss=int(re.search(r"(\d+)\s+maximum resident set size",r.stderr)[1])//1024 if mac else int(r.stderr)
@@ -80,7 +82,7 @@ if mode==["bench"]:
     assert len({v[2] for p in pairs for v in p.values()})==1
     raw=dict(workload="CRC-32 IEEE, 8192 x 4096 bytes",units=["ns","peak RSS KiB","checksum"],pairs=pairs)
     print(json.dumps(raw))
-    Path("oracle/baseline.json").write_text(json.dumps(raw,indent=2)+"\n")
+    (work/"baseline.json").write_text(json.dumps(raw,indent=2)+"\n")
     sys.exit()
 def integration():
     stage("rung3")
@@ -95,7 +97,7 @@ raw=cargo("run","-q","--example","vectors")
 rows=[json.loads(s) for s in raw.splitlines()]
 vectors=Path("oracle/vectors.jsonl")
 if mode==["capture"]:
-    vectors.write_text(raw)
+    (work/"vectors.jsonl").write_text(raw)
     print(len(rows),"stock rows")
     sys.exit()
 assert vectors.read_text()==raw
@@ -136,7 +138,8 @@ if not mode:
     print("Checking independent fault samples",flush=True)
     assert sampler.wait()==0, (work/"faults.log").read_text()[-2000:]
     fault_log.close()
-    outcomes=Path("oracle/kmutate.tsv").read_text().splitlines()[1:]
+    shutil.copyfile(target/"clipboard_faults/kmutate.tsv", work/"kmutate.tsv")
+    outcomes=(work/"kmutate.tsv").read_text().splitlines()[1:]
     assert outcomes and all(r.split("\t")[5] in ("refused","SURVIVED") for r in outcomes)
     refused=sum(r.split("\t")[5]=="refused" for r in outcomes)
     evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=40,

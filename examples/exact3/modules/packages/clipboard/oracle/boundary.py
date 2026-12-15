@@ -13,7 +13,7 @@ work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "clipboard_audit"
 tree = work / "exact"
 crate = tree / "modules/packages/clipboard"
 env = dict(os.environ, TMPDIR=str(work))
-report = Path("evidence.json")
+report = work / "evidence.json"
 evidence = json.loads((work / "pending.json").read_text())
 stage = evidence["rung3"]
 assert (crate / "src/kernel.rs").read_bytes() == (work / "clipboard.rs").read_bytes()
