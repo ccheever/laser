@@ -6,7 +6,7 @@ fn declared_origins(policy: &serde_json::Value) -> Result<Vec<String>, &'static 
             _ => (3, &[]),
         };
     let (data, ends) = crate::kw::table(entries.iter().map(|v| v.as_str().unwrap_or("")));
-    let mut scratch = vec![0; data.len() + 32];
+    let mut scratch = vec![0; data.len() * 8 + 32];
     crate::kw::observed("origin_policy");
     match crate::kw::k::web_preview_policy(kind,&data,&ends,&mut scratch).unwrap() {
         0=>Ok(entries.iter().map(|v|v.as_str().unwrap().to_owned()).collect()),

@@ -24,7 +24,7 @@ fn frame_origin(
         .collect();
     let src = value(plan, node, PropId::Src).unwrap_or_default();
     let (origins, ends) = crate::kw::table(declared.into_iter().flatten().map(String::as_str));
-    let mut dst = vec![0; src.len() + 32];
+    let mut dst = vec![0; src.len() * 8 + 32];
     let n = crate::kw::k::web_preview_admit(
         standalone.into(),
         props::binding(plan, site, PropId::Partition)

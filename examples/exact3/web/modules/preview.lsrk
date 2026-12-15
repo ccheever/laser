@@ -72,7 +72,7 @@ fn web_modules_origin(source: Slice[u8], edit dst: Slice[u8]) -> i64:
 	while i<limit and (source[i]==47 or source[i]==92): i+=1
 	if i<limit and source[i]==64: i+=1
 	else if limit-i>=2 and source.eq_at(i,b":@"): i+=2
-	var decoded: Arena[u8]=arena_new(0)
+	var raw: Arena[u8]=arena_new(0)
 	var last: u32=0
 	while i<limit:
 		var c=web_modules_lower(source[i])
@@ -84,13 +84,15 @@ fn web_modules_origin(source: Slice[u8], edit dst: Slice[u8]) -> i64:
 			if hi>=16 or lo>=16: return -5
 			c=web_modules_lower(as_u8(hi*16+lo))
 			i+=2
-		if c==46:
-			if decoded.len==last: return -5
-			last=decoded.len+1
-		else if not ((c>=97 and c<=122) or c==45 or (c>=48 and c<=57)): return -5
-		if not decoded.push(c): return -1
+		if not raw.push(c): return -1
 		i+=1
-	if decoded.len==0: return -5
+	var decoded: Arena[u8]=arena_new(0)
+	if not web_modules_domain(raw: raw.as_slice(), edit dst: decoded): return -5
+	for j in 0..<decoded.len:
+		if decoded[j]==46:
+			if not web_modules_ace(label: decoded.as_slice().tail(last).take(j-last)): return -5
+			last=j+1
+	if not web_modules_ace(label: decoded.as_slice().tail(last)): return -5
 	var length=decoded.len
 	let trailing=last==length
 	if trailing:

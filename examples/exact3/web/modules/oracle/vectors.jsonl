@@ -99,6 +99,17 @@
 {"answer":"https://a.com","op":"origin","source":"https://:@a.com"}
 {"answer":"https://ab.com","op":"origin","source":"h\nttps:\r//a\tb.com"}
 {"answer":"https://0.0.48.57","op":"origin","source":"https://12345"}
+{"answer":"https://xn--bcher-kva.example","op":"origin","source":"https://bücher.example"}
+{"answer":"https://xn--bcher-kva.example","op":"origin","source":"https://b%C3%BCcher.example"}
+{"answer":"https://xn--1lqs71d.example","op":"origin","source":"https://東京.example"}
+{"answer":"https://a.example","op":"origin","source":"https://a。example"}
+{"answer":"https://xn--bcher-kva.example","op":"origin","source":"https://xn--bcher-kva.example"}
+{"answer":null,"op":"origin","source":"https://xn--"}
+{"answer":null,"op":"origin","source":"https://xn--a.example"}
+{"answer":null,"op":"origin","source":"https://a..example"}
+{"answer":"https://xn--34localhost-fx3f","op":"origin","source":"https://¾localhost/foo?x#y"}
+{"answer":"https://xn--9ca.x","op":"origin","source":"https://é.x"}
+{"answer":"https://xn--e28h.test","op":"origin","source":"https://😀.test"}
 {"answer":"https://0.0.0.0","op":"origin","source":"https://0"}
 {"answer":null,"op":"origin","source":"https://4294967296"}
 {"answer":"https://255.255.255.255","op":"origin","source":"https://0xffffffff"}

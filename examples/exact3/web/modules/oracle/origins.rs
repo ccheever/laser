@@ -18,6 +18,11 @@ fn main() {
         "https://xn--",
         "https://xn--a.example",
         "https://a..example",
+        "https://مثال.example",
+        "https://हिन्दी.example",
+        "https://한글.example",
+        "https://ä.example",
+        "https://Übung.example",
     ] {
         let rust = url_origin(source);
         let mut bytes = [0; 256];
