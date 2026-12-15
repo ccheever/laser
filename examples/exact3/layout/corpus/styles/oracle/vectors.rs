@@ -39,6 +39,12 @@ fn main() {
     }
     show(document::control_document());
     show(document::viewport());
+    for e in [property::Extent::Px(1), property::Extent::Percent(17)] {
+        let t = property::Template::tracks(vec![property::Track::Breadth(
+            property::Breadth::length(e),
+        )]);
+        show(Node::default().with(P::GridColumns(t)));
+    }
     for a in [0, 1, 2, 3, 4, 5, 6, 7, 65535] {
         show(
             Node::default()

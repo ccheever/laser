@@ -24,3 +24,10 @@ The live style, text and leaf publications are still Rust. In particular
 layout/api/tree/coverage.csv reports the writer in style.rs partial.
 The K declaration and simplification work is differential only. No upstream
 failure is being waived to assign rung 3.
+
+The supplemental kmutate sample tried eight changes per implementation
+file. The first run exposed missing short-tree, fixed one-pixel template
+and inexact grid percentage cases. With the added cases 31 changes are
+detected. The remaining guard removal is equivalent for every inhabitable
+Auto and None declaration, as recorded in ../mutation-survivors.tsv.
+The final replay has 556 tests on all arms and Wasm.

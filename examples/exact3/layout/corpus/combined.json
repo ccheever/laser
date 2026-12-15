@@ -15,6 +15,12 @@
       "frames/box_page.lsrk",
       "frames/scroll_hosts.lsrk"
     ],
+    "styles": [
+      "styles/names.lsrk",
+      "styles/property.lsrk",
+      "styles/document.lsrk",
+      "styles/reduce.lsrk"
+    ],
     "inline": [
       "inline/tags.lsrk",
       "inline/tape.lsrk",
@@ -37,12 +43,13 @@
     ]
   },
   "checks": {
+    "styles": 0,
     "inline": 0
   },
   "mode": [
     "full"
   ],
-  "sha256": "b70b35c9a2296741b86004f2215185475f31fb1f78e1a5e1940ec5d39440df3d",
+  "sha256": "0fe014bbf93ab0e0f4f5c3a9e5e4693991362c43cef2a8f3c21f55502dd551e8",
   "shared": {
     "records": [
       "LcSpan",
@@ -88,14 +95,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 1878,
-    "total": 2768,
-    "residual": 890
+    "approved": 2342,
+    "total": 3330,
+    "residual": 988
   },
   "wasm32": {
-    "approved": 1878,
-    "total": 2768,
-    "residual": 890
+    "approved": 2342,
+    "total": 3330,
+    "residual": 988
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -109,19 +116,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 17,
+    "claimed": 19,
     "rungs": {
       "0": {
-        "files": 85,
-        "lines": 26681
+        "files": 83,
+        "lines": 25033
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 17,
-        "lines": 3261
+        "files": 19,
+        "lines": 4909
       },
       "3": {
         "files": 0,
@@ -138,12 +145,12 @@
         "lines": 1971
       },
       "untouched": {
-        "files": 85,
-        "lines": 26681
+        "files": 83,
+        "lines": 25033
       },
       "partial": {
-        "files": 5,
-        "lines": 1290
+        "files": 7,
+        "lines": 2938
       }
     }
   },

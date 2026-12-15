@@ -49,3 +49,14 @@ fn lcs_sorted(data: Slice[u8]) -> bool:
 	for j in 0..<data.len/4:
 		if rows[j]!=as_i32(data.read_u32_le(4*j)): return false
 	return true
+
+pub fn test_lc_style_input_refusals() -> bool:
+	facets fuel
+	var n: FixedArray[i32, 8]=fixed_new()
+	var stack: FixedArray[i32, 1]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let a=n.as_slice()
+	if lc_document_browser_html_as(nodes: a.take(0), p: a, x: a, text: b"", shell: false, calc: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if lc_document_browser_html_as(nodes: a.take(7), p: a, x: a, text: b"", shell: false, calc: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if lc_document_browser_html_as(nodes: a, p: a, x: a, text: b"\xff", shell: false, calc: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return lc_document_browser_html_as(nodes: a, p: a, x: a, text: b"", shell: true, calc: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==-1

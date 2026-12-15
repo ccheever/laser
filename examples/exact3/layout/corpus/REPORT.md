@@ -34,7 +34,9 @@ and 130 ignored. The failure is the same eight-row discrepancy detailed below.
 The new generated tests compare a million inputs each for page rows, gutters,
 corpus names, inline row counts, field matching and kept differences. They
 found and corrected a missing-field classification on an inline row
-containing just the expected name. The new combined gate is pending.
+containing just the expected name. The combined gate on 0dfda1d9f returned 3 for the same stock failure.
+All 33 portable sources linked on both targets. The extra styles cases
+then brought the separate suite to 556 passing tests and 11 faults refused.
 
 ## Earlier frames and inline evidence
 
