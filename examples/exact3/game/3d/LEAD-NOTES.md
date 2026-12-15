@@ -155,3 +155,20 @@ and composition increments with g3_motion_note and publish current
 sizes with g3_motion_retained. For game/3d/src/socket_draw.rs note
 candidates with event 2 and completed writes with event 5. No counted
 event requires Rust arithmetic.
+
+## Animation
+
+Use G3PlayingSlots and g3_playing_new from
+[playing_slots.lsrk](shared/playing_slots.lsrk) in game/3d/src/animate.rs.
+Publish the result of g3_animation_active through g3_playing_publish.
+The owner lends the active and deadline buffers. Its live lengths come
+from the K header. The same module supplies g3_animation_lower for
+slot, deadline and catalogue lookup.
+
+## Sockets
+
+Import g3_playing_find from [playing_slots.lsrk](shared/playing_slots.lsrk).
+In game/3d/src/socket_motion.rs and game/3d/src/socket_draw.rs, replace
+the Rust binary searches on the palette's playing slots with this call
+on the borrowed K index and rows. A spare row after the active prefix
+is never visible.

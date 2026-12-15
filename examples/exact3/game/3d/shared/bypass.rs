@@ -1,4 +1,17 @@
 fn check_shared() {
+    let blank = k::g3_motion_new().unwrap();
+    assert_eq!(blank.hosts, 0);
+    let mut state = k::g3_playing_new().unwrap();
+    assert_eq!(state.active, 0);
+    let rows = [5, 13, 42];
+    let change = k::G3Progress { status: 0, detail: 1, completed: 2, remaining: 1 };
+    assert!(k::g3_playing_publish(&mut state, &change, 3, 2).unwrap());
+    assert_eq!([state.active, state.words], [2, 2]);
+    assert_eq!(k::g3_animation_lower(&rows, 2, 1, 13).unwrap(), 1);
+    assert!(k::g3_animation_lower(&rows, 2, 0, 13).is_err());
+    assert!(k::g3_playing_find(state, &rows, 13).unwrap());
+    assert!(!k::g3_playing_find(state, &rows, 42).unwrap());
+    assert!(k::g3_playing_find(state, &rows[..1], 5).is_err());
     let mut book = k::G3MotionBook::default();
     assert!(k::g3_motion_retained(&mut book, 15, 4, 1).unwrap());
     assert_eq!([book.hosts, book.moving], [15, 4]);

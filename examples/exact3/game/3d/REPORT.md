@@ -1732,3 +1732,68 @@ recorded 4,835 approvals and 3,773 residuals for each target. The
 original socket work tests rejected a skipped reset, a skipped charge
 and a skipped size update. The three model substitutions were also
 caught in this workspace.
+
+## Snapshot 007 and playback lookup
+
+The 14:21 merge brought base 007, a changed game-data reader, and
+updates to the asset and core providers. The first two combined runs
+for model work and then animation work had started on 006. Each
+stopped with exit 1 when a later child checked the new provider list.
+
+```text
+AssertionError: (PosixPath('vendor/base/006/checksum.lsrk'), '007', ['003', '004', '005', '006', '007'])
+```
+
+All three used base files are identical in 006 and 007. The refreshed
+tree names 007 and pins 350 unmodified vendor modules. New runs use
+the full snapshot list from the same checkout as the provider copies.
+The first model-only check uses commit 44d704a78 with the provider
+refresh from 4ffbdc46e8. The second uses 4ffbdc46e8, which also
+includes animation accounting.
+
+The first playback client build found two old tuple accesses in
+animate_upload.rs, lines 82 and 83. Rust reported
+`error[E0609]: no field 0 on type Vec<u64>`. The upload now iterates
+the published K length and borrows the plain buffer. The active index
+sweep caught 39 of 40 changes. The unobserved pivot divides by three
+instead of two. It still strictly reduces the same search interval.
+See shared/mutation-survivors.tsv.
+
+Moving the lower-bound function changed the sample in animation/slots.lsrk.
+It caught 37 of 40. The equality branch at line 26 is already excluded.
+The other changes replaced an or in the row-width guard at line 11
+and the and in the pending removal guard at line 125. Added tests
+shorten the search key and candidate independently, then check both
+a missing removal and a present owner under an unrelated operation.
+
+## Publishing the active slot index
+
+The new lookup and publication calls both reached the unchanged
+socket_work assertion at line 210 when suppressed. Replacing the
+constructor with a nonempty index failed sooner than the harness
+expected, in animate.rs at the publication guard. The harness had
+required the later children count text. The adapter now checks the
+live prefixes against the borrowed lengths before every edit. The
+constructor fault must fail that check, with the exact
+`active slot prefix` diagnostic. No later comparison was removed
+from either lookup or publication. All nine substitutions across the
+three seams were rejected on the next run.
+
+The second animation slot sweep caught 38 of 40 edits, including
+the two previous guard changes. It exposed a missing saturated deadline
+check at line 88. The new replay raises a scope count to u32 maximum,
+then checks that another addition is refused without changing either
+buffer. The unchanged replay exited 0. The two short-row guard changes
+failed test_g3_owner_seek, a missing removal failed test_g3_animation_sync
+and the dropped limit check failed test_g3_animation_saturated_scope.
+The remaining line 26 comparison is equivalent because equality
+already returned.
+
+All seven shared tests passed on optimized native, sanitizer, Pilot
+and Wasm. All 31 directed shared mutations were refused. With the
+new providers the joined library had 4,841 approvals and 3,777
+residual checks per target. The isolated native bypass preflight
+initially omitted a file that the normal integration stages and
+reported `error[E0583]: file not found for module text` twice.
+Copying the original text.rs as the gate does made all 449 probes
+pass. All 1,544 directed targets resolved in the complete tree.

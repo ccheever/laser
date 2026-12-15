@@ -257,6 +257,7 @@ verify()
 from modules import modules
 if not focus:
     info['module_graph']=modules(work,run,laser,code)
+    info['seams']=seams.audit()
     info['shared']=seams.verify(work,run,laser)
 if mode=='build': sys.exit()
 if mode=='bench':

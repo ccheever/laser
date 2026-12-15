@@ -44,6 +44,16 @@ def verify(work,run,laser,replay=False):
     return result
 
 mutations=[
+    ('G3PlayingSlots(active: 0, scopes: 0, words: 0)','G3PlayingSlots(active: 1, scopes: 0, words: 0)'),
+    ('if n>rows.len/stride: return 0xffffffff','if n>=rows.len/stride: return 0xffffffff'),
+    ('if rows[i*stride]<key','if rows[i*stride]<=key'),
+    ('at<state.active and rows[at]==key','at<state.active and rows[at]!=key'),
+    ('next.status!=0 or next.completed','next.status==0 or next.completed'),
+    ('next.completed>as_u64(capacity)','next.completed>=as_u64(capacity)'),
+    ('next.remaining>as_u64(words/2)','next.remaining>=as_u64(words/2)'),
+    ('updated.active=as_u32(next.completed)','updated.active=as_u32(next.remaining)'),
+    ('updated.scopes=as_u32(next.remaining)','updated.scopes=as_u32(next.completed)'),
+    ('updated.words=updated.scopes*2','updated.words=updated.scopes*1'),
     ('socket_candidates: 0, socket_pending: 0, socket_visited: 0','socket_candidates: 1, socket_pending: 0, socket_visited: 0'),
     ('if fresh:\n\t\tbook.hosts','if not fresh:\n\t\tbook.hosts'),
     ('book.counts=empty.counts','book.counts=book.counts'),
@@ -71,6 +81,9 @@ mutations=[
 # Return success with untouched memory for edits, so checking ABI status alone
 # is insufficient. A zero constructor instead receives a poisoned first field.
 seeds={
+    'g3_playing_new':'G3PlayingSlots {active:1,..Default::default()}',
+    'g3_playing_find':'false',
+    'g3_playing_publish':'true',
     'g3_motion_note':'true',
     'g3_motion_clear':'true',
     'g3_motion_retained':'true',
@@ -79,6 +92,10 @@ seeds={
     'g3_model_work_publish': 'true',
 }
 cases=[
+    ('socket_work::one_host_discovers_each_child_once_while_playing_and_moving',
+     'children=', ['g3_playing_find','g3_playing_publish']),
+    ('socket_work::one_host_discovers_each_child_once_while_playing_and_moving',
+     'active slot prefix', ['g3_playing_new']),
     ('socket_work::a_small_unrelated_population_adds_no_socket_work',
      'assertion `left == right` failed',['g3_motion_clear','g3_motion_note']),
     ('socket_work::only_named_hosts_are_retained',
@@ -111,3 +128,28 @@ def exercise(run,game):
             result[name]=dict(test=test,comparison=comparison)
     assert set(result)==set(seeds)
     return result
+
+def audit():
+    """Check non-additive coverage against original per-file physical lengths."""
+    import csv
+    def rows(path,sep):
+        with path.open() as f:
+            return list(csv.DictReader(f,delimiter=sep))
+    inventory={r['rust_path']:int(r['rust_lines']) for r in rows(root/'inventory.csv',',')}
+    table=rows(root/'SEAMS.tsv','\t')
+    assert [r['seam'] for r in table]==[p.stem for p in modules()]
+    assert list(table[0])==['seam','kind','rows waiting','lines waiting','state']
+    by_name={}
+    union=set()
+    for r in table:
+        files=r['rows waiting'].split(',')
+        assert len(files)==len(set(files)) and all(f.startswith('game/3d/src/') for f in files)
+        assert r['kind'] in ('storage','payload','map','object','callback')
+        assert r['state'] in ('open','published','adopted')
+        lines=sum(inventory[f] for f in files)
+        assert lines==int(r['lines waiting'])
+        by_name[r['seam']]=lines
+        union.update(files)
+    assert list(by_name.values())==sorted(by_name.values(),reverse=True)
+    return dict(lines_by_seam=by_name,distinct_files=len(union),
+                distinct_lines=sum(inventory[f] for f in union))

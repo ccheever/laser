@@ -9,7 +9,7 @@ The ledger records the strongest evidence for each path. The shared records live
 | ClockPair | g3_clock_pair_new, set and turn replace a G3ClockPair value. States, active, moving, at and phase_key query the bracketing rows. A repeated tick preserves the earlier endpoint. |
 | AnimationState and Solids::animated_models | g3_animation_build reserves an animation session, catalogue, owner slots, pose rows, per-view staging and weight storage before attaching the animated producer. Last release retires the generation. |
 | AnimationState::assets, node | G3AnimationState.assets names the retained model handle. The adapter lends the typed reference. g3_animation_node resolves an owner, samples if needed and returns one matrix without scheduling a device upload. |
-| AnimationWork, work, clear_work and socket_retained | g3_animation_work computes the deltas and supports a clear flag. The adapter exposes the typed G3AnimationWork fields and resets the readout to zero. Socket retention reports the two storage counts still held by the session. |
+| AnimationWork, work, clear_work and socket_retained | g3_animation_work computes the pose and upload deltas. g3_motion_note accumulates them in G3MotionBook. g3_motion_retained publishes the live sizes. g3_motion_clear clears counters without losing those sizes. |
 | Motion and animated sync | g3_animation_sync assigns slots and clip indices, records refusals and updates playing and dirty lists. g3_animation_frame evaluates each sample key once, then stages world and skinning rows. |
 | Palette bytes and upload | g3_palette_encode writes twelve little-endian f32 words per complete matrix. g3_palette_stage merges adjacent writes and returns ranges into retained staging. Only the renderer consumes those bytes. |
 | Animated drawing | g3_animation_pipeline selects the pipeline. g3_animation_bind prepares joint weights, g3_model_draw issues part commands and g3_animation_report projects the result. Socket owners share node samples but own their own attachment state. |
@@ -70,7 +70,12 @@ all slots are occupied, K returns the model's rest row and queues a
 retry in key order. Playback inserts, replacements, removal and global
 or per-view deadlines all use the same key ordering.
 
-The active list and deadline buffers are separate. Adding a new scope
+The [active index](../shared/playing_slots.lsrk) publishes the lengths of
+the active list and deadline buffers together. The adapter lends a
+spare slot and a spare pair. g3_animation_active writes the edits and
+g3_playing_publish validates the resulting counts. Socket callbacks
+query membership with g3_playing_find. A read cannot see stale rows
+past the published prefix. Adding a new scope
 checks both capacities before shifting either buffer. The observer
 calls the crate's original active method for 192 changes, including
 duplicates and the maximum view ID. The replay compares every occupied

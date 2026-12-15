@@ -25,3 +25,4 @@
 ../vendor/game/render-core/values/project.lsrk
 ../models/assets.lsrk
 ../models/sync.lsrk
+../shared/playing_slots.lsrk

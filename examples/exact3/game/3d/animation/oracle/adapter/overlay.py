@@ -81,7 +81,7 @@ def install(src,registry,entries):
         assert_eq!(g3_native::g3_animation_material(owner.bytes(),&m.spans,&m.nodes,part as u32,m.weights,bytes).unwrap(),0);
     }
     """+s[s.index('    fn register('):]
-    s=s.replace('free: Vec<usize>','free: Vec<u32>').replace('playing: Vec<usize>','playing: Playing').replace('playing: Vec::new(),','playing: Playing::default(),')
+    s=s.replace('free: Vec<usize>','free: Vec<u32>').replace('playing: Vec<usize>','playing: Vec<u64>, play_index: k::G3PlayingSlots').replace('playing: Vec::new(),','playing: Vec::new(), play_index: k::g3_playing_new().unwrap(),')
     s=s.replace('deadlines: Vec<(Option<ViewId>, usize)>','deadlines: Vec<u64>').replace('refused: std::collections::BTreeMap<(Option<ViewId>, Owner), (crate::ModelLook, PayloadId)>','refused: Pending')
     s=s[:s.index('    fn active(')]+s[s.index('    fn dirty('):]
     s=s[:s.index('    fn defer(')]+(here/'owner.rs').read_text()+s[s.index('    fn frame('):]

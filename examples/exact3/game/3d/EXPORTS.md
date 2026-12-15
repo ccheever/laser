@@ -43,3 +43,25 @@ the record. Socket callbacks borrow it only during a call.
 The [K caller](shared/animation_work_tests.lsrk) tests the reset and
 replacement rules. The [Wasm caller](shared/animation_work.mjs)
 checks that out-of-range events leave the row and return slot intact.
+
+## Active playback
+
+Import G3Progress from [types.lsrk](types.lsrk) and G3PlayingSlots,
+g3_playing_new, g3_playing_publish, g3_playing_find and
+g3_animation_lower from [playing_slots.lsrk](shared/playing_slots.lsrk).
+The header holds three u32 fields, active, scopes and words. Slot
+IDs occupy a sorted u64 prefix. The other buffer holds scope and
+count pairs, two words per distinct scope.
+
+| Item | Contract |
+|---|---|
+| g3_playing_new() | Creates an empty index. |
+| g3_playing_publish(edit state, next, capacity, words) | Publishes the lengths from a successful g3_animation_active update. Checks the full u64 counts against both loans. Any failed or oversized result leaves the header unchanged. |
+| g3_playing_find(state, rows, slot) | Requires at least state.active rows. Searches the active prefix only. |
+| g3_animation_lower(rows, n, stride, key) | Requires a positive stride. Returns the first index whose key is at least the target, n at the end or u32 maximum for a short loan. |
+
+The animation owner changes the two sorted prefixes. Socket callers
+borrow those rows and the published header only while reading. The
+[example caller](shared/playing_slots_tests.lsrk) exercises stale
+suffixes and short loans. The [Wasm test](shared/playing_slots.mjs)
+also calls the raw exports with invalid lengths and stride.

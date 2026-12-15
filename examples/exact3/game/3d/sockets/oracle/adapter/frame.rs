@@ -29,7 +29,7 @@ pub(super) fn frame<const ENABLED:bool>(s:&mut Sockets<ENABLED>,at:&FrameAt,out:
         let p=s.palettes.borrow();
         s.playing.retain(|key|{
             let live=p.find(key.0,&key.1);
-            plan(key,0,live.is_some(),live.is_some_and(|i|p.playing.binary_search(&i).is_ok()),false)&8!=0
+            plan(key,0,live.is_some(),live.is_some_and(|i|k::g3_playing_find(p.play_index,&p.playing,i as u32).unwrap()),false)&8!=0
         });
     }
     s.pending.retain(|key|plan(key,0,false,false,false)&2!=0);

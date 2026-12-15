@@ -53,13 +53,6 @@ impl Pending {
         }
     }
 }
-#[derive(Default)]
-struct Playing(Vec<u64>);
-impl Playing {
-    fn binary_search(&self, i: &usize) -> Result<usize, usize> {
-        self.0.binary_search(&(*i as u64))
-    }
-}
 impl Palettes {
     fn active(&mut self, i: usize, playing: bool) {
         let scope = self.instances[i]
@@ -67,23 +60,29 @@ impl Palettes {
             .unwrap()
             .scope
             .map_or(0, |v| v.0 as u64 + 1);
-        let n = self.playing.0.len();
-        let g = self.deadlines.len() / 2;
-        self.playing.0.push(0);
+        // Never lend an uninitialised prefix or expose a stale suffix.
+        assert_eq!(self.play_index.active as usize, self.playing.len(), "active slot prefix");
+        assert_eq!(self.play_index.words as usize, self.deadlines.len(), "deadline prefix");
+        let n = self.play_index.active;
+        let g = self.play_index.scopes;
+        self.playing.push(0);
         self.deadlines.extend([0, 0]);
         let q = k::g3_animation_active(
             i as u32,
             scope,
             playing,
-            n as u32,
-            g as u32,
-            &mut self.playing.0,
+            n,
+            g,
+            &mut self.playing,
             &mut self.deadlines,
         )
         .unwrap();
-        assert_eq!(q.status, 0);
-        self.playing.0.truncate(q.completed as usize);
-        self.deadlines.truncate(q.remaining as usize * 2);
+        assert!(k::g3_playing_publish(
+            &mut self.play_index, &q,
+            self.playing.len().try_into().unwrap(), self.deadlines.len().try_into().unwrap(),
+        ).unwrap());
+        self.playing.truncate(self.play_index.active as usize);
+        self.deadlines.truncate(self.play_index.words as usize);
     }
     fn find(&self, scope: Option<ViewId>, owner: &Owner) -> Option<usize> {
         seek(&self.keys, scope, owner).ok().map(|i| self.keys[i].1)

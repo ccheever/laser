@@ -79,8 +79,8 @@ pub(super) fn frame(p: &mut Palettes, at: &FrameAt, out: &mut FrameData<'_>) {
             mark(&mut p.views[n], i, &p.instances);
         }
     }
-    for at_playing in (0..p.playing.0.len()).rev() {
-        let i = p.playing.0[at_playing] as usize;
+    for at_playing in (0..p.play_index.active as usize).rev() {
+        let i = p.playing[at_playing] as usize;
         if visible(p.instances[i].as_ref(), at.view) {
             p.evaluate(i, time);
         }

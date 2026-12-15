@@ -6,6 +6,7 @@ def motion(s):
     s=s[:s.index('fn insert<T:')]+(here/'keys.rs').read_text()+s[s.index('fn host_key('):]
     s=s[:s.index('    fn row(&mut self,')]+(here/'table.rs').read_text()+s[s.index('        for (owner, look) in c.of::<crate::ModelLook>() {\n            if look.is_none()'):]
     for before,after in [
+        ('p.playing.binary_search(&i).is_ok()', 'k::g3_playing_find(p.play_index,&p.playing,i as u32).unwrap()'),
         ('self.rows.binary_search_by(|s| s.key.cmp(key))','index(&self.rows,key)'),
         ('self.hosts.binary_search_by(|h| h.key.cmp(&key))','index(&self.hosts,&key)'),
         ('self.hosts.binary_search_by(|h| h.key.cmp(key))','index(&self.hosts,key)'),

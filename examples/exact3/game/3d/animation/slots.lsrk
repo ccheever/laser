@@ -1,4 +1,5 @@
 from "types.lsrk" import G3Progress
+from "playing_slots.lsrk" import g3_animation_lower
 
 // Lower bound on a table of borrowed Owner values. The first call passes
 // empty row words. Further calls lend only the requested owner and key.
@@ -71,16 +72,6 @@ pub fn g3_animation_playback(had, has: bool) -> u32:
 
 // Sorted active slots and sorted (scope, count) rows have independent
 // capacities. A view ID is widened by one so zero can name global activity.
-fn g3_animation_lower(rows: Slice[u64], n, stride: u32, key: u64) -> u32:
-	facets fuel
-	var left: u32=0
-	var right=n
-	while left<right:
-		let i=left+(right-left)/2
-		if rows[i*stride]<key: left=i+1
-		else: right=i
-	return left
-
 @export_abi
 pub fn g3_animation_active(slot: u32, scope: u64, wanted: bool, n, groups: u32, edit playing: Slice[u64], edit deadlines: Slice[u64]) -> G3Progress:
 	facets fuel

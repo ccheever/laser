@@ -10,8 +10,8 @@ fixes the build order and assigns each Rust path to one group.
 [The report](REPORT.md) and [combined evidence](evidence.json) cover
 all thirteen groups. Of 142 Rust paths, 140 have integrated evidence,
 including all 41 source files and eight examples. The implementation
-has 9,603 K lines across 77 implementation files and the shared
-schema. The 336 vendor files, generated bindings and scaffolding have
+has 9,723 K lines across 77 group files, 3 shared modules and the frozen
+schema. The 350 vendor files, generated bindings and scaffolding have
 separate counts.
 
 Of 93 Rust test paths, 90 are replayed and one has partial coverage.
@@ -24,7 +24,7 @@ No compiler or shipping Rust changes are required to inspect the port.
 
 The values group uses the root ledger and check. Every other group
 has its own directory, interface notes, ledger and check. Counts use
-physical lines. The shared [schema](types.lsrk) adds 705 K lines once.
+physical lines. The shared modules and [schema](types.lsrk) count once.
 
 | Group | Rust files | Rust lines | K files | K lines | Evidence |
 |---|---:|---:|---:|---:|---|
@@ -38,10 +38,17 @@ physical lines. The shared [schema](types.lsrk) adds 705 K lines once.
 | [Atlas](atlas/README.md) | 2 | 1,826 | 3 | 389 | [Ledger](atlas/coverage.csv) · [Receipt](atlas/evidence.json) |
 | [Models](models/README.md) | 16 | 4,822 | 8 | 884 | [Ledger](models/coverage.csv) · [Receipt](models/evidence.json) |
 | [Maps](maps/README.md) | 12 | 3,041 | 5 | 385 | [Ledger](maps/coverage.csv) · [Receipt](maps/evidence.json) |
-| [Animation](animation/README.md) | 16 | 3,976 | 10 | 846 | [Ledger](animation/coverage.csv) · [Receipt](animation/evidence.json) |
+| [Animation](animation/README.md) | 16 | 3,976 | 10 | 837 | [Ledger](animation/coverage.csv) · [Receipt](animation/evidence.json) |
 | [Sockets](sockets/README.md) | 12 | 2,974 | 4 | 398 | [Ledger](sockets/coverage.csv) · [Receipt](sockets/evidence.json) |
 | [Producer](producer/README.md) | 20 | 5,120 | 5 | 943 | [Ledger](producer/coverage.csv) · [Receipt](producer/evidence.json) |
-| **Total before shared schema** | **142** | **37,373** | **77** | **8,898** | |
+| [Shared modules](EXPORTS.md) | — | — | 3 | 129 | [Seams](SEAMS.tsv) · [Tests](shared/check.sh) |
+| [Frozen schema](types.lsrk) | — | — | 1 | 705 | [Import checks](oracle/schema.py) |
+| **Total** | **142** | **37,373** | **81** | **9,723** | |
+
+The [shared interface](EXPORTS.md) covers model submissions, animation
+and socket work, and active playback. The [seam ledger](SEAMS.tsv)
+counts 4,266 distinct Rust lines. The last two entries overlap.
+[NEEDS.md](NEEDS.md) identifies external owners.
 
 ## What K owns
 
@@ -106,7 +113,7 @@ including short buffers, baked selection and untouched tails.
 
 ## Public interface
 
-The records in [types.lsrk](types.lsrk) use the G3 prefix. A trailing
+The records in [types.lsrk](types.lsrk) and [shared](EXPORTS.md) use the G3 prefix. A trailing
 asterisk in the table groups functions by name. Some Rust builders
 share one K operation with a field selector. The group notes give
 the argument and storage conventions. Array components are flattened,
@@ -183,6 +190,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | Command | Work |
 |---|---|
 | `./check.sh` | Run landed checks, audit ledgers and the frozen layout, regenerate stock answers in scratch, compare committed vectors, verify and test K, refuse mutations, run the renderer and dependent overlays and write evidence.json only on success |
+| `./shared/check.sh` | Compile each shared module with its own caller and check native, sanitizer, Pilot and Wasm results, including raw Wasm preconditions |
 | `./check.sh build` | Build and verify native and Wasm from K and vendor alone, exercise the cross-file graph |
 | `./check.sh replay` | Run the Wasm replay on committed vectors, used by kmutate |
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
@@ -241,6 +249,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,284 | 3,320 | 5,900 | 126 | 0 |
-| Adapters, templates and observers | 7,062 | 1,573 | 0 | 0 | 0 |
-| Thirteen check scripts | 0 | 0 | 0 | 0 | 101 |
+| Oracles and replay clients | 8,317 | 3,501 | 6,038 | 181 | 0 |
+| Adapters, templates and observers | 7,063 | 1,595 | 0 | 0 | 0 |
+| Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |

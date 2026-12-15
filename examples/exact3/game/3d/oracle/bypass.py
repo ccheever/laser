@@ -11,8 +11,8 @@ def exercise(run,work,src,flags):
         for p in (here.parent/sub).glob('*.lsrk'):
             names.update(re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text()))
     import seams
-    exports={n for p in seams.modules() for n in re.findall(r'(?m)^@export_abi\npub fn (g3_\w+)\(',p.read_text())}
-    assert exports==set(seams.seeds)
+    exports={n for p in seams.modules() for n in re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text())}
+    assert exports==set(seams.seeds)|{'g3_motion_new','g3_animation_lower'}
     names.update(exports)
     local='pub fn g3_lamp_illuminance(' in bindings
     seen=set()
@@ -20,7 +20,9 @@ def exercise(run,work,src,flags):
         name=m[1]
         if name not in names: return m[0]
         seen.add(name)
-        default={'g3_model_work_new':'G3ModelWork {batches:1,visits:0}',
+        default={'g3_playing_new':'G3PlayingSlots {active:1,..Default::default()}',
+                 'g3_motion_new':'G3MotionBook {hosts:1,..Default::default()}',
+                 'g3_model_work_new':'G3ModelWork {batches:1,visits:0}',
                  'g3_model_look_default':'G3ModelFx {flags:1,..Default::default()}',
                  'g3_override_default':'G3Override {mask:1,..Default::default()}',
                  'g3_shadow_quality_default':'1',
