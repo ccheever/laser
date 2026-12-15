@@ -207,3 +207,52 @@ test settings. This measures a partial adapter with Rust still owning
 the plan. Neither parity with shipping Rust nor a memory saving is
 established. Keep shipping Rust. Profile hook scans and repeated plan
 projections once the missing owner interfaces can support a full run.
+
+## Integrated results and handoff
+
+[observed] All nine Rust paths match the pin's line counts and the six
+test files match byte for byte in the linked tree. Of 17 assigned cases
+including hourly tests, 14 invoked K directly. The three indirect paths
+above have supplemental probes. These focused runs overlap with the
+ordinary suite. Do not add the columns across runs.
+
+| Cargo run | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Assigned cases plus three probes | 20 | 0 | 0 |
+| Default library including three probes | 458 | 0 | 117 |
+| 86 integration targets | 585 | 43 | 133 |
+| Doctest | 1 | 0 | 0 |
+| Routes dependent | 86 | 5 | 21 |
+| Stock routes control | 86 | 5 | 21 |
+
+[observed] All 43 failing integration names occur in the
+[lead's stock transcript](../oracle/failures/stock-exact-static-web.txt).
+That comparison covers names only. It cannot exclude additional changes
+inside a failing test. There are byte budgets, digest and layout
+differences, retired Contract syntax, hostless comparisons and missing
+prerequisites. Browser runners cannot load playwright-core. The source
+archive lacks Git metadata for tracked app enumeration. Both routes
+runs fail at the same sites with identical first panic lines for two
+missing-region checks, a split byte record, the keyboard seed and the
+source-line allowance. [Evidence](evidence.json) links each failing
+Cargo command to its transcript. No reference expectation was updated.
+
+[inferred] Rung 3 requires complete execution over K and passing suites.
+The plan and scope owners must supply generation-checked tables. Active
+must supply writable slots and transitive reads. The expression and
+address owners must supply alternatives, sink identities and attachment
+inputs. [The handoff](NOTES.md) describes the current boundary. Recheck
+those interfaces before replacing the adapter's orchestration.
+
+[observed] The aggregate repository gate exceeded its 60-second budget.
+The terminal reported the following.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The four commands run separately passed seven budget categories, 22 of
+22 regression tests, issue format, and the LLP validator with 310
+documents, 2,089 references, zero errors and zero unchecked references.

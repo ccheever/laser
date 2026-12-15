@@ -320,6 +320,32 @@
         "resident_publications_select_optional_paint_helpers"
       ]
     },
+    "web78": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
+      "exit": 101,
+      "passed": 46,
+      "failed": 2,
+      "ignored": 3,
+      "failure": "oracle/web78-failure.txt",
+      "failures": [
+        "covered_members_fixture_publishes",
+        "viewport_bytes_and_seeded_growth"
+      ]
+    },
+    "web84": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test viewport_copies --test wprops",
+      "exit": 0,
+      "passed": 17,
+      "failed": 0,
+      "ignored": 5
+    },
+    "doc": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
     "stock-routes": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "exit": 101,
@@ -376,13 +402,13 @@
   },
   "comparison": {
     "integration_tests": {
-      "passed": 522,
-      "failed": 41,
-      "ignored": 125,
-      "targets": 78
+      "passed": 585,
+      "failed": 43,
+      "ignored": 133,
+      "targets": 86
     },
     "lead_log": "../oracle/failures/stock-exact-static-web.txt",
-    "also_in_lead_stock": 41,
+    "also_in_lead_stock": 43,
     "absent_from_lead_stock": [],
     "same_routes_failures": true,
     "same_routes_panic_sites_and_first_lines": true
