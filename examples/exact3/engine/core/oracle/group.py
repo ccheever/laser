@@ -102,6 +102,7 @@ if mode=="mutate":
 evidence["mutations"]=[]
 with (oracle/"seeds.tsv").open() as f:
     baselines=set()
+    survivors=[]
     for key,before,after in csv.reader(f,delimiter="\t"):
         focused=focus(source+tests,["test_core_"+name+"_"+key])
         if key not in baselines:
@@ -112,9 +113,14 @@ with (oracle/"seeds.tsv").open() as f:
         assert focused.count(before)==1,before
         Path("fault.lsrk").write_text(focused.replace(before,after))
         result=subprocess.run([laser,"test","fault.lsrk","--target=native64"],text=True,capture_output=True)
-        assert result.returncode and f"FAIL test_core_{name}_{key}:" in result.stdout+result.stderr,(before,result.stdout,result.stderr)
+        transcript=result.stdout+result.stderr
+        if not result.returncode or f"FAIL test_core_{name}_{key}:" not in transcript or "FuelExhausted" in transcript:
+            print("mutation did not give a test rejection",key,repr(before),transcript[-1000:])
+            survivors.append((key,before,after))
+            continue
         evidence["mutations"].append([key,before,after])
 print("rejected",len(evidence["mutations"]))
+assert not survivors,survivors
 evidence["rungs"]["2"].append(dict(command="$LASER test fault.lsrk --target=native64",rejected=len(evidence["mutations"])))
 if mode=="test": sys.exit()
 evidence["lean"]["production"]=verify("unit.lsrk","native64")

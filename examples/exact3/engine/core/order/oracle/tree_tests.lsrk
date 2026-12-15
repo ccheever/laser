@@ -85,4 +85,12 @@ pub fn test_core_order_blocks_budget() -> bool:
 	var tiny: Arena[CoreOrderEntry]=arena_new(543)
 	var empty=core_order_store()
 	if core_order_alloc(edit store: empty, edit rows: tiny)!=CORE_NO_SLOT or tiny.len!=0: return false
+	var blank=core_order_default()
+	let denied=core_order_change(edit tree: blank, edit store: empty, edit nodes:, edit links:, edit rows: tiny, op: 0, index: 0, handle: 10, width: 3)
+	if denied.status!=CORE_ALLOCATION_REFUSED or blank.root!=0 or blank.next!=1 or blank.count!=0: return false
+	var short_links: Arena[u32]=arena_new(4)
+	var short_nodes: Arena[CoreDirNode]=arena_new(0)
+	var space: Arena[CoreOrderEntry]=arena_new(0)
+	let short=core_order_change(edit tree: blank, edit store: empty, edit nodes: short_nodes, edit links: short_links, edit rows: space, op: 0, index: 0, handle: 0, width: 1)
+	if short.status!=CORE_ALLOCATION_REFUSED or blank.root!=0 or empty.live!=0 or short_nodes.len!=0 or short_links.len!=0: return false
 	return store.live==0 and store.pool.available==nodes.len
