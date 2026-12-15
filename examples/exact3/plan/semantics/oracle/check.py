@@ -1,5 +1,5 @@
 """Rebuild the K library, independent Rust answers and the scratch adapter."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+import gzip, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 src = Path.cwd()
@@ -9,11 +9,8 @@ rust = Path(env['RUST_TREE'])
 target = Path(env['CARGO_TARGET_DIR'])
 work = Path(tempfile.mkdtemp(prefix='semantics.', dir=env['TMPDIR']))
 print(work, flush=True)
-if shutil.which('llvm-ar'):
-    (work/'ar').symlink_to(shutil.which('llvm-ar'))
-    env['PATH'] = str(work)+':'+env['PATH']
 result = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+              compiler_pin='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
               host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
 
 def clean(s):
@@ -83,7 +80,9 @@ def prepare_tables():
     (work/'fields.rs').write_text('match (table,field){'+''.join(f'("{t}","{f}")=>({i},{j}),' for i,t,j,f in fields)+'_=>panic!()}')
     field='fn sem_field(table:&str,field:u8)->&\'static str{match (table,field){'+''.join(f'("{t}",{j})=>"{f}",' for i,t,j,f in fields)+'_=>panic!()}}'
     (work/'projection.rs').write_text(projection(tables,names)+field+'\n')
-    return layouts(tables,names)
+    layout = layouts(tables,names)
+    assert layout == (src/'oracle/layouts.lsrk').read_text()
+    return layout
 
 def component_tests(code):
     query=(rust/'plan/tests/query.rs').read_text().split('fn component_slot_cycles')[1].split('#[test]')[0]
@@ -96,6 +95,7 @@ def component_tests(code):
     lines=run(2,'./components').splitlines()
     lines += [re.sub(r'op: (\d),',r'op: 1\1,',s) for s in lines]
     vectors=''.join(f'pub fn test_plan_components_{i}() -> bool:\n\treturn {s}\n' for i,s in enumerate(lines))
+    assert gzip.decompress((src/'oracle/components.txt.gz').read_bytes()) == vectors.encode()
     result['components']=len(lines)
     result['private_component_checks']=sum('op: 6,' in s or 'op: 16,' in s for s in lines)
     result['component_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
@@ -183,7 +183,7 @@ def source_tests(code):
 
 def full():
     lead=join('../types','../entry','../vendor/base/text','../reader','../writer','../debug','../pool')
-    rows=join('../schema/rows','oracle/typed')
+    rows=join('../schema/wire','../schema/rows','oracle/typed')
 
     deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/slots values/scalar values/shared values/text values/value texts/hour texts/common texts/strings texts/locales'
     code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design')
@@ -208,6 +208,8 @@ def main():
     narrow=join('../types','../vendor/base/text','paths','sources')
     build('narrow',narrow,True)
     if sys.argv[1:]==['build']: return full()
+    result['rustc']=run(2,'rustc','--version').strip()
+    assert result['rustc'].startswith('rustc 1.100.1 ')
     run(2,'cargo','build','--offline','--locked','--release','-p','exact-plan',cwd=rust)
     tests=(rust/'plan/tests/format.rs').read_text().split('fn font_sources_are_portable_local_relative_paths()')[1].split('///')[0]
     cases=re.findall(r'build\((".*?")\)',tests)+re.findall(r'^        (".*"),$',tests,re.M)

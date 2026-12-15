@@ -25,3 +25,12 @@ codec lands. Until then the lib.rs row stays partial.
 PlanSemanticsRegion, Vertex, Edge and TypeStep are local scratch.
 All code uses snapshot 002 text from the lead once. Do not include
 any of oracle/ in the production join.
+
+## Update 2
+
+Add schema/wire.lsrk before schema/rows.lsrk. The schema group's
+emit command on ff3c572c6 generated the typed rows (same bytes as
+our snapshot, plus one final blank line). Its separate rows join
+then failed with LSR0102 on base_validate. Include vendor/base/text
+before reader in that join. Our production and mutation joins already
+include that definition.

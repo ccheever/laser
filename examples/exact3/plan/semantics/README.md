@@ -74,3 +74,25 @@ Python and K), 22 private-state K test lines, 28 Wasm runner lines,
 a 240-line Python driver and the 11-line launcher. Generated bindings,
 fixture vectors and the adapter's mechanical row packer output are
 scratch. The evidence file records counts, digests and commands.
+
+## Replaying the component mutation audit
+
+From this directory with the tools on PATH, run the following. In
+a checkout without a lane, omit the source command inside --run and
+provide LASER and TMPDIR in the environment.
+
+```
+kmutate components.lsrk --root .. --jobs 2 --timeout 55 \
+  --run 'source "$LANE_ROOT/lane-env.sh" && python3 semantics/oracle/component_replay.py' \
+  --out "$TMPDIR/components.tsv"
+```
+
+The runner joins the copied plan tree. It first checks the forward
+17-definition chain so a broken DFS descent fails before a reverse
+edge can loop. Then it runs the complete component vector file with
+all three arms. The full check regenerates the vectors and table
+layouts and checks both against the committed data. The compressed
+file contains K tests in UTF-8. Two cases test a private guard.
+The remaining answers are from stock exact-plan. See
+mutation-survivors.tsv for the equivalent changes. The default
+sample is 40 faults with seed 1.

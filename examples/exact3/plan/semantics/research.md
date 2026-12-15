@@ -129,3 +129,24 @@ the many same-width stores. The lack of a single borrowed store bundle
 adds repetition to callers. Retain the lead's explicit store arguments
 for now. The joined source is the unit of privacy. No change to the
 language is needed to preserve diagnostic order.
+
+## Compiler update 378c10b8
+
+[observed] The silent findings table has no semantics entry. The one
+eq_at in the implementation uses a guarded literal. No f32 operations,
+Slice[i64], nonzero arena budgets or exported arena arguments occur.
+The two fixed traversal arrays are 64 and 1,024 bytes and stay outside
+the Wasm subset. The checker rejects duplicate declarations and missing
+plan or base helpers. The new compiler also rejects unresolved methods.
+The first merged join was missing four schema functions that had moved
+to wire.lsrk. Adding that source fixed the join. System ar now works.
+The native imports still require the shared definition join for nested
+records.
+
+[observed] Changing the color-2 test made a reverse-edge fixture
+revisit an already completed vertex indefinitely. The exploratory
+native run was stopped. Moving a forward-chain check ahead of the
+whole corpus lets the same mutant fail on a wrong result. In the
+default sample, skipping the finished-root shortcut and skipping the
+unframed shortcut are equivalent for observable behavior. Both changes
+waste work. Keep the shortcuts.
