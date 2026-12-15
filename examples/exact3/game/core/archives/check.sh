@@ -90,4 +90,7 @@ cat writes.log
 cmp writes.lsrk "$AR_DIR/oracle/writes.lsrk"
 wait "$integration"
 trap - EXIT
+# Faults only a provider-level driver can refuse, each linked into its own
+# K-backed crate and required to change the regressions output.
+python3 "$AR_DIR/oracle/regmut.py" | tee regmut.log
 python3 "$AR_DIR/oracle/evidence.py"
