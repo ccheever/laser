@@ -680,3 +680,24 @@ RuntimeError: Missing or inconsistent compiler pins: {'9d7587d8ff26367b49c573e7b
 
 The snapshot started under the previous environment. Keep this
 check and refresh the receipt under a single pin.
+
+## 14:58 UTC
+
+The local port branch remains at 3b5476346. The spare.rs ledger
+error from the last merge remains open.
+
+### Looks
+
+The 12:18 snapshot passed 138 Looks tests and 48 fixture replays.
+Its Rust adapter then failed with 18 errors. The first was
+
+```text
+error[E0425]: cannot find function `looks_skip` in this scope
+    --> instrumented.rs:3281:8
+3281 |     if looks_skip("gc_looks_declaration") { return Ok(Default::default()); }
+RuntimeError: Rust overlay failed
+```
+
+The generated function is inside module ffi and the helper is
+outside it. Keep the `super::looks_skip` qualification landed in
+95ece0331 and rerun the omission controls with this compiler.
