@@ -156,3 +156,66 @@ An integration probe now records the first invocation of every binding
 per test thread, and takes one real payload input when the encoder is
 visited. The reference re-encodes that sample. This is additional
 evidence, not exhaustive coverage of every call or every test file.
+
+## Live paths and refusals
+
+[observed] The wait probe extracts the replace body from late.rs. Its
+recording outputs verify that a freed hole is cleared first. A real
+OrderedMap with integer fixture keys supplies 56 combinations of
+readiness, replacement, removal, membership and count. The K result
+requests clearing, insertion and waiting, erasure and last-row
+cancellation. The adapter retains the scope map, opaque id, shelf and
+wait callback. A count without membership cannot distinguish removal of
+an absent id from removal of the last id.
+
+[observed] The pixel probe calls both Rust writers with a projected
+camera and checks all 16 bytes, including nonfinite bit patterns and
+signed zero. A debug build of the original pending_particle function
+checks the placeholder tag in addition to the optimized release tag.
+Shader assembly now emits an ordered byte sequence in K. The adapter
+consumes the two one-shot functions and supplies output windows. The
+independent Rust probe records both callback visits and compares 20
+complete shader outputs. The K tests include a combined cutout and
+depth request. That combination has no separate native whole-source
+comparison.
+
+[observed] Test files are credited at the operation shown in coverage.csv.
+A trace row records the first visit per binding on the named test thread.
+It omits worker threads and does not count repeated visits. The 185
+captured payloads were obtained from the mixed adapter and passed to
+the original encoder. They test encoding, not independent generation
+of all twelve input words. The word and order probes use separate
+reference inputs. A true whole-crate replacement still needs the owners
+in [the blocker log](BLOCKERS.md).
+
+## Ergonomics and cost
+
+[observed] Explicit lengths and short write windows make refusal tests
+straightforward. Parallel slices obscure which data must have the same
+lifetime. [Borrowed views](borrowed-views.rfc.md) sketches a checked ABI
+and an experiment to separate a syntax improvement from storage reuse.
+There is no proposed compiler exception for host capability lifetimes.
+
+[observed] In [the second sort run](oracle/paired.csv), K relative to
+the optimized Rust call had a paired median of −0.87%, 95% bootstrap
+interval −8.13% to 0.00%. The repeated Rust arm was −0.03%, interval
+−0.55% to +0.46%. There are 5,000 paired resamples of 21 ratios. These
+are noisy machine-local measurements. The non-inlined call suppresses
+an optimization available to the shipping caller. There is no separate
+time for an inlined shipping frame. The shared 65,536-byte input and
+8-byte digest require no per-call heap allocation in either arm.
+
+[observed] The HUD adapter stages 12,288 bytes per label. Each clip
+takes 20 bytes plus one opaque id, with one spare row for acquisition.
+Each custom glyph costs 32 projected bytes and each kerning pair 12.
+A label's output window holds up to 1,543 words. The parallax projection
+costs eight bytes per factor each time. Flat image staging and cloned
+shelf state have no measured integrated peak. Keep Rust in production.
+
+[proposed] Profile an entire view after the upstream renderer interface
+lands. Compare persistent glyph and factor tables with per-call copies,
+then compare a batch of keys against both the same Rust loop and the
+shipping code with inlining enabled. Check output digests, call order,
+peak live bytes and release on a failed update for all three. Include
+both sparse edits and a full rebuild. No integrated speed or memory
+parity follows from the sort measurement.

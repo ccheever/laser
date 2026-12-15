@@ -121,9 +121,13 @@ def harvest():
     lib=(crate/'src/lib.rs').read_text()
     i=lib.index('pub enum LayerDepthSeed')
     (work/'depth.rs').write_text(lib[i:lib.index('}',i)+1])
-    shutil.copy(oracle/'shader.rs',work)
+    pictures=(crate/'src/pictures.rs').read_text()
+    debug=pictures[pictures.index('pub(crate) fn pending_particle()'):pictures.index('pub(crate) fn resolve_pending(')]
+    (work/'shader.rs').write_text(debug+(oracle/'shader.rs').read_text())
     run('rustc','--edition=2021','-C','debug-assertions=yes',*flags,'shader.rs','-o','shader')
-    shaders=run('./shader')
+    debug_row,shaders=run('./shader').split('\n',1)
+    assert debug_row.startswith('placeholder_debug ')
+    extra+=debug_row+'\n'
     (work/'shaders').write_text(shaders)
     run('rustc','--edition=2021','--extern','k=libg2_native.rlib',oracle/'shader_bytes.rs','-o','shader_bytes')
     run('./shader_bytes')

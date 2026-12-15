@@ -128,3 +128,43 @@ pub fn test_g2_report_windows() -> bool:
 	if g2_fixture(edit glyphs: a.as_mut_slice(), edit pairs: b.as_mut_slice().take_mut(2)): return false
 	if not g2_describe_text(producer: b"sprites", counts: 0x030201, meta: 10, edit data: b.as_mut_slice()): return false
 	return b[0]==1 and b[1]==2 and b[2]==3
+
+@export_abi
+pub fn test_g2_atlas_byte_limit() -> bool:
+	// (2^31-1)*(2^31+1) is exactly 2^62-1.
+	if g2_atlas_new(w: 0x7fffffff, h: 0x80000001, cols: 1, rows: 1, bytes: 0xfffffffffffffffc)!=0: return false
+	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0)==200
+
+@export_abi
+pub fn test_g2_geometry_windows() -> bool:
+	var dst: FixedArray[u32, 8]=fixed_new()
+	let one: u32=0x3f800000
+	let two: u32=0x40000000
+	let nan: u32=0x7fc00001
+	if g2_geometry(kind: 0, a: one, b: one, c: one, d: 0, edit words: dst.as_mut_slice())!=1: return false
+	if g2_geometry(kind: 2, a: one, b: one, c: one, d: 0, edit words: dst.as_mut_slice().take_mut(7))!=1: return false
+	if g2_geometry(kind: 3, a: one, b: one, c: nan, d: nan, edit words: dst.as_mut_slice())!=0: return false
+	if dst[6]!=0 or dst[7]!=0: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: one, d: 0, edit words: dst.as_mut_slice())!=0: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: 0x80000000, d: 0, edit words: dst.as_mut_slice())!=0: return false
+	if g2_geometry(kind: 5, a: one, b: two, c: two, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: two, b: one, c: two, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: 0xbf800000, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: one, b: one, c: nan, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: one, b: 0, c: 0, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 5, a: 0, b: one, c: 0, d: 0, edit words: dst.as_mut_slice())!=208: return false
+	if g2_geometry(kind: 6, a: nan, b: one, c: one, d: 0, edit words: dst.as_mut_slice())!=209: return false
+	if g2_geometry(kind: 6, a: one, b: nan, c: one, d: 0, edit words: dst.as_mut_slice())!=209: return false
+	return g2_geometry(kind: 6, a: one, b: one, c: 0, d: 0, edit words: dst.as_mut_slice())==209
+
+@export_abi
+pub fn test_g2_layer_edges() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 5]=fixed_new()
+	var prefix: FixedArray[u8, 1]=fixed_new()
+	if g2_layer_bytes(count: 1, w: 0x7fffffff, h: 0x80000001)!=0xfffffffffffffffc: return false
+	if g2_layer_bytes(count: 1, w: 0x80000000, h: 0x80000001)!=0: return false
+	if g2_layer_bytes(count: 257, w: 1, h: 1)!=0: return false
+	if g2_layer_region(layer: 0, count: 1, aw: 1, ah: 1, x: 0, y: 0, w: 1, h: 1, linear: 0, flip: 0, edit words: words.as_mut_slice())!=1: return false
+	if g2_layer_shader(src: b"ab", hook: false, edit dst: prefix.as_mut_slice())!=2: return false
+	return prefix[0]==97
