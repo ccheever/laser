@@ -4,9 +4,9 @@ from hashlib import sha256
 from pathlib import Path
 import json, os, platform, re
 
-root = Path(os.environ['LANE_ROOT'])
-scratch = root / 'scratch'
-pin = (Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip()
+root = Path(os.environ['RUST_TREE'])
+scratch = Path(os.environ['GR_WORK'])
+pin = os.environ['GR_PIN']
 
 def log(name):
     return (scratch / (name + '.log')).read_text()
@@ -35,7 +35,7 @@ assert passed == batches + Path('private_tests.lsrk').read_text().count('pub fn 
 wasm, = numbers('wasm', r'(\d+) Wasm batches passed')
 assert wasm == passed
 assert rust_counts('adapter') == [56,80,3]
-fixtures = json.loads((root/'rust/grants/tests/fixtures/grants.json').read_text())
+fixtures = json.loads((root/'grants/tests/fixtures/grants.json').read_text())
 assert tags['fixture'] == sum(len(x.get(k,[])) for x in fixtures for k in ['fs','nativeFs','fetch','websocket'])
 mutants = Path('oracle/mutations.tsv').read_text().splitlines()
 refused = re.findall(r'^(\d+) (\w+) FAIL test_gr_(\w+)_\d+: pilot=Ok\((\d+)\)',log('mutations'),re.M)
@@ -45,12 +45,12 @@ for i,(number,tag,failed,event) in enumerate(refused,1):
     assert int(event)>0 and vectors[int(event)-1][1]==tag
 files = ['local','presence','process','sha256','subsumes','windows_path']
 for name in files:
-    original = (root/f'rust/grants/src/{name}.rs').read_text()
+    original = (root/f'grants/src/{name}.rs').read_text()
     integrated = (scratch/f'integration/grants/src/{name}.rs').read_text()
     if '#[cfg(test)]' in original:
         assert integrated.endswith(original[original.index('#[cfg(test)]'):])
 for name in ['quoted_tests','policy_tests']:
-    assert sha(root/f'rust/grants/src/{name}.rs') == sha(scratch/f'integration/grants/src/{name}.rs')
+    assert sha(root/f'grants/src/{name}.rs') == sha(scratch/f'integration/grants/src/{name}.rs')
 direct = {name:int(n) for n,name in re.findall(r'^(\d+) (.+) matched$',log('direct'),re.M)}
 assert len(direct)==7
 data = dict(
@@ -77,7 +77,7 @@ data = dict(
                  first_failure_event_by_tsv_line=[int(m[-1]) for m in refused], extra_native_inputs=direct),
         '3':dict(commands=['clang -std=c11 -ffp-contract=off -O3 -c native/grants.c -o grants.o',
                            'bash oracle/adapter/test.sh',
-                           'cargo test --offline --locked --release --manifest-path "$LANE_ROOT/scratch/integration/Cargo.toml" --workspace'],
+                           'cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace'],
                  exact_grants=56, exact_secrets_unit=80, exact_secrets_seeded=3,
                  replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
                  lib_redirects=['valid_name','PathPrefix::new','PathPrefix::covers','PathPrefix::fmt',

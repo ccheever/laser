@@ -526,8 +526,8 @@ pub fn binding(p: &ResolvedPolicy, principal: &str, cap: &str) {
 #[test]
 fn fixtures_and_seed() {
     let fixture: Value = serde_json::from_str(include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/grants/tests/fixtures/grants.json"
+        env!("RUST_TREE"),
+        "/grants/tests/fixtures/grants.json"
     )))
     .unwrap();
     for entry in fixture.as_array().unwrap() {

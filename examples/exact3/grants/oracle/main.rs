@@ -1,4 +1,4 @@
-include!(concat!(env!("LANE_ROOT"), "/scratch/native/grants.rs"));
+include!(concat!(env!("GR_WORK"), "/native/grants.rs"));
 use exact_grants as reference;
 fn bench() {
     use std::hint::black_box;
