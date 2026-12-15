@@ -35,3 +35,9 @@ the full stream. A separate full-size comparison guards the seams.
 K owns the checked packed representation. The adapter uses the original
 field declarations as trusted value transport. Structural and semantic
 file checks run inside K before any returned bytes are unpacked.
+
+[observed] The first 54 source edits all built with Lean and failed
+the vector comparison. They include off-by-one limits, changed tags,
+changed framing, omitted refusals, swapped stage logic and
+incorrect ordering, hashing and callback behavior. Scratch overlays
+replacing the Rust bodies passed the 23 crate tests and 16 bake tests.
