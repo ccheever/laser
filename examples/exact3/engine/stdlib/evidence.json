@@ -1,0 +1,49 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Darwin 27.0.0 arm64",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "modules": {
+        "stdlib": {
+          "native64": {
+            "approved": 552,
+            "residual": 182
+          },
+          "wasm32": {
+            "approved": 552,
+            "residual": 182
+          },
+          "tests": 23,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 23
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash $driver/record.sh stdlib",
+        "laser test --target=native64 --json",
+        "node $driver/wasm.js",
+        "bash $driver/compare.sh stdlib",
+        "python3 $driver/mutate.py stdlib"
+      ],
+      "vectors": 166,
+      "sha256": "d753a856f8b743bf5232a8842db893c9e7db567fb8e1b746fa774ee715fefdd4",
+      "mutations": 18,
+      "native": [
+        "1112064 scalar space checks and both full case maps matched",
+        "20000 seeded rows of 13 numeric, text and calendar comparisons matched"
+      ]
+    }
+  }
+}
