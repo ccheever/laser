@@ -21,3 +21,5 @@ fence.lsrk	reason[1]=epoch	reason[1]=0
 work.lsrk	if width==name.len and grants.eq_at(pos, name)	if width==name.len or grants.eq_at(pos, name)
 refresh.lsrk	if held and (not present or busy)	if held and (not present and busy)
 sign_in.lsrk	if record: return 1	if record: return 2
+door.lsrk	if last==9:	if last==19:
+door.lsrk	stamp[2]=stamp[1]	stamp[2]=value
