@@ -328,3 +328,20 @@ descriptors, then one more, without allocating that many. The counter
 checks charge one comparison and shift at u64::MAX minus one, then
 reject another charge without losing either entry. These assertions
 extend the same two fixture cases and run in the focused mutation join.
+
+## Integrated controls
+
+The pinned run passed 887 core cases with 19 ignored and 261 session
+cases with none ignored. All 56 targeted faults failed the K checks.
+The check also ran the original assertions with each of 18 generated
+bindings skipped in isolation. All 16 core and both session controls
+failed as required. Skipping hint validation charged 2,016 lookup steps
+at 1,000 entities. Skipping birth selection charged 1,016. Both violate
+the stock one-step-per-entity bound. This establishes reliance on each
+forwarding entry within the mixed implementation. It does not establish
+a general type producer for either partial source.
+
+The final name-work scan rejected 40 of 40 mutations including the
+new threshold assertions. The generated group ledger accepted the
+receipt and contained exactly one row for each of the eleven paths.
+The lead remains responsible for publishing the combined receipt.
