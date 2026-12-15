@@ -1,23 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/flex/examples/share_edges.rs,100,example,untouched,0,,frame group. Rust owns the file.
 layout/flex/src/alignment.rs,133,src,complete,3,core/alignment.lsrk,All packing decisions and logical share offsets.
 layout/flex/src/distribution.rs,404,src,complete,3,core/distribution.lsrk shared.lsrk,CSS factors and resumable resolution with per-credit failure.
-layout/flex/src/fast_path.rs,353,src,untouched,0,,fast group. Rust owns the file.
 layout/flex/src/geometry.rs,493,src,complete,3,core/geometry.lsrk core/lengths.lsrk core/metrics.lsrk core/style.lsrk,K sizing placement and source order. Frame lends storage on K request and adapter projects input views.
-layout/flex/src/intrinsic.rs,338,src,untouched,0,,measure group. Rust owns the file.
-layout/flex/src/item.rs,1037,src,untouched,0,,item group. Rust owns the file.
-layout/flex/src/item_tests.rs,35,test,untouched,0,,item group. Rust owns the file.
-layout/flex/src/layout.rs,1451,src,untouched,0,,layout group. Rust owns the file.
-layout/flex/src/layout/cold.rs,613,src,untouched,0,,layout group. Rust owns the file.
-layout/flex/src/lib.rs,287,src,untouched,0,,frame group. Rust owns the file.
-layout/flex/src/resume.rs,222,src,untouched,0,,layout group. Rust owns the file.
-layout/flex/src/simple_inline.rs,1467,src,untouched,0,,simple group. Rust owns the file.
-layout/flex/src/simple_inline/abs.rs,619,src,untouched,0,,support group. Rust owns the file.
-layout/flex/src/simple_inline/patch.rs,1469,src,untouched,0,,patch group. Rust owns the file.
-layout/flex/src/simple_inline/support.rs,1237,src,untouched,0,,support group. Rust owns the file.
-layout/flex/tests/fast_path_equal.rs,1028,test,untouched,0,,fast group. Rust owns the file.
-layout/flex/tests/flex_parity.rs,1273,test,untouched,0,,frame group. Rust owns the file.
-layout/flex/tests/share_edges.rs,57,test,untouched,0,,frame group. Rust owns the file.
-layout/flex/tests/support/captures.rs,124,test,untouched,0,,layout group. Rust owns the file.
-layout/flex/tests/support/mod.rs,70,test,untouched,0,,frame group. Rust owns the file.
-layout/flex/tests/support/questions.rs,728,test,untouched,0,,measure group. Rust owns the file.
