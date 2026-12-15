@@ -71,7 +71,17 @@ def harness(bench=False):
         pre='\n'.join(line for line in pre.splitlines() if not line.endswith(('mod facts;', 'mod deps;', 'mod host_pack;', 'mod activities;')))+'\n'
         (work/'harvest.rs').write_text(pre+(oracle/'bench.rs').read_text())
     module=(src/'bake/mod.rs').read_text()
-    for k,path in [('bake',src/'bake/mod.rs'),('bake_lint',src/'bake_lint.rs'),('lint_loan',oracle/'adapter/lint_loan.rs')]:
+    # Expose private state to a read-only probe in a scratch copy.
+    staging=work/'bake'
+    shutil.copytree(src/'bake',staging,dirs_exist_ok=True)
+    with (staging/'tree.rs').open('a') as f: f.write((oracle/'probe_tree.rs').read_text())
+    with (staging/'mod.rs').open('a') as f:
+        f.write('\npub fn probe_tree(p:&Plan,s:&BakedSession)->Vec<u8>{tree::probe(&TreeBuilder::new(p,&s.eval))}\n')
+    pre+=f'#[path="{oracle}/adapter/tree_loan.rs"] mod tree_loan;\n'
+    for name,prefix in [('DEFAULT_APP','let default_src = '),('FRAMED_APP','let framed_src = '),('PERCENT','fn bake_keeps_the_authored_percentage')]:
+        case=module.split(prefix)[1].split('r#"')[1].split('"#')[0]
+        pre+='const '+name+':&str=r#"'+case+'"#;\n'
+    for k,path in [('bake',staging/'mod.rs'),('bake_lint',src/'bake_lint.rs'),('lint_loan',oracle/'adapter/lint_loan.rs')]:
         pre+=f'#[path="{path}"] mod {k};\n'
     lint=(tests/'lint.rs').read_text()
     scroll=lint.split('fn bake_refuses_a_scroll_that_only_a_row_could_have_bounded_and_did_not')[1]
@@ -109,7 +119,7 @@ def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,s,ans=line.split('\t')
-        name={'lint':'lint_at','facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
+        name={'tree':'tree_builder_new','lint':'lint_at','facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
         n=len(ans)//2
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
@@ -145,7 +155,7 @@ def main():
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        groups={"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     print(ev['vectors'])

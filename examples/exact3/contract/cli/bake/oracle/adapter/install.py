@@ -55,3 +55,7 @@ shutil.copyfile(here/'lint_loan.rs',src/'lint_loan.rs')
 shutil.copyfile(here/'lint.rs',src/'bake_lint.rs')
 with (src/'lib.rs').open('a') as f:
     f.write('mod lint_loan;\n')
+shutil.copyfile(here/'tree_loan.rs',src/'tree_loan.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod tree_loan;\n')
+replace('bake/tree.rs','    pub(super) fn new(', '    fn alloc(', (here/'tree.rs').read_text())

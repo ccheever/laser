@@ -74,6 +74,7 @@ fn main() {
     flow_edges();
     fact_cases();
     lint_cases();
+    tree_cases();
 }
 
 fn activity_cases() {
@@ -282,7 +283,7 @@ const LINT_VIEWPORT:(f32,f32)=(390.,844.);
 fn lint_cases(){
     for s in [SCROLL, BOUNDED, HORIZONTAL,HIDDEN, &HIDDEN.replace("    column\n","    column display=\"none\"\n").replace("display=\"none\" aria-","aria-"),
         &press("width=0 height=0"), &press("flex-basis=0"), &press("flex-grow=0"), &press("width=40 height=40"),
-        &press("height=0").replace(" testId=\"go\"",""), &press("width=0 height=0").replace("button press","button press").replace("aria-label=\"Go\"","aria-label=\"Go\"\n        canvas width=80 height=80")] {
+        &press("height=0").replace(" testId=\"go\"",""), &press("width=0 height=0").replace("aria-label=\"Go\"","aria-label=\"Go\"\n        canvas width=80 height=80")] {
         for answered in [false,true] {
             let p=compile(s);
             let mut runner=bake::BakedSession::boot(p,NoData,Default::default()).unwrap();
@@ -299,6 +300,29 @@ fn lint_cases(){
                 e=>panic!("{e:?}")
             }
             vector("lint",&lint_loan::pack(&runner,vp,answered),&answer);
+        }
+    }
+}
+
+fn tree_cases(){
+    for p in [compile(DEFAULT_APP),contract::compile_at_tier(FRAMED_APP,contract::ComponentTier::Frames).unwrap(),
+              compile(SCROLL),compile(RELEASE),compile(REFRESH),compile(PERCENT),compile(DEMAND)] {
+        let session=bake::BakedSession::boot(compile("component A\n  view\n    text \"root\"\n"),NoData,Default::default()).unwrap();
+        let mut varied=p;
+        for i in 0..3 {
+            if i==1 {
+                for n in varied.nodes.to_mut() {n.order=0;}
+                for r in &mut varied.regions {r.order=0;}
+            }
+            if i==2 {
+                let mut seed=125u32;
+                for n in varied.nodes.to_mut() {
+                    seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                    n.order=seed%9;
+                }
+                if let Some(first)=varied.regions.first().cloned() {varied.regions.push(first);}
+            }
+            vector("tree",&tree_loan::pack(&varied),&bake::probe_tree(&varied,&session));
         }
     }
 }

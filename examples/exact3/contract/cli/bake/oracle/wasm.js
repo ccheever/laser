@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -85,3 +85,48 @@ assert.equal(Number(data.getBigInt64(start,true)),failure.length)
 assert.deepEqual(Buffer.from(w.memory.buffer,message+8,failure.length),failure)
 const lint=Buffer.from(vectors.find(x=>x.startsWith("lint\t")).split("\t")[1],"hex")
 for(let n=0;n<16+88*lint.readUInt32LE(12);n++) malformed("lint_at",lint.subarray(0,n))
+const surface=Buffer.from(vectors.find(x=>x.startsWith("facts\t")&&x.includes(Buffer.from("exactSurface").toString("hex"))).split("\t")[1],"hex")
+function fact(b,cap,expected){
+  pos=start+8
+  const p=slice(b),d=slice(Buffer.alloc(cap))
+  assert.equal(w.laser_cli_host_fact_answer(p,d,start),0)
+  assert.equal(Number(data.getBigInt64(start,true)),expected)
+}
+fact(surface,0,-1)
+for(const slot of [5,6,17]){
+  const off=surface.readUInt32LE(slot*4)
+  for(const [a,v] of [[slot*4,surface.length],[off,0xffffffff]]) {
+    const b=Buffer.from(surface)
+    b.writeUInt32LE(v,a)
+    malformed("host_fact_answer",b)
+  }
+}
+const args=surface.readUInt32LE(20)
+const codeSize=surface.readUInt32LE(surface.readUInt32LE(68))
+for(const offset of [args+4,args+8,surface.readUInt32LE(16)+12]){
+  const b=Buffer.from(surface)
+  b.writeUInt32LE(offset===args+4 ? codeSize+1 : offset===args+8 ? 0xffffffff : b.readUInt32LE(args),offset)
+  malformed("host_fact_answer",b)
+}
+for(const shift of [0,4]) {
+  const b=Buffer.concat([surface,Buffer.alloc(shift,32)])
+  b.writeUInt32LE(codeSize,args+4)
+  b.writeUInt32LE(0,args+8)
+  const n=1+Buffer.byteLength("exactSurface takes exactly one string-literal surface name")
+  fact(b,200,n)
+}
+const exact=Buffer.concat([surface,Buffer.alloc(4)])
+exact.writeUInt32LE(surface.length,24)
+fact(exact,200,Number(Buffer.from(vectors.find(x=>x.startsWith("facts\t")&&x.includes(Buffer.from("exactSurface").toString("hex"))).split("\t")[2],"hex").length))
+const index=Buffer.from(vectors.find(x=>x.startsWith("tree\t")).split("\t")[1],"hex")
+for(let n=0;n<index.length;n++) malformed("tree_builder_new",index.subarray(0,n))
+for(const offset of [0,4,8,12,16]){
+  const b=Buffer.from(index)
+  b.writeUInt32LE(0xffffffff,offset)
+  malformed("tree_builder_new",b)
+}
+for(const field of [72,76,80,84]){
+  const b=Buffer.from(lint)
+  b.writeUInt32LE(0xfffffffe,16+field)
+  malformed("lint_at",b)
+}

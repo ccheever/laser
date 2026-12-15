@@ -73,3 +73,10 @@ It renders the diagnostic, including ties-to-even decimal formatting.
 The adapter still schedules root layouts in Rust. 22 lint traces include
 the crate's unbounded, bounded and horizontal scroll examples, controls,
 hidden ancestors and canvas descendants with both answer policies.
+
+Tree construction starts with stable mergesort over the four mixed
+child tables, preserving insertion order for equal keys. K builds
+the per-parent each index and the ordered slot lists. The private
+probe reads Rust's actual maps, sorting only the unordered map keys
+for comparison. The 21 cases include matching authored orders,
+scrambled orders, duplicate regions and the in-module framed source.
