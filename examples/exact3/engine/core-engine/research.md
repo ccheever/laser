@@ -1230,3 +1230,22 @@ here for comparison if selected again.
   zero, leaving the result and all words unchanged.
 * When the previous and current pending counts are equal, removing
   zero returns success with no write visible to the caller.
+
+## Calls outside the event queue
+
+[observed] The [method probe](engine/oracle/direct.rs) uses the original
+delivery, resize and deadline methods. It compares 60 standard and 40
+bare calls with the generated bridge and the K requests. The tape
+records the fence call before both kinds of delivery. Recorded resize
+preserves the original verdict even when it is idle. Ordinary resize
+maps idle to accepted. Both arrival extremes and the sign bit of a
+negative zero clock reading cross the bridge unchanged.
+
+[observed] The [retirement probe](engine/oracle/retire.rs) uses the
+original viewport combiner. A session can relinquish its layout
+before the old queue is ready. The queued work is then polled in
+order after the session is dropped. In 128 scenarios the probe
+observed 400 retirement calls. Each scenario includes one more
+call after completion. The Rust closures still supply the underlying
+layout work. The probe compares transfers, callback order and the
+presence of a pending queue at every return.

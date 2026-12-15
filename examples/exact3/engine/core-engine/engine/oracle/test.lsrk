@@ -548,6 +548,12 @@ fn test_ce_session_limits() -> bool:
 	if ce_session_append(edit log:log.as_mut_slice().take_mut(1),turn:7,tag:3,payload:wake.as_slice())!=10: return false
 	if ce_session_append(edit log:log.as_mut_slice(),turn:7,tag:4,payload:wake.as_slice())!=SC_NONE: return false
 	if log[0]!=0: return false
+	// The header itself occupies a word. It cannot describe log.len
+	// committed words, even at a cursor claiming to be at the end.
+	log[0]=12
+	row[0]=99
+	if ce_session_next(log:log.as_slice(),cursor:12,edit row:row.as_mut_slice())!=SC_NONE: return false
+	if row[0]!=99: return false
 	log[0]=1
 	if ce_session_next(log:log.as_slice(),cursor:0,edit row:row.as_mut_slice())!=SC_NONE: return false
 	log[0]=9

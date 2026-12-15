@@ -783,3 +783,14 @@ changes each in queue and launch. Session rejected 39 of 40. Changing
 the header check from >= to > allowed an impossible full-length payload
 to appear exhausted. A new equality test uses the same invalid cursor
 and verifies the output loan is untouched.
+
+## Direct calls and layout teardown
+
+The [direct comparison](engine/oracle/direct-comparison.json) matched
+100 method calls across standard and bare builds and 128 layout
+retirement scenarios with 400 polls. The joined engine slice built
+with 404 approvals and 361 residuals on both targets. All 52 tests
+passed on each native arm and Wasm. All 12 targeted changes failed,
+including the session header equality fault. The older 3094322dc
+revision sample also rejected all 40 sampled changes. Full integration
+of the direct-call bridge is pending.
