@@ -156,7 +156,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | color/css.rs | `parse` | `motion_color_css_parse` | value holder |
 | color/css.rs | `parse_exact` | `motion_color_css_parse_exact` | value holder |
 | color/css.rs | `link_wide` | `motion_color_css_link_wide` | value holder |
-| easing.rs | `easing` | `easing.lsrk` | static |
+| easing.rs | `easing` | `foundation/easing.lsrk` | static |
 | easing.rs | `StepPosition` | `MotionStepPosition` | curve holder |
 | easing.rs | `StepPosition::JumpStart` | `MotionStepPosition.JumpStart` | curve holder |
 | easing.rs | `StepPosition::JumpEnd` | `MotionStepPosition.JumpEnd` | curve holder |
@@ -822,7 +822,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | lib.rs | `Transitions ← transition::Transitions` | `MotionTransitions` | declaration holder |
 | lib.rs | `MAX_TRANSITIONS ← transition::MAX_TRANSITIONS` | `MOTION_TRANSITION_MAX_TRANSITIONS` | static |
 | lib.rs | `VelocityTracker ← velocity::VelocityTracker` | `MotionVelocityTracker` | tracker |
-| math.rs | `math` | `math.lsrk` | static |
+| math.rs | `math` | `foundation/math.lsrk` | static |
 | math.rs | `LIBM_PINNED_VERSION` | `MOTION_MATH_LIBM_PINNED_VERSION` | static |
 | math.rs | `exp` | `motion_math_exp` | caller |
 | math.rs | `expm1` | `motion_math_expm1` | caller |
@@ -1019,14 +1019,14 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | uikit.rs | `core_animation_settle` | `motion_uikit_core_animation_settle` | spring caller |
 | uikit.rs | `critical_settle` | `motion_uikit_critical_settle` | spring caller |
 | uikit.rs | `sample` | `motion_uikit_sample` | spring caller |
-| velocity.rs | `velocity` | `velocity.lsrk` | static |
+| velocity.rs | `velocity` | `foundation/velocity.lsrk` | static |
 | velocity.rs | `WINDOW` | `MOTION_VELOCITY_WINDOW` | static |
 | velocity.rs | `VelocityTracker` | `MotionVelocityTracker` | tracker |
 | velocity.rs | `VelocityTracker::new` | `motion_velocity_tracker_new` | tracker |
 | velocity.rs | `VelocityTracker::reset` | `motion_velocity_tracker_reset` | tracker |
 | velocity.rs | `VelocityTracker::push` | `motion_velocity_tracker_push` | tracker |
 | velocity.rs | `VelocityTracker::estimate` | `motion_velocity_tracker_estimate` | tracker |
-| word.rs | `word` | `word.lsrk` | static |
+| word.rs | `word` | `foundation/word.lsrk` | static |
 | word.rs | `is_number ← exact_num::is_css_number` | `motion_word_is_number` | input borrow |
 | word.rs | `number` | `motion_word_number` | input borrow |
 | word.rs | `strip_unit` | `motion_word_strip_unit` | input borrow |

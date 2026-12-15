@@ -36,10 +36,10 @@ vendor/color/conversions.lsrk
 types.lsrk
 wasm_runtime.lsrk
 engine_index.lsrk
-velocity.lsrk
-word.lsrk
-easing.lsrk
-math.lsrk
+foundation/velocity.lsrk
+foundation/word.lsrk
+foundation/easing.lsrk
+foundation/math.lsrk
 spring.lsrk
 uikit.lsrk
 property.lsrk
