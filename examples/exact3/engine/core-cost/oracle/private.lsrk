@@ -538,3 +538,13 @@ pub fn test_cc_delta_pairs() -> bool:
 	if cc_deltas(names:, ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
 	e[1]=0
 	return cc_deltas(names:, ends: e.as_slice(), before: a.as_slice(), after: b.as_slice(), edit dst: d.as_mut_slice())==EC_SHORT
+
+pub fn test_cc_collision() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 4]=fixed_new()
+	var slots: FixedArray[u64, 4]=fixed_new()
+	ids[0]=3
+	ids[1]=7
+	ids[2]=3
+	ids[3]=7
+	return cc_changed(ids: ids.as_slice(), edit slots: slots.as_mut_slice())==2
