@@ -35,7 +35,9 @@ impl Wire for Span {
         d.spans.insert(id,*self);
         id
     }
-    fn apply(&mut self,_:&Store,_:u32){}
+    fn apply(&mut self,d:&Store,id:u32){
+        *self=Span{line:d.field(id,0),col:d.field(id,1),end_col:d.field(id,2),source_id:d.field(id,3),expression:std::num::NonZeroU32::new(d.field(id,4))};
+    }
 }
 impl Wire for String {
     fn pack(&self,d:&mut Store)->u32{d.word(self)}

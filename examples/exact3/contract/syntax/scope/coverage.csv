@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/syntax/src/clock.rs,220,src,partial,2,scope/clock.lsrk,Keyword and visibility decision only
-contract/syntax/src/notfound.rs,168,src,untouched,0,,Route synthesis
-contract/syntax/src/scope.rs,1498,src,partial,1,scope/agenda.lsrk scope/names.lsrk scope/summary.lsrk,Collectors and resolution primitives
+contract/syntax/src/notfound.rs,168,src,partial,1,scope/notfound.lsrk,Arena walk and parser request awaiting replay
+contract/syntax/src/scope.rs,1498,src,partial,1,scope/agenda.lsrk scope/names.lsrk scope/summary.lsrk,Rewriter integrated awaiting differential
 contract/syntax/src/scope/motion.rs,155,src,partial,1,scope/motion.lsrk scope/slots.lsrk,Verified role sets awaiting differential
 contract/syntax/src/scope/summary.rs,542,src,partial,1,scope/agenda.lsrk scope/summary.lsrk scope/common.lsrk,Verified collector awaiting full differential

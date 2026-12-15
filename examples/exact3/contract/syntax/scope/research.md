@@ -25,3 +25,10 @@ The unchanged motion dependencies are in vendor/motion. oracle/vendor.py
 selects the private definitions needed by Slots::take, fill and is_easing.
 The syntax join cannot include the other motion operations because they
 depend on the motion engine, its ABI exports and its own module graph.
+
+The first differential of 13,086 File values disagreed on two inputs.
+At input 11548, offset 1359, Rust summary.called started with "Note"
+and the K result also included "FolderItem". Input 11549 had the same
+difference. The legacy call collector includes inline data initializers
+but summary.rs omits them. The K agenda now skips DataDecl only in
+summary mode. Both cases stay in the harvested comparison.

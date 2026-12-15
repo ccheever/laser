@@ -110,6 +110,8 @@ pub fn cs_resolve_clock_timelines(file: u32, own: bool, table: Slice[u32], edit 
     let attrs=cs_sc_get(id:s,n:3,rows:,cells:)
     if not cs_clock_attrs(list:attrs,style:name,file:,own:,table:,bound:,edit rows:,edit cells:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
     if p.status!=0: return cs_sc_finish(p:,edit meta:)
+  if own and cs_walk_len(id:cs_sc_get(id:file,n:13,rows:,cells:),ranges:)==0: return cs_sc_finish(p:,edit meta:)
+  if not own and table.len==0: return cs_sc_finish(p:,edit meta:)
   let comps=cs_sc_get(id:file,n:26,rows:,cells:)
   for i in 0..<cs_walk_len(id:comps,ranges:):
     let c=cs_sc_item(list:comps,n:i,ranges:,edges:)

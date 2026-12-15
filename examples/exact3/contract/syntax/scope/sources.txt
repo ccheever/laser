@@ -5,3 +5,6 @@ summary.lsrk
 agenda.lsrk
 slots.lsrk
 motion.lsrk
+animation.lsrk
+scope.lsrk
+notfound.lsrk

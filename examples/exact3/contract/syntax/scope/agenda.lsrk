@@ -262,7 +262,7 @@ fn cs_sc_vnext(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob],
       if not cs_sc_queue(edit jobs:,op:30,id:s,aux:0): return false
     else:
       if not cs_sc_queue(edit jobs:,op:31,id:s,aux:0): return false
-  else if kind==87:
+  else if kind==87 and mode!=0:
     if not cs_sc_queue(edit jobs:,op:21,id:s,aux:cs_sc_get(id:id,n:4,rows:,cells:)): return false
     if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
     if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
@@ -408,7 +408,7 @@ fn cs_sc_attr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], 
   if job.op==CS_SC_PAGES:
     if t==10 and cs_sc_word(id:a,ranges:,buf:,word:b"pages"):
       let name=cs_sc_get(id:e,n:0,rows:,cells:)
-      if not cs_sc_has(ns:1,key:name,table:,ranges:,buf:) and not cs_sc_has(ns:19,key:name,table:,ranges:,buf:) and (mode==2 or not cs_sc_declared(root:,key:name,rows:,cells:,ranges:,edges:,buf:)):
+      if not cs_sc_has(ns:1,key:name,table:,ranges:,buf:) and job.aux==0 and (mode==2 or not cs_sc_declared(root:,key:name,rows:,cells:,ranges:,edges:,buf:)):
         let slot=cs_walk_start(id:e,rows:)
         if not cs_sc_queue(edit jobs:,op:CS_SC_PLACEHOLDER,id:slot,aux:0): return false
         if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:e,n:1,rows:,cells:),aux:0,ranges:,edges:): return false

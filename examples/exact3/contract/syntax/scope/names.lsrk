@@ -68,13 +68,13 @@ fn cs_sc_named(key,span: u32,table: Slice[u32],edit ranges: Slice[u32],edit buf:
     if msg==CS_NONE or not cs_sc_event(edit p:,edit log:,op:12,a:msg,b:span,c:0): p.status=CS_NONE
   return CS_NONE
 
-fn cs_sc_call(key,span: u32, bound: Arena[u64], table,ranges: Slice[u32], buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
+fn cs_sc_call(key,span: u32, roster: bool, bound: Arena[u64], table,ranges: Slice[u32], buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
   let to=cs_sc_lookup(ns:1,key:,table:,ranges:,buf:)
   let local=cs_sc_local(key:,bound:,ranges:,buf:)
   if cs_sc_word(id:key,ranges:,buf:,word:b"path") and (to==CS_NONE or cs_sc_has(ns:16,key:to,table:,ranges:,buf:)): return CS_NONE
   if cs_sc_word(id:key,ranges:,buf:,word:b"formatId") or cs_scope_status(buf.tail(ranges[2*key]).take(cs_walk_len(id:key,ranges:))): return CS_NONE
   if to!=CS_NONE: return to
-  if local!=CS_NONE or cs_sc_word(id:key,ranges:,buf:,word:b"t") or cs_sc_has(ns:19,key:,table:,ranges:,buf:): return CS_NONE
+  if local!=CS_NONE or cs_sc_word(id:key,ranges:,buf:,word:b"t") or roster: return CS_NONE
   return cs_sc_resolve(kind:1,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
 
 fn cs_sc_data(key,span: u32, bound: Arena[u64], table,ranges: Slice[u32], buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:

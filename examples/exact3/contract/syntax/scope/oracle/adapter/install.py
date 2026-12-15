@@ -19,8 +19,8 @@ def include(t):
     if t.startswith(('Vec<','Box<','Option<')):return include(t.split('<',1)[1][:-1])
     return t in live
 def wire():
-    pre=(walk/'locations.rs').read_text().replace('struct Store {','struct Store {\n    bytes:Vec<u8>,\n    spans:HashMap<u32,Span>,')
-    out=['#![allow(unused_variables,dead_code,unused_imports)]\nuse crate::{ast::*,Span,ModuleDecl,PlatformWords,Sequence,SyntaxError,members::Members};', (walk/'bounds.rs').read_text(),pre,(here/'store.rs').read_text()]
+    pre=(walk/'locations.rs').read_text().replace('struct Store {','struct Store {\n    bytes:Vec<u8>,capture:bool,parsed:HashMap<u32,Node>,screens:HashMap<u32,(Node,u32,u32)>,\n    spans:HashMap<u32,Span>,')
+    out=['#![allow(unused_variables,dead_code,unused_imports,private_bounds)]\nuse crate::{ast::*,Span,ModuleDecl,PlatformWords,Sequence,SyntaxError,members::Members};', (walk/'bounds.rs').read_text(),pre,(here/'store.rs').read_text()]
     for ty,k in tuples.items():
         if k in seq:
             fs=ty[1:-1].split(', ')
@@ -61,7 +61,18 @@ def wire():
             pick=[include(t) and (k!=163 or tag==36) for f,t in fs]
             a=','.join(f+'.pack(d)' if y else 'NIL' for (f,t),y in zip(fs,pick))
             b=''.join(f'{f}.apply(d,d.field(id,{i}));' for i,((f,t),y) in enumerate(zip(fs,pick)) if y)
-            enc.append(f'{pat}=>{{let a=[{a}]; d.row({k},{tag},&a)}}')
+            keep='if d.capture {d.parsed.insert(key,self.clone());}' if k==54 else ''
+            enc.append(f'{pat}=>{{let a=[{a}]; let key=d.row({k},{tag},&a);{keep}key}}')
+            if name=='Node::Each':
+                b="""if let Some((value,old,screen))=d.screens.get(&d.field(id,5)){
+                    let mut item=value.clone();
+                    if let Node::When{otherwise,..}=&mut item{
+                        assert_eq!(d.field(*screen,3),*old);
+                        *otherwise=std::mem::take(body);
+                    }
+                    *body=vec![item];
+                    return;
+                }"""+b
             dec.append(f'{pat}=>{{{b}}}')
         modify={38:'if let Self::Action(None,s)=self {if d.tag(id)==2 {*self=Self::Named(d.string(d.field(id,0)),*s);return;}}',58:'if let Self::Ident(_,s)=self {if d.tag(id)==1 {*self=Self::Str(d.string(d.field(id,0)),*s);return;}}'}.get(k,'')
         out.append('impl Wire for '+ty+'{\n fn pack(&self,d:&mut Store)->u32{match self{\n'+',\n'.join(enc)+'}}\n fn apply(&mut self,d:&Store,id:u32){'+modify+'match self{\n'+',\n'.join(dec)+'}}\n}')
@@ -78,6 +89,9 @@ def install():
         if not file.exists():continue
         s=(root/(module+'.rs')).read_text()
         body=file.read_text()
+        if module=='scope':
+            header=s[:s.index('impl Kind')].replace('mod motion;','').replace('use motion::{literal_roles, split_top, Part};','')
+            body=header+s[s.index('/// A name another'):s.index('impl Scope')]+body
         if '#[cfg(test)]' in s:body+='\n'+s[s.index('#[cfg(test)]'):]
         (dest/(module+'.rs')).write_text(body)
         code+='\n'+(here/(module+'_bridge.rs')).read_text()
