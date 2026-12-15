@@ -12,7 +12,9 @@ def fixtures(literal):
 def flows(literal):
     code=''
     for i,line in enumerate(Path('oracle/flow.tsv').read_text().splitlines()):
-        rows,text,answer=map(bytes.fromhex,line.split('\t'))
+        *fields,length=line.split('\t')
+        rows,text,answer=map(bytes.fromhex,fields)
+        assert len(answer)==int(length)
         code+=f'''
 pub fn test_web_images_flow_{i}() -> u32:
 	var dst: FixedArray[u8,4096]=fixed_new()
