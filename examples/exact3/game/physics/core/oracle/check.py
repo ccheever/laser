@@ -120,7 +120,7 @@ print(len(e["audit_regressions"]),"audit faults rejected",flush=True)
 compile_rs("decoder",True)
 lines=run(s/"decoder").splitlines()
 counts={k:json.loads(v) for k,v in (line.split(' ',1) for line in lines[1:])}
-assert set(counts)=={"saved","impacts",*("row-"+str(i) for i in range(33))}
+assert set(counts)=={"saved","owed","impacts",*("row-"+str(i) for i in range(33))}
 assert all(sum(v)>=1_000_000 for v in counts.values())
 e["decoder"]=dict(seed=int(lines[0].split()[1]),outcomes=counts,inputs=sum(map(sum,counts.values())))
 print(e["decoder"]["inputs"],"generated decoder results",flush=True)

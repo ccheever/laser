@@ -4231,6 +4231,8 @@
     "inputs_sha256": "46e3e290b5d69275f965b34c1d00a963136799df96d5eef80ddd07c5a2050098"
   },
   "owed.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "d5ad0a5b7c22cbaa3ad070762648c94ca13cde371495bd39c5ba509ec5d68ee1",
     "command": [
       "kmutate",
       "owed.lsrk",
@@ -4249,12 +4251,12 @@
       "--out",
       "$S/mutation-audit/owed.tsv"
     ],
-    "exit": 1,
-    "output": "kmutate: owed.lsrk: 228 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: owed.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED owed.lsrk:18  `r.code!=0` -> `false`   if r.code!=0: r.code=2\n",
+    "exit": 0,
+    "output": "kmutate: owed.lsrk: 246 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: owed.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
     "rows": [
       {
         "file": "owed.lsrk",
-        "line": "8",
+        "line": "19",
         "class": "1",
         "was": "false",
         "became": "true",
@@ -4264,7 +4266,27 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "17",
+        "line": "22",
+        "class": "1",
+        "was": "saved and src[0]==PC_LAYOUT_MARK",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if saved and src[0]==PC_LAYOUT_MARK:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if saved and src[0]==PC_LAYOUT_MARK:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "28",
         "class": "1",
         "was": "!=",
         "became": "==",
@@ -4274,48 +4296,27 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "18",
+        "line": "30",
         "class": "1",
-        "was": "r.code!=0",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if r.code!=0: r.code=2"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "18",
-        "class": "1",
-        "was": "r.code!=0",
+        "was": "r.code==0",
         "became": "false",
-        "result": "SURVIVED",
-        "seconds": "1",
-        "source": "if r.code!=0: r.code=2",
-        "equivalence": "The nonempty, unmarked branch always has a byte. Invalid boolean bytes already have code 2 from gd_read."
+        "result": "refused",
+        "seconds": "2",
+        "source": "if r.code==0:"
       },
       {
         "file": "owed.lsrk",
-        "line": "22",
+        "line": "32",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if r.code==2: r.code=3"
       },
       {
         "file": "owed.lsrk",
-        "line": "22",
-        "class": "1",
-        "was": "r.code==2",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if r.code==2: r.code=3"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "23",
+        "line": "33",
         "class": "1",
         "was": "==",
         "became": "!=",
@@ -4325,7 +4326,7 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "25",
+        "line": "35",
         "class": "1",
         "was": "n>available",
         "became": "false",
@@ -4335,17 +4336,37 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "36",
+        "line": "35",
+        "class": "1",
+        "was": "n>available",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n>available:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if run==0: result.edited=n"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "46",
         "class": "1",
         "was": "r.code!=0",
-        "became": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if r.code!=0: return result"
       },
       {
         "file": "owed.lsrk",
-        "line": "38",
+        "line": "48",
         "class": "1",
         "was": "<",
         "became": "<=",
@@ -4355,17 +4376,7 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "41",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<count:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "43",
+        "line": "53",
         "class": "1",
         "was": "i>=result.edited",
         "became": "true",
@@ -4375,127 +4386,77 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "49",
+        "line": "59",
         "class": "1",
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "49",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "49",
+        "line": "59",
         "class": "1",
         "was": "not fresh and edited.len==0 and targeted.len==0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "49",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "50",
-        "class": "1",
-        "was": "9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "50",
-        "class": "1",
-        "was": "9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "52",
-        "class": "1",
-        "was": "fresh",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if fresh: dst[0]=1"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "52",
-        "class": "1",
-        "was": "fresh",
         "became": "true",
         "result": "refused",
         "seconds": "2",
-        "source": "if fresh: dst[0]=1"
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "54",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<edited.len: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(edited[i]))"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "56",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<targeted.len: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(targeted[i]))"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "63",
+        "line": "59",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
-        "source": "if not fresh and edited==0 and targeted==0: return 0"
+        "seconds": "1",
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "63",
+        "line": "59",
         "class": "1",
-        "was": "not fresh and edited==0 and targeted==0",
-        "became": "true",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "65",
+        "class": "1",
+        "was": "9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len)",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
+        "source": "if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "fresh",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if fresh: dst[0]=1"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
         "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "63",
+        "line": "78",
         "class": "1",
         "was": "and",
         "became": "or",
@@ -4505,33 +4466,23 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "72",
+        "line": "78",
         "class": "1",
-        "was": "false",
-        "became": "true",
+        "was": "not",
+        "became": "(removed)",
         "result": "refused",
         "seconds": "1",
-        "source": "var r=PcBoundary(initialised:, reopened:, invalidate: false, reopen: false, owe: false, clear: false)"
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "73",
+        "line": "78",
         "class": "1",
-        "was": "op>=2",
-        "became": "true",
+        "was": "and",
+        "became": "or",
         "result": "refused",
-        "seconds": "0",
-        "source": "if op>=2:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "73",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if op>=2:"
+        "seconds": "1",
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
         "file": "owed.lsrk",
@@ -4541,101 +4492,121 @@
         "became": "!=",
         "result": "refused",
         "seconds": "1",
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": "op>=2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if op>=2:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if op>=2:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "93",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
         "source": "if op==1:"
       },
       {
         "file": "owed.lsrk",
-        "line": "83",
+        "line": "93",
         "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not initialised and not ready:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "83",
-        "class": "1",
-        "was": "not initialised and not ready",
+        "was": "op==1",
         "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if not initialised and not ready:"
+        "source": "if op==1:"
       },
       {
         "file": "owed.lsrk",
-        "line": "83",
+        "line": "98",
         "class": "1",
         "was": "not",
         "became": "(removed)",
         "result": "refused",
         "seconds": "1",
         "source": "if not initialised and not ready:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "89",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "1",
-        "source": "r.invalidate=reopened and (fresh or not accepted)"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "89",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "0",
-        "source": "r.invalidate=reopened and (fresh or not accepted)"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "99",
-        "class": "1",
-        "was": "pc_initialised(present)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if pc_initialised(present): return 11"
       },
       {
         "file": "owed.lsrk",
         "line": "101",
         "class": "1",
-        "was": "(present&(1<<i))==0",
+        "was": "true",
         "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "if (present&(1<<i))==0: return i"
+        "source": "r.initialised=true"
       },
       {
         "file": "owed.lsrk",
-        "line": "110",
+        "line": "102",
         "class": "1",
-        "was": "and",
-        "became": "or",
+        "was": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "0",
-        "source": "return ready and reopened and not fresh"
+        "seconds": "1",
+        "source": "r.reopened=false"
       },
       {
         "file": "owed.lsrk",
-        "line": "110",
+        "line": "104",
         "class": "1",
         "was": "and",
         "became": "or",
         "result": "refused",
         "seconds": "1",
+        "source": "r.invalidate=reopened and (fresh or not accepted)"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "missing",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if missing: return 12"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "125",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
         "source": "return ready and reopened and not fresh"
       },
       {
         "file": "owed.lsrk",
-        "line": "116",
+        "line": "130",
+        "class": "1",
+        "was": "typed",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if typed: return 1"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "131",
         "class": "1",
         "was": "empty",
         "became": "true",
@@ -4645,17 +4616,45 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "116",
+        "line": "138",
         "class": "1",
-        "was": "empty",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return plan and (not saved or (src.len>0 and src[0]!=PC_LAYOUT_MARK))"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "145",
+        "class": "1",
+        "was": "changes.len!=edited.len or targets.len!=targeted.len",
         "became": "false",
         "result": "refused",
+        "seconds": "2",
+        "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "145",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "145",
+        "class": "1",
+        "was": "changes.len!=edited.len or targets.len!=targeted.len",
+        "became": "true",
+        "result": "refused",
         "seconds": "1",
-        "source": "if empty: return 0"
+        "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
       }
-    ],
-    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "inputs_sha256": "6cca2947cc35ddf8fdd11473c5681e2d0b1e43521e25c116dff4ced140cd70e5"
+    ]
   },
   "tier_sweep_paths_clamp.lsrk": {
     "command": [

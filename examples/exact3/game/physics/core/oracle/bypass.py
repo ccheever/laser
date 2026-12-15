@@ -30,6 +30,7 @@ def reject(report,wd,env,out,profile):
     for test,prefixes in [('fixed_rows',('pc_row_encode.','pc_row_decode.')),
                           ('math_operations',('pc_math.',)),('lane_operations',('pc_lanes.',)),
                           ('settings_operations',('pc_settings.',)),('direct_geometry',('pc_nearest','pc_sweep')),
+                          ('direct_owed',('pc_owed_decode','pc_owed_encode','pc_owed_copy','pc_owed_evolved','pc_read_saved')),
                           ('retained_ids',('pc_retained',))]:
         expected={api for api in required if any(api==p or (p.endswith(".") and api.startswith(p)) for p in prefixes)}
         got=set(report['entries']['calls'].get(test,[]))

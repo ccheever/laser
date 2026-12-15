@@ -96,10 +96,41 @@ pub fn test_extra_work() -> bool:
 pub fn test_extra_owed() -> bool:
 	var short: FixedArray[u8, 8]=fixed_new()
 	var counts: FixedArray[u32, 1]=fixed_new()
-	let empty=counts.as_slice().take(0)
+	var absent: FixedArray[u32, 1]=fixed_new()
+	let empty=absent.as_slice().take(0)
 	if pc_save(fresh: true, edited: empty, targeted: empty, edit dst: short.as_mut_slice())!=0xffffffff: return false
 	if short[0]!=0: return false
 	if pc_owed_space(fresh: false, edited: 0xffffffff, targeted: 0xffffffff)!=34359738369: return false
+	var dst: FixedArray[u8, 13]=fixed_new()
+	let missing=pc_owed_decode(src: b"", edit ids: counts.as_mut_slice())
+	if missing.code!=1 or missing.at!=0 or missing.pos!=0: return false
+	let bad=pc_owed_decode(src: b"\xff\x01\x00\x00\x00", edit ids: counts.as_mut_slice())
+	if bad.code!=2 or bad.pos!=1 or bad.at!=0: return false
+	if pc_owed_encode(fresh: false, edited: empty, targeted: empty, edit dst: dst.as_mut_slice())!=9: return false
+	let blank=pc_owed_decode(src: dst.as_slice(), edit ids: counts.as_mut_slice())
+	if blank.code!=0 or blank.fresh or blank.edited!=0 or blank.targeted!=0 or blank.pos!=9: return false
+	counts[0]=0xffffffff
+	if pc_owed_encode(fresh: true, edited: empty, targeted: counts.as_slice(), edit dst: dst.as_mut_slice())!=13: return false
+	counts[0]=0
+	let direct=pc_owed_decode(src: dst.as_slice(), edit ids: counts.as_mut_slice())
+	if direct.code!=0 or not direct.fresh or direct.edited!=0 or direct.targeted!=1 or direct.pos!=13 or counts[0]!=0xffffffff: return false
+	if pc_owed_evolved(plan: false, saved: false, src: b""): return false
+	if pc_owed_evolved(plan: false, saved: true, src: b"\x01"): return false
+	if not pc_owed_evolved(plan: true, saved: false, src: b""): return false
+	if not pc_owed_evolved(plan: true, saved: true, src: b"\x01"): return false
+	if pc_owed_evolved(plan: true, saved: true, src: b""): return false
+	if pc_owed_evolved(plan: true, saved: true, src: b"\xff"): return false
+	var edits: FixedArray[u32, 2]=fixed_new()
+	var copied: FixedArray[u32, 2]=fixed_new()
+	var targets: FixedArray[u32, 1]=fixed_new()
+	edits[0]=333
+	edits[1]=77
+	if pc_owed_copy(fresh: true, edited: edits.as_slice(), targeted: counts.as_slice(), edit changes: copied.as_mut_slice(), edit targets: targets.as_mut_slice().take_mut(0)).code!=5: return false
+	if pc_owed_copy(fresh: true, edited: edits.as_slice(), targeted: counts.as_slice(), edit changes: copied.as_mut_slice().take_mut(1), edit targets: targets.as_mut_slice()).code!=5: return false
+	if copied[0]!=0 or targets[0]!=0: return false
+	let copy=pc_owed_copy(fresh: true, edited: edits.as_slice(), targeted: counts.as_slice(), edit changes: copied.as_mut_slice(), edit targets: targets.as_mut_slice())
+	if copy.code!=0 or not copy.fresh or copy.edited!=2 or copy.targeted!=1: return false
+	if copied[0]!=333 or copied[1]!=77 or targets[0]!=0xffffffff: return false
 	if not pc_boundary_checks(): return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 1, targeted: 0)!=36: return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 0, targeted: 0)!=0: return false
