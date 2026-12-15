@@ -608,3 +608,26 @@ pub fn test_co_revision_flags() -> bool:
 	if co_columns(plan: 1,seeds: 1024,offsets: false)!=0: return false
 	if co_seed(bits: 1,index: 32,add: true)!=0: return false
 	return co_seed(bits: 7,index: 1,add: false)==2
+
+pub fn test_co_separating_tie() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,17]=fixed_new()
+	var m: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	a[1]=0x3ff0000000000000
+	b[1]=a[1]
+	b[2]=0x3fffffffff800000
+	m[0]=0xc00ffff000400040
+	if co_pair(a: a.as_slice(),b: b.as_slice(),m: m.as_slice(),seeds: 0,steps: 64,op: 1,edit dst: dst.as_mut_slice())!=0: return false
+	b[2]=b[2]-1
+	return co_pair(a: a.as_slice(),b: b.as_slice(),m: m.as_slice(),seeds: 0,steps: 64,op: 1,edit dst: dst.as_mut_slice())==1
+
+pub fn test_co_pair_output_size() -> bool:
+	var row: FixedArray[u64,17]=fixed_new()
+	var m: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,9]=fixed_new()
+	var short: FixedArray[u64,7]=fixed_new()
+	var exact: FixedArray[u64,8]=fixed_new()
+	if co_pair(a: row.as_slice(),b: row.as_slice(),m: m.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: short.as_mut_slice())!=319: return false
+	if co_pair(a: row.as_slice(),b: row.as_slice(),m: m.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: dst.as_mut_slice())!=319: return false
+	return co_pair(a: row.as_slice(),b: row.as_slice(),m: m.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: exact.as_mut_slice())==1
