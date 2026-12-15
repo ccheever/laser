@@ -285,3 +285,22 @@ including both positions on line 131. Of the 32 samples, 30 were
 refused and none timed out. The [survivors](mutation-survivors.tsv)
 affect the unreachable zero end of a decimal write and an input
 capacity test whose second condition rejects the equality case.
+
+## Archive result
+
+The default `./check.sh` completed in one invocation from a Git archive
+of eeb70c83b on Linux x86-64 in a directory with a space in its name.
+The lists and SHA-256 digests of all 40 group files matched before and
+after. The test suffixes in both modules, the region test, 20 lower
+test files and 62 origin files matched the pinned Rust tree. The check
+left existing evidence untouched. The new [run record](evidence.json)
+was copied from scratch after completion. macOS arm64 was unavailable.
+
+The seeded reference run compared one million text cases, including
+338,118 written origins. An additional one-byte check rejected 31,232
+invalid UTF-8 samples. One million bytecode cases gave 316,308 accepted
+programs and 683,692 omissions. The full run matched all fixed vectors
+and ten compiled outputs. It refused all 25 bypasses and passed 387
+integrated tests, including the three operand limits and both model
+tests. The 119 earlier supplemental CLI failures remain outside that
+count.
