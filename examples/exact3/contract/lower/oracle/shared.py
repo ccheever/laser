@@ -1,0 +1,30 @@
+"""Compile each shared service as a sibling of its consumer on both targets."""
+import hashlib
+import re
+import shutil
+
+
+def shared_checks(run, src, work, laser):
+    folder=src/'shared'
+    for path in folder.glob('*.lsrk'):
+        shutil.copyfile(path,work/path.name)
+    results={}
+    for path in sorted(folder.glob('*_test.lsrk')):
+        text=path.read_text()
+        names=re.findall(r'^pub fn (test_cl_\w+)\(',text,re.M)
+        assert names
+        name=path.stem.removesuffix('_test')
+        result=run(laser,'test',path.name,log=name+'_native').stdout
+        assert '3-arm parity' in result and f'{len(names)}/{len(names)} passed' in result
+        print(result.strip(),flush=True)
+        (work/'suite.lsrk').write_text(text)
+        build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
+                  *[arg for n in names for arg in ('--wasm-export','laser_'+n)],log=name+'_build').stdout
+        approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',build).groups())
+        output=run('node',src/'styles/oracle/wasm.js',str(len(names)),log=name+'_wasm').stdout
+        print(name,output.strip(),flush=True)
+        results[name]=dict(tests=names,wasm_approved=approved,wasm_residual=total-approved,
+                           sha256=hashlib.sha256((work/(name+'.lsrk')).read_bytes()).hexdigest(),
+                           tests_sha256=hashlib.sha256(text.encode()).hexdigest())
+    assert results
+    return results

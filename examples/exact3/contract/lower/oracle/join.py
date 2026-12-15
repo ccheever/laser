@@ -8,7 +8,12 @@ parts = ['identity', 'operand', 'bytes', 'error', 'warning_rank', 'style_table',
 
 def joined(path):
     lines = path.read_text().splitlines(True)
-    return ''.join(line for line in lines if not line.startswith('from '))
+    body = ''.join(line for line in lines if not line.startswith('from '))
+    # Shared arena loans stay inside the module. In the flattened build
+    # a public K helper would otherwise become a Wasm host entry.
+    if path.parent == src/'shared':
+        return body.replace('pub fn cl_occ_', 'fn cl_occ_')
+    return body
 
 
 syntax_parts = ['shared','lex/lib','lex/text','lex/grammar_table','tree/state']

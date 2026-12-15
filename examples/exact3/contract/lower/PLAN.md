@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc. The 28 directories in [GROUPS.tsv](GROUPS.tsv) partition
 186 files and 76,949 lines including tests and build code. The count follows
 the assignment's newline split. Each directory has one writer. The lead
-writes foundation, tags, styles, types.lsrk and the aggregate files at this level. Put
+writes foundation, tags, styles, shared, types.lsrk and the aggregate files at this level. Put
 each other group's source, join order, oracle, check, evidence, coverage
 rows and research in its own directory. Integrate by Rust path. Preserve the
 unmodified Rust tests. A group can start with constructed input rows when
@@ -21,7 +21,11 @@ needs the element dispatcher. Those two groups remain downstream.
 
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
-is the sole source of shared declarations. Bring layout changes to the lead.
+defines the 143 frozen projections. Update 6 additions live under
+[shared](shared), with one defining module per record and a stable
+[export list](EXPORTS.md). Published layouts stay fixed. A changed
+layout needs a new record. The flattened build keeps arena functions
+internal. The sibling tests exercise the public imports directly.
 Native and Wasm consumers import individual names on 2f0700f0, 9d7587d8, 91ed8193 and 335a4d45.
 Stage the frozen sibling in scratch and use
 `from "types.lsrk" import ClOperand`. Record arguments and results

@@ -822,3 +822,84 @@ At equal weight, lower's own service comes first. The two term rows
 waiting on local arithmetic and verification have no Rust type to move.
 The emit callback in `termination.rs` also needs a skip test. No row
 changes status from the inventory alone.
+
+## Expression occurrences on 335a4d45
+
+Use [shared/occurrences.lsrk](shared/occurrences.lsrk) and the
+[stable contracts](EXPORTS.md). Stage the file as a sibling. Use a fresh
+arena for each generation. The group ledgers count 11,064 lines across
+the 15 consumers below. This is the size of the dependency, not a
+completion claim. Only the lead-owned styles group is edited here.
+
+### expressions
+
+In `expr.rs` (1,352), import `ClOccurrence, ClInference, cl_occ_add,
+cl_occ_find, cl_occ_resolve, cl_occ_begin, cl_occ_infer, cl_occ_clear`
+from `occurrences.lsrk`. Use the index from `cl_occ_add` for the
+visit, including for repeated expansions of one source expression.
+Use the active lexical scope ID. At the reference lookup, pass the
+checked kind, target and builder type to `cl_occ_resolve`.
+
+In `compile_ternary` after compiling the condition, replace the pointer
+key and `contains_key` with `cl_occ_find` and the row's `inference`.
+Reject a missing occurrence. Only state 0 starts an outer inference.
+Use `cl_occ_begin`, feed each nested checked result to `cl_occ_infer`
+and record the outer result last. State 1 skips coercion. State 2
+passes `inferred_type` to both arm conversions. Clear the chain only
+on the outer exits at Rust lines 864, 879 and 889. Test the same
+source in two scopes, a nested failure and both early exits. The
+contract-types producer in NEEDS remains necessary for a complete row.
+
+### collections
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve` from
+`occurrences.lsrk`. In `collection.rs` (912), assign each class and
+inline attribute value its own visit before the bound and margin
+passes. Use `cl_occ_find` with the host scope in `window_margin_value`.
+In `origin.rs` (781), replace borrowed field and argument identities
+in `origin_record` and `origin_set` with visits under their write.
+Install checked field references through `cl_occ_resolve`. Preserve
+`cl_col_arguments` order and the actual span for diagnosis. The storage
+does not confer Plan admission.
+
+### graphics
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find` from `occurrences.lsrk`.
+In `svg.rs` (1,490), register the value of each keyframe attribute.
+Replace the borrowed expression in each `each_literal` and
+`check_length_choices` work item by its occurrence ID. Keep the parent
+visit when descending through a template, match or typed value. Give
+the body of a let its own binding scope. Resolve it through `cl_occ_find`
+before `length_text`. Keep the lookup budget and the actual source span.
+
+### params
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find` from `occurrences.lsrk`.
+In `motion.rs` (506), register nested expression visits in authored
+order and use their IDs when publishing sites. In `params/rewrite.rs`
+(950), replace mutable references retained across `walk` and
+`source_parts` with IDs, and check the owner scope before applying
+a staged span edit. In `var_tokens.rs` (1,013), register pre-expansion
+and carried occurrences separately. Use the original node handle
+after a successful scoped lookup in `carry_view`. Keep the original
+file alive until the edits finish.
+
+### styles
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find` from `occurrences.lsrk`.
+In `keyframes.rs` (532), `styles/fold_requests.lsrk` now builds the
+visit arena and pending list. `cl_styles_fold_next` replaces the Rust
+call stack, lookup scheduling, reuse decisions and target patches in
+`FoldGraph::build`. Supply raw projections, answer only the requested
+name, and call `cl_styles_fold_grow` on tag 2. `cl_styles_fold` consumes
+the linked graph. The old graph builder is solely an oracle fixture.
+
+For `atoms.rs` (265), `atoms/style.rs` (346), `class.rs` (437) and
+`decorations.rs` (161), assign occurrences to written and generated
+row values before checking them. Keep each generated row's parent
+as its written value. Use `cl_occ_find` before storing a checked value
+or publishing a binding. In `shorthands.rs` (1,190) and `states.rs`
+(807), use a child ID for each component or choice arm, including two
+arms with the same span. In `type_tokens.rs` (322), use a visit for
+each replacement family and link it to the original token. Retain the
+source and builder generations until the last binding is published.

@@ -3,7 +3,7 @@ import re
 
 # Skip string literals and comments when finding and renaming calls.
 token = re.compile(r'b?"(?:[^"\\]|\\.)*"|//[^\n]*|\b[A-Za-z_]\w*\b')
-declaration = re.compile(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const) (\w+)', re.M)
+declaration = re.compile(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|sum|record) (\w+)', re.M)
 
 
 def split(text):

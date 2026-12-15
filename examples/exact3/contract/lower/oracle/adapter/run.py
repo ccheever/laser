@@ -308,7 +308,7 @@ assert checks["class"] and {"class_select","class_split","class_projection","fou
 assert {"cl_styles_class_store","cl_styles_class_read","cl_styles_class_index",
         "cl_styles_class_publish"} <= set(checks["class"]["bindings_called"])
 checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
-assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow","computed_link","computed_reuse","computed_grow"} <= set(checks["limits"]["tag_traces"])
+assert checks["limits"] and {"fold","fold_next","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow","computed_link","computed_reuse","computed_grow"} <= set(checks["limits"]["tag_traces"])
 checks["media"]=suite("media","lower_adapter_media_probe",binary=binary)
 assert checks["media"] and {"cl_media_literal","cl_values_prop_syntax"} <= set(checks["media"]["bindings_called"])
 graphics_inputs=adapter.parents[1]/"graphics/oracle/tags.tsv"

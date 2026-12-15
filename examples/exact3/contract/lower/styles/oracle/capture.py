@@ -209,7 +209,7 @@ def prepare(work):
     shutil.copyfile(here/'state_choice_cases.rs',work/'state_choice_cases.rs')
     (work/'budget.rs').write_text(section('keyframes','use contract_syntax::{Expr, FnDecl, TemplatePart};', '/// A colour keyframe'))
     shutil.copyfile(here/'math_cases.rs',work/'math_cases.rs')
-    shutil.copyfile(here/'adapter/fold_graph.rs',work/'fold_graph.rs')
+    shutil.copyfile(here/'reference_graph.rs',work/'fold_graph.rs')
     shutil.copyfile(here/'fold_cases.rs',work/'fold_cases.rs')
     shutil.copyfile(here/'reference_roots.rs',work/'reference_roots.rs')
     shutil.copyfile(rust.parent/'tests/support/fold_cases.rs',work/'family_inputs.rs')

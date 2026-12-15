@@ -52,6 +52,7 @@ families = {
     'state_choose': ['state_choose'],
     'state_press': ['state_press'],
     'fold_link': ['fold', 'computed'],
+    'fold_requests': ['fold'],
     'fold_budget': ['budget','budget_new','budget_message'],
     'fold_math': ['fold_math'],
     'fold_values': ['fold'],
