@@ -71,3 +71,8 @@ E0308, `expected &Rc<dyn Fn(...)>, found &Rc<{closure...}>`. The revised
 double erases the closure type on construction as the SDK does. All 43
 mutations of the K decisions were refused. Host time uses the same
 binary64 conversion as receipt callbacks.
+
+The full cause traversal sweep rejected 183 of 184 mutations. The
+[remaining branch](mutation-survivors.tsv) is redundant for a valid
+request. The explicit request tags distinguish presence observations
+from ordinary child enumeration. There were no timeouts.
