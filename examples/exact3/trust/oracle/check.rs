@@ -80,6 +80,24 @@ fn main() {
     security_edges();
     parse_cases();
     direct();
+    long_inputs();
+}
+
+// A K slice length is 32 bits, so the binding refuses an argument of 2^32
+// bytes where Rust hashes or verifies it. The adapter does not part these
+// calls (BLOCKERS.md), so this is the 4 GiB difference, reproduced.
+fn long_inputs() {
+    let long = vec![0u8; 1 << 32];
+    let mut dst = [0u8; 32];
+    assert!(matches!(
+        k::trust_sha256_bytes(&long, &mut dst),
+        Err(k::LaserError::OverflowTrap)
+    ));
+    assert!(matches!(
+        k::trust_ed25519(&[1; 32], &long, &[0; 64]),
+        Err(k::LaserError::OverflowTrap)
+    ));
+    println!("2 calls with 2^32 bytes refused by the binding where Rust answers");
 }
 
 fn primitives() {

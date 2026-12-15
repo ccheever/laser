@@ -22,7 +22,7 @@ if [ "${1:-}" = bench ]; then
   sh oracle/run.sh bench
   exit
 fi
-run_phase reference "$shared/reference.sh"
+run_phase reference ../data/crypto/oracle/reference.sh
 run_phase build oracle/run.sh
 run_phase mutate oracle/mutate.sh
 run_phase integrate oracle/integrate.sh

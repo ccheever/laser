@@ -33,13 +33,13 @@ verify_480|role: 6,group: 0|role: 6,group: 1
 ed_565|canonical=false|canonical=true
 ed_566|if (f[255]&1)!=as_u64(sig[31]>>7): return false|if false: return false
 ed_575|0..<253|1..<253
-parse_663|n>128|n>129
-verify_674|lengths[j]=0|lengths[j]=lengths[j]
-ed_560|if (f[120]&1)==|if (f[120]&1)!=
-ed_560|let _=trust_mul(edit f:,r: 105,a: 60,b: 75)|let _=trust_mul(edit f:,r: 105,a: 60,b: 60)
+parse_924|n>128|n>129
+verify_935|lengths[j]=0|lengths[j]=lengths[j]
+ed_1|if (f[120]&1)==|if (f[120]&1)!=
+ed_1|let _=trust_mul(edit f:,r: 105,a: 60,b: 75)|let _=trust_mul(edit f:,r: 105,a: 60,b: 60)
 ed_590|start: 32,n: 256|start: 32,n: 255
 ed_586|for bit in 0..<255:|for bit in 0..<254:
-verify_945|    var gap: u32=66|    var gap: u32=2
-verify_976|if size==32: return TRUST_UNKNOWN|if size==31: return TRUST_UNKNOWN
-verify_984|if size==32: return TRUST_UNKNOWN|if size==33: return TRUST_UNKNOWN
-verify_1039|  if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)<NL>  if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)|  if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)<NL>  if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+verify_1206|    var gap: u32=66|    var gap: u32=2
+verify_1237|if size==32: return TRUST_UNKNOWN|if size==31: return TRUST_UNKNOWN
+verify_1245|if size==32: return TRUST_UNKNOWN|if size==33: return TRUST_UNKNOWN
+verify_1300|  if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)<NL>  if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)|  if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)<NL>  if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
