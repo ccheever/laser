@@ -4,7 +4,7 @@ The first slice substitutes a boolean for the world table and runs the original
 wire and replace_once functions verbatim. This isolates hook identity, duplicate
 refusal, exact diagnostic text, Unicode suffixes and output capacity. It cannot
 show that the enclosing build supplied the correct enabled bit. The linked
-crate and dependent are separate gates. The text module is base 006 unchanged.
+crate and dependent are separate gates. The text module is base 007 unchanged.
 The benchmark measures enabled pagehide wiring on a fixed body, counting heap
 traffic at the Rust adapter and timing pairs with alternating order. No speed
 threshold or replacement recommendation applies.
@@ -18,7 +18,7 @@ writer uses slices only. K lost all seven time pairs on this loaded host.
 
 [observed] The previous checkout had recorded evidence for only the original
 hook. The expanded module graph now builds for native and wasm32. See
-evidence.json. The graph includes base 006 and contract URL support via
+evidence.json. The graph includes base 007 and contract URL support via
 sanitize. The origin writer normalizes compact, octal and hexadecimal IPv4
 addresses before applying the loopback rule. A separate function for the
 address reader avoids the previous Lean cutpoint failure. No language change
@@ -36,7 +36,7 @@ lane restriction on reviewers. This study extends LLP 0042 locally.
 payloads. The K projection in message.lsrk uses an explicit frame arena,
 bounds the payload depth at 64 and keeps separate cursors for command bytes
 and diagnostic paths. It borrows canonical bridge JSON and validates via
-base 006. Repeated record lookup scans the wire fields for each Contract
+base 007. Repeated record lookup scans the wire fields for each Contract
 field. The harness has 56 message vectors, including field reordering,
 64-bit integers, one optional request, invalid literals and nested failures.
 The 109-test replay also covers the selected JS assets, digest framing,
@@ -139,7 +139,7 @@ The source audit runs on the joined production module. It checks for
 duplicate declarations, i64 slices, f32 literals and large local arrays.
 The compiler checks unresolved calls. An equal-length unequal pair and a
 nonzero offset exercise variable needles. The audit also compares every
-imported base file with snapshot 006 and checks the assigned coverage
+imported base file with snapshot 007 and checks the assigned coverage
 paths against the other groups.
 
 ### Provider and world ownership

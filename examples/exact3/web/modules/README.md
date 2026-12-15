@@ -124,7 +124,7 @@ only the returned number of triples. On an error discard the entire prefix.
 Run from this directory with the environment described above. The lane
 environment supplies RUST_TREE by default through check.sh. Outside a
 lane supply both pins and all tool and scratch variables explicitly.
-The build needs the matching base snapshot 006, the shared types and
+The build needs the matching base snapshot 007, the shared types and
 sanitize. The pinned Rust checkout is only needed for oracle work.
 
 | Command | Work |

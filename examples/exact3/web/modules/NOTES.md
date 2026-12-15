@@ -17,7 +17,7 @@ for the private forwarding module used during tests.
 The shift and Lean cutpoint errors in the earlier preview assembly
 were fixed in 7fd154fac. The current join verifies on 335a4d45 with
 a u32 shift count and a u64 address. Include idna.lsrk and walk.lsrk
-in lexical order and stage ignore.lsrk from base 006. No shared type
+in lexical order and stage ignore.lsrk from base 007. No shared type
 change is needed.
 
 Keep Rust preview admission. The first eight origin cases now match,
