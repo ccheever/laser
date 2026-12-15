@@ -1,2 +1,3 @@
 file	line	was	became	reason
 tags.lsrk	69	false	true	jp_language already proved the first subtag contains two or three letters. At ext=0 and stage=0 that subtag clears pending at line 144 before any read of it.
+pack.lsrk	13	pos>dst.len	false	intl_write always tries at least one intl_put. That operation checks w.at>=dst.len before writing and reports failure, which jp_var maps to the same sentinel.
