@@ -96,3 +96,48 @@ pub fn test_lo_process_reap_grows_once() -> u32:
 	r[2]=1
 	if lo_process_reap(edit s:, edit b: grown.as_mut_slice(), r: r.as_slice())!=0 or s[15]!=61: return 7
 	return 0
+
+pub fn test_lo_process_reap_errors() -> u32:
+	facets no_gc, fuel
+	for i in 0..<6:
+		var state: FixedArray[u64,48]=fixed_new()
+		var bytes: FixedArray[u8,192]=fixed_new()
+		var reply: FixedArray[u64,6]=fixed_new()
+		let s=state.as_mut_slice()
+		var short: FixedArray[u8,16]=fixed_new()
+		let b=bytes.as_mut_slice()
+		let r=reply.as_mut_slice()
+		b[0]=1
+		b[4]=55
+		if i==0:
+			short[0]=1
+			short[4]=55
+			s[21]=5
+			s[23]=5
+			if lo_process_next_name(edit s:, edit b: short.as_mut_slice())!=0 or s[15]!=61: return 1
+		if i==1 or i==2:
+			s[4]=68
+			s[23]=12
+			s[25]=1
+			if lo_process_timeout(edit s:, edit b: short.as_mut_slice())!=1 or s[6]!=184 or s[4]!=71: return 2
+			r[2]=as_u64(i-1)
+			if lo_process_reap(edit s:, edit b:, r:)!=0: return 3
+			if i==1 and s[15]!=68: return 4
+			if i==2 and s[15]!=61: return 5
+		if i==3 or i==4:
+			s[4]=70
+			s[6]=17
+			s[28]=60
+			s[29]=5
+			s[10]=5
+			r[5]=5
+			if i==3: r[2]=1
+			if i==4: r[5]=0
+			if lo_process_reap(edit s:, edit b:, r:)!=0 or s[15]!=61: return 6
+		if i==5:
+			s[4]=60
+			s[10]=192
+			r[2]=1
+			r[5]=5
+			if lo_process_reap(edit s:, edit b:, r:)!=0 or s[15]!=0 or s[21]!=0: return 7
+	return 0
