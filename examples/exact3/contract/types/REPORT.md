@@ -1,15 +1,15 @@
 # Contract types integration
 
 **Lead, algebra, events, routes, collections, data and checks passed rung 3.**
-The first five groups together passed the type, analyzer and lower suites. Keep shipping
+The first six groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 20 | 13,345 |
-| 1 | 1 | 132 |
-| 2 | 2 | 373 |
+| 1 | 0 | 0 |
+| 2 | 3 | 505 |
 | 3 | 44 | 12,873 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -717,3 +717,35 @@ results. All 96 task tests passed on each optimized native, sanitizer,
 Pilot and Wasm build. All 38 directed faults failed. The pre-audit
 and the remaining calls group work are in progress.
 The post projection had E0502 on an index borrowed during mutation. It now saves the row offset before writing the statement count.
+
+Two sampled request capacity changes survived before the private
+probe. The call name build first reported `unexpected token in K`
+for a doubly escaped quote. With quotes corrected, `calls.function
+85 failed Lean cutpoint check` and so did caller 86. The function
+contained two constant table scans and two scope loops.
+Moving both constant scans to a shared function fixed the
+verification failure. The post audit left four changes at the
+scratch bound, eight-byte header limit and failed write path.
+New private tests cover all three.
+The long-name fixture failed with E0277 on extending a string slice vector with String references. The fixture now passes slices.
+The post build passed 913 comparisons and 154 tests per arm.
+All 53 directed edits were rejected. A Node process running
+fault51 stayed asleep for over two minutes. It was signaled
+after the failure and the whole run exited successfully. An
+independent repeat of that exact command failed with
+`AssertionError [ERR_ASSERTION]: posts vector 570`. All six
+previously surviving post and request changes failed on replay.
+The next Wasm run compared 3,805 results and the nine suppression
+probes all changed the adapted result.
+
+## Six groups through data
+
+The clean archive of 04f10db56 passed the root check on 9d7587d8.
+Each component gate passed. The combined native and Wasm builds
+approved 5,004 sites and retained 3,749 checks. All 14,079 direct
+Wasm observations passed. Both the lead and joined overlays passed
+78 type, two analyzer and 205 lower tests. The same three lower
+tests were ignored. One million URL inputs and one million literal
+inputs agreed with Rust. Suppressing any of 41 lead bindings
+changed the application observations. The seven-group run on
+378e7caff is in progress.

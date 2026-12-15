@@ -197,3 +197,11 @@ After 378e7caff, origin/port/exact3 remained at 49a000de2.
 The update 4 compiler and snapshot 006 are unchanged. No group
 arrived. Started the seven-group root check on a clean archive and
 claimed calls after checks and collections both reached rung 3.
+
+## 08:39 Pacific
+
+The clean 04f10db56 archive passed through static data. I checked
+the emitted script, coverage and nested evidence hashes against
+the root report before copying the results. The seven-group run
+on 378e7caff has passed algebra. The active calls worktree is
+separate from both root runs.
