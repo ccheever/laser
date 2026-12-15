@@ -53,3 +53,8 @@ passes through if supplied. The Darwin run was already building the CLI
 when the guidance arrived. Its Cargo runner cleared the environment
 variable and appended the flag to unfiltered parent binaries before
 the first package tests ran. The effective libtest arguments match.
+
+On Darwin arm64 the fallback in oracle/adapter/tools.py reads the
+cached npm archive by SHA-512 and checks the package metadata of
+esbuild and the Bun-cached native tsc. The scratch binaries reported
+0.28.2 and 7.0.2. Both package runners see the same directory.

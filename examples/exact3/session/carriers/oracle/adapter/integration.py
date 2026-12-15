@@ -5,6 +5,7 @@ from hashlib import sha256
 from .install import install
 from .counts import totals
 from .browser import browser
+from .tools import configure
 
 def counts(stdout,filtered=False):
     if not filtered:
@@ -27,6 +28,7 @@ def integrated(original,build,evidence):
         shutil.rmtree(workspace)
     shutil.copytree(original,workspace,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     evidence["browser"]=browser(workspace)
+    evidence["typescript"]=configure(build)
     # Restrict the hard-coded OS temporary paths used by some upstream cases.
     # Tests and fixtures remain byte-for-byte intact. Record permission failures.
     if os.environ.get("LANE_ROOT") and platform.system()=="Darwin":
