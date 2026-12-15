@@ -872,6 +872,10 @@ evidence still describes its last run. See each writer's evidence.json
 for newer individual rows. A nested crate
 such as plan/observe has its own ledger. See [LEAD-NOTES.md](LEAD-NOTES.md)
 for dependency status, reader imports and shared type decisions.
+Run `./check.sh lead` to repeat the two builds, lead and envelopes
+checks, original fixtures and lead integration separately. Its receipt
+identifies this scope and lists only those five files. It leaves the
+aggregate untouched. The default still runs all landed groups.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 

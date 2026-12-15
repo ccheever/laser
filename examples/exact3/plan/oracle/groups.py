@@ -79,7 +79,7 @@ def combine(parts):
         raise ValueError(f'joined definitions: duplicates {duplicate}, unresolved {missing}')
     return joined
 
-def checks(work):
+def checks(work,names=None):
     # Every writer now declares its reader, wire and text dependencies.
     # Keep the source and launcher bytes intact. Only the receipts change.
     shadow = work/'group-lane'
@@ -99,7 +99,15 @@ def checks(work):
         print('Checking',group,flush=True)
         before = pin.read_text().strip()
         digest = hashlib.sha256(binary.read_bytes()).hexdigest()
-        test = subprocess.run(['bash','check.sh'],cwd=check.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        child=env.copy()
+        if group=='schema':
+            # Switching a text definition between public and private can
+            # otherwise link an older object with stale public symbols.
+            key=hashlib.sha256((check.parent/'oracle/check.py').read_bytes()).hexdigest()
+            cache=Path(env['LASER_CACHE_DIR'])/'plan-schema'/key
+            cache.mkdir(parents=True,exist_ok=True)
+            child['LASER_CACHE_DIR']=str(cache)
+        test = subprocess.run(['bash','check.sh'],cwd=check.parent,env=child,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/(group+'.log')).write_text(test.stdout)
         record = dict(command='bash '+group+'/check.sh',exit=test.returncode)
         assert before==pin.read_text().strip() and digest==hashlib.sha256(binary.read_bytes()).hexdigest(),group
@@ -140,7 +148,9 @@ def checks(work):
     workers=int(env.get('PLAN_GROUP_JOBS','1'))
     if workers not in (1,2):
         raise ValueError('PLAN_GROUP_JOBS must be 1 or 2')
-    names=landed()
+    if names is None:
+        names=landed()
+    assert set(names)<=set(landed())
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return dict(zip(names,pool.map(check_group,names)))
 

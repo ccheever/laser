@@ -26,6 +26,8 @@ evidence = dict(exact3_pin=(pins/'exact3-pin').read_text().strip(),
                 host=platform.platform(), rustc=env['PLAN_TOOLCHAIN'], rungs={str(i): [] for i in range(1, 4)},
                 files={}, ok=False)
 receipt = src/'evidence.json'
+lead_only = sys.argv[1:]==['lead']
+evidence['scope']='lead and envelopes with full joined build' if lead_only else 'all landed groups'
 
 def tool_digest():
     return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
@@ -186,12 +188,14 @@ def combined():
     target.write_text(groups.combine(paths))
     run(1,'python3',oracle/'records.py',target,output='imports.log')
     imports=json.loads((work/'imports.json').read_text())
-    evidence['imports']={k:imports[k] for k in ['supported','rejected','used','check','build','page']}
-    run(1,laser,'verify','imported.lsrk','--lean','--json',output='imported.json')
-    run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a',
+    evidence['imports']={k:imports[k] for k in ['supported','rejected','used','check','build','page','page_functions','probes']}
+    run(1,laser,'verify','imported.lsrk','--target=native64','--lean','--json',output='imported.json')
+    run(1,laser,'build','imported.lsrk','--target=native64','--release','--lean','--static-lib','libimported.a',
         '--emit-abi','importedabi',output='imported.log')
     build('all')
-    results=groups.checks(work)
+    run(1,laser,'build','page_user.lsrk','--target=native64','--release','--lean','--static-lib','libpage.a','--emit-abi','pageabi')
+    run(1,laser,'build','page_user.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
+    results=groups.checks(work, ['envelopes'] if lead_only else None)
     evidence['groups']=results
     for g,r in results.items():
         if 'evidence' in r:
@@ -249,6 +253,16 @@ def main():
     evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
     expected = {'entry':10521,'reader':14077,'pool':336,'write':269}
     assert evidence['rungs']['2'][-1]['vectors'] == expected
+    env['PLAN_PAGE_BINDINGS']=str(work/'pageabi/page_user.rs')
+    release=Path(env['CARGO_TARGET_DIR'])/'release'
+    deps=['-Ldependency='+p for p in sorted({str(p.parent) for p in release.rglob("*.rlib")})]
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort',oracle/'page.rs',
+        '--extern','exact_plan='+str(release/'libexact_plan.rlib'),*deps,'-L.','-lstatic=page','-o','page')
+    for platform,cmd in [('Native',['./page']),('Wasm',['node',oracle/'page.js'])]:
+        line=run(2,*cmd)
+        count=(work/'page.bin').stat().st_size
+        assert count>0 and line.strip()==f'{platform} page matched {count}'
+        evidence['rungs']['2'][-1]['vectors']={'page':count}
     probe = ['build','arena_probe.lsrk','--target=wasm32','--release','--lean','-o','arena_probe.wasm']
     join('arena_probe',['oracle/arena_probe'])
     check = subprocess.run([laser,*probe],cwd=work,capture_output=True,text=True)
@@ -290,7 +304,9 @@ def main():
     fixtures()
     stock=Path(env["CARGO_TARGET_DIR"])
     integrated()
-    evidence['files'] = {'plan/src/entry.rs':3,'plan/src/bytes.rs':3,'plan/src/lib.rs':1,'plan/src/pool.rs':3}
+    evidence['files'] = {k:3 for k,g in groups.assignment().items() if g=='lead'}
+    if not lead_only:
+        evidence['files']['plan/src/lib.rs']=1
     generated=[]
     for name in ['collection.rs','account_collection.rs','paged_collection.rs']:
         expected=list((stock/'release/build/exact-plan').glob('*/out/'+name))
@@ -304,14 +320,18 @@ def main():
     with staged.open() as f:
         rows = list(csv.DictReader(f))
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41
+    owners=groups.assignment()
     for row in rows:
         path = row['rust_path']
         assert len((rust/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
+        if lead_only and owners[path] not in ('lead','envelopes'):
+            continue
         assert int(row['rung']) == evidence['files'].get(path, 0), path
     assert evidence['compiler_pin'] == (pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
     assert tool_digest()==evidence['compiler_sha256'], 'Compiler binary changed during run'
     assert initial==input_digest(), 'Sources changed during run'
-    publish(src/'aggregate.csv',staged.read_text())
+    if not lead_only:
+        publish(src/'aggregate.csv',staged.read_text())
     publish(src/'envelopes/evidence.json',json.dumps(results['envelopes']['evidence'],indent=2)+'\n')
     evidence['ok'] = True
 
@@ -329,7 +349,7 @@ elif sys.argv[1:] in (['fixtures'], ['builder']):
     else:
         fixtures()
         print(evidence['fixture_harvest'])
-elif len(sys.argv) == 1:
+elif len(sys.argv) == 1 or lead_only:
     try:
         main()
     finally:
@@ -340,4 +360,4 @@ elif len(sys.argv) == 1:
         else:
             print('Failed run retained in',work/'evidence.json',flush=True)
 else:
-    raise SystemExit('usage: ./check.sh [bench|build|fixtures|builder|damaged]')
+    raise SystemExit('usage: ./check.sh [bench|build|lead|fixtures|builder|damaged]')

@@ -402,3 +402,17 @@ static form. See codec/README.md for arena order and text relocation.
 Use plan_semantics_terminal on the source surface to choose
 PLAN_CODEC_TERMINAL or PLAN_CODEC_GUI for redecode. The lead supplies
 the encode and decode ends and leaves the lib.rs caller to semantics.
+
+## Compiler 2f0700f0
+
+All 48 flat integer declarations still qualify. The 83 others still
+need joining. Functions passing or returning a public integer record
+now work across modules on both targets. The native import build
+uses this for page operations. Include fields.lsrk, page_bits.lsrk and
+the consumer. Use the recipe in PLAN.md. The shared source is unchanged.
+
+### schema
+
+Please regenerate the compiler identity from the current environment.
+The lead check now uses a separate cache for the schema launcher,
+keyed by its source, so a change of exported symbols takes effect.
