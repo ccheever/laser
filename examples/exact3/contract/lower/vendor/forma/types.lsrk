@@ -160,7 +160,7 @@ pub record FormaParamsUnnamed:
 
 pub record FormaParamsIndex:
 	full: u32
-	short: u32
+	short_id: u32
 	sharing: u32
 
 
