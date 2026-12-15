@@ -5,7 +5,9 @@ the exact offset of every reported edit is recomputed here from the same
 sources. Each initial survivor is rebuilt against the current suite with
 oracle/recheck.py; the final column records that result.
 
-    python3 oracle/ledger.py CAMPAIGN_DIR [--seed 1] [--max 12]
+    python3 oracle/ledger.py DIR:SEED [DIR:SEED ...] [--max 12] [--out mutation-results.tsv]
+
+Each DIR holds the reports of one kmutate sample run with SEED.
 """
 import argparse
 import csv
@@ -45,13 +47,17 @@ def picked(km, src, seed, most):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('campaign')
-    ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('campaigns', nargs='+')
     ap.add_argument('--max', type=int, default=12)
+    ap.add_argument('--out', default='mutation-results.tsv')
     a = ap.parse_args()
     km = kmutate()
     rows = []
-    for report in sorted(Path(a.campaign).glob('*.tsv')):
+    reports = []
+    for spec in a.campaigns:
+        directory, seed = spec.rsplit(':', 1)
+        reports += [(int(seed), r) for r in sorted(Path(directory).glob('*.tsv'))]
+    for seed, report in reports:
         with open(report, encoding='utf-8') as f:
             seen = list(csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE))
         if not seen:
@@ -59,7 +65,7 @@ def main():
         file = seen[0]['file']
         src = Path(file).read_text(encoding='utf-8')
         edits = []
-        for cls, s, e, rep in picked(km, src, a.seed, a.max):
+        for cls, s, e, rep in picked(km, src, seed, a.max):
             line = src.count('\n', 0, s) + 1
             column = s - (src.rfind('\n', 0, s) + 1) + 1
             edits.append((line, column, s, src[s:e], rep))
@@ -68,14 +74,20 @@ def main():
         for (line, column, start, old, new), row in zip(edits, seen):
             assert int(row['line']) == line and row['was'] == old.strip(), (file, row, line, old)
             assert row['became'] == (new.strip() or '(removed)'), (file, row, new)
-            final = row['result']
-            if final == 'SURVIVED':
-                final = replay(file, start, old, new)
-                final = 'SURVIVED' if final == 'SURVIVED' else 'refused'
-            rows.append((file, line, column, json.dumps(old), json.dumps(new), row['result'], final))
-            print(*rows[-1], sep='\t', flush=True)
-    with open('mutation-results.tsv', 'w', encoding='utf-8') as out:
-        out.write('file\tline\tcolumn\toriginal\treplacement\tinitial\tfinal\n')
+            rows.append([seed, file, line, column, start, old, new, row['result']])
+    from concurrent.futures import ThreadPoolExecutor
+    def final(r):
+        if r[7] != 'SURVIVED':
+            return r[7]
+        return 'SURVIVED' if replay(r[1], r[4], r[5], r[6]) == 'SURVIVED' else 'refused'
+    with ThreadPoolExecutor(int(os.environ.get('KMUTATE_JOBS', '1'))) as workers:
+        finals = list(workers.map(final, rows))
+    rows = [(seed, file, line, column, json.dumps(old), json.dumps(new), initial, f)
+            for (seed, file, line, column, _, old, new, initial), f in zip(rows, finals)]
+    for r in rows:
+        print(*r, sep='\t')
+    with open(a.out, 'w', encoding='utf-8') as out:
+        out.write('seed\tfile\tline\tcolumn\toriginal\treplacement\tinitial\tfinal\n')
         for r in rows:
             out.write('\t'.join(map(str, r)) + '\n')
 
