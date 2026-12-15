@@ -98,7 +98,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-64ce722ed76f9f98.rlib",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-bfd4e34e00be38a5.rlib",
       "exit": 0
     },
     {
