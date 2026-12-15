@@ -109,3 +109,55 @@ before the timed loop, so the peaks include the test executable and
 startup. They do not measure marginal arena bytes. K was slower on every
 pair. Keep shipping Rust. Reusing the checked syntax loan across passes
 would be worth measuring before changing the compiler.
+
+## Replay results
+
+The final table includes every direct invocation observed from the
+original lower tests and five constructed families. Capture observed
+48,456 calls. A second independent capture compared byte for byte with
+the 9,741 distinct committed vectors. Cases include edit fixture values,
+neighbors of 4.0, nonfinite numbers and a sequence starting from seed
+71. The remaining generators enumerate style, shape, layout, path,
+shadowing, alias, index and guard cases. All twelve diagnostic codes
+appear among the expected answers. Capture deduplicates whole calls
+while retaining the full order and multiplicity within each result.
+
+All 260 batches and 15 additional private checks passed on native,
+ASan/UBSan, Pilot and freestanding Wasm in Node. Private checks include
+short capacity and retry for every operation, empty input, broken row
+links, bad offsets, invalid UTF-8 and an unknown operation. Native Lean
+approved 1,821 sites with 655 residual. Wasm including tests approved
+2,158 with 677 residual. The marks certify individual checks. The
+boundary still assumes producer-correct typed rows and service replies.
+
+All 18 manual faults produced a false result on all three builds. For
+each fault `oracle/faults.py` copies the changed function and its callers,
+renames them independently and runs that operation's original cases.
+A compile failure cannot satisfy this check. The separate [kmutate
+sample](oracle/kmutate.tsv) refused one change per implementation file
+with seed 1116. Those samples span the individual checkpoints. A change
+inside `1..<n` in the container file produced invalid syntax. The
+independent container fault inverts a grid decision and does execute.
+The samples are limited. They cannot establish that every possible
+branch or arbitrary producer tree is covered.
+
+## Rung 3
+
+The original 205 active lower tests passed with 47,210 calls into K.
+Cargo ignored three full-width operand tests by default. The five
+constructed families passed through the same Rust surface with 1,246
+calls covering every operation and no answers missing from the
+reference table. The two counts add up to the live capture count.
+The generated ABI also passed a direct replay of all distinct inputs.
+Forcing each of the 13 operations in turn to return no bytes failed
+the ABI comparison. Both Cargo filters exclude only the named new
+harness tests, which run separately.
+
+The 25 tests of `exact-core-eval` passed and made five calls, all to
+horizontal flex. The active lower suite exercises ten operations. The
+fixed-beside and both transform paths rely on the supplemental cases.
+The downstream run proves that the library participates in actual
+lowering. It provides no independent coverage of those three paths.
+Rust still produces service rows in the adapter and allocates its input
+projection and returned objects. This group does not replace the other
+lowering groups. See [the evidence](evidence.json) and [lead notes](NOTES.md).

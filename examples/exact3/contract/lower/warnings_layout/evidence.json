@@ -6,6 +6,7 @@
   "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
   "source": "e05390391ca876ecd78fc9738be2dd83103625a97f6d06486e362bb8fcafb40e",
   "vectors": "da3fa1c94f1e073d253bdf5328557f64fb5604e8f6c9ea114c7a99607e9007b4",
+  "types": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
   "rung1": {
     "commands": [
       "laser build layout.lsrk --lean --release --emit-abi abi --static-lib liblayout.a",
@@ -63,5 +64,73 @@
       "dispatch"
     ]
   },
-  "types": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked -p contract-lower -- --skip warnings::forward::layout_abi --skip warnings::harvest::",
+      "passed": 205,
+      "failed": 0,
+      "ignored": 3,
+      "calls": 47210,
+      "ops": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        13,
+        14,
+        15
+      ]
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked -p exact-core-eval",
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0,
+      "calls": 5,
+      "ops": [
+        13
+      ]
+    },
+    "supplement": {
+      "command": "warnings::harvest::",
+      "passed": 5,
+      "calls": 1246,
+      "ops": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "abi": {
+      "command": "cargo test --offline --locked -p contract-lower --lib --no-run --message-format=json then --exact warnings::forward::layout_abi",
+      "bypass_refused": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  }
 }
