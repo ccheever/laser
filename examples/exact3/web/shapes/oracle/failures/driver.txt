@@ -19,3 +19,8 @@ Markdown files gave the compiler error at webjoined.lsrk: K line 6451:
 mixed indentation. Use one tab or two spaces per level throughout the file
 Applied the lead's two-space indentation in scratch, keeping the vendored
 files byte-identical. Both Rust wrappers now use one native archive.
+
+During the switch to 91ed8193 and its new checker the aborted check logged
+Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check, base_exact (function 7) failed Lean cutpoint check, base_decimal_slow (function 8) failed Lean cutpoint check, base
+Lean certify gate failed on `webjoined` (6744 residual site(s)): base_m_f_sin_cos failed certify no_trap, base_scale10 (function 90) failed Lean cutpoint check, base_exact (function 95) failed Lean cutpoint check, base_decimal_slo
+The interrupted mutation pass stopped after four results.

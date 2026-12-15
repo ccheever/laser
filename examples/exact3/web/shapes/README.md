@@ -24,6 +24,7 @@ for the experiment and [handoff](NOTES.md) for dependencies.
 | `./check.sh differential` | Fresh Rust traces, exact vector comparison, Lean builds, Wasm, Rust and K bypass checks and joined checks |
 | `./check.sh joined` | Assemble using the lead's joiner with chunks, bindings, sanitize and Markdown, then compare factory spans and numeric style selection |
 | `./check.sh bench` | Nine alternating pairs per workload for declarations, arms and factory definitions plus Rust/Rust controls |
+| `./check.sh pages` | Nine pairs of identical library test processes for linked and stock web, including page publication and startup |
 | `./oracle/audit.sh *.lsrk` | Seed 41, one job, up to 40 further faults per implementation file. Inspect survivors even on a nonzero exit |
 | `./check.sh capture` | Explicitly regenerate vectors from Rust and run the differential checks |
 

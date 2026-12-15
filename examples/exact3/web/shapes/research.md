@@ -241,7 +241,7 @@ documents, zero errors and zero unchecked references.
 
 ## Compiler 9d7587d8, second pass
 
-The earlier sections record intermediate trials. The present port uses
+The earlier sections record intermediate trials. That pass used
 `base` snapshot 006, Rust 1.100.1 and the compiler from Update 4. The
 silent findings list named a different shapes file under gpu/painter.
 For this group the two dynamic needles now have direct same-length
@@ -273,7 +273,7 @@ source plus six closed pairs. Arena[u32] lacked the byte arena's slice
 method. No new language feature or sub-RFC is needed for this table.
 See BLOCKERS.md for the exact diagnostic and the open producer APIs.
 
-### Measurements
+### Measurements with 91ed8193
 
 All three drivers use release K and `rustc -O`. The two new drivers
 compile the original view arm and ensure_factory functions beside their
@@ -289,17 +289,28 @@ missing, so none of the following is evidence of integrated parity.
 
 | Workload | Median ms K / Rust | Paired K/Rust median [central seven] | Median process peak bytes K / Rust | Last batch string capacity K / Rust |
 |---|---:|---:|---:|---:|
-| [declare400](baseline.json) | 13.04 / 5.79 | 1.83 [0.31, 4.41] | 3,031,040 / 2,883,584 | 16,180 / 23,940 |
-| [arms400](arms400.json) | 46.55 / 54.43 | 0.89 [0.76, 0.92] | 3,538,944 / 3,637,248 | 104,589 / 152,230 |
-| [factory400](factory400.json) | 7.66 / 5.66 | 1.85 [1.04, 3.06] | 3,096,576 / 2,949,120 | 25,333 / 6,836 |
+| [declare400](baseline.json) | 9.18 / 5.20 | 1.41 [0.57, 4.40] | 3,031,040 / 2,932,736 | 16,180 / 23,940 |
+| [arms400](arms400.json) | 58.96 / 52.65 | 1.11 [1.00, 1.27] | 3,620,864 / 3,751,936 | 104,589 / 152,230 |
+| [factory400](factory400.json) | 8.96 / 4.85 | 2.50 [1.41, 3.40] | 3,145,728 / 2,998,272 | 25,333 / 6,836 |
 
 Medians of ratios differ from ratios of medians. The median ratio of
-slower to faster Rust-only repetitions was 1.87, 1.38 and 2.16 in
-table order. The consistent direction for arms warrants a dedicated
-machine rerun. These samples cannot establish parity on all primary
-workloads. The extra retained capacity in the factory trial is
-consistent with returning a short cached name in a draft allocated
-with 64 spare bytes. A future integrated profile should count the
-fresh buffers and projection traversals separately. Test a borrowed
-batch of outputs with stable owner indices and shared capacity before
-changing any shipping path. Keep the existing Rust implementations.
+slower to faster Rust-only repetitions was 1.03, 1.14 and 1.66 in
+table order. Arms reversed direction from the Update 4 sample (0.89).
+This shared machine cannot establish parity. The extra retained
+capacity in the factory trial is consistent with returning a short
+cached name in a draft allocated with 64 spare bytes. A future profile
+should count fresh buffers and projection traversals separately.
+Test a borrowed batch of outputs with stable owner indices and shared
+capacity before changing any shipping path. Keep Rust in production.
+
+## Compiler 91ed8193
+
+The checker changed while the previous run was in flight. Two builds
+failed certification, including a base number module that had already
+passed. See [driver diagnostics](oracle/failures/driver.txt). I discarded
+that incomplete sample and restarted the entire command with both tools
+on Update 5. No proof flag, vector or source workaround changed. The
+standalone native and Wasm counts stayed at 1,192 approved sites and
+631 residual checks. The three ownership probes and pinned URL control
+also passed again. The original initial.json is historical. Current
+paired samples, including the same declaration workload, are above.

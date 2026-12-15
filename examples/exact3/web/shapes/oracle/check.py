@@ -96,6 +96,10 @@ if mode=='focused':
 if mode=='joined':
     print(combined(work,run))
     sys.exit()
+if mode=='pages':
+    from pages import rerun
+    rerun(work,run)
+    sys.exit()
 if mode=='bench':
     declare()
     build()
