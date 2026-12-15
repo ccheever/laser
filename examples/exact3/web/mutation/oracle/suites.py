@@ -24,9 +24,9 @@ def totals(output):
     result['failures'].sort()
     return result
 
-def suites(work,ref,run,full=False):
+def suites(work,ref,run,full=False,prepared=False):
     label='reference' if ref else 'linked'
-    tree=prepare(work,ref,run)
+    tree=work/'workspace' if prepared else prepare(work,ref,run)
     (tree/'target').mkdir(exist_ok=True)
     trace=work/'capture.jsonl'
     env=dict(os.environ,NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
@@ -62,3 +62,22 @@ def suites(work,ref,run,full=False):
 if __name__=='__main__':
     data=suites(Path(os.environ['TMPDIR']),sys.argv[1]=='reference',lambda *a:subprocess.run(a,check=True),sys.argv[1]=='full')
     sys.exit(int(any(r['exit'] or not r['passed'] for r in data.values())))
+
+def hourly(work,stock=False):
+    """The ignored engine product is the slow publication test in this group."""
+    cmd=['cargo','test','--offline','--locked','-p','exact-static-web','--test','saves',
+         '--','--ignored','--exact','saves_hourly_engine_product','--nocapture']
+    print(' '.join(cmd),flush=True)
+    label='stock-hourly' if stock else 'hourly'
+    trace=work/(label+'-calls.tsv')
+    trace.write_text('')
+    log=work/(label+'.log')
+    with log.open('w') as out:
+        rc=subprocess.run(offline(cmd),cwd=work/('stock' if stock else 'workspace'),env=dict(os.environ,
+            MUTATION_CALLS=str(trace),NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'),
+            stdout=out,stderr=subprocess.STDOUT).returncode
+    from collections import Counter
+    calls=Counter(line.split('\t')[1] for line in trace.read_text().splitlines())
+    result=dict(totals(log.read_text()),exit=rc,command=' '.join(cmd),calls=calls)
+    (work/(label+'.json')).write_text(json.dumps(result))
+    return result

@@ -1,5 +1,5 @@
 """Stage shared declarations and test only this group's production K."""
-import vectors, suites
+import vectors, suites, frames, combine
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -121,7 +121,7 @@ def main():
     import matrix,mutants,faults,summary,compare_suites
     path=stage()
     source=path.read_text()
-    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)
+    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)
     cases=tests()+'\n'+extra
     if mode=='mutate':
         mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
@@ -145,6 +145,7 @@ def main():
     assert mode in ('check','resume','focused','bench','matrix','harvest')
     report['rustc']=run('rustc','--version').strip()
     harvest()
+    report['frame_rows']=frames.harvest(work,run,mode=='harvest')
     if mode=='harvest': return
     if mode=='bench':
         build(path)
@@ -172,7 +173,7 @@ def main():
         folder=work/'updated'
         report['focused']=json.loads((folder/'linked.json').read_text())
         assert (folder/'webmutation.lsrk').read_bytes()==path.read_bytes()
-        report['record']='Resumed from saved cargo and kmutate logs. Full attempt predates K action decoding, reachability and slots.'
+        report['record']='Resumed from saved cargo and kmutate logs. Prior attempt predates K action decoding, reachability and slots. Current full attempt used the focused adapter.'
     else:
         folder=work
         report['focused']=suites.suites(work,False,run)
@@ -182,11 +183,19 @@ def main():
     if mode=='check':
         mutants.audit(source,cases,5)
         (work/'dep-retry.log').unlink(missing_ok=True)
-        suites.suites(work,False,run,True)
+        suites.suites(work,False,run,True,prepared=True)
         compare_suites.contrast(work)
+        suites.hourly(work)
+        suites.hourly(work,True)
     report['sample']=summary.sample(work)
-    report['integration']=summary.suite_log(work)
-    report['rung3']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
+    report['joins']=combine.check(work)
+    report['integration']=summary.suite_log(work,folder)
+    report['hourly']=summary.hourly(folder,work)
+    report['rung3']=False
+    report['ownership_gap']='Borrowed plan and census state, projection and transport still need sibling owners.'
+    report['suites_passed']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-    if not report['rung3']: sys.exit('Integrated suites failed. See oracle/integration-output.txt')
+    if not report['suites_passed'] or report['hourly']['adapter']['exit']:
+        sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')
+    if any(r['exit'] for r in report['joins']): sys.exit('Sibling join failed. See evidence.json')
 main()
