@@ -1,6 +1,7 @@
 import os, platform, hashlib, subprocess, sys, json, shutil, shlex, tempfile, re
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+import multiprocessing
 
 root = Path.cwd()
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
@@ -101,6 +102,8 @@ def bench(exe):
     (work/"bench.json").write_text(json.dumps(rows,indent=2)+"\n")
 
 def mutations(raw, tests):
+    global section
+    section={"commands":[]}
     # Refusals must be failed executions, never a build error. Private
     # state mutations only need the filter, ring, I/O and radix providers.
     cut=raw.index("// Offsets in the 132 KiB")
@@ -121,10 +124,10 @@ def mutations(raw, tests):
         return dict(edit=fault,failed=reply["failed"],first=failures[0],tests=failures)
 
     faults=Path("oracle/mutants.tsv").read_text().splitlines()
-    start=len(section["commands"])
     with ThreadPoolExecutor(max_workers=2) as workers:
         section["rejected"]=list(workers.map(check_fault,enumerate(faults)))
-    section["commands"][start:]=sorted(section["commands"][start:],key=lambda c:int(re.search(r"fault(\d+)",c)[1]))
+    section["commands"].sort(key=lambda c:int(re.search(r"fault(\d+)",c)[1]))
+    return section
 
 def differential(raw,exe):
     global section
@@ -144,14 +147,13 @@ def differential(raw,exe):
     answer=replay(raw+tests+bulk,work/"test.lsrk")
     section.update(tests=answer["passed"],arms=answer["arms"],pilot_fuel=answer["pilot_fuel"],
         rust_vectors=(vectors+bulk).count("pub fn test_"),vectors_sha256=hashlib.sha256((vectors+bulk).encode()).hexdigest())
-    mutations(raw,tests)
-    section["ok"]=True
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
     run(laser,"build",work/"test.lsrk","--target=wasm32","--lean","--release","--wasm-ld-arg","-zstack-size=1048576","-o",wasm)
     section["stack_bytes"]=1048576
     section["passed"]=int(run("node","oracle/wasm.js",wasm))
     assert section["passed"]==answer["passed"]
+    return tests
 
 def integration():
     global section
@@ -183,12 +185,22 @@ def main():
     section=report["rung2"]={}
     exe=oracle()
     if mode==["bench"]: return bench(exe)
-    differential(raw,exe)
-    if mode not in (["all"],["compare"]): return
-    try:
-        integration()
-    finally:
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    tests=differential(raw,exe)
+    if mode==["harvest"]: return
+    if mode==["differential"]:
+        mutations(raw,tests)
+        return
+    # Mutations use only the joined K and immutable vectors. Keep the
+    # two replay jobs isolated from Cargo's workspace and environment.
+    with ProcessPoolExecutor(max_workers=1,mp_context=multiprocessing.get_context("spawn")) as workers:
+        pending=workers.submit(mutations,raw,tests)
+        try:
+            integration()
+        finally:
+            results=pending.result()
+            report["rung2"]["commands"].extend(results["commands"])
+            report["rung2"].update(rejected=results["rejected"],ok=True)
+            Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not report["comparison"]["ok"]:
         sys.exit(2)
     if mode==["all"] and (not report["stock"]["ok"] or not report["rung3"]["ok"]):

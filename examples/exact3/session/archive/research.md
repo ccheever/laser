@@ -82,7 +82,7 @@ pairs, three longer store traces and five audit cases. The new cases
 cover disk and RAM minima, growth order, saturation of the loss clock,
 Studio status bounds and integer syntax. The long traces insert 5,500,
 1,000 and 8,000 entries. The first ends with 1,024 RAM entries,
-11,542,905 disk bytes and 1,885 expired records. A further 28 K tests
+11,542,905 disk bytes and 1,885 expired records. A further 29 K tests
 exercise private state and refusals, including short loans, slot reuse,
 duplicate and stale requests, retry exhaustion, cancellation, short
 writes, failed removal and failed reads. The file double consumes
@@ -285,3 +285,11 @@ files. Sixteen passed the initial Wasm replay. Five have equivalent
 results and the other eleven have directed checks. Every directed
 mutation runs through Laser test with two independent jobs in flight
 at most. A compiler failure cannot satisfy the replay assertion.
+
+The first attempt to combine the settlement tag checks with the
+existing writer loop failed the Wasm Lean cutpoint check even though
+all three native and interpreter arms passed. A separate settlement
+test keeps the same assertions and leaves the loop unchanged. The
+full command runs the standalone Wasm replay before dispatching
+the mutation cases and the Cargo suites. Each uses separate files
+and the mutation process inherits its own environment.

@@ -71,7 +71,7 @@ kmutate ring.lsrk --root . --max 40 --run 'python3 -B oracle/seed.py' --out "$CA
 
 Scaffolding outside the coverage count includes 830 lines of Rust harvest,
 generation, stress and benchmark code, 609 lines of Rust adapter including
-typed projections, 386 Python lines and 14 JavaScript lines. The committed
+typed projections, 398 Python lines and 14 JavaScript lines. The committed
 vectors occupy 1,224 K lines. The K file double and codec replay helper
-occupy 106 lines. Private and pool tests occupy another 564 K lines.
+occupy 106 lines. Private and pool tests occupy another 568 K lines.
 The emitted bindings stay in the build directory.
