@@ -1,0 +1,79 @@
+// Operation misuse and outstanding-handle cleanup have no synchronous
+// Rust entry point. Inject replies at the K protocol boundary.
+fn xtc_tick(action: u32, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 12]=fixed_new()
+	buf[4]=1
+	buf[8]=97
+	return xtc_payload_step(action:, input: b"\x00\x01aarch64-apple-darwin", edit job:, edit bytes: buf.as_mut_slice(), reply:)
+
+fn xtc_interrupted(which: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 40]=fixed_new()
+	var r: FixedArray[u64, 8]=fixed_new()
+	if xtc_tick(action: 0, edit job: j.as_mut_slice(), reply: r.as_slice())!=2: return false
+	// A stale reply cannot consume the open request or change its ticket.
+	if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=255: return false
+	if j[1]!=1 or j[0]!=2: return false
+	r[0]=1
+	r[1]=17
+	if which==71:
+		r[2]=2
+		if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=0: return false
+		return j[15]==71 and j[10]==1 and j[12]==0
+	if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=12: return false
+	if j[2]!=17: return false
+	r[0]=2
+	r[1]=0
+	if which==72: r[2]=5
+	if which==73 or which==79 or which==78:
+		r[1]=1
+		r[7]=4
+		if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=12: return false
+		r[0]=3
+		r[1]=0
+	var action: u32=1
+	if which==99: action=2
+	if xtc_tick(action:, edit job: j.as_mut_slice(), reply: r.as_slice())!=3: return false
+	if j[2]!=17: return false
+	r[0]=j[1]
+	r[2]=0
+	let next=xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())
+	if which==72 or which==99:
+		if next!=0 or j[2]!=0 or j[12]!=0 or j[15]!=as_u64(which): return false
+		if which==99: return j[10]==2
+		return j[10]==1
+	if next!=4 or j[4]!=4: return false
+	r[0]=j[1]
+	if which==73: r[2]=2
+	if which==79: r[3]=3
+	let stat=xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())
+	if which==79:
+		if stat!=8: return false
+		r[0]=j[1]
+		r[2]=13
+		if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=0: return false
+	else:
+		if stat!=0: return false
+	return j[10]==1 and j[15]==as_u64(which) and j[16]==4 and j[12]==0 and j[2]==0
+
+@export_abi
+pub fn xtc_private() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u64, 3]=fixed_new()
+	if xtc_payload(kind: 0, data: b"", edit detail: small.as_mut_slice())!=255: return false
+	var detail: FixedArray[u64, 4]=fixed_new()
+	if xtc_payload(kind: 10, data: b"", edit detail: detail.as_mut_slice())!=255: return false
+	if xtc_host_kind(b"any")!=90 or xtc_host_kind(b"x86_64-pc-windows-msvc")!=3: return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if xtc_check(kind: 2, data: b"", path: b"\xff", edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	let size=xtc_check(kind: 8, data: b"", path: b"x", edit dst: dst.as_mut_slice().take_mut(0))
+	if size==0 or size==0xffffffffffffffff: return false
+	if xtc_check(kind: 8, data: b"", path: b"x", edit dst: dst.as_mut_slice())!=size: return false
+	if not xtc_interrupted(99) or not xtc_interrupted(71) or not xtc_interrupted(72): return false
+	if not xtc_interrupted(73) or not xtc_interrupted(78) or not xtc_interrupted(79): return false
+	return true
+
+pub fn test_xtc_misuse() -> bool:
+	facets no_gc, fuel
+	return xtc_private()

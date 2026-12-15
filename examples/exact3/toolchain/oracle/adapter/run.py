@@ -1,0 +1,53 @@
+"""Replace only the payload module in a disposable copy of the pinned workspace."""
+import os, pathlib, shutil, subprocess, sys, re, json
+from pathlib import Path
+work = Path.cwd()
+original = Path(os.environ['RUST_TREE']).resolve()
+tree = work/'integration'
+here = Path(__file__).resolve().parent
+if not tree.exists():
+    shutil.copytree(original, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target','__pycache__'))
+    subprocess.run(['git','init','-q'], cwd=tree,check=True)
+    subprocess.run(['git','add','-f','.'], cwd=tree,check=True)
+base=tree/'toolchain'
+for path in ['toolchain/src','toolchain/tests']:
+    shutil.copytree(original/path,tree/path,dirs_exist_ok=True)
+shutil.copyfile(here/'payload.rs',base/'src/payload.rs')
+shutil.copyfile(work/'xtc.rs',base/'src/xtc.rs')
+with (base/'src/lib.rs').open('a') as f:
+    f.write('\n#[allow(dead_code, unused_imports)]\nmod xtc;\n')
+(base/'build.rs').write_text('''fn main() {
+    let dir = std::env::var("XTC_LIB").unwrap();
+    println!("cargo:rustc-link-search=native={dir}");
+    println!("cargo:rustc-link-lib=static=xtc");
+    println!("cargo:rerun-if-changed={dir}/libxtc.a");
+}
+''')
+env=os.environ.copy()
+env['XTC_LIB']=str(work)
+env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
+env.setdefault('RUSTUP_HOME',str(Path.home()/'.rustup'))
+env['HOME']=str(work/'tmp')
+env['RUST_TEST_THREADS']='2'
+status=0
+for crate,extra in [('exact-toolchain',[]),('exact-static-web',['--features','packed-toolchain'])]:
+    calls=work/(crate+'.calls')
+    calls.write_text('')
+    env['XTC_CALLS']=str(calls)
+    cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]+extra
+    log=work/(crate+'.log')
+    with log.open('w') as stream:
+        result=subprocess.run(cmd,cwd=tree,env=env,stdout=stream,stderr=subprocess.STDOUT)
+    text=log.read_text(errors='replace')
+    tests=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+    hits=calls.read_text().splitlines()
+    summary=dict(command=' '.join(cmd),exit=result.returncode,
+                 passed=sum(int(t[0]) for t in tests),failed=sum(int(t[1]) for t in tests),
+                 ignored=sum(int(t[2]) for t in tests),calls=len(hits),
+                 payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
+                 failures=[line for line in text.splitlines() if ' ... FAILED' in line])
+    if result.returncode: summary['output']=text[-1500:]
+    print(json.dumps(summary), flush=True)
+    if result.returncode or not tests or (crate=='exact-toolchain' and not hits):
+        status=1
+sys.exit(status)

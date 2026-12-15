@@ -26,3 +26,20 @@ for (const [i, line] of vectors.entries()) {
     throw Error('wrong result at '+i+' status '+status)
 }
 console.log(vectors.length+' wasm comparisons')
+const packets=JSON.parse(fs.readFileSync('packets.json','utf8'))
+for (const [i,[input,script,arena,size,want]] of packets.entries()) {
+  const a=Buffer.from(input,'hex'), b=Buffer.from(script,'hex'), c=Buffer.from(arena,'hex')
+  const p=base+64,q=p+a.length,r=q+b.length,d=r+c.length
+  a.copy(mem,p)
+  b.copy(mem,q)
+  c.copy(mem,r)
+  mem.fill(0xab,d,d+want.length/2+1)
+  const st=m.laser_xtc_trial(slice(base,p,a.length),slice(base+8,q,b.length),slice(base+16,r,c.length),
+    slice(base+24,d,want.length/2),base+32)
+  const actual=mem.readBigUInt64LE(base+32)
+  const text=mem.toString('hex',d,d+want.length/2)
+  if (st || actual!==BigInt(size) || text!==want || mem[d+want.length/2]!==0xab)
+    throw Error('directory '+i+' status '+st+' lengths '+actual+' output '+Buffer.from(text,'hex'))
+}
+console.log(packets.length+' directory comparisons')
+if (m.laser_xtc_private(base+48) || mem[base+48]!==1) throw Error('private protocol checks')

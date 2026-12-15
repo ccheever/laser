@@ -32,7 +32,7 @@ fn xtc_debug(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
 			if cp==13: p=xtc_put(edit dst:, at: p, s: b"r")
 			if cp==34 or cp==92: p=xtc_put(edit dst:, at: p, s: s.tail(start).take(1))
 			continue
-		if cp<32 or cp==127 or (cp>=128 and tc_escaped(cp)):
+		if cp<32 or cp==127 or (cp>=128 and xtc_escaped(cp)):
 			p=xtc_put(edit dst:, at: p, s: b"\x5cu{")
 			p=xtc_num(edit dst:, at: p, x: as_u64(cp), width: 1)
 			p=xtc_put(edit dst:, at: p, s: b"}")
