@@ -1,0 +1,42 @@
+fn op_unpack(src: Slice[u8], edit words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=src.len/8
+	for i in 0..<n:
+		words[i]=src.read_u64_le(8*i)
+	return n
+
+fn op_fixture(data: Slice[u8], size: u32, arguments, snapshot, rules, approval, want, digest: Slice[u8], status: u64) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var args: FixedArray[u64,32]=fixed_new()
+	var rows: FixedArray[u64,512]=fixed_new()
+	var policy: FixedArray[u64,32]=fixed_new()
+	var ev: FixedArray[u64,452]=fixed_new()
+	var receipt: FixedArray[u8,32]=fixed_new()
+	let na=op_unpack(src: arguments, edit words: args.as_mut_slice())
+	let nr=op_unpack(src: snapshot, edit words: rows.as_mut_slice())
+	let np=op_unpack(src: rules, edit words: policy.as_mut_slice())
+	let a=args.as_slice()
+	let r=rows.as_slice()
+	let pol=policy.as_slice()
+	let got=op_execute(data:, size:, args: a.take(na), rows: r.take(nr), policy: pol.take(np), expected: approval, edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())
+	if got!=status: return false
+	for i in 0..<15:
+		if ev[i]!=want.read_u64_le(8*i): return false
+	for i in 0..<32:
+		if receipt[i]!=digest[i]: return false
+	return true
+
+pub fn test_op_seeded_invalid_state_is_a_fault() -> bool:
+	facets no_gc, fuel
+	var cache: FixedArray[u32,97]=fixed_new()
+	var ev: FixedArray[u64,452]=fixed_new()
+	var hash: FixedArray[u32,26]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	let data=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x00\x00\x00\x00"
+	let empty=words.as_slice()
+	if op_decode(data:, edit cache: cache.as_mut_slice())!=0: return false
+	cache[0]=1
+	cache[1]=14
+	let verdict=op_evaluate(data:, cache: cache.as_slice(), args: empty.take(0), rows: empty.take(0), edit ev: ev.as_mut_slice(), observe: false, edit s: hash.as_mut_slice())
+	return verdict==6 and ev[0]==6 and ev[3]==0 and ev[4]==0

@@ -25,3 +25,10 @@ The first three-arm replay passed 29 entries. Validation precedes publication of
 offset count. The checked copy and borrowed form share the checker, so the Rust
 refusal comparison is important. The generated replay is a sample, while the
 native differential traverses the full loops. No language change needed for wire reads.
+
+[observed] The full native evaluation differential includes the Rust tree oracle,
+lazy retries and 2,048 UTF-8 cases. K uses a snapshot table rather than a stored
+callback. This makes row lifetimes explicit and adds validation and lookup work.
+Repeated proposals preserve first mention order. The 31-entry three-arm replay
+also checks seeded faults and excessive work. K requires a separate edit marker
+on each writable argument. Grouping two yielded `[LSR1003] cannot .set(...) on read-only in Slice`.
