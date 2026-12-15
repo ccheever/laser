@@ -1,0 +1,20 @@
+file	line	was	became	reason
+transactions/axis.lsrk	99	forma_hhas(s:,axis: b,key:) and not forma_hhas(s:,axis: a,key:)	false	An added value absent from the old list cannot serve as an old insertion anchor. The order check discards such values and the removal loop consults the original axes directly. Even without filtering the temporary sequence holds at most two axis widths in a loan of six widths plus three.
+transactions/edits.lsrk	37	>	>=	The only extra assignment sets the Other tag from 4 to 4.
+transactions/edits.lsrk	86	>=	>	For mode 4 the per-class name cursor starts with zero in the third version. The changed condition leaves that zero intact. The name event takes its before and after fields from the first two headers.
+transactions/diff.lsrk	48	<	<=	Only one side can reach its end under this mutation. The extra comparison immediately breaks because diff_next at the end returns the same offset and the other line advances.
+transactions/history.lsrk	31	p==FORMA_SHORT	false	The failed position survives all following branches. Each either returns its input position or passes it to a checked writer which propagates the all-ones value.
+transactions/history.lsrk	50	>	>=	Assigning an equal width leaves the maximum unchanged.
+transactions/history.lsrk	64	p==FORMA_SHORT	false	Short output is sticky. Subsequent token and declaration comparisons return that position directly or pass it through checked writers.
+transactions/history.lsrk	67	p==FORMA_SHORT	false	After a short branch the declaration and later rows cannot reset the cursor. They propagate all ones until the class returns.
+transactions/history.lsrk	87	p==FORMA_SHORT	false	The remaining classes never reset the output position. Identical fields preserve the failed position and writes all return the same short marker.
+transactions/delta.lsrk	112	u!=0	true	The extra flag is on a vacant bucket in an immutable completed index. Only occupied buckets are read in the patch loop and motion checks only test bit zero.
+transactions/retention.lsrk	12	<	<=	An equal comparison has already returned true. Neither branch receives zero.
+transactions/retention.lsrk	156	<	<=	At the exact header size the queue has zero capacity. An empty root list already returned. A nonempty list fails on its first enqueue with the same short marker.
+transactions/union.lsrk	58	revert	true	On two-way reads the third header is empty. Even with third-side rows the returned bound is still the end of the two-way union. Anchors and spelling flags are unused on this path.
+transactions/union.lsrk	60	field==12	true	Inverse insertion anchors are read only for token additions. The extra writes for other declaration classes touch an otherwise unused word in each row.
+transactions/union.lsrk	79	<	<=	Equal condition counts assign the same width.
+transactions/union.lsrk	80	<	<=	Equal maxima assign the current value again.
+transactions/revert.lsrk	7	p==FORMA_SHORT	false	If the first string failed the second starts at all ones. Its first checked length write always fails and propagates exactly that value.
+transactions/shape.lsrk	119	not	(removed)	A family value carries identical raw and CSS strings. Value::css clones the stored family string. Switching between those projections changes neither the whole-value list nor the keyframe text.
+transactions/shape.lsrk	162	p==FORMA_SHORT	false	The following shape rows only return the incoming position or pass it to checked writes. After the first short write the result remains short.

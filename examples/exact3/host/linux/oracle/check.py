@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 from install import install
-from build_check import compare_build
+from build_check import compare_build, whole_fonts
 from mutations import negative_cases, seeds
 
 env = os.environ
@@ -103,6 +103,8 @@ def replay(data):
             expr=f"lx_test_wrap(s: {literal(a[0])},limit: {a[1]},mode: {a[2]},expected: {literal(a[3])})"
         elif kind=="colour":
             expr=f"lx_opaque({a[0]})=={a[2]} and lx_faded(rgba: {a[0]},alpha: {a[1]})=={a[3]}"
+        elif kind=="review":
+            expr=f"lx_test_review({a[0]})=={a[1]}"
         elif kind=="guard":
             expr=f"lx_test_guard({a[0]})=={a[1]}"
         elif kind=="snap":
@@ -150,17 +152,22 @@ def stock():
     if root.exists():
         shutil.rmtree(root)
     # Cargo may still have the previous adapted build.rs and library in
-    # this target. Give copied sources fresh mtimes so it rebuilds stock.
-    shutil.copytree(tree,root,symlinks=True,copy_function=shutil.copy,
+    # this target. Refresh just the files we replace, leaving the pinned
+    # dependencies cacheable. The reference tree is never touched.
+    shutil.copytree(tree,root,symlinks=True,
                     ignore=shutil.ignore_patterns(".git","target"))
     host = root/"host/linux"
+    for file in host.rglob("*.rs"):
+        if not file.is_symlink(): file.touch()
     examples = host/"examples"
     examples.mkdir(exist_ok=True)
     shutil.copy("oracle/harvest.rs",examples)
     return root, examples
 
 def cargo(root, *args):
-    return run("cargo",*args,"--offline","--locked",cwd=root)
+    return run("cargo",*args,"--offline","--locked",
+               "--config",'profile.dev.package.exact-linux.strip="debuginfo"',
+               "--config",'profile.dev.package.exact-windows.strip="debuginfo"',cwd=root)
 
 def executable(log, name):
     return next(row["executable"] for row in map(json.loads, log.splitlines())
@@ -182,6 +189,47 @@ def test_results(root, name):
     assert contents(tests)==contents(tree/"host"/name/"tests")
     return actual,artifacts
 
+# These entries have direct public outputs in the stock harvest. A normal
+# success with a changed value must reach the corresponding comparison.
+# Select the output row too, so an unrelated later failure cannot count.
+values = {
+    "lx_chord": ("!out_ret","chord"), "lx_held": ("out_ret ^ 1","held"),
+    "lx_bit": ("out_ret ^ 1","bit"), "lx_types": ("!out_ret","held"),
+    "lx_nearest": ("out_ret ^ 1","remote"), "lx_width": ("out_ret ^ 1","width"),
+    "lx_scale": ("out_ret ^ 1","scale"), "lx_pixels": ("out_ret ^ 1","scale"),
+    "lx_glyph": ("out_ret ^ 1","glyph"), "lx_opaque": ("out_ret ^ 1","colour"),
+    "lx_fade_checked": ("out_ret ^ 1","colour"), "lx_empty": ("!out_ret","contains"),
+}
+
+def vary_result(match):
+    name = match[1]
+    if name not in values: return match[0]
+    changed = values[name][0]
+    return match[0].replace("Ok(out_ret)", f"""
+    static ALTER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *ALTER.get_or_init(|| std::env::var("LX_ALTER").as_deref()==Ok("{name}")) {{
+        return Ok({changed});
+    }}
+    Ok(out_ret)""")
+
+def require_results(cmd, cwd):
+    rows=Path("oracle/vectors.txt").read_text().splitlines()
+    witnesses={}
+    for name,(_,kind) in values.items():
+        r=subprocess.run(cmd,cwd=cwd,capture_output=True,text=True,timeout=90,
+                         env={**env,"LX_ALTER":name})
+        actual=r.stdout.splitlines()
+        # Require the *same input* to have a different public result.
+        # An error, missing row, or early exit cannot witness value use.
+        for i,(a,b) in enumerate(zip(rows,actual)):
+            if a.startswith(kind+" ") and a!=b and a.split()[0]==b.split()[0]:
+                witnesses[name]=i
+                break
+    missing=sorted(set(values)-set(witnesses))
+    print("Changed successful results",len(witnesses),"discarded",missing,flush=True)
+    assert not missing,("adapter discarded K result",missing)
+    return witnesses
+
 def integrate(root, examples):
     shutil.rmtree(examples)
     env["LX_CHECK_DIR"]=str(d)
@@ -197,9 +245,12 @@ def integrate(root, examples):
         std::env::var("LX_REFUSE").as_deref()==Ok("@")
     }) { return Err(LaserError::ContractViolation); }
 '''.replace("@",m[1])
+    raw=re.sub(r"^pub fn (lx_\w+)\(.*?^\}",vary_result,bindings.read_text(),flags=re.M|re.S)
+    assert raw.count("static ALTER:")==len(values)
     bindings.write_text(re.sub(r"^pub fn ((?:lx_|base_)\w+)\(.*\{$",instrument,
-                               bindings.read_text(),flags=re.M))
+                               raw,flags=re.M))
     env.pop("LX_REFUSE",None)
+    env.pop("LX_ALTER",None)
     # Run the stock build script from the pinned tree. Check the K build
     # machine separately, then use that same executable inside Cargo.
     evidence["build_script"]=compare_build(d,tree/"host/linux",bindings,run)
@@ -229,7 +280,9 @@ def integrate(root, examples):
             else:
                 continue
             r=subprocess.run(cmd,cwd=examples.parent,capture_output=True,text=True,check=True)
-            if len(cmd)==1: assert r.stdout==Path("oracle/vectors.txt").read_text()
+            if len(cmd)==1:
+                assert r.stdout==Path("oracle/vectors.txt").read_text()
+                evidence["result_use"]=require_results(cmd,examples.parent)
             for entry in re.findall(r"LX_ENTRY (\w+)",r.stderr):
                 witnesses.setdefault(entry,(target["name"],cmd))
     assert witnesses
@@ -268,6 +321,7 @@ def main():
     if "replay" in sys.argv:
         check(code, Path("oracle/vectors.txt").read_text())
         return
+    evidence["mode"]="bench" if "bench" in sys.argv else "check"
     evidence["laser_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
     src = d/"linux.lsrk"
@@ -316,6 +370,7 @@ def main():
         shutil.copy("oracle/"+name+".rs",d)
         extra=["--extern","libm="+libm] if name=="math" else []
         run("rustc","--edition=2021",d/(name+".rs"),"-L",d,"-l","static=lx",*extra,"-o",d/name)
+    evidence["fonts"]=json.loads(whole_fonts(d,tree/"host/linux",run))
     evidence["atlas"]=json.loads(run(d/"atlas",examples.parent/"fonts/born2bsportyv2-16.bdf"))
     evidence["math"]=json.loads(run(d/"math"))
     shutil.copy(d/"linux.rs",examples)

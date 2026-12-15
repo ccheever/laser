@@ -14,3 +14,7 @@ mcp.lsrk	105	false	true	Closing item74 has checked the short-loan flag, which ca
 mcp.lsrk	152	false	true	The previous close of item132 has rejected a short loan. Closing item121 cannot allocate.
 tool_schema.lsrk	55	<	<=	A successful parameter schema includes at least its root node. Its returned word cursor cannot be zero.
 tool_schema.lsrk	117	<	<=	A successful result schema includes at least its root node. Its returned word cursor cannot be zero.
+routes.lsrk	129	end==pattern.len	false	At the last segment, advancing past its end exits the loop with the same arguments. No later code reads pos. The adapter doubles its u32-sized URL buffer from 1024, so a rendered pattern that fits before this loop is at most 2^31 bytes, and pos cannot overflow.
+agent_manifest.lsrk	47	<	<=	A successful tool signature includes an object header and six named members. Its row count is strictly positive.
+agent_manifest.lsrk	75	false	true	Only the latched short-buffer flag can prevent finishing the list. The immediate caller closes the containing tool with the same flag still set, returning the same -1.
+agent_manifest.lsrk	113	<	<=	Successful inputs always append the parameter object and entity map, even without arguments. The word cursor is never zero.

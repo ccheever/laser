@@ -1,0 +1,47 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER verify $TMPDIR/publication.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/publication.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/publication.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpublication.a",
+      "$LASER build $TMPDIR/publication.lsrk --release --lean --target=wasm32 -o $TMPDIR/publication.wasm"
+    ],
+    "native64": {
+      "approved": 11,
+      "residual": 1
+    },
+    "wasm32": {
+      "approved": 11,
+      "residual": 1
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc oracle/harvest.rs --edition=2021 -Cpanic=abort -O -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "tags": 94,
+    "passed": 94,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "tag.len<3",
+      "font-face-src"
+    ]
+  },
+  "rung3": {
+    "tests": 0,
+    "status": "pending"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

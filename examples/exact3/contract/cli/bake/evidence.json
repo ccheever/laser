@@ -21,16 +21,16 @@
         "cwd": "$WORK",
         "name": "build",
         "exit": 0,
-        "approved": 766,
-        "residual": 629
+        "approved": 846,
+        "residual": 656
       },
       {
-        "command": "$LASER build bake.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_midi_shape --wasm-export laser_cli_activities_shape --wasm-export laser_cli_bake_reads_store --wasm-export laser_cli_bake_deps_ready --wasm-export laser_cli_resources_reading_clock --wasm-export laser_cli_page_answer --wasm-export laser_cli_host_fact_answer --wasm-export laser_cli_lint_at --wasm-export laser_cli_tree_builder_new --wasm-export laser_cli_layout_measure --wasm-export laser_cli_bake_schedule --wasm-export laser_cli_bake_store_closure --wasm-export laser_cli_bake_check_finite_args --wasm-export laser_cli_bake_preorder_ids --wasm-export laser_cli_lint_request -o bake.wasm",
+        "command": "$LASER build bake.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_midi_shape --wasm-export laser_cli_activities_shape --wasm-export laser_cli_bake_reads_store --wasm-export laser_cli_bake_deps_ready --wasm-export laser_cli_resources_reading_clock --wasm-export laser_cli_page_answer --wasm-export laser_cli_host_fact_answer --wasm-export laser_cli_lint_at --wasm-export laser_cli_tree_builder_new --wasm-export laser_cli_layout_measure --wasm-export laser_cli_bake_schedule --wasm-export laser_cli_bake_store_closure --wasm-export laser_cli_bake_check_finite_args --wasm-export laser_cli_bake_preorder_ids --wasm-export laser_cli_lint_request --wasm-export laser_cli_tree_frames --wasm-export laser_cli_layout_dimension --wasm-export laser_cli_bake_scope --wasm-export laser_cli_bake_read -o bake.wasm",
         "cwd": "$WORK",
         "name": "wasm",
         "exit": 0,
-        "approved": 766,
-        "residual": 629
+        "approved": 846,
+        "residual": 656
       }
     ],
     "2": [
@@ -38,6 +38,18 @@
         "command": "cargo test --offline --locked -p contract --lib --test it --no-run --message-format=json",
         "cwd": "$RUST_TREE",
         "name": "cargo",
+        "exit": 0
+      },
+      {
+        "command": "python3 $BAKE/oracle/adapter/bind.py",
+        "cwd": "$WORK",
+        "name": "bridge",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O --cfg seed_missing_k bridge.rs -L native=. -l static=bake -o libprobe.rlib",
+        "cwd": "$WORK",
+        "name": "probe_bindings",
         "exit": 0
       },
       {
@@ -53,22 +65,173 @@
         "exit": 0
       },
       {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 0",
+        "cwd": "$WORK",
+        "name": "bridge_replay",
+        "exit": 0
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 1",
+        "cwd": "$WORK",
+        "name": "skip_midi",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 2",
+        "cwd": "$WORK",
+        "name": "skip_activities",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 3",
+        "cwd": "$WORK",
+        "name": "skip_store",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 4",
+        "cwd": "$WORK",
+        "name": "skip_ready",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 5",
+        "cwd": "$WORK",
+        "name": "skip_clock",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 6",
+        "cwd": "$WORK",
+        "name": "skip_page",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 7",
+        "cwd": "$WORK",
+        "name": "skip_facts",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 8",
+        "cwd": "$WORK",
+        "name": "skip_lint",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 9",
+        "cwd": "$WORK",
+        "name": "skip_tree",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 10",
+        "cwd": "$WORK",
+        "name": "skip_measure",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 11",
+        "cwd": "$WORK",
+        "name": "skip_schedule",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 12",
+        "cwd": "$WORK",
+        "name": "skip_closure",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 13",
+        "cwd": "$WORK",
+        "name": "skip_finite",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 14",
+        "cwd": "$WORK",
+        "name": "skip_preorder",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 15",
+        "cwd": "$WORK",
+        "name": "skip_request",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 16",
+        "cwd": "$WORK",
+        "name": "skip_frames",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 17",
+        "cwd": "$WORK",
+        "name": "skip_dimension",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 18",
+        "cwd": "$WORK",
+        "name": "skip_scope",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 19",
+        "cwd": "$WORK",
+        "name": "skip_resource",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest generate 1000000",
+        "cwd": "$WORK",
+        "name": "generated",
+        "exit": 0
+      },
+      {
+        "command": "./harvest space",
+        "cwd": "$WORK",
+        "name": "unicode",
+        "exit": 0
+      },
+      {
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "name": "replay",
         "exit": 0,
-        "passed": 632,
-        "tests": 632
+        "passed": 1189,
+        "tests": 1189
       },
       {
         "command": "node $BAKE/oracle/wasm.js $BAKE/oracle/vectors.tsv",
         "cwd": "$WORK",
         "name": "wasm_replay",
         "exit": 0,
-        "passed": 632
+        "passed": 1116
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_sent.lsrk",
         "cwd": "$WORK",
         "name": "reject_sent",
         "exit": 1,
@@ -77,7 +240,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_activity_token.lsrk",
         "cwd": "$WORK",
         "name": "reject_activity_token",
         "exit": 1,
@@ -86,7 +249,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_clock_seed.lsrk",
         "cwd": "$WORK",
         "name": "reject_clock_seed",
         "exit": 1,
@@ -95,7 +258,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_page_key.lsrk",
         "cwd": "$WORK",
         "name": "reject_page_key",
         "exit": 1,
@@ -104,7 +267,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_readiness.lsrk",
         "cwd": "$WORK",
         "name": "reject_readiness",
         "exit": 1,
@@ -113,7 +276,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_midi_grant.lsrk",
         "cwd": "$WORK",
         "name": "reject_midi_grant",
         "exit": 1,
@@ -122,7 +285,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_viewport.lsrk",
         "cwd": "$WORK",
         "name": "reject_viewport",
         "exit": 1,
@@ -131,7 +294,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_page.lsrk",
         "cwd": "$WORK",
         "name": "reject_page",
         "exit": 1,
@@ -140,7 +303,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_surface.lsrk",
         "cwd": "$WORK",
         "name": "reject_surface",
         "exit": 1,
@@ -149,7 +312,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_scroll.lsrk",
         "cwd": "$WORK",
         "name": "reject_scroll",
         "exit": 1,
@@ -158,7 +321,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_zero.lsrk",
         "cwd": "$WORK",
         "name": "reject_zero",
         "exit": 1,
@@ -167,7 +330,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_order_tie.lsrk",
         "cwd": "$WORK",
         "name": "reject_order_tie",
         "exit": 1,
@@ -176,7 +339,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_ratio.lsrk",
         "cwd": "$WORK",
         "name": "reject_ratio",
         "exit": 1,
@@ -185,7 +348,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_finite.lsrk",
         "cwd": "$WORK",
         "name": "reject_finite",
         "exit": 1,
@@ -194,7 +357,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_schedule.lsrk",
         "cwd": "$WORK",
         "name": "reject_schedule",
         "exit": 1,
@@ -203,7 +366,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_closure.lsrk",
         "cwd": "$WORK",
         "name": "reject_closure",
         "exit": 1,
@@ -212,7 +375,7 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_preorder.lsrk",
         "cwd": "$WORK",
         "name": "reject_preorder",
         "exit": 1,
@@ -221,12 +384,48 @@
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_request.lsrk",
         "cwd": "$WORK",
         "name": "reject_request",
         "exit": 1,
         "passed": 8,
         "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_frames.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_frames",
+        "exit": 1,
+        "passed": 156,
+        "tests": 162,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_dimension.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_dimension",
+        "exit": 1,
+        "passed": 68,
+        "tests": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_scope.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_scope",
+        "exit": 1,
+        "passed": 154,
+        "tests": 168,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_resource.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_resource",
+        "exit": 1,
+        "passed": 77,
+        "tests": 84,
         "refused": true
       }
     ],
@@ -242,10 +441,10 @@
         "cwd": "$WORK/tree",
         "name": "reference",
         "exit": 101,
-        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2275,
-          "failed": 116,
+          "passed": 2276,
+          "failed": 115,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -285,7 +484,6 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
@@ -389,15 +587,15 @@
         },
         "scoped_output": [
           "---- baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same stdout ----\n\nthread 'baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same' (thread) panicked at contract/cli/tests/it/baked_release.rs:134:5:\nthe baked record is released, and the replaced row with it",
-          "---- refreshes::a_forced_re_ask_or_a_different_request_is_never_kept stdout ----\n\nthread 'refreshes::a_forced_re_ask_or_a_different_request_is_never_kept' (thread) panicked at contract/cli/tests/it/refreshes.rs:242:5:\nassertion failed: second[0].forced && !r.holds(first)",
           "---- refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit stdout ----\n\nthread 'refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit' (thread) panicked at contract/cli/tests/it/refreshes.rs:310:5:\nassertion failed: sent[0].forced && !r.holds(loading)",
+          "---- refreshes::a_forced_re_ask_or_a_different_request_is_never_kept stdout ----\n\nthread 'refreshes::a_forced_re_ask_or_a_different_request_is_never_kept' (thread) panicked at contract/cli/tests/it/refreshes.rs:242:5:\nassertion failed: second[0].forced && !r.holds(first)",
           "---- refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands stdout ----\n\nthread 'refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands' (thread) panicked at contract/cli/tests/it/refreshes.rs:291:37:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"",
           "---- refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered stdout ----\n\nthread 'refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered' (thread) panicked at contract/cli/tests/it/refreshes.rs:194:5:\nassertion `left == right` failed\n  left: \"0\"\n right: \"1\"",
           "---- refreshes::an_argument_change_keeps_the_identical_request_in_flight stdout ----\n\nthread 'refreshes::an_argument_change_keeps_the_identical_request_in_flight' (thread) panicked at contract/cli/tests/it/refreshes.rs:215:5:\nnothing new is sent"
         ]
       },
       {
-        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O abi/bake.rs -L native=. -l static=bake -o libcli_k.rlib",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O bridge.rs -L native=. -l static=bake -o libcli_k.rlib",
         "cwd": "$WORK",
         "name": "bindings",
         "exit": 0
@@ -413,7 +611,7 @@
         "cwd": "$WORK/tree",
         "name": "adapter",
         "exit": 101,
-        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -560,11 +758,11 @@
         },
         "scoped_output": [
           "---- baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same stdout ----\n\nthread 'baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same' (thread) panicked at contract/cli/tests/it/baked_release.rs:134:5:\nthe baked record is released, and the replaced row with it",
-          "---- refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit stdout ----\n\nthread 'refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit' (thread) panicked at contract/cli/tests/it/refreshes.rs:310:5:\nassertion failed: sent[0].forced && !r.holds(loading)",
           "---- refreshes::a_forced_re_ask_or_a_different_request_is_never_kept stdout ----\n\nthread 'refreshes::a_forced_re_ask_or_a_different_request_is_never_kept' (thread) panicked at contract/cli/tests/it/refreshes.rs:242:5:\nassertion failed: second[0].forced && !r.holds(first)",
-          "---- refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered stdout ----\n\nthread 'refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered' (thread) panicked at contract/cli/tests/it/refreshes.rs:194:5:\nassertion `left == right` failed\n  left: \"0\"\n right: \"1\"",
+          "---- refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit stdout ----\n\nthread 'refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit' (thread) panicked at contract/cli/tests/it/refreshes.rs:310:5:\nassertion failed: sent[0].forced && !r.holds(loading)",
           "---- refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands stdout ----\n\nthread 'refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands' (thread) panicked at contract/cli/tests/it/refreshes.rs:291:37:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"",
-          "---- refreshes::an_argument_change_keeps_the_identical_request_in_flight stdout ----\n\nthread 'refreshes::an_argument_change_keeps_the_identical_request_in_flight' (thread) panicked at contract/cli/tests/it/refreshes.rs:215:5:\nnothing new is sent"
+          "---- refreshes::an_argument_change_keeps_the_identical_request_in_flight stdout ----\n\nthread 'refreshes::an_argument_change_keeps_the_identical_request_in_flight' (thread) panicked at contract/cli/tests/it/refreshes.rs:215:5:\nnothing new is sent",
+          "---- refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered stdout ----\n\nthread 'refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered' (thread) panicked at contract/cli/tests/it/refreshes.rs:194:5:\nassertion `left == right` failed\n  left: \"0\"\n right: \"1\""
         ]
       }
     ]
@@ -574,8 +772,15 @@
     "adapter"
   ],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "text.lsrk": "006"
+  },
   "vectors": {
     "midi": 68,
+    "frames": 162,
+    "scope": 168,
+    "resource": 84,
+    "dimension": 70,
     "activities": 57,
     "schedule": 13,
     "closure": 45,
@@ -591,8 +796,33 @@
     "measure": 80,
     "finite": 15
   },
+  "generated": {
+    "midi": 1000000,
+    "activities": 1000000,
+    "store": 1000000,
+    "ready": 1000000,
+    "clock": 1000000,
+    "page": 1000000,
+    "facts": 1000000,
+    "lint": 1000000,
+    "tree": 1000000,
+    "measure": 1000000,
+    "schedule": 1000000,
+    "closure": 3000000,
+    "finite": 1000000,
+    "preorder": 1000000,
+    "request": 1000000,
+    "frames": 1000000,
+    "dimension": 1000000,
+    "scope": 1000000,
+    "resource": 1000000
+  },
+  "generator": "generated seed 0x5ae71dcb opcodes 256",
+  "guard_tests": 73,
   "integration_delta": {
-    "new": [],
+    "new": [
+      "forma_rows_check::a_worst_case_write_is_checked_within_the_budget"
+    ],
     "removed": []
   }
 }

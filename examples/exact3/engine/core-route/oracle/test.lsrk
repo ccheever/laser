@@ -7,6 +7,7 @@ fn cr_trial(plan: Slice[u8], mode: u32, raw: Slice[u8], code: u32, value, fix: S
   let a=buf.as_slice()
   if a[1]!=0 or a[2]!=code: return false
   if code==0: return loc_is(a:, s: result, b: value)
+  if a[3]==0 or a[4]==0: return false
   return loc_is(a:, s: a[3], b: value) and loc_is(a:, s: a[4], b: fix)
 
 fn cr_matches(h: Slice[u32], root: u32, bytes: Slice[u8]) -> bool:
@@ -78,3 +79,13 @@ pub fn test_cr_json_depth() -> bool:
     value=rtAdd(a: parent, v: value, edit h: heap.as_mut_slice())
   let refused=rtJson(root: value, edit h: heap.as_mut_slice())
   return refused==0 and heap[5]==0
+
+fn cr_constructor(plan, error: Slice[u8]) -> bool:
+  var data: FixedArray[u32,1024]=fixed_new()
+  let count=plan.len/4
+  for i in 0..<count: data[i]=plan.read_u32_le(i*4)
+  var heap: FixedArray[u32,4096]=fixed_new()
+  let refusal=cr_new(p: data.as_slice().take(count), edit h: heap.as_mut_slice())
+  if heap[5]!=0: return false
+  if error.len==0: return refusal==0
+  return refusal!=0 and rtIs(a: refusal, s: error, h: heap.as_slice())

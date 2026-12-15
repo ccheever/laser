@@ -33,7 +33,7 @@ fn st_name(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, code: u32,
 	if tags[i]!=ST_WORD_TAG: return st_problem(edit p:, code:, at: i)
 	let at=st_begin(ends:, i:)
 	let s=pool.tail(at).take(ends[i]-at)
-	if (p.flags&1)==0 and not st_ident(s):
+	if (p.flags&1)==0 and not st_is_ident(s):
 		if not key or not st_key(s:, unlimited: (p.flags&2)!=0): return st_problem(edit p:, code:, at: i)
 	p.i+=1
 	return true

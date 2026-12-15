@@ -1,0 +1,189 @@
+// A call may fall through configuration, delivery and preparation
+// before breaking one line. Collection and output have their own cursor.
+fn lb_inline_step(r: Slice[u8],edit d: Slice[u32]) -> void:
+	if lb_yes(r:,i: 1): d[0]=1
+	else if lb_yes(r:,i: 2): d[0]=2
+	else if not lb_yes(r:,i: 3): d[0]=3
+	else if lb_in(r:,i: 4)<lb_in(r:,i: 5):
+		d[0]=4
+		if not lb_yes(r:,i: 4): d[1]=1
+	else if lb_yes(r:,i: 6):
+		d[0]=5
+		d[1]=lb_in(r:,i: 7)
+	else if lb_yes(r:,i: 8): d[0]=6
+	else if not lb_yes(r:,i: 9):
+		d[0]=7
+		d[1]=lb_in(r:,i: 7)
+	else if lb_in(r:,i: 10)<lb_in(r:,i: 11):
+		d[0]=8
+		d[1]=lb_in(r:,i: 10)+1
+	else: d[0]=9
+
+fn lb_inline_cache_key(r: Slice[u8],edit d: Slice[u32]) -> void:
+	facets fuel
+	if not lb_yes(r:,i: 1) or lb_in(r:,i: 2)!=1: return
+	for j in 3..<9:
+		if lb_yes(r:,i: j): return
+	d[0]=1
+	d[1]=0x40200000
+
+fn lb_inline_contains(at,begin,end: u32,include_end: bool) -> bool:
+	return at>=begin and (at<end or (include_end and at==end))
+
+fn lb_inline_line_float_width(r: Slice[u8],edit d: Slice[u32]) -> void:
+	var left=lb_ix(r:,i: 1)
+	var right=lb_ix(r:,i: 2)
+	var peak=lb_ix(r:,i: 3)
+	if not lb_yes(r:,i: 4):
+		if lb_in(r:,i: 5)>1:
+			left=0
+			right=0
+			peak=0
+		else: d[4]=1
+		peak=lb_max(a: peak,b: lu_add(a: left,b: right))
+	else:
+		let at=lb_in(r:,i: 6)
+		let begin=lb_in(r:,i: 7)
+		if at<begin: d[3]=1
+		else if lb_inline_contains(at:,begin:,end: lb_in(r:,i: 8),include_end: lb_yes(r:,i: 9)):
+			let run=LbIntrinsicRun(sizes: LaMinMaxSizes(min_content: 0,max_content: 0),left:,right:,peak:)
+			let widths=LaMinMaxSizes(min_content: 0,max_content: lb_ix(r:,i: 13))
+			let part=LbContribution(sizes: widths,margins: 0,diagnostic: 0)
+			let next=lb_record_intrinsic_float(run:,contribution: part,clear: lb_in(r:,i: 10),direction: lb_in(r:,i: 11),side: lb_in(r:,i: 12))
+			left=next.left
+			right=next.right
+			peak=next.peak
+			d[3]=1
+	d[0]=as_u32(left)
+	d[1]=as_u32(right)
+	d[2]=as_u32(peak)
+
+// Poll result 0 pending, 1 line, 2 end. Defer a float on a forced
+// boundary to the following line. Committed lines are replayed silently.
+fn lb_inline_result(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let result=lb_in(r:,i: 1)
+	let replay=lb_in(r:,i: 3)
+	let deferred=lb_yes(r:,i: 4)
+	let intrinsic=lb_yes(r:,i: 9)
+	d[1]=replay
+	d[2]=lb_in(r:,i: 10)
+	if lb_yes(r:,i: 2): d[0]=1
+	else if result==1:
+		if replay>0:
+			d[1]=replay-1
+			d[0]=2
+		else if deferred and not intrinsic and lb_inline_contains(at: lb_in(r:,i: 5),begin: lb_in(r:,i: 6),end: lb_in(r:,i: 7),include_end: not lb_yes(r:,i: 8)): d[0]=3
+		else:
+			d[2]=d[2]+1
+			d[0]=5
+			if intrinsic: d[0]=4
+	else if result==2:
+		d[0]=7
+		if deferred: d[0]=6
+
+fn lb_inline_finish_pass(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let intrinsic=lb_yes(r:,i: 1)
+	let minimum=lb_yes(r:,i: 2)
+	let width=lb_ix(r:,i: 3)
+	d[1]=lb_in(r:,i: 4)
+	d[2]=lb_in(r:,i: 5)
+	if intrinsic and not minimum:
+		d[0]=1
+		var high=width
+		if not lb_yes(r:,i: 6) or lb_yes(r:,i: 7):
+			d[3]=1
+			high=lb_max(a: high,b: lb_ix(r:,i: 8))
+		d[2]=as_u32(lb_max(a: high,b: as_i32(d[2])))
+		if lb_yes(r:,i: 9): d[0]=2
+	else if intrinsic: d[1]=as_u32(lb_max(a: width,b: as_i32(d[1])))
+
+fn lb_inline_prepare(r: Slice[u8],edit d: Slice[u32]) -> void:
+	if (lb_yes(r:,i: 1) or lb_yes(r:,i: 2)) and lb_yes(r:,i: 3):
+		d[0]=1
+		return
+	if lb_yes(r:,i: 4): d[1]=lb_in(r:,i: 5)
+	else if not lb_yes(r:,i: 6): d[1]=0x7fffffff
+	if lb_yes(r:,i: 7):
+		d[2]=2
+		if lb_yes(r:,i: 8): d[2]=1
+	if lb_yes(r:,i: 9) and lb_yes(r:,i: 10) and not lb_yes(r:,i: 11): d[3]=1
+	if not lb_yes(r:,i: 11) and not lb_yes(r:,i: 12) and not lb_yes(r:,i: 13) and lb_in(r:,i: 14)==1: d[4]=1
+	let boxes=lb_in(r:,i: 11)
+	let indices=lb_in(r:,i: 15)
+	if boxes>indices: d[5]=boxes-indices
+
+fn lb_inline_bands(r: Slice[u8],edit d: Slice[u32]) -> void:
+	d[0]=as_u32(lu_add(a: lb_ix(r:,i: 1),b: lb_ix(r:,i: 3)))
+	let y=lu_add(a: lb_ix(r:,i: 2),b: lb_ix(r:,i: 4))
+	d[1]=as_u32(y)
+	if lb_yes(r:,i: 5) and lb_ix(r:,i: 6)>0: d[2]=1
+	if not lb_yes(r:,i: 7):
+		if lb_yes(r:,i: 8) and not lb_yes(r:,i: 9) and lb_yes(r:,i: 10): d[3]=1
+	else:
+		d[3]=2
+		if lb_yes(r:,i: 11): d[4]=1
+		let old=lb_ix(r:,i: 12)
+		if lb_yes(r:,i: 13) and lb_ix(r:,i: 14)>old:
+			d[5]=1
+			d[6]=as_u32(lu_add(a: y,b: old))
+			if lb_yes(r:,i: 15): d[7]=as_u32(lu_sub(a: lb_ix(r:,i: 16),b: y))
+
+fn lb_inline_output(r: Slice[u8],edit d: Slice[u32]) -> void:
+	if lb_in(r:,i: 1)==LA_DIRECTION_RTL:
+		var offer=lb_ix(r:,i: 2)
+		if lb_yes(r:,i: 3):
+			d[2]=1
+			d[3]=as_u32(lu_add(a: lb_ix(r:,i: 4),b: lb_ix(r:,i: 5)))
+			if lb_yes(r:,i: 6): offer=lb_ix(r:,i: 7)
+		let gap=lu_sub(a: lu_sub(a: offer,b: lb_ix(r:,i: 8)),b: lb_ix(r:,i: 9))
+		d[0]=as_u32(lb_min(a: gap,b: 0))
+	if not lb_yes(r:,i: 10) or lb_yes(r:,i: 11) or lb_yes(r:,i: 12) or not lb_yes(r:,i: 13): return
+	if not lb_yes(r:,i: 14) and not lb_yes(r:,i: 15): d[1]=1
+
+fn lb_inline_width(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let minimum=lb_yes(r:,i: 1)
+	var indent: i32=0
+	if lb_in(r:,i: 2)==1: indent=lb_ix(r:,i: 3)
+	var width=lu_add(a: indent,b: lb_ix(r:,i: 4))
+	if not minimum: width=lu_add(a: width,b: lb_ix(r:,i: 5))
+	d[0]=as_u32(lb_max(a: width,b: lb_ix(r:,i: 6)))
+
+// Command selection for suspended children, stack walks and transfers.
+fn lb_inline_resume(r: Slice[u8],edit d: Slice[u32]) -> void:
+	facets fuel
+	for i in 1..<6:
+		if lb_yes(r:,i:):
+			d[0]=i
+			return
+
+fn lb_inline_stack(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let at=lb_in(r:,i: 1)
+	let n=lb_in(r:,i: 2)
+	d[0]=at+1
+	if at<n: d[1]=1
+	if lb_yes(r:,i: 3): d[2]=1
+	else if lb_yes(r:,i: 4): d[2]=2
+	d[3]=lb_flag_inline(v: lb_yes(r:,i: 5) and lb_in(r:,i: 6)==0)
+
+fn lb_inline_transfer(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let children=lb_yes(r:,i: 1)
+	d[0]=lb_flag_inline(v: children)
+	if children and lb_yes(r:,i: 2):
+		d[1]=1
+		d[2]=lb_in(r:,i: 3)
+	if lb_in(r:,i: 4)>8: d[3]=1
+	if not lb_yes(r:,i: 5) and lb_in(r:,i: 6)==lb_in(r:,i: 7): d[4]=1
+	if lb_yes(r:,i: 8): d[5]=1
+	if lb_yes(r:,i: 9): d[6]=1
+
+fn lb_inline_contribute(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let margin=lb_ix(r:,i: 1)
+	let low=lu_add(a: lb_ix(r:,i: 2),b: margin)
+	d[0]=as_u32(lb_max(a: low,b: lb_ix(r:,i: 4)))
+	d[1]=as_u32(lu_add(a: lb_ix(r:,i: 3),b: margin))
+
+fn lb_inline_charge(r: Slice[u8],edit d: Slice[u32]) -> void:
+	var b=LaBudget(remaining: lb_in(r:,i: 1),spent: lb_in(r:,i: 2))
+	d[0]=lb_flag_inline(v: la_budget_charge(edit budget: b,units: lb_in(r:,i: 3)))
+	d[1]=b.remaining
+	d[2]=b.spent

@@ -1,0 +1,118 @@
+fn lb_p_scroll_style(row: Slice[u8]) -> LaScrollStyle:
+	let overflow=LaIndexPair(first: lb_pw(row:,i: 61),second: lb_pw(row:,i: 62))
+	return LaScrollStyle(overflow:,mode: lb_pw(row:,i: 45),sizing: lb_pw(row:,i: 63),content_ratio: lb_pw(row:,i: 64)!=0,border: lb_wire_insets(x: row,w: 41),gutter: lb_wire_insets(x: row,w: 57))
+
+fn lb_p_size(row: Slice[u8],m: LbMetrics,mode: u32) -> LaLayoutSize:
+	let width=lb_metrics_used(m:,axis: 0,content: lb_pi(row:,i: 1))
+	return lb_final_physical_size(mode:,inline_size: width,block_size: lb_pi(row:,i: 2))
+
+// The queue stays in frame storage. Action 0 publishes, 1 exports the
+// front slot, 2 opens a box for it, and 3 continues the current box.
+fn lb_position_step(row: Slice[u8],edit dst: Slice[u32]) -> void:
+	if lb_pw(row:,i: 23)!=0:
+		dst[0]=3
+		return
+	if lb_pw(row:,i: 24)==0: return
+	let own=lb_pw(row:,i: 25)!=0
+	let local=lb_pw(row:,i: 28)!=LA_POSITION_STATIC and lb_pw(row:,i: 29)!=LA_POSITION_FIXED
+	let contains=own or lb_pw(row:,i: 26)!=0 or lb_pw(row:,i: 27)==0 or local
+	if not contains or lb_pw(row:,i: 30)!=0 or lb_pw(row:,i: 31)!=0:
+		dst[0]=1
+		return
+	let style=lb_p_scroll_style(row)
+	let b=la_box_style_padding_edge_inset(style)
+	let cl=lb_wire_insets(x: row,w: 34)
+	let size=lb_p_size(row:,m: lb_value_metrics(row),mode: style.mode)
+	let width=lb_p_fill(bound: size.width,start: b.left,end: b.right,first: cl.left,last: cl.right)
+	let height=lb_p_fill(bound: size.height,start: b.top,end: b.bottom,first: cl.top,last: cl.bottom)
+	let rect=LaLayoutRect(x: lu_add(a: b.left,b: cl.left),y: lu_add(a: b.top,b: cl.top),width: lb_max(a: 0,b: width),height: lb_max(a: 0,b: height))
+	let writing=lb_p_writing(row:,i: 45)
+	let _=lb_p_write_cb(c: LaPositioningContainer(padding_box: rect,writing:),edit dst:)
+	dst[0]=2
+	if not own:
+		for j in 0..<4: dst[7+j]=lb_pw(row:,i: 34+j)
+	dst[11]=lb_flow_bit(own)
+	dst[12]=lb_flow_bit(lb_pw(row:,i: 38)==0)
+
+fn lb_p_save_rect(r: LaLayoutRect,i: u32,edit dst: Slice[u32]) -> void:
+	dst[i]=as_u32(r.x)
+	dst[i+1]=as_u32(r.y)
+	dst[i+2]=as_u32(r.width)
+	dst[i+3]=as_u32(r.height)
+
+fn lb_p_scroll(row: Slice[u8],size: LaLayoutSize,writing: LaWriting,edit dst: Slice[u32]) -> void:
+	if la_writing_mode_is_vertical(writing.mode):
+		dst[7]=1
+		return
+	if lb_pw(row:,i: 48)!=0:
+		var reverse=LaAxes(x: false,y: false)
+		if lb_pw(row:,i: 47)!=0: reverse=la_writing_reversed_physical_axes(writing)
+		let content=LaScrollContent(left: as_i64(row.read_u64_le(196)),top: as_i64(row.read_u64_le(204)),right: as_i64(row.read_u64_le(212)),bottom: as_i64(row.read_u64_le(220)),visits: 0)
+		let scroll=la_scroll_content_finish(c: content,style: lb_p_scroll_style(row),size:,reverse:)
+		if scroll.present:
+			dst[13]=1
+			let _=lb_p_save_rect(r: scroll.value.port,i: 14,edit dst:)
+			let _=lb_p_save_rect(r: scroll.value.overflow,i: 18,edit dst:)
+			let _=lb_p_save_rect(r: la_scroll_geometry_border_overflow(scroll: scroll.value,size:),i: 9,edit dst:)
+			return
+	dst[8]=1
+
+// The first visit may need a line-store poll. Only a successful reply
+// transfers the child list and line hold to the graph.
+fn lb_publish(row: Slice[u8],edit dst: Slice[u32]) -> void:
+	if lb_pw(row:,i: 23)!=0:
+		dst[0]=1
+		return
+	let m=lb_value_metrics(row)
+	let writing=lb_p_writing(row:,i: 45)
+	let size=lb_p_size(row:,m:,mode: writing.mode)
+	dst[1]=as_u32(size.width)
+	dst[2]=as_u32(size.height)
+	if lb_pw(row:,i: 24)!=0:
+		dst[28]=1
+		if lb_pw(row:,i: 25)==0:
+			dst[0]=2
+			return
+		dst[29]=1
+	let separate=lb_pw(row:,i: 26)!=0
+	let collapsing=not separate and lb_pw(row:,i: 27)==0 and lb_metrics_empty(m)
+	let pending=LaMarginStrut(positive: lb_pi(row:,i: 33),negative: lb_pi(row:,i: 34))
+	let cursor=lu_narrow(as_i64(row.read_u64_le(116)))
+	var end=LaMarginStrut(positive: 0,negative: 0)
+	if collapsing:
+		let leading=LaMarginStrut(positive: lb_pi(row:,i: 31),negative: lb_pi(row:,i: 32))
+		end=lb_join(a: leading,b: pending)
+	else if not separate and lb_pw(row:,i: 28)==0 and lb_metrics_can_collapse_end(m) and (m.min_block==m.edges_block or cursor>=m.min_block):
+		end=pending
+	dst[3]=lb_flow_bit(collapsing)
+	dst[4]=as_u32(end.positive)
+	dst[5]=as_u32(end.negative)
+	dst[6]=lb_flow_bit(not separate)
+	let _=lb_p_scroll(row:,size:,writing:,edit dst:)
+	if lb_pw(row:,i: 40)!=LA_DISPLAY_NONE:
+		for j in 0..<4: dst[22+j]=lb_pw(row:,i: 41+j)
+	dst[26]=lb_pw(row:,i: 38)
+	if lb_pw(row:,i: 36)!=0: dst[26]=lb_pw(row:,i: 37)
+	dst[27]=LA_HEIGHT_PROOF_UNPROVED
+	if m.has_size_block!=0 and m.size_block==lb_pi(row:,i: 2) and m.definite_block!=0:
+		dst[27]=LA_HEIGHT_PROOF_DEFINITE
+	else if lb_pw(row:,i: 35)!=0:
+		dst[27]=LA_HEIGHT_PROOF_MEASURED
+	dst[0]=4
+	if lb_pw(row:,i: 39)!=0: dst[0]=3
+
+fn lb_place_positioned(row: Slice[u8],edit dst: Slice[u32]) -> void:
+	if not la_writing_mode_is_vertical(lb_pw(row:,i: 17)): return
+	dst[0]=1
+	if lb_pw(row:,i: 18)==0: return
+	let writing=lb_p_writing(row:,i: 19)
+	let overflow=LaIndexPair(first: lb_pw(row:,i: 29),second: lb_pw(row:,i: 30))
+	let parent=LaForwardStyle(position: lb_pw(row:,i: 31),writing:,border: lb_wire_insets(x: row,w: 21),gutter: lb_wire_insets(x: row,w: 25),overflow:)
+	let offset=LaLayoutPoint(x: lb_pi(row:,i: 33),y: lb_pi(row:,i: 34))
+	let size=LaLayoutSize(width: lb_pi(row:,i: 35),height: lb_pi(row:,i: 36))
+	let flow=la_out_of_flow_forwarded(flow: lb_p_entry(row),offset:,size:,parent:,child_position: lb_pw(row:,i: 32))
+	if flow.has_containing_block:
+		let _=lb_p_write_cb(c: flow.containing_block,edit dst:)
+	dst[7]=lb_flow_bit(flow.has_containing_block)
+	dst[8]=as_u32(flow.static_position.x)
+	dst[9]=as_u32(flow.static_position.y)

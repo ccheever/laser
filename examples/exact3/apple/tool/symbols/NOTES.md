@@ -1,13 +1,11 @@
 ## For the lead
 
-No shared declaration change. Use order to join the bodies. Import AtSpan and
-AtLedgerEntry from the frozen sibling. The exports and wire layouts are in
-README.md. The adapter calls K for every ledger operation. The full unmodified
-library baseline fails the Swift source ceiling. Do not claim crate-wide rung 3.
+No shared declaration change. Use order to join the bodies. Import AtSpan
+and AtLedgerEntry from the frozen sibling. The exports and wire layouts are
+in README.md. The adapter calls K for every ledger operation. The unmodified
+library baseline exceeds the Swift source ceiling. Do not claim crate-wide
+rung 3.
 
-The raw lead graph for controls, diagnostics, symbols and selection hit
-"mixed indentation" at line 3029 in base_rotr32 from the digest dependency.
-In combined.py after graph(groups), convert leading pairs of spaces to
-tabs in the scratch string before writing apple_join.lsrk. The exact
-normalization in symbols/oracle/join.py passed on all 104 sources.
-Keep vendor files unchanged.
+The joined build can use the lead's indentation normalization directly.
+Standalone native tests honor AT_SDKROOT and look up the installed macOS
+26 SDK when run outside the lead launcher. The replay selected 26.5 here.

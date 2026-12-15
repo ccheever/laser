@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+web_decode.lsrk	9	1	pc<data.len	false	refused	13	while pc<data.len:
+web_decode.lsrk	10	1	plan_code_decode(data:, pos: pc, edit dst: decoded.as_mut_slice())!=0	true	refused	20	if plan_code_decode(data:, pos: pc, edit dst: decoded.as_mut_slice())!=0: return -3
+web_decode.lsrk	14	1	==	!=	refused	11	if op==2:
+web_decode.lsrk	14	1	op==2	true	refused	15	if op==2:
+web_decode.lsrk	15	1	arg>=as_u64(lengths.len)	true	refused	30	if arg>=as_u64(lengths.len): return -3
+web_decode.lsrk	17	1	count>=code.len/4	false	refused	14	if count>=code.len/4: return -1
+web_decode.lsrk	17	1	count>=code.len/4	true	refused	10	if count>=code.len/4: return -1
+web_decode.lsrk	17	1	>=	>	refused	12	if count>=code.len/4: return -1

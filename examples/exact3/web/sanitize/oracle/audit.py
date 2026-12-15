@@ -20,6 +20,7 @@ FAULTS = [
     ('fragment','routeHrefBase(r.slice(0,i))','routeHrefBase(r.slice(0,0))'),
     ('hook count','start: end)>=0','start: end)<0'),
     ('hook message','restore the DOM','repair the DOM'),
+    ('equal length impostor','base_compare(a: token, b: name)==0','token.len==name.len'),
     ('SVG core','circle,ellipse','circle,oval'),
     ('local definitions','stop,clipPath','stop,clippath'),
     ('SVG root','depth!=0','depth>1'),
@@ -88,3 +89,6 @@ def inspect(stage,out,log,maximum):
     if maximum>=int(match[1]):
         assert found==reviewed,reviewed-found
         shutil.copyfile(out,'oracle/faults.tsv')
+        stage['results']='oracle/faults.tsv'
+        stage['reviewed']='mutation-survivors.tsv'
+        stage['log']=log.splitlines()[:2]

@@ -97,7 +97,9 @@ fn web_draw_read_module(edit buf: Arena[u8],s,layout: Slice[u8],pages: u32,edit 
 		if tag==5:
 			if abi.fixed!=0 or not web_draw_memory(s: data,pages:): return web_draw_fixed(edit buf:,pages:)
 			abi.fixed=1
-		if tag==6 and not web_draw_globals(s: data,edit globals:): return false
+		if tag==6:
+			if not web_draw_globals(s: data,base: span.start,edit buf:,edit globals:): return false
+			if buf.len!=0: return true
 		if tag==7 and not web_draw_exports(s: data,edit abi:): return false
 		if tag==8: return web_draw_put(edit buf:,s: b"remove the Wasm start section; initialize the drawer in its drawing function")
 		if tag==10 and not web_draw_code(s: data,edit abi:): return false

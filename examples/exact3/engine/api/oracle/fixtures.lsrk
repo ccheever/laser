@@ -1,0 +1,41 @@
+// Private capability tests mutate exactly one identity word, then compare
+// the refusal and side effects before delivering the pristine capability.
+fn ea_alter(field: u32, edit info: EaCapabilityInfo) -> u32:
+	facets no_gc
+	if field==0:
+		info.session+=1
+		return EA_WRONG_SESSION
+	if field==1:
+		info.generation+=1
+		return EA_STALE_GENERATION
+	if field==2:
+		info.owner+=1
+		return EA_OWNER_GONE
+	return EA_APP_REFUSED
+
+fn ea_fixture_ok(expected, actual: u32, changed, published, effects: bool) -> bool:
+	facets no_gc
+	return actual==expected and not changed and not published and not effects
+
+// The host lends complete state strings and Snapshot debug representations.
+fn ea_unchanged(before, after, scene, next: Slice[u8], verdict: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if verdict==EA_ACCEPTED: return ea_copy(src: b"delivery was accepted", edit dst:)
+	if base_compare(a: before, b: after)!=0: return ea_copy(src: b"refusal changed committed state", edit dst:)
+	if base_compare(a: scene, b: next)!=0: return ea_copy(src: b"refusal changed scene or revision", edit dst:)
+	return 0
+
+fn ea_response_body(value: u8, number: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if number: return base_digits(bits: as_u64(value), is_signed: false, edit dst:)
+	if ea_copy(src: b"{\x22value\x22:", edit dst:)<0: return -1
+	let n=base_digits(bits: as_u64(value), is_signed: false, edit dst: dst.tail_mut(9))
+	if n<0: return -1
+	let end=9+as_u32(n)
+	if end>=dst.len: return -1
+	dst[end]=125
+	return as_i64(end+1)
+
+fn ea_fixed_metrics(size: f32) -> EaMetrics:
+	facets no_gc
+	return EaMetrics(width: 40.0, height: size, baseline: size)
