@@ -73,3 +73,19 @@ copies match snapshot 006. The lane now supplies update 5, 91ed8193.
 copy. Tests join the K from that copy. The [survivor table](mutation-survivors.tsv)
 explains equivalent changes. `python3 -B oracle/ledger.py` checks sample
 lines, coverage, test observations, required operations and recorded pins.
+
+## Audit repair run
+
+Before extending prebuilt, the full check on 91ed8193 passed 1,187 cases
+on native optimized, ASan/UBSan, Pilot and wasm32. M1 and M9 each failed
+the isolated case. The four deliberate faults failed 9, 6, 1 and 1 cases.
+The 27 sweeps refused 612 of 632 changes. Twenty equivalent changes are
+documented, with zero timeouts. The former manifest timeout now fails a
+small test that places an unrelated key beyond the object terminator.
+
+All 128 enabled macOS tests passed. Of the 61 observed entry bypasses,
+41 failed original tests and 20 needed supplemental assertions. All 21
+supplemental fault probes failed as required, including the new path
+order operation. The CLI had 166 passes and the same one failure seen in
+the unmodified push.evolution-refused fixture. Its expected diagnostic
+includes persisted-state. No stock code or fixture was changed.

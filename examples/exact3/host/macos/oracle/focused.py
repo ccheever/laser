@@ -37,4 +37,11 @@ with tempfile.TemporaryDirectory() as root:
     path.write_text(data+'\n'+'\n'.join(cases))
     env=os.environ.copy()
     if 'MAC_TEST_SDK' in env:env['SDKROOT']=env['MAC_TEST_SDK']
+    if name=='manifest':
+        # Exercise the closing delimiter before the broader vectors.
+        # A missing stop condition otherwise loops on a zero-filled tape.
+        edge,=[c for c in cases if 'test_mac_manifest_object_stop(' in c]
+        guard=Path(root)/'guard.lsrk'
+        guard.write_text(data+'\n'+edge)
+        subprocess.run([env['LASER'],'test',guard,'--json'],env=env,check=True)
     sys.exit(subprocess.run([env['LASER'],'test',path,'--json'],env=env).returncode)

@@ -1,8 +1,46 @@
 {
+  "scale": [
+    {
+      "method": "validate",
+      "count": 1000,
+      "rust_ns": 104833,
+      "k_ns": 90834
+    },
+    {
+      "method": "order",
+      "count": 1000,
+      "rust_ns": 329042,
+      "k_ns": 188833
+    },
+    {
+      "method": "validate",
+      "count": 10000,
+      "rust_ns": 1157667,
+      "k_ns": 1285625
+    },
+    {
+      "method": "order",
+      "count": 10000,
+      "rust_ns": 6265125,
+      "k_ns": 2702333
+    },
+    {
+      "method": "validate",
+      "count": 50000,
+      "rust_ns": 10058333,
+      "k_ns": 17875208
+    },
+    {
+      "method": "order",
+      "count": 50000,
+      "rust_ns": 44557125,
+      "k_ns": 34181125
+    }
+  ],
   "command": "./check.sh host",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "ir_hash": "8176a658217c89633d21d2536155c2eed9b53daf1614ad265d85c1f9a393c0cb",
+  "ir_hash": "95d3ed0ca6c1af036878e05bf47ee0073572fa315a2a69fbeaace71b46d57cb5",
   "launch": 18,
   "invalid_path_protocol": 1,
   "stream": 118,

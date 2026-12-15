@@ -52,3 +52,14 @@ pub fn test_mac_options_refusals() -> bool:
 	if nums[0]!=f64_to_bits(3.0) or nums[1]!=f64_to_bits(-1.0) or nums[2]!=f64_to_bits(320.0): return false
 	let list=b"[[],[],\"r\",null,\"f\",\"t\",[]]"
 	return not mac_workspace_slots(s:list,tape:tape.as_slice(),pos:0,edit values:p.as_mut_slice())
+
+pub fn test_mac_manifest_object_stop() -> bool:
+	facets fuel
+	// Closing delimiters have no key links. Poison their unused slot
+	// with a sibling key so crossing the close produces an observable hit.
+	let s=b"{\"o\":{},\"x\":0}"
+	var tape: FixedArray[u32,14]=fixed_new()
+	if not base_index(s:,edit tape:tape.as_mut_slice()): return false
+	tape[6]=8
+	if mac_get(s:,tape:tape.as_slice(),obj:5,key:b"x")!=s.len: return false
+	return mac_get(s:,tape:tape.as_slice(),obj:0,key:b"x")==12
