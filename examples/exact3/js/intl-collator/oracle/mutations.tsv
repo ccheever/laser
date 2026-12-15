@@ -3,7 +3,7 @@ blob[i]!=INTL_MAGIC[i]	blob[i]==INTL_MAGIC[i]
 JC_CAP: u32=64	JC_CAP: u32=63
 if has>1	if has>2
 if state[2]==JC_CAP: room	if state[2]>JC_CAP: room
-numeric and cp>=48	numeric and cp>=58
+numeric and jc_digit	not numeric and jc_digit
 next=chars[i]	next=0
 let levels=strength+1	let levels=strength
 if left<right: return 1	if left<right: return 3

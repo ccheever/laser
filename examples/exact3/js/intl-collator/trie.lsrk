@@ -76,7 +76,8 @@ fn jc_data(b: Slice[u8], table, ids: Slice[u32]) -> JcData:
 	let jamo=jc_bytes(b:, edit r:, text: false)
 	r=jc_reader(b:, table:, id: ids[6])
 	let scalars=jc_bytes(b:, edit r:, text: false)
-	return JcData(root:, tailoring:, nfd:, diacritics:, jamo:, scalars:)
+	let wide=jc_bytes(b:, edit r:, text: false)
+	return JcData(root:, tailoring:, nfd:, diacritics:, jamo:, scalars:, wide:)
 
 fn jc_valid(d: JcData) -> bool:
 	let root=d.root
@@ -85,6 +86,12 @@ fn jc_valid(d: JcData) -> bool:
 	let decomp=nfd.data
 	let weights=d.diacritics
 	return data.len>=512 and decomp.len>=512 and weights.len>0
+
+fn jc_ccc(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
+	if cp<768: return 0
+	let v=jc_lookup(b:, t:, cp:)
+	if (v&0x3ffffe00)==0xd800: return v&255
+	return 0
 
 fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -107,6 +114,20 @@ fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]
 				chars[n]=4519+syllable%28
 				n+=1
 			continue
+		if (v&0xffffff00)==0xd900:
+			if chars.len-n<2: return 4294967295
+			if c==832 or c==833: chars[n]=c-64
+			if c==835: chars[n]=787
+			if c==836:
+				chars[n]=776
+				n+=1
+				chars[n]=769
+			if c==3955 or c==3957 or c==3969:
+				chars[n]=3953
+				n+=1
+				chars[n]=c-1
+			n+=1
+			continue
 		if v<=1 or (v&0xffffff00)==0xd800:
 			chars[n]=c
 			n+=1
@@ -124,12 +145,30 @@ fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]
 		let offset=(v>>16)-1
 		let len=(v&15)+2
 		let pool=d.scalars
-		if offset+len>pool.len/2:
-			chars[n]=c
-			n+=1
+		if offset>=pool.len/2:
+			let wide=d.wide
+			let start=offset-pool.len/2
+			let count=len-1
+			if start+count>wide.len/3 or count>chars.len-n: return 4294967295
+			for i in 0..<count:
+				let p=wide.pos+3*(start+i)
+				chars[n]=as_u32(b.read_u16_le(p))|(as_u32(b[p+2])<<16)
+				n+=1
 			continue
-		if len>chars.len-n: return 4294967295
+		if offset+len>pool.len/2 or len>chars.len-n: return 4294967295
 		for i in 0..<len:
 			chars[n]=jc_u16(b:, s: pool, i: offset+i)
 			n+=1
+	// Stable canonical order within each run of non-starters.
+	var i: u32=1
+	while i<n:
+		let scalar=chars[i]
+		let rank=jc_ccc(b:, t: d.nfd, cp: scalar)
+		var j=i
+		while rank!=0 and j!=0:
+			if jc_ccc(b:, t: d.nfd, cp: chars[j-1])<=rank: break
+			chars[j]=chars[j-1]
+			j-=1
+		chars[j]=scalar
+		i+=1
 	return n

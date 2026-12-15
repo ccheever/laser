@@ -29,3 +29,4 @@ record JcData:
 	diacritics: JcSpan
 	jamo: JcSpan
 	scalars: JcSpan
+	wide: JcSpan

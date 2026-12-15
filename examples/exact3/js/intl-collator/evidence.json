@@ -7,14 +7,14 @@
   "setup": [
     "clang -dumpversion"
   ],
-  "source_sha256": "76ee89b80af69aa0b8311c9c4cd059d421337ec112ed43ef4cd86a5f6ca52a98",
+  "source_sha256": "11b032e98e116914e4aaeb29c384684ec47d04e5c1f1ac4499006227a969fb49",
   "rung1": [
     "$LASER verify $WORK/jc.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/jc.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjc.a"
   ],
   "native64": {
-    "approved": 391,
-    "residual": 362
+    "approved": 474,
+    "residual": 385
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jc_native",
@@ -37,7 +37,7 @@
     "$LASER test $WORK/jc_bad.lsrk --json",
     "$LASER test $WORK/jc_bad.lsrk --json"
   ],
-  "native_differential": 1379,
+  "native_differential": 1403,
   "tests": 18,
   "arms": [
     "native-o3",
@@ -52,7 +52,7 @@
     "JC_CAP: u32=64\tJC_CAP: u32=63",
     "if has>1\tif has>2",
     "if state[2]==JC_CAP: room\tif state[2]>JC_CAP: room",
-    "numeric and cp>=48\tnumeric and cp>=58",
+    "numeric and jc_digit\tnot numeric and jc_digit",
     "next=chars[i]\tnext=0",
     "let levels=strength+1\tlet levels=strength",
     "if left<right: return 1\tif left<right: return 3",
@@ -60,10 +60,10 @@
     "id==0 and k!=2\tid==0 and k!=3"
   ],
   "wasm32": {
-    "approved": 391,
-    "residual": 362,
+    "approved": 474,
+    "residual": 385,
     "passed": 18,
-    "comparisons": 1379
+    "comparisons": 1403
   },
   "rung3": [
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-collator",

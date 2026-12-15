@@ -119,6 +119,38 @@ fn main() {
         ] {
             check(t, 3, false, "a", "a");
         }
+        for t in [
+            "en-u-kn-true",
+            "en-u-foo-bar-kn-true-ca-buddhist",
+            "en-u-bar-foo-ca-buddhist-kn",
+            "en-u-bar-foo-ca-buddhist-kn-true-kn-false",
+            "en-u-ca-roc-kn-x-abcd",
+            "en-u-kn-ca-roc",
+            "de-1901-1996",
+            "de-1996-1901",
+            "en-u-aa-b1",
+            "en-1901-1901",
+            "en-t-fr-latn-US-k0-abc",
+            "en-t-k0",
+            "en-u-kn-foo",
+        ] {
+            check(t, 3, false, "file2", "file10");
+        }
+        for (a, b) in [
+            ("٢", "10"),
+            ("२", "2"),
+            ("３", "٣"),
+            ("x०٠2", "x2"),
+            ("e\u{301}\u{327}", "e\u{327}\u{301}"),
+            ("a\u{344}", "a\u{308}\u{301}"),
+            ("a\u{340}", "a\u{300}"),
+            ("\u{1d15e}", "\u{1d157}\u{1d165}"),
+            ("가", "가"),
+            ("각", "각"),
+            ("ἄ", "α\u{313}\u{301}"),
+        ] {
+            check("en", 3, true, a, b);
+        }
         let mut seed = 37813u32;
         for i in 0..128 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

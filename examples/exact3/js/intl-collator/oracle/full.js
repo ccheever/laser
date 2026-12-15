@@ -19,12 +19,13 @@ const key=view(32,14000,512),chars=view(40,15000,256),left=view(48,17000,512),ri
 const result=ptr+128
 const get=()=>words.getUint32(result,true)
 let blob, n=0
-for(const line of fs.readFileSync("oracle/native.txt","utf8").trim().split("\n")){
+const lines=fs.readFileSync("oracle/native.txt","utf8").trim().split("\n")
+for(const line of lines){
   const m=line.match(/^(".*?") (\d) (true|false) (".*?") (".*?") (.*) (\d+) (\d+)$/)
   if(!m)throw Error(line)
   const [,tag,s,num,a,b,expected,builds,count]=m
   // The second Rust catalogue begins with the seeded 50 + 500 burst.
-  if(n===0 || n===829){
+  if(n===0 || n===lines.length-550){
     const data=fs.readFileSync(process.argv[3]+(n?"/en.blob":"/all.blob"))
     bytes.set(data,ptr+32768)
     blob=view(0,32768,data.length)

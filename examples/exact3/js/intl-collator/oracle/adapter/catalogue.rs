@@ -83,14 +83,10 @@ impl CollatorCatalogue {
             self.keys.resize(self.keys.len() + key.len(), 0);
         };
         if slot < 5 {
-            let why = [
-                "",
-                "The given language subtag is invalid",
-                "Invalid subtag",
-                "Invalid extension",
-                "Duplicated extension",
-            ][slot as usize];
-            return Err(format!("invalid BCP 47 locale `{locale_tag}`: {why}"));
+            let mut msg = vec![0; locale_tag.len() + 96];
+            let n = k::jp_locale_error(true, locale_tag.as_bytes(), slot, &mut msg).unwrap();
+            msg.truncate(n as usize);
+            return Err(String::from_utf8(msg).unwrap());
         }
         if slot < 16 {
             return Err(format!("Collator({locale_tag}): missing or invalid data"));

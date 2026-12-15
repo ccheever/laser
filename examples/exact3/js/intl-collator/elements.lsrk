@@ -57,6 +57,13 @@ fn jc_context(b: Slice[u8], ctx: JcSpan, offset, cp: u32) -> u64:
 			return as_u64(value)|4294967296
 	return fallback
 
+fn jc_digit(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
+	if cp>=48 and cp<=57: return cp-48
+	if cp<128: return 10
+	let v=jc_lookup(b:, t:, cp:)
+	if (v&255)==202: return (v>>8)&15
+	return 10
+
 fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric: bool, edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
@@ -65,19 +72,19 @@ fn jc_weights(b: Slice[u8], d: JcData, chars: Slice[u32], count: u32, numeric: b
 		let cp=chars[i]
 		i+=1
 		if n>=dst.len: return 4294967295
-		if numeric and cp>=48 and cp<=57:
+		if numeric and jc_digit(b:, t: d.root, cp:)<10:
 			var first=i-1
 			while i<count:
-				if chars[i]<48 or chars[i]>57: break
+				if jc_digit(b:, t: d.root, cp: chars[i])>=10: break
 				i+=1
-			while first<i-1 and chars[first]==48:
+			while first<i-1 and jc_digit(b:, t: d.root, cp: chars[first])==0:
 				first+=1
 			if dst.len-n<=i-first: return 4294967295
 			dst[n]=0x1000000005000500|(as_u64(i-first)<<32)
 			n+=1
 			let end=i
 			for j in first..<end:
-				dst[n]=0x1100000005000500|(as_u64(chars[j]-48)<<32)
+				dst[n]=0x1100000005000500|(as_u64(jc_digit(b:, t: d.root, cp: chars[j]))<<32)
 				n+=1
 			continue
 		if cp>=768 and cp<847:
