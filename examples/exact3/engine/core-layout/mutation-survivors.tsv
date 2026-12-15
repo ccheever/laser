@@ -1,9 +1,8 @@
 file	line	was	became	reason
 lib.lsrk	9	>	>=	Assigning remaining to need when equal preserves the quota.
-modal.lsrk	5	4	5	The extra store to dst[4] is overwritten from src[6] before any read and both loans have at least eleven words.
 modal.lsrk	9	>	>=	Clamping an exact i32 maximum leaves it unchanged.
-modal.lsrk	9	2147483647	2147483646	The threshold change clamps exactly one extra integer, the maximum, to itself.
 modal.lsrk	10	<	<=	Clamping an exact i32 minimum leaves it unchanged.
+modal.lsrk	27	<	<=	Clamping a field edge equal to the i32 minimum leaves that edge unchanged.
 observations.lsrk	12	<=	<	Zero units yields zero both above and below bottom.
 observations.lsrk	12	<=	<	At y equal to bottom minus units the subtraction returns zero.
 observations.lsrk	13	>=	>	At y equal to bottom the subtracted gap is zero.

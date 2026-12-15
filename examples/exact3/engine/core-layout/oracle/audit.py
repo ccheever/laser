@@ -11,7 +11,7 @@ from tree import orphan_source
 modules = {
     (1,20): ["vendor/layout/api/shared", "types", "templates","oracle/columns_replay"],
     (2, 3): ["table"],
-    (4, 5, 6, 7): ["leaf", "terminal", "inline", "modal"],
+    (4, 5, 6, 7, 26): ["leaf", "terminal", "inline", "modal"],
     (8,): ["math"],
     (9, 10, 24): ["oracle/poll_replay","vendor/base/text", "text_edit", "windows", "oracle/text_replay", "oracle/text_audit"],
     (18,22,25): ["vendor/base/text","leaf/reservation","oracle/reservation_replay"],

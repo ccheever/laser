@@ -104,7 +104,7 @@ pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoR
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
-put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison,poll_trace};\n"+join(["oracle/turn.rs"]))
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::{scroll,interior};pub use inline::font_index;pub use undo::{trace,payload_trace};pub use observations::observation;pub use leaf::{select_case,option_case};pub use text_edit::{copy_trace,comparison,poll_trace};\n"+join(["oracle/turn.rs"]))
 put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
 for module in ["inline","leaf","modal","terminal","observations","undo"]:
     name=module+".rs"

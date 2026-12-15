@@ -10,6 +10,7 @@ cl_eval_font_ops
 cl_face_font_id
 cl_form_group
 cl_hist_words
+cl_interior
 cl_keyboard_depth
 cl_leaf_sizing
 cl_measured

@@ -68,7 +68,7 @@ could proceed independently of the missing operation.
 | [leaf.rs](repro/leaf.lsrk) | 522–531, 559–573 | 1454/1479 (98.3%) | L682 must replace a measured leaf and invalidate the old contract. See api/src/incremental.rs:699. |
 | [lib.rs](repro/lib.lsrk) | 370–378, 405–413 | 1428/1446 (98.8%) | L359 must transfer a live job to a bounded release queue. See api/src/retirement.rs:123. |
 | [math.rs](repro/math.lsrk) | 349–371 | 846/869 (97.4%) | L736 must intern nonlinear calculation nodes with rollback. See api/src/incremental.rs:363. |
-| [modal.rs](repro/modal.lsrk) | 378–389 | 421/433 (97.2%) | L148 must replace a shared style with turn rollback. See api/src/incremental.rs:655. |
+| [modal.rs](repro/modal.lsrk) | 356–389 | 399/433 (92.1%) | L148 must replace a shared style with turn rollback. See api/src/incremental.rs:655. |
 | [observations.rs](repro/observations.lsrk) | 185, 192, 344–350 | 590/599 (98.5%) | L47 must retrieve the committed fragment for an observed owner. See api/src/incremental.rs:1218. |
 | [state.rs](repro/state.lsrk) | 185–186 | 200/202 (99.0%) | L148 must serialize accepted job state for rollback comparison. See api/src/incremental/state.rs:22. |
 | [table.rs](repro/table.lsrk) | 715–799, 1275–1295 | 1208/1314 (91.9%) | L840 must reparent an ordered child with journal and invalidation. See api/src/incremental.rs:780. |

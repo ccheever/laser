@@ -29,7 +29,7 @@ and their regression checks.
   compares command, exit, totals, target count and failing names.
   A matching failure still prevents rung 3. The earlier Linux host
   has no retroactive control run.
-* **G4, base.** All three vendored base directories are checked
+* **G4, base.** All four vendored base directories are checked
   against snapshot 006 by the repository refresh tool. The check
   records the matching versions and refuses a stale or edited copy.
 * **G5, large values.** The adapter passes at most 4,097 input bytes

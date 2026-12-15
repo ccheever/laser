@@ -8,7 +8,7 @@ engine/core-layout/src/leaf/reservation.rs,52,src,complete,2,leaf/reservation.ls
 engine/core-layout/src/leaf/select.rs,72,src,complete,2,leaf/select.lsrk,Caption and value selection plus refresh and intrinsic cache protocol. Host supplies measured widths and applies requests.
 engine/core-layout/src/lib.rs,1446,src,partial,2,lib.lsrk,"Commit and rollback drain budget. Rust retains job, transaction and payloads."
 engine/core-layout/src/math.rs,869,src,partial,2,math.lsrk,K owns eval_font_ops and zero ties. Rust supplies the target rule, general calculation evaluation and binding.
-engine/core-layout/src/modal.rs,433,src,partial,2,modal.lsrk,Scroll bounds. Rust owns viewport and geometry receipts.
+engine/core-layout/src/modal.rs,433,src,partial,2,modal.lsrk,Box interiors and scroll bounds. Rust owns viewport styles and geometry receipts.
 engine/core-layout/src/observations.rs,599,src,partial,2,observations.lsrk,"Keyboard depth and shift. Rust owns observations, allocation and expansion."
 engine/core-layout/src/state.rs,202,src,partial,2,state.lsrk,Root presence and fields. Rust owns metadata, diagnostic formatting of reservations and root allocation.
 engine/core-layout/src/table.rs,1314,src,partial,2,table.lsrk,Sparse spans including coalescing and line placement. Rust owns DOM traversal, group ordering and the solver.

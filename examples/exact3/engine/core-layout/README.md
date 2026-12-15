@@ -146,10 +146,10 @@ publish results. No K entry point calls back into a Rust implementation.
 | leaf | cl_measured, cl_natural_final | Measurement and cache policy |
 | leaf/reservation | cl_res_find, cl_res_index, cl_res_change, cl_reserve_action, cl_reservation_at, cl_reservation_write | Radix index, snapshot request, stale key, refresh and packed interchange |
 | leaf/select | cl_option_labels, cl_select_refresh, cl_select_measure, cl_select_width | Caption order, title fallback, parent refresh and measurement cache |
-| modal | cl_scroll_bounds | Bounds including saturated bottom |
+| modal | cl_interior, cl_scroll_bounds | Field insets, scroll padding and saturated overflow bottom |
 | observations | cl_keyboard_depth, cl_shift | Occlusion gap and expansion shift |
 | math | cl_eval_font_ops | Scalar font math, read flags and explicit stack |
-| text_edit | cl_edit_poll, cl_compare_edit, cl_hist_words, cl_copy_edit, cl_text_work, cl_summary | Short and resumed edits, validated chunks, compaction, retire and summary requests |
+| text_edit | cl_edit_poll, cl_compare_edit, cl_hist_words, cl_copy_edit, cl_edit_window, cl_copy_window, cl_window_slots, cl_text_work, cl_summary | Short and resumed edits, validated chunks, compaction, retire and summary requests |
 | lib | cl_drain_undo | Poll charge, spent saturation and number of pops |
 | undo | cl_undo_cursor, cl_undo_transfer, cl_undo_settle | Chunk transitions, record storage and indexed transfers, directory release |
 | unmount | cl_orphans | Number of children promoted this poll |

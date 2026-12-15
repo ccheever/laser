@@ -271,3 +271,10 @@ window capacity | if used>=keys.len: return 0 | if used>keys.len: return 0
 window finished | if not grid: return 3 | if false: return 3
 window batch | state[4]-state[5]>128 | state[4]-state[5]>=128
 window poll bounds | compared.len!=1 or total> | compared.len!=1 and total>
+# 4 5 6 7 26
+interior edge | src[4+side] | src[3+side]
+interior overflow | edge=2147483647 | edge=2147483646
+interior underflow | edge= -2147483648 | edge= -2147483647
+interior kind | kind==4 or kind==5 | kind==4 or kind==6
+interior precedence | if native and (kind==1 | if scroll and (kind==1
+interior omitted | if any_edge: return 1 | if any_edge: return 0

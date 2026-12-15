@@ -44,7 +44,7 @@ t=substitute(t,"            // Active downward-growing","        }\n        let 
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())
 save("table.rs",t)
 save("terminal.rs",substitute(source("terminal.rs"),"const COL_PX","pub(crate) struct TerminalLayoutDriver",(adapter/"terminal.rs").read_text()))
-save("modal.rs",substitute(source("modal.rs"),"fn scroll_bounds(","/// A solver's refusal",(adapter/"scroll.rs").read_text()))
+save("modal.rs",substitute(source("modal.rs"),"fn box_interior(","/// A solver's refusal",(adapter/"interior.rs").read_text()+(adapter/"scroll.rs").read_text()))
 save("inline.rs",substitute(source("inline.rs"),"    let italic = face.slant","/// Convert a core", """
     FontId(cl_abi::cl_face_font_id(face.family as u32,face.slant as u32).unwrap()).at_size(size)
 }
