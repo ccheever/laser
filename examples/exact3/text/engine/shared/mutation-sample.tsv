@@ -77,3 +77,8 @@ shared/balance_poll.lsrk	43	1	!=	==	refused	3
 shared/balance_poll.lsrk	43	1	or	and	refused	2
 shared/balance_poll.lsrk	49	1	>=	>	refused	4
 shared/balance_poll.lsrk	49	1	rows.len>0 and rows.at(rows.len-1).point>=point	false	refused	3
+shared/projection.lsrk	26	1	rows.len==0	true	refused	3
+shared/projection.lsrk	30	1	false	true	refused	4
+shared/projection.lsrk	43	1	<	<=	refused	4
+shared/projection.lsrk	45	1	!=	==	refused	5
+shared/projection.lsrk	45	1	lo>=rows.len or as_u64(rows.at(lo).visible)!=byte	true	refused	3

@@ -171,3 +171,13 @@ Store the ordered SpacedHyphen entries via te_hyphen_add. te_hyphen_find replace
 `te_pair_begin`, `te_pair_ready`, `te_choice_push`, `te_choice_valid`
 
 Use te_pair_begin to preserve the measured candidate pair across pending polls. The forced-prefix mismatch returns 2 for infinite cost. te_pair_ready consumes only that pair. te_choice_push and te_choice_valid check the selector output against the greedy count and terminal candidate.
+
+## BreakInput / strict / segmentation
+
+[shared/projection.lsrk](shared/projection.lsrk)
+
+`TeProjectedByte` (visible: u32, original: u32, mode: u32)
+
+`te_project_byte`, `te_project_strict`, `te_project_original`
+
+Populate the BreakInput byte map with te_project_byte, recording the original boundary for each visible scalar and terminal sentinel. Use te_project_original for segmentation replies and te_project_strict for CJ classification. Modes 0 to 3 are auto, loose, normal and strict.

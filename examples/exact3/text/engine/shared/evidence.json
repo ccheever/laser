@@ -29,6 +29,7 @@
       "paint_state.lsrk": "5a7e938d229719a8000d573c0dddaa0c044dc6fb5ead646ae4d1179928bc5be9",
       "placements.lsrk": "9ded48a3d28d1c54636ec67398e28f43d39b28f20c5a20557987e688e2e3df28",
       "prepared_refs.lsrk": "380f4a4db2678d52dba580b74cba8b397f5265a72a714147825bbde2aae67fbd",
+      "projection.lsrk": "28f061f77277c7060ac5db58e7895603e20e7f16793e0d4c62691369022e3bae",
       "retirement.lsrk": "8e844b0c66d81ce17ba63f654792a9844af5f094ed9079977682391c74714876",
       "runs.lsrk": "1f2e9dec10f4f9d4d671da34459a59f5b71c13101402881c8aad254dbf6bd5b9",
       "safety.lsrk": "33c84e339513f07b6fe2afe8d57c6971a9afe53d075056a226349ce57e2ecf1c",
@@ -44,21 +45,22 @@
       "paint_state_test.lsrk": "7ddfb57296f592a2247723b97e521c8e704a1dfbdaed52924edbba8c46a0deb5",
       "placements_test.lsrk": "44ea894b94496e7f9c62ec2673d518c2ed71d0140eed3e53cd4fa853f86ac487",
       "prepared_refs_test.lsrk": "25a2e72b12c6ebf6cd3a81738bdf2dda9333f9f01e8a220daf5611a082c1f722",
+      "projection_test.lsrk": "2028c3bcb52d8b9799375620b7f5544c0a69e6f7cda22fec6bddd1ab5c8d0f5f",
       "retirement_test.lsrk": "71de08b4ac5830827f4da0af9b7fac26e60e136e3fbebc8a935e6ca96fd2a9ee",
       "runs_test.lsrk": "6eccfa4699e91b5434e74c23354628f54b6d10cac3ee927ee0412fca264967fa",
       "safety_test.lsrk": "71e7cb7091bcc0b34d72d71874c6c57218bcbe4d69e3dffeebc474a1ddeccb20",
       "shape_wait_test.lsrk": "45a16cd9f727a786e3b4968035180741040dce61d8fa90b5ed2fd4954f96b52e"
     },
-    "passed_per_arm": 16,
+    "passed_per_arm": 17,
     "native64": {
-      "approved": 21,
+      "approved": 23,
       "residual": 0
     },
     "wasm32": {
-      "approved": 21,
+      "approved": 23,
       "residual": 0
     },
-    "wasm": 16
+    "wasm": 17
   },
   "joined": {
     "paths": [
@@ -90,13 +92,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1348,
-    "sha256": "9bf04d380aa68fc6d3e3af94372d2f441046bc2fd4d9b1e799f27253597f839f",
-    "approved": 1329,
-    "residual": 812,
+    "symbols": 1356,
+    "sha256": "3225b813bdd72dcb2b272f63472d1f2fcef65e766e0a585b8af5b790527aed77",
+    "approved": 1340,
+    "residual": 815,
     "wasm32": {
-      "approved": 1329,
-      "residual": 812
+      "approved": 1340,
+      "residual": 815
     }
   }
 }

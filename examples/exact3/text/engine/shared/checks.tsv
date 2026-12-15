@@ -14,3 +14,4 @@ PaintJob / Ends	paint_state	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	13	13	1330	
 Parts<T> / retirement queue	retirement	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	14	14	1335	1315	809	1315	809	5	a971b90fc987711a9e3835198f1b13663ed2ba1cb8ac13ae5324095040fb3ebe
 SpacedHyphen / Following	discretionary	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	15	15	1338	1321	812	1321	812	5	e77d8e96af7538bd3b94206a4dd8444504cdaa109d9c817adb721b234d2d4cea
 BalanceSelector / BalanceSearch	balance_poll	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	16	16	1348	1329	812	1329	812	5	9bf04d380aa68fc6d3e3af94372d2f441046bc2fd4d9b1e799f27253597f839f
+BreakInput / strict / segmentation	projection	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	17	17	1356	1340	815	1340	815	5	3225b813bdd72dcb2b272f63472d1f2fcef65e766e0a585b8af5b790527aed77

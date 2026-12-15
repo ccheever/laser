@@ -1,0 +1,46 @@
+pub record TeProjectedByte:
+	visible: u32
+	original: u32
+	mode: u32
+
+sum TeCJMode:
+	Loose
+	Strict
+
+fn te_cj_mode(mode: u32) -> TeCJMode:
+	if mode<2: return TeCJMode.Loose
+	return TeCJMode.Strict
+
+fn te_cj_is_strict(mode: u32) -> bool:
+	let style=te_cj_mode(mode)
+	match style:
+		TeCJMode.Loose: return false
+		TeCJMode.Strict: return true
+
+fn te_cj_check(mode: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(mode)
+
+pub fn te_project_byte(edit rows: Arena[TeProjectedByte], visible, original, mode: u32) -> bool:
+	requires mode<=3
+	if visible>original: return false
+	if rows.len==0:
+		if visible!=0: return false
+	else:
+		let prev=rows.at(rows.len-1)
+		if prev.visible>=visible or prev.original>=original: return false
+	return rows.push(TeProjectedByte(visible:, original:, mode:))
+
+pub fn te_project_strict(rows: Arena[TeProjectedByte], index: u32) -> bool:
+	requires index<rows.len
+	return te_cj_check(rows.at(index).mode, te_cj_is_strict)
+
+pub fn te_project_original(rows: Arena[TeProjectedByte], byte: u64) -> i64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if as_u64(rows.at(mid).visible)<byte: lo=mid+1
+		else: hi=mid
+	if lo>=rows.len or as_u64(rows.at(lo).visible)!=byte: return -1
+	return as_i64(rows.at(lo).original)

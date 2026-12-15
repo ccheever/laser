@@ -14,7 +14,7 @@ PaintJob / Ends	object	text/engine/src/lines/paint.rs,text/engine/src/lines/pain
 Parts<T> / retirement queue	storage	text/engine/src/work.rs,text/engine/src/items.rs,text/engine/src/whitespace.rs,text/engine/src/lines/prepare.rs,text/engine/src/lines/scheduling_tests.rs	2409	published
 SpacedHyphen / Following	payload	text/engine/src/lines/hyphen.rs,text/engine/src/lines/prepare.rs,text/engine/src/lines/paint.rs	2341	published
 BalanceSelector / BalanceSearch	callback	text/engine/src/lines/balance.rs,text/engine/src/lines.rs,text/engine/src/edit.rs	2028	published
-BreakInput / strict / segmentation	callback	text/engine/src/linebreak.rs,text/engine/src/linebreak/css.rs,text/engine/tests/css_text_and_shaping.rs	1902	open
+BreakInput / strict / segmentation	callback	text/engine/src/linebreak.rs,text/engine/src/linebreak/css.rs,text/engine/tests/css_text_and_shaping.rs	1902	published
 Exclusions	callback	text/engine/src/lines.rs,text/engine/src/edit.rs	1813	open
 Alignment.groups / by_inline	map	text/engine/src/lines/paint/alignment.rs,text/engine/src/lines/paint.rs	1659	open
 Pieces.indices / descendant_fragments	map	text/engine/src/lines/pieces.rs,text/engine/src/lines/paint.rs	1644	open
