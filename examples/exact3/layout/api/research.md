@@ -1216,3 +1216,19 @@ In a controlled rebuild of aa1a78cb3 with just this function replaced,
 the LLVM 22 object had zero i128 products and only __stack_pointer
 undefined before linking. Its 735,239-byte linked module had zero
 imports and passed all 66,112 product comparisons.
+
+The fix commit c96816aa4 passed ./check.sh joined in two fresh
+archives with separate build and compiler caches. Ubuntu clang
+18.1.3 produced 801,670 bytes. The clang 18 frontend with the
+LLVM 22.1.6 optimizer and backend produced 781,554 bytes. Both
+modules had zero imports, 1,733 exports and 66,112 matching products.
+A deliberately cleared bit in the low digit failed the Wasm probe
+on the square of u64::MAX. An additional 1,048,576 xorshift pairs
+matched exact integer products across the two modules and both
+versions of the earlier tree.
+
+A clean Git checkout of 2d45cf0e5 with fresh caches passed the same
+command. The two targets each approved 7,290 of 12,679 sites and
+kept 5,389 residual checks. All three builds used the same joined K
+source and passed all 72 tests on each of the three execution arms.
+The macOS frontend and host still need the coordinator's recheck.
