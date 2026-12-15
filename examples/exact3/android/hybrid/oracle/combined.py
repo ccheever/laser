@@ -78,6 +78,9 @@ def joined(work, landed):
             body = body[body.index(b"fn sc_suffix("):]
         if path == ROOT / "media/vendor/svg/transform.lsrk":
             body, = [l for l in body.splitlines() if l.startswith(b"const SVG_FULL:")]
+        if path == ROOT / "session/vendor/engine/core-link/predicates.lsrk":
+            # Use only the two complete predicates over numeric bindings.
+            body = body[body.index(b"// A binding word"):body.index(b"// The same direct-literal")]
         if body == shared_types or body in seen:
             continue
         seen.add(body)

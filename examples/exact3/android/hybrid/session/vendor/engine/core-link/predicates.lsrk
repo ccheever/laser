@@ -1,0 +1,73 @@
+// Node kinds are the wire bytes from exact_plan::NodesRow.
+@export_abi
+pub fn cl_plan_uses_images(kinds: Slice[u8]) -> bool:
+	for i in 0..<kinds.len:
+		if kinds[i]==2: return true
+	return false
+
+@export_abi
+pub fn cl_plan_uses_vectors(kinds: Slice[u8]) -> bool:
+	for i in 0..<kinds.len:
+		if kinds[i]==7: return true
+	return false
+
+@export_abi
+pub fn cl_plan_uses_native_views(kinds: Slice[u8]) -> bool:
+	for i in 0..<kinds.len:
+		if kinds[i]==9: return true
+	return false
+
+// Parents include all node, region, component use and slot relations.
+@export_abi
+pub fn cl_plan_uses_paragraphs(kinds: Slice[u8], parents: Slice[u32]) -> bool:
+	for i in 0..<parents.len:
+		let parent=parents[i]
+		if parent<kinds.len and kinds[parent]==1: return true
+	return false
+
+// A binding word holds kind in the high half and schema ID in the low.
+@export_abi
+pub fn cl_plan_uses_color_scheme(bindings: Slice[u32]) -> bool:
+	for i in 0..<bindings.len:
+		if bindings[i]==65728: return true
+	return false
+
+@export_abi
+pub fn cl_plan_uses_accent_color(bindings: Slice[u32]) -> bool:
+	for i in 0..<bindings.len:
+		if bindings[i]==65681: return true
+	return false
+
+// The same direct-literal predicate includes select controls and excludes
+// audio-only video nodes. Dynamic expressions do not match a direct tag.
+fn cl_tagged(rows: Slice[u32], pool: Slice[u8], typ, prop: u32, word: Slice[u8], include: bool) -> bool:
+	facets fuel
+	if rows.len<3 or rows[0]>rows.len-3: return false
+	var pos=rows[0]+3
+	let nodes=rows[1]
+	for i in 0..<nodes:
+		if rows.len-pos<3: return false
+		let kind=rows[pos]
+		let n=rows[pos+2]
+		pos+=3
+		if n>(rows.len-pos)/4: return false
+		if kind==typ:
+			var found=false
+			for j in 0..<n:
+				let at=pos+j*4
+				if rows[at]!=0 or rows[at+1]!=prop: continue
+				let lo=rows[at+2]
+				let hi=rows[at+3]
+				if hi<lo or hi>pool.len: return false
+				let id=cp_display_direct(expr: pool.tail(lo).take(hi-lo), op: 2)
+				if cp_display_string(rows:, pool:, id:, word:):
+					found=true
+					break
+			if found==include: return true
+		pos+=n*4
+	return false
+
+@export_abi
+pub fn cl_plan_uses_video(rows: Slice[u32], pool: Slice[u8]) -> bool:
+	facets fuel
+	return cl_tagged(rows:, pool:, typ: 12, prop: 33, word: b"audio", include: false)
