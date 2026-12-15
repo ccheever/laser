@@ -43,17 +43,29 @@ def overlay():
         for p in (src/rel).iterdir():
             if p.name in {special,'.git','target'}: continue
             link=dst/p.name
-            if link.is_symlink(): link.unlink()
+            if link.is_symlink() or p.name=='Cargo.lock' and link.exists(): link.unlink()
             link.symlink_to(p)
     if door.exists(): shutil.rmtree(door)
     shutil.copytree(src/'auth/door',door)
     (door/'examples').mkdir(exist_ok=True)
     shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
 
+def lit(h):
+    return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
+
 def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
-        kind,tag,name=line.split('\t')
+        kind,*args=line.split('\t')
+        if kind=='record':
+            names,outcome,state,a,b,ok,retryable,n,expected=args
+            tests.append(f'''pub fn test_ad_{i}() -> bool:
+	var dst: FixedArray[u8, {abs(int(n))}]=fixed_new()
+	let n=ad_record(names: {lit(names)}, outcome: {outcome}, state: {state}, a: {lit(a)}, b: {lit(b)}, ok: {ok}, retryable: {retryable}, edit dst: dst.as_mut_slice())
+	return n=={n} and dst.as_slice().eq_at(0, {lit(expected)})
+''')
+            continue
+        tag,name=args
         assert kind=='state'
         tests.append(f'''pub fn test_ad_{i}() -> bool:
 	var dst: FixedArray[u8, 11]=fixed_new()
@@ -69,7 +81,8 @@ def replay(vectors):
 ''')
     return '\n'.join(tests)
 
-source=Path('account.lsrk').read_text()
+from join import join
+source=join()
 (work/'door.lsrk').write_text(source)
 abi=work/'abi'
 if abi.exists(): shutil.rmtree(abi)
@@ -86,6 +99,31 @@ if mode==['bench']:
     run('time','-l' if sys.platform=='darwin' else '-v',exe)
     print((work/'latest.log').read_text())
     sys.exit()
+def integrate():
+    import re
+    from adapter.install import install
+    install(door,abi)
+    results={}
+    for pkg in ('exact-auth-door','exact-apple-account-origin'):
+        trace=work/(pkg+'-calls')
+        if trace.exists(): shutil.rmtree(trace)
+        trace.mkdir()
+        env['AD_TRACE']=str(trace)
+        log=run('cargo','test','--offline','--locked','--no-fail-fast','-p',pkg,cwd=tree)
+        (work/(pkg+'.log')).write_text(log)
+        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        assert counts and all(int(c[1])==0 for c in counts)
+        calls=sorted(p.name.split('--') for p in trace.iterdir())
+        assert calls
+        (work/(pkg+'.tsv')).write_text(''.join(t+'\t'+f+'\n' for t,f in calls))
+        results[pkg]=dict(passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),functions=sorted({f for _,f in calls}),threads=len({t for t,_ in calls}))
+        print(results[pkg])
+        evidence['integration']=results
+        save()
+    del env['AD_TRACE']
+if mode==['integrate']:
+    integrate()
+    sys.exit()
 vectors=run('cargo','run','--offline','--locked','-p','exact-auth-door','--example','door_vectors',cwd=tree)
 gold=Path('oracle/vectors.tsv')
 if mode==['record']: gold.write_text(vectors)
@@ -99,3 +137,8 @@ m=json.loads(run(laser,'test','fault.lsrk','--json',reject=True))
 assert m['failed'] and len(m['arms'])==3
 evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=1)
 save()
+run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+evidence['wasm']=int(run('node',root/'oracle/wasm.cjs','replay.wasm'))
+assert evidence['wasm']==t['passed']
+save()
+if not mode: integrate()

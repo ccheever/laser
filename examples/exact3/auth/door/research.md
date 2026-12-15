@@ -24,3 +24,19 @@ state_name	7	2064625	1266208	9000000
 state_name	8	2064625	1265250	9000000
              5914624  maximum resident set size
 ```
+
+## Account records
+
+K reads length-prefixed field names, validates UTF-8, looks up the plan
+field by exact bytes and emits the positional Value encoding or the first
+unknown-field message. The Rust adapter traverses typed plan references,
+lends storage and reconstitutes the returned Value. It retains four immutable
+static label loans for Rust callers. The vector generator uses PlanBuilder
+and the public Rust functions on variable field orders, repeated and
+unknown fields, the empty record, both booleans and every login state.
+
+The join extracts unchanged declarations from base 005 and the local
+exact-plan and store API snapshots. Their entire source files are retained
+under vendor. The plan's general value store uses Arena, which has no Wasm
+ABI here. This projection writes only the narrow record, bool and string
+wire forms. It reuses the plan field lookup and bool constructor.

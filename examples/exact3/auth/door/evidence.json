@@ -19,20 +19,55 @@
     {
       "command": "$LASER test fault.lsrk --json",
       "exit": 1
+    },
+    {
+      "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-auth-door",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-account-origin",
+      "exit": 0
     }
   ],
   "rung1": {
-    "approved": 6,
-    "residual": 0
+    "approved": 91,
+    "residual": 39
   },
   "rung2": {
-    "tests": 5,
+    "tests": 117,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 4,
+    "vectors": 116,
     "refused": 1
+  },
+  "wasm": 117,
+  "integration": {
+    "exact-auth-door": {
+      "passed": 65,
+      "ignored": 0,
+      "functions": [
+        "ad_record"
+      ],
+      "threads": 57
+    },
+    "exact-apple-account-origin": {
+      "passed": 43,
+      "ignored": 3,
+      "functions": [
+        "ad_record"
+      ],
+      "threads": 32
+    }
   }
 }

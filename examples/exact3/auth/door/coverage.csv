@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-auth/door/src/account.rs,57,src,partial,2,account.lsrk,state_name only
+auth/door/src/account.rs,57,src,complete,3,account.lsrk,K encodes records and errors. Rust lends plan names and converts output.
 auth/door/src/door.rs,1076,src,untouched,0,,Rust implementation
 auth/door/src/fence.rs,253,src,untouched,0,,Rust implementation
 auth/door/src/headers.rs,155,src,untouched,0,,Rust implementation

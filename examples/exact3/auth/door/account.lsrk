@@ -12,3 +12,72 @@ pub fn ad_state_name(state: u32, edit dst: Slice[u8]) -> u32:
 	if state==2: return ad_copy(text: b"locked", edit dst:)
 	if state==3: return ad_copy(text: b"unavailable", edit dst:)
 	return 0
+
+const AD_ACCOUNT: Slice[u8]=b"state\x00subject\x00error\x00"
+const AD_OUTCOME: Slice[u8]=b"ok\x00code\x00message\x00retryable\x00"
+
+fn ad_text(text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len-pos<5 or text.len>dst.len-pos-5: return 0
+	dst[pos]=2
+	let at=sapi_word(edit dst:, pos: pos+1, n: text.len)
+	return sapi_copy(edit dst:, pos: at, src: text)
+
+fn ad_bit(value: bool, pos: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len-pos<2: return 0
+	let v=plan_value_bool(value)
+	dst[pos]=1
+	dst[pos+1]=as_u8(v.payload)
+	return pos+2
+
+fn ad_unknown(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let why=b"the account link answers no field `"
+	if why.len>=dst.len or name.len>=dst.len-why.len: return 0
+	let start=sapi_copy(edit dst:, pos: 0, src: why)
+	let end=sapi_copy(edit dst:, pos: start, src: name)
+	dst[end]=96
+	return 0-as_i64(end+1)
+
+// The caller flattens only the field names. A negative length publishes an
+// error instead of a record. Zero asks for space, leaving the draft private.
+@export_abi
+pub fn ad_record(names: Slice[u8], outcome: bool, state: u32, a, b: Slice[u8], ok, retryable: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -9223372036854775807
+	if dst.len<5: return 0
+	var pos: u32=5
+	var at: u32=0
+	var count: u32=0
+	while at<names.len:
+		if names.len-at<4: return -9223372036854775807
+		var n: u32=0
+		for j in 0..<4:
+			n=n|(as_u32(names[at+j])<<(8*j))
+		at+=4
+		if n>names.len-at: return -9223372036854775807
+		let name=names.tail(at).take(n)
+		if base_validate(name)!=as_u64(n): return -9223372036854775807
+		at+=n
+		if outcome:
+			let tag=plan_values_field_index(words: AD_OUTCOME, name:)
+			if tag==PLAN_NONE: return ad_unknown(name:, edit dst:)
+			if tag==0: pos=ad_bit(value: ok, pos:, edit dst:)
+			if tag==1: pos=ad_text(text: a, pos:, edit dst:)
+			if tag==2: pos=ad_text(text: b, pos:, edit dst:)
+			if tag==3: pos=ad_bit(value: retryable, pos:, edit dst:)
+		else:
+			let tag=plan_values_field_index(words: AD_ACCOUNT, name:)
+			if tag==PLAN_NONE: return ad_unknown(name:, edit dst:)
+			if tag==0:
+				var label: FixedArray[u8, 11]=fixed_new()
+				let len=ad_state_name(state:, edit dst: label.as_mut_slice())
+				if len==0: return -9223372036854775807
+				pos=ad_text(text: label.as_slice().take(len), pos:, edit dst:)
+			if tag==1:
+				if state==1: pos=ad_text(text: a, pos:, edit dst:)
+				else: pos=ad_text(text: b"", pos:, edit dst:)
+			if tag==2: pos=ad_text(text: b, pos:, edit dst:)
+		if pos==0: return 0
+		count+=1
+	dst[0]=7
+	let _=sapi_word(edit dst:, pos: 1, n: count)
+	return as_i64(pos)

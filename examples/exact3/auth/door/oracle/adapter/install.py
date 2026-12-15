@@ -1,0 +1,48 @@
+from pathlib import Path
+import shutil,re,os
+
+def install(door,abi):
+    adapter=Path(__file__).parent
+    env=os.environ
+    env['AD_ABI']=str(abi)
+    # Isolate generated unsafe FFI in its own crate. Leave the door's
+    # forbid(unsafe_code) and the complete original test suite in force.
+    bindings=door/'bindings'
+    bindings.mkdir()
+    (bindings/'Cargo.toml').write_text('''[package]
+name = "ad-bindings"
+version = "0.0.1"
+edition = "2021"
+[lib]
+path = "lib.rs"
+''')
+    shutil.copy(adapter/'link.rs',bindings/'build.rs')
+    src=(abi/'door.rs').read_text()
+    def trace(m):
+        return m[0]+'''
+    if let Some(dir) = std::env::var_os("AD_TRACE") {
+        let t = std::thread::current();
+        let id = t.name().unwrap_or("worker").replace('/', "_");
+        thread_local! { static LOGGED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+        if !LOGGED.replace(true) {
+            std::fs::write(std::path::PathBuf::from(dir).join(format!("{}--FN", id)), []).unwrap();
+        }
+    }'''.replace('FN',m[1])
+    src,n=re.subn(r'^pub fn (ad_\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',trace,src,flags=re.M)
+    assert n
+    (bindings/'lib.rs').write_text(src)
+    manifest=door/'Cargo.toml'
+    manifest.write_text(manifest.read_text().replace('[dependencies]\n','[dependencies]\nad-bindings = { path = "bindings" }\n'))
+    lock=door.parents[1]/'Cargo.lock'
+    data=lock.read_text()
+    assert lock.is_symlink()
+    lock.unlink()
+    key='name = "exact-auth-door"\nversion = "0.1.0"\ndependencies = [\n'
+    assert data.count(key)==1
+    lock.write_text(data.replace(key,key+' "ad-bindings",\n')+'\n[[package]]\nname = "ad-bindings"\nversion = "0.0.1"\n')
+    for path in adapter.glob('*.rs'):
+        if path.name=='link.rs': continue
+        dst=door/'src'/path.name
+        old=dst.read_text()
+        tests=old[old.index('#[cfg(test)]'):] if '#[cfg(test)]' in old else ''
+        dst.write_text(path.read_text()+'\n'+tests)
