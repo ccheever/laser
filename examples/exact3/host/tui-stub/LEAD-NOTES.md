@@ -174,6 +174,7 @@ not free the rest of a source file.
 | CompiledTs | compiled_ts.lsrk | tui_compiled_ts | supervisor.rs |
 | DigestCache | digest_cache.lsrk | tui_digest_cache | supervisor.rs |
 | BuildOpts | build_opts.lsrk | tui_build_opts | bin/exact_tui_build.rs |
+| ReloadSocketBuffers | reload_socket_buffers.lsrk | tui_reload_socket_buffers | ipc.rs |
 
 ### worker
 

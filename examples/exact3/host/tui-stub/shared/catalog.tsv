@@ -55,3 +55,4 @@ KernelVmState	kernel_vm_state	TuiKernelVmStateRow
 BudgetGuard	budget_guard	TuiBudgetGuardRow
 SurfaceBytes	surface_bytes	TuiSurfaceBytesRow
 BuildOpts	build_opts	TuiBuildOptsRow
+ReloadSocketBuffers	reload_socket_buffers	TuiReloadSocketBuffersRow
