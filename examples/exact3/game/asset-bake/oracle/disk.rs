@@ -9,7 +9,7 @@ pub fn harvest() {
     for (i,(seed,bit)) in [
         (None,0),(Some(Seed::RecordTrusted),16),(Some(Seed::SharedPart),1),
         (Some(Seed::Unlocked),2),(Some(Seed::LeftoversKept),4),
-        (Some(Seed::CleanupEntryError),8),(None,0),(None,0),(None,0)
+        (Some(Seed::CleanupEntryError),8),(None,0),(None,0),(None,0),(None,0)
     ].into_iter().enumerate() {
         let dir=root.join(i.to_string());
         if dir.exists(){fs::remove_dir_all(&dir).unwrap();}
@@ -24,6 +24,10 @@ pub fn harvest() {
         let seeds=seed.map(Seeds::seeded).unwrap_or_default();
         let mut prepared=prepare_dir(&assets,&out,vec![],vec![],60,seeds).unwrap();
         let baked=&mut prepared.baked;
+        if i==9 {
+            use exact_game_clips::{Clip,Kind,Key};
+            baked.clips.push(Clip::build("test/loop",1).channel("frame",Kind::Frame,vec![Key::step(0,0i32)]).finish().unwrap());
+        }
         baked.records=vec![(u64::MAX,(&b"X"[..]).into()),(0,b"Y".as_slice().into()),(1,b"Z".as_slice().into())];
         baked.memo.0.insert(0x100000002,Made{digest:u64::MAX,source:[43,987],record:b"X".as_slice().into(),clips:vec![]});
         fs::write(records.join("ffffffffffffffff"),b"X").unwrap();

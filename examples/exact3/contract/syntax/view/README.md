@@ -50,7 +50,7 @@ error location. Cancel discards scratch and a retry starts with fresh lengths.
 ## Runtime contract
 
 `sources.txt` selects 19 production files, 1,985 lines. The lead join
-supplies the shared rows, snapshot 004 base helpers, lexer tokens, tree
+supplies the shared rows, snapshot 006 base helpers, lexer tokens, tree
 vocabulary, members and cursor. There is no separate runtime dependency
 on exact-motion in the nine Rust modules. The group builds without Rust
 source. The Rust suite uses the crate's original dependency graph.
@@ -78,8 +78,22 @@ failed child propagates immediately. Diagnostics 401 through 429 (428 is reserve
 token, child span or attribute index. Low nonzero statuses signal a failed
 loan. Drop an unfinished frame on cancellation or refusal. Retry with
 fresh scratch. Only a trusted driver may provide saved phases and name
-tables. The adapter reserves six row words per
-token plus eight, four words per event and a growable byte loan.
+tables.
+
+Scratch grows on demand, so storage follows what one production uses
+and not the document size. `cs_view_packed_step` runs the same step and
+turns a short `rows`, `events` or `dst` loan into a request: the status
+stays `CS_TOKEN_FULL`, `CS_STACK_FULL` or `CS_TEXT_FULL` and the value is
+the next length (16, then doubling, saturating at `CS_NONE-1`; zero means
+no larger loan exists). The adapter starts every loan empty, grows the
+named buffer, restores the frame words saved before the step and calls
+again. No cursor, child or CST event is published until a step
+completes. K writes rows only after its capacity check passes, so
+retried steps yield the same rows. The parser packs its token text
+once, and K checks it for UTF-8 on the first step only.
+After that the owner passes `validated=true` for that exact buffer.
+Keys, names and context are checked on every call.
+`cs_view_step` keeps the one-shot contract and always validates.
 `cs_view_capacity` checks the original 64-bit counts before narrowing.
 The document may have at most `floor((2^32 - 1) / 11)` tokens. Byte
 counts and key counts must each be below `CS_NONE`. Overflow in the

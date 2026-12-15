@@ -1,5 +1,5 @@
 use exact_game_core::authoring::Form;
-#[path="st_pack.rs"] mod pack;
+#[path="st_pack.rs"] pub(crate) mod pack;
 
 fn structure(d:&Description)->i64{
     let p=pack::Packed::from_description(d);

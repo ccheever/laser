@@ -1,3 +1,5 @@
+#[allow(dead_code)]
+mod covered;
 use exact_plan_kernel_helpers as kh;
 use kh::uses::Uses;
 
@@ -100,6 +102,9 @@ fn main() {
     theme::all();
     theme::paints();
     theme::scoped();
+    fonts::limits();
+    theme::limits();
+    overflow_cases();
 }
 
 mod fonts;
@@ -196,6 +201,15 @@ fn regions() {
     let mut plan = b.plan().clone();
     panel(&plan);
     plan.derives[0].unsettled = true;
+    panel(&plan);
+    // The following byte is Return but lies outside the expression.
+    let index = plan.nodes.get(1).unwrap().bindings.start as usize;
+    plan.bindings.to_mut()[index].expr.len -= 1;
+    panel(&plan);
+    // LoadDerive with length 6 whose final byte is not Return.
+    plan.bindings.to_mut()[index].expr.len += 1;
+    let tail = (plan.bindings.get(index).unwrap().expr.offset + 5) as usize;
+    plan.code.to_mut()[tail] = 0;
     panel(&plan);
 }
 
@@ -836,6 +850,15 @@ fn design_cases() {
         }
         emit("structure", &p.encode(), 0, structure(&p).as_bytes());
     }
+    // Send's string is its second operand, after a mutation index.
+    let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+    let mut a = Asm::new();
+    b.str("unused");
+    a.send(exact_plan::MutationsId(0), b.str("source"), 0);
+    let body = b.code(a);
+    b.action("x", &[], &[], body);
+    let p = b.plan();
+    emit("structure", &p.encode(), 0, structure(p).as_bytes());
     for (kind, s) in [
         (5, "italic 400 12px/1.5 A Serif"),
         (5, "12rem"),
@@ -1015,4 +1038,47 @@ mod analysis;
 fn put(b: &mut Vec<u8>, s: &str) {
     b.extend(pack::word(s.len()).to_le_bytes());
     b.extend(s.as_bytes());
+}
+
+fn overflow_cases() {
+    use kh::bridge::*;
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    for count in [31, 32, 33] {
+        let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+        for i in 0..count {
+            b.axis(&format!("x{i}"), &["a", "b"]);
+        }
+        let p = b.plan();
+        let data = pack::plan(p, &[]);
+        let total = catch_unwind(AssertUnwindSafe(|| tuples(p)));
+        emit("tuples", &data, total.map_or(1 << 32, u64::from), b"");
+        for repeat in [false, true] {
+            let mut pairs = vec![("x0", "b")];
+            if repeat { pairs.push(("x0", "a")); }
+            let s = if repeat { "x0=b,x0=a" } else { "x0=b" };
+            let mut bytes = pack::Wire::default();
+            for (key, value) in &pairs {
+                bytes.blob(key.as_bytes());
+                bytes.blob(value.as_bytes());
+            }
+            for (tag, input, result) in [
+                ("pins", s.as_bytes(), catch_unwind(AssertUnwindSafe(|| pinned(p, s, 5)))),
+                ("pairs", &bytes.0[..], catch_unwind(AssertUnwindSafe(|| window_with(p, 5, &pairs)))),
+            ] {
+                let mut w = pack::Wire::default();
+                w.blob(input);
+                w.0.extend(&data);
+                emit(tag, &w.0, result.map_or(2 << 32, |v| v.map_or(0, |n| 1 << 32 | u64::from(n))), b"");
+            }
+        }
+        let pins = (0..count).map(|i| format!("x{i}=b")).collect::<Vec<_>>().join(",");
+        let mut patch = exact_kernel_style::StyleProps::default();
+        let value = exact_plan::Value::str(&pins);
+        let id = exact_kernel_style::StyleId::Mode as u16;
+        let panic = catch_unwind(AssertUnwindSafe(|| set_plan_style(&mut patch, id, &value, p))).is_err();
+        let mut w = pack::Wire::default();
+        w.value(&value);
+        w.0.extend(&data);
+        emit("mode_limit", &w.0, panic.into(), b"");
+    }
 }

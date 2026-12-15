@@ -1,0 +1,311 @@
+file	line	class	was	became	result	seconds	source
+manual/words.lsrk	3	2	+	-	refused	1	let end=at+as_u64(text.len)
+manual/words.lsrk	4	1	<=	<	refused	1	if end<=as_u64(dst.len):
+manual/words.lsrk	4	1	end<=as_u64(dst.len)	false	refused	1	if end<=as_u64(dst.len):
+manual/words.lsrk	4	1	end<=as_u64(dst.len)	true	refused	1	if end<=as_u64(dst.len):
+manual/words.lsrk	5	1	<	<=	refused	0	for i in 0..<text.len:
+manual/words.lsrk	6	2	+	-	refused	1	dst[as_u32(at)+i]=text[i]
+manual/words.lsrk	10	1	family==0	true	refused	1	if family==0:
+manual/words.lsrk	10	1	family==0	false	refused	1	if family==0:
+manual/words.lsrk	10	1	==	!=	refused	1	if family==0:
+manual/words.lsrk	10	3	0	1	refused	2	if family==0:
+manual/words.lsrk	11	1	tag==0	true	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"string")
+manual/words.lsrk	11	1	tag==0	false	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"string")
+manual/words.lsrk	11	1	==	!=	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"string")
+manual/words.lsrk	11	3	0	1	refused	2	if tag==0: return xcli_copy(edit dst:, at:, text: b"string")
+manual/words.lsrk	12	1	==	!=	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"path")
+manual/words.lsrk	12	1	tag==1	true	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"path")
+manual/words.lsrk	12	1	tag==1	false	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"path")
+manual/words.lsrk	12	3	1	2	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"path")
+manual/words.lsrk	12	3	1	0	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"path")
+manual/words.lsrk	13	1	tag==2	false	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"integer")
+manual/words.lsrk	13	1	==	!=	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"integer")
+manual/words.lsrk	13	1	tag==2	true	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"integer")
+manual/words.lsrk	13	3	2	3	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"integer")
+manual/words.lsrk	13	3	2	1	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"integer")
+manual/words.lsrk	14	1	family==1	true	refused	1	if family==1:
+manual/words.lsrk	14	1	family==1	false	refused	1	if family==1:
+manual/words.lsrk	14	1	==	!=	refused	1	if family==1:
+manual/words.lsrk	14	3	1	0	refused	1	if family==1:
+manual/words.lsrk	14	3	1	2	refused	1	if family==1:
+manual/words.lsrk	15	1	tag==0	true	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"writes-files")
+manual/words.lsrk	15	1	==	!=	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"writes-files")
+manual/words.lsrk	15	1	tag==0	false	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"writes-files")
+manual/words.lsrk	15	3	0	1	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"writes-files")
+manual/words.lsrk	16	1	tag==1	false	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"network")
+manual/words.lsrk	16	1	==	!=	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"network")
+manual/words.lsrk	16	1	tag==1	true	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"network")
+manual/words.lsrk	16	3	1	0	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"network")
+manual/words.lsrk	16	3	1	2	refused	3	if tag==1: return xcli_copy(edit dst:, at:, text: b"network")
+manual/words.lsrk	17	1	tag==2	false	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"spawns")
+manual/words.lsrk	17	1	tag==2	true	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"spawns")
+manual/words.lsrk	17	1	==	!=	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"spawns")
+manual/words.lsrk	17	3	2	1	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"spawns")
+manual/words.lsrk	17	3	2	3	refused	1	if tag==2: return xcli_copy(edit dst:, at:, text: b"spawns")
+manual/words.lsrk	18	1	tag==3	true	refused	1	if tag==3: return xcli_copy(edit dst:, at:, text: b"device")
+manual/words.lsrk	18	1	tag==3	false	refused	1	if tag==3: return xcli_copy(edit dst:, at:, text: b"device")
+manual/words.lsrk	18	1	==	!=	refused	1	if tag==3: return xcli_copy(edit dst:, at:, text: b"device")
+manual/words.lsrk	18	3	3	2	refused	1	if tag==3: return xcli_copy(edit dst:, at:, text: b"device")
+manual/words.lsrk	18	3	3	4	refused	1	if tag==3: return xcli_copy(edit dst:, at:, text: b"device")
+manual/words.lsrk	19	1	==	!=	refused	1	if family==2:
+manual/words.lsrk	19	1	family==2	false	refused	1	if family==2:
+manual/words.lsrk	19	1	family==2	true	refused	1	if family==2:
+manual/words.lsrk	19	3	2	3	refused	1	if family==2:
+manual/words.lsrk	19	3	2	1	refused	3	if family==2:
+manual/words.lsrk	20	1	tag==0	true	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"none")
+manual/words.lsrk	20	1	==	!=	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"none")
+manual/words.lsrk	20	1	tag==0	false	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"none")
+manual/words.lsrk	20	3	0	1	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"none")
+manual/words.lsrk	21	1	==	!=	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"events")
+manual/words.lsrk	21	1	tag==1	true	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"events")
+manual/words.lsrk	21	1	tag==1	false	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"events")
+manual/words.lsrk	21	3	1	2	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"events")
+manual/words.lsrk	21	3	1	0	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"events")
+manual/words.lsrk	22	1	==	!=	refused	1	if family==3:
+manual/words.lsrk	22	1	family==3	false	refused	1	if family==3:
+manual/words.lsrk	22	1	family==3	true	refused	1	if family==3:
+manual/words.lsrk	22	3	3	2	refused	3	if family==3:
+manual/words.lsrk	22	3	3	4	refused	1	if family==3:
+manual/words.lsrk	23	1	tag==0	false	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"instant")
+manual/words.lsrk	23	1	tag==0	true	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"instant")
+manual/words.lsrk	23	1	==	!=	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"instant")
+manual/words.lsrk	23	3	0	1	refused	1	if tag==0: return xcli_copy(edit dst:, at:, text: b"instant")
+manual/words.lsrk	24	1	tag==1	true	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"per-file")
+manual/words.lsrk	24	1	==	!=	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"per-file")
+manual/words.lsrk	24	1	tag==1	false	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"per-file")
+manual/words.lsrk	24	3	1	2	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"per-file")
+manual/words.lsrk	24	3	1	0	refused	1	if tag==1: return xcli_copy(edit dst:, at:, text: b"per-file")
+manual/words.lsrk	29	3	0	1	refused	2	return xcli_spell(family:, tag:, edit dst:, at: 0)
+manual/spec.lsrk	4	2	+	-	refused	4	return data.read_u32_le(list+4+i*4)
+manual/spec.lsrk	4	2	+	-	refused	2	return data.read_u32_le(list+4+i*4)
+manual/spec.lsrk	4	3	4	3	refused	4	return data.read_u32_le(list+4+i*4)
+manual/spec.lsrk	4	3	4	5	refused	2	return data.read_u32_le(list+4+i*4)
+manual/spec.lsrk	4	3	4	5	refused	2	return data.read_u32_le(list+4+i*4)
+manual/spec.lsrk	4	3	4	3	refused	2	return data.read_u32_le(list+4+i*4)
+manual/spec.lsrk	8	2	+	-	refused	2	let bytes=data.tail(ref+4)
+manual/spec.lsrk	8	3	4	5	refused	2	let bytes=data.tail(ref+4)
+manual/spec.lsrk	8	3	4	3	refused	2	let bytes=data.tail(ref+4)
+manual/spec.lsrk	13	3	28	27	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	40	41	refused	4	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	24	25	refused	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	28	29	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	4	3	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	8	7	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	36	37	refused	4	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	12	11	SURVIVED	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	48	47	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	20	21	refused	4	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	56	55	SURVIVED	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	8	9	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	60	59	SURVIVED	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	52	51	refused	4	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	20	19	SURVIVED	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	32	33	refused	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	4	5	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	12	13	SURVIVED	18	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	0	1	refused	11	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	40	39	refused	4	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	24	23	SURVIVED	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	48	49	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	32	31	refused	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	60	61	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	52	53	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	44	43	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	16	15	refused	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	56	57	SURVIVED	2	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	44	45	refused	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	16	17	refused	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	13	3	36	35	refused	3	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+manual/spec.lsrk	17	3	0	1	refused	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	16	15	refused	3	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	12	13	refused	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	4	3	refused	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	8	7	SURVIVED	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	4	5	refused	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	8	9	refused	3	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	20	19	SURVIVED	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	16	17	refused	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	20	21	SURVIVED	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	17	3	12	11	SURVIVED	2	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+manual/spec.lsrk	21	1	arg.positional==0	false	refused	2	if arg.positional==0:
+manual/spec.lsrk	21	1	==	!=	refused	2	if arg.positional==0:
+manual/spec.lsrk	21	1	arg.positional==0	true	refused	2	if arg.positional==0:
+manual/spec.lsrk	21	3	0	1	refused	2	if arg.positional==0:
+manual/spec.lsrk	25	3	0	1	refused	3	p=xcli_spell(family: 0, tag: arg.kind, edit dst:, at: p)
+manual/spec.lsrk	34	1	data.read_u32_le(op.hosts)!=0	true	refused	2	if data.read_u32_le(op.hosts)!=0:
+manual/spec.lsrk	34	1	data.read_u32_le(op.hosts)!=0	false	refused	2	if data.read_u32_le(op.hosts)!=0:
+manual/spec.lsrk	34	1	!=	==	refused	3	if data.read_u32_le(op.hosts)!=0:
+manual/spec.lsrk	34	3	0	1	refused	3	if data.read_u32_le(op.hosts)!=0:
+manual/spec.lsrk	35	1	or	and	refused	2	if op.engine!=0 or op.host_optional!=0:
+manual/spec.lsrk	35	1	op.engine!=0 or op.host_optional!=0	false	refused	2	if op.engine!=0 or op.host_optional!=0:
+manual/spec.lsrk	35	1	op.engine!=0 or op.host_optional!=0	true	refused	2	if op.engine!=0 or op.host_optional!=0:
+manual/spec.lsrk	35	1	!=	==	refused	2	if op.engine!=0 or op.host_optional!=0:
+manual/spec.lsrk	35	1	!=	==	refused	2	if op.engine!=0 or op.host_optional!=0:
+manual/spec.lsrk	35	3	0	1	refused	2	if op.engine!=0 or op.host_optional!=0:
+manual/spec.lsrk	35	3	0	1	refused	2	if op.engine!=0 or op.host_optional!=0:
+manual/spec.lsrk	39	1	!=	==	refused	2	if op.target!=0:
+manual/spec.lsrk	39	1	op.target!=0	false	refused	2	if op.target!=0:
+manual/spec.lsrk	39	1	op.target!=0	true	refused	4	if op.target!=0:
+manual/spec.lsrk	39	3	0	1	refused	2	if op.target!=0:
+manual/spec.lsrk	40	1	!=	==	refused	2	let required=data.read_u32_le(op.target+4)!=0
+manual/spec.lsrk	40	2	+	-	refused	4	let required=data.read_u32_le(op.target+4)!=0
+manual/spec.lsrk	40	3	4	3	SURVIVED	2	let required=data.read_u32_le(op.target+4)!=0
+manual/spec.lsrk	40	3	4	5	refused	2	let required=data.read_u32_le(op.target+4)!=0
+manual/spec.lsrk	40	3	0	1	refused	2	let required=data.read_u32_le(op.target+4)!=0
+manual/spec.lsrk	41	1	required	false	refused	2	if required: p=xcli_copy(edit dst:, at: p, text: b" <")
+manual/spec.lsrk	41	1	required	true	refused	2	if required: p=xcli_copy(edit dst:, at: p, text: b" <")
+manual/spec.lsrk	44	1	required	false	refused	2	if required: p=xcli_copy(edit dst:, at: p, text: b">")
+manual/spec.lsrk	44	1	required	true	refused	3	if required: p=xcli_copy(edit dst:, at: p, text: b">")
+manual/spec.lsrk	47	1	<	<=	refused	0	for i in 0..<count:
+manual/spec.lsrk	49	1	!=	==	refused	3	if arg.required!=0: p=xcli_copy(edit dst:, at: p, text: b" ")
+manual/spec.lsrk	49	1	arg.required!=0	true	refused	2	if arg.required!=0: p=xcli_copy(edit dst:, at: p, text: b" ")
+manual/spec.lsrk	49	1	arg.required!=0	false	refused	2	if arg.required!=0: p=xcli_copy(edit dst:, at: p, text: b" ")
+manual/spec.lsrk	49	3	0	1	refused	2	if arg.required!=0: p=xcli_copy(edit dst:, at: p, text: b" ")
+manual/spec.lsrk	52	1	arg.required==0	true	refused	2	if arg.required==0: p=xcli_copy(edit dst:, at: p, text: b"]")
+manual/spec.lsrk	52	1	==	!=	refused	2	if arg.required==0: p=xcli_copy(edit dst:, at: p, text: b"]")
+manual/spec.lsrk	52	1	arg.required==0	false	refused	2	if arg.required==0: p=xcli_copy(edit dst:, at: p, text: b"]")
+manual/spec.lsrk	52	3	0	1	refused	4	if arg.required==0: p=xcli_copy(edit dst:, at: p, text: b"]")
+manual/spec.lsrk	54	1	<	<=	refused	0	for i in 0..<flags:
+manual/spec.lsrk	63	3	0	1	refused	2	return xcli_usage_at(data:, op: xcli_op(data:, row:), edit dst:, at: 0)
+manual/spec.lsrk	68	1	!=	==	refused	3	return data.read_u32_le(op.effects)!=0
+manual/spec.lsrk	68	3	0	1	refused	2	return data.read_u32_le(op.effects)!=0
+manual/help.lsrk	5	3	0	1	SURVIVED	2	var width: u32=0
+manual/help.lsrk	6	1	<	<=	refused	0	for i in 0..<n:
+manual/help.lsrk	9	1	>	>=	SURVIVED	2	if size>width: width=size
+manual/help.lsrk	9	1	size>width	true	refused	2	if size>width: width=size
+manual/help.lsrk	9	1	size>width	false	refused	3	if size>width: width=size
+manual/help.lsrk	11	1	<	<=	refused	0	for i in 0..<n:
+manual/help.lsrk	15	3	0	1	refused	2	var chars: u32=0
+manual/help.lsrk	16	1	<	<=	refused	0	for j in 0..<size:
+manual/help.lsrk	17	1	(data[name+4+j]&192)!=128	false	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	1	!=	==	refused	3	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	1	(data[name+4+j]&192)!=128	true	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	2	+	-	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	2	+	-	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	2	&	|	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	192	193	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	1	2	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	4	3	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	128	127	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	1	0	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	128	129	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	192	191	refused	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	17	3	4	5	SURVIVED	2	if (data[name+4+j]&192)!=128: chars+=1
+manual/help.lsrk	19	1	flags	true	refused	2	if flags: p=xcli_copy(edit dst:, at: p, text: b"--")
+manual/help.lsrk	19	1	flags	false	refused	2	if flags: p=xcli_copy(edit dst:, at: p, text: b"--")
+manual/help.lsrk	21	1	<	<=	refused	0	for j in chars..<width:
+manual/help.lsrk	24	2	+	-	refused	2	p=xcli_text(data:, ref: data.read_u32_le(row+4), edit dst:, at: p)
+manual/help.lsrk	24	3	4	5	refused	2	p=xcli_text(data:, ref: data.read_u32_le(row+4), edit dst:, at: p)
+manual/help.lsrk	24	3	4	3	refused	2	p=xcli_text(data:, ref: data.read_u32_le(row+4), edit dst:, at: p)
+manual/help.lsrk	31	1	<	<=	refused	0	for i in 0..<n:
+manual/help.lsrk	32	1	i!=0	true	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	32	1	!=	==	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	32	1	i!=0	false	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	32	3	0	1	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	38	1	false	true	refused	3	p=xcli_lines(data:, list: data.read_u32_le(4), flags: false, edit dst:, at: p)
+manual/help.lsrk	38	3	4	3	refused	2	p=xcli_lines(data:, list: data.read_u32_le(4), flags: false, edit dst:, at: p)
+manual/help.lsrk	38	3	4	5	refused	2	p=xcli_lines(data:, list: data.read_u32_le(4), flags: false, edit dst:, at: p)
+manual/help.lsrk	40	3	8	7	refused	2	p=xcli_names(data:, list: data.read_u32_le(8), edit dst:, at: p)
+manual/help.lsrk	40	3	8	9	refused	2	p=xcli_names(data:, list: data.read_u32_le(8), edit dst:, at: p)
+manual/help.lsrk	42	1	true	false	refused	3	p=xcli_lines(data:, list: data.read_u32_le(12), flags: true, edit dst:, at: p)
+manual/help.lsrk	42	3	12	13	refused	2	p=xcli_lines(data:, list: data.read_u32_le(12), flags: true, edit dst:, at: p)
+manual/help.lsrk	42	3	12	11	refused	2	p=xcli_lines(data:, list: data.read_u32_le(12), flags: true, edit dst:, at: p)
+manual/help.lsrk	46	1	data.read_u32_le(op.hosts)==0	true	refused	2	if data.read_u32_le(op.hosts)==0:
+manual/help.lsrk	46	1	==	!=	refused	3	if data.read_u32_le(op.hosts)==0:
+manual/help.lsrk	46	1	data.read_u32_le(op.hosts)==0	false	refused	2	if data.read_u32_le(op.hosts)==0:
+manual/help.lsrk	46	3	0	1	refused	2	if data.read_u32_le(op.hosts)==0:
+manual/help.lsrk	47	1	!=	==	refused	4	if op.engine!=0: return xcli_copy(edit dst:, at:, text: b"Hosts: the session's engine.\n")
+manual/help.lsrk	47	1	op.engine!=0	true	refused	3	if op.engine!=0: return xcli_copy(edit dst:, at:, text: b"Hosts: the session's engine.\n")
+manual/help.lsrk	47	1	op.engine!=0	false	refused	4	if op.engine!=0: return xcli_copy(edit dst:, at:, text: b"Hosts: the session's engine.\n")
+manual/help.lsrk	47	3	0	1	refused	2	if op.engine!=0: return xcli_copy(edit dst:, at:, text: b"Hosts: the session's engine.\n")
+manual/help.lsrk	51	1	op.engine!=0	false	refused	2	if op.engine!=0: return xcli_copy(edit dst:, at: p, text: b"; or none, for the session's engine.\n")
+manual/help.lsrk	51	1	!=	==	refused	3	if op.engine!=0: return xcli_copy(edit dst:, at: p, text: b"; or none, for the session's engine.\n")
+manual/help.lsrk	51	1	op.engine!=0	true	refused	4	if op.engine!=0: return xcli_copy(edit dst:, at: p, text: b"; or none, for the session's engine.\n")
+manual/help.lsrk	51	3	0	1	refused	2	if op.engine!=0: return xcli_copy(edit dst:, at: p, text: b"; or none, for the session's engine.\n")
+manual/help.lsrk	52	1	op.host_optional!=0	false	refused	4	if op.host_optional!=0: return xcli_copy(edit dst:, at: p, text: b"; optional (with none, serves the app interactively).\n")
+manual/help.lsrk	52	1	op.host_optional!=0	true	refused	2	if op.host_optional!=0: return xcli_copy(edit dst:, at: p, text: b"; optional (with none, serves the app interactively).\n")
+manual/help.lsrk	52	1	!=	==	refused	2	if op.host_optional!=0: return xcli_copy(edit dst:, at: p, text: b"; optional (with none, serves the app interactively).\n")
+manual/help.lsrk	52	3	0	1	refused	3	if op.host_optional!=0: return xcli_copy(edit dst:, at: p, text: b"; optional (with none, serves the app interactively).\n")
+manual/help.lsrk	57	1	required!=0	false	refused	2	if required!=0: p=xcli_copy(edit dst:, at: p, text: b"required. ")
+manual/help.lsrk	57	1	required!=0	true	refused	4	if required!=0: p=xcli_copy(edit dst:, at: p, text: b"required. ")
+manual/help.lsrk	57	1	!=	==	refused	2	if required!=0: p=xcli_copy(edit dst:, at: p, text: b"required. ")
+manual/help.lsrk	57	3	0	1	refused	2	if required!=0: p=xcli_copy(edit dst:, at: p, text: b"required. ")
+manual/help.lsrk	64	1	op.target==0	true	refused	3	if op.target==0:
+manual/help.lsrk	64	1	==	!=	refused	3	if op.target==0:
+manual/help.lsrk	64	1	op.target==0	false	refused	2	if op.target==0:
+manual/help.lsrk	64	3	0	1	refused	3	if op.target==0:
+manual/help.lsrk	70	2	+	-	refused	2	p=xcli_need(data:, required: data.read_u32_le(op.target+4), help: data.read_u32_le(op.target+8), edit dst:, at: p)
+manual/help.lsrk	70	2	+	-	refused	2	p=xcli_need(data:, required: data.read_u32_le(op.target+4), help: data.read_u32_le(op.target+8), edit dst:, at: p)
+manual/help.lsrk	70	3	8	9	refused	2	p=xcli_need(data:, required: data.read_u32_le(op.target+4), help: data.read_u32_le(op.target+8), edit dst:, at: p)
+manual/help.lsrk	70	3	8	7	refused	2	p=xcli_need(data:, required: data.read_u32_le(op.target+4), help: data.read_u32_le(op.target+8), edit dst:, at: p)
+manual/help.lsrk	70	3	4	3	SURVIVED	3	p=xcli_need(data:, required: data.read_u32_le(op.target+4), help: data.read_u32_le(op.target+8), edit dst:, at: p)
+manual/help.lsrk	70	3	4	5	refused	2	p=xcli_need(data:, required: data.read_u32_le(op.target+4), help: data.read_u32_le(op.target+8), edit dst:, at: p)
+manual/help.lsrk	72	1	!=	==	refused	4	if n!=0: p=xcli_copy(edit dst:, at: p, text: b"Arguments:\n")
+manual/help.lsrk	72	1	n!=0	false	refused	4	if n!=0: p=xcli_copy(edit dst:, at: p, text: b"Arguments:\n")
+manual/help.lsrk	72	1	n!=0	true	refused	2	if n!=0: p=xcli_copy(edit dst:, at: p, text: b"Arguments:\n")
+manual/help.lsrk	72	3	0	1	refused	2	if n!=0: p=xcli_copy(edit dst:, at: p, text: b"Arguments:\n")
+manual/help.lsrk	73	1	<	<=	refused	0	for i in 0..<n:
+manual/help.lsrk	79	1	!=	==	refused	4	if data.read_u32_le(op.flags)!=0:
+manual/help.lsrk	79	1	data.read_u32_le(op.flags)!=0	false	refused	3	if data.read_u32_le(op.flags)!=0:
+manual/help.lsrk	79	1	data.read_u32_le(op.flags)!=0	true	refused	2	if data.read_u32_le(op.flags)!=0:
+manual/help.lsrk	79	3	0	1	refused	4	if data.read_u32_le(op.flags)!=0:
+manual/help.lsrk	81	1	true	false	refused	2	p=xcli_lines(data:, list: op.flags, flags: true, edit dst:, at: p)
+manual/help.lsrk	83	3	12	11	refused	2	let globals=XCLI_GRAMMAR.read_u32_le(12)
+manual/help.lsrk	83	3	12	13	refused	2	let globals=XCLI_GRAMMAR.read_u32_le(12)
+manual/help.lsrk	85	1	<	<=	refused	0	for i in 0..<count:
+manual/help.lsrk	86	1	!=	==	refused	3	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	86	1	i!=0	true	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	86	1	i!=0	false	refused	4	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	86	3	0	1	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	106	1	==	!=	refused	2	if count==0: p=xcli_copy(edit dst:, at: p, text: b"none")
+manual/help.lsrk	106	1	count==0	true	refused	4	if count==0: p=xcli_copy(edit dst:, at: p, text: b"none")
+manual/help.lsrk	106	1	count==0	false	refused	2	if count==0: p=xcli_copy(edit dst:, at: p, text: b"none")
+manual/help.lsrk	106	3	0	1	refused	2	if count==0: p=xcli_copy(edit dst:, at: p, text: b"none")
+manual/help.lsrk	107	1	<	<=	refused	0	for i in 0..<count:
+manual/help.lsrk	108	1	i!=0	true	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	108	1	!=	==	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	108	1	i!=0	false	refused	2	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	108	3	0	1	refused	3	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/help.lsrk	109	3	1	2	refused	2	p=xcli_spell(family: 1, tag: xcli_elem(data:, list: op.effects, i:), edit dst:, at: p)
+manual/help.lsrk	109	3	1	0	refused	3	p=xcli_spell(family: 1, tag: xcli_elem(data:, list: op.effects, i:), edit dst:, at: p)
+manual/help.lsrk	111	3	2	3	refused	2	p=xcli_spell(family: 2, tag: op.progress, edit dst:, at: p)
+manual/help.lsrk	111	3	2	1	refused	2	p=xcli_spell(family: 2, tag: op.progress, edit dst:, at: p)
+manual/help.lsrk	113	3	3	2	refused	3	p=xcli_spell(family: 3, tag: op.cancellation, edit dst:, at: p)
+manual/help.lsrk	113	3	3	4	refused	2	p=xcli_spell(family: 3, tag: op.cancellation, edit dst:, at: p)
+manual/help.lsrk	115	1	data.read_u32_le(op.refusals)!=0	true	refused	2	if data.read_u32_le(op.refusals)!=0:
+manual/help.lsrk	115	1	data.read_u32_le(op.refusals)!=0	false	refused	2	if data.read_u32_le(op.refusals)!=0:
+manual/help.lsrk	115	1	!=	==	refused	18	if data.read_u32_le(op.refusals)!=0:
+manual/help.lsrk	115	3	0	1	refused	2	if data.read_u32_le(op.refusals)!=0:
+manual/help.lsrk	122	3	0	1	refused	2	return xcli_verb_at(data:, op: xcli_op(data:, row:), edit dst:, at: 0)
+manual/help.lsrk	126	3	0	1	refused	2	return xcli_top_at(data:, edit dst:, at: 0)
+manual/help.lsrk	130	3	16	17	refused	2	let list=data.read_u32_le(16)
+manual/help.lsrk	130	3	16	15	refused	2	let list=data.read_u32_le(16)
+manual/help.lsrk	132	1	n<=offsets.len	false	refused	4	if n<=offsets.len:
+manual/help.lsrk	132	1	n<=offsets.len	true	refused	3	if n<=offsets.len:
+manual/help.lsrk	132	1	<=	<	refused	2	if n<=offsets.len:
+manual/help.lsrk	133	1	<	<=	refused	0	for i in 0..<n:
+manual/help.lsrk	139	3	1	0	refused	0	var empty: FixedArray[u8, 1]=fixed_new()
+manual/help.lsrk	139	3	1	2	SURVIVED	2	var empty: FixedArray[u8, 1]=fixed_new()
+manual/help.lsrk	140	3	0	1	SURVIVED	2	var total=xcli_top(data:, edit dst: empty.as_mut_slice().take_mut(0))
+manual/help.lsrk	141	3	4	3	refused	2	let list=data.read_u32_le(4)
+manual/help.lsrk	141	3	4	5	refused	2	let list=data.read_u32_le(4)
+manual/help.lsrk	143	1	<	<=	refused	8	for i in 0..<n:
+manual/help.lsrk	145	3	0	1	SURVIVED	2	total+=xcli_verb(data:, row:, edit dst: empty.as_mut_slice().take_mut(0))
+manual/reference.lsrk	2	3	16	17	refused	6	let list=data.read_u32_le(16)
+manual/reference.lsrk	2	3	16	15	refused	5	let list=data.read_u32_le(16)
+manual/reference.lsrk	5	1	<	<=	refused	0	for i in 0..<count:
+manual/reference.lsrk	7	1	i!=0	false	refused	6	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/reference.lsrk	7	1	!=	==	refused	7	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/reference.lsrk	7	1	i!=0	true	refused	6	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/reference.lsrk	7	3	0	1	refused	6	if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+manual/reference.lsrk	20	3	0	1	refused	9	var p=xcli_copy(edit dst:, at: 0, text: b"# exact: command reference\n\nGenerated from `cli/tables/operations.toml`; do not edit. `exact help <verb>` prints a verb's entry and `exact ops <verb> --json` its input and output schemas. Refusals are explained in [the diagnostic reference](../diag/REFERENCE.md).\n\n## exact\n\n```text\n")
+manual/reference.lsrk	25	3	4	3	refused	7	let list=data.read_u32_le(4)
+manual/reference.lsrk	25	3	4	5	refused	26	let list=data.read_u32_le(4)
+manual/reference.lsrk	27	1	<	<=	refused	0	for i in 0..<n:
+manual/reference.lsrk	34	2	+	-	refused	5	let schema=data.tail(op.output+4)
+manual/reference.lsrk	34	3	4	5	refused	5	let schema=data.tail(op.output+4)
+manual/reference.lsrk	34	3	4	3	refused	5	let schema=data.tail(op.output+4)
+manual/reference.lsrk	37	1	<	<=	SURVIVED	5	if used<0: return used
+manual/reference.lsrk	37	1	used<0	true	refused	6	if used<0: return used
+manual/reference.lsrk	37	1	used<0	false	refused	5	if used<0: return used
+manual/reference.lsrk	37	3	0	1	SURVIVED	7	if used<0: return used

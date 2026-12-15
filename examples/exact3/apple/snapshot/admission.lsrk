@@ -1,0 +1,30 @@
+// Default (core) scene catalogue, schema 61. Query ordinals directly,
+// including invalid ones. AppKit inherits UIKit's presentations.
+@export_abi
+pub fn apple_snapshot_presented(role: bool, value: u32, desktop, canvas: bool) -> bool:
+	if not role:
+		if value==19: return canvas
+		if value==8: return desktop
+		return value<=5 or value==17
+	if value<=7: return true
+	if desktop and (value==14 or value==23 or value==50 or value==54): return true
+	if value==36 or value==38 or value==40 or value==46: return true
+	if value==48 or value==49 or (value>=56 and value<=58): return true
+	if value==68 or value==71 or value==76 or value==77: return true
+	return value==79 or value==80
+
+// The low word is a one-based row. The high word names the table.
+// K gives kind refusals priority, then roles, preserving publication order.
+@export_abi
+pub fn apple_snapshot_presentation(rects, roles: Slice[u32], desktop, canvas: bool) -> u64:
+	facets fuel
+	if (rects.len%5)!=0 or (roles.len%2)!=0: return 1
+	let count=rects.len/5
+	for i in 0..<count:
+		if not apple_snapshot_presented(role: false, value: rects[i*5], desktop:, canvas:):
+			return as_u64(i)+1
+	let n=roles.len/2
+	for i in 0..<n:
+		if not apple_snapshot_presented(role: true, value: roles[2*i+1], desktop:, canvas:):
+			return as_u64(i)+4294967297
+	return 0

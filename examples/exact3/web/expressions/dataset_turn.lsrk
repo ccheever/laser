@@ -1,0 +1,87 @@
+const WEB_EXPRESSIONS_TURN_OPEN: Slice[u8]=b"let verdict='Accepted',effects=[];\nfunction turn(body){const saved=read(),rows=resources.map(r=>({...r}));effects=[];try{body();gates();const prepared=view();patch(r,prepared);for(const effect of effects)effect();return verdict='Accepted';}catch(error){restore(saved);resources.forEach((r,i)=>Object.assign(r,rows[i]));turn.error=error;return verdict='CommitRefused';}}\nfunction refresh(index,forced){const resource=resources[index];"
+const WEB_EXPRESSIONS_TURN_CLOSE: Slice[u8]=b"resource.failure=null;effects.push(()=>ask(index,forced));}\n"
+
+fn web_expressions_slots(edit dst: Slice[u8], pos: i64, count: u32) -> i64:
+	facets no_gc, fuel
+	var p=pos
+	for i in 0..<count:
+		if i>0: p=web_expressions_put(edit dst:, pos: p, text: b",")
+		p=web_expressions_put(edit dst:, pos: p, text: b"s")
+		if p<0: return -1
+		p=as_i64(num_unsigned(edit dst:, pos: as_u64(p), v: as_u64(i)))
+		if p>as_i64(dst.len): return -1
+	return p
+
+@export_abi
+pub fn web_dataset_turn(slots: u32, finite, gated: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=web_expressions_put(edit dst:, pos: 0, text: b"const read=()=>[")
+	p=web_expressions_slots(edit dst:, pos: p, count: slots)
+	p=web_expressions_put(edit dst:, pos: p, text: b"],restore=v=>{[")
+	p=web_expressions_slots(edit dst:, pos: p, count: slots)
+	p=web_expressions_put(edit dst:, pos: p, text: b"]=v};")
+	if finite: p=web_expressions_put(edit dst:, pos: p, text: WEB_EXPRESSIONS_FINITE)
+	p=web_expressions_put(edit dst:, pos: p, text: WEB_EXPRESSIONS_TURN_OPEN)
+	if gated: p=web_expressions_put(edit dst:, pos: p, text: b"if(!resource.gate())return;")
+	p=web_expressions_put(edit dst:, pos: p, text: b"resource.pending=true;resource.failed=false;")
+	return web_expressions_put(edit dst:, pos: p, text: WEB_EXPRESSIONS_TURN_CLOSE)
+
+const WEB_EXPRESSIONS_FAILED: Slice[u8]=b"resource.pending=false;resource.failed=true;resource.failure=['error',turn.error.message,'']"
+
+fn web_expressions_recover(edit dst: Slice[u8], pos: i64, resources: u32, infallible: bool) -> i64:
+	facets no_gc, fuel
+	var p=web_expressions_put(edit dst:, pos:, text: b"if(!kind)resource.value=value;});if(result==='CommitRefused'){")
+	if resources!=0 and infallible:
+		p=web_expressions_put(edit dst:, pos: p, text: b"turn(()=>{")
+		p=web_expressions_put(edit dst:, pos: p, text: WEB_EXPRESSIONS_FAILED)
+		return web_expressions_put(edit dst:, pos: p, text: b";});}return verdict=result;")
+	p=web_expressions_put(edit dst:, pos: p, text: b"const fail=()=>{")
+	p=web_expressions_put(edit dst:, pos: p, text: WEB_EXPRESSIONS_FAILED)
+	p=web_expressions_put(edit dst:, pos: p, text: b"};turn(fail)==='CommitRefused'&&fail()")
+	if resources==0: return web_expressions_put(edit dst:, pos: p, text: b"}return verdict;")
+	return web_expressions_put(edit dst:, pos: p, text: b";}return verdict=result;")
+
+// Match non-overlapping anchors. Step 3 is searched after step 1 has
+// consumed its own gates/render pair.
+fn web_expressions_patch(src, anchor: Slice[u8], step, resources: u32, infallible: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var offset: u32=0
+	var found=false
+	while anchor.len<=src.len-i:
+		if src.eq_at(i,anchor):
+			if found: return -4-as_i64(step)
+			offset=i
+			found=true
+			i+=anchor.len
+		else:
+			i+=1
+	if not found: return -4-as_i64(step)
+	var p=web_expressions_put(edit dst:, pos: 0, text: src.take(offset))
+	if step==0: p=web_expressions_put(edit dst:, pos: p, text: b"entry.status='Consumed';const result=turn(()=>{resource.pending=false;")
+	if step==1: p=web_expressions_recover(edit dst:, pos: p, resources:, infallible:)
+	if step==2: p=web_expressions_put(edit dst:, pos: p, text: b"effects.push(()=>{if(resource.enabled)ask(index,before[index]===false);else cancel(resource);});")
+	if step==3: p=web_expressions_put(edit dst:, pos: p, text: b"turn(()=>{});")
+	return web_expressions_put(edit dst:, pos: p, text: src.tail(offset+anchor.len))
+
+@export_abi
+pub fn web_dataset_guard_runtime(runtime: Slice[u8], resources: u32, gated, reads_status: bool, edit first: Slice[u8], edit second: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(runtime)!=as_u64(runtime.len): return -2
+	let infallible=resources==1 and not gated and not reads_status
+	let a=web_expressions_patch(src: runtime, anchor: b"entry.status='Consumed';resource.pending=false;", step: 0, resources:, infallible:, edit dst: first)
+	if a<0: return a
+	let b=web_expressions_patch(src: first.take(as_u32(a)), anchor: b"if(!kind)resource.value=value;gates();render();return 'Accepted';", step: 1, resources:, infallible:, edit dst: second)
+	if b<0: return b
+	let c=web_expressions_patch(src: second.take(as_u32(b)), anchor: b"if(resource.enabled)ask(index,before[index]===false);else cancel(resource);", step: 2, resources:, infallible:, edit dst: first)
+	if c<0: return c
+	return web_expressions_patch(src: first.take(as_u32(c)), anchor: b"gates();render();", step: 3, resources:, infallible:, edit dst:)
+
+@export_abi
+pub fn web_dataset_turn_error(reason: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if reason==-4: return web_expressions_hook(src: b"", anchor: b"entry.status='Consumed';resource.pending=false;", replacement: b"", diagnose: true, edit dst:)
+	if reason==-5: return web_expressions_hook(src: b"", anchor: b"if(!kind)resource.value=value;gates();render();return 'Accepted';", replacement: b"", diagnose: true, edit dst:)
+	if reason==-6: return web_expressions_hook(src: b"", anchor: b"if(resource.enabled)ask(index,before[index]===false);else cancel(resource);", replacement: b"", diagnose: true, edit dst:)
+	if reason==-7: return web_expressions_hook(src: b"", anchor: b"gates();render();", replacement: b"", diagnose: true, edit dst:)
+	return -3

@@ -184,12 +184,12 @@ pub(super) fn end(
     b: &[u8],
 ) -> Result<(usize, bool), Outcome> {
     let p = u128::from_le_bytes(store);
-    let mut dst = [0; 3];
+    let mut dst = [0u64; 3];
     let status = kchecks::sr_native_log_end(
         p as u64,
         (p >> 64) as u64,
         file,
-        from.try_into().unwrap(),
+        from as u64,
         b,
         &mut dst,
         &mut [],

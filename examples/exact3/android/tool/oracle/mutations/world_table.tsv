@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+world_table.lsrk	34	1	or	and	refused	6	if end-first<11 or not s.take(end).eq_at(first,b"exact-game-"): return span
+world_table.lsrk	90	1	base_key_order(s: data,left: first,right: pos)!=0	false	refused	7	else if base_key_order(s: data,left: first,right: pos)!=0: multiple=true
+world_table.lsrk	92	1	==	!=	refused	6	if tag==4 and depth==1:

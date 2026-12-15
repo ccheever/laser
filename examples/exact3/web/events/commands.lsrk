@@ -1,0 +1,131 @@
+// Field positions match Selection declaration order. No browser globals
+// are inspected when a feature is absent.
+@export_abi
+pub fn web_commands_ordered(bits: u32) -> bool:
+	return (bits&202516)!=0 or (bits&10)==10
+
+@export_abi
+pub fn web_commands_transactional(bits, scoped: u32) -> bool:
+	return (bits&2)!=0 and not web_commands_ordered(bits) and scoped==0
+
+@export_abi
+pub fn web_commands_turn(bits, scoped, stack, step: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if step>=7: return -3
+	if (bits&2)==0: return 0
+	if not web_commands_transactional(bits:, scoped:):
+		if step==2: return web_events_copy(s: b"prepareBrowserDialogs();", edit dst:)
+		return 0
+	var pos: i64=0
+	let popovers=stack!=0
+	if step==0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(dialogBusy){dialogBusy.push(body);return;}")
+	if step==1:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const _dc=dialogCommands,_d=[]")
+		if popovers:
+			let _=web_events_put(edit dst:, edit pos:, s: b",_po=[]")
+		let _=web_events_put(edit dst:, edit pos:, s: b";dialogCommands=[];let _df;")
+	if step==2:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(dialogCommands.length){const _dp=prepared;_df=document.activeElement;dialogBusy=[];try{prepareDialogs(_d")
+		if popovers:
+			let _=web_events_put(edit dst:, edit pos:, s: b",_po")
+		let _=web_events_put(edit dst:, edit pos:, s: b");}finally{prepared=_dp;}}")
+	if step==3:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(_d.length)try{reconcileDialogs(_d);}catch{}")
+	if step==4:
+		let _=web_events_put(edit dst:, edit pos:, s: b"_d.length=0;")
+		if popovers:
+			let _=web_events_put(edit dst:, edit pos:, s: b"_po.length=0;")
+		let _=web_events_put(edit dst:, edit pos:, s: b"_df=null;dialogCommands=_dc;const due=dialogBusy;dialogBusy=0;if(due)for(const body of due)queueMicrotask(()=>turn(body));")
+	if step==5:
+		let _=web_events_put(edit dst:, edit pos:, s: b"try{if(_d.length){dialogBusy=[];try{closeDialogs(_d);}catch{}}")
+	if step==6:
+		let _=web_events_put(edit dst:, edit pos:, s: b"}finally{if(_d.length){try{restoreDialogs(_df")
+		if popovers:
+			let _=web_events_put(edit dst:, edit pos:, s: b",_po")
+		let _=web_events_put(edit dst:, edit pos:, s: b");}catch{}_d.length=0;")
+		if popovers:
+			let _=web_events_put(edit dst:, edit pos:, s: b"_po.length=0;")
+		let _=web_events_put(edit dst:, edit pos:, s: b"}_df=null;dialogBusy=0;dialogCommands=_dc;}")
+	return pos
+
+@export_abi
+pub fn web_commands_helper(stack: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let popovers=stack!=0
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"let dialogCommands=[],dialogBusy=0;")
+	if popovers:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const pStack=new Map();document.addEventListener('beforetoggle',e=>{const t=e.target;if(t?.popover&&t.popover!=='manual'){pStack.delete(t);if(e.newState==='open'){pStack.set(t,e.source??null);queueMicrotask(()=>{if(!t.isConnected||!t.matches(':popover-open'))pStack.delete(t);});}}},true);")
+	let _=web_events_put(edit dst:, edit pos:, s: b"function prepareDialogs(o")
+	if popovers:
+		let _=web_events_put(edit dst:, edit pos:, s: b",p")
+	let _=web_events_put(edit dst:, edit pos:, s: b"){const list=dialogCommands.splice(0).map(id=>{const e=[...r.querySelectorAll('[id]')].find(e=>e.id===id);if(!e||typeof e.showModal!=='function')throw Error('showModal target '+id+' needs a live dialog');return e;});for(const e of list)if(!e.matches(':modal')){")
+	if popovers:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(!o.length&&globalThis.CSS?.supports?.('selector(:popover-open)')){const seen=new Set();for(const [q,s]of [...pStack])if(!q.isConnected||!q.matches(':popover-open'))pStack.delete(q);else if(q.popover!=='manual'){seen.add(q);p.push([q,s]);}for(const q of document.querySelectorAll('[popover]:popover-open'))if(q.popover!=='manual'&&!seen.has(q))p.push([q,undefined]);}")
+	let _=web_events_put(edit dst:, edit pos:, s: b"const w=e.open;if(!w)o.push(e);e.showModal();}}function reconcileDialogs(o){const e=[...o].reverse().find(d=>d?.open);if(!e)return;if(e.hasAttribute('autofocus')){if(document.activeElement!==e)try{e.focus({preventScroll:true});}catch{}if(document.activeElement===e)return;}const ok=c=>{const x=c.closest('[inert]');return !x||!e.contains(x);};const seq=[...e.querySelectorAll(':is(input:not([type=hidden]),button,select,textarea,a[href],area[href],iframe,audio[controls],video[controls],summary,[contenteditable]:not([contenteditable=\x22false\x22]),[tabindex]):not(:disabled)')].filter(c=>{const ti=c.getAttribute('tabindex');return ti===null||!(parseInt(ti,10)<0);});for(const c of [...e.querySelectorAll('[autofocus]:not(:disabled)'),...seq]){if(!ok(c))continue;if(document.activeElement===c)return;try{c.focus({preventScroll:true});}catch{}if(document.activeElement===c)return;}if(document.activeElement!==e)try{e.focus({preventScroll:true});}catch{}}function closeDialogs(o){for(let i=o.length;i--;)if(o[i].open)try{o[i].close();}catch{}}function restoreDialogs(f")
+	if popovers:
+		let _=web_events_put(edit dst:, edit pos:, s: b",p")
+	let _=web_events_put(edit dst:, edit pos:, s: b"){")
+	if popovers:
+		let _=web_events_put(edit dst:, edit pos:, s: b"p.sort((a,b)=>(a[0].popover==='hint')-(b[0].popover==='hint'));let prev=null;for(const [q,s]of p)try{if(q.isConnected&&!q.matches(':popover-open')){if(s===null)q.showPopover();else if(s?.isConnected)q.showPopover({source:s});else if(prev?.isConnected)q.showPopover({source:prev});else q.showPopover();}if(q.isConnected&&q.matches(':popover-open')&&q.popover!=='hint')prev=q;}catch{}")
+	let _=web_events_put(edit dst:, edit pos:, s: b"if(f?.isConnected&&document.activeElement!==f)try{f.focus({preventScroll:true});}catch{}}")
+	return pos
+
+// Flags carry scoped, cold, has_unscoped, timer_dialog, development,
+// popover and data-module facts. -4 refuses a cold dialog transaction.
+@export_abi
+pub fn web_commands_emit(bits, flags: u32, runtime: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(runtime)!=as_u64(runtime.len): return -2
+	let scoped=(flags&1)!=0
+	let ordered=web_commands_ordered(bits)
+	let module_data=(flags&64)!=0
+	var pos: i64=0
+	if (bits&2)!=0:
+		if (flags&2)!=0: return -4
+		if scoped or ordered:
+			let _=web_events_put(edit dst:, edit pos:, s: b"function prepareBrowserDialogs(){\x0a  for(const effect of browserCommands)if(effect[0]===openBrowserDialog")
+			if (bits&4)!=0:
+				let _=web_events_put(edit dst:, edit pos:, s: b"||effect[0]===closeBrowserDialog")
+			let _=web_events_put(edit dst:, edit pos:, s: b"){\x0a    const id=effect[1],node=")
+			if scoped:
+				let _=web_events_put(edit dst:, edit pos:, s: b"effect[2]?r.getRootNode().getElementById(id):")
+			let _=web_events_put(edit dst:, edit pos:, s: b"r.querySelector('#'+CSS.escape(id));\x0a    if(!node||typeof node.showModal!=='function'")
+			if scoped:
+				let _=web_events_put(edit dst:, edit pos:, s: b"||effect[2]&&(!(node instanceof HTMLDialogElement)||!node.isConnected||!r.contains(node)||")
+				if (bits&4)!=0:
+					let _=web_events_put(edit dst:, edit pos:, s: b"effect[0]===openBrowserDialog&&")
+				let _=web_events_put(edit dst:, edit pos:, s: b"node.open||node.matches(':popover-open'))")
+			let _=web_events_put(edit dst:, edit pos:, s: b")throw Error(")
+			if (bits&4)!=0:
+				let _=web_events_put(edit dst:, edit pos:, s: b"(effect[0]===closeBrowserDialog?'close':'showModal')+' target '+")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"'showModal target '+")
+			let _=web_events_put(edit dst:, edit pos:, s: b"id+' needs a live dialog');\x0a    effect[1]=node;\x0a  }\x0a}\x0a")
+			if (bits&4)!=0:
+				let _=web_events_put(edit dst:, edit pos:, s: b"function closeBrowserDialog(node){\x0a  if(r.contains(node)&&node.open)node.close();\x0a}\x0a")
+			let _=web_events_put(edit dst:, edit pos:, s: b"function openBrowserDialog(node){\x0a  if(r.contains(node)&&!node.open)node.showModal();\x0a}\x0a")
+			if scoped and not ordered and (flags&12)!=0:
+				let _=web_events_put(edit dst:, edit pos:, s: b"const dialogCommands={push(id){browserCommands.push([openBrowserDialog,id]);}};")
+		else:
+			pos=web_commands_helper(stack: (flags>>5)&1, edit dst:)
+	if pos<0: return pos
+	if (bits&16)!=0:
+		let focus_flags=((bits>>4)&14)|((flags>>4)&1)
+		let n=web_focus_emit(flags: focus_flags, edit dst: dst.tail_mut(as_u32(pos)))
+		if n<0: return n
+		pos+=n
+	if (bits&4096)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"function setRootFontSize(value) {\x0a  let css;\x0a  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {\x0a    css = value + 'px';\x0a  } else if (value === 'medium') {\x0a    css = 'medium';\x0a  } else if (typeof value === 'string' && value.endsWith('%') &&\x0a      /^[+\x5c-]?(?:\x5cd+|\x5cd*\x5c.\x5cd+)(?:[eE][+\x5c-]?\x5cd+)?%$/.test(value)) {\x0a    const ratio = Number(value.slice(0, -1)) / 100;\x0a    if (Number.isFinite(ratio) && ratio > 0) css = value;\x0a  }\x0a  if (css === undefined) {\x0a    console.error('setRootFontSize expects positive pixels, a positive percentage, or medium');\x0a    return;\x0a  }\x0a  document.documentElement.style.fontSize = css;\x0a}\x0a")
+	if (bits&256)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"function blurActive(id){\x0a  const doc=r.ownerDocument,node=doc.activeElement;\x0a  if(node&&node!==doc.body&&r.contains(node)&&(id===undefined||node.id===id))node.blur?.();\x0a}\x0a")
+	if scoped or ordered:
+		let _=web_events_put(edit dst:, edit pos:, s: b"let browserCommands;\x0a")
+		if module_data:
+			let _=web_events_put(edit dst:, edit pos:, s: b"function turn(body){\x0a  const args=arguments;\x0a")
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"const commitBrowserTurn=turn;\x0aturn=(...args)=>{\x0a")
+		let _=web_events_put(edit dst:, edit pos:, s: b"  const previous=browserCommands, commands=[];\x0a  browserCommands=commands;\x0a  let result;\x0a  try{result=commitBrowserTurn(...args);}\x0a  finally{browserCommands=previous;}\x0a  if(result==='Accepted'){\x0a    for(const [apply,target,key] of commands)apply(target,key);\x0a  }\x0a  return result;\x0a};\x0a")
+	let _=web_events_put(edit dst:, edit pos:, s: runtime)
+	return pos

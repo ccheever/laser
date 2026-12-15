@@ -1,0 +1,61 @@
+from "text.lsrk" import base_validate
+
+// The plan supplies the type projection, including Option<Number>.
+@export_abi
+pub fn web_lower_capture_thunk(unsettled, numeric: bool, name: Slice[u8]) -> bool:
+	facets fuel
+	if not unsettled or not numeric or name.len<10: return false
+	return base_validate(name)==as_u64(name.len) and name.eq_at(0,b"@argument:")
+
+// The active walker supplies a single traversal of bindings, regions and
+// handlers. The plan owner caches this reduction once per plan.
+@export_abi
+pub fn web_lower_indexed(ops: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<ops.len:
+		if ops[i]==47: return true
+	return false
+
+// Each row contains the instruction pc, opcode and first operand. The
+// greatest end is sufficient because only callback presence matters.
+@export_abi
+pub fn web_lower_reused(ops: Slice[u32], id: u32) -> bool:
+	facets fuel
+	var depth: u32=0
+	var read=false
+	var end: u32=0
+	if ops.len%3!=0: return false
+	for i in 0..<ops.len/3:
+		let at=i*3
+		let pc=ops[at]
+		let op=ops[at+1]
+		let arg=ops[at+2]
+		if end<=pc: end=0
+		if op==37: depth+=1
+		if op==39:
+			if depth==0: break
+			depth=depth-1
+		if (op==48 or op==49) and arg>end: end=arg
+		if op==38 and arg==id:
+			if read or end!=0: return true
+			read=true
+	return false
+
+// Scope bits local to the analysis request. The expression owner carries
+// the remaining fields and handles unchanged.
+@export_abi
+pub fn web_lower_constant(flags: u32) -> u32:
+	return flags|5
+
+@export_abi
+pub fn web_lower_id_text(flags: u32) -> u32:
+	return (flags|9)&0xfffffff9
+
+@export_abi
+pub fn web_lower_navigation_hints(ok: bool, errors, forwards: u32) -> bool:
+	return ok and errors==0 and forwards==2
+
+@export_abi
+pub fn web_lower_extended(op, arg: u32) -> bool:
+	if op==33: return arg!=4
+	return op==1 or op==3 or op==5 or op==30 or (op>=21 and op<=27)

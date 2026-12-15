@@ -3,10 +3,8 @@ compile_oracle "$E/oracle/sim.rs" -o "$TMPDIR/rust-sim"
 python3 "$E/oracle/adapter/overlay.py" "$TMPDIR/bench-copy"
 export CARGO_TARGET_DIR="$TMPDIR/bench-target" RUSTFLAGS="-Lnative=$TMPDIR"
 cd "$TMPDIR/bench-copy/game"
-cargo build --offline --locked --release -p exact-game-core
-mapfile -t libs < <(find "$CARGO_TARGET_DIR/release" -name 'lib*.rlib' -o -name 'lib*.so' |
-    sed 's@/[^/]*$@@' |sort -u |sed 's/^/-Ldependency=/')
-compile_oracle -Lnative="$TMPDIR" "$E/oracle/sim.rs" -o "$TMPDIR/k-sim"
+cargo build --offline --locked --release -p exact-game-core --message-format=json >"$TMPDIR/bench-cargo.jsonl"
+python3 "$E/oracle/compile.py" "$TMPDIR/bench-cargo.jsonl" -Lnative="$TMPDIR" "$E/oracle/sim.rs" -o "$TMPDIR/k-sim"
 cd "$TMPDIR"
 python3 - <<'PY'
 import subprocess

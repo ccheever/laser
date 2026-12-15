@@ -1,0 +1,24 @@
+{
+  "workload": "waterfall",
+  "pairs": 15,
+  "k_change_percent": [
+    193.7,
+    214.78,
+    343.89
+  ],
+  "rust_control_change_percent": [
+    -10.19,
+    -2.08,
+    7.02
+  ],
+  "rust_rss_bytes": [
+    2490368,
+    2506752,
+    2506752
+  ],
+  "k_rss_bytes": [
+    2523136,
+    2523136,
+    2523136
+  ]
+}
