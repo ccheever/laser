@@ -29,5 +29,4 @@
             let at = entry[0] as usize;
             let name = &names[at..at + entry[1] as usize];
             let declared = declarations[entry[2] as usize];
-            let mut row = declared.row.clone();
-            row.insert("name".into(), json!(name));
+            atom_projection(&mut rows, &declared.row, name);

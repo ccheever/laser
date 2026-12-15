@@ -86,7 +86,10 @@ def install_styles(lower, tag_data):
             text=text[:start]+(here/'atom_names.rs').read_text()+text[end:]+(here/'atom_inputs.rs').read_text()
             text=text.replace("Vec<(&'static str, Vec<Value>)>", "Vec<(&'static str, Vec<u8>)>")
             text=text.replace("paint.insert(key, Value::Array(rows.clone()));","paint.insert(key,rows.clone());")
-            text=text.replace("Value::Object(paint).to_string()", "crate::lower_decor_k::table(&paint,&Default::default(),0)")
+            text=text.replace("            rows.push(Value::Object(row));","")
+            start=text.index('        for (prop, value) in [',text.index('fn bind_atoms('))
+            end=text.index('    /// `atomFaces=',start)
+            text=text[:start]+(here/'atom_publish.rs').read_text()+text[end:]+(here/'atom_json_input.rs').read_text()
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)

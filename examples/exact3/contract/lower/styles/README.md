@@ -731,3 +731,20 @@ One text value can serve four color rows. Allow four times the arena
 length plus ten bytes per paint row. Store and input arena remain
 borrowed until the final state is copied. The adapter maintains only
 the span handles, lends buffers and forwards color validation.
+
+### Atom table rendering and binding
+
+cl_styles_atom_json consumes one row per selected local name. Each
+row starts with the form tag, a border presence byte and eight
+little-endian binary64 bits, followed by counted gap, icon size,
+normalized form, local name, padding and role. Empty optional values
+are omitted. K writes members in JSON map order, escaping the name
+and formatting the border through base. The maximum u32 requests
+larger buffers and the maximum u64 rejects malformed rows.
+
+cl_styles_atom_publish requests the atom list first and paint second.
+Reply 0 starts. Reply 1 publishes the list property and requests paint.
+Reply 2 publishes paint and completes. Reply 3 propagates the type
+service failure. The upper word gives the action (1 to 4, respectively)
+and the low word counts newly staged rows. Retain the first binding
+if the second service call fails.

@@ -836,3 +836,12 @@ At compiler 9d7587d8 the complete atom store checkpoint passed
 first 48 sequences rejected 17 storage mutations. A later service
 failure rejected the last one, which would have published state
 after refusing color validation.
+
+The atom JSON comparison covers 385 tables with the two form kinds,
+optional geometry and roles, quoted names, control characters, UTF-8,
+signed zero and extreme binary64 borders. Six additional cases run
+the original bind_atoms method with an empty list and a recording
+expression service. They check the first and second cancellation
+points, both written bits and preservation of the first publication.
+The 64 focused tests all passed. Rust still builds the paint-key map
+and stores the declaration index.

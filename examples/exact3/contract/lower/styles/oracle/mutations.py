@@ -601,3 +601,21 @@ seeds += [
     ('atom_store','if kind==2:\n      if not base_write_le','if kind!=2:\n      if not base_write_le'),
     ('atom_store','if reply==1:\n    extra=as_u32(plan[3])','if reply!=3:\n    extra=as_u32(plan[3])'),
 ]
+
+seeds += [
+    ('atom_json','if comma: n=cl_put','if not comma: n=cl_put'),
+    ('atom_json','if field==1: n=cl_put','if field==0: n=cl_put'),
+    ('atom_json','if field==2: n=cl_put','if field==3: n=cl_put'),
+    ('atom_json','if field==3: n=cl_put','if field==4: n=cl_put'),
+    ('atom_json','if field==4: n=cl_put','if field==5: n=cl_put'),
+    ('atom_json','if field==5: n=cl_put','if field==6: n=cl_put'),
+    ('atom_json','if field==6: n=cl_put','if field==5: n=cl_put'),
+    ('atom_json','if border==1:\n      let width=selected','if border==0:\n      let width=selected'),
+    ('atom_json','bits: width, single: false, json: true','bits: width, single: false, json: false'),
+    ('atom_json','starts[5]=starts[2]','starts[5]=CL_NONE'),
+    ('atom_json','if count!=0 or i==3: starts[i]=p','if count==0 or i==3: starts[i]=p'),
+    ('atom_publish','id: 285+reply, offset:', 'id: 286+reply, offset:'),
+    ('atom_publish','id: 285+reply, offset:, length:, written: false','id: 285+reply, offset:, length:, written: true'),
+    ('atom_publish','if reply==3: return (as_u64(4)<<32)','if reply==3: return (as_u64(3)<<32)'),
+    ('atom_publish','return cl_tags_failure(p: reply+1, size: 1)','return cl_tags_failure(p: reply+2, size: 1)'),
+]

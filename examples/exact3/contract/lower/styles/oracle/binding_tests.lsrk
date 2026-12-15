@@ -234,3 +234,35 @@ pub fn test_cl_styles_atom_store_limits() -> bool:
   if entry!=cl_tags_failure(p: 1, size: 8) or not dst.as_slice().eq_at(0,b"K\x01\x02\x00\x00\x00xy"): return false
   state[16]=0xffffffffffffffff
   return cl_styles_atom_rows(state: state.as_slice(), arena: arena.as_slice(), slot: 0, edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_atom_json(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var temp: FixedArray[u8,352]=fixed_new()
+  var dst: FixedArray[u8,768]=fixed_new()
+  let size=cl_styles_atom_json(selected: input, edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return size==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn cl_styles_test_atom_publish(input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,5]=fixed_new()
+  var calls: u32=0
+  var reply: u32=0
+  var count: u32=0
+  for i in 0..<3:
+    let result=cl_styles_atom_publish(reply:, offset: calls, length: 8, edit row: row.as_mut_slice())
+    let op=result>>32
+    if op==2 or op==3:
+      let pos=2+11*count
+      if as_u32(result)!=1 or pos+11>expected.len: return false
+      if row[0]!=0 or row[1]!=as_u32(expected.read_u16_le(pos)): return false
+      if row[2]!=expected.read_u32_le(pos+2) or row[3]!=expected.read_u32_le(pos+6): return false
+      if row[4]!=as_u32(expected[pos+10]): return false
+      count+=1
+    if op==1 or op==2:
+      calls+=1
+      if calls!=as_u32(op): return false
+      reply=calls
+      if calls==as_u32(input[0]): reply=3
+    else:
+      return op==status and calls==as_u32(expected[0]) and count==as_u32(expected[1])
+  return false

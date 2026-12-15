@@ -23,12 +23,16 @@ struct Lowerer<'a> {
     atoms: BTreeMap<String, Declared>,
     atom_scopes: BTreeMap<u32, Vec<(String, String)>>,
     calls: Vec<String>,
+    fail_at: usize,
     marker: std::marker::PhantomData<&'a ()>,
 }
 impl Lowerer<'_> {
     fn typed_code(&mut self, value: &Expr, _: &Scope, _: u16) -> Result<(Code, ()), LowerError> {
         let Expr::Str(text, _) = value else { panic!() };
         self.calls.push(text.clone());
+        if self.calls.len() == self.fail_at {
+            return err("fixture-type-failure", "refusal", value.span());
+        }
         Ok((
             Code {
                 offset: self.calls.len() as u32,
@@ -143,6 +147,50 @@ fn sample(names: &str, mode: u8, syntax: bool, literal: bool) {
 }
 
 pub fn run() {
+    let span = Span::point(14, 7);
+    for failure in 0..=2 {
+        for written in [false, true] {
+            let mut lower = Lowerer {
+                fail_at: failure,
+                ..Default::default()
+            };
+            let mut rows = vec![];
+            let attr = Attr {
+                name: "atoms".into(),
+                value: Expr::Str("".into(), span),
+                span,
+                written,
+            };
+            let result = lower.bind_atoms(&attr, &(), 0, &mut rows);
+            assert_eq!(lower.calls[0], "[]");
+            if lower.calls.len() == 2 {
+                assert_eq!(lower.calls[1], "{}");
+            }
+            let status = match result {
+                Ok(()) => 3,
+                Err(e) => {
+                    assert_eq!(e.span, span);
+                    assert_eq!(e.id, "fixture-type-failure");
+                    4
+                }
+            };
+            let mut data = vec![lower.calls.len() as u8, rows.len() as u8];
+            for row in rows {
+                assert!(matches!(row.kind, BindingKind::Prop));
+                data.extend(row.id.to_le_bytes());
+                data.extend(row.expr.offset.to_le_bytes());
+                data.extend(row.expr.len.to_le_bytes());
+                data.push(row.written.into());
+            }
+            emit(
+                "atom_publish",
+                "",
+                &[failure as u8, written.into()],
+                status,
+                &data,
+            );
+        }
+    }
     for mode in 0..=4 {
         for names in [
             "",
