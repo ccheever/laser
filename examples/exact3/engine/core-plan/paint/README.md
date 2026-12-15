@@ -313,9 +313,9 @@ tests and named mutations cover the missed distinctions.
 The differential also links the same Rust vector program to a separate
 copy of the actual adapter. It checks every output against the stock
 vector stream. In this probe only, each exercised binding is then
-skipped individually. The report distinguishes changes to the vector
-stream, adapter aborts and missing runtime calls. A missing call by
-itself only establishes execution, not a difference in the result.
+skipped individually. The probe fails if a binding
+can be skipped without changing the vector stream or aborting the
+adapter. It records the successful K call counts as well.
 Private K paths outside this vector program have separate state and
 mutation tests.
 
@@ -327,12 +327,13 @@ the two overlay suites by themselves and writes integration.json. The
 default runs both phases and records them together in evidence.json.
 `./check.sh replay` only uses committed vectors and requires no Rust tree.
 Set EXACT3_PIN when the reference is an exported source tree without Git.
-Set LASER_PIN when neither KPORT/compiler-pin nor a compiler checkout is
-available. Build output goes into the supplied Cargo target directory.
+K_PIN or LASER_PIN supplies the compiler revision. Build output goes into the supplied Cargo target directory. With only
+the shared environment, the check uses EXACT3_BASE and allocates a
+temporary target directory. Set RUST_TREE to use a disposable copy.
 
-The main production fragments contain 1,292 lines of K. Excluding
+The main production fragments contain 1,436 lines of K. Excluding
 vectors, sampled mutations, evidence and vendored files, the harness and
-checks occupy 1,705 lines, with another 547 lines for the Rust adapter
+checks occupy 2,252 lines, with another 1,726 lines for the Rust adapter
 and its installer. No scaffolding counts toward coverage. The installer
 copies the reference into scratch, replaces only the adapted entry points
 and links the host admission generator and the library to the K archive.
