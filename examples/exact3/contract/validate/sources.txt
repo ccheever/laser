@@ -1,4 +1,5 @@
 vendor/base/006/text
+vendor/base/006/fields
 vendor/base/006/number
 vendor/syntax/shared
 vendor/syntax/text
