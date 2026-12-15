@@ -1,0 +1,181 @@
+// Run against the stock crate, never against the overlay.
+use exact_game_data::{encode, Data, DecodeError, Reader};
+use exact_game_physics_core::*;
+include!(concat!(env!("S"), "/abi/pc.rs"));
+
+const SAMPLES: usize = 1_000_000;
+const SEED: u64 = 0xd1b54a32d192ed03;
+
+fn next(s: &mut u64) -> u64 {
+    *s ^= *s << 13;
+    *s ^= *s >> 7;
+    *s ^= *s << 17;
+    *s
+}
+
+fn failure(e: DecodeError, row: bool) -> (u32, usize) {
+    match e {
+        DecodeError::End { at } => (1, at),
+        DecodeError::Invalid { at, what } => (match what {
+            "a bool" => 2,
+            "expected canonical impact impulse" if row => 3,
+            "a count within the bytes" if !row => 3,
+            "a physics layout version this reader knows" if !row => 4,
+            _ => panic!("unknown error {what}"),
+        }, at),
+        _ => panic!("unexpected error {e:?}"),
+    }
+}
+
+fn rows<T: Data + Default>(id: u32) {
+    let mut seed = SEED ^ u64::from(id);
+    let width = encode(&T::default()).len();
+    let mut totals = [0u32; 4];
+    let mut bytes = [0u8; 104];
+    let mut dst = [0u8; 104];
+    let mut fields = [0u64; 20];
+    for i in 0..SAMPLES {
+        let mut n = width;
+        if id == 31 {
+            // Two optional payloads. A false tag omits that payload.
+            let a = (i >> 8) & 1;
+            let b = (i >> 9) & 1;
+            n = 18 + 60 * a + 8 * b;
+        }
+        for chunk in bytes[..(n + 8) & !7].chunks_exact_mut(8) {
+            chunk.copy_from_slice(&next(&mut seed).to_le_bytes());
+        }
+        if id == 31 {
+            let a = (i >> 8) & 1;
+            bytes[16] = a as u8;
+            bytes[17 + 60 * a] = ((i >> 9) & 1) as u8;
+            match (i >> 10) & 3 {
+                0 => bytes[16] = i as u8,
+                1 => bytes[17 + 60 * a] = i as u8,
+                _ => {}
+            }
+        }
+        if id == 28 && i % 8 == 0 {
+            bytes[44..48].copy_from_slice(&(-0.0f32).to_le_bytes());
+        }
+        if i % 13 == 1 {
+            let k = (i / 13) % (n / 4).max(1);
+            let bits = [0u32, u32::MAX, 0x80000000, 0x7f800000, 0x7f800001, 1][i % 6];
+            if n >= 4 { bytes[4*k..4*k+4].copy_from_slice(&bits.to_le_bytes()); }
+        }
+        let end = match i % 5 {
+            1 => (i / 5) % n, 2 => n - 1, 3 => n + 1, _ => n,
+        };
+        let src = &bytes[..end];
+        let mut r = Reader::new(src);
+        let answer = T::decode(&mut r);
+        let k = ffi::pc_row_decode(id, src, &mut fields)
+            .unwrap_or_else(|e| panic!("row={id} i={i} {src:02x?} {e:?}"));
+        let (code, at) = match answer {
+            Ok(v) => {
+                let want = encode(&v);
+                let len = ffi::pc_row_encode(id, &fields, &mut dst).unwrap() as usize;
+                assert_eq!(dst.get(..len), Some(want.as_slice()), "row={id} i={i} {src:02x?}");
+                (0, 0)
+            }
+            Err(e) => failure(e, true),
+        };
+        assert_eq!((k.code, k.at as usize, k.pos as usize), (code, at, r.position()),
+                   "row={id} i={i} {src:02x?}");
+        totals[code as usize] += 1;
+    }
+    assert!(totals[0] != 0 && totals[1] != 0);
+    if id == 31 { assert!(totals[2] != 0); }
+    if id == 28 { assert!(totals[3] != 0); }
+    println!("row-{id} {totals:?}");
+}
+
+fn saved() {
+    let mut seed = SEED;
+    let mut totals = [0u32; 5];
+    let mut bytes = [0u8; 96];
+    let mut ids = [0u32; 22];
+    for i in 0..SAMPLES {
+        for chunk in bytes.chunks_exact_mut(8) {
+            chunk.copy_from_slice(&next(&mut seed).to_le_bytes());
+        }
+        let a = i / 16 % 11;
+        let b = i / 176 % 11;
+        let n = 9 + 4 * (a + b);
+        bytes[0] = (i & 1) as u8;
+        bytes[1..5].copy_from_slice(&u32::try_from(a).unwrap().to_le_bytes());
+        bytes[5+4*a..9+4*a].copy_from_slice(&u32::try_from(b).unwrap().to_le_bytes());
+        let end = match i % 16 {
+            0 => { bytes[0] = (i / 16) as u8; n }
+            1 => { bytes[0] = 255; (i / 16) % 7 }
+            2 | 3 => {
+                let offset = if i % 16 == 2 { 1 } else { 5 + 4*a };
+                let space = u32::try_from(n-offset-4).unwrap();
+                let v = [u32::MAX, space, space+1, space/4+1, 0][i/16%5];
+                bytes[offset..offset+4].copy_from_slice(&v.to_le_bytes());
+                n
+            }
+            4..=8 => next(&mut seed) as usize % n,
+            9 => n+1,
+            _ => n,
+        };
+        let src = &bytes[..end];
+        let mut r = Reader::new(src);
+        let answer = read_saved(&mut r);
+        let k = ffi::pc_read_saved(src, &mut ids)
+            .unwrap_or_else(|e| panic!("saved i={i} {src:02x?} {e:?}"));
+        let (code, at) = match answer {
+            Ok(o) => {
+                assert_eq!((k.fresh,k.edited as usize,k.targeted as usize),
+                           (o.fresh,o.edited.len(),o.targeted.len()), "saved i={i} {src:02x?}");
+                assert!(ids[..o.edited.len()+o.targeted.len()].iter()
+                        .eq(o.edited.iter().chain(&o.targeted)), "saved i={i} {src:02x?}");
+                (0, 0)
+            }
+            Err(e) => failure(e, false),
+        };
+        assert_eq!((k.code, k.at as usize, k.pos as usize), (code, at, r.position()),
+                   "saved i={i} {src:02x?}");
+        totals[code as usize] += 1;
+    }
+    assert!(totals.iter().all(|&n| n>0));
+    println!("saved {totals:?}");
+}
+
+fn main() {
+    println!("seed {SEED}");
+    saved();
+    rows::<MotionKind>(0);
+    rows::<CcdMode>(1);
+    rows::<EntityKey>(2);
+    rows::<RigidBody2D>(3);
+    rows::<RigidBody3D>(4);
+    rows::<Velocity2D>(5);
+    rows::<Velocity3D>(6);
+    rows::<Forces2D>(7);
+    rows::<Forces3D>(8);
+    rows::<MassProps2D>(9);
+    rows::<MassProps3D>(10);
+    rows::<Material>(11);
+    rows::<ShapeRef>(12);
+    rows::<KinematicTarget>(13);
+    rows::<Gravity2D>(14);
+    rows::<Gravity3D>(15);
+    rows::<PhysicsConfig>(16);
+    rows::<Limits>(17);
+    rows::<ManifoldKey>(18);
+    rows::<ManifoldMeta2D>(19);
+    rows::<ManifoldImpulse2D>(20);
+    rows::<ManifoldMeta3D>(21);
+    rows::<ManifoldImpulse3D>(22);
+    rows::<Joint2D>(23);
+    rows::<Joint3D>(24);
+    rows::<JointImpulse2D>(25);
+    rows::<JointImpulse3D>(26);
+    rows::<Pair>(27);
+    rows::<Impact>(28);
+    rows::<RebuildState>(29);
+    rows::<AcceptedSettings>(30);
+    rows::<SolverDiagnostics>(31);
+    rows::<RollingResistance>(32);
+}

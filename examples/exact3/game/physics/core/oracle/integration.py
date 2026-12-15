@@ -93,8 +93,9 @@ os.environ["CARGO_TARGET_DIR"]=str(s/"integrated-target")
 counts={}
 execute("rustc","--edition=2021","--test",Path(__file__).parent/"profile_check.rs","-Ldependency="+str(s),
         "--extern","pc_bridge="+str(s/"libpc_bridge.rlib"),"-o",s/"profile_check")
-execute(s/"profile_check")
-counts["profile_smoke"]=1
+commands.append([str(s/"profile_check")])
+profile=subprocess.run(commands[-1],check=True,text=True,stdout=subprocess.PIPE)
+counts["profile_smoke"]=int(re.search(r"test result: ok. (\d+) passed",profile.stdout)[1])
 for package in ["core","sources","2d","3d"]:
     args=["cargo","test","--offline","--locked","-p","exact-game-physics-"+package]
     if package in ["2d","3d"]:args+=["--lib","--test","kinematic","--test","authoring","--test","queries","--test","save_layout"]
