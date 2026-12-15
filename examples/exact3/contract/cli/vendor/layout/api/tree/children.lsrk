@@ -1,0 +1,91 @@
+// LaBoxChildren is stored as a mode and depth followed by frames of
+// (index, generation, next child). The measured path starts in five
+// inline words. Only raw cursors borrow a separate scan checkpoint.
+const LA_TREE_BEFORE: u32=0xffffffff
+const LA_TREE_DONE: u32=0
+const LA_TREE_SKIP: u32=1
+const LA_TREE_ITEM: u32=2
+const LA_TREE_ANONYMOUS: u32=3
+const LA_TREE_GROW: u32=4
+const LA_TREE_TEXT: u32=5
+const LA_TREE_EDGE: u32=6
+
+fn la_tree_cursor_start(edit walk: Slice[u32], raw: bool, key: LaNodeKey) -> bool:
+	if walk.len<5: return false
+	walk[0]=0
+	walk[1]=1
+	walk[2]=key.index
+	walk[3]=key.generation
+	walk[4]=0
+	if raw:
+		walk[0]=1
+		walk[4]=LA_TREE_BEFORE
+	return true
+
+@export_abi
+pub fn la_box_children_new(edit walk: Slice[u32], index, generation: u32) -> bool:
+	return la_tree_cursor_start(edit walk:, raw: true, key: LaNodeKey(index:, generation:))
+
+@export_abi
+pub fn la_box_children_measured(edit walk: Slice[u32], index, generation: u32) -> bool:
+	return la_tree_cursor_start(edit walk:, raw: false, key: LaNodeKey(index:, generation:))
+
+@export_abi
+pub fn la_box_children_restarted(walk: Slice[u32], edit other: Slice[u32], index, generation: u32) -> bool:
+	if walk.len<5: return false
+	return la_tree_cursor_start(edit walk: other, raw: walk[0]!=0, key: LaNodeKey(index:, generation:))
+
+@export_abi
+pub fn la_box_children_has_raw_text(walk: Slice[u32], length: u32) -> bool:
+	return walk.len>=5 and walk[0]!=0 and length!=0
+
+@export_abi
+pub fn la_box_children_scan_text(walk: Slice[u32]) -> u32:
+	if walk.len<5 or walk[0]==0: return 0
+	return LA_TREE_TEXT
+
+// Request a single immutable read from the caller's LayoutTree. No
+// mutation until the matching reply arrives. Retry after growing in place.
+@export_abi
+pub fn la_box_children_request(walk: Slice[u32], edit query: Slice[u32]) -> u32:
+	if walk.len<5 or query.len<3: return LA_TREE_GROW
+	let depth=walk[1]
+	if depth==0: return LA_TREE_DONE
+	if depth>(walk.len-2)/3: return LA_TREE_GROW
+	let top=depth*3-1
+	query[0]=walk[top]
+	query[1]=walk[top+1]
+	query[2]=walk[top+2]
+	if query[2]==LA_TREE_BEFORE: return LA_TREE_TEXT
+	return LA_TREE_EDGE
+
+@export_abi
+pub fn la_box_children_step(edit walk: Slice[u32], scan: u32, present: bool, index, generation, display: u32, edit item: Slice[u32]) -> u32:
+	if walk.len<5 or item.len<2: return LA_TREE_GROW
+	let depth=walk[1]
+	if depth==0: return LA_TREE_DONE
+	if depth>(walk.len-2)/3: return LA_TREE_GROW
+	let top=depth*3-1
+	let at=walk[top+2]
+	if at==LA_TREE_BEFORE:
+		if scan==2: return LA_TREE_SKIP
+		walk[top+2]=0
+		if scan==0: return LA_TREE_SKIP
+		item[0]=walk[top]
+		item[1]=walk[top+1]|LA_NODE_KEY_ANONYMOUS_TEXT
+		return LA_TREE_ANONYMOUS
+	if not present:
+		walk[1]=depth-1
+		return LA_TREE_SKIP
+	if display==LA_DISPLAY_CONTENTS:
+		if walk.len-top<6: return LA_TREE_GROW
+		walk[top+3]=index
+		walk[top+4]=generation
+		walk[top+5]=0
+		if walk[0]!=0: walk[top+5]=LA_TREE_BEFORE
+		walk[1]=depth+1
+	walk[top+2]=at+1
+	if display==LA_DISPLAY_NONE or display==LA_DISPLAY_CONTENTS: return LA_TREE_SKIP
+	item[0]=index
+	item[1]=generation
+	return LA_TREE_ITEM
