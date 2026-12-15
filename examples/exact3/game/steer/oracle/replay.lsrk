@@ -500,3 +500,8 @@ pub fn test_st_rule_precedence() -> bool:
 		if (r.scan!=0)!=(i==4) or (r.check_all!=0)!=(i==21): return false
 		if (r.in_order!=0)!=(i==5) or (r.exclude!=0)!=(i==6): return false
 	return true
+
+pub fn test_st_bad_arity() -> bool:
+	for i in 0..<18:
+		if st_diagnostic(slot: i,arity: 99)!=0: return false
+	return true

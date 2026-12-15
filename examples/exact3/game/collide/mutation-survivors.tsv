@@ -7,3 +7,5 @@ terrain.lsrk	50	>	>=	Equal endpoints either return zero in the preceding guard o
 placed.lsrk	115	c.kind==2	true	These assignments change only x, y and z. Only box bounds read those axes. Other tags use the separate p, q, r fields.
 near.lsrk	103	>	>=	Changing insertion order among equal cuts cannot change their scalar sequence. A cut is strictly between zero and one, so no signed-zero or NaN tie occurs.
 near.lsrk	122	<	<=	The outer co_exterior guard already excludes m equal to -h for nonnegative box half extents.
+world.lsrk	17	<	<=	This comparison runs only inside a!=b, so adding equality cannot change it.
+world.lsrk	23	<	<=	An equal part index has already returned 1 on line 22.

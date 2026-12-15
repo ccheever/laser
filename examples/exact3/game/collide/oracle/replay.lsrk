@@ -528,3 +528,67 @@ pub fn test_co_face_inclusion() -> bool:
 	row[2]=f64_to_bits(3.0)
 	let q=co_unpack(row.as_slice()).core
 	return co_ordered(a: p,b: q,seeds: 0).d==3.0
+
+pub fn test_co_query_limits() -> bool:
+	if co_order(x: 0,y: 0,a: 0,b: 0,has_a: true,has_b: true,i: 9,j: 9)!=1: return false
+	if co_spatial(mask: 42,unlayered: false,seeds: 0)!=42: return false
+	if co_prepare(n: 2,held: 2,seeds: 0)!=0: return false
+	var bounds: FixedArray[u64,6]=fixed_new()
+	var output: FixedArray[u32,6]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	if co_box_query(bounds: bounds.as_slice(),edit dst: short.as_mut_slice()): return false
+	bounds[0]=f64_to_bits(1.00000001)
+	bounds[3]=f64_to_bits(2.0)
+	if not co_box_query(bounds: bounds.as_slice(),edit dst: output.as_mut_slice()): return false
+	if output[0]!=0x3f7ffff8: return false
+	if co_hit_order(keys: bounds.as_slice(),edit p: short.as_mut_slice()): return false
+	var key: FixedArray[u64,4]=fixed_new()
+	if co_hit_order(keys: key.as_slice(),edit p: output.as_mut_slice()): return false
+	return co_hit_sift(keys: key.as_slice(),edit p: short.as_mut_slice(),start: 0,n: 1)
+
+pub fn test_co_cast_guards() -> bool:
+	var row: FixedArray[u64,17]=fixed_new()
+	var m: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	if co_pair(a: m.as_slice(),b: row.as_slice(),m: m.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: dst.as_mut_slice())!=319: return false
+	if co_pair(a: row.as_slice(),b: m.as_slice(),m: m.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: dst.as_mut_slice())!=319: return false
+	if co_motion(x: 0,y: 0,z: 0x7fc00000)!=306: return false
+	let origin=co_unpack(row.as_slice())
+	row[1]=f64_to_bits(1.0)
+	row[2]=f64_to_bits(3.0)
+	row[3]=f64_to_bits(0.5)
+	let sphere=co_unpack(row.as_slice())
+	let step=co_search(a: origin,b: sphere,m: CoW(x: 5.0,y: 0.0,z: 0.0),steps: 1,seeds: 0)
+	if step.state!=2: return false
+	row[0]=2
+	row[1]=0
+	row[2]=0
+	row[3]=0
+	for i in 0..<3:
+		row[5+4*i]=f64_to_bits(1.0)
+		row[14+i]=f64_to_bits(1.0)
+	let box=co_unpack(row.as_slice())
+	let initial=co_search(a: origin,b: box,m: co_zero(),steps: 1,seeds: 128)
+	return initial.state==1 and co_most(initial.point)==0.0
+
+pub fn test_co_bad_arity() -> bool:
+	for i in 0..<18:
+		if co_diagnostic(slot: i,arity: 99)!=0: return false
+	return true
+
+pub fn test_co_source_boundaries() -> bool:
+	let first=co_height_request(x: -2,z: 5,corner: 0)
+	let third=co_height_request(x: -2,z: 5,corner: 2)
+	if first.x!= -2 or first.z!=5 or third.x!= -1 or third.z!=6: return false
+	if co_version(version: 12,seeds: 0)!=12: return false
+	if co_audit_result(present: true,prior: 17,digest: 17)!=0: return false
+	if co_source_hit(ray: true,distance: 0,depth: 0)!=1: return false
+	return co_source_hit(ray: true,distance: 0x3f800000,depth: 0x3f800000)==1
+
+pub fn test_co_contact_inversion() -> bool:
+	var rows: FixedArray[u64,6]=fixed_new()
+	rows[0]=3
+	rows[1]=4
+	rows[3]=1
+	rows[4]=2
+	return co_contacts(edit rows: rows.as_mut_slice(),sort: false,by_phase: false)==2
