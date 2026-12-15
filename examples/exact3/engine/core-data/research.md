@@ -229,13 +229,13 @@ Rust equality for signed zero. The validator updater takes extracted
 fields. Rebuilding an image after decode and projecting the entire fetch
 declaration from Plan remain outside this test. No storage adoption.
 
-## Paired release measurements
+## Paired release measurements before the second audit
 
 [observed] On the shared arm64 macOS host, run ./check.sh bench then
 python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle".
 Times in the CSV files are nanoseconds.
-The first poll run is archived in clock-first.csv. The table below uses
-bench.csv and tree.csv. Each interval resamples the observed paired
+The first poll run is archived in clock-first.csv. The historical table below uses
+bench.csv and tree.csv at 9bfa24c20. Each interval resamples the observed paired
 ratios with replacement 10,000 times, seed 42, using the 2.5th and
 97.5th percentiles of the median. These describe these runs only.
 Other compilation was active. No randomization across machines or
@@ -286,7 +286,7 @@ loan lifetime or user callback interface was assumed.
 [observed] The local source inventory agrees with all 17 assignment
 rows. Counting newline bytes with wc -l gives 6,509 lines, including
 379 lines in the three test files. These paths each occur once across
-the port's coverage tables. All 178 vendored K files match their upstream
+the port's coverage tables. The earlier comparison with the local merge (superseded by the second audit) found that all 178 vendored K files matched their upstream
 sources byte for byte. Only files in the build manifests participate
 in the verification totals. State tests use copied fixtures at their
 observable boundaries. A value tag, a measured cursor or the length of
@@ -435,7 +435,7 @@ in the added charge-table probe. It was running outside the temporary
 Exact3 workspace. The corrected command passed the reference clone
 test in that workspace. No compiler or reference source was changed.
 
-## Verified run
+## Historical Update 3 run
 
 [observed] The final check ran from a git archive of only this crate at
 797e579e9 on macOS arm64. All 326 files retained their hashes and
@@ -466,3 +466,147 @@ a case or probe. The only dependent call was cd_failure_new.
 The offline repository gate passed all 22 budget tests, issue
 formatting and the reference check. The final diff passed whitespace
 checks. Linux with the new pin and hosted Wasm remain unverified.
+
+## Second audit and Updates 4 and 5
+
+[observed] The second audit's four wrong answers all reproduced in K
+before the fixes. The wrong cases have small distinguishing inputs.
+An unrecognized poll field invokes zero and then needs conformance
+even for an empty list nested inside a record. A synthesized missing
+surface field takes a different path. Repeated interpreted fields all
+receive the same value, so their positive limits intersect. A String
+enum can expose window field names while remaining ineligible for
+record projection. The check now compares the 15 additional Rust
+observations independently of the earlier 23. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the mapping.
+
+[observed] Each binding used by a control also appears on a path through
+the installed Rust callers. In a separate scratch experiment, I replaced
+finite and within_steps with the original Rust answer in three ways
+each. Skipping K lost the corresponding path trace. Calling K and
+discarding a successful value let a corrupted result pass the test.
+Ignoring a returned error let a skipped entry pass the test. Each of
+these is a failing condition for the integration runner. Hashes of the
+installed source before adding any probes also catch edits to rarely
+exercised branches. Do not count control-only calls as adapter coverage.
+
+[observed] Shared files were refreshed against the local integration
+merge 513a16a27. Snapshot 006 fixed the 20 lowercase and 21 uppercase
+differences observed with the old exported tables on Rust 1.100.1.
+Core data itself uses whitespace, decimal parsing and hex escapes.
+The entire exported casing surface remains covered by the platform
+probe. The old leading-plus workaround is gone. The stack-limited
+Wasm store test now borrows a local arena populated by fill. The
+large input and the assertion are unchanged.
+
+### Complexity and memory
+
+[derived] The old duplicate-key scan made 199,990,000 pair comparisons
+on a valid 20,000-field object. The parser now keeps the preorder
+tree intact, fills a reusable u32 arena with the immediate children's
+key offsets, heap sorts by decoded scalar sequence and checks adjacent
+pairs. This takes O(n log n) key comparisons per object. A comparison
+still reads the common prefix. The cost is sensitive to long keys.
+The 64-key test checks a comparison budget and escaped duplicates.
+The large paired comparison separately rejects a final escaped alias
+of the first key.
+
+[derived] Each CdJson node has six u32 fields and one u64 field.
+At 20,000 scalar children the tree contains 640,032 bytes of record
+payload including the root. The added offsets cost 80,000 bytes.
+The analogous 2,000-key case uses 64,032 and 8,000 bytes. These are
+logical sizes, excluding the input, spare capacity, allocator overhead,
+stack and parser temporaries. No Rust heap parity or peak RSS claim.
+
+### Language and integration
+
+[observed] The new local arena loan removes the need for the large
+fixed test array. A counted table plus explicit optional descriptors
+makes it easy to conflate missing schema and absent input. Separate
+flags now preserve their distinct behavior. Using u64 at the page
+scalar boundary also avoids sacrificing a valid native index to the
+u32 sentinel. The Plan decoder, retained arena handles and generated
+slice lengths still use bounded indices. A native port needs a common
+representation for those indices or bounded transfers with a separate
+native identity. See the existing target-sized integer RFC and the
+[arena budget experiment](arena-budget.rfc.md). No new language
+change is proposed in this repair. The lane forbids reviewer calls,
+so the independent design seats remain open.
+
+[proposed] Profile the entire subsystem before another adoption
+attempt. For object keys compare the heap with a collision-safe table
+of decoded keys, measuring prefix-heavy and duplicate workloads as
+well as numeric suffixes. Measure the table's extra storage. For the
+deadline owner, combine the root reads with the update and compare
+calls with the same return contract in Rust. Keep the current Rust
+paths until the open ownership boundaries and aggregate cost can be
+tested together.
+
+## Verified Update 6 run
+
+[observed] The compiler changed during the Update 5 check. Its
+record was superseded before publication. The new check ran on
+macOS arm64 with compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039,
+Rust fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
+The clean archive used da221790e. Its crate and base snapshots are
+identical to the corresponding files in the compiler merge 05483ec4d.
+All 178 vendored K files matched the merged sources. The isolated
+crate-only build required no Rust checkout or lane identifiers. Both
+joined source hashes matched. All 17 restored Rust sources matched the
+reference and each path appeared once in the port coverage tables.
+
+- Lean approved 2,606 sites with 1,495 residual in the joined library,
+  and 41 with 30 residual in the owner. These counts overlap. Two
+  independent owner slots ran and were destroyed.
+- All 336 tests passed on optimized native, ASan/UBSan and Pilot.
+  Two come from dependencies. The 117-test portable Wasm prefix
+  and the full 336-test Wasm replay passed. All 74 permanent mutations
+  caused test failures.
+- The separate seed 29 sweep under Update 5 sampled all 29 files,
+  including one with declarations only. Of 224 edits, 208 failed
+  initially and 16 survived. Replaying the 16 under both pins produced
+  12 failed tests and four equivalent edits. The fifth equivalence
+  in mutation-survivors.tsv is the independent NM11. The earlier
+  seed 17 campaign remains in revision 9bfa24c20.
+- All 1,112,064 whitespace checks, 2,224,128 casing checks and
+  8,206 libm floor cases matched. Native floor had zero differences.
+  NaNs compare by class. Signed zero compares by bits.
+- The original and overlaid builds matched all 38 audit observations.
+  Each of 18 operations matched on one million generated inputs,
+  including refusals. Operations share some input streams. The
+  unchanged core-data and core-fetch suites passed 10 and 32 tests.
+  The dependent reached only cd_failure_new. The new adapter probes
+  reached 13 distinct bindings. All 71 forced skips and nine changes
+  to successful answers were detected. No rung 3 claim follows.
+
+[observed] The table reports the median of paired K/Rust ratios
+and bootstrap 95% intervals with the same 10,000 resamples as the
+earlier experiment. Run python3 -B oracle/ratios.py for the summaries,
+including the repeat controls. The raw pairs are in oracle/bench.csv,
+oracle/tree.csv and differential.wide_objects in evidence.json.
+The parser comparison uses the original shipping parser directly
+on identical bytes. Timing excludes construction of the input.
+
+| Workload | Pairs | K / shipping Rust | K / layout-matched Rust |
+|---|---:|---:|---:|
+| 200,000 live clocks | 15 | 1.743 [1.704, 2.132] | Same state |
+| 100,000 updates at 64 leaves | 16 | 1.434 [1.274, 1.591] | 2.145 [1.835, 2.451] |
+| 100,000 updates at 4,096 leaves | 16 | 1.352 [1.186, 1.412] | 1.838 [1.790, 2.082] |
+| 2,000 JSON keys | 9 | 3.286 [2.631, 4.209] | Same parser contract |
+| 20,000 JSON keys | 9 | 4.308 [3.950, 4.742] | Same parser contract |
+
+[observed] The parser's separate medians were 0.896 ms K and
+0.259 ms Rust at 2,000 keys, then 12.758 ms K and 3.137 ms Rust at
+20,000. The old K code took 2.286 seconds in one local observation.
+The clock entry remains 72 bytes on both sides. Retained bytes for
+K, shipping and matched Rust were 6,416 / 3,088 / 2,064 at 64 leaves
+and 135,440 / 196,624 / 131,088 at 4,096. The host was shared.
+No workload establishes parity. Keep shipping Rust.
+
+[observed] Update 6 permits shared numeric records, internal arena
+loans and compile-time function parameters. The K machines already
+retain typed rows. Installing those rows into the live Book still
+requires the common transaction and borrowed Rust payloads. Stored,
+runtime-selected callbacks are outside the new function parameter
+subset. Executable owner code remains in its entry module. The
+remaining partial boundaries and 32-bit slice limits still apply.

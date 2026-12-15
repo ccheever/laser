@@ -1,0 +1,219 @@
+// The poll default must conform even for an unknown field. Absent
+// surface values use zero() without the poll's final conformance test.
+fn cd_probe_poll(nested, samples, missing, reversed: bool) -> u32:
+	var t: FixedArray[u32, 24]=fixed_new()
+	var f: FixedArray[u32, 6]=fixed_new()
+	t[0]=6
+	t[4]=2
+	t[12]=5
+	t[14]=1
+	if missing: t[14]=CD_NONE
+	t[18]=6
+	t[21]=2
+	t[22]=1
+	f[1]=1
+	f[2]=13
+	f[3]=2
+	f[4]=23
+	f[5]=2
+	let names=b"\x09\x00\x00\x00timestamp\x05\x00\x00\x00other\x06\x00\x00\x00nested\x03\x00\x00\x00bad\x07\x00\x00\x00samples"
+	if nested:
+		f[2]=22
+		f[3]=3
+		f[4]=32
+	if samples: f[2]=39
+	if reversed:
+		f[0]=13
+		f[1]=2
+		f[2]=0
+		f[3]=1
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
+	return cd_poll_event(action: 0, text: b"{\"poll\":{\"default\":100}}", resource: 7, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: t.as_slice(), fields: f.as_slice(), names:, edit dst: dst.as_mut_slice())
+
+pub fn test_cd_poll_missing_other() -> bool:
+	return cd_probe_poll(nested: false, samples: false, missing: true, reversed: false)==0 and cd_probe_poll(nested: false, samples: false, missing: false, reversed: false)==19
+
+pub fn test_cd_poll_missing_nested() -> bool:
+	return cd_probe_poll(nested: true, samples: false, missing: true, reversed: false)==0 and cd_probe_poll(nested: true, samples: false, missing: false, reversed: false)==24
+
+pub fn test_cd_poll_missing_samples() -> bool:
+	return cd_probe_poll(nested: false, samples: true, missing: true, reversed: false)==0 and cd_probe_poll(nested: false, samples: true, missing: false, reversed: false)==19
+
+pub fn test_cd_pair_limits() -> bool:
+	var t: FixedArray[u32, 24]=fixed_new()
+	var f: FixedArray[u32, 4]=fixed_new()
+	t[0]=6
+	t[4]=2
+	t[6]=5
+	t[8]=3
+	t[11]=1
+	t[12]=5
+	t[14]=3
+	t[17]=3
+	t[18]=2
+	f[1]=1
+	f[3]=2
+	let names=b"\x0b\x00\x00\x00interpreted"
+	var dst: FixedArray[u8, 44]=fixed_new()
+	if (cd_host_shape(types: t.as_slice(), fields: f.as_slice(), names:, root: 0, window: false, edit dst: dst.as_mut_slice())>>32)!=1: return false
+	t[17]=0
+	if (cd_host_shape(types: t.as_slice(), fields: f.as_slice(), names:, root: 0, window: false, edit dst: dst.as_mut_slice())>>32)!=1: return false
+	t[11]=0
+	return (cd_host_shape(types: t.as_slice(), fields: f.as_slice(), names:, root: 0, window: false, edit dst: dst.as_mut_slice())>>32)==0
+
+pub fn test_cd_window_choice() -> bool:
+	var t: FixedArray[u32, 12]=fixed_new()
+	var f: FixedArray[u32, 2]=fixed_new()
+	t[0]=2
+	t[4]=1
+	t[6]=2
+	f[1]=1
+	let names=b"\x08\x00\x00\x00hasFocus"
+	var dst: FixedArray[u8, 21]=fixed_new()
+	let n=cd_host_shape(types: t.as_slice(), fields: f.as_slice(), names:, root: 0, window: true, edit dst: dst.as_mut_slice())
+	let schema=dst.as_slice().take(as_u32(n))
+	return cd_host_reads_window(source: b"exactPage", schema:, changed: false, old: 0, next: 0)
+
+pub fn test_cd_list_limit_inclusive() -> bool:
+	var counts: FixedArray[u32, 1]=fixed_new()
+	var views: FixedArray[u32, 3]=fixed_new()
+	var lengths: FixedArray[u32, 2]=fixed_new()
+	views[1]=2
+	views[2]=7
+	let empty=views.as_slice().take(0)
+	counts[0]=2
+	if cd_cache_project(previous: 0, prefix: empty, counts: counts.as_slice(), views: views.as_slice(), edit lengths: lengths.as_mut_slice())!=0 or lengths[1]!=2: return false
+	counts[0]=3
+	return cd_cache_project(previous: 0, prefix: empty, counts: counts.as_slice(), views: views.as_slice(), edit lengths: lengths.as_mut_slice())==12884901895
+
+pub fn test_cd_depth_json() -> bool:
+	return cd_surface_object(text: b"{\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}") and not cd_surface_object(text: b"{\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}")
+
+pub fn test_cd_depth_decode() -> bool:
+	var t: FixedArray[u32, 204]=fixed_new()
+	var f: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	t[0]=6
+	t[4]=1
+	for i in 1..<33:
+		t[i*6]=4
+		t[i*6+2]=i+1
+	let text=b"{\"x\":0}"
+	let names=b"\x01\x00\x00\x00x"
+	f[1]=2
+	if cd_project_surface(text:, types: t.as_slice(), fields: f.as_slice(), names:, root: 0, absent: false, strict: true, edit dst: dst.as_mut_slice())!=45: return false
+	f[1]=1
+	return cd_project_surface(text:, types: t.as_slice(), fields: f.as_slice(), names:, root: 0, absent: false, strict: true, edit dst: dst.as_mut_slice())==0
+
+pub fn test_cd_object_work() -> bool:
+	let s=b"{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"k10\":10,\"k11\":11,\"k12\":12,\"k13\":13,\"k14\":14,\"k15\":15,\"k16\":16,\"k17\":17,\"k18\":18,\"k19\":19,\"k20\":20,\"k21\":21,\"k22\":22,\"k23\":23,\"k24\":24,\"k25\":25,\"k26\":26,\"k27\":27,\"k28\":28,\"k29\":29,\"k30\":30,\"k31\":31,\"k32\":32,\"k33\":33,\"k34\":34,\"k35\":35,\"k36\":36,\"k37\":37,\"k38\":38,\"k39\":39,\"k40\":40,\"k41\":41,\"k42\":42,\"k43\":43,\"k44\":44,\"k45\":45,\"k46\":46,\"k47\":47,\"k48\":48,\"k49\":49,\"k50\":50,\"k51\":51,\"k52\":52,\"k53\":53,\"k54\":54,\"k55\":55,\"k56\":56,\"k57\":57,\"k58\":58,\"k59\":59,\"k60\":60,\"k61\":61,\"k62\":62,\"k63\":63}"
+	var tree: Arena[CdJson]=arena_new(0)
+	var keys: Arena[u32]=arena_new(0)
+	if not cd_json_tree(s:, edit tree:): return false
+	let work=cd_unique(s:, tree:, first: 1, end: tree.len, edit keys:)
+	if keys.len!=64 or work==0 or work>1024: return false
+	if cd_surface_object(text: b"{\"a\":{\"a\":1},\"aa\":2,\"\\u0061\":3}"): return false
+	return cd_surface_object(text: b"{\"a\":{\"a\":1},\"aa\":2,\"\\u0062\":3}")
+
+pub fn test_cd_poll_early_failure() -> bool:
+	if cd_section(s: b"\"poll\": ", key: b"\"poll\"")!=0: return false
+	return cd_probe_poll(nested: false, samples: false, missing: true, reversed: true)==0 and cd_probe_poll(nested: false, samples: false, missing: false, reversed: true)==19
+
+pub fn test_cd_decimal_zero_and_missing_literal() -> bool:
+	if not cd_surface_object(text: b"{\"n\":1.0}"): return false
+	var selectors: FixedArray[u32, 6]=fixed_new()
+	let table=selectors.as_slice()
+	return not cd_plan_reads_surface(selectors: table, strings: table.take(0), names: b"\x0c\x00\x00\x00exactSurface", code: b"", name: b"x")
+
+pub fn test_cd_wide_projection() -> bool:
+	if cd_within_steps(pages: 4294967296, items: 1) or cd_within_steps(pages: 0, items: 4294967296): return false
+	if cd_length_index(has_field: true, field: 4294967296)!=4294967297: return false
+	if cd_resource_at(slots: 4294967296, cell: 4294967300)!=1: return false
+	if cd_resource_at(slots: 0, cell: 17179869180)!=4294967295: return false
+	return cd_cell(slots: 4294967296, resources: 2, resource: 0, ordinal: 0, part: 4)==4294967304
+
+pub fn test_cd_label_type() -> bool:
+	var field=cd_empty_field()
+	var dst: FixedArray[u8, 6]=fixed_new()
+	var w=ce_writer(6)
+	field.kind=1
+	if cd_label(schema: b"", field:, edit dst: dst.as_mut_slice(), edit w:, value: b"a") or w.pos!=0: return false
+	field.kind=2
+	return cd_label(schema: b"", field:, edit dst: dst.as_mut_slice(), edit w:, value: b"a") and w.pos==6
+
+pub fn test_cd_batch_without_repeat() -> bool:
+	if not cd_batch_case(repeats: 0, sends: 1, count: 1, cancels: 0, limit: 0, tickets: b""): return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if not cd_account_seal(a: 0, b: 0xf000000000000000, edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0, b"0000000000000000f000000000000000")
+
+pub fn test_cd_latest_producer_first() -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	var sweeps: Arena[CdSweep]=arena_new(0)
+	var producers: Arena[u32]=arena_new(0)
+	for i in 0..<2:
+		if not roots.push(CdRoot(kind: 0, index: i, cell: i, first: 0, count: 0, join_first: 0, join_count: 0, after_alias: false, family: false, appends: false)): return false
+		if not sweeps.push(CdSweep(needed: true, join: 0, settled: 3-i)): return false
+		if not producers.push(i): return false
+	return cd_earliest(roots:, sweeps:, producers:, first: 0, count: 2, kind: 1, index: 0)==3
+
+pub fn test_cd_root_after_table() -> bool:
+	var t: FixedArray[u32, 6]=fixed_new()
+	t[0]=3
+	t[2]=CD_NONE
+	let types=t.as_slice()
+	let fields=types.take(0)
+	let names=b"\x00\x00\x00\x00"
+	if not cd_conforms(s: b"\x03", types:, fields:, names:, root: 0): return false
+	return not cd_conforms(s: b"\x03", types:, fields:, names:, root: 1)
+
+// Version 1, two one-letter names and 32-byte keys. The first string
+// occupies exactly 256 KiB on the wire. Size the second to fill the image.
+pub fn test_cd_image_at_capacity() -> bool:
+	var s: Arena[u8]=arena_new(0)
+	var rows: FixedArray[u32, 10]=fixed_new()
+	if not s.fill(524289, 0): return false
+	s[0]=69
+	s[1]=88
+	s[2]=75
+	s[3]=80
+	s[4]=1
+	s[6]=2
+	s[8]=1
+	s[10]=97
+	s[45]=4
+	s[47]=2
+	s[48]=251
+	s[49]=255
+	s[50]=3
+	s[262191]=1
+	s[262193]=98
+	s[262226]=170
+	s[262227]=255
+	s[262228]=3
+	s[262230]=2
+	s[262231]=165
+	s[262232]=255
+	s[262233]=3
+	if cd_kept_decode(s: s.as_slice().take(524288), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=2: return false
+	if rows[4]!=43 or rows[9]!=262226: return false
+	s[262226]=171
+	s[262231]=166
+	return cd_kept_decode(s: s.as_slice(), account: b"", scoped: false, edit rows: rows.as_mut_slice())==CD_NONE
+
+pub fn test_cd_segment_width_and_short_view() -> bool:
+	var v: FixedArray[u32, 34]=fixed_new()
+	var meta: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 19]=fixed_new()
+	let schema=b"\x00\x00\x00\x00"
+	if cd_viewport_project(v: v.as_slice().take(33), meta: meta.as_slice(), schema:, shape: b"", ios: false, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_viewport_project(v: v.as_slice(), meta: meta.as_slice(), schema: b"", shape: b"", ios: false, edit dst: dst.as_mut_slice())!=0: return false
+	v[12]=1
+	v[15]=1065353216
+	meta[0]=1
+	meta[1]=6
+	let shape=b"\x01\x00\x00\x00\x00\x05\x00\x00\x00width\x00\x00\x00\x00"
+	var w=ce_writer(19)
+	if not cd_segments(v: v.as_slice(), meta: meta.as_slice(), shape:, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.pos==19 and dst.as_slice().eq_at(10, b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f")

@@ -288,7 +288,7 @@ fn cd_generated_delivery() {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         p.types[list.0 as usize].elem=match i%7 {0=>None,1=>Some(n),_=>Some(s)};
         let (types,fields,names)=cd_tables(&p);
-        let shape=k::cd_host_shape(&types,&fields,&names,ty.0,&mut schema).unwrap();
+        let shape=k::cd_host_shape(&types,&fields,&names,ty.0,false,&mut schema).unwrap();
         let count=((seed>>32)%4) as u32;
         let mut encoded=count.to_le_bytes().to_vec();
         facts.delivery.seq=seed;

@@ -1,9 +1,9 @@
 pub fn test_cd_checked_counts() -> bool:
-	if cd_length_index(has_field: false, field: CD_NONE)!=0: return false
-	if cd_length_index(has_field: true, field: CD_NONE)!=4294967296: return false
+	if cd_length_index(has_field: false, field: 4294967295)!=0: return false
+	if cd_length_index(has_field: true, field: 4294967295)!=4294967296: return false
 	if cd_cell(slots: 1, resources: 5, resource: 2, ordinal: 1, part: 3)!=12: return false
 	if cd_cell(slots: 1, resources: 5, resource: 2, ordinal: 1, part: 4)!=26: return false
-	if cd_cell(slots: CD_NONE, resources: 1, resource: 0, ordinal: 0, part: 8)!=4294967303: return false
+	if cd_cell(slots: 4294967295, resources: 1, resource: 0, ordinal: 0, part: 8)!=4294967303: return false
 	if cd_project(previous: CD_NONE, old: 0, count: 0, maximum: 1)!=4294967296: return false
 	if cd_project(previous: 1, old: CD_NONE, count: 1, maximum: 1)!=4294967296: return false
 	if cd_project(previous: 1, old: 10, count: 65522, maximum: 65532)!=65532: return false

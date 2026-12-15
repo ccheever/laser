@@ -88,7 +88,8 @@ pub fn test_cd_store_guards() -> bool:
 	let names=b"\x01\x00\x00\x00x"
 	var r: FixedArray[u32, 4]=fixed_new()
 	var k: FixedArray[u8, 32]=fixed_new()
-	var large: FixedArray[u8, 262145]=fixed_new()
+	var large: Arena[u8]=arena_new(0)
+	if not large.fill(262145, 0): return false
 	if cd_remove_resource(edit entries:, names:, name: 0): return false
 	if cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"\x03", etag: b"", modified: b""): return false
 	r[2]=13

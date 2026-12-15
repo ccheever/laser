@@ -107,9 +107,9 @@ def platform_checks():
     try:
         run("cargo","rustc","--offline","--locked","-p","exact-motion","--example","core_data_platform","--","-L",scratch,"-l","static=cd",cwd=work)
         result=run(scratch.parent/"debug/examples/core_data_platform")
-        scalars,n,diffs,ulp=map(int,re.search(r"CD_PLATFORM (\d+) (\d+) (\d+) (\d+)",result).groups())
-        assert scalars==0x110000-0x800 and n==8206
-        report["platform"]=dict(commands=commands.copy(),whitespace_scalars=scalars,
+        scalars,mappings,n,diffs,ulp=map(int,re.search(r"CD_PLATFORM (\d+) (\d+) (\d+) (\d+) (\d+)",result).groups())
+        assert scalars==0x110000-0x800 and mappings==scalars*2 and n==8206
+        report["platform"]=dict(commands=commands.copy(),whitespace_scalars=scalars,case_mappings=mappings,
                                 floor_libm_cases=n,floor_native_differences=diffs,max_ulp=ulp)
         commands.clear()
     finally:
@@ -158,13 +158,18 @@ def check():
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     n=int(run("node","oracle/wasm.js",wasm))
     assert n==portable_vectors.count("pub fn test_cd_")
-    report["wasm32"]=dict(commands=commands.copy(),passed=n)
+    hosted=scratch/"replay.wasm"
+    run(laser,"build",scratch/"replay.lsrk","--target=wasm32","--release","--lean",
+        "-o",hosted)
+    total=int(run("node","oracle/wasm.js",hosted,"all"))
+    assert total==verdict["passed"]
+    report["wasm32"]=dict(commands=commands.copy(),passed=n,full_replay=total)
     commands.clear()
     report["differential"]=original_checks(run,work,crate,reference,scratch)
     report["differential"]["commands"]=commands.copy()
     commands.clear()
-    counts,calls,killed,edges=integrated(run,work,crate,reference,scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,skip_faults_rejected=killed,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
+    counts,calls,killed,edges,altered=integrated(run,work,crate,reference,scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,skip_faults_rejected=killed,successful_answers_checked=altered,audit_edges=edges,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
     (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     print("Evidence written to",scratch/"evidence.json")
@@ -188,6 +193,31 @@ def bench():
     finally:
         (examples/"core_tree.rs").unlink(missing_ok=True)
 
+def vendor_check():
+    # A standalone crate archive has no sibling tree. Keep its pinned
+    # file inventory and digests independently of the joined library.
+    root=Path("../../base/snapshot")
+    snapshots=sorted((p for p in root.glob("[0-9]*") if p.is_dir()),reverse=True)
+    expected={Path(path):h for h,path in (line.split() for line in Path("oracle/base.sha256").read_text().splitlines())}
+    assert set(expected)=={f for f in Path("vendor/base").rglob("*") if f.is_file()}
+    for file,h in sorted(expected.items()):
+        version=file.parts[2]
+        data=file.read_bytes()
+        rel=file.relative_to(Path("vendor/base")/version)
+        matches=[p.name for p in snapshots if (p/rel).is_file() and (p/rel).read_bytes()==data]
+        print(file, "matches", matches if snapshots else "pinned manifest "+version,flush=True)
+        assert hashlib.sha256(data).hexdigest()==h,file
+        if snapshots: assert matches and matches[0]==version==snapshots[0].name,file
+    files=sorted(Path("vendor").rglob("*.lsrk"))
+    if Path("../../engine/core-eval").is_dir():
+        for file in files:
+            if file.parts[1]=="base": continue
+            upstream=Path("../..")/file.relative_to("vendor")
+            assert upstream.read_bytes()==file.read_bytes(),file
+    return dict(files=len(files),base_files=len(expected),snapshot=version,
+                manifest_sha256=digest(Path("oracle/base.sha256").read_text()))
+
+report["vendor"]=vendor_check()
 portable=join(Path("order").read_text().split())
 raw=portable+join(Path("hosted").read_text().split())
 def audit(program):

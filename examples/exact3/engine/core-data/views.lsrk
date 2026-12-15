@@ -27,7 +27,7 @@ pub fn cd_cache_project(previous: u32, prefix, counts, views: Slice[u32], edit l
 		let pc=as_u64(views[i*3+2])
 		if field>=counts.len: return 4294967296+pc
 		let n=lengths[field+1]
-		if not cd_within_steps(pages: lengths[0], items: n): return 8589934592+pc
+		if not cd_within_steps(pages: as_u64(lengths[0]), items: as_u64(n)): return 8589934592+pc
 		if maximum!=0 and n>maximum: return 12884901888+pc
 	return 0
 

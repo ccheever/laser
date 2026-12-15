@@ -6,14 +6,6 @@ fn cd_ws(s: Slice[u8], start: u32) -> u32:
 	return s.len
 
 fn cd_quad(s: Slice[u8], p: u32) -> u32:
-	// Rust's u16::from_str_radix accepts one leading plus.
-	if p<=s.len and s.len-p>=4 and s[p]==43:
-		var x: u32=0
-		for i in 1..<4:
-			let d=base_nibble(as_u32(s[p+i]))
-			if d==16: return CD_NONE
-			x=x*16+d
-		return x
 	let unit=base_hex4(s:, at: p)
 	if unit==65536: return CD_NONE
 	return unit
@@ -65,6 +57,63 @@ fn cd_duplicate(s: Slice[u8], a, b: u32) -> bool:
 		if c!=cd_json_unit(s:, edit p: y): return false
 	return s[x]==s[y]
 
+// Compare decoded scalars so escaped and literal spellings sort together.
+// Each object reuses the same scratch space after its children close.
+fn cd_key_less(s: Slice[u8], a, b: u32) -> bool:
+	facets fuel
+	var x=a+1
+	var y=b+1
+	while s[x]!=34 and s[y]!=34:
+		let left=cd_json_unit(s:, edit p: x)
+		let right=cd_json_unit(s:, edit p: y)
+		if left!=right: return left<right
+	return s[x]==34 and s[y]!=34
+
+fn cd_sink(s: Slice[u8], edit keys: Arena[u32], start, end: u32) -> u64:
+	facets fuel
+	var work: u64=0
+	var at=start
+	let key=keys.at(at)
+	while at<end/2:
+		var child=at*2+1
+		if child+1<end:
+			work+=1
+			if cd_key_less(s:, a: keys.at(child), b: keys.at(child+1)): child+=1
+		let best=keys.at(child)
+		work+=1
+		if not cd_key_less(s:, a: key, b: best): break
+		keys[at]=best
+		at=child
+	keys[at]=key
+	return work
+
+// A max heap keeps the worst-case comparison count bounded, including
+// already sorted names and long runs of identical prefixes. The tree
+// itself stays in source order. Zero signals a duplicate or allocation failure.
+fn cd_unique(s: Slice[u8], tree: Arena[CdJson], first, end: u32, edit keys: Arena[u32]) -> u64:
+	facets fuel
+	keys.clear()
+	var j=first
+	while j<end:
+		let child=tree.at(j)
+		if not keys.push(child.key): return 0
+		j=child.after
+	var work: u64=1
+	let n=keys.len
+	for i in 0..<n/2:
+		work+=cd_sink(s:, edit keys:, start: n/2-1-i, end: n)
+	var remaining=n
+	while remaining>1:
+		remaining-=1
+		let key=keys.at(0)
+		let last=keys.at(remaining)
+		keys[0]=last
+		keys[remaining]=key
+		work+=cd_sink(s:, edit keys:, start: 0, end: remaining)
+	for i in 1..<n:
+		if cd_duplicate(s:, a: keys.at(i-1), b: keys.at(i)): return 0
+	return work+as_u64(n)
+
 fn cd_json_number(s: Slice[u8], start: u32, edit bits: u64) -> u32:
 	facets fuel
 	var p=start
@@ -98,6 +147,7 @@ fn cd_json_number(s: Slice[u8], start: u32, edit bits: u64) -> u32:
 fn cd_json_tree(s: Slice[u8], edit tree: Arena[CdJson]) -> bool:
 	facets fuel
 	if not ce_valid(s): return false
+	var keys: Arena[u32]=arena_new(0)
 	var stack: FixedArray[u32, 33]=fixed_new()
 	var depth: u32=0
 	var p=cd_ws(s:, start: 0)
@@ -114,6 +164,8 @@ fn cd_json_tree(s: Slice[u8], edit tree: Arena[CdJson]) -> bool:
 			let object=container.kind==6
 			if complete or container.count==0:
 				if (object and s[p]==125) or (not object and s[p]==93):
+					if object and container.count>1:
+						if cd_unique(s:, tree:, first: parent+1, end: tree.len, edit keys:)==0: return false
 					p+=1
 					container.end=p
 					container.after=tree.len
@@ -129,11 +181,6 @@ fn cd_json_tree(s: Slice[u8], edit tree: Arena[CdJson]) -> bool:
 				key=p
 				p=cd_quoted(s:, start: p)
 				if p==CD_NONE: return false
-				var j=parent+1
-				while j<tree.len:
-					let old=tree.at(j)
-					if cd_duplicate(s:, a: old.key, b: key): return false
-					j=old.after
 				p=cd_ws(s:, start: p)
 				if p==s.len or s[p]!=58: return false
 				p=cd_ws(s:, start: p+1)
@@ -218,7 +265,7 @@ fn cd_find_field(s: Slice[u8], tree: Arena[CdJson], row: CdJson, first: u32, nam
 
 // A missing surface member uses zero(ty). Strict activity projection
 // requires the field. Explicit null only admits unit or option.
-fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, strict: bool, overlay: u32, offset: u32, edit dst: Slice[u8]) -> u32:
+fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, strict, conform: bool, overlay: u32, offset: u32, edit dst: Slice[u8]) -> u32:
 	facets fuel
 	var tasks: Arena[CdDecode]=arena_new(0)
 	var start: u32=0
@@ -272,7 +319,7 @@ fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], 
 		if kind==3:
 			if not ce_byte(edit dst:, edit w:, b: 3): return cd_write_failure(w)
 		if kind==5:
-			if not absent_node and elem==CD_NONE: return 0
+			if (conform or not absent_node) and elem==CD_NONE: return 0
 			let maximum=types[p+5]
 			let n=row.count
 			if maximum!=0 and n>maximum: return 0
@@ -314,7 +361,7 @@ pub fn cd_project_surface(text: Slice[u8], types, fields: Slice[u32], names: Sli
 	var tree: Arena[CdJson]=arena_new(0)
 	if not absent:
 		if not cd_json_tree(s: text, edit tree:): return 0
-	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent:, strict:, overlay: CD_NONE, offset: 0, edit dst:)
+	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent:, strict:, conform: false, overlay: CD_NONE, offset: 0, edit dst:)
 
 fn cd_activity_object(text: Slice[u8], types, fields: Slice[u32], names: Slice[u8], root: u32, linked: bool, edit dst: Slice[u8]) -> u32:
 	var tree: Arena[CdJson]=arena_new(0)
@@ -323,7 +370,7 @@ fn cd_activity_object(text: Slice[u8], types, fields: Slice[u32], names: Slice[u
 	var bits: u64=0
 	if linked: bits=1
 	if not tree.push(CdJson(kind: 1, key: 0, start: 0, end: 0, after: overlay+1, count: 0, bits:)): return 0
-	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: true, overlay:, offset: 0, edit dst:)
+	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: true, conform: false, overlay:, offset: 0, edit dst:)
 
 @export_abi
 pub fn cd_project_activities(text: Slice[u8], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, linked: bool, edit dst: Slice[u8]) -> u32:
@@ -368,7 +415,7 @@ pub fn cd_validate_surface_status(selectors, strings, types, fields: Slice[u32],
 		if not cd_matches_surface(selectors:, strings:, names:, code:, name:, i:): continue
 		let root=selectors[i*6+5]
 		if root>=types.len/6 or types[root*6]!=6: return 0
-		let result=cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: false, overlay: CD_NONE, offset: 0, edit dst: scratch)
+		let result=cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: false, conform: false, overlay: CD_NONE, offset: 0, edit dst: scratch)
 		if result==0 or result==CE_SPACE: return result
 	return 1
 
