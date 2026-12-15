@@ -57,7 +57,8 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_rested.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_certified.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_previous.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_copied.lsrk --json"
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_copied.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
     ],
     "generated": {},
     "vectors": 960,
@@ -71,7 +72,7 @@
       "fh_recover_before_resume",
       "fh_settle_open"
     ],
-    "tests": 120,
+    "tests": 141,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -108,11 +109,37 @@
       "certified": 1,
       "previous": 1,
       "copied": 1
-    }
+    },
+    "observed_vectors": 166
   },
   "rung3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured"
+    ],
+    "passed": 1063,
+    "exact-store-file-host": {
+      "passed": 1007,
+      "ignored": 117
+    },
+    "exact-store-sqlite": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "observed": {
+      "fh_head_slot": 342,
+      "fh_head_generation": 348,
+      "fh_head_witness": 338,
+      "fh_durable_covers": 169,
+      "fh_certified_end": 333,
+      "fh_chain_named": 216,
+      "fh_recover_before_resume": 74,
+      "fh_settle_open": 216
+    },
+    "tests_with_calls": 320,
+    "distinct_inputs": 166
   },
   "group": "recovery",
   "sources": [

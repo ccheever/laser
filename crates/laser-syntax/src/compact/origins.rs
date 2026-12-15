@@ -21,6 +21,30 @@ pub struct SourceMap {
 }
 
 impl SourceMap {
+    /// @ref LLP 0043.009#revision-after-review — the bundled declaration
+    /// is already in the lowered syntax. Its byte offsets are unchanged.
+    pub fn verbatim(source: &str) -> Self {
+        let mut map = Self {
+            source: source.into(),
+            ..Self::default()
+        };
+        let mut start = 0;
+        for (i, text) in source.split_inclusive('\n').enumerate() {
+            let end = start + text.len() as u32;
+            let line = Origin {
+                line: i + 1,
+                span: Span::new(start, end),
+                parent: None,
+                declaration: None,
+                expansion: "verbatim",
+            };
+            map.lines.push(line.clone());
+            map.entries.push((start, end, line));
+            start = end;
+        }
+        map
+    }
+
     pub(super) fn new(source: &str, rows: &[Line<'_>]) -> Self {
         let mut lines = Vec::with_capacity(rows.len());
         let mut parents = Vec::new();

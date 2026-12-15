@@ -195,6 +195,7 @@ def install(root):
     replace(state, "            state.change_key = key;", "\n",
             f"            {handle}.set_change(key);")
     install_timers(directory / "timers.rs", handle)
+    install_sites(state, hooks)
     data = directory / "data.rs"
     replace(data, "                    let old_key = state.change_key;", "\n",
             f"                    let old_key = {handle}.change();")
@@ -321,3 +322,23 @@ def install_timers(path, handle):
     original = path.read_text()
     assert original.count(tests) == 1
     path.write_text(source + "\n" + original[original.index(tests):])
+
+
+def install_sites(state, hooks):
+    for path, name, slot, mode, result in [
+        (state, "node_site", "slot", 0, "chosen.checked_sub(1).map(|i| exact_plan::NodesId(i as u32))"),
+        (hooks, "site_of", "target", 1, "chosen.checked_sub(1).map(|i| exact_plan::NodesId(i as u32))"),
+        (hooks, "is_live_slot", "id", 2, "chosen != 0"),
+        (state, "handler_row", "target", 3, "self.port.handler(&self.plan, chosen, kind)"),
+    ]:
+        signature, = [line for line in path.read_text().splitlines() if line.startswith(f"    pub fn {name}(")]
+        declaration = f"self.core.declaration({slot})" if mode in (0, 3) else "None"
+        replace(path, signature, "\n    }", signature + f"""
+        let chosen = self.port.site({mode}, self.occurrence({slot}).map(|(i, _)| *i),
+            self.mounted.node({slot}), {declaration});
+        {result}""")
+    replace(state, "        let role = self\n            .mounted", "\n    }", """        self.port.role(
+            self.mounted.names.role(id),
+            self.core.repeated_row(id).and_then(|r| r.text_role()),
+            self.state.as_ref().and_then(|s| s.live_times.as_deref()).is_some_and(|lt| lt.has_text(id)),
+        )""")

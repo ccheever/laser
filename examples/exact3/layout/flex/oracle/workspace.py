@@ -87,7 +87,7 @@ def mirror(name):
 def suite(work, package="exact-layout-flex", *, release=True, env=None):
     settle()
     cmd = ["cargo", "test", "--offline", "--locked", "-p", package]
-    if work.name in ("geoitemref","geofastref","geomeasureref","geolayoutref"):
+    if work.name in ("geoitemref","geofastref","geomeasureref","geolayoutref","geosupportref"):
         cmd += ["--jobs","1"]
     if release:
         cmd += ["--release"]
@@ -102,6 +102,9 @@ def suite(work, package="exact-layout-flex", *, release=True, env=None):
     assert counts and all(int(x[1]) == 0 for x in counts)
     summary = dict(command=" ".join(cmd), passed=sum(int(x[0]) for x in counts),
                    ignored=sum(int(x[2]) for x in counts), failed=0)
+    if release and package=="exact-layout-flex" and work.name.startswith("geo") and work.name.endswith("int"):
+        from adapter.skip import reject_skip
+        summary["skip_control"] = reject_skip(cmd,work,env,label)
     print(label, summary)
     return summary
 

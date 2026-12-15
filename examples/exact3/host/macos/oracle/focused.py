@@ -4,6 +4,8 @@ from replay import metadata_cases
 name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
+if name=="manifest": paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
+if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','plist'])
 if name in ['plist','validate']:
     paths.extend(['vendor/base/fields','vendor/base/number','plist'])
     for case in metadata_cases():

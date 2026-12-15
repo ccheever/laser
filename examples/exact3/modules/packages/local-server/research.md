@@ -105,9 +105,9 @@ in the repeated five-fault sample. That first scan used up to five faults per fi
 See baseline.json for raw samples.
 
 Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
-in every arm. Median times per call were 354.47 ns for Rust and 195.26 ns
+in every arm. Median times per call were 214.81 ns for Rust and 86.18 ns
 for K including its binding. Peak RSS in KiB was 1,872 to 1,888 for Rust and
-1,888 for K. K was faster in all eight pairs. Process startup contributes
+1,888 for K. K was faster in seven of eight pairs. Process startup contributes
 to RSS. These samples on a loaded machine do not measure server throughput,
 stack usage of workers or listener setup.
 
@@ -242,7 +242,43 @@ The first HTTP scan was repeated because the additional header vector
 changed the selected program. The sample uses 40 faults on each of the
 two completed controllers and up to five on each other implementation.
 
-## Current evidence
+## Clean checkout and limits
+
+The check writes its joined source, generated bindings, Rust overlay,
+test traces, mutation reports and evidence under the target directory.
+The full command starts two mutation workers. Each exercises the
+unmodified copy before trying individual mutations. A missing or
+unexplained result fails the gate. The source selection also checks that
+each local function is reachable from some selected test. Static
+reachability alone gives no credit for a completed binding call.
+
+The local Rust tests must record completed binding calls. The exceptions
+are the upstream broken controls. The union of calls also has to cover
+each expected binding. The unsupported-backend message and the door's
+delivery error labels have private K checks only. The response builder
+calls ls_header internally and the generator also compares that binding
+directly with Rust. The per-case table distinguishes calls from private
+replay.
+
+Before this revision the reducer wrapped the simulated port addition
+and the next-id increment. In the pinned Cargo debug profile each
+overflows with the panic “attempt to add with overflow”. The example
+in oracle/limits.rs catches this payload in both builds. K now returns
+distinct tags before writing result words. Invalid host takes priority,
+and automatic port assignment precedes the increment. A supplied port
+still uses Rust's low 16 bits. The example checks both last successes,
+both first overflows, a simultaneous overflow and invalid host at the
+maximum id. This comparison covers the pinned checked-arithmetic profile.
+
+K checks table and query counts before conversion. Read length uses the
+remaining budget and actual buffer size. Workspace sizing takes a u64
+request, checks the input and the expanded length and signals overflow
+before allocation. The native binding test supplies a zero-length
+mutable table because taking zero elements of a mutable K slice yielded
+a shared view. These tests do not allocate multi-gigabyte buffers.
+The Rust adapter still cannot expose a single K slice larger than u32.
+
+## Previous integrated evidence
 
 The native build approved 437 Lean sites with 390 residual checks.
 All 279 Rust vectors and 20 private checks passed on each of native

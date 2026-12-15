@@ -37,7 +37,7 @@ pub fn mac_private(key: Slice[u8]) -> bool:
 	if base_compare(a:key,b:b"secrets.slot1.json")==0: return true
 	if base_compare(a:key,b:b"credentials.json")==0: return true
 	if base_compare(a:key,b:b"app.json")==0: return true
-	if key.eq_at(0,b".env.") or key.eq_at(0,b".secrets."): return true
+	if (key.len>=5 and key.eq_at(0,b".env.")) or (key.len>=9 and key.eq_at(0,b".secrets.")): return true
 	if mac_suffix(s:key,tail:b".key"): return true
 	if mac_suffix(s:key,tail:b".pem"): return true
 	if mac_suffix(s:key,tail:b".p8"): return true

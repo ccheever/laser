@@ -191,3 +191,14 @@ the returned index for developer detail removal on 2. On 3 notify the
 live session to release outcomes. Finish on 0. A live clock offer goes
 through ce_install_clock. On 0 reject with Ended, on 1 lend it to the
 hosted arm and on 2 transfer it to the freestanding clock slot.
+
+## Saved-image resource scan
+
+Before decoding an image start ce_kept_scan with token zero. Token 2
+asks for the resource count. Even tokens from 4 read the resource at
+(token minus 4) divided by two. Keep the row's flags, each length and
+source ID. An odd token from 5 requests the fetch lookup for that row.
+The shared core-data predicate decides eligibility. Finish on 0 or 1
+and pass that answer to ce_open_kept. Token 3 rejects an invalid cursor.
+Session presence, the data flag, account key and empty ordinary image
+can settle the initial request without reading the plan.

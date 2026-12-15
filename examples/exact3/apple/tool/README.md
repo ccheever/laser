@@ -25,7 +25,8 @@ The same archive selects hidden containers, inline paragraphs, alerts,
 prompt adoption, header search, viewport preferences, fold geometry and
 SDUI. The style iterator yields original code ranges and strings.
 The clock, app source and press queries consume the core-plan bytecode
-projection. Plan decoding remains upstream. K also decides control gates,
+projection. K also groups unpresented UIKit kinds and writes the full
+refusal text and site lists. Plan decoding remains upstream. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. The ordered row
 selector and registry emitter publish the C header and Swift body. The Rust adapter projects storage and calls the K archive
 at run time. The K functions retain no storage between calls.
@@ -60,8 +61,8 @@ surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
 lines and 1,102 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 1,685 Rust lines, 691 Rust adapter
-lines and 1,224 Python lines including adapter tools. Counts cover both
+tools. The selection harness has 1,749 Rust lines, 724 Rust adapter
+lines and 1,312 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

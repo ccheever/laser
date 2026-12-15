@@ -88,11 +88,15 @@ K selects scratch slots by [ordered type search](world/scratch_search.lsrk)
 and [formats scratch mismatches](world/scratch_text.lsrk).
 Rust answers TypeId comparisons, retains typed boxes, lends each
 type name as Unicode scalars and invokes game callbacks. The three
-simulation histories and unwind mechanism stay in Rust.
+simulation histories and unwind mechanism stay in Rust at runtime.
+The [closed-game replay](world/oracle/proof/games.lsrk) also executes
+the Example and Delay proof steps and computes all three hashes in K.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
 serialization, backing cells and the registered typed page callback.
-K maps the registered list and ordinal to a slot. The resource
+K maps the registered list and ordinal to a slot. The
+[reason writer](world/resource_text.lsrk) formats guard failures
+around the borrowed resource name. The resource
 [directory](world/directory.lsrk) chooses whether each slot is sealed
 and which typed operation to use for a paged value.
 The [resource admission code](world/access.lsrk) tracks readers and the
@@ -973,9 +977,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,452 lines of oracle/base code and 992 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 587
-lines forward Rust calls, 37 exercise the adapter and 368 prepare
+The 1,452 lines of oracle/base code and 1,006 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 590
+lines forward Rust calls, 43 exercise the adapter and 373 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
