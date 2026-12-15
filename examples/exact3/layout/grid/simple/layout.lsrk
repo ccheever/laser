@@ -1,0 +1,114 @@
+// The sizing API loans finalized column starts and bases. Hold coordinates
+// wide until converting the extent or the final physical offset.
+fn gd_simple_area(a: Slice[i64],final_pass: bool,edit s: Slice[i64]) -> u32:
+	let lo=as_u32(a[0])
+	let hi=as_u32(a[1])
+	if lo>=hi or hi>as_u32(s[3]) or a[2]<0 or a[2]>=s[4]: return 0
+	let x=s[128+lo]
+	s[21]=s[33]+x
+	s[22]=as_i64(lu_narrow(s[127+hi]-x+s[95+hi]))
+	s[23]=0
+	s[24]=0
+	s[25]=a[5]
+	s[26]=a[6]
+	s[27]=a[7]
+	s[28]=a[8]
+	s[29]=a[2]
+	s[30]=a[0]
+	s[31]=a[1]
+	if final_pass:
+		s[23]=a[3]+s[34]
+		s[24]=a[4]
+		return 16
+	return 12
+
+// 1 hold an existing measurement, 2 solve container, 3 solve leaf,
+// 4 solve empty, 5 skip fixed row, 6 reuse leaf, 7 resolve block offer.
+fn gd_simple_probe(a,s: Slice[i64]) -> u32:
+	if a[0]!=0:
+		if a[2]!=0: return 0
+		if s[25]!=1 and s[26]!=1: return 5
+		return 2
+	if a[1]!=0: return 3
+	return 4
+
+fn gd_simple_final(a: Slice[i64]) -> u32:
+	if a[0]!=0:
+		if a[2]!=0: return 0
+		if a[3]!=0 and a[4]==0 and a[5]!=0 and a[6]!=0 and a[7]!=0:
+			if a[8]==0 or (a[9]!=0 and a[10]!=0 and a[11]==a[12]): return 1
+		return 2
+	if a[1]==0: return 4
+	if a[8]!=0 or a[2]!=0 or a[13]==0: return 3
+	if a[14]==0 and a[15]!=0 and a[16]!=0 and a[17]==0 and a[18]!=0: return 7
+	return 6
+
+@export_abi
+fn gd_simple_solver(display: u32) -> u32:
+	if display==LA_DISPLAY_FLEX: return 2
+	if display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES: return 3
+	return 1
+
+// Ask previous, cache, recursive solver or leaf insertion, in that order.
+// A previous result is ineligible after a patch. Cache hits are containers.
+@export_abi
+fn gd_simple_lookup(stage,patched,previous,container,hit: u32) -> u32:
+	if stage>3: return 0
+	if stage!=0 and hit!=0: return 5
+	if stage==0 and patched==0 and previous!=0: return 1
+	if container==0: return 4
+	if stage<2: return 2
+	if stage==2: return 3
+	return 0
+
+fn gd_simple_row(a: Slice[i64],edit s: Slice[i64]) -> u32:
+	if a[3]!=0: return 0
+	let h=gd_simple_add(a: a[0],b: gd_simple_add(a: a[1],b: a[2]))
+	if s[25]==1 and h>s[27]: s[27]=h
+	var limit=s[28]
+	if limit==GD_SIMPLE_NONE: limit=s[27]
+	if s[26]==1 and h>limit: s[28]=h
+	return 14
+
+// The row_end keys all add one. Compare row_start for both orderings.
+// A tie keeps the first baseline and replaces the last.
+fn gd_simple_place_child(a: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if a[6]!=0: return 0
+	let key=s[29]*32+s[30]
+	var first=a[3]
+	if first==GD_SIMPLE_NONE: first=a[2]
+	var last=a[4]
+	if last==GD_SIMPLE_NONE: last=first
+	if s[1]==0 or key<s[40]:
+		s[40]=key
+		s[41]=as_i64(lu_narrow(a[1]+first))
+	if s[1]==0 or key>=s[42]:
+		s[42]=key
+		s[43]=as_i64(lu_narrow(a[1]+last))
+	if a[5]==as_i64(LA_HEIGHT_PROOF_UNPROVED): s[44]=1
+	s[45]=as_i64(lu_narrow(a[0]))
+	s[46]=as_i64(lu_narrow(a[1]))
+	s[47]=as_i64(s[37]!=0 and (s[38]==0 or a[9]==0))
+	s[48]=0
+	for i in as_u32(s[30])..<as_u32(s[31]):
+		if s[64+i]!=0: s[48]=1
+	if a[7]!=0 and a[8]!=0: return 18
+	return 19
+
+@export_abi
+fn gd_simple_observe(col,row_min,row_max,x,y: i64) -> u32:
+	if (col!=0 and x!=0) or ((row_min==1 or row_max==1) and y!=0): return 1
+	return 0
+
+fn gd_simple_finish(a: Slice[i64],edit s: Slice[i64]) -> u32:
+	let last=as_u32(s[3])-1
+	s[49]=as_i64(lu_narrow(s[33]+s[128]))
+	s[50]=as_i64(lu_narrow(s[34]+a[0]))
+	s[51]=as_i64(lu_narrow(s[128+last]+s[96+last]-s[128]))
+	s[52]=as_i64(lu_narrow(a[1]+a[2]-a[0]))
+	s[53]=s[5]*3+3
+	s[54]=as_i64(LA_HEIGHT_PROOF_MEASURED)
+	if s[44]!=0: s[54]=as_i64(LA_HEIGHT_PROOF_UNPROVED)
+	if a[3]!=0 and a[4]==s[39]: s[54]=as_i64(LA_HEIGHT_PROOF_DEFINITE)
+	return 21

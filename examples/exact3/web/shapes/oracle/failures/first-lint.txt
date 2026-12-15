@@ -1,0 +1,4 @@
+thread 'sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes' (1014615421) panicked at web/src/sanitize_tests.rs:818:5:
+assertion `left != right` failed
+  left: "//! Explicit sibling sites share their three node functions (LLP 1172.011 §1a).\nuse crate::{census::Census, plan::Plan};\nuse exact_kernel_style::{NodeType, PropId, StyleId};\nuse exact_plan::{ArmsId, BindingKind,
+ right: "//! Explicit sibling sites share their three node functions (LLP 1172.011 §1a).\nuse crate::{census::Census, plan::Plan};\nuse exact_kernel_style::{NodeType, PropId, StyleId};\nuse exact_plan::{ArmsId, BindingKind,

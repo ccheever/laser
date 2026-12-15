@@ -104,7 +104,7 @@ space for the suffix. All eight non-web cases passed on this path
 against both the original and the replacement. A later stock invocation
 again hit the browser timeout. The measurements include machine load.
 
-## Results and limits
+## Results before the portability audit
 
 [observed] The source pin is fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 Compiler 2f0700f0 built the native static library without the reference
@@ -121,7 +121,7 @@ dependency boundary. It does not establish full JSON compatibility.
 
 [observed] Skipping each of new, call, the worker and drop was detected.
 All 26 implementation faults and four canvas predicate mutations were
-rejected. oracle/kmutate.tsv preserves the first automated sweep,
+rejected. The first automated sweep is preserved in oracle/initial-kmutate.tsv,
 including its miss. These results concern the implementation and the
 observed protocols. Host allocation failure, another operating system,
 the full Contract compiler, byte loans beyond u32 and hostile sequences
@@ -143,15 +143,15 @@ words, including pending jobs which cannot be read through the API.
 
 [observed] The first combined stock and K commands each reported
 three passes and six failures at the same socket path limit. The
-web and race cases passed in both. The evidence snapshot records
+web and race cases passed in both. The first snapshot recorded
 the initial failures and the successful test executions separately.
 The subsequent checks use the shorter root. Running the full command
 in a fresh checkout generates new evidence in the target directory.
-The checked-in snapshot also records the independent kmutate sweep and
+The first snapshot also recorded the independent kmutate sweep and
 the separate benchmark. This is an experimental replacement for this
 crate alone. Leave the shipping Rust workspace unchanged.
 
-## Live-bound cost
+## Initial live-bound cost
 
 [observed] Both implementations were compiled into the same optimized
 benchmark client. It links the release K library and shares Cargo's
@@ -171,7 +171,7 @@ and the driver allocates its strings. This test cannot isolate the cost
 of each call, apportion resident memory or predict the cost of a web
 refresh. It is enough to identify a slower measured path.
 
-## Final verification
+## Initial integration reruns
 
 [observed] On the shorter path, a single unfiltered call to the
 adapter's test executable passed all nine board tests in 796.91 s.
@@ -182,10 +182,44 @@ archived tests also passed on Wasm, bringing each target to 188
 saved checks. A second kmutate sweep of the same 12 board faults
 rejected all 12. The baseline 63 now have no unresolved survivor.
 
-The evidence combines commands from the failed long-path run and
+That snapshot combined commands from the failed long-path run and
 successful reruns. The stock binary passed its browser case and
 the other eight in two invocations. The pinned tests were unchanged.
 No clean end-to-end invocation of the last runner revision was timed.
 The archive and short-path checks were verified separately. The
 repository gate exceeded its 60-second budget under contention.
 All four components passed independently after the second merge.
+
+## Portability audit
+
+[observed] The six base files match the published 006 snapshot byte
+for byte. The runner checks the latest published snapshot as well as
+the saved hashes. A standalone mutation copy can use the digests
+alone. Stock Rust and the replacement both take the original board,
+canvas and server test sources from the specified tree. The only
+test path override recognizes the two fixture name prefixes. The
+client obtains expected OS messages from Session Host on the same
+machine. No absolute scratch paths enter the committed cases.
+
+[observed] Limits are tested at the maximum and one past it. A row
+count that cannot fit the loan fails before any slot is installed.
+An overlarge fixture comparison closes a newly acquired host while
+leaving a borrowed one live. Additional clients check design versus
+source I/O failures, duplicate names competing with absent launchers,
+and unknown versus capacity at a zero live bound. The size checks
+exercise the arithmetic and continuations without allocating the full
+buffers. The adapter retains opaque Rust values and invokes the OS,
+user callbacks and the external Contract transaction on K requests.
+There is no serde derive in the replacement. The library has no
+floating-point operation or platform math dependency.
+
+[observed] The default seed-1 sample rejected 175 of 175 faults with
+no timeouts. It exhausted select (10) and dependency (5) and tried 40
+each in board, schedule, worker and text. The first board and schedule
+runs spanned a compiler change and were repeated in the Git archive.
+The other four used a detached copy with the same implementation,
+joiner, order and replay vectors. The command runs the joined program
+in the mutated copy. [The final rows](oracle/kmutate.tsv) record the
+actual changes. The original 12-per-file sample and its retest remain
+separate historical data. Undetected faults outside the sample remain
+possible.

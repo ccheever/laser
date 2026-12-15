@@ -1,0 +1,68 @@
+// cyclic_leaf.rs, leaf. Fastest axis last.
+@export_abi
+pub fn lc_replaced_leaf(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=48 or row.len<4: return false
+	row[0]=as_i32((index/12))
+	row[1]=41
+	if (index/4)%3==1: row[1]=100
+	if (index/4)%3==2: row[1]=183
+	row[2]=as_i32((index/2)%2)
+	row[3]=as_i32(index%2)
+	return true
+
+fn lcr_image(edit w: Slice[i32], width, height: i32) -> u32:
+	let image=lcg_node(edit w:)
+	w[image]=3
+	w[image+1]=width
+	w[image+2]=height
+	return image
+
+fn lcr_svg(edit w: Slice[i32], width, height: i32) -> u32:
+	let svg=lcg_node(edit w:)
+	w[svg]=4
+	w[svg+1]=width
+	w[svg+2]=height
+	return svg
+
+fn lcr_leaf(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_replaced_leaf(index:, edit row: p.as_mut_slice()): return 0
+	var width: i32=181
+	var x: i32=350
+	var y: i32=175
+	var authored: i32=207
+	var pad: i32=0
+	if p[0]==1:
+		width=329
+		x=439
+		y=197
+		authored=327
+		pad=2
+	if p[0]==2:
+		width=641
+		x=1137
+		y=723
+		authored=467
+		pad=7
+	if p[0]==3:
+		width=1201
+		x=419
+		y=713
+		authored=305
+		pad=13
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width)
+	let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+	for i in 0..<2:
+		let wrap=lcg_node(edit w:)
+		let image=lcr_image(edit w:, width: x, height: y)
+		let _=lcg_put(edit w:, id: image, key: 0, t: 2, a: 0)
+		let _=lcg_put(edit w:, id: image, key: 5, t: p[3], a: authored*p[3])
+		let _=lcg_put(edit w:, id: image, key: 9, t: 3, a: p[1])
+		let _=lcg_put(edit w:, id: image, key: 20, t: 0, a: pad)
+		let _=lcg_put(edit w:, id: image, key: 18, t: 1, a: pad)
+		let _=lcg_put(edit w:, id: image, key: 4, t: p[2], a: 0)
+		let _=lcg_attach(edit w:, parent: wrap, child: image)
+		let _=lcg_attach(edit w:, parent: root, child: wrap)
+	return root

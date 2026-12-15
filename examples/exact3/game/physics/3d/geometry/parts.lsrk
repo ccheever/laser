@@ -1,0 +1,101 @@
+record P3GeoTravel:
+	present: bool
+	a: GMV3
+	b: GMV3
+
+fn p3_geo_motion(point, p, v, spin: GMV3, dt: f32) -> GMV3:
+	let turn=gm_cross(a: spin, b: gm_v3_sub(a: point, b: p))
+	return gm_v3_scale(a: gm_v3_add(a: v, b: turn), k: dt)
+
+fn p3_geo_capsule(f: P3ConvexFrame) -> bool:
+	return f.tag==1 and f.half.y>0.0
+
+@export_abi
+fn p3_capsule_travel(frame: P3ConvexFrame, p, v, spin: GMV3, dt: f32) -> P3GeoTravel:
+	if not p3_geo_capsule(frame): return P3GeoTravel(present: false, a: gm_v3_zero(), b: gm_v3_zero())
+	let seg=p3_convex_core(centre: frame.centre, axis: frame.y, half: frame.half.y)
+	return P3GeoTravel(present: true, a: p3_geo_motion(point: seg.a, p:, v:, spin:, dt:), b: p3_geo_motion(point: seg.b, p:, v:, spin:, dt:))
+
+@export_abi
+fn p3_part_arm(frame: P3ConvexFrame, at, p, outward: GMV3) -> GMV3:
+	if frame.tag==1 and frame.half.y==0.0:
+		let d=gm_max(a: gm_max(a: gm_abs(p.x), b: gm_abs(p.y)), b: gm_abs(p.z))
+		if d*f32_from_bits(0x34000000)>1.0e-3*frame.radius:
+			return p3_convex_along(a: gm_v3_sub(a: frame.centre, b: p), d: outward, t: frame.radius)
+	return gm_v3_sub(a: at, b: p)
+
+fn p3_geo_slab(sphere, slab: P3ConvexFrame, sign: f32, original: GMV3) -> GMV3:
+	facets fuel
+	let g=p3_geometry(slab)
+	let p=p3_convex_inverse(g:, v: gm_v3_sub(a: sphere.centre, b: slab.centre))
+	var found=false
+	var face=original
+	for i in 0..<3:
+		let x=p3_convex_coord(v: p, axis: i)
+		if gm_abs(x)>p3_convex_coord(v: slab.half, axis: i):
+			if found: return original
+			found=true
+			var k=sign
+			if x<0.0: k= -sign
+			face=gm_v3_scale(a: p3_convex_axis(g:, i:), k:)
+	if found and gm_v3_dot(a: face, b: original)>0.999999: return face
+	return original
+
+@export_abi
+fn p3_clamp_normal(a, b: P3ConvexFrame, original: GMV3) -> GMV3:
+	facets fuel
+	if a.tag==1 and a.half.y==0.0 and b.tag==2: return p3_geo_slab(sphere: a, slab: b, sign: -1.0, original:)
+	if b.tag==1 and b.half.y==0.0 and a.tag==2: return p3_geo_slab(sphere: b, slab: a, sign: 1.0, original:)
+	return original
+
+record P3GeoAxis:
+	n: GMV3
+	gap: f32
+
+fn p3_geo_gap(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], n: GMV3) -> f32:
+	facets fuel
+	return p3_lowest(g: a, s: sa, n: gm_v3_neg(n))+p3_lowest(g: b, s: sb, n:)
+
+fn p3_geo_test(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], best: P3GeoAxis, n: GMV3) -> P3GeoAxis:
+	facets fuel
+	if gm_v3_eq(a: n, b: gm_v3_zero()): return best
+	let gap=p3_geo_gap(a:, sa:, b:, sb:, n:)
+	if gap>best.gap: return P3GeoAxis(n:, gap:)
+	return best
+
+fn p3_geo_edge_count(g: P3Geometry, s: Slice[u32]) -> u32:
+	if p3_geo_tag(g)==1: return 1
+	return p3_convex_edges(g:, s:)
+
+fn p3_geo_edge(g: P3Geometry, s: Slice[u32], i: u32) -> P3ConvexPair:
+	if p3_geo_tag(g)==1: return p3_convex_core(centre: g.centre, axis: g.y, half: g.half.y)
+	return p3_sat_segment(g:, s:, e: p3_convex_edge(g:, s:, i:))
+
+@export_abi
+fn p3_separating_axis(fa: P3ConvexFrame, sa: Slice[u32], fb: P3ConvexFrame, sb: Slice[u32], first: GMV3) -> GMV3:
+	facets fuel
+	if fa.tag==4 or fb.tag==4: return first
+	let a=p3_geometry(fa)
+	let b=p3_geometry(fb)
+	var best=P3GeoAxis(n: first, gap: p3_geo_gap(a:, sa:, b:, sb:, n: first))
+	let ca=p3_geo_faces(frame: fa, s: sa)
+	let cb=p3_geo_faces(frame: fb, s: sb)
+	for i in 0..<ca:
+		let n=p3_convex_normal_at(g: a, s: sa, face: i)
+		best=p3_geo_test(a:, sa:, b:, sb:, best:, n:)
+	for j in 0..<cb:
+		let n=gm_v3_neg(p3_convex_normal_at(g: b, s: sb, face: j))
+		best=p3_geo_test(a:, sa:, b:, sb:, best:, n:)
+	let na=p3_geo_edge_count(g: a, s: sa)
+	let nb=p3_geo_edge_count(g: b, s: sb)
+	for i in 0..<na:
+		let u=p3_geo_edge(g: a, s: sa, i:)
+		for j in 0..<nb:
+			let v=p3_geo_edge(g: b, s: sb, i: j)
+			let n=gm_v3_unit(gm_cross(a: gm_v3_sub(a: u.b, b: u.a), b: gm_v3_sub(a: v.b, b: v.a)))
+			best=p3_geo_test(a:, sa:, b:, sb:, best:, n:)
+			best=p3_geo_test(a:, sa:, b:, sb:, best:, n: gm_v3_neg(n))
+			let pair=p3_convex_segments(a: u.a, b: u.b, c: v.a, d: v.b)
+			let axis=gm_v3_unit(gm_v3_sub(a: pair.b, b: pair.a))
+			best=p3_geo_test(a:, sa:, b:, sb:, best:, n: axis)
+	return best.n

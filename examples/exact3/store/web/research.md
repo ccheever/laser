@@ -855,3 +855,82 @@ Integrated maintenance cases also drive held jobs and cleaning.
 on all arms and Wasm, refusing five more mutations. New comparisons
 reuse the original page vectors. They do not add six to the joined
 case count.
+
+## Held native writes
+
+[observed] The recorder calls the private holder on a file layer
+that captures writes and flushes and can fail a selected operation.
+The traces check cancellation, continuation, before-root and
+after-root flushes, dirty spares and the visible slot. All 167 cases
+passed on the three builds and Wasm. The initial rootManifest edit
+matched two sites. After qualifying the intended site, all 23 changes
+were refused. The focused build verified 3,915 of 6,305 sites and
+passed 456 ordinary tests and 457 profiling tests.
+
+[observed] A second capture compares the reservation list, lengths,
+allocation high-water marks and unfinished copy credit, including
+a read limit shared across writes to different destinations. All
+114 traces passed on three arms and Wasm. All 21 changes were
+refused. The focused build verified 3,958 of 6,376 sites on each
+target and passed the same two Cargo suites.
+
+## Format 1 maintenance
+
+[observed] The first maintenance harness used the reserved K word
+out and failed LSR0002. The next run passed 193 of 204 traces.
+A constructed ready merge still had its initial header pending,
+and the recorder grouped freeze and merge space refusals together.
+Clearing the completed header in the fixture and recording which
+route refused corrected all eleven. All 204 traces passed on the
+three builds and Wasm. The 27 refused changes include taking a
+stale route, dropping the wrong retired file and skipping the
+file-number limit. The focused build verified 3,997 of 6,429 sites
+on each target. All 456 ordinary and 457 profiling tests passed.
+
+[observed] The first slice replay consumed an unwritten header on
+a zero-budget call, failing four of 252 cases. The original slice
+does no work in that case. Keeping the loan intact in the replay
+corrected all four. All 252 comparisons passed on the three builds
+and Wasm, rejecting 30 mutations. Forced partial writes, pending
+footers, one-block image loads, ties and overlapping deletes occur
+in these traces. The buffered bytes are compared through the
+integrated reader. These traces concentrate on budget, progress,
+winning keys and the visible cursor set.
+
+[observed] The freeze recorder observes the actual flush and write
+order for the log and manifest under short space and missing files.
+The publication recorder supplies the old slot to the real writer
+check. It compares all seven candidate descriptors, the positions
+of the other job, the counted and inherited delete streaks and the
+eight retirement slots. The reason recorder enables the reference
+observe_job method in the private harness. All 240 comparisons
+passed on the three builds and Wasm, rejecting 31 mutations.
+The combined scratch overlay verified 4,164 out of 6,644 sites
+on both targets with 2,480 residual. All 456 ordinary tests and
+457 profiling tests passed.
+
+## Job turns and part reads
+
+[observed] The first turn and cleaning replays used the reserved
+parameter fail (LSR0002 in tuprobe1 and clprobe1). Renaming it to
+faulted let both run. The combined 76 turn, 174 cleaning and 96
+chain comparisons passed on all three builds and Wasm. Of those,
+134 extend existing comparisons. All 41 mutations were refused,
+including an early block release and a lost retry. The combined
+build verified 4,221 of 6,706 sites on both targets.
+The scratch integration passed 456 ordinary cases and 457 profiling
+cases, including the dependent host.
+
+## Generated slot files
+
+[observed] All 1,000,000 seeded comparisons passed in
+scratch/geprobe1.log on 9d7587d8. A separate stream derived from
+two trial words keeps the prior format inputs stable. The generator
+includes the last slot with and without a list root, three frozen
+log shapes, empty and full table arrays, mixed identities, duplicate
+generations, short files, truncations and byte damage. Some damaged
+fields receive a fresh CRC so the semantic checks run. The generator
+uses the ordinary sound rule. The diagnostic alternatives are still
+covered by the fixed and integrated tests. This run covers native
+slot and layout parsing. It does not generate a million complete
+log recoveries, table traversals or compactions.

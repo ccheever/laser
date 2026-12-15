@@ -49,7 +49,8 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_host.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_damage.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_reader.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_equal.lsrk --json"
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_equal.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
     ],
     "generated": {
       "fh_edit_step": 1000000
@@ -60,7 +61,7 @@
       "fh_ledger_findings",
       "fh_guest_compare"
     ],
-    "tests": 106,
+    "tests": 107,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -94,11 +95,32 @@
       "damage": 2,
       "reader": 2,
       "equal": 1
-    }
+    },
+    "observed_vectors": 6
   },
   "rung3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured"
+    ],
+    "passed": 1069,
+    "exact-store-file-host": {
+      "passed": 1013,
+      "ignored": 118
+    },
+    "exact-store-sqlite": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "observed": {
+      "fh_edit_step": 4,
+      "fh_ledger_findings": 3,
+      "fh_guest_compare": 2
+    },
+    "tests_with_calls": 6,
+    "distinct_inputs": 6
   },
   "group": "probes",
   "sources": [

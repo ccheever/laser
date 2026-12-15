@@ -1,0 +1,176 @@
+// Inputs are an ordered sequence of authored sources. The collector keeps
+// the first occurrence of a name even if a later suffix differs.
+@export_abi
+pub fn web_assets_binding(tag, kind, id: u32) -> bool:
+	return kind==0 and (id==1 or id==83 or (id==42 and tag==12))
+
+fn web_images_bad_segment(name: Slice[u8]) -> bool:
+	var start: u32=0
+	for i in 0..<name.len:
+		if name[i]==47:
+			let size=i-start
+			if size==0 or (size==1 and name[start]==46) or (size==2 and name.eq_at(start,b"..")): return true
+			start=i+1
+	let n=name.len-start
+	return n==0 or (n==1 and name[start]==46) or (n==2 and name.eq_at(start,b".."))
+
+fn web_images_seen(text: Slice[u8], names: Slice[u32], count: u32, name: Slice[u8]) -> bool:
+	for j in 0..<count:
+		if names[j*2+1]==name.len and text.eq_at(names[j*2],name): return true
+	return false
+
+@export_abi
+pub fn web_assets_collect(text: Slice[u8], ends: Slice[u32], edit names: Slice[u32]) -> i64:
+	if base_validate(text)!=as_u64(text.len): return -2
+	var start: u32=0
+	var count: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return -3
+		let src=text.tail(start).take(end-start)
+		if base_validate(src)!=as_u64(src.len): return -2
+		let span=web_images_name(src)
+		let size=as_u32(span)
+		let pos=start+as_u32(span>>32)
+		start=end
+		let name=text.tail(pos).take(size)
+		if not web_images_local(name): continue
+		if web_images_seen(text:, names:, count:, name:): continue
+		if count>=names.len/2: return -1
+		names[count*2]=pos
+		names[count*2+1]=size
+		count+=1
+	if start!=text.len: return -3
+	return as_i64(count)
+
+fn web_images_inside(app, path: Slice[u8]) -> bool:
+	if app.len==0 or path.len<app.len or not path.eq_at(0,app): return false
+	return path.len==app.len or app[app.len-1]==47 or path[app.len]==47
+
+// Six words retain the complete host identity, including signed time bits.
+@export_abi
+pub fn web_assets_stamp(raw: Slice[u64], windows: bool, edit stamp: Slice[u64]) -> bool:
+	if raw.len!=6 or stamp.len<6 or raw[5]>1: return false
+	for i in 0..<6: stamp[i]=raw[i]
+	if windows:
+		stamp[2]=(raw[2]/10000000)-%11644473600
+		stamp[3]=(raw[2]%10000000)*100
+	return true
+
+fn web_images_same_stamp(a, b: Slice[u64]) -> bool:
+	if a.len!=6 or b.len!=6: return false
+	for i in 0..<6:
+		if a[i]!=b[i]: return false
+	return true
+
+// The caller lends a fresh job row per name. The serial and epoch are
+// separate from metadata, so stale completions cannot advance the read.
+// Operations 1 resolve, 2 stat, 3 read, 4 restat, 5 reuse, 6 accept,
+// 7 refuse, 8 cancel. Words 6..11 hold the first stamp.
+fn web_images_request(job: Slice[u64]) -> WebRequest:
+	return WebRequest(serial: job[0], epoch: job[1], operation: as_u32(job[2]), handle: as_u32(job[3]), payload: 0, capacity: 4294967295)
+
+@export_abi
+pub fn web_assets_begin(epoch: u64, handle: u32, name: Slice[u8], edit job: Slice[u64]) -> u32:
+	if job.len!=12 or epoch==0 or handle==0 or not web_images_local(name) or base_validate(name)!=as_u64(name.len): return 2
+	job[0]=(as_u64(handle)<<32)|1
+	job[1]=epoch
+	job[2]=1
+	job[3]=as_u64(handle)
+	job[4]=0
+	job[5]=0
+	if web_images_bad_segment(name):
+		job[2]=7
+		job[4]=1
+		return 5
+	return 3
+
+@export_abi
+pub fn web_assets_advance(serial, epoch: u64, handle, status: u32, bytes: u64, app, path: Slice[u8], stamp, prior: Slice[u64], known, emitted, emit: bool, edit job: Slice[u64]) -> u32:
+	if job.len!=12: return 2
+	let req=web_images_request(job)
+	let op=req.operation
+	let c=WebCompletion(serial:, epoch:, status:, handle:, count: as_u32(bytes), bytes:, payload: 0)
+	if op<1 or op>4 or c.serial!=req.serial or c.epoch!=req.epoch or c.handle!=req.handle or c.bytes>as_u64(req.capacity): return 2
+	if status==4:
+		job[2]=8
+		job[1]=0
+		return 4
+	var reason: u64=0
+	var next=op+1
+	if status!=0:
+		reason=4
+		if op==1: reason=2
+	else:
+		if op==1 and not web_images_inside(app:, path:): reason=3
+		if op==2:
+			if stamp.len!=6: return 2
+			for i in 0..<6: job[6+i]=stamp[i]
+			if known and (not emit or emitted) and web_images_same_stamp(a: stamp, b: prior): next=5
+		if op==3: job[5]=bytes
+		if op==4:
+			if stamp.len!=6: return 2
+			if not web_images_same_stamp(a: stamp, b: job.tail(6)): reason=5
+			next=6
+	job[0]+=1
+	if reason!=0:
+		job[2]=7
+		job[4]=reason
+		return 5
+	job[2]=as_u64(next)
+	if next>=5: return 0
+	return 3
+
+@export_abi
+pub fn web_assets_error(reason: u32, name, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len): return -2
+	if reason==0 or reason>5: return -3
+	var p: i64=0
+	if reason==2 or reason==4:
+		if reason==2: p=web_images_put(edit dst:, pos: p, data: b"Cannot open local asset ")
+		if reason==4: p=web_images_put(edit dst:, pos: p, data: b"Cannot read local asset ")
+		p=web_images_put(edit dst:, pos: p, data: name)
+		p=web_images_put(edit dst:, pos: p, data: b": ")
+		p=web_images_put(edit dst:, pos: p, data: detail)
+		if reason==2: return web_images_put(edit dst:, pos: p, data: b"; add it to the app or correct its source")
+		return web_images_put(edit dst:, pos: p, data: b"; restore its readable bytes")
+	p=web_images_put(edit dst:, pos: p, data: b"Local asset ")
+	p=web_images_put(edit dst:, pos: p, data: name)
+	if reason==1: return web_images_put(edit dst:, pos: p, data: b" needs a path without empty or dot segments")
+	if reason==3: return web_images_put(edit dst:, pos: p, data: b" escapes the app; put its bytes inside the app directory")
+	return web_images_put(edit dst:, pos: p, data: b" changed while reading it; save the asset and retry")
+
+@export_abi
+pub fn web_assets_reuse(present: bool, old, current: Slice[u64]) -> u32:
+	if not present: return 1
+	if not web_images_same_stamp(a: old, b: current): return 2
+	return 0
+
+@export_abi
+pub fn web_assets_installed(digest, before: Slice[u8]) -> bool:
+	return digest.len==64 and before.len==64 and digest.eq_at(0,before)
+
+@export_abi
+pub fn web_assets_commit(emit: bool, edit totals: Slice[u64], job: Slice[u64]) -> u32:
+	if job.len!=12 or totals.len!=2: return 2
+	if job[2]==5: return 0
+	if job[2]!=6 or job[5]>0xffffffffffffffff-totals[1] or totals[0]==0xffffffffffffffff: return 2
+	totals[0]+=1
+	totals[1]+=job[5]
+	if emit: return 1
+	return 0
+
+fn web_images_le(edit dst: Slice[u8], pos: i64, v: u64) -> i64:
+	if pos<0 or pos+8>as_i64(dst.len): return -1
+	for i in 0..<8: dst[as_u32(pos)+i]=as_u8(v>>(i*8))
+	return pos+8
+
+@export_abi
+pub fn web_assets_fingerprint(name: Slice[u8], len: u64, digest: Slice[u8], input: bool, edit dst: Slice[u8]) -> i64:
+	if input: return 0
+	if base_validate(name)!=as_u64(name.len) or base_validate(digest)!=as_u64(digest.len): return -2
+	var p=web_images_put(edit dst:, pos: 0, data: b"exact-static-asset\x00")
+	p=web_images_le(edit dst:, pos: p, v: as_u64(name.len))
+	p=web_images_put(edit dst:, pos: p, data: name)
+	p=web_images_le(edit dst:, pos: p, v: len)
+	return web_images_put(edit dst:, pos: p, data: digest)

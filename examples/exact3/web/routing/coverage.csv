@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/route_requests.rs,811,src,partial,1,transport.lsrk startup.lsrk gates.lsrk expressions.lsrk names.lsrk document.lsrk launch.lsrk bytes.lsrk,Plan traversal and control and mutation callbacks remain Rust
+web/src/route_requests_tests.rs,603,test,replayed,1,transport.lsrk startup.lsrk gates.lsrk expressions.lsrk names.lsrk document.lsrk launch.lsrk,10 active and 1 cold with linked K
+web/src/route_tests.rs,179,test,untouched,0,,3 linked cases passed and ignored Chrome comparison outstanding
+web/src/routes.rs,1377,src,partial,1,bytes.lsrk session.lsrk names.lsrk expressions.lsrk navigation.lsrk facts.lsrk href.lsrk publication.lsrk scripts.lsrk,Plan scans and sibling operations and publication assembly remain Rust
+web/src/routes_tests.rs,543,test,untouched,0,,17 linked cases include Rust source inspections and sibling-only behavior
+web/tests/route_requests.rs,753,test,replayed,1,document.lsrk transport.lsrk startup.lsrk session.lsrk,All 5 linked cases ran and the size budget failed on both implementations
+web/tests/routed_items.rs,89,test,replayed,1,session.lsrk navigation.lsrk facts.lsrk,3 ignored tests selected explicitly
+web/tests/support/route_walk.rs,654,test,untouched,0,,5 active cases include Rust-only seeded accounting and one ignored publication walk
+web/tests/support/routed_items-test.rs,3,test,replayed,1,session.lsrk navigation.lsrk facts.lsrk,Includes routed_items.rs and the same 3 cases

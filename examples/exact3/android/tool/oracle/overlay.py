@@ -33,7 +33,7 @@ def install(tree, work, root, src, original):
         extra=[]
         for item in re.finditer(r'(?ms)^(?:pub(?:\([^)]+\))? )?fn (\w+)\b.*?^}', Path('oracle/adapter',file+'.rs').read_text()):
             name=item.group(1)
-            if name in ['elf_result','dex_reason']:
+            if name in ['elf_result','dex_reason','launch_error']:
                 extra.append(item.group())
             else:
                 replace(file,name,item.group())
@@ -51,6 +51,6 @@ def install(tree, work, root, src, original):
 
 if __name__=='__main__':
     import subprocess
-    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'at'
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'android-tool'
     root=stage(Path(os.environ['RUST_TREE']).resolve(),work)
     subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1'],cwd=root,check=True)

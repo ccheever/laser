@@ -1,0 +1,27 @@
+fn cli_check_page_error(code, index: u32, name, raw, url, owner, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=cli_page_error(code:,index:,name:,raw:,url:,owner:,kind: b"Choice",variants: b"Red\x00blue\x00",edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	for i in 0..<expected.len:
+		if cli_page_error(code:,index:,name:,raw:,url:,owner:,kind: b"Choice",variants: b"Red\x00blue\x00",edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return true
+
+fn cli_page_error_bad(code: u32, name, raw, url, owner, kind, variants: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	return cli_page_error(code:,index: 0,name:,raw:,url:,owner:,kind:,variants:,edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_page_error_bad() -> bool:
+	facets no_gc, fuel
+	if not cli_page_error_bad(code: 0,name: b"",raw: b"",url: b"",owner: b"",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 6,name: b"",raw: b"",url: b"",owner: b"",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 18,name: b"",raw: b"",url: b"",owner: b"",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 20,name: b"",raw: b"",url: b"",owner: b"",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 1,name: b"\xff",raw: b"",url: b"",owner: b"",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 1,name: b"",raw: b"\xff",url: b"",owner: b"",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 1,name: b"",raw: b"",url: b"\xff",owner: b"",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 1,name: b"",raw: b"",url: b"",owner: b"\xff",kind: b"",variants: b""): return false
+	if not cli_page_error_bad(code: 1,name: b"",raw: b"",url: b"",owner: b"",kind: b"\xff",variants: b""): return false
+	if not cli_page_error_bad(code: 1,name: b"",raw: b"",url: b"",owner: b"",kind: b"",variants: b"\xff"): return false
+	return cli_page_error_bad(code: 13,name: b"",raw: b"",url: b"",owner: b"",kind: b"",variants: b"x")

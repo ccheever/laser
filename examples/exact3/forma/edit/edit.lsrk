@@ -1,0 +1,107 @@
+// Modes 0 and 1 are checked edits and undo. 2 and 3 are the importer's
+// single and grouped unchecked steps. 4..6 expose batch decisions to
+// the original private tests. A failed speculative batch never publishes.
+const FORMA_EDIT_RETRY: u32=4294967294
+
+fn forma_edit_batch(src, t, p, roles: Slice[u8], start, count, mode: u32, table: Arena[FormaPair], edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit words: Slice[u32], edit tmp: Slice[u8], edit buf: Slice[u8], edit scratch: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=start+count
+	for pass in 0..<2:
+		for i in start..<end:
+			let op=forma_edit_op(p:, i:)
+			if (pass==0)!=(op.tag==3): continue
+			let lo=doc.used
+			let e=forma_edit_step(src:, t:, p:, roles:, i:, table:, edit doc:, edit lines:, edit words:, edit tmp:, edit buf:, edit err:)
+			if e!=0: return e
+			if (count>1 or mode==4) and (op.tag==0 or (op.tag==1 and p.read_u32_le(op.when)==0)):
+				let s=buf.tail(lo).take(doc.used-lo)
+				if not forma_edit_check_line(s:, dial: op.tag==0, edit words:, edit tmp:, edit scratch:): return FORMA_EDIT_RETRY
+	return 0
+
+fn forma_edit_refused(n: u32, mode: u32, edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if n==FORMA_SHORT: return 2
+	if mode>=4: return 6
+	if n==FORMA_EDIT_RETRY: return 7
+	result[3]=as_u64(n)
+	return 1
+
+fn forma_edit_gate(p: Slice[u8], mode: u32, edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=p.read_u32_le(0)
+	for i in 0..<count:
+		let tag=p.read_u32_le(4+i*68)
+		if mode==1 and tag!=11: return forma_edit_fail(edit err:, message: b"an inverse is the restores an edit returned")
+		if mode!=1 and tag==11: return forma_edit_fail(edit err:, message: b"a restore is an inverse: undo applies it")
+	return 0
+
+// The caller can keep only the published prefix of each output. A new
+// call consumes the next segment and borrows the previous text as input.
+// The result extension holds inverse length and two provider requests.
+@export_abi
+pub fn forma_apply_all_with(src, p, roles: Slice[u8], start, mode: u32, single: bool, edit scan: Slice[u32], edit words: Slice[u32], edit tmp: Slice[u8], edit tape: Slice[u8], edit buf: Slice[u8], edit dst: Slice[u8], edit inverse: Slice[u8], edit err: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len<7 or p.len<4 or mode>6: return 4
+	let total=p.read_u32_le(0)
+	if start>total or total>(p.len-4)/68: return 4
+	for j in 0..<7: result[j]=0
+	result[0]=as_u64(start)
+	result[1]=as_u64(total-start)
+	if not forma_edit_packet_ok(p): return 4
+	if start==0:
+		let gate=forma_edit_gate(p:, mode:, edit err:)
+		if gate!=0: return forma_edit_refused(n: gate, mode:, edit result:)
+	if start==total and mode!=0 and mode!=4:
+		if mode>=5: return 6
+		let length=forma_add(edit dst:, pos: 0, s: src)
+		if length==FORMA_SHORT: return 2
+		result[2]=as_u64(length)
+		return 0
+	if start<total:
+		let error=forma_edit_validate(p:, op: forma_edit_op(p:, i: start), edit words:, edit tmp:, edit err:)
+		if error!=0: return forma_edit_refused(n: error, mode:, edit result:)
+	let parsed=forma_parse(src:, edit lines: scan, edit words:, edit tmp:, edit dst: tape)
+	if (parsed>>32)==2: return 2
+	if (parsed>>32)==3: return 4
+	if (parsed>>32)==1:
+		let bytes=forma_add(edit dst: err, pos: 0, s: tape.take(as_u32(parsed)))
+		return forma_edit_refused(n: bytes, mode:, edit result:)
+	let t=tape.take(as_u32(parsed))
+	var lines: Arena[FormaEditLine]=arena_new(0)
+	if not forma_edit_split(src:, edit lines:): return 2
+	var doc=forma_edit_state(src:, t:, edit lines:)
+	var table: Arena[FormaPair]=arena_new(0)
+	if not forma_edit_index(t:, p:, last: doc.last, total: total-start, edit table:): return 2
+	var count=forma_edit_run(t:, p:, roles:, start:, mode:, doc:, lines:, edit table:, edit words:, edit tmp:, edit err:)
+	if single and start<total: count=1
+	if count==FORMA_SHORT: return 2
+	if count==0 and (start<total or mode>=5): return 6
+	let error=forma_edit_batch(src:, t:, p:, roles:, start:, count:, mode:, table:, edit doc:, edit lines:, edit words:, edit tmp:, edit buf:, edit scratch: dst, edit err:)
+	if error!=0: return forma_edit_refused(n: error, mode:, edit result:)
+	let n=forma_edit_emit(src:, buf:, lines:, newline: doc.newline, edit dst:)
+	if n==FORMA_SHORT: return 2
+	if mode<=1:
+		var restored=FORMA_SHORT
+		if mode==1:
+			let op=forma_edit_op(p:, i: start)
+			restored=doc.last-op.remove+p.read_u32_le(op.lines)
+		let length=forma_edit_inverse(src:, after: dst.take(n), lines:, last: doc.last, restored:, edit dst: inverse)
+		if length==FORMA_SHORT: return 2
+		result[4]=as_u64(length)
+	if count!=0 and forma_edit_op(p:, i: start).tag==4: result[5]=1
+	if start+count==total and mode==0: result[6]=1
+	result[0]=as_u64(start+count)
+	result[1]=as_u64(total-start-count)
+	result[2]=as_u64(n)
+	return 0
+
+@export_abi
+pub fn forma_undo(src, p, roles: Slice[u8], start: u32, edit scan: Slice[u32], edit words: Slice[u32], edit tmp: Slice[u8], edit tape: Slice[u8], edit buf: Slice[u8], edit dst: Slice[u8], edit inverse: Slice[u8], edit err: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return forma_apply_all_with(src:, p:, roles:, start:, mode: 1, single: false, edit scan:, edit words:, edit tmp:, edit tape:, edit buf:, edit dst:, edit inverse:, edit err:, edit result:)
+
+@export_abi
+pub fn forma_edit_settle(left, right, a, b: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if forma_edit_equivalent(left:, right:, a:, b:): return 0
+	return forma_edit_fail(edit err:, message: b"the rename would change what a value folds to (a word it reads that is no token): rename it by hand")

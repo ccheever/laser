@@ -1,0 +1,17 @@
+// Keep a sticky error so later appends cannot publish a short prefix.
+fn web_events_put(edit dst: Slice[u8], edit pos: i64, s: Slice[u8]) -> bool:
+	facets fuel
+	if pos<0: return false
+	let start=as_u32(pos)
+	if s.len>dst.len-start:
+		pos=-1
+		return false
+	for i in 0..<s.len: dst[start+i]=s[i]
+	pos+=as_i64(s.len)
+	return true
+
+fn web_events_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s:)
+	return pos

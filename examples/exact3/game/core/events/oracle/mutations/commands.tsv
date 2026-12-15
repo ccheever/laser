@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-events/commands.lsrk	4	1	not gd_utf8(name)	true	refused	4	if not gd_utf8(name): return GC_EVENTS_BAD
-events/commands.lsrk	4	1	not	(removed)	refused	2	if not gd_utf8(name): return GC_EVENTS_BAD
-events/commands.lsrk	4	1	not gd_utf8(name)	false	refused	2	if not gd_utf8(name): return GC_EVENTS_BAD
-events/commands.lsrk	10	1	not gd_utf8(name)	false	refused	4	if not gd_utf8(name): return GC_EVENTS_BAD
-events/commands.lsrk	10	1	not	(removed)	refused	2	if not gd_utf8(name): return GC_EVENTS_BAD
-events/commands.lsrk	10	1	not gd_utf8(name)	true	refused	2	if not gd_utf8(name): return GC_EVENTS_BAD
-events/commands.lsrk	11	1	gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len)	true	refused	3	if gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len): return GC_EVENTS_BAD
-events/commands.lsrk	11	1	>	>=	refused	3	if gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len): return GC_EVENTS_BAD
-events/commands.lsrk	11	1	gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len)	false	refused	3	if gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len): return GC_EVENTS_BAD
-events/commands.lsrk	13	3	8	7	refused	3	dst[8]=0
-events/commands.lsrk	14	3	9	10	refused	4	let k=gc_events_word(edit dst:, at: 9, value: 5)
-events/commands.lsrk	15	2	+	-	refused	3	let h=gc_events_word(edit dst:, at: k, value: name.len+10)
-events/commands.lsrk	23	1	or	and	refused	2	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
-events/commands.lsrk	23	1	not gc_development_topic_reserved(topic) or not gd_utf8(name)	true	refused	3	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
-events/commands.lsrk	23	1	not	(removed)	refused	4	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
-events/commands.lsrk	23	1	false	true	refused	3	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
-events/commands.lsrk	23	1	not gc_development_topic_reserved(topic) or not gd_utf8(name)	false	refused	3	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
-events/commands.lsrk	23	1	not	(removed)	refused	4	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
-events/commands.lsrk	24	1	==	!=	refused	3	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
-events/commands.lsrk	24	1	and	or	refused	2	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
-events/commands.lsrk	24	2	-	+	refused	4	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
-events/commands.lsrk	24	3	10	9	refused	3	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
-events/commands.lsrk	40	2	+	-	refused	2	return 31+as_u64(name)+as_u64(payload)
-events/commands.lsrk	40	2	+	-	refused	3	return 31+as_u64(name)+as_u64(payload)
+events/commands.lsrk	4	1	not gd_utf8(name)	true	refused	1	if not gd_utf8(name): return GC_EVENTS_BAD
+events/commands.lsrk	4	1	not	(removed)	refused	1	if not gd_utf8(name): return GC_EVENTS_BAD
+events/commands.lsrk	4	1	not gd_utf8(name)	false	refused	1	if not gd_utf8(name): return GC_EVENTS_BAD
+events/commands.lsrk	10	1	not gd_utf8(name)	false	refused	1	if not gd_utf8(name): return GC_EVENTS_BAD
+events/commands.lsrk	10	1	not	(removed)	refused	1	if not gd_utf8(name): return GC_EVENTS_BAD
+events/commands.lsrk	10	1	not gd_utf8(name)	true	refused	1	if not gd_utf8(name): return GC_EVENTS_BAD
+events/commands.lsrk	11	1	gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len)	true	refused	0	if gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len): return GC_EVENTS_BAD
+events/commands.lsrk	11	1	>	>=	refused	1	if gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len): return GC_EVENTS_BAD
+events/commands.lsrk	11	1	gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len)	false	refused	1	if gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len): return GC_EVENTS_BAD
+events/commands.lsrk	13	3	8	7	refused	1	dst[8]=0
+events/commands.lsrk	14	3	9	10	refused	1	let k=gc_events_word(edit dst:, at: 9, value: 5)
+events/commands.lsrk	15	2	+	-	refused	1	let h=gc_events_word(edit dst:, at: k, value: name.len+10)
+events/commands.lsrk	23	1	or	and	refused	1	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
+events/commands.lsrk	23	1	not gc_development_topic_reserved(topic) or not gd_utf8(name)	true	refused	1	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
+events/commands.lsrk	23	1	not	(removed)	refused	1	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
+events/commands.lsrk	23	1	false	true	refused	0	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
+events/commands.lsrk	23	1	not gc_development_topic_reserved(topic) or not gd_utf8(name)	false	refused	1	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
+events/commands.lsrk	23	1	not	(removed)	refused	1	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
+events/commands.lsrk	24	1	==	!=	refused	1	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
+events/commands.lsrk	24	1	and	or	refused	0	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
+events/commands.lsrk	24	2	-	+	refused	1	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
+events/commands.lsrk	24	3	10	9	refused	1	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
+events/commands.lsrk	40	2	+	-	refused	1	return 31+as_u64(name)+as_u64(payload)
+events/commands.lsrk	40	2	+	-	refused	1	return 31+as_u64(name)+as_u64(payload)
 events/commands.lsrk	50	1	<	<=	refused	0	for i in 0..<n:
-events/commands.lsrk	52	1	true	false	refused	2	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
-events/commands.lsrk	52	1	not	(removed)	refused	3	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
-events/commands.lsrk	52	1	not gc_events_blob(src: topics, edit r:, text: true)	false	refused	3	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
-events/commands.lsrk	52	1	not gc_events_blob(src: topics, edit r:, text: true)	true	refused	3	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
-events/commands.lsrk	52	3	0	1	SURVIVED	3	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
-events/commands.lsrk	53	2	+	-	refused	3	let data=topics.tail(at+4)
-events/commands.lsrk	53	3	4	3	refused	3	let data=topics.tail(at+4)
-events/commands.lsrk	54	1	gc_input_development(topic: data.take(r.pos-at-4), name:)	true	refused	3	if gc_input_development(topic: data.take(r.pos-at-4), name:):
-events/commands.lsrk	54	1	gc_input_development(topic: data.take(r.pos-at-4), name:)	false	refused	4	if gc_input_development(topic: data.take(r.pos-at-4), name:):
-events/commands.lsrk	54	2	-	+	refused	4	if gc_input_development(topic: data.take(r.pos-at-4), name:):
-events/commands.lsrk	54	2	-	+	refused	2	if gc_input_development(topic: data.take(r.pos-at-4), name:):
-events/commands.lsrk	54	3	4	5	refused	3	if gc_input_development(topic: data.take(r.pos-at-4), name:):
-events/commands.lsrk	55	1	count>=indices.len	true	refused	4	if count>=indices.len: return GcBlockResult(status: 9, at:, length: 0)
-events/commands.lsrk	55	1	>=	>	refused	3	if count>=indices.len: return GcBlockResult(status: 9, at:, length: 0)
-events/commands.lsrk	55	1	count>=indices.len	false	refused	3	if count>=indices.len: return GcBlockResult(status: 9, at:, length: 0)
+events/commands.lsrk	52	1	true	false	refused	0	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
+events/commands.lsrk	52	1	not	(removed)	refused	1	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
+events/commands.lsrk	52	1	not gc_events_blob(src: topics, edit r:, text: true)	false	refused	1	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
+events/commands.lsrk	52	1	not gc_events_blob(src: topics, edit r:, text: true)	true	refused	0	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
+events/commands.lsrk	52	3	0	1	SURVIVED	1	if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
+events/commands.lsrk	53	2	+	-	refused	1	let data=topics.tail(at+4)
+events/commands.lsrk	53	3	4	3	refused	1	let data=topics.tail(at+4)
+events/commands.lsrk	54	1	gc_input_development(topic: data.take(r.pos-at-4), name:)	true	refused	1	if gc_input_development(topic: data.take(r.pos-at-4), name:):
+events/commands.lsrk	54	1	gc_input_development(topic: data.take(r.pos-at-4), name:)	false	refused	1	if gc_input_development(topic: data.take(r.pos-at-4), name:):
+events/commands.lsrk	54	2	-	+	refused	1	if gc_input_development(topic: data.take(r.pos-at-4), name:):
+events/commands.lsrk	54	2	-	+	refused	1	if gc_input_development(topic: data.take(r.pos-at-4), name:):
+events/commands.lsrk	54	3	4	5	refused	1	if gc_input_development(topic: data.take(r.pos-at-4), name:):
+events/commands.lsrk	55	1	count>=indices.len	true	refused	1	if count>=indices.len: return GcBlockResult(status: 9, at:, length: 0)
+events/commands.lsrk	55	1	>=	>	refused	1	if count>=indices.len: return GcBlockResult(status: 9, at:, length: 0)
+events/commands.lsrk	55	1	count>=indices.len	false	refused	1	if count>=indices.len: return GcBlockResult(status: 9, at:, length: 0)

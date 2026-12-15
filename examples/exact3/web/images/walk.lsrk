@@ -1,0 +1,316 @@
+// The solver keeps one visited key per code and scope, and separate keys
+// for action arguments, projected slots, resources, derives and regions.
+record WebImagesTask:
+	kind: u32
+	id: u32
+	arm: u32
+	scope: u32
+	index: u32
+	path: u32
+	transform: u32
+
+fn web_images_task(kind, id, arm, scope, index, path, transform: u32) -> WebImagesTask:
+	return WebImagesTask(kind:, id:, arm:, scope:, index:, path:, transform:)
+
+fn web_images_mark(edit seen: Arena[WebImagesTask], task: WebImagesTask) -> u32:
+	for i in 0..<seen.len:
+		let t=seen.at(i)
+		if task.kind==t.kind and task.id==t.id and task.arm==t.arm and task.scope==t.scope and task.index==t.index and task.path==t.path and task.transform==t.transform: return 0
+	if not seen.push(task): return 2
+	return 1
+
+fn web_images_code(edit queue: Arena[WebImagesTask], id, arm, scope, path, transform: u32) -> bool:
+	if id==0: return true
+	return queue.push(web_images_task(kind: 1, id:, arm:, scope:, index: 0, path:, transform:))
+
+fn web_images_carrier(rows: Slice[u8], region: u32) -> u32:
+	var found: u32=0
+	for i in 1..<rows.len/32:
+		if web_images_word(rows:, i:, col: 0)==7 and web_images_word(rows:, i:, col: 4)==region: found=i
+	return found
+
+fn web_images_region(rows: Slice[u8], arm, depth: u32) -> u32:
+	var current=arm
+	var n=depth
+	for hop in 0..<rows.len/32:
+		let a=web_images_lookup(rows:, kind: 11, id: current)
+		if a==0: return 0
+		let r=web_images_word(rows:, i: a, col: 2)
+		let carrier=web_images_carrier(rows:, region: r)
+		if carrier!=0:
+			current=web_images_word(rows:, i: carrier, col: 3)
+		else:
+			if n==0: return a
+			n-=1
+			current=web_images_word(rows:, i: a, col: 4)
+	return 0
+
+fn web_images_item(rows: Slice[u8], edit queue: Arena[WebImagesTask], edit seen: Arena[WebImagesTask], a: WebImagesAtom, arm, scope: u32) -> bool:
+	let r=web_images_region(rows:, arm:, depth: a.id)
+	if r==0: return true
+	let kind=web_images_word(rows:, i: r, col: 3)
+	if (a.kind==10 and kind!=2) or (a.kind==11 and kind!=1): return true
+	let id=web_images_word(rows:, i: r, col: 2)
+	let mark=web_images_mark(edit seen:, task: web_images_task(kind: 11, id:, arm: 0, scope:, index: 0, path: a.path, transform: a.transform))
+	if mark!=1: return mark==0
+	return web_images_code(edit queue:, id: web_images_word(rows:, i: r, col: 5), arm: web_images_word(rows:, i: r, col: 4), scope:, path: a.path, transform: a.transform)
+
+fn web_images_derive(rows: Slice[u8], edit queue: Arena[WebImagesTask], edit seen: Arena[WebImagesTask], a: WebImagesAtom, scope: u32) -> bool:
+	let d=web_images_lookup(rows:, kind: 2, id: a.id)
+	if d==0: return true
+	let def=web_images_word(rows:, i: d, col: 4)
+	var selected=scope
+	if def!=0:
+		let u=web_images_lookup(rows:, kind: 7, id: scope)
+		if web_images_word(rows:, i: u, col: 2)!=def: selected=0
+	let mark=web_images_mark(edit seen:, task: web_images_task(kind: 2, id: a.id, arm: 0, scope: selected, index: 0, path: a.path, transform: a.transform))
+	if mark!=1: return mark==0
+	if def==0: return web_images_code(edit queue:, id: web_images_word(rows:, i: d, col: 2), arm: web_images_word(rows:, i: d, col: 3), scope:, path: a.path, transform: a.transform)
+	let prop=web_images_word(rows:, i: d, col: 5)
+	for i in 1..<rows.len/32:
+		if web_images_word(rows:, i:, col: 0)!=8 or web_images_word(rows:, i:, col: 2)!=prop: continue
+		let uid=web_images_word(rows:, i:, col: 1)
+		if selected!=0 and uid!=selected: continue
+		let u=web_images_lookup(rows:, kind: 7, id: uid)
+		if web_images_word(rows:, i: u, col: 2)!=def: continue
+		if not web_images_code(edit queue:, id: web_images_word(rows:, i:, col: 3), arm: web_images_word(rows:, i: u, col: 3), scope: 0, path: a.path, transform: a.transform): return false
+	return true
+
+fn web_images_parameters(rows: Slice[u8], edit queue: Arena[WebImagesTask], edit seen: Arena[WebImagesTask], action: u32, a: WebImagesAtom) -> bool:
+	facets fuel
+	var pending: Arena[WebImagesTask]=arena_new(0)
+	if not pending.push(web_images_task(kind: 9, id: action, arm: 0, scope: 0, index: a.id, path: a.path, transform: a.transform)): return false
+	while pending.len>0:
+		let task=pending.at(pending.len-1)
+		pending.pop()
+		let mark=web_images_mark(edit seen:, task:)
+		if mark==2: return false
+		if mark==0: continue
+		for i in 1..<rows.len/32:
+			let tag=web_images_word(rows:, i:, col: 0)
+			if web_images_word(rows:, i:, col: 1)!=task.id: continue
+			let arg=web_images_word(rows:, i:, col: 2)
+			if tag==6 and arg==task.index:
+				if not web_images_code(edit queue:, id: web_images_word(rows:, i:, col: 3), arm: web_images_word(rows:, i:, col: 4), scope: task.scope, path: a.path, transform: a.transform): return false
+			if tag!=9: continue
+			let n=web_images_word(rows:, i:, col: 3)
+			let prop=web_images_word(rows:, i:, col: 4)
+			if task.index<n:
+				let u=web_images_lookup(rows:, kind: 7, id: arg)
+				let arm=web_images_word(rows:, i: u, col: 3)
+				for j in i+1..<rows.len/32:
+					if web_images_word(rows:, i: j, col: 0)!=10 or web_images_word(rows:, i: j, col: 1)!=i or web_images_word(rows:, i: j, col: 2)!=task.index: continue
+					if not web_images_code(edit queue:, id: web_images_word(rows:, i: j, col: 3), arm:, scope: 0, path: a.path, transform: a.transform): return false
+			else:
+				if prop!=0 and not pending.push(web_images_task(kind: 9, id: prop-1, arm: 0, scope: arg, index: task.index-n, path: a.path, transform: a.transform)): return false
+	return true
+
+fn web_images_writer(rows: Slice[u8], action, slot: u32) -> bool:
+	let id=web_images_word(rows:, i: action, col: 1)
+	let code=web_images_word(rows:, i: action, col: 2)
+	if code>=rows.len/32: return false
+	if web_images_word(rows:, i: action, col: 3)!=0:
+		for i in 1..<rows.len/32:
+			if web_images_word(rows:, i:, col: 0)==5 and web_images_word(rows:, i:, col: 1)==id and web_images_word(rows:, i:, col: 2)==slot: return true
+	else:
+		let n=web_images_word(rows:, i: code, col: 1)
+		if n>=rows.len/32-code: return false
+		for j in 0..<n:
+			let i=code+j+1
+			if web_images_word(rows:, i:, col: 1)==34 and web_images_word(rows:, i:, col: 3)==slot: return true
+	return false
+
+fn web_images_slot(rows, text: Slice[u8], edit atoms: Arena[WebImagesAtom], edit queue: Arena[WebImagesTask], edit seen: Arena[WebImagesTask], edit writers: Arena[WebImagesTask], a: WebImagesAtom) -> bool:
+	facets fuel
+	let mark=web_images_mark(edit seen:, task: web_images_task(kind: 3, id: a.id, arm: 0, scope: 0, index: 0, path: a.path, transform: a.transform))
+	if mark!=1: return mark==0
+	let s=web_images_lookup(rows:, kind: 3, id: a.id)
+	let arm=web_images_word(rows:, i: s, col: 3)
+	if not web_images_code(edit queue:, id: web_images_word(rows:, i: s, col: 2), arm:, scope: 0, path: a.path, transform: a.transform): return false
+	for i in 1..<rows.len/32:
+		if web_images_word(rows:, i:, col: 0)!=4 or not web_images_writer(rows:, action: i, slot: a.id): continue
+		let code=web_images_word(rows:, i:, col: 2)
+		let flow=web_images_analyze(rows:, text:, code:, slot: a.id, edit atoms:)
+		let written=web_images_apply(edit atoms:, f: flow, path: a.path, transform: a.transform)
+		if written.head==WEB_IMAGES_FAILED: return false
+		var j=written.head
+		while j!=0:
+			let t=atoms.at(j)
+			if t.kind==9 and not web_images_parameters(rows:, edit queue:, edit seen:, action: web_images_word(rows:, i:, col: 1), a: t): return false
+			j=t.link
+		if not writers.push(web_images_task(kind: 4, id: written.head, arm:, scope: 0, index: 0, path: 0, transform: 0)): return false
+	return true
+
+fn web_images_output(text: Slice[u8], start, len, transform: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	if start>text.len or len>text.len-start: return -3
+	if pos<0 or pos>as_i64(dst.len) or dst.len-as_u32(pos)<4: return -1
+	let s=text.tail(start).take(len)
+	let at=as_u32(pos)
+	var n: i64=0
+	if transform==0:
+		n=web_images_put(edit dst: dst.tail_mut(at+4), pos: 0, data: s)
+	else:
+		n=base_case(s:, upper: transform==2, edit dst: dst.tail_mut(at+4))
+	if n<0: return n
+	if not web_images_literal(dst.tail(at+4).take(as_u32(n))): return pos
+	for j in 0..<4: dst[at+j]=as_u8(as_u32(n)>>(j*8))
+	return pos+4+n
+
+fn web_images_value_path(rows: Slice[u8], atoms: Arena[WebImagesAtom], field, path: u32) -> bool:
+	facets fuel
+	if path==0: return true
+	var chain: FixedArray[u32,64]=fixed_new()
+	var n: u32=0
+	var i=field
+	while i!=0:
+		if n==64 or i>=rows.len/32: return false
+		chain[n]=web_images_word(rows:, i:, col: 2)
+		i=web_images_word(rows:, i:, col: 1)
+		n+=1
+	let p=atoms.at(path)
+	if p.size>n: return false
+	var j=path
+	n-=p.size
+	while j!=0:
+		let k=atoms.at(j)
+		if k.id!=chain[n]: return false
+		n+=1
+		j=k.link
+	return true
+
+fn web_images_resource(rows, text: Slice[u8], atoms: Arena[WebImagesAtom], edit seen: Arena[WebImagesTask], a: WebImagesAtom, pos: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var id=a.id
+	var p=pos
+	while true:
+		let mark=web_images_mark(edit seen:, task: web_images_task(kind: 12, id:, arm: 0, scope: 0, index: 0, path: a.path, transform: a.transform))
+		if mark==2: return -1
+		if mark==0: break
+		let item=web_images_lookup(rows:, kind: 12, id:)
+		if item==0: break
+		for i in 1..<rows.len/32:
+			if web_images_word(rows:, i:, col: 0)!=13 or web_images_word(rows:, i:, col: 1)!=id: continue
+			if not web_images_value_path(rows:, atoms:, field: web_images_word(rows:, i:, col: 4), path: a.path): continue
+			p=web_images_output(text:, start: web_images_word(rows:, i:, col: 2), len: web_images_word(rows:, i:, col: 3), transform: a.transform, pos: p, edit dst:)
+			if p<0: return p
+		let next=web_images_word(rows:, i: item, col: 2)
+		if next==0: break
+		id=next-1
+	return p
+
+fn web_images_reverse(edit dst: Slice[u8], start, end: u32) -> bool:
+	for i in 0..<(end-start)/2:
+		let b=dst[start+i]
+		dst[start+i]=dst[end-1-i]
+		dst[end-1-i]=b
+	return true
+
+// The Rust set orders literal bytes after any case mapping. Insert only
+// into the current flow's output, leaving earlier flows in discovery order.
+fn web_images_order_string(edit dst: Slice[u8], start, added, end: u32) -> i64:
+	facets fuel
+	var i=start
+	while i<added:
+		let n=dst.read_u32_le(i)
+		let order=base_compare(a: dst.tail(i+4).take(n), b: dst.tail(added+4).take(end-added-4))
+		if order==0: return as_i64(added)
+		if order>0:
+			let before=web_images_reverse(edit dst:, start: i, end: added)
+			let after=web_images_reverse(edit dst:, start: added, end:)
+			let both=web_images_reverse(edit dst:, start: i, end:)
+			break
+		i+=4+n
+	return as_i64(end)
+
+fn web_images_priority(kind: u32) -> u32:
+	if kind==7: return 5
+	if kind==11: return 10
+	return kind
+
+fn web_images_before(atoms: Arena[WebImagesAtom], a, b: WebImagesAtom) -> bool:
+	facets fuel
+	let x=web_images_priority(a.kind)
+	let y=web_images_priority(b.kind)
+	if x!=y: return x<y
+	if a.id!=b.id: return a.id<b.id
+	if a.kind!=b.kind: return a.kind==11
+	var i=a.path
+	var j=b.path
+	let first=atoms.at(i)
+	let second=atoms.at(j)
+	var less=first.size<second.size
+	while i!=j:
+		let left=atoms.at(i)
+		let right=atoms.at(j)
+		if left.size==right.size and left.id!=right.id: less=left.id<right.id
+		if left.size>=right.size: i=left.link
+		if right.size>=left.size: j=right.link
+	if a.path!=b.path: return less
+	return a.transform<b.transform
+
+fn web_images_sorted(atoms: Arena[WebImagesAtom], head: u32, edit keys: Arena[u32]) -> bool:
+	facets fuel
+	var i=head
+	while i!=0:
+		let a=atoms.at(i)
+		var j=keys.len
+		if not keys.push(i): return false
+		while j>0:
+			let prev=keys.at(j-1)
+			if not web_images_before(atoms:, a:, b: atoms.at(prev)): break
+			keys[j]=prev
+			j-=1
+		keys[j]=i
+		i=a.link
+	return true
+
+fn web_images_follow(rows, text: Slice[u8], edit atoms: Arena[WebImagesAtom], edit queue: Arena[WebImagesTask], edit seen: Arena[WebImagesTask], edit writers: Arena[WebImagesTask], task: WebImagesTask, pos: i64, edit dst: Slice[u8]) -> i64:
+	var keys: Arena[u32]=arena_new(0)
+	if not web_images_sorted(atoms:, head: task.id, edit keys:): return -1
+	var p=pos
+	for i in 0..<keys.len:
+		let a=atoms.at(keys.at(i))
+		if a.kind==2:
+			let end=web_images_output(text:, start: a.id, len: a.size, transform: a.transform, pos: p, edit dst:)
+			if end<0: return end
+			if end>p: p=web_images_order_string(edit dst:, start: as_u32(pos), added: as_u32(p), end: as_u32(end))
+		if a.kind==7 and not web_images_derive(rows:, edit queue:, edit seen:, a:, scope: task.scope): return -1
+		if a.kind==6 and not web_images_slot(rows:, text:, edit atoms:, edit queue:, edit seen:, edit writers:, a:): return -1
+		if a.kind==8:
+			p=web_images_resource(rows:, text:, atoms:, edit seen:, a:, pos: p, edit dst:)
+			if p<0: return p
+		if a.kind>=10 and not web_images_item(rows:, edit queue:, edit seen:, a:, arm: task.arm, scope: task.scope): return -1
+	return p
+
+@export_abi
+pub fn web_assets_walk(rows, text: Slice[u8], direct: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len<32 or rows.len%32!=0: return -3
+	if base_validate(text)!=as_u64(text.len): return -2
+	var atoms: Arena[WebImagesAtom]=arena_new(0)
+	var queue: Arena[WebImagesTask]=arena_new(0)
+	var seen: Arena[WebImagesTask]=arena_new(0)
+	var writers: Arena[WebImagesTask]=arena_new(0)
+	if not atoms.push(web_images_atom(kind: 0, id: 0, size: 0)): return -1
+	for i in 1..<rows.len/32:
+		if web_images_word(rows:, i:, col: 0)!=1: continue
+		if not web_images_code(edit queue:, id: web_images_word(rows:, i:, col: 1), arm: web_images_word(rows:, i:, col: 2), scope: 0, path: 0, transform: 0): return -1
+	var pos: i64=0
+	while queue.len>0:
+		let task=queue.at(queue.len-1)
+		queue.pop()
+		let mark=web_images_mark(edit seen:, task:)
+		if mark==2: return -1
+		if mark==0: continue
+		if task.id>=rows.len/32 or web_images_word(rows:, i: task.id, col: 0)!=15: return -3
+		let body=web_images_analyze(rows:, text:, code: task.id, slot: WEB_IMAGES_FAILED, edit atoms:)
+		let f=web_images_apply(edit atoms:, f: body, path: task.path, transform: task.transform)
+		if f.head==WEB_IMAGES_FAILED: return -1
+		if not writers.push(web_images_task(kind: 4, id: f.head, arm: task.arm, scope: task.scope, index: 0, path: 0, transform: 0)): return -1
+		while writers.len>0:
+			let pending=writers.at(writers.len-1)
+			writers.pop()
+			pos=web_images_follow(rows:, text:, edit atoms:, edit queue:, edit seen:, edit writers:, task: pending, pos:, edit dst:)
+			if pos<0: return pos
+			if direct: return pos
+	return pos

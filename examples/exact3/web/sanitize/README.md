@@ -44,10 +44,69 @@ word. Custom schemes use concatenated bytes and u32 exclusive ends.
 The first two entry points take `raw` and `edit dst`. The SVG attribute
 entry takes `attr` and `value`. All four inputs are byte slices.
 
-Run `RUST_TREE=/path/to/exact3 ./check.sh` with the port environment.
-The baseline workload is inline script escaping of mixed text and raw
-text delimiters with owned output. Compare elapsed time in alternating
-pairs and count allocated bytes. This is a baseline only.
+The caller supplies `u32`-sized slices. Depth is tested only for
+zero, so the adapter maps larger depths to the largest nonzero u32.
+The direct fragment wrapper returns −10 on a missing or repeated hook.
+`web_sanitize_hook_error` supplies the exact message. Each table is
+available as ordered ASCII CSV from `web_sanitize_table` for indices
+0 through 2 in declaration order. URL errors with a payload use the
+same byte buffer as the other contract type results.
 
-The script slice uses base snapshot 006 for UTF-8. Its Rust oracle is
-12 lines, benchmark 78 and adapter 29. None count toward the port.
+## Reproduce
+
+Source the port environment, set `RUST_TREE` to the pinned checkout
+and run `./check.sh`. Cargo runs offline and locked. The script stages
+the shared declarations, builds and verifies the native and wasm32
+graphs with Lean, relinks the Rust oracle, replays its bytes and
+checks the adapter on generated inputs. It also runs the mutations,
+the whole web package, exact-session-verify and exact-session-web
+with K linked. The result
+is [evidence.json](evidence.json). Any failed package leaves a nonzero
+exit status even if stock Rust fails the same tests.
+
+| Command | Scope |
+|---|---|
+| `./check.sh k` | Lean, three-arm replay, Wasm and targeted mutations without the Rust checkout |
+| `./check.sh assigned` | Run the three assigned suites, both complete dependent packages and stock failure controls |
+| `./check.sh vectors` | Add the Rust oracle, generated comparison, adapter bypass and sampled kmutate |
+| `./check.sh audit` | Run the full K mutation sweep with the committed vectors |
+| `./check.sh bench` | Print alternating raw pairs for mixed inline script escaping and owned output, including allocation counts |
+| `./check.sh capture` | Refresh actual test requests in an instrumented Rust workspace copy, returning the original test exit status |
+| `./check.sh harvest` | Refresh the Rust answers for these requests and the extra boundary and seeded inputs |
+
+The test copy changes only the sanitizer and the build link search
+path. Rust owns the enclosing publisher, test fixtures and system
+operations. The adapter packs scheme inputs, translates tags and owns
+the returned String allocation. The four constant definitions come
+from invoking K at build time. All functions use K at run time.
+
+Base snapshot 006 is under vendor/base. The contract types declarations
+and URL module are under vendor/contract. Sibling imports use the
+original file names. Neither dependency is counted as sanitizer code.
+The unmodified tests remain in the Rust tree. The oracle parses the
+private attribute list and compiles the original private wrapper and
+its events helper verbatim. It calls every public operation on the
+linked crate. The trace format is documented by oracle/trace.rs and
+oracle/vectors.py. The replay compares status and bytes, including
+the refusal payload and order of each rendered list.
+
+## Test scaffolding
+
+The Rust oracle and benchmark total 727 lines. The Rust adapter adds
+262 lines including constant extraction and binding imports. The K
+replay is 119 lines before generating batches. The Wasm runner is 24
+lines of JavaScript. Python orchestration uses 682 lines and the shell
+entry point uses eight. None counts toward the port. The production
+module builds from K and committed data alone. The scripts use the
+web lead's Linux socket restrictions and temporary-directory setup,
+log reader and failure comparison helpers.
+
+`./check.sh native` rebuilds the two targets, regenerates and checks the
+oracle rows and runs the generated input and adapter checks alone.
+`./check.sh` preserves package failures in [oracle/failures](oracle/failures)
+and repeats failing cases against a clean copy of the Rust checkout.
+Stock results never override the original exits. The Linux runner
+disables Internet sockets including loopback. Several upstream browser
+and session tests require them. Both session packages use the Cargo
+target directory for temporary IPC paths because the broker appends
+a digest, process ID and timestamp to the socket name.
