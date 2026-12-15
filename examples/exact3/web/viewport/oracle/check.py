@@ -1,4 +1,4 @@
-import json, os, platform, random, re, shlex, shutil, statistics, subprocess, sys
+import hashlib, json, os, platform, random, re, shlex, shutil, statistics, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -61,7 +61,14 @@ def field_tests():
 
 def main():
     global stage
-    if mode=='harvest': return fields()
+    if mode not in ['k','check','bench','vectors','harvest','mutations']:
+        raise SystemExit('usage: ./check.sh [k|bench|vectors|harvest|mutations]')
+    from mutate import sweep
+    if mode=='mutations':
+        counts=sweep(work)
+        print(counts)
+        assert set(counts)=={'refused'}
+        return
     for path in Path('vendor/base').glob('*.lsrk'):
         snap=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
         assert path.read_bytes()==(snap/path.name).read_bytes()
@@ -70,7 +77,11 @@ def main():
     for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('../sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
         shutil.copy(path,work)
     src=work/'viewport.lsrk'
-    body='\n'.join(p.read_text() for p in [Path('common.lsrk')]+sorted(set(Path('.').glob('*.lsrk'))-{Path('common.lsrk')}))
+    paths=Path('order').read_text().splitlines()
+    assert sorted(paths)==sorted(p.name for p in Path('.').glob('*.lsrk'))
+    body='\n'.join(Path(p).read_text() for p in paths)
+    stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
+    stage['base']=snap.name
     src.write_text(body)
     for target in ['native64','wasm32']:
         r=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
@@ -80,20 +91,50 @@ def main():
     run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libviewport.a')
     run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'viewport.wasm')
     stage=report['rung2']=dict(commands=[])
-    if mode!='k': fields()
+    from harvest import extra
+    if mode!='k':
+        fields()
+        data=extra(Path(env['RUST_TREE']),work,run)
+        if mode=='harvest': Path('oracle/boundaries.jsonl').write_text(data)
+        assert data==Path('oracle/boundaries.jsonl').read_text()
     if mode=='bench': return
     test=work/'replay.lsrk'
     from replay import cases
-    rows=[json.loads(x) for x in Path('oracle/vectors.jsonl').read_text().splitlines()]
+    if mode=='harvest':
+        from integration import capture
+        from harvest import select
+        result=capture(work)
+        if result['failed_tests']!=['viewport_bytes_and_seeded_growth'] and result['failed']: raise RuntimeError(result)
+        Path('oracle/vectors.jsonl').write_text(select(work/'capture.jsonl'))
+        return
+    rows=[json.loads(x) for name in ('vectors','boundaries') for x in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
     stage['vectors']=len(rows)
-    test.write_text(body+'\n'+field_tests()+cases(rows,literal))
+    stage['refusals']=sum('Err' in r[-1] for r in rows)
+    private=Path('oracle/private.lsrk').read_text()
+    test.write_text(body+'\n'+field_tests()+private+'\n'+cases(rows,literal))
     r=json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--json'))
     print(r,flush=True)
     assert r['ok'] and r['arms']==['native-o3','native-asan-ubsan','pilot']
+    assert r['passed']==len(rows)+1+private.count('pub fn test_')
     stage.update(passed=r['passed'],arms=r['arms'])
-    test.write_text(test.read_text().replace('b"verticalViewportSegments"): return 5','b"verticalViewportSegments"): return 4',1))
-    assert json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--json',reject=True))['failed']
-    stage['refused']=['vertical field tag']
+    stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'viewport.wasm'))
+    if mode=='k': return
+    from driver import native
+    stage['bypass']=native(work,run,rows)
+    if mode=='vectors': return
+    from integration import stock,capture,integrated,ignored
+    stage['stock']=stock(work)
+    stage['capture']=capture(work)
+    if not stage['capture']['identical']: report['failures'].append('capture differs from committed vectors')
+    counts=sweep(work)
+    stage['mutations']=json.loads((work/'faults.json').read_text())
+    if set(counts)!={'refused'}: report['failures'].append('surviving mutation or timeout')
+    stage=report['rung3']=integrated(work)
+    stage['control']=ignored(work)
+    for key,v in stage.items():
+        if v.get('exit') or (key!='observed' and not v.get('passed')): report['failures'].append(key)
+    if not stage['observed']: report['failures'].append('no K calls')
+    if report['failures']: raise RuntimeError(', '.join(report['failures']))
 
 try:
     main()
@@ -101,4 +142,4 @@ except Exception as e:
     report['failures'].append(str(e))
     raise
 finally:
-    if mode=='check': Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ('check','vectors'): Path('evidence.json' if mode=='check' else work/'vectors.json').write_text(json.dumps(report,indent=2)+'\n')

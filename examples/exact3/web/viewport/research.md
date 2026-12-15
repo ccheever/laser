@@ -63,3 +63,19 @@ retries on capacity. This has no integrated timing or memory comparison.
 [inferred] The sampled order differs from Field::ALL for motion and
 scheme. Keep distinct order functions and the comparison against the
 publisher. No compiler change proposed.
+
+## Pointer presentation
+
+[observed] K selects subscriptions and declarations, checks read opcodes,
+walks nested arms, combines visibility masks and schedules reverse derive
+baking. The scratch bridge still uses the core evaluator, style bridge,
+Rust sets, plan patching and instruction assembler. Private tests exercise
+the reusable root arena, nested hide masks, stateful arm refusal and derive
+reference accounting. The first mutation pass missed eight of 24 edits.
+Adding the extracted field and region fragments and running private owner
+tests on Wasm rejected all 24 in the second pass. The sample is bounded.
+
+[inferred] Avoid recursive calls by carrying arm and propagation state in
+an explicit pending arena. Iterating all nodes on each arm is a performance
+risk. The current field benchmark gives no parity evidence for pointer
+lowering. Retain the indexed Rust plan. No new language form proposed.

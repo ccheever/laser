@@ -71,7 +71,7 @@ fn web_viewport_variant(edit dst: Slice[u8], start: i64, site, i: u32, value: Sl
 	p=web_viewport_put(edit dst:,p:,s: b"}")
 	return p
 
-fn web_viewport_pointer_emit(op, flags, id: u32, source, extra: Slice[u8], meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn web_viewport_pointer_emit(op, flags, id: u32, source, extra: Slice[u8], meta: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if op==19: return web_viewport_subscriber(edit dst:,flags:)
 	var p: i64=0

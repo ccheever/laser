@@ -169,7 +169,7 @@ fn web_viewport_preserve(source, retire, anchor: Slice[u8], flags: u32, edit dst
 	p=web_viewport_put(edit dst:,p:,s: source.tail(as_u32(at)))
 	return p
 
-fn web_viewport_list_emit(op, flags, id: u32, source, extra: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn web_viewport_list_emit(op, flags, id: u32, source, extra: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var p: i64=0
 	if op==0: return web_viewport_adopt(flags:,edit dst:)

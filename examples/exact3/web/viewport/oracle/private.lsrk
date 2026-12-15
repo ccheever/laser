@@ -1,0 +1,104 @@
+pub fn test_web_viewport_calls() -> bool:
+	facets fuel
+	var tags: FixedArray[u8,3]=fixed_new()
+	tags[0]=3
+	tags[1]=2
+	if web_viewport_enabled(platforms: true,regions: tags.as_slice()): return false
+	tags[2]=1
+	if web_viewport_enabled(platforms: false,regions: tags.as_slice()): return false
+	if not web_viewport_enabled(platforms: true,regions: tags.as_slice()): return false
+	if web_viewport_retained(platforms: true,each: true,window: true): return false
+	if web_viewport_retained(platforms: false,each: true,window: false): return false
+	var m: FixedArray[u32,3]=fixed_new()
+	m[0]=2
+	m[1]=3
+	m[2]=2
+	if web_viewport_restore(names: m.as_slice(),name: 2)!=2: return false
+	if web_viewport_restore(names: m.as_slice(),name: 1)!=-1: return false
+	var status: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,42]=fixed_new()
+	if web_viewport_emit(op: 7,flags: 0,id: 0,source: b"",extra: b"",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())!=42: return false
+	if web_viewport_emit(op: 6,flags: 0,id: 0,source: b"",extra: b"",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())!=-1: return false
+	if web_viewport_emit(op: 22,flags: 0,id: 0,source: b"",extra: b"",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_viewport_emit(op: 0,flags: 0,id: 0,source: b"\xff",extra: b"",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if web_viewport_emit(op: 0,flags: 0,id: 0,source: b"",extra: b"\xff",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	return web_viewport_count(1023)==9
+
+pub fn test_web_viewport_pointer_admission() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,2]=fixed_new()
+	fields[1]=8
+	if web_viewport_declared(flags: 3,fields: fields.as_slice(),evaluate: true)!=1: return false
+	if web_viewport_declared(flags: 7,fields: fields.as_slice(),evaluate: true)!=-1: return false
+	if web_viewport_declared(flags: 1,fields: fields.as_slice(),evaluate: false)!=-1: return false
+	fields[0]=10
+	if web_viewport_declared(flags: 3,fields: fields.as_slice(),evaluate: true)!=-1: return false
+	if web_viewport_declared(flags: 3,fields: fields.as_slice(),evaluate: false)!=1: return false
+	fields[0]=2
+	var code: FixedArray[u32,4]=fixed_new()
+	code[0]=1
+	code[2]=2
+	code[3]=1
+	if not web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b""): return false
+	code[3]=0
+	if web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b""): return false
+	code[0]=3
+	code[2]=0
+	if web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b""): return false
+	if not web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b"\x01"): return false
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[1]=4
+	keys[2]=8
+	return web_viewport_membership(rows: keys.as_slice(),key: 8) and not web_viewport_membership(rows: keys.as_slice(),key: 6)
+
+pub fn test_web_viewport_nested_arms() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,9]=fixed_new()
+	var regions: FixedArray[u32,12]=fixed_new()
+	var owners: FixedArray[u32,4]=fixed_new()
+	var hidden: FixedArray[u32,3]=fixed_new()
+	var mount: FixedArray[u32,2]=fixed_new()
+	nodes[0]=1
+	nodes[3]=3
+	nodes[6]=4
+	regions[3]=2
+	regions[4]=2
+	regions[5]=5
+	regions[6]=2
+	regions[8]=2
+	regions[9]=2
+	regions[10]=2
+	regions[11]=2
+	if web_viewport_lower(nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())!=0: return false
+	if mount[0]!=2 or mount[1]!=2 or hidden[0]!=2 or hidden[1]!=5 or hidden[2]!=7: return false
+	owners[2]=1
+	if web_viewport_lower(nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())!=0: return false
+	return mount[0]==0 and mount[1]==0 and hidden[2]==0
+
+pub fn test_web_viewport_reverse_bake() -> bool:
+	facets fuel
+	var offsets: FixedArray[u32,4]=fixed_new()
+	var refs: FixedArray[u32,2]=fixed_new()
+	var uses: FixedArray[u32,3]=fixed_new()
+	var bake: FixedArray[u8,3]=fixed_new()
+	offsets[2]=1
+	offsets[3]=2
+	refs[1]=1
+	uses[0]=2
+	uses[1]=1
+	let result=web_viewport_bake(available: b"\x01\x01\x01",offsets: offsets.as_slice(),refs: refs.as_slice(),edit uses: uses.as_mut_slice(),edit bake: bake.as_mut_slice())
+	return result==0 and bake[0]==0 and bake[1]==1 and bake[2]==1 and uses[0]==1
+
+pub fn test_web_viewport_page_shape() -> bool:
+	facets fuel
+	var m: FixedArray[u32,9]=fixed_new()
+	m[0]=1
+	m[5]=10
+	m[6]=3
+	m[8]=8
+	var dst: FixedArray[u8,256]=fixed_new()
+	var status: FixedArray[u32,1]=fixed_new()
+	let n=web_viewport_emit(op: 16,flags: 0,id: 1,source: b"platform",extra: b"",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n<=0 or status[0]!=0: return false
+	let rejected=web_viewport_emit(op: 15,flags: 128,id: 1,source: b"platform",extra: b"",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return rejected>0 and status[0]==5

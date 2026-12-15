@@ -15,9 +15,10 @@ def swapped(text,name,capture,indent=''):
     return text[:start]+text[end:]
 
 def install(work,root,capture):
-    tree=work.parent.parent/'tree'
+    tree=work/'linked'
     if not tree.exists():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (tree/"target").mkdir(exist_ok=True)
     original=root/'web'
     target=tree/'web'
     def write(path,code):
@@ -63,7 +64,8 @@ def install(work,root,capture):
         a=code.index('pub(crate) fn preserve_viewport_rows')
         code=code[:a]+read('restore.rs')+code[code.index('fn shared_viewport',a):]
     write('src/viewport_rows.rs',code+'\n'+glue('rows'))
-    # MORE
+    from pointer import pointer
+    write("src/viewport_pointer.rs",pointer(src("viewport_pointer.rs"),read,swapped,capture))
     return tree
 
 def link(work,capture):
