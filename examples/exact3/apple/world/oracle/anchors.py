@@ -7,8 +7,8 @@ def repeat_anchors(work):
     name='anchors_update_with_zero_record_commits_and_hidden_view_rests'
     flags=['--exact',name,'--test-threads=1']
     arms={}
-    for tag,number in [('stock',12),('integrated',14)]:
-        log=(work/f'run{number}.log').read_text()
+    for tag,number in [('stock','stock'),('integrated','exact-apple-world')]:
+        log=(work/f'{number}.log').read_text()
         match=re.search(r'Running tests/world_host.rs \((.+)\)',log)
         assert match and name in log
         binary=Path(match[1])

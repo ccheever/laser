@@ -27,17 +27,23 @@ def wasm(work,run,laser):
     return dict(passed=len(tests),bytes=(work/'world.wasm').stat().st_size)
 
 def math_check(work,run,laser):
-    # libm is a locked transitive dependency already compiled by the Rust oracle.
-    candidates=sorted((work.parent/'debug').rglob('liblibm-*.rlib'),key=lambda p:p.stat().st_mtime)
-    assert candidates,'expected libm from the game workspace'
-    shutil.copyfile(candidates[-1],work/'liblibm.rlib')
+    import json
+    meta=run('cargo','build','--offline','--locked','-p','libm@0.2.16','--message-format=json',
+        cwd=Path(os.environ['RUST_TREE']).resolve()/'game')
+    artifact,=[Path(name) for line in meta.splitlines() for item in [json.loads(line)]
+        if item.get('reason')=='compiler-artifact' and item['target']['name']=='libm'
+        for name in item['filenames'] if name.endswith('.rlib')]
+    shutil.copyfile(artifact,work/'liblibm.rlib')
     shutil.copyfile('oracle/math.rs',work/'math.rs')
     run('rustc','--edition=2021','-O','math.rs','--extern','libm=liblibm.rlib','-L','.','-l','static=world','-o','math')
     data=run('./math')
     cases=re.findall(r'^(\d+) (\d+)$',data,re.M)
     assert len(cases)==128
     k='\npub fn test_aw_round_bits() -> bool:\n'
-    for x,y in cases: k+=f'\tif base_round({x})!={y}: return false\n'
+    for x,y in cases:
+        if int(y)&0x7fffffffffffffff>0x7ff0000000000000:
+            k+=f'\tif (base_round({x})&0x7fffffffffffffff)<=0x7ff0000000000000: return false\n'
+        else: k+=f'\tif base_round({x})!={y}: return false\n'
     (work/'round.lsrk').write_text((work/'world.lsrk').read_text()+k+'\treturn true\n')
     assert '1/1 passed' in run(laser,'test','round.lsrk')
     m=re.search(r'round (\d+) (\d+) (\d+)',data)

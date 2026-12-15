@@ -32,6 +32,7 @@ pub fn test_aw_startup_orders() -> bool:
 	if aw_kept(previous: 2, directory: true, ok: true)!=3 or aw_kept(previous: 2, directory: true, ok: false)!=4: return false
 	for i in 0..<4:
 		if aw_panic(prior: i, found: false)!=i+1 or aw_panic(prior: i, found: true)!=0: return false
+	if aw_panic(prior: 4, found: false)!=4: return false
 	return aw_suspend(true)==1 and aw_suspend(false)==2
 
 pub fn test_aw_session_messages() -> bool:
@@ -47,5 +48,6 @@ pub fn test_aw_session_messages() -> bool:
 	if aw_session_text(code: 6, size: 65537, edit buf: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"exact-world-"): return false
 	if aw_session_text(code: 7, size: 65537, edit buf: buf.as_mut_slice())!=30 or not buf.as_slice().eq_at(0,b"failed to spawn world thread: "): return false
 	if aw_session_text(code: 8, size: 65537, edit buf: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"exact-world-close"): return false
+	if aw_session_text(code: 9, size: AW_MAX, edit buf: buf.as_mut_slice())!=54 or not buf.as_slice().eq_at(0,b"postMessage exceeds 65536 bytes (18446744073709551615)"): return false
 	if aw_session_text(code: 9, size: 65537, edit buf: buf.as_mut_slice())!=39 or not buf.as_slice().eq_at(0,b"postMessage exceeds 65536 bytes (65537)"): return false
 	return true

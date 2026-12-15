@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    export CARGO_TARGET_DIR="$(mktemp -d "${TMPDIR:-/tmp}/apple-world.XXXXXXXX")"
+fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
+export CARGO_PROFILE_RELEASE_LTO=false
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 source oracle/sdk.sh
 contacts() {

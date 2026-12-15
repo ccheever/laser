@@ -1,4 +1,4 @@
-import csv,os,subprocess,shutil
+import csv,os,subprocess
 from pathlib import Path
 def survey(work):
     def table(path):
@@ -6,14 +6,7 @@ def survey(work):
     def key(r): return tuple(r[k] for k in ('file','line','was','became'))
     known={key(r):r['reason'] for r in table(Path('mutation-survivors.tsv'))}
     env=dict(os.environ,AW_ROOT=str(Path.cwd()),AW_SUITE=str(work/'tests.lsrk'))
-    # kmutate copies the entire root per sample. Keep only the build inputs.
-    root=work/'mutants'
-    if root.exists(): shutil.rmtree(root)
-    inputs=[Path(s+'.lsrk') for s in Path('modules').read_text().split()]
-    for f in inputs+[Path('modules'),Path('oracle/fault.py'),Path('oracle/join.py')]:
-        dst=root/f
-        dst.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copyfile(f,dst)
+    root=Path.cwd()
     summary={}
     for f in sorted(Path().glob('*.lsrk')):
         if f.stem=='types':continue

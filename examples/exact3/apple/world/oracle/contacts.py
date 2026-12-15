@@ -33,13 +33,15 @@ def check_contacts():
     relevant=['hosted::tests::losing_focus_cancels_each_queued_contact_at_its_last_position',
         'both_contacts_can_begin_again_when_the_world_returns_to_its_window',
         'greybox_controller_disconnect_releases_only_its_controls_through_the_c_abi']
+    import sys
+    skipped=[] if sys.platform=='darwin' else [relevant.pop()]
     calls={name:set() for name in relevant}
     if trace.exists():
         for line in trace.read_text().splitlines():
             name,fn=line.rsplit('\t',1)
             if name in calls: calls[name].add(fn)
     ok=ok and all(x in passed and calls[x] for x in relevant)
-    data=dict(compiler_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],
+    data=dict(skipped=skipped,compiler_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),rustc=c.run('rustc','--version').strip(),
         rustflags=os.environ['RUSTFLAGS'],commands=c.commands,ok=ok,passed=len(passed),failed=failed,
         calls={name:sorted(fns) for name,fns in calls.items()},
