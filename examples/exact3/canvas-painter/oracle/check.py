@@ -20,7 +20,7 @@ def run(*args,reject=False,cwd=None):
         sys.exit(name+'\n'+p.stdout[-1500:]+p.stderr[-2500:])
     return p.stdout+p.stderr if cmd[0]==laser else p.stdout
 
-from vectors import join, files, inks
+from vectors import join, files, inks, diagnostics
 
 def pin(file,env):
     root=os.environ.get("KPORT")
@@ -102,7 +102,9 @@ e["rung2"]["sessions"]=len(tests)
 e["rung2"]["callbacks"]=sum(t.count("if not cp_replay(") for t in tests)
 
 private=re.split(r'(?=pub fn test_cp_)',Path('oracle/private.lsrk').read_text())[1:]
-test('private',engine+'\n'.join(private))
+edges=Path('oracle/edges.lsrk').read_text()+diagnostics()
+test('private',engine+'\n'.join(private)+edges)
+e['rung2']['edges']=edges.count('pub fn test_cp_')
 e["rung2"]["private"]=len(private)
 limit_digest=hashlib.sha256(gzip.decompress(Path('oracle/limits.gz').read_bytes())).hexdigest()
 groups=limits.replay()

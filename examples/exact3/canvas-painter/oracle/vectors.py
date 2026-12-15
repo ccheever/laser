@@ -17,3 +17,11 @@ pub fn test_cp_ink{i}() -> bool:
 	return kind=={mode} and dst[0]=={x} and dst[1]=={y} and dst[2]=={z} and dst[3]=={a}
 """
     return tests
+
+def diagnostics():
+    from replay import bytes_k
+    calls=[]
+    for row in Path("oracle/reasons.tsv").read_text().splitlines():
+        code,reason=row.split("\t")
+        calls.append(f"\tif not cp_reason_is(code: {code},expected: {bytes_k(reason.encode())}): return false\n")
+    return ("\npub fn test_cp_reasons() -> bool:\n\tfacets no_gc, fuel\n"+''.join(calls)+"\treturn true\n")

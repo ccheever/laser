@@ -63,6 +63,7 @@ fn cp_box_words(edit h: Slice[u64],at: u32,x,y,right,bottom: f32) -> unit:
 	let _=cp_putpoint(edit h:,at: at+4,tag: 1,x: right,y: bottom)
 	let _=cp_putpoint(edit h:,at: at+6,tag: 1,x:,y: bottom)
 	h[at+8]=5
+	h[at+9]=0
 	return
 
 fn cp_box_path(edit h: Slice[u64],x,y,w,height: f32) -> u32:
