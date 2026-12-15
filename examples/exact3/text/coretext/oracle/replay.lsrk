@@ -599,3 +599,51 @@ pub fn test_ct_gap_positions() -> bool:
 	if ct_gaps(cells: c.as_slice(),blank: b.as_slice(),ink: g.as_slice(),origin: 1.0,used: 5.0,retained: 6.0,trailing: 2.0,rtl: true,edit dst: positions.as_mut_slice())!=11: return false
 	if positions[0]!=320 or positions[1]!=448 or positions[2]!=1 or positions[3]!=256 or positions[4]!=0: return false
 	return positions[5]==2 and positions[6]==256 and positions[7]==192 and positions[8]==3 and positions[9]==448 and positions[10]==0
+
+pub fn test_ct_empty_cf_ranges() -> bool:
+	if not ct_cf_range(start: 0,length: 0,units: 0,point: false): return false
+	if ct_cf_range(start: 0,length: 0,units: 0,point: true): return false
+	if ct_cf_range(start: 0,length: 0,units: -1,point: false): return false
+	return ct_cf_range(start: 0,length: 1,units: 1,point: false)
+
+pub fn test_ct_font_choices() -> bool:
+	facets fuel
+	if ct_face_plan(base: 0,weight: 599)!=0 or ct_face_plan(base: 0,weight: 600)!=65536: return false
+	if ct_face_plan(base: 1,weight: 600)!=0: return false
+	var f: FixedArray[u32,6]=fixed_new()
+	f[0]=400
+	f[1]=499
+	f[3]=600
+	f[4]=800
+	if ct_best(faces: f.as_slice(),weight: 0,italic: false)!=0: return false
+	if ct_best(faces: f.as_slice(),weight: 600,italic: false)!=1: return false
+	f[5]=1
+	if ct_best(faces: f.as_slice(),weight: 700,italic: false)!=0: return false
+	if ct_best(faces: f.as_slice(),weight: 400,italic: true)!=1: return false
+	var name: FixedArray[u8,48]=fixed_new()
+	if ct_generic(slot: 4,which: 2,edit dst: name.as_mut_slice())!=0: return false
+	if ct_generic(slot: 4,which: 1,edit dst: name.as_mut_slice())!=17 or not name.as_slice().eq_at(0,b"TimesNewRomanPSMT"): return false
+	if ct_generic(slot: 7,which: 1,edit dst: name.as_mut_slice())!=28 or not name.as_slice().eq_at(0,b"TimesNewRomanPS-BoldItalicMT"): return false
+	if ct_generic(slot: 14,which: 1,edit dst: name.as_mut_slice())!=20 or not name.as_slice().eq_at(0,b"HelveticaNeue-Italic"): return false
+	if ct_candidate(name: b"X",bold: true,italic: true,attempt: 1,edit dst: name.as_mut_slice())!=13 or not name.as_slice().eq_at(0,b"X-BoldOblique"): return false
+	if ct_candidate(name: b"X",bold: false,italic: true,attempt: 1,edit dst: name.as_mut_slice())!=9 or not name.as_slice().eq_at(0,b"X-Oblique"): return false
+	if ct_family_possible(b" -_.") or not ct_family_possible(b" -A"): return false
+	if ct_size_request(id: 0,emphasized: 0,count: 3)!=0 or ct_size_request(id: 1,emphasized: 1,count: 3)!=1: return false
+	return ct_size_request(id: 2,emphasized: 1,count: 3)==2 and ct_size_request(id: 3,emphasized: 1,count: 3)==0
+
+pub fn test_ct_font_loans() -> bool:
+	facets fuel
+	var a: FixedArray[u64,5]=fixed_new()
+	var m: FixedArray[u32,7]=fixed_new()
+	a[0]=0x100000000
+	a[1]=0x4000000000000000
+	if not ct_covers(mask: a.as_slice().take(2),text: b" ~"): return false
+	if ct_covers(mask: a.as_slice().take(2),text: b"!") or ct_covers(mask: a.as_slice().take(2),text: b"\x7f"): return false
+	if ct_metrics(values: a.as_slice(),edit dst: m.as_mut_slice()): return false
+	if ct_metrics(values: a.as_slice().take(4),edit dst: m.as_mut_slice().take_mut(6)): return false
+	if not ct_metrics(values: a.as_slice().take(4),edit dst: m.as_mut_slice()) or m[1]!=0x40000000 or m[5]!=0xc0000000: return false
+	a[3]=7
+	if ct_find_slot(rows: a.as_slice(),a: 0x100000000,b: 0x4000000000000000,c: 0)!=0: return false
+	if ct_find_slot(rows: a.as_slice().take(4),a: 0x100000000,b: 0x4000000000000000,c: 0)!=7: return false
+	if ct_reserve(edit rows: a.as_mut_slice(),a: 0,b: 0,c: 0,scalar: false)!=0: return false
+	return ct_reserve(edit rows: a.as_mut_slice().take_mut(4),a: 0,b: 0,c: 0,scalar: false)==0x100000001

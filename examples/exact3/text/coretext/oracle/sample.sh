@@ -16,7 +16,8 @@ cd "$tmp"
 {
     echo '#include "ctsample.h"'
     echo '#include <stdio.h>'
-    echo 'int main(void) { bool result;'
+    echo '#include <unistd.h>'
+    echo 'int main(void) { alarm(10); bool result;'
     sed -n 's/^pub fn \(test_[a-zA-Z0-9_]*\)().*/if (laser_\1(\&result) || !result) {puts("\1");return 1;}/p' ctsample.lsrk
     echo 'return 0;}'
 } > test.c
