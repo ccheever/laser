@@ -5,6 +5,80 @@ mod lines {
 mod k {
     include!(env!("LANE_ABI"));
 }
+mod projection {
+    include!(concat!(env!("EXACT_ORACLE"), "/harvest.rs"));
+    pub fn compare(i: u32, x: u32, label: &str, dst: &mut [u8]) {
+        use exact_scene::{Item, Kind, Node, Producer, Tables, Text};
+        let mut producer = Producer::new(1, 1).unwrap();
+        if i % 127 != 0 {
+            let id = i + 1;
+            let kind = match x % 4 {
+                0 => Kind::Box,
+                1 => Kind::Button,
+                2 => Kind::Pressable,
+                _ => Kind::Text,
+            };
+            let item = Item {
+                node: Node {
+                    node: id,
+                    generation: 1,
+                    kind: kind as u32,
+                    flags: kind.flags(),
+                    x: (x as i32) as f32,
+                    y: -0.,
+                    width: 30.,
+                    height: 12.,
+                    ..Node::default()
+                },
+                children: vec![],
+            };
+            let mut tables = Tables {
+                roots: vec![id],
+                items: vec![item],
+                ..Tables::default()
+            };
+            if i % 5 != 0 {
+                tables.sides.texts.insert(
+                    id,
+                    (
+                        Text {
+                            node: id,
+                            ..Text::default()
+                        },
+                        label.into(),
+                    ),
+                );
+            }
+            producer.walked(tables).unwrap();
+        }
+        let s = producer.snapshot();
+        let (rows, pool) = wire::input(s);
+        for full in [true, false] {
+            let want = if full {
+                exact_painted::read(s)
+                    .as_ref()
+                    .map(encode)
+                    .map_err(Clone::clone)
+            } else {
+                exact_painted::read_accessibility(s).map(|forest| {
+                    let mut buf = vec![];
+                    tree(&mut buf, &forest, u32::MAX);
+                    buf
+                })
+            };
+            let n =
+                super::k::painted_read(s.header.revision, full, &rows, &pool, &[], dst).unwrap();
+            let got = if n < 0 {
+                Err(std::str::from_utf8(&dst[..(-2 - n) as usize])
+                    .unwrap()
+                    .to_owned())
+            } else {
+                Ok(dst[..n as usize].to_vec())
+            };
+            assert_eq!(got, want, "{i} full={full} {rows:?} {pool:?}");
+        }
+    }
+}
 fn main() {
     let mut x = 0x7f0097abu32;
     let mut count = 0;
@@ -80,9 +154,16 @@ fn main() {
                 "{i} {wire:?}"
             );
         }
+        projection::compare(i, x, &text, &mut dst);
         count += 1;
     }
-    for key in ["accessibility_text", "display_text", "require_clips"] {
+    for key in [
+        "read",
+        "read_accessibility",
+        "accessibility_text",
+        "display_text",
+        "require_clips",
+    ] {
         println!("{key} {count}")
     }
 }

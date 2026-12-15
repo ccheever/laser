@@ -108,3 +108,22 @@ pub fn test_painted_trailing_field() -> bool:
 	facets no_gc, fuel
 	var buffer: FixedArray[u8, 256]=fixed_new()
 	return painted_line(kind: 0, depth: 0, platform: false, fields: b"\x04\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x58", edit dst: buffer.as_mut_slice())== -2
+
+// Numerically equal coordinates can have different sign bits.
+pub fn test_painted_signed_zero_clips() -> bool:
+	let z=f32_from_bits(0)
+	let neg=f32_from_bits(0x80000000)
+	let unit=f32_from_bits(0x3f800000)
+	let a=PaintedRect(x: z, y: z, w: unit, h: z)
+	let b=PaintedRect(x: neg, y: neg, w: neg, h: neg)
+	let r=painted_intersect(a:, b:)
+	return f32_to_bits(r.y)==0 and f32_to_bits(r.h)==0 and f32_to_bits(r.w)==0x80000000
+
+pub fn test_painted_colour_bounds() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u8, 36]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	row[4]=255
+	if painted_colours(colour: row.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	row[4]=1
+	return painted_colours(colour: row.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))== -1
