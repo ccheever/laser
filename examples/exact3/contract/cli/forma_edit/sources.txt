@@ -16,3 +16,5 @@ comments.lsrk
 owned.lsrk
 spelling.lsrk
 plan.lsrk
+retain.lsrk
+scope.lsrk

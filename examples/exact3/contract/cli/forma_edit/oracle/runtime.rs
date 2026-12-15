@@ -36,6 +36,18 @@ out!(plan(root,"d.forma",&files,&[("missing".into(),set.clone())],&[],true,&mut 
 let pos=crate::forma_rows::AtRow{line:2,col:3,sha256:contract::plan_digest(b.as_bytes()),
     row:"color".into(),state:None,value:"\"green\"".into()};
 out!(plan(root,"d.forma",&files,&[("x.contract".into(),set),("x.contract".into(),ContractOp::SetRowAt(pos))],&[],true,&mut planned),planned);
+let dir=std::env::temp_dir().join(format!("fe-probe-{}",std::process::id()));
+std::fs::create_dir_all(&dir).unwrap();
+let file=dir.join("app.contract");
+std::fs::write(&file,"component App\n  view\n    column\n").unwrap();
+let mut session=contract::CompileSession::new();
+session.set_contract_overlay(file.clone(),"component Bad\n");
+session.set_contract_overlay(file.clone(),"component App\n  view\n    column\n");
+out!(session.contract_overlay(&file),session.compile_path_all(&file,false).is_ok());
+let first=contract::retention_build(&file,None);
+let second=contract::retention_build(&file,first.kept);
+out!(second.reused,second.stale,second.kept.is_some(),second.paths.len());
+std::fs::remove_dir_all(&dir).unwrap();
 // MODULE history
 let a="style S\n  :hover\n    opacity=0.3\n";
 let b="style S\n  :hover\n    opacity=0.7\n";

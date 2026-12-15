@@ -2,6 +2,7 @@
 from pathlib import Path
 
 def stage_syntax(directory):
+    stage_shared(directory)
     root=Path('vendor/syntax')
     def get(path):return (root/path).read_text()
     def helper(file,name):
@@ -30,3 +31,13 @@ def verify_base():
         check[str(file.relative_to(root))]=hashlib.sha256(data).hexdigest()
     assert check==expected['sha256'],check
     return expected['snapshot']
+
+def stage_shared(directory):
+    # Import the lead's exact modules. No private copies or renamed records.
+    root=Path(__file__).resolve().parents[2]
+    for key in (Path(__file__).parent/'shared.txt').read_text().split():
+        path=root/key
+        assert path.is_file(),path
+        dest=directory/path.name
+        if dest.is_symlink() or dest.exists():dest.unlink()
+        __import__("os").link(path,dest)

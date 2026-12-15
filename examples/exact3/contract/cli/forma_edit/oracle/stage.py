@@ -16,7 +16,7 @@ def stage():
     for generated in (src/'fe.rs',src/'fe_packet.rs',src/'fe_design.rs',src/'fe_versions.rs',src.parent/'build.rs'):
         assert not (rust/'contract/cli'/generated.relative_to(src.parent)).exists()
         generated.unlink(missing_ok=True)
-    for name in (*modules, 'main'):
+    for name in (*modules, 'main','lib','retained','session','cx','forma_params'):
         path = src/(name+'.rs')
         orig = (rust/'contract/cli/src'/path.name).read_bytes()
         if path.read_bytes()!=orig: path.write_bytes(orig)

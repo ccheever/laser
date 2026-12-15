@@ -42,6 +42,7 @@ fn fe_runtime() {
     assert answers
     if not linked:return answers
     names=set(re.findall(r'crate::fe::(cli_\w+)\(',''.join(p.read_text() for p in (here/'adapter').glob('*.rs'))))
+    names.update(re.findall(r'crate::fe::(cli_\w+)\(', (here/'seams.py').read_text()))
     if design.exists():
         names.update(re.findall(r'k::(forma_\w+)\(',(here/'adapter/design.rs').read_text()))
     assert hits==names,(hits-names,names-hits)

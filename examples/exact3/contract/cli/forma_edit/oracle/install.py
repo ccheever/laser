@@ -12,6 +12,8 @@ def install():
     stage()
     (src/'fe_packet.rs').write_text((ad/'packet.rs').read_text()+(ad/'reader.rs').read_text())
     shutil.copy(work/'abi/forma_edit.rs',src/'fe.rs')
+    import seams
+    seams.install()
     archive=work/'libforma_edit.a'
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
     with (src/'main.rs').open('a') as f:

@@ -27,3 +27,17 @@ forma_history_edits and forma_history_order directly. The group never
 declares competing copies of those functions in sources.txt. K handles
 design syntax in this configuration. Contract component syntax is a
 separate missing dependency.
+
+### forma_rows_check.rs
+
+The published retention operations now decide the offer, save, path,
+verification, refusal, return and publication transitions in the linked
+library. The session and context imports handle alias lookup and overlay
+publication. The remaining loan needs actual cleared File and Strings
+identity, checked Types and Expanded, DesignScan, LowerCapture and cache
+payloads. Please publish the retained lowering callback and a compiler
+that accepts the session cache and the overlay table. The Rust resolver
+still takes a borrowed BTreeMap. cli_session_leave currently accepts only
+the returned context and cannot invoke a path compiler or carry its
+result across the ABI. The source-only fixture also calls
+compile_path_source_all without going through a session.

@@ -1,0 +1,40 @@
+"""Replace provider control only in the disposable Rust comparison tree."""
+from stage import *
+
+def install():
+    ad=here/'adapter'
+    with (src/'lib.rs').open('a') as f:f.write('\n#[allow(dead_code)] mod fe;\n')
+    p=src/'retained.rs'
+    s=p.read_text()
+    s=s[:s.index('pub(crate) struct RetentionState')]+(ad/'retained.rs').read_text()+s[s.index('fn cleared('):]
+    s=s.replace('let state = cx.retention.take()', 'let mut state = cx.retention.take()')
+    s=s.replace('    Retained {\n','    let slot=state.step(7,[0,0,0,0]);\n    Retained {\n')
+    s=s.replace('kept: state.kept,','kept: if slot==1 {state.kept}else{None},').replace('reused: state.reused,','reused: state.control[7]!=0,',1).replace('stale: state.stale,','stale: state.control[8]!=0,')
+    i=s.index('    *kept = match state.reused')
+    s=s[:i]+'''    *kept=match state.step(6,[0;4]){0=>state.offered,1=>state.kept,_=>None};
+'''+s[s.index('    Check {',i):]
+    p.write_text(s.replace('reused: state.reused,','reused: state.control[2]!=0,'))
+    p=src/'session.rs'
+    s=p.read_text().replace('contract_overlays: BTreeMap<PathBuf, Arc<str>>,','contract_overlays: Vec<(PathBuf,PathBuf,Arc<str>)>,')
+    i=s.index('        if canon != raw')
+    s=s[:i]+'        self.contract_overlays.push((raw,canon,text));'+s[s.index('\n    }',i):]
+    i=s.index('        self.contract_overlays\n            .get(&key)')
+    s=s[:i]+'''        let (_,ids)=self.fe_scope(Some((&key,path)));
+        self.contract_overlays.get(ids[0] as usize).map(|(_,_,v)|v.as_ref())'''+s[s.index('\n    }',i):]
+    s=s.replace('        let mut cx = CompileCx {','''        let (names,ids)=self.fe_scope(None);
+        let mut cx = CompileCx {''').replace('contract_overlays: self.contract_overlays.clone(),','''contract_overlays: names.into_iter().zip(&ids[3..]).map(|(p,i)|(p,self.contract_overlays[*i as usize].2.clone())).collect(),''').replace('design_overlay: self.design_overlay.clone(),','''design_overlay: (ids[1]!=u32::MAX).then(||self.design_overlay.clone().unwrap()),''')
+    s=s.replace('        self.design_overlay = cx.design_overlay;', '''        let design=if cx.design_overlay.is_some(){0}else{u32::MAX};
+        let published=crate::fe::cli_fe_scope_return(0,ids[2],design).unwrap();
+        self.design_overlay=match published{1=>cx.design_overlay,4294967296=>None,_=>panic!("invalid K return scope")};''')
+    p.write_text(s+(ad/'scope.rs').read_text())
+    p=src/'cx.rs'
+    s=p.read_text()
+    i=s.index('        let (_, previous)')
+    j=s.index('\n    }',i)
+    s=s[:i]+'''        let mut result=[0;3];
+        let held=self.design_overlay.as_mut().expect("replay holds the current design text");
+        let replay=u32::from(held.0!=key);
+        assert_eq!(crate::fe::cli_fe_scope(&[],0,0,0,replay,0,&mut result),Ok(3),"replay holds the current design text");
+        assert_eq!(result[1],1);
+        held.1=text.into();'''+s[j:]
+    p.write_text(s)

@@ -1,3 +1,8 @@
+from "shared.lsrk" import CliCompileCx, CliCompileSession, CliActivePolicy, CliWorkspacePolicy
+from "context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty, cli_held_contract_text, cli_contract_text, cli_advance_design_text
+from "session_state.lsrk" import cli_session_new, cli_session_contract, cli_session_design, cli_session_enter, cli_session_leave
+from "shared.lsrk" import CliKept, CliRetentionState, CliRetained
+from "retention.lsrk" import cli_retention_begin, cli_retention_try, cli_retention_save, cli_retention_paths, cli_retention_verify, cli_retention_refused, cli_retention_return, cli_retention_publish
 from "fe_syntax.lsrk" import cs_state_of
 from "digest.lsrk" import base_sha256
 from "text.lsrk" import base_scalar, base_validate, base_find, base_whitespace

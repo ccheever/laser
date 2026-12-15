@@ -31,7 +31,7 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
         print(entry['output'])
         raise SystemExit(1)
     return t
-from replay import lit, quotes
+from replay import lit, quotes, seam_tests
 def main():
     import vendor
     ev['base']=vendor.verify_base()
@@ -161,6 +161,7 @@ def main():
     tests+=collect.comment_tests(comments.splitlines(),lit)
     ev['comment_vectors']=len(comments.splitlines())
     tests+=(here/'plan_guards.lsrk').read_text()
+    tests+=seam_tests()
     tests+=(here/'guards.lsrk').read_text()
     ev['state_vectors']=len(state_data.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)

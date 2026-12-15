@@ -38,3 +38,6 @@ def selected(parts):
             else:
                 result+=getattr(collect,('op' if part=='ops' else 'comment' if part=='comments' else part)+'_tests')(lines,lit)
     return result
+
+def seam_tests():
+    return ''.join(p.read_text() for p in sorted(here.glob('*_tests.lsrk')))
