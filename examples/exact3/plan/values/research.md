@@ -100,7 +100,7 @@ integrated adapter cost. It cannot isolate the cost of K's path walk.
 
 ## Results and limitations
 
-[observed] The last paired runs are in oracle/{page,wire,path}_final.csv.
+[observed] The pre-owner paired runs are in oracle/{page,wire,path}_final.csv.
 Each cell gives the median time ratio followed by the observed range.
 These are alternating pairs on a shared host. The range measures scatter
 and gives no statistical guarantee.
@@ -175,7 +175,7 @@ Evaluate any proposal with stale-generation, cross-owner, alias and
 cancellation tests and matched Rust and K borrowing costs. No language
 change has been adopted. The current lane prohibits external review.
 
-## Evidence at handoff
+## Evidence before the owner change
 
 [observed] Native joined and imported builds each certified 960 of
 1325 sites with 365 residual checks. All 4654 Rust vectors matched
@@ -187,3 +187,140 @@ unchanged tests and three additional integration tests with three
 upstream ignores. REPORT.md records the breakdown. The differential
 tests sample allocation and malformed-input boundaries. They cannot
 establish every possible collision, allocator failure or input size.
+
+## Completing the shared and value rows
+
+[observed] A persistent projection does not need an arena slice. It
+needs a live root, a stable extent and immutable contents. The Rust
+adapter publishes a string or item sequence to PlanValuesStore. K
+validates text, creates slots and child links, sets the count and
+returns a generation key. It copies text into the caller's window and
+provides an item extent in the input's order. The adapter keeps a
+Rust-owned immutable view for lifetime-bound Rust callers. The Rust
+projection is a second representation. It costs memory and copies.
+The application-visible equality, count, identity and final release
+go through K. Neither arcstr nor triomphe is referenced by the new
+shared module. Cargo warns that the pinned manifest still declares
+these two dependencies. The adapter preserves that manifest and lockfile.
+
+[observed] The generated owner binding cannot move between threads.
+The Rust integration uses a weakly registered route and per-thread
+clients. A dedicated thread owns the session and serializes requests.
+After the last client and projection disappear its channel closes and
+the worker destroys the session. An integration test sends a shared
+string to another thread and checks counts before and after cloning
+and joining. No raw addresses or unsafe Rust were added to the adapter.
+
+[observed] The Rust Value enum and str_value! pattern are part of the
+consumer ABI. All original production impl blocks are removed before
+testing. Each projection carries the tag, raw floating-point bits or
+key, and any text bytes. K selects the payload and presence. It builds
+the container or option and returns the kind and extent for the Rust
+view. An Option projection still uses Rc because consumers can match
+the public payload directly. Joined K code uses PlanValue with slots
+and indices. Its last release uses the existing iterative work list.
+The adapter can stage an item graph more than once, including nested
+options. It should not be used for a throughput comparison of the
+joined implementation. The full cost matters to Rust consumers.
+
+[observed] The earlier lookup failures in texts disappeared after
+merging origin/port/exact3 at a4758abd. I reassembled the lead's 68
+sources after both changes. Lean approved 3036 of 4465 sites and the
+release static library built. A qualified import cannot accompany
+--owner at this pin. The imported native build and the standalone
+owner build are separate gates. See repro/ and BLOCKERS.md.
+
+## Silent-result audit
+
+The audit covers each production join, the owner and the test sources.
+It compares declarations and calls against an explicit set of IR
+primitives and methods, rejects duplicates and refuses eq_at entirely.
+The numeric snapshot converts f32 arithmetic operands to locals. Its two
+f32 literal bindings are comparison thresholds. There are no Slice[i64]
+arguments or exported arena parameters. The page Wasm join has zero
+local fixed arrays. No production hit required a correction.
+
+The previous physical exhaustion tests use exactly 1024 bytes, which
+both backends currently implement. I kept them and separately tested
+logical limits on unlimited arenas. One child and six encoded bytes
+succeed at the exact bound. The smaller attempts leave the earlier
+publication intact. Changing either comparison to reject equality
+causes the intended test to fail. No budget is inferred from an
+allocator's capacity rounding.
+
+## Owner cost and repeated measurements
+
+[method] The new direct timing uses 8192 iterations per pair. Both
+paths take the same 18-byte input, publish a string, clone it, copy
+out the text, observe two holds and release both. The generated K
+owner copies the bytes on publication. The shipping Rust arm reads
+the clone. The second comparison uses 256 iterations with the exact
+Rust ABI library tested by Cargo. It includes the copies, channel,
+scheduling, lifetime routing and view checks. Each binary links the
+two pinned implementations in one process. Preserve the alternating
+15 pairs per workload and repeat Rust within each pair. The samples
+are elapsed times on a shared machine. A min–max interval cannot
+establish parity.
+
+[observed] The new runs below use oracle/*_steer.csv for the first
+three and owner_direct.csv and owner_projected.csv for the last two.
+Ratios are medians followed by min and max.
+
+| Workload | K / Rust | Rust repeat / Rust |
+| --- | --- | --- |
+| Background | 1.63 (1.61–1.82) | 1.00 (1.00–1.00) |
+| Value round trip | 2.60 (2.09–3.95) | 1.00 (0.79–1.64) |
+| Nested mismatch | 2.38 (1.19–2.90) | 0.99 (0.64–1.29) |
+| Direct shared string | 5.65 (1.46–14.12) | 1.00 (0.13–1.00) |
+| Shared string via Rust adapter | 50796 (16029–143187) | 0.93 (0.84–1.24) |
+
+The direct shared fixture needs two 32-byte headers including the
+sentinel and two 16-byte cells for the 18 bytes, a 96-byte minimum.
+The Rust string has a logical 16-byte header and 18 data bytes.
+The adapter adds a mirror, Arc storage, temporary buffers, queued
+messages and a session thread. These are lower bounds. Allocator
+high-water usage and the worker's resident stack are unmeasured.
+The very short Rust control and scheduling variation make the adapter
+ratio unstable. The median elapsed time of 224 ms for 256 operations
+is already reason to reject this bridge for deployment.
+
+[decision] Keep Rust. In a separate integration pass measure a
+consumer lending a K session directly, then amortize each transition
+over a batch. Compare both against the same Rust batching and
+validation strategy and the shipping crate. Recheck aliasing and
+cross-thread release under load before considering adoption.
+
+## Draft sub-RFC for transferring an idle owner
+
+[proposal] Allow a generated binding to be transferred to a new thread
+only when the module has no thread-affine resources, no outstanding
+loans and no executing methods. Require an exclusive transfer and keep
+ordinary methods exclusive. Do not infer thread safety for host effects
+or allow concurrent mutation. The alternative is the current message
+route. Test cancellation, destruction, stale handles, double transfer
+and interrupted handoff. Measure a locked binding against the route and
+a caller-local session before proposing a compiler change. This study
+did not change the compiler or convene reviewers.
+
+[observed] A second run through ./check.sh ownerbench measured the
+direct call at 5.47 times Rust (2.94–6.17, control 1.00 at 0.67–1.53).
+The adapter measured 2895 times Rust (1594–3747, control 0.98 at
+0.78–1.34). Its 256 calls took a median 12.6 ms. The variation from
+224 ms is much larger than the control variation. This supports
+rejecting the bridge but gives no reliable slowdown estimate for a
+different scheduler. The paired raw samples are owner_direct_repeat.csv
+and owner_projected_repeat.csv in oracle/.
+
+## Final verification
+
+The two native layouts approved 1031 of 1400 sites each. The 369
+remaining checks stay enabled. The owner and standalone release
+libraries built. All 4762 Rust vectors matched, 55 tests passed per
+build and 48 seeded mutations failed their intended checks. The
+190-byte and larger UTF-8 cases remain part of the same gate. All 290
+page inputs matched under Wasm. Cargo passed 170 tests including
+three bridge tests. In the dependent's string round trip, the runtime
+marker after plan_values_project confirmed execution through K.
+Three existing ignores are listed in REPORT.md. The byte-for-byte
+checks on test modules and vector receipts cover the pinned examples.
+They do not exhaust arbitrary allocator failures or hash collisions.

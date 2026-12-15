@@ -1,10 +1,42 @@
 # Plan values
+
+## Current disposition
+
+The native shared.rs and value.rs ports have no remaining source blocker.
+The previously missing borrowed views are now immutable host projections
+of K roots, checked by extent. The Rust test adapter uses the generated
+PlanValuesStore owner for live roots and their published lengths, counts,
+identities and releases. The K implementation uses indices exclusively.
+
+| Capability | Probe in repro/ | Consequence at the current pin | Native Rust lines blocked |
+| --- | --- | --- | ---: |
+| Arena slice loan | read_loan.lsrk | Cache the host view by index | 0 / 345 shared, 0 / 1033 value |
+| Owner plus imported records | import_owner.lsrk and fields.lsrk | Build the owner from the standalone join | 0 / 1378 |
+| Freestanding growable storage | arena_wasm.lsrk | Page and scalar Wasm only, arena consumers require native builds | 0 / 1688 |
+
+All three probes were rerun on dc92ac9b. In repro/ the command
+`laser build import_owner.lsrk --release --lean --owner PlanValuesProbe --emit-abi "$TMPDIR/probeabi" --static-lib "$TMPDIR/libprobe.a"`
+produced the following diagnostic.
+
+    experimental native options require a standalone native K module with --emit-abi
+
+I wanted to link the owner directly to the qualified record provider.
+Both the native imported variant and the standalone owner build are now
+gated. The other two diagnostic outputs are recorded below.
+
 ## For the lead
 No layout changes requested. The group order file includes unchanged
 numeric support via relative links. Use the lead's base/text once. The
 native build imports PlanPage and PlanValue along with 24 other frozen
 records and PlanValuesSlot. Nested, boolean and private records, sums,
 functions with record arguments and arena owners still need a join.
+
+At merge 5da7b1d2 the 68-file join of schema, envelopes, code, values
+and texts with lead dependencies passed Lean verification and a release
+static-library build. Lean certified 3036 of 4465 sites with 1429
+residual checks. The old texts failures are resolved.
+
+### Historical aggregate failure
 
 At merge 4ee27804 the lead's sources() and combine() produced a wider
 module with eight failures under laser verify --lean. Rebuilding
@@ -50,7 +82,7 @@ In a for loop over names, used an inner for loop to compare name[j] with words[s
 “page.plan_values_field_index (function 50), declared on K line 1161: Lean cutpoint check failed. Function not proved.”
 Moved the inner loop into plan_values_equal_at. Wish the diagnostic identified the failing edge.
 
-### Persistent Rust views
+### Persistent Rust views before the owner adapter
 plan/src/shared.rs returns lifetime-bound &str and &[Value] from Deref,
 AsRef, Borrow and as_slice. Native session calls can pass byte slices
 synchronously. A copyable PlanValue cannot carry or return a persistent
@@ -60,9 +92,9 @@ Rust view of a K arena. This is the minimal desired shape.
         facets no_gc
         return data
 
-Keep the Rust public enum, ArcStr, ThinArc and Rc as ABI storage for
-Rust callers, materialize K descriptors from loans, and use only K
-for port computations. The shared.rs integration claim covers only inline packing, item equality and Debug.
+The first adapter left the enum and ArcStr, ThinArc and Rc carriers
+in place. The current one replaces both shared types, uses a persistent
+K store and caches only the public Rust projections.
 
 ```text
 check $LANE_ROOT/scratch/view.lsrk: FAILED (0.16 ms, 1 diags, 0/0 checks deleted)
@@ -78,8 +110,7 @@ $LANE_ROOT/scratch/project.lsrk: K line 2: expected parameter or edit parameter
 
 The second reproducer shows why marking an input as a projection alone
 does not express this K interface. WORKAROUNDS 05, 12 and 25 confirm
-the ABI and arena restrictions. Keep Rust holds for borrowed Rust
-projections. No requirement for a new Plan layout in the joined K module.
+the ABI and arena restrictions. The Rust mirror now uses K-published indices and lengths. No requirement for a new Plan layout in the joined K module.
 
 Even the synchronous conversion without a returned loan fails. Run
 `laser check read_loan.lsrk` on this smaller probe.
@@ -227,3 +258,25 @@ rlib directories and pass the binding directory to the dependent.
 The first shared empty-text differential failed because two forced
 empty strings must share an immortal identity. Slot zero now represents
 that text without borrowing free-list state.
+
+
+### Explicit limits and dispatch
+
+The old physical allocation tests deliberately use exactly 1024 bytes,
+where both arms agree. Production uses arena_new(0). I added explicit
+capacity tests for one child and six output bytes using remaining counts
+in plan_values_list_limit and plan_values_encode_limit. Raw allocation
+rounding no longer determines these application limits.
+
+The first version of the test used `let fail=...`. A reserved word gave
+
+    counter.lsrk: K: invalid lowered Beam [LSR0002] expected binding name; found `fail`
+
+I used `let refused=...` instead. A diagnostic before lowering would
+make the source location easier to find.
+
+The owner binding is thread-affine. I used synchronous messages from
+Rust to a single owner thread to preserve Str's cross-thread behavior.
+A movable, exclusively locked binding would avoid these round trips.
+The large measured adapter penalty blocks adoption. The transport does
+not participate in joined K calls.

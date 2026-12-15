@@ -182,11 +182,11 @@ After a successful check run `./check.sh ownerbench` to time publishing,
 cloning, reading and dropping a shared string both with the generated
 owner directly and with the tested Rust projection adapter.
 
-Scaffolding is excluded from coverage. Physical lines counted with wc
-include 684 Rust lines for harvesting and benchmarks, 407 K replay and
-private test lines, 39 JavaScript Wasm lines, 211 Python driver lines
-and 16 launcher lines. The adapter has 356 Rust lines and 102 Python
-lines including scratch test installation. Another 179 K lines in
-bridge.lsrk marshal the integrated calls. ABI exports in production
-files also serve the standalone tests. Generated bindings are build
-output.
+Scaffolding is excluded from coverage. Physical lines from wc include
+873 Rust lines for harvesting and benchmarks, 545 K replay and control
+lines, 39 JavaScript Wasm lines, 292 Python driver and audit lines
+and 16 launcher lines. The adapter has 831 Rust lines, 134 Python
+lines including scratch test installation and 17 K owner binding lines.
+Another 179 K lines in bridge.lsrk marshal the integrated calls. Probes
+under repro/ are isolated from the build. ABI exports in production files
+also serve the standalone tests. Generated bindings are build output.
