@@ -71,3 +71,8 @@ local	ids[slot]=0	ids[slot]=1
 local	ids[0]+=1	ids[0]+=2
 local	ids[1]!=0 and unsettled	ids[1]!=0 or unsettled
 local	if ok: dst[n+1]=43	if ok: dst[n+1]=45
+host	left>65536	left>=65536
+host	offset==4096 and success	offset==4096 and not success
+host	length<=buffer-offset	length<buffer-offset
+host	b"-384"	b"-348"
+host	if probe: return 8	if probe: return 7

@@ -181,7 +181,7 @@ else:
     for name in extra:
         if subset and name not in subset: continue
         vs=Path("oracle/"+name+"_cases.txt").read_text()
-        if name in ("typed","response","turn_host","local"): vs=Path("oracle",name+".lsrk").read_text()+vs
+        if name in ("typed","response","turn_host","local","host"): vs=Path("oracle",name+".lsrk").read_text()+vs
         changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
         prefix = core if name in ("host","capsec","actor","local") else ""
         if name in ("carrier","runtime","intl","lib","typed"):

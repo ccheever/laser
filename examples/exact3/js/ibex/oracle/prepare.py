@@ -150,7 +150,11 @@ def hosts():
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
         ('AgentStream::new(seed, "")','ibx_agent(seed,true)'),
-        ('stream.fill(out);','assert!(crate::k::ibx_fill(stream,out).unwrap());'),
+        ('while !out.is_empty() {','loop { let request=crate::k::ibx_draw(out.len() as u64,false,true,self.offset as u32).unwrap(); if request==0 {return Ok(())}'),
+        ('if self.offset == ENTROPY_BUFFER_BYTES {','if request==3 {'),
+        ('self.offset = 0;', 'self.offset=crate::k::ibx_refilled(self.offset as u32,true).unwrap() as usize;'),
+        ('data_ptr.is_null() || byte_offset.saturating_add(byte_len) > avail',
+         '!crate::k::ibx_view(byte_offset as u64,byte_len as u64,ab_len as u64,ept_len as u64,!data_ptr.is_null()).unwrap()'),
         ('''            let count = out.len().min(ENTROPY_BUFFER_BYTES - self.offset);
             let (head, tail) = out.split_at_mut(count);
             head.copy_from_slice(&self.bytes[self.offset..self.offset + count]);''',
@@ -162,6 +166,21 @@ def hosts():
         ('let digest = crypto::digest(sha, input).into_boxed_slice();','''let kind=match sha{Sha::Sha256=>256,Sha::Sha384=>384,Sha::Sha512=>512};
         let mut digest=vec![0;kind as usize/8].into_boxed_slice();
         assert_eq!(crate::k::ibx_digest(kind,input,&mut digest).unwrap(),kind/8);''')])
+
+
+    path=src/'host.rs'
+    s=path.read_text()
+    a=s.index('let sha = match alg_str')
+    b=s.index('let data_live =',a)
+    s=s[:a]+"""let sha=match crate::k::ibx_algorithm(alg_str.as_bytes()).unwrap(){
+            256=>Sha::Sha256,384=>Sha::Sha384,512=>Sha::Sha512,
+            _=>{vm.pop_roots(saved);return Err(vm.make_type_error(&format!("unsupported digest algorithm: {}",alg_str.to_ascii_uppercase())));}
+        };
+        """+s[b:]
+    a=s.index('let cbs: [CapCallback; PRELUDE_CAP_COUNT]')
+    b=s.index('for (name, cb)',a)
+    s=s[:a]+'let cbs:[CapCallback;PRELUDE_CAP_COUNT]=std::array::from_fn(|i|ibx_prelude_cb(&st,i));\n'+s[b:]
+    path.write_text(s.replace('for name in names {','for (i,name) in names.into_iter().enumerate() { assert_eq!(crate::k::ibx_prelude(i as u32,true).unwrap(),8);'))
 
 
 def dispatch():

@@ -40,3 +40,41 @@ pub fn ibx_digest(kind: u32, data: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if kind==256: return base_sha256(s: data, edit dst:)
 	if kind==384 or kind==512: return crypto_sha512(prefix: b"", data:, short: kind==384, edit dst:)
 	return 0
+
+// Issue the only allowed action for the remaining destination. Each
+// successful copy advances the offset. A failed refill leaves it at EOF.
+@export_abi
+pub fn ibx_draw(left: u64, agent, open: bool, offset: u32) -> u32:
+	if left>65536: return 5
+	if agent: return 1
+	if left==0: return 0
+	if not open: return 2
+	if offset==4096: return 3
+	if offset>4096: return 6
+	return 4
+
+@export_abi
+pub fn ibx_refilled(offset: u32, success: bool) -> u32:
+	if offset==4096 and success: return 0
+	return offset
+
+@export_abi
+pub fn ibx_view(offset, length, buffer, external: u64, live: bool) -> bool:
+	if not live or offset>buffer or offset>external: return false
+	return length<=buffer-offset and length<=external-offset
+
+@export_abi
+pub fn ibx_algorithm(name: Slice[u8]) -> u32:
+	if name.len!=7: return 0
+	if (name[0]|32)!=115 or (name[1]|32)!=104 or (name[2]|32)!=97: return 0
+	if name.eq_at(3,b"-256"): return 256
+	if name.eq_at(3,b"-384"): return 384
+	if name.eq_at(3,b"-512"): return 512
+	return 0
+
+// Both template rebind and fresh install use the same slot order.
+@export_abi
+pub fn ibx_prelude(index: u32, probe: bool) -> u32:
+	if index>=7: return 0
+	if probe: return 8
+	return index+1
