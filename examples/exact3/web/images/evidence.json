@@ -1,0 +1,51 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webimages.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebimages.a",
+      "$LASER build $TMPDIR/webimages.lsrk --release --lean --target=wasm32 -o $TMPDIR/webimages.wasm"
+    ],
+    "sha256": "4387e446d8c51a92f1934933540ee7de9fbe3ea250cae0a749596896fa4a41d9",
+    "native": {
+      "approved": 2,
+      "residual": 3
+    },
+    "wasm32": {
+      "approved": 2,
+      "residual": 3
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TMPDIR/headers.rs -o $TMPDIR/headers",
+      "$TMPDIR/headers",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "headers": {
+      "vectors": 151,
+      "sha256": "c7d7244ddd29731a20a95e1231b10a6bac3c2c049d863460ae7b614e7fbbb3a9"
+    },
+    "replay": {
+      "ok": true,
+      "passed": 1,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 413.366
+    },
+    "refused": [
+      "gif width"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}
