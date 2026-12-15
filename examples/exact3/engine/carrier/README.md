@@ -32,32 +32,45 @@ platform-only process/input.rs stays Rust.
 
 ## Running
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
-to the pinned tools, writable scratch directories and Exact3 checkout.
-Use offline Cargo dependencies, Python 3, Node, clang and llvm-ar.
+Use the pinned LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), Exact3
+checkout in RUST_TREE, EXACT3_PIN and RUSTUP_TOOLCHAIN. Give each run
+writable scratch in LASER_CACHE_DIR and CARGO_TARGET_DIR. The host needs
+Python 3, Node, clang and llvm-ar or ar. Install Cargo dependencies in
+the offline cache before running the Rust comparison.
 
 ```sh
 ./check.sh
 ./check.sh bench
 ```
 
-The normal command builds the K in [order](order) without Rust input,
-checks regenerated Rust vectors, runs native parity, Wasm and mutation
-tests and links the library into a disposable workspace. It runs Caltrain,
-the ignored cold builds and the drawing configuration. Use fresh scratch
-when changing reference pins. The private tree is port_carrier beside
-the Cargo target directory. Cargo output uses its own carrier subdirectory.
-The bench leaves [evidence](evidence.json) unchanged. After a build-only
-run with `./check.sh build`, rerun the full command to restore all rungs.
+The normal run verifies the joined [K sources](order) with Lean for
+native64 and wasm32, compares freshly recorded Rust output with the
+committed vectors, checks three native arms, runs release Wasm in Node
+and requires a failing test for each directed mutation. MUTATION_JOBS
+defaults to one. A fresh disposable copy of Exact3 links the native K
+library. Each test group records successful returns through generated
+bindings in its own directory. A recorded call proves execution of that
+entry point. It says nothing about unvisited branches. File rungs apply
+only to the exercised portions in [coverage.csv](coverage.csv).
+Unexercised functions have build evidence only.
 
-The 1,079 implementation lines exclude 5,581 shared K lines. The
-oracle contains 1,187 adapter and installer lines, 448 harness and driver
-lines, 421 K helper and test lines, 96 generated vector lines and 102
-mutation definitions. The four-line wrapper is also excluded. Original
-Rust fragments retained by the installer receive no K credit.
+Run `./check.sh build` with RUST_TREE unset for the independent K build.
+The normal command writes `$CARGO_TARGET_DIR/port_carrier/evidence.json`.
+The [committed evidence](evidence.json) is a reviewed copy. The build,
+integrate and record modes use separate scratch outputs. The bench
+leaves the evidence untouched. Use fresh scratch when changing pins.
+Neither the reference nor this checkout receives generated files.
 
-The [discovery runs](oracle/km) retain the initial results of kmutate.
-The normal check replays targeted faults on the joined library and
-requires a failing test. Set MUTATION_JOBS to control parallelism
-(default one). See [research](research.md) for limitations and the
-[raw samples](oracle/timing.txt) for timing and memory.
+Integration covers exact-engine-carrier, Caltrain, both ignored cold
+builds and the drawing configuration. It reruns the vector generator
+against K. Cargo uses its own carrier subdirectory under the target.
+
+The 1,083 implementation lines exclude 5,614 vendored K lines, 1,251
+adapter and installer lines, 536 harness and driver lines, 448 K helper
+and test lines, 118 vector lines, 102 directed edits and the four-line
+shell wrapper. Original Rust retained by the installer receives no K credit.
+
+NaN results are compared by class. Other floating results use exact
+bits, including signed zeros. Serialized text is compared byte for byte.
+See [research](research.md) for limits, [discovery reports](oracle/km)
+for seeded edits and [raw samples](oracle/timing.txt) for the baseline.
