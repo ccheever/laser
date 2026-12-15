@@ -19,6 +19,15 @@ struct TimeRequest<'a> {
 
 #[cfg(test)]
 fn english(r: &TimeRequest<'_>) -> Option<String> {
+    if cfg!(debug_assertions) {
+        dispatch(k::cp_clocks_format_status(
+            r.datetime,
+            r.now,
+            r.utc_offset,
+            r.format.as_bytes(),
+        ))
+        .unwrap();
+    }
     let mut dst = [0; 64];
     let n = k::cp_clocks_format_into(
         &mut dst,
@@ -127,6 +136,8 @@ impl Default for LiveTimes {
 fn dispatch(status: Result<u32, k::LaserError>) -> Result<(), CoreFault> {
     match status {
         Ok(0) => Ok(()),
+        Ok(3) => panic!("attempt to add with overflow"),
+        Ok(4) => panic!("attempt to negate with overflow"),
         Ok(1) => Err(CoreFault::AllocationRefused),
         _ => Err(CoreFault::InvalidPlan),
     }
@@ -203,15 +214,16 @@ impl LiveTimes {
             &ctx.locale,
             &ctx.time_zone,
         );
-        let changed = k::cp_clocks_context_changed(&self.meta, &meta, &self.key, &key).unwrap();
-        dispatch(k::cp_live_times_stage(
+        dispatch(k::cp_live_times_stage_context(
             &mut rows,
             &mut bytes,
             &mut effects,
             now_ms,
-            ctx.epoch_at_zero,
-            ctx.utc_offset,
-            changed,
+            &self.meta,
+            &meta,
+            &self.key,
+            &key,
+            cfg!(debug_assertions),
         ))?;
         let mut cursor = [0; 5];
         let mut role = false;

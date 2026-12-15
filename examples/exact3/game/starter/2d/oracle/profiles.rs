@@ -22,7 +22,7 @@ impl<const AT: i32, const TARGET: i32> Game for Saved<AT, TARGET> {
     }
 }
 
-fn check<const AT: i32, const TARGET: i32>(stride: u8, right: bool, expected: (i32, i32)) {
+fn check<const AT: i32, const TARGET: i32>(stride: u8, press: Option<&str>, expected: (i32, i32)) {
     let mut sim = Sim::new::<Saved<AT, TARGET>>(
         Args {
             stride,
@@ -32,11 +32,11 @@ fn check<const AT: i32, const TARGET: i32>(stride: u8, right: bool, expected: (i
         IDENTITY,
     )
     .unwrap();
-    if right {
+    if let Some(key) = press {
         sim.input(InputEvent {
             at: sim.tick(),
             player: Player(0),
-            kind: InputKind::Pressed("right".into()),
+            kind: InputKind::Pressed(key.into()),
         })
         .unwrap();
     }
@@ -72,10 +72,36 @@ fn verify(operation: &str, tick: impl FnOnce() + std::panic::UnwindSafe) {
 #[test]
 fn saved_subtraction() {
     verify("subtract", || {
-        check::<{ i32::MIN }, 0>(4, false, (2147483644, 0))
+        check::<{ i32::MIN }, 0>(4, None, (2147483644, 0))
     });
 }
 #[test]
 fn saved_addition() {
-    verify("add", || check::<0, { i32::MAX }>(1, true, (-4, -160)));
+    verify("add", || check::<0, { i32::MAX }>(1, Some("right"), (-4, -160)));
+}
+// A left press whose target sum falls below i32::MIN.
+#[test]
+fn saved_left_addition() {
+    verify("add", || check::<0, { i32::MIN }>(1, Some("left"), (4, 160)));
+    verify("add", || {
+        check::<-7, { i32::MIN + 254 }>(255, Some("left"), (-3, 160))
+    });
+    verify("add", || {
+        check::<{ i32::MIN }, { i32::MIN }>(255, Some("left"), (2147483644, 160))
+    });
+}
+#[test]
+fn saved_idle_subtraction() {
+    verify("subtract", || {
+        check::<{ i32::MAX }, -160>(0, None, (-2147483645, -160))
+    });
+    verify("subtract", || {
+        check::<{ i32::MIN + 159 }, 159>(0, None, (-2147483493, 159))
+    });
+}
+// The representable side of both guards behaves the same in every profile.
+#[test]
+fn saved_edges() {
+    check::<0, { i32::MIN + 255 }>(255, Some("left"), (-4, -160));
+    check::<{ i32::MAX }, -1>(0, None, (2147483643, -1));
 }

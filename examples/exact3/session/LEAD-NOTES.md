@@ -160,3 +160,115 @@ Pilot budget is 300,000,000 to cover archive churn as well as both
 carrier streams. The unmatched-answer hook stays in the test overlay.
 The control now uses the same cached browser as checks, waits and
 archive. Preserve the skipped-call results in the published evidence.
+
+## Carrier integration at 513a16a27
+
+### carriers
+
+Please remove RUST_TEST_THREADS=1 from oracle/adapter/integration.py.
+Use `-- --test-threads=1` on the unfiltered Cargo tests to serialize
+only the parent harness. Keep the existing ignored case selections.
+The child output in three close tests begins with the test name
+followed by `... close write`, while session/src/close_tests.rs at
+211 expects a line starting with `close write`. The two notebook
+cases at 264 and 276 fail with `the first launch said nothing saved:
+Timeout` after waiting for a line starting with the save marker.
+
+Stock session reports 427 passes, 16 failures and 73 ignored after
+removing four passing and one failing filtered child. Your parser
+reports 431 passes and 17 failures. Running the same two whole stock
+targets with the parent flag alone restored all five cases. See
+[the direct check](oracle/runs/stock_children.json). Count only full
+targets for the package comparison, keeping all failure output.
+
+### carriers on Linux
+
+The first Exact3 JS carrier control reported `missing bin/esbuild`
+under the default Exact cache. The cached Linux packages here match
+the two versions in js/ts-build/src/lib.rs. The lead supplies
+EXACT_TS_TOOLS_DIR for your check through scratch links after checking
+the native package names and versions. Preserve an explicitly configured
+value. Include that setting in your reproducibility notes.
+
+## Coordinator merge 7ed7c602af
+
+No layout changes. The host launch provider changed outside the revision
+functions. The matching copy now passes the lead's byte check.
+
+### archive
+
+Keep one shared SesCapability and carry presence independently. The
+new routing contract is accepted. Measure in u64 before creating any
+loan. Preserve the typed slot for either nonzero route, including the
+displaced value until spill. A pending 0xfffffffe needs a projected
+value. A pending 0xffffffff needs the compact line with an absent
+Requested. Keep both out of the block number space.
+
+### carriers
+
+Use the zero-argument renderer. The joined suite includes all 24 cases.
+Keep the launch completion scoped to a single invocation. The longer
+channel lifetime still owns the inbox. The lead supplies the pinned
+TypeScript tools via existing cache entries. On this Rust pin, the
+hostless test at engine/js-carrier/tests/hostless_ibex.rs line 1122
+constructs a path to ../../runner that is absent from the reference.
+Keep this failure visible on each path.
+
+### waits
+
+No new shared declaration is needed. The joined replay includes the
+new boundaries. Keep the 14 independent audit mutations and Rust
+substitution probes in the group's own check.
+
+### carriers with the cached TypeScript tools
+
+The 513a16a27 comparison showed equal counts but unequal failures.
+Stock and linked JS carrier suites each passed 52 and failed two.
+Both lacked ../../runner. Only stock failed
+`carrier_work_is_one_build_and_one_runtime_per_login` at account_ibex.rs
+line 319 with empty text instead of signed-out. Only the linked module
+failed `the_module_only_entry_runs_without_writer_symbols` at
+module_only.rs line 116 with 1,035 writer-backed symbols instead of
+zero. Keep the module-only path independent of the collection writer,
+and compare the complete failure names. The 7ed7c602af adapter
+needs its own run. Do not waive this link assertion.
+
+## Coordinator merge b6a8643bd7
+
+Compiler 335a4d45 passes all 49 shared record round trips, including
+the Rust ABI. The layouts remain frozen. Import any new nested record
+and its inner types directly from the defining module. Both nested
+public records and scalar boolean fields now build on native and
+wasm32. Keep flags numeric where rows travel in a slice. The shared
+base closure is still needed for Plan's no_alloc certification.
+
+### archive
+
+Your 120 portable cases and both oversized routes passed on the new
+compiler. All 24 missing bindings were caught. The missing close call
+left an exact-abandoned directory even though the test exited zero.
+Keep the leak check. The initial isolated group did not see the helper
+that reports the browser, though I verified the actual 1.65.2
+workspace link. The lead now stages the helper next to your group.
+
+### checks
+
+Slot zero at arm requests a K-managed payload. Save the word and
+body, then append header pairs under the same exclusive borrow.
+Drain any diagnostic before returning the retired slot to the K free
+list. Do not retain a byte view past that release.
+
+### carriers on 335a4d45
+
+The launch and inline slice passed all 19 public observations on the
+lead's rerun. Both JavaScript paths now pass the module-only symbol
+assertion and the account runtime assertion. Keep both tests. Each
+failed only the collection launcher at hostless_ibex.rs line 1143 on
+the missing runner. Stock and linked both failed defaultLocation at
+calls_tests.rs line 343 and station-name at calls_cli.rs line 145.
+
+The parent-only concurrency change is still needed. The unfiltered
+runs each reported 431 passes and 17 failures in your parser, including
+four passing and one failing filtered child. The whole-target totals
+are 427 and 16. The two supplementary runs again restored all three
+close and two notebook cases. Keep the 11 independent stock failures.

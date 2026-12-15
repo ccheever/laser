@@ -1,0 +1,74 @@
+take	n>limit-pos	n>=limit-pos
+widePad	8-as_u32(pos&7)	8-as_u32(pos&3)
+little	as_u64(s[at+i])<<(i*8)	as_u64(s[at+i])<<(i*7)
+emit	as_u8(word>>(8*i))	as_u8(word>>(7*i))
+finite	(bits&0x7fffffff)<0x7f800000	(bits&0x7fffffff)<=0x7f800000
+needed	dst[0]=as_u64(at)	dst[0]=as_u64(at+1)
+prefix	if s.len-at<4: return ks_wire_need	if s.len-at<=4: return ks_wire_need
+long	if n>16777216:	if n>=16777216:
+utf	not num_utf8(s.tail(p).take(n))	num_utf8(s.tail(p).take(n))
+text	dst[3]=as_u64(p)	dst[3]=as_u64(p+1)
+auto	if not auto: return 5	if auto: return 5
+calc	if not ks_wire_num(dst[4])	if ks_wire_num(dst[4])
+region	x>=5 or y>=4	x>5 or y>=4
+edge	x>=5 or y>=4	x>=5 or y>4
+segment	ks_env_decode(kind: tag,x:,y:,linked:)	ks_env_decode(kind: tag,x:,y:,linked: true)
+comparison	if a!=0: return 8	if a==0: return 8
+intrinsic	id!=1 and id!=22	id!=1 and id!=21
+bits	tag>28 or a!=0	tag>=28 or a!=0
+optional	if s[0]!=1: return 10	if s[0]==1: return 10
+role	as_u32(s[p])>=sc_len	as_u32(s[p])>sc_len
+moving	if i==3: n=1	if i==2: n=1
+light	if tag>1: return 10	if tag>=1: return 10
+pair	if op<=3 or op==7 or op==8:	if op<=3 or op==6 or op==8:
+mask	else: count=4	else: count=3
+line	if tag>2: return 4	if tag>=2: return 4
+negative	f32_from_bits(as_u32(dst[3]))<0.0	f32_from_bits(as_u32(dst[3]))<=0.0
+integer	op==6 and tag!=1	op==6 and tag==1
+writeSize	if dst.len<n: return 0	if dst.len<=n: return 0
+single	if op==8: width=8	if op==8: width=7
+noColor	if tag==256: return 1	if tag==256: return 0
+rgb	dst[at+6]=as_u8(values[3])	dst[at+6]=as_u8(values[2])
+clear	or tag>=26): bits=0	or tag>26): bits=0
+index	dst[6]=as_u8(values[2])	dst[6]=as_u8(values[1])
+animations	n<=MOTION_ANIMATION_MAX_ANIMATIONS	n<MOTION_ANIMATION_MAX_ANIMATIONS
+direction	if field==1: return motion_direction_from_wire	if field==2: return motion_direction_from_wire
+fill	if field==2: return motion_fill_mode_from_wire	if field==1: return motion_fill_mode_from_wire
+frames	n<=MOTION_ANIMATION_MAX_KEYFRAMES	n<MOTION_ANIMATION_MAX_KEYFRAMES
+values	n<=MOTION_ANIMATION_MAX_VALUES	n<MOTION_ANIMATION_MAX_VALUES
+dark	if motion_property_is_color(p): return count	if not motion_property_is_color(p): return count
+flag	field==6 and n<=1	field==6 and n<1
+transitions	n<=MOTION_TRANSITION_MAX_TRANSITIONS	n<MOTION_TRANSITION_MAX_TRANSITIONS
+border	n==MOTION_PROPERTY_COUNT+1	n==MOTION_PROPERTY_COUNT+2
+path	n==29: return 28	n==29: return 27
+shadow	if p!=23: return p	if p!=22: return p
+stops	n<=MOTION_EASING_MAX_LINEAR_STOPS	n<MOTION_EASING_MAX_LINEAR_STOPS
+easing	field==11 and n<=8	field==11 and n<8
+pause	if n!=0: return 1	if n==0: return 1
+step	if tag==6:	if tag==9:
+cubic	if tag<5: return 0	if tag<=5: return 0
+spring	if animation and tag==7	if animation and tag==5
+piecewise	count=2*stops	count=stops
+structural	if easing==1:	if easing==0:
+darkPair	if dark==1:	if dark==0:
+arity	0..<(descriptor&7)	0..<(descriptor&3)
+transitionField	ks_wire_motion(field: 8,v: s[start])	ks_wire_motion(field: 7,v: s[start])
+hex	if v<10: return 48+v	if v<=10: return 48+v
+escape	if c==34 or c==92	if c==34 or c==91
+control	if c<32:	if c<31:
+alpha	(v&255)!=255	(v&255)!=254
+nonfinite	mag==0 or mag>=0x7ff0000000000000	mag==0 or mag>0x7ff0000000000000
+precise	f64_to_bits(f32_to_f64(f32_from_bits(as_u32(bits))))	f64_to_bits(f32_to_f64(f32_from_bits(as_u32(bits)+1)))
+none	if id==4 or id==5	if id==4 or id==6
+percent	n=num_byte(edit dst:,pos: n,c: 37)	n=num_byte(edit dst:,pos: n,c: 36)
+minus	if not safe and delta<0.0:	if delta<0.0:
+offset	let has=delta!=0.0	let has=delta==0.0
+sign	if f32_from_bits(as_u32(b))<0.0:	if f32_from_bits(as_u32(b))<=0.0:
+env	b"safe-area-inset-"	b"safe-area-insets-"
+segmentText	b"viewport-segment-"	b"viewport-segment"
+min	b"min-content"	b"mini-content"
+length32	bits: a,mode: 1,frac: 0	bits: a,mode: 0,frac: 0
+colors	b"light-dark("	b"light-dark"
+vec	pos: p,c: 93	pos: p,c: 91
+grid	b"(grid)"	b"grid"
+transition	b"(transition)"	b"transition"

@@ -58,3 +58,42 @@ def execute(work,tree,env,runner,stage):
         output=output.replace(str(Path.cwd().parent),'$WEB').replace(str(Path.home()),'$HOME')
         output=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
         Path('oracle/failures/crate.txt').write_text('\n'.join(line.rstrip() for line in output.splitlines())+'\n')
+    compare_stock(stage)
+
+def panic_cases(report):
+    """Pair outer libtest case names with panic locations, ignoring thread IDs."""
+    sites={}
+    for case,body in re.findall(r'(?ms)^---- ([^\n]+) stdout ----\n(.*?)(?=^---- [^\n]+ stdout ----|^failures:\n|\Z)',report):
+        match=re.search(r"(?m)^thread '[^\n]+'(?: \(\d+\))? panicked at ([^\n]+)",body)
+        if match:
+            sites[case]=(match[1],body.strip())
+    return sites
+
+def compare_stock(stage):
+    # A common location does not imply the same message or cause.
+    for label,package in [('crate','exact-static-web'),('dependent','exact-web-routes-check')]:
+        reference=Path('../oracle/failures/stock-'+package+'.txt')
+        subject=Path('oracle/failures/'+label+'.txt')
+        suite=stage.get(label,{})
+        if not suite.get('failed') or not reference.exists() or not subject.exists():continue
+        stock={c:v[0] for c,v in panic_cases(reference.read_text()).items()}
+        linked={c:v[0] for c,v in panic_cases(subject.read_text()).items()}
+        common=set(stock)&set(linked)
+        suite['stock_panics']=dict(path=str(reference),matching_names=len(common),
+            matching_locations=sum(stock[c]==linked[c] for c in common),
+            different_locations={c:[stock[c],linked[c]] for c in sorted(common) if stock[c]!=linked[c]},
+            additional=sorted(set(linked)-set(stock)))
+    compare_controls(stage)
+
+def compare_controls(stage):
+    def normalized(name):
+        text=Path('oracle/failures/'+name+'.txt').read_text().replace('$TMPDIR/linked','$RUST_TREE')
+        text=re.sub(r"(?m)^(thread '[^\n]+') \(\d+\) panicked",r"\1 panicked",text)
+        text=text.replace('note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n','')
+        return panic_cases(text)
+    for control,label in [('list-browser','crate'),('routes','dependent'),('pixels','painted'),('keyed-stack','keyed')]:
+        if not stage.get(label,{}).get('failed'):continue
+        if not Path('oracle/failures/stock-'+control+'.txt').exists():continue
+        stock=normalized('stock-'+control)
+        linked=normalized(label)
+        stage[label]['local_control_matches']={c:stock[c]==linked.get(c) for c in sorted(stock)}

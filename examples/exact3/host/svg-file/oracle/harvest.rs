@@ -86,22 +86,26 @@ fn sheets(){
         "path#x#y,.😃,é,#mark{a:x}.cls-1{a:y}.cls-1{a:final}",
         "path{a:b} path{a:c} .cls-1{d:e} @unclosed{",
     ]{
-        let mut sheet=css::Sheet::default();
-        let mut dropped=vec![];
-        sheet.parse(s,&mut dropped).unwrap();
         for (tag,id,list) in [("path","mark","cls-1 cls-2"),("rect","","cls-1 cls-1"),("rect","","cls"),("é","","")]{
-            let mut work=1000000;
-            let matched=sheet.matching(tag,Some(id),&list.split_whitespace().collect::<Vec<_>>(),&mut work).unwrap();
-            let winners=sheet.winners(&matched);
-            let mut left=67108864;
-            css::charge_applied(&winners,&mut left).unwrap();
-            let mut bytes=vec![];
-            for d in &dropped{field(&mut bytes,d);}
-            for d in &matched{field(&mut bytes,sheet.name(d.0));field(&mut bytes,&d.1);}
-            for (n,v) in winners{field(&mut bytes,n);field(&mut bytes,v);}
-            println!("CSS {}:{}:{}:{}:{work}:{left}:{}",hex(s.as_bytes()),hex(tag.as_bytes()),hex(id.as_bytes()),hex(list.as_bytes()),hex(&bytes));
+            sheet_case(s, tag, id, list);
         }
     }
+}
+
+fn sheet_case(s: &str, tag: &str, id: &str, list: &str) {
+    let mut sheet=css::Sheet::default();
+    let mut dropped=vec![];
+    sheet.parse(s,&mut dropped).unwrap();
+    let mut work=1000000;
+    let matched=sheet.matching(tag,Some(id),&list.split_whitespace().collect::<Vec<_>>(),&mut work).unwrap();
+    let winners=sheet.winners(&matched);
+    let mut left=67108864;
+    css::charge_applied(&winners,&mut left).unwrap();
+    let mut bytes=vec![];
+    for d in &dropped{field(&mut bytes,d);}
+    for d in &matched{field(&mut bytes,sheet.name(d.0));field(&mut bytes,&d.1);}
+    for (n,v) in winners{field(&mut bytes,n);field(&mut bytes,v);}
+    println!("CSS {}:{}:{}:{}:{work}:{left}:{}",hex(s.as_bytes()),hex(tag.as_bytes()),hex(id.as_bytes()),hex(list.as_bytes()),hex(&bytes));
 }
 #[path="../src/values.rs"]
 mod values;
@@ -224,4 +228,20 @@ fn zz_xml_bounds() {
         let name: String = values.iter().copied().map(|x|char::from_u32(x).unwrap()).collect();
         tokenize(&format!("<{name}/>")).unwrap();
     }
+}
+
+#[test]
+fn zzz_selector_and_view_box() {
+    for count in [63, 64, 65] {
+        let classes: Vec<_> = (0..count).map(|i| format!("c{i}")).collect();
+        let style = format!(".{}{{fill:red}}", classes.join("."));
+        sheet_case(&style, "rect", "", &classes.join(" "));
+    }
+    sheet_case("rect.a_b.c-d{fill:red}", "rect", "", "a_b c-d");
+    sheet_case("#i_j{fill:red}", "rect", "i_j", "");
+    sheet_case("rect.a:b{fill:red}", "rect", "", "a:b");
+    sheet_case("#i:j{fill:red}", "rect", "i:j", "");
+    natural(b"<svg viewBox='0 0 10 20'/>");
+    natural(b"<svg viewBox='0 0 10 20' viewBox='0 0 30 40'/>");
+    natural(b"<svg viewBox='bad' viewBox='0 0 30 40'/>");
 }

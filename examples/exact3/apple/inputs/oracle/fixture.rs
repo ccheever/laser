@@ -42,9 +42,9 @@ fn candidate(s:&[u8])->Output{
     let mut data=vec![0u8;s.len()];
     let count=json_k::ffi::ai_fixture(s,&mut rows,&mut data).unwrap();
     if count<0{return Err(count)}
-    Ok(rows[..count as usize*6].chunks_exact(2).map(|pair|{
-        let start=pair[0] as usize;
-        data[start..start+pair[1] as usize].to_vec()
+    Ok(rows[..usize::try_from(count).unwrap()*6].chunks_exact(2).map(|pair|{
+        let start=usize::try_from(pair[0]).unwrap();
+        data[start..start+usize::try_from(pair[1]).unwrap()].to_vec()
     }).collect())
 }
 fn fixed()->Vec<Vec<u8>>{
@@ -86,6 +86,12 @@ fn document(seed:&mut u32,i:usize)->Vec<u8>{
 include!("debug.rs");
 fn main(){
     if std::env::args().nth(1).as_deref()==Some("debug"){return debug_cases()}
+    use input_k::ffi::{ai_signal,ai_queue_size,LaserError::OverflowTrap};
+    assert_eq!(ai_queue_size(true,u64::MAX,1),Ok(u64::MAX));
+    assert_eq!(ai_queue_size(false,u64::MAX-1,1),Ok(u64::MAX));
+    assert_eq!(ai_queue_size(false,u64::MAX,1),Err(OverflowTrap));
+    assert_eq!(ai_signal(u64::MAX,false),Ok(u64::MAX));
+    assert_eq!(ai_signal(u64::MAX,true),Err(OverflowTrap));
     let mut seed=0xcd4219;
     let mut total=0;
     let mut accepted=0;
@@ -118,8 +124,8 @@ fn main(){
             let offset=json_k::ai_location(&mut words,&url).unwrap();
             if offset<0 {break None}
             if offset==0 {words.resize(words.len()*2,0);continue}
-            let p=offset as usize;
-            break Some(words[p+1..][..words[p] as usize].iter().map(|&b|u8::try_from(b).unwrap()).collect::<Vec<_>>())
+            let p=usize::try_from(offset).unwrap();
+            break Some(words[p+1..][..usize::try_from(words[p]).unwrap()].iter().map(|&b|u8::try_from(b).unwrap()).collect::<Vec<_>>())
         };
         assert_eq!(got.as_deref(),expected.as_ref().map(|s|s.as_bytes()),"url {i}: {url:?}");
         let mut s=[0u8;32];
@@ -131,8 +137,8 @@ fn main(){
         let field=match std::str::from_utf8(bytes){
             Err(_)=>-3,Ok(text)=>text.get(a..).map_or(-4,|v|v.len() as i64)
         };
-        assert_eq!(input_k::ffi::ai_field(0,0,true,bytes,a as u32).unwrap(),field,"{bytes:?} {a}");
-        assert_eq!(input_k::ffi::ai_image(bytes,a as u32,b as u32).unwrap(),image,"{bytes:?} {a} {b}");
+        assert_eq!(input_k::ffi::ai_field(0,0,true,bytes,u32::try_from(a).unwrap()).unwrap(),field,"{bytes:?} {a}");
+        assert_eq!(input_k::ffi::ai_image(bytes,u32::try_from(a).unwrap(),u32::try_from(b).unwrap()).unwrap(),image,"{bytes:?} {a} {b}");
     }
     if n>0{println!("{total} {accepted} {n}")}
 }

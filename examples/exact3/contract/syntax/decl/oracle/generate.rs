@@ -69,6 +69,20 @@ fn sample(entry: &str, i: u32, seed: u32) -> String {
             "source {name}(x: {ty}) {}:\n  url \"/é\"\n  max-pages 008",
             pick(&["-> T", "as remote X3RS", "as shape T", "as remote bad", ""])
         ),
+        "routes_decl" if seed & 8 != 0 => format!(
+            "routes App:\n  redirect \"/{name}\" -> home status={}",
+            pick(&[
+                "0",
+                "0.5",
+                "-3",
+                "1",
+                "4294967294",
+                "4294967295",
+                "4294967296",
+                "5000000000",
+                "1e300"
+            ])
+        ),
         "routes_decl" => format!(
             "routes {name}:\n  home \"/:{name}: int\" {}\n    child \"/é\"",
             pick(&[
@@ -188,9 +202,10 @@ fn main() {
     }
     adapted::parser::verify_wire_lengths();
     let count: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
+    let fallback = std::env::var("CS_DECL_FALLBACK").ok();
     let skip = std::env::var("CS_DECL_SKIP").ok();
     for entry in std::fs::read_to_string("entries").unwrap().lines() {
-        if skip.as_deref().is_some_and(|s| s != entry) {
+        if skip.as_deref().or(fallback.as_deref()).is_some_and(|s| s != entry) {
             continue;
         }
         let mut seed = 0x5ca1_0037u32;
@@ -198,7 +213,16 @@ fn main() {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             let src = sample(entry, i, seed);
             let expected = cs_capture::parser::observe(entry, &src, seed);
-            let actual = adapted::parser::observe(entry, &src, seed);
+            let before = adapted::parser::visits(entry);
+            let actual = if fallback.is_some() {
+                expected.clone()
+            } else {
+                adapted::parser::observe(entry, &src, seed)
+            };
+            if adapted::parser::visits(entry) == before && skip.is_none() {
+                eprintln!("No K call {entry} {i} {src:?}");
+                std::process::exit(43);
+            }
             if actual != expected {
                 eprintln!("Mismatch {entry} {i} {seed} {src:?}\nRust {expected}\nAdapter {actual}");
                 std::process::exit(42);

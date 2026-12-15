@@ -7,11 +7,12 @@ def replace(s,a,b,value):
     return s[:i]+value+s[j:]
 
 def overlay(s):
+    s=s.replace("use exact_engine_api::{Call,", "use exact_engine_api::{Kind, Recovery, Call,")
     s=replace(s,"pub(crate) struct Carried<C>","/// A resident host",Path("oracle/adapter/channel.rs").read_text()+"\n")
     s=replace(s,"        self.carried.inbox.cancel","    /// Whether a call",'''        let mut w=self.carried.inbox.lock();
         let released=ses_carrier_cancel(&mut w.h,ticket).unwrap();
         if released>>32!=0 {drop(take(&mut w.payloads,(released>>32) as u32));}
-        if released as u32!=0 {drop(take(&mut self.carried.capabilities,released as u32));}
+        if released as u32!=0 {drop(w.extract::<CapabilityInfo>(released as u32,false));}
         w.observe();
         #[cfg(test)]
         {
@@ -29,7 +30,6 @@ def overlay(s):
         drop(w);
         self.carried.running=None;
         self.carried.failure=None;
-        self.carried.capabilities.clear();
         #[cfg(test)]
         {
             self.carried.probe.clear();

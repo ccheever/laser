@@ -72,11 +72,8 @@ fn compare<'a, T: 'a>(
     seen
 }
 fn expression(e: &Expr) -> usize {
-    let mut p = Shared {
-        deep: true,
-        ..Default::default()
-    };
-    let root = p.rootexpr(e);
+    let mut p = Shared::default();
+    let root = p.deep_expr(e);
     compare(&p, root, 6, &p.exprs, e.walk())
 }
 fn word(data: &mut &[u8]) -> u32 {
@@ -107,11 +104,8 @@ fn suite() {
         parsed += 1;
         for c in f.components.iter_mut().chain(&mut f.members) {
             spans += locations::check(c);
-            let mut p = Shared {
-                deep: true,
-                ..Default::default()
-            };
-            let root = p.nodes(&c.view);
+            let mut p = Shared::default();
+            let root = p.deep_nodes(&c.view);
             nodes += compare(&p, root, 5, &p.nodes, Node::walk(&c.view));
             for e in c.derives.iter().chain(&c.states) {
                 exprs += expression(&e.expr)
@@ -138,11 +132,7 @@ fn suite() {
     }
     println!("inputs {inputs} trees {parsed} nodes {nodes} exprs {exprs} spans {spans}");
 }
+// Runs on the default main-thread stack: the deep projection iterates.
 pub(crate) fn main() {
-    std::thread::Builder::new()
-        .stack_size(128 << 20)
-        .spawn(suite)
-        .unwrap()
-        .join()
-        .unwrap()
+    suite()
 }

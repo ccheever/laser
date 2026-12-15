@@ -37,11 +37,9 @@ fn web_census_insert(data: Slice[u8], entry: WebCensusEntry, edit rows: Arena[We
 // Wire header shared with settlement. Tag 0 wants, 1 records, 4 starts a
 // new document, 5 and 6 replay only the publication or document cache.
 // Destination 0 is expected, 1 emitted, 2 current document handlers.
-@export_abi
-pub fn web_census_entries(data: Slice[u8], destination: u32, edit order: Slice[u32]) -> i64:
+fn web_census_read_entries(data: Slice[u8], destination: u32, edit rows: Arena[WebCensusEntry]) -> i64:
 	facets no_gc, fuel
 	if destination>2: return -3
-	var rows: Arena[WebCensusEntry]=arena_new(0)
 	var pos: u32=0
 	var ordinal: u32=0
 	while pos<data.len:
@@ -79,8 +77,37 @@ pub fn web_census_entries(data: Slice[u8], destination: u32, edit order: Slice[u
 			let entry=WebCensusEntry(start:,middle:,end: pos,ordinal:)
 			if not web_census_insert(data:,entry:,edit rows:): return -1
 		ordinal+=1
+	return as_i64(rows.len)
+
+@export_abi
+pub fn web_census_entries(data: Slice[u8], destination: u32, edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[WebCensusEntry]=arena_new(0)
+	let count=web_census_read_entries(data:,destination:,edit rows:)
+	if count<0: return count
 	if rows.len>order.len: return -1
 	for i in 0..<rows.len:
 		let row=rows.at(i)
 		order[i]=row.ordinal
 	return as_i64(rows.len)
+
+// Project the live log to the exact format consumed by handler_count and
+// finish. Only the class rows retained by the K index leave this call.
+@export_abi
+pub fn web_census_events(data: Slice[u8], destination: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if destination==0: return -3
+	var rows: Arena[WebCensusEntry]=arena_new(0)
+	let count=web_census_read_entries(data:,destination:,edit rows:)
+	if count<0: return count
+	var pos: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let start=row.start-9
+		let n=row.end-start
+		if n>dst.len-pos: return -1
+		dst[pos]=1
+		for k in 1..<n:
+			dst[pos+k]=data[start+k]
+		pos+=n
+	return as_i64(pos)

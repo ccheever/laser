@@ -25,6 +25,9 @@ def origins():
 def base_snapshot():
     snapshots=Path("../../base/snapshot")
     latest=max(p for p in snapshots.iterdir() if p.name.isdigit())
+    label=Path("vendor/base/SNAPSHOT").read_text().strip()
+    if label != latest.name:
+        raise ValueError(f"vendor/base/SNAPSHOT names {label}, expected {latest.name}")
     checked={}
     for path in sorted(Path("vendor/base").rglob("*.lsrk")):
         source=latest/path.relative_to("vendor/base")

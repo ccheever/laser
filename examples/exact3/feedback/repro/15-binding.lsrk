@@ -1,0 +1,2 @@
+fn print_stop(value: f64, map: fn(f64) -> u32) -> u32:
+	return map(value)

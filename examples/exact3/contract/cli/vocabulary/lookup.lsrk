@@ -1,0 +1,236 @@
+fn cli_v_prefix(s, prefix: Slice[u8]) -> bool:
+	return s.len>=prefix.len and s.eq_at(0,prefix)
+
+fn cli_v_open(name: Slice[u8]) -> u32:
+	if cli_v_prefix(s: name, prefix: b"data-"): return 1
+	if cli_v_prefix(s: name, prefix: b"aria-") or cli_v_has(list: CLI_V_RESERVED, name:): return 0
+	var first=true
+	var dash=false
+	for i in 0..<name.len:
+		let c=name[i]
+		if c>=97 and c<=122:
+			first=false
+		else if first:
+			return 0
+		else if c==45:
+			first=true
+			dash=true
+		else if c!=95 and (c<48 or c>57):
+			return 0
+	if dash and not first: return 2
+	return 0
+
+fn cli_v_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+// Candidates from the roster and guide index are ASCII. A query edit
+// consumes a whole UTF-8 scalar even for a four-byte substitution.
+fn cli_v_edit(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len>b.len+4 or b.len>a.len+1: return false
+	var i: u32=0
+	while i<a.len and i<b.len and a[i]==b[i]: i+=1
+	if i==a.len: return b.len==i+1
+	let next=as_u32(base_scalar(s: a, at: i)>>32)
+	if i==b.len: return next==a.len
+	if cli_v_eq(a: a.tail(next), b: b.tail(i)): return true
+	if cli_v_eq(a: a.tail(i), b: b.tail(i+1)): return true
+	if cli_v_eq(a: a.tail(next), b: b.tail(i+1)): return true
+	if a.len!=b.len: return false
+	if i+1<a.len and a[i+1]==b[i] and a[i]==b[i+1] and cli_v_eq(a: a.tail(i+2), b: b.tail(i+2)): return true
+	for j in i..<a.len:
+		if cli_v_lower(a[j])!=cli_v_lower(b[j]): return false
+	return true
+
+fn cli_v_like(q, name: Slice[u8]) -> bool:
+	facets fuel
+	var temp: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<name.len:
+		temp[i]=cli_v_lower(name[i])
+	let whole=temp.as_slice().take(name.len)
+	if cli_v_edit(a: q, b: whole): return true
+	if q.len>=5 and base_find(s: whole, needle: q, start: 0)>=0: return true
+	var at: u32=0
+	for i in 0..<(whole.len+1):
+		if i<whole.len and whole[i]!=45 and whole[i]!=58: continue
+		let word=whole.tail(at).take(i-at)
+		at=i+1
+		if cli_v_has(list: b"and\tthat\tthe", name: word): continue
+		if cli_v_eq(a: q, b: word): return true
+		if q.len>=5 and cli_v_edit(a: q, b: word): return true
+		if q.len>=4 and cli_v_prefix(s: word, prefix: q): return true
+		if word.len>=4 and q.len<=word.len+2 and cli_v_prefix(s: q, prefix: word): return true
+	return false
+
+fn cli_v_guide_like(q, name: Slice[u8], id: u32) -> bool:
+	facets fuel
+	if cli_v_like(q:, name:): return true
+	if id==CLI_V_NONE: return false
+	let aliases_id=id+2
+	let aliases=CLI_V_CONCEPTS.tail(cli_v_start(t: CLI_V_CONCEPTS, id: aliases_id)).take(cli_v_size(t: CLI_V_CONCEPTS, id: aliases_id))
+	var pos: u32=0
+	while pos<aliases.len:
+		let end=cli_v_alias_end(s: aliases, at: pos)
+		if cli_v_like(q:, name: aliases.tail(pos).take(end-pos)): return true
+		pos=end+2
+	return false
+
+fn cli_v_near(edit dst: Slice[u8], edit w: CliVWriter, q, t, kind: Slice[u8], stride, prior: u32) -> u32:
+	let count=(cli_v_start(t:, id: 0)/4-1)/stride
+	var n=prior
+	for i in 0..<count:
+		if n>=4: break
+		let id=i*stride
+		let key_id=id
+		let key=t.tail(cli_v_start(t: t, id: key_id)).take(cli_v_size(t: t, id: key_id))
+		var concept=CLI_V_NONE
+		if stride==4: concept=id
+		if not cli_v_guide_like(q:, name: key, id: concept): continue
+		if cli_v_eq(a: kind, b: b"a pattern") and cli_v_lookup(t: CLI_RECIPES, stride: 2, name: key)!=CLI_V_NONE: continue
+		if stride==4 and cli_v_like(q:, name: key) and (cli_v_lookup(t: CLI_RECIPES, stride: 2, name: key)!=CLI_V_NONE or cli_v_lookup(t: CLI_PATTERNS, stride: 2, name: key)!=CLI_V_NONE): continue
+		if n==0:
+			cli_v_put(edit dst:, edit w:, s: b"; try ")
+		else:
+			cli_v_put(edit dst:, edit w:, s: b", ")
+		cli_v_put(edit dst:, edit w:, s: b"`contract vocab ")
+		cli_v_put(edit dst:, edit w:, s: key)
+		cli_v_put(edit dst:, edit w:, s: b"` (")
+		cli_v_put(edit dst:, edit w:, s: kind)
+		cli_v_put(edit dst:, edit w:, s: b")")
+		n+=1
+	return n
+
+fn cli_v_named_like(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8]) -> u32:
+	// The longest candidate is 31 ASCII bytes. No match can consume
+	// more than one extra Unicode scalar or a two-byte suffix.
+	if name.len>140: return 0
+	var temp: FixedArray[u8, 512]=fixed_new()
+	let len=base_case(s: name, upper: false, edit dst: temp.as_mut_slice())
+	if len<0: return 0
+	let q=temp.as_slice().take(as_u32(len))
+	let n=cli_v_near(edit dst:, edit w:, q:, t: CLI_RECIPES, kind: b"a recipe", stride: 2, prior: 0)
+	let m=cli_v_near(edit dst:, edit w:, q:, t: CLI_PATTERNS, kind: b"a pattern", stride: 2, prior: n)
+	return cli_v_near(edit dst:, edit w:, q:, t: CLI_V_CONCEPTS, kind: b"a concept", stride: 4, prior: m)
+
+fn cli_v_rename(edit dst: Slice[u8], edit w: CliVWriter, name, target: Slice[u8]) -> unit:
+	if cli_v_has(list: b"press\tchange\tinput", name: target):
+		cli_v_put(edit dst:, edit w:, s: b"; `")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b"` is `")
+		cli_v_put(edit dst:, edit w:, s: target)
+		cli_v_put(edit dst:, edit w:, s: b"` here: a handler is named for its event (LLP 1005 \xc2\xa73)")
+	else if cli_v_eq(a: name, b: b"background"):
+		cli_v_put(edit dst:, edit w:, s: b"; CSS's `background` shorthand is not taken here: a colour is `background-color` (LLP 1017 \xc2\xa78.1)")
+	else if cli_v_prefix(s: target, prefix: b":active "):
+		cli_v_put(edit dst:, edit w:, s: b"; write `")
+		cli_v_put(edit dst:, edit w:, s: target.tail(8))
+		cli_v_put(edit dst:, edit w:, s: b"` in a `:active` block")
+		if cli_v_has(list: b"-exact-press-background-color\t-exact-press-color\t-exact-press-scale", name:):
+			cli_v_put(edit dst:, edit w:, s: b"; `contract migrate <file.contract>` moves this attribute")
+	else:
+		cli_v_put(edit dst:, edit w:, s: b"; `")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b"` is spelled `")
+		cli_v_put(edit dst:, edit w:, s: target)
+		cli_v_put(edit dst:, edit w:, s: b"` here, the web's name (LLP 1017 \xc2\xa78.1)")
+
+fn cli_v_hints(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8]) -> unit:
+	let html=cli_v_lookup(t: CLI_V_HTML, stride: 2, name:)
+	let svg=cli_v_lookup(t: CLI_V_SVG, stride: 2, name:)
+	var tag: FixedArray[u8, 128]=fixed_new()
+	var n: u32=0
+	if html!=CLI_V_NONE:
+		cli_v_put(edit dst:, edit w:, s: b"; ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_HTML, id: html+1)
+	else if svg!=CLI_V_NONE:
+		cli_v_put(edit dst:, edit w:, s: b"; ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_SVG, id: svg+1)
+	else:
+		n=cl_spelling_similar_tag(name:, edit dst: tag.as_mut_slice())
+		if n>0:
+			cli_v_put(edit dst:, edit w:, s: b"; did you mean `")
+			cli_v_put(edit dst:, edit w:, s: tag.as_slice().take(n))
+			cli_v_put(edit dst:, edit w:, s: b"`?")
+	let old=cli_v_lookup(t: CLI_V_RENAMED, stride: 2, name:)
+	if old!=CLI_V_NONE:
+		let target_id=old+1
+		let target=CLI_V_RENAMED.tail(cli_v_start(t: CLI_V_RENAMED, id: target_id)).take(cli_v_size(t: CLI_V_RENAMED, id: target_id))
+		cli_v_rename(edit dst:, edit w:, name:, target:)
+		return
+	let special=cli_v_lookup(t: CLI_V_HINTS, stride: 2, name:)
+	if special!=CLI_V_NONE:
+		if cli_v_has(list: b"column-span\tpage-break-before\tpage-break-after\tpage-break-inside", name:):
+			cli_v_put(edit dst:, edit w:, s: b": `")
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_put(edit dst:, edit w:, s: b"` ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_HINTS, id: special+1)
+		return
+	if cli_v_prefix(s: name, prefix: b"::placeholder "):
+		cli_v_put(edit dst:, edit w:, s: b"; `::placeholder` admits only `color` for now, not `")
+		cli_v_put(edit dst:, edit w:, s: name.tail(14))
+		cli_v_put(edit dst:, edit w:, s: b"`")
+		return
+	if cli_v_prefix(s: name, prefix: b"-exact-press-"):
+		cli_v_put(edit dst:, edit w:, s: b"; a pressed look is paint only: write rows in `:active`; `-exact-press-opacity` multiplies the presented value, and `-exact-press-haptic` names the platform feedback")
+		return
+	if cli_v_has(list: b"animationstart\tanimationiteration\tanimationend\tanimationcancel\ttransitionend", name:):
+		cli_v_put(edit dst:, edit w:, s: b"; a motion tells no handler when it starts or ends: change state after one with a gated task's `after(ms, action)`, its length the one the motion declares (docs/recipes/timers.md)")
+		return
+	if cli_v_prefix(s: name, prefix: b"list-style"):
+		cli_v_put(edit dst:, edit w:, s: b"; a list here draws no marker, as `list-style=\"none\"` has it; a bullet is a `text \"\xe2\x80\xa2\"` before the item's text in a row")
+		return
+	var attr: FixedArray[u8,128]=fixed_new()
+	let m=cl_spelling_similar_attr(name:, style_only: false, edit dst: attr.as_mut_slice())
+	let near=attr.as_slice().take(m)
+	if cli_v_prefix(s: name, prefix: b"aria-"):
+		cli_v_put(edit dst:, edit w:, s: b"; `")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b"` ")
+		if cli_v_has(list: CLI_V_ARIA, name:):
+			cli_v_put(edit dst:, edit w:, s: b"is ARIA's, and Contract does not carry it yet")
+		else:
+			cli_v_put(edit dst:, edit w:, s: b"is not ARIA's")
+			if m>0:
+				cli_v_put(edit dst:, edit w:, s: b" (did you mean `")
+				cli_v_put(edit dst:, edit w:, s: near)
+				cli_v_put(edit dst:, edit w:, s: b"`?)")
+		cli_v_put(edit dst:, edit w:, s: b"; Contract carries ")
+		cli_v_list(edit dst:, edit w:, s: CLI_V_CARRIED, sep: b", ", json: false)
+	else if m>0 and not cli_v_eq(a: near, b: tag.as_slice().take(n)):
+		cli_v_put(edit dst:, edit w:, s: b"; did you mean `")
+		cli_v_put(edit dst:, edit w:, s: near)
+		cli_v_put(edit dst:, edit w:, s: b"`?")
+
+fn cli_v_suggest(edit dst: Slice[u8], edit w: CliVWriter, name, t, kind: Slice[u8], stride: u32) -> bool:
+	let count=(cli_v_start(t:, id: 0)/4-1)/stride
+	for i in 0..<count:
+		let key_id=i*stride
+		let key=t.tail(cli_v_start(t: t, id: key_id)).take(cli_v_size(t: t, id: key_id))
+		if cli_v_edit(a: name, b: key):
+			cli_v_put(edit dst:, edit w:, s: kind)
+			cli_v_put(edit dst:, edit w:, s: key)
+			cli_v_put(edit dst:, edit w:, s: b"`?")
+			return true
+	return false
+
+fn cli_v_refusal(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8]) -> unit:
+	var buf: FixedArray[u8,2048]=fixed_new()
+	let n=cli_v_idiom(name:, edit dst: buf.as_mut_slice())
+	if n!=0:
+		cli_v_put(edit dst:, edit w:, s: buf.as_slice().take(n))
+		return
+	cli_v_put(edit dst:, edit w:, s: b"`")
+	cli_v_put(edit dst:, edit w:, s: name)
+	cli_v_put(edit dst:, edit w:, s: b"` is not a tag, an attribute, a standard function, a recipe or a pattern")
+	cli_v_hints(edit dst:, edit w:, name:)
+	let kind=b"; did you mean the function `"
+	if not cli_v_suggest(edit dst:, edit w:, name:, t: CLI_V_STDLIB, kind:, stride: 4):
+		let _=cli_v_suggest(edit dst:, edit w:, name:, t: CLI_V_INTRINSICS, kind:, stride: 1)
+	let means=cli_v_lookup(t: CLI_V_MEANS, stride: 2, name:)
+	if means!=CLI_V_NONE:
+		cli_v_put(edit dst:, edit w:, s: b"; ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_MEANS, id: means+1)
+	let matches=cli_v_named_like(edit dst:, edit w:, name:)
+	if matches==0 and means==CLI_V_NONE:
+		cli_v_put(edit dst:, edit w:, s: b"; run `exact help` or `contract vocab` to list commands and vocabulary")

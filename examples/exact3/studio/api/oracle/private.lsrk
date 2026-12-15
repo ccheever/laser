@@ -159,3 +159,40 @@ pub fn test_st_ordinal_past_end() -> bool:
 	if st_transform(root: 35, mode: 1, s: b"[3,[[],[],0]]", edit dst: d.as_mut_slice())!= -2: return false
 	if st_transform(root: 35, mode: 1, s: b"[1,[\x22d\x22,[[\x22a\x22,[2]]]]]", edit dst: d.as_mut_slice())<=0: return false
 	return st_transform(root: 35, mode: 1, s: b"[1,[\x22d\x22,[[\x22a\x22,[3]]]]]", edit dst: d.as_mut_slice())== -2
+
+// Each refusal and acceptance of the ignored-value syntax pass, with a
+// neighbour on the other side (kmutate survivors).
+pub fn test_st_skip_strings() -> bool:
+	if st_valid(b"\x22ab") or st_valid(b"[\x22ab"): return false
+	if st_valid(b"\x22\\x\x22") or not st_valid(b"\x22\\\x22\x22"): return false
+	if not st_valid(b"[\x22\\/\\b\\f\\n\\r\\t\\\\\x22]"): return false
+	return not st_valid(b"{\x22a\\x\x22:1}") and not st_valid(b"{\x22a\x22x1}")
+
+pub fn test_st_skip_numbers() -> bool:
+	if st_valid(b".5") or st_valid(b"E5") or st_valid(b"[-]"): return false
+	if not st_valid(b"[1.5]") or not st_valid(b"[1e5]") or not st_valid(b"[1e+5]"): return false
+	if not st_valid(b"[1E-5,-0.0e0]") or st_valid(b"[1e]") or st_valid(b"[1.]"): return false
+	return not st_valid(b"[1 22]") and not st_valid(b"[1;2]")
+
+pub fn test_st_skip_members() -> bool:
+	if st_valid(b"[1,") or st_valid(b"[1, ") or st_valid(b"{1:2}"): return false
+	if st_valid(b"{\x22a\x22:1,") or not st_valid(b"{\x22a\x22 : [ ] , \x22b\x22:{}}"): return false
+	var d: FixedArray[u8, 64]=fixed_new()
+	let n=st_codec(root: 14, s: b"{\x22livex\x22:1,\x22live\x22:4,\x22refreshes\x22:2}", edit dst: d.as_mut_slice())
+	return n==24 and d.as_slice().eq_at(0,b"{\x22live\x22:4,\x22refreshes\x22:2}")
+
+pub fn test_st_sum_shapes() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if st_transform(root: 32, mode: 1, s: b"10", edit dst: d.as_mut_slice())!= -2: return false
+	if st_transform(root: 32, mode: 0, s: b"{}", edit dst: d.as_mut_slice())!= -2: return false
+	return st_transform(root: 32, mode: 0, s: b"{\x22texts\x22:\x22a\x22}", edit dst: d.as_mut_slice())==13
+
+// Exact-size loans where a container or a number is the last event.
+pub fn test_st_events_tail() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if st_events(s: b"[1,[]]", edit dst: d.as_mut_slice().take_mut(27))!=27: return false
+	if st_events(s: b"[1,[]]", edit dst: d.as_mut_slice().take_mut(26))!= -1: return false
+	if st_events(s: b"[[],1]", edit dst: d.as_mut_slice().take_mut(27))!=27: return false
+	if st_events(s: b"[[],1]", edit dst: d.as_mut_slice().take_mut(26))!= -1: return false
+	if st_events(s: b"[1,{}]", edit dst: d.as_mut_slice().take_mut(27))!=27: return false
+	return st_events(s: b"7", edit dst: d.as_mut_slice().take_mut(9))==9

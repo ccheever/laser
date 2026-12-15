@@ -11,14 +11,22 @@ work = Path(os.environ["TMPDIR"])
 laser = os.environ["LASER"]
 
 def published():
-    root = Path(os.environ.get("AT_BASE_SNAPSHOTS", "../../../base/snapshot"))
-    if not root.is_dir() and "LANE_ROOT" in os.environ and "AT_BASE_SNAPSHOTS" not in os.environ:
-        root=Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot"
-    for path in sorted(Path("vendor/base").rglob("*.lsrk")):
-        ref = root/"006"/path.name
-        if not ref.is_file() or path.read_bytes()!=ref.read_bytes():
-            raise ValueError(f"{path} differs from base 006")
-        print(path,"matches base 006",flush=True)
+    """R13: every vendored file equals its published copy; base files equal
+    the newest snapshot. Print the snapshot each one equals."""
+    exact3 = Path("../../..")
+    snapshots = exact3/"base/snapshot"
+    newest = max(p.name for p in snapshots.iterdir() if p.is_dir())
+    for path in sorted(Path("vendor").rglob("*.lsrk")):
+        if path.parts[1]=="base":
+            same=[d.name for d in sorted(snapshots.iterdir()) if (d/path.name).is_file() and (d/path.name).read_bytes()==path.read_bytes()]
+            if newest not in same:
+                raise ValueError(f"{path} equals snapshots {same}, not the newest {newest}")
+            print(path,"matches base",newest,flush=True)
+        else:
+            ref = exact3/("cli/op" if path.parts[1]=="op" else "diag")/path.name
+            if not ref.is_file() or path.read_bytes()!=ref.read_bytes():
+                raise ValueError(f"{path} differs from {ref}")
+            print(path,"matches",ref,flush=True)
 
 def wasm(source, tests, count, run, native):
     program = source+"\n"+tests.replace("pub fn test_at_", "@export_abi\npub fn test_at_")
@@ -58,6 +66,8 @@ def negative(source,tests,native):
         "catalog_title":("An Apple qualification check failed","An Apple qualification check ran"),
         "list_column":("x: rows[i+2]","x: rows[i+1]"),
         "clock_op":("task==4 or task==12: op=25","task==4 or task==12: op=24"),
+        "message_span":("if rows[i+3]>as_u64(bytes.len): return OP_BAD","if false: return OP_BAD"),
+        "artifact_wrap":("size[0]=as_u64(data.len)","size[0]=as_u64(data.len&0xffff)"),
         "artifact_size":("size[0]=as_u64(data.len)","size[0]=0"),
         "variable_root":("base_compare(a: x, b: y)!=0: return AtDiagnosticsPart","false: return AtDiagnosticsPart"),
         "argv":("ends:, skip: 1, start: p","ends:, skip: 0, start: p"),

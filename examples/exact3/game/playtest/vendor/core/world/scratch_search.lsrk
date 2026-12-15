@@ -1,0 +1,15 @@
+// TypeId is opaque. Ask its owner only for equality. On a miss request
+// a default value before inserting the new slot. If S::default panics,
+// the next search starts over without an extra published key.
+// 0 invalid acknowledgement, 1 compare, 2 found, 3 construct.
+record GcScratchProbe:
+	action: u32
+	slot: u32
+
+@export_abi
+pub fn gc_scratch_probe(count, checked: u32, matched: bool) -> GcScratchProbe:
+	facets no_gc
+	if checked>count or (matched and checked==0): return GcScratchProbe(action: 0, slot: 0)
+	if matched: return GcScratchProbe(action: 2, slot: checked-1)
+	if checked==count: return GcScratchProbe(action: 3, slot: count)
+	return GcScratchProbe(action: 1, slot: checked)

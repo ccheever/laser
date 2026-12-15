@@ -1,0 +1,276 @@
+// Source, then each axis (name, values, empty terminator), then
+// one row (name, kind, CSS per full tuple) per exported token.
+fn cli_fe_design(s: Slice[u8]) -> bool:
+	facets fuel
+	if not cli_fe_valid(s): return false
+	let n=s.read_u32_le(0)
+	let tuples=s.read_u32_le(4)
+	let rows=s.read_u32_le(8)
+	if rows==0 or rows>n or tuples==0 or tuples>0xfffffffd: return false
+	if (n-rows)%(tuples+2)!=0: return false
+	var a: u32=1
+	var product: u32=1
+	while a<rows:
+		var b=a+1
+		while b<rows and cli_fe_size(s:, i: b)!=0:
+			b+=1
+		let count=b-a-1
+		if b==rows or count==0 or product>tuples/count: return false
+		product=product*count
+		a=b+1
+	return product==tuples
+
+fn cli_fe_key(edit dst: Slice[u8], p0: i64, s: Slice[u8], index: u32, quote: bool) -> i64:
+	facets fuel
+	var p=p0
+	if quote:
+		p=cli_fe_put(edit dst:, p:, s: b"\x22")
+	var stride=s.read_u32_le(4)
+	var a: u32=1
+	let rows=s.read_u32_le(8)
+	while a<rows:
+		var b=a+1
+		while b<rows and cli_fe_size(s:, i: b)!=0:
+			b+=1
+		let count=b-a-1
+		stride=stride/count
+		if a>1:
+			p=cli_fe_put(edit dst:, p:, s: b",")
+		p=cli_fe_write(edit dst:, p:, s:, i: a, quote: false)
+		p=cli_fe_put(edit dst:, p:, s: b"\x3d")
+		p=cli_fe_write(edit dst:, p:, s:, i: a+1+((index/stride)%count), quote: false)
+		a=b+1
+	if quote:
+		p=cli_fe_put(edit dst:, p:, s: b"\x22")
+	return p
+
+fn cli_fe_binding(name: Slice[u8]) -> u32:
+	if name.len>=6 and name.eq_at(0,b"param."):
+		for i in 6..<name.len:
+			if name[i]==46: return i+1
+	return 0
+
+fn cli_fe_kind(s: Slice[u8], row: u32) -> u32:
+	let i=row+1
+	let k=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+	if cli_fe_eq(a: k, b: b"color"): return 1
+	if cli_fe_eq(a: k, b: b"length"): return 2
+	if cli_fe_eq(a: k, b: b"number"): return 3
+	if cli_fe_eq(a: k, b: b"type"): return 4
+	return 0
+
+fn cli_fe_title(edit dst: Slice[u8], p: i64, kind: u32) -> i64:
+	if kind==1: return cli_fe_put(edit dst:, p:, s: b"Color")
+	if kind==2: return cli_fe_put(edit dst:, p:, s: b"Length")
+	if kind==3: return cli_fe_put(edit dst:, p:, s: b"Number")
+	return cli_fe_put(edit dst:, p:, s: b"Type")
+
+const CLI_FE_SWIFT: Slice[u8]=b"Any Self Type as associatedtype break case catch class continue default defer deinit do else enum extension fallthrough false fileprivate for func guard if import in init inout internal is let nil open operator private protocol public repeat rethrows return self static struct subscript super switch throw throws true try typealias var where while "
+
+fn cli_fe_keyword(s: Slice[u8]) -> bool:
+	var a: u32=0
+	for i in 0..<CLI_FE_SWIFT.len:
+		if CLI_FE_SWIFT[i]==32:
+			if i-a==s.len and CLI_FE_SWIFT.eq_at(a,s): return true
+			a=i+1
+	return false
+
+fn cli_fe_ident(edit dst: Slice[u8], p: i64, name: Slice[u8], target: u32) -> i64:
+	facets fuel
+	if p<0: return p
+	let a=as_u32(p)
+	let n=cli_fe_map(s: name, snake: target==2 or target==4, edit dst: dst.tail_mut(a))
+	if n<0: return n
+	let size=as_u32(n)
+	if target==3 and cli_fe_keyword(dst.tail(a).take(size)):
+		if dst.len-a-size<2: return -1
+		for j in 0..<size:
+			dst[a+size-j]=dst[a+size-j-1]
+		dst[a]=96
+		dst[a+size+1]=96
+		return p+n+2
+	if target==5 and size>0 and dst[a]>=97 and dst[a]<=122:
+		dst[a]=dst[a]-32
+	return p+n
+
+fn cli_fe_union(edit dst: Slice[u8], p0: i64, s: Slice[u8], row: u32) -> i64:
+	facets fuel
+	let step=s.read_u32_le(4)+2
+	let kind=row+1
+	var i=s.read_u32_le(8)
+	while i<row:
+		if cli_fe_same(s:, a: i+1, b: kind): return p0
+		i+=step
+	var p=p0
+	let label=s.tail(cli_fe_start(s:, i: kind)).take(cli_fe_size(s:, i: kind))
+	p=cli_fe_put(edit dst:, p:, s: b"export type ")
+	p=cli_fe_ident(edit dst:, p:, name: label, target: 5)
+	p=cli_fe_put(edit dst:, p:, s: b"Token = ")
+	while i<s.read_u32_le(0):
+		if cli_fe_same(s:, a: i+1, b: kind):
+			if i!=row:
+				p=cli_fe_put(edit dst:, p:, s: b" | ")
+			p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+		i+=step
+	p=cli_fe_put(edit dst:, p:, s: b";\n")
+	return p
+
+fn cli_fe_member(edit dst: Slice[u8], p0: i64, s: Slice[u8], i, target: u32) -> i64:
+	facets fuel
+	let original=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+	let name=original.tail(cli_fe_binding(original))
+	let kind=cli_fe_kind(s:, row: i)
+	var p=p0
+	if target==1:
+		p=cli_fe_put(edit dst:, p:, s: b"  ")
+		p=cli_fe_ident(edit dst:, p:, name:, target:)
+		p=cli_fe_put(edit dst:, p:, s: b": { name: ")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b", css: [")
+		let tuples=s.read_u32_le(4)
+		for j in 0..<tuples:
+			if j!=0:
+				p=cli_fe_put(edit dst:, p:, s: b", ")
+			p=cli_fe_write(edit dst:, p:, s:, i: i+2+j, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"] },\n")
+	if target==2 and kind!=0:
+		p=cli_fe_put(edit dst:, p:, s: b"/// \x60")
+		p=cli_fe_put(edit dst:, p:, s: name)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60.\npub const ")
+		p=cli_fe_ident(edit dst:, p:, name:, target:)
+		p=cli_fe_put(edit dst:, p:, s: b": Token<")
+		p=cli_fe_title(edit dst:, p:, kind:)
+		p=cli_fe_put(edit dst:, p:, s: b"> = Token::new(")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b");\n")
+	if target==3 and kind!=0:
+		p=cli_fe_put(edit dst:, p:, s: b"    /// \x60")
+		p=cli_fe_put(edit dst:, p:, s: name)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60.\n    static let ")
+		p=cli_fe_ident(edit dst:, p:, name:, target:)
+		p=cli_fe_put(edit dst:, p:, s: b" = ExactFormaToken(")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b")\n")
+	if target==4:
+		p=cli_fe_put(edit dst:, p:, s: b"    /** \x60")
+		p=cli_fe_put(edit dst:, p:, s: name)
+		p=cli_fe_put(edit dst:, p:, s: b"\x60. */\n    const val ")
+		p=cli_fe_ident(edit dst:, p:, name:, target:)
+		p=cli_fe_put(edit dst:, p:, s: b" = ")
+		p=cli_fe_write(edit dst:, p:, s:, i: i, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"\n")
+	return p
+
+fn cli_fe_render(s: Slice[u8], target: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_design(s): return -2
+	let rows=s.read_u32_le(8)
+	let n=s.read_u32_le(0)
+	let tuples=s.read_u32_le(4)
+	let step=tuples+2
+	var p: i64=0
+	var i=rows
+	p=cli_fe_put(edit dst:, p:, s: b"// @generated by \x60contract forma gen ")
+	if target==1:
+		p=cli_fe_put(edit dst:, p:, s: b"ts")
+	if target==2:
+		p=cli_fe_put(edit dst:, p:, s: b"rust")
+	if target==3:
+		p=cli_fe_put(edit dst:, p:, s: b"swift")
+	if target==4:
+		p=cli_fe_put(edit dst:, p:, s: b"kotlin")
+	p=cli_fe_put(edit dst:, p:, s: b"\x60 from ")
+	p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: false)
+	p=cli_fe_put(edit dst:, p:, s: b"; do not edit, never committed.\n")
+	if target==1:
+		while i<n:
+			p=cli_fe_union(edit dst:, p0: p, s:, row: i)
+			i+=step
+		p=cli_fe_put(edit dst:, p:, s: b"/** Each full app tuple, \x60axis=value\x60 by commas: the index of a token's \x60css\x60. */\nexport const tuples = [")
+		for j in 0..<tuples:
+			if j!=0:
+				p=cli_fe_put(edit dst:, p:, s: b", ")
+			p=cli_fe_key(edit dst:, p0: p, s:, index: j, quote: true)
+		p=cli_fe_put(edit dst:, p:, s: b"] as const;\nexport const tokens = {\n")
+	if target==2:
+		p=cli_fe_put(edit dst:, p:, s: b"// A token is its name: \x60session.forma().get(TOKEN, place)\x60 resolves it (LLP 1121 D12).\nuse exact_forma::tokens::{")
+		for kind in 1..<5:
+			i=rows
+			while i<n:
+				if cli_fe_kind(s:, row: i)==kind:
+					p=cli_fe_title(edit dst:, p:, kind:)
+					p=cli_fe_put(edit dst:, p:, s: b", ")
+					break
+				i+=step
+		p=cli_fe_put(edit dst:, p:, s: b"Token};\n")
+	if target==3:
+		p=cli_fe_put(edit dst:, p:, s: b"// A token is its name: \x60ExactForma(view).color(.surfaceCard)\x60 resolves it (LLP 1121 D12).\npublic extension ExactFormaToken {\n")
+	if target==4:
+		p=cli_fe_put(edit dst:, p:, s: b"// A token is its name: \x60ExactForma(view).color(FormaColor.SURFACE_CARD)\x60 resolves it (LLP 1121 D12).\npackage exact.app\n")
+		for kind in 1..<4:
+			p=cli_fe_put(edit dst:, p:, s: b"\nobject Forma")
+			p=cli_fe_title(edit dst:, p:, kind:)
+			p=cli_fe_put(edit dst:, p:, s: b" {\n")
+			i=rows
+			while i<n:
+				if cli_fe_kind(s:, row: i)==kind:
+					p=cli_fe_member(edit dst:, p0: p, s:, i:, target:)
+				i+=step
+			p=cli_fe_put(edit dst:, p:, s: b"}\n")
+		return p
+	i=rows
+	while i<n:
+		p=cli_fe_member(edit dst:, p0: p, s:, i:, target:)
+		i+=step
+	if target==1:
+		p=cli_fe_put(edit dst:, p:, s: b"} as const;\n")
+	if target==3:
+		p=cli_fe_put(edit dst:, p:, s: b"}\n")
+	return p
+
+@export_abi
+pub fn cli_css(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_design(s): return -2
+	var p: i64=0
+	p=cli_fe_put(edit dst:, p:, s: b"/* @generated by \x60contract forma gen ts\x60; do not edit, never committed. */\n/* A text style, an \x60em\x60 and the hairline are px at the default root size (16px): here they do not follow the person's text size. */\n")
+	let tuples=s.read_u32_le(4)
+	for j in 0..<tuples:
+		if j==0:
+			p=cli_fe_put(edit dst:, p:, s: b":root,")
+		p=cli_fe_put(edit dst:, p:, s: b"[data-forma=\x22")
+		p=cli_fe_key(edit dst:, p0: p, s:, index: j, quote: false)
+		p=cli_fe_put(edit dst:, p:, s: b"\x22]{")
+		var i=s.read_u32_le(8)
+		while i<s.read_u32_le(0):
+			let original=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+			let name=original.tail(cli_fe_binding(original))
+			p=cli_fe_put(edit dst:, p:, s: b"--")
+			p=cli_fe_ident(edit dst:, p:, name:, target: 1)
+			p=cli_fe_put(edit dst:, p:, s: b":")
+			p=cli_fe_write(edit dst:, p:, s:, i: i+2+j, quote: false)
+			p=cli_fe_put(edit dst:, p:, s: b";")
+			i+=tuples+2
+		p=cli_fe_put(edit dst:, p:, s: b"}\n")
+	return p
+
+@export_abi
+pub fn cli_forma_gen_typescript(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_fe_render(s:, target: 1, edit dst:)
+
+@export_abi
+pub fn cli_forma_gen_rust(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_fe_render(s:, target: 2, edit dst:)
+
+@export_abi
+pub fn cli_swift(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_fe_render(s:, target: 3, edit dst:)
+
+@export_abi
+pub fn cli_kotlin(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_fe_render(s:, target: 4, edit dst:)
+

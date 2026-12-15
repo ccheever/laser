@@ -1,0 +1,90 @@
+from "route_window.lsrk" import web_window_hash
+from "route_embed.lsrk" import web_shadow_css, web_light_scope_css, web_embed_reserve, web_embed_adapter
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_validate
+
+fn web_publication_quote(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=base_quote(s:, edit dst: dst.tail_mut(pos))
+	if count<0: return false
+	pos+=as_u32(count)
+	return true
+
+fn web_publication_sheet(edit dst: Slice[u8], edit pos: u32, css, app_hash: Slice[u8], kind: u32) -> bool:
+	facets no_gc, fuel
+	let cap=web_embed_reserve(kind:, n: css.len, hash_len: app_hash.len)
+	var sheet: Arena[u8]=arena_new(0)
+	for i in 0..<cap:
+		if not sheet.push(0): return false
+	var count: i64=0
+	if kind==3:
+		count=web_shadow_css(css:, edit dst: sheet.as_mut_slice())
+	else:
+		count=web_light_scope_css(app_hash:, css:, edit dst: sheet.as_mut_slice())
+	if count<0: return false
+	return web_publication_quote(edit dst:, edit pos:, s: sheet.as_slice().take(as_u32(count)))
+
+// History owns the deployment hash. Page HTML includes the trailing shape
+// and activation. Exclude both before quoting initial markup.
+@export_abi
+pub fn web_bundle_module(html, shape, activation, css, app_hash, tag: Slice[u8], mode: u32, router, press: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2: return -3
+	if base_validate(html)!=as_u64(html.len) or base_validate(shape)!=as_u64(shape.len) or base_validate(activation)!=as_u64(activation.len): return -2
+	if base_validate(css)!=as_u64(css.len) or base_validate(app_hash)!=as_u64(app_hash.len) or base_validate(tag)!=as_u64(tag.len): return -2
+	if tag.len!=0 and not web_valid_custom_element_tag(tag): return -3
+	var end: u32=0
+	if as_u64(shape.len)+as_u64(activation.len)<=as_u64(html.len):
+		end=html.len-shape.len-activation.len
+	let markup=html.take(end)
+	if base_validate(markup)!=as_u64(end): return -2
+	var pos: u32=0
+	if not web_publication_put(edit dst:, edit pos:, text: b"// Exact3 embedded Web module (LLP 1212.002 D4)\nlet __exactInstSeq=0;\nconst __SHADOW_CSS="): return -1
+	if not web_publication_sheet(edit dst:, edit pos:, css:, app_hash:, kind: 3): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b";\nconst __LIGHT_CSS="): return -1
+	if not web_publication_sheet(edit dst:, edit pos:, css:, app_hash:, kind: 4): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b";\nconst __INITIAL_HTML="): return -1
+	if not web_publication_quote(edit dst:, edit pos:, s: markup): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b";\nconst __APP_HASH="): return -1
+	if not web_publication_quote(edit dst:, edit pos:, s: app_hash): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b";\nconst __IDREF_ATTRS=new Set(['aria-controls','aria-labelledby','aria-describedby','aria-activedescendant','popovertarget','commandfor','for']);\nexport function mount(host,opts={}){\nconst {initialUrl='/',shadow=true,storageKey,signal}=opts;\nconst routeEmbedInitUrl=String(initialUrl||'/');\nconst routeEmbedStorageKey=typeof storageKey==='string'?storageKey:'';\nconst instId='ex'+(++__exactInstSeq);\nconst instPrefix=id=>shadow?id:(id?instId+'-'+id:id);\nlet container;\nif(shadow){\nconst sr=host.shadowRoot||host.attachShadow({mode:'open'});\nsr.textContent='';\nconst st=document.createElement('style');\nst.textContent=__SHADOW_CSS;\nsr.appendChild(st);\ncontainer=document.createElement('div');\ncontainer.dataset.exactApp=__APP_HASH;\ncontainer.dataset.exactInst=instId;\nsr.appendChild(container);\n}else{\nconst rootNode=host.getRootNode();\nconst styleHost=rootNode instanceof ShadowRoot?rootNode:(rootNode.querySelector?.('head')||host);\nif(styleHost&&!styleHost.querySelector?.('style[data-exact-scope=\"'+__APP_HASH+'\"]')){\nconst st=document.createElement('style');\nst.setAttribute('data-exact-scope',__APP_HASH);\nst.textContent=__LIGHT_CSS;\nstyleHost.appendChild(st);\n}\ncontainer=document.createElement('div');\ncontainer.dataset.exactApp=__APP_HASH;\ncontainer.dataset.exactInst=instId;\nhost.appendChild(container);\n}\nconst r=container;\nr.innerHTML=__INITIAL_HTML;\nconst __prefixTree=root=>{\nif(shadow||!root||!root.querySelectorAll)return;\nfor(const el of root.querySelectorAll('[id]')){\nconst cur=el.getAttribute('id');\nif(cur&&!cur.startsWith(instId+'-'))el.setAttribute('id',instPrefix(cur));\n}\nfor(const attr of __IDREF_ATTRS){\nfor(const el of root.querySelectorAll('['+attr+']')){\nconst cur=el.getAttribute(attr);\nif(!cur)continue;\nconst next=cur.split(/\\s+/).map(tok=>tok&&!tok.startsWith(instId+'-')?instPrefix(tok):tok).join(' ');\nif(next!==cur)el.setAttribute(attr,next);\n}\n}\n};\n__prefixTree(r);\nconst doc=r.getRootNode();\nconst __activeEl=()=>{const a=doc.activeElement;return a&&r.contains(a)?a:null;};\nconst __byId=id=>{const pid=instPrefix(id);return (typeof doc.getElementById==='function'?doc.getElementById(pid):null)||r.querySelector('[id=\"'+String(pid).replace(/\\\\/g,'\\\\\\\\').replace(/\"/g,'\\\\\"')+'\"]');};\nconst __noop=()=>{};\nconst __injectStyle=css=>{const st=document.createElement('style');st.textContent=css;r.prepend(st);};\n"): return -1
+	if mode==0:
+		if not web_publication_put(edit dst:, edit pos:, text: b"const routeEmbedAc=new AbortController(),routeEmbedRoot=()=>r.getRootNode();r.exactDestroy=()=>{routeEmbedAc.abort();};"): return -1
+	else:
+		let size=web_embed_adapter(mode:, initial_url: b"/", edit dst: dst.tail_mut(pos))
+		if size<0: return size
+		pos+=as_u32(size)
+	if press:
+		if not web_publication_put(edit dst:, edit pos:, text: b";((root, signal) => {\n  root.addEventListener('pointerdown', event => {\n    if (event.button !== 0 || !event.isPrimary || !navigator.vibrate) return;\n    const instance = event.composedPath().find(node => node.hasAttribute?.('data-exact-inst'));\n    if (instance && instance !== root) return;\n    const target = event.target;\n    const owner = target.closest?.('button,a,input,select,textarea,summary,[data-exact-press-owner],[data-exact-press-haptic]');\n    if (!owner?.hasAttribute('data-exact-press-haptic') || !root.contains(owner) ||\n        target.closest(':disabled,[disabled],[inert],[aria-disabled=\"true\"]')) return;\n    const cue = getComputedStyle(owner).getPropertyValue('--exact-press-haptic').trim();\n    if (cue === 'selection') navigator.vibrate(5);\n    else if (cue.startsWith('impact-')) navigator.vibrate(12);\n  }, {capture: true, signal});\n}\n)(r,routeEmbedAc.signal);"): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b"\nif(signal){\nif(signal.aborted)routeEmbedAc.abort(signal.reason);\nelse signal.addEventListener('abort',()=>routeEmbedAc.abort(signal.reason),{once:true,signal:routeEmbedAc.signal});\n}\nconst __obs=[],__chans=[],__timers=new Set();\nconst __RO=typeof ResizeObserver==='function'?class extends ResizeObserver{constructor(cb){super(cb);__obs.push(this);}}:class{observe(){}disconnect(){}};\nconst __MO=typeof MutationObserver==='function'?class extends MutationObserver{constructor(cb){super(cb);__obs.push(this);}}:class{observe(){}disconnect(){}};\nconst __BC=typeof BroadcastChannel==='function'?class extends BroadcastChannel{constructor(n){super(n);__chans.push(this);}}:class{postMessage(){}close(){}};\nconst __sig=s=>{if(!s)return routeEmbedAc.signal;if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.any==='function')return AbortSignal.any([routeEmbedAc.signal,s]);const ac=new AbortController(),end=e=>ac.abort(e?.target?.reason);if(routeEmbedAc.signal.aborted||s.aborted)ac.abort(routeEmbedAc.signal.aborted?routeEmbedAc.signal.reason:s.reason);else{routeEmbedAc.signal.addEventListener('abort',end,{once:true,signal:ac.signal});s.addEventListener('abort',end,{once:true,signal:ac.signal});}return ac.signal;};\nconst __on=(t,ev,fn,opt)=>t?.addEventListener?.(ev,fn,typeof opt==='object'&&opt?{...opt,signal:__sig(opt.signal)}:{capture:!!opt,signal:routeEmbedAc.signal});\nconst addEventListener=(t,fn,opt)=>__on(window,t,fn,opt);\nconst setTimeout=(fn,ms,...a)=>{const id=globalThis.setTimeout(()=>{__timers.delete(id);fn(...a);},ms);__timers.add(id);return id;};\nconst setInterval=(fn,ms,...a)=>{const id=globalThis.setInterval(fn,ms,...a);__timers.add(id);return id;};\nconst clearTimeout=id=>{__timers.delete(id);globalThis.clearTimeout(id);};\nconst clearInterval=id=>{__timers.delete(id);globalThis.clearInterval(id);};\nif(!shadow){\nconst __idMo=new __MO(()=>__prefixTree(r));\n__idMo.observe(r,{childList:true,subtree:true,attributes:true,attributeFilter:['id',...__IDREF_ATTRS]});\n}\nconst __baseDestroy=r.exactDestroy;\nrouteEmbedAc.signal.addEventListener('abort',()=>{for(const o of __obs)try{o.disconnect();}catch{}for(const c of __chans)try{c.close();}catch{}for(const id of __timers)try{globalThis.clearTimeout(id);globalThis.clearInterval(id);}catch{}__timers.clear();if(typeof routeSplitCleanup==='function')routeSplitCleanup();},{once:true});\nr.addEventListener('click',e=>{\nif(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;\nconst path=typeof e.composedPath==='function'?e.composedPath():[e.target];\nconst a=path.find(n=>n&&n.nodeType===1&&n.tagName==='A'&&n.hasAttribute('href'));\nif(!a||a.hasAttribute('target')||a.hasAttribute('download'))return;\nconst href=a.getAttribute('href');\nif(!href||!href.startsWith('/')||href.startsWith('//'))return;\nconst ev=new CustomEvent('exact-navigate',{detail:{url:href},cancelable:true,bubbles:true,composed:true});\nif(!host.dispatchEvent(ev))return;\ne.preventDefault();\nnavigate(href);\n},{signal:routeEmbedAc.signal});\n"): return -1
+	let size=web_publication_script(activation:, shape:, mode:, edit dst: dst.tail_mut(pos))
+	if size<0: return size
+	pos+=as_u32(size)
+	if not web_publication_put(edit dst:, edit pos:, text: b"\nfunction navigate(url){"): return -1
+	if router:
+		if not web_publication_put(edit dst:, edit pos:, text: b"if(typeof turn==='function'&&typeof routeMove==='function'){turn(()=>{nav=routeMove('open',nav,String(url||'/'));});}else if(typeof routeURL==='function'&&typeof patch==='function'){const d=routeURL(String(url||'/'),true);nav=[0,d.row.name,d.url,'',[],d.fragment||''];patch(r,view());}"): return -1
+	else:
+		if not web_publication_put(edit dst:, edit pos:, text: b"void url;"): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b"}\nfunction destroy(){__baseDestroy?.();if(shadow&&host.shadowRoot)host.shadowRoot.textContent='';else r.remove();}\nreturn {destroy,navigate,get url(){"): return -1
+	if router:
+		if not web_publication_put(edit dst:, edit pos:, text: b"return typeof routeTop==='function'?(routeTop()?.[2]||(typeof routeEmbedAddress==='function'?routeEmbedAddress():'/')):'/';"): return -1
+	else:
+		if not web_publication_put(edit dst:, edit pos:, text: b"return '/';"): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b"}};\n}\n"): return -1
+	if tag.len!=0:
+		if not web_publication_put(edit dst:, edit pos:, text: b"if(typeof customElements!=='undefined'&&!customElements.get("): return -1
+		if not web_publication_quote(edit dst:, edit pos:, s: tag): return -1
+		if not web_publication_put(edit dst:, edit pos:, text: b")){\ncustomElements.define("): return -1
+		if not web_publication_quote(edit dst:, edit pos:, s: tag): return -1
+		if not web_publication_put(edit dst:, edit pos:, text: b",class extends HTMLElement{\nconnectedCallback(){this._exact=mount(this,{initialUrl:this.getAttribute('initial-url')||'/',shadow:this.getAttribute('shadow')!=='false',storageKey:this.getAttribute('storage-key')||undefined});}\ndisconnectedCallback(){this._exact?.destroy();this._exact=null;}\nnavigate(url){return this._exact?.navigate(url);}\nget url(){return this._exact?.url??'/';}\n});\n}\n"): return -1
+	return as_i64(pos)
+
+// The history group validates the route rows and computes the canonical
+// deployment identity. No host hash or serialization enters this path.
+@export_abi
+pub fn web_publication_module(routes: Slice[u32], names, html, shape, activation, css, tag: Slice[u8], mode: u32, router, press: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var hash: FixedArray[u8, 16]=fixed_new()
+	let count=web_window_hash(m: routes, data: names, edit dst: hash.as_mut_slice())
+	if count<0: return count
+	return web_bundle_module(html:, shape:, activation:, css:, app_hash: hash.as_slice(), tag:, mode:, router:, press:, edit dst:)

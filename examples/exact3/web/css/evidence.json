@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -12,37 +12,360 @@
       "$LASER build $TMPDIR/webcss.lsrk --lean --release --target=wasm32 -o $TMPDIR/webcss.wasm"
     ],
     "native64": {
-      "approved": 67,
-      "residual": 40
+      "approved": 399,
+      "residual": 371
     },
     "wasm32": {
-      "approved": 67,
-      "residual": 40
+      "approved": 399,
+      "residual": 371
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
+      "cargo build --offline --locked --message-format=json -p serde_json --target-dir $TMPDIR/serde",
+      "rustc --edition=2021 -O traces.rs --extern serde_json=$TMPDIR/serde/debug/libserde_json.rlib -L dependency=$TMPDIR/serde/debug -L dependency=$TMPDIR/serde/debug/build/allocator-api2/a34da7d1d9f83cc4/out -L dependency=$TMPDIR/serde/debug/build/equivalent/1b274b260f10e544/out -L dependency=$TMPDIR/serde/debug/build/foldhash/5ee63cddeea525c5/out -L dependency=$TMPDIR/serde/debug/build/hashbrown/8ce78e74fbf11d65/out -L dependency=$TMPDIR/serde/debug/build/indexmap/fa2f6414b60207a9/out -L dependency=$TMPDIR/serde/debug/build/itoa/9488ac72b5d12ead/out -L dependency=$TMPDIR/serde/debug/build/memchr/2e178eef552e1935/out -L dependency=$TMPDIR/serde/debug/build/serde_core/ffa13735e390431a/out -L dependency=$TMPDIR/serde/debug/build/zmij/1215132328bc3bb6/out -o traces",
+      "$TMPDIR/traces",
+      "rustc --edition=2021 -O generated.rs --extern serde_json=$TMPDIR/serde/debug/libserde_json.rlib -L dependency=$TMPDIR/serde/debug -L dependency=$TMPDIR/serde/debug/build/allocator-api2/a34da7d1d9f83cc4/out -L dependency=$TMPDIR/serde/debug/build/equivalent/1b274b260f10e544/out -L dependency=$TMPDIR/serde/debug/build/foldhash/5ee63cddeea525c5/out -L dependency=$TMPDIR/serde/debug/build/hashbrown/8ce78e74fbf11d65/out -L dependency=$TMPDIR/serde/debug/build/indexmap/fa2f6414b60207a9/out -L dependency=$TMPDIR/serde/debug/build/itoa/9488ac72b5d12ead/out -L dependency=$TMPDIR/serde/debug/build/memchr/2e178eef552e1935/out -L dependency=$TMPDIR/serde/debug/build/serde_core/ffa13735e390431a/out -L dependency=$TMPDIR/serde/debug/build/zmij/1215132328bc3bb6/out -L . -lstatic=webcss -o generated",
+      "$TMPDIR/generated",
+      "rustc -O --edition=2021 site.rs -o site",
+      "$TMPDIR/site",
+      "rustc -O --edition=2021 exports.rs -o exports",
+      "$TMPDIR/exports",
+      "rustc -O --edition=2021 motion.rs -o motion",
+      "$TMPDIR/motion",
       "rustc -O --edition=2021 normalize.rs --cfg compare -L . -lstatic=webcss -o normalize",
       "$TMPDIR/normalize",
       "rustc -O --edition=2021 numbers.rs -o numbers",
       "$TMPDIR/numbers",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
-      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
-      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000"
+      "node oracle/wasm.mjs $TMPDIR/webcss.wasm",
+      "$LASER build <focused-tests.lsrk> --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o <focused-tests.wasm>",
+      "node oracle/audit.mjs <focused-tests.wasm>",
+      "kmutate numeric.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/numeric.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate normalize.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/normalize.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate properties.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/properties.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate motion.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/motion.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate runtime.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/runtime.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate exports.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/exports.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate javascript.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/javascript.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate attributes.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/attributes.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate resolve.lsrk --root . --max 3 --seed 1055 --timeout 1800 --out $TMPDIR/audit/resolve.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate state.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/state.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'"
     ],
+    "traces": 81,
+    "generated_sheet": {
+      "fold": 1000000,
+      "resolve": 1000000,
+      "install": 1000000
+    },
+    "site": 512,
+    "exports": 320,
+    "motion": 1013,
     "normalize": 66,
     "generated_normalizations": 1000000,
     "numbers": 41,
-    "passed": 108,
+    "passed": 332,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "wasm": {
+      "calls": 1884,
+      "bytes": 230897
+    },
+    "audit_replay": "python3 -B oracle/check.py audit",
     "refused": [
-      "f32_to_f64(f)==x",
-      "dst[0]=48"
-    ]
-  }
+      [
+        "numeric",
+        "f32_to_f64(f)==x",
+        "f32_to_f64(f)!=x"
+      ],
+      [
+        "numeric",
+        "dst[0]=48",
+        "dst[0]=49"
+      ],
+      [
+        "normalize",
+        "prev.order<=order",
+        "prev.order<order"
+      ],
+      [
+        "normalize",
+        "(ready&15)==15",
+        "(ready&15)!=15"
+      ],
+      [
+        "properties",
+        "padding-top",
+        "padding-toq"
+      ],
+      [
+        "motion",
+        "kind==85",
+        "kind==84"
+      ],
+      [
+        "motion",
+        "prop==241",
+        "prop==240"
+      ],
+      [
+        "motion",
+        "b\"rotate\"",
+        "b\"rotateX\""
+      ],
+      [
+        "motion",
+        "digest.len<32",
+        "digest.len<=32"
+      ],
+      [
+        "runtime",
+        "if photo:",
+        "if not photo:"
+      ],
+      [
+        "exports",
+        "kind!=2",
+        "kind!=1"
+      ],
+      [
+        "javascript",
+        "not development and not link",
+        "not development or not link"
+      ],
+      [
+        "attributes",
+        "radix: 36",
+        "radix: 2"
+      ],
+      [
+        "attributes",
+        "if added>=0:",
+        "if added>0:"
+      ],
+      [
+        "resolve",
+        "c>57",
+        "c<57"
+      ],
+      [
+        "resolve",
+        "cursor=as_u32(slot)+3",
+        "cursor=as_u32(slot)+2"
+      ],
+      [
+        "state",
+        "payload>=pool-s[4]",
+        "payload>pool-s[4]"
+      ],
+      [
+        "state",
+        "overhead<saved",
+        "overhead>saved"
+      ],
+      [
+        "state",
+        "tuples>1",
+        "tuples>2"
+      ]
+    ],
+    "kmutate": {
+      "numeric": [
+        {
+          "file": "numeric.lsrk",
+          "line": "12",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if f32_to_f64(f)==x:"
+        },
+        {
+          "file": "numeric.lsrk",
+          "line": "12",
+          "class": "1",
+          "was": "f32_to_f64(f)==x",
+          "became": "true",
+          "result": "refused",
+          "source": "if f32_to_f64(f)==x:"
+        }
+      ],
+      "normalize": [
+        {
+          "file": "normalize.lsrk",
+          "line": "87",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if c==59 and depth==0: finish=true"
+        },
+        {
+          "file": "normalize.lsrk",
+          "line": "122",
+          "class": "1",
+          "was": "group==2",
+          "became": "true",
+          "result": "refused",
+          "source": "if group==2: n=web_css_put(edit dst:, pos: n, s: b\"border-radius:\")"
+        }
+      ],
+      "properties": [],
+      "motion": [
+        {
+          "file": "motion.lsrk",
+          "line": "8",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "return kind==10 or kind==11 or kind==15 or kind==16 or kind==17 or kind==82 or kind==85 or kind==86"
+        },
+        {
+          "file": "motion.lsrk",
+          "line": "81",
+          "class": "1",
+          "was": "id==1",
+          "became": "true",
+          "result": "refused",
+          "source": "if id==1: n=web_css_put(edit dst:, pos: n, s: b\"height\")"
+        }
+      ],
+      "runtime": [
+        {
+          "file": "runtime.lsrk",
+          "line": "19",
+          "class": "1",
+          "was": "photo",
+          "became": "true",
+          "result": "refused",
+          "source": "if photo:"
+        },
+        {
+          "file": "runtime.lsrk",
+          "line": "58",
+          "class": "1",
+          "was": "photo",
+          "became": "true",
+          "result": "refused",
+          "source": "if photo:"
+        }
+      ],
+      "exports": [
+        {
+          "file": "exports.lsrk",
+          "line": "17",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if (needed&bit)==0: continue"
+        },
+        {
+          "file": "exports.lsrk",
+          "line": "18",
+          "class": "1",
+          "was": "bit==128 and kind!=2",
+          "became": "true",
+          "result": "refused",
+          "source": "if bit==128 and kind!=2: continue"
+        }
+      ],
+      "javascript": [
+        {
+          "file": "javascript.lsrk",
+          "line": "36",
+          "class": "1",
+          "was": "pending",
+          "became": "true",
+          "result": "refused",
+          "source": "if pending:"
+        },
+        {
+          "file": "javascript.lsrk",
+          "line": "46",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "source": "if prefix>live or live>ends.len or hoist>2: return -3"
+        }
+      ],
+      "attributes": [
+        {
+          "file": "attributes.lsrk",
+          "line": "17",
+          "class": "1",
+          "was": "v==0",
+          "became": "false",
+          "result": "refused",
+          "source": "if v==0: break"
+        },
+        {
+          "file": "attributes.lsrk",
+          "line": "59",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if tag==72 or tag==80:"
+        }
+      ],
+      "resolve": [
+        {
+          "file": "resolve.lsrk",
+          "line": "58",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "syntax",
+          "source": "for j in 0..<offsets.len:",
+          "diagnostic": "expected exclusive upper bound '..<'"
+        },
+        {
+          "file": "resolve.lsrk",
+          "line": "108",
+          "class": "1",
+          "was": "pairs",
+          "became": "false",
+          "result": "refused",
+          "source": "if pairs:"
+        },
+        {
+          "file": "resolve.lsrk",
+          "line": "162",
+          "class": "1",
+          "was": "a>b or b>text.len",
+          "became": "true",
+          "result": "refused",
+          "source": "if a>b or b>text.len: return -3"
+        }
+      ],
+      "state": [
+        {
+          "file": "state.lsrk",
+          "line": "9",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "source": "return enabled and not (split and region)"
+        },
+        {
+          "file": "state.lsrk",
+          "line": "99",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if s[0]==0 or s[1]!=0: return 0"
+        }
+      ]
+    }
+  },
+  "source_sha256": "f16e320d9e5870fb3a8605a5ac19055099a60706a0695219dc13a445ef879fe8"
 }

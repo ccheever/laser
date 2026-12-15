@@ -11,7 +11,7 @@ for binary64 conversion.
 K owns lexical boundaries, decoded string bytes, radix and decimal grammar,
 calendar arithmetic, nesting, duplicate detection and published event links.
 No Exact3 crate dependency. The initial shared dependencies were snapshot 002 text and number.
-The current files use snapshot 006 fields, text and number. Local bt_encode handles escape emission.
+The current files use snapshot 007 fields, text and number. Local bt_encode handles escape emission.
 The cursor stays private. Cross-file record imports do not help a standalone
 Wasm build. Explicit target builds concatenate sources in scratch.
 
@@ -252,10 +252,9 @@ The direct tests compare the K implementations independently.
 The snapshot refresh brought in the shared fields records, the Unicode
 tables and the revised number module. The runner checks each copy against
 the available published snapshots and prints the newest byte match.
-Standalone exports use the recorded 006 hashes. Snapshot 006 itself
-still carries the earlier TOML interface. The 16-word stride of the new
-reader and the additional modules require an updated snapshot before a
-consumer can rely on this API.
+At that release standalone exports used the recorded 006 hashes. Snapshot 006 itself
+still carries the earlier TOML interface. Snapshot 007 now carries the 16-word reader. Additional TOML modules
+ship alongside the reader source in this crate.
 
 On the [v2 samples](oracle/bench-v2.csv), median time after two warmup
 pairs for 10,000 parse-and-lookup operations was 19,085,750 ns Rust and
@@ -349,8 +348,8 @@ three line endings or comment forms, three dot separators and varying
 child names. Of those, 83,320 parsed successfully. Both K modes agreed
 with the pinned crate on all cases, including complete error text.
 The original million generated documents and 500,000 fixture edits
-still run. The adapter now replays 952 UTF-8 refusals with both Rust
-entry points and compares span, message and display individually.
+still run. At 9d7587d8 the adapter replayed 952 UTF-8 refusals with both
+Rust entry points and compared span, message and display individually.
 
 The native verification JSON for the main assembly on 9d7587d8 showed
 995 residual sites. Of these, 477 involve arithmetic overflow, 401 bounds,
@@ -361,3 +360,35 @@ reserved 16-word node. The header recovery increment also remains
 checked. The helper scans at most the remaining bytes of the input.
 The compiler retains these runtime checks. A passing certification
 does not imply that every site was statically discharged.
+
+## Third check and snapshot 007
+
+The audit's eight-step lookup mutation passed 216 reader tests. A complete
+eight-level binary tree can have at most 255 nodes. The new matched cases
+insert zero-padded names in ascending order. The 255-key case passes
+even with the shorter walk. The 256-key case and the audit's unpadded
+300-key case require a ninth step. Rust generates all expected keys,
+values, spans and traversal order. The new tests raised the fixture
+replay capacity to 301 events. Two lookup arrays sized for 1,024 nodes
+exhausted the debug Wasm stack after the event buffer grew. Giving
+each 301 slots suffices even when the event buffer is completely full.
+
+The document adapter now checks 957 UTF-8 refusals through each entry
+point. For valid input it supplies DeInteger and DeFloat
+with converted bits and separately rendered strings. The numeric
+accessors select the bits when present. Standalone literals still use
+their Rust constructors. K also produces the line and caret that wrap
+the message. The packaged position tests continue to call the private
+position helper, which is otherwise unused by the Rust library after
+this change. That accounts for the two dead-code warnings in the scratch
+build. Compared with the 9d7587d8 reader verification, compiler 335a4d45
+removed one residual arithmetic overflow site in base_toml_context.
+The native reader now has 1,349 approved and 994 residual sites.
+
+The [007 timing samples](oracle/bench-007.csv) alternate the execution
+order. After the first two of thirteen rounds, median times for 10,000
+parse-and-lookup operations were 17,355,875 ns in Rust and 7,415,500 ns
+in K. The median paired K/Rust ratio was 0.434. Other jobs were running on
+the shared machine. These timings describe one workload. For the 99-byte
+document the allocator recorded 27 Rust calls requesting 9,663 bytes.
+K reused a 1,152-byte loan and requested zero heap bytes.

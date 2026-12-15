@@ -1,0 +1,58 @@
+// libm generic/{fmin,fmax}.rs. Preserve the selected zero and NaN payload.
+// Rust next_up and next_down preserve signaling NaNs and skip the other zero.
+
+@export_abi
+pub fn base_fmin(x,y: u64) -> u64:
+	if (y&0x7fffffffffffffff)>0x7ff0000000000000: return x
+	if f64_from_bits(x)<f64_from_bits(y): return x
+	return y
+
+@export_abi
+pub fn base_fminf(x,y: u32) -> u32:
+	if (y&0x7fffffff)>0x7f800000: return x
+	if f32_from_bits(x)<f32_from_bits(y): return x
+	return y
+
+@export_abi
+pub fn base_fmax(x,y: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return y
+	if f64_from_bits(x)<f64_from_bits(y): return y
+	return x
+
+@export_abi
+pub fn base_fmaxf(x,y: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return y
+	if f32_from_bits(x)<f32_from_bits(y): return y
+	return x
+
+@export_abi
+pub fn base_next_up(x: u64) -> u64:
+	let a=x&0x7fffffffffffffff
+	if a>0x7ff0000000000000 or x==0x7ff0000000000000: return x
+	if a==0: return 0x1
+	if x<0x8000000000000000: return x+%1
+	return x-%1
+
+@export_abi
+pub fn base_next_upf(x: u32) -> u32:
+	let a=x&0x7fffffff
+	if a>0x7f800000 or x==0x7f800000: return x
+	if a==0: return 0x1
+	if x<0x80000000: return x+%1
+	return x-%1
+
+@export_abi
+pub fn base_next_down(x: u64) -> u64:
+	let a=x&0x7fffffffffffffff
+	if a>0x7ff0000000000000 or x==0xfff0000000000000: return x
+	if a==0: return 0x8000000000000001
+	if x>=0x8000000000000000: return x+%1
+	return x-%1
+
+@export_abi
+pub fn base_next_downf(x: u32) -> u32:
+	let a=x&0x7fffffff
+	if a>0x7f800000 or x==0xff800000: return x
+	if a==0: return 0x80000001
+	if x>=0x80000000: return x+%1
+	return x-%1

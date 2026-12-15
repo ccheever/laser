@@ -20,6 +20,9 @@ macro_rules! arm {
 }
 
 fn main() {
+    if let Some(path) = std::env::args_os().nth(1) {
+        return compare_refinements(path.as_ref());
+    }
     let mut source = String::from("component App\n");
     for i in 0..32 {
         writeln!(&mut source, "  state s{i} = {i}").unwrap();
@@ -70,5 +73,25 @@ fn main() {
         if i >= 3 {
             println!("{} {} {}", samples[0], samples[1], samples[2]);
         }
+    }
+}
+
+mod refinement_inputs;
+fn compare_refinements(path: &std::path::Path) {
+    macro_rules! check {
+        ($lib:ident) => {
+            refinement_inputs::cases(path, |file| {
+                match $lib::check_all(file, false, |_| false, None) {
+                    Ok(v) => format!("ok {:?}", v.types.components),
+                    Err(errors) => format!("refused {errors:?}"),
+                }
+            })
+        };
+    }
+    let a = check!(contract_types);
+    let b = check!(adapted_types);
+    assert_eq!(a, b);
+    for row in a.lines() {
+        println!("{}", row.split_whitespace().next().unwrap())
     }
 }

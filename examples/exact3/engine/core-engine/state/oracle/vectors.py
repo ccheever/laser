@@ -58,7 +58,7 @@ def journal(data):
     tests+=test('initial_batch',lines)
     return tests,count
 
-faults={'journal':[('rows[p+1]=used+name.len','rows[p+1]=used'),('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('prefix: name','prefix: b""'),('rows[p+6]=cancelled','rows[p+6]=released')]}
+faults={'journal':[('rows[p+1]=used+name.len','rows[p+1]=used'),('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('edit w:, s: name)', 'edit w:, s: b"")'),('rows[p+6]=cancelled','rows[p+6]=released')]}
 
 def utf(text):
     return lit(text.encode().hex())
@@ -147,6 +147,21 @@ def clock_arm(data):
            'let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)']
     for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
+        if tag=='queue_floor':
+            n,at,floor,v,after=args
+            seq=['var q: FixedArray[u64, 211]=fixed_new()',f'for i in 0..<{n}:',
+                 '\tlet ingress=~f64_to_bits(i64_to_f64(as_i64(i+1)))',
+                 '\tif ce_state_enqueue(edit q: q.as_mut_slice(), legacy: 0, present: false, secure: false, captured: false, ingress:, observed: 0, order: 0, worker: 0)!=EA_QUEUED: return false',
+                 'let floor=ce_state_floor(now: 0.0, last: 0, q: q.as_slice())',
+                 f'if f64_to_bits(floor)!={floor}: return false',
+                 f'let v=ce_post_at(mode: 0, at_ms: f64_from_bits({at}), floor:, refused: 0, count: ce_posted_len(q.as_slice()))',
+                 f'if v!={v}: return false',
+                 'if v==EA_QUEUED:',
+                 f'\tif ce_state_enqueue(edit q: q.as_mut_slice(), legacy: 0, present: false, secure: false, captured: false, ingress: {int(at)^0xffffffffffffffff}, observed: 0, order: 0, worker: 0)!=v: return false',
+                 f'if ce_posted_len(q.as_slice())!={after}: return false']
+            tests+=test('queue_floor_'+str(count),seq)
+            count+=1
+            continue
         if tag=='commit':
             old,new,last,now,floor=args
             seq=['var q: FixedArray[u64, 211]=fixed_new()',
@@ -192,3 +207,7 @@ def clock_arm(data):
 faults['clock_arm']=[('return serial+1','return serial+2'),('key=src[p]-%base','key=src[p]+%base'),('deadline<=f64_from_bits','deadline<f64_from_bits'),('if live or halted:','if live and halted:')]
 faults['clock_arm'] += [('row[1]=row[0]', 'row[1]=row[0]+1'), ('slots[2]=released', 'slots[2]=0')]
 faults['state'] += [('w.in_flight=0','w.in_flight=1'), ('if tag>11:', 'if tag>=11:'), ('if op==1: answer=handle', 'if op==1: answer=0'), ('if modal or not parent:', 'if modal and not parent:')]
+
+faults['clock_arm'].append(('if n>CE_STATE_QUEUE: return floor','if n>=CE_STATE_QUEUE: return floor'))
+faults['refusal'].append(('or c==13 or c==34', 'or c==34'))
+faults['journal'].append(('s: value, p:, js: false', 's: value, p:, js: true'))

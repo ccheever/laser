@@ -8,7 +8,8 @@ fn harvest_web_bindings_generated() {
     };
     let n = 1_000_000usize;
     let mut seed = 0x599c_1749_4281_27dfu64;
-    let mut compiled=contract::compile("routes nav\n  home \"/\" render=build\n  away \"/away\" render=build\n  notfound render=build\ncomponent App\n  state x = 1\n  view\n    text \"${x}\"\n").unwrap();
+    let mut compiled=contract::compile("routes nav\n  home \"/\" render=build\n  away \"/away\" render=build\n  notfound render=build\ncomponent App\n  state x = 1\n  derive blank = \"\"\n  view\n    text \"${x}\"\n").unwrap();
+    let empty = u8::try_from(compiled.strings.iter().position(|s| s.is_empty()).unwrap()).unwrap();
     let scope = crate::expr::Scope::default()
         .with(None, None, false)
         .in_region(0)
@@ -59,6 +60,15 @@ fn harvest_web_bindings_generated() {
             seed ^= seed >> 7;
             seed ^= seed << 17;
             let x = seed;
+            let strings = [
+                "", "nav", "na", "navbar", "ß", "🐾", "s2", "s10", "d0()", "a", "b", "s", "β", "a",
+                "b", "z",
+            ];
+            let mut terms = [""; 16];
+            for (j, slot) in terms.iter_mut().enumerate() {
+                *slot = strings[((x >> (j * 4)) & 15) as usize];
+            }
+            compare_versions(&terms[..i % 17], (x >> 32) & 1 != 0);
             let mut append = |bytes: &[u8]| {
                 let c = Code {
                     offset: data.len() as u32,
@@ -88,7 +98,7 @@ fn harvest_web_bindings_generated() {
             let g = append(&guard);
             let mut expr = vec![0];
             expr.extend(x.to_le_bytes());
-            match i % 12 {
+            match i % 16 {
                 0 => expr.push(20),
                 1 => expr.push(5),
                 2 => expr.extend(
@@ -100,9 +110,14 @@ fn harvest_web_bindings_generated() {
                 4 => expr.extend([4, 14, 2, 0, 0, 0]),
                 5 => expr.extend([33, 3]),
                 6 => expr.extend([36, 6, 0, 0, 0, 0]),
-                7 => expr.push((i / 12) as u8),
+                7 => expr.push((i / 16) as u8),
                 8 => expr.extend(vec![5; (x % 32) as usize]),
                 9 => expr.truncate(x as usize % 9),
+                10 => expr.extend([5, 32]),
+                11 => expr.extend([36, 3, 32]),
+                12 => expr.extend([36, 2, empty, 0, 0, 0]),
+                13 => expr.extend([5, 5, 32, 32, 20]),
+                14 => expr.extend([36, 7, 0, 0, 0, 0]),
                 _ => {}
             }
             expr.push(40);
@@ -364,5 +379,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions"]})).unwrap()).unwrap();
 }

@@ -70,3 +70,11 @@ pub fn ibx_truth(tag: u32, payload: u64) -> bool:
 		return magnitude>0 and magnitude<=9218868437227405312
 	if tag==3: return payload!=0
 	return true
+
+// 1 reads the supplied string, 2 projects index zero of the locale list,
+// 3 publishes the default after a missing or non-string projection.
+@export_abi
+pub fn ibx_locale(direct, object, first, retry: bool) -> u32:
+	if direct: return 1
+	if not retry and object and first: return 2
+	return 3

@@ -41,3 +41,43 @@ pub fn test_ibx_actor_bad_state() -> bool:
 	if ibx_actor_closed(edit state: state.as_mut_slice()): return false
 	if ibx_actor_meta(state: short.as_slice(), field: 0)!=18446744073709551615: return false
 	return ibx_actor_meta(state: state.as_slice(), field: 6)==18446744073709551615
+
+@export_abi
+pub fn test_ibx_delivery_row() -> bool:
+	var d: FixedArray[u64,4]=fixed_new()
+	d[0]=3
+	d[1]=4
+	d[2]=9223372036854775807
+	let once=ibx_delivery(d.as_slice())
+	if once.keep!=0 or once.slot!=3 or once.id!=4 or once.deadline!=9223372036854775807: return false
+	d[3]=1
+	let repeat=ibx_delivery(d.as_slice())
+	if repeat.keep!=1 or repeat.period!=1: return false
+	let short=ibx_delivery(d.as_slice().tail(1))
+	return short.id==0
+
+@export_abi
+pub fn test_ibx_reuse_and_cancel_zero() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u64,6]=fixed_new()
+	if ibx_open_actor(edit state: state.as_mut_slice(),mode: 0,epoch: 4)!=0: return false
+	if ibx_cancel(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice(),id: 0)!=IBX_NEED: return false
+	if ibx_schedule(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice(),delay: 1,period: 0,repeats: false)!=0: return false
+	if ibx_schedule(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice(),delay: 1,period: 0,repeats: false)!=1: return false
+	if ibx_cancel(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice(),id: 1)!=0: return false
+	if ibx_schedule(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice(),delay: 1,period: 0,repeats: false)!=0: return false
+	return state[2]==2 and slots[0]==3 and slots[3]==2
+
+@export_abi
+pub fn test_ibx_actor_lease() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u64,3]=fixed_new()
+	if ibx_can_turn(state: state.as_slice().tail(1),epoch: 0)!=1: return false
+	if ibx_open_actor(edit state: state.as_mut_slice(),mode: 3,epoch: 7)!=1: return false
+	if ibx_can_turn(state: state.as_slice(),epoch: 7)!=0: return false
+	if ibx_actor_meta(state: state.as_slice(),field: 5)!=7: return false
+	if ibx_shutdown(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice())!=0: return false
+	if not ibx_actor_closed(edit state: state.as_mut_slice()): return false
+	return ibx_schedule(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice(),delay: 0,period: 0,repeats: false)==IBX_NEED-1
