@@ -1252,3 +1252,16 @@ The 4,615-vector stamp comparison rejected 363 of the 432 mutations,
 are still under review. The heading-only flags for IDs 64, 65 and 69
 are 7 in the pinned table, so those three rows already have the basic
 acceptance flag. A different heading decision cannot change them.
+
+## SVG record limit
+
+The root itself consumes no slot. The generated Rust probe builds a
+single SVG root followed by 65,534, 65,535 and 65,536 immediate SvgGroup
+children. It compares accepted sites against exact_vector::lower::lower_plan
+and checks the reference refusal at overflow. The native mutation harness
+constructs the same widths with static arrays so these cases need no
+multi-megabyte text fixtures. The original partition passed with its
+export set checked. Each one-step cutoff change, both incorrect increments
+and counting all or no nodes failed the comparison. Run
+python3 -B oracle/svg_limit_seeds.py after the selection build to repeat
+the six changes against the full source without editing it.

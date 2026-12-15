@@ -36,8 +36,10 @@ suspension inputs were replayed with the baseline failure below.
 ## Current checks on 335a4d45
 
 The five landed build commands pass. The combined build includes 237
-sources and all 97 editable shared records. Selection passed 4,604
-checks per native arm and on Wasm. See merge-build-update6.json.
+sources and all 97 editable shared records. The later visitor build
+passed 4,620 selection checks per native arm and on Wasm. Lean approved
+8,244 of 13,201 joined sites. The five linked filters passed 158 tests.
+See targeted_visit in selection/evidence.json.
 The separate controls check matched 240 vectors and 127 plans per
 target, one million generated events and one million handler lists.
 It rejected all nine directed changes, 87 of 88 automatic changes
@@ -571,3 +573,10 @@ assertion before a mismatching row was printed. The probe now requires
 the exact failure and a different answer row. The three visitor seeds
 were rejected. The repeat stamp run rejected 363 of 432 changes and
 left 69 survivors. See targeted_visit in selection/evidence.json.
+
+The vector lowerer and the K SVG walker accepted 65,534 and 65,535
+group children, then refused 65,536. Six changes to the cutoff, increment
+and root exemption failed the native matrix. One million cases each
+passed for typed plans, link scans, registries and accessibility roles,
+plus 4,608 row sets and 2,197 presenter rosters. The generated checks
+ran separately from the older 4,604-check full run.

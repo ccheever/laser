@@ -61,3 +61,34 @@ def comparison(r):
     for k,n in work.items():
         lines.append(f"if({k}[{n}]!=89)return 1;")
     return lines+["}"]
+
+
+def boundaries():
+    # The Rust generator verifies these three limits against lower_plan.
+    # Keep the arrays in static storage, well outside the stack budget.
+    return r"""
+    {
+        enum {nmax=65537};
+        static uint8_t nodes[33*nmax];
+        static uint32_t edges[3*nmax], offsets[nmax+1], children[nmax], roots[nmax], tmp[nmax];
+        static const uint32_t pad=0;
+        LaserSliceU32 none={&pad,0};
+        uint32_t scratch[3];
+        for(uint32_t i=0;i<nmax;i++){
+            uint8_t *p=nodes+33*i;
+            p[0]=i?14:7;
+            memset(p+5,255,4);
+            memset(p+29,255,4);
+        }
+        memset(nodes+1,255,4);
+        for(uint32_t n=65535;n<=nmax;n++){
+            roots[0]=UINT32_MAX;
+            if(laser_at_selection_svg_roots((LaserSliceU8){nodes,33*n},empty,none,
+                 empty,empty,empty,none,none,(LaserMutSliceU32){edges,3*n},
+                 (LaserMutSliceU32){offsets,n+1},(LaserMutSliceU32){children,n},
+                 (LaserMutSliceU32){roots,n},(LaserMutSliceU32){tmp,n},
+                 (LaserMutSliceU32){scratch,0},(LaserMutSliceU32){scratch+1,0},
+                 (LaserMutSliceU32){scratch+2,0},&id))return 1;
+            if(id!=(n<=65536)||(id&&roots[0]))return 1;
+        }
+    }"""

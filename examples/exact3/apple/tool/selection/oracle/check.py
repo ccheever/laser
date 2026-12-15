@@ -34,6 +34,8 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["svg_limits"] != 3:
+        raise RuntimeError(counts)
     if counts["rosters"] != 2197 or not 0 < counts["roster_errors"] < counts["rosters"]:
         raise RuntimeError(counts)
     if counts["role_cases"] < 1_000_000 or not all(0 < n < counts["role_cases"] for n in counts["role_hits"]):

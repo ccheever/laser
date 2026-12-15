@@ -147,6 +147,7 @@ def harvest(work, root):
     (examples / "at_link_words.in").write_text(Path("oracle/links.rs").read_text().split("fn link_record(")[0])
     shutil.copyfile("oracle/generated_roster.rs", examples / "at_generated_roster.in")
     shutil.copyfile("oracle/generated_access.rs", examples / "at_generated_access.in")
+    shutil.copyfile("oracle/generated_svg.rs", examples / "at_generated_svg.in")
     shutil.copyfile("oracle/generated_links.rs", examples / "at_generated_links.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]
