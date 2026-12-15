@@ -7,6 +7,9 @@ use std::path::Path;
 include!("fixtures.rs");
 
 fn hex(bytes: &[u8]) -> String {
+    if bytes.is_empty() {
+        return "-".into();
+    }
     let mut result = String::new();
     for x in bytes {
         write!(result, "{x:02x}").unwrap();

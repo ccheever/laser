@@ -1,4 +1,4 @@
-from "diff.lsrk" import cli_unified
+from "diff.lsrk" import cli_unified, cli_diff_size
 
 fn cli_diff_replay(path, a, b, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -27,3 +27,8 @@ pub fn test_cli_diff_retry() -> bool:
 	if cli_unified(path: b"\xff", a: b"", b: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=-2: return false
 	if cli_unified(path: b"", a: b"\x80", b: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=-2: return false
 	return cli_unified(path: b"", a: b"", b: b"\xc3", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())==-2
+
+pub fn test_cli_diff_limit() -> bool:
+	if cli_diff_size(n: 4294967295, capacity: 4294967295)!=4294967295: return false
+	if cli_diff_size(n: 4294967295, capacity: 4294967294)!=-1: return false
+	return cli_diff_size(n: 4294967296, capacity: 4294967295)==-3

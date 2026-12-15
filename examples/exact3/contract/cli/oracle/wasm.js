@@ -20,7 +20,7 @@ function call(name, ...args) {
   assert.equal(w["laser_cli_" + name](...args, result), 0, name)
   return Number(data.getBigInt64(result, true))
 }
-const bytes = x => Buffer.from(x, "hex")
+const bytes = x => Buffer.from(x === "-" ? "" : x, "hex")
 const vectors = fs.readFileSync(process.argv[3], "utf8").split("\n").filter(Boolean)
 for (const [i, line] of vectors.entries()) {
   pos = base + 8

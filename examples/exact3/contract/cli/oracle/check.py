@@ -14,7 +14,7 @@ repo = Path.cwd()
 oracle = repo / 'oracle'
 rust = Path(os.environ['RUST_TREE']).resolve()
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-work = target.parent / 'contract-check'
+work = target / 'contract-check'
 work.mkdir(exist_ok=True, parents=True)
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
@@ -53,7 +53,7 @@ def run(rung, name, args, cwd=work, mutant=False):
         entry['refused'] = ok
     if not ok:
         failures.append(name)
-        entry['error'] = clean(text[-1600:])
+        entry['error'] = clean(text)[-1600:]
         print(entry['error'])
     evidence['rungs'][str(rung)].append(entry)
     return text
@@ -64,6 +64,24 @@ def save():
     (repo / 'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
 
 
+def inventory():
+    rows = list(csv.DictReader((repo / 'coverage.csv').open()))
+    groups = list(csv.DictReader((repo / 'GROUPS.tsv').open(), delimiter='\t'))
+    expected = {p.relative_to(rust).as_posix(): p.read_bytes().count(b'\n')+1
+                for p in (rust / 'contract/cli').rglob('*.rs')}
+    counts = {r['rust_path']: int(r['rust_lines']) for r in rows}
+    assert expected == counts and len(rows) == len(counts) == 372
+    writers = set()
+    assigned = []
+    for group in groups:
+        assert group['group'] not in writers
+        assert group['needs'] == '-' or set(group['needs'].split(',')) <= writers
+        writers.add(group['group'])
+        assigned.extend(group['paths'].split(','))
+    assert sorted(assigned) == sorted(expected)
+    evidence['inventory'] = dict(files=len(rows), lines=sum(counts.values()), groups=len(groups))
+
+
 def prepare():
     for pin_file, field in [('exact3-pin', 'exact3_pin'), ('compiler-pin', 'compiler_pin')]:
         if 'KPORT' in os.environ:
@@ -71,7 +89,7 @@ def prepare():
             if current != evidence[field]:
                 raise RuntimeError(f'{field} mismatch, found {current}')
     for path in [repo / 'shared.lsrk', *sorted((repo / 'render').glob('*.lsrk')),
-                 *(repo / 'vendor/base' / (n+'.lsrk') for n in ('number', 'text'))]:
+                 *(repo / 'vendor/base' / (n+'.lsrk') for n in ('fields', 'number', 'text'))]:
         shutil.copyfile(path, work / path.name)
 
 
@@ -135,6 +153,8 @@ use contract::MAX_DIAGNOSTICS;
 
 
 def lit(value):
+    if value == '-':
+        return 'b""'
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(value))+'"'
 
 
@@ -186,7 +206,7 @@ def mutate():
 
 
 def wasm():
-    order = ['shared', 'text', 'number', 'excerpt', 'cap', 'diff']
+    order = ['shared', 'fields', 'text', 'number', 'excerpt', 'cap', 'diff']
     source = ''.join((work / (name+'.lsrk')).read_text() + '\n' for name in order)
     joined = re.sub('^from .*\n', '', source, flags=re.MULTILINE)
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)', joined, re.M)
@@ -200,6 +220,20 @@ def wasm():
         result = run(2, 'wasm', ['node', oracle / 'wasm.js', 'render.wasm', oracle / 'vectors.tsv'])
         if match := re.search('Wasm vectors (\\d+)', result):
             evidence['rungs']['2'][-1]['vectors'] = int(match[1])
+
+
+def sweep():
+    shutil.copyfile(oracle / 'sweep.rs', work / 'sweep.rs')
+    for module in ('diff', 'excerpt'):
+        shutil.copyfile(oracle / 'adapter' / (module+'.rs'), work / (module+'_adapter.rs'))
+    rustc('sweep', '-L', 'native='+str(work), '-l', 'static=excerpt', '-l', 'static=diff', '-l', 'static=cap')
+    if 'compile_sweep' in failures:
+        return
+    result = run(2, 'sweep', ['./sweep'])
+    if match := re.search(r'^sweep (\d+) (\d+) (\d+)$', result, re.M):
+        evidence['rungs']['2'][-1].update(documents=int(match[1]), paths=int(match[2]), scalars=int(match[3]))
+    else:
+        failures.append('missing sweep counts')
 
 
 def summarize(text):
@@ -232,11 +266,14 @@ def integrate():
         entry['contract'], failed[stage] = summarize(split[0])
         entry['exact-agent-mcp'], dep = summarize(split[1])
         entry['render'] = len(re.findall(r'^test (?:excerpt|diff)::tests::.* \.\.\. ok$', output, re.M))
+        entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
+        entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
         if entry['render'] != 5:
             failures.append('missing render tests in '+name)
         entry['failures'] = failed[stage] + dep
-        if entry['fmt_unsaved'] != 28 or not entry['exact-agent-mcp'].get('passed'):
+        if (entry['fmt_unsaved'] != 28 or entry['fmt_direct'] != 8 or entry['unsaved_direct'] != 2
+                or not entry['exact-agent-mcp'].get('passed')):
             failures.append('missing integration tests in '+name)
         print(name, entry['contract'], entry['exact-agent-mcp'], flush=True)
     if len(failed) == 2:
@@ -246,6 +283,7 @@ def integrate():
 
 
 def main():
+    inventory()
     prepare()
     run(2, 'rust', ['cargo', 'build', '--offline', '--locked', '--release', '-p', 'contract', '--lib'], rust)
     harvest()
@@ -260,6 +298,8 @@ def main():
                 print(run(2, 'bench', ['./bench']))
         return
     replay()
+    if not any(k.startswith("build_") for k in failures):
+        sweep()
     wasm()
     mutate()
     if not any(k.startswith("build_") for k in failures):

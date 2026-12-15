@@ -201,6 +201,13 @@ fn cli_emit_diff(edit dst: Slice[u8], path, a, b: Slice[u8], words: Slice[u32], 
 		first=limit
 	return w.written
 
+// Both loans have u32 lengths. Keep the requested amount even when
+// it cannot fit in a K slice. The caller must only retry a short loan.
+pub fn cli_diff_size(n: u64, capacity: u32) -> i64:
+	if n>4294967295: return -3
+	if n>as_u64(capacity): return -1
+	return as_i64(n)
+
 @export_abi
 pub fn cli_unified(path, a, b: Slice[u8], edit words: Slice[u32], edit dst: Slice[u8], edit need: Slice[u64]) -> i64:
 	facets no_gc, fuel
@@ -218,14 +225,12 @@ pub fn cli_unified(path, a, b: Slice[u8], edit words: Slice[u32], edit dst: Slic
 	// change than there are disjoint three-line anchors.
 	let size=as_u64(na)+as_u64(nb)*3+6+as_u64(shorter/3)*4
 	need[0]=size
-	if size>4294967295: return -3
-	if size>as_u64(words.len): return -1
+	let storage=cli_diff_size(n: size, capacity: words.len)
+	if storage<0: return storage
 	let second=cli_index_lines(s: a, edit words:, start: 0)+1
 	let heads=cli_index_lines(s: b, edit words:, start: second)+1
 	let idx=CliDiffIndex(a_count: na, b_count: nb, after: second, heads:, links: heads+nb, changes: heads+nb*2)
 	let n=cli_changes(a:, b:, edit words:, idx:)
 	let bytes=cli_emit_diff(edit dst:, path:, a:, b:, words:, idx:, count: n)
 	need[1]=bytes
-	if bytes>4294967295: return -3
-	if bytes>as_u64(dst.len): return -1
-	return as_i64(bytes)
+	return cli_diff_size(n: bytes, capacity: dst.len)
