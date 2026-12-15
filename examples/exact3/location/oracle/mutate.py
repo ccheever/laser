@@ -7,6 +7,10 @@ from three import vectors
 s=Path(os.environ['S'])
 source=(s/'location.lsrk').read_text()
 changes=[
+ ('lossy',8,'s: fixed, c: 189','s: fixed, c: 188'),
+ ('hash',1,'let i=loc_find(a: a, s: t, start: 0, c: 35)','let i=loc_find(a: a, s: t, start: 0, c: 36)'),
+ ('policy-number',31,'if value<=3:', 'if value<=1:'),
+ ('declaration-parent',26,'if n>=as_u64(loc_count(a: a, xs: rows)): return 0','if true: return 0'),
  ('reason',49,'b"UnknownParameter"','b"UnknownParam"'),
  ('index',47,'a[22]=a[22]+1','a[22]=a[22]+2'),
  ('same-identity',45,'if loc_same_identity(', 'if not loc_same_identity('),

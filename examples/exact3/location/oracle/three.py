@@ -11,7 +11,8 @@ def vectors():
 def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in data)+'"'
 def run(data,batch):
-    source=s/f'replay_{batch}.lsrk'
+    prefix='url' if sys.argv[1:]==['url'] else 'replay'
+    source=s/f'{prefix}_{batch}.lsrk'
     usage=(s/'usage.bin').read_bytes()
     with open(source,'w') as f:
         f.write((s/'location.lsrk').read_text().replace('pub fn test_loc_', 'fn loc_historical_'))
@@ -38,7 +39,7 @@ def main():
             if op>10:continue
         elif mode!='all' and op not in map(int,mode.split(',')):continue
         data.append((i,v))
-        if len(data)==(512 if mode=='url' else 128):
+        if len(data)==128:
             run(data,total)
             total+=len(data)
             data=[]

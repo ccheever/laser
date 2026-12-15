@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-source "${LANE_ROOT:-/Users/ccheever/k-port/lanes/location}/lane-env.sh"
+source /Users/ccheever/k-port/lanes/location/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/location"
 export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
 export PYTHONDONTWRITEBYTECODE=1
@@ -33,7 +33,7 @@ bash oracle/link.sh probe
 python3 oracle/three.py "${1:-focused}" | tee "$S/three.log" || fail=1
 python3 oracle/mutate.py | tee "$S/mutations.log" || fail=1
 bash oracle/adapter/check.sh 2>&1 | tee "$S/adapter.log" || fail=1
-if [[ ${1:-focused} == focused && -z ${LOCATION_SEPARATE_URL_JOB:-} ]]; then
+if [[ ${1:-focused} == focused ]]; then
   python3 oracle/three.py url | tee "$S/url.log" || fail=1
 fi
 exit "$fail"
