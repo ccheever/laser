@@ -138,17 +138,6 @@ def install(src,replace):
         left.0=credit[0] as usize;
         out.extend(result?.chunks_exact(2).map(|p|[f32::from_bits(p[0]),f32::from_bits(p[1])]));
         Ok(())''')
-    file=src/'resources.rs'
-    splice(file,"        // A destination-reading entry's module","        let ((cs, cd, co)",'''        let mut name=[0u8;48];
-        let (entry,layout,blend)=if i<BLENDS.len() as u32{
-            (b"fs_main".as_slice(),0,BLENDS[i as usize])
-        }else{
-            let index=i-BLENDS.len() as u32;
-            let n=gp_engine::gp_fragment(index,&mut name).unwrap();
-            let dst=if index<14 {Zero}else{One};
-            (&name[..n as usize],SCRATCH_PL,((One,dst,Add),(One,dst,Add)))
-        };
-        let fragment=append(frame,entry);''')
     file=src/'gpu.rs'
     splice(file,'            let j = (i..s.bytes.len())','            let piece = RowSpan', '''            let j=gp_engine::gp_coverage_run(&s.bytes,i as u32).unwrap() as usize;''')
     splice(file,'            if (op.reads_destination()', '                let shape = clips.apply(shape).spans;', '''            let floor=if let Ink::Floored(c)=&ink{Some(c[3])}else{None};
@@ -171,3 +160,21 @@ def install(src,replace):
                     }''')
     file.write_text(file.read_text().replace('if !sigma.is_finite() || *sigma < 0.0 {',
         'if gp_engine::gp_admit(8,0,OVERLAY,false,false,sigma.to_bits(),0,&mut blur_left).unwrap()!=0 {'))
+    file=src/'resources.rs'
+    with file.open('a') as f:
+        f.write((here/'resources.rs').read_text())
+    for method,section,dim,fmt in [('setup',0,'dim','Format::R8Unorm'),('create_scratch',1,'0','target_format'),
+            ('create_glyph_resources',2,'dim','Format::R8Unorm'),('create_blur_resources',3,'0','target_format')]:
+        replace(file,'pub fn '+method+'(',f'self.request(frame,{section},key,{dim},{fmt})')
+    replace(file,'pub fn create_pipeline(', 'self.pipeline_request(frame,i,target_format)')
+    replace(file,'pub fn destroy(', 'self.releases(pipelines,scratch as u32|((glyph as u32)<<1)|((blur as u32)<<2))')
+    file=src/'encode.rs'
+    file.write_text(file.read_text().split('    // Lazily create')[0]+'''    issue(state,replay,&steps,&blur_tiles);
+    true
+}
+'''+(here/'steps.rs').read_text()+(here/'passes.rs').read_text())
+    file=src/'glyph.rs'
+    with file.open('a') as f:
+        f.write((here/'positions.rs').read_text())
+    replace(file,'pub(crate) fn prepare_doc(', 'positioned(origin,doc,default_color,rast,raster_cache)')
+    replace(file,'pub(crate) fn clip_glyph_to_mask(', 'clipped(g,clip,canvas_w,canvas_h)')

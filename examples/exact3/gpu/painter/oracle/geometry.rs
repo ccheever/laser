@@ -1,3 +1,5 @@
+#[path = "positions.rs"]
+mod positions;
 #[path = "builders.rs"]
 mod builders;
 #[path = "tiles.rs"]
@@ -56,6 +58,7 @@ pub fn harvest() {
     stack_cases();
     builders::cases();
     builders::arcs();
+    positions::cases();
     let id = Transform::identity();
     let far = 2f32.powi(80);
     for ps in [

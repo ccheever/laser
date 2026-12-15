@@ -170,3 +170,30 @@ nothing about pixel parity or about the remaining Rust orchestration.
 binary were 2,772 KiB for the Rust sweep and 2,776 KiB for K. These include
 runtime, shared code and page rounding. A four-KiB difference here is not
 evidence of an extra allocation in the K predicate.
+
+## Resources, passes and positioned glyphs
+
+The command oracle calls stock setup for base, destination, glyph and blur
+resources, including both target formats, the flight slot bind groups and
+release masks. It compares all 37 pipeline descriptors including their
+entry point bytes. bindings.lsrk uses the copied device schema constants.
+The pass observer feeds the stock encoder's own pass loop with step inputs
+and compares commands and resulting pipeline masks. K schedules lazy
+creation, pass boundaries, copies, scissor and constant state, and both
+blur axes. The Rust device owns the actual GPU handles.
+
+The geometry replay now has 384 cases. The new ones include positioning,
+bearings, repeated keys, bitmaps with missing bytes, decorations and
+sparse clip masks. K uses local pixel floor and round helpers. The native
+adapter also runs the private repeated-glyph test with 4,096 occurrences.
+The test requires one rasterization and one shared pixel buffer.
+
+The additional wire check serializes each frame with the pinned Rust
+device codec, prefixes its length, and compares the entire stream for two
+independent builds. It uses all 61 calls from scenes and base, plus 11
+calls constructed with the glyph and blur fixtures, against the same
+synthetic rasterizers. These are fresh painter sessions with immediate
+successful completion replies. This measures neither shader execution nor
+image equality, memory caps on Metal, nor the timing of a real device.
+The integration suites separately test delayed retirements. See
+[evidence.json](evidence.json) for the per-scene lengths and hashes.
