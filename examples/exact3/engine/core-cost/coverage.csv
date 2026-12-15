@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-cost/build.rs,52,build,complete,2,build.lsrk lib.lsrk sources.lsrk,K drives 44 ordered build effects. Rust executes requested file and dependency calls
 engine/core-cost/examples/hello_core.rs,78,example,complete,2,examples.lsrk lib.lsrk,K chooses admitted mask path and first acknowledgement. Host binds const type and executes K requests
 engine/core-cost/examples/hello_core_all.rs,44,example,complete,2,examples.lsrk lib.lsrk,K selects all layout without inline. Host binds const type and executes K requests
-engine/core-cost/examples/hello_core_flex.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/hello_core_flex.rs,44,example,complete,2,examples.lsrk lib.lsrk,K selects flex layout without inline. Host binds const type and executes K requests
 engine/core-cost/examples/hello_core_flex_buttons.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
 engine/core-cost/examples/hello_core_inline.rs,44,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
 engine/core-cost/examples/launch/report.rs,16,example,complete,2,launch.lsrk,K requests argument measurement printing and process retention. Host executes requested effects
