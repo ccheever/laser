@@ -10,3 +10,8 @@ for name in guards traces; do
     "$TMPDIR/$name" >"$TMPDIR/$name.txt"
     cmp "$TMPDIR/$name.txt" "$Q/oracle/$name.txt"
 done
+export QUEUE_CURRENT="$RUST_TREE/game/core/tests/input_current.rs" QUEUE_NORMALIZED="$TMPDIR/normalized.txt"
+rustc --edition 2021 --test "$Q/oracle/normalized.rs" "${libs[@]}" \
+    --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" -o "$TMPDIR/normalized"
+"$TMPDIR/normalized" --test-threads=1 >"$TMPDIR/normalized.log"
+cmp "$TMPDIR/normalized.txt" "$Q/oracle/normalized.txt"

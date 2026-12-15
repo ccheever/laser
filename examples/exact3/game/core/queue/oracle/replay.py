@@ -74,3 +74,8 @@ for i,line in enumerate(Path('traces.txt').read_text().splitlines()):
             print(' return true')
             begin(i+1,serial)
 print(' return true')
+
+for i in range(4):
+    row=Path('normalized.txt').read_text().strip()[i*128:i*128+128]
+    assert len(row)==128
+    print(f'pub fn test_gc_queue_normalized_{i}() -> bool:\n return gc_queue_test_normalized({literal(row)})')

@@ -5,7 +5,12 @@ export Q="$(cd "$(dirname "$0")" && pwd -P)"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/queue.XXXXXXXX")" PYTHONDONTWRITEBYTECODE=1
-if [[ ${1:-check} != build ]]; then export RUST_TREE="$(realpath "${RUST_TREE:?}")"; fi
+case ${1:-check} in
+    check|bench) export RUST_TREE="$(realpath "${RUST_TREE:?}")" ;;
+    build|mutate) ;;
+    *) echo "Usage: check.sh [build|bench|mutate]" >&2; exit 2 ;;
+esac
+if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
 echo "Queue scratch $TMPDIR"
 cd "$TMPDIR"
 python3 "$Q/oracle/join.py" >queue.lsrk
@@ -19,7 +24,15 @@ if [[ ${1:-check} == bench ]]; then
     bash "$Q/oracle/bench.sh"
     exit 0
 fi
+if [[ ${1:-check} == mutate ]]; then
+    cp "$Q"/oracle/{admissions,guards,traces,normalized}.txt .
+    bash "$Q/oracle/test.sh"
+    bash "$Q/oracle/faults.sh"
+    exit 0
+fi
 bash "$Q/oracle/stock.sh"
 bash "$Q/oracle/harvest.sh"
 bash "$Q/oracle/test.sh"
-python3 "$Q/oracle/evidence.py"
+python3 "$Q/oracle/mutations.py"
+bash "$Q/oracle/wasm.sh"
+python3 "$Q/oracle/evidence.py" 2

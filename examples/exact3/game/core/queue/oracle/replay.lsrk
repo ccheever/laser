@@ -134,3 +134,22 @@ fn gc_queue_test_view(log: Slice[u8], since, cursor: u64, n: u32, size: u64, ok:
 @export_abi
 pub fn gc_queue_test_wasm(src: Slice[u8]) -> bool:
 	return gc_queue_test_admission(src)
+
+// Closed test game from tests/input_current.rs. Its normalized pause bit
+// differs from the original argument bytes. The added schema reverses
+// fields and appends a default marker. The shape-only seed skips decode.
+fn gc_queue_test_normalized(row: Slice[u8]) -> bool:
+	if row.len!=64 or row.read_u32_le(0)!=2: return false
+	let supplied=row[4]
+	let allow=row[5]
+	let decoded=supplied&allow
+	if row[10]!=decoded or row[11]!=allow: return false
+	let cached=gc_sim_is_paused(paused: decoded!=0, fault: 0)
+	if cached!=as_u32(row[12]) or cached!=as_u32(row[13]): return false
+	if row[18]!=allow or row[19]!=decoded or row[20]!=0: return false
+	if row[25]!=allow or row[26]!=supplied or row[27]!=0: return false
+	var buf: FixedArray[u8, 19]=fixed_new()
+	let n=gc_sim_set_args(edit dst: buf.as_mut_slice(), now: 0, same_type: true, encoded: row.tail(4).take(2))
+	if n!=19 or row.read_u32_le(41)!=1 or not row.eq_at(45, buf.as_slice()): return false
+	let bypass=gc_queue_reserve(active: false, serial: 0, used: 0, size: n)
+	return bypass.serial==row.read_u64_le(29) and gc_sim_is_paused(paused: false, fault: 0)==as_u32(row[28])

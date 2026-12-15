@@ -1,11 +1,16 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "joined_sha256": "6da61ccaee59438a80be22455d4b703bdc73658c2713b9d5c8de3825dda85a8e",
   "rung1": {
-    "command": "laser verify queue.lsrk --lean --target=TARGET --json and laser build --lean --release",
+    "commands": [
+      "laser verify queue.lsrk --lean --target=TARGET --json",
+      "laser build queue.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libqueue.a",
+      "laser build queue.lsrk --lean --release --target=wasm32 -o queue.wasm"
+    ],
     "native64": {
       "approved": 136,
       "residual": 75
@@ -15,8 +20,78 @@
       "residual": 75
     }
   },
-  "replay": {
-    "command": "cargo build --offline --locked -p exact-game-core; ./guards; laser test tests.lsrk",
-    "passed": 70
+  "rung2": {
+    "commands": [
+      "bash oracle/stock.sh",
+      "bash oracle/harvest.sh",
+      "laser test tests.lsrk",
+      "python3 oracle/mutations.py (laser test faults.lsrk)",
+      "bash oracle/wasm.sh"
+    ],
+    "normalized": {
+      "passed": 9,
+      "ignored": 0,
+      "failed": 0
+    },
+    "observer": {
+      "passed": 25,
+      "ignored": 0,
+      "failed": 0
+    },
+    "calls": 190,
+    "vectors": {
+      "guards.txt": {
+        "rows": 9,
+        "sha256": "fa48740d282cb8c417da26fce97da5f826033673c6a0c5898fc725dfdc2f1c26"
+      },
+      "traces.txt": {
+        "rows": 86,
+        "sha256": "8c348deedd33027d9c97ddbb2b34041c4a9ad38afebb4568aea7ebcb67fe9026"
+      },
+      "admissions.txt": {
+        "rows": 51,
+        "sha256": "a5fe94af6ce5dce849df4e8c9ba2027a3895d805ba2b369f4a648218495a5662"
+      },
+      "normalized.txt": {
+        "rows": 1,
+        "sha256": "8c9cfae20e01967739cacae8a9a8ca486cadbcb6e2d17cab1fb47ba9fcc11ebe"
+      }
+    },
+    "three_arm": 75,
+    "wasm32": 75,
+    "refused": [
+      "test_gc_queue_mut0_gc_sim_record_inputs",
+      "test_gc_queue_mut1_gc_input_recording_is_attached",
+      "test_gc_queue_mut2_gc_input_recording_detach",
+      "test_gc_queue_mut3_gc_input_recording_attach",
+      "test_gc_queue_mut4_gc_input_recording_drop",
+      "test_gc_queue_mut5_gc_queue_may_restore",
+      "test_gc_queue_mut6_gc_sim_check_capsule_inputs",
+      "test_gc_queue_mut7_gc_sim_record_capsule_inputs",
+      "test_gc_queue_mut8_gc_queue_begin",
+      "test_gc_queue_mut9_gc_queue_park",
+      "test_gc_queue_mut10_gc_queue_resume",
+      "test_gc_queue_mut11_gc_queue_stop",
+      "test_gc_queue_mut12_gc_queue_reserve",
+      "test_gc_queue_mut13_gc_queue_trace",
+      "test_gc_queue_mut14_gc_sim_inputs_queued",
+      "test_gc_queue_mut15_gc_sim_input_cursor",
+      "test_gc_queue_mut16_gc_sim_input_log_usage",
+      "test_gc_queue_mut17_gc_sim_release_inputs",
+      "test_gc_queue_mut18_gc_queue_retain",
+      "test_gc_queue_mut19_gc_queue_retain",
+      "test_gc_queue_mut20_gc_sim_input",
+      "test_gc_queue_mut21_gc_sim_input",
+      "test_gc_queue_mut22_gc_sim_input",
+      "test_gc_queue_mut23_gc_queue_finish",
+      "test_gc_queue_mut24_gc_queue_content",
+      "test_gc_queue_mut25_gc_sim_send",
+      "test_gc_queue_mut26_gc_sim_set_args",
+      "test_gc_queue_mut27_gc_queue_position",
+      "test_gc_queue_mut28_gc_queue_pause",
+      "test_gc_queue_mut29_gc_sim_is_paused",
+      "test_gc_queue_mut30_gc_sim_inject_input_fault",
+      "test_gc_queue_mut31_gc_queue_consume"
+    ]
   }
 }

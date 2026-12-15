@@ -38,3 +38,28 @@ reading its cursor and consuming the log. Alternate optimized Rust/K
 order after warmup. Compare counts, order, bytes and cursors. Keep raw
 elapsed nanoseconds and storage sizes. This experiment makes no shipping
 performance claim.
+
+## Reproduction and limits
+
+Use the pinned Rust toolchain, Node, Python 3 and the game workspace's
+Bun. Run `./check.sh mutate` for the additional automatic fault search
+with kmutate on each production file. The ordinary check uses a fixed
+set of 32 targeted changes. Both the build and automatic fault search
+work without RUST_TREE. The lead supplies the actual Events and Content
+providers. The group check selects the declarations it consumes. The
+combined build appends [join](join) unchanged.
+
+K owns the live and parked generation, lease and capsule state. The
+history adapter supplies the physical shared pins and follows K's move
+and retirement requests. K also owns the packed log format, validation,
+cursor lookup and release point. A loan is limited to 32-bit lengths.
+The Rust overlay allocates backing memory, keeps the Events pending
+vector and typed argument handles, maps errors, calls registered game
+codecs and edits content. The open game dispatch and typed allocations
+keep sim/inputs.rs partial. No Rust oracle method runs in the adapter.
+
+The four production files contain 318 K lines. Rust scaffolding in
+oracle consists of 280 lines for guard, trace, admission and normalization
+probes, 71 for timing and 334 for the two adapter files. The scratch
+installer also generates the archive import and checkpoint glue in
+tree.py. None of this scaffolding contributes to coverage.
