@@ -91,6 +91,8 @@ def rustc(driver, name, *args, deps=()):
 
 
 def audit(module):
+    from audit_gate import before_audit
+    before_audit()
     directory = work / 'audit'
     directory.mkdir(exist_ok=True)
     for p in work.glob('*.lsrk'):

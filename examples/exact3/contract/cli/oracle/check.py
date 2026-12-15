@@ -482,6 +482,9 @@ def main():
     if not any(k.startswith("build_") for k in failures):
         sweep()
     wasm()
+    if not failures:
+        from audit_gate import before_audit
+        before_audit()
     mutate()
     audit()
     if not group_only and not any(k.startswith("build_") for k in failures):
