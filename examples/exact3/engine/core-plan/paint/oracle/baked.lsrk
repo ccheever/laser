@@ -105,3 +105,12 @@ fn cp_paint_check_mounted(index,written: u32, guarded,present: bool, a,b: u32) -
 		if expected==1 and (typed!=0xffffffff or clear!=1): return false
 		if expected>1 and (typed!=as_u64(expected) or clear!=0xffffffff): return false
 	return true
+
+@export_abi
+pub fn test_cp_paint_baked_fallback() -> bool:
+	if cp_baked_finish(declaration: 1, value: 9, clears: true)!=1: return false
+	if cp_baked_finish(declaration: 0, value: 9, clears: true)!=CP_PAINT_MISSING: return false
+	if cp_baked_finish(declaration: 0, value: 9, clears: false)!=9: return false
+	if cp_baked_finish(declaration: 1, value: 9, clears: false)!=CP_PAINT_MISSING: return false
+	if cp_baked_mount_operands(styles: false, stateful: true, paint: true, regional: true, typed: true, dynamic: true)!=0: return false
+	return cp_baked_mount_operands(styles: true, stateful: true, paint: false, regional: true, typed: true, dynamic: true)==6

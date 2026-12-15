@@ -29,6 +29,8 @@ def run(rung,*cmd,cwd=work,refuse=False,**info):
     for path,name in [(work,"BUILD"),(root,"PAINT"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(rust,"RUST_TREE")]:
         label=label.replace(str(path),"$"+name)
     rec=dict(command=label,exit=r.returncode,**info)
+    if args[0]=="node":
+        rec["passed"]=int(re.search(r"(\d+) wasm tests passed",r.stdout)[1]) if not r.returncode else 0
     report["rungs"][str(rung)].append(rec)
     lean=re.search(r'(\d+)/(\d+) sites Lean-certified',r.stdout)
     if lean:
@@ -137,7 +139,14 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"retire":("handles[3]==0 and handles[4]==1","handles[4]==1"),
+edits={"warning":("48+n%10","47+n%10"),
+       "slot_epoch":("windows[at+1]!=as_u32(slot>>32)","windows[at+1]==as_u32(slot>>32)"),
+       "fallback":("clears and declaration==1","clears and declaration==0"),
+       "registration":("registry[at+3]=binding","registry[at+3]=0"),
+       "raw_flags":("data[props+13]>1","data[props+13]>0"),
+       "inline_percent":("ordinal==60 or ordinal==179 or ordinal==158","ordinal==60 or ordinal==158"),
+       "different_payload":("if ops[at+j]!=ops[other+j]","if ops[at+j]==ops[other+j]"),
+       "retire":("handles[3]==0 and handles[4]==1","handles[4]==1"),
        "skip_clear":("tag==1 or tag==2 or tag==6: continue","tag==2 or tag==6: continue"),
        "alias_order":("keys[at+3]==lo and result==CP_PAINT_MISSING","keys[at+3]==lo"),
        "dynamic_key":("store[base+1]!=written","store[base+1]!=0"),

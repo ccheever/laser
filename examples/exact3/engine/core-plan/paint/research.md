@@ -57,3 +57,62 @@ for pivot scaling at widths other than 100, side selection, truncation,
 invalid descriptors and regional style admission. The corresponding
 private tests now cover those distinctions. The duplicate motion guard
 is explained in mutation-survivors.tsv.
+
+## Differential and storage limits
+
+The linked probe imports the two groups' complete provider functions in
+scratch. A negative zero literal from cp_literal and a child in a selected
+interval from cp_links_in_forest drive a mounted lookup. This is separate
+from the all-group join. Native import of CpPaintField from the unchanged
+types module also passes. The production library and Wasm replay use the
+fixed join required by the parent.
+
+The Rust harness now supplies 645 vectors, including 174 constructors,
+100 symbol selections, 18 preparations of fixed, bound and dynamic plans
+and 20 mounted lookups. The tiny parser used as a fixture returns the
+specified declarations for those plans. The harness links the unmodified
+crate and records its resulting tables or observations. It samples
+behavior relevant to this group. Coverage of entire Rust test files is
+reserved for the case groups.
+
+The native generator starts at 0x5eed1234 and compares one million
+cases per path. It covers byte spelling, Unicode clear semantics, UTF-8
+interning, binary32 press thresholds, animation entries and shadow
+layers. Of these inputs 176,526 have invalid UTF-8. Invalid text has no
+Rust str, so the oracle uses Rust UTF-8 rejection at that boundary.
+Lists also get a truncated counterpart on each iteration. A previous
+version refused direction and fill bytes above 3. Rust's AnimEntry
+stores all 256 values. The codec now retains each byte and the generator
+exercises all bits of the optional stop mask. The generator is a native
+release comparison. The committed vectors also run with forced checks,
+Pilot and Wasm.
+
+K owns the allocation cursor, typed and fallback lookup, string
+interning, list copy, alias precedence, deduplication, registration,
+staging and reader retirement. Cells and payloads are explicit slices
+lent by the session. A generation pins all retained spans until its
+last reader releases. The caller must provide fresh generation ids and
+grow the candidate on a capacity response. There is no per-frame foreign
+pointer. Small tables use linear search and insertion. Worst-case setup
+can be quadratic, and snapshot retention can keep superseded bytes alive.
+Neither effect is measured by the field workload. Keys and style values
+in these tables are ids supplied by the owning groups. A full core
+session still needs the interfaces listed in NOTES.md.
+
+The nine new pairs on 2f0700f0 have median times of 23.324 ms for Rust
+and 16.934 ms for K per 830,000 lookups. Both arms reported 1,536 KiB
+peak RSS on every run. The checksum was 13578469619541046224. The
+ordering reversed relative to the earlier busy-host observation. These
+numbers include scheduling delays and do not support a speed claim.
+
+## Integration method
+
+Use the default check from a clean checkout. For this run I split the
+comparison and integration phases to overlap the long Rust build with
+K tests. I reused the completed unmodified stock logs and emitted ledger
+when retrying the host build script fix. Both stock commands, compiler
+digest and reference pin were unchanged. The rerun installs a fresh K
+archive and overlay in scratch. The reference tree and its expected
+ledger remain untouched. The Rust first-party tests and exact-core-cost
+exercise the real runtime but the partial rows still have the Rust
+orchestration described in README.md.

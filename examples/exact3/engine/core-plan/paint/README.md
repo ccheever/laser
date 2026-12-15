@@ -11,7 +11,7 @@ The baked writer owns number and string maps, clear sets and dynamic binding
 indices. It borrows style parsing, theme resolution, forest membership and
 guarded forms through the plan links. Core owns the turn and written slots.
 An ordinary failed prepare discards its candidate. A trap invalidates all
-unpublished work. The Rust pin is the initial implementation of every row.
+unpublished work. The reference implementation remains pinned and unchanged.
 
 ## Public interface and writer
 
@@ -191,7 +191,7 @@ explicit rows. Equality of retained values compares contents.
 
 Run ./check.sh with RUST_TREE pointing at the pin, LASER and LASER_LEAN_CHECK
 pointing at the compiler and verifier, and CARGO_TARGET_DIR and LASER_CACHE_DIR
-in scratch. The planned benchmark compares paired release samples of field
+in scratch. The benchmark compares paired release samples of field
 lookup on the same variable-length names. Count wall time per batch with a
 checked checksum and record memory separately. No shipping decision follows.
 
@@ -257,7 +257,9 @@ contracts and table layouts are next to the corresponding functions.
 over resolved aliases. Dynamic keys include ordinal and written bit.
 A missing parsed value on a new nonempty dynamic key returns 3.
 A hit or an empty value needs no parse. The publish calls return core
-write descriptors. Only the session applies them. `cp_paint_prepare`
+write descriptors. Only the session applies them. If word five requests
+a warning, cp_paint_translate_warning formats it using the original view
+id. A short buffer receives no partial write. `cp_paint_prepare`
 reads linked binding facts, chooses last winners, removes fixed clears
 and builds a mask and ordered source table. `cp_paint_rows` yields a
 one-based row start and count. The reader matches mask collisions by
@@ -286,3 +288,24 @@ paired field workload. `./check.sh` includes the full Rust suites on stock
 and on the disposable overlay. A stock failure remains an error. For
 the additional sampled mutations use `./oracle/faults.sh motion shadows
 paint baked rows` and `MUTATIONS=40 ./oracle/faults.sh paint_field`.
+
+
+Run `./check.sh linked` in the crate checkout for the bytecode and
+forest smoke test. The differential includes this probe when both sibling
+sources are present. `./check.sh integrate` runs the two stock suites and
+the two overlay suites by themselves and writes integration.json. The
+default runs both phases and records them together in evidence.json.
+`./check.sh replay` only uses committed vectors and requires no Rust tree.
+Set EXACT3_PIN when the reference is an exported source tree without Git.
+Set LASER_PIN when neither KPORT/compiler-pin nor a compiler checkout is
+available. Build output goes into the supplied Cargo target directory.
+
+The main production fragments contain 1,292 lines of K. Excluding
+vectors, sampled mutations, evidence and vendored files, the harness and
+checks occupy 1,690 lines, with another 547 lines for the Rust adapter
+and its installer. No scaffolding counts toward coverage. The installer
+copies the reference into scratch, replaces only the adapted entry points
+and links the host admission generator and the library to the K archive.
+The four Cargo invocations use unmodified test files. The check compares
+test names, verdicts and the census bytes, and exits nonzero whenever
+either suite fails, including on stock.

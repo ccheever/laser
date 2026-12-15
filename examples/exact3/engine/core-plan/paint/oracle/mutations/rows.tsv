@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	29	1	<=	<	refused	7	if code==3 or code==4 or (code>=11 and code<=13): sub=x>>8
+rows.lsrk	41	1	code==17	true	refused	19	if code==17: sub=ops[at+5]
+rows.lsrk	64	1	!=	==	refused	7	if ops[at+j]!=ops[other+j]: return false
+rows.lsrk	176	1	or	and	refused	20	if ordinal==60 or ordinal==179 or ordinal==158: return 4
+rows.lsrk	270	1	<	<=	refused	13	if rows[4+mid*6]<declaration: lo=mid+1
+rows.lsrk	325	1	!=	==	refused	18	if words!=1: return 0
+rows.lsrk	477	1	==	!=	refused	20	if action==1:
+rows.lsrk	514	1	==	!=	refused	9	if handles.len<5 or id.len==0: return 2
+rows.lsrk	622	1	!=	==	refused	10	if registry[at]!=node or registry[at+1]!=ordinal: continue
+rows.lsrk	655	1	==	!=	refused	8	if phase==3 or phase==4:

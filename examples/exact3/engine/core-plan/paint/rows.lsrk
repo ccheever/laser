@@ -661,3 +661,26 @@ pub fn cp_paint_link_step(unit: u64, style: bool, unread,phase: u32, found, text
 	if phase==6 and not found: return 7
 	if phase==7 and found: return 10
 	return 0
+
+// Render the warning requested by a staged translate write. A short
+// buffer returns zero without appending part of a journal record.
+@export_abi
+pub fn cp_paint_translate_warning(view: u32, edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let prefix=b"view "
+	let suffix=b": invalid translate value; unset"
+	var decimal: FixedArray[u8,10]=fixed_new()
+	var n=view
+	var digits: u32=0
+	for i in 0..<10:
+		decimal[i]=as_u8(48+n%10)
+		digits+=1
+		n=n/10
+		if n==0: break
+	let end=prefix.len+digits+suffix.len
+	if text.len<end: return 0
+	if cp_paint_copy(src: prefix, edit dst: text, at: 0)!=0: return 0
+	for i in 0..<digits:
+		text[prefix.len+i]=decimal[digits-1-i]
+	if cp_paint_copy(src: suffix, edit dst: text, at: prefix.len+digits)!=0: return 0
+	return end

@@ -13,7 +13,12 @@ def install(dest, abi):
     def adapter(name):
         return Path("oracle/adapter",name+".rs").read_text()
     build=src.parent/"build.rs"
-    build.write_text(build.read_text().replace("fn main() {",'''fn main() {
+    build.write_text(build.read_text().replace("fn main() {",'''// The host build script imports the same field module for admission.
+#[link(name="cppaint",kind="static")]
+unsafe extern "C" {}
+#[allow(dead_code, unused_imports)]
+mod paint_ffi {include!(concat!(env!("PAINT_ABI"),"/paint.rs"));}
+fn main() {
     println!("cargo:rerun-if-env-changed=PAINT_ABI");
     let abi=std::env::var("PAINT_ABI").unwrap();
     println!("cargo:rustc-link-search=native={abi}");
@@ -70,6 +75,9 @@ def integrated(work, rust, report):
     for mode,cwd in [("stock",rust),("adapted",dest)]:
         env=os.environ.copy()
         env["PAINT_ABI"]=str(work/"paint_abi")
+        if mode=="adapted":
+            # Make libcppaint.a available to the host linker as well.
+            env["LIBRARY_PATH"]=os.pathsep.join(filter(None,[env["PAINT_ABI"],env.get("LIBRARY_PATH")]))
         census=work/(mode+".tsv")
         env["EXACT_CORE_PLAN_CENSUS_OUTPUT"]=str(census)
         for package in ["exact-core-plan","exact-core-cost"]:
