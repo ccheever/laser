@@ -29,7 +29,9 @@ fn replay([w,h,f]:[u32;3])->[u32;4] {
     row[0]=ce_sample(w,h,f,&mut row[1..]).unwrap();
     row
 }
+include!("strings.rs");
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("strings"){return strings()}
     let mut inputs=Vec::new();
     for x in [-1.0f32,-0.,0.,f32::from_bits(1),0.0078125f32.next_down(),0.0078125,
         1.,17.,23.,25.5,27.99,28.,53.,3355443.,3355443.25,33554430.,33554432.,

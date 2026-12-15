@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/viewport.rs,1452,src,partial,2,sample.lsrk resize.lsrk owner.lsrk,Sample staging and owner updates. Scroll and text and host work pending
+engine/core-engine/src/viewport.rs,1452,src,partial,2,sample.lsrk resize.lsrk owner.lsrk scroll.lsrk host.lsrk measure.lsrk,K stages and commits window changes. Rust holds session and callback objects and executes host requests
 engine/core-engine/tests/layout_env_1245/container_units.rs,345,test,replayed,2,oracle/capture.tsv oracle/replay.lsrk,All viewport calls from unchanged cases
 engine/core-engine/tests/layout_env_1245/root_lengths.rs,44,test,replayed,2,oracle/capture.tsv oracle/replay.lsrk,All viewport calls from unchanged cases
 engine/core-engine/tests/layout_env_1245/text_size.rs,94,test,replayed,2,oracle/capture.tsv oracle/replay.lsrk,All viewport calls from unchanged cases

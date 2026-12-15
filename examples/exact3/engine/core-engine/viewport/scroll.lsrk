@@ -1,0 +1,118 @@
+// Plan and scene strings come from validated UTF-8 pools. Literal
+// matching against ASCII also rejects any malformed byte sequence.
+fn ce_viewport_literal(a,b:Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn ce_viewport_widget(prop:bool,id,widget:u32) -> bool:
+	return prop and id==widget
+
+@export_abi
+pub fn ce_keyboard_policy(name:Slice[u8]) -> u32:
+	if ce_viewport_literal(a:name,b:b"resizes-content"): return 0
+	if ce_viewport_literal(a:name,b:b"resizes-visual"): return 1
+	if ce_viewport_literal(a:name,b:b"overlays-content"): return 2
+	return 3
+
+@export_abi
+pub fn ce_keyboard_settled(height,committed,announced:u32,boxed,handler:bool) -> u32:
+	if not core_env_dimension(height): return 16
+	if not boxed or not handler: return 2
+	if not ce_viewport_equal(a:height,b:committed) or ce_viewport_equal(a:height,b:announced): return 2
+	return CE_VIEWPORT_STAGE
+
+@export_abi
+pub fn ce_viewport_announcement(height,previous,verdict:u32) -> u32:
+	if verdict==0: return height
+	return previous
+
+@export_abi
+pub fn ce_viewport_published(revision,current:u64,dirty,recovering,scrolls:bool) -> bool:
+	return not dirty and not recovering and revision!=0 and revision==current and scrolls
+
+@export_abi
+pub fn ce_scroll_padding(math:bool,used,limit,direct:i32,safe:u32) -> u32:
+	if math:
+		if used<limit: return ce_state_points(used)
+		return ce_state_points(limit)
+	let value=ce_state_points(direct)
+	if f32_from_bits(safe)<f32_from_bits(value): return safe
+	return value
+
+@export_abi
+pub fn ce_scroll_clearance(math:bool,used,limit,direct:i32,safe:u32) -> u64:
+	let credit=ce_scroll_padding(math:,used:,limit:,direct:,safe:)
+	return (as_u64(credit)<<32)|as_u64(ce_state_points(used))
+
+@export_abi
+pub fn ce_local_safe_area(edges:Slice[i32],edit dst:Slice[u32]) -> bool:
+	if edges.len!=4 or dst.len<4: return false
+	for i in 0..<4: dst[i]=ce_state_points(edges[i])
+	return true
+
+@export_abi
+pub fn ce_scroll_terms(policy:u32,keyboard,gap:u32,local:bool,depth:i32,clearance:i64) -> u32:
+	var h=f32_from_bits(keyboard)-f32_from_bits(gap)
+	if local: h=f32_from_bits(ce_state_points(depth))
+	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
+	// Depth is bounded by the layout tree except the fully consumed i64::MAX sentinel.
+	let left=h-f64_to_f32(i64_to_f64(clearance))/64.0
+	if left>0.0: return f32_to_bits(left)
+	return 0
+
+@export_abi
+pub fn ce_navigation_scroll_clearances(fits:bool,node:u32) -> bool:
+	return fits and node!=0
+
+// A singleton doesn't require a walk. Otherwise visit in reading order
+// until the first hit. Result 2 requests another row.
+@export_abi
+pub fn ce_viewport_cover(revision:u64,hit,cover:bool) -> u32:
+	if revision==0:
+		if cover: return 1
+		return 2
+	if not hit: return 2
+	if cover: return 1
+	return 0
+
+@export_abi
+pub fn ce_viewport_dismissal(name:Slice[u8]) -> u32:
+	if ce_viewport_literal(a:name,b:b"on-drag"): return 1
+	if ce_viewport_literal(a:name,b:b"interactive"): return 2
+	if ce_viewport_literal(a:name,b:b"on-drag-with-accessory"): return 3
+	if ce_viewport_literal(a:name,b:b"interactive-with-accessory"): return 4
+	return 0
+
+fn ce_viewport_inner(size,a,b:u32) -> u32:
+	let span=f32_from_bits(size)-f32_from_bits(a)-f32_from_bits(b)
+	if span>0.0: return f32_to_bits(span)
+	return 0
+
+fn ce_viewport_extent(size:u32,travel:f64) -> u32:
+	if travel>0.0: return f32_to_bits(f32_from_bits(size)+f64_to_f32(travel))
+	return 0
+
+// 1 clip, 2 extent, 4 missing layout. The port loan carries border
+// widths for non-scrollers, or the driver's clip for scrollers.
+@export_abi
+pub fn ce_publish_overflow(scrolls,children,native,clips,layout:bool,width,height,mode:u32,port:Slice[u32],x,y:f64,edit dst:Slice[u32]) -> u32:
+	if port.len<4 or dst.len<7: return CE_VIEWPORT_SHORT
+	if not scrolls:
+		if not children and not native: return 0
+		dst[0]=port[3]
+		dst[1]=port[0]
+		dst[2]=ce_viewport_inner(size:width,a:port[3],b:port[1])
+		dst[3]=ce_viewport_inner(size:height,a:port[0],b:port[2])
+		return 1
+	dst[6]=mode
+	if not clips or not children:
+		if mode==0: return 0
+		dst[4]=0
+		dst[5]=0
+		return 2
+	if not layout: return 4
+	for i in 0..<4: dst[i]=port[i]
+	if mode==0 and not (x>0.0 or y>0.0): return 1
+	dst[4]=ce_viewport_extent(size:width,travel:x)
+	dst[5]=ce_viewport_extent(size:height,travel:y)
+	return 3

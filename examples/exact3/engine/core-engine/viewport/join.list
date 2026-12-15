@@ -1,3 +1,6 @@
+vendor/base/006/text.lsrk
+vendor/schema/types.lsrk
+support/schema.lsrk
 support/api.lsrk
 support/copy.lsrk
 vendor/api/viewport.lsrk
@@ -5,6 +8,10 @@ vendor/core/types.lsrk
 vendor/core/fonts/range.lsrk
 vendor/core/geometry/env.lsrk
 vendor/core/geometry/driver.lsrk
+vendor/core/geometry/refusal.lsrk
 sample.lsrk
 resize.lsrk
 owner.lsrk
+scroll.lsrk
+host.lsrk
+measure.lsrk

@@ -41,3 +41,18 @@ def integration(rust,work,abi,stage):
     if any('failure' in row for row in stage.values() if isinstance(row,dict)):
         raise ValueError('unexpected integrated test failure')
     assert stage['assigned_passes']==len(set(cases)) and stage['worker']['passed']
+    # Make the actual adapter skip K and require a failed Rust assertion.
+    source=tree/package/'src/viewport.rs'
+    code=source.read_text()
+    start=code.index('    let mut dst=[0;3];',code.index('pub(super) fn sample('))
+    end=code.index('\n}',start)
+    try:
+        source.write_text(code[:start]+'    Ok(None)'+code[end:])
+        cmd=['cargo','test','--offline','--locked','-p',engine,'--features','development','--test','layout_env_1245','root_lengths::']
+        p=subprocess.run(cmd,cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/'bypass.log').write_text(p.stdout)
+        refused=p.returncode!=0 and 'test result: FAILED.' in p.stdout and 'root_lengths::' in p.stdout
+        stage['skipped_sample']=dict(command=' '.join(cmd),exit=p.returncode,refused=refused)
+        assert refused,p.stdout[-1200:]
+    finally:
+        source.write_text(code)

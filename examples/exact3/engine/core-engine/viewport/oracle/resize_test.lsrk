@@ -1,0 +1,122 @@
+@export_abi
+pub fn test_ce_viewport_draft() -> bool:
+	var w:FixedArray[u32,64]=fixed_new()
+	var s:FixedArray[u32,55]=fixed_new()
+	var d:FixedArray[u32,68]=fixed_new()
+	var env:FixedArray[u32,56]=fixed_new()
+	var fold:FixedArray[u32,25]=fixed_new()
+	for i in 0..<55: s[i]=i+1
+	if not ce_viewport_to_core_env(sample:s.as_slice(),edit env:env.as_mut_slice()): return false
+	if not ce_viewport_fold(w:s.as_slice(),edit fold:fold.as_mut_slice()): return false
+	for i in 0..<56:
+		if i==6 or i==9 or i==55:
+			if env[i]!=0: return false
+		else if env[i]!=i+1: return false
+	for i in 0..<25:
+		var expected=i+1
+		if i==3: expected=6
+		if i>=4: expected=i+32
+		if i==8: expected=4
+		if i>=9: expected=i+31
+		if fold[i]!=expected: return false
+	for i in 0..<55: s[i]=0
+	s[1]=1
+	s[2]=1
+	s[7]=0x447a0000
+	s[8]=0x43fa0000
+	s[9]=0x41800000
+	s[14]=0x41000000
+	w[55]=0x41200000
+	if ce_resize_with_sample(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=32: return false
+	if d[55]!=s[14] or d[56]!=1 or d[64]!=1 or d[65]!=0 or d[66]!=1 or d[67]!=1: return false
+	if not ce_viewport_commit(d:d.as_slice(),action:256,edit w:w.as_mut_slice()): return false
+	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0x40000000,edit draft:d.as_mut_slice())!=32: return false
+	if d[55]!=0x40000000 or d[67]!=1 or d[64]!=0: return false
+	if ce_viewport_commit(d:d.as_slice(),action:15,edit w:w.as_mut_slice()) or w[55]!=s[14]: return false
+	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0xbf800000,edit draft:d.as_mut_slice())!=16: return false
+	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0x7f800000,edit draft:d.as_mut_slice())!=16: return false
+	s[1]=0
+	if ce_resize_with_sample(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=16: return false
+	s[1]=1
+	s[9]=0x7f800000
+	if ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=33: return false
+	if ce_resize_with_sample(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=16: return false
+	s[9]=0x41800000
+	s[7]=0
+	if ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=16: return false
+	s[7]=0x447a0001
+	if ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=32 or d[64]!=0: return false
+	w[57]=1
+	if ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=32 or d[64]!=1: return false
+	if ce_viewport_turn(d:d.as_slice(),linked:true,split:false,recorded:false)!=3: return false
+	w[56]=0
+	s[7]=0x447a0000
+	s[10]=0x3c000000
+	if ce_resize_with_insets(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=32: return false
+	if d[10]!=0x3c800000 or d[60]!=1 or d[65]!=1 or d[66]!=0: return false
+	if ce_viewport_turn(d:d.as_slice(),linked:true,split:false,recorded:false)!=2: return false
+	if ce_viewport_turn(d:d.as_slice(),linked:false,split:false,recorded:false)!=5: return false
+	s[10]=0x4c000000
+	if ce_resize_with_insets(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=16: return false
+	if ce_resize_with_sample(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=16: return false
+	return true
+
+@export_abi
+pub fn test_ce_viewport_lengths() -> bool:
+	var w:FixedArray[u32,64]=fixed_new()
+	var s:FixedArray[u32,55]=fixed_new()
+	var d:FixedArray[u32,68]=fixed_new()
+	for i in 0..<68:
+		let r=ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice().take_mut(i))
+		if r!=34: return false
+	for i in 0..<64:
+		if ce_resize_with_sample(old:w.as_slice().take(i),s:s.as_slice(),edit draft:d.as_mut_slice())!=34: return false
+		if ce_resize_with_insets(old:w.as_slice().take(i),s:s.as_slice(),edit draft:d.as_mut_slice())!=34: return false
+		if ce_viewport_sample(w:w.as_slice().take(i),edit dst:s.as_mut_slice()): return false
+	for i in 0..<55:
+		if ce_resize_with_insets(old:w.as_slice(),s:s.as_slice().take(i),edit draft:d.as_mut_slice())!=34: return false
+		if ce_viewport_from_core_env(env:w.as_slice().take(i),font:0,edit sample:s.as_mut_slice()): return false
+		if ce_viewport_to_core_env(sample:s.as_slice().take(i),edit env:w.as_mut_slice()): return false
+		if ce_viewport_fold(w:w.as_slice().take(i),edit fold:s.as_mut_slice()): return false
+		if ce_viewport_sample(w:w.as_slice(),edit dst:s.as_mut_slice().take_mut(i)): return false
+	return true
+
+@export_abi
+pub fn test_ce_viewport_finish() -> bool:
+	var d:FixedArray[u32,68]=fixed_new()
+	d[57]=1
+	if ce_viewport_finish(d:d.as_slice(),opened:true,published:false,split:false,recorded:false,data:true,error:1)!=16: return false
+	if ce_viewport_finish(d:d.as_slice(),opened:true,published:false,split:false,recorded:false,data:true,error:0)!=258: return false
+	if ce_viewport_finish(d:d.as_slice(),opened:true,published:false,split:false,recorded:true,data:true,error:0)!=256: return false
+	if ce_viewport_finish(d:d.as_slice(),opened:true,published:true,split:false,recorded:false,data:true,error:0)!=2816: return false
+	if ce_viewport_finish(d:d.as_slice(),opened:true,published:false,split:true,recorded:false,data:true,error:0)!=3842: return false
+	d[66]=1
+	if ce_viewport_finish(d:d.as_slice(),opened:true,published:false,split:true,recorded:false,data:false,error:0)!=1792: return false
+	if ce_viewport_turn(d:d.as_slice(),linked:false,split:true,recorded:false)!=4: return false
+	if ce_viewport_turn(d:d.as_slice(),linked:false,split:false,recorded:false)!=0: return false
+	return ce_viewport_finish(d:d.as_slice(),opened:false,published:false,split:true,recorded:false,data:true,error:0)==256
+
+@export_abi
+pub fn test_ce_viewport_unboxed() -> bool:
+	var w:FixedArray[u32,64]=fixed_new()
+	var s:FixedArray[u32,55]=fixed_new()
+	var d:FixedArray[u32,68]=fixed_new()
+	w[1]=1
+	w[2]=1
+	w[7]=0x3f800001
+	w[8]=0x3f800000
+	w[9]=0x41800000
+	w[57]=1
+	w[58]=64
+	w[59]=64
+	if not ce_viewport_sample(w:w.as_slice(),edit dst:s.as_mut_slice()) or s[7]!=w[7]: return false
+	if ce_resize_with_sample(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=32: return false
+	if d[56]!=0 or d[67]!=0 or d[64]!=0: return false
+	if ce_resize_viewport(old:w.as_slice().take(63),s:s.as_slice(),edit draft:d.as_mut_slice())!=34: return false
+	if ce_resize_viewport(old:w.as_slice(),s:s.as_slice().take(54),edit draft:d.as_mut_slice())!=34: return false
+	if ce_resize_viewport_posted(2)!=0 or ce_resize_viewport_posted(15)!=15: return false
+	for i in 35..<55:
+		s[i]=1
+		if ce_viewport_continuous(s.as_slice()): return false
+		s[i]=0
+	return ce_viewport_continuous(s.as_slice())

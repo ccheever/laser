@@ -5,7 +5,7 @@ def literal(words):
     return 'b"'+''.join('\\x%02x'%x for x in struct.pack('<%dI'%len(words),*words))+'"'
 
 def traces():
-    result=P('oracle/replay.lsrk').read_text()
+    result=P("oracle/replay.lsrk").read_text()+"".join(p.read_text() for p in sorted(P("oracle").glob("*_test.lsrk")))
     for i,line in enumerate(P('oracle/capture.tsv').read_text().splitlines()):
         name,op,source,old,code,new,before,after=line.split('\t')
         s=json.loads(source)

@@ -27,7 +27,21 @@ def patch(code):
         0=>Ok(Some((Constraints::new(dst[0] as _,dst[1] as _),BodyFont::from_points(f32::from_bits(dst[2])).unwrap()))),
         1=>Ok(None),2=>Err(LayoutRefusalKey::FontRange),_=>unreachable!()
     }''','')
-    return code
+    code=section(code,'    /// LLP 1263.002','    /// Return the current committed [', '')
+    code=section(code,'    pub fn keyboard_policy(', '    fn viewport_row(',part('scroll'))
+    code=code[:code.index('    use super::publication::side;',code.index('pub(super) fn publish_overflow'))]+part('overflow')+'}\n'
+    code=code.replace("if node == 0 {","if !k::ce_navigation_scroll_clearances(true,node).unwrap() {")
+    code=code.replace("return row.cover != 0;", "return k::ce_viewport_cover(snapshot.header.revision,true,row.cover!=0).unwrap()==1;")
+    code=code.replace("row.cover != 0);","k::ce_viewport_cover(snapshot.header.revision,true,row.cover!=0).unwrap()==1);")
+    code=code.replace("any(|b| exact_core_plan::native_tables::literal_viewport_cover(&self.plan, &b))","any(|b|k::ce_viewport_cover(0,true,exact_core_plan::native_tables::literal_viewport_cover(&self.plan,&b)).unwrap()==1)")
+    code=section(code,'/// The run style of a measured text','#[cfg(exact_core_no_std)]\npub(super) fn measure_points',part('measure'))
+    code=section(code,'#[cfg(exact_core_no_std)]\npub(super) fn measure_points','/// The room a turn list',part('nostd'))
+    for src,dst in [('to_core_env','unpack_env'),('from_core_env','pack_env'),('from_core_fold','pack_fold')]:
+        code=code.replace('pub(super) fn '+src+'(', 'fn '+dst+'(')
+    code+=part('env')
+    code=code.replace('std::array::from_fn','core::array::from_fn')
+    from . import host
+    return host.patch(code,replace,section)
 
 def install(rust,tree,abi):
     pkg=tree/package
