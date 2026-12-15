@@ -39,7 +39,7 @@ No shipping Rust replacement is authorized by these experiments.
 | Pass, Resolution::{new, round, step} | FxResolution, fx_start, fx_boundary, fx_advance, fx_run | K owns the cursor, pass order, freeze decisions, arithmetic refusal and progress. A credit visits one row or crosses one boundary. |
 
 The lead also owns [geometry](core/geometry.lsrk), [box and container
-sizing](core/metrics.lsrk), a [temporary length resolver](core/lengths.lsrk)
+sizing](core/metrics.lsrk), [length views for the API resolver](core/lengths.lsrk)
 and [API style projections](core/style.lsrk). See [the group guide](LEAD-NOTES.md#core-geometry)
 for storage and calls. The frame lends source-order storage and allocates
 capacity on a K request. The geometry observer uses three read-only

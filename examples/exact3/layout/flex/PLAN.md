@@ -54,8 +54,7 @@ row can start standalone differential work. The needs column orders the
 local groups for integration. Upstream prerequisites are in the table
 below. See [lead notes](LEAD-NOTES.md) for the core that has landed.
 
-The lead keeps geometry with the completed alignment and distribution
-files in core. Geometry is the common prerequisite for item, fast, measure,
+The lead completed geometry, alignment and distribution in core. Geometry is the common prerequisite for item, fast, measure,
 layout and support. Layout owns resume and frame owns the edge fixtures.
 All nine groups can start from this frozen interface.
 
@@ -65,7 +64,7 @@ independently against recorded inputs. API prerequisites follow layout/api/PLAN.
 
 | Writer | Rust files | Needs | K interface |
 |---|---|---|---|
-| core (lead) | alignment, distribution, geometry | unit, API lengths and ratio | fx_justify, fx_lines, fx_cross_packing(keyword, reverse) return packing u32. fx_before(pack, index, count, free), fx_share_prefix(free, index, count, reverse), fx_cross_offset(alignment, reverse, free) return i64. fx_static_alignment(pack, flex_reverse, reverse) returns La tag. fx_factor(v f32) returns f64. fx_target(base, low, high, grow, shrink) takes raw i32 and two u32 words. fx_hypothetical(t), fx_next(edit shares, weight, through), fx_start(capacity, growing), fx_run(edit s, edit rows, credit, edit progress) use FxTarget, FxShares, FxResolution, Slice[FxTarget] and FxProgress. fx_unit, fx_physical, fx_axis_sides, fx_dimensions, fx_physical_size, fx_align, fx_cross_alignment(parent, item, cross) returning FxAlignment, fx_solver. FxBoxMetrics and FxContainer constructors, clamp, transfer, basis, point and sides. FxSourceOrder push_back/relocate/pop_front. |
+| core (done) | alignment, distribution, geometry | unit, API lengths and ratio | fx_justify, fx_lines, fx_cross_packing(keyword, reverse) return packing u32. fx_before(pack, index, count, free), fx_share_prefix(free, index, count, reverse), fx_cross_offset(alignment, reverse, free) return i64. fx_static_alignment(pack, flex_reverse, reverse) returns La tag. fx_factor(v f32) returns f64. fx_target(base, low, high, grow, shrink) takes raw i32 and two u32 words. fx_hypothetical(t), fx_next(edit shares, weight, through), fx_start(capacity, growing), fx_run(edit s, edit rows, credit, edit progress) use FxTarget, FxShares, FxResolution, Slice[FxTarget] and FxProgress. fx_unit, fx_physical, fx_axis_sides, fx_dimensions, fx_physical_size, fx_align, fx_cross_alignment(parent, item, cross) returning FxAlignment, fx_solver. FxBoxMetrics and FxContainer constructors, clamp, transfer, basis, point and sides. FxSourceOrder push_back/relocate/pop_front. |
 | item | item, item_tests | core, API lengths, tree, graph | fx_intrinsic_input and FxItem new, supply_content, target, fit/content/layout questions, read_content, stretch and baseline operations. fx_child_answer, natural height/width checks, fragment matches and overflow tests. |
 | fast | fast_path, tests/fast_path_equal.rs | core, item | fx_in_flow, FxAdmission new/item/finish, FxBases add/exit, FxStack new/step over FxTarget rows. fx_diagnose_fast_path_exit(tree, node, space) returns FxExit. Supply property text lookup. Test patch and custom-solver cases again when linked. |
 | measure | intrinsic, tests/support/questions.rs | core, item, fast | fx_intrinsic_new(node, input, ctx, children) and fx_intrinsic_step(edit state, ctx) return initialized FxIntrinsic or diagnostic and LaStepResult respectively. |

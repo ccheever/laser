@@ -44,7 +44,7 @@ def probe():
                 sum=total, sha256=hashlib.sha256(schema.read_bytes()).hexdigest())
 
 
-def projections():
+def projection_source():
     """Build an API caller using the actual nested types and no Rust adapter."""
     from geo_gate import source
     types = Path("vendor/layout/api/shared.lsrk").read_text()
@@ -69,6 +69,11 @@ def projections():
     zero("LaConstraintSpace")
     code = source() + Path("core/style.lsrk").read_text() + "\n".join(helpers.values())
     code += Path("oracle/projections.lsrk").read_text()
+    return code
+
+
+def projections():
+    code = projection_source()
     (OUT / "projections.lsrk").write_text(code)
     args = ["test", "projections.lsrk", "--json"]
     result = json.loads(run(LASER, *args, log="projections.log").stdout)

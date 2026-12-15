@@ -151,8 +151,7 @@ if __name__ == "__main__":
         geo_gate.library()
         sys.exit(0)
     pin = Path(os.environ.get("KPORT", ".")) / "compiler-pin"
-    compiler = pin.read_text().strip() if pin.exists() else os.environ.get(
-        "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+    compiler = pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"]
     e = dict(rust_pin=PIN, compiler_pin=compiler, compiler_sha256=sha(Path(LASER).read_bytes()),
              host=platform.platform(), rustc=run("rustc", "--version", cwd=RUST).stdout.strip(), ok=False)
     try:

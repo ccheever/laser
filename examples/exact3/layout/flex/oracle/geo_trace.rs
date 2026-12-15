@@ -107,6 +107,28 @@ fn fx_geometry_boundaries() {
             .unwrap(),
         )
         .unwrap();
+    // Keep each diagnostic reachable independently, without an earlier
+    // invalid percentage or ratio masking it.
+    let mut space = ConstraintSpace::default();
+    space.available[0] = Available::Definite(U::from_raw(2048));
+    for axis in 0..2 {
+        let mut s = BoxStyle::default();
+        s.display = Display::Flex;
+        s.max_size[axis] = LengthValue::Px(f32::NAN);
+        assert!(Container::new(&s, &space, &calc).is_err());
+        s.max_size[axis] = LengthValue::Auto;
+        s.gap[axis] = LengthValue::Percent(f32::INFINITY);
+        assert!(Container::new(&s, &space, &calc).is_err());
+    }
+    let mut s = BoxStyle::default();
+    s.display = Display::Flex;
+    s.min_size[1] = LengthValue::Px(100.);
+    s.aspect_ratio = Some(AspectRatio::new(2., 1.));
+    for ignore in [false, true] {
+        space.ignore_own_size[1] = ignore;
+        let c = Container::new(&s, &space, &calc).unwrap();
+        let _ = c.used_inner(0, U::ZERO);
+    }
     for n in [
         i64::MIN,
         i32::MIN as i64 - 1,

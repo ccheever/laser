@@ -32,8 +32,8 @@ dependency section in research.md for the available pieces and limits.
 
 ## Combined checks
 
-At both steering merges through a4758abd no other group had landed and
-there were no schema requests. Core now includes geometry. Layout includes
+Through e1c90be60 no other group had landed and there were no
+schema requests. Core now includes geometry. Layout includes
 resume and frame includes both edge files. All eight open groups can
 start against the frozen interface. See PLAN.md for SOURCES conventions.
 The root driver runs each landed check.sh from its own group directory,
@@ -50,7 +50,7 @@ builds. All schema field names and layouts are unchanged.
 Use core/SOURCES in its given order following the vendor slice in
 core/GEO_SOURCES and one shared.lsrk. The production group uses
 geometry.lsrk for axes, placement, solver tags and source order,
-lengths.lsrk for the temporary local resolver, metrics.lsrk for sizing
+lengths.lsrk for projection to the API resolver, metrics.lsrk for sizing
 and style.lsrk for projections of LaBoxStyle. The root driver selects
 each file once. No changes to shared.lsrk.
 
@@ -82,3 +82,15 @@ each file once. No changes to shared.lsrk.
   insertion. On false retain the old loan and discard the new one.
   fx_source_pop_front(edit s, rows, edit dst) returns zero when empty,
   one after writing a single packed node and MAX for invalid input.
+
+
+## Merge at e1c90be60
+
+Use the updated vendor/SOURCES. The core now calls API calculation,
+length resolution, stretch, edge and scroll helpers. There is no local
+resolver. The API slice includes child lists, tree, graph, scene, views,
+text and leaf helpers. Block now includes geometry. Jobs, observation,
+transactions and block positioning are still outstanding. No change to
+the frozen schema. Pin 378c10b8 rejects unknown calls. Run kmutate on
+each implementation file per the new PORTING.md and explain equivalent
+survivors in mutation-survivors.tsv.

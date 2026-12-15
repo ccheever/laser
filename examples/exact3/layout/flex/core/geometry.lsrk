@@ -117,6 +117,17 @@ fn fx_source_empty(s: FxSourceOrder) -> bool:
 	facets no_gc
 	return s.length==0
 
+fn fx_source_capacity(n, live, hint: u32) -> u32:
+	facets no_gc
+	if n>=0x7fffffff:
+		if live==n: return FX_ORDER_INVALID
+		return 0
+	if live<n and live<=n/2: return 0
+	var need: u32=8
+	if n>=4: need=n*2
+	if n<=4 and hint>need: need=hint
+	return need
+
 @export_abi
 fn fx_source_push_back(edit s: FxSourceOrder, edit rows: Slice[u64], node: u64, hint: u32) -> u32:
 	facets no_gc, fuel
@@ -124,13 +135,9 @@ fn fx_source_push_back(edit s: FxSourceOrder, edit rows: Slice[u64], node: u64, 
 	let n=rows.len
 	if s.head>n or s.length>n-s.head: return FX_ORDER_INVALID
 	let live=s.length
-	if s.head+live==n and (live==n or (live>n/2 and n<0x7fffffff)):
-		if n>=0x7fffffff: return FX_ORDER_INVALID
-		var need: u32=8
-		if n>=4: need=n*2
-		if n<=4 and hint>need: need=hint
-		return need
 	if s.head+live==n:
+		let required=fx_source_capacity(n:, live:, hint:)
+		if required!=0: return required
 		for i in 0..<live: rows[i]=rows[s.head+i]
 		s.head=0
 	rows[s.head+live]=node
