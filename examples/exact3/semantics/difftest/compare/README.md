@@ -31,3 +31,28 @@ in order. The attempt counter is job[9] low and job[10] high. An
 unaccepted observation is scratch. The caller retains the original
 until a publication request. All case metadata remains immutable.
 dt_shrink_groups publishes exclusive group ends for direct consumers.
+
+## Observation comparison
+
+dt_seed_of uses the UTF-8 bytes of the case name. dt_compare_project
+drops a lifted state line, removes a numeric component suffix in a
+handler name or leaves the line unchanged. Zero means unchanged and
+all ones means drop. Other values encode the deletion start in the
+high u32 and the exclusive end in the low u32.
+
+Pack a string vector as concatenated UTF-8 and exclusive end offsets.
+All elements, including empty ones, retain their own end. dt_chunks
+returns indices of step starts. dt_omitted_at accepts a compared-line
+index and three scratch words for the first module-move annotation.
+dt_compare_flatten returns the required length of a u64 span table
+and fills the supplied prefix. Allocate the returned count and retry
+if short. Each span packs start and exclusive end. The caller retains
+both raw vectors and the two filled tables until dt_compare returns.
+
+dt_compare returns DtVerdict tag 0, 3 or 5. On divergence the first
+detail word is the compared line. Include the raw pair and the Lean
+span table in the result. For unsupported observations the last three
+words identify kind, start and exclusive end of the explanation.
+Kinds 1, 3 and 4 borrow runner bytes. Kind 2 borrows Lean bytes.
+Append dt_compare_suffix for 3 and 4. Drop both tables after copying
+the verdict. Reuse the lead's refusal decoder and raw step scanner.

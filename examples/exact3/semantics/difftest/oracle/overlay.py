@@ -78,9 +78,13 @@ mod dt_columns;
     if adapter:
         (src/'dt_ffi.rs').write_text(calls((src/'dt.rs').read_text()))
         lib=lib.replace('use dt_bindings::ffi as dt_ffi;', 'mod dt_ffi;')
-        a = lib.index('pub fn refusal_class')
-        b = lib.index('/// The unwrapped variant',a)
-        lib=lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+lib[b:]
+        a = lib.index('/// A deterministic seed for a case name.')
+        b = lib.index('/// A case run on the runner',a)
+        lib=lib[:a]+lib[b:]
+        a = lib.index("/// The runner's refusals for passing")
+        b = lib.index("/// Check a corpus case",a)
+        lib=(lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+
+             Path('compare/oracle/verdict.rs').read_text()+lib[b:])
     if not adapter:
         (src/'dt_bypass.rs').write_text(copies())
         lib+='\n#[cfg(test)] mod dt_bypass;\n'

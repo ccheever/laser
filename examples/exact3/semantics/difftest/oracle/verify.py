@@ -13,7 +13,8 @@ units = ['rng','state_path','census','mirror']
 
 def build_all(run, build):
     source = build/'dt.lsrk'
-    source.write_text(assemble(build,units)+'\n'+Path('compare/shrink.lsrk').read_text())
+    compare=[Path('compare',p).read_text() for p in Path('compare/order').read_text().splitlines()]
+    source.write_text('\n'.join([assemble(build,units),*compare]))
     r=json.loads(run(os.environ['LASER'],'build',source,'--release','--lean','--emit-abi',
                       build/'abi','--static-lib',build/'libdt.a','--json'))
     assert r['ok'] and r['verification_mode']=='lean4'
@@ -103,7 +104,8 @@ def integrated(run,build):
               'dt_rng_range','dt_rng_weighted','dt_state_value','dt_state_item',
               'dt_refusal_class','dt_census_observe','dt_census_passed',
               'dt_mirror_apply','dt_mirror_test_id','dt_mirror_preorder',
-              'dt_shrink','dt_shrink_groups'}
+              'dt_shrink','dt_shrink_groups','dt_compare','dt_compare_flatten',
+              'dt_seed_of','dt_omitted_at','dt_compare_suffix','dt_chunks'}
     seen=results['adapter'][packages[0]]['calls']
     results['missing_calls']=sorted(expected.difference(seen))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:

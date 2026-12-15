@@ -35,3 +35,53 @@ use bindings::ffi as dt_ffi;
         fault=sp.run([build/'shrink','15',str(i)],capture_output=True)
         assert fault.returncode and b'panicked' in fault.stderr, entry
     return result.stdout,dict(jobs=rounds,attempts=int(result.stderr.split()[4]),bypasses=list(bypass))
+
+def compare(build,rounds):
+    lib=(src/'lib.rs').read_text()
+    obs=(src/'observe.rs').read_text()
+    def block(start,end):
+        first=lib.index(start)
+        return lib[first:lib.index(end,first)]
+    body=(block('#[derive(Debug, Clone)]\npub enum Verdict','/// A case and its verdict')+
+          block('pub fn seed_of','/// A case run on')+
+          block('const BOUNDS:', '/// Classify the runner')+
+          block('fn refusal_parts(', '/// Check a corpus case'))
+    expose = ['compare','chunks','strip_lifted_component_lines']
+    for name in expose:
+        body=body.replace('fn '+name+'(', 'pub fn '+name+'(')
+    (build/'original.rs').write_text('use crate::observe;\n'+body)
+    body=Path('oracle/verdict.rs').read_text()
+    for name in expose:
+        body=body.replace('fn '+name+'(', 'pub fn '+name+'(')
+    bypass={'seed_of':'0','strip_lifted_component_lines':'vec![]','chunks':'vec![]',
+            'omitted_at':'false','dt_flat':'vec![]','compare':'Verdict::Agree'}
+    for i,(name,answer) in enumerate(bypass.items()):
+        branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'
+        body,n=re.subn(r'\bfn '+name+r'\b[^{]*\{',lambda m:m.group()+branch,body)
+        assert n==1
+    (build/'adapted.rs').write_text('use crate::{dt_ffi,Verdict};\n'+body)
+    constants=re.findall(r'^pub const (?:MODULE_MOVED|OMITTED_COMMIT):.*$',obs,re.M)
+    assert len(constants)==2
+    tests=lib[lib.index('    fn lines(v:'):].rsplit('}',1)[0]
+    run=re.findall(r'#\[test\]\s+fn (\w+)\(',tests)
+    assert run
+    (build/'main.rs').write_text(Path('oracle/compare.rs').read_text()+'''
+mod original;
+mod adapted;
+#[allow(unused_imports)] mod bindings {include!("abi/compare.rs");}
+use bindings::ffi as dt_ffi;
+mod observe {'''+'\n'.join(constants)+'''}
+mod examples {
+use super::*;
+use original::omitted_at;
+'''+tests.replace('#[test]','')+'pub fn run(){'+''.join(name+'();' for name in run)+'}}')
+    sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
+            '-l','static=compare','-o',build/'compare'],check=True)
+    r=sp.run([build/'compare',str(rounds)],stdout=sp.PIPE,stderr=sp.PIPE)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[-1500:])
+    for i,entry in enumerate(bypass):
+        fault=sp.run([build/'compare','15',str(i)],capture_output=True)
+        assert fault.returncode and b'panicked' in fault.stderr, entry
+    return r.stdout,dict(pairs=rounds,seeds=rounds,projections=rounds,tests=run,
+                         captured=int(r.stderr.split()[-1]),bypasses=list(bypass))

@@ -9,6 +9,7 @@ import tempfile
 
 import harvest
 import replay
+from stage import production
 
 env = os.environ
 laser = env['LASER']
@@ -24,16 +25,37 @@ faults = {
         ('tags[job[11]]<=1','tags[job[11]]<1'),
         ('reply==2: return 7','reply==2: return 0'),
         ('job[9]==0: job[10]+=1','job[9]==1: job[10]+=1'),
-        ('job[3]+=job[2]','job[3]+=1'),
-    ]
+        ('return start+width','return start+1'),
+        ('width>n-start','false'),
+    ],
+    'compare':[
+        ('0xcbf29ce484222325','0xcbf29ce484222326'),
+        ('line[i]==35: return 0xffffffffffffffff','line[i]==36: return 0xffffffffffffffff'),
+        ('line[i]<48','line[i]<=48'),
+        ('b"# outside: a module\'s answer moved"','b"# outside: moved"'),
+        ('end>start and text[end-1]==13','end>start and text[end-1]==12'),
+        ('b"trace disagrees"','b"trace disagreed"'),
+        ('b"# refused: the oracle has no answer"','b"# refused: no answer"'),
+        ('as_u64(note[0])<=missing','as_u64(note[0])<missing'),
+        ('at<as_u64(count) and omitted','at<=as_u64(count) and omitted'),
+        ('not omitted:', 'omitted:'),
+        ('adjacent and dt_census_reason','not adjacent and dt_census_reason'),
+        ('b" trapped "','b" trapped!"'),
+        ('LLP 1090 D8','LLP 1090 D9'),
+        ('not dt_census_has(s: line, word: b"ran handler ")','false'),
+        ('bytes.len>=suffix.len','true'),
+    ],
 }
 
 def check(build, unit, portable):
     path = Path(unit+'.lsrk')
-    text = path.read_text()
-    stats = dict(source_sha256=hashlib.sha256(text.encode()).hexdigest())
+
     out = build/unit
     out.mkdir()
+    text = production(unit,out)
+    stats = dict(source_sha256=hashlib.sha256(text.encode()).hexdigest())
+    path = out/path
+    path.write_text(text)
     flags = ['--lean','--release','--json']
     obj = json.loads(sp.check_output([laser,'build',path,*flags,'--emit-abi',out/'abi',
                                       '--static-lib',out/('lib'+unit+'.a')]))
@@ -67,6 +89,7 @@ def check(build, unit, portable):
 def main():
     portable=sys.argv[1:]==['k']
     evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform(),
+                  rustc=sp.check_output(['rustc','--version'],text=True).strip() if not portable else None,
                   commands=['./check.sh'],modules={})
     with tempfile.TemporaryDirectory(dir=env['TMPDIR']) as tmp:
         for unit in faults:

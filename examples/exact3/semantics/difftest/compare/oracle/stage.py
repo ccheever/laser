@@ -1,0 +1,12 @@
+from pathlib import Path
+import shutil
+
+def production(unit,build):
+    source = Path(unit+'.lsrk').read_text()
+    if unit=='compare':
+        shutil.copyfile('../vendor/base/text.lsrk',build/'text.lsrk')
+        shutil.copyfile('../shared.lsrk',build/'shared.lsrk')
+        prefix = ('from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_whitespace\n'
+                  'from "shared.lsrk" import DtFinding\n')
+        return prefix+Path('../lead/census.lsrk').read_text()+'\n'+source
+    return source

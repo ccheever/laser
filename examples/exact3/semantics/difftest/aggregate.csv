@@ -16,7 +16,7 @@ semantics/difftest/src/gen/ty.rs,272,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/view.rs,427,src,untouched,0,,Open group generate.
 semantics/difftest/src/launch.rs,53,src,untouched,0,,Open group scripts.
 semantics/difftest/src/leanrun.rs,459,src,untouched,0,,Open group semantics.
-semantics/difftest/src/lib.rs,1010,src,partial,0,../lead/census.lsrk,Lead owns refusal_class. Rust still owns case scheduling and comparison.
+semantics/difftest/src/lib.rs,1010,src,partial,1,compare.lsrk ../lead/census.lsrk,K owns seed and refusal classification plus step scanning and verdicts. Rust still owns compilation and batch scheduling and corpus workflows.
 semantics/difftest/src/lowering.rs,691,src,untouched,0,,Open group validation.
 semantics/difftest/src/main.rs,564,src,untouched,0,,Open group commands.
 semantics/difftest/src/mirror.rs,221,src,complete,2,shared.lsrk lead/mirror.lsrk vendor/engine/core/types.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Delta parsing and ordered incremental state with diagnostics and partial failure. One million generated traces.

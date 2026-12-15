@@ -21,3 +21,16 @@ Stock Rust and the lead adapter currently fail suggest_tests.rs:211
 with "not suggested without existing block: caltrain: chooseScheme
 writes only none". Preserve the test and report the baseline separately.
 No change to the properties group requested.
+
+## validation
+
+Ready for projection and comparison from captured runner and Lean
+observations. Use dt_compare_flatten before dt_compare. See
+[the comparison interface](compare/README.md) for the returned
+message spans. Compilation and batch submission are still pending.
+
+## verification
+
+Ready for walks and receipt calculations from captured events and
+observations. dt_seed_of, dt_chunks, dt_omitted_at and dt_shrink are
+available. Use recorded driver replies until the live providers land.

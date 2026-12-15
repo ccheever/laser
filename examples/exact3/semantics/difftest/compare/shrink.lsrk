@@ -81,6 +81,10 @@ fn dt_shrink_step(tags: Slice[u32], skip: bool, edit job: Slice[u32], edit trial
 	if job[1]==2: return 0
 	return 3
 
+fn dt_shrink_skip(start, n, width: u32) -> u32:
+	if width>n-start: return n
+	return start+width
+
 // Request 1 boots the runner for trial. Request 2 delivers job[11] and
 // consumes the delivered flag. 3 reports lines to seen and the predicate.
 // 4 tries compilation. 5 checks one case and reports its runner lines
@@ -102,10 +106,7 @@ fn dt_shrink_resume(tags: Slice[u32], reply: u32, edit job: Slice[u32], edit bes
 			for i in 0..<job[5]: best[i]=trial[i]
 			if request==3: return 6
 		else:
-			if job[2]>job[5]-job[3]:
-				job[3]=job[5]
-			else:
-				job[3]+=job[2]
+			job[3]=dt_shrink_skip(start: job[3], n: job[5], width: job[2])
 	return dt_shrink_choose(tags:, best:, edit job:, edit trial:)
 
 @export_abi

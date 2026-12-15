@@ -60,3 +60,9 @@ pub fn test_dt_shrink_carry() -> u32:
 	let op=dt_shrink(tags: tags.as_slice(), reply: 1, edit job: job.as_mut_slice(), edit best: best.as_mut_slice(), edit trial: trial.as_mut_slice())
 	if op!=6 or job[9]!=0 or job[10]!=1: return 1
 	return 0
+
+pub fn test_dt_shrink_last_cursor() -> u32:
+	if dt_shrink_skip(start: 4294967294, n: 4294967295, width: 3)!=4294967295: return 1
+	if dt_shrink_skip(start: 4294967292, n: 4294967295, width: 2)!=4294967294: return 2
+	if dt_shrink_skip(start: 2, n: 4, width: 2)!=4: return 3
+	return 0

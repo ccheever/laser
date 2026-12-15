@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-semantics/difftest/src/lib.rs,1010,src,partial,0,../lead/census.lsrk,Lead owns refusal_class. Rust still owns case scheduling and comparison.
+semantics/difftest/src/lib.rs,1010,src,partial,1,compare.lsrk ../lead/census.lsrk,K owns seed and refusal classification plus step scanning and verdicts. Rust still owns compilation and batch scheduling and corpus workflows.
 semantics/difftest/src/property_corpus.rs,128,src,untouched,0,,Sidecar reads and property decisions remain in Rust.
 semantics/difftest/src/shrink.rs,168,src,complete,2,shrink.lsrk,One million jobs against the original module. Deletion and normalization own the index vectors and request order. Responses from the driver and predicates.
 semantics/difftest/src/gate.rs,389,src,untouched,0,,Recording and replay remain in Rust.

@@ -24,3 +24,35 @@ test source, fixtures and recorded digest remain in place. The shrink
 controller has no OS requests and never retains a borrowed slice between
 calls. One output cell identifies each original event. This representation
 supports the host ABI's u32 slice lengths. Attempt counts use both words.
+
+## Comparison
+
+The original lib.rs is read at test time. The oracle exposes its seed,
+comparison, projection, omitted-step and chunk functions verbatim, making
+private functions visible in the scratch harness. The fixture collector
+invokes all seven original comparison tests and records both inputs and
+the Rust verdict for each call. The same cases also run through the
+unmodified crate tests in the root check.
+
+Raw element boundaries and physical lines have different meanings.
+The missing-reply position, step boundaries and moved-module note use
+raw elements. The first difference, unsupported comment and bound reason
+use str::lines per element. Empty elements, bare CR, CRLF and trailing
+newlines distinguish these cases. The earlier trapped binding is only
+a fallback when no adjacent bound applies. QueueFull and TimerFireLimit
+remain limits in the lead census but confer no exemption in comparison.
+
+## Mutation follow-up
+
+The raw forty-site samples are in oracle/shrink-mutations.tsv and
+oracle/compare-mutations.tsv. Of the original shrink sample, 37 faults
+were refused, two timed out and one survived. Flipping the width-one
+terminal test or the initial empty-group test failed to terminate.
+The survivor disabled saturation of the cursor at the event count.
+A new direct high-index test exercises the last u32 index without
+allocating an enormous case. The comparison sample rejected 38 with
+two survivors. The added short output and non-handler prefix tests
+exercise those exact cases. Each check now seeds all three survivors.
+A separate selected boundary fault changed <= to < for a moved answer
+at the exact missing-reply position. The added Rust vector places both
+at the beginning of the first step.
