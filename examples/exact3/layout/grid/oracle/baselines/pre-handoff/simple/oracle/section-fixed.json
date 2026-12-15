@@ -1,0 +1,24 @@
+{
+  "workload": "section-fixed",
+  "pairs": 15,
+  "k_change_percent": [
+    26.84,
+    33.72,
+    59.55
+  ],
+  "rust_control_change_percent": [
+    -5.67,
+    -2.14,
+    6.12
+  ],
+  "rust_rss_bytes": [
+    5259264,
+    4931584,
+    4915200
+  ],
+  "k_rss_bytes": [
+    4997120,
+    5242880,
+    4816896
+  ]
+}

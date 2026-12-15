@@ -1,0 +1,65 @@
+fn web_windows_lazy(edit dst: Slice[u8], at: i64, selection, options, tag: u32, before, after: u64) -> i64:
+	facets fuel
+	var p=at
+	let lazy=(selection&1048576)!=0
+	let recycle=(selection&2097152)!=0
+	let page=(selection&8388608)!=0
+	let indexed=(selection&16777216)!=0
+	let scoped=(options&128)!=0
+	let qualified=(options&256)!=0
+	let ids=(options&512)!=0
+	if lazy:
+		p=web_windows_put(edit dst:, p:, s: b"const windowKeyCache=new WeakMap();\nfunction windowEach(src,keyFn,emitFn,site,nodeKey,regionId,itemOnly){\n  ")
+		if page:
+			p=web_windows_put(edit dst:, p:, s: b"if(src.chain)return windowPageRows(src,keyFn,emitFn,site,nodeKey,regionId);")
+		p=web_windows_put(edit dst:, p:, s: b"const parentKey=site[0]||'';\n  let entry=itemOnly&&windowKeyCache.get(src);\n  let raw,full;\n  if(entry&&entry.parentKey===parentKey&&entry.keyFn===keyFn&&entry.regionId===regionId&&entry.nodeKey===nodeKey){\n    raw=entry.raw;full=entry.full;\n  }else{\n    const n=src.length,counts=new Map();\n    raw=new Array(n);full=new Array(n);\n    ")
+		if qualified:
+			p=web_windows_put(edit dst:, p:, s: b"const pre=parentKey&&parentKey!=='[]'?parentKey.slice(0,-1)+',['+regionId+',':'[['+regionId+',';")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"const pre='r'+regionId+':';")
+		p=web_windows_put(edit dst:, p:, s: b"\n    for(let i=0;i<n;i++){\n      const id=JSON.stringify(keyFn(src[i],site)),ord=counts.get(id)||0;\n      counts.set(id,ord+1);\n      const rk=id+':'+ord;\n      raw[i]=rk;\n      full[i]=")
+		if qualified:
+			p=web_windows_put(edit dst:, p:, s: b"nodeKey+pre+JSON.stringify(rk)+']]'")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"nodeKey+pre+rk")
+		p=web_windows_put(edit dst:, p:, s: b";\n    }\n    entry={parentKey,keyFn,regionId,nodeKey,raw,full};\n    if(itemOnly)windowKeyCache.set(src,entry);\n  }\n  const owner={src,raw,emit:emitFn,site};\n  const n=src.length,out=new Array(n);\n  for(let i=0;i<n;i++)out[i]={key:full[i],_i:i,_w:owner};\n  if(itemOnly)out._same=entry;\n  return out;\n}\nfunction windowResolve(slot,row){\n  if(!row?._w)return row;\n  if(!row._r){\n    const w=row._w,i=row._i,rk=w.raw[i];\n    ")
+		if scoped:
+			p=web_windows_put(edit dst:, p:, s: b"const prev=routeSeen,scope=scopeNew();routeSeen=scope;")
+		if ids:
+			p=web_windows_put(edit dst:, p:, s: b"$ids.push(rk);")
+		p=web_windows_put(edit dst:, p:, s: b"\n    try{row._r=w.emit(w.src[i],rk,w.site)[0];}\n    finally{")
+		if ids:
+			p=web_windows_put(edit dst:, p:, s: b"$ids.pop();")
+		if scoped:
+			p=web_windows_put(edit dst:, p:, s: b"routeSeen=prev;row._scope=scope;")
+		p=web_windows_put(edit dst:, p:, s: b"}\n  }\n  ")
+		if scoped:
+			p=web_windows_put(edit dst:, p:, s: b"if(slot&&slot._windowScope!==row._scope){scopeRetire(slot._windowScope,row._scope);slot._windowScope=row._scope;}")
+		p=web_windows_put(edit dst:, p:, s: b"\n  return row._r;\n}\nfunction windowClearStub(row){\n  if(row?._w){row._r=null;")
+		if scoped:
+			p=web_windows_put(edit dst:, p:, s: b"row._scope=null;")
+		p=web_windows_put(edit dst:, p:, s: b"}\n}\n")
+		if recycle:
+			p=web_windows_put(edit dst:, p:, s: b"function windowReuse(node,row){\n  node.dataset.k=row.key;\n  if(!node._door)node._door=e=>r.contains(node)&&node._press?node._press(e):'Dropped';\n  const attrs=row.attrs;\n  for(let a=node.attributes.length-1;a>=0;a--){\n    const name=node.attributes[a].name;\n    if(name!=='data-k'&&!Object.hasOwn(attrs,name))node.removeAttribute(name);\n  }\n  for(const [name,value]of Object.entries(attrs)){\n    if(value===null){node.removeAttribute(name);continue;}\n    const s=String(value);\n    if(node.getAttribute(name)!==s)node.setAttribute(name,s);\n  }\n  if(row.text!==undefined){\n    const value=String(row.text);\n    if(node.firstElementChild){node.textContent=value;node._text=node.firstChild;node._rows=null;}\n    else{\n      node._text??=node.firstChild;\n      if(node._text){if(node._text.data!==value)node._text.data=value;}\n      else if(node.textContent!==value){node.textContent=value;node._text=node.firstChild;}\n    }\n  }else{\n    if(node._text){node._text.remove();node._text=null;}\n    const kids=row.children||[],dom=node.children;\n    let di=0;\n    for(let ki=0;ki<kids.length;ki++){\n      const kr=kids[ki];\n      let kn=dom[di];\n      if(kn&&kn.localName===kr.tag&&(!kr.ns||kn.namespaceURI===kr.ns)){\n        windowReuse(kn,kr);\n        di++;\n      }else{\n        let found=-1;\n        for(let j=di+1;j<dom.length&&j<=di+3;j++){\n          if(dom[j].localName===kr.tag&&(!kr.ns||dom[j].namespaceURI===kr.ns)){found=j;break;}\n        }\n        if(found>=0){\n          const reused=dom[found];\n          node.insertBefore(reused,dom[di]);\n          windowReuse(reused,kr);\n          di++;\n        }else{\n          const fresh=kr.ns?document.createElementNS(kr.ns,kr.tag):document.createElement(kr.tag);\n          windowReuse(fresh,kr);\n          node.insertBefore(fresh,dom[di]||null);\n          di++;\n        }\n      }\n    }\n    while(dom.length>di)dom[dom.length-1].remove();\n    node._rows=kids;\n  }\n  node._row=row;\n  node._press=row.press;\n  if(row.inert!==undefined){const inert=!!row.inert||attrs.inert==='';if(node.inert!==inert)node.inert=inert;}\n  if(node.onclick!==(row.press?node._door:null))node.onclick=row.press?node._door:null;\n}\nfunction windowShapeSig(item){\n  const k1=item.children,k2=k1?.[0]?.children;\n  return item.tag+':'+(k1?.length??-1)+':'+(k1?.[0]?.tag??'')+':'+(k2?.length??-1);\n}\nfunction windowDomSig(node){\n  const c0=node?.firstElementChild;\n  return node?node.localName+':'+node.children.length+':'+(c0?.localName??'')+':'+(c0?c0.children.length:-1):'';\n}\nfunction windowTakePool(pool,state,i){\n  const stub=state.next[i],item=windowResolve(null,stub);\n  let pick=pool.length-1;\n  const wantSig=windowShapeSig(item);\n  for(let j=pool.length-1;j>=0;j--){\n    const child=pool[j].firstElementChild;\n    if(child&&child.localName===item.tag&&(!item.ns||child.namespaceURI===item.ns)){\n      pick=j;\n      if((pool[j]._shape??=windowDomSig(child))===wantSig)break;\n    }\n  }\n  const slot=pool.splice(pick,1)[0];\n  if(slot.firstElementChild&&slot.firstElementChild.localName===item.tag&&(!item.ns||slot.firstElementChild.namespaceURI===item.ns)){\n    windowResolve(slot,stub);\n    slot.dataset.k='w:'+item.key;\n    slot.setAttribute('aria-posinset',i+1);\n    slot.setAttribute('aria-setsize',state.next.length);\n    slot.style.top=state.offsetAt(i)+'px';\n    windowReuse(slot.firstElementChild,item);\n    slot._shape=wantSig;\n    slot._windowItem=item;\n    slot._rows=[item];\n    return slot;\n  }\n  patch(slot,[]);\n  slot.dataset.k='w:'+item.key;\n  slot.setAttribute('aria-posinset',i+1);\n  slot.setAttribute('aria-setsize',state.next.length);\n  slot.style.top=state.offsetAt(i)+'px';\n  windowPatchItem(slot,stub);\n  slot._shape=wantSig;\n  return slot;\n}\n")
+		p=web_windows_put(edit dst:, p:, s: b"\n")
+		if page:
+			p=web_windows_put(edit dst:, p:, s: b"const windowPageKeys=new WeakMap();\nfunction windowPageRows(view,keyFn,emit,site,nodeKey,regionId){\n  const {chain,length,version,previous}=view,parentKey=site[0]||'';\n  let regions=windowPageKeys.get(chain);\n  if(!regions)windowPageKeys.set(chain,regions=new Map());\n  let table=regions.get(regionId);\n  if(!table||table.keyFn!==keyFn||table.version!==version&&table.version!==previous){\n    table={keyFn,entries:[],counts:new Map(),bytes:0};\n  }\n  const {entries,counts}=table,start=entries.length;\n  let bytes=table.bytes;\n  const src=[],raw=[],delta=new Map(),chunk={start,src,raw};\n  for(let i=start;i<length;i++){\n    const item=")
+			if indexed:
+				p=web_windows_put(edit dst:, p:, s: b"[view.at(i),i]")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"view.at(i)")
+			p=web_windows_put(edit dst:, p:, s: b",key=keyFn(item,site);\n    bytes+=24+(typeof key==='string'?pageSize(key,null).bytes:0);\n    if(bytes>")
+			p=web_windows_put(edit dst:, p:, s: b"67108864")
+			p=web_windows_put(edit dst:, p:, s: b")throw Error('ValueTooLarge');\n    const id=JSON.stringify(key);\n    const ordinal=delta.get(id)??counts.get(id)??0;\n    delta.set(id,ordinal+1);\n    raw.push(id+':'+ordinal);\n    src.push(item);\n  }\n  // A refused draft leaves both the key ordinals and their byte count unchanged.\n  const rows=Object.create(Array.prototype);\n  rows.length=length;\n  rows._page=table;\n  rows._parent=parentKey;\n  rows._publish=before=>{\n    if(table.version!==version&&entries.length===start){\n      for(const [id,count]of delta)counts.set(id,count);\n      for(let i=start;i<length;i++)entries.push(chunk);\n      table.bytes=bytes;\n      table.version=version;\n      regions.set(regionId,table);\n    }\n    return before._page===table&&before._parent===parentKey?before.length:0;\n  };\n  // Old windows keep their length and captured site. Only accessed positions need stubs.\n  ")
+			if qualified:
+				p=web_windows_put(edit dst:, p:, s: b"const pre=parentKey&&parentKey!=='[]'?parentKey.slice(0,-1)+',['+regionId+',':'[['+regionId+',';")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"const pre='r'+regionId+':';")
+			p=web_windows_put(edit dst:, p:, s: b"\n  return new Proxy(rows,{get(out,k){\n    if(k in out||typeof k!=='string')return out[k];\n    const i=Number(k);\n    if(!Number.isInteger(i)||i<0||i>=length)return;\n    const page=i<start?entries[i]:chunk,j=i-page.start,rk=page.raw[j];\n    return out[i]={key:")
+			if qualified:
+				p=web_windows_put(edit dst:, p:, s: b"nodeKey+pre+JSON.stringify(rk)+']]'")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"nodeKey+pre+rk")
+			p=web_windows_put(edit dst:, p:, s: b",_i:j,_w:{src:page.src,raw:page.raw,emit,site}};\n  }});\n}\n")
+	return p
+

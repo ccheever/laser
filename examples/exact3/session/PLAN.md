@@ -3,7 +3,7 @@
 [GROUPS.tsv](GROUPS.tsv) assigns the 109 files and 46,576 physical lines in
 the brief to 18 groups. Only the lead writes files at this level. Use a
 directory matching the group name for K, vendor, oracle, check.sh, coverage,
-evidence and notes. The lead writes checks/, sources/ and the crate entry points.
+evidence and notes. The lead writes checks/, sources/, editing/ and the crate entry points.
 The sibling crates api/, host/, ios/ and verify/ are separate assignments.
 Never take over a path from another row. Each coverage row belongs only
 to its own group. Treat cfg(test) children under origin_tests and
@@ -31,6 +31,9 @@ Use `./check.sh joined` at this level for the record experiment and
 the linked session library on both targets. Root `./check.sh` also
 runs each landed group check in TSV order, continuing after a failure.
 The coverage row stays in its group. The root index summarizes it.
+An interface-only directory is pending until its first build. The lead
+runs other groups' checks in scratch with separate Cargo targets so a
+reproduction cannot overwrite the group's published evidence.
 A writer can publish `sources.order` listing its implementation files
 relative to its directory, one per line in dependency order. Otherwise
 the lead uses the top-level K files in name order. Keep tests in
@@ -42,7 +45,8 @@ vendor paths relative to the importing file. Nested providers are
 copied recursively into scratch with file-local imports. A conflicting
 provider with the same basename fails the build. Imports of another
 file in the same sources.order and cross-group imports resolved in the
-root module are omitted there. Only private helpers,
+root module are omitted there. Entries under vendor/ are providers
+and retain their own module boundaries. Only private helpers,
 private sums, owners and compound records used outside their defining
 file still need a local join. Such a join belongs to its writer. If
 a provider requires an unusual assembly step, document its files and

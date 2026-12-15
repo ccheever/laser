@@ -1,0 +1,47 @@
+// Each slot holds a typed layout value. Allocate its backing once per
+// pass. An append cannot skip the current end or exceed the item count.
+// op 0 appends a layout, 1 appends a contribution, 2 sets a saved row.
+@export_abi
+fn gd_frame_slot(op: u32,index,total,length,capacity: u64,held: u32,edit plan: Slice[u64]) -> u32:
+	if plan.len!=2 or op>2 or index>=total or length>capacity: return 0
+	if op==2:
+		if length!=0 and length!=total: return 0
+	else:
+		if length>=total: return 0
+		if op==0 and index!=length: return 0
+	plan[0]=0
+	if op==2:
+		if length==0: plan[0]=total
+	else if capacity==0: plan[0]=total
+	plan[1]=length
+	if op==2: plan[1]=index
+	if op==2 or (op==0 and held==0): return 2
+	return 1
+
+@export_abi
+fn gd_frame_baseline_key(begin,end: u64,last: u32) -> u64:
+	if last==0: return begin
+	if end==0: return 0
+	return end-1
+
+@export_abi
+fn gd_frame_scroll_axes(mode,direction: u32) -> u32:
+	let flags=la_writing_reversed_physical_axes(LaWriting(mode:,direction:))
+	return as_u32(flags.x)|(as_u32(flags.y)<<1)
+
+@export_abi
+fn gd_frame_pass(has_minimum,intrinsic: u32) -> u32:
+	if has_minimum==0: return 0
+	if intrinsic!=0: return 2
+	return 1
+
+@export_abi
+fn gd_frame_after_publish(empty: u32) -> u32:
+	if empty==0: return 18
+	return 19
+
+@export_abi
+fn gd_frame_review(orthogonal,row_dependent: u32) -> u32:
+	if orthogonal!=0: return 1
+	if row_dependent!=0: return 2
+	return 0

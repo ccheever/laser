@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/sdui.rs,956,src,untouched,0,,Interface only
+web/src/sdui/publish.rs,528,src,untouched,0,,Interface only
+web/src/sdui/stream.rs,426,src,untouched,0,,Interface only
+web/src/sdui/webview.rs,128,src,untouched,0,,Interface only
+web/tests/llp1184_web_p2.rs,1125,test,untouched,0,,Includes other web groups

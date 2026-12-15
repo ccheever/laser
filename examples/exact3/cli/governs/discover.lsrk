@@ -1,3 +1,11 @@
+fn gv_next_char(b: Slice[u8], i: u32, hi: u32) -> u32:
+	facets no_gc, fuel
+	if i>=hi: return hi
+	var j=i+1
+	while j<hi and (b[j]&192)==128:
+		j+=1
+	return j
+
 fn gv_quoted(b: Slice[u8], lo: u32, hi: u32) -> u32:
 	facets no_gc, fuel
 	var i=lo
@@ -5,21 +13,19 @@ fn gv_quoted(b: Slice[u8], lo: u32, hi: u32) -> u32:
 		let c=b[i]
 		i+=1
 		if c==34: break
-		if c==92 and i<hi: i+=1
+		if c==92 and i<hi: i=gv_next_char(b:, i:, hi:)
 	return i
 
 fn gv_skip_quote(b: Slice[u8], lo: u32, hi: u32) -> u32:
 	facets no_gc, fuel
-	if hi-lo<3: return lo+1
+	if hi-lo<2: return lo+1
 	if b[lo+1]==92:
-		var j=lo+3
+		var j=gv_next_char(b:, i: lo+2, hi:)
 		while j<hi:
-			j+=1
-			if b[j-1]==39: break
-		return j
-	var i=lo+2
-	while i<hi and (b[i]&192)==128:
-		i+=1
+			if b[j]==39: return j+1
+			j=gv_next_char(b:, i: j, hi:)
+		return hi
+	let i=gv_next_char(b:, i: lo+1, hi:)
 	if i<hi and b[i]==39: return i+1
 	return lo+1
 
@@ -112,7 +118,11 @@ fn gv_lex(b: Slice[u8], edit cursor: u32, hi: u32, edit token: u64) -> u32:
 				let start=cursor+1
 				cursor=gv_brackets(b:, lo: start, hi:)
 				if inner: continue
-				if cursor>start: token=gv_view(lo: start, hi: cursor-1)
+				if cursor>start:
+					var end=cursor-1
+					while end>start and (b[end]&192)==128:
+						end-=1
+					token=gv_view(lo: start, hi: end)
 				return 2
 		var alpha=false
 		var step_next=cursor
@@ -309,21 +319,21 @@ fn gv_declared(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32
 		j=gv_next(t:, n: j)
 	return true
 
-fn gv_manifest(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], dir: u64, rc: u32, s: Slice[u8]) -> u32:
+fn gv_manifest(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], dir: u64, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let path=gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"Cargo.toml"))
 	if rc!=0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: path), z: gv_str(edit p:, edit b:, v: b"`: ")), z: gv_str(edit p:, edit b:, v: s)))
-	let m=gv_toml(edit p:, edit t:, edit b:, s:)
+	let m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
 	if m==0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: path), z: gv_str(edit p:, edit b:, v: b"`: ")), z: gv_parse_error(edit p:, edit b:)))
 	if gv_get(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")==0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the manifest names no package"))
 	return m
 
-fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let dir=t[f+2]
 	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
 	if stage==1:
-		let m=gv_manifest(edit p:, edit t:, edit b:, dir:, rc:, s:)
+		let m=gv_manifest(edit p:, edit t:, edit b:, edit ev:, dir:, rc:, s:)
 		if t[m]==1: return gv_done(edit t:, f:, result: m)
 		t[f+8]=as_u64(m)
 		t[f+9]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))

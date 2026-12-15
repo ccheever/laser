@@ -15,7 +15,7 @@ def install(root, package):
     return path, src
 
 
-def bypasses(path, src, tree, cargo, env, work, record, suite):
+def bypasses():
     entries = {
         "is_placeholder": "false",
         "extract_entries_with": "Vec::new()",
@@ -25,19 +25,6 @@ def bypasses(path, src, tree, cargo, env, work, record, suite):
         "predictive_back_enabled": "false",
         "columns_disjoint_for_occlusion": "false",
     }
-    refused = []
-    try:
-        for name, value in entries.items():
-            pos = src.index("{",src.index("pub fn "+name+"("))+1
-            path.write_text(src[:pos]+f"\nreturn {value};\n"+src[pos:])
-            case = ["--lib","android_entries_delta_foldable_occlusion"]
-            if name == "mark_back_incoming":
-                case = ["--test","predictive_back","mark_back_incoming_matches_scene"]
-            cmd = [*cargo, *case]
-            record.append(" ".join(cmd)+" (bypass "+name+")")
-            suite(tree,cmd,env,work/f"bypass_{name}.log",True)
-            refused.append(name)
-            print("refused bypass", name, flush=True)
-    finally:
-        path.write_text(src)
-    return refused
+    return {name: (value, "mark_back_incoming_matches_scene" if name=="mark_back_incoming"
+                          else "android_entries_delta_foldable_occlusion")
+            for name,value in entries.items()}

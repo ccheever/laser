@@ -1,0 +1,319 @@
+const WEB_TIMERS_SOURCE: Slice[u8]=b"exactTime"
+
+// Tags follow BTreeSet<String> ordering. Zero is an undeclared name.
+fn web_timers_field(name: Slice[u8]) -> u32:
+	facets fuel
+	if base_compare(a: name, b: b"epochAtZero")==0: return 1
+	if base_compare(a: name, b: b"formatLocale")==0: return 2
+	if base_compare(a: name, b: b"locale")==0: return 3
+	if base_compare(a: name, b: b"resolvedLocale")==0: return 4
+	if base_compare(a: name, b: b"seed")==0: return 5
+	if base_compare(a: name, b: b"timeZone")==0: return 6
+	if base_compare(a: name, b: b"utcOffset")==0: return 7
+	return 0
+
+fn web_timers_number(tag: u32) -> bool:
+	return tag==1 or tag==5 or tag==7
+
+// Each field descriptor holds resource and field indices, source start,
+// source end and name end. Only exactTime fields enter the ordered set.
+fn web_timers_declarations(fields: Slice[u32], text: Slice[u8]) -> bool:
+	facets fuel
+	if fields.len%5!=0: return false
+	for i in 0..<fields.len/5:
+		let a=i*5
+		if not web_timers_span(text:, start: fields[a+2], end: fields[a+3]): return false
+		if not web_timers_span(text:, start: fields[a+3], end: fields[a+4]): return false
+	return true
+
+fn web_timers_source(fields: Slice[u32], text: Slice[u8], a: u32) -> bool:
+	facets fuel
+	let source=text.take(fields[a+3]).tail(fields[a+2])
+	return base_compare(a: source, b: WEB_TIMERS_SOURCE)==0
+
+@export_abi
+pub fn web_wall_time_reads(ops, fields: Slice[u32], text: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	if ops.len%2!=0 or not web_timers_declarations(fields:, text:): return -3
+	var n: u32=0
+	for i in 0..<ops.len/2:
+		let op=2*i
+		if ops[op]!=8: continue
+		let one=ops.len-op>=4 and ops[op+2]==12
+		for j in 0..<fields.len/5:
+			let a=j*5
+			if fields[a]!=ops[op+1]: continue
+			if one and fields[a+1]!=ops[op+3]: continue
+			if not web_timers_source(fields:, text:, a:): continue
+			let name=text.take(fields[a+4]).tail(fields[a+3])
+			var at: u32=0
+			var duplicate=false
+			while at<n:
+				let k=ids[at]*5
+				let cmp=base_compare(a: name, b: text.take(fields[k+4]).tail(fields[k+3]))
+				if cmp<=0:
+					duplicate=cmp==0
+					break
+				at+=1
+			if duplicate: continue
+			if n>=ids.len: return -1
+			var r=n
+			while r>at:
+				ids[r]=ids[r-1]
+				r-=1
+			ids[at]=j
+			n+=1
+	return as_i64(n)
+
+fn web_timers_default(tag: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	if web_timers_number(tag): web_timers_put(edit dst:, edit p:, s: b"0")
+	else if tag==4: web_timers_put(edit dst:, edit p:, s: b"''")
+	else if tag==6: web_timers_put(edit dst:, edit p:, s: b"'UTC'")
+	else: web_timers_put(edit dst:, edit p:, s: b"'en-US'")
+
+// Header has argument count, kind, family size, keep, placeholder, placeholder
+// bytes and field count. The field pairs carry type and exclusive name end.
+@export_abi
+pub fn web_wall_time_admit(data: Slice[u32], text: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	if status.len==0: return -1
+	if base_validate(text)!=as_u64(text.len): return -2
+	if data.len<7 or data[6]>(data.len-7)/2: return -3
+	if data[3]>1 or data[4]>1: return -3
+	var p: i64=0
+	if data[0]!=0 or data[1]!=6:
+		web_timers_put(edit dst:, edit p:, s: b"exactTime() takes no arguments and answers a record.")
+	else if data[2]!=0 or data[3]!=0 or data[4]!=0 or data[5]!=0:
+		web_timers_put(edit dst:, edit p:, s: b"Declare exactTime() as a host resource without a request family, keep or placeholder.")
+	else:
+		var at: u32=0
+		for i in 0..<data[6]:
+			let a=7+2*i
+			let end=data[a+1]
+			if not web_timers_span(text:, start: at, end:): return -3
+			let name=text.take(end).tail(at)
+			let tag=web_timers_field(name)
+			if tag==0:
+				web_timers_put(edit dst:, edit p:, s: b"exactTime() has no field ")
+				web_timers_put(edit dst:, edit p:, s: name)
+				web_timers_put(edit dst:, edit p:, s: b".")
+				break
+			let numeric=web_timers_number(tag)
+			if (numeric and data[a]!=0) or (not numeric and data[a]!=2):
+				web_timers_put(edit dst:, edit p:, s: b"Declare exactTime().")
+				web_timers_put(edit dst:, edit p:, s: name)
+				if numeric: web_timers_put(edit dst:, edit p:, s: b" as number.")
+				else: web_timers_put(edit dst:, edit p:, s: b" as string.")
+				break
+			at=end
+	if p==0: status[0]=0
+	if p>0: status[0]=5
+	return p
+
+fn web_timers_tag(data: Slice[u32], text: Slice[u8], i: u32) -> u32:
+	facets fuel
+	var start: u32=0
+	if i!=0: start=data[6+i*2]
+	return web_timers_field(text.take(data[8+i*2]).tail(start))
+
+fn web_timers_validation(tag, i: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	if tag==5: web_timers_put(edit dst:, edit p:, s: b"&&Number.isInteger(v[")
+	else if web_timers_number(tag): web_timers_put(edit dst:, edit p:, s: b"&&Number.isFinite(v[")
+	else: web_timers_put(edit dst:, edit p:, s: b"&&typeof v[")
+	web_timers_decimal(edit dst:, edit p:, n: as_u64(i))
+	if not web_timers_number(tag):
+		web_timers_put(edit dst:, edit p:, s: b"]==='string'")
+		return
+	if tag==7:
+		web_timers_put(edit dst:, edit p:, s: b"])&&Math.abs(v[")
+		web_timers_decimal(edit dst:, edit p:, n: as_u64(i))
+		web_timers_put(edit dst:, edit p:, s: b"])<=1080")
+		return
+	web_timers_put(edit dst:, edit p:, s: b"])&&v[")
+	web_timers_decimal(edit dst:, edit p:, n: as_u64(i))
+	web_timers_put(edit dst:, edit p:, s: b"]>=0")
+	if tag==5:
+		web_timers_put(edit dst:, edit p:, s: b"&&v[")
+		web_timers_decimal(edit dst:, edit p:, n: as_u64(i))
+		web_timers_put(edit dst:, edit p:, s: b"]<4294967296")
+
+fn web_timers_initial(data: Slice[u32], text: Slice[u8], extra: Slice[u32], edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	if extra[1]==1:
+		var start: u32=0
+		if data[6]>0: start=data[6+data[6]*2]
+		web_timers_range(edit dst:, edit p:, text:, start:, end: extra[3])
+		return
+	web_timers_put(edit dst:, edit p:, s: b"[")
+	for i in 0..<data[6]:
+		if i!=0: web_timers_put(edit dst:, edit p:, s: b",")
+		web_timers_default(tag: web_timers_tag(data:, text:, i:), edit dst:, edit p:)
+	web_timers_put(edit dst:, edit p:, s: b"]")
+
+// Additional words hold offset, bake presence, enabled flag, initial end,
+// gate count, gate ends and sorted read-name ends.
+@export_abi
+pub fn web_wall_time_emit(data: Slice[u32], text: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	let admitted=web_wall_time_admit(data:, text:, edit dst:, edit status:)
+	if admitted!=0: return admitted
+	let n=data[6]
+	let extra=data.tail(7+n*2)
+	if extra.len<5 or extra[1]>1 or extra[2]>1 or extra[4]>extra.len-5: return -3
+	var at: u32=0
+	if n>0: at=data[6+n*2]
+	if not web_timers_span(text:, start: at, end: extra[3]): return -3
+	at=extra[3]
+	for i in 5..<extra.len:
+		if not web_timers_span(text:, start: at, end: extra[i]): return -3
+		at=extra[i]
+	if at!=text.len: return -3
+	let gates=extra[4]
+	let names=extra.tail(5+gates)
+	var start=extra[3]
+	if gates!=0: start=extra[4+gates]
+	var p: i64=0
+	web_timers_put(edit dst:, edit p:, s: b"{platform:{read:")
+	if names.len==0: web_timers_put(edit dst:, edit p:, s: b"()")
+	else: web_timers_put(edit dst:, edit p:, s: b"(facts=platformFacts)")
+	web_timers_put(edit dst:, edit p:, s: b"=>[")
+	for i in 0..<n:
+		if i!=0: web_timers_put(edit dst:, edit p:, s: b",")
+		let tag=web_timers_tag(data:, text:, i:)
+		var cursor=start
+		for j in 0..<names.len:
+			if web_timers_field(text.take(names[j]).tail(cursor))==tag:
+				web_timers_put(edit dst:, edit p:, s: b"facts?facts[")
+				web_timers_decimal(edit dst:, edit p:, n: as_u64(extra[0])+as_u64(j))
+				web_timers_put(edit dst:, edit p:, s: b"]:")
+				break
+			cursor=names[j]
+		web_timers_default(tag:, edit dst:, edit p:)
+	web_timers_put(edit dst:, edit p:, s: b"],key:JSON.stringify,valid:v=>Array.isArray(v)&&v.length===")
+	web_timers_decimal(edit dst:, edit p:, n: as_u64(n))
+	for i in 0..<n:
+		web_timers_validation(tag: web_timers_tag(data:, text:, i:), i:, edit dst:, edit p:)
+	web_timers_put(edit dst:, edit p:, s: b"},value:")
+	web_timers_initial(data:, text:, extra:, edit dst:, edit p:)
+	if extra[1]==1 and extra[2]==0: web_timers_put(edit dst:, edit p:, s: b",enabled:false")
+	else: web_timers_put(edit dst:, edit p:, s: b",enabled:true")
+	web_timers_put(edit dst:, edit p:, s: b",pending:false,failed:false,failure:null,active:null,gate:")
+	if gates==2:
+		web_timers_put(edit dst:, edit p:, s: b"function(){if(!(")
+		web_timers_range(edit dst:, edit p:, text:, start: extra[5], end: extra[6])
+		web_timers_put(edit dst:, edit p:, s: b"))this.value=")
+		web_timers_initial(data:, text:, extra:, edit dst:, edit p:)
+		web_timers_put(edit dst:, edit p:, s: b";return ")
+		web_timers_range(edit dst:, edit p:, text:, start: extra[3], end: extra[5])
+		web_timers_put(edit dst:, edit p:, s: b"}")
+	else:
+		web_timers_put(edit dst:, edit p:, s: b"()=>")
+		if gates==0: web_timers_put(edit dst:, edit p:, s: b"true")
+		else: web_timers_range(edit dst:, edit p:, text:, start: extra[3], end: extra[5])
+	web_timers_put(edit dst:, edit p:, s: b"}")
+	return p
+
+const WEB_TIMERS_WALL_EVENTS: Slice[u8]=b"let timer;\nfunction schedule() {\n  clearTimeout(timer);\n  if (hidden || document.hidden || !r.isConnected) return;\n  timer = setTimeout(() => { platformSample(); schedule(); }, 60000 - Date.now() % 60000);\n}\nfunction changed() {\n  if (!document.hidden && !document.prerendering) platformChanged();\n  schedule();\n}\nfunction pause() { clearTimeout(timer); }\naddEventListener('focus', changed);\naddEventListener('pagehide', pause);\naddEventListener('pageshow', changed);\ndocument.addEventListener('visibilitychange', changed);\nschedule();\nfunction stop() {\n  pause();\n  removeEventListener('focus', changed);\n  removeEventListener('pagehide', pause);\n  removeEventListener('pageshow', changed);\n  document.removeEventListener('visibilitychange', changed);\n}\n"
+
+fn web_timers_mask(ends: Slice[u32], text: Slice[u8]) -> u32:
+	facets fuel
+	var at: u32=0
+	var mask: u32=0
+	for i in 0..<ends.len:
+		if not web_timers_span(text:, start: at, end: ends[i]): return 1
+		let tag=web_timers_field(text.take(ends[i]).tail(at))
+		mask=mask|(1<<tag)
+		at=ends[i]
+	return mask
+
+@export_abi
+pub fn web_wall_time_events(dev: u8, ends: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	let mask=web_timers_mask(ends:, text:)
+	if dev>1 or (mask&1)!=0: return -3
+	let minute=(mask&194)!=0
+	let language=(mask&28)!=0
+	if not minute and not language: return 0
+	var p: i64=0
+	web_timers_put(edit dst:, edit p:, s: b"const wallStop=(()=>{")
+	if dev==1: web_timers_put(edit dst:, edit p:, s: b"if(globalThis.exactSessionCold)return ()=>{};")
+	if minute: web_timers_put(edit dst:, edit p:, s: WEB_TIMERS_WALL_EVENTS)
+	if language: web_timers_put(edit dst:, edit p:, s: b"addEventListener('languagechange',platformChanged);")
+	web_timers_put(edit dst:, edit p:, s: b"return ()=>{")
+	if language: web_timers_put(edit dst:, edit p:, s: b"removeEventListener('languagechange',platformChanged);")
+	if minute: web_timers_put(edit dst:, edit p:, s: b"stop();")
+	web_timers_put(edit dst:, edit p:, s: b"};})();\n")
+	return p
+
+fn web_timers_cold_value(tag: u32, fields: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit p: i64) -> bool:
+	facets fuel
+	for i in 0..<fields.len/5:
+		let a=i*5
+		if not web_timers_source(fields:, text:, a:): continue
+		if web_timers_field(text.take(fields[a+4]).tail(fields[a+3]))!=tag: continue
+		web_timers_put(edit dst:, edit p:, s: b"resources[")
+		web_timers_decimal(edit dst:, edit p:, n: as_u64(fields[a]))
+		web_timers_put(edit dst:, edit p:, s: b"].value[")
+		web_timers_decimal(edit dst:, edit p:, n: as_u64(fields[a+1]))
+		web_timers_put(edit dst:, edit p:, s: b"]")
+		return true
+	return false
+
+// Read and quoted locale counts, end offsets in that order, then declarations.
+@export_abi
+pub fn web_wall_time_sample(dev: u8, data: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	if dev>1 or data.len<2 or data[0]>data.len-2 or data[1]>data.len-2-data[0]: return -3
+	let ends=data.tail(2).take(data[0])
+	let locales=data.tail(2+data[0]).take(data[1])
+	let fields=data.tail(2+data[0]+data[1])
+	if not web_timers_declarations(fields:, text:): return -3
+	let mask=web_timers_mask(ends:, text:)
+	if (mask&1)!=0: return -3
+	var p: i64=0
+	if (mask&2)!=0:
+		web_timers_put(edit dst:, edit p:, s: b"let wallEpoch;function wallBase(){const epoch=Math.round(Date.now()-sessionElapsed());if(wallEpoch===undefined||Math.abs(epoch-wallEpoch)>1)wallEpoch=epoch;return wallEpoch;}\n")
+	if (mask&32)!=0: web_timers_put(edit dst:, edit p:, s: b"let wallSeed;\n")
+	web_timers_put(edit dst:, edit p:, s: b"function wallFacts(){")
+	if dev==1:
+		web_timers_put(edit dst:, edit p:, s: b"if(globalThis.exactSessionCold)return [")
+		var first=true
+		for tag in 1..<8:
+			if (mask&(1<<tag))==0: continue
+			if not first: web_timers_put(edit dst:, edit p:, s: b",")
+			first=false
+			if not web_timers_cold_value(tag:, fields:, text:, edit dst:, edit p:): return -3
+		web_timers_put(edit dst:, edit p:, s: b"];")
+	if (mask&68)!=0: web_timers_put(edit dst:, edit p:, s: b"const format=Intl.DateTimeFormat().resolvedOptions();")
+	let resolve=(mask&16)!=0 and locales.len!=0
+	if resolve:
+		web_timers_put(edit dst:, edit p:, s: b"const tags=[")
+		var start=ends[ends.len-1]
+		for i in 0..<locales.len:
+			if not web_timers_span(text:, start:, end: locales[i]): return -3
+			if i!=0: web_timers_put(edit dst:, edit p:, s: b",")
+			web_timers_range(edit dst:, edit p:, text:, start:, end: locales[i])
+			start=locales[i]
+		web_timers_put(edit dst:, edit p:, s: b"];let requested=navigator.language.toLowerCase(),resolved;while(requested){resolved=tags.find(tag=>tag.toLowerCase()===requested);if(resolved)break;const end=requested.lastIndexOf('-');if(end<0)break;requested=requested.slice(0,end);}")
+	web_timers_put(edit dst:, edit p:, s: b"return [")
+	var comma=false
+	for tag in 1..<8:
+		if (mask&(1<<tag))==0: continue
+		if comma: web_timers_put(edit dst:, edit p:, s: b",")
+		comma=true
+		if tag==1: web_timers_put(edit dst:, edit p:, s: b"wallBase()")
+		if tag==2: web_timers_put(edit dst:, edit p:, s: b"format.locale")
+		if tag==3: web_timers_put(edit dst:, edit p:, s: b"navigator.language")
+		if tag==4:
+			if resolve: web_timers_put(edit dst:, edit p:, s: b"resolved??tags[0]")
+			else: web_timers_put(edit dst:, edit p:, s: b"''")
+		if tag==5: web_timers_put(edit dst:, edit p:, s: b"wallSeed??=crypto.getRandomValues(new Uint32Array(1))[0]")
+		if tag==6: web_timers_put(edit dst:, edit p:, s: b"format.timeZone")
+		if tag==7: web_timers_put(edit dst:, edit p:, s: b"-new Date().getTimezoneOffset()")
+	web_timers_put(edit dst:, edit p:, s: b"];}\n")
+	return p

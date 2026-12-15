@@ -1,0 +1,46 @@
+from "text.lsrk" import base_validate
+
+const WEB_EXPRESSIONS_RETAIN: Slice[u8]=b"function $retain(old,next){if(Object.is(old,next)||!Array.isArray(old)||!Array.isArray(next))return Object.is(old,next)?old:next;let same=old.length===next.length;for(let i=0;i<next.length;i++){next[i]=$retain(old[i],next[i]);same=same&&Object.is(old[i],next[i]);}return same?old:next;}\n"
+
+// No prefix is published on failure. Once a write fails the cursor stays negative.
+fn web_expressions_put(edit dst: Slice[u8], pos: i64, text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos<0 or pos+as_i64(text.len)>as_i64(dst.len): return -1
+	let start=as_u32(pos)
+	for i in 0..<text.len:
+		dst[start+i]=text[i]
+	return pos+as_i64(text.len)
+
+fn web_expressions_hook(src, anchor, replacement: Slice[u8], diagnose: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if diagnose:
+		var p=web_expressions_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"")
+		p=web_expressions_put(edit dst:, pos: p, text: anchor)
+		return web_expressions_put(edit dst:, pos: p, text: b"\" hook; restore the DOM attachment seam")
+	var at: u32=0
+	var hits: u32=0
+	var found: u32=0
+	while anchor.len<=src.len-at:
+		if src.eq_at(at,anchor):
+			found=at
+			hits+=1
+			at+=anchor.len
+		else:
+			at+=1
+	if hits!=1: return -4
+	var p=web_expressions_put(edit dst:, pos: 0, text: WEB_EXPRESSIONS_RETAIN)
+	p=web_expressions_put(edit dst:, pos: p, text: src.take(found))
+	p=web_expressions_put(edit dst:, pos: p, text: replacement)
+	return web_expressions_put(edit dst:, pos: p, text: src.tail(found+anchor.len))
+
+// Bits in order are Parsed, nonempty resources, transaction. Request diagnostic
+// bytes only for a missing or repeated anchor (-4).
+@export_abi
+pub fn web_number_rows(flags: u32, src: Slice[u8], diagnose: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>7: return -3
+	if base_validate(src)!=as_u64(src.len): return -2
+	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+	if (flags&4)!=0:
+		return web_expressions_hook(src:, anchor: b"row.decode(parsed)", replacement: b"$retain(row.value,row.decode(parsed))", diagnose:, edit dst:)
+	return web_expressions_hook(src:, anchor: b"value=resource.decode(parsed)", replacement: b"value=$retain(resource.value,resource.decode(parsed))", diagnose:, edit dst:)

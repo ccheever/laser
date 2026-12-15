@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+receive.lsrk	7	1	status!=0	true	refused	2	if status!=0: return 21474836480
+receive.lsrk	7	1	!=	==	refused	3	if status!=0: return 21474836480
+receive.lsrk	8	1	previous==0 and chunk.len==0	true	refused	2	if previous==0 and chunk.len==0: return 12884901888
+receive.lsrk	8	1	and	or	refused	3	if previous==0 and chunk.len==0: return 12884901888
+receive.lsrk	22	1	host_equal(a: key,b: b"staleSelection")	true	refused	3	if host_equal(a: key,b: b"staleSelection"): return 8
+receive.lsrk	23	1	host_equal(a: key,b: b"missingInput")	false	refused	2	if host_equal(a: key,b: b"missingInput"): return 9
+receive.lsrk	24	1	host_equal(a: key,b: b"inputRefusal")	false	refused	2	if host_equal(a: key,b: b"inputRefusal"): return 10
+receive.lsrk	25	1	host_equal(a: key,b: b"error")	true	refused	2	if host_equal(a: key,b: b"error"): return 11
+receive.lsrk	27	1	host_equal(a: key,b: b"secure")	false	refused	3	if host_equal(a: key,b: b"secure"): return 13
+receive.lsrk	27	1	host_equal(a: key,b: b"secure")	true	refused	2	if host_equal(a: key,b: b"secure"): return 13
+receive.lsrk	28	1	host_equal(a: key,b: b"accepted")	false	refused	3	if host_equal(a: key,b: b"accepted"): return 14
+receive.lsrk	35	1	fields.len<15	true	refused	2	if fields.len<15: return false
+receive.lsrk	46	1	event==0	true	refused	2	if event==0: return true
+receive.lsrk	46	1	true	false	refused	3	if event==0: return true
+receive.lsrk	47	1	>=	>	refused	3	if event>=16:
+receive.lsrk	53	1	field<=9 and event==8	true	refused	3	if field<=9 and event==8: fields[field]=1
+receive.lsrk	53	1	==	!=	refused	3	if field<=9 and event==8: fields[field]=1
+receive.lsrk	53	1	<=	<	refused	2	if field<=9 and event==8: fields[field]=1
+receive.lsrk	54	1	(field==10 or field==11) and event==6	false	refused	2	if (field==10 or field==11) and event==6: fields[field]=1
+receive.lsrk	54	1	(field==10 or field==11) and event==6	true	refused	2	if (field==10 or field==11) and event==6: fields[field]=1
+receive.lsrk	54	1	or	and	refused	2	if (field==10 or field==11) and event==6: fields[field]=1
+receive.lsrk	54	1	==	!=	refused	3	if (field==10 or field==11) and event==6: fields[field]=1
+receive.lsrk	54	1	==	!=	refused	2	if (field==10 or field==11) and event==6: fields[field]=1
+receive.lsrk	54	1	and	or	refused	2	if (field==10 or field==11) and event==6: fields[field]=1
+receive.lsrk	55	1	field==12	true	refused	2	if field==12:
+receive.lsrk	55	1	field==12	false	refused	3	if field==12:
+receive.lsrk	59	1	==	!=	refused	2	capture=event==3
+receive.lsrk	61	1	==	!=	refused	3	if event==8: fields[field]=2
+receive.lsrk	61	1	event==8	true	refused	2	if event==8: fields[field]=2
+receive.lsrk	62	1	==	!=	refused	2	if event==12: fields[field]=1
+receive.lsrk	64	1	event!=5	false	refused	3	if event!=5: continue
+receive.lsrk	66	1	!=	==	refused	3	if st[1]!=1 and (st[1]!=2 or not capture): continue
+receive.lsrk	66	1	and	or	refused	2	if st[1]!=1 and (st[1]!=2 or not capture): continue
+receive.lsrk	68	1	or	and	refused	3	if n<1 or n>16: continue
+receive.lsrk	70	1	st[1]==1 and tag<=12	true	refused	2	if st[1]==1 and tag<=12: field=tag
+receive.lsrk	71	1	and	or	refused	3	if st[1]==2 and tag>12: field=tag
+receive.lsrk	71	1	==	!=	refused	2	if st[1]==2 and tag>12: field=tag
+receive.lsrk	71	1	st[1]==2 and tag>12	true	refused	2	if st[1]==2 and tag>12: field=tag
+receive.lsrk	74	1	final_event!=0	true	refused	2	if final_event!=0:
+receive.lsrk	76	1	s.len<4294967295	false	refused	3	if s.len<4294967295: fields[1]+=1

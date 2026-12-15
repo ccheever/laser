@@ -7,21 +7,67 @@ bounds. The pinned implementation uses probabilistic retirement filters.
 | Rust interface | K counterpart | State and lifetime |
 |---|---|---|
 | RAM_CAP, DISK_CAP_BYTES | SES_ARCHIVE_RAM, SES_ARCHIVE_DISK | K defaults of 1024 records and 16 MiB |
-| Abandoned { capability, why }, Clone | SesAbandoned with SesCapability and Requested pool references | The resident supplies owned payloads. K assigns slots and decides release on replacement, eviction or close. |
+| Abandoned { capability, why }, Clone | SesAbandoned with SesCapability and Requested pool references | The resident lends input values for one call. K retains them in indexed block chains and releases them on replacement, eviction or close. |
 | AbandonedLookup, Eq, PartialEq, Debug | SesResult with tags Found 0, Expired 1, SpillUnreadable 2, NotFound 3 | K publishes a payload reference or the expiry certainty, query and cap. The consumer copies a found value before releasing scratch. Rust derives belong to the test interface. |
-| AbandonedStore, Default, new | ses_archive_new | One exclusive store per session. K initializes and partitions caller storage, clamps capacities and owns all indices. |
-| insert | ses_archive_put | K orders by insertion, retires the oldest pair, retains holder evidence and starts a spill. |
-| has_ram_ticket, get_ram | ses_archive_has_ram_ticket, ses_archive_get_ram | Borrow a live slot until the next mutation. |
+| AbandonedStore, Default, new | ses_archive_begin, ses_archive_new | One exclusive store per session. K initializes and partitions caller storage, clamps capacities and owns all indices. |
+| insert | ses_archive_retain, ses_archive_put | K orders by insertion, retires the oldest pair, retains holder evidence and starts a spill. |
+| has_ram_ticket, get_ram | ses_archive_has_ram_ticket, ses_archive_get_ram, ses_archive_extent, ses_archive_project | Project the chosen slot. Only get_ram caches a Rust reference until its next exclusive replacement. |
 | is_evicted_holder, test is_abandoned_holder | ses_archive_is_evicted_holder, ses_archive_is_abandoned_holder | K tests the full key with no disk access. |
 | lookup_why, has_reference | ses_archive_find, ses_archive_has_reference | K selects RAM first, scans complete segments in age order, separates exact proof from uncertain expiry and I/O loss. |
 | test ram_len, disk_bytes, expired_count | ses_archive_ram_len, ses_archive_disk_bytes, ses_archive_expired_count | K counts only published rows and bytes. |
 | SpillHandle drop | ses_archive_close | K schedules cleanup. The host holds descriptors and performs requested OS calls. |
 
-Use the parent PLAN.md for shared types and join order. Run ./check.sh
-with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
-RUST_TREE and the compiler and Exact3 pins from the port environment.
-The interface above is the target. See coverage.csv for current evidence.
+## Ownership at the boundary
 
-The named baseline is six holder probes per capability on a deterministic
-stream. Compare equal checksums and optimized elapsed times in alternating
-order. Report paired samples and memory without a shipping decision.
+K owns the store layout, slot selection, links, filter bank, file rotation,
+sequence numbers, retry and loss decisions, codec, cleanup order and lookup
+results. A successful insert transfers the former slot to a single pending
+spill when required. K publishes a segment only after the requested byte
+count was written. It accepts a read only after validating the whole file.
+See [NOTES.md](NOTES.md) for the call sequence and [PLAN.md](../PLAN.md)
+for the shared types.
+
+K stores the authoritative payload in 64-word blocks, links the free
+list and requests additional backing space. A failed capacity check
+publishes no new record. The resident preserves both loans when growing.
+Rust provides the raw buffer allocations, mutex, file handles and OS
+calls. It projects engine and session types into a positional tape.
+Only get_ram needs a stable Rust reference. Its lazy cache is invalidated
+on reassignment and never supplies a spill or lookup_why. No serde
+implementation is used in the adapter. The adapter replaces the body
+in a scratch copy and retains the original test module byte for byte.
+The control builds that copy before substitution. The coverage row is
+partial at rung 2. See [research.md](research.md) for limits and the
+unfiltered failure comparison.
+
+## Reproduction
+
+Use the port environment with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN.
+Keep CARGO_TARGET_DIR dedicated to this run and use a short path for
+Unix socket fixtures. The commands below run from the group directory.
+
+| Command | Result |
+|---|---|
+| `./check.sh build` | Check vendor identity, verify Lean and build the native K library without Rust sources. |
+| `./check.sh replay` | Replay the committed vectors and private checks on all three Laser arms. |
+| `./check.sh differential` | Rebuild, regenerate and compare vectors, run the generated codec corpus, three-arm replay, directed mutations and Wasm replay. |
+| `./check.sh` | Also run the unfiltered stock and adapter suites, then skip each binding. Write evidence.json and exit nonzero if either suite fails. |
+| `./check.sh bench` | Print nine alternating pairs of optimized six-probe samples. Write raw results under CARGO_TARGET_DIR/archive/bench.json. |
+
+For a fresh seeded scan substitute each implementation filename for
+`ring.lsrk` in the following command. The mutation driver runs the
+committed corpus on Wasm. The full gate also requires actual test failures
+for its fixed mutations, so a compiler error alone cannot pass that check.
+
+```sh
+export SES_TYPES="$(realpath ../types.lsrk)"
+kmutate ring.lsrk --root . --max 40 --run 'python3 -B oracle/seed.py' --out "$CARGO_TARGET_DIR/ring.tsv"
+```
+
+Scaffolding outside the coverage count includes 669 lines of Rust harvest,
+generation and benchmark code, 556 lines of Rust adapter including typed
+projections, 311 Python lines and 14 JavaScript lines. The committed
+vectors occupy 1,116 K lines. The K file double and codec replay helper
+occupy 96 lines. Private and pool tests occupy another 400 K lines.
+The emitted bindings stay in the build directory.

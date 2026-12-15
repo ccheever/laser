@@ -29,6 +29,9 @@ install(base)
 sys.path.insert(0,str(here.parent.parent/'transport/oracle'))
 from transport_overlay import install_transport
 install_transport(base,replace)
+sys.path.insert(0,str(here.parent.parent/'signing/oracle'))
+from signing_overlay import install_signing
+install_signing(base,replace)
 from audit import instrument,audit
 required=instrument(work/'xtc.rs',base/'src')
 from skip import probe
@@ -80,7 +83,8 @@ for crate in ['exact-toolchain',dependent]:
         summary['binding_controls']=controls
         trace=Counter(fetch.read_text().splitlines())
         summary['fetch_test']=dict(sorted(trace.items()))
-        if (trace['xtc_transport_step']<20 or trace['xtc_transport_url']!=5 or trace['xtc_http_step']<5
+        if (trace['xtc_http_attempt']!=35 or trace['xtc_transport_route']!=10 or trace['xtc_transport_ca']!=5
+            or trace['xtc_transport_step']<20 or trace['xtc_transport_url']!=5 or trace['xtc_http_step']<5
             or trace['xtc_transport_name']<5 or trace['xtc_http_validate_origin_url']<6):
             status=1
     if result.returncode:
