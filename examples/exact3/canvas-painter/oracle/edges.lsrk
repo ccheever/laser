@@ -593,8 +593,21 @@ pub fn test_cp_coincident() -> bool:
 	q[4]=f64_to_bits(1.0e-30)
 	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0
 
+fn cp_put_bounds() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,305]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	// Zero area can hide a negative width in the pixel count check.
+	if cp_put(edit h: h.as_mut_slice(),s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf\x00\x00\x00\x00\x00\x00\x00\x00")!=29: return false
+	if cp_put(edit h: h.as_mut_slice(),s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	// The pixel fits. Propagate the first restore command's space request.
+	h[11]=1
+	if cp_put(edit h: h.as_mut_slice(),s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\xe0\x6f\x40")!=cp_GROW: return false
+	return h[0]==305 and h[24]==334
+
 pub fn test_cp_pixel_end() -> bool:
 	facets no_gc, fuel
+	if not cp_put_bounds(): return false
 	var q: FixedArray[u64,15]=fixed_new()
 	var data: FixedArray[u32,1]=fixed_new()
 	var dst: FixedArray[u32,4]=fixed_new()
