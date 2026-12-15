@@ -35,7 +35,7 @@ the incarnation and epoch. A missing stamp leaves the epoch alone.
 This keeps ownership simple at the cost of linear suffix moves. Repeated
 insertion at the front can cost quadratic time. This is a local K map
 with cursor-specific marked rows and immediate byte reclamation. There
-is no equivalent in base snapshot 006.
+is no equivalent in base snapshot 007.
 
 Native registry code imports AppleRegistry from the frozen types file.
 On 335a4d45 AppleNames imports AppleIdentifier and AppleCursor. Only
@@ -45,7 +45,9 @@ but the native owner rejects an executable dependency. The oracle
 selects complete provider declarations in dependency order and drops
 export annotations when composing them. It verifies
 every vendor file byte for byte first. The plan, core-plan, core-eval,
-core style and Apple tool sources and base snapshot 006 are immutable.
+core style and Apple tool sources are immutable. The lead text helper
+matches base snapshot 007. The observation provider keeps its own
+unchanged copies from 006.
 The declaration list in oracle/plan_deps.txt is the plan decoder closure.
 The admission library uses a distinct symbol prefix to avoid duplicate
 exports of shared instruction readers.
@@ -344,7 +346,7 @@ compared 1,224 catalogue results and detected each skipped call.
 
 ## Publishing the shared Apple state
 
-The 33 frozen declarations still come from types.lsrk. Four added rows
+The 33 frozen declarations still come from types.lsrk. The first four added rows
 combine these declarations in the module that owns each collection.
 The label cache uses eight slots per bucket and reserves up to 256
 bytes per slot. A hit does not affect eviction order. In the exchange
@@ -376,7 +378,7 @@ ten modules unchanged. It used 20 frozen declarations and repeated all
 sites. Its 55 remaining sites keep their runtime checks. These are the
 same cases as the individual clients.
 
-The final sample covers 12 edits per shared implementation
+The first ten modules used 12 edits per shared implementation
 at seed 1. All 120 were refused. The [recorded results](oracle/shared)
 include the pin and hashes of each module, types, fixture and harness.
 The gesture input check covers the original join, sources, vectors,
@@ -404,3 +406,57 @@ The ASCII and Swift source tests inspect other languages. The standalone
 preferences test uses the plan codec and CFPreferences. The Markdown
 binding needs the editor wire protocol. The no_std runtime needs libc
 and panic hooks. Published modules have no automatic coverage credit.
+
+## Adoption and subsequent shared modules
+
+The first path-level ledger is in 36f63aa14. SessionState had 9,531
+waiting lines. The controller was the smallest complete operation that
+could exercise its request boundary without moving code owned by another
+lane. The macro still exports the two original symbols. A K call decides
+whether to request an update. A named predicate selects the base words or
+the full region payload. The stored entry tag is matched inside the K
+module. The host executes the one requested engine operation and returns
+the resize recorder’s status. This proves the request path. The persistent
+session index and loader lifetime remain separate adoption work.
+
+The recording driver ran the original macro and each variant against the
+same engine types. The 64 combinations in each profile vary entry point,
+sample, keyboard, regions, engine availability and return value. Payload
+checks cover negative zero, a supplied zero keyboard height, a NaN payload
+and all 20 layout edges. Both skipped calls changed 64 cases. Overwriting
+the K result changed 48 normal cases and all 64 Canvas cases. The driver
+uses a recording engine. The combined Cargo run independently compiles
+the replacement into the disposable session crate.
+
+The first controller mutation changed the flag bound from inclusive to
+exclusive. Both the malformed request and an absent sample returned -1.
+The entry now returns -2 for invalid internal buffers or flags while the
+two public C signatures preserve their original results. The gesture
+queue sample exposed the need to test unequal queue lengths during a
+zero-capacity take. Both updated samples rejected 12 of 12 edits.
+
+[Shared checks](shared/checks.tsv) records a 13-archive build at each step.
+The final graph contains 17 modules, 24 directly imported frozen records
+and 22 tests on each backend. Its release Wasm build approved 176 of 263
+Lean sites. All 204 sampled shared edits were rejected. The [export
+inventory](EXPORTS.md) lists each stable record and operation. The
+[provider ledger](NEEDS.md) lists the remaining boundaries by crate.
+
+The merge of 549c1a092f brought the other writer’s AppleGestureStore,
+including its two pending queues. Keep that storage. The typed event
+borrow is still open. The combined runner verifies the input and result
+digests of all six gesture samples using the writer’s own fingerprint
+function and cache format. It runs the original group runner unchanged.
+
+### Provider comparisons
+
+The [session clients](oracle/session_providers.py) verify every vendored
+file against the owning crate before joining in its published order.
+The observation client passes the settings test’s two-element UTF-8 list
+through obs_encode and obs_decode, checks the wrong type and compares the
+Apple limit to OBS_PERSIST_LIMIT. The Markdown client compiles the original
+41-line C entry with the pinned Rust markdown crate, frees every reply
+and compares the bytes to the K selector plus md_request. It covers reading,
+reveal, bold, link, heading and unknown command. The fixed inputs fit in an
+8,192-word request. Wide-bank handling and live platform ownership remain
+outside those seven test cases. No provider test earns a coverage promotion.

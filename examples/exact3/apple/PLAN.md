@@ -107,8 +107,8 @@ where applicable. Record only the rows actually reached by each test.
 ## Shared storage and callback imports
 
 [SEAMS.tsv](SEAMS.tsv) ranks Apple interfaces by the original lines of
-the waiting files. The [file map](shared/waiting.tsv) is the source of
-the counts. A file can wait on more than one interface. A published row
+the waiting files. The group coverage ledgers supply the lengths.
+The [file map](shared/waiting.tsv) is the reverse index. A file can wait on more than one interface. A published row
 means the K module and its independent caller are available. It does
 not promote the Rust file. Group ownership remains in GROUPS.tsv.
 
@@ -121,10 +121,16 @@ from "types.lsrk" import AppleReorderRow, AppleSpan
 from "reorder.lsrk" import AppleVisited, apple_shared_reorder_collect
 ```
 
-AppleVisited, AppleFrameRow, AppleLiveCall and AppleCarried extend
-the storage graph by composition. They are defined once in reorder,
-frames, calls and exchanges respectively. They do not change the
-published ABI. Each root creates and budgets its own arenas and lends
+[EXPORTS.md](EXPORTS.md) gives the 12 added record layouts and 76 public
+function signatures. Each new record is declared in its owning module.
+All 33 records in types.lsrk keep their original layouts. The added
+AppleMailbox record contains booleans and crosses modules by value or edit.
+The session controller and nested completion helpers specialize a named
+predicate and dispatch a stored choice with a private tagged sum.
+An adopted interface has a checked consumer. For the first two, both
+controller entry points now use the shared session request. The ledger
+retains only the remaining consumers, so adoption can coexist with waiting
+paths. Each root creates and budgets its own arenas and lends
 them to the imported operations. Keep data and row arenas paired.
 For a native owner, stage the executable bodies in its entry file if
 necessary. Only declaration modules can be imported by that backend.

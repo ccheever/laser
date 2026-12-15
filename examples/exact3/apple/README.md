@@ -11,26 +11,28 @@ stays in place. The interface below includes planned work.
 
 ## Shared Apple state
 
-[SEAMS.tsv](SEAMS.tsv) lists ten published K modules by the number of
-original lines waiting on each. [The path map](shared/waiting.tsv) tracks
-overlap. The 34 distinct paths account for 13,021 Rust lines, including
-work outside these interfaces. Neither measure counts lines translated.
-See [the import recipe](PLAN.md), [instructions for each group](LEAD-NOTES.md)
-and [provider-owned types](NEEDS.md).
+[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Two have a
+checked consumer and 32 are published for adoption. The [path map](shared/waiting.tsv)
+has 33 distinct waiting paths and 12,945 Rust lines. A file can need several
+interfaces. These numbers include work outside the shared modules.
 
-A caller keeps its K arenas and must budget and release them together.
-Per-call loans end before the producer edits the storage. The new
-modules own session and revision rows, callback matching, wake and app
-holds, measurement and window buffers, label buckets, frame rows, reorder
-text, pending calls and exchange keys in the shared clients. Native
-session and window comparisons exercise four of the modules together.
-The other group adapters still need to adopt these interfaces.
+[EXPORTS.md](EXPORTS.md) lists 33 frozen records, 12 additional records and
+76 public functions across 17 modules. [LEAD-NOTES.md](LEAD-NOTES.md) gives
+the replacements by group. [NEEDS.md](NEEDS.md) identifies provider-owned
+types with exact waiting paths and file lengths. Use the staging recipe in
+[PLAN.md](PLAN.md) and keep each row arena and its data slab together.
+
+The [controller](window/README.md) now delegates both public entry points
+to the shared session request. The caller lends the engine payload for one
+dispatch. The check compares all fields and both status paths, then requires
+both a skipped call and a replaced answer to change the observations. The
+engine and resize recorder retain their own separate responsibilities.
 
 Run `python3 -B oracle/seams.py` with the lane environment for just the
 shared clients. Each runs in native O3, ASan/UBSan, Pilot and Wasm.
-The root build includes these tests. The full check repeats them with
-all ten modules imported together and compares the turn, intent and
-wake traces with Rust. After editing a shared K module
+The root build tests them individually and with all 17 modules imported
+together. The full check also compares the turn, intent and wake traces
+with Rust. After editing a shared K module
 run `python3 -B oracle/seams.py mutate windows`, substituting its stem.
 The check verifies saved sample inputs by SHA-256. Unchanged gesture
 samples retain their original compiler pin. All other gesture checks
@@ -127,7 +129,7 @@ the same entries. The Rust tests retain their original symbols.
 | `src/window` — `exact_app_scheme`, `deliver_host_commands`, `exact_session_take_host_commands`, `exact_session_acknowledge_host_commands` | `apple_app_scheme`, `apple_window_deliver_host_commands`, `apple_session_take_host_commands`, `apple_session_acknowledge_host_commands` | Window or app hold |
 | `src/window` — `exact_session_app_scheme`, `exact_session_create_in_app`, `exact_session_create_styled_in_app`, `exact_session_set_surface_record` | `apple_session_app_scheme`, `apple_session_create_in_app`, `apple_session_create_styled_in_app`, `apple_session_set_surface_record` | Window or app hold |
 | `src/window` — `exact_session_take_surface_message`, `host_command_wire` | `apple_session_take_surface_message`, `apple_host_command_wire` | Window or app hold |
-| `src/window/controller` — `exact_session_update_controller`, `exact_session_update_controller_regions` | `apple_session_update_controller`, `apple_session_update_controller_regions` | Window or app hold |
+| `src/window/controller` — `exact_session_update_controller`, `exact_session_update_controller_regions` | `apple_control_update`, `apple_shared_session_controller` | K chooses the controller operation and marshals the optional layout. The session executes the engine request. |
 | `src/window/launch` — `retain_app`, `styled_window`, `exact_app_for_window` | `apple_launch_retain_app`, `apple_launch_styled_window`, `apple_app_for_window` | Window or app hold |
 | `src/viewport` — `record_resize_with_insets`, `exact_session_resize_with_insets`, `exact_session_resize_with_sample`, `exact_session_resize_placed` | `apple_viewport_record_resize_with_insets`, `apple_session_resize_with_insets`, `apple_session_resize_with_sample`, `apple_session_resize_placed` | Session viewport |
 | `src/viewport` — `exact_session_keyboard_settled`, `exact_session_column_rects`, `exact_session_viewport_cover`, `exact_session_viewport_layout_pass` | `apple_session_keyboard_settled`, `apple_session_column_rects`, `apple_session_viewport_cover`, `apple_session_viewport_layout_pass` | Session viewport |
@@ -223,13 +225,14 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,666 Python lines, 306 Rust vector lines,
+The root harness comprises 1,815 Python lines, 306 Rust vector lines,
 30 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 251 Rust adapter and projection lines, 93 private K test lines,
-379 shared K test lines and 46 K storage comparison lines,
-11 Node lines and nine shell lines. Each added group lists its own oracle
-and adapter counts. Generated bindings and scratch code earn no credit.
+631 shared K test lines and 46 K storage comparison lines,
+11 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
+The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K
+test lines. Other groups list their own scaffolding counts. Generated bindings and scratch code earn no credit.
 
 ## Additional groups
 
@@ -247,9 +250,15 @@ interpreter arms and the separate Wasm run use the same fixed inputs.
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
 | [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
 
+The Window row above counts the original wire suite. Its separate
+controller client adds 65 tests per backend, 128 Rust traces and four
+negative controls. The [session provider clients](session/README.md)
+add seven tests on each backend. [Shared check history](shared/checks.tsv)
+records the no-reference build after each change.
+
 Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
 canvas here for the opt-in Cargo comparisons. The platform configuration
 and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md) also
-runs 187 tests on four backends and compares 179 adapted observations.
+runs 200 tests on four backends and compares 184 adapted observations.
 The combined check copies all independently maintained sources to
 scratch before running them and preserves each writer's ledger.
