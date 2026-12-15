@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-scene/build.rs,1161,build,untouched,0,,Rust only
+scene/build.rs,1161,build,partial,2,tier.lsrk,Core tier and raising rules. Rust owns schema compilation and generated output
 scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk,K wire runtime. Rust generates source for other languages
 scene/codegen_kotlin.rs,338,src,untouched,0,,Rust only
 scene/codegen_layout.rs,127,src,partial,2,codegen_layout.lsrk,Placement and alignment. Rust emits source and parses schema
 scene/codegen_motion.rs,860,src,partial,2,motion.lsrk shadow.lsrk,Motion wire runtime. Rust generates readers
 scene/codegen_shadow.rs,410,src,partial,2,shadow.lsrk,Shadow wire runtime. Rust generates readers
-scene/native_build.rs,88,src,untouched,0,,Rust only
+scene/native_build.rs,88,src,partial,2,native_build.lsrk,Commands and field tokens. Rust emits source and formats errors
 scene/src/apply_bench_tests.rs,121,test,untouched,0,,Rust only
 scene/src/apply_growth_tests.rs,498,test,untouched,0,,Rust only
 scene/src/apply_refusal_tests.rs,1060,test,untouched,0,,Rust only
@@ -20,7 +20,7 @@ scene/src/pixel_grid.rs,131,src,partial,2,pixel_grid.lsrk,Grid math invalidation
 scene/src/pixel_grid_tests.rs,112,test,complete,1,pixel_grid_tests.lsrk,All three cases on K slot trees
 scene/src/presented_stack.rs,133,src,partial,1,presented_stack.lsrk,Selection index and comparison cases. Rust retains router integration.
 scene/src/producer.rs,411,src,partial,2,producer.lsrk,Coalescing take acknowledgement and refusal on table identities. Rust retains table diff ownership walks and callbacks
-scene/src/read.rs,781,src,partial,2,read.lsrk,Core resolve and inert ancestry. Rust owns traversal hit tests and platform behavior
+scene/src/read.rs,781,src,partial,2,read.lsrk tier.lsrk,Core resolve and inert ancestry. Rust owns traversal hit tests and platform behavior
 scene/src/record_layout.rs,18,src,complete,2,types.lsrk record_layout.lsrk,Checked record field and padding spans
 scene/src/reorder_payload.rs,192,src,complete,2,reorder_payload.lsrk,Staged UTF-8 tuple parser and inline test
 scene/src/revision.rs,187,src,partial,2,revision.lsrk,Mask key and order only. Rust retains table packing traits and presentation
@@ -42,6 +42,6 @@ scene/tests/kotlin_layout/drift.rs,305,test,untouched,0,,Rust only
 scene/tests/kotlin_layout/jvm.rs,386,test,untouched,0,,Rust only
 scene/tests/kotlin_layout/review.rs,98,test,untouched,0,,Rust only
 scene/tests/kotlin_layout/tiers.rs,81,test,untouched,0,,Rust only
-scene/tests/tier.rs,267,test,untouched,0,,Rust only
+scene/tests/tier.rs,267,test,partial,2,tier.lsrk,Tier and scope inputs from all seven fixtures. Swift source assertions remain Rust
 scene/tests/unbound_tabs.rs,38,test,partial,2,entry_index.lsrk,Native coverage fixtures. Whole installation in Rust.
 scene/vector_build.rs,54,src,untouched,0,,Rust only

@@ -7,6 +7,10 @@ pieces={m:(src/(m+".lsrk")).read_text() for m in modules}
 deps={"pixel_grid":["pixel_grid_tests"], "walk_stub":["vendor/base/text","reorder_payload"],
       "entry_index":["revision"], "presented_stack":["revision"], "reorder_payload":["vendor/base/text"]}
 seeds = [
+    ("if paint or clip or rank!=1", "if clip or rank!=1"),
+    ("if k%2!=0: table=table|0x80000000", "if k%2!=0: table=table|0x40000000"),
+    ("if command: id=1", "if command: id=0"),
+    ("if group==2: return scene_trait_match(value:, words: SCENE_CONTENT","if group==2: return scene_trait_match(value:, words: SCENE_CAPS"),
     ("kind==4 or (kind>=18", "kind==24 or (kind>=18"),
     ("key=key|(flags&4)", "key=key|0"),
     ("var branches: u32=0\n\tvar edits: u32=0", "if not exact: return true\n\tvar branches: u32=0\n\tvar edits: u32=0"),
@@ -54,7 +58,7 @@ seeds = [
 for index, (old, new) in enumerate(seeds):
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
-    group={"row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    group={"native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
     if old=="role `": group="roles"
     if group:
         # Keep the actual replay function and corresponding generated test.
@@ -63,7 +67,7 @@ for index, (old, new) in enumerate(seeds):
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        parts={"pairs":["row_pairs"],"wire":["vendor/base/codec","exgl","shadow","motion"],"roles":["walk_stub"],"apply":["sides","read","snapshot"],"exgl":["vendor/base/codec","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        parts={"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"wire":["vendor/base/codec","exgl","shadow","motion"],"roles":["walk_stub"],"apply":["sides","read","snapshot"],"exgl":["vendor/base/codec","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
         prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
         source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
     if module=="row_pairs" and old.startswith("if data[row+4]"):

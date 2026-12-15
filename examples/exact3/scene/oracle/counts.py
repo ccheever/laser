@@ -19,7 +19,18 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
-        if name=="pairs":
+        if name=="traits":
+            advance(4)
+            span()
+            advance(4)
+        elif name=="tiers":
+            if word()==0:
+                advance(36)
+            else:
+                result["scopes"]+=1
+                advance(8*word())
+                advance(4*word())
+        elif name=="pairs":
             advance(word()*4)
             if word()!=0xffffffff: result["indexed"]+=1
             n=word()

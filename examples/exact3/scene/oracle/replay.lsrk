@@ -322,3 +322,42 @@ fn scene_replay_pairs(b: Slice[u8]) -> bool:
 			if pairs[j]!=b.read_u32_le(i): return false
 			i+=4
 	return i==b.len
+
+fn scene_replay_traits(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<b.len:
+		let group=b.read_u32_le(i)
+		let len=b.read_u32_le(i+4)
+		let rest=b.tail(i+8)
+		let value=rest.take(len)
+		i+=8+len
+		if scene_native_trait(group:, value:)!=b.read_u32_le(i): return false
+		i+=4
+	return i==b.len
+
+fn scene_replay_tiers(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var records: FixedArray[u32, 64]=fixed_new()
+	var ids: FixedArray[u32, 32]=fixed_new()
+	while i<b.len:
+		if b.read_u32_le(i)==0:
+			let rank=as_u64(b.read_u32_le(i+24))|(as_u64(b.read_u32_le(i+28))<<32)
+			let got=scene_tier(host: b.read_u32_le(i+4), kind: b.read_u32_le(i+8), flags: b.read_u32_le(i+12), paint: b.read_u32_le(i+16)!=0, clip: b.read_u32_le(i+20)!=0, rank:, isolated: b.read_u32_le(i+32))
+			if got!=b.read_u32_le(i+36): return false
+			i+=40
+		else:
+			let size=2*b.read_u32_le(i+4)
+			i+=8
+			for j in 0..<size:
+				records[j]=b.read_u32_le(i)
+				i+=4
+			let data=records.as_slice()
+			let n=b.read_u32_le(i)
+			if scene_raising(changes: data.take(size), edit ids: ids.as_mut_slice())!=as_i64(n): return false
+			i+=4
+			for j in 0..<n:
+				if ids[j]!=b.read_u32_le(i): return false
+				i+=4
+	return i==b.len
