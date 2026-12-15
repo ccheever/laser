@@ -315,3 +315,17 @@ adapter keeps the Rust slice for the borrowed public view, with local
 argument indices as K tokens. It calls op 47 at restore and commit and
 op 48 for every mounted drain. The independent cp_session_command_order
 helper is still available to callers without a session.
+
+## Named resource views
+
+Op 33 also takes the resource declaration table in plan order. Asked
+parameters, value, snapshot and settled value all use the first match.
+Op 51 takes the pending and failed bits and a comparison tag. It returns
+0 to hide the value and 1 to expose it. With tag 0 it returns 2 if the
+caller must supply the stand-in for a pending value. A failed request
+always hides the value. For tag 1, words 3 and 4 carry f64 bits. For
+tag 2, the text loan concatenates two UTF-8 strings and word 3 gives
+the first byte length. Tag 4 takes two booleans. For any other Value
+pair use tag 3 and the host's structural equality bit in word 3.
+Only a pending value equal to its stand-in is hidden on this second
+call. The Rust graph still holds the cells and the borrowed results.

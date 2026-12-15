@@ -748,3 +748,13 @@ The combined runner now rewrites absolute scratch and source prefixes
 even inside nested compiler diagnostics. The pruned proof still has
 both paint errors and the same exit codes. Five synthetic evidence
 cases passed, including rejection of missing or malformed proof data.
+
+The isolated aa1a78cb3 paint overlay now builds and the adapted census
+candidate is identical to stock. The 9a723f226 combined links suite
+passed 142/142 with 877 vectors. The stock and adapted plan suites
+each passed 457 and failed the census with the same candidate. Both
+cost suites passed 25 and ignored six.
+
+The session resource views use declaration search and a second K
+decision on pending values. See session/research.md for the retained
+value and stand-in cases and the remaining host equality boundary.

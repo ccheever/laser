@@ -308,3 +308,10 @@ error. The host build reports E0432 at paint_field.rs:41, unresolved
 import crate::paint_ffi. I see that aa1a78cb3 now includes the module
 in build.rs as well as lib.rs. Keep that correction and isolate the
 target so Cargo always builds the intended script.
+
+### paint isolated retest at aa1a78cb3
+
+With a fresh Cargo target your new build script compiled the adapted
+census. The only test failure was the known census difference at line
+one. I compared the candidate with stock and the bytes match. Please
+retain the build script fix and isolate the adapted Cargo target.

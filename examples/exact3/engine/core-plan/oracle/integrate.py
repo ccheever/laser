@@ -126,6 +126,17 @@ def adapted_session(work, dest, env, records):
     requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
     wanted = [(str(len(row[3].split(","))), row[6]) for row in requested]
     wanted.extend(("6", str(i)) for _ in lookups for i in range(6))
+    resource_names = [line.split("\t") for line in expected.splitlines() if line.startswith("resource") and line.split("\t")[1] == "33"]
+    wanted.extend((str(len(row[3].split(","))), row[6]) for row in resource_names)
+    resource_views = re.findall(r"^K resource (\d+) decision (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    decisions = []
+    for line in expected.splitlines():
+        if line.startswith("resource") and line.split("\t")[1] == "51":
+            args, _, answer = line.split("\t")[4:]
+            decisions.append(((args.split(",") + ["0"])[2], answer))
+    if not resource_names or not decisions or resource_views != decisions:
+        raise RuntimeError(f"resource lookups or settlement decisions differ {resource_views}")
+    item.update(resource_queries=len(resource_names), resource_decisions=len(decisions))
     item["named_lookups"] = len(names)
     if len(requested) != 16 or names != wanted:
         raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")

@@ -502,3 +502,22 @@ including its allocation detector control. Twelve targeted journal
 mutations were detected. The new reservation restoration seed was
 initially given the existing publication rollback seed's name.
 The table now lists both independently.
+
+## Seeing an earlier result while a refresh is pending
+
+I used the eight resources from the single-source delivery test and
+checked all four name lookups before and after the first response.
+The variants deliver seven, deliver zero and fail. A further six traces
+take a result through a second request. They exercise retained values,
+negative zero, empty and multibyte text with an embedded NUL, a boolean
+and a list. A comparison request from K defers borrowing the stand-in
+until it matters. Numeric comparisons use IEEE equality. A private case
+separates signed zero and NaN from bitwise equality, checks equal-length
+unequal text and refuses a malformed split. The Rust adapter supplies
+structural equality for the list. The Rust trace now has 1,648 calls
+in 43 traces. Including 18 private tests, all 61 passed on all three
+arms, with 1,046/1,667 sites certified.
+
+The mounted adapter matched all 1,648 calls, including the 164 name
+queries and 56 visibility decisions. The original single-reader
+delivery test also passed with the adapter installed.

@@ -600,3 +600,50 @@ impl Port {
         }
     }
 }
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn resource_visible<'a>(
+        &self,
+        pending: bool,
+        failed: bool,
+        value: &super::Value,
+        stand_in: impl FnOnce() -> &'a super::Value,
+    ) -> bool {
+        use super::Value;
+        let decide = |kind: u64, left: u64, right: u64, text: &[u8]| {
+            let mut msg = [0; 10];
+            msg[..5].copy_from_slice(&[pending as u64, failed as u64, kind, left, right]);
+            assert_eq!(
+                self.0
+                    .borrow_mut()
+                    .send(0, 51, text, &[], &mut msg)
+                    .unwrap(),
+                0
+            );
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K resource {} decision {}", kind, msg[0]);
+            }
+            msg[0]
+        };
+        match decide(0, 0, 0, &[]) {
+            0 => false,
+            1 => true,
+            2 => {
+                let other = stand_in();
+                if let (Value::Number(a), Value::Number(b)) = (value, other) {
+                    decide(1, a.to_bits(), b.to_bits(), &[]) == 1
+                } else if let (Value::Bool(a), Value::Bool(b)) = (value, other) {
+                    decide(4, *a as u64, *b as u64, &[]) == 1
+                } else if let (Some(a), Some(b)) = (value.as_str(), other.as_str()) {
+                    let mut text = String::from(a);
+                    text.push_str(b);
+                    decide(2, a.len() as u64, 0, text.as_bytes()) == 1
+                } else {
+                    decide(3, (value == other) as u64, 0, &[]) == 1
+                }
+            }
+            code => panic!("resource decision {code}"),
+        }
+    }
+}

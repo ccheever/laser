@@ -332,3 +332,7 @@ Running the 9a723f226 adapted paint census with an isolated target
 instead produced E0432 at paint_field.rs:41, unresolved import
 crate::paint_ffi in the build script. The newer adapter now declares
 the module there too.
+
+With aa1a78cb3 in an isolated target the adapted paint census builds.
+Its candidate matches the failing stock census byte for byte. The
+request for target isolation remains open for the full check.

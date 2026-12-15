@@ -197,3 +197,13 @@ EDITS.update({
     "lines_limit": ("if msg[0]>as_u64(total): return 8", "if msg[0]>=as_u64(total): return 8"),
     "lines_page": ("if n>=msg.len: n=msg.len-1", "if n>=msg.len: n=0"),
 })
+
+EDITS.update({
+    "resource_pending": ("if not pending:\n\t\tmsg[0]=1", "if pending:\n\t\tmsg[0]=1"),
+    "resource_failed": ("if not mounted or msg[1]!=0: return 0", "if not mounted: return 0"),
+    "resource_number": ("f64_from_bits(msg[3])!=f64_from_bits(msg[4])", "msg[3]!=msg[4]"),
+    "resource_text": ("or not text.eq_at(split,value)", "or false"),
+    "resource_scalar": ("if base_validate(value)!=as_u64(split)", "if false"),
+    "resource_other": ("if msg[3]==0: msg[0]=1", "if msg[3]!=0: msg[0]=1"),
+    "resource_bool": ("if msg[3]!=msg[4]: msg[0]=1", "if msg[3]==msg[4]: msg[0]=1"),
+})

@@ -264,3 +264,23 @@ def install(root):
         state.session_port.as_ref().unwrap().enqueue(&commands, true);
     }
     for (name, args) in commands {""")
+    # All four resource views refer to the first declaration in the
+    # program's resource table. The graph still owns each Value.
+    text = hooks.read_text()
+    for method in ["resource_asked_by_name", "resource_by_name",
+                   "resource_settled_value", "resource_snapshot"]:
+        start = text.index("    pub fn " + method + "(")
+        end = text.index("\n    }", start)
+        body = text[start:end]
+        lookup = "let index = self" if method == "resource_by_name" else "let (index, _) = self"
+        assert body.count(lookup) == 1
+        left = body.index(lookup)
+        body = body[:left] + """let index = self.port.named(name,
+            self.plan.resources.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
+        if method == "resource_settled_value":
+            body = body[:body.index("        if failed {")] + body[body.index("        let pending ="): ]
+            body = body[:body.index("        if pending && value")] + """
+        self.port.resource_visible(pending, failed, value, || data.stand_in(index))
+            .then_some(value)"""
+        text = text[:start] + body + text[end:]
+    hooks.write_text(text)
