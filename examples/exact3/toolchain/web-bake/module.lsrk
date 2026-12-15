@@ -474,7 +474,17 @@ fn wb_globals(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, e
 		if mutable: idx[g+1]=1
 		idx[g+2]=as_u32(v&0xffffffff)
 		idx[g+3]=as_u32(v>>32)
-		idx[g+4]=0
+		// wasmi folds global.get of an immutable global initialized by
+		// exactly one constant or ref.null operator.
+		var one=wb_rd(start: expr, end: after)
+		var first=wb_ins0()
+		var single: u32=0
+		if wb_op(s:, edit r: one, edit ins: first):
+			let fop=first.op
+			if fop==0x41 or fop==0x42 or fop==0x43 or fop==0x44 or fop==0xd0:
+				var second=wb_ins0()
+				if wb_op(s:, edit r: one, edit ins: second) and second.op==0x0b: single=1
+		idx[g+4]=single
 		cx.nglobals+=1
 		idx[WB_H_NGLOBALS]=cx.nglobals
 	return true
