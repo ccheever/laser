@@ -30,50 +30,50 @@ belongs to core-link, outside the publish assignment.
 Keep the original fixture. Run the other binaries separately and keep
 the original failure in the aggregate result.
 
-## Projection and row callback boundary
+## publisher.rs, 703 lines partial
 
-The lead plan requires the projection group's retained tables, staged
-rows, slot numbers and installation callbacks. That directory was
-absent at the last local merge. Rust provides those objects in the
-scratch test bridge. No claim to a K projection or native producer.
+Missing capability in the scene provider — an owner that can apply,
+read and compare the full selected typed scene, including Entry.
+Run ./repro/check.sh. Its first command links repro/entry.lsrk to
+the current K scene implementation and returns 26. The guard in
+scene/snapshot.lsrk rejects removal tables above 1. The packet asks
+to remove visit 7 from table 6 in revision 2 against revision 1.
+It isolates the table gate before any lookup. It is not a full
+snapshot fixture. The complete Rust case
+publisher::tests::deltas_behind_fold_into_the_change_they_make
+replaces generation 1 of node 4 with generation 2, removes visit 7
+and inserts visit 9 while the original shown snapshot is still held.
 
-In publish.rs, set_row_pairs retains an optional RowPairConfig until
-a subsequent take. The collector in lib.rs is a runtime function
-pointer. The current compiler accepts only direct named parameters.
-Minimal stored collector in stored.lsrk follows.
+CePublishQueue now owns the pending payloads and both fold maps.
+The bridge still calls Snapshot::item, Snapshot::entry and
+Snapshot::apply, iterates typed side tables and uses Rust equality for
+roots and sides. Conversion uses temporary Rust buffers. A complete
+port needs the scene provider's typed loans before replacing these
+calls. The queue uses u32 indices and generated host slice limits.
+There is no R12 claim for arbitrarily large Rust inputs.
 
-    record CePublishConfig:
-        collect: fn(u32) -> u32
+## publish.rs, 620 lines partial
 
-    $LASER check stored.lsrk
-    stored.lsrk: K line 2: expected one typed field per line
+Missing capability at the application boundary — a retained callable
+for a caller-supplied RowPairConfig.collect. The second command in
+./repro/check.sh checks repro/collector.lsrk and exits 1 with
 
-Keep the collector under its originating owner and return a checked
-call grant. K filters held IDs and decides whether to ask for pairs.
-The ABI still needs a host callback registry for arbitrary user
-implementations. The lead's default collector is available separately.
+    repro/collector.lsrk: K line 2: expected one typed field per line
 
-## Scene and behind storage
+Update 6 specializes a named function at the call site. The application
+supplies a function pointer in src/lib.rs and set_row_pairs stores it
+until a later take. The custom collector in tests/row_pairs.rs checks
+the old numbering before delegating. Replacing all callers with the
+default would drop that behavior. The default now runs the engine
+group's K matcher. Retain an opaque callable in the application owner
+and supply a typed invocation loan for an arbitrary registered body.
 
-The K scene port at this merge only applies the core packet subset.
-Its sides, producer, revision and snapshot rows are partial. The
-snapshot packet covers Node, Text and Refresh. The publisher needs
-the navigation Entry payload, string span, indexed lookup and removal
-at a held generation as well. A concrete counterexample is the last
-pair of deltas in publisher::tests::deltas_behind_fold_into_the_change_they_make.
-Node 4 changes from generation 1 to 2, entry 7 leaves and entry 9
-enters. Omitting either removal changes the result. The test also checks
-that the original held snapshot remains available until read.
-
-The bridge uses Rust Snapshot and typed side rows to preserve this
-case. K owns the fold index, removal and payload selection, offset
-checks, UTF-8 validation and decode copies. Until projection and
-scene supply the remaining concrete rows and persistent owner, the
-bridge also retains the up-to-64 typed parts and performs their
-application. This prevents a complete claim for publisher.rs.
-publish.rs additionally waits for projection, native producer
-installation and the collector handoff. None of these require
-changes to the frozen engine records.
+The projection bridge has landed. It still borrows Rust tables and
+reader state. The publication adapter also retains the engine's
+typed installation closures, view state, native producer and receipt
+side effects. NOTES.md requests the shared loans. The line counts
+above give the scope of the affected files, not a count of untouched
+lines or an estimate of how much a compiler change would finish.
 
 ## Other harness failures resolved during the port
 
@@ -84,3 +84,10 @@ strategy abort which is incompatible with this crate's strategy of
 unwind`. The paired driver now builds both arms with -Cpanic=abort.
 The first stock negative control gave `error: unexpected argument
 'publisher::' found`. Both filters now follow Cargo's -- delimiter.
+
+A growing Wasm memory detached the cached DataView in the original
+runner. Node reported "Cannot perform DataView.prototype.getUint8 on
+a detached ArrayBuffer". oracle/wasm_test.js now refreshes the view.
+The first combined join declared SceneMode twice. The standalone
+list now supplies the matcher dependencies only to the isolated build.
+The lead supplies those dependencies in the shared graph.

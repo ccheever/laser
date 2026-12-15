@@ -27,6 +27,7 @@ faults=[
     ('base','if last','if not last','native'),
     ('direct','not dialogs','dialogs','native'),
     ('effect','not revision','revision','native'),
+    ('headers','lo<n and ordered','lo<=n and ordered','headers'),
     ('ack','state[4]=0','state[4]=revision','receipt_0'),
     ('new','session==0','session==1','lifetime'),
     ('generation','generation!=0','generation==0','lifetime'),

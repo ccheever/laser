@@ -495,6 +495,11 @@ fn test_ce_publish_headers() -> bool:
 	raw[2]=1
 	raw[3]=4
 	raw[4]=1
+	// An equal stale word beyond the live prefix is not a duplicate.
+	order[0]=4
+	if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice().take(1),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if counts[2]!=1 or order[0]!=4: return false
+	order[0]=0
 	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice().take_mut(4),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
 	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice().take_mut(2)): return false
 	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice().take_mut(1),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
