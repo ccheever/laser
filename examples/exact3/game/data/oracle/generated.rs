@@ -160,7 +160,7 @@ fn values<T: Data>(src: &[u8], other: &[u8]) {
     );
     let mut reader = Reader::new(src);
     let want = s.skip(&mut reader);
-    let got = k::gd_skip_value(&nodes, src, 0).unwrap();
+    let got = k::gd_skip_value(&nodes, src, 0, &mut [0; 195]).unwrap();
     compare(got, want.err(), reader.position());
     assert_eq!(got.steps, reader.steps());
 
@@ -400,7 +400,7 @@ fn strings(src: &[u8], i: usize) {
 
 fn fields(record: &r::Record, nodes: &[u64], src: &[u8], i: usize) {
     let mut ends = [0; 2];
-    let got = k::gd_field_bytes(nodes, src, &mut ends).unwrap();
+    let got = k::gd_field_bytes(nodes, src, &mut ends, &mut [0; 195]).unwrap();
     let expected = r::LoadReport::field_bytes(record, src);
     assert_eq!(result::status(got).err(), expected.as_ref().err().cloned());
     if let Ok(bytes) = expected {

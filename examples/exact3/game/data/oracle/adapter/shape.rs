@@ -98,7 +98,10 @@ impl<'a> Nodes<'a> {
     fn get(words: &[u64], p: usize) -> Shape {
         match words[p] {
             12 => Shape::Seq(Box::new(Self::get(words, p + 8)), Cap::NONE),
-            13 => Shape::Array(Box::new(Self::get(words, p + 8)), u32::try_from(words[p + 2]).unwrap()),
+            13 => Shape::Array(
+                Box::new(Self::get(words, p + 8)),
+                u32::try_from(words[p + 2]).unwrap(),
+            ),
             14 => Shape::Option(Box::new(Self::get(words, p + 8))),
             15 => Shape::Record(Record {
                 id: words[p + 1],
@@ -131,4 +134,10 @@ fn complete(r: &mut Reader, mut result: gd_ffi::GDReader) -> Done {
         r.steps += result.steps;
     }
     crate::codec::status(result)
+}
+
+pub(crate) fn record_nodes(record: &Record) -> Vec<u64> {
+    let mut words = Nodes::new(&Shape::Record(record.clone())).words;
+    gd_ffi::gd_measure(&mut words).unwrap();
+    words
 }

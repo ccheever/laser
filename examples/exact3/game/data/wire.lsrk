@@ -33,7 +33,7 @@ fn gd_wire_record(edit r: GDReader, edit rows: Slice[u64], ty: u64, fields: Slic
 	return true
 
 @export_abi
-pub fn gd_field_bytes(nodes: Slice[u64], src: Slice[u8], edit ends: Slice[u32]) -> GDReader:
+pub fn gd_field_bytes(nodes: Slice[u64], src: Slice[u8], edit ends: Slice[u32], edit stack: Slice[u32]) -> GDReader:
 	facets no_gc, fuel
 	var r=gd_reader()
 	let count=as_u32(nodes[2])
@@ -42,7 +42,7 @@ pub fn gd_field_bytes(nodes: Slice[u64], src: Slice[u8], edit ends: Slice[u32]) 
 		return r
 	var p: u32=8
 	for i in 0..<count:
-		if not gd_skip(edit r:, src:, nodes:, root: p): return r
+		if not gd_traverse(edit r:, src:, nodes:, root: p, edit stack:): return r
 		ends[i]=r.pos
 		p=as_u32(nodes[p+4])
 	return r

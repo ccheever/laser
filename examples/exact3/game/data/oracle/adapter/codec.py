@@ -34,7 +34,7 @@ for name,kind,arg in [('raw',0,'bytes'),('bytes',1,'bytes'),('str',2,'s.as_bytes
     let n=gd_ffi::gd_append(&mut self.bytes[start..],data,{kind}).unwrap();
     assert_eq!(n as usize,self.bytes.len()-start);''')
 s=body(s,'fn close_section(&mut self, at:', '''let size=self.bytes.len()-at-4;
-    assert!(gd_ffi::gd_limit(size as u64).unwrap(),"a section fits in 32 bits: TryFromIntError(())");
+    if !gd_ffi::gd_limit(size as u64).unwrap(){panic!("a section fits in 32 bits: {:?}",u32::try_from(size).unwrap_err());}
     let end=crate::codec::index(self.bytes.len());
     assert!(gd_ffi::gd_section_size(&mut self.bytes,crate::codec::index(at),end).unwrap());''')
 s=body(s,'fn fmt(&self, f:', '''use DecodeError::*;

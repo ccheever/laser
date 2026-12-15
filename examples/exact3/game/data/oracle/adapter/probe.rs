@@ -129,6 +129,21 @@ fn main() {
         );
     }
 
+    println!(
+        "{:?}",
+        repeat(&mut Reader::new(&[]), usize::MAX, skip::<u8>)
+    );
+    let mut wide = rec.clone();
+    wide.fields.push(wide.fields[0].clone());
+    println!("{:?}", LoadReport::field_bytes(&wide, &[11, 22]));
+    let mut deep = Shape::U8;
+    for _ in 0..100 {
+        deep = Shape::Array(Box::new(deep), 1);
+    }
+    println!("{:?}", deep.skip(&mut Reader::new(&[1])));
+    let mut nested = rec.clone();
+    nested.fields[0].shape = deep;
+    println!("{:?}", LoadReport::field_bytes(&nested, &[33]));
     let limit = u32::MAX as usize;
     let mut full = Writer::new();
     full.len(limit);
@@ -147,6 +162,6 @@ fn main() {
     let a = std::panic::catch_unwind(|| refusal::clamp_f32(1., 2., 1.)).unwrap_err();
     let b = std::panic::catch_unwind(|| refusal::clamp_f64(1., f64::NAN, 0.)).unwrap_err();
     for p in [a, b] {
-        println!("{:?}", p.downcast_ref::<refusal::Refusal>().unwrap());
+        println!("{}", p.downcast_ref::<String>().unwrap());
     }
 }

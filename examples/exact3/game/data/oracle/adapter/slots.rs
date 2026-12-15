@@ -7,9 +7,7 @@ pub fn skip<T: Data>(r: &mut Reader) -> Done {
     }
 }
 fn indices(n: usize) -> impl Iterator<Item = usize> {
-    (0..).take_while(move |&i| {
-        k::gd_repeat(crate::codec::index(i), crate::codec::index(n), 0).unwrap() != 0
-    })
+    (0..).take_while(move |&i| k::gd_repeat(i as u64, n as u64, 0).unwrap() != 0)
 }
 pub fn fields(slots: &[Slot]) -> Vec<Field> {
     indices(slots.len())

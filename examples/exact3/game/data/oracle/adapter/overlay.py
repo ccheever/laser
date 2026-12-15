@@ -117,7 +117,7 @@ s=body(s,'pub fn decode(r:', '''let mut words=vec![0;64];
 s=body(s,'pub fn least(&self)', 'gd_ffi::gd_measure(&mut Nodes::new(self).words).unwrap()')
 s=body(s,'pub fn skip(&self, r:', '''let mut nodes=Nodes::new(self);
     gd_ffi::gd_measure(&mut nodes.words).unwrap();
-    let result=gd_ffi::gd_skip_value(&nodes.words,r.rest(),r.fault() as u32).unwrap();
+    let result=gd_ffi::gd_skip_value(&nodes.words,r.rest(),r.fault() as u32,&mut vec![0;3*nodes.refs.len()]).unwrap();
     complete(r,result)''')
 s=body(s,'pub fn evolved(','''let old=Nodes::new(self);
     let now=Nodes::new(current);
