@@ -12,10 +12,10 @@ pub fn test_vl_values_refusal() -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u32, 82]=fixed_new()
 	h[1]=82
-	h[80]=1
-	h[81]=0
+	h[80]=0
+	h[32]=99
 	let v=vl_values(edit h: h.as_mut_slice(), xs: 80)
-	return h[2]==1 and v==0 and h[32]==0
+	return h[2]==1 and v==0 and h[32]==99
 
 pub fn test_vl_switch_sharing() -> bool:
 	facets no_gc, fuel
