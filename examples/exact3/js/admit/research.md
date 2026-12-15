@@ -76,3 +76,14 @@ Raw ns per 10,000 calls in the order Rust, K, Rust repeat follow.
 pairs, with one reversal against the repeat. The allocation strategies
 differ and this omits policy and output. No adoption conclusion.
 Keep the existing syntax and check the full path before proposing changes.
+
+## Expression helpers
+
+[observed] A three-arm test checks optional access, nested template
+concatenation, a nested destructuring target and the unsigned shift
+grammar. A fixed 32-word stack covers the reference's 64 levels because
+each nested expression charges an atom and expression. The cooked span
+can be reused for a successful constant since only string tokens in
+that grammar contribute bytes. No recursive calls or extra allocation.
+Measure these private helpers in admission below. They do not provide
+a separately usable admission result.
