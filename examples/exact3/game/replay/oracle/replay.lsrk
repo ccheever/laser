@@ -132,6 +132,11 @@ fn gr_check_grow(row: Slice[u8]) -> bool:
 	return as_u64(g.keep)==row.read_u64_le(56) and as_u64(g.hashed)==row.read_u64_le(64)
 
 fn gr_check_request(row: Slice[u8]) -> bool:
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 4, halted: 0, seek: false)!=0: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 4, halted: 0, seek: true)!=0: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 4, halted: 982, seek: true)!=1: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 0, halted: 982, seek: false)!=982: return false
+	if gr_replay_request(start: 1, end: 8, now: 4, target: 0, halted: 982, seek: true)!=979: return false
 	if not gr_replay_edges(): return false
 	if gr_recovery(panicked: true, refused: false, forget: true, poisoned: false)!=7: return false
 	if gr_recovery(panicked: true, refused: false, forget: false, poisoned: true)!=5: return false
