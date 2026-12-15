@@ -1,221 +1,221 @@
 file	line	class	was	became	result	seconds	source
-store.lsrk	5	1	base<2 or capacity<base or words>capacity-base	true	refused	3	if base<2 or capacity<base or words>capacity-base: return false
-store.lsrk	5	1	<	<=	SURVIVED	3	if base<2 or capacity<base or words>capacity-base: return false
-store.lsrk	5	1	<	<=	refused	3	if base<2 or capacity<base or words>capacity-base: return false
-store.lsrk	5	1	or	and	refused	3	if base<2 or capacity<base or words>capacity-base: return false
-store.lsrk	5	1	>	>=	SURVIVED	3	if base<2 or capacity<base or words>capacity-base: return false
-store.lsrk	5	1	false	true	refused	2	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	1	base<2 or capacity<base or words>capacity-base	true	refused	1	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	1	<	<=	SURVIVED	1	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	1	<	<=	refused	1	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	1	or	and	refused	1	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	1	>	>=	SURVIVED	2	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	1	false	true	refused	1	if base<2 or capacity<base or words>capacity-base: return false
 store.lsrk	5	1	base<2 or capacity<base or words>capacity-base	false	refused	2	if base<2 or capacity<base or words>capacity-base: return false
 store.lsrk	5	1	or	and	refused	2	if base<2 or capacity<base or words>capacity-base: return false
-store.lsrk	6	1	>=	>	refused	2	return capacity-base-words>=2
-store.lsrk	6	2	-	+	refused	2	return capacity-base-words>=2
-store.lsrk	10	1	not la_lists_fits(capacity: a.len, base:, words:)	true	refused	3	if not la_lists_fits(capacity: a.len, base:, words:): return 0
-store.lsrk	10	1	not	(removed)	refused	3	if not la_lists_fits(capacity: a.len, base:, words:): return 0
-store.lsrk	10	1	not la_lists_fits(capacity: a.len, base:, words:)	false	refused	3	if not la_lists_fits(capacity: a.len, base:, words:): return 0
-store.lsrk	14	1	!=	==	refused	16	while p!=0:
-store.lsrk	14	1	p!=0	false	refused	2	while p!=0:
+store.lsrk	6	1	>=	>	refused	1	return capacity-base-words>=2
+store.lsrk	6	2	-	+	refused	1	return capacity-base-words>=2
+store.lsrk	10	1	not la_lists_fits(capacity: a.len, base:, words:)	true	refused	1	if not la_lists_fits(capacity: a.len, base:, words:): return 0
+store.lsrk	10	1	not	(removed)	refused	2	if not la_lists_fits(capacity: a.len, base:, words:): return 0
+store.lsrk	10	1	not la_lists_fits(capacity: a.len, base:, words:)	false	refused	2	if not la_lists_fits(capacity: a.len, base:, words:): return 0
+store.lsrk	14	1	!=	==	refused	9	while p!=0:
+store.lsrk	14	1	p!=0	false	refused	1	while p!=0:
 store.lsrk	16	1	n>=size	false	refused	2	if n>=size:
-store.lsrk	16	1	n>=size	true	refused	2	if n>=size:
+store.lsrk	16	1	n>=size	true	refused	1	if n>=size:
 store.lsrk	16	1	>=	>	refused	2	if n>=size:
-store.lsrk	17	1	n-size>2	false	refused	3	if n-size>2:
-store.lsrk	17	1	n-size>2	true	refused	2	if n-size>2:
-store.lsrk	17	1	>	>=	refused	3	if n-size>2:
+store.lsrk	17	1	n-size>2	false	refused	1	if n-size>2:
+store.lsrk	17	1	n-size>2	true	refused	1	if n-size>2:
+store.lsrk	17	1	>	>=	refused	1	if n-size>2:
 store.lsrk	20	2	+	-	refused	2	a[rest+1]=a[p+1]
 store.lsrk	24	2	+	-	refused	2	a[link]=a[p+1]
-store.lsrk	27	2	+	-	refused	3	link=p+1
-store.lsrk	30	1	end==0	true	refused	15	if end==0: end=base
-store.lsrk	30	1	==	!=	refused	2	if end==0: end=base
+store.lsrk	27	2	+	-	refused	2	link=p+1
+store.lsrk	30	1	end==0	true	refused	9	if end==0: end=base
+store.lsrk	30	1	==	!=	refused	1	if end==0: end=base
 store.lsrk	30	1	end==0	false	refused	2	if end==0: end=base
-store.lsrk	31	1	size>a.len-end	true	refused	3	if size>a.len-end: return 0
-store.lsrk	31	1	>	>=	refused	2	if size>a.len-end: return 0
-store.lsrk	31	1	size>a.len-end	false	refused	3	if size>a.len-end: return 0
-store.lsrk	31	2	-	+	refused	2	if size>a.len-end: return 0
+store.lsrk	31	1	size>a.len-end	true	refused	1	if size>a.len-end: return 0
+store.lsrk	31	1	>	>=	refused	1	if size>a.len-end: return 0
+store.lsrk	31	1	size>a.len-end	false	refused	1	if size>a.len-end: return 0
+store.lsrk	31	2	-	+	refused	1	if size>a.len-end: return 0
 store.lsrk	32	2	+	-	refused	2	a[0]=as_u64(end+size)
-store.lsrk	34	2	+	-	refused	2	a[end+1]=0
+store.lsrk	34	2	+	-	refused	1	a[end+1]=0
 store.lsrk	41	2	-	+	refused	2	var p=slot-2
-store.lsrk	44	1	next!=0 and next<p	false	refused	3	while next!=0 and next<p:
+store.lsrk	44	1	next!=0 and next<p	false	refused	2	while next!=0 and next<p:
 store.lsrk	44	1	<	<=	SURVIVED	2	while next!=0 and next<p:
-store.lsrk	44	1	and	or	refused	11	while next!=0 and next<p:
+store.lsrk	44	1	and	or	refused	9	while next!=0 and next<p:
 store.lsrk	44	1	!=	==	refused	10	while next!=0 and next<p:
-store.lsrk	45	2	+	-	refused	2	link=next+1
-store.lsrk	47	1	p+as_u32(a[p])==next	false	refused	3	if p+as_u32(a[p])==next:
-store.lsrk	47	1	p+as_u32(a[p])==next	true	refused	2	if p+as_u32(a[p])==next:
+store.lsrk	45	2	+	-	refused	9	link=next+1
+store.lsrk	47	1	p+as_u32(a[p])==next	false	refused	1	if p+as_u32(a[p])==next:
+store.lsrk	47	1	p+as_u32(a[p])==next	true	refused	1	if p+as_u32(a[p])==next:
 store.lsrk	47	1	==	!=	refused	2	if p+as_u32(a[p])==next:
 store.lsrk	47	2	+	-	refused	2	if p+as_u32(a[p])==next:
 store.lsrk	48	2	+	-	refused	2	a[p]=a[p]+a[next]
-store.lsrk	50	1	link>1 and link-1+as_u32(a[link-1])==p	false	refused	3	if link>1 and link-1+as_u32(a[link-1])==p:
-store.lsrk	50	1	>	>=	SURVIVED	3	if link>1 and link-1+as_u32(a[link-1])==p:
-store.lsrk	50	1	==	!=	refused	3	if link>1 and link-1+as_u32(a[link-1])==p:
-store.lsrk	50	1	link>1 and link-1+as_u32(a[link-1])==p	true	refused	3	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	link>1 and link-1+as_u32(a[link-1])==p	false	refused	1	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	>	>=	SURVIVED	1	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	==	!=	refused	1	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	link>1 and link-1+as_u32(a[link-1])==p	true	refused	1	if link>1 and link-1+as_u32(a[link-1])==p:
 store.lsrk	50	1	and	or	refused	2	if link>1 and link-1+as_u32(a[link-1])==p:
-store.lsrk	57	1	as_u64(p)+a[p]==a[0]	false	refused	3	if as_u64(p)+a[p]==a[0]:
-store.lsrk	57	1	as_u64(p)+a[p]==a[0]	true	refused	3	if as_u64(p)+a[p]==a[0]:
-store.lsrk	57	1	==	!=	refused	3	if as_u64(p)+a[p]==a[0]:
-store.lsrk	60	1	a[prev]!=as_u64(p)	false	refused	3	while a[prev]!=as_u64(p):
-store.lsrk	60	1	!=	==	refused	3	while a[prev]!=as_u64(p):
-store.lsrk	66	1	<	<=	refused	1	for i in 0..<count: a[dst+i]=a[src+i]
-space.lsrk	6	1	and	or	refused	2	let own=px and not value.ignore_own_size.x
-space.lsrk	7	1	and	or	refused	2	let independent=la_subtree_hints_node_no_own_inline_basis(hints) and (value.fixed_inline.present or own) and horizontal
+store.lsrk	57	1	as_u64(p)+a[p]==a[0]	false	refused	1	if as_u64(p)+a[p]==a[0]:
+store.lsrk	57	1	as_u64(p)+a[p]==a[0]	true	refused	2	if as_u64(p)+a[p]==a[0]:
+store.lsrk	57	1	==	!=	refused	1	if as_u64(p)+a[p]==a[0]:
+store.lsrk	60	1	a[prev]!=as_u64(p)	false	refused	2	while a[prev]!=as_u64(p):
+store.lsrk	60	1	!=	==	refused	1	while a[prev]!=as_u64(p):
+store.lsrk	66	1	<	<=	refused	0	for i in 0..<count: a[dst+i]=a[src+i]
+space.lsrk	5	1	not	(removed)	refused	2	let horizontal=value.writing.mode==LA_WRITING_MODE_HORIZONTAL_TB and not value.has_fragmentainer
+space.lsrk	6	1	and	or	refused	1	let own=px and not value.ignore_own_size.x
 space.lsrk	10	1	==	!=	refused	2	if (deps.percentage.first==0 and deps.calc.first==0) or independent: basis.first=absent
-space.lsrk	10	1	==	!=	refused	2	if (deps.percentage.first==0 and deps.calc.first==0) or independent: basis.first=absent
-space.lsrk	11	1	and	or	refused	2	if deps.percentage.second==0 and deps.calc.second==0: basis.second=absent
-space.lsrk	15	1	and	or	refused	2	if own and horizontal and not value.exclusions.present and not value.fixed_inline.present and offer.first.tag==LA_AVAILABLE_DEFINITE:
-space.lsrk	15	1	not	(removed)	refused	2	if own and horizontal and not value.exclusions.present and not value.fixed_inline.present and offer.first.tag==LA_AVAILABLE_DEFINITE:
-space.lsrk	15	1	and	or	refused	2	if own and horizontal and not value.exclusions.present and not value.fixed_inline.present and offer.first.tag==LA_AVAILABLE_DEFINITE:
-space.lsrk	17	1	deps.available_block==0	false	refused	2	if deps.available_block==0: offer.second=unlimited
+space.lsrk	10	1	(deps.percentage.first==0 and deps.calc.first==0) or independent	false	refused	2	if (deps.percentage.first==0 and deps.calc.first==0) or independent: basis.first=absent
+space.lsrk	11	1	deps.percentage.second==0 and deps.calc.second==0	true	refused	1	if deps.percentage.second==0 and deps.calc.second==0: basis.second=absent
+space.lsrk	15	1	own and horizontal and not value.exclusions.present and not value.fixed_inline.present and offer.first.tag==LA_AVAILABLE_DEFINITE	true	refused	2	if own and horizontal and not value.exclusions.present and not value.fixed_inline.present and offer.first.tag==LA_AVAILABLE_DEFINITE:
+space.lsrk	17	1	deps.available_block==0	true	refused	2	if deps.available_block==0: offer.second=unlimited
+space.lsrk	19	1	and	or	refused	2	if not value.exclusions.present and not value.clearance_floor.present and deps.clearance==0:
+space.lsrk	20	1	false	true	refused	1	key.has_bfc_offset=false
+space.lsrk	28	1	v	true	refused	1	if v: return 1
 space.lsrk	74	1	v.has_fragmentainer	true	refused	2	if v.has_fragmentainer: a[31]=as_u64(v.fragmentainer.break_rules)
-space.lsrk	84	1	!=	==	refused	2	let fixed_block=LaFixed(present: a[7]!=0, raw: as_i32(a[8]), definite: a[9]!=0)
-space.lsrk	90	1	!=	==	refused	2	let clearance_floor=LaOptionalUnit(present: a[25]!=0, raw: as_i32(a[26]))
-space.lsrk	91	1	!=	==	refused	2	let exclusions=LaOptionalId(present: a[27]!=0, id: as_u32(a[28]))
-space.lsrk	103	1	<	<=	refused	1	for i in 0..<37:
-space.lsrk	104	1	left[i]!=right[i]	false	refused	2	if left[i]!=right[i]: return false
-space.lsrk	104	1	false	true	refused	2	if left[i]!=right[i]: return false
-space.lsrk	105	1	true	false	refused	2	return true
-space.lsrk	111	1	!=	==	refused	2	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
-space.lsrk	121	1	a[10]!=0 or a[12]!=0	true	refused	2	if a[10]!=0 or a[12]!=0:
-space.lsrk	124	1	rare	true	refused	2	if rare:
-space.lsrk	131	1	==	!=	refused	2	if p==22 or p==29: size=3
+space.lsrk	84	1	!=	==	refused	1	let fixed_block=LaFixed(present: a[7]!=0, raw: as_i32(a[8]), definite: a[9]!=0)
+space.lsrk	87	1	!=	==	refused	1	let ignore_own_bounds=LaAxes(x: a[16]!=0, y: a[17]!=0)
+space.lsrk	104	1	!=	==	refused	2	if left[i]!=right[i]: return false
+space.lsrk	113	1	<	<=	refused	0	for i in 14..<20: flags=flags|(a[i]<<(i-4))
+space.lsrk	118	1	a[4]!=0 or a[7]!=0	true	refused	2	if a[4]!=0 or a[7]!=0:
+space.lsrk	121	1	or	and	refused	2	if a[10]!=0 or a[12]!=0:
+space.lsrk	121	1	a[10]!=0 or a[12]!=0	true	refused	1	if a[10]!=0 or a[12]!=0:
+space.lsrk	121	1	a[10]!=0 or a[12]!=0	false	refused	1	if a[10]!=0 or a[12]!=0:
+space.lsrk	124	1	rare	false	refused	2	if rare:
+space.lsrk	131	1	or	and	refused	2	if p==22 or p==29: size=3
 space.lsrk	134	1	!=	==	refused	2	if a[p]!=0:
+space.lsrk	134	1	a[p]!=0	false	refused	2	if a[p]!=0:
 space.lsrk	159	1	<	<=	refused	1	for i in 0..<n: h=la_lists_mix(h:, word: words[i])
-space.lsrk	194	1	!=	==	refused	2	if a[194]!=0: base=as_u32(a[194])+1
-space.lsrk	194	1	a[194]!=0	true	refused	2	if a[194]!=0: base=as_u32(a[194])+1
-space.lsrk	195	1	values	true	refused	2	if values: base=base+cap
-space.lsrk	201	1	a[193]<as_u64(cap)*2	false	refused	2	if a[193]<as_u64(cap)*2: return true
-space.lsrk	204	1	!=	==	refused	2	if old!=0: source=old+1
+space.lsrk	179	1	or	and	refused	2	if p==0 or a[p+2]!=hash or a[p+5]!=as_u64(data.len): return false
+space.lsrk	179	1	p==0 or a[p+2]!=hash or a[p+5]!=as_u64(data.len)	false	refused	1	if p==0 or a[p+2]!=hash or a[p+5]!=as_u64(data.len): return false
+space.lsrk	181	1	!=	==	refused	2	if a[p+6+i]!=data[i]: return false
+space.lsrk	188	1	a[194]==0	false	refused	1	if a[194]==0: return 64
+space.lsrk	204	1	old!=0	false	refused	1	if old!=0: source=old+1
 space.lsrk	206	1	==	!=	refused	2	if t==0: return false
-space.lsrk	211	1	<	<=	refused	1	for i in 0..<cap:
-space.lsrk	224	1	!=	==	refused	2	if old!=0:
-space.lsrk	230	1	a.len<LA_INTERN_BASE	false	refused	2	if a.len<LA_INTERN_BASE: return 0
-space.lsrk	230	1	a.len<LA_INTERN_BASE	true	refused	2	if a.len<LA_INTERN_BASE: return 0
-space.lsrk	236	1	la_intern_equal(a:, p:, hash:, data:)	false	refused	2	if la_intern_equal(a:, p:, hash:, data:): return p
-space.lsrk	242	1	<	<=	SURVIVED	2	if a.len<LA_INTERN_BASE: return 0
-space.lsrk	243	1	false	true	refused	2	var p=as_u32(a[la_intern_head(a:, key: as_u64(id), values: false)])
-space.lsrk	245	1	==	!=	refused	2	if a[p]==as_u64(id): return p
-space.lsrk	250	1	p==0 or a[p+1]>=limit	true	refused	2	if p==0 or a[p+1]>=limit: return false
-space.lsrk	250	1	>=	>	refused	2	if p==0 or a[p+1]>=limit: return false
-space.lsrk	267	1	!=	==	refused	2	if status!=0: return la_lists_refuse(status)
-space.lsrk	271	1	not	(removed)	refused	2	if not la_intern_hold(edit a:, p: found, limit:): return la_lists_refuse(3)
-space.lsrk	274	1	a[2]>=0xffffffff	false	refused	2	if a[2]>=0xffffffff: return la_lists_refuse(2)
-space.lsrk	274	1	a[2]>=0xffffffff	true	refused	2	if a[2]>=0xffffffff: return la_lists_refuse(2)
-space.lsrk	282	1	true	false	refused	12	let values=la_intern_head(a:, key: hash, values: true)
-space.lsrk	308	1	p==0	false	refused	2	if p==0: return 0
-space.lsrk	308	1	p==0	true	refused	2	if p==0: return 0
-space.lsrk	316	1	==	!=	refused	2	if a[131+hot]==as_u64(p): a[131+hot]=0
-space.lsrk	331	1	true	false	refused	2	return LaOptionalId(present: true, id: as_u32(a[p]))
-space.lsrk	393	1	==	!=	refused	2	if rects.len==0: return la_lists_refuse(5)
-space.lsrk	397	1	and	or	refused	2	if i%5==4 and rects[i]>4: return la_lists_refuse(4)
-space.lsrk	398	1	rects[i]>0xffffffff	false	refused	2	if rects[i]>0xffffffff: return la_lists_refuse(4)
-space.lsrk	409	1	p==0	true	refused	2	if p==0: return LaExclusionSpace(rects: LaSpan(start: 0, count: 0))
-space.lsrk	433	1	data[i]>255	true	refused	2	if data[i]>255: return la_lists_refuse(4)
-space.lsrk	450	1	==	!=	refused	2	if p==0: return LaSpan(start: 0, count: 0)
-space.lsrk	465	1	capacity<LA_INTERN_BASE	false	refused	2	if capacity<LA_INTERN_BASE: return 1
+space.lsrk	215	1	p!=0	false	refused	2	while p!=0:
+space.lsrk	215	1	!=	==	refused	11	while p!=0:
+space.lsrk	230	1	<	<=	SURVIVED	2	if a.len<LA_INTERN_BASE: return 0
+space.lsrk	242	1	a.len<LA_INTERN_BASE	true	refused	1	if a.len<LA_INTERN_BASE: return 0
+space.lsrk	245	1	a[p]==as_u64(id)	false	refused	2	if a[p]==as_u64(id): return p
+space.lsrk	245	1	a[p]==as_u64(id)	true	refused	1	if a[p]==as_u64(id): return p
+space.lsrk	250	1	or	and	refused	2	if p==0 or a[p+1]>=limit: return false
+space.lsrk	250	1	p==0 or a[p+1]>=limit	false	refused	1	if p==0 or a[p+1]>=limit: return false
+space.lsrk	271	1	n>0x80000000	true	refused	2	if n>0x80000000: return LaSpan(start: 192, count: n)
+space.lsrk	271	1	n>0x80000000	false	refused	2	if n>0x80000000: return LaSpan(start: 192, count: n)
+space.lsrk	274	1	cap<n	false	refused	2	while cap<n:
+space.lsrk	304	1	>=	>	refused	1	if a[2]>=0xffffffff: return la_lists_refuse(2)
+space.lsrk	311	1	false	true	refused	2	let key=la_intern_head(a:, key: a[2], values: false)
+space.lsrk	330	1	a[link]!=as_u64(p)	false	refused	2	while a[link]!=as_u64(p):
+space.lsrk	338	1	p==0	true	refused	2	if p==0: return 0
+space.lsrk	393	1	==	!=	refused	1	if p==0:
+space.lsrk	428	1	!=	==	refused	2	if rects.len%5!=0: return la_lists_refuse(4)
+space.lsrk	430	1	<	<=	refused	0	for i in 0..<rects.len:
+space.lsrk	432	1	rects[i]>0xffffffff	false	refused	2	if rects[i]>0xffffffff: return la_lists_refuse(4)
+space.lsrk	432	1	>	>=	refused	1	if rects[i]>0xffffffff: return la_lists_refuse(4)
+space.lsrk	447	1	<	<=	SURVIVED	2	requires index<value.rects.count
+space.lsrk	470	1	i%8==7	false	refused	2	if i%8==7:
+space.lsrk	498	1	>	>=	refused	2	if length>0xffffffff-LA_INTERN_BASE-8: return 4
+space.lsrk	498	1	length>0xffffffff-LA_INTERN_BASE-8	true	refused	1	if length>0xffffffff-LA_INTERN_BASE-8: return 4
+space.lsrk	499	1	capacity<LA_INTERN_BASE	false	refused	2	if capacity<LA_INTERN_BASE: return 1
+lanes.lsrk	10	1	==	!=	refused	2	if count==0: return 0
 lanes.lsrk	16	1	n==0	true	refused	2	if n==0: return LaLaneItemList(directory: 0, count: 0)
-lanes.lsrk	16	1	n==0	false	refused	2	if n==0: return LaLaneItemList(directory: 0, count: 0)
-lanes.lsrk	18	1	p==0	true	refused	2	if p==0: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
-lanes.lsrk	41	1	a[p]>=0xffffffff	true	refused	2	if a[p]>=0xffffffff: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
-lanes.lsrk	54	1	a[chunk]==0	true	refused	2	if a[chunk]==0:
-lanes.lsrk	83	1	p==0	true	refused	2	if p==0: return false
-lanes.lsrk	92	1	old!=0	true	refused	2	if old!=0:
-lanes.lsrk	100	1	false	true	refused	2	if p==0: return false
-lanes.lsrk	108	1	false	true	refused	3	if index>=list.count or item.start_lane>65535 or item.span>65535: return false
-lanes.lsrk	108	1	index>=list.count or item.start_lane>65535 or item.span>65535	false	refused	2	if index>=list.count or item.start_lane>65535 or item.span>65535: return false
-lanes.lsrk	111	1	==	!=	refused	3	if v.start_lane==item.start_lane and v.span==item.span and v.stack_start==item.stack_start and v.outer_stack==item.outer_stack: return true
-lanes.lsrk	111	1	and	or	refused	2	if v.start_lane==item.start_lane and v.span==item.span and v.stack_start==item.stack_start and v.outer_stack==item.outer_stack: return true
-lanes.lsrk	113	1	false	true	refused	3	if p==0: return false
-lanes.lsrk	119	1	>=	>	refused	3	if count>=list.count: return true
-lanes.lsrk	132	1	list.directory!=0	false	refused	2	if list.directory!=0:
-lanes.lsrk	169	1	row.len<35 or row.len>0xfffffffb or row[3]>255	false	refused	3	if row.len<35 or row.len>0xfffffffb or row[3]>255: return false
-lanes.lsrk	170	1	<	<=	refused	1	for i in 28..<33:
-lanes.lsrk	173	1	i==30	false	refused	3	if i==30: stride=4
-lanes.lsrk	174	1	not la_lanes_fits(n: row.len, span:, stride:)	false	refused	2	if not la_lanes_fits(n: row.len, span:, stride:): return false
-lanes.lsrk	176	1	row[33]>0xffffffff or row[34]>0xffffffff	true	refused	2	if row[33]>0xffffffff or row[34]>0xffffffff: return false
-lanes.lsrk	180	1	!=	==	refused	2	if chunks!=0: return false
-lanes.lsrk	182	1	false	true	refused	3	if dir>=items.count or chunks>=items.count-dir: return false
-lanes.lsrk	182	1	>=	>	refused	2	if dir>=items.count or chunks>=items.count-dir: return false
-lanes.lsrk	193	1	not	(removed)	refused	2	if not la_lanes_fits(n: row.len, span: positions, stride: 1): return false
-lanes.lsrk	213	1	==	!=	refused	2	if a[p+1]==key: break
-lanes.lsrk	228	1	count<a[old]	true	refused	3	if count<a[old]: return true
-lanes.lsrk	231	1	t==0	true	refused	2	if t==0: return false
-lanes.lsrk	253	1	prev==0	true	refused	2	if prev==0: a[t+2]=as_u64(next)
-lanes.lsrk	255	1	next!=0	false	refused	3	if next!=0: a[next+3]=(as_u64(prev)<<32)|(a[next+3]&0xffffffff)
-lanes.lsrk	266	1	==	!=	refused	3	if slot==0 or a[slot+2]>=0xffffffff: return false
-lanes.lsrk	273	1	a[slot+2]==0	false	refused	2	if a[slot+2]==0:
-lanes.lsrk	279	1	a.len<3	false	refused	2	if a.len<3:
-lanes.lsrk	280	1	row.len==0	true	refused	2	if row.len==0: return 0
-lanes.lsrk	280	1	row.len==0	false	refused	3	if row.len==0: return 0
-lanes.lsrk	292	1	not	(removed)	refused	2	if not la_lanes_valid(row): return LA_LISTS_NONE
-lanes.lsrk	295	1	old!=0	false	refused	2	if old!=0:
-lanes.lsrk	322	1	p==0	false	refused	2	if p==0: return false
-lanes.lsrk	322	1	p==0	true	refused	2	if p==0: return false
-lanes.lsrk	322	1	==	!=	refused	2	if p==0: return false
-lanes.lsrk	327	1	a[table+1]==0	true	refused	3	if a[table+1]==0:
-lanes.lsrk	330	1	true	false	refused	2	return true
-lanes.lsrk	347	1	left.count!=right.count	false	refused	3	if left.count!=right.count: return false
-lanes.lsrk	353	1	x.value.stack_start!=y.value.stack_start or x.value.outer_stack!=y.value.outer_stack	false	refused	2	if x.value.stack_start!=y.value.stack_start or x.value.outer_stack!=y.value.outer_stack: return false
-lanes.lsrk	360	1	<	<=	refused	1	for i in 0..<text.len: dst[at+i]=text[i]
-lanes.lsrk	377	1	j>p	false	refused	3	while j>p:
-lanes.lsrk	392	1	!=	==	refused	3	if pretty and index!=0: at=la_lane_text(edit dst:, at:, text: b"\x0a    ")
-lanes.lsrk	392	1	pretty and index!=0	true	refused	2	if pretty and index!=0: at=la_lane_text(edit dst:, at:, text: b"\x0a    ")
-lanes.lsrk	393	1	pretty	true	refused	3	if pretty: at=la_lane_text(edit dst:, at:, text: b"],\x0a    len: ")
-lanes.lsrk	399	1	index%64==0	true	refused	2	if index%64==0:
-lanes.lsrk	409	1	pretty	true	refused	2	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                stack_start: ")
-lanes.lsrk	415	1	pretty	true	refused	3	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a            },")
-lanes.lsrk	417	1	==	!=	refused	3	if index%64==63 or index+1==list.count:
-lanes.lsrk	417	1	==	!=	refused	2	if index%64==63 or index+1==list.count:
-lanes.lsrk	417	1	index%64==63 or index+1==list.count	false	refused	2	if index%64==63 or index+1==list.count:
-lanes.lsrk	418	1	pretty	false	refused	2	if pretty: return la_lane_text(edit dst:, at:, text: b"\x0a        ],")
-child_list.lsrk	41	1	n<=LA_INLINE_LIST_CAP	true	refused	2	if n<=LA_INLINE_LIST_CAP: return 0
-child_list.lsrk	79	1	==	!=	refused	1	if next==0: return
-child_list.lsrk	112	1	>=	>	refused	1	if index>=list.count: return LaChildIterItem(ok: false, value: la_child_empty())
-child_list.lsrk	112	1	index>=list.count	true	refused	1	if index>=list.count: return LaChildIterItem(ok: false, value: la_child_empty())
-child_list.lsrk	136	1	true	false	refused	1	return true
-child_list.lsrk	139	1	list.count==0 or chunk>(list.count-1)/32	true	refused	2	if list.count==0 or chunk>(list.count-1)/32: return LaSpan(start: 0, count: 0)
-child_list.lsrk	152	1	chunk>=la_child_chunks(left.count) or chunk>=la_child_chunks(right.count)	false	refused	1	if chunk>=la_child_chunks(left.count) or chunk>=la_child_chunks(right.count): return false
-child_list.lsrk	152	1	false	true	refused	1	if chunk>=la_child_chunks(left.count) or chunk>=la_child_chunks(right.count): return false
-child_list.lsrk	156	1	and	or	refused	1	return x.fragment==y.fragment and x.offset.x==y.offset.x and x.offset.y==y.offset.y
-child_list.lsrk	162	1	<	<=	refused	0	for i in 0..<n:
-child_list.lsrk	171	1	==	!=	refused	1	if a[chunk]==0:
-child_list.lsrk	183	1	list.directory!=0	true	refused	1	if list.directory!=0:
-child_list.lsrk	192	1	==	!=	refused	1	if p==0: return 0
-child_list.lsrk	205	1	count==0	false	refused	1	if count==0: return la_child_list_default()
-child_list.lsrk	208	1	==	!=	refused	1	if dir==0: return failed
-child_list.lsrk	255	1	a[p+1]==0	false	refused	1	if a[p+1]==0: a[p+2]=arena
-child_list.lsrk	281	1	not	(removed)	refused	1	if not bind and (a[dir]==2 or a[dir+1]!=arena): return la_child_status(3)
-child_list.lsrk	283	1	list.count<=4	false	refused	1	if list.count<=4:
-child_list.lsrk	285	1	events.len-extra<list.count	true	refused	2	if events.len-extra<list.count: return la_child_status(1)
-child_list.lsrk	301	1	==	!=	refused	1	if bind and a[p+1]==0: needed=needed+a[p+3]
-child_list.lsrk	304	1	not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1))	true	refused	2	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
-child_list.lsrk	304	1	==	!=	refused	1	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
-child_list.lsrk	304	1	not	(removed)	refused	1	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
-child_list.lsrk	311	1	>	>=	refused	1	if needed>as_u64(events.len):
-child_list.lsrk	314	1	head!=0 or first<end	false	refused	2	if head!=0 or first<end:
-child_list.lsrk	314	1	!=	==	refused	1	if head!=0 or first<end:
-child_list.lsrk	319	1	bind	true	refused	1	if bind:
-child_list.lsrk	322	1	!=	==	refused	1	let foreign=a[p+1]!=0 and a[p+2]!=arena
-child_list.lsrk	330	1	or	and	refused	1	if foreign or (i>=first and i<end and a[p]>1):
-child_list.lsrk	330	1	foreign or (i>=first and i<end and a[p]>1)	true	refused	1	if foreign or (i>=first and i<end and a[p]>1):
-child_list.lsrk	337	1	not foreign	false	refused	1	if not foreign: at=la_child_edges(a:, p: copy+4, count: n, edit events:, at:, tag: 1)
-child_list.lsrk	353	1	false	true	refused	1	if a[list.directory]!=1: return false
-child_list.lsrk	355	1	true	false	refused	1	return true
-child_list.lsrk	360	1	count>list.count	true	refused	1	if count>list.count: return LaChildCopy(list: empty, status: 4, events: 0)
-child_list.lsrk	371	1	not prior.ok	false	refused	1	if not prior.ok: return la_child_status(4)
-child_list.lsrk	374	1	!=	==	refused	1	if prior.value.fragment!=item.fragment: need=2
-child_list.lsrk	374	1	prior.value.fragment!=item.fragment	true	refused	1	if prior.value.fragment!=item.fragment: need=2
-child_list.lsrk	377	1	r.status!=0	false	refused	1	if r.status!=0: return r
-child_list.lsrk	387	1	>=	>	refused	1	if dy==0 or start>=list.count: return la_child_status(0)
-child_list.lsrk	389	1	r.status!=0	false	refused	1	if r.status!=0: return r
-child_list.lsrk	402	1	n==0xffffffff	false	refused	1	if n==0xffffffff: return la_child_status(4)
-child_list.lsrk	405	1	a[dir]==0	false	refused	1	if a[dir]==0: return la_child_status(2)
-child_list.lsrk	409	1	n>32 and a[la_child_ring(a:, dir:)]!=0	true	refused	1	if n>32 and a[la_child_ring(a:, dir:)]!=0: return la_child_status(6)
-child_list.lsrk	410	1	!=	==	refused	1	if n%32!=0 and a[as_u32(a[dir+4+n/32])]!=1: return la_child_status(6)
-child_list.lsrk	415	1	dir==0	false	refused	1	if dir==0:
-child_list.lsrk	419	1	n==0 and held	false	refused	1	if n==0 and held:
-child_list.lsrk	419	1	==	!=	refused	1	if n==0 and held:
-child_list.lsrk	426	1	>=	>	refused	1	if as_u64(ci)>=a[dir+3]:
-child_list.lsrk	437	1	n==4	true	SURVIVED	1	if n==4:
-child_list.lsrk	443	1	n>=4	true	refused	1	if n>=4:
-child_list.lsrk	453	1	true	false	refused	1	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: true, edit events:)
-child_list.lsrk	465	1	list.directory!=0 and a[list.directory]!=0	true	refused	1	if list.directory!=0 and a[list.directory]!=0: return false
-child_list.lsrk	540	1	>	>=	refused	1	if n>dst.len/3: return 0
-child_list.lsrk	549	1	<	<=	refused	0	for i in 0..<n:
-child_list.lsrk	574	1	index!=0 and not pretty	false	refused	1	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")
+lanes.lsrk	18	1	p==0	false	refused	2	if p==0: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
+lanes.lsrk	41	1	>=	>	refused	2	if a[p]>=0xffffffff: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
+lanes.lsrk	44	1	<	<=	refused	0	for i in 0..<n:
+lanes.lsrk	77	1	or	and	refused	2	if item.start_lane>65535 or item.span>65535 or list.count==0xffffffff: return false
+lanes.lsrk	77	1	>	>=	refused	1	if item.start_lane>65535 or item.span>65535 or list.count==0xffffffff: return false
+lanes.lsrk	85	1	old==0 or a[old]<=as_u64(n)	true	refused	2	if old==0 or a[old]<=as_u64(n):
+lanes.lsrk	100	1	false	true	refused	1	if p==0: return false
+lanes.lsrk	108	1	>	>=	refused	1	if index>=list.count or item.start_lane>65535 or item.span>65535: return false
+lanes.lsrk	111	1	==	!=	refused	1	if v.start_lane==item.start_lane and v.span==item.span and v.stack_start==item.stack_start and v.outer_stack==item.outer_stack: return true
+lanes.lsrk	115	1	true	false	refused	2	return true
+lanes.lsrk	119	1	count>=list.count	false	refused	1	if count>=list.count: return true
+lanes.lsrk	165	1	and	or	refused	2	return span.start<=n and span.count<=(n-span.start)/stride
+lanes.lsrk	168	1	<=	<	refused	2	return n>=35 and n<=0xfffffffb
+lanes.lsrk	176	1	i==30	true	refused	1	if i==30: stride=4
+lanes.lsrk	182	1	dir==0	true	refused	2	if dir==0:
+lanes.lsrk	183	1	false	true	refused	2	if chunks!=0: return false
+lanes.lsrk	187	1	false	true	refused	2	if row[start]<as_u64(chunks): return false
+lanes.lsrk	190	1	slot==0 or slot>as_u64(items.count)	true	refused	1	if slot==0 or slot>as_u64(items.count): return false
+lanes.lsrk	190	1	false	true	refused	2	if slot==0 or slot>as_u64(items.count): return false
+lanes.lsrk	194	1	<	<=	refused	0	for j in 0..<n:
+lanes.lsrk	196	1	not	(removed)	refused	2	if not la_lanes_fits(n: row.len, span: positions, stride: 1): return false
+lanes.lsrk	196	1	not la_lanes_fits(n: row.len, span: positions, stride: 1)	true	refused	1	if not la_lanes_fits(n: row.len, span: positions, stride: 1): return false
+lanes.lsrk	211	1	table==0	true	refused	2	if table==0: return 2
+lanes.lsrk	216	1	==	!=	refused	2	if a[p+1]==key: break
+lanes.lsrk	231	1	true	false	refused	1	if count<a[old]: return true
+lanes.lsrk	231	1	count<a[old]	true	refused	1	if count<a[old]: return true
+lanes.lsrk	231	1	count<a[old]	false	refused	2	if count<a[old]: return true
+lanes.lsrk	234	1	t==0	false	refused	1	if t==0: return false
+lanes.lsrk	234	1	false	true	refused	2	if t==0: return false
+lanes.lsrk	256	1	prev==0	true	refused	1	if prev==0: a[t+2]=as_u64(next)
+lanes.lsrk	283	1	row.len==0	true	refused	1	if row.len==0: return 0
+lanes.lsrk	288	1	!=	==	refused	2	if old!=0:
+lanes.lsrk	291	1	a[table+1]==0	true	refused	2	if a[table+1]==0:
+lanes.lsrk	291	1	==	!=	refused	2	if a[table+1]==0:
+lanes.lsrk	295	1	not la_lanes_valid(row)	false	refused	2	if not la_lanes_valid(row): return LA_LISTS_NONE
+lanes.lsrk	297	1	==	!=	refused	1	if p==0: return LA_LISTS_NONE
+lanes.lsrk	298	1	old!=0	true	refused	1	if old!=0:
+lanes.lsrk	325	1	==	!=	refused	2	if p==0: return false
+lanes.lsrk	330	1	a[table+1]==0	false	refused	2	if a[table+1]==0:
+lanes.lsrk	350	1	left.count!=right.count	false	refused	2	if left.count!=right.count: return false
+lanes.lsrk	350	1	false	true	refused	2	if left.count!=right.count: return false
+lanes.lsrk	350	1	!=	==	refused	2	if left.count!=right.count: return false
+lanes.lsrk	376	1	!=	==	refused	2	while tail!=0:
+lanes.lsrk	403	1	width>used	false	refused	2	if width>used: pad=width-used
+lanes.lsrk	415	1	zero	false	refused	2	if zero: p=la_lane_pad(edit dst:, at: p, count: pad, fill: 48)
+lanes.lsrk	418	1	j>p	false	refused	2	while j>p:
+lanes.lsrk	421	1	digit<10	false	refused	2	if digit<10: dst[j]=as_u8(48+digit)
+lanes.lsrk	421	1	<	<=	refused	2	if digit<10: dst[j]=as_u8(48+digit)
+lanes.lsrk	431	1	pretty	true	refused	1	if pretty: flags=4
+lanes.lsrk	450	1	index!=0 and not pretty	false	refused	1	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")
+lanes.lsrk	450	1	and	or	refused	1	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")
+lanes.lsrk	464	1	pretty	true	refused	2	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                outer_stack: ")
+lanes.lsrk	464	1	pretty	false	refused	1	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                outer_stack: ")
+child_list.lsrk	80	1	next==0	false	refused	1	if next==0: return
+child_list.lsrk	80	1	==	!=	refused	1	if next==0: return
+child_list.lsrk	91	1	==	!=	refused	1	if expected==0: return la_child_list_default()
+child_list.lsrk	113	1	index>=list.count	false	refused	1	if index>=list.count: return LaChildIterItem(ok: false, value: la_child_empty())
+child_list.lsrk	113	1	>=	>	refused	1	if index>=list.count: return LaChildIterItem(ok: false, value: la_child_empty())
+child_list.lsrk	130	1	index>=list.count or a[list.directory]==2	false	refused	1	if index>=list.count or a[list.directory]==2: return false
+child_list.lsrk	130	1	or	and	refused	1	if index>=list.count or a[list.directory]==2: return false
+child_list.lsrk	143	1	count>32	true	refused	1	if count>32: count=32
+child_list.lsrk	161	1	false	true	refused	1	if left.count!=right.count: return false
+child_list.lsrk	163	1	<	<=	refused	0	for i in 0..<n:
+child_list.lsrk	172	1	==	!=	refused	1	if a[chunk]==0:
+child_list.lsrk	178	1	!=	==	refused	1	if list.directory!=0:
+child_list.lsrk	184	1	list.directory!=0	true	refused	1	if list.directory!=0:
+child_list.lsrk	209	1	==	!=	refused	1	if dir==0: return failed
+child_list.lsrk	222	1	chunk!=0	true	refused	2	if chunk!=0:
+child_list.lsrk	225	1	a[old]>=0xffffffff	true	refused	1	if a[old]>=0xffffffff: chunk=0
+child_list.lsrk	227	1	chunk==0	false	refused	1	if chunk==0:
+child_list.lsrk	233	1	n>1 and not prefix	true	refused	1	if n>1 and not prefix:
+child_list.lsrk	280	1	<	<=	refused	1	if events.len<extra: return la_child_status(1)
+child_list.lsrk	284	1	not bind and (a[dir]==2 or (strict and a[dir+1]!=arena))	true	refused	1	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
+child_list.lsrk	284	1	and	or	refused	1	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
+child_list.lsrk	302	1	!=	==	refused	1	let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
+child_list.lsrk	307	1	==	!=	refused	1	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	309	1	copy==0	true	refused	1	if copy==0:
+child_list.lsrk	317	1	head!=0 or first<end	true	refused	1	if head!=0 or first<end:
+child_list.lsrk	326	1	foreign or la_child_chunk_retain(edit a:, p:, arena:)	true	refused	1	if foreign or la_child_chunk_retain(edit a:, p:, arena:):
+child_list.lsrk	342	1	not foreign and la_child_chunk_release(edit a:, p:)	true	refused	1	if not foreign and la_child_chunk_release(edit a:, p:):
+child_list.lsrk	356	1	false	true	refused	1	if a[list.directory]!=1: return false
+child_list.lsrk	363	1	count>list.count	false	refused	1	if count>list.count: return LaChildCopy(list: empty, status: 4, events: 0)
+child_list.lsrk	389	1	n<=4	false	refused	1	if n<=4:
+child_list.lsrk	389	1	<=	<	refused	1	if n<=4:
+child_list.lsrk	392	1	n<=32	true	refused	1	if n<=32: index=index%32
+child_list.lsrk	393	1	>=	>	refused	1	else if input/32>=as_u64(la_child_chunks(n)):
+child_list.lsrk	402	1	r.status==0	true	refused	1	if r.status==0: r.status=failure
+child_list.lsrk	405	1	input<as_u64(n)	false	refused	1	if input<as_u64(n):
+child_list.lsrk	412	1	!=	==	refused	1	if r.status!=0: return r
+child_list.lsrk	428	1	r.status!=0	true	refused	1	if r.status!=0: return r
+child_list.lsrk	430	1	<	<=	refused	0	for i in start..<end:
+child_list.lsrk	443	1	and	or	refused	1	if strict and held and n!=0:
+child_list.lsrk	445	1	!=	==	refused	1	if a[dir]!=1 or a[dir+1]!=arena: return la_child_status(3)
+child_list.lsrk	445	1	a[dir]!=1 or a[dir+1]!=arena	true	refused	1	if a[dir]!=1 or a[dir+1]!=arena: return la_child_status(3)
+child_list.lsrk	448	1	n>32 and a[la_child_ring(a:, dir:)]!=0	false	refused	1	if n>32 and a[la_child_ring(a:, dir:)]!=0: return la_child_status(6)
+child_list.lsrk	448	1	and	or	refused	1	if n>32 and a[la_child_ring(a:, dir:)]!=0: return la_child_status(6)
+child_list.lsrk	452	1	<	<=	refused	1	if events.len<extra: return la_child_status(1)
+child_list.lsrk	463	1	chunk==0	true	refused	1	if chunk==0: return la_child_status(1)
+child_list.lsrk	484	1	n>=4	false	refused	1	if n>=4:
+child_list.lsrk	494	1	true	false	refused	1	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: true, strict: true, edit events:)
+child_list.lsrk	508	1	false	true	refused	1	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, strict: true, edit events: unused.as_mut_slice())
+child_list.lsrk	509	1	==	!=	refused	1	return r.status==0
+child_list.lsrk	528	1	list.count!=0 and a[list.directory]==1 and live	false	refused	1	if list.count!=0 and a[list.directory]==1 and live:
+child_list.lsrk	529	1	list.count>4	false	refused	1	if list.count>4: return la_child_status(5)
+child_list.lsrk	543	1	or	and	refused	1	if a[la_child_ring(a:, dir:)]!=0 or (a[dir+2]>>32)!=0:
+child_list.lsrk	549	1	cursor.count==0	true	refused	1	if cursor.count==0:
+child_list.lsrk	620	1	pretty and index!=0	true	refused	1	if pretty and index!=0: at=la_lane_text(edit dst:, at:, text: b"\x0a")
+child_list.lsrk	622	1	index!=0 and not pretty	true	refused	1	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")

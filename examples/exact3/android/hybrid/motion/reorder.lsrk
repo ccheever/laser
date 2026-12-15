@@ -1,0 +1,96 @@
+from "text.lsrk" import base_validate
+
+// Cursor points at the length. Success returns the first byte after the string.
+fn ah_reorder_end(wire: Slice[u8],p: u32) -> u32:
+	facets fuel
+	if wire.len-p<4: return 0
+	let n=wire.read_u32_le(p)
+	if n>wire.len-p-4: return 0
+	if base_validate(s: wire.tail(p+4).take(n))!=as_u64(n): return 0
+	return p+4+n
+
+// Bottom-up stable merge of six-word slots. The higher half of the loan
+// holds the temporary run. Equal indices keep their document order.
+fn ah_reorder_sort(edit rows: Slice[u32],first,n: u32) -> unit:
+	facets fuel
+	var run: u32=1
+	let tmp=first+n*6
+	while run<n:
+		var lo: u32=0
+		while lo<n:
+			var mid=lo+run
+			if mid>=n: break
+			var hi=mid+run
+			if hi>n: hi=n
+			var a=lo
+			var b=mid
+			for i in lo..<hi:
+				var chosen=a
+				if a==mid or (b<hi and rows[first+b*6+1]<rows[first+a*6+1]):
+					chosen=b
+					b+=1
+				else:
+					a+=1
+				for j in 0..<6:
+					rows[tmp+i*6+j]=rows[first+chosen*6+j]
+			for i in lo*6..<hi*6:
+				rows[first+i]=rows[tmp+i]
+			lo=hi
+		run=run*2
+
+// Loan of wire.len words suffices even during merge. The list records
+// carry node, total, seven binary32s, two spans and the slot count.
+// The handle records carry three nodes and the normalized disabled bit.
+// Return zero on refusal. A successful empty frame occupies two words.
+@export_abi
+pub fn ah_gestures_sync_reorder_bytes(wire: Slice[u8],edit rows: Slice[u32]) -> u32:
+	facets fuel
+	if wire.len<8 or rows.len<wire.len: return 0
+	let lists=wire.read_u32_le(0)
+	rows[0]=lists
+	var w: u32=1
+	var p: u32=4
+	for i in 0..<lists:
+		if wire.len-p<48: return 0
+		for j in 0..<9:
+			rows[w+j]=wire.read_u32_le(p+4*j)
+		p+=36
+		w+=9
+		for j in 0..<2:
+			let end=ah_reorder_end(wire:,p:)
+			if end==0: return 0
+			rows[w]=p+4
+			rows[w+1]=end-p-4
+			w+=2
+			p=end
+		if wire.len-p<4: return 0
+		let slots=wire.read_u32_le(p)
+		rows[w]=slots
+		p+=4
+		w+=1
+		let first=w
+		for k in 0..<slots:
+			if wire.len-p<20: return 0
+			for j in 0..<4:
+				rows[w+j]=wire.read_u32_le(p+4*j)
+			let end=ah_reorder_end(wire:,p: p+16)
+			if end==0: return 0
+			rows[w+4]=p+20
+			rows[w+5]=end-p-20
+			w+=6
+			p=end
+		ah_reorder_sort(edit rows:,first:,n: slots)
+	if wire.len-p<4: return 0
+	let handles=wire.read_u32_le(p)
+	rows[w]=handles
+	w+=1
+	p+=4
+	for i in 0..<handles:
+		if wire.len-p<13: return 0
+		for j in 0..<3:
+			rows[w+j]=wire.read_u32_le(p+4*j)
+		rows[w+3]=0
+		if wire[p+12]!=0: rows[w+3]=1
+		w+=4
+		p+=13
+	return w

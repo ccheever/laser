@@ -41,6 +41,7 @@ impl Answer {
             "cli.unexpected-argument" => 5,
             "cli.unknown-flag" => 6,
             "cli.argument-malformed" => 7,
+            "explain.unknown-id" => 8,
             id => panic!("unexpected {id}"),
         });
         let r = d.range.as_ref().unwrap();

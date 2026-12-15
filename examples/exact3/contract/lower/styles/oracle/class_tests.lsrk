@@ -317,3 +317,22 @@ fn cl_styles_test_decor_table(names, input: Slice[u8], count: u32, expected: Sli
     pos+=4
     i+=2
   return pos==expected.len
+
+fn cl_styles_test_single(input, expected: Slice[u8], cut: u32) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,16]=fixed_new()
+  let n=cl_styles_class_single(own: input.take(cut), declared: input.tail(cut), edit plan: plan.as_mut_slice())
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if plan[i]!=as_u32(expected[i]): return false
+  return true
+
+pub fn test_cl_styles_single_capacity() -> bool:
+  facets no_gc, fuel
+  let keys=b"\x01\x00\x00\x00x\x01\x00\x00\x00y"
+  var plan: FixedArray[u32,1]=fixed_new()
+  if cl_styles_class_single(own: b"", declared: keys, edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_single(own: b"x", declared: keys, edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_single(own: keys, declared: keys.take(9), edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_single(own: keys.take(5), declared: keys, edit plan: plan.as_mut_slice())!=1: return false
+  return plan[0]==1

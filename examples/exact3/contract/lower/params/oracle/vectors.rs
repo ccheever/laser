@@ -68,6 +68,15 @@ mod word {
     use super::{flags, hex};
     include!("word.rs");
     pub fn run() {
+        for s in ["", "param", "param.", "param.x", "param.x param.y param.x", "param.param.",
+                  "🚦param._-!xparam.a, .param.z", "x param.é", "'param.x' #param.y", "PARAM.a", "param.\0param."] {
+            let mut offsets = vec![];
+            for w in param_words(s) {
+                let start = (w.as_ptr() as usize - s.as_ptr() as usize) as u32;
+                offsets.extend([start, start+w.len() as u32]);
+            }
+            println!("reads\t{}\t{}",hex(s),super::words(&offsets));
+        }
         let run = |s: &str, x: u32| {
             let (g, q) = flags(x);
             let (v, q) = found(s, g, q);
@@ -134,6 +143,13 @@ mod timing {
             .map(|&(a, b)| (a.to_owned(), b.to_owned()))
             .collect();
         let data = pairs(&pairs_in);
+        for value in ["", "fast", ". duration.fast", "duration.fast", "duration.faster", "é duration.fast, easing.standard", "'duration.fast'", "duration.fast duration.fast"] {
+            let e = Expr::Str(value.into(), Span::default());
+            let result = helper_literal(&e, &tokens);
+            let yes = result.is_some();
+            let text = match result { Some(Expr::Str(out, _)) => out, None => String::new(), _ => unreachable!() };
+            println!("helper\t{}\t{data}\t{}\t{}",hex(value),yes as u32,hex(&text));
+        }
         let run = |s: &str, x: u32| {
             let (g, mut q) = flags(x);
             let (value, used) = text(s, &tokens, g, &mut q).unwrap_or_default();
@@ -290,6 +306,11 @@ mod vars {
     }
 
     pub fn run() {
+        for s in ["", "var", "var(", "var(-", "var(--", "var( --ink , x)", "var(\u{3000}--猫\u{a0})", "var(--a)b,c",
+                  "var(abc", "abcd-é", "abcé--name", "éé--x", "var(-a, y)", "var(---)", "var())"] {
+            println!("call\t{}\t{}", hex(s), hex(call_name(s)));
+        }
+
         let run = |s: &str, x: u32| {
             let tokens = Tokens {
                 parsed: x & 2 == 0,
@@ -468,7 +489,64 @@ fn words(rows: &[u32]) -> String {
 mod scaling {
     use super::{hex, pairs};
     include!("scale.rs");
+    // Rust is the oracle both for the per-column request and the final shadow.
+    // Mark the literal segments here, without teaching the oracle a second parser.
+    fn requests() {
+        for (i, (_, column)) in scale::COLUMNS.into_iter().enumerate() {
+            for value in scale::names().chain([
+                "", "calc(space.sm - radius.lg)", "xspace.md space.md-x space.md_",
+                "var(--space.md,space.xs)", "🦀 space.lg+radius.sm", "(space.xl,space.md)",
+            ]) {
+                let out = scale::substitute(value, column).unwrap();
+                let rows = [0, value.len() as u32, 0, out.len() as u32];
+                println!("plan\t{}\t{i}\t0\t{}\t{}\t\t", hex(value), super::words(&rows), hex(&out));
+            }
+            for (value, items) in [
+                ("", vec![]),
+                ("0px 0px #111", vec![]),
+                ("space.xs", vec!["space.xs"]),
+                ("0px space.md 0px space.sm", vec!["space.md", "space.sm"]),
+                ("space.sm,space.sm", vec!["space.sm", "space.sm"]),
+                ("inset space.md\tcalc(space.sm + 2px) red", vec!["space.md","calc(space.sm + 2px)"]),
+                ("🦀\u{3000}radius.sm\u{a0}space.lg, red", vec!["radius.sm","space.lg"]),
+                ("min(space.md, 4px) max(space.sm, 2px)", vec!["min(space.md, 4px)", "max(space.sm, 2px)"]),
+                ("clamp(0px, space.lg, 18px)", vec!["clamp(0px, space.lg, 18px)"]),
+                ("CaLc(space.xl) CLAMP(0px, radius.md, 50px)", vec!["CaLc(space.xl)", "CLAMP(0px, radius.md, 50px)"]),
+                ("cal(space.md) calcX(space.md) m(space.md) MINIMUM(space.xs)", vec![]),
+                ("asset(space.md) rgba(1, 2, 3, 1) spaces.md", vec![]),
+                ("calc(1px + 0px) space.md-long 0 8px", vec![]),
+                ("extra) space.xs 0", vec!["space.xs"]),
+                ("x( space.md, space.sm", vec![]),
+                ("calc(space.md * space.lg)", vec!["calc(space.md * space.lg)"]),
+                ("calc(space.md", vec!["calc(space.md"]),
+            ] {
+                let mut pos = 0;
+                let mut data = String::new();
+                let mut rows = vec![];
+                let mut replies = vec![];
+                let mut ok = true;
+                for item in items {
+                    assert!(scale::is_length_item(item) && !scale::named_in(item).is_empty());
+                    let start = pos + value[pos..].find(item).unwrap();
+                    pos = start + item.len();
+                    let expr = format!("calc({})", scale::substitute(item, column).unwrap());
+                    let at = data.len();
+                    data.push_str(&expr);
+                    rows.extend([start as u32, pos as u32, at as u32, data.len() as u32]);
+                    match scale::fold(&expr) {
+                        Some(n) => replies.push(n.to_bits()),
+                        None => ok = false,
+                    }
+                }
+                let result = scale::fold_lengths(value, |name| scale::of(name, column).map(scale::css));
+                assert_eq!(result.is_some(), ok, "{i} {value:?}");
+                println!("plan\t{}\t{i}\t{}\t{}\t{}\t{}\t{}",hex(value),if ok {1} else {2},
+                    super::words(&rows),hex(&data),super::words(&replies),hex(&result.unwrap_or_default()));
+            }
+        }
+    }
     pub fn run() {
+        requests();
         let mut cx = LowerCx {
             scale_declared: vec![],
         };
@@ -1004,6 +1082,46 @@ fn projections() {
 }
 
 fn audit_edges() {
+    use contract_syntax::params::{ParamAttr, ParamValue};
+    for value in [
+        ParamValue::Number(f64::MAX.next_down()),
+        ParamValue::Number(f64::MAX),
+        ParamValue::Number(f64::INFINITY),
+        ParamValue::Str("1.7976931348623155e308".into()),
+        ParamValue::Str("1.7976931348623157e308".into()),
+        ParamValue::Str("1.7976931348623159e308".into()),
+    ] {
+        let mut p = token("a#C", "x");
+        p.param.kind = "number".into();
+        let text = value.text();
+        p.param.attrs.push(ParamAttr { name: "step".into(), value, span: Span::default() });
+        let (errors, bad) = params::declared(std::slice::from_ref(&p));
+        assert!(bad.is_empty());
+        let mut msg = String::new();
+        let mut rows = vec![];
+        for e in errors {
+            assert_eq!(e.id, "forma-param-step");
+            msg.push_str(&e.message);
+            rows.extend([4, msg.len() as u32]);
+        }
+        println!("declared\t{}\t{}\t{}\t{}\t{}", hex(&p.full), hex(&p.param.kind),
+            pairs(&[("step", &text)]), hex(&msg), words(&rows));
+    }
+    for second in ["t", "u"] {
+        let mut ps = [token("a#C", "p0"), token("b#C", "p1")];
+        ps[0].full = "a#C.x".into();
+        ps[1].full = "b#C.y".into();
+        ps[0].token = "t".into();
+        ps[1].token = second.into();
+        let index = params::Resolver::new(&ps, &[]);
+        for q in ["a#C.x", "b#C.y"] {
+            let got = index.resolve(q).unwrap();
+            assert!(std::ptr::eq(got, params::resolve(&ps, &[], q).unwrap()));
+            let ordinal = ps.iter().position(|t| std::ptr::eq(t, got)).unwrap();
+            println!("resolve\t{}\t{}\t0\t{ordinal}\t\t{}", bindings(&ps, &[]), hex(q), index.names_a_param(q) as u32);
+        }
+    }
+
     for (full, value, name, ids) in [
         ("a#foo", "param.f00000000.foo.bar", "foo", vec![]),
         ("a#Card.r", "", "a#Card.r", vec!["a#Card"]),

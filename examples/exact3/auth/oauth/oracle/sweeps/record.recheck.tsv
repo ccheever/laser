@@ -1,3 +1,5 @@
 file	line	offset	was	became	failures
-record	113	9	ev!=5	false	0
+record	39	11	v!=5	false	0
+record	138	9	len<0	false	0
+record	151	5	root==1 and pos<9	false	1
 record	167	6	<	<=	0

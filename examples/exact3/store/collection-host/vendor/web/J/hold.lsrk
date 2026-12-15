@@ -1,0 +1,41 @@
+// A write of a value can be split across calls. A part stays whole.
+@export_abi
+pub fn sw_hold_take(length, room: u64, value: bool) -> u64:
+	if value and length>room: return room
+	return length
+
+// 0 starts a write, 1 extends it and 2 reserves the full slice
+// before extending. Only consecutive values can share a buffer.
+@export_abi
+pub fn sw_hold_join(file, prior: u32, at, start, length, size, capacity: u64, value, previous, copied: bool) -> u32:
+	if not value or not previous or copied or file!=prior: return 0
+	if at<start or at-start!=length: return 0
+	if length>524288 or size>524288-length: return 0
+	if capacity>262144 and capacity<length+size: return 2
+	return 1
+
+// Outstanding bytes, resident bytes and bytes built over all calls.
+@export_abi
+pub fn sw_hold_charge(edit s: Slice[u64], bytes, memory: u64) -> bool:
+	facets no_gc, fuel
+	if s.len!=3: return false
+	s[0]+=bytes
+	s[1]+=memory
+	s[2]+=memory
+	return true
+
+@export_abi
+pub fn sw_hold_front(edit s: Slice[u64], size, take: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=3 or take>size or take>s[0] or take>s[1]: return 0
+	s[0]-=take
+	s[1]-=take
+	if take==size: return 2
+	return 1
+
+@export_abi
+pub fn sw_hold_cover(file, prior: u32, at, start, length, size: u64, copied: bool) -> u64:
+	if copied or file!=prior or at<start: return SW_LIMIT
+	let from=at-start
+	if from>length or size>length-from: return SW_LIMIT
+	return from

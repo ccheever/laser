@@ -1,0 +1,95 @@
+pub fn test_web_resources_heading() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	if web_resource_heading_binding(prop: 1, id: 21)!=1: return false
+	if web_resource_heading_binding(prop: 1, id: 30)!=2: return false
+	if web_resource_heading_binding(prop: 0, id: 30)!=0: return false
+	if web_resource_heading_binding(prop: 1, id: 31)!=0: return false
+	if web_resource_heading_emit(state: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if web_resource_heading_emit(state: 256, edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"h2"): return false
+	if web_resource_heading_emit(state: 257, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if web_resource_heading_emit(state: 262, edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"h6"): return false
+	if web_resource_heading_emit(state: 263, edit dst: dst.as_mut_slice())!=-6: return false
+	if web_resource_heading_emit(state: 7, edit dst: dst.as_mut_slice())!=0: return false
+	if web_resource_heading_emit(state: 8, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_heading_emit(state: 512, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_heading_step(state: 7, binding: 1, kind: 0, text: b"heading", level: 0)!=263: return false
+	if web_resource_heading_step(state: 263, binding: 1, kind: 0, text: b"headings", level: 0)!=7: return false
+	if web_resource_heading_step(state: 263, binding: 2, kind: 1, text: b"", level: 1)!=257: return false
+	if web_resource_heading_step(state: 256, binding: 2, kind: 1, text: b"", level: 6)!=262: return false
+	if web_resource_heading_step(state: 1, binding: 2, kind: 1, text: b"", level: 0)!=0: return false
+	if web_resource_heading_step(state: 1, binding: 2, kind: 1, text: b"", level: 7)!=7: return false
+	if web_resource_heading_step(state: 1, binding: 2, kind: 2, text: b"", level: 0)!=-5: return false
+	if web_resource_heading_step(state: 256, binding: 1, kind: 2, text: b"", level: 0)!=512: return false
+	if web_resource_heading_step(state: 256, binding: 1, kind: 3, text: b"row", level: 0)!=256: return false
+	if web_resource_heading_step(state: 0, binding: 1, kind: 3, text: b"heading", level: 0)!=-4: return false
+	if web_resource_heading_step(state: 0, binding: 1, kind: 4, text: b"", level: 0)!=-4: return false
+	if web_resource_heading_step(state: 0, binding: 1, kind: 0, text: b"\xff", level: 0)!=-2: return false
+	if web_resource_heading_step(state: 8, binding: 1, kind: 0, text: b"", level: 0)!=-3: return false
+	if web_resource_heading_step(state: 512, binding: 1, kind: 0, text: b"", level: 0)!=-3: return false
+	return web_resource_heading_step(state: 0, binding: 0, kind: 0, text: b"", level: 0)==-3
+
+pub fn test_web_resources_outlet() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32,8]=fixed_new()
+	b[0]=52
+	b[1]=0
+	b[2]=53
+	b[3]=52
+	b[4]=52
+	b[5]=0
+	b[6]=65537
+	b[7]=0
+	if web_resource_outlet_key(b.as_slice())!=4: return false
+	b[0]=53
+	if web_resource_outlet_key(b.as_slice())!=0: return false
+	b[0]=65537
+	b[2]=51
+	if web_resource_outlet_key(b.as_slice())!=0: return false
+	if web_resource_outlet_key(b.as_slice().take(7))!=-3: return false
+	b[6]=65538
+	if web_resource_outlet_key(b.as_slice())!=-3: return false
+	let ops=b"\x00\x01"
+	if web_resource_pane_inputs(resources: 0, pane: 1, outlet: 1, operands: ops)!=0: return false
+	if web_resource_pane_inputs(resources: 1, pane: 0, outlet: 1, operands: ops)!=0: return false
+	if web_resource_pane_inputs(resources: 1, pane: 1, outlet: 0, operands: ops)!=0: return false
+	if web_resource_pane_inputs(resources: 1, pane: 1, outlet: 1, operands: ops.take(1))!=0: return false
+	return web_resource_pane_inputs(resources: 1, pane: 1, outlet: 1, operands: ops)==1
+
+pub fn test_web_resources_shell() -> bool:
+	facets no_gc, fuel
+	var idx: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var props: FixedArray[u32,1]=fixed_new()
+	idx[0]=0
+	idx[1]=5
+	idx[2]=8
+	rows[0]=1
+	rows[1]=1
+	rows[2]=1
+	rows[3]=2
+	rows[4]=0
+	rows[5]=0
+	rows[6]=1
+	rows[7]=51
+	props[0]=50
+	if web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=1: return false
+	rows[4]=1
+	if web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=0: return false
+	rows[4]=2
+	if web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=1: return false
+	rows[2]=0
+	if web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=0: return false
+	rows[2]=1
+	if web_resource_navigation_shell(handlers: 1, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=0: return false
+	props[0]=51
+	if web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=0: return false
+	props[0]=52
+	rows[7]=65536
+	if web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=0: return false
+	rows[6]=2
+	if web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())!=-3: return false
+	rows[1]=2
+	return web_resource_navigation_shell(handlers: 0, props: props.as_slice(), offsets: idx.as_slice(), rows: rows.as_slice())==-3

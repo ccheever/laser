@@ -26,7 +26,6 @@ with Path("driver.rs").open("w") as out:
         out.write(function("control.rs","fn "+name+"("))
     out.write("fn main() { matches(); branches(); arguments(); literals(); uses(); declarations(); resolve_calls(); signatures(); expectations() }\n")
 PY
-    motion=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_motion-*.rlib' -print | sort | head -1)
     rustc --edition 2024 -C panic=abort --crate-name cs_capture --crate-type rlib \
         lib/lib.rs "${deps[@]}" --extern "exact_motion=$motion" -L "$here" \
         --extern "syntax_ffi=$here/libsyntax_ffi.rlib" -o libcs_capture.rlib
@@ -48,7 +47,6 @@ PY
 (
     set -euo pipefail
     source "$src/oracle/compile.sh"
-    motion=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_motion-*.rlib' -print | sort | head -1)
     mkdir repair_probe
     cp -R "$RUST_TREE/contract/syntax/src" repair_probe/stock
     cp -R work/contract/syntax/src repair_probe/installed

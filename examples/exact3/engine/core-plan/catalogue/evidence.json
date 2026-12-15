@@ -9,14 +9,14 @@
       {
         "command": "$LASER build catalogue.lsrk --release --lean --emit-abi abi --static-lib abi/libcatalogue.a",
         "exit": 0,
-        "approved": 560,
-        "residual": 326
+        "approved": 708,
+        "residual": 386
       },
       {
         "command": "$LASER build tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "exit": 0,
-        "approved": 1131,
-        "residual": 486
+        "approved": 1548,
+        "residual": 592
       }
     ],
     "2": [
@@ -51,6 +51,10 @@
         "exit": 0
       },
       {
+        "command": "$CARGO_TARGET_DIR/cp_catalogue/matrix 11",
+        "exit": 0
+      },
+      {
         "command": "OUT_DIR=<scratch> build_script_build (oracle/flags.py)",
         "combinations": 128,
         "switches": [
@@ -65,28 +69,300 @@
         "exit": 0
       },
       {
+        "command": "rustc --edition=2021 @cargo-dependencies --extern exact_core_plan=$CARGO_TARGET_DIR/catalogue/debug/libexact_core_plan.rlib --extern exact_plan=$CARGO_TARGET_DIR/catalogue/debug/build/exact-plan/6d129a8746c0b311/out/libexact_plan-6d129a8746c0b311.rlib --extern exact_core=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core/d7e9fb9a76b949a6/out/libexact_core-d7e9fb9a76b949a6.rlib --extern exact_schema=$CARGO_TARGET_DIR/catalogue/debug/build/exact-schema/d3c1018bd8a17353/out/libexact_schema-d3c1018bd8a17353.rlib --extern exact_core_data=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-data/ae052f478fcbc91b/out/libexact_core_data-ae052f478fcbc91b.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out/libexact_core_eval-deb8ec1a6cdfa3b7.rlib --extern libm=$CARGO_TARGET_DIR/catalogue/debug/build/libm/70f672782edb237a/out/liblibm-70f672782edb237a.rlib lowerings.rs -o lowerings",
+        "exit": 0
+      },
+      {
+        "command": "./lowerings",
+        "exit": 0
+      },
+      {
         "command": "./matrix <mask> false false false (oracle/matrix.py)",
         "combinations": 128,
-        "tables": 10,
-        "ordered_rows": 140864,
-        "keys_only": [
-          "SUPPORT",
-          "LIST_SUPPORT",
-          "UNREAD"
-        ],
+        "tables": 14,
+        "ordered_rows": 183296,
+        "keys_only": [],
+        "compiled_lowerings": 152,
+        "regenerated_cache": true,
+        "exit": 0
+      },
+      {
+        "command": "./constants 0 false false false",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --cfg test @cargo-dependencies --extern exact_core_plan=$CARGO_TARGET_DIR/catalogue/debug/libexact_core_plan.rlib --extern exact_plan=$CARGO_TARGET_DIR/catalogue/debug/build/exact-plan/6d129a8746c0b311/out/libexact_plan-6d129a8746c0b311.rlib --extern exact_core=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core/d7e9fb9a76b949a6/out/libexact_core-d7e9fb9a76b949a6.rlib --extern exact_schema=$CARGO_TARGET_DIR/catalogue/debug/build/exact-schema/d3c1018bd8a17353/out/libexact_schema-d3c1018bd8a17353.rlib --extern exact_core_data=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-data/ae052f478fcbc91b/out/libexact_core_data-ae052f478fcbc91b.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out/libexact_core_eval-deb8ec1a6cdfa3b7.rlib --extern libm=$CARGO_TARGET_DIR/catalogue/debug/build/libm/70f672782edb237a/out/liblibm-70f672782edb237a.rlib adapter_harvest.rs -L abi -lstatic=catalogue -o adapter_harvest",
+        "exit": 0
+      },
+      {
+        "command": "./adapter_harvest",
+        "exit": 0
+      },
+      {
+        "command": "CP_SKIP=<binding> ./adapter_harvest",
+        "exit": 0,
+        "vectors": 5234,
+        "refused": {
+          "cp_catalogue_carried": "different output",
+          "cp_catalogue_key": 101,
+          "cp_catalogue_lookup": "different output",
+          "cp_catalogue_lower_column": "different output",
+          "cp_catalogue_lower_field": "different output",
+          "cp_catalogue_lower_property": "different output",
+          "cp_catalogue_lower_style": "different output",
+          "cp_catalogue_named": "different output",
+          "cp_catalogue_native_reader_for": "different output",
+          "cp_catalogue_qualified": 101,
+          "cp_catalogue_request": 101,
+          "cp_catalogue_surface_fields_ok": "different output",
+          "cp_catalogue_terminal_lookup": "different output",
+          "cp_catalogue_terminal_style": "different output",
+          "cp_catalogue_uikit_viewport": "different output",
+          "cp_catalogue_unread_row": "different output",
+          "cp_catalogue_unread_style": "different output",
+          "cp_catalogue_wait": "different output",
+          "cp_f64_ceil": 101,
+          "cp_f64_fract_is_zero": 101,
+          "cp_f64_round": 101,
+          "cp_features": "different output",
+          "cp_header": "different output",
+          "cp_list_row_inset": "different output",
+          "cp_lookup_for": "different output",
+          "cp_module_features": "different output",
+          "cp_name": "different output",
+          "cp_section_counts": 101,
+          "cp_sources_kind": "different output",
+          "cp_sources_new": "different output",
+          "cp_supports": "different output",
+          "cp_unread_key": "different output"
+        },
+        "seeded": 32
+      },
+      {
+        "command": "rustc --edition=2021 @cargo-dependencies --extern exact_core_plan=$CARGO_TARGET_DIR/catalogue/debug/libexact_core_plan.rlib --extern exact_plan=$CARGO_TARGET_DIR/catalogue/debug/build/exact-plan/6d129a8746c0b311/out/libexact_plan-6d129a8746c0b311.rlib --extern exact_core=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core/d7e9fb9a76b949a6/out/libexact_core-d7e9fb9a76b949a6.rlib --extern exact_schema=$CARGO_TARGET_DIR/catalogue/debug/build/exact-schema/d3c1018bd8a17353/out/libexact_schema-d3c1018bd8a17353.rlib --extern exact_core_data=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-data/ae052f478fcbc91b/out/libexact_core_data-ae052f478fcbc91b.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out/libexact_core_eval-deb8ec1a6cdfa3b7.rlib --extern libm=$CARGO_TARGET_DIR/catalogue/debug/build/libm/70f672782edb237a/out/liblibm-70f672782edb237a.rlib --extern serde_json=$CARGO_TARGET_DIR/catalogue/debug/build/serde_json/ef57e136df7ddb20/out/libserde_json-ef57e136df7ddb20.rlib ./oracle/errors.rs -o errors",
+        "exit": 0
+      },
+      {
+        "command": "./errors",
         "exit": 0
       },
       {
         "command": "$LASER test tests.lsrk",
         "exit": 0,
-        "passed": 89,
-        "tests": 89
+        "passed": 112,
+        "tests": 112
       },
       {
-        "command": "node ./oracle/wasm.js replay.wasm 89",
+        "command": "node ./oracle/wasm.js replay.wasm 112",
         "exit": 0,
-        "passed": 89,
-        "tests": 89
+        "passed": 112,
+        "tests": 112
+      },
+      {
+        "command": "kmutate generator.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/generator.lsrk.tsv",
+        "seed": 71,
+        "exit": 0,
+        "faults": [
+          {
+            "line": 110,
+            "before": "not",
+            "after": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 125,
+            "before": "cp_catalogue_eq(key: codec,word: b\"bool\")",
+            "after": "true",
+            "result": "refused"
+          },
+          {
+            "line": 250,
+            "before": "==",
+            "after": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 274,
+            "before": "!=",
+            "after": "==",
+            "result": "refused"
+          },
+          {
+            "line": 282,
+            "before": "d.len-used<end-start",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 343,
+            "before": "not cp_catalogue_label(edit m:,edit d:,g: CP_KEYBOARDS,v: 0,w: 0,name: p.tail(start).take(j-start))",
+            "after": "false",
+            "result": "refused"
+          }
+        ],
+        "seeded": 6,
+        "refused_count": 6,
+        "mutation_refused": true
+      },
+      {
+        "command": "kmutate build.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/build.lsrk.tsv",
+        "seed": 71,
+        "exit": 0,
+        "faults": [
+          {
+            "line": 12,
+            "before": "flags>=128",
+            "after": "true",
+            "result": "refused"
+          },
+          {
+            "line": 53,
+            "before": "key.len!=as_u32(CP_CATALOGUE_DESCRIPTORS[at+2])",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 62,
+            "before": "group==CP_ROLES and (flags&24)==0",
+            "after": "true",
+            "result": "refused"
+          },
+          {
+            "line": 82,
+            "before": "flags>127 or (flags&1)==0",
+            "after": "true",
+            "result": "refused"
+          },
+          {
+            "line": 87,
+            "before": ">=",
+            "after": ">",
+            "result": "refused"
+          },
+          {
+            "line": 91,
+            "before": "kind==255",
+            "after": "true",
+            "result": "refused"
+          }
+        ],
+        "seeded": 6,
+        "refused_count": 6,
+        "mutation_refused": true
+      },
+      {
+        "command": "kmutate admission.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/admission.lsrk.tsv",
+        "seed": 71,
+        "exit": 0,
+        "faults": [
+          {
+            "line": 62,
+            "before": "not",
+            "after": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 88,
+            "before": ">=",
+            "after": ">",
+            "result": "refused"
+          },
+          {
+            "line": 114,
+            "before": "not",
+            "after": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 125,
+            "before": "not",
+            "after": "(removed)",
+            "result": "refused"
+          },
+          {
+            "line": 126,
+            "before": "not cp_catalogue_rule_words(keys: CP_RULE_LISTS,values: CP_RULE_LISTS_RHS,group: CP_LIST_SUPPORT,flags:,edit m: meta,edit d: dst)",
+            "after": "true",
+            "result": "refused"
+          },
+          {
+            "line": 133,
+            "before": "false",
+            "after": "true",
+            "result": "refused"
+          }
+        ],
+        "seeded": 6,
+        "refused_count": 6,
+        "mutation_refused": true
+      },
+      {
+        "command": "kmutate diagnostics.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/diagnostics.lsrk.tsv",
+        "seed": 71,
+        "exit": 0,
+        "faults": [
+          {
+            "line": 18,
+            "before": "status==7",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 21,
+            "before": "status==10",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 23,
+            "before": "status==17",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 26,
+            "before": "status==20",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 28,
+            "before": "status==22",
+            "after": "false",
+            "result": "refused"
+          },
+          {
+            "line": 36,
+            "before": "status==30",
+            "after": "false",
+            "result": "refused"
+          }
+        ],
+        "seeded": 6,
+        "refused_count": 6,
+        "mutation_refused": true
+      },
+      {
+        "command": "kmutate rules.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/rules.lsrk.tsv",
+        "seed": 71,
+        "exit": 0,
+        "faults": [
+          {
+            "line": 21,
+            "before": "120",
+            "after": "121",
+            "result": "refused"
+          },
+          {
+            "line": 21,
+            "before": "120",
+            "after": "119",
+            "result": "refused"
+          }
+        ],
+        "seeded": 2,
+        "refused_count": 2,
+        "mutation_refused": true
       },
       {
         "command": "kmutate catalog.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/catalog.lsrk.tsv",
@@ -265,52 +541,6 @@
             "line": 19,
             "before": "15",
             "after": "14",
-            "result": "refused"
-          }
-        ],
-        "seeded": 6,
-        "refused_count": 6,
-        "mutation_refused": true
-      },
-      {
-        "command": "kmutate build.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/build.lsrk.tsv",
-        "seed": 71,
-        "exit": 0,
-        "faults": [
-          {
-            "line": 15,
-            "before": "(flags&1)!=0",
-            "after": "false",
-            "result": "refused"
-          },
-          {
-            "line": 27,
-            "before": "i==6",
-            "after": "false",
-            "result": "refused"
-          },
-          {
-            "line": 77,
-            "before": "mask==255 or (mask==4 and not metadata)",
-            "after": "true",
-            "result": "refused"
-          },
-          {
-            "line": 82,
-            "before": "flags>=128 or (flags&1)==0",
-            "after": "false",
-            "result": "refused"
-          },
-          {
-            "line": 88,
-            "before": "(flags&64)!=0 and (prop==72 or prop==266)",
-            "after": "true",
-            "result": "refused"
-          },
-          {
-            "line": 91,
-            "before": "kind==255",
-            "after": "false",
             "result": "refused"
           }
         ],
@@ -503,54 +733,17 @@
         "mutation_refused": true
       },
       {
-        "command": "kmutate generator.lsrk --jobs 2 --root . --run python3 -B oracle/mutate.py --seed 71 --max 6 --out <scratch>/generator.lsrk.tsv",
-        "seed": 71,
-        "exit": 0,
-        "faults": [
-          {
-            "line": 34,
-            "before": "tag==1 or tag==3",
-            "after": "true",
-            "result": "refused"
-          },
-          {
-            "line": 66,
-            "before": "at>=t[arr+1]",
-            "after": "false",
-            "result": "refused"
-          },
-          {
-            "line": 153,
-            "before": "not",
-            "after": "(removed)",
-            "result": "refused"
-          },
-          {
-            "line": 171,
-            "before": "!=",
-            "after": "==",
-            "result": "refused"
-          },
-          {
-            "line": 189,
-            "before": "not cp_catalogue_label(edit m:,edit d:,g: CP_SECTIONS,v: id+2,w: 0,name: b\"pool.data\")",
-            "after": "true",
-            "result": "refused"
-          },
-          {
-            "line": 265,
-            "before": "!=",
-            "after": "==",
-            "result": "refused"
-          }
-        ],
-        "seeded": 6,
-        "refused_count": 6,
-        "mutation_refused": true
+        "command": "oracle/bypass.py (audit m16, m17)",
+        "seeded": 2,
+        "refused": {
+          "m16": "test_cp_catalogue_schema_5 0 1",
+          "m17": "test_cp_catalogue_schema_5 0 70"
+        },
+        "exit": 0
       },
       {
         "command": "oracle/bypass.py ($LASER build --release --lean --target=wasm32, node oracle/wasm.js)",
-        "seeded": 44,
+        "seeded": 46,
         "refused": {
           "cp_catalogue_uikit_viewport": "test_cp_catalogue_viewport_0 0 2",
           "cp_catalogue_current": "test_cp_catalogue_boundaries 0 13",
@@ -566,10 +759,10 @@
           "cp_catalogue_count": "test_cp_catalogue_descriptor_bounds 0 4",
           "cp_catalogue_word": "test_cp_catalogue_boundaries 0 21",
           "cp_catalogue_row": "test_cp_catalogue_boundaries 0 20",
-          "cp_catalogue_native_reader_for": "test_cp_catalogue_id_0 0 40",
-          "cp_catalogue_native_reader": "test_cp_catalogue_target_0 0 2",
+          "cp_catalogue_native_reader_for": "test_cp_catalogue_compile_admission 0 2",
+          "cp_catalogue_native_reader": "test_cp_catalogue_compile_admission 0 2",
           "cp_catalogue_carried": "test_cp_catalogue_invalid_target 0 5",
-          "cp_catalogue_unread_bit": "test_cp_catalogue_unread_0 0 1",
+          "cp_catalogue_unread_bit": "test_cp_catalogue_compile_admission 0 8",
           "cp_catalogue_unread_mask": "test_cp_catalogue_masks_0 0 1",
           "cp_catalogue_unread_row": "test_cp_catalogue_id_0 0 175",
           "cp_catalogue_unread_style": "test_cp_catalogue_id_0 0 175",
@@ -595,12 +788,22 @@
           "cp_module_features": "test_cp_catalogue_descriptor_bounds 0 7",
           "cp_catalogue_wait": "test_cp_catalogue_timer_0 0 5",
           "cp_catalogue_build_step": "test_cp_catalogue_silent 0 8",
-          "cp_catalogue_generate": "test_cp_catalogue_documents 0 2"
+          "cp_catalogue_generate": "test_cp_catalogue_documents 0 2",
+          "cp_catalogue_diagnostic": "test_cp_catalogue_diagnostic_capacity 0 1",
+          "cp_catalogue_admission": "test_cp_catalogue_compile_admission 0 11"
         },
         "exit": 0
       }
     ],
     "3": [
+      {
+        "command": "rustc --edition=2021 constants.rs -L abi -lstatic=catalogue -o constants",
+        "exit": 0
+      },
+      {
+        "command": "./constants 0 false false false",
+        "exit": 0
+      },
       {
         "command": "rustc --edition=2021 constants.rs -L abi -lstatic=catalogue -o constants",
         "exit": 0
@@ -673,17 +876,37 @@
       }
     ]
   },
-  "source_sha256": "5f3e6a3bb15cbab8fa75654eeda4f19fa03fa3c7cec7ecada43897cc7cf56376",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_origin": "checkout and environment",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "snapshots": {
+    "vendor/base/006/json.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/base/006/pull.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/radix.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "source_sha256": "0a7560137b6b62566a6769ee26b9fdeaf5aa1bfd1200a8563a432bd3bea2f0c4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "platform_comparison": "fract, round, ceil (different, max bit distance) [(0, 0), (0, 0), (0, 0)]",
-  "vectors": 5367,
-  "vectors_sha256": "0de02fa3b3b471f9ba36154ae9bd498da83ae7a9e7cf2295d9fcafb8f36501a0",
+  "vectors": 5403,
+  "vectors_sha256": "e9138335f94af6af0008179140656b32ec40a856788ec87a461beaaad178a64c",
   "same_cases": true,
   "same_census": true,
-  "bypasses": 44,
-  "mutations": 60,
+  "bypasses": 46,
+  "mutations": 74,
   "failure": "Rust integration failed, see evidence.json"
 }

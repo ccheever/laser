@@ -1,0 +1,60 @@
+// A scan owns the live depth, cutoff and decision to keep a path. The
+// host lends the current entry and incumbent and holds one iterator per
+// open directory. Session and generation are initialized by the caller.
+// Ops: 44 declaration time, 45 open, 46 next, 47 is_dir, 48 entry time,
+// 49 retain candidate, 50 close. 46 returns 1 at end and 2 on a bad entry.
+// A cancellation completion has not performed the requested operation.
+@export_abi
+pub fn cli_surface_scan(edit state: Slice[u64], path, best: Slice[u8], reply: Slice[u64], edit request: Slice[u64]) -> u32:
+	if state.len<9 or request.len<9: return 2
+	var op=state[3]
+	if state[2]==0: op=44
+	else if op!=0:
+		if reply.len!=9: return 6
+		for j in 0..<3:
+			if reply[j]!=state[j]: return 6
+		let code=reply[3]
+		if code==5 or state[8]!=0:
+			state[8]=1
+			if op==50 and code!=5: state[4]-=1
+			op=50
+			if state[4]==0: op=0
+		else if op==44:
+			op=0
+			if code==0:
+				state[5]=reply[4]
+				state[6]=reply[5]
+				op=45
+		else if op==45:
+			if code==0: state[4]+=1
+			op=46
+			if state[4]==0: op=0
+		else if op==46:
+			if code==0: op=47
+			else if code==1: op=50
+		else if op==47:
+			if code==0 and reply[4]!=0: op=45
+			else if cli_surface_source(path): op=48
+			else: op=46
+		else if op==48:
+			op=46
+			if code==0 and cli_surface_newer_rust_than(path:,sec: reply[4],ns: as_u32(reply[5]),best:,prior: state[5],sub: as_u32(state[6])):
+				state[5]=reply[4]
+				state[6]=reply[5]
+				op=49
+		else if op==49:
+			state[7]=1
+			op=46
+		else:
+			state[4]-=1
+			op=46
+			if state[4]==0: op=0
+	state[3]=op
+	if op==0:
+		if state[8]!=0: return 5
+		return 0
+	if state[2]==0xffffffffffffffff: return 7
+	state[2]+=1
+	for j in 0..<5: request[j]=state[j]
+	for j in 5..<9: request[j]=0
+	return 4

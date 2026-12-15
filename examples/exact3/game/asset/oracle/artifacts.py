@@ -25,12 +25,25 @@ for line in (scratch / (mode + ".jsonl")).read_text().splitlines():
             if hashed.exists():
                 (scratch / hashed.name).symlink_to(hashed)
 
+if mode == "stock":
+    externs = ["exact_game_core", "exact_gpu_device", "exact_game_asset"]
+elif mode == "asset":
+    externs = ["exact_game_core", "exact_gpu_device", "exact_game_asset"]
+else:
+    externs = ["exact_game_core"]
+
 with (scratch / (mode + ".args")).open("w") as args:
     for path in sorted(paths):
         print("-L", "dependency=" + str(path), sep="\n", file=args)
-    for name in (["exact_game_core", "exact_game_asset"] if mode == "stock" else ["exact_game_core"]):
+    for name in externs:
         print("--extern", f"{name}={libraries[name]}", sep="\n", file=args)
 if mode == "overlay":
     with (scratch / "macro.args").open("w") as args:
         for name in ("proc_macro2", "syn", "quote"):
+            print("--extern", f"{name}={libraries[name]}", sep="\n", file=args)
+if mode == "asset":
+    with (scratch / "skip-deps.args").open("w") as args:
+        for path in sorted(paths):
+            print("-L", "dependency=" + str(path), sep="\n", file=args)
+        for name in ("exact_game_core", "exact_gpu_device"):
             print("--extern", f"{name}={libraries[name]}", sep="\n", file=args)

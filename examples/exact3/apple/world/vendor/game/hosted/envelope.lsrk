@@ -51,7 +51,7 @@ pub fn hw_load(edit w: Slice[u64], bytes: Slice[u8], total, now: u64, edit span:
 	if step==3: return 10
 	var local: u32=0
 	if step==0:
-		if bytes.len<27 or not bytes.eq_at(0, HW_MAGIC): return 12
+		if bytes.len<27 or not bytes.eq_at(0, b"EXACT3HW\x02"): return 12
 		if bytes[25]>3 or bytes[26]>1: return 12
 		w[HW_ORIGIN]=as_u64(bytes[25])
 		w[HW_FOCUS]=as_u64(bytes[26])

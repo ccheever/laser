@@ -24,3 +24,6 @@ finite-area	not gm_finite(area) or area<=tiny	area<=tiny
 import-limit	as_u64(base)+v>4294967295	as_u64(base)+v>=4294967295
 word-limit	as_u64(base)+v>613566756	as_u64(base)+v>=613566756
 later-triangle	if code!=0: return code	if true: return code
+cylinder-length	let near: f32=0.00001	let near: f32=0.0001
+cylinder-sides	s.n<3: return 14	s.n<2: return 14
+triangle-area	let tiny: f32=1.0e-10	let tiny: f32=1.0e-9
