@@ -59,3 +59,30 @@ approach pays for another pass over the whole envelope. Measure
 that cost separately from the help renderer. No language change
 is proposed. Invalid input from synthetic specs still needs an
 exact comparison of the panic messages at the Rust boundary.
+
+## Complete handler and schema calls
+
+[observed] The [second run](oracle/bench.json) includes the complete
+operation list, every selected row and seven unknown targets. The
+operations workload repeats those 60 requests twice. Input and output
+each build and drop all 52 schemas ten times. Each result is consumed
+through a black box. The same handler, schema and row comparisons run
+before each timed loop. The checks allocate large results, so the
+whole-process peak includes preflight costs. The timer excludes them.
+Each row uses 15 rounds, the same seed and the paired method above.
+
+| Workload | Rust / adapter median ns | Rust / adapter peak RSS in bytes | Paired change with 95% interval | Repeated Rust |
+|---|---:|---:|---:|---:|
+| version | 471,959 / 884,125 | 29,507,584 / 29,589,504 | +87.29% [+57.81, +90.86] | -1.35% [-7.95, +1.27] |
+| help | 2,342,708 / 5,581,500 | 29,671,424 / 29,736,960 | +137.18% [+18.33, +176.62] | -12.74% [-56.06, +4.96] |
+| input | 1,466,125 / 3,678,625 | 29,671,424 / 29,638,656 | +150.20% [+98.51, +165.61] | -0.73% [-2.95, +2.65] |
+| output | 15,126,042 / 67,111,917 | 29,704,192 / 29,638,656 | +301.38% [+236.09, +416.99] | -6.48% [-32.71, +4.08] |
+| ops | 18,969,041 / 27,713,833 | 29,458,432 / 30,441,472 | +48.09% [-7.72, +81.98] | -11.45% [-35.99, +4.55] |
+
+[inferred] Reprojecting each row and converting finished JSON to a
+Rust Value are charged to each standalone schema call. The operations
+handler reuses one grammar and one scratch allocation across rows.
+Output construction still takes multiple passes over nested objects.
+A profile of an integrated listing should separate those passes from
+allocation and conversion. Four intervals show regressions and the
+listing interval includes a regression. Retain Rust for all five.
