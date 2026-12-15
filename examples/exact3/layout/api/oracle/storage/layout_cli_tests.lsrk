@@ -1,0 +1,116 @@
+// Consumer for two fixed measured leaves and a definite 180 pt root.
+// The three small test providers cover a single column, a stretched
+// flex line and an implicit grid column. The general providers live
+// in layout/block, layout/flex and layout/grid.
+sum LaTrialProvider:
+	Block
+	Flex
+	Grid
+	Leaf
+
+fn la_trial_select(operation: u32) -> LaTrialProvider:
+	if operation==0: return LaTrialProvider.Block
+	if operation==1: return LaTrialProvider.Flex
+	if operation==2: return LaTrialProvider.Grid
+	return LaTrialProvider.Leaf
+
+fn la_trial_layout(display, base: u32, trace: Slice[u32]) -> bool:
+	facets fuel
+	var state=la_layout_new(session: 1, generation: 1, job: 1, tree: 1, arena: 1)
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var lower: FixedArray[u64, 615]=fixed_new()
+	for i in 0..<3:
+		var style=la_tree_init_box_style()
+		style.display=display
+		if i!=0:
+			style.display=LA_DISPLAY_BLOCK
+			style.leaf_sizing.tag=LA_LEAF_SIZING_REPLACED
+			style.leaf_sizing.ratio_from_host=true
+		let _=la_tree_write_box_style(edit m: lower.as_mut_slice(), at: i*205, v: style)
+		if not la_layout_node(edit nodes:, key: as_u64(i), style: i*205, display: style.display, measured: i!=0, source: i): return false
+	if not la_layout_start(edit state:, nodes:, edit stack:, root: 0, space: 0): return false
+	var offer=la_layout_offer()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var budget: FixedArray[u32, 1]=fixed_new()
+	budget[0]=100000
+	for poll in 0..<7:
+		if state.phase==2: break
+		if not la_layout_poll(edit state:, nodes:, stack:, remaining: budget[0], edit offer:): return false
+		let style=la_tree_read_box_style(m: lower.as_slice(), at: offer.node.style)
+		let stage=offer.call.frame.continuation
+		var r=la_solver_reply(3)
+		var width: i32=11520
+		var height: i32=0
+		var count: u32=0
+		var row=false
+		let provider=la_trial_select(offer.operation)
+		match provider:
+			LaTrialProvider.Block:
+				if style.display!=LA_DISPLAY_BLOCK: return false
+			LaTrialProvider.Grid:
+				if style.display!=LA_DISPLAY_GRID: return false
+			LaTrialProvider.Flex:
+				if style.display!=LA_DISPLAY_FLEX: return false
+				row=true
+			LaTrialProvider.Leaf:
+				if style.leaf_sizing.tag!=LA_LEAF_SIZING_REPLACED: return false
+				var input: FixedArray[u8, 40]=fixed_new()
+				var w: f32=13.5
+				var h: f32=6.25
+				if offer.node.source==2:
+					w=9.0
+					h=12.75
+				let _=pa_word(edit d: input.as_mut_slice(), p: 12, v: f32_to_bits(w))
+				let _=pa_word(edit d: input.as_mut_slice(), p: 16, v: f32_to_bits(h))
+				if offer.call.frame.space!=0:
+					input[0]=4
+					let _=pa_word(edit d: input.as_mut_slice(), p: 8, v: offer.call.frame.space)
+				var metrics=la_layout_measure_blank()
+				if not la_layout_measure_with(request: input.as_slice(), edit metrics:, measure: cli_layout_measure): return false
+				width=metrics.width
+				height=metrics.height
+		if offer.operation!=3:
+			if stage!=0:
+				if offer.call.child.tag!=1: return false
+				ids[(stage-1)%2]=offer.call.child.fragment
+			if stage<2:
+				r.tag=1
+				r.node=as_u64(stage+1)
+			else:
+				let a=fragments.at(ids[0])
+				let b=fragments.at(ids[1])
+				if row and a.height<b.height:
+					r.tag=1
+					r.node=1
+					r.question=as_u32(b.height)
+				else:
+					var x: i32=0
+					var y=a.height
+					height=a.height+b.height
+					if row:
+						x=a.width
+						y=0
+						height=a.height
+					if not la_layout_place(edit edges:, fragment: ids[0], x: 0, y: 0): return false
+					if not la_layout_place(edit edges:, fragment: ids[1], x:, y:): return false
+					count=2
+		if r.tag==3:
+			r.answer.tag=1
+			r.answer.proof=2
+			r.answer.fragment=la_layout_publish(edit fragments:, edges:, node: offer.node.key, width:, height:, first: 0, count:)
+		let left=budget[0]
+		if not la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply: r, continuation: stage+1, left:, edit budget: budget.as_mut_slice()): return false
+	var walk=la_layout_walk(session: 0, job: 0, root: 0)
+	if not la_layout_borrow(state:, edit walk:): return false
+	var path: Arena[LaLayoutVisit]=arena_new(0)
+	var v=la_layout_visit()
+	for i in 0..<3:
+		let at=base+i*6
+		if la_layout_next(edit walk:, session: 1, job: 1, fragments:, edges:, edit stack: path, edit visit: v)!=1: return false
+		if as_u32(v.node)!=trace[at] or as_u32(v.node>>32)!=trace[at+1]: return false
+		if f32_to_bits(v.x)!=trace[at+2] or f32_to_bits(v.y)!=trace[at+3]: return false
+		if f32_to_bits(v.width)!=trace[at+4] or f32_to_bits(v.height)!=trace[at+5]: return false
+	return la_layout_next(edit walk:, session: 1, job: 1, fragments:, edges:, edit stack: path, edit visit: v)==2

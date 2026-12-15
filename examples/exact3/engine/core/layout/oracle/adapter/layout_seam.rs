@@ -1,0 +1,901 @@
+//! Style cascade, DOM links and delegated layout seam in slot pages.
+//! `exact-core` owns no layout solver: geometry is delegated through [`LayoutDriver`].
+//! Adapter over the K port (examples/exact3/engine/core/layout/tree.lsrk): K owns each
+//! row's links in the box tree and the inheritance chains, its kind, its root space and
+//! what the solver settled for it. The rows here keep the style cascade's inputs and
+//! results, and the journal keeps each K row's state as the turn first touched it.
+pub mod driver;
+pub mod env;
+pub use env::{LayoutEnv, LayoutRegions, SegmentRect, ViewportFold};
+pub(crate) mod insets;
+pub use insets::{
+    enable as enable_insets, enable_with_env as enable_layout_env, FontCalculation, FontResolver,
+};
+pub mod eligibility;
+mod kind;
+pub use kind::{form_control_size, native_button_size, LayoutKind};
+mod points;
+use points::{points, GridLines};
+pub use points::{Collapsed, MeasurePoints, OwnedTextRun, PointFrame, TextRequest, TextRunSpan};
+mod runs;
+mod session;
+pub use driver::{
+    DriverStats, LayoutDelta, LayoutDriver, LayoutDriverFactory, LayoutFlush, LayoutInterior,
+    LayoutRefusalKey, LayoutRetirement, OwnerBlock, ScrollBounds,
+};
+pub(crate) use session::LayoutLinks;
+pub use session::SessionInputs;
+#[cfg(exact_tier2_text)]
+pub use session::ShaperAttachHook;
+pub use session::TextSource;
+
+use crate::{
+    journal::TxnJournal,
+    scene_delta::Text,
+    shared::{Handle, Pool},
+    slot::PagedColumn,
+    style_ir::*,
+    CoreFault, SlotId,
+};
+use alloc::{boxed::Box, vec::Vec};
+use core::cell::Ref;
+
+/// Maximum layout depth accepted by admission.
+pub const MAX_LAYOUT_DEPTH: u16 = 128;
+/// The grid solver's limit on the tracks of one axis (LLP 1186): a bare grid takes a
+/// row for each in-flow child.
+pub const GRID_TRACK_LIMIT: usize = 4096;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Constraints {
+    pub width: i32,
+    pub height: i32,
+}
+impl Constraints {
+    pub const fn new(width: i32, height: i32) -> Self {
+        Self { width, height }
+    }
+    /// Convert a positive host viewport to the solver's nearest 1/64 point.
+    pub fn from_points(width: f32, height: f32) -> Option<Self> {
+        fn length(points: f32) -> Option<i32> {
+            let rounded = f64::from(points) * 64. + 0.5;
+            (1. ..f64::from(i32::MAX) + 1.)
+                .contains(&rounded)
+                .then_some(rounded as i32)
+        }
+        Some(Self::new(length(width)?, length(height)?))
+    }
+    fn validate(self) -> Result<Self, CoreFault> {
+        if self.width < 0 || self.height < 0 {
+            return Err(CoreFault::OutOfBounds);
+        }
+        Ok(self)
+    }
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Rect {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Measurement {
+    pub width: i32,
+    pub height: i32,
+    pub baseline: i32,
+}
+/// Round a nonnegative point length to the signed layout grid, checking its range.
+pub fn point_units(v: f32) -> Result<i32, CoreFault> {
+    let scaled = f64::from(v) * 64. + 0.5;
+    (v >= 0. && scaled < f64::from(i32::MAX) + 1.)
+        .then_some(scaled as i32)
+        .ok_or(CoreFault::OutOfBounds)
+}
+/// The fixed layout input, and the resolved text style a point-space host measures with:
+/// its exact size, effective weight and line height.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct FontSize {
+    pub units: i32,
+    point_bits: u32,
+    pub weight: u16,
+    pub direction: Direction,
+    pub alignment: u8,
+    /// Bit 0: field, bits 1..=3: white_space (0..=4), bit 4: text_overflow (0=clip, 1=ellipsis).
+    flags: u8,
+    /// A named style's leading times the size; `None` is normal.
+    leading_bits: u32,
+    pub face: crate::style_ir::TextFace,
+}
+impl FontSize {
+    pub fn points(self) -> f32 {
+        f32::from_bits(self.point_bits)
+    }
+    pub fn leading(self) -> Option<f32> {
+        (self.leading_bits != u32::MAX).then(|| f32::from_bits(self.leading_bits))
+    }
+    pub fn field(self) -> bool {
+        self.flags & 1 != 0
+    }
+    pub fn white_space(self) -> u8 {
+        (self.flags >> 1) & 0x7
+    }
+    pub fn text_overflow(self) -> u8 {
+        (self.flags >> 4) & 0x1
+    }
+}
+const _: () = assert!(core::mem::size_of::<FontSize>() <= 24);
+
+/// The compact font and any extra rows borrowed for one measurement.
+#[derive(Clone, Copy)]
+pub struct MeasureFont<'a> {
+    pub size: FontSize,
+    pub typography: Option<&'a TypographyRows>,
+    pub runs: Option<&'a [OwnedTextRun]>,
+}
+/// Resolve a node's host text measurement inputs from its kind and computed style.
+pub use points::font_size;
+/// The host boundary of text measurement. Every method is the host's to answer; a hostless
+/// grid measurer answers through [`Grid`].
+pub trait TextMeasurer {
+    /// A text node's measurement, with its exact point receipt when the host has one.
+    fn receipt(
+        &self,
+        text: &str,
+        size: MeasureFont<'_>,
+        width: i32,
+    ) -> Result<(Measurement, Option<[f32; 3]>), CoreFault>;
+    /// A field's measurement from its one- or two-line sample.
+    fn field_receipt(
+        &self,
+        multiline: bool,
+        size: MeasureFont<'_>,
+        width: i32,
+    ) -> Result<(Measurement, Option<[f32; 3]>), CoreFault>;
+    /// A measurement without wrapping.
+    fn unwrapped(
+        &self,
+        text: &str,
+        size: MeasureFont<'_>,
+        available: i32,
+    ) -> Result<(Measurement, Option<[f32; 3]>), CoreFault>;
+    fn min_content(&self, text: &str, size: MeasureFont<'_>) -> Result<Measurement, CoreFault>;
+    /// The host answers in points, and positions follow its receipts.
+    fn point_geometry(&self) -> bool;
+}
+/// A hostless measurer on the 1/64 grid: one question, no point receipts.
+pub trait GridMeasure {
+    fn measure(
+        &self,
+        text: &str,
+        font: MeasureFont<'_>,
+        width: i32,
+    ) -> Result<Measurement, CoreFault>;
+}
+/// Field samples a measurer answers for a one- and two-line field.
+pub const FIELD_SAMPLES: [&str; 2] = [
+    "00000000000000000000",
+    "00000000000000000000\n00000000000000000000",
+];
+/// A grid measurer at the host boundary.
+pub struct Grid<M>(pub M);
+impl<M: GridMeasure> TextMeasurer for Grid<M> {
+    fn receipt(
+        &self,
+        text: &str,
+        size: MeasureFont<'_>,
+        width: i32,
+    ) -> Result<(Measurement, Option<[f32; 3]>), CoreFault> {
+        Ok((self.0.measure(text, size, width)?, None))
+    }
+    fn field_receipt(
+        &self,
+        multiline: bool,
+        size: MeasureFont<'_>,
+        width: i32,
+    ) -> Result<(Measurement, Option<[f32; 3]>), CoreFault> {
+        let sample = FIELD_SAMPLES[usize::from(multiline)];
+        Ok((self.0.measure(sample, size, width)?, None))
+    }
+    fn unwrapped(
+        &self,
+        text: &str,
+        size: MeasureFont<'_>,
+        available: i32,
+    ) -> Result<(Measurement, Option<[f32; 3]>), CoreFault> {
+        Ok((self.0.measure(text, size, available)?, None))
+    }
+    fn min_content(&self, text: &str, size: MeasureFont<'_>) -> Result<Measurement, CoreFault> {
+        self.0.measure(text, size, 0)
+    }
+    fn point_geometry(&self) -> bool {
+        false
+    }
+}
+/// `white-space` values that suppress soft wrapping, in the kernel's wire order.
+const WHITE_SPACE_NOWRAP: u8 = 2;
+const WHITE_SPACE_PRE: u8 = 4;
+/// The grid measurer hostless fixtures link as their text measurer.
+pub const MONOSPACE: Grid<Monospace> = Grid(Monospace);
+pub struct Monospace;
+impl GridMeasure for Monospace {
+    fn measure(
+        &self,
+        text: &str,
+        font: MeasureFont<'_>,
+        width: i32,
+    ) -> Result<Measurement, CoreFault> {
+        let mut grid = GridLines::new(font, width);
+        if grid.nowrap {
+            let mut collapsed = Collapsed::default();
+            collapsed.push(text);
+            grid.line(collapsed.length(), 1)?;
+        } else {
+            for each in text.split('\n') {
+                grid.line(each.chars().count(), 1)?;
+            }
+        }
+        grid.finish()
+    }
+}
+impl Monospace {
+    /// The grid's measurement from a summary of the text: each distinct length of a line
+    /// between line feeds with how many lines have it, and the text's [`Collapsed`] length.
+    /// It equals [`GridMeasure::measure`] over the text, in work bounded by the summary.
+    pub fn summarized(
+        lengths: &[(usize, usize)],
+        collapsed: usize,
+        font: MeasureFont<'_>,
+        width: i32,
+    ) -> Result<Measurement, CoreFault> {
+        let mut grid = GridLines::new(font, width);
+        if grid.nowrap {
+            grid.line(collapsed, 1)?;
+        } else {
+            for &(length, count) in lengths {
+                grid.line(length, count)?;
+            }
+        }
+        grid.finish()
+    }
+}
+fn mul(a: i32, b: i32) -> Result<i32, CoreFault> {
+    a.checked_mul(b).ok_or(CoreFault::IntegerOverflow)
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LayoutCounters {
+    pub solver_work: u64,
+    pub nodes_measured: u64,
+    pub containers_laid_out: u64,
+    pub boundary_short_circuits: u64,
+    pub rollback_records_replayed: u64,
+    pub child_visits: u64,
+    pub line_item_reads: u64,
+    pub restyle_visits: u64,
+    /// The words of the set of named boxes that a body change read to find them.
+    pub named_reads: u64,
+    /// Root-mask checks performed when skipping roots already restyled on a body change.
+    pub named_root_checks: u64,
+    pub custom_property_steps: u64,
+    /// Host text questions: receipts, unwrapped and minimum-content measurements.
+    pub host_measurements: u64,
+    /// Questions the delegated solver asked its children's solvers.
+    pub solver_questions: u64,
+    #[cfg(debug_assertions)]
+    pub measured_leaf_questions: u64,
+}
+/// A committed scroll container's inner clip and furthest offsets in pixels.
+pub struct ScrollPort {
+    pub left: f32,
+    pub top: f32,
+    pub width: f32,
+    pub height: f32,
+    pub horizontal_maximum: f64,
+    pub maximum: f64,
+    /// Resolved physical padding in top, right, bottom, left order.
+    pub padding: [f32; 4],
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LayoutOutput {
+    pub precise: Option<PointFrame>,
+    #[cfg(exact_typography)]
+    pub(crate) content_baseline: u32,
+    pub text: crate::style_ir::TextPresentation,
+    pub appearance: u8,
+    pub relative: bool,
+    pub parent: Option<SlotId>,
+    pub rect: Rect,
+    pub baseline: i32,
+    pub color: u32,
+    pub dark: u32,
+    pub font_size: i32,
+    pub direction: Direction,
+    pub display: Display,
+}
+/// What a host is given beside a node's layout where the node has it, held apart from the
+/// record so that a node with neither pays nothing (`1190/quiet-head`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Extended {
+    /// The border a host paints, resolved to the widths and colours a paint is built
+    /// from, which can differ where the layout units do not.
+    pub border: BorderPaint,
+    /// The scroll port and extent the solver settled, from which a host's clip is built;
+    /// `None` where the box is its own port.
+    pub scroll: Option<ScrollBounds>,
+    #[cfg(exact_native)]
+    pub field_insets: [i32; 4],
+    pub typography: crate::style_ir::TypographyRows,
+    pub interactive: Option<bool>,
+    /// Native decoration propagated through ancestors, kept beside the authored wire row.
+    #[cfg(exact_typography)]
+    pub decoration: u8,
+    /// Packed scroll-snap state (low nibble type, high nibble align), kept beside the wire row.
+    pub snap: u8,
+    /// Native indicator policy, independent of the scroll port and content extent.
+    pub scrollbar_width: u8,
+}
+impl Extended {
+    /// Extra fields kept beside the wire row for change detection and native projection.
+    pub(crate) fn has_extra(&self) -> bool {
+        #[cfg(exact_typography)]
+        if self.decoration != 0 {
+            return true;
+        }
+        #[cfg(exact_native)]
+        if self.field_insets != [0; 4] {
+            return true;
+        }
+        self.snap != 0
+    }
+    /// The nonempty sections, in wire order: border, scroll bounds, typography,
+    /// pointer events. The indicator width occupies bits 4–5 with no payload.
+    pub(crate) fn bits(&self) -> u8 {
+        u8::from(self.border.painted())
+            | u8::from(self.scroll.is_some()) << 1
+            | u8::from(self.typography != Default::default()) << 2
+            | u8::from(self.interactive.is_some()) << 3
+            | self.scrollbar_width << 4
+    }
+    /// The bytes that follow a record's layout for these bits.
+    pub(crate) fn wire_size(bits: u8) -> usize {
+        usize::from(bits != 0)
+            + usize::from(bits & 1) * 49
+            + usize::from(bits >> 1 & 1) * 28
+            + usize::from(bits >> 2 & 1) * 11
+            + usize::from(bits >> 3 & 1)
+    }
+}
+#[cfg(not(exact_typography))]
+const _: () = assert!(core::mem::size_of::<LayoutOutput>() <= 88);
+
+impl LayoutOutput {
+    const PINNED_BOTTOM: u8 = 1 << 6;
+
+    /// A height change moves the top edge of an absolute box with only a bottom inset.
+    #[cfg(exact_native)]
+    pub fn pinned_bottom(&self) -> bool {
+        self.appearance & Self::PINNED_BOTTOM != 0
+    }
+
+    pub(crate) fn wire_size(self) -> usize {
+        38 + usize::from(self.precise.is_some()) * 20
+            + usize::from(self.has_presentation()) * 5
+            + usize::from(self.text.start != Default::default()) * 7
+            + usize::from(cfg!(exact_typography)) * 4
+            + self.text.face.wire_size(self.text.ink_flags())
+    }
+    /// The first line's baseline in points as bits, which a host's text style is given.
+    #[cfg(exact_typography)]
+    pub fn first_line(self) -> u32 {
+        self.content_baseline
+    }
+    /// The clip a host draws a scroll container's children in and its furthest
+    /// offsets, from this record and the scroll bounds beside it.
+    pub fn scroll_port(self, extended: Option<Extended>) -> ScrollPort {
+        let s = extended.and_then(|e| e.scroll).unwrap_or(ScrollBounds {
+            left: 0,
+            top: 0,
+            width: self.rect.width,
+            height: self.rect.height,
+            overflow_width: self.rect.width,
+            overflow_height: self.rect.height,
+            overflow_bottom: self.rect.height,
+            padding: [0; 4],
+        });
+        let (horizontal_maximum, maximum) = s.travel();
+        ScrollPort {
+            left: points(s.left),
+            top: points(s.top),
+            width: points(s.width),
+            height: points(s.height),
+            horizontal_maximum,
+            maximum,
+            padding: s.padding.map(points),
+        }
+    }
+    pub(crate) fn has_presentation(self) -> bool {
+        self.text != Default::default() || self.relative || self.appearance != 0
+    }
+    #[inline]
+    pub fn sticky_top_edge(self) -> bool {
+        self.appearance & (1 << 5) != 0
+    }
+    #[inline]
+    pub fn sticky(self) -> bool {
+        self.appearance & (1 << 4) != 0
+    }
+}
+/// A product with a border-style declaration retains its painted sides.
+pub type BorderReader = fn(&ComputedStyle) -> crate::style_ir::BorderPaint;
+pub fn read_border(style: &ComputedStyle) -> crate::style_ir::BorderPaint {
+    style.border_paint()
+}
+mod cascade;
+mod k_rows;
+mod tree;
+pub(crate) use k_rows::{pack, unpack, K_STATE};
+use k_rows::{check, forward, k_rect, kw, word};
+mod inheritance;
+use inheritance::Subscribers;
+/// A computed style in an allocation of its own, asked for where the turn can be refused
+/// it: a list of the one style. The seam's pool holds the list, so a page of the pool is
+/// 64 lists and a session pays for the styles it has.
+struct Alone(Vec<ComputedStyle>);
+impl Alone {
+    fn new(style: ComputedStyle) -> Result<Self, CoreFault> {
+        let mut alone = Vec::new();
+        alone.try_reserve_exact(1)?;
+        alone.push(style);
+        Ok(Self(alone))
+    }
+}
+/// A computed style as its rows hold it: an entry of the seam's pool, which a refused
+/// allocation leaves as it was.
+#[derive(Clone)]
+pub(crate) struct Shared(Handle<Alone>);
+impl Shared {
+    fn get(&self) -> Ref<'_, ComputedStyle> {
+        Ref::map(self.0.get(), |alone| &alone.0[0])
+    }
+    #[inline]
+    fn ptr_key(&self) -> usize {
+        core::ptr::from_ref(&*self.get()) as usize
+    }
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct MountKey {
+    site: usize,
+    parent_style: usize,
+    kind: LayoutKind,
+    is_last: bool,
+}
+#[derive(Clone)]
+struct KeptStyle {
+    style: Shared,
+    memo: Option<MountKey>,
+}
+impl PartialEq for Shared {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.identical(&other.0) || *self.get() == *other.get()
+    }
+}
+impl Eq for Shared {}
+impl core::fmt::Debug for Shared {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        self.get().fmt(f)
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct LayoutRow {
+    text: Text,
+    site: StyleSite,
+    state: SelectorState,
+    /// One allocation for the boxes styled alike ([`LayoutSeam::shared`]).
+    style: Shared,
+    inline: InlineStyle,
+    subscribers: Subscribers,
+    interior: Option<LayoutInterior>,
+}
+/// A box before its first style: what a mount is given.
+pub(crate) struct Unstyled {
+    pub kind: LayoutKind,
+    pub text: Text,
+    pub site: StyleSite,
+    pub parent: Option<SlotId>,
+    pub space: Constraints,
+}
+impl LayoutRow {
+    #[inline]
+    pub(crate) fn try_copy(&self) -> Result<Self, CoreFault> {
+        Ok(Self {
+            text: self.text.clone(),
+            site: self.site.clone(),
+            state: self.state.try_copy()?,
+            style: self.style.clone(),
+            subscribers: self.subscribers.try_copy()?,
+            inline: self.inline.try_copy()?,
+            ..*self
+        })
+    }
+    fn output(&self, k: &[u64; K_STATE]) -> LayoutOutput {
+        use crate::style_ir::StyleValue::{Auto, Length};
+        let style = &*self.style.get();
+        let sticky_top = style.position == 3
+            && matches!(style.insets, [Length(0), Auto, Auto, Auto])
+            && matches!(style.margin, [Length(0), _, Length(0), _]);
+        let pinned_bottom = cfg!(exact_native)
+            && style.position == 2
+            && style.insets[0] == Auto
+            && style.insets[2] != Auto;
+        LayoutOutput {
+            precise: None,
+            #[cfg(exact_typography)]
+            content_baseline: k[kw::CONTENT] as u32,
+            text: style.text,
+            appearance: style.appearance
+                | (u8::from(style.appearance != 0 && style.written(StylePropId::APPEARANCE)) << 3)
+                | (u8::from(style.position == 3) << 4)
+                | (u8::from(sticky_top) << 5)
+                | if pinned_bottom {
+                    LayoutOutput::PINNED_BOTTOM
+                } else {
+                    0
+                },
+            relative: style.relative,
+            parent: unpack(k[kw::PARENT]),
+            rect: k_rect(k),
+            baseline: k[kw::BASELINE] as u32 as i32,
+            color: style.color,
+            dark: style.dark,
+            font_size: style.font_size,
+            direction: style.direction,
+            display: style.display,
+        }
+    }
+    fn extended(&self, kind: LayoutKind, borders: Option<BorderReader>) -> Option<Extended> {
+        let e = Extended {
+            border: borders.map_or_else(Default::default, |read| read(&self.style.get())),
+            #[cfg(exact_native)]
+            field_insets: match self.interior {
+                Some(LayoutInterior::FieldInsets(edges)) => edges,
+                _ => [0; 4],
+            },
+            scroll: match self.interior {
+                Some(LayoutInterior::Scroll(bounds)) => Some(bounds),
+                _ => None,
+            },
+            typography: self.style.get().typography(),
+            interactive: self.style.get().interactive(),
+            #[cfg(exact_typography)]
+            decoration: self.style.get().effective_decoration(),
+            snap: self.style.get().snap(),
+            scrollbar_width: if kind == LayoutKind::Scroll {
+                match self.style.get().extension(StylePropId::SCROLLBAR_WIDTH) {
+                    Some(crate::style_ir::StyleValue::Keyword(width)) => width as u8,
+                    _ => 0,
+                }
+            } else {
+                0
+            },
+        };
+        (e.bits() != 0 || e.has_extra()).then_some(e)
+    }
+}
+/// The styles the seam keeps for the next box styled alike.
+const KEPT: usize = 8;
+
+#[derive(Default)]
+pub struct LayoutSeam {
+    #[cfg(test)]
+    output_reads: core::cell::Cell<usize>,
+    #[cfg(test)]
+    recomputed: usize,
+    token_work: crate::style_ir::TokenWork,
+    /// The session's column of the kernel's text-style table, by its index.
+    column: u8,
+    pub(crate) body: BodyFont,
+    border_grid: Option<BorderGrid>,
+    /// The named styles' link and the mounted boxes whose size starts from a named style,
+    /// behind one pointer that a session whose links select no named style leaves empty.
+    /// The marked boxes are the body's dependents wherever they are mounted, since a
+    /// named style is read at the body: a body change visits these and no other box.
+    /// Each mark is journaled, so a refused turn leaves the set as the turn before left
+    /// it; a session that mounts no such box holds no word.
+    pub(crate) named: Option<Box<named::Held>>,
+    insets: Option<Box<insets::Insets>>,
+    needs_flush: bool,
+    /// The pool every row's style is an entry of, the styles of the boxes most recently
+    /// styled, and the place of the oldest of them. A turn's replacements are journaled:
+    /// a refused turn leaves the committed list. The place of the style last found is where
+    /// the next search starts: the boxes of a list are styled alike in runs, and a row's
+    /// boxes in one order.
+    pool: Pool<Alone>,
+    styles: Vec<KeptStyle>,
+    oldest: u8,
+    last: u8,
+    pub(crate) rows: PagedColumn<LayoutRow>,
+    /// The K table of rows by slot, and the log of one call's first touches.
+    k: Vec<u64>,
+    klog: Vec<u64>,
+    #[cfg(debug_assertions)]
+    counters: LayoutCounters,
+}
+impl LayoutSeam {
+    #[inline]
+    fn clear_mount_memo(&mut self) {
+        for kept in &mut self.styles {
+            kept.memo = None;
+        }
+    }
+    pub(crate) fn begin(&mut self, driver: &mut Option<Box<dyn LayoutDriver>>) {
+        #[cfg(debug_assertions)]
+        {
+            self.counters = LayoutCounters::default();
+            self.token_work.0.set(0);
+        }
+        self.clear_mount_memo();
+        self.needs_flush = false;
+        if let Some(d) = driver.as_mut() {
+            d.begin();
+        }
+    }
+    pub(crate) fn commit(&mut self, driver: &mut Option<Box<dyn LayoutDriver>>) {
+        self.clear_mount_memo();
+        self.needs_flush = false;
+        if let Some(d) = driver.as_mut() {
+            while !d.commit() {}
+        }
+    }
+    pub(crate) async fn commit_async(&mut self, driver: &mut Option<Box<dyn LayoutDriver>>) {
+        self.clear_mount_memo();
+        self.needs_flush = false;
+        if let Some(d) = driver.as_mut() {
+            while !d.commit() {
+                crate::stepped::yield_checkpoint().await;
+            }
+        }
+    }
+    pub(crate) fn rollback(&mut self, driver: &mut Option<Box<dyn LayoutDriver>>) {
+        self.clear_mount_memo();
+        self.needs_flush = false;
+        if let Some(d) = driver.as_mut() {
+            let replayed = loop {
+                if let Some(n) = d.rollback() {
+                    break n;
+                }
+            };
+            #[cfg(debug_assertions)]
+            {
+                self.counters.rollback_records_replayed += replayed;
+            }
+            #[cfg(not(debug_assertions))]
+            let _ = replayed;
+        }
+    }
+    pub(crate) async fn rollback_async(&mut self, driver: &mut Option<Box<dyn LayoutDriver>>) {
+        self.clear_mount_memo();
+        self.needs_flush = false;
+        if let Some(d) = driver.as_mut() {
+            let replayed = loop {
+                if let Some(n) = d.rollback() {
+                    break n;
+                }
+                crate::stepped::yield_checkpoint().await;
+            };
+            #[cfg(debug_assertions)]
+            {
+                self.counters.rollback_records_replayed += replayed;
+            }
+            #[cfg(not(debug_assertions))]
+            let _ = replayed;
+        }
+    }
+    pub(crate) fn rollback_row(
+        &mut self,
+        slot: u32,
+        old: Option<(u32, LayoutRow)>,
+    ) -> Result<(), CoreFault> {
+        *self.rows.rows.get_mut(slot).ok_or(CoreFault::OutOfBounds)? = old;
+        #[cfg(debug_assertions)]
+        {
+            self.counters.rollback_records_replayed += 1;
+        }
+        Ok(())
+    }
+    pub(crate) fn rollback_page(&mut self, slot: u32) -> Result<(), CoreFault> {
+        self.rows.rows.discard_page(slot)?;
+        #[cfg(debug_assertions)]
+        {
+            self.counters.rollback_records_replayed += 1;
+        }
+        Ok(())
+    }
+    pub fn counters(&self) -> LayoutCounters {
+        #[cfg(debug_assertions)]
+        {
+            LayoutCounters {
+                custom_property_steps: self.token_work.0.get(),
+                ..self.counters
+            }
+        }
+        #[cfg(not(debug_assertions))]
+        {
+            Default::default()
+        }
+    }
+    pub(crate) fn parent(&self, id: SlotId) -> Result<Option<SlotId>, CoreFault> {
+        self.row(id)?;
+        Ok(self.k_link(id, kw::PARENT))
+    }
+    pub fn output(&self, id: SlotId) -> Option<LayoutOutput> {
+        #[cfg(test)]
+        self.output_reads.set(self.output_reads.get() + 1);
+        let row = self.rows.get(id)?;
+        Some(row.output(&self.k_row(id)?))
+    }
+    pub fn extended(&self, id: SlotId) -> Option<Extended> {
+        self.extended_with(id, Some(read_border))
+    }
+    pub(super) fn extended_with(
+        &self,
+        id: SlotId,
+        borders: Option<BorderReader>,
+    ) -> Option<Extended> {
+        self.rows.get(id)?.extended(self.kind(id)?, borders)
+    }
+    pub fn style(&self, id: SlotId) -> Option<Ref<'_, ComputedStyle>> {
+        self.rows.get(id).map(|r| r.style.get())
+    }
+    /// A computed style as a row holds it: the allocation of the last box styled alike,
+    /// among the last few styled, or a new one in the place of the oldest. The rows of a
+    /// list hold one between them, and a row's record and its preimage are that much
+    /// smaller. A new one is an entry of the seam's pool and the list has its room before
+    /// its first: either refused is the turn's refusal. The journal keeps what a new one
+    /// replaced.
+    #[inline]
+    fn shared(
+        &mut self,
+        style: ComputedStyle,
+        memo: Option<MountKey>,
+        j: &mut TxnJournal,
+    ) -> Result<Shared, CoreFault> {
+        let mut at = usize::from(self.last);
+        for _ in 0..self.styles.len() {
+            if at >= self.styles.len() {
+                at = 0;
+            }
+            let held = &mut self.styles[at];
+            if *held.style.get() == style {
+                if memo.is_some() {
+                    held.memo = memo;
+                }
+                self.last = at as u8;
+                return Ok(held.style.clone());
+            }
+            at += 1;
+        }
+        j.reserve_one()?;
+        if self.styles.capacity() == 0 {
+            self.styles.try_reserve_exact(KEPT)?;
+        }
+        let shared = Shared(self.pool.put(Alone::new(style)?)?);
+        let entry = KeptStyle {
+            style: shared.clone(),
+            memo,
+        };
+        let full = self.styles.len() == KEPT;
+        let (at, replaced) = match self.styles.get_mut(usize::from(self.oldest)) {
+            Some(place) if full => {
+                let at = self.oldest;
+                self.oldest = (at + 1) % KEPT as u8;
+                (at, Some(core::mem::replace(place, entry).style))
+            }
+            _ => {
+                self.styles.extend(Some(entry));
+                ((self.styles.len() - 1) as u8, None)
+            }
+        };
+        j.record(crate::journal::Undo::Style(at, replaced));
+        self.last = at;
+        Ok(shared)
+    }
+    /// Put back what a refused turn's new style replaced among those kept.
+    pub(crate) fn rollback_style(&mut self, at: u8, replaced: Option<Shared>) {
+        match (replaced, self.styles.get_mut(usize::from(at))) {
+            (Some(old), Some(place)) => {
+                *place = KeptStyle {
+                    style: old,
+                    memo: None,
+                };
+                self.oldest = at;
+            }
+            _ => self.styles.truncate(usize::from(at)),
+        }
+        self.clear_mount_memo();
+    }
+    pub(crate) fn require_container(&self, id: SlotId) -> Result<(), CoreFault> {
+        self.row(id)?;
+        check(core_k::core_layout_container(&self.k, pack(id)).unwrap())
+    }
+    pub(crate) fn is_text_paragraph(&self, id: SlotId) -> bool {
+        matches!(
+            self.kind(id),
+            Some(LayoutKind::Text | LayoutKind::AbsentText)
+        )
+    }
+    pub(crate) fn row(&self, id: SlotId) -> Result<&LayoutRow, CoreFault> {
+        self.rows.get(id).ok_or(CoreFault::StaleSlot)
+    }
+    fn log(&mut self, id: SlotId, j: &mut TxnJournal) -> Result<(), CoreFault> {
+        j.before_layout(id, &mut self.rows)
+    }
+    fn edit(&mut self, id: SlotId, j: &mut TxnJournal) -> Result<&mut LayoutRow, CoreFault> {
+        self.log(id, j)?;
+        self.rows
+            .rows
+            .get_mut(id.slot)
+            .and_then(Option::as_mut)
+            .filter(|(g, _)| *g == id.generation)
+            .map(|(_, r)| r)
+            .ok_or(CoreFault::StaleSlot)
+    }
+    fn record_flush_stats(&mut self, stats: DriverStats) {
+        #[cfg(debug_assertions)]
+        {
+            self.counters.solver_work += stats.solver_work;
+            self.counters.nodes_measured += stats.nodes_revalidated;
+            self.counters.containers_laid_out += stats.full_roots;
+            self.counters.boundary_short_circuits += stats.short_circuits;
+            self.counters.child_visits += stats.child_questions;
+            self.counters.solver_questions += stats.child_questions;
+            self.counters.measured_leaf_questions += stats.measured_leaf_questions;
+            self.counters.host_measurements += stats.host_measurements;
+        }
+        #[cfg(not(debug_assertions))]
+        let _ = stats;
+        self.needs_flush = false;
+    }
+    pub(crate) fn flush(
+        &mut self,
+        j: &mut TxnJournal,
+        links: &mut LayoutLinks,
+    ) -> Result<(), CoreFault> {
+        if !self.needs_flush {
+            return Ok(());
+        }
+        let Some(driver) = links.driver.as_mut() else {
+            return Err(CoreFault::InvalidPlan);
+        };
+        let stats = {
+            self.k_log()?;
+            let (rows, k, klog) = (&mut self.rows, &mut self.k, &mut self.klog);
+            let mut emit = |delta: LayoutDelta| Self::apply_delta(k, klog, rows, j, delta);
+            driver.flush_sync(&links.text, &mut emit)?
+        };
+        self.record_flush_stats(stats);
+        Ok(())
+    }
+    pub(crate) async fn flush_async(
+        &mut self,
+        j: &mut TxnJournal,
+        links: &mut LayoutLinks,
+    ) -> Result<(), CoreFault> {
+        if !self.needs_flush {
+            return Ok(());
+        }
+        let Some(driver) = links.driver.as_mut() else {
+            return Err(CoreFault::InvalidPlan);
+        };
+        let stats = {
+            self.k_log()?;
+            let (rows, k, klog) = (&mut self.rows, &mut self.k, &mut self.klog);
+            let mut emit = |delta: LayoutDelta| Self::apply_delta(k, klog, rows, j, delta);
+            driver.flush(&links.text, &mut emit).await?
+        };
+        self.record_flush_stats(stats);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests;

@@ -14,11 +14,3 @@ pub(super) fn routes(
     for name in callbacks { field(&mut data, name); }
     data
 }
-pub(super) fn operations(entries: &[super::calls::Operation], commands: &str) -> Vec<u8> {
-    let mut data=vec![];
-    field(&mut data, commands);
-    for e in entries {
-        for v in [&e.key,&e.module,&e.name,&e.grants] { field(&mut data,v); }
-    }
-    data
-}

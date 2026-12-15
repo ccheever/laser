@@ -5,7 +5,7 @@ import json, hashlib
 def validate():
     shipped = Path("vendor/base/snapshot")
     upstream = Path("../../base/snapshot")
-    release = "006"
+    release = "007"
     if upstream.is_dir():
         assert max(p.name for p in upstream.iterdir() if p.is_dir() and p.name.isdigit()) == release, "refresh base"
     digests = json.loads(Path("oracle/base.json").read_text())

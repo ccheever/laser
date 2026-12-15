@@ -1,0 +1,22 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "mkdir -p $WORK/reference/target",
+    "cd $WORK/reference/web/tests/routes",
+    "RUST_TEST_THREADS=1 NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs <linked exact-web-routes-check binary>"
+  ],
+  "passed": 86,
+  "failed": 5,
+  "ignored": 21,
+  "failures": [
+    "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+    "declared_split::declared_split_byte_record",
+    "keyboard::seeded_keyboard_hostless_comparison",
+    "routes_publication_awaits_named_lowering",
+    "tabs::routes_tabs_script_cost"
+  ],
+  "exit": 101
+}

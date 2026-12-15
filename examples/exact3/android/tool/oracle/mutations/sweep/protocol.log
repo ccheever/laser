@@ -1,0 +1,5 @@
+kmutate: native_views/protocol.lsrk: 37 possible faults, trying 37; unchanged copy passed in 1 s
+kmutate: native_views/protocol.lsrk: 37 seeded, 34 refused, 0 timed out, 3 SURVIVED
+  SURVIVED native_views/protocol.lsrk:7  `<` -> `<=`   if n<0: return n
+  SURVIVED native_views/protocol.lsrk:7  `0` -> `1`   if n<0: return n
+  SURVIVED native_views/protocol.lsrk:15  `0` -> `1`   while i>0:

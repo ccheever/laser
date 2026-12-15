@@ -1,11 +1,20 @@
 file	line	column	was	became	result	follow_up
-sizing/axis.lsrk	116	11	>	>=	SURVIVED	equivalent
-sizing/axis.lsrk	239	23	>	>=	refused	empty around distribution
-sizing/flex.lsrk	34	172	false	true	refused	initial change flag
-sizing/groups.lsrk	110	13	>=	>	refused	prefix end guard
-sizing/groups.lsrk	132	7	len==1	true	SURVIVED	equivalent
-sizing/owner.lsrk	86	21	true	false	refused	owner_allocation_refusal
-sizing/spread.lsrk	44	116	false	true	refused	blank preference
-sizing/spread.lsrk	75	16	or	and	refused	preferred maxima
-sizing/spread.lsrk	150	20	and	or	refused	only adjust flexible weights
-sizing/spread.lsrk	155	71	false	true	refused	propagate dirty exhaustion
+sizing/axis.lsrk	140	6	not gd_sz_include_checked(edit s:, b: gd_sz_fraction(n: as_i64(t.base), d: w))	false	refused	summarize fraction
+sizing/axis.lsrk	306	7	s.overflow	true	refused	candidate_allocation_refusal
+sizing/flex.lsrk	14	40	<	<=	SURVIVED	equivalent
+sizing/flex.lsrk	33	16	or	and	refused	third limb loss
+sizing/flex.lsrk	34	41	<	<=	SURVIVED	equivalent
+sizing/flex.lsrk	52	108	false	true	refused	default release mode
+sizing/flex.lsrk	67	53	==	!=	refused	negation overflow
+sizing/flex.lsrk	73	17	and	or	refused	freeze subtraction guard
+sizing/flex.lsrk	91	17	and	or	refused	weight addition mode
+sizing/flex.lsrk	91	34	and	or	refused	weight addition overflow
+sizing/groups.lsrk	148	25	>	>=	SURVIVED	equivalent
+sizing/groups.lsrk	154	27	and	or	SURVIVED	equivalent
+sizing/owner.lsrk	17	21	false	true	refused	default_release_arithmetic
+sizing/spread.lsrk	66	13	<	<=	refused	growth limit group exception
+sizing/spread.lsrk	69	26	>=	>	refused	fit beyond minimum limit
+sizing/spread.lsrk	75	5	p.stage==2 or p.stage==3	true	refused	general preference
+sizing/spread.lsrk	99	39	==	!=	refused	high limb spread factor
+sizing/spread.lsrk	103	8	>	>=	SURVIVED	equivalent
+sizing/step.lsrk	24	126	and	or	refused	max-content eligibility

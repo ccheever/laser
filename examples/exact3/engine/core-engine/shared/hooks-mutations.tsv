@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/hooks.lsrk	20	1	>	>=	refused	3	requires owner.engine>0
+shared/hooks.lsrk	21	3	0	1	refused	2	return CeLifecycleTarget(owner:,drawing:0)
+shared/hooks.lsrk	24	1	>	>=	refused	3	requires owner.engine>0 and drawing.engine>0
+shared/hooks.lsrk	24	1	>	>=	refused	3	requires owner.engine>0 and drawing.engine>0
+shared/hooks.lsrk	24	1	and	or	refused	3	requires owner.engine>0 and drawing.engine>0
+shared/hooks.lsrk	24	3	0	1	refused	2	requires owner.engine>0 and drawing.engine>0
+shared/hooks.lsrk	31	1	or	and	refused	2	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	31	1	<	<=	refused	3	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	31	1	<=	<	refused	2	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	31	1	and	or	refused	3	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	31	1	<	<=	refused	3	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	31	1	==	!=	refused	2	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	31	1	and	or	refused	3	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	31	3	16	17	refused	3	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+shared/hooks.lsrk	33	3	0	1	refused	2	var wake: u32=0
+shared/hooks.lsrk	34	1	ring.count!=0	true	refused	2	if ring.count!=0:
+shared/hooks.lsrk	34	1	ring.count!=0	false	refused	2	if ring.count!=0:
+shared/hooks.lsrk	34	1	!=	==	refused	2	if ring.count!=0:
+shared/hooks.lsrk	38	1	!=	==	refused	2	if arm.selected!=0 or clock.clock!=0: selected=1
+shared/hooks.lsrk	38	1	arm.selected!=0 or clock.clock!=0	true	refused	2	if arm.selected!=0 or clock.clock!=0: selected=1
+shared/hooks.lsrk	38	1	!=	==	refused	2	if arm.selected!=0 or clock.clock!=0: selected=1
+shared/hooks.lsrk	38	1	arm.selected!=0 or clock.clock!=0	false	refused	2	if arm.selected!=0 or clock.clock!=0: selected=1
+shared/hooks.lsrk	38	1	or	and	refused	2	if arm.selected!=0 or clock.clock!=0: selected=1
+shared/hooks.lsrk	50	1	accepted	true	refused	2	if accepted: return 2
+shared/hooks.lsrk	50	1	accepted	false	refused	2	if accepted: return 2
+shared/hooks.lsrk	50	3	2	1	refused	2	if accepted: return 2
+shared/hooks.lsrk	51	3	0	1	refused	2	return 0
+shared/hooks.lsrk	56	1	<=	<	refused	2	requires prior<=2
+shared/hooks.lsrk	57	1	prior==0	false	refused	2	if prior==0: return 1
+shared/hooks.lsrk	57	1	==	!=	refused	2	if prior==0: return 1
+shared/hooks.lsrk	57	1	prior==0	true	refused	2	if prior==0: return 1
+shared/hooks.lsrk	57	3	1	2	refused	2	if prior==0: return 1
+shared/hooks.lsrk	57	3	0	1	refused	2	if prior==0: return 1
+shared/hooks.lsrk	58	1	prior==2	false	refused	2	if prior==2: return 0
+shared/hooks.lsrk	58	1	==	!=	refused	2	if prior==2: return 0
+shared/hooks.lsrk	58	1	prior==2	true	refused	2	if prior==2: return 0
+shared/hooks.lsrk	58	3	2	3	refused	2	if prior==2: return 0
+shared/hooks.lsrk	59	1	target.drawing==0	false	refused	2	if target.drawing==0: return ce_hook_after(receiver:CeResizeReceiver.Core,accepted:)
+shared/hooks.lsrk	59	1	target.drawing==0	true	refused	2	if target.drawing==0: return ce_hook_after(receiver:CeResizeReceiver.Core,accepted:)
+shared/hooks.lsrk	59	1	==	!=	refused	2	if target.drawing==0: return ce_hook_after(receiver:CeResizeReceiver.Core,accepted:)

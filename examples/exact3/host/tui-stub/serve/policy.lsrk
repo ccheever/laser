@@ -1,0 +1,111 @@
+from "text.lsrk" import TuiText, tui_text_create, tui_text_copy
+
+// Roles 0 and 1 denote an HTTP host and a WebSocket origin. Repeated
+// entries give the same membership answer. Construction stays linear.
+fn tui_policy_add(edit bytes: Arena[u8],edit rows: Arena[TuiText],role: u32,s: Slice[u8]) -> bool:
+	facets fuel
+	return tui_text_create(edit bytes:,edit rows:,role:,raw: s)!=0xffffffff
+
+fn tui_policy_local(edit bytes: Arena[u8],edit rows: Arena[TuiText],s: Slice[u8],port: u32,short: bool,limit: u32) -> bool:
+	facets fuel
+	var name: Arena[u8]=arena_new(limit)
+	let prefix=b"http://"
+	for i in 0..<prefix.len:
+		if not name.push(prefix[i]): return false
+	for i in 0..<s.len:
+		if not name.push(gr_lower(s[i])): return false
+	if short and (port==80 or port==443):
+		if not tui_policy_add(edit bytes:,edit rows:,role: 0,s: name.as_slice().tail(7)): return false
+	if not name.push(58): return false
+	var unit: u32=1
+	while unit<=port/10: unit=unit*10
+	while unit!=0:
+		if not name.push(as_u8(48+((port/unit)%10))): return false
+		unit=unit/10
+	if not tui_policy_add(edit bytes:,edit rows:,role: 0,s: name.as_slice().tail(7)): return false
+	return tui_policy_add(edit bytes:,edit rows:,role: 1,s: name.as_slice())
+
+fn tui_policy_extra(edit bytes: Arena[u8],edit rows: Arena[TuiText],s: Slice[u8],origin: bool) -> bool:
+	facets fuel
+	let tail=s.tail(gr_skip(s:,i: 0))
+	var n=gr_trim(tail)
+	if origin:
+		while n>0 and tail[n-1]==47: n-=1
+	if n==0: return true
+	var folded: Arena[u8]=arena_new(0)
+	for i in 0..<n:
+		if not folded.push(gr_lower(tail[i])): return false
+	let name=folded.as_slice()
+	if not origin: return tui_policy_add(edit bytes:,edit rows:,role: 0,s: name)
+	var cut: u32=0
+	if gr_starts(s: name,p: b"http://"): cut=7
+	if gr_starts(s: name,p: b"https://"): cut=8
+	if cut!=0:
+		let rest=name.tail(cut)
+		let host=rest.take(gr_find(s: rest,c: 47))
+		let raw=host.tail(gr_skip(s: host,i: 0))
+		let len=gr_trim(raw)
+		if len!=0:
+			if not tui_policy_add(edit bytes:,edit rows:,role: 0,s: raw.take(len)): return false
+	return tui_policy_add(edit bytes:,edit rows:,role: 1,s: name)
+
+// Input columns contain hostname, displayed bound IP, origins, hosts.
+// Return the size for an exact retry. Never publish a partial table.
+@export_abi
+pub fn tui_policy_make(port,origins: u32,allow: bool,raw: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if port>65535 or ends.len<2 or origins>ends.len-2: return 0
+	var rows: Arena[TuiText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not tui_policy_local(edit bytes:,edit rows:,s: b"127.0.0.1",port:,short: true,limit: 0): return 0
+	if not tui_policy_local(edit bytes:,edit rows:,s: b"localhost",port:,short: true,limit: 0): return 0
+	if not tui_policy_local(edit bytes:,edit rows:,s: b"[::1]",port:,short: false,limit: 0): return 0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>raw.len: return 0
+		let s=raw.take(end).tail(start)
+		if not gr_utf8(s): return 0
+		if i<2:
+			if not tui_policy_local(edit bytes:,edit rows:,s:,port:,short: i==0,limit: 0): return 0
+		else:
+			if not tui_policy_extra(edit bytes:,edit rows:,s:,origin: i<origins+2): return 0
+		start=end
+	if start!=raw.len: return 0
+	let size=1+as_u64(bytes.len)+(as_u64(rows.len)*5)
+	if size>as_u64(dst.len): return size
+	dst[0]=0
+	if allow: dst[0]=1
+	var at: u32=1
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		dst[at]=as_u8(row.role)
+		for j in 0..<4: dst[at+1+j]=as_u8(row.count>>(j*8))
+		at+=5
+		if not tui_text_copy(row:,bytes:,edit dst: dst.tail_mut(at)): return 0
+		at+=row.count
+	return size
+
+@export_abi
+pub fn tui_policy_has(table: Slice[u8],origin,present: bool,raw: Slice[u8]) -> bool:
+	facets fuel
+	if table.len==0: return false
+	if table[0]==1: return true
+	if not present: return origin
+	if not gr_utf8(raw): return false
+	let name=raw.tail(gr_skip(s: raw,i: 0))
+	var n=gr_trim(name)
+	if origin:
+		while n>0 and name[n-1]==47: n-=1
+	var at: u32=1
+	while at<table.len:
+		if table.len-at<5: return false
+		let use_origin=table[at]==1
+		var len: u32=0
+		for j in 0..<4: len=len|(as_u32(table[at+1+j])<<(j*8))
+		at+=5
+		if len>table.len-at: return false
+		if origin==use_origin and n==len:
+			if gr_ci(a: name.take(n),b: table.tail(at).take(n)): return true
+		at+=len
+	return false

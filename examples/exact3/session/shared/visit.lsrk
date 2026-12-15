@@ -1,0 +1,25 @@
+from "calls.lsrk" import SesCallSite
+
+fn ses_visit_count(n: u32) -> u32:
+	return n+1
+
+fn ses_visit_ignore(n: u32) -> u32:
+	return n
+
+// Call once for each use in the original walk, before key deduplication.
+fn ses_walk_calls(edit sites: Arena[SesCallSite], first: u32, visit: fn(u32) -> u32) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in first..<sites.len:
+		count=visit(count)
+	return count
+
+pub fn ses_calls_visit(edit sites: Arena[SesCallSite], first: u32) -> u32:
+	requires first<=sites.len
+	facets fuel
+	return ses_walk_calls(edit sites:,first:,visit: ses_visit_ignore)
+
+pub fn ses_calls_count(edit sites: Arena[SesCallSite], first: u32) -> u32:
+	requires first<=sites.len
+	facets fuel
+	return ses_walk_calls(edit sites:,first:,visit: ses_visit_count)

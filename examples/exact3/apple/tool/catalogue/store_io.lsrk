@@ -1,0 +1,71 @@
+// AtJob followed by AtRequest. Job kinds 0 lock, 1 remove tree if
+// present, 2 transfer, 3 rename. Paths one and two remain borrowed
+// for the entire operation. The host keeps acquired files in a table.
+// Op 2 opens for create + write without truncation. Op 14 locks the
+// opened handle. A successful lock transfers it to the caller. A
+// failure closes it first, retaining the lock error across close.
+// On Darwin a failed clone requests copy, except for rejected C strings.
+// The conversion error has no raw errno and carries data tag one.
+@export_abi
+pub fn at_store_io(kind: u32, mac: bool, done: Slice[u64], edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<17 or kind>3: return 1
+	if job[8]!=0: return 2
+	let pending=job[3]
+	var op: u64=0
+	var handle: u64=1
+	var argument: u64=0
+	var flags: u64=0
+	if pending==0:
+		if done.len!=0: return 3
+		if kind==0:
+			op=2
+			flags=3
+		else if kind==1:
+			op=30
+		else:
+			argument=2
+			if kind==3: op=10
+			else if mac: op=28
+			else: op=29
+	else:
+		if done.len!=8: return 3
+		for i in 0..<4:
+			if done[i]!=job[9+i]: return 3
+		if pending==2 and done[5]==0:
+			if done[6]>=4294967295: return 3
+			var opened=at_lock_new(path: 1)
+			let _=at_lock_opened(edit loan: opened, file: as_u32(done[6]))
+			op=14
+			handle=as_u64(opened.file)
+			flags=2
+		else if pending==28 and done[5]!=0 and done[6]==0:
+			op=29
+			argument=2
+		else if pending==14:
+			var loan=AtStoreLock(path: 1, file: as_u32(done[3]), held: 0)
+			if done[5]!=0:
+				job[4]=done[5]
+				op=3
+				handle=as_u64(at_lock_take(edit loan:))
+			else:
+				let _=at_lock_acquired(edit loan:)
+				job[7]=as_u64(loan.held)
+		else if pending!=3:
+			if pending!=30 or done[5]!=2: job[4]=done[5]
+		job[6]+=1
+	job[3]=op
+	job[11]=op
+	if op==0:
+		job[8]=1
+		return 0
+	job[1]+=1
+	job[2]=as_u64(kind)
+	job[9]=job[0]
+	job[10]=job[1]
+	job[12]=handle
+	job[13]=argument
+	job[14]=0
+	job[15]=0
+	job[16]=flags
+	return 0

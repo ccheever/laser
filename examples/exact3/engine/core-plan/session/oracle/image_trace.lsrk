@@ -1,0 +1,35 @@
+fn cp_image_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<10 or msg[2]>7 or msg[2]>as_u64(args.len): return 8
+	let size=as_u32(msg[2])
+	var keys: FixedArray[u64,8]=fixed_new()
+	for i in 0..<size: keys[i]=args[i]
+	let staged=args.tail(size)
+	var flags=as_u32(msg[1])
+	if cp_session_image_candidate(id: msg[0], keys: staged)<staged.len: flags=flags|8
+	let result=cp_session_image(id: msg[0], flags:, size:, edit keys: keys.as_mut_slice())
+	let count=as_u32(result>>32)
+	if count>8: return 8
+	msg[0]=result&0xffffffff
+	msg[1]=as_u64(count)
+	for i in 0..<count: msg[2+i]=keys[i]
+	return 0
+
+pub fn test_cp_image_subscription() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,3]=fixed_new()
+	if cp_session_image_candidate(id: 1, keys: keys.as_slice().take(0))!=0: return false
+	if cp_session_image(id: 7, flags: 32, size: 0, edit keys: keys.as_mut_slice())!=0x100000005: return false
+	if cp_session_image(id: 6, flags: 32, size: 1, edit keys: keys.as_mut_slice())!=0x200000005: return false
+	if cp_session_image(id: 9, flags: 32, size: 2, edit keys: keys.as_mut_slice())!=0x300000005: return false
+	if cp_session_image(id: 7, flags: 32, size: 3, edit keys: keys.as_mut_slice())!=0x300000005: return false
+	if cp_session_image(id: 8, flags: 32, size: 3, edit keys: keys.as_mut_slice())!=0x300000000: return false
+	if cp_session_image(id: 7, flags: 33, size: 3, edit keys: keys.as_mut_slice())!=0xffffffff: return false
+	if cp_session_image(id: 7, flags: 31, size: 4, edit keys: keys.as_mut_slice())!=0xffffffff: return false
+	if cp_session_image(id: 7, flags: 31, size: 3, edit keys: keys.as_mut_slice())!=0x300000001: return false
+	if cp_session_image_candidate(id: 6, keys: keys.as_slice())!=0: return false
+	if cp_session_image_candidate(id: 7, keys: keys.as_slice())!=1: return false
+	if cp_session_image_candidate(id: 9, keys: keys.as_slice())!=2: return false
+	if cp_session_image_candidate(id: 10, keys: keys.as_slice())!=3: return false
+	if cp_session_image_candidate(id: 8, keys: keys.as_slice())!=3: return false
+	return keys[0]==6 and keys[1]==7 and keys[2]==9

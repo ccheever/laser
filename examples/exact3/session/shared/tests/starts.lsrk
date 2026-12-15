@@ -1,0 +1,14 @@
+pub fn test_ses_starts() -> bool:
+	var c=SesCarrying(kind: 0,operation: 0,app: 1,state: 3,result: 7)
+	var no=ses_launch_new(c:)
+	if ses_launch_start(edit launch: no,epoch: 1)!=0: return false
+	c.state=2
+	var launch=ses_launch_new(c:)
+	if launch.factory!=7 or ses_launch_start(edit launch:,epoch: 0)!=0: return false
+	if ses_launch_start(edit launch:,epoch: 1)!=1 or launch.epoch!=1: return false
+	if ses_launch_start(edit launch:,epoch: 2)!=0 or ses_launch_finish(edit launch:,epoch: 2): return false
+	if not ses_launch_finish(edit launch:,epoch: 1) or ses_launch_finish(edit launch:,epoch: 1): return false
+	if ses_launch_start(edit launch:,epoch: 1)!=0 or ses_launch_start(edit launch:,epoch: 2)!=1: return false
+	c.kind=1
+	var factory=ses_launch_new(c:)
+	return ses_launch_start(edit launch: factory,epoch: 3)==2 and factory.pending==1

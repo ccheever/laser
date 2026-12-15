@@ -5,20 +5,10 @@ fn validate_plan_list_bytes(bytes: &[u8]) -> Result<(), RuntimeFault> {
         });
     }
     let code = crate::k::ibx_list(bytes).expect("K list trap");
-    let n = code >> 32;
-    let detail = match code & 0xffff_ffff {
-        0 => return Ok(()),
-        1 => "truncated plan argument bytes".into(),
-        2 => "arguments are not one plan list value".into(),
-        3 => "non-finite number argument".into(),
-        4 => format!("unknown argument value tag {n}"),
-        5 => format!("argument collection count {n} exceeds remaining bytes"),
-        6 => "invalid UTF-8 string argument".into(),
-        7 => "argument nests deeper than 64".into(),
-        8 => format!("trailing {n} bytes in argument list"),
-        _ => unreachable!(),
-    };
-    Err(RuntimeFault::BadArguments { detail })
+    if code == 0 {
+        return Ok(());
+    }
+    Err(ibx_bad_argument(code as u32, code >> 32))
 }
 
 fn charge(&mut self, vm: &mut Vm, units: u64) -> Result<(), ReplyDecodeErr> {
@@ -127,7 +117,7 @@ fn decode_plan_bytes_args_to_vm() {
             6 => {
                 return Err(RuntimeFault::BadArguments {
                     detail: format!("expected {arity} arguments, got {count}"),
-                })
+                });
             }
             _ => unreachable!(),
         }

@@ -1,0 +1,214 @@
+// Header holds number of work tickets and allocated key bytes. Each
+// six-word row holds offset, handle length, host length, state, time,
+// and an independent permutation slot for lexical enumeration.
+fn ses_jobs_at(id: u32) -> u32:
+	return 2+(id-1)*6
+
+fn ses_jobs_count(rows: Slice[u64]) -> u32:
+	if rows.len<2: return 0
+	return as_u32(rows[0])
+
+fn ses_jobs_handle(rows: Slice[u64], data: Slice[u8], id: u32, key: Slice[u8]) -> i32:
+	let at=ses_jobs_at(id)
+	let pos=as_u32(rows[at])
+	let length=as_u32(rows[at+1])
+	return base_compare(a: data.tail(pos).take(length), b: key)
+
+// The low half is the lower bound. The high half is a ticket on a hit.
+fn ses_jobs_find(rows: Slice[u64], data, key: Slice[u8]) -> u64:
+	facets fuel
+	var low: u32=0
+	var high=ses_jobs_count(rows)
+	while low<high:
+		let mid=low+(high-low)/2
+		let id=as_u32(rows[7+6*mid])
+		let order=ses_jobs_handle(rows:, data:, id:, key:)
+		if order==0: return (as_u64(id)<<32)|as_u64(mid)
+		if order<0: low=mid+1
+		else: high=mid
+	return as_u64(low)
+
+// Unix Path::components accepts one normal component followed by
+// redundant separators or dot components, including a final slash.
+@export_abi
+pub fn ses_handle_valid(host: Slice[u8]) -> bool:
+	facets fuel
+	var size: u32=0
+	while size<host.len and host[size]!=47: size+=1
+	if size==0 or (size==1 and host[0]==46): return false
+	if size==2 and host.eq_at(0,b".."): return false
+	var i=size
+	while i<host.len:
+		if host[i]!=47: return false
+		i+=1
+		if i<host.len and host[i]==46: i+=1
+	return true
+
+@export_abi
+pub fn ses_handle_key(rows: Slice[u64], session: Slice[u8], verify: bool, edit dst: Slice[u8]) -> i64:
+	if session.len>dst.len: return -1
+	let n=ses_jobs_copy(edit dst:, pos: 0, part: session)
+	var pos=n
+	if verify:
+		if dst.len-n<8: return -1
+		pos=ses_jobs_copy(edit dst:, pos: n, part: b"/verify-")
+	else:
+		if dst.len-n<6: return -1
+		pos=ses_jobs_copy(edit dst:, pos: n, part: b"/open-")
+	let wrote=base_digits(bits: as_u64(ses_jobs_count(rows))+1, is_signed: false, edit dst: dst.tail_mut(pos))
+	if wrote<0: return -1
+	return as_i64(pos)+wrote
+
+@export_abi
+pub fn ses_handle_start(edit rows: Slice[u64], edit data: Slice[u8], key, host: Slice[u8]) -> i64:
+	facets fuel
+	let n=ses_jobs_count(rows)
+	let hit=ses_jobs_find(rows:, data:, key:)
+	if (hit>>32)!=0: return -2
+	if rows.len<2 or n>=(rows.len-2)/6: return -1
+	let end=rows[1]+as_u64(key.len)+as_u64(host.len)
+	if end>4294967295: return -2
+	if end>as_u64(data.len): return -1
+	let pos=as_u32(rows[1])
+	let split=ses_jobs_copy(edit dst: data, pos:, part: key)
+	let _=ses_jobs_copy(edit dst: data, pos: split, part: host)
+	let id=n+1
+	let at=ses_jobs_at(id)
+	rows[at]=as_u64(pos)
+	rows[at+1]=as_u64(key.len)
+	rows[at+2]=as_u64(host.len)
+	rows[at+3]=0
+	rows[at+4]=0
+	var i=n
+	while i>as_u32(hit):
+		rows[7+6*i]=rows[7+6*(i-1)]
+		i-=1
+	rows[7+6*i]=as_u64(id)
+	rows[0]=as_u64(id)
+	rows[1]=end
+	return as_i64(id)
+
+@export_abi
+pub fn ses_handle_info(rows: Slice[u64], ordinal: u32) -> u64:
+	if ordinal>=ses_jobs_count(rows): return 0
+	let ticket=rows[7+6*ordinal]
+	return (rows[ses_jobs_at(as_u32(ticket))+3]<<32)|ticket
+
+@export_abi
+pub fn ses_handle_blocked(rows: Slice[u64], data, host: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<ses_jobs_count(rows):
+		let id=as_u32(rows[7+6*i])
+		let at=ses_jobs_at(id)
+		if rows[at+3]==0 and rows[at+2]==as_u64(host.len):
+			if data.eq_at(as_u32(rows[at]+rows[at+1]),host): return id
+	return 0
+
+@export_abi
+pub fn ses_handle_finish(edit rows: Slice[u64], data, key: Slice[u8], accepted: bool, at: u64) -> u64:
+	let id=as_u32(ses_jobs_find(rows:, data:, key:)>>32)
+	if id==0: return 0
+	let p=ses_jobs_at(id)
+	var state: u64=2
+	if accepted: state=1
+	rows[p+3]=state
+	rows[p+4]=at
+	return (state<<32)|as_u64(id)
+
+@export_abi
+pub fn ses_handle_elapsed(now, start: u64) -> u64:
+	if now<=start: return 0
+	return now-start
+
+// Wait header is count, next read position and kept prefix. Tuples
+// contain sequence, work ticket and absolute monotonic nanoseconds.
+@export_abi
+pub fn ses_handle_wait(rows: Slice[u64], data, key: Slice[u8], within, now, seq: u64, edit waits: Slice[u64]) -> i32:
+	let id=ses_jobs_find(rows:, data:, key:)>>32
+	if id==0: return 0
+	if within>86400000: return -2
+	let delta=within*1000000
+	if now>=18446744073709551615-delta: return -3
+	if waits.len<3 or waits[0]>=as_u64((waits.len-3)/3): return -1
+	if waits[1]!=0 or waits[2]!=0: return -3
+	let at=3+as_u32(waits[0])*3
+	waits[at]=seq
+	waits[at+1]=id
+	waits[at+2]=now+delta
+	waits[0]+=1
+	return 1
+
+@export_abi
+pub fn ses_handle_deadline(waits: Slice[u64]) -> u64:
+	facets fuel
+	var earliest: u64=18446744073709551615
+	if waits.len<3: return earliest
+	for i in 0..<as_u32(waits[0]):
+		let deadline=waits[5+i*3]
+		if deadline<earliest: earliest=deadline
+	return earliest
+
+// 0 ends a scan, 1 parks, 2 delivers, 3 reads a live stage, 4 uses
+// the last finished stage, 5 closes. Scan through the terminating zero.
+@export_abi
+pub fn ses_handle_wake(rows: Slice[u64], edit waits: Slice[u64], now: u64, closed: bool, edit event: Slice[u64]) -> i32:
+	if waits.len<3: return 0
+	if waits[1]==waits[0]:
+		waits[0]=waits[2]
+		waits[1]=0
+		waits[2]=0
+		return 0
+	if event.len<2: return -1
+	let src=3+3*as_u32(waits[1])
+	let seq=waits[src]
+	let id=waits[src+1]
+	let deadline=waits[src+2]
+	event[0]=seq
+	event[1]=id
+	waits[1]+=1
+	if closed: return 5
+	let p=ses_jobs_at(as_u32(id))
+	let done=rows[p+3]!=0
+	if done and rows[p+4]<=deadline: return 2
+	if deadline<=now:
+		if done: return 4
+		return 3
+	let dst=3+3*as_u32(waits[2])
+	waits[dst]=seq
+	waits[dst+1]=id
+	waits[dst+2]=deadline
+	waits[2]+=1
+	return 1
+
+fn ses_jobs_add(edit dst: Slice[u8], pos: i64, part: Slice[u8]) -> i64:
+	if pos<0 or pos>as_i64(dst.len)-as_i64(part.len): return -1
+	return as_i64(ses_jobs_copy(edit dst:, pos: as_u32(pos), part:))
+
+// K supplies the public text. Tag 0 is an unknown handle, 1 busy,
+// 2 an excessive bound, 3 a known stage and 4 an unreadable stage.
+@export_abi
+pub fn ses_handle_message(tag: u32, key, detail: Slice[u8], elapsed: u64, edit dst: Slice[u8]) -> i64:
+	var pos: i64=0
+	if tag==0:
+		pos=ses_jobs_add(edit dst:, pos:, part: b"no handle \x60")
+		pos=ses_jobs_add(edit dst:, pos:, part: key)
+		return ses_jobs_add(edit dst:, pos:, part: b"\x60 in this session; run exact handles")
+	if tag==1:
+		pos=ses_jobs_add(edit dst:, pos:, part: b"\x60")
+		pos=ses_jobs_add(edit dst:, pos:, part: detail)
+		pos=ses_jobs_add(edit dst:, pos:, part: b"\x60 is opening as ")
+		pos=ses_jobs_add(edit dst:, pos:, part: key)
+		return ses_jobs_add(edit dst:, pos:, part: b"; wait for that handle")
+	if tag==2: return ses_jobs_add(edit dst:, pos:, part: b"wait bound is over one day; use at most 86400000 ms")
+	pos=ses_jobs_add(edit dst:, pos:, part: key)
+	if tag==4:
+		pos=ses_jobs_add(edit dst:, pos:, part: b" not within the bound; stage unreadable: ")
+		return ses_jobs_add(edit dst:, pos:, part: detail)
+	if tag!=3: return -2
+	pos=ses_jobs_add(edit dst:, pos:, part: b" not within the bound; last stage: ")
+	pos=ses_jobs_add(edit dst:, pos:, part: detail)
+	pos=ses_jobs_add(edit dst:, pos:, part: b" (")
+	if pos<0: return -1
+	let n=base_digits(bits: elapsed, is_signed: false, edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return -1
+	return ses_jobs_add(edit dst:, pos: pos+n, part: b" ms)")

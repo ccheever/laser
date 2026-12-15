@@ -23,11 +23,13 @@ pub fn harvest(){
         let src=template.replace(old,new);
         let json=gltf_json::parse(src.as_bytes()).unwrap();
         let mut words=Vec::new();
+        let wire;
         let code=match read(&json,&bin,&nodes,12,0,&mut Budget::new(0)){
             Ok(mut list)=>{
                 let animation=list.pop().unwrap();
                 assert_eq!(animation.name,"play");
                 let clip=animation.simulation;
+                wire=exact_game_core::data::encode(&clip);
                 words.push(animation.length);
                 for c in &animation.curves{words.push(c.len()as u32);}
                 words.push(clip.root().map_or(0,|c|c.keys.len()as u32));
@@ -45,7 +47,9 @@ pub fn harvest(){
                 for m in clip.markers(){words.extend([m.tick,m.name.as_bytes()[0]as u32]);}
                 0
             }
-            Err(e)=>match e.id{
+            Err(e)=>{
+                wire=e.message.as_bytes().to_vec();
+                match e.id{
                 "A-model-clip-name"=>2,"A-model-morph"=>10,"A-model-channel"=>12,
                 "A-model-root"=>18,"A-model-sampler"=>13,
                 "A-model-target" if e.message.contains("outside")=>8,
@@ -58,9 +62,9 @@ pub fn harvest(){
                 "A-model-keys" if e.message.contains("output kind")=>14,
                 "A-model-keys" if e.message.contains("index past")=>4,
                 _=>panic!("{} {}",e.id,e.message),
-            }
+            }}
         };
-        println!("animation {code} {} {} {}",hex(src.as_bytes()),hex(&bin),
-            hex(&words.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()));
+        println!("animation {code} {} {} {} {}",hex(src.as_bytes()),hex(&bin),
+            hex(&words.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()),hex(&wire));
     }
 }

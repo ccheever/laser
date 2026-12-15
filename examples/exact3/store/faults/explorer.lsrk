@@ -72,10 +72,10 @@ pub fn sf_include(input: Slice[u8], edit output: Slice[u8]) -> u32:
 pub fn sf_report(coverage: Slice[u64], edit totals: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	if coverage.len!=8 or totals.len<4: return false
+	// Report::totals adds usize counts; the release profile has no overflow
+	// checks, so a sum past u64 wraps there and here.
 	for i in 0..<4:
-		if coverage[i]>18446744073709551615-coverage[4+i]: return false
-	for i in 0..<4:
-		totals[i]=coverage[i]+coverage[4+i]
+		totals[i]=coverage[i]+%coverage[4+i]
 	return true
 
 @export_abi
@@ -169,17 +169,52 @@ pub fn sf_accept(must_refuse: bool, status: u32, edits: u64) -> u32:
 	if status==0 and not must_refuse: return 0
 	return 3
 
-@export_abi
-pub fn sf_prefix(matches,flushed: Slice[u32], end: u32, takeover: bool, edit selected: Slice[u32]) -> u32:
+// One Rows value as the adapter encodes it: a u32 count, then each row's key
+// and value as a u32 length and its bytes. Answers where it ends, or SF_NONE.
+fn sf_rows_end(b: Slice[u8], p: u32) -> u32:
 	facets no_gc, fuel
-	if end>matches.len or selected.len==0: return 5
+	if b.len-p<4: return SF_NONE
+	let count=b.read_u32_le(p)
+	var q=p+4
+	for i in 0..<count:
+		for j in 0..<2:
+			if b.len-q<4: return SF_NONE
+			let n=b.read_u32_le(q)
+			q+=4
+			if n>b.len-q: return SF_NONE
+			q+=n
+	return q
+
+// Rust selects the last retained prefix before `end` equal to the rows the
+// store read (explorer.rs rposition(|prefix| *prefix == rows)), refusing one
+// older than the last flush before `end`. The encoding is injective, so equal
+// bytes are equal rows; K makes the comparison.
+@export_abi
+pub fn sf_prefix(prefixes,rows: Slice[u8], flushed: Slice[u32], end: u32, takeover: bool, edit selected: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var starts: Arena[u32]=arena_new(0)
+	var p: u32=0
+	while p<prefixes.len:
+		if not starts.push(p): return 5
+		p=sf_rows_end(b: prefixes, p: p)
+		if p==SF_NONE: return 5
+	if not starts.push(p): return 5
+	if sf_rows_end(b: rows, p: 0)!=rows.len: return 5
+	if end>=starts.len or selected.len==0: return 5
 	var floor: u32=0
 	for i in 0..<flushed.len:
 		if flushed[i]<end: floor=flushed[i]
 	var i=end
 	while i>0:
 		i-=1
-		if matches[i]==0: continue
+		let first=starts.at(i)
+		if starts.at(i+1)-first!=rows.len: continue
+		var same=true
+		for j in 0..<rows.len:
+			if prefixes[first+j]!=rows[j]:
+				same=false
+				break
+		if not same: continue
 		if i<floor:
 			if takeover: return 2
 			return 1

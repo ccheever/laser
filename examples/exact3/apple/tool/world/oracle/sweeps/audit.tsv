@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-audit.lsrk	45	1	==	!=	refused	9	if sym.len==0: continue
-audit.lsrk	74	1	true	false	refused	9	while true:
-audit.lsrk	106	1	not at_world_overlaps(ranges:, a:, b: a+marker.len)	true	refused	8	if not at_world_overlaps(ranges:, a:, b: a+marker.len):
-audit.lsrk	115	1	true	false	refused	9	return at_world_done(n:, limit: d.len, bad: true)
+audit.lsrk	45	1	==	!=	refused	23	if sym.len==0: continue
+audit.lsrk	74	1	true	false	refused	12	while true:
+audit.lsrk	106	1	not at_world_overlaps(ranges:, a:, b: a+marker.len)	true	refused	38	if not at_world_overlaps(ranges:, a:, b: a+marker.len):
+audit.lsrk	115	1	true	false	refused	12	return at_world_done(n:, limit: d.len, bad: true)

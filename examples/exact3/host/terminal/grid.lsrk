@@ -303,3 +303,26 @@ pub fn term_grid_blit(src: Slice[u8],edit dst: Slice[u8]) -> u32:
 		dst[n]=0
 		return 2
 	return 0
+
+// One reserved end offset and url.len spare bytes on entry. No published
+// bytes change on duplicate, invalid URL or exhausted ID.
+@export_abi
+pub fn term_grid_save_link(url: Slice[u8],edit data: Slice[u8],edit ends: Slice[u32]) -> u64:
+	facets fuel
+	if ends.len==0 or data.len<url.len: return 0xffffffffffffffff
+	let count=ends.len-1
+	let used=data.len-url.len
+	let result=term_grid_intern(url:,data: data.take(used),ends: ends.take(count))
+	if (result>>32)!=1: return result
+	for i in 0..<url.len: data[used+i]=url[i]
+	ends[count]=data.len
+	return result
+
+@export_abi
+pub fn term_grid_url(data: Slice[u8],ends: Slice[u32],id: u32) -> u64:
+	if id==0 or id>ends.len: return 0
+	let end=ends[id-1]
+	var start: u32=0
+	if id>1: start=ends[id-2]
+	if start>=end or end>data.len: return 0
+	return (as_u64(start)<<32)|as_u64(end)

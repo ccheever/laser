@@ -28,6 +28,11 @@ receipt["rung2"]["additional_commands"]=[
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
     "laser test bounds0.lsrk through bounds5.lsrk"]
+messages,endpoints=Path("boundaries.count").read_text().splitlines()
+assert messages=="refusal messages 45056" and endpoints.startswith("float endpoints 6272 accepted ")
+receipt["rung2"]["refusal_messages"]=int(messages.split()[2])
+receipt["rung2"]["float_endpoints"]={"total":int(endpoints.split()[2]),"accepted":int(endpoints.split()[4])}
+receipt["rung2"]["additional_commands"].append("oracle/boundaries.sh against the unmodified exact-game-core rlib")
 seed,*series=Path("generated.count").read_text().splitlines()
 assert seed.startswith('seed ')
 receipt['rung2']['generated_seed']=seed.split()[1]
@@ -40,13 +45,25 @@ assert {'command_value','look_read','look_decode','codec','declared'}<=counts.ke
 receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
-assert {"*",*bake_entries}<=set(skips) and len(skips)>=12
+queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
+listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
+scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
+assert {"*","gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=24
+receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
+assert receipt['rung2']['checkpoint_cases']>=3
+receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')
+receipt['rung2']['session_steps']=int(Path("session.count").read_text())
+assert receipt['rung2']['session_steps']>=100000
+receipt['rung2']['additional_commands'].append('rustc oracle/session.rs with generated bindings')
 receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())
 receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/bake_probe.py")
 checked=Path("wasm-core.log").is_file()
 assert checked == (receipt["rung2"]["release_bake_requests"]==3)
 receipt["rung2"]["release_core_typechecked"]=checked
 if checked:
+    receipt["rung2"]["release_game_scope_calls"]=int(Path("game.count").read_text())
+    assert receipt["rung2"]["release_game_scope_calls"]==3
+    receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/game.py")
     receipt["rung2"]["additional_commands"].append(
         "cargo check --offline --locked --target wasm32-unknown-unknown --release -p exact-game-core --lib")
 
@@ -66,6 +83,9 @@ for line in Path("content.calls").read_text().splitlines():
     calls.setdefault(case,[]).append(entry)
 tests={}
 trace={}
+checkpoint="a_game_without_content_runs_no_setup_when_a_checkpoint_opens"
+assert "gc_history_apply_next" in calls.get(checkpoint,[])
+assert 'restore stopped before publication' in Path('open-skip.log').read_text()
 for row in csv.DictReader((group/'coverage.csv').open()):
     path=row['rust_path']
     source=Path(os.environ['RUST_TREE'])/path
@@ -82,9 +102,11 @@ for row in csv.DictReader((group/'coverage.csv').open()):
         assert len(found)==1, (name,found)
         qualified+=found
     tests[path]=len(cases)
-    missed=[name for name in qualified if name not in calls]
+    observed={name:[entry for entry in calls.get(name,[]) if
+                    name==checkpoint or not entry.startswith("gc_history_")] for name in qualified}
+    missed=[name for name in qualified if not observed[name]]
     trace[path]={"reached_k":len(cases)-len(missed),"no_observed_call":missed,
-                 "first_call":{name:calls[name][0] for name in qualified if name in calls}}
+                 "first_call":{name:observed[name][0] for name in qualified if observed[name]}}
     if row["status"]=="replayed":
         assert not missed, missed
 # Require both requests in the actual success and refusal tests. A
@@ -104,8 +126,12 @@ for name in ["gc_content_command_tool", "gc_content_extent_text", "gc_authoring_
     cases=sorted(case for case in scene_tests if name in calls.get(case,[]))
     assert cases, name
     witnesses[name]=cases
+for entry in queue_entries:
+    assert any(case.startswith("content_initialisers::") and entry in entries for case,entries in calls.items()),entry
 receipt["rung3"]={
     "bake_calls":bakes,
+    "checkpoint":{"case":checkpoint, "provider":"gc_history_apply_next",
+                  "negative_control":"oracle/adapter/checkpoint.sh"},
     "targeted_dependent":{"command":"cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
                           "results":targeted, "runtime_calls":witnesses},
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
@@ -116,6 +142,7 @@ receipt["rung3"]={
     "adapter_vector_rows":len(Path("vectors").read_text().splitlines()),
     "scope":"Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."}
 receipt['sha256']={name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('vectors','content.lsrk')}
+receipt["laser_sha256"],receipt["lean_checker_sha256"]=Path("compiler-pair").read_text().splitlines()
 assert receipt['compiler']==Path('compiler-pin').read_text().strip()
 Path("evidence.json").write_text(json.dumps(receipt,indent=2)+'\n')
 print(totals, {p:v['reached_k'] for p,v in trace.items()})

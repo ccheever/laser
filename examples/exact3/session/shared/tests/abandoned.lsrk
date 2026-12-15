@@ -1,0 +1,22 @@
+pub fn test_ses_paged_archive() -> bool:
+	var pages: Arena[SesArchivePage]=arena_new(0)
+	let value=SesAbandoned(capability: 2,requested: 3,sequence: 5)
+	var item=ses_pages_begin(value:,first: 0)
+	if ses_pages_extend(edit item:,edit pages:,page: 1,size: 0,channel: 0): return false
+	if not ses_pages_extend(edit item:,edit pages:,page: 1,size: 4294967295,channel: 0): return false
+	if not ses_pages_extend(edit item:,edit pages:,page: 2,size: 3,channel: 1): return false
+	if not ses_pages_extend(edit item:,edit pages:,page: 3,size: 2,channel: 0): return false
+	if item.count!=3 or item.words!=4294967297 or item.bytes!=3 or item.value.sequence!=5: return false
+	if ses_pages_address(item:,edit pages:,channel: 0,at: 4294967296)!=12884901889: return false
+	if ses_pages_address(item:,edit pages:,channel: 0,at: 4294967297)!=0: return false
+	if ses_pages_address(item:,edit pages:,channel: 1,at: 2)!=8589934594: return false
+	if ses_pages_address(item:,edit pages:,channel: 1,at: 3)!=0: return false
+	var next=ses_pages_begin(value:,first: pages.len)
+	if not ses_pages_extend(edit item: next,edit pages:,page: 4,size: 9,channel: 0): return false
+	if ses_pages_extend(edit item:,edit pages:,page: 5,size: 3,channel: 0): return false
+	if ses_pages_address(item: next,edit pages:,channel: 0,at: 0)!=17179869184: return false
+	next.words=18446744073709551615
+	if ses_pages_extend(edit item: next,edit pages:,page: 5,size: 1,channel: 0): return false
+	next.head=5
+	if ses_pages_extend(edit item: next,edit pages:,page: 5,size: 1,channel: 1): return false
+	return ses_pages_address(item: next,edit pages:,channel: 0,at: 0)==0 and pages.len==4

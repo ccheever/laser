@@ -54,6 +54,10 @@ absent or invalid path, 2 is short read, 3 is no space, 4 is number reuse
 and 5 passes back an opaque host error. States include exhaustive status,
 history count, sorted images and the first path for each image. sf_snapshot
 takes a frozen crash directly. An invalid resolution has length zero.
+K keeps the path of every attempted history, where Rust keeps one per
+distinct image, and counts histories in u32. A search of tens of millions of
+histories exhausts an arena where Rust still answers (BLOCKERS.md; the
+crash.rs row of coverage.csv is partial).
 
 sf_driver accepts the same file commands and additional requests for the
 next refusal, trace, crash, counters and live range. It answers the last
@@ -75,7 +79,8 @@ imports, extra collectors and adapter exist only in scratch builds. Oracle
 and adapter line counts exclude generated bindings. None counts as ported
 source. The host supplies the open Subject implementation.
 
-The oracle excluding adapter has 892 lines. The adapter has 922 lines.
+Counting .rs, .py, .sh, .js and .lsrk files, the oracle excluding the adapter
+has 1,332 lines and the adapter (`oracle/adapter`) has 1,181.
 
 ## Subject requests
 
@@ -90,7 +95,7 @@ continuation addresses are documented in traversal.lsrk.
 | Request | Host operation |
 |---|---|
 | 1 through 4 | Open the first subject, read a tagged step, commit or take over |
-| 5 and 6 | Pass edits to sf_include or writer rows to sf_prefix |
+| 5 and 6 | Pass edits to sf_include, or the encoded prefixes and writer rows to sf_prefix |
 | 7 and 8 | Read the witness range or request a flipped crash |
 | 9 and 10 | Take the trace or load one trace point |
 | 12 and 13 | Request images or load the selected image and apply sf_remember if requested |

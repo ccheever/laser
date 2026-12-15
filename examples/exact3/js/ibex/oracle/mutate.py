@@ -22,13 +22,17 @@ def joined(name, body):
             tests = source("oracle/"+name) + tests
         if name == "host":
             body = deps.crypto() + body
+        if name == "payloads":
+            body=source("turn_host")+body
+        if name == "methods":
+            body = deps.methods()+body
         if name == "origins":
             body = deps.origins() + body
-        if name in ("host", "actor", "local", "capsec"):
+        if name in ("host", "actor", "local", "capsec", "reader"):
             body = source("wire") + body
-        if name in ("host", "actor", "local", "capsec", "wire"):
+        if name in ("host", "actor", "local", "capsec", "reader", "wire"):
             body = source("strings") + body
-        if name in ("host","actor","local","capsec","wire","runtime","carrier","lib","typed","origins","intl","names"):
+        if name in ("host","actor","local","capsec","reader","wire","runtime","carrier","lib","typed","origins","intl","names"):
             body = source("vendor/base/text") + body
     assert tests.count("pub fn test_ibx_")
     return body + tests, tests.count("pub fn test_ibx_")
@@ -67,6 +71,8 @@ def main(name):
             assert int(out.split()[-1]) == expected
             if name == "wire":
                 subprocess.run(["node","oracle/wire_limit.js",wasm],check=True)
+            if name == "payloads":
+                subprocess.run(["node","oracle/label_rows.js",wasm],check=True)
             if name == "names":
                 subprocess.run(["node","oracle/name_rows.js",wasm],check=True)
             if name == "strings":

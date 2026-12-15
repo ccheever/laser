@@ -1,0 +1,63 @@
+// A range in a caller loan. Each entry is its byte length (little endian)
+// followed by that many bytes. Zero bytes and empty entries are ordinary.
+// A cursor is a value copy, never a borrow into the caller's storage.
+pub record DtStrings:
+	start: u32
+	end: u32
+
+pub fn dt_strings_new(at: u32) -> DtStrings:
+	return DtStrings(start: at, end: at)
+
+pub fn dt_strings_next(data: Slice[u8], edit rows: DtStrings) -> DtStrings:
+	requires rows.start<=rows.end and rows.end<=data.len
+	let p=rows.start
+	if rows.end-p>=4:
+		let n=data.read_u32_le(p)
+		if n<=rows.end-p-4:
+			rows.start=p+4+n
+			return DtStrings(start: p+4, end: rows.start)
+	// Exhaustion or truncated framing. Leave the cursor on the bad entry.
+	return DtStrings(start: 0xffffffff, end: 0xffffffff)
+
+pub fn dt_strings_find(data: Slice[u8], rows: DtStrings, value: Slice[u8]) -> u32:
+	requires rows.start<=rows.end and rows.end<=data.len
+	var scan=rows
+	var i: u32=0
+	while scan.start<scan.end:
+		let item=dt_strings_next(data:, edit rows: scan)
+		if item.start==0xffffffff: break
+		if item.end-item.start==value.len and data.eq_at(item.start,value): return i
+		i+=1
+	return 0xffffffff
+
+fn dt_strings_length(edit data: Slice[u8], at: u32, n: u32) -> unit:
+	requires at+4<=data.len
+	for i in 0..<4:
+		data[at+i]=as_u8(n>>(8*i))
+
+pub fn dt_strings_push(edit data: Slice[u8], edit rows: DtStrings, value: Slice[u8]) -> bool:
+	requires rows.start<=rows.end and rows.end<=data.len
+	let at=rows.end
+	if data.len-at<4 or value.len>data.len-at-4: return false
+	dt_strings_length(edit data:, at:, n: value.len)
+	for i in 0..<value.len:
+		data[at+4+i]=value[i]
+	rows.end=at+4+value.len
+	return true
+
+// Append in order only on first occurrence. Success includes duplicates.
+pub fn dt_strings_include(edit data: Slice[u8], edit rows: DtStrings, value: Slice[u8]) -> bool:
+	requires rows.start<=rows.end and rows.end<=data.len
+	if dt_strings_find(data:, rows:, value:)!=0xffffffff: return true
+	return dt_strings_push(edit data:, edit rows:, value:)
+
+// Finish one nested list. The outer cursor must still point at its empty
+// placeholder. Only a successful close publishes the inner entries.
+pub fn dt_strings_close(edit data: Slice[u8], edit rows: DtStrings, inner: DtStrings) -> bool:
+	requires rows.start<=rows.end and rows.end<=data.len
+	requires inner.start<=inner.end and inner.end<=data.len
+	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+	if data.read_u32_le(rows.end-4)!=0: return false
+	dt_strings_length(edit data:, at: rows.end-4, n: inner.end-inner.start)
+	rows.end=inner.end
+	return true

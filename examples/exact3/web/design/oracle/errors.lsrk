@@ -1,0 +1,256 @@
+pub fn test_web_design_refusal_0() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The edit changes stylesheets across documents; reopen the page on the edited source"
+	if web_design_error(family: 0, code: -1, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -1, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_1() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"This box-shadow changes the document color scheme. Author the paired shadow in Contract and reopen."
+	if web_design_error(family: 0, code: -2, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -2, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_2() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The edited page differs beyond its styles, so it cannot be kept in place; reopen the page on the edited source"
+	if web_design_error(family: 0, code: -3, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -3, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_3() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"test: publication inputs changed; reopen the page before editing tokens"
+	if web_design_error(family: 0, code: -4, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -4, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_4() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"test: editing this token changes a live mode rule; rebuild the page"
+	if web_design_error(family: 0, code: -5, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -5, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_5() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"test: editing this token changes omitted style readers. Change the design and reopen the page."
+	if web_design_error(family: 0, code: -6, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -6, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_6() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"test: editing this token changes the document scheme for a paired box-shadow; rebuild the page"
+	if web_design_error(family: 0, code: -7, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -7, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_7() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"test: editing this token changes a live box-shadow; rebuild the page"
+	if web_design_error(family: 0, code: -8, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -8, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_8() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test` changes the running page beyond its style table. Author the dial in the selected design and reopen the page."
+	if web_design_error(family: 0, code: -9, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -9, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_9() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The paired colour changes the scheme across documents; author it in Forma and reopen the page"
+	if web_design_error(family: 0, code: -10, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 0, code: -10, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_10() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: --in is for a numeric dial; omit the range"
+	if web_design_error(family: 1, code: -10, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -10, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_11() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: use --in low..high"
+	if web_design_error(family: 1, code: -11, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -11, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_12() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: supply a closed range of color values, low first"
+	if web_design_error(family: 1, code: -12, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -12, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_13() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: supply a closed range of length values, low first"
+	if web_design_error(family: 1, code: -12, kind: 1, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -12, kind: 1, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_14() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: supply a closed range of number values, low first"
+	if web_design_error(family: 1, code: -12, kind: 2, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -12, kind: 2, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_15() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: supply a positive color step"
+	if web_design_error(family: 1, code: -13, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -13, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_16() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: supply a positive length step"
+	if web_design_error(family: 1, code: -13, kind: 1, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -13, kind: 1, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_17() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: supply a positive number step"
+	if web_design_error(family: 1, code: -13, kind: 2, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -13, kind: 2, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_18() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: the supplied range or step differs from the declared range; keep its bounds and step"
+	if web_design_error(family: 1, code: -14, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -14, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_19() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: supply an authored value with --in"
+	if web_design_error(family: 1, code: -15, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -15, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_20() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: keep the declared step"
+	if web_design_error(family: 1, code: -16, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -16, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_21() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"`test`: the declaration moved; reopen before editing"
+	if web_design_error(family: 1, code: -17, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 1, code: -17, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_22() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The prepared edit belongs to an older page revision; prepare it again"
+	if web_design_error(family: 2, code: 5, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 2, code: 5, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_23() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"This checked token edit requires opening its replacement"
+	if web_design_error(family: 2, code: 6, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 2, code: 6, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_24() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The replacement needs the current checked token edit; prepare it again"
+	if web_design_error(family: 2, code: 7, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 2, code: 7, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_25() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The page has no selected design. Add app.forma or select a design in app.json and reopen."
+	if web_design_error(family: 3, code: 1, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 3, code: 1, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_26() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The page\x27s selected design changed. Reopen it before editing."
+	if web_design_error(family: 3, code: 2, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 3, code: 2, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_27() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The launched app did not load; repair its source before editing"
+	if web_design_error(family: 3, code: 3, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 3, code: 3, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_28() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"The selected source is outside the published app; reopen the page"
+	if web_design_error(family: 4, code: -4, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 4, code: -4, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_29() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"test changed since the page was published; reopen it before editing"
+	if web_design_error(family: 4, code: 1, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 4, code: 1, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_refusal_30() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	let answer=b"test changed during preparation; reopen the page before editing"
+	if web_design_error(family: 4, code: 2, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len-1))!=-1: return false
+	if d[0]!=0: return false
+	if web_design_error(family: 4, code: 2, kind: 0, name: b"test", edit dst: d.as_mut_slice().take_mut(answer.len))!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_unknown_refusal() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	if web_design_error(family: 1, code: -10, kind: 3, name: b"", edit dst: d.as_mut_slice())!=-3: return false
+	if web_design_error(family: 2, code: 5, kind: 0, name: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	if web_design_error(family: 5, code: 5, kind: 0, name: b"", edit dst: d.as_mut_slice())!=-3: return false
+	for i in 0..<5:
+		if web_design_error(family: as_u8(i), code: 0, kind: 0, name: b"", edit dst: d.as_mut_slice())!=-3: return false
+	return d[0]==0

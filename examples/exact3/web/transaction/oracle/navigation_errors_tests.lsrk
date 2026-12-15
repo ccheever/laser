@@ -1,0 +1,43 @@
+pub fn test_web_transaction_navigation_errors() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,192]=fixed_new()
+	if web_transaction_navigation_errors(code: 4, edit dst: dst.as_mut_slice().take_mut(26))!=-1: return false
+	if web_transaction_navigation_errors(code: 4, edit dst: dst.as_mut_slice().take_mut(27))!=27: return false
+	if not dst.as_slice().eq_at(0,b"defer_nav: missing scopeKey"): return false
+	if web_transaction_navigation_errors(code: 5, edit dst: dst.as_mut_slice().take_mut(31))!=-1: return false
+	if web_transaction_navigation_errors(code: 5, edit dst: dst.as_mut_slice().take_mut(32))!=32: return false
+	if not dst.as_slice().eq_at(0,b"defer_nav: unterminated scopeKey"): return false
+	if web_transaction_navigation_errors(code: -4, edit dst: dst.as_mut_slice().take_mut(27))!=-1: return false
+	if web_transaction_navigation_errors(code: -4, edit dst: dst.as_mut_slice().take_mut(28))!=28: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing scopeKey"): return false
+	if web_transaction_navigation_errors(code: -5, edit dst: dst.as_mut_slice().take_mut(28))!=-1: return false
+	if web_transaction_navigation_errors(code: -5, edit dst: dst.as_mut_slice().take_mut(29))!=29: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing routeMove"): return false
+	if web_transaction_navigation_errors(code: -6, edit dst: dst.as_mut_slice().take_mut(26))!=-1: return false
+	if web_transaction_navigation_errors(code: -6, edit dst: dst.as_mut_slice().take_mut(27))!=27: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing let nav"): return false
+	if web_transaction_navigation_errors(code: -7, edit dst: dst.as_mut_slice().take_mut(30))!=-1: return false
+	if web_transaction_navigation_errors(code: -7, edit dst: dst.as_mut_slice().take_mut(31))!=31: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing writeRecord"): return false
+	if web_transaction_navigation_errors(code: -8, edit dst: dst.as_mut_slice().take_mut(31))!=-1: return false
+	if web_transaction_navigation_errors(code: -8, edit dst: dst.as_mut_slice().take_mut(32))!=32: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing routeAddress"): return false
+	if web_transaction_navigation_errors(code: -9, edit dst: dst.as_mut_slice().take_mut(24))!=-1: return false
+	if web_transaction_navigation_errors(code: -9, edit dst: dst.as_mut_slice().take_mut(25))!=25: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing stamp"): return false
+	if web_transaction_navigation_errors(code: -10, edit dst: dst.as_mut_slice().take_mut(27))!=-1: return false
+	if web_transaction_navigation_errors(code: -10, edit dst: dst.as_mut_slice().take_mut(28))!=28: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing boot try"): return false
+	if web_transaction_navigation_errors(code: -11, edit dst: dst.as_mut_slice().take_mut(29))!=-1: return false
+	if web_transaction_navigation_errors(code: -11, edit dst: dst.as_mut_slice().take_mut(30))!=30: return false
+	if not dst.as_slice().eq_at(0,b"nav_module: missing routeFocus"): return false
+	if web_transaction_navigation_errors(code: -12, edit dst: dst.as_mut_slice().take_mut(97))!=-1: return false
+	if web_transaction_navigation_errors(code: -12, edit dst: dst.as_mut_slice().take_mut(98))!=98: return false
+	if not dst.as_slice().eq_at(0,b"event attachment needs exactly one \"function routeCommit(){\" hook; restore the DOM attachment seam"): return false
+	if web_transaction_navigation_errors(code: -13, edit dst: dst.as_mut_slice().take_mut(124))!=-1: return false
+	if web_transaction_navigation_errors(code: -13, edit dst: dst.as_mut_slice().take_mut(125))!=125: return false
+	if not dst.as_slice().eq_at(0,b"event attachment needs exactly one \"navigation.addEventListener('currententrychange',(\" hook; restore the DOM attachment seam"): return false
+	if web_transaction_navigation_errors(code: -14, edit dst: dst.as_mut_slice().take_mut(104))!=-1: return false
+	if web_transaction_navigation_errors(code: -14, edit dst: dst.as_mut_slice().take_mut(105))!=105: return false
+	if not dst.as_slice().eq_at(0,b"event attachment needs exactly one \"});addEventListener('pageshow'\" hook; restore the DOM attachment seam"): return false
+	return web_transaction_navigation_errors(code: 0, edit dst: dst.as_mut_slice())==-3

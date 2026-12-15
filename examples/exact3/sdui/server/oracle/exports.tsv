@@ -1,7 +1,7 @@
 module	rust_item	k_entry
 contract_screen	compile_plan_to_screen	ss_compile_plan_to_screen
 contract_screen	ContractScreenBundle	ss_compile_plan_to_screen
-diagnostics	dry_run_widget	ss_dry_run_widget
+diagnostics	dry_run_widget	ss_preview_scan
 diagnostics	is_within_one_edit	ss_is_within_one_edit
 diagnostics	suggest_closest	ss_suggest_closest
 diagnostics	widget_schema_card	ss_widget_schema_card

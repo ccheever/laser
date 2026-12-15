@@ -63,7 +63,7 @@ def check_case(row):
         return f'return xtc_ca_trial(enable: {flag(enable)},primary: {flag(a!=None)},fallback: {flag(b!=None)},probes: {probes},chosen: {0 if value==None else probes})'
     if kind=='route':
         k,remote,amount,status,op,limit,missing,bounds,exact,tag=args
-        body=f'''var j: FixedArray[u64, 7]=fixed_new()
+        body=f'''var j: FixedArray[u64, 11]=fixed_new()
 	var r: FixedArray[u64, 3]=fixed_new()
 	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
 	if request!={op} or j[1]!=1: return false

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+look_rows.lsrk	25	1	a[i]!=b[i]	true	refused	17	if a[i]!=b[i]: return false
+look_rows.lsrk	79	1	<	<=	refused	0	for i in 0..<n:
+look_rows.lsrk	85	1	<	<=	refused	0	for i in 0..<len:
+look_rows.lsrk	131	1	>	>=	refused	19	if x>as_u64(data.len) or y>as_u64(previous.len): return false
+look_rows.lsrk	134	1	false	true	refused	20	if n>src.len or n>dst.len: return false
+look_rows.lsrk	149	1	not	(removed)	refused	17	if other.found==0 or not gc_content_row_equal(rows:, data:, i:, old:, previous:, j: other.at):
+look_rows.lsrk	268	1	found!=expected	false	refused	19	if found!=expected: return 752
+look_rows.lsrk	388	1	r.first>bytes.len or r.count>bytes.len-r.first	true	refused	17	if r.first>bytes.len or r.count>bytes.len-r.first: return r

@@ -64,6 +64,8 @@ def audit(names):
             path = Path('oracle/srgb/channel.lsrk')
         elif not path.exists():
             path = Path('engine', name + '.lsrk')
+        if not path.exists():
+            path = Path('shared', name + '.lsrk')
         lines = path.read_text().splitlines()
         with (Path(os.environ['TMPDIR']) / (name + '.tsv')).open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE))
