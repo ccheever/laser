@@ -159,7 +159,7 @@
     "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
     "node $ROOT/oracle/group.js text",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --lib --test custom_fonts --test tier2_text --no-run --message-format=json",
-    "rustc --edition=2021 -O $ROOT/text/oracle/round.rs --extern libm=/home/ccheever/k-port/lanes/android-hybrid-lead/scratch/target/debug/build/libm/6af3102b75487ffe/out/liblibm-6af3102b75487ffe.rlib -L $WORK -l static=fields -o round",
+    "rustc --edition=2021 -O $ROOT/text/oracle/round.rs --extern libm=$CARGO_TARGET_DIR/debug/build/libm/6af3102b75487ffe/out/liblibm-6af3102b75487ffe.rlib -L $WORK -l static=fields -o round",
     "$WORK/round",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --lib --test custom_fonts --test tier2_text",
     "AH_SKIP=ah_jni_step exact_android jni_measure_guard_clears",
