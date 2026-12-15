@@ -211,6 +211,7 @@ where
     }
     fn cancel(mut self) {
         k::la_interim_job_job_cancel(&mut self.state).unwrap();
+        assert_eq!(self.state[2], 0);
         self.solve = None;
     }
 }

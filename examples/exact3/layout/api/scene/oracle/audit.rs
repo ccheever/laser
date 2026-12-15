@@ -178,6 +178,28 @@ pub fn run() {
             .step(&mut Budget::new(1));
         return;
     }
+    let hold = a.insert(leaf(42));
+    let fresh = start(Some(hold), node(1), space.clone()).unwrap();
+    a.release(hold);
+    Job::cancel(fresh);
+    a.release_queue().drain(10000);
+    assert!(!a.contains(hold));
+    for warm in [false, true] {
+        let local = FragmentArena::default();
+        let wide = branch(&local, 1, (2..3002).map(|i| local.insert(leaf(i * 256))));
+        let mut job = if warm {
+            ReceiptDiffJob::new(&local, Some(wide), local.insert(leaf(1)))
+        } else {
+            ReceiptDiffJob::new(&local, None, wide)
+        };
+        assert!(job.step(&mut Budget::new(6)).is_none());
+        #[cfg(scene_audit)]
+        if warm {
+            assert!(job.audit_blocks() > 0);
+        }
+        drop(job);
+        println!("retired {warm} {:?}", local.release_queue().drain(10000));
+    }
     println!("space {space:?}");
     let root = a.insert(leaf(1));
     let other = a.insert(leaf(2));
@@ -319,8 +341,20 @@ fn unwind_edits() {
     let a = (node(1), 0);
     let b = (node(2), 0);
     scene.root = Some(FragmentId(9));
-    scene.records.insert(a, SceneRecord{geometry:Geometry::default(),placement:Placement::default()});
-    scene.records.insert(b, SceneRecord{geometry:Geometry::default(),placement:Placement::default()});
+    scene.records.insert(
+        a,
+        SceneRecord {
+            geometry: Geometry::default(),
+            placement: Placement::default(),
+        },
+    );
+    scene.records.insert(
+        b,
+        SceneRecord {
+            geometry: Geometry::default(),
+            placement: Placement::default(),
+        },
+    );
     let receipt = LayoutReceipt {
         base_root: scene.root,
         new_root: FragmentId(10),

@@ -1,5 +1,6 @@
 """Exercise the same caller in stock Rust and through monitored K bindings."""
 from collections import Counter
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import re
 import shutil
 import subprocess
 from integrate import adapt
+from offline import checkout
 from run import RUST, run
 
 
@@ -27,11 +29,12 @@ def instrument(out, tmp):
         else:
             labels.add(name)
             label = f'String::from("{name}")'
+        fallback = "true" if name == "la_interim_job_job_deliver_shaping" else "Default::default()"
         before = f"""
     let label = {label};
     if std::env::var("SCENE_SKIP").ok().as_ref() == Some(&label) {{
         eprintln!("SKIP {{}}", label);
-        return Ok(Default::default());
+        return Ok({fallback});
     }}
 """
         success = "LaserError::from_status(st)?;"
@@ -51,7 +54,7 @@ def instrument(out, tmp):
 
 def compile_callers(out, tmp):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
-                    "-p", "exact-layout", "--message-format=json", cwd=RUST, capture=True,
+                    "-p", "exact-layout", "--message-format=json", cwd=checkout(RUST,tmp/"reference"), capture=True,
                     env=dict(os.environ,CARGO_PROFILE_RELEASE_LTO="false",CARGO_PROFILE_RELEASE_PANIC="unwind"))
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
             if a["reason"] == "compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
@@ -124,6 +127,23 @@ def exercise(tmp, labels):
             assert message(stock) == message(adapted), (mode, stock.stderr, adapted.stderr)
             panics[mode] = message(stock)
 
+    comparisons = {}
+    for mode in ("dag4", "dag2", "dag7", "dag16", "chunked", "unwind"):
+        stock, adapted = [subprocess.run([tmp / kind, mode], cwd=tmp, capture_output=True,
+                          timeout=30, env=dict(os.environ, SCENE_SKIP="")) for kind in ("stock", "adapted")]
+        assert stock.returncode == adapted.returncode == 0, (mode, stock.stderr, adapted.stderr)
+        assert stock.stdout == adapted.stdout, mode
+        data = stock.stdout
+        if mode == "unwind":
+            assert b"HIT la_apply_receipt\n" in adapted.stderr
+            comparisons[mode] = dict(state=data.decode().strip())
+        else:
+            assert b"HIT la_scene_poll\n" in adapted.stderr
+            assert b"HIT la_layout_receipt_to_bytes\n" in adapted.stderr
+            header = re.match(rb"(?:\d+ \d+\n)+ops (\d+)\n", data)
+            data = data[header.end():]
+            comparisons[mode] = dict(ops=int(header[1]), bytes=len(data),
+                budgets=header[0].decode().splitlines()[:-1], sha256=hashlib.sha256(data).hexdigest())
     reasons = Counter()
     skipped = {}
     for label in sorted(labels):
@@ -135,8 +155,8 @@ def exercise(tmp, labels):
         elif trial.stdout != reference.stdout:
             reason = "output changed"
         else:
-            reason = "missing dispatch"
+            raise AssertionError(f"caller did not observe skipped {label}")
         skipped[label] = reason
         reasons[reason] += 1
     print("Runtime checks", len(panics), "panics,", len(skipped), "skips", dict(reasons))
-    return dict(panics=panics, skipped=skipped)
+    return dict(panics=panics, skipped=skipped, comparisons=comparisons)
