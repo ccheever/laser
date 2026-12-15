@@ -10,7 +10,7 @@ use contract_syntax::{
 include!("token.rs");
 mod cl_ffi {
     pub use crate::trace_once;
-    include!("abi/params.rs");
+    include!("faults.rs");
     include!(concat!(env!("CL_ADAPTER"), "/abi.rs"));
 }
 mod names {
@@ -205,7 +205,7 @@ mod vars {
             );
         }
     }
-    pub use k::{compare, diagnostics};
+    pub use k::{compare, diagnostics, fallback_warning};
 }
 mod scaling {
     include!("scale.rs");
@@ -214,6 +214,16 @@ mod scaling {
         include!(concat!(env!("CL_ADAPTER"), "/columns.rs"));
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
+        pub fn witnesses() {
+            let vs = vec!["calc(space.md - 12px)".into()];
+            let k = forma::Kind::Length;
+            assert_eq!(expanded(k, &vs), super::expanded(k, &vs));
+            assert_eq!(place(k, &vs, "4px"), super::place(k, &vs, "4px"));
+            assert_eq!(
+                sizes().collect::<Vec<_>>(),
+                super::sizes().collect::<Vec<_>>()
+            );
+        }
         pub fn compare(s: &str, d: &str, n: f32) {
             let v = match n.to_bits() % 13 {
                 0 => format!(" calc(space.md - {}px) ", n.to_bits() % 40),
@@ -251,7 +261,7 @@ mod scaling {
             assert_eq!(px(n), super::px(n), "{n:?}");
         }
     }
-    pub use k::compare;
+    pub use k::{compare, witnesses};
 }
 struct Stream(u64);
 impl Stream {
@@ -267,8 +277,12 @@ impl Stream {
 }
 fn main() {
     let mut r = Stream(0x3762_51ac_d771_d440);
+    let probe = std::env::args().nth(1);
+    let limit = if probe.is_some() { 1024 } else { 1_000_000 };
+    SKIP.set(probe.unwrap_or_default()).unwrap();
+    witnesses();
     let mut scalars = 0;
-    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+    for c in (0..=if limit == 1024 { 127 } else { 0x10ffff }).filter_map(char::from_u32) {
         assert_eq!(
             c.is_whitespace(),
             cl_ffi::base_whitespace(c as u32).unwrap(),
@@ -336,7 +350,11 @@ fn main() {
     let mut p = token("c#C", "x").param;
     let mut count = 0;
     let mut invalid = 0;
-    for i in 0..1_000_000 {
+    let mut file = contract_syntax::parse(
+        "component App\n  params\n    x: length = \"4px\"\n  view\n    text \"t\"\n",
+    )
+    .unwrap();
+    for i in 0..limit {
         let bits = r.next();
         let mut s = String::new();
         for _ in 0..bits % 11 {
@@ -423,6 +441,7 @@ fn main() {
             r.pick(&["..", " .. ", "...", ""]),
             r.pick(&["0", &decimal, "inf", &s])
         );
+        declarations(&mut file, i, &s, n, val, &range);
         p.attrs = vec![ParamAttr {
             name: "range".into(),
             value: ParamValue::Str(range.clone()),
@@ -454,7 +473,7 @@ fn main() {
         count += 1;
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
+    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -501,4 +520,202 @@ mod classes {
         }
     }
     pub use k::compare;
+}
+
+static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+fn skipping(name: &str) -> bool {
+    SKIP.get().is_some_and(|s| s == name)
+}
+fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
+    v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
+}
+fn witnesses() {
+    use cl_ffi::*;
+    let mut file=contract_syntax::parse("component App\n  params\n    x: length = \"4px\"\n    y: number = \"2\"\n  view\n    text \"t\"\n").unwrap();
+    file.components[0].params.identity = Some("app.forma#App".into());
+    assert_eq!(names::identities(&file), params::identities(&file));
+    let ps = params::tokens(&file);
+    let ks = names::tokens(&file);
+    let tokens = |v: &[params::ParamToken]| {
+        v.iter()
+            .map(|p| (p.token.clone(), p.full.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tokens(&ks), tokens(&ps));
+    let fold =
+        |p: exact_forma::params::Params| p.list.iter().map(|v| v.from_design).collect::<Vec<_>>();
+    assert_eq!(
+        fold(names::folds(&ps, &[], Some("app.forma"))),
+        fold(params::folds(&ps, &[], Some("app.forma")))
+    );
+    let bad = [
+        token("f6059.contract#C", "x"),
+        token("f264602.contract#C", "x"),
+    ];
+    assert_eq!(
+        errors(names::collisions(&bad)),
+        errors(params::collisions(&bad))
+    );
+    let mut wrong = token("file#Card", "x");
+    wrong.param.kind = "bad".into();
+    let rows = [wrong];
+    assert_eq!(
+        errors(names::declared(&rows).0),
+        errors(params::declared(&rows).0)
+    );
+    let mut d = exact_forma::Design::default();
+    let at = exact_forma::At {
+        value: "unknown".into(),
+        line: 1,
+        col: 2,
+    };
+    d.params.push(exact_forma::Token {
+        name: at.clone(),
+        value: at,
+        kind: None,
+        whens: vec![],
+        meta: vec![],
+    });
+    assert_eq!(
+        errors(names::unknown(&d, &ps, &[], 42)),
+        errors(params::unknown(&d, &ps, &[], 42))
+    );
+    let defaults = pairs(
+        ps.iter()
+            .map(|p| (p.token.as_str(), p.param.default.as_str())),
+    );
+    let mut missed = [0; 2];
+    let n = cl_params_unused(&defaults, b"", &mut [0; 2], &mut missed).unwrap();
+    assert_eq!(n as usize, params::unused(&file).len());
+    let mut rows = [0; 8];
+    let kinds = pairs([("color", "1"), ("duration", "1"), ("easing", "1")].into_iter());
+    assert_eq!(cl_motion_tokens(&kinds, &mut rows).unwrap(), 2);
+    assert_eq!(&rows[..2], &[1, 2]);
+    assert_eq!(
+        cl_motion_tokens_and_var_tokens(true, true, false, true, false, false).unwrap(),
+        7
+    );
+    let names = pairs([("param.a", ""), ("ink", "")].into_iter());
+    assert_eq!(
+        cl_var_tokens_tokens_from_parsed(&names, 2, true, &mut rows).unwrap(),
+        1
+    );
+    assert_eq!(&rows[..2], &[1, 1]);
+    let f = vec![(Span::default(), "var(--ink, green)".to_owned())];
+    assert_eq!(
+        vars::fallback_warning(&f).unwrap().message,
+        contract_lower::var_tokens::fallback_warning(&f)
+            .unwrap()
+            .message
+    );
+    scaling::witnesses();
+}
+
+fn declarations(
+    file: &mut contract_syntax::File,
+    i: usize,
+    s: &str,
+    name: &str,
+    val: &str,
+    range: &str,
+) {
+    let c = &mut file.components[0];
+    c.params.identity = if i % 3 == 0 { None } else { Some(s.into()) };
+    let p = &mut c.params.list[0];
+    p.kind = [
+        "length",
+        "number",
+        "type",
+        "easing",
+        "icon",
+        "duration",
+        "box-shadow",
+        s,
+    ][i % 8]
+        .into();
+    let keys = [
+        ("step", val),
+        ("range", range),
+        ("control", ["select", "token", s][i % 3]),
+        ("priority", val),
+        ("options", s),
+        ("control", "none"),
+    ];
+    p.attrs = keys[..(i / 8) % 7]
+        .iter()
+        .map(|&(k, v)| ParamAttr {
+            name: k.into(),
+            value: ParamValue::Str(v.into()),
+            span: Span::default(),
+        })
+        .collect();
+    assert_eq!(params::identities(file), names::identities(file), "{s:?}");
+    let ps = params::tokens(file);
+    let ks = names::tokens(file);
+    let tokens = |v: &[params::ParamToken]| {
+        v.iter()
+            .map(|p| (p.token.clone(), p.full.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tokens(&ks), tokens(&ps), "{s:?}");
+    let (x, a) = names::declared(&ps);
+    let (y, b) = params::declared(&ps);
+    assert_eq!((errors(x), a), (errors(y), b), "{s:?} {val:?} {range:?}");
+    let fs = vec![(Span::default(), format!("var(--{s}, {val})")); i % 4];
+    assert_eq!(
+        errors(vars::fallback_warning(&fs).into_iter().collect()),
+        errors(
+            contract_lower::var_tokens::fallback_warning(&fs)
+                .into_iter()
+                .collect()
+        ),
+        "{fs:?}"
+    );
+    let mut d = exact_forma::Design::default();
+    let at = exact_forma::At {
+        value: name.into(),
+        line: 1,
+        col: 2,
+    };
+    d.params.push(exact_forma::Token {
+        name: at.clone(),
+        value: at,
+        kind: None,
+        whens: vec![],
+        meta: vec![],
+    });
+    let base = [token("a#Card", "x"), token("b#Row", "gap")];
+    let ids = ["a#Card".to_string(), "b#Row".to_string()];
+    assert_eq!(
+        errors(names::unknown(&d, &base, &ids, 2)),
+        errors(params::unknown(&d, &base, &ids, 2)),
+        "{name:?}"
+    );
+    let mut collision = [
+        token("f6059.contract#C", "x"),
+        token("f264602.contract#C", "x"),
+        token("a#C", "x"),
+    ];
+    collision[i % 3].identity = s.into();
+    assert_eq!(
+        errors(names::collisions(&collision)),
+        errors(params::collisions(&collision)),
+        "{s:?}"
+    );
+    let file_name = format!("{s}.forma");
+    let mut token = token(&format!("{file_name}#C"), "x");
+    if i % 2 == 0 {
+        token.identity.push_str("#d")
+    }
+    let one = [token];
+    let file = if i % 3 == 0 {
+        None
+    } else {
+        Some(file_name.as_str())
+    };
+    assert_eq!(
+        names::folds(&one, &[], file).list[0].from_design,
+        params::folds(&one, &[], file).list[0].from_design,
+        "{file:?}"
+    );
 }

@@ -125,7 +125,13 @@ for name in ['motion','params','params/rewrite','scale','var_tokens']:
     if '#[cfg(test)]' in original:
         assert (overlay/src).read_text().endswith(original[original.index('#[cfg(test)]'):])
 
-(work/'forward.rs').write_text((work/'abi/params.rs').read_text()+'\n'+(adapter/'abi.rs').read_text())
+# Emit receipts only after the generated unsafe call returns success.
+# The earlier wrapper traces identify callers and cannot prove execution.
+abi=(work/'abi/params.rs').read_text()
+abi,count=re.subn(r'(?m)(    let st = unsafe \{ laser_(cl_(?:params|var_tokens|scale|motion)_\w+)\(.*\n    LaserError::from_status\(st\)\?;)',
+                  lambda m:m[1]+'\n    crate::trace_once!("ffi::'+m[2]+'");',abi)
+assert count>0
+(work/'forward.rs').write_text(abi+'\n'+(adapter/'abi.rs').read_text())
 ffi=work/'libcl_ffi.rlib'
 subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
                 work/'forward.rs','-O','-L',work,'-l','static=params','-o',ffi],
@@ -160,6 +166,14 @@ for name in ['contract-lower','exact-core-eval','contract']:
     totals=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*totals)]
     assert passed>0 and failed==0
+    receipts=set(trace.read_text().splitlines())
+    if name=='contract-lower':
+        for group in ['params','var_tokens','motion','scale']:
+            assert any(t.startswith('ffi::cl_'+group+'_') for t in receipts),group
+        assert 'ffi::cl_params_found' in receipts
+    if name=='exact-core-eval':
+        for key in ['params_identities','params_tokens','var_tokens_fallback_warning']:
+            assert 'ffi::cl_'+key in receipts,key
     suites[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
                       traced_processes=collections.Counter(trace.read_text().splitlines()))
     print(name,suites[name],flush=True)

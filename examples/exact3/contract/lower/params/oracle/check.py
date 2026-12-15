@@ -40,11 +40,14 @@ def rust(name,*flags):
     run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin','-C','embed-bitcode=yes','-C','codegen-units=1',name+'.rs',*deps,*flags,'-o',name)
 
 def run_generated():
+    import skip
+    calls=skip.instrument(work,oracle/'adapter')
     env['CL_ADAPTER']=str(oracle/'adapter')
     rust('generated','-L','.', '-l','static=params')
+    refused=skip.check(work,calls)
     result=run('generated','./generated')
     print(result,flush=True)
-    return dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M))
+    return dict(skips_refused=refused,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
