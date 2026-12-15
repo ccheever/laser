@@ -124,6 +124,14 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+For src/forma_ops.rs and tests/it/forma_set_param.rs import
+`shared/app_params.lsrk`. Use `cli_app_library_member` during traversal,
+`cli_app_params_set` for the four params_of_in load outcomes and
+`cli_app_params_find` on the same path IDs. Use `cli_app_shown` to
+probe and fill the cache around the vendored lowerer's
+`cl_params_shown_new` and pass the retained table to
+`cl_params_shown_text`. Keep the resolved fold inputs with this row.
+
 For `tests/it/forma_rows_bound.rs` and `tests/it/forma_rows_check.rs`
 use `shared/retention.lsrk` from the retained compile path. Replace
 the offer, reuse, keep, verify and return logic of `src/retained.rs`
@@ -374,6 +382,11 @@ raw keys. Keep the table in the same store as the session.
 
 ## forma_emit
 
+For src/forma_gen.rs use `cli_app_params_set` and
+`cli_app_params_find` from `shared/app_params.lsrk` for params_of
+publication and lookup. Keep the packages lease for the missing-design
+fallback. The loader must still supply the checked app and folded values.
+
 In src/forma_import_css.rs import
 `shared/compile_call.lsrk`. Replace the compiler callback selection with
 `cli_compile_begin`, using 4 after installing the overlay for each source check.
@@ -477,3 +490,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `active_policy.lsrk` join on 335a4d45 passed 39 cases on each target.
 The audit rejected 36 of 40 changes with no timeouts. See the shared ledger.
+
+The `app_params.lsrk` join on 335a4d45 passed 41 cases on each target.
+The audit rejected 38 of 40 changes with no timeouts. See the shared ledger.

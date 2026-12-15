@@ -9,24 +9,24 @@
         "cwd": "$WORK",
         "command": "$LASER verify cli_shared_test.lsrk --lean",
         "exit": 0,
-        "approved": 68,
-        "residual": 52
+        "approved": 72,
+        "residual": 55
       },
       {
         "name": "native_join",
         "cwd": "$WORK",
         "command": "$LASER build cli_shared_test.lsrk --lean --release --static-lib libcli_shared.a",
         "exit": 0,
-        "approved": 144,
-        "residual": 113
+        "approved": 152,
+        "residual": 117
       },
       {
         "name": "wasm_join",
         "cwd": "$WORK",
-        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_budget_roots --wasm-export laser_test_cli_budget_completion --wasm-export laser_test_cli_bake_resource_state --wasm-export laser_test_cli_bake_cache --wasm-export laser_test_cli_bake_shadow --wasm-export laser_test_cli_bake_frames_rejected --wasm-export laser_test_cli_bake_depth_bound --wasm-export laser_test_cli_compile_modes --wasm-export laser_test_cli_compile_file --wasm-export laser_test_cli_compile_path --wasm-export laser_test_cli_compile_warning_order --wasm-export laser_test_cli_canonical_or_authored --wasm-export laser_test_cli_design_revision --wasm-export laser_test_cli_overlay_isolation --wasm-export laser_test_cli_overlay_budget --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth --wasm-export laser_test_cli_fragment_coordinates --wasm-export laser_test_cli_fractional_offsets --wasm-export laser_test_cli_pure_admission --wasm-export laser_test_cli_retention_offer --wasm-export laser_test_cli_retention_skip --wasm-export laser_test_cli_session_entry --wasm-export laser_test_cli_session_publish --wasm-export laser_test_cli_session_budget --wasm-export laser_test_cli_graph_tail --wasm-export laser_test_cli_graph_empty --wasm-export laser_test_cli_graph_short_directory --wasm-export laser_test_cli_map_commands --wasm-export laser_test_cli_map_snapshots --wasm-export laser_test_cli_resolve_files --wasm-export laser_test_cli_relocate --wasm-export laser_test_cli_source_budget --wasm-export laser_test_cli_view_ids --wasm-export laser_test_cli_builder_commit --wasm-export laser_test_cli_view_boundary --wasm-export laser_test_cli_site_table -o cli_shared.wasm",
+        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_budget_roots --wasm-export laser_test_cli_budget_completion --wasm-export laser_test_cli_parameters --wasm-export laser_test_cli_param_cache --wasm-export laser_test_cli_bake_resource_state --wasm-export laser_test_cli_bake_cache --wasm-export laser_test_cli_bake_shadow --wasm-export laser_test_cli_bake_frames_rejected --wasm-export laser_test_cli_bake_depth_bound --wasm-export laser_test_cli_compile_modes --wasm-export laser_test_cli_compile_file --wasm-export laser_test_cli_compile_path --wasm-export laser_test_cli_compile_warning_order --wasm-export laser_test_cli_canonical_or_authored --wasm-export laser_test_cli_design_revision --wasm-export laser_test_cli_overlay_isolation --wasm-export laser_test_cli_overlay_budget --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth --wasm-export laser_test_cli_fragment_coordinates --wasm-export laser_test_cli_fractional_offsets --wasm-export laser_test_cli_pure_admission --wasm-export laser_test_cli_retention_offer --wasm-export laser_test_cli_retention_skip --wasm-export laser_test_cli_session_entry --wasm-export laser_test_cli_session_publish --wasm-export laser_test_cli_session_budget --wasm-export laser_test_cli_graph_tail --wasm-export laser_test_cli_graph_empty --wasm-export laser_test_cli_graph_short_directory --wasm-export laser_test_cli_map_commands --wasm-export laser_test_cli_map_snapshots --wasm-export laser_test_cli_resolve_files --wasm-export laser_test_cli_relocate --wasm-export laser_test_cli_source_budget --wasm-export laser_test_cli_view_ids --wasm-export laser_test_cli_builder_commit --wasm-export laser_test_cli_view_boundary --wasm-export laser_test_cli_site_table -o cli_shared.wasm",
         "exit": 0,
-        "approved": 144,
-        "residual": 113
+        "approved": 152,
+        "residual": 117
       }
     ],
     "2": [
@@ -98,15 +98,15 @@
         "cwd": "$WORK",
         "command": "$LASER test cli_shared_test.lsrk",
         "exit": 0,
-        "passed": 39,
-        "tests": 39
+        "passed": 41,
+        "tests": 41
       },
       {
         "name": "wasm_tests",
         "cwd": "$WORK",
-        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_budget_roots test_cli_budget_completion test_cli_bake_resource_state test_cli_bake_cache test_cli_bake_shadow test_cli_bake_frames_rejected test_cli_bake_depth_bound test_cli_compile_modes test_cli_compile_file test_cli_compile_path test_cli_compile_warning_order test_cli_canonical_or_authored test_cli_design_revision test_cli_overlay_isolation test_cli_overlay_budget test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth test_cli_fragment_coordinates test_cli_fractional_offsets test_cli_pure_admission test_cli_retention_offer test_cli_retention_skip test_cli_session_entry test_cli_session_publish test_cli_session_budget test_cli_graph_tail test_cli_graph_empty test_cli_graph_short_directory test_cli_map_commands test_cli_map_snapshots test_cli_resolve_files test_cli_relocate test_cli_source_budget test_cli_view_ids test_cli_builder_commit test_cli_view_boundary test_cli_site_table",
+        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_budget_roots test_cli_budget_completion test_cli_parameters test_cli_param_cache test_cli_bake_resource_state test_cli_bake_cache test_cli_bake_shadow test_cli_bake_frames_rejected test_cli_bake_depth_bound test_cli_compile_modes test_cli_compile_file test_cli_compile_path test_cli_compile_warning_order test_cli_canonical_or_authored test_cli_design_revision test_cli_overlay_isolation test_cli_overlay_budget test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth test_cli_fragment_coordinates test_cli_fractional_offsets test_cli_pure_admission test_cli_retention_offer test_cli_retention_skip test_cli_session_entry test_cli_session_publish test_cli_session_budget test_cli_graph_tail test_cli_graph_empty test_cli_graph_short_directory test_cli_map_commands test_cli_map_snapshots test_cli_resolve_files test_cli_relocate test_cli_source_budget test_cli_view_ids test_cli_builder_commit test_cli_view_boundary test_cli_site_table",
         "exit": 0,
-        "passed": 39
+        "passed": 41
       },
       {
         "name": "audit_active_policy",
@@ -159,6 +159,41 @@
             "result": "SURVIVED",
             "seconds": "1",
             "source": "if data and requested<limit: limit=requested"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_app_params",
+        "cwd": "$WORK/audit",
+        "command": "kmutate app_params.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/app_params-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test app_params_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "1b8672b6209ab281ad1c60d078c00aac8eaba414407b3b3ce1773c0163a48a8a",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "possible": 69,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "app_params.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "requires index<entries.len"
+          },
+          {
+            "file": "app_params.lsrk",
+            "line": "46",
+            "class": "1",
+            "was": "built==4294967295",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if built==4294967295: return 4294967295"
           }
         ],
         "timeouts": []
@@ -402,6 +437,7 @@
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "modules": [
     "active_policy",
+    "app_params",
     "bake_eval",
     "bake_frames",
     "compile_call",
@@ -420,6 +456,8 @@
   "tests": [
     "test_cli_budget_roots",
     "test_cli_budget_completion",
+    "test_cli_parameters",
+    "test_cli_param_cache",
     "test_cli_bake_resource_state",
     "test_cli_bake_cache",
     "test_cli_bake_shadow",

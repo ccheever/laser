@@ -257,3 +257,17 @@ index and root, u64 used and limit, and a pending flag.
 | `cli_policy_remaining` | Return the remaining aggregate byte allowance, saturating at zero. |
 | `cli_policy_request` | Resolve pinned and static-data root selection. Compute the cap before the handle-relative read. |
 | `cli_policy_charge` | Settle once on the same live policy. Reject stale, unsuccessful or over-budget replies. Charge before checking text encoding. |
+
+## App parameter tables
+
+[app_params.lsrk](shared/app_params.lsrk) defines `CliAppParamEntry`
+with u32 path, `CliAppParams` params and `CliShownIndex` shown in order.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_app_params_set`, `cli_app_params_find` | Insert or replace by path. Distinguish loaded, missing, unreadable and loader refusal (0 through 3). Keep the known package roots on a loader refusal. A replacement invalidates the shown index. |
+| `cli_app_shown` | Probe with the absent sentinel, fill once with the lowerer's completed index and refuse stale token-list IDs. |
+| `cli_app_library_member` | Include components with parts or a named identity in the app library. |
+
+Reserve the same empty-list ID in each provider's table. The indexed
+token spelling operations remain in vendor/contract/lower/params/shown.lsrk.
