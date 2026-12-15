@@ -221,3 +221,112 @@ pub fn test_web_kept_paths_9002() -> bool:
 	m[0]=0
 	let v=m.as_slice()
 	return web_kept_paths(m: v.take(0), data: b"", edit dst: d.as_mut_slice())==-3
+
+pub fn test_web_stores_live_9100() -> bool:
+	if web_history_pop(code: 35, arg: 2, b: 7, c: 3, fields: 5)!=7: return false
+	return web_history_pop(code: 41, arg: 2, b: 7, c: 3, fields: 5)==3
+
+pub fn test_web_instance_depths_9100() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	a[0]=1
+	a[2]=2
+	var dst: FixedArray[u8,2]=fixed_new()
+	// Room for flags means that malformed arm metadata is checked.
+	if web_instance_depths(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	a[2]=0
+	return web_instance_depths(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-1
+
+pub fn test_web_fragment_link_9100() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	a[5]=1
+	let m=a.as_slice()
+	if web_history_link(m: m.take(5), data: b"")!=-3: return false
+	return web_history_link(m:, data: b"")==-3
+
+pub fn test_web_keep_wire_9100() -> bool:
+	var buf: Arena[u8]=arena_new(1)
+	if web_history_replace(edit buf:, s: b"a", old: b"a", fresh: b"xy"): return false
+	return buf.len==1 and buf.at(0)==120
+
+pub fn test_web_persist_slots_9100() -> bool:
+	var a: FixedArray[u32,4]=fixed_new()
+	a[1]=1
+	a[2]=1
+	a[3]=1
+	var d: FixedArray[u8,2]=fixed_new()
+	if web_persist_slots(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	a[3]=0
+	return web_persist_slots(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())==2 and d[1]==1
+
+pub fn test_web_kept_type_9100() -> bool:
+	var a: FixedArray[u32,7]=fixed_new()
+	a[0]=1
+	a[4]=1
+	var d: FixedArray[u8,69]=fixed_new()
+	let data=b"0123456789abcdef0123456789abcdef"
+	if web_kept_type(m: a.as_slice(), data:, edit dst: d.as_mut_slice())!=69: return false
+	if d[1]!=48 or d[68]!=102: return false
+	a[4]=2
+	return web_kept_type(m: a.as_slice(), data:, edit dst: d.as_mut_slice())==-3
+
+pub fn test_web_kept_keys_9100() -> bool:
+	var a: FixedArray[u32,11]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	let data=b"0123456789abcdef0123456789abcdef"
+	a[0]=1
+	if web_kept_keys(m: a.as_slice(), data:, edit dst: d.as_mut_slice())!=0: return false
+	a[4]=1
+	if web_kept_keys(m: a.as_slice(), data:, edit dst: d.as_mut_slice())!=16: return false
+	return d[0]==1 and d[8]==0 and d[12]==1
+
+pub fn test_web_kept_paths_9100() -> bool:
+	var a: FixedArray[u32,11]=fixed_new()
+	a[1]=1
+	a[2]=1
+	a[3]=1
+	var d: FixedArray[u8,8]=fixed_new()
+	if web_kept_paths(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=8 or d[0]!=1: return false
+	a[9]=1
+	return web_kept_paths(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())==0
+
+pub fn test_web_kept_frame_9100() -> bool:
+	var a: FixedArray[u32,37]=fixed_new()
+	a[3]=1
+	a[5]=1
+	a[6]=1
+	a[20]=1
+	a[22]=1
+	a[23]=2
+	var d: FixedArray[u8,1]=fixed_new()
+	if web_kept_frame(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=1 or d[0]!=0: return false
+	a[23]=1
+	return web_kept_frame(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())==1 and d[0]==1
+
+pub fn test_web_scroll_client_9100() -> bool:
+	var a: FixedArray[u32,12]=fixed_new()
+	a[9]=1
+	var d: FixedArray[u8,3]=fixed_new()
+	if web_scroll_client(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=3 or d[1]!=0: return false
+	a[10]=1
+	return web_scroll_client(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())==3 and d[1]==1
+
+pub fn test_web_route_split_emit_9100() -> bool:
+	var a: FixedArray[u32,16]=fixed_new()
+	a[3]=1
+	a[15]=1
+	var d: FixedArray[u8,1]=fixed_new()
+	return web_route_split_emit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())==-1
+
+pub fn test_web_split_site_9100() -> bool:
+	return web_history_width(s: b"   ")==0
+
+pub fn test_web_split_style_9100() -> bool:
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[1]=0x40000000
+	rows[3]=0x3ff00000
+	var d: FixedArray[u8,4096]=fixed_new()
+	if web_history_media(rows: rows.as_slice(), container: b"", edit dst: d.as_mut_slice())<=0: return false
+	let result=d.as_slice()
+	let first=base_find(s: result, needle: b"data-route-list=\"1\"", start: 0)
+	let last=base_find(s: result, needle: b"data-route-list=\"2\"", start: 0)
+	return first>=0 and last>first
