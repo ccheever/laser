@@ -347,7 +347,14 @@ The first attempt stopped on the earlier Delivery receipt at
 9d7587d8, fresh compiler and Cargo outputs, and the same Exact3
 reference. Production approvals stayed at 509 of 842 with 333
 checks retained. The replay join kept 769 of 1,163 approvals and
-394 residual checks. No new residual sites appeared in the totals.
+394 residual checks. The unchanged totals hide two changes on both
+targets. Two compacting bounds obligations left the residual list.
+The additions of four to the Message and Cue payload offsets now
+retain overflow checks. Both offsets refer to admitted length
+prefixes. Admission ensures four bytes remain, but the addition now
+runs before the length read can establish that bound locally.
+Thirty replay checks also changed reason from nonlinear or wrapping
+to conservative operation, with the same source sites and check kinds.
 
 The Update 4 compiler supports internal Arena on freestanding Wasm.
 The first trial still counted 19 portable tests because the test
