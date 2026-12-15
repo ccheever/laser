@@ -311,3 +311,8 @@ The overlay redirects Budget::visit, Budget::check_string, the initial
 balance and Limit::diagnostic. It retains the original test bypass for
 the deliberate missing-limit fault. Depth selection, expression work,
 string construction and call scope remain in Rust.
+
+With the budget, state choices and decoration in the same suite,
+the capture regenerated 9,084 Rust answers and the 603 tests passed
+across the three engines and on Wasm. The portable suite retained
+1,219 checked sites. Its 11,387 approved sites include test code.

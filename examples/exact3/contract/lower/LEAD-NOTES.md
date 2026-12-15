@@ -225,3 +225,11 @@ sibling. The same 7,706 sites passed Lean as in the standalone join.
 Use join.import_records on the complete body and stage types.lsrk
 alongside it. Existing standalone consumers still work. Keep all
 layout and field names unchanged.
+
+## Styles and values
+
+The 156-file build imports the shared records and includes budget,
+state choice and decoration checking. Lean approved 7,965 of 13,681
+sites. The 603 style tests passed on all engines including Wasm.
+cl_styles_decor_hint handles only the non-colour branch of role_hint.
+Please flag a callable edits interface in values/NOTES.md when ready.
