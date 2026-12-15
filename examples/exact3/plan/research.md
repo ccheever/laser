@@ -407,3 +407,12 @@ and across the maximum. Pool tests exercise one invalid store component
 at a time and check ID and generation exhaustion. The first test with
 fresh per-iteration arenas failed LSR1005. Scoping each destination
 in a helper passed all four pool tests.
+
+## Quoting
+
+The second pool sweep rejected 38 of 40 edits. Its two survivors changed
+the leading E0 threshold and reported success halfway through a quoted
+scalar. A private three-byte destination stops after the opening quote
+and two bytes of U+0800. A five-byte destination succeeds exactly.
+All five private tests passed. Both survivors now fail the added test
+and are part of the ordinary mutation gate.
