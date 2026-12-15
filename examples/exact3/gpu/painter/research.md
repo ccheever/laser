@@ -41,3 +41,11 @@ field and byte in all three arms. Release counters are zero, with debug
 counters exercised separately by Cargo in the adapter. The adapter still
 materializes Rust masks for later consumers. Sorting new edges by insertion
 may be quadratic on descending inputs. This needs a separate timing study.
+
+## Mask composition
+
+The fractional 9 by 9 clip fixture caught seeding the ignored clip in
+integration. Removing the rounding bias still passed for two half pixels.
+An eighth-pixel offset exposed the difference. Keep both inputs. Rust
+retains saved Rc states in the adapter, with K computing scissor detection,
+crop, intersection and outside gaps. K also has a flat stack primitive.

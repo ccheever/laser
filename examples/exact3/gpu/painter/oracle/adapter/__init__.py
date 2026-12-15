@@ -40,6 +40,16 @@ def integrate(s,r,run,e):
     replace(src/'raster.rs','pub(crate) fn raster_contours(',"""let words=crate::pack::contour_words(cs);
         let result=crate::adapter::output(|dst|gp_k::gp_raster(&words,rule as u32,w,h,cfg!(debug_assertions),dst).unwrap()).unwrap();
         crate::adapter::mask(&result)""")
+    replace(src/'clip.rs','fn integer_rect(', """let mut dst=[0;4];
+        gp_k::gp_scissor(&crate::pack::path_words(path,t),w,h,&mut dst).unwrap()
+        .then(||Rect{x:dst[0],y:dst[1],width:dst[2],height:dst[3]})""")
+    replace(src/'clip.rs','pub fn apply(',"""match &self.current {
+        ClipState::Unclipped=>shape,
+        ClipState::ScissorRect(r)=>crop(&shape,r),
+        ClipState::Mask(m)=>crate::adapter::clip(&shape,&crate::pack::mask_words(m),2)
+    }""")
+    replace(src/'clip.rs','fn crop(', 'crate::adapter::clip(m,&[r.x,r.y,r.width,r.height],1)')
+    replace(src/'clip.rs','fn outside(', 'crate::adapter::clip(extent,&crate::pack::mask_words(shape),3)')
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:

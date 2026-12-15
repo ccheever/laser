@@ -69,3 +69,11 @@ pub fn mask(words: &[u32]) -> SparseStripMask {
     }
     SparseStripMask { spans, stats }
 }
+
+pub fn clip(shape: &SparseStripMask, other: &[u32], mode: u32) -> SparseStripMask {
+    let words = crate::pack::mask_words(shape);
+    let dst =
+        output(|dst| gp_k::gp_clip(&words, other, mode, cfg!(debug_assertions), dst).unwrap())
+            .unwrap();
+    mask(&dst)
+}

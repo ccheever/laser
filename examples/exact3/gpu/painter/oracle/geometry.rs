@@ -105,4 +105,26 @@ pub fn harvest() {
             }
         }
     }
+    for x in [2.5, 2., -2., 9., 0.125] {
+        let path = Path::rect(x, 0., 6., 9.);
+        let mut stack = ClipStack::new(9, 9);
+        let shape =
+            exact_gpu_painter::rasterize(&Path::rect(0., 2.5, 9., 4.), FillRule::NonZero, id, 9, 9);
+        stack.clip(&path, FillRule::NonZero, id);
+        let mut first = pack::mask_words(&shape);
+        let (mode, other) = match &stack.current {
+            ClipState::ScissorRect(r) => (1, vec![r.x, r.y, r.width, r.height]),
+            ClipState::Mask(m) => (2, pack::mask_words(m)),
+            _ => unreachable!(),
+        };
+        first.insert(0, 1 + first.len() as u32);
+        first.extend(other);
+        vector(
+            mode + 3,
+            &first,
+            0,
+            0,
+            Some(pack::mask_words(&stack.apply(shape))),
+        );
+    }
 }

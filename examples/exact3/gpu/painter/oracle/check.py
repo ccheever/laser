@@ -27,7 +27,7 @@ def test(body, name, reject=False):
     print(result[-400:])
 
 portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
-src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path","stroke","raster"))
+src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path","stroke","raster","clip"))
 replay.fixture(s,r)
 k = s/"painter.lsrk"
 k.write_text(src)
@@ -73,7 +73,7 @@ cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
 e["rung2"]["geometry"]=len(cases)
-for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",40),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),("if turn>gp_zero","if turn<gp_zero",59),("if i+1==segments: b=","if i==0: b=",98),("winding&1","winding&0",113),("gp_float(255)","gp_float(254)",112),("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112)]):
+for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",40),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),("if turn>gp_zero","if turn<gp_zero",59),("if i+1==segments: b=","if i==0: b=",98),("winding&1","winding&0",113),("gp_float(255)","gp_float(254)",112),("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112),("+127)/255","+0)/255",145),("gp_max(a: s.x, b: r.x)","s.x",142)]):
     assert body.count(old)==1,old
     test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
     e["rung2"]["mutations"]+=1

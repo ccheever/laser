@@ -12,6 +12,11 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==4 or mode==5:
+		let first=src.take(src[0])
+		let shape=first.tail(1)
+		let other=src.tail(src[0])
+		size=gp_clip(src: shape,other:,mode: mode-3,debug: false,edit dst: dst.as_mut_slice())
 	if mode==3:
 		let contours=src.tail(3)
 		size=gp_raster(src: contours,rule: src[0],w: src[1],h: src[2],debug: false,edit dst: dst.as_mut_slice())

@@ -88,19 +88,27 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed9.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed10.lsrk",
+      "exit": 1
+    },
+    {
       "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_k $LANE_ROOT/scratch/abi/painter.rs -L $LANE_ROOT/scratch -lstatic=gp -o $LANE_ROOT/scratch/libgp_k.rlib",
       "exit": 0
     }
   ],
   "rung1": {
-    "approved": 317,
-    "residual": 110
+    "approved": 404,
+    "residual": 134
   },
   "rung2": {
     "vectors": 26,
-    "mutations": 11,
+    "mutations": 13,
     "arms": 3,
-    "geometry": 141
+    "geometry": 146
   },
   "wasm": 26,
   "integration": {
@@ -113,12 +121,12 @@
         7
       ],
       "failed": [
-        "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
-        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
         "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
-        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel"
+        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
+        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
+        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
+        "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu"
       ]
     },
     "exact-canvas-painter": {
