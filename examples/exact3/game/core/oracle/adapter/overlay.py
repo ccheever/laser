@@ -154,6 +154,14 @@ if joined:
     p.write_text(s)
     p = src / 'staged.rs'
     s = p.read_text()
+    for before, after in [
+        ('    staged: Staged,', '    staged: Staged,\n    count: u32,'),
+        ('            staged,', '            staged,\n            count: n,'),
+        ('        self.staged.entity(k)', '        self.check_ordinal(k, false);\n        self.staged.entity(k)'),
+    ]:
+        assert s.count(before) == 1
+        s = s.replace(before, after)
+    s += (here / 'ordinals.rs').read_text()
     start = s.index('        let found = schema')
     end = s.index('        let store = &self.world.store;', start)
     p.write_text(s[:start] + (here / 'columns.rs').read_text() + s[end:])

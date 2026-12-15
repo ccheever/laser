@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 15,292 lines of oracle code include the Rust observers, K replay driver,
+Its 15,494 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -912,3 +912,20 @@ Unicode, invalid sequences, duplicates and suffixes. The
 [compaction test](oracle/text_rows/limits.lsrk) retains two rows
 while canceling and then replacing the one between them. The
 runtime adapter still calls Rust for arbitrary typed rows.
+
+## Batch ordinal errors
+
+[gc_staging_bounds](ordinals.lsrk) checks a handle request
+directly. For a row, resolve the saved game column first.
+An engine or unknown column still returns Unstaged::Column even
+for an invalid ordinal. The adapter passes the count from the
+original reservation. A valid ordinal returns zero and leaves
+the text loan untouched. A refusal needs a 72-byte buffer.
+GD_NONE signals insufficient space.
+
+The [Rust observer](oracle/ordinals/observe.rs) catches each
+panic and retries in the same batch. The handle error owns a
+String containing the batch length and ordinal. The row error
+uses a static str. The bridge retains one copy of that fixed K
+message for the lifetime of the program. Both paths preserve
+the panic payload type. The host still performs the unwind.

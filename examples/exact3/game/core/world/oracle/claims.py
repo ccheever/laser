@@ -178,6 +178,10 @@ if proof['2'].get('pending_breaks', {}).get('rows') == 103:
         paths, notes = changes[source]
         changes[source] = (paths + ' pending_breaks.lsrk',
             notes + ' K owns the pending pose break queue through the hierarchy drain.')
+if 'ordinals' in proof['2'] and 'gc_staging_bounds' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' ordinals.lsrk',
+        notes.replace('selects registered columns', 'selects registered columns and checks both ordinal bounds'))
 if 'capability_errors_sha256' in proof['2']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')

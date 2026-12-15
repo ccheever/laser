@@ -1408,3 +1408,17 @@ to rung 3 and stays partial. The merged ledger has 166 paths
 with 55,081 assigned lines and 54,915 newline counts. The 12
 placeholders still belong to Tools and Integration. Ten of the
 17 group receipts name 9d7587d8 and seven name 2f0700f0.
+
+[observed] The two public staging bounds produced distinct
+panic payload types in Rust. Of 96 observed calls, 28 succeeded,
+34 produced an owned String and 34 a static str. Each suppressed
+row uses the same diagnostic. The adapter stores a single copy
+for that path. Unknown columns were rejected before each ordinal
+check and both typed payloads matched the original application.
+
+[observed] Two ordinal tests passed on three arms. Wasm matched
+4,786 bytes, with 50 of 74 check sites approved. Nine targeted
+edits failed. The native World adapter build approved 960 of
+1,842 sites. Its control passed 31 cases with one ignored.
+All 51 bypasses failed, including the new call in the unmodified
+commit and drop case. A full receipt for this revision is pending.

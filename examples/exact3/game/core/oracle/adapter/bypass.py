@@ -64,6 +64,8 @@ shutil.copy(world/'diagnostics/recursive.rs', 'recursive.rs')
 shutil.copy(world/'diagnostics/busy.txt', 'busy.txt')
 shutil.copy(world/'pending_breaks/observe.rs', 'pending_breaks.rs')
 shutil.copy(world/'pending_breaks/observed.txt', 'pending_breaks.txt')
+shutil.copy(world/'ordinals/observe.rs', 'ordinals.rs')
+shutil.copy(world/'ordinals/observed.txt', 'ordinals.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
 required = {'exact_game_' + crate for crate in ('data', 'derive', 'math', 'store', 'durable')}
 libs = {}

@@ -59,3 +59,9 @@ mod pending_breaks;
 fn break_publication() {
     assert_eq!(pending_breaks::observe(), include_str!("pending_breaks.txt"));
 }
+
+mod ordinals;
+#[test]
+fn staging_ordinals() {
+    assert_eq!(ordinals::observe(), include_str!("ordinals.txt"));
+}
