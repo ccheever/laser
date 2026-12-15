@@ -54,7 +54,7 @@ in the K integration. No reference library or test is edited in place.
 
 ## Dependencies and limits
 
-The base fields, number and text files match snapshot 005. The generated
+The base fields, number and text files match snapshot 006. The generated
 escape ranges in data/escapes.lsrk come from the pinned Rust Unicode
 tables. The full run compares the ranges and alphabetic predicates for
 every scalar. No host libm operation is used by this port.
