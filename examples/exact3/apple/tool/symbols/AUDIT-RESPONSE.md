@@ -51,3 +51,14 @@ probe now checks the identifier reader directly on a split and a complete
 two-byte character. The directed check removes that boundary check.
 The lane sweep also exposed ignored key and ceiling write failures. The
 new capacity probes check both failures and the exact-fit boundary.
+
+## Reproduced refusals
+
+Both retained faults were also run in independent scratch copies with
+`./check.sh mutant`. That command runs the committed vectors with no
+source identity gate. M6 failed with `Error: laser_test_vector_533` on
+u64::MAX plus one. Vector 542 contains the exact plus-two reproduction.
+M7 failed with `Error: laser_test_vector_413` on ü. The unchanged program
+passed all 620 checks on Wasm and the three native arms. A separate
+git archive of symbols and types.lsrk passed the 620 native checks
+with RUST_TREE pointing to an absent directory.

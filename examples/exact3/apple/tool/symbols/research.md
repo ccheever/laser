@@ -154,3 +154,29 @@ of the previous key. A separate one-byte row arena checks the next
 allocation. For each ceiling diagnostic, a budget probe checks every
 short capacity up to the exact fit. These probe the private arena, where
 failure differs from an undersized public destination.
+
+## Independent review follow-up
+
+The review confirmed the two source files and the replayed tests at rung 2.
+It found that the earlier corpus accepted checked addition in the live
+sum and byte-based padding in the table. Both operations were correct
+in the original K. The Rust ledger oracle now uses release arithmetic.
+The new corpus includes u64::MAX plus zero, one and two, along with
+caller-built reports. Generating reports only from live links would
+restrict names to the ASCII rule table. See AUDIT-RESPONSE.md for the
+observed failures. The three native arms and Wasm passed 605 vectors
+and 15 private tests each.
+
+The fresh seven-pair benchmark in bench.json measured 1,080,000
+crate-root scans per sample. Median times were 13.719 ms in Rust and
+44.360 ms in K. The median of paired K/Rust ratios was 3.208. Median
+peak process RSS was 2,113,536 bytes for both. These shared-host samples
+include variable contention. They establish a baseline for the scanner
+only. Keep the Rust implementation in production.
+
+The interface uses u32 spans. A frame exceeding that range or a staging
+allocation failure is outside the adapter's representable result space
+and may panic at the Rust boundary. Sorted insertion can take quadratic
+time for reverse-ordered distinct keys. A large production map has not
+been benchmarked. These limits and the source ceiling prevent a shipping
+recommendation.
