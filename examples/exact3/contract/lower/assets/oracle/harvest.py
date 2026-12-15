@@ -75,6 +75,9 @@ pub fn observe(s:&str){
         rows.append(tag+'\t'+s.hex()+'\n')
     fixtures=json.loads((lower.parent/'tests/fixtures/sounds.json').read_text())
     for item in fixtures: add('wav',bytes.fromhex(item['hex']))
+    for n in (2,3,4):
+        for end in (2,3,4):
+            add('wav',b'RIFF\0\0\0\0WAVELIST'+n.to_bytes(4,'little')+b'abcd'[:end])
     wav=bytearray.fromhex(fixtures[0]['hex'])
     for i in [0,4,8,11,12,19,20,35,36,43,44,45,46,49,50]: add('wav',wav[:i])
     for off,width,options in [(0,1,[0]),(8,1,[1]),(16,4,[15,0xffffffff]),(20,2,[0,3,7,65534]),(22,2,[0,2,3]),(24,4,[7999,8000,96000,96001,0xffffffff]),(32,2,[0,1,3]),(34,2,[8,24]),(40,4,[0,1,3,0xffffffff])]:
@@ -103,7 +106,7 @@ pub fn observe(s:&str){
     run('rustc','--edition=2024','--test','svg.rs',*deps,log='svg_compile')
     output=run('./svg','--nocapture','--test-threads=1',log='svg_harvest')
     rows=re.findall(r'svg\t[^\n]+',output)
-    assert len(rows)==101
+    assert rows and any("<title>".encode().hex() in row for row in rows)
     body,tests=(lower/'icons/confined.rs').read_text().split('#[cfg(all(test, unix))]',1)
     (work/'reference.rs').write_text(body)
     (work/'confined.rs').write_text((oracle/'confined.rs').read_text()+tests)

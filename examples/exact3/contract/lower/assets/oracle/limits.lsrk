@@ -265,3 +265,20 @@ pub fn test_cl_assets_key_events() -> bool:
   if cl_assets_admitted(keys: b"hostweb",events: v.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=CL_NONE: return false
   v[8]=6
   return cl_assets_admitted(keys: b"hostweb",events: v.as_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_clears_duration() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var v: FixedArray[u32,2]=fixed_new()
+  if cl_font_uses(s: b"unset",token: false,edit dst: dst.as_mut_slice(),edit ends: v.as_mut_slice())!=0: return false
+  if cl_font_uses(s: b"  UnSeT\t",token: false,edit dst: dst.as_mut_slice(),edit ends: v.as_mut_slice())!=0: return false
+  if cl_font_uses(s: b"INHERIT",token: false,edit dst: dst.as_mut_slice(),edit ends: v.as_mut_slice())!=0: return false
+  if cl_font_uses(s: b"unsetx",token: false,edit dst: dst.as_mut_slice(),edit ends: v.as_mut_slice())!=1: return false
+  v[1]=8000
+  v[0]=79999
+  if cl_assets_long(v.as_slice()): return false
+  v[0]=80000
+  if cl_assets_long(v.as_slice()): return false
+  v[0]=80001
+  return cl_assets_long(v.as_slice())

@@ -11,6 +11,8 @@ fn read(s:&str)->Result<original::Svg,String>{
 #[test]
 fn edges(){
     for s in ["",
+        "<svg viewBox='0 0 24 24'><title>home</title><path d='M0 0'/></svg>",
+        "<svg viewBox='0 0 24 24'><desc>home</desc><metadata/><path d='M0 0'/></svg>",
         "<svg viewBox='0 0 1 1'><path fill='url(' d='M0'/></svg>",
         "<svg viewBox='0 0 1 1'><path fill='url' d='M0'/></svg>",
         "<svg viewBox='0 0 1 1'><path fill='RGBA' d='M0'/></svg>",
