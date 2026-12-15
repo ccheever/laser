@@ -21,17 +21,17 @@ On compiler `335a4d45` the [inventory](SEAMS.tsv) ranks outstanding shared work 
 
 | Check | Result |
 |---|---|
-| Portable replay | 6,776 vectors across 54 families with 54 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 83 main, 36 bounded and 7 shared client entries |
+| Portable replay | 6,808 vectors across 55 families with 55 isolated positive controls |
+| Optimized native, sanitizers and Pilot | 84 main, 36 bounded and 11 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 119 exports including 29 dynamic owner tests, plus 39 record round trips and 7 shared client tests |
+| Wasm in Node | 120 exports including 29 dynamic owner tests, plus 39 record round trips and 11 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 284 targeted K mutations, 126 skipped calls and 5 replaced results detected |
+| Deliberate faults | 290 targeted K mutations, 128 skipped calls and 7 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The joined native build compiled 485 declarations with 20 imports. Lean approved 523 of 718 sites in that entry and 463 of 623 on portable native, 463 of 623 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
+The joined native build compiled 497 declarations with 24 imports. Lean approved 523 of 718 sites in that entry and 463 of 623 on portable native, 463 of 623 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of +17.12% and a Rust repeat change of -0.00%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of -20.27% and a Rust repeat change of -0.53%. Peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
 Repository checks passed all 22 cap cases, issue format and 1,707 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
 
@@ -41,7 +41,7 @@ All eight groups remain assigned to the lead. Each has passed its integrated che
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
-| [base](base/coverage.csv) | 6 of 7 | 22 | 2,560 | 66 |
+| [base](base/coverage.csv) | 6 of 7 | 23 | 2,592 | 68 |
 | [index](index/coverage.csv) | 5 of 7 | 5 | 231 | 8 |
 | [holds](holds/coverage.csv) | 3 of 9 | 2 | 44 | 8 |
 | [store](store/coverage.csv) | 3 of 7 | 4 | 343 | 8 |

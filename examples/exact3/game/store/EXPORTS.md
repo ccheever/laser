@@ -32,3 +32,15 @@ A successful find is required before a typed view can be formed. Keep the addres
 | gs_slot_address | Check a row against a native page layout. Return its byte offset or u64 maximum. A zero-sized row can begin at the allocation end. |
 
 The [slot client](shared/slot_test.lsrk) checks rollback, adjacent pages, corrupt descriptors and page limits. The integrated page address operation also uses this provider. Generic Rust pages retain native alignment and pointer provenance.
+
+## Component registration
+
+Import [shared/kind.lsrk](shared/kind.lsrk). The [standalone client](shared/kind_test.lsrk) checks the two lookup modes, transfer tags and installation failures. GsRegistration holds numeric ownership metadata. The host binds each installed descriptor to its matching concrete type and supplies the static name and typed operations.
+
+| Public symbol | Contract |
+|---|---|
+| GsRegistration | Fields in order are id (u64), class and rows (u32), stride, alignment, offset and size (u64), then owned, drops and codec (u32). |
+| gs_kind_empty | Create the unregistered value with zero rows. |
+| gs_kind_install | Edit a descriptor using the three-word result from gs_page_layout. Require 64 or 512 rows, a saved or derived class, a matching codec flag, and an owned component if a destructor is needed. Failure leaves the prior descriptor intact. |
+| gs_kind_find | Search the caller's K arena in declaration order for the first matching id. The saved flag selects only persistent components. The missing result is u32 maximum. |
+| gs_kind_copy | A registered descriptor selects 1 for an allocation copy or 2 for an element-wise clone. Zero rejects an unregistered descriptor or invalid policy. |

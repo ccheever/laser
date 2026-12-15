@@ -8,6 +8,8 @@ See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk i
 
 ## base
 
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. page.rs now registers Kind using gs_kind_install, including layout offsets, stride, class, drop and copy tags. gs_kind_copy selects the typed or byte-copy operation. In component.rs and column_stats.rs use gs_kind_find on the registered descriptors before resolving class or static name. The host retains the type witness and name.
+
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In page.rs use gs_slot_address for typed backing. For initialized bytes claim a GsByteSlot with gs_slot_claim and publish each row with gs_slot_write. Use gs_slot_erase on removal. The existing slab retains reference ownership.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In page.rs use gs_loan_open and gs_loan_find on the page presence words before lending a dense suffix. Slot storage and registered row operations still belong to page.rs.
@@ -26,6 +28,8 @@ The inherited stack audit timed out after 90 seconds with the comparison at stac
 
 ## store
 
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In column.rs and lib.rs read the row size, width and stored class from GsRegistration. Check the width against the store width before accepting a column. Use gs_kind_copy before handing a registered clone to the component implementation.
+
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column.rs and lib.rs borrow the held slot under the column guard. Use gs_slot_find before gs_slot_read for initialized bytes, then gs_slot_write or gs_slot_erase after detachment. Generic rows still need their real layout.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column.rs and lib.rs use gs_loan_contains before table lookup, then gs_loan_open and gs_loan_find for each dense suffix. Request detachment with gs_loan_write and commit with gs_loan_publish only after the page becomes private. Single-row writes must restrict the requested end to the next index.
@@ -33,6 +37,8 @@ Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column.rs and lib.
 The allocator interface and frozen types are available. No pending request.
 
 ## save
+
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In capture.rs, column/codec.rs and staged.rs select the saved registration with gs_kind_find and use its width and stride for decoded storage. The codec flag is an authorization to decode a registered saved component. The concrete destructor must still run on failure.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In capture.rs and staged.rs retain the slot arena until installation succeeds, then publish the descriptor. Use gs_slot_write for decoded initialized rows. Restore need not copy an untouched retained slot.
 
@@ -43,6 +49,8 @@ The existing staged and column codec calls are included in the combined build. N
 The inherited fold loop in column_codec.lsrk timed out after 90 seconds for three separate changes. At line 11 `at<encoding.len` became `at<=encoding.len`. At line 14 the inner break condition became `true`. At line 16 `at+=1` became `at+=0`. Each change can stop the cursor advancing. The outer loop now counts eight-byte chunks.
 
 ## marks
+
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In watch.rs use the registration layout and copy policy after checking the caller’s concrete type. A stored derived column can acquire a separate saved watch codec without changing its original class.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column/derive.rs fill destination slots with gs_slot_write after the transform succeeds for that row. A destination with a Rust destructor requires the typed staging path.
 
