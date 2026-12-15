@@ -15,26 +15,32 @@ joined=prefix+'\n'.join((src/p).read_text() for p in parts)
 suite=(work/'parity.lsrk').read_text()
 assert suite.startswith(joined)
 (work/'replay.lsrk').write_text(suite[len(joined):])
-command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat "$SITES_PREFIX" '+' '.join(parts)+' "$SITES_REPLAY" > trial.lsrk && "$LASER" test trial.lsrk'
+command='if [ -n "${BASH_ENV:-}" ]; then . "$BASH_ENV"; fi; cat "$SITES_PREFIX" '+' '.join(parts)+' "$SITES_REPLAY" > trial.lsrk && "$LASER" test trial.lsrk'
 def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
 
 with (src/'mutation-survivors.tsv').open() as f:
     allowed={key(row) for row in csv.DictReader(f,delimiter='\t') if row['reason'].strip()}
 
-for part in sys.argv[1:] or parts:
+args=sys.argv[1:]
+extra=args[:1]==['--extra']
+if extra:
+    args=args[1:]
+seed,limit=(2026,12) if extra else (1243,8)
+for part in args or parts:
     assert part in parts
-    report=work/(part+'.tsv')
+    stem=part+'.extra' if extra else part
+    report=work/(stem+'.tsv')
     report.unlink(missing_ok=True)
-    log=work/(part+'.mutations')
+    log=work/(stem+'.mutations')
     with log.open('w') as f:
-        p=subprocess.run(['kmutate',part,'--root','.','--run',command,'--max','8','--seed','1243',
-                          '--out',str(work/(part+'.tsv'))],cwd=src,stdout=f,stderr=subprocess.STDOUT)
+        p=subprocess.run(['kmutate',part,'--root','.','--run',command,'--max',str(limit),'--seed',str(seed),
+                          '--out',str(report)],cwd=src,stdout=f,stderr=subprocess.STDOUT)
     print(part,p.returncode,log.read_text()[-2000:],flush=True)
 
     with report.open() as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
-    assert len(rows)==8 and all(r['file']==part for r in rows)
+    assert len(rows)==limit and all(r['file']==part for r in rows)
     survivors=[r for r in rows if r['result']=='SURVIVED']
     assert all(r['result'] in ('SURVIVED','refused') for r in rows),rows
     assert all(key(r) in allowed for r in survivors),survivors

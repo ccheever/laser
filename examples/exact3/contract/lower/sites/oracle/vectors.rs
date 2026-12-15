@@ -168,7 +168,7 @@ fn maps() {
     }
     let body = &file.components[0];
     // E13. Supplied parent IDs are offsets, independent of the row count.
-    for parent in [0, 1, 5, u32::MAX - 2] {
+    for parent in [0, 1, 5, u32::MAX - 2, u32::MAX - 1] {
         let mut job = sites.clone();
         let mut child = Instance {
             component: "Child".into(),
@@ -181,6 +181,24 @@ fn maps() {
         assert_eq!(base, 1);
         let actual = job.instances[1].parent.unwrap();
         println!("VECTOR body cl_sites_test_body(base: {base}, supplied: true, capture: false, rows: {}, expected: {})", words(&[1, parent, NO]), words(&[1, actual, NO]));
+    }
+    for (count, parent) in [(0usize, NO), (1, NO), (2, NO - 1)] {
+        let child = Instance {
+            component: "Child".into(),
+            parent: Some(parent),
+            span: Option::None,
+        };
+        let mut job = sites.clone();
+        job.instances = vec![child.clone(); count];
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            job.shared_body(body, Some(&[child]))
+        }));
+        let fits = result.is_ok();
+        assert_eq!(fits, count == 0);
+        if fits {
+            assert_eq!(job.instances[0].parent, Some(NO));
+        }
+        println!("VECTOR parents cl_sites_parent_fits(base: {count}, parent: {parent})=={fits}");
     }
     let supplied = [
         Instance {

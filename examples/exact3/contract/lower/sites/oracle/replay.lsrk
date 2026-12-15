@@ -98,8 +98,11 @@ pub fn test_cl_sites_invalid() -> bool:
   if cl_sites_shared_body(base: CL_NONE, component: 1, supplied: false, capture: true, rows: input.as_slice().take(3), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_sites_shared_body(base: 4294967294, component: 1, supplied: false, capture: true, rows: input.as_slice().take(3), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_sites_shared_body(base: 0, component: 1, supplied: false, capture: true, rows: input.as_slice().take(3), edit dst: dst.as_mut_slice().take_mut(5))!=CL_NONE: return false
-  input[1]=1
+  input[1]=4294967294
   if cl_sites_shared_body(base: 2, component: 1, supplied: true, capture: false, rows: input.as_slice().take(3), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sites_shared_body(base: 1, component: 1, supplied: true, capture: false, rows: input.as_slice().take(3), edit dst: dst.as_mut_slice())!=3: return false
+  if dst[1]!=CL_NONE: return false
+  input[1]=1
   return cl_sites_shared_body(base: 4294967294, component: 1, supplied: true, capture: false, rows: input.as_slice().take(6), edit dst: dst.as_mut_slice())==CL_NONE
 
 fn cl_sites_admit_test(rows: Slice[u32], text: Slice[u8], cap, space: u32) -> u32:
@@ -133,7 +136,10 @@ pub fn test_cl_sites_declaration_limits() -> bool:
   a[4]=2
   if cl_sites_admit_test(rows: a.as_slice(), text: b"x", cap: 28, space: 12)!=CL_NONE: return false
   a[4]=1
+  // A zero-byte source may start at the exclusive end of the loan.
+  if cl_sites_admit_test(rows: a.as_slice(), text: b"x", cap: 14, space: 7)!=14: return false
   a[5]=1
+  if cl_sites_admit_test(rows: a.as_slice(), text: b"xy", cap: 14, space: 7)!=14: return false
   if cl_sites_admit_test(rows: a.as_slice(), text: b"x", cap: 28, space: 12)!=CL_NONE: return false
   return cl_sites_admit_test(rows: a.as_slice(), text: b"x\xff", cap: 28, space: 12)==CL_NONE
 
@@ -456,3 +462,37 @@ pub fn test_cl_sites_key_spaces() -> bool:
   if cl_sites_record_bindings(node: 7, literal_props: true, handlers: true, bindings: prop.as_slice(), attrs: event.as_slice(), edit dst: dst.as_mut_slice())!=8: return false
   if dst[0]!=0 or dst[1]!=7 or dst[2]!=0 or dst[3]!=10: return false
   return dst[4]==1 and dst[5]==7 and dst[6]==0 and dst[7]==20
+
+// Cross a page boundary, revisit an earlier page, then hit the last
+// representable prop key. Repeated keys retain their first row.
+pub fn test_cl_sites_binding_pages() -> bool:
+  facets no_gc, fuel
+  var props: FixedArray[u32,16]=fixed_new()
+  var dst: FixedArray[u32,12]=fixed_new()
+  props[1]=255
+  props[2]=9
+  props[5]=256
+  props[6]=10
+  props[9]=255
+  props[10]=11
+  props[13]=65535
+  props[14]=12
+  if cl_sites_record_bindings(node: 7, literal_props: true, handlers: false, bindings: props.as_slice(), attrs: props.as_slice().take(0), edit dst: dst.as_mut_slice())!=12: return false
+  if dst[2]!=255 or dst[3]!=11 or dst[6]!=256 or dst[7]!=10 or dst[10]!=65535 or dst[11]!=12: return false
+  if cl_sites_record_bindings(node: 7, literal_props: true, handlers: false, bindings: props.as_slice(), attrs: props.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(11))!=CL_NONE: return false
+  props[13]=65536
+  return cl_sites_record_bindings(node: 7, literal_props: true, handlers: false, bindings: props.as_slice(), attrs: props.as_slice().take(0), edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_sites_arm_operands() -> bool:
+  facets no_gc, fuel
+  var code: FixedArray[u8,10]=fixed_new()
+  code[9]=CL_SITES_NEG
+  if cl_sites_read_number(code: code.as_slice(), pos: 0, bits: 0, negated: true)!=10: return false
+  if cl_sites_read_number(code: code.as_slice().take(9), pos: 0, bits: 0, negated: true)!=CL_NONE: return false
+  if cl_sites_read_number(code: code.as_slice().take(9), pos: 0, bits: 0, negated: false)!=9: return false
+  code[9]=CL_SITES_NOT
+  if cl_sites_read_number(code: code.as_slice(), pos: 0, bits: 0, negated: true)!=CL_NONE: return false
+  if not cl_sites_style_spelling(name: b"row-gap", canonical: b"row_gap"): return false
+  if cl_sites_style_spelling(name: b"row.gap", canonical: b"row_gap"): return false
+  if cl_sites_style_spelling(name: b"row-gax", canonical: b"row_gap"): return false
+  return not cl_sites_style_spelling(name: b"row-ga", canonical: b"row_gap")
