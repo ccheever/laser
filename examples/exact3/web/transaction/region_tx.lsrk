@@ -105,6 +105,7 @@ pub fn web_region_tx_emit(html, route, context, store: Slice[u8], pairs: Slice[u
 	else:
 		if not web_transaction_append(edit dst: tmp, edit used: n, part: b"let regionNavSeq=0,regionScope;const regionContext=()=>regionScope??="): return -1
 	if not web_transaction_append(edit dst: tmp, edit used: n, part: context): return -1
+	if not web_transaction_append(edit dst: tmp, edit used: n, part: b";"): return -1
 	if nav_path.len!=0:
 		if not web_transaction_append(edit dst: tmp, edit used: n, part: b"const regionUrlMap="): return -1
 		if not web_transaction_append(edit dst: tmp, edit used: n, part: urls): return -1

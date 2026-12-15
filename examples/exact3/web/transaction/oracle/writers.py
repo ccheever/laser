@@ -14,8 +14,23 @@ def harvest(src,work):
     anchors=re.findall(r'\(\s*("(?:[^"\\]|\\.)*"),\s*"(?:[^"\\]|\\.)*"',opt.split('fn prune_dead_mutation_runtime')[1].split('fn strip_adopt_fn')[0])
     base='|'.join(dict.fromkeys(json.loads(a) for a in anchors))
     (work/'runtime.in').write_text(base)
+    region=read("region_tx")
+    a=region.index("        let preinstalled_css =")
+    b=region.index("        if defer_nav {",a)
+    emit=region[a:b]
+    a=region.index("    let total_w:")
+    b=region.index("\n}",a)
+    weight=region[a:b]
     return '\n'.join([
         'use std::collections::BTreeMap;',
+        'mod resource {'+function('resource','quote')+'}',
+        'fn weight(weights:Vec<usize>,codes:Vec<usize>)->bool{'+weight+'}',
+        function('region_tx','extract_inlined_classes'),
+        'const TX_VAL_MARK:&str="/*tx.region.val*/";',
+        'fn region_writer(html:&str,doc:&TxDoc,nav_path:Option<String>,any_hoisted_mutations:bool,any_dynamic_validators:bool)->String{',
+        'let doc_has_keep=html.contains(",keep:1}");let context_literal="ctx";let url_map_json="{}";let sibling_paths=BTreeMap::from([("x","/x")]);',
+        'let verify_js:String=include_str!("region-verified.js").lines().map(str::trim).collect();',
+        emit,'patched}',
         'mod sanitize {'+function('sanitize','escape_inline_script')+'}',
         'mod chunk_api {use sha2::{Digest,Sha256};'+function('chunk_policy','digest')+'}',
         'mod regions {mod cold {'+function('region_cold','digest')+function('region_cold','sri')+'}'+function('regions','sri_of')+'}',
@@ -36,7 +51,23 @@ def tests():
         b=['true' if x else 'false' for x in flags]
         setup=''
         check=''
-        if kind=='runtime':
+        if kind=='weight':
+            yield f'''pub fn test_web_transaction_weight_{i}() -> bool:
+	facets fuel
+	var weights: FixedArray[u64,2]=fixed_new()
+	var codes: FixedArray[u64,2]=fixed_new()
+	weights[0]={flags[0]}
+	weights[1]={flags[1]}
+	codes[0]={flags[2]}
+	return web_transaction_worth_splitting(weights: weights.as_slice(), codes: codes.as_slice())=={str(expected).lower()}
+'''
+            continue
+        if kind=='region':
+            setup='\tvar tmp: FixedArray[u8,8192]=fixed_new()\n\tvar pairs: FixedArray[u32,4]=fixed_new()\n\tpairs[1]=1\n\tpairs[2]=1\n\tpairs[3]=2\n'
+            call=f'web_region_tx_emit(html: {lit(raw)}, route: b"home", context: b"ctx", store: b"x/x", pairs: pairs.as_slice(), nav_path: {lit(path)}, urls: b"{{}}", init: b"", tabs: {b[0]}, validators: {b[1]}, mutations: {b[2]}, defer: false, edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())'
+        elif kind=='wrap':
+            call=f'web_transaction_wrap_document(html: {lit(raw)}, payload: b"", path: {lit(path)}, sri: {lit(sri)}, first: {flags[0]}, end: {flags[1]}, parameterize: {b[2]}, edit dst: dst.as_mut_slice())'
+        elif kind=='runtime':
             modes=['','\\x00','\\x00\\x01'][flags[7]]
             call=f'web_tx_opt(runtime: {lit(raw)}, development: {b[0]}, delivery: {b[1]}, drop_adopt: {b[2]}, split: {b[3]}, single: {b[4]}, resources: {b[5]}, visit: {b[6]}, nodes: {flags[8]}, modes: b"{modes}", edit dst: dst.as_mut_slice())'
         elif kind=='prefix':
@@ -51,6 +82,14 @@ def tests():
                 if extra: check+=f'\tif info[0]!={len(extra.encode())} or not boot.as_slice().eq_at(0,{lit(extra)}): return false\n'
                 call=f'web_transaction_maybe_defer_boot(html: {lit(raw)}, defer_nav: {b[0]}, tabs: {b[1]}, reactive: {b[2]}, handlers: {b[3]}, timers: false, resources: false, events: false, tools: false, sequences: false, drawings: false, media: false, modules: false, window: false, store: b"/xsri", pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit boot: boot.as_mut_slice(), edit path: path.as_mut_slice(), edit sri: sri.as_mut_slice(), edit sizes: info.as_mut_slice())'
             else: raise ValueError(kind)
+        if kind=='wake' and path and not flags[3]:
+            for gate in ['timers','resources','events','tools','sequences','drawings','media','modules','window']:
+                refuse=call.replace(gate+': false',gate+': true')
+                yield f'''pub fn test_web_transaction_wake_{gate}() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+{setup}	return {refuse}==0
+'''
         yield f'''pub fn test_web_transaction_{kind}_{i}() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,24576]=fixed_new()

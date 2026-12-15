@@ -54,6 +54,27 @@ fn writer_vectors(){
         };
         println!("{}",serde_json::json!(["lazy",s,f,out,path,sri,kept.unwrap_or("")]));
     }
+    for f in [[0,0,0],[100,79,0],[100,80,0],[79,81,1199],[80,88,0],[0,0,1200]]{
+        println!("{}",serde_json::json!(["weight","",f,weight(vec![f[0],f[1]],vec![f[2],0]),"","",""]));
+    }
+    for i in 0..4 {
+        let name=if i%2==0{"<head></head>"}else{"no head"};
+        let body=if i<2{"x"}else{"let nav=routeShape({url:routeAddress()});if(start.router"};
+        let html=format!("{name}<script>(()=>{{{body}}})();</script>tail");
+        let (a,b,c,d)=find_main_iife_span(&html).unwrap();
+        let nav=if i<2{None}else{Some("{url:initUrl}")};
+        let answer=apply_external_wrap(&html,a,b,c,d,"p","hash",nav);
+        println!("{}",serde_json::json!(["wrap",html,[b,c,usize::from(i>=2)],answer,"p","hash",""]));
+    }
+    for i in 0..8 {
+        let f=[i&1!=0,i&2!=0,i&4!=0];
+        let doc=TxDoc{url:String::new(),file:String::new(),route_name:"home".into(),
+            has_inline_tabs:f[0],has_reactive_each:false,has_cold_handlers:false};
+        let path=if i%3==0{"nav.js"}else{""};
+        let html=format!("<style>.e{{}}.e1{{}}.eXX{{}}.eb-{{}}.e1{{}}</style>{TX_BOOT_MARK}{TX_VAL_MARK}{TX_VAL_MARK}{}",if i%2==0{",keep:1}"}else{""});
+        let answer=region_writer(&html,&doc,(!path.is_empty()).then(||path.into()),f[2],f[1]);
+        println!("{}",serde_json::json!(["region",html,f,answer,path,"",""]));
+    }
     let all=include_str!(env!("RUNTIME"));
     for (i,s) in [all,all,all,"function adopt(parent,rows){const a='}';if(x){z()}}const saved=snapshot();putBack(saved);","function adopt(parent,rows){x='\\\'';","scan(true);scan(false);","",all].into_iter().enumerate(){
         let f:[usize;9]=[usize::from(i==2),usize::from(i!=7),1,usize::from(i!=7),1,0,0,if i==1{2}else{1},if i==7{48}else{47}];

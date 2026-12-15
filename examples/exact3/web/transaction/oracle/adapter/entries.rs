@@ -139,3 +139,51 @@
         transaction_k::web_activation_cache_eligible(census.development,census.paint.is_some(),
             census.edit_scripts.is_some(),!census.sites.is_empty(),census.embed.is_some(),
             census.fragment.is_some(),plan.facts.cold_region.is_some()).unwrap()
+// tx_lazy all_timers_cold_off
+    plan.timers.iter().all(|timer| {
+        let action=crate::tx_opt::tx_ops(plan,plan.action(timer.action).body);
+        let Some(gate)=crate::tx_opt::tx_body(plan,timer.gate) else {return false};
+        let index=transaction_k::web_transaction_timer_slot(&action,&gate,plan.slots.len() as u32).unwrap();
+        if index<0{return false}
+        let Some(init)=crate::tx_opt::tx_body(plan,plan.slots[index as usize].init) else {return false};
+        transaction_k::web_transaction_timer_cold_off(&init).unwrap()
+    })
+// tx_opt expr_pure_static
+    let router=plan.router.map(|r|r.0);
+    match transaction_k::web_transaction_expr_pure_static(&tx_ops(plan,code),false,allow_local_item,
+        plan.facts.route_arms.is_some(),router.is_some(),router.unwrap_or_default()).unwrap(){
+        1=>true,
+        2=>only_reads_route_name(plan,code,router.unwrap() as u64),
+        _=>false,
+    }
+// tx_opt only_reads_route_name
+    let mut words=Vec::new();
+    let mut ends=Vec::new();
+    for body in std::iter::once(code).chain(plan.derives.iter().map(|d|d.body)){
+        let Some(part)=tx_body(plan,body) else{return false};
+        words.extend(part);
+        ends.push(u32::try_from(words.len()).unwrap());
+    }
+    transaction_k::web_transaction_route_name(&words,&ends,router).unwrap()==1
+// tx_opt route_mutations
+    let mut queue=crate::regions::codes(plan);
+    queue.extend(plan.timers.iter().map(|t|plan.action(t.action).body));
+    let mut intern=std::collections::BTreeMap::new();
+    let mut text=|id|{let slot=intern.len() as u32; *intern.entry(plan.str(id)).or_insert(slot)};
+    let names=plan.fetches.iter().map(|f|text(plan.sources[f.source.0 as usize].name)).collect::<Vec<_>>();
+    let mut mutations=vec![0;plan.mutations.len()];
+    let mut pairs=vec![0;mutations.len()];
+    let mut pending=vec![0;mutations.len()];
+    let mut fetches=vec![0;names.len()];
+    while !queue.is_empty(){
+        let sends=crate::active::walk(plan,std::mem::take(&mut queue)).into_iter()
+            .filter(|i|i.op==exact_plan::Opcode::Send)
+            .flat_map(|i|[i.args[0] as u32,text(exact_plan::StrId(i.args[1] as u32))]).collect::<Vec<_>>();
+        let count=transaction_k::web_transaction_route_mutations(&sends,&names,&mut mutations,&mut fetches,&mut pairs,&mut pending).unwrap();
+        for &id in &pending[..usize::try_from(count).unwrap()]{
+            if let Some(action)=plan.mutations[id as usize].then {queue.push(plan.action(action).body)}
+        }
+    }
+    (mutations.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect(),
+     fetches.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect(),
+     pairs.iter().enumerate().filter_map(|(i,&v)|v.checked_sub(1).map(|j|(i,j as usize))).collect())
