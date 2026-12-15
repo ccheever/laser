@@ -268,6 +268,8 @@ fn main() {
             6 => format!("https://%61{}.test/{x}", "z".repeat(8192)),
             7 => format!("https://{}é.test/{x}", "z".repeat(999)),
             8 => format!("https://{}é.test/{x}", "z".repeat(1000)),
+            9 => format!("https://x\u{ad}n--.test/{x}"),
+            10 => format!("https://x\u{ad}n--bcher-kva.test/{x}"),
             _ => format!("https://{host}:{port}/x/{x}/../{y}?q={text}"),
         };
         check!(
