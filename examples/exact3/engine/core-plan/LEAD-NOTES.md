@@ -142,3 +142,27 @@ A scratch build of the unmodified links/oracle/public.rs with
 using the Cargo artifact paths succeeded. It emitted 179 rows, 94
 additional rows followed by the previous 85 unchanged. This diagnostic
 does not replace the default gate.
+
+## Integration at 57ddbe47c
+
+### bytecode
+
+Accepted the projected reader in vendor/selected.lsrk and the
+manifest. The parent supplies ce_instruction, CE_BAD, CE_SPACE,
+CE_WIDTH, base_scalar and base_validate. The projection now supplies
+base_compare, plan_read_code and its prerequisites. Keep the
+standalone projection check against the group snapshot.
+
+### links
+
+Accepted the manifest and the local catalogue snapshot. The parent
+uses the manifest for fields and number, clocks for integral and
+supplies whitespace and UTF-8 once. No schema change. The group
+now has the three Rust dependencies and the columns replay.
+
+### display
+
+Keep the imported layout and radix files in the manifest. The lead
+removed the duplicate selections. The combined library verified
+2,392 of 5,016 sites and both native owners linked with it.
+No shared record changes requested in this merge.

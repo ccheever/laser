@@ -22,7 +22,7 @@ The lead owns index and session. The aggregate includes landed group
 rows and preserves each writer's claim. The lead checks the original
 paths against the pinned files. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
-57,398 physical lines. All 43 test files remain untouched.
+57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
 
 The combined check includes [catalogue](catalogue/README.md),
 [bytecode](bytecode/README.md), [clocks](clocks/README.md),
@@ -127,7 +127,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,148 lines and the index Rust adapter has 357. The
+root oracle has 2,124 lines and the index Rust adapter has 357. The
 session oracle has 1,305 lines and its adapter has 161 lines of Rust
 and 131 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.

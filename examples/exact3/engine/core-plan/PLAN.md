@@ -67,7 +67,11 @@ writer's checkout. Keep a group check at `<group>/check.sh`. A group
 can list its production fragments in `<group>/join.txt`, one group-relative
 path per line, in local definition order. Otherwise the lead discovers
 the group's production K. Keep owner declarations in their own file.
-The combined build includes the frozen schema once, elides imports of
+Include vendor projections in the group manifest only when the lead
+has assigned the definitions to that group. Bytecode supplies its plan
+reader and base_compare, links supplies the decimal reader, and display
+supplies layout and radix. The join rejects duplicate declarations before
+compilation, including constants. It includes the frozen schema once, elides imports of
 names provided by the joined graph and builds a single native library
 with CpSizeIndex. Every additional owner also gets a build against the
 same helpers. Put requests for shared declarations in NOTES.md under

@@ -3,15 +3,15 @@ engine/core-plan/build.rs,390,build,untouched,0,,
 engine/core-plan/src/admission_support.rs,91,src,untouched,0,,admission
 engine/core-plan/src/baked.rs,382,src,untouched,0,,paint
 engine/core-plan/src/catalog.rs,46,src,partial,1,catalogue/catalog.lsrk,Host and viewport only
-engine/core-plan/src/code.rs,1000,src,partial,1,bytecode/scan.lsrk,instruction scan and literal only
-engine/core-plan/src/columns.rs,300,src,untouched,0,,Interface only
-engine/core-plan/src/columns_tests.rs,85,test,untouched,0,,Two contract fixtures
+engine/core-plan/src/code.rs,1000,src,complete,2,bytecode/scan.lsrk;bytecode/flow.lsrk;bytecode/tables.lsrk;bytecode/clipboard.lsrk;bytecode/orders.lsrk;bytecode/branch.lsrk;bytecode/domains.lsrk;bytecode/choices.lsrk;bytecode/dispatch.lsrk,K owns scans domains clipboard and order within borrowed Plan storage. Pinned census blocks rung 3
+engine/core-plan/src/columns.rs,300,src,partial,2,links/catalogue.lsrk;links/columns.lsrk,K owns lookup scan publication admission order flags and state. Core owns staged storage. Rust binds callbacks and applies map changes.
+engine/core-plan/src/columns_tests.rs,85,test,replayed,2,links/oracle/probes.rs;links/oracle/vectors.tsv,Both Contract cases replay all nine mounted property sets.
 engine/core-plan/src/computed.rs,898,src,untouched,0,,styles
-engine/core-plan/src/display_scope.rs,441,src,untouched,0,,Interface only
+engine/core-plan/src/display_scope.rs,441,src,complete,1,display/frames.lsrk;display/scope.lsrk,Scope work loan and frame guards
 engine/core-plan/src/field.rs,153,src,untouched,0,,styles
 engine/core-plan/src/inspection.rs,1460,src,untouched,0,,admission
 engine/core-plan/src/lib.rs,468,src,untouched,0,,admission
-engine/core-plan/src/links.rs,548,src,partial,2,links/links.lsrk,Source preset page and schedule predicates
+engine/core-plan/src/links.rs,548,src,partial,2,links/links.lsrk,Source and product presets masks handle dispatch route and downcast decisions and held comparison. Rust still owns Arc/Rc and const callbacks.
 engine/core-plan/src/lists.rs,1018,src,untouched,0,,lists
 engine/core-plan/src/lists/cells.rs,186,src,untouched,0,,lists
 engine/core-plan/src/lists/index/geometry.rs,1177,src,partial,2,index/units.lsrk;index/storage.lsrk;index/membership.lsrk;index/splice.lsrk;index/geometry.lsrk;index/updates.lsrk;index/projections.lsrk;index/dispatch.lsrk;index/owner.lsrk,"K owns membership, geometry, edits, epochs, rollback and projections. Rust resolves external callbacks and borrowed string lifetimes. Committed and armed copies. No indexed-map transfer."
@@ -25,8 +25,8 @@ engine/core-plan/src/paint.rs,1341,src,untouched,0,,paint
 engine/core-plan/src/paint_field.rs,142,src,complete,2,paint/paint_field.lsrk,40 names plus open scalar classification
 engine/core-plan/src/panels.rs,60,src,untouched,0,,sites
 engine/core-plan/src/presentation.rs,524,src,untouched,0,,Interface only
-engine/core-plan/src/queries.rs,209,src,untouched,0,,interface mapped
-engine/core-plan/src/regions.rs,242,src,untouched,0,,Interface only
+engine/core-plan/src/queries.rs,209,src,complete,2,bytecode/queries.lsrk;bytecode/dispatch.lsrk,K owns command batches source filters scheduling and resource reads. Pinned census blocks rung 3
+engine/core-plan/src/regions.rs,242,src,partial,2,links/regions.lsrk,K owns membership and binding and shape selection. Template creation and field materialization still run via Rust.
 engine/core-plan/src/rows.rs,130,src,untouched,0,,
 engine/core-plan/src/shadows.rs,44,src,untouched,0,,paint
 engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk,clock_minutes only
@@ -74,7 +74,7 @@ engine/core-plan/src/state/terminal_reload.rs,346,src,untouched,0,,data
 engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Frame only. Isolated private Rust function replay.
 engine/core-plan/src/state/turns.rs,603,src,partial,2,session/turns.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Modal bounds conversion and change decision. Split styles, layout and host facts remain Rust."
 engine/core-plan/src/state_work_tests.rs,1379,test,untouched,0,,session_cases
-engine/core-plan/src/style_selection.rs,841,src,untouched,0,,Interface only
+engine/core-plan/src/style_selection.rs,841,src,partial,1,display/selection.lsrk;display/styles.lsrk;display/grid.lsrk;display/blocks.lsrk;display/offsets.lsrk;display/position.lsrk,Testing linked reply projections
 engine/core-plan/src/support.rs,138,src,untouched,0,,
 engine/core-plan/src/tabs.rs,1346,src,untouched,0,,tabs
 engine/core-plan/src/tabs/windows.rs,120,src,untouched,0,,tabs
@@ -83,7 +83,7 @@ engine/core-plan/src/tags.rs,224,src,untouched,0,,sites
 engine/core-plan/src/terminal.rs,56,src,untouched,0,,
 engine/core-plan/src/tests.rs,1072,test,untouched,0,,region_cases
 engine/core-plan/src/theme.rs,389,src,untouched,0,,styles
-engine/core-plan/src/tier2.rs,168,src,partial,2,display/tier2.lsrk,Carried style only
+engine/core-plan/src/tier2.rs,168,src,complete,2,display/common.lsrk;display/tier2.lsrk;display/promotions.lsrk;display/diagnostic.lsrk,Ordered plan scan and diagnostic
 engine/core-plan/src/translate.rs,501,src,untouched,0,,styles
 engine/core-plan/src/visibility.rs,68,src,untouched,0,,sites
 engine/core-plan/src/vocab.rs,59,src,untouched,0,,
