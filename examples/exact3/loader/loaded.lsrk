@@ -121,6 +121,6 @@ pub fn loader_drive(stage, n: u32) -> u32:
 	if stage==1 or stage==3: return 2
 	if stage==2 and n!=0: return 3
 	if stage==4:
-		if n==1: return 5
+		if n==EA_QUEUED: return 5
 		return 4
 	return 6
