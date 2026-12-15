@@ -32,6 +32,27 @@ Asm and exposes the builder's existing intern operation for completed
 K bodies. Neither edit touches the reference checkout. The timings
 below predate this change and measure only the port diagnostic.
 
+### Faults with the shared services
+
+The new production files each have 40 samples on compiler 3214567e.
+The initial sweep rejected 151 and left nine. Line 13 in margin.lsrk
+and line 16 in arguments.lsrk both check the first allocation. With
+no identifiers or no arguments, a failed parent allocation would
+otherwise go unobserved. oracle/refused.py changes the occurrence
+provider in scratch to reject that first insertion. The unchanged
+callers pass 2/2 on all arms. Bypassing either guard reduces the
+result to 1/2 with the corresponding named failure. This tests the
+callers under refusal and does not simulate system memory pressure.
+The other seven changes are documented in mutation-survivors.tsv.
+The 261-second session sample includes a scheduling pause after its
+child exited while Cargo occupied two workers.
+
+The historical raw results remain in oracle/mutations.tsv. Across
+520 attempts there are 506 initial refusals, 13 initial survivors
+including the two now caught by the forced failure and one earlier
+timeout. Tests targeting individual mutations from previous runs
+remain in the suite. The input pins stay with the sampled files.
+
 ## Target without a collection port
 
 The first projection uses the foundation byte and diagnostic layout.

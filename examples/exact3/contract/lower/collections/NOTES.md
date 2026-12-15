@@ -133,11 +133,15 @@ It does not use a private copy of ClStore or change the shared schema.
 
 ### Parent integration
 
-At b6a8643bd7 the parent build list includes the missing numeric
-modules. All seven group rows appear once across the port. The
-group uses the lead's shared base 006 files. No schema edit or
-private copy is needed.
+The current join needs the thirteen files in sources.txt, including
+the imports from shared/. The parent installer can invoke install.py
+through runpy. It stages the additional lower fields, Asm append
+operation and Plan builder byte entry in the disposable overlay.
+The parent copied those four files byte-for-byte as in the standalone
+overlay in a scratch projection check.
 
-The 290-file aggregate built from the parent assemble() and
-import_records() with the staged shared types. The library included
-all nine collections files and certified 15,790 of 25,246 sites.
+At 3dfd1fda9d and e8e8008207 the parent assemble() stopped before our
+group with `unreviewed vendor difference` for controls/vendor/color/common.lsrk
+and vendor/color/common.lsrk. Please reconcile that pair in the parent
+vendor manifest. The earlier parent result at b6a8643bd7 covered the
+previous nine files. The standalone join now uses snapshot 007.

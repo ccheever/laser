@@ -152,6 +152,12 @@ while read -r file; do
 done < sources.txt
 ```
 
+Follow the sample with `python3 -B oracle/refused.py`. This extra
+test forces the first occurrence append to fail in a scratch copy of
+the shared service. Both callers must reject, including an empty
+write. Removing either caller's parent check must fail its own test.
+The two tests are separate from parity with the unmodified provider.
+
 The compiler and source hash of each recorded sample are in
 [mutation-pins.tsv](oracle/mutation-pins.tsv). The focused probe retains the functions reached by the selected vectors
 and private tests. The ordinary parity test includes the whole join.
@@ -161,7 +167,7 @@ and private tests. The ordinary parity test includes the whole join.
 The thirteen production K files total 1,897 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
 contains 2,489 lines. The remaining oracle programs and check scripts
-total 3,443 lines including 1,531 in the K tests. The reproducers add
+total 3,500 lines including 1,543 in the K tests. The reproducers add
 75 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. Only production K counts toward the port. The four Rust
 integration files and the original work test module run from the reference tree.
