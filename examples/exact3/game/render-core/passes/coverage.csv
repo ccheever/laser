@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/batch.rs,290,src,untouched,0,,Pending differential
+game/render-core/src/lit.rs,81,src,untouched,0,,Pending differential
+game/render-core/src/phases.rs,793,src,untouched,0,,Pending differential
+game/render-core/src/pixel.rs,641,src,untouched,0,,Pending differential
+game/render-core/src/post.rs,228,src,untouched,0,,Pending differential
+game/render-core/tests/passes.rs,1498,test,untouched,0,,Pending differential
+game/render-core/tests/passes/attachments.rs,792,test,untouched,0,,Pending differential
+game/render-core/tests/round3.rs,325,test,untouched,0,,Pending differential
+game/render-core/tests/unit/blended_depth.rs,80,test,untouched,0,,Pending differential
