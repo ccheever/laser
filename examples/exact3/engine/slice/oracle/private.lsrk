@@ -1,0 +1,25 @@
+pub fn test_slice_scratch_refusal() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if slice_parse(src: b"[[step]]\nname='x'", edit dst: dst.as_mut_slice())!=-1: return false
+	if slice_wrong(holds: true, fails: b"", pairs: b"\x00")!=4: return false
+	return slice_message(holds: false, name: b"n", awaits: b"", fails: b"", pairs: b"", index: 1, edit dst: dst.as_mut_slice())==-1
+
+pub fn test_slice_requests() -> bool:
+	facets no_gc, fuel
+	let fields=slice_plan(revision: 1, open: true, posted: true, resize: false, ack: true, refuse: true, reply: true, inspect: false, token: false, writes: true, source: false, restored: true, present: true)
+	if slice_next(after: 0, fields:)!=1 or slice_next(after: 3, fields:)!=6: return false
+	if slice_next(after: 15, fields:)!=17 or slice_next(after: 19, fields:)!=0: return false
+	if slice_revision(raw: 0, pending: 2, want: 2, whole: 1)!=4: return false
+	if slice_revision(raw: 0, pending: 0, want: 2, whole: 0)!=8: return false
+	if slice_revision(raw: 1, pending: 2, want: 1, whole: 0)!=16: return false
+	if slice_revision(raw: 1, pending: 2, want: 0, whole: 0)!=1: return false
+	if slice_count(events: 4, open: true, reply: true, resize: true, ack: true, refuse: true)!=8: return false
+	if slice_verdict(expected: 1, observed: 0, all_match: true): return false
+	if not slice_holds(holds: false, scope: b"core", implementation: b"interim"): return false
+	if slice_admit(required: 1, construction: 2): return false
+	if slice_site(same_file: true, seen: b"ab", want: b"abc")!=2: return false
+	var t: FixedArray[u64, 1]=fixed_new()
+	if slice_turn(index: 4, from_index: 5, edit dst: t.as_mut_slice()): return false
+	var r: FixedArray[u32, 2]=fixed_new()
+	return slice_event(tag: 1, node: 3, offset: 2, shown: true, mounted: true, generation: 6, edit result: r.as_mut_slice())==0 and r[1]==8
