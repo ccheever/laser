@@ -36,9 +36,16 @@ def main():
         expected=panics(reference)
         report[suite]=dict(stock=len(expected),linked=len(actual),different=[
             k for k in sorted(set(actual)|set(expected)) if actual.get(k)!=expected.get(k)])
+    from samples import samples
+    report['default']=samples()
     sample=evidence['rung2']['mutations']
     report['sample']=dict(seed=1879,total=len(sample),refused=sum(r['result']=='refused' for r in sample))
-    assert len(sample)==27 and all(r['result']=='refused' for r in sample)
+    from recheck import table,key
+    equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
+    report['sample']['survived']=[key(r) for r in sample if r['result']=='SURVIVED']
+    assert len(sample)==27 and all(r['result']=='refused' or
+        (r['result']=='SURVIVED' and key(r) in equivalent) for r in sample)
+    assert all(t[-1] in ('refused','equivalent') for t in audit['retested'])
     assert len(audit['review'])==10 and all(r[-1]=='refused' for r in audit['review'])
     Path('oracle/comparison.json').write_text(json.dumps(report,indent=2)+'\n')
     assert not any(report[k]['different'] for k in report if k.startswith('exact-')),report

@@ -56,8 +56,8 @@ accessors. K selects the read set, comparison or media request, and
 whole-value fallback. Browser consumption is outside this evidence.
 
 Production viewport code has 1,589 lines excluding dependencies. Scaffolding
-has 680 lines of adapter Rust, 316 of other Rust, 1,345 of Python, JavaScript
-and shell together, and 604 of oracle K. These counts exclude reproducers,
+has 680 lines of adapter Rust, 316 of other Rust, 1,423 of Python, JavaScript
+and shell together, and 668 of oracle K. These counts exclude reproducers,
 the temporary decimal compatibility helper, generated files, evidence,
 vectors and other groups' adapters read at build time.
 
@@ -88,7 +88,7 @@ never alternate linked and stock builds in one target directory.
   22 writer operations in turn to check that the comparison catches it.
 * `./check.sh mutations` samples three changes per production file with
   seed 1879. Each trial builds the changed module for Wasm and compares
-  the byte corpus, repeated inputs, field inputs and 33 private tests.
+  the byte corpus, repeated inputs, field inputs and 37 private tests.
   The full run also changes individual rejection tags in scratch and checks
   them with all 26 private tests and the same Wasm inputs. See
   oracle/refusals.py for the scope and oracle/refusal-faults.json for

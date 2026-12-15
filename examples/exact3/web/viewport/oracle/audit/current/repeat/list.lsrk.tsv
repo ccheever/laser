@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+list.lsrk	22	1	call	false	refused	7	if call:
+list.lsrk	30	1	(flags&4)==0	true	refused	7	if (flags&4)==0: p=web_viewport_put(edit dst:,p:,s: b"}")
+list.lsrk	33	1	not	(removed)	refused	7	if value.len<3 or not value.eq_at(0,b"..."):
+list.lsrk	41	1	!=	==	refused	8	if (flags&1)!=0: p=web_viewport_put(edit dst:,p:,s: b"($work.patchRows++,row.inert===true)")
+list.lsrk	64	1	(flags&4)!=0	false	refused	8	if (flags&4)!=0:
+list.lsrk	92	1	>=	>	refused	8	if first>=0: next=web_viewport_find(s: dst.take(as_u32(p)),anchor: cursor,start: as_u32(first)+cursor.len)
+list.lsrk	100	1	dst.len-n<2*grow	true	refused	12	if dst.len-n<2*grow: return -1
+list.lsrk	102	1	>	>=	refused	7	while i>as_u32(first):
+list.lsrk	102	1	i>as_u32(first)	false	refused	9	while i>as_u32(first):
+list.lsrk	103	1	i==as_u32(next)+cursor.len or i==as_u32(first)+cursor.len	false	refused	7	if i==as_u32(next)+cursor.len or i==as_u32(first)+cursor.len:
+list.lsrk	111	1	i>as_u32(next)	true	refused	7	if i>as_u32(next): at+=grow
+list.lsrk	126	1	(flags&2)!=0	false	refused	17	if (flags&2)!=0:
+list.lsrk	141	1	dev	false	refused	9	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.range*/",replacement: b"$work.domScans++;")
+list.lsrk	143	1	dev	true	refused	7	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.transfer*/",replacement: b"$work.domScans++;")
+list.lsrk	145	1	dev	true	refused	5	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.flatten*/",replacement: b"$work.patchRows+=rows.length;")
+list.lsrk	147	1	!=	==	refused	7	if p>=0 and (flags&4)!=0:
+list.lsrk	150	1	<	<=	SURVIVED	6	if n<0: return n
+list.lsrk	157	1	dev	true	refused	7	if dev: return web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.style*/",replacement: b"$work.patchRows+=rows.length;")
+list.lsrk	164	1	at<0 or web_viewport_find(s: source,anchor:,start: as_u32(at)+anchor.len)>=0	false	refused	7	if at<0 or web_viewport_find(s: source,anchor:,start: as_u32(at)+anchor.len)>=0:
+list.lsrk	164	1	or	and	refused	8	if at<0 or web_viewport_find(s: source,anchor:,start: as_u32(at)+anchor.len)>=0:
+list.lsrk	164	1	at<0 or web_viewport_find(s: source,anchor:,start: as_u32(at)+anchor.len)>=0	true	refused	7	if at<0 or web_viewport_find(s: source,anchor:,start: as_u32(at)+anchor.len)>=0:
+list.lsrk	172	1	(flags&4)!=0	false	refused	7	if (flags&4)!=0: p=web_viewport_put(edit dst:,p:,s: b"rows.flatMap(row=>row.group&&!old.has(row.key)?[row.key,...viewportFlatten(row.children).map(child=>child.key)]:[row.key])")
+list.lsrk	185	1	op==1 or op==2	false	refused	7	if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)
+list.lsrk	185	1	==	!=	refused	11	if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)
+list.lsrk	185	1	op==1 or op==2	true	refused	10	if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)
+list.lsrk	185	1	==	!=	refused	7	if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)
+list.lsrk	185	1	or	and	refused	7	if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)
+list.lsrk	186	1	==	!=	refused	7	if op==3 and (flags&8)!=0: return web_viewport_dom(source:,retire: extra,flags:,edit dst:)
+list.lsrk	186	1	op==3 and (flags&8)!=0	false	refused	12	if op==3 and (flags&8)!=0: return web_viewport_dom(source:,retire: extra,flags:,edit dst:)
+list.lsrk	187	1	op==4 and (flags&10)!=0	true	refused	9	if op==4 and (flags&10)!=0:
+list.lsrk	188	1	!=	==	refused	10	if (flags&4)!=0: return web_viewport_preserve(source:,retire: extra,anchor: b"let cursor=viewportCursor(parent,parent.firstChild);",flags:,edit dst:)
+list.lsrk	200	1	!=	==	refused	8	if op==5 and (flags&8)!=0:
+list.lsrk	203	1	==	!=	refused	13	if (flags&1)==0:
+list.lsrk	211	1	not retained	false	refused	8	if not retained: return 0
+list.lsrk	220	1	!=	==	refused	8	if nodes.len%2!=0 or regions.len%2!=0 or id>=regions.len/2: return -3
+list.lsrk	220	1	!=	==	refused	7	if nodes.len%2!=0 or regions.len%2!=0 or id>=regions.len/2: return -3
+list.lsrk	220	1	or	and	refused	8	if nodes.len%2!=0 or regions.len%2!=0 or id>=regions.len/2: return -3
+list.lsrk	225	1	!=	==	refused	7	while parent!=0 or arm!=0:
+list.lsrk	235	1	arm>owners.len or jumps>=owners.len	true	refused	14	if arm>owners.len or jumps>=owners.len: return -3
+list.lsrk	235	1	>	>=	refused	8	if arm>owners.len or jumps>=owners.len: return -3

@@ -74,3 +74,31 @@ predicate on a 16 MiB input with exact and one-byte-short output space.
   host state. The K function parameter accepts a named K function with
   scalar inputs and output. It cannot represent this closure. The
   callback and other remaining host work are listed in coverage.csv.
+
+## Default mutation sample
+
+The default seed tried 40 faults in each of nine production files.
+oracle/audit/current contains the first completed samples. Of 360 changes,
+340 were refused and 20 survived. The new tests in oracle/audit_limits.lsrk
+exercise a cursor at byte zero, a scheme field beside optional and required
+pixel density, a repeated arm, invalid arm and sample indices, independent
+column lengths and clearing a missing derive. oracle/pressure.py compiles
+an additional copy of the tested branch with a child queue budget. It
+checks successful insertion with one slot and failure with none, including
+any seeded edit in the branch. This models a failed push without inducing
+a machine allocation failure. The normal branch is tested unchanged too.
+
+A test draft held a shared view over the next exclusive write. The
+unchanged-copy precheck stopped before seeding pointer and wire faults.
+The test now borrows for one call. Both sweeps then ran from the beginning.
+
+The three reruns in oracle/audit/current/repeat match all 120 original
+fault identities. Across the nine files, 350 changes were refused and the
+remaining ten are documented equivalents. No timeouts count as refusals.
+Run `python3 -B oracle/samples.py` to check the tables, source lines and
+equivalence entries. oracle/audit/*.tsv retains the earlier compiler's
+sample for additional rechecks. The separate seed 1879 sample refused
+26 of 27. The change at list.lsrk line 111 is equivalent because the
+replacement skips the second cursor marker in one step. The full check
+keeps its raw survivor flag. The comparison reports the survivor separately
+and rejects any unaccounted result.
