@@ -6,11 +6,11 @@ def patch(data,adapter,replace):
 
 ''')
     data=data.replace('self.queue.len + self.moves.len + usize::from(self.overflow_loss.is_some())',
-                      'ash::ash_input_len(self.queue.state[1],self.moves.len as u32,self.overflow_loss.is_some()).unwrap() as usize')
+                      'ash::ash_input_len(self.queue.state[1],u32::try_from(self.moves.len).unwrap(),self.overflow_loss.is_some()).unwrap() as usize')
     data=data.replace('self.queue.len + self.moves.as_ref().map_or(0, |moves| moves.len)',
-                      'ash::ash_input_len(self.queue.state[1],self.moves.as_ref().map_or(0,|m|m.len as u32),false).unwrap() as usize')
+                      'ash::ash_input_len(self.queue.state[1],self.moves.as_ref().map_or(0,|m|u32::try_from(m.len).unwrap()),false).unwrap() as usize')
     data=data.replace('sample.at_ns.max(self.last_removal_ns)','ash::ash_pad_stamp(sample.at_ns,self.last_removal_ns).unwrap()')
-    data=replace(data,'        sample.primary &= sample.phase == Phase::Down;', '        if canceled {','''        let start=ash::ash_primary(sample.primary,sample.phase as u32,self.held_pointers as u32).unwrap();
+    data=replace(data,'        sample.primary &= sample.phase == Phase::Down;', '        if canceled {','''        let start=ash::ash_primary(sample.primary,sample.phase as u32,u32::try_from(self.held_pointers).unwrap()).unwrap();
         sample.primary=start&1!=0;
         let canceled=start&2!=0;
 ''')
@@ -22,7 +22,7 @@ def patch(data,adapter,replace):
     data=replace(data,'        if !self.focused || self.held_pointers == 0 {','    fn pointer_id(','''        let mut pending=samples.iter().peekable();
         let mut started=false;
         loop {
-            match ash::ash_cancel(self.focused,self.held_pointers as u32,started,pending.peek().is_some()).unwrap() {
+            match ash::ash_cancel(self.focused,u32::try_from(self.held_pointers).unwrap(),started,pending.peek().is_some()).unwrap() {
                 0=>return Posted::Refused,
                 1=>{
                     let sample=*pending.next().unwrap();
@@ -44,7 +44,7 @@ def patch(data,adapter,replace):
             Input::Pointer(_)=>0,Input::Key(_)=>1,Input::PadButton(_)=>2,Input::PadAxis(_)=>3,
             Input::PadRemoved{..}=>4,Input::Cancel{..}=>5,Input::Focus{..}=>6
         };
-        let action=ash::ash_dispatch(tag,self.focused,self.held_pointers as u32,fresh).unwrap();
+        let action=ash::ash_dispatch(tag,self.focused,u32::try_from(self.held_pointers).unwrap(),fresh).unwrap();
         match (action,input) {
 ''')
     for idx,pat in enumerate(['Input::Pointer(sample)','Input::Key(sample)','Input::PadButton(mut sample)','Input::PadAxis(mut sample)','Input::PadRemoved { device, at_ns }'],1):

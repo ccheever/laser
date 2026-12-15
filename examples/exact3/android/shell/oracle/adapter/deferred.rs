@@ -16,7 +16,7 @@ impl Deferred {
         assert!(ash::ash_deferred(&mut self.0, focused, input, wall).unwrap());
     }
     fn iter(&self) -> impl Iterator<Item = (bool, u64, u64)> + '_ {
-        (0..self.0[0] as u32).map(|i| {
+        (0..u32::try_from(self.0[0]).unwrap()).map(|i| {
             let at = ash::ash_focus_slot(&self.0, i).unwrap() as usize;
             (self.0[at] != 0, self.0[at + 1], self.0[at + 2])
         })

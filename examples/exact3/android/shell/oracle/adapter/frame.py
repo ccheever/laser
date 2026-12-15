@@ -32,9 +32,9 @@ def patch(data,replace,adapter):
     }
 
 ''')
-    data=replace(data,'            let deferred =','                debug_assert!(self.deferred_focus', '''            let backlog=!self.deferred_focus.is_empty();
+    data=replace(data,'            let deferred =','                Arc::make_mut(&mut self.deferred_focus).push_back', '''            let backlog=!self.deferred_focus.is_empty();
             let admitted=!backlog && Arc::make_mut(&mut self.inputs).focus(focused,input_ns,stamp.at_ns);
-            let effect=ash::ash_defer(backlog,admitted,focused,self.inputs.len() as u32).unwrap();
+            let effect=ash::ash_defer(backlog,admitted,focused,u32::try_from(self.inputs.len()).unwrap()).unwrap();
             if effect&1!=0 {
 ''')
     data=replace(data,'            if !focused {','        if accepted {', '''            if effect&2!=0 {self.loss_waits=effect&4!=0}

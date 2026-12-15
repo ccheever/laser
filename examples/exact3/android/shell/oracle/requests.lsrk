@@ -33,6 +33,8 @@ pub fn test_ash_post_misuse() -> bool:
 	if ash_post(edit q: q.as_mut_slice(), op: 2, arg: 0, stamp: 0, rearm: false)!=0: return false
 	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 0, stamp: 0, rearm: true)!=0 or q[5]!=0: return false
 	q[2]=128
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65536, stamp: 0, rearm: false)!=1: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65537, stamp: 0, rearm: false)!=2: return false
 	if ash_post(edit q: q.as_mut_slice(), op: 3, arg: 0, stamp: 0, rearm: false)!=4: return false
 	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 129, stamp: 0, rearm: false)!=4: return false
 	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 128, stamp: 0, rearm: false)!=0: return false
@@ -68,6 +70,8 @@ pub fn test_ash_input_private() -> bool:
 	return ash_projectable(x: 1, y: 0, d: 1)
 
 pub fn test_ash_pad_exact_loan() -> bool:
+	if ash_pad_growth(0xfffffffd)!=2 or ash_pad_growth(0xfffffffe)!=0: return false
+	if ash_spare(queued: 0xffffffff, pointers: 1, keys: 0, pads: 0)!=0: return false
 	var row: FixedArray[u64, 4]=fixed_new()
 	if ash_pad(edit t: row.as_mut_slice(), op: 1, device: 7, index: 0, value: 1, spare: 3)!=1: return false
 	return row[3]==4294967296
@@ -108,6 +112,9 @@ pub fn test_ash_lifecycle_private() -> bool:
 	if q[1]!=0xffffffffffffffff: return false
 	if ash_focus(current: false, desired: true, n: 64)!=0: return false
 	if ash_focus(current: true, desired: false, n: 64)!=3: return false
+	if ash_focus(current: true, desired: false, n: 65)!=4: return false
+	if ash_focus(current: false, desired: true, n: 65)!=0: return false
+	if ash_focus(current: false, desired: false, n: 65)!=1: return false
 	if ash_focus(current: false, desired: false, n: 64)!=1: return false
 	if ash_focus(current: false, desired: true, n: 63)!=2: return false
 	if ash_apply(tag: 3, accepted: false, resumed: false, window: true)!=2: return false
@@ -350,6 +357,15 @@ pub fn test_ash_inbox_io() -> bool:
 
 pub fn test_ash_post_growth() -> bool:
 	var q: FixedArray[u64,137]=fixed_new()
+	q[1]=1
+	if ash_post_grow(q.as_slice(),0xfffffff6)!=0xfffffff7: return false
+	if ash_post_grow(q.as_slice(),0xfffffff7)!=0xffffffffffffffff: return false
+	if ash_post_grow(q.as_slice(),0xffffffffffffffff)!=0xffffffffffffffff: return false
+	q[3]=1
+	if ash_post_grow(q.as_slice(),0xffffffffffffffff)!=0: return false
+	if ash_post(edit q: q.as_mut_slice(), op: 0, arg: 65537, stamp: 0, rearm: false)!=3: return false
+	q[1]=0
+	q[3]=0
 	if ash_post_grow(q.as_slice(),129)!=0 or ash_post_grow(q.as_slice(),130)!=130: return false
 	if ash_post(edit q: q.as_mut_slice(), op: 4, arg: 129, stamp: 0, rearm: false)!=5: return false
 	if ash_return_stamp(edit q: q.as_mut_slice(), i: 128, stamp: 754)!=128 or q[136]!=754: return false

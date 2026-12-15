@@ -18,7 +18,8 @@ struct InputRecord {
 impl InputQueue {
     fn push(&mut self, input: Input, moves_before: Option<Arc<Moves>>) {
         let count = moves_before.as_ref().map_or(0, |m| m.len);
-        let slot = ash::ash_settle(&mut self.state, count as u32).unwrap();
+        let slot = ash::ash_settle(&mut self.state, u32::try_from(count).unwrap()).unwrap();
+        assert_ne!(slot, 64);
         self.pins[slot as usize] = Some(Arc::new(InputRecord {
             input,
             moves_before,

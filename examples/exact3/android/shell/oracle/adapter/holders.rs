@@ -17,6 +17,7 @@ impl Holders {
     }
     fn insert(&mut self, key: i64, slot: Holder) {
         let count = self.len().try_into().unwrap();
+        u32::try_from(self.len() + 1).expect("holder loan exceeds the K slice length");
         self.tokens.push(0);
         let pos = ash::ash_index(&mut self.tokens, count, key, false).unwrap();
         let i = (pos >> 1) as usize;

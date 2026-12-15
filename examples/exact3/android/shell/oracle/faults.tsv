@@ -112,3 +112,7 @@ coordination	if step>=5	if step>5
 worker	if phase==1: return 3	if phase==1: return 4
 worker	if not registered: return 1	if not registered: return 3
 worker	if canceled: return 0	if canceled: return 3
+post	returned>0xfffffff7-q[1]	returned>=0xfffffff7-q[1]
+input	end>0xfffffffd	end>=0xfffffffd
+input	)>ash_reach(x: bx-ox	)>=ash_reach(x: bx-ox
+lifecycle	if n>64: return 4	if n>=64: return 4
