@@ -38,3 +38,20 @@ vertex	offset: 2, n:, travel: state.travel	offset: 0, n:, travel: state.travel
 query-hi	c-r-slack>hi	c-r-slack<hi
 query-lo	c+r+slack<lo	c+r+slack>lo
 query-node	node=s[at+6]	node=m.nodes.count
+shared-vertex	id==s[at] or id==s[at+1] or id==s[at+2]	false
+shared-early	id==s[at] or id==s[at+1]	id==s[at] and id==s[at+1]
+shared-late	id==s[at+1] or id==s[at+2]	id==s[at+1] and id==s[at+2]
+angle-limit	>1.0e-5: return true	>=1.0e-5: return true
+support-limit	<=tolerance): return false	<tolerance): return false
+closest	cost<best	cost>best
+clamp-lo	if t<0.0: t=0.0	if t<0.0: t=1.0
+clamp-hi	if t>1.0: t=1.0	if t>1.0: t=0.0
+intersection-edge	other_lo.x<=hi.x	other_lo.x<hi.x
+schema-id	exact.physics.tri_mesh_3d	exact.physics.tri_mesh_3x
+schema-tag	count: 0, tag: 1, end: 72	count: 0, tag: 2, end: 72
+decode-at	r.pos=at	r.pos=0
+decode-count	packed[list]=count	packed[list]=count+1
+decode-word	packed[pos]=as_u32(word)	packed[pos]=0
+decode-error	why: 0x5033	why: 0x5034
+encode-indices	m.triangles.start+j]))	m.triangles.start]))
+encode-room	as_u64(nt))>as_u64(dst.len)	as_u64(nt))>=as_u64(dst.len)

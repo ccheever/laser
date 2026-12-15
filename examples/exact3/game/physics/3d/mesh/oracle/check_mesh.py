@@ -3,22 +3,17 @@ from pathlib import Path
 import hashlib,json,shutil,sys
 sys.path.insert(0,"oracle")
 from check import build,crate,root,laser,rust,evidence,run,wasm_linker
-from harvest import harvest
+from harvest import harvest,codec_vectors
 from join import library
 
 oracle=Path("mesh/oracle")
 recorded=oracle/"tables.txt"
 
 probes=oracle/"features.txt"
+codec=oracle/"codec.hex"
 
 def instrument(body):
-    extra=(oracle/"features.lsrk").read_text()
-    # Include the unchanged provider functions needed only to construct
-    # query frames in the test, leaving the production ABI unchanged.
-    ref=library(groups=("mesh",))
-    test=library(extra=extra,groups=("mesh",))
-    return test.replace(ref.split("fn p3_mesh_area",1)[1],
-                        body.split("fn p3_mesh_area",1)[1],1)+"\n"+extra
+    return body+"\n"+(oracle/"features.lsrk").read_text()+"\n"+(oracle/"codec.lsrk").read_text()
 
 def cases(body):
     feature=iter(probes.read_text().splitlines())
@@ -35,18 +30,23 @@ def cases(body):
         text="".join(f"\\x{x:02x}" for x in raw)
         code.append(f'pub fn test_p3_mt_{tag}_{i}() -> bool:\n\tfacets fuel\n\treturn p3_mt_case(b"{text}")')
         n+=1
+    records=codec.read_text().splitlines()
+    for i,line in enumerate(records):
+        text="".join(f"\\x{x:02x}" for x in bytes.fromhex(line))
+        code.append(f'pub fn test_p3_codec_{i}() -> bool:\n\tfacets fuel\n\treturn p3_check_codec(data: b"{text}", header: {int(i==0)})==0')
     (build/"cases.lsrk").write_text("\n".join(code))
     result=json.loads(run(laser,"test","cases.lsrk","--json"))
-    assert result["passed"]==n+1 and result["failed"]==0
-    print("three arms",n,"tables and one capacity test",flush=True)
-    evidence["three_arm_tests"]=n+1
+    assert result["passed"]==n+1+len(records) and result["failed"]==0
+    print("three arms",n,"tables and one capacity test, codec",len(records),flush=True)
+    evidence["three_arm_tests"]=result["passed"]
+    evidence["codec_tests"]=len(records)
 
 def wasm(body,mutant=False):
     name="mutant" if mutant else "probe"
     (build/(name+".lsrk")).write_text(instrument(body))
     profile="--dev" if mutant else "--release"
     run(laser,"build",name+".lsrk","--target=wasm32",profile,"--lean","-o",name+".wasm")
-    return run("node",root/oracle/"replay.mjs",recorded.resolve(),probes.resolve(),name+".wasm",reject=mutant)
+    return run("node",root/oracle/"replay.mjs",recorded.resolve(),probes.resolve(),name+".wasm",codec.resolve(),reject=mutant)
 
 def native():
     run(laser,"build","mesh.lsrk","--release","--lean","--emit-abi","abi")
@@ -58,6 +58,16 @@ def native():
     shutil.copyfile(oracle/"forward.rs",build/"forward.rs")
     run("rustc","--edition=2021","-O","--extern","mesh_bridge=libmesh_bridge.rlib","forward.rs","-o","forward")
     return int(run("./forward"))
+
+def generated():
+    args=rust()
+    data=next(dep for dep in rust(True) if str(dep).startswith("exact_game_data="))
+    shutil.copyfile(oracle/"generate.rs",build/"generate.rs")
+    run(*args,"--extern",data,"--extern","mesh_bridge=libmesh_bridge.rlib","generate.rs","-o","generate")
+    totals=json.loads(run("./generate"))
+    assert sum(totals)>=1_000_000 and min(totals)>0
+    evidence["generated"]=dict(zip(("accepted","end","invalid_count","invalid_mesh"),totals))
+    print("generated",evidence["generated"],flush=True)
 
 def projection():
     # Extract just the pinned field layouts and read-only accessors. The
@@ -104,16 +114,17 @@ def seeds(body):
 
 def main():
     body=library(groups=("mesh",))
+    probes_body=library(extra=(oracle/"features.lsrk").read_text(),groups=("mesh",))
     if sys.argv[1:]==["cases"]:
-        cases(body)
+        cases(probes_body)
         return
     wasm_linker()
     if sys.argv[1:]==["seeds"]:
-        seeds(body)
+        seeds(probes_body)
         return
     assert sys.argv[1:] in ([],["audit"],["integrated"])
     (build/"mesh.lsrk").write_text(body)
-    result=json.loads(wasm(body))
+    result=json.loads(wasm(probes_body))
     print(result,flush=True)
     if sys.argv[1:]==["audit"]: return
     evidence["wasm"]=result
@@ -126,12 +137,16 @@ def main():
     evidence["native_tables"]=native()
     assert evidence["native_tables"]==result["tables"]
     projection()
-    cases(body)
+    generated()
+    cases(probes_body)
     actual,features=harvest(build,crate,rust,run)
     assert actual==recorded.read_text() and features==probes.read_text()
     evidence["features_sha256"]=hashlib.sha256(features.encode()).hexdigest()
     evidence["tables_sha256"]=hashlib.sha256(actual.encode()).hexdigest()
-    evidence["rejected"]=seeds(body)
+    payload=codec_vectors(build,rust,run)
+    assert payload==codec.read_text()
+    evidence["codec_sha256"]=hashlib.sha256(payload.encode()).hexdigest()
+    evidence["rejected"]=seeds(probes_body)
     if sys.argv[1:]==["integrated"]:
         from integrate import execute
         report=execute(crate.parents[1],build)

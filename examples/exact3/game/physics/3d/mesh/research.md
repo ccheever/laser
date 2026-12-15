@@ -65,3 +65,29 @@ Near cancellation, K splits the products before summing all 60 terms.
 The adapter still replaces sealing alone. The expanded oracle checks
 the private calculations directly. All 40 targeted edits failed and
 89 table cases plus the capacity case passed the three-arm test.
+
+## Region and saved topology
+
+Region projection computes the closest point and the local feature in a
+single traversal of the three nonzero sealed edges. Spatial box intersection
+uses game_space_meet from the unchanged spatial provider. The cluster bounds
+use the same binary32 placement order as the Rust geometry. The convex and
+geometry groups still need to supply the general segment and placement
+functions. The mesh-local projection and basis calculations can then use
+those functions directly.
+
+The codec uses the game-data preorder schema and primitive reader and
+writer. It seals before publishing. It maps a failed seal to the start
+of the topology and the public error text "invalid sealed topology".
+Counts and truncated primitive reads keep their original offsets. The
+Rust driver compares the cursor as well as each refusal. Its deterministic
+generator uses seed 0x39d157a1 and varies prefixes, counts, coordinate
+bits, winding, indices, truncation and trailing bytes.
+
+One early Wasm probe gave `AssertionError: codec comparison 1, 1 !== 0`.
+The harness had passed the address of the header flag to a scalar argument.
+Passing its value fixed it. The revised test agrees with the original
+shape encoding, 209 decoding fixtures and the million generated streams.
+The direct native comparison checks all successful payloads by reencoding
+and comparing the cluster indices. The original Cargo adapter still
+projects only K sealing. No codec integration credit is claimed.

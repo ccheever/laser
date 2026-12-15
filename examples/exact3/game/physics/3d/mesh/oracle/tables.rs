@@ -126,4 +126,11 @@ fn main() {
     emit("crease",vec![V::ZERO,V::X,V::Y,V::new(0.,-1.,1.)],vec![[0,1,2],[1,0,3]]);
     emit("crease",vec![V::ZERO,V::X,V::Y,V::new(0.,-1.,1.),V::new(-1.,0.,1.)],vec![[0,1,2],[1,0,3],[0,2,4]]);
     emit("crease",vec![V::ZERO,V::X,V::Y,V::new(0.,-1.,1.),V::new(-1.,0.,1.),V::new(0.5,0.5,0.)],vec![[0,1,5],[0,5,2],[1,0,3],[0,2,4]]);
+    // Opposite vertex lies exactly on the binary64 concavity threshold.
+    emit("angle",vec![V::ZERO,V::X,V::new(0.,22.,-1.),V::new(0.,0.00022022715711500496,-7.543420640736265e-14)],vec![[1,0,3],[0,1,2]]);
+    // In binary64 the unit normal dotted with the shared endpoint
+    // rounds to 2^-11. A shared endpoint must never decide concavity.
+    let (x,y)=(3533265436672.,3273863200768.);
+    emit("shared",vec![V::ZERO,V::new(x,y,0.),V::Z,V::new(-y,x,0.)],vec![[1,0,3],[0,1,2]]);
+    emit("admission",vec![V::ZERO,V::X*4e-5,V::Y],vec![[0,1,2]]);
 }

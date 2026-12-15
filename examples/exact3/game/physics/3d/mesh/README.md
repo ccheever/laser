@@ -46,8 +46,9 @@ Consumers must acquire a view only on seal success.
 Run `./check.sh` for the matching Rust harvest, native, Wasm, three-arm
 and mutation checks. `./check.sh integrated` also uses the adapter for
 the original seam, mesh corpus, saved mesh and interior-edge tests.
-The Rust harness contains 129 lines in tables.rs, 143 in dump.rs, 24
-in forward.rs and 29 in project.rs. The adapter contains 87 more. It lends the store
+The Rust harness includes 136 lines in tables.rs, 160 in dump.rs, 24
+in forward.rs, 29 in project.rs, 84 in codec.rs and 91 in generate.rs.
+The seal adapter adds 87 lines. It lends the store
 and projects published rows into Rust collections for unported callers.
 No Rust sorting or topology repair supplies the K result.
 
@@ -60,3 +61,17 @@ count. Read its three corners with `p3_mesh_query_corner`, then resume
 at the next node. The tree skips disjoint subtrees and allocates no
 candidate list. P3MeshCrossing holds one projected endpoint through a
 sweep. Its local records and the query frame stay inside this module.
+
+
+## Saved topology
+
+The game-data provider supplies the scalar readers, count checks, FNV
+identities and shape-node encoding. The spatial provider supplies box
+intersection. Mesh owns schema construction, the two growing lists,
+validation and sealing. The caller loans a packed table and a store and
+work range as for seal. Only status zero publishes data. Code 1 marks
+an incomplete primitive. Code 2 with reason 3 rejects a bad count and
+reason 0x5033 means "invalid sealed topology". Code 8 requests a larger
+unpublished loan. Encoding returns the cursor after the two lists or
+GD_NONE on insufficient space. The generated decoder check includes
+nonzero starting cursors, trailing bytes and malformed inputs.

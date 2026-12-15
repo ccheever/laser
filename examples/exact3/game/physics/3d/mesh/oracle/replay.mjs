@@ -70,3 +70,11 @@ mem.set([base+32,14,base+96,57,base+336,9,0xffffffff]);
 mem.set(input,8);
 assert.equal(w.laser_p3_mesh_seal(base,base+8,base+16,base+24),0);
 assert.equal(mem[6],0);
+const codec=readFileSync(process.argv[5],"utf8").trimEnd().split("\n");
+for (const [i,row] of codec.entries()) {
+    const bytes=Buffer.from(row,"hex");
+    mem.set([base+32,bytes.length,i===0?1:0,0xffffffff]);
+    new Uint8Array(w.memory.buffer,base+32,bytes.length).set(bytes);
+    assert.equal(w.laser_p3_check_codec(base,i===0?1:0,base+12),0,"codec trap "+i);
+    assert.equal(mem[3],0,"codec comparison "+i);
+}

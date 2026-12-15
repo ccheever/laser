@@ -32,7 +32,7 @@ module. For that module keep group production source files free of
 imports from fields.lsrk. Include each shared record exactly once from
 the frozen types file. The root builder prepends vendor/game/math/types.lsrk,
 vendor/game/physics/core/types.lsrk and types.lsrk, followed by reached
-math and physics-core functions and each landed group's join in TSV order.
+math, physics-core, data and spatial functions and each landed group's join in TSV order.
 Keep tests, local stand-ins and generated files out of join. List any
 other vendor dependencies in the group's README and notify the lead.
 A group can use imports in a separate module or check without changing

@@ -26,7 +26,7 @@ pub fn p3_check_feature(s, ids: Slice[u32], data: Slice[u8]) -> u32:
 		if p3_mesh_canonical(s:, m:, cluster:, feature: 7*i+f)!=data.read_u32_le(56+8*f): return 7
 		if p3_mesh_admits(s:, m:, tri: i, feature: f, q: origin, n: q)!=(data.read_u32_le(60+8*f)!=0): return 8
 	if p3_mesh_canonical(s:, m:, cluster:, feature: 0xffffffff)!=data.read_u32_le(112): return 9
-	return p3_mt_queries(s:, m:, data:)
+	return p3_mt_queries(s:, m:, cluster:, data:)
 
 fn p3_mt_wide(data: Slice[u8], at: u32, v: PcPoint) -> bool:
 	return data.read_u64_le(at)==f64_to_bits(v.x) and data.read_u64_le(at+8)==f64_to_bits(v.y) and data.read_u64_le(at+16)==f64_to_bits(v.z)
@@ -44,7 +44,7 @@ fn p3_mt_frame() -> P3MeshFrame:
 	let z=pc_turn(q:, v: pc_point_from(gm_v3_z()))
 	return P3MeshFrame(origin:, x:, y:, z:)
 
-fn p3_mt_queries(s: Slice[u32], m: P3Mesh, data: Slice[u8]) -> u32:
+fn p3_mt_queries(s: Slice[u32], m: P3Mesh, cluster: u32, data: Slice[u8]) -> u32:
 	facets fuel
 	let frame=p3_mt_frame()
 	var pos: u32=116
@@ -65,6 +65,26 @@ fn p3_mt_queries(s: Slice[u32], m: P3Mesh, data: Slice[u8]) -> u32:
 				pos=pos+24
 			start=node+1
 		if p3_mesh_query_triangles(s:, m:, frame:, lo:, hi:, start:)!=m.nodes.count: return 12
+	let g=P3Geometry(kind: P3Kind.Empty, radius: 0.0, half: gm_v3_zero(), ordinal: 0, centre: GMV3(x: -0.25, y: 0.5, z: 0.125), x: gm_v3_y(), y: gm_v3_neg(gm_v3_x()), z: gm_v3_z())
+	let idx=m.triangles.count-1
+	let area=p3_mesh_bounds(s:, m:, g:, cluster:, slop: 0.03125)
+	if not p3_mt_coords(data:, at: pos, p: area.lo) or not p3_mt_coords(data:, at: pos+12, p: area.hi): return 23
+	pos=pos+24
+	for k in 0..<3:
+		var v=gm_v3_zero()
+		if k==1: v=area.hi
+		if k==2: v=gm_v3_splat(3.0)
+		let other=P3Box(lo: v, hi: v)
+		if p3_mesh_intersects(s:, m:, g:, cluster:, other:, slop: 0.03125)!=(data.read_u32_le(pos)!=0): return 24
+		pos=pos+4
+	let regions=data.read_u32_le(pos)
+	pos=pos+4
+	for j in 0..<regions:
+		let p=p3_mt_vec(data:, at: pos)
+		let normal=p3_mesh_vec(s:, at: m.normals.start+3*idx)
+		let proj=p3_mesh_region(s:, m:, tri: idx, n: normal, p:)
+		if not p3_mt_coords(data:, at: pos+12, p: proj.p) or data.read_u32_le(pos+24)!=proj.feature: return 25
+		pos=pos+28
 	let n=data.read_u32_le(pos)
 	pos=pos+4
 	for i in 0..<n:

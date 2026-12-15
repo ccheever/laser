@@ -91,6 +91,23 @@ impl TriMesh3D {
                 for x in point.0 { wide(&mut words,x); }
             }
         }
+        let area = self.bounds(&g, cluster, 0.03125);
+        xyz(&mut words,area.min);
+        xyz(&mut words,area.max);
+        for v in [V::ZERO,area.max,V::ONE*3.0] {
+            words.push(self.intersects(&g,cluster,Aabb{min:v,max:v},0.03125) as u32);
+        }
+        let mut regions=vec![];
+        if tri.iter().all(|p| p.length_squared()<=1e10) {
+            regions.extend([q, -q, origin, tri[0], tri[1], tri[2], V::new(0.5,0.5,0.25)]);
+        }
+        words.push(regions.len() as u32);
+        for p in regions {
+            let (v,f)=region(tri,self.normals[i],p);
+            xyz(&mut words,p);
+            xyz(&mut words,v);
+            words.push(f as u32);
+        }
         let mut paths=vec![];
         if label=="crease" {
             for (x,y,z,dx,dy,dz) in [

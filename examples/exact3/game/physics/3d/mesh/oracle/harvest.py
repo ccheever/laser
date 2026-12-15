@@ -23,3 +23,13 @@ def harvest(build,crate,rust,run):
     rows=run("./tables").splitlines(keepends=True)
     return ("".join(r for r in rows if not r.startswith("feature ")),
             "".join(r for r in rows if r.startswith("feature ")))
+
+
+def codec_vectors(build,rust,run):
+    shutil.copyfile("mesh/oracle/tables.txt",build/"tables.txt")
+    shutil.copyfile("mesh/oracle/codec.rs",build/"codec.rs")
+    cmd=rust()
+    deps=rust(True)
+    data=next(dep for dep in deps if str(dep).startswith("exact_game_data="))
+    run(*cmd,"--extern",data,"codec.rs","-o","codec")
+    return run("./codec")
