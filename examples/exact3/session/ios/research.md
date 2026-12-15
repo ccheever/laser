@@ -345,3 +345,26 @@ and three ios_setup lines, with the main thread named '-'. The check
 failed (`RuntimeError: Cargo test failure, see rung3`) with the two
 reported iOS failures and the probe count lookup. All three readers
 now use an actual tab delimiter.
+
+## File mutation inventory
+
+For the linked core after the added witnesses the command used on each
+of the seven module filenames was as follows. Run in this directory with
+the compiler's LASER_STD set to the checkout's std directory and temporary
+storage in scratch. The runner compiles the declarations reachable from
+the mutated module and its committed callers.
+
+```sh
+kmutate pool.lsrk --root . --max 6 --timeout 600 --run 'python3 -B oracle/fault.py pool.lsrk'
+```
+
+The seven *-current.tsv files ran with 335a4d45. They refused 41 of 42.
+The exact remaining output was
+`SURVIVED main.lsrk:92  \`error<0\` -> \`false\`   if error<0: return -1`.
+The other three samples, plan.tsv, registry.tsv and launch.tsv, used
+9d7587d8 with the same implementation text and refused 17 of 18.
+Both equivalent programs are in mutation-survivors.tsv, together with
+the earlier expiry equivalence. These sampled 58 refusals and two
+equivalences are separate from the 41 named witness checks in the driver.
+Earlier development samples predate the final linked corpus and include
+misses. They confer no additional row credit.
