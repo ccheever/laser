@@ -74,9 +74,13 @@ shape('                    let advances_sum:', '                }\n             
                     }
                     group_start_pen=Some(next);
 ''')
-shape('        boundaries.sort_unstable();','        Some(Segmentation {','''
-        let mut raw:Vec<_>=boundaries.into_iter().map(|x|x as u32).collect();
-        let n=k::ct_boundaries(&mut raw).unwrap() as usize;
+shape('        let mut boundaries = Vec::with_capacity(tokens.len() * 2);','        Some(Segmentation {','''
+        let pairs:Vec<_>=tokens.iter().flat_map(|t|[t.location as u64,t.length as u64]).collect();
+        let utf=&self.scratch.utf16;
+        let mut raw=vec![0;pairs.len()];
+        let n=k::ct_token_ranges(&pairs,&utf.bytes,utf.units.len() as u32,&mut raw).unwrap();
+        assert_ne!(n,u32::MAX);
+        let n=n as usize;
         let boundaries=raw[..n].iter().map(|&x|x as usize).collect();
 ''')
 shape('        let (cert, ct_font) = self.fonts.face_cert(font_id);\n        if matches!(cert.safety, FaceSafety::Unsafe) {\n            return None;', '/// Each glyph', read('ltr.rs'))

@@ -76,3 +76,97 @@ pub fn web_regions_selection(kinds: Slice[u8], names: Slice[u32], route: u32, va
 		dst[n+1]=0
 		n+=2
 	return as_i64(n)
+
+// A cache row holds the parent, arm, name offset and byte count. Tag 4
+// is an indexed guard with an empty false arm. Requests 5 and 6 ask
+// for direct recognition and a transitive bytecode walk respectively.
+@export_abi
+pub fn web_regions_guard_step(is_when: bool, direct, indirect: i32, quiet: bool) -> u32:
+	if not is_when: return 0
+	if direct<0: return 5
+	if direct==1:
+		if quiet: return 4
+		return 1
+	if indirect<0: return 6
+	if indirect==1: return 2
+	if indirect==2: return 3
+	return 0
+
+fn web_regions_indexed(kind: u8) -> bool:
+	return kind==1 or kind==4
+
+fn web_regions_matches(store: Slice[u8], rows: Slice[u32], id: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let p=id*4
+	return rows[p+3]==name.len and web_regions_at(s: store, off: rows[p+2], word: name)
+
+// Output is in VM request order, with a terminal sparse marker only
+// when a route name is known and the cache contains indexed guards.
+@export_abi
+pub fn web_regions_requests(tags, store: Slice[u8], rows: Slice[u32], known: bool, name: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0 or rows.len/4!=tags.len: return -3
+	var n: u32=0
+	for i in 0..<tags.len:
+		if tags[i]>4: return -3
+		if tags[i]!=2 and tags[i]!=3: continue
+		if n==dst.len: return -1
+		dst[n]=i
+		n+=1
+	var index=false
+	for i in 0..<tags.len:
+		if not web_regions_indexed(tags[i]): continue
+		index=true
+		if known and not web_regions_matches(store:, rows:, id: i, name:): continue
+		if n==dst.len: return -1
+		dst[n]=i
+		n+=1
+	if known and index:
+		if n==dst.len: return -1
+		dst[n]=WEB_REGIONS_SPARSE
+		n+=1
+	return as_i64(n)
+
+// A missing view or failed view evaluation asks for the root. A
+// successful evaluation of a non-boolean deliberately skips the root.
+@export_abi
+pub fn web_regions_complete_guard(view, value: u32) -> i32:
+	if value==0: return 1
+	if value==1: return 0
+	if value==2 and view==1: return 2
+	return -1
+
+@export_abi
+pub fn web_regions_guard_test(tags: Slice[u8], id, request: u32) -> bool:
+	if id>=tags.len: return false
+	if request==0: return web_regions_indexed(tags[id])
+	if request==1: return tags[id]==3
+	return tags[id]!=0
+
+// The first explicit indexed guard determines the quiet run. Iterate
+// cache rows in plan order so site ties need no sort or second buffer.
+@export_abi
+pub fn web_regions_site(tags, store: Slice[u8], rows, keys: Slice[u32], parent, arm: u32, scan: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0 or rows.len/4!=tags.len: return -3
+	if scan or keys.len==0 or keys[keys.len-1]!=WEB_REGIONS_SPARSE: return -2
+	var matched=false
+	var start: u32=0
+	var width: u32=0
+	for i in 0..<keys.len:
+		let id=keys[i]
+		if id>=tags.len or not web_regions_indexed(tags[id]): continue
+		start=rows[id*4+2]
+		width=rows[id*4+3]
+		if start>store.len or width>store.len-start: return -3
+		matched=true
+		break
+	var count: u32=0
+	for i in 0..<tags.len:
+		if rows[i*4]!=parent or rows[i*4+1]!=arm: continue
+		if tags[i]==4:
+			if not matched or not web_regions_matches(store:, rows:, id: i, name: store.tail(start).take(width)): continue
+		if count==dst.len: return -1
+		dst[count]=i
+		count+=1
+	return as_i64(count)

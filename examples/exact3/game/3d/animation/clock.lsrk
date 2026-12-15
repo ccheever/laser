@@ -1,0 +1,42 @@
+from "types.lsrk" import G3ClockPair, G3Progress
+
+// A row number identifies one immutable FrameClips value. Equal values
+// share a number, even across owner updates. The provider owns the rows.
+@export_abi
+pub fn g3_clock_pair_new(current: u32, tick: u64) -> G3ClockPair:
+	return G3ClockPair(current:, previous: current, has_previous: 0, tick:)
+
+@export_abi
+pub fn g3_clock_pair_set(pair: G3ClockPair, current: u32, tick: u64, restart: bool) -> G3ClockPair:
+	if restart or tick<pair.tick: return g3_clock_pair_new(current:, tick:)
+	if tick!=pair.tick: return G3ClockPair(current:, previous: pair.current, has_previous: 1, tick:)
+	if pair.has_previous==0: return g3_clock_pair_new(current:, tick:)
+	return G3ClockPair(current:, previous: pair.previous, has_previous: 1, tick:)
+
+@export_abi
+pub fn g3_clock_pair_turn(pair: G3ClockPair, tick: u64) -> G3ClockPair:
+	if tick<=pair.tick: return pair
+	return G3ClockPair(current: pair.current, previous: pair.current, has_previous: 1, tick:)
+
+// Bit 0 is active, bit 1 is an interval with motion, bit 2 requests
+// invalidation of paired clips and sample state when advancing time.
+@export_abi
+pub fn g3_clock_pair_flags(pair: G3ClockPair, current_moving, previous_moving: bool, tick: u64) -> u32:
+	let moving=pair.has_previous!=0 and (previous_moving or pair.previous!=pair.current)
+	var bits: u32=0
+	if moving: bits=2
+	if current_moving or moving:
+		bits=bits|1
+		if tick>pair.tick: bits=bits|4
+	return bits
+
+@export_abi
+pub fn g3_clock_pair_key(flags, phase: u32) -> u32:
+	if (flags&2)!=0: return phase
+	return 0
+
+@export_abi
+pub fn g3_clock_pair_at(pair: G3ClockPair, phase: u32) -> G3Progress:
+	if pair.has_previous!=0 and f32_from_bits(phase)<1.0:
+		return G3Progress(status: 0, detail: 0, completed: as_u64(pair.previous), remaining: as_u64(phase))
+	return G3Progress(status: 0, detail: 1, completed: as_u64(pair.current), remaining: 0)

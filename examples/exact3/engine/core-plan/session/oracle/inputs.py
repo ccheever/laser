@@ -45,6 +45,257 @@ def fixtures(rust, work):
     # Exercise the actual guard prefix independently of the lowered
     # evaluator. Even in the overlay, take this oracle from the pin.
     import os
+    # Extract the pinned disposition policy without constructing an
+    # artificial ticket or modifying the product's private interface.
+    settlement = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/settlement.rs").read_text()
+    begin = settlement.index("        let reply_outcome =")
+    end = settlement.index("        #[cfg", begin)
+    consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")
+    cause = settlement.index("                let cause = result", consume)
+    decide = settlement.index("                let outcome = match (&result, &reply_outcome)")
+    spent = settlement.index("                data.spent(", decide)
+    (work / "spent.rs").write_text("""
+fn original_spend(failed: bool, landed: bool, verdict: u64) -> u64 {
+    use exact_core::{CoreVerdict, CoreFault, RefusalCause};
+    let answer = if failed { Err(exact_core_data::Failure::unspecified()) } else { Ok(()) };
+    let reply = Some(((), answer));
+    let result = match verdict {
+        0 => Ok(()),
+        1 => Err(CoreVerdict::Refused(RefusalCause::Fault(CoreFault::InvalidPlan))),
+        _ => Err(CoreVerdict::ResourceExhausted),
+    };
+""" + settlement[begin:end] + settlement[consume:cause] + settlement[decide:spent] + """
+        match outcome { Ok(()) => 1, Err(Some(_)) => 2, Err(None) => 3 }
+    } else { 0 }
+}
+""")
+    # Keep both original decisions intact. The small test receiver
+    # supplies the guard verdict and records calls to candidate.stage.
+    start = settlement.index("                    let is_pre_guard_derive =")
+    stop = settlement.index("                    if !is_pre_guard_derive", start)
+    arms = settlement.index("                            guards::GuardEval::Refused =>")
+    close = settlement.index("\n                    }\n                }\n            }\n            if did_reset", arms)
+    (work / "guard.rs").write_text("""
+fn original_before(derive: bool, router_slot_idx: Option<usize>, hold_slot_idx: Option<usize>, reads: &[usize]) -> bool {
+    enum Destination { Derive(()), Other }
+    struct Binding<'a> { target: Destination, reads: &'a [usize] }
+    let binding = Binding { target: if derive { Destination::Derive(()) } else { Destination::Other }, reads };
+""" + settlement[start:stop] + """
+    is_pre_guard_derive
+}
+mod guard_test {
+    use super::{Value, SlotsId, ActionError};
+    use exact_core::CoreFault;
+    use std::collections::BTreeMap;
+    mod guards {
+        use super::{Value,SlotsId};
+        pub enum GuardEval {
+            Refused, Hold { hold_slot: Option<SlotsId> }, Allow { hold_slot: Option<SlotsId> },
+            Redirect { router: Value, hold_slot: Option<SlotsId>, is_reset: bool },
+        }
+    }
+    struct Stages(u64);
+    impl Stages {
+        fn stage<F>(&mut self, _: &(), _: (), id: usize, value: Value, _: &mut (), _: F) -> Result<(),CoreFault> {
+            self.0 |= match (id, value) {
+                (1, Value::Bool(true)) => 2,
+                (1, Value::Bool(false)) => 4,
+                (2, Value::Unit) if self.0 == 0 => 8,
+                _ => panic!("guard write out of order"),
+            };
+            Ok(())
+        }
+    }
+    struct Probe { plan: () }
+    struct Input { graph: (), admitted: bool }
+    fn admits(state: &Input, _: &(), slots: &BTreeMap<SlotsId,Value>) -> bool {
+        assert_eq!(slots.get(&SlotsId(2)), Some(&Value::Unit));
+        state.admitted
+    }
+    impl Probe {
+        fn writes(&self, kind: u64, slot: bool, was_holding: bool, is_reset: bool, admitted: bool) -> Result<u64,CoreFault> {
+            let router_slot = SlotsId(2);
+            let hold_slot = slot.then_some(SlotsId(1));
+            let mut settled_view = vec![1];
+            let mut did_reset = false;
+            let turn = ();
+            let mut affected = ();
+            let state = &Input { graph: (), admitted };
+            let mut candidate = Stages(0);
+            let refuse = |_:ActionError, fault| fault;
+            let verdict = match kind {
+                0 => guards::GuardEval::Refused,
+                1 => guards::GuardEval::Hold { hold_slot },
+                2 => guards::GuardEval::Allow { hold_slot },
+                _ => guards::GuardEval::Redirect { router: Value::Unit, hold_slot, is_reset }
+            };
+            match verdict {
+""" + settlement[arms:close] + """
+            assert_eq!(did_reset, settled_view.is_empty());
+            Ok(candidate.0 | ((did_reset as u64) << 4))
+        }
+    }
+    pub fn writes(kind: u64, flags: u64) -> u64 {
+        Probe { plan: () }.writes(kind, flags&1!=0, flags&2!=0, flags&4!=0, flags&8!=0).unwrap_or(1)
+    }
+}
+""")
+    # Reuse the four validation prefixes verbatim. A tiny receiver
+    # supplies the declared writes, root cells and component owner.
+    image = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state.rs").read_text().split("impl<const DATA: bool> Scope for Image", 1)[1]
+    # Keep both callback bodies intact. The small test receiver
+    # supplies a graph loan and records whether the original asked
+    # for the forward source or a page projection.
+    def callback(name):
+        start = image.index("    fn " + name + "(")
+        return image[start:image.index("\n    }", start)+6]
+    (work / "image.rs").write_text("""
+mod image {
+    use exact_plan::SlotsId;
+    use exact_core_eval::Trap;
+    use std::{cell::Cell,collections::{BTreeMap,BTreeSet}};
+    type Value = u32;
+    struct Slot { cell: Option<()> }
+    struct Graph { slots: Vec<Slot>, value: Option<Value> }
+    impl Graph {
+        fn read(&self, id:usize, _: &BTreeMap<usize,Value>, reads:&mut BTreeSet<usize>) -> Option<&Value> {
+            reads.insert(id);
+            self.value.as_ref()
+        }
+        fn clock_source(&self) -> usize { 8 }
+    }
+    enum Alias { Slot, Projection(()) }
+    struct Derived { slot:SlotsId, alias:Option<Alias> }
+    struct Data(Cell<bool>);
+    impl Data {
+        fn projected(&self, _:usize, _:usize, _:Option<()>) -> Option<Value> {
+            self.0.set(true);
+            None
+        }
+    }
+    struct State {
+        graph:Graph, derives:Vec<Option<Derived>>, data:Option<Data>,
+        pending_direct_slots:Vec<(SlotsId, Value)>
+    }
+    struct Context(Option<Value>);
+    impl Context {
+        fn owner_slot(&self, _:u32) -> Option<((),&Value)> { self.0.as_ref().map(|v| ((),v)) }
+    }
+    struct Image<'a,const DATA:bool> {
+        state: State, reads:BTreeSet<usize>, changes:&'a BTreeMap<usize,Value>,
+        context:Context, questions:Option<()>, deriving:u32,
+    }
+    impl<'a,const DATA:bool> Image<'a,DATA> {
+""" + callback("slot") + "\n" + callback("derive") + """
+        fn new(bits:u64, changes:&'a BTreeMap<usize,Value>) -> Self {
+            Self {
+                state:State {
+                    graph:Graph {
+                        slots:vec![Slot {cell:(bits&1==0).then_some(())}],
+                        value:(bits&4!=0).then_some(2),
+                    },
+                    derives:Vec::new(), data:Some(Data(Cell::new(false))),
+                    pending_direct_slots:if bits&16!=0 {vec![(SlotsId(0),3)]} else {vec![]},
+                },
+                reads:BTreeSet::new(),
+                changes,
+                context:Context((bits&2!=0).then_some(1)), questions:None, deriving:u32::MAX,
+            }
+        }
+    }
+    pub fn read(bits:u64) -> u64 {
+        let changes=if bits&8!=0 {BTreeMap::from([(0,2)])} else {BTreeMap::new()};
+        let mut img = Image::<true>::new(bits, &changes);
+        let value = img.slot(SlotsId(0), 9);
+        assert_eq!(img.reads.contains(&0), bits&1==0);
+        match value {
+            Ok(v) => v.into(),
+            Err(Trap::BadScope {pc:9,depth:0}) => 19,
+            Err(Trap::Malformed {pc:9}) => 8,
+            Err(e) => panic!("read {e:?}"),
+        }
+    }
+    fn lookup<const DATA:bool>(id:u32, deriving:u32, kind:u64) -> u64 {
+        let changes=BTreeMap::new();
+        let mut img = Image::<DATA>::new(4,&changes);
+        img.deriving = deriving;
+        img.state.derives.resize_with(3,||None);
+        if kind != 3 {
+            img.state.derives[id as usize] = Some(Derived {
+                slot:SlotsId(0),
+                alias:match kind {0=>None,1=>Some(Alias::Slot),_=>Some(Alias::Projection(()))},
+            });
+        }
+        match img.derive(id, 9) {
+            Ok(2) => u64::from(img.reads.contains(&7)) | (u64::from(img.state.data.unwrap().0.get()) << 1),
+            Err(Trap::Malformed {pc:9}) => 8,
+            other => panic!("alias {other:?}"),
+        }
+    }
+    pub fn derive(id:u32, deriving:u32, kind:u64, linked:bool) -> u64 {
+        if linked {lookup::<true>(id,deriving,kind)} else {lookup::<false>(id,deriving,kind)}
+    }
+}
+""")
+    def prefix(name, end):
+        body = image.split(f"    fn {name}(", 1)[1].split("Result<(), Trap> {", 1)[1]
+        return body[:body.index(end)]
+    (work / "access.rs").write_text("""
+mod access {
+    use exact_plan::SlotsId;
+    use exact_core_eval::Trap;
+    struct Row {slot: SlotsId}
+    struct Plan {mutations: [Row;1], writes: Vec<Row>}
+    impl Plan { fn write(&self, id:usize)->&Row { &self.writes[id] } }
+    #[derive(Copy,Clone)]
+    struct Range(usize);
+    impl Range { fn iter(self)->std::ops::Range<usize> {0..self.0} }
+    struct Graph { slots: Vec<Cell> }
+    struct Cell { cell: Option<()> }
+    struct State { graph:Graph, data:Option<()> }
+    struct Context(bool);
+    impl Context { fn owner_slot(&self, _:u32)->Option<()> {self.0.then_some(())} }
+    struct Image<'a> { allowed:Option<(&'a Plan,Range)>, state:State, context:Context }
+    impl Image<'_> {
+        fn check<const DATA:bool>(&self, kind: u64) -> Result<(),Trap> {
+            let pc = 7;
+            let index = 0;
+            let slot = SlotsId(2);
+            match kind {
+                0 => {
+""" + prefix("store", "        #[cfg(") + """
+                }
+                1 => {
+""" + prefix("send", "        self.sends.push") + """
+                }
+                2 => {
+""" + prefix("command", "        self.commands.push") + """
+                    let _ = plan;
+                }
+                _ => {
+""" + prefix("demand", "        self.demands") + """
+                }
+            }
+            Ok(())
+        }
+    }
+    pub fn run(kind: u64, bits: u64, writes: &[u64]) -> u64 {
+        let p = Plan { mutations:[Row{slot:SlotsId(2)}],
+            writes:writes.iter().map(|&id|Row{slot:SlotsId(id as u32)}).collect() };
+        let image = Image { allowed: (bits&1!=0).then_some((&p,Range(writes.len()))),
+            state:State{graph:Graph{slots:(0..3).map(|_| Cell{cell:(bits&8!=0).then_some(())}).collect()},
+                data:(bits&4!=0).then_some(())}, context:Context(bits&16!=0) };
+        let answer = if bits&2!=0 {image.check::<true>(kind)} else {image.check::<false>(kind)};
+        match answer {
+            Ok(()) => 0,
+            Err(Trap::WriteNotDeclared{slot:2, pc:7}) => 13,
+            Err(Trap::BadScope{depth:0, pc:7}) => 19,
+            Err(Trap::Malformed{pc:7}) => 8,
+            Err(e) => panic!("unexpected scope trap {e:?}"),
+        }
+    }
+}
+""")
     pinned = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/hooks.rs").read_text()
     start = pinned.index("        if self.depth == 64", pinned.index("    fn derive(&mut self,"))
     end = pinned.index("        let Ok(steps)", start)
@@ -60,9 +311,10 @@ impl Budget<'_> {
     }
 }
 """)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)
 
 
 def harvest(run, rust, work):
@@ -94,6 +346,10 @@ def project(run, rust, work, appkit):
 
 def generated(run, rust, work):
     flags = dependencies(run, rust, False)
+    code = (rust / "engine/core-plan/src/code.rs").read_text()
+    scan = code[code.index("use exact_plan::{bytes::Reader"):code.index("/// Distinct action bodies")]
+    scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
+    (work / "scan.rs").write_text(scan)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
     run(2, "rustc", "--edition=2024", "-Copt-level=2", *flags, work / "generate.rs",
         "-L", work / "abi", "-lstatic=session", "-o", work / "generate", cwd=rust)

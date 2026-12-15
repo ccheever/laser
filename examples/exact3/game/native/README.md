@@ -114,8 +114,8 @@ vendored K and ported code. Physical counts are listed below.
 | Scaffolding | Lines |
 | --- | ---: |
 | Rust oracle and benchmark | 1,163 |
-| Python runner and oracle | 786 |
+| Python runner and oracle | 832 |
 | Private K tests | 404 |
 | Rust adapter | 900 |
 | Python adapter including inline Rust | 352 |
-| Shell runners | 23 |
+| Shell runners | 24 |

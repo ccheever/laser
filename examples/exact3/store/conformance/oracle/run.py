@@ -24,7 +24,7 @@ def run(*args, cwd=s, negative=False):
     return p.stdout
 
 files=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
-files+=[here/'vendor/memory'/f'{name}.lsrk' for name in ['registry','reads','writes']]
+files+=[here/'vendor/memory'/f'{name}.lsrk' for name in ['types','registry','reads','writes']]
 files+=sorted(here.glob('*.lsrk'))
 code='\n'.join(f.read_text() for f in files)
 def audit(source):

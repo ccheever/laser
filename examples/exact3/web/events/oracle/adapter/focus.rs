@@ -1,7 +1,7 @@
 extern crate event_bindings as k;
 use crate::{expr, plan::Plan, projection::props};
 use exact_kernel_style::PropId;
-use exact_plan::{Opcode, RegionKind, Stdlib, Value};
+use exact_plan::Value;
 
 fn arms(p: &Plan, site: usize) -> Vec<u32> {
     let mut result = vec![];
@@ -9,27 +9,41 @@ fn arms(p: &Plan, site: usize) -> Vec<u32> {
         let id = p.arm(arm).region;
         let r = p.region(id);
         let scope = props::site_scope(p, r.parent, r.arm);
-        let value = match (r.kind, expr::constant(p, r.subject, &scope)) {
-            (RegionKind::When, Some(Value::Bool(b))) => {
-                (r.arms.iter().nth(usize::from(!b)) == Some(arm)) as u32
-            }
-            (RegionKind::Each, Some(Value::List(items))) => items.len() as u32,
-            (RegionKind::Each, _) => {
-                let mut ops = exact_plan::bytecode::instructions(p.code(r.subject));
-                let n = ops.next().and_then(Result::ok);
-                let call = ops.next().and_then(Result::ok);
-                let end = ops.next().and_then(Result::ok);
-                k::web_focus_range(
-                    n.as_ref().is_some_and(|x| x.op == Opcode::Number) as u32,
-                    call.is_some_and(|x| x.op == Opcode::Call && x.args[0] == Stdlib::Range as u64)
-                        as u32,
-                    (end.is_some_and(|x| x.op == Opcode::Return) && ops.next().is_none()) as u32,
-                    n.map_or(0, |x| x.number.to_bits()),
-                )
-                .unwrap()
-            }
-            _ => 2,
+        let (tag, payload) = match expr::constant(p, r.subject, &scope) {
+            Some(Value::Bool(b)) => (1, b as u32),
+            Some(Value::List(xs)) => (2, xs.len() as u32),
+            _ => (0, 0),
         };
+        let mut ids = r.arms.iter().map(|a| a.0);
+        let mut ops = [u32::MAX; 4];
+        let (mut bits, mut callee, mut len) = (0, 0, 0);
+        for (at, op) in exact_plan::bytecode::instructions(p.code(r.subject))
+            .take(4)
+            .enumerate()
+        {
+            len += 1;
+            if let Ok(op) = op {
+                ops[at] = op.op as u32;
+                if at == 0 {
+                    bits = op.number.to_bits();
+                }
+                if at == 1 {
+                    callee = op.args[0];
+                }
+            }
+        }
+        let value = k::web_focus_arm(
+            r.kind as u32,
+            arm.0,
+            ids.next().unwrap_or(u32::MAX),
+            ids.next().unwrap_or(u32::MAX),
+            tag,
+            payload,
+            &ops[..len],
+            callee,
+            bits,
+        )
+        .unwrap();
         result.extend([id.0, r.kind as u32, value]);
     }
     result
@@ -53,9 +67,17 @@ pub(crate) fn validate(
     let origin = from.map_or_else(Vec::new, |i| arms(p, i));
     let aliases = p.facts.dialog_row_ids.borrow();
     let mut targets = vec![];
+    let named = |s: Option<&str>| {
+        k::web_focus_named(
+            s.is_some() as u32,
+            s.unwrap_or("").as_bytes(),
+            id.as_bytes(),
+        )
+        .unwrap()
+    };
     for i in 0..p.nodes.len() {
-        if (aliases.get(&i).map(String::as_str) == Some(id)
-            || props::literal(p, i, PropId::Id).as_deref() == Some(id))
+        if (named(aliases.get(&i).map(String::as_str))
+            || named(props::literal(p, i, PropId::Id).as_deref()))
             && included(p, i)
         {
             let path = arms(p, i);
@@ -63,10 +85,12 @@ pub(crate) fn validate(
             targets.extend(path);
         }
     }
-    match k::web_focus_validate(&origin,&targets).unwrap(){
-        0=>Ok(()),
-        1=>Err(format!("browser Command {command} target {id:?} is ambiguous; use an id unique to the mount or call {command} from its keyed row")),
-        _=>panic!("invalid focus path")
+    match k::web_focus_validate(&origin, &targets).unwrap() {
+        0 => Ok(()),
+        1 => Err(k::text(|dst| {
+            k::web_focus_error(command.as_bytes(), id.as_bytes(), dst)
+        })),
+        _ => panic!("invalid focus path"),
     }
 }
 pub(crate) fn row(p: &Plan, site: usize) -> String {

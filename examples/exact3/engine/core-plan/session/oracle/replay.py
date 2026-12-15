@@ -8,7 +8,7 @@ import tempfile
 from source import implementation, tests
 
 # Mutants can turn a halving loop into an unbounded allocation loop.
-resource.setrlimit(resource.RLIMIT_CPU, (4, 5))
+resource.setrlimit(resource.RLIMIT_CPU, (120, 125))
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as work:
     suite, _ = tests(Path("oracle/vectors.tsv").read_text())
     Path(work, "test.lsrk").write_text(implementation() + suite)

@@ -1,0 +1,484 @@
+// A read-only TOML event index remains valid until publication. A zero
+// offset is both the document root and the absent child marker. Every
+// optional child is checked before looking up any of its descendants.
+fn xcli_b_get(e: Slice[u32], b: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	return base_toml_get(events: e, text: b, parent:, key:)
+
+fn xcli_b_first(e: Slice[u32], i: u32) -> u32:
+	if i==0: return 0
+	return e[i+10]
+
+fn xcli_b_eq(e: Slice[u32], b: Slice[u8], i: u32, word: Slice[u8]) -> bool:
+	if i==0 or e[i]!=14: return false
+	return e[i+7]==word.len and b.eq_at(e[i+5],word)
+
+fn xcli_b_bit(e: Slice[u32], i: u32) -> bool:
+	return i!=0 and e[i]==9 and e[i+8]!=0
+
+fn xcli_b_number(e: Slice[u32], i: u32) -> u64:
+	return as_u64(e[i+8]) | (as_u64(e[i+9])<<32)
+
+fn xcli_b_trim(e: Slice[u32], b: Slice[u8], i: u32) -> u64:
+	facets fuel
+	return dg_trim(b:, a: dg_span(lo: e[i+5], hi: e[i+5]+e[i+7]), left: true)
+
+fn xcli_b_word(s: Slice[u8]) -> bool:
+	if s.len==0 or s[0]<97 or s[0]>122: return false
+	for i in 1..<s.len:
+		let c=s[i]
+		if c!=45 and (c<97 or c>122) and (c<48 or c>57): return false
+	return true
+
+fn xcli_b_bad_word(e: Slice[u32], b: Slice[u8], i: u32, verb: bool) -> u64:
+	let first=e[i+5]
+	let end=first+e[i+7]
+	var start=first
+	for j in first..<end+1:
+		if j==end or (verb and b[j]==32):
+			if not xcli_b_word(s: b.tail(start).take(j-start)): return dg_span(lo: start, hi: j)
+			start=j+1
+	return 0
+
+fn xcli_b_contains(e: Slice[u32], b: Slice[u8], list, stop, i: u32, key: Slice[u8]) -> bool:
+	facets fuel
+	var n=xcli_b_first(e:, i: list)
+	while n!=0 and n!=stop:
+		var field=n
+		if key.len!=0: field=xcli_b_get(e:, b:, parent: n, key:)
+		if xcli_b_eq(e:, b:, i: field, word: b.tail(e[i+5]).take(e[i+7])): return true
+		n=e[n+11]
+	return false
+
+fn xcli_b_raw(e: Slice[u32], b: Slice[u8], i: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_p_b(edit d:, edit p:, s: b.tail(e[i+5]).take(e[i+7]))
+
+fn xcli_b_word_error(b: Slice[u8], what: Slice[u8], part: u64, edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_p_b(edit d:, edit p:, s: what)
+	xcli_p_b(edit d:, edit p:, s: b" \x60")
+	xcli_p_b(edit d:, edit p:, s: b.tail(as_u32(part)).take(dg_len(part)))
+	xcli_p_b(edit d:, edit p:, s: b"\x60 must be lowercase letters, digits and \x60-\x60, starting with a letter")
+
+fn xcli_b_global(e: Slice[u32], b: Slice[u8], list: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	var node=xcli_b_first(e:, i: list)
+	var json=false
+	var strict=false
+	var help=false
+	while node!=0:
+		let name=xcli_b_get(e:, b:, parent: node, key: b"name")
+		let part=xcli_b_bad_word(e:, b:, i: name, verb: false)
+		if part!=0:
+			xcli_b_word_error(b:, what: b"flag", part:, edit d:, edit p:)
+			return false
+		if xcli_b_contains(e:, b:, list:, stop: node, i: name, key: b"name"):
+			xcli_p_b(edit d:, edit p:, s: b"global flag \x60--")
+			xcli_b_raw(e:, b:, i: name, edit d:, edit p:)
+			xcli_p_b(edit d:, edit p:, s: b"\x60 is declared twice")
+			return false
+		if xcli_b_eq(e:, b:, i: name, word: b"json"): json=true
+		if xcli_b_eq(e:, b:, i: name, word: b"strict"): strict=true
+		if xcli_b_eq(e:, b:, i: name, word: b"help"): help=true
+		node=e[node+11]
+	if json and strict and help: return true
+	xcli_p_b(edit d:, edit p:, s: b"the global flag \x60--")
+	if not json: xcli_p_b(edit d:, edit p:, s: b"json")
+	else if not strict: xcli_p_b(edit d:, edit p:, s: b"strict")
+	else: xcli_p_b(edit d:, edit p:, s: b"help")
+	xcli_p_b(edit d:, edit p:, s: b"\x60 is missing; the envelope and the parser need it")
+	return false
+
+fn xcli_b_options(e: Slice[u32], b: Slice[u8], global, flags, args: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let prefix=p
+	for pass in 0..<2:
+		var list=flags
+		if pass==1: list=args
+		var node=xcli_b_first(e:, i: list)
+		while node!=0:
+			let name=xcli_b_get(e:, b:, parent: node, key: b"name")
+			let part=xcli_b_bad_word(e:, b:, i: name, verb: false)
+			if part!=0:
+				p=11
+				if pass==0: xcli_b_word_error(b:, what: b"flag", part:, edit d:, edit p:)
+				else: xcli_b_word_error(b:, what: b"argument", part:, edit d:, edit p:)
+				return false
+			p=prefix
+			if pass==0: xcli_p_b(edit d:, edit p:, s: b": flag \x60--")
+			else: xcli_p_b(edit d:, edit p:, s: b": argument \x60--")
+			xcli_b_raw(e:, b:, i: name, edit d:, edit p:)
+			xcli_p_b(edit d:, edit p:, s: b"\x60")
+			if xcli_b_contains(e:, b:, list: global, stop: 0, i: name, key: b"name") or xcli_b_contains(e:, b:, list: flags, stop: node, i: name, key: b"name") or (pass==1 and xcli_b_contains(e:, b:, list: args, stop: node, i: name, key: b"name")):
+				if pass==0: xcli_p_b(edit d:, edit p:, s: b" is declared twice or shadows a global flag")
+				else: xcli_p_b(edit d:, edit p:, s: b" is declared twice or shadows a flag")
+				return false
+			if pass==1:
+				let kind=xcli_b_get(e:, b:, parent: node, key: b"type")
+				let integer=xcli_b_eq(e:, b:, i: kind, word: b"integer")
+				if not integer and not xcli_b_eq(e:, b:, i: kind, word: b"string") and not xcli_b_eq(e:, b:, i: kind, word: b"path"):
+					xcli_p_b(edit d:, edit p:, s: b" must be of type string, path or integer")
+					return false
+				let lo=xcli_b_get(e:, b:, parent: node, key: b"min")
+				let hi=xcli_b_get(e:, b:, parent: node, key: b"max")
+				let bounded=lo!=0 and hi!=0 and as_i64(xcli_b_number(e:, i: lo))<=as_i64(xcli_b_number(e:, i: hi))
+				if bounded!=integer or (lo!=0 or hi!=0)!=bounded:
+					xcli_p_b(edit d:, edit p:, s: b": an integer needs \x60min\x60 <= \x60max\x60, and only an integer has them")
+					return false
+			node=e[node+11]
+	p=prefix
+	return true
+
+// Type check the deserialized structures before applying semantic tests.
+// A field must be recognized, have its declared type and occur at most
+// once. The TOML reader rejects duplicate keys.
+fn xcli_b_key(e: Slice[u32], b: Slice[u8], n: u32, key: Slice[u8]) -> bool:
+	return e[n+4]==key.len and b.eq_at(e[n+2],key)
+
+fn xcli_b_strings(e: Slice[u32], n: u32) -> bool:
+	facets fuel
+	if e[n]!=5 and e[n]!=6: return false
+	var i=e[n+10]
+	while i!=0:
+		if e[i]!=14: return false
+		i=e[i+11]
+	return true
+
+fn xcli_b_object(e: Slice[u32], b: Slice[u8], n, kind: u32) -> bool:
+	facets fuel
+	if e[n]==0 or e[n]>4: return false
+	var count: u32=0
+	var j=e[n+10]
+	while j!=0:
+		let i=j
+		j=e[i+11]
+		if kind==0:
+			if not xcli_b_key(e:, b:, n: i, key: b"verbs") and not xcli_b_key(e:, b:, n: i, key: b"help_bytes"): return false
+			if e[i]!=7 or e[i+9]>=2147483648: return false
+			count+=1
+		else if xcli_b_key(e:, b:, n: i, key: b"name") or xcli_b_key(e:, b:, n: i, key: b"help") or (kind==3 and xcli_b_key(e:, b:, n: i, key: b"type")):
+			if e[i]!=14: return false
+			count+=1
+		else if kind>=2 and xcli_b_key(e:, b:, n: i, key: b"required"):
+			if e[i]!=9: return false
+			count+=1
+		else if kind==3 and xcli_b_key(e:, b:, n: i, key: b"positional"):
+			if e[i]!=9: return false
+		else if kind==3 and (xcli_b_key(e:, b:, n: i, key: b"min") or xcli_b_key(e:, b:, n: i, key: b"max")):
+			if e[i]!=7: return false
+		else: return false
+	if kind<2: return count==2
+	return count==kind+1
+
+fn xcli_b_objects(e: Slice[u32], b: Slice[u8], n, kind: u32) -> bool:
+	facets fuel
+	if e[n]!=5 and e[n]!=6: return false
+	var i=e[n+10]
+	while i!=0:
+		if not xcli_b_object(e:, b:, n: i, kind:): return false
+		i=e[i+11]
+	return true
+
+fn xcli_b_row_type(e: Slice[u32], b: Slice[u8], n: u32) -> bool:
+	facets fuel
+	if e[n]==0 or e[n]>4: return false
+	var count: u32=0
+	var j=e[n+10]
+	while j!=0:
+		let i=j
+		j=e[i+11]
+		if xcli_b_key(e:, b:, n: i, key: b"verb") or xcli_b_key(e:, b:, n: i, key: b"summary") or xcli_b_key(e:, b:, n: i, key: b"description") or xcli_b_key(e:, b:, n: i, key: b"handler") or xcli_b_key(e:, b:, n: i, key: b"progress") or xcli_b_key(e:, b:, n: i, key: b"cancellation") or xcli_b_key(e:, b:, n: i, key: b"output"):
+			if e[i]!=14: return false
+			count+=1
+		else if xcli_b_key(e:, b:, n: i, key: b"hosts") or xcli_b_key(e:, b:, n: i, key: b"refusals") or xcli_b_key(e:, b:, n: i, key: b"side_effects"):
+			if not xcli_b_strings(e:, n: i): return false
+			count+=1
+		else if xcli_b_key(e:, b:, n: i, key: b"refused"):
+			if e[i]!=14: return false
+		else if xcli_b_key(e:, b:, n: i, key: b"engine") or xcli_b_key(e:, b:, n: i, key: b"host_optional"):
+			if e[i]!=9: return false
+		else if xcli_b_key(e:, b:, n: i, key: b"target"):
+			if not xcli_b_object(e:, b:, n: i, kind: 2): return false
+		else if xcli_b_key(e:, b:, n: i, key: b"flags"):
+			if not xcli_b_objects(e:, b:, n: i, kind: 1): return false
+		else if xcli_b_key(e:, b:, n: i, key: b"args"):
+			if not xcli_b_objects(e:, b:, n: i, kind: 3): return false
+		else: return false
+	return count==10
+
+fn xcli_b_types(e: Slice[u32], b: Slice[u8]) -> bool:
+	facets fuel
+	var count: u32=0
+	var i=e[10]
+	while i!=0:
+		if xcli_b_key(e:, b:, n: i, key: b"hosts") or xcli_b_key(e:, b:, n: i, key: b"refusals"):
+			if not xcli_b_strings(e:, n: i): return false
+		else if xcli_b_key(e:, b:, n: i, key: b"budget"):
+			if not xcli_b_object(e:, b:, n: i, kind: 0): return false
+		else if xcli_b_key(e:, b:, n: i, key: b"flag"):
+			if not xcli_b_objects(e:, b:, n: i, kind: 1): return false
+		else if xcli_b_key(e:, b:, n: i, key: b"operation"):
+			if e[i]!=5 and e[i]!=6: return false
+			var row=e[i+10]
+			while row!=0:
+				if not xcli_b_row_type(e:, b:, n: row): return false
+				row=e[row+11]
+		else: return false
+		count+=1
+		i=e[i+11]
+	return count==5
+
+fn xcli_b_row(e: Slice[u32], b: Slice[u8], row, verb, hosts, global, ops: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let part=xcli_b_bad_word(e:, b:, i: verb, verb: true)
+	if part!=0:
+		xcli_b_word_error(b:, what: b"verb", part:, edit d:, edit p:)
+		return false
+	xcli_p_b(edit d:, edit p:, s: b"operation \x60")
+	xcli_b_raw(e:, b:, i: verb, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"\x60")
+	if xcli_b_contains(e:, b:, list: hosts, stop: 0, i: verb, key: b""):
+		xcli_p_b(edit d:, edit p:, s: b": a verb may not be a host's name")
+		return false
+	if xcli_b_contains(e:, b:, list: ops, stop: row, i: verb, key: b"verb"):
+		xcli_p_b(edit d:, edit p:, s: b" is declared twice")
+		return false
+	let summary=xcli_b_get(e:, b:, parent: row, key: b"summary")
+	let description=xcli_b_get(e:, b:, parent: row, key: b"description")
+	if dg_len(xcli_b_trim(e:, b:, i: summary))==0 or dg_len(xcli_b_trim(e:, b:, i: description))==0:
+		xcli_p_b(edit d:, edit p:, s: b": summary and description are required")
+		return false
+	let supported=xcli_b_get(e:, b:, parent: row, key: b"hosts")
+	var host=e[supported+10]
+	while host!=0:
+		if not xcli_b_contains(e:, b:, list: hosts, stop: 0, i: host, key: b""):
+			xcli_p_b(edit d:, edit p:, s: b": host \x60")
+			xcli_b_raw(e:, b:, i: host, edit d:, edit p:)
+			xcli_p_b(edit d:, edit p:, s: b"\x60 is not in the table's \x60hosts\x60")
+			return false
+		host=e[host+11]
+	let engine=xcli_b_bit(e:, i: xcli_b_get(e:, b:, parent: row, key: b"engine"))
+	let optional=xcli_b_bit(e:, i: xcli_b_get(e:, b:, parent: row, key: b"host_optional"))
+	if optional and (engine or e[supported+10]==0):
+		xcli_p_b(edit d:, edit p:, s: b": \x60host_optional\x60 requires at least one host and cannot combine with \x60engine\x60")
+		return false
+	let flags=xcli_b_get(e:, b:, parent: row, key: b"flags")
+	let args=xcli_b_get(e:, b:, parent: row, key: b"args")
+	if not xcli_b_options(e:, b:, global:, flags:, args:, edit d:, edit p:): return false
+	let effects=xcli_b_get(e:, b:, parent: row, key: b"side_effects")
+	var effect=e[effects+10]
+	while effect!=0:
+		if not xcli_b_eq(e:, b:, i: effect, word: b"writes-files") and not xcli_b_eq(e:, b:, i: effect, word: b"network") and not xcli_b_eq(e:, b:, i: effect, word: b"spawns") and not xcli_b_eq(e:, b:, i: effect, word: b"device"):
+			xcli_p_b(edit d:, edit p:, s: b": side effect \x60")
+			xcli_b_raw(e:, b:, i: effect, edit d:, edit p:)
+			xcli_p_b(edit d:, edit p:, s: b"\x60 is not writes-files, network, spawns or device")
+			return false
+		effect=e[effect+11]
+	let progress=xcli_b_get(e:, b:, parent: row, key: b"progress")
+	if not xcli_b_eq(e:, b:, i: progress, word: b"none") and not xcli_b_eq(e:, b:, i: progress, word: b"events"):
+		xcli_p_b(edit d:, edit p:, s: b": progress must be none or events")
+		return false
+	let cancel=xcli_b_get(e:, b:, parent: row, key: b"cancellation")
+	if not xcli_b_eq(e:, b:, i: cancel, word: b"instant") and not xcli_b_eq(e:, b:, i: cancel, word: b"per-file"):
+		xcli_p_b(edit d:, edit p:, s: b": cancellation must be instant or per-file")
+		return false
+	for j in 0..<2:
+		var k=xcli_b_get(e:, b:, parent: row, key: b"output")
+		if j==1: k=xcli_b_get(e:, b:, parent: row, key: b"refused")
+		if k==0: continue
+		let valid=base_accept(s: b.tail(e[k+5]).take(e[k+7]))
+		let pair=xcli_b_trim(e:, b:, i: k)
+		if valid and dg_len(pair)!=0 and b[as_u32(pair)]==123: continue
+		if j==0: xcli_p_b(edit d:, edit p:, s: b": output")
+		else: xcli_p_b(edit d:, edit p:, s: b": refused")
+		if valid: xcli_p_b(edit d:, edit p:, s: b" must be a JSON schema object")
+		else: xcli_p_b(edit d:, edit p:, s: b" is not JSON")
+		return false
+	return true
+
+fn xcli_b_valid(e: Slice[u32], b: Slice[u8], edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_u(edit d:, edit p:, x: 1)
+	xcli_p_b(edit d:, edit p:, s: b"error: ")
+	let prefix=p
+	let global=xcli_b_get(e:, b:, parent: 0, key: b"flag")
+	if not xcli_b_global(e:, b:, list: global, edit d:, edit p:): return false
+	let hosts=xcli_b_get(e:, b:, parent: 0, key: b"hosts")
+	let ops=xcli_b_get(e:, b:, parent: 0, key: b"operation")
+	var row=e[ops+10]
+	var help=false
+	while row!=0:
+		let verb=xcli_b_get(e:, b:, parent: row, key: b"verb")
+		if xcli_b_eq(e:, b:, i: verb, word: b"help"): help=true
+		p=prefix
+		if not xcli_b_row(e:, b:, row:, verb:, hosts:, global:, ops:, edit d:, edit p:): return false
+		row=e[row+11]
+	p=prefix
+	if not help: xcli_p_b(edit d:, edit p:, s: b"the table needs a \x60help\x60 row: \x60--help\x60 runs it")
+	return help
+
+
+fn xcli_bg_q(e: Slice[u32], b: Slice[u8], node: u32, trim: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	if trim:
+		let pair=xcli_b_trim(e:, b:, i: node)
+		return xcli_ce_q(b:, a: pair, edit d:, edit p:)
+	return xcli_c_quoted(edit d:, edit p:, s: b.tail(e[node+5]).take(e[node+7]))
+
+fn xcli_bg_case(e: Slice[u32], b: Slice[u8], n: u32, id: bool, edit d: Slice[u8], edit p: u32) -> unit:
+	var upper=true
+	let first=e[n+5]
+	let end=first+e[n+7]
+	for j in first..<end:
+		var c=b[j]
+		if id:
+			if c==45 or c==46: c=95
+		else if c==45:
+			upper=true
+			continue
+		if (upper or id) and c>=97 and c<=122: c-=32
+		upper=false
+		if p<d.len: d[p]=c
+		p+=1
+
+fn xcli_bg_item(e: Slice[u32], b: Slice[u8], n, which: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	if which==0: return xcli_bg_q(e:, b:, node: n, trim: false, edit d:, edit p:)
+	if which==1:
+		xcli_p_b(edit d:, edit p:, s: b"exact_diag::ids::")
+		xcli_bg_case(e:, b:, n:, id: true, edit d:, edit p:)
+		return p<=d.len
+	if which==2:
+		xcli_p_b(edit d:, edit p:, s: b"SideEffect::")
+		xcli_bg_case(e:, b:, n:, id: false, edit d:, edit p:)
+		return p<=d.len
+	let name=xcli_b_get(e:, b:, parent: n, key: b"name")
+	let help=xcli_b_get(e:, b:, parent: n, key: b"help")
+	if which==3: xcli_p_b(edit d:, edit p:, s: b"FlagSpec { name: ")
+	else if which==4: xcli_p_b(edit d:, edit p:, s: b"ArgSpec { name: ")
+	else: xcli_p_b(edit d:, edit p:, s: b"TargetSpec { name: ")
+	if not xcli_bg_q(e:, b:, node: name, trim: false, edit d:, edit p:): return false
+	if which==4:
+		xcli_p_b(edit d:, edit p:, s: b", kind: ArgKind::")
+		xcli_bg_case(e:, b:, n: xcli_b_get(e:, b:, parent: n, key: b"type"), id: false, edit d:, edit p:)
+	if which!=3:
+		xcli_p_b(edit d:, edit p:, s: b", required: ")
+		let required=xcli_b_get(e:, b:, parent: n, key: b"required")
+		xcli_ct_bool(x: e[required+8], edit d:, edit p:)
+	if which==4:
+		xcli_p_b(edit d:, edit p:, s: b", positional: ")
+		let pos=xcli_b_get(e:, b:, parent: n, key: b"positional")
+		xcli_ct_bool(x: e[pos+8], edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b", help: ")
+	if not xcli_bg_q(e:, b:, node: help, trim: false, edit d:, edit p:): return false
+	if which==4:
+		let lo=xcli_b_get(e:, b:, parent: n, key: b"min")
+		if lo==0: xcli_p_b(edit d:, edit p:, s: b", range: None")
+		else:
+			let hi=xcli_b_get(e:, b:, parent: n, key: b"max")
+			xcli_p_b(edit d:, edit p:, s: b", range: Some((")
+			xcli_p_decimal(edit d:, edit p:, bits: xcli_b_number(e:, i: lo))
+			xcli_p_b(edit d:, edit p:, s: b", ")
+			xcli_p_decimal(edit d:, edit p:, bits: xcli_b_number(e:, i: hi))
+			xcli_p_b(edit d:, edit p:, s: b"))")
+	xcli_p_b(edit d:, edit p:, s: b" }")
+	return p<=d.len
+
+fn xcli_bg_list(e: Slice[u32], b: Slice[u8], list, which: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b"&[")
+	let first=xcli_b_first(e:, i: list)
+	var n=first
+	while n!=0:
+		if n!=first: xcli_p_b(edit d:, edit p:, s: b", ")
+		if not xcli_bg_item(e:, b:, n:, which:, edit d:, edit p:): return false
+		n=e[n+11]
+	xcli_p_b(edit d:, edit p:, s: b"]")
+	return p<=d.len
+
+fn xcli_bg_row(e: Slice[u32], b: Slice[u8], row: u32, unix: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b"    OpSpec {\n        verb: ")
+	if not xcli_bg_q(e:, b:, node: xcli_b_get(e:, b:, parent: row, key: b"verb"), trim: false, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        summary: ")
+	if not xcli_bg_q(e:, b:, node: xcli_b_get(e:, b:, parent: row, key: b"summary"), trim: false, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        description: ")
+	if not xcli_bg_q(e:, b:, node: xcli_b_get(e:, b:, parent: row, key: b"description"), trim: true, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        handler: ")
+	let h=xcli_b_get(e:, b:, parent: row, key: b"handler")
+	if not unix and e[h+7]>=20 and (b.eq_at(e[h+5],b"exact_session::cli::") or b.eq_at(e[h+5],b"crate::ops::verify::")):
+		xcli_p_b(edit d:, edit p:, s: b"crate::ops::session_unavailable")
+	else: xcli_b_raw(e:, b:, i: h, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b",\n        hosts: ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: row, key: b"hosts"), which: 0, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        engine: ")
+	xcli_ct_bool(x: e[xcli_b_get(e:, b:, parent: row, key: b"engine")+8], edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b",\n        host_optional: ")
+	xcli_ct_bool(x: e[xcli_b_get(e:, b:, parent: row, key: b"host_optional")+8], edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b",\n        target: ")
+	let target=xcli_b_get(e:, b:, parent: row, key: b"target")
+	if target==0: xcli_p_b(edit d:, edit p:, s: b"None")
+	else:
+		xcli_p_b(edit d:, edit p:, s: b"Some(")
+		if not xcli_bg_item(e:, b:, n: target, which: 5, edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b")")
+	xcli_p_b(edit d:, edit p:, s: b",\n        flags: ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: row, key: b"flags"), which: 3, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        args: ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: row, key: b"args"), which: 4, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        side_effects: ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: row, key: b"side_effects"), which: 2, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        progress: Progress::")
+	xcli_bg_case(e:, b:, n: xcli_b_get(e:, b:, parent: row, key: b"progress"), id: false, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b",\n        cancellation: Cancellation::")
+	xcli_bg_case(e:, b:, n: xcli_b_get(e:, b:, parent: row, key: b"cancellation"), id: false, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b",\n        refusals: ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: row, key: b"refusals"), which: 1, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        output: ")
+	if not xcli_bg_q(e:, b:, node: xcli_b_get(e:, b:, parent: row, key: b"output"), trim: true, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\n        refused: ")
+	let refused=xcli_b_get(e:, b:, parent: row, key: b"refused")
+	if refused==0: xcli_p_b(edit d:, edit p:, s: b"None")
+	else:
+		xcli_p_b(edit d:, edit p:, s: b"Some(")
+		if not xcli_bg_q(e:, b:, node: refused, trim: true, edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b")")
+	xcli_p_b(edit d:, edit p:, s: b",\n    },\n")
+	return p<=d.len
+
+fn xcli_bg_emit(e: Slice[u32], b: Slice[u8], unix: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	p=0
+	xcli_p_u(edit d:, edit p:, x: 0)
+	xcli_p_b(edit d:, edit p:, s: b"pub const HOSTS: &[&str] = ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: 0, key: b"hosts"), which: 0, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b";\npub static GLOBAL_FLAGS: &[FlagSpec] = ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: 0, key: b"flag"), which: 3, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b";\npub static GLOBAL_REFUSALS: &[exact_diag::Id] = ")
+	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: 0, key: b"refusals"), which: 1, edit d:, edit p:): return false
+	let budget=xcli_b_get(e:, b:, parent: 0, key: b"budget")
+	xcli_p_b(edit d:, edit p:, s: b";\npub const BUDGET: Budget = Budget { verbs: ")
+	xcli_p_decimal(edit d:, edit p:, bits: xcli_b_number(e:, i: xcli_b_get(e:, b:, parent: budget, key: b"verbs")))
+	xcli_p_b(edit d:, edit p:, s: b", help_bytes: ")
+	xcli_p_decimal(edit d:, edit p:, bits: xcli_b_number(e:, i: xcli_b_get(e:, b:, parent: budget, key: b"help_bytes")))
+	xcli_p_b(edit d:, edit p:, s: b" };\npub static OPERATIONS: &[OpSpec] = &[\n")
+	let ops=xcli_b_get(e:, b:, parent: 0, key: b"operation")
+	var row=e[ops+10]
+	while row!=0:
+		if not xcli_bg_row(e:, b:, row:, unix:, edit d:, edit p:): return false
+		row=e[row+11]
+	xcli_p_b(edit d:, edit p:, s: b"];\n")
+	return p<=d.len
+
+@export_abi
+pub fn xcli_catalog(src: Slice[u8], unix: bool, edit events: Slice[u32], edit bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=base_toml(s: src, edit events:, edit text: bytes)
+	if size==-4294967297: return -1
+	if size<0: return -2
+	if not xcli_b_types(e: events, b: bytes): return -3
+	var p: u32=0
+	if xcli_b_valid(e: events, b: bytes, edit d: dst, edit p:):
+		if not xcli_bg_emit(e: events, b: bytes, unix:, edit d: dst, edit p:): return -1
+	else: xcli_p_b(edit d: dst, edit p:, s: b"\n")
+	if p>dst.len: return -1
+	return as_i64(p)

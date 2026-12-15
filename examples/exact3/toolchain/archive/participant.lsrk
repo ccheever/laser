@@ -1,0 +1,89 @@
+from "policy.lsrk" import xtc_component_id
+from "text.lsrk" import base_compare
+
+fn xtc_parts_next(edit job: Slice[u64], op: u32) -> u32:
+	job[0]=as_u64(op)
+	job[1]+=1
+	return op
+
+fn xtc_parts_end(edit job: Slice[u64], tag: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if tag==1: n=xtc_archive_put(edit dst:,pos: 0,text: b"fetch only the parts required by this operation")
+	if tag==2: n=xtc_archive_put(edit dst:,pos: 0,text: b"parts must be pinned by the core manifest")
+	if tag==3 or tag==4:
+		n=xtc_archive_put(edit dst:,pos: 0,text: name)
+		if tag==3: n=xtc_archive_put(edit dst:,pos: n,text: b" has no hash in the core manifest")
+		else: n=xtc_archive_put(edit dst:,pos: n,text: b" differs from its core declaration")
+	job[0]=0
+	job[2]=as_u64(tag)
+	job[11]=as_u64(n)
+	return 0
+
+// Keep the admitted part ordinals, their pinned sizes and the environment
+// selection across a single shared deadline. An in-flight installation
+// remains private until its actual component, commit and size all agree.
+// Reply words are ticket, success, first observation, second observation.
+@export_abi
+pub fn xtc_parts_install(action, usage, count: u32, name, left, right: Slice[u8], edit job: Slice[u64], reply: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job.len<12 or usage>6 or dst.len<80: return 255
+	if action==0:
+		if job[1]!=0 or job[0]!=0: return 255
+		var ids: FixedArray[u8,2]=fixed_new()
+		let n=xtc_parts_for(usage:,edit ids: ids.as_mut_slice())
+		if count!=n: return xtc_parts_end(edit job:,tag: 1,name: b"",edit dst:)
+		job[3]=as_u64(n)
+		job[4]=0
+		job[5]=as_u64(usage)
+		job[6]=as_u64(ids[0])
+		job[7]=as_u64(ids[1])
+		job[10]=0
+		if n==0: return xtc_parts_next(edit job:,op: 2)
+		return xtc_parts_next(edit job:,op: 1)
+	let op=job[0]
+	if op==0 or op>8 or job[5]!=as_u64(usage) or job[3]!=as_u64(count) or count>2: return 255
+	if action==2: return xtc_parts_end(edit job:,tag: 99,name: b"",edit dst:)
+	if action!=1 or reply.len!=4 or reply[0]!=job[1] or reply[1]>1: return 255
+	if op!=2 and op!=4 and job[4]>=job[3]: return 255
+	let i=as_u32(job[4])
+	if op==1:
+		if as_u64(xtc_component_id(name))!=job[6+i]:
+			return xtc_parts_end(edit job:,tag: 1,name: b"",edit dst:)
+		job[4]+=1
+		if job[4]<job[3]: return xtc_parts_next(edit job:,op: 1)
+		job[4]=0
+		return xtc_parts_next(edit job:,op: 2)
+	if op>=3 and op!=4 and as_u64(xtc_component_id(name))!=job[6+i]: return 255
+	if reply[1]==0:
+		if op==5 and left.len==22 and left.eq_at(0,b"toolchain.archive-size"):
+			return xtc_parts_end(edit job:,tag: 4,name:,edit dst:)
+		if op==7: return xtc_parts_end(edit job:,tag: 6,name:,edit dst:)
+		return xtc_parts_end(edit job:,tag: 5,name: b"",edit dst:)
+	if op==2:
+		if reply[2]!=0: return xtc_parts_end(edit job:,tag: 2,name: b"",edit dst:)
+		if count==0: return xtc_parts_next(edit job:,op: 4)
+		return xtc_parts_next(edit job:,op: 3)
+	if op==3:
+		if reply[2]==0: return xtc_parts_end(edit job:,tag: 3,name:,edit dst:)
+		job[8+i]=reply[3]
+		job[4]+=1
+		if job[4]<job[3]: return xtc_parts_next(edit job:,op: 3)
+		job[4]=0
+		return xtc_parts_next(edit job:,op: 4)
+	if op==4:
+		if reply[2]!=0: job[10]=1
+		if reply[3]!=0 and base_compare(a: left,b: right)==0: job[10]+=2
+		if count==0: return xtc_parts_end(edit job:,tag: 0,name: b"",edit dst:)
+		return xtc_parts_next(edit job:,op: 5)
+	if op==5: return xtc_parts_next(edit job:,op: 6)
+	if op==6:
+		if reply[2]!=job[6+i] or base_compare(a: left,b: right)!=0:
+			return xtc_parts_end(edit job:,tag: 4,name:,edit dst:)
+		return xtc_parts_next(edit job:,op: 7)
+	if op==7:
+		if reply[2]!=job[8+i]: return xtc_parts_end(edit job:,tag: 4,name:,edit dst:)
+		return xtc_parts_next(edit job:,op: 8)
+	job[4]+=1
+	if job[4]<job[3]: return xtc_parts_next(edit job:,op: 5)
+	return xtc_parts_end(edit job:,tag: 0,name: b"",edit dst:)

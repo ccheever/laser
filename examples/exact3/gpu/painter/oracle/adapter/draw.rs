@@ -7,9 +7,9 @@ struct ByteLoan {
 impl ByteLoan {
     fn append(&mut self, data: &[u8]) {
         self.slab.resize(self.end as usize + data.len(), 0);
-        let range = gp_driver::gp_bytes(&mut self.slab, self.end, data).unwrap();
-        assert_ne!(range, u64::MAX);
-        self.end = (range as u32) + (range >> 32) as u32;
+        assert!(
+            gp_driver::gp_extend(&mut self.slab, &mut self.end, data).unwrap()
+        );
     }
     fn bytes(&self) -> &[u8] {
         &self.slab[..self.end as usize]

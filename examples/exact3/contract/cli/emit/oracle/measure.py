@@ -1,0 +1,51 @@
+import csv, os, random, resource, statistics, subprocess, sys
+from pathlib import Path
+def stage_sections(work,root):
+    # Compile copies only for the section timers. Keep the stock rlib for the
+    # shipping baseline and check every timer against its complete return.
+    src=Path(os.environ['RUST_TREE'])/'contract/cli/src'
+    gate='    plan.redecode()\n        .map_err(|e| format!("invalid plan: {e:?}"))?;'
+    sections=[]
+    for name,begin,end in [('rust','pub fn compile_path_for_rust','/// Crate providing'),
+                            ('typescript','pub fn design_exports','fn tokens(')]:
+        code=(src/(name+'.rs')).read_text()
+        code=code[code.index('use exact_plan'):code.index(begin)]+code[code.index(end):]
+        assert code.count(gate)==1
+        code=code.replace(gate,'').replace('include_str!("../../../','include_str!(concat!(env!("RUST_TREE"),"/')
+        for file in ('data/storage.d.ts','canvas/types.d.ts'):
+            code=code.replace('/'+file+'")','/'+file+'"))')
+        sections.append('mod '+name+'_section {\n'+code+'\n}')
+    adapter=(root/'oracle/adapter/rust.rs').read_text()
+    start=adapter.index('pub(crate) fn emit(')
+    sections.append(adapter[start:adapter.index('/// Generate the default binding',start)])
+    dest=work/'bench_extra.rs'
+    dest.write_text('\n'.join(sections))
+    os.environ['EMIT_BENCH_EXTRA']=str(dest)
+
+def bench(work,root,rustc):
+    stage_sections(work,root)
+    os.environ['EMIT_BINDINGS']=str(work/'abi/emit.rs')
+    rustc(root/'oracle/bench.rs','bench',['-Awarnings','-L','.','-lstatic=emit'])
+    samples={}
+    for case in ['rust','module','typescript']:
+        path=work/(case+'.csv')
+        with path.open('w') as stream:
+            job=subprocess.Popen(['./bench',case],cwd=work,stdout=stream)
+            _,status,usage=os.wait4(job.pid,0)
+            job.returncode=os.waitstatus_to_exitcode(status)
+            if job.returncode: raise ValueError(case)
+        print(case,path.read_text())
+        data=list(csv.DictReader(path.open()))
+        assert len(data)>10
+        ratios=[int(r['k_integrated_ns'])/int(r['rust_ns']) for r in data]
+        sections=[int(r['k_section_ns'])/int(r['rust_section_ns']) for r in data]
+        rng=random.Random(191)
+        meds=sorted(statistics.median(rng.choices(ratios,k=len(data))) for _ in range(5000))
+        smeds=sorted(statistics.median(rng.choices(sections,k=len(data))) for _ in range(5000))
+        result=dict(section_ratio=statistics.median(sections),section_bootstrap95=[smeds[125],smeds[4874]],
+                    median_ratio=statistics.median(ratios),bootstrap95=[meds[125],meds[4874]],
+                    peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024),
+                    pairs=data)
+        print({k:v for k,v in result.items() if k!='pairs'})
+        samples[case]=result
+    return samples

@@ -61,8 +61,11 @@ replace_between(p/'origin.rs','pub fn collection_id','/// Check the origin decla
     ca_boundary::ffi::ca_origin_id(app_id.as_bytes(),name.as_bytes()).unwrap().try_into().map_err(|_|Invalid::Length)
 }''')
 replace_between(p/'apart.rs','pub fn field_key','/// The values a whole-row','''pub fn field_key(record:&[u8],number:u32)->Vec<u8>{
-    let mut dst=vec![0;record.len()+4];
-    assert_eq!(ca_boundary::ffi::ca_field_name(record,number,&mut dst).unwrap(),0);
+    let n=u32::try_from(record.len()).ok().and_then(|n|n.checked_add(4)).expect("field key exceeds the K ABI");
+    let mut dst=vec![0;n as usize];
+    let code=ca_boundary::ffi::ca_field_name(record,number,&mut dst).unwrap();
+    bounds(code.into(),record.len() as u64,6);
+    assert_eq!(code,0);
     dst
 }''')
 evolution=p/"evolution.rs"

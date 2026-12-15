@@ -75,14 +75,19 @@ def harvest(bench):
     for row in map(json.loads, raw.splitlines()):
         if row['reason'] == 'compiler-artifact' and row['filenames'][0].endswith(('.rlib', '.so')):
             libs[row['target']['name']] = row['filenames'][0]
-    flags = ["--edition=2021", "-O", "-Cpanic=abort", "-Clto=thin"]
+    flags = ["--edition=2021", "-O", "-Cpanic=abort"]
     for path in sorted(set(Path(x).parent for x in libs.values())):
         flags.extend(["-L", path])
-    for name in ['serde_json', 'exact_governs', 'exact_op']:
+    for name in ['serde', 'serde_json', 'toml', 'exact_governs', 'exact_op']:
         flags.extend(['--extern', name + '=' + libs[name]])
     if bench:
         flags.extend(["--cfg", "bench", "-L", s, "-lstatic=gv"])
-    run("rustc", Path("oracle/harvest.rs").resolve(), *flags, "-o", s / "oracle", cwd=rust)
+    build = s / "harvest"
+    build.mkdir(exist_ok=True)
+    for name in ("harvest.rs", "fixtures.rs"):
+        (build / name).write_bytes(Path("oracle", name).read_bytes())
+    gvfuzz.private(rust, build)
+    run("rustc", build / "harvest.rs", *flags, "-o", s / "oracle", cwd=rust)
     if bench:
         return
     data = run(s / "oracle")
@@ -92,7 +97,7 @@ def harvest(bench):
         if not os.environ.get("GV_BLESS"):
             sys.exit("oracle/vectors.jsonl differs from what the pinned Rust records; rerun with GV_BLESS=1 and review the diff")
         Path("oracle/vectors.jsonl").write_text(data)
-    return list(map(json.loads, data.splitlines()))
+    return list(map(json.loads, data.split("\n")[:-1]))
 
 def tests(rows):
     test = """

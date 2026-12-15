@@ -1,0 +1,278 @@
+file	line	class	was	became	result	seconds	source
+sha512.lsrk	5	3	8	9	refused	5	return table.read_u64_le(i*8)
+sha512.lsrk	5	3	8	7	refused	5	return table.read_u64_le(i*8)
+sha512.lsrk	9	2	>>	<<	refused	7	return (x>>n)|(x<<(as_u32(64)-n))
+sha512.lsrk	9	2	<<	>>	refused	7	return (x>>n)|(x<<(as_u32(64)-n))
+sha512.lsrk	9	2	-	+	refused	6	return (x>>n)|(x<<(as_u32(64)-n))
+sha512.lsrk	9	2	|	&	refused	6	return (x>>n)|(x<<(as_u32(64)-n))
+sha512.lsrk	9	3	64	65	refused	4	return (x>>n)|(x<<(as_u32(64)-n))
+sha512.lsrk	9	3	64	63	refused	4	return (x>>n)|(x<<(as_u32(64)-n))
+sha512.lsrk	11	3	8	7	refused	0	fn crypto_compress(edit h: FixedArray[u64,8], edit w: FixedArray[u64,80]) -> unit:
+sha512.lsrk	11	3	80	81	refused	1	fn crypto_compress(edit h: FixedArray[u64,8], edit w: FixedArray[u64,80]) -> unit:
+sha512.lsrk	11	3	8	9	refused	0	fn crypto_compress(edit h: FixedArray[u64,8], edit w: FixedArray[u64,80]) -> unit:
+sha512.lsrk	11	3	80	79	refused	0	fn crypto_compress(edit h: FixedArray[u64,8], edit w: FixedArray[u64,80]) -> unit:
+sha512.lsrk	13	1	<	<=	refused	1	for j in 16..<80:
+sha512.lsrk	13	3	80	81	refused	5	for j in 16..<80:
+sha512.lsrk	13	3	80	79	refused	4	for j in 16..<80:
+sha512.lsrk	14	2	-	+	refused	6	let x=w[j-15]
+sha512.lsrk	14	3	15	16	refused	4	let x=w[j-15]
+sha512.lsrk	14	3	15	14	refused	4	let x=w[j-15]
+sha512.lsrk	15	2	-	+	refused	6	let y=w[j-2]
+sha512.lsrk	15	3	2	3	refused	6	let y=w[j-2]
+sha512.lsrk	15	3	2	1	refused	5	let y=w[j-2]
+sha512.lsrk	16	2	>>	<<	refused	6	let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+sha512.lsrk	16	3	8	7	refused	6	let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+sha512.lsrk	16	3	1	0	refused	6	let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+sha512.lsrk	16	3	8	9	refused	6	let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+sha512.lsrk	16	3	7	6	refused	5	let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+sha512.lsrk	16	3	7	8	refused	5	let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+sha512.lsrk	16	3	1	2	refused	4	let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+sha512.lsrk	17	2	>>	<<	refused	6	let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+sha512.lsrk	17	3	6	5	refused	6	let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+sha512.lsrk	17	3	6	7	refused	5	let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+sha512.lsrk	17	3	19	20	refused	6	let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+sha512.lsrk	17	3	19	18	refused	5	let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+sha512.lsrk	17	3	61	60	refused	7	let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+sha512.lsrk	17	3	61	62	refused	4	let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+sha512.lsrk	18	2	+%	-%	refused	9	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	2	-	+	refused	6	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	2	-	+	refused	7	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	2	+%	-%	refused	6	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	2	+%	-%	refused	6	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	3	7	6	refused	5	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	3	7	8	refused	5	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	3	16	17	refused	4	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	18	3	16	15	refused	5	w[j]=w[j-16]+%lo+%w[j-7]+%hi
+sha512.lsrk	19	3	0	1	refused	6	var a=h[0]
+sha512.lsrk	20	3	1	0	refused	6	var b=h[1]
+sha512.lsrk	20	3	1	2	refused	5	var b=h[1]
+sha512.lsrk	21	3	2	1	refused	5	var c=h[2]
+sha512.lsrk	21	3	2	3	refused	5	var c=h[2]
+sha512.lsrk	22	3	3	2	refused	5	var d=h[3]
+sha512.lsrk	22	3	3	4	refused	5	var d=h[3]
+sha512.lsrk	23	3	4	3	refused	5	var e=h[4]
+sha512.lsrk	23	3	4	5	refused	5	var e=h[4]
+sha512.lsrk	24	3	5	4	refused	5	var f=h[5]
+sha512.lsrk	24	3	5	6	refused	6	var f=h[5]
+sha512.lsrk	25	3	6	5	refused	5	var g=h[6]
+sha512.lsrk	25	3	6	7	refused	5	var g=h[6]
+sha512.lsrk	26	3	7	8	refused	4	var z=h[7]
+sha512.lsrk	26	3	7	6	refused	4	var z=h[7]
+sha512.lsrk	27	1	<	<=	refused	1	for i in 0..<80:
+sha512.lsrk	27	3	80	79	refused	6	for i in 0..<80:
+sha512.lsrk	27	3	80	81	refused	4	for i in 0..<80:
+sha512.lsrk	28	3	14	13	refused	5	let big1=crypto_ror(x: e,n: 14)^crypto_ror(x: e,n: 18)^crypto_ror(x: e,n: 41)
+sha512.lsrk	28	3	14	15	refused	5	let big1=crypto_ror(x: e,n: 14)^crypto_ror(x: e,n: 18)^crypto_ror(x: e,n: 41)
+sha512.lsrk	28	3	18	17	refused	5	let big1=crypto_ror(x: e,n: 14)^crypto_ror(x: e,n: 18)^crypto_ror(x: e,n: 41)
+sha512.lsrk	28	3	18	19	refused	5	let big1=crypto_ror(x: e,n: 14)^crypto_ror(x: e,n: 18)^crypto_ror(x: e,n: 41)
+sha512.lsrk	28	3	41	40	refused	6	let big1=crypto_ror(x: e,n: 14)^crypto_ror(x: e,n: 18)^crypto_ror(x: e,n: 41)
+sha512.lsrk	28	3	41	42	refused	4	let big1=crypto_ror(x: e,n: 14)^crypto_ror(x: e,n: 18)^crypto_ror(x: e,n: 41)
+sha512.lsrk	29	3	34	33	refused	6	let big0=crypto_ror(x: a,n: 28)^crypto_ror(x: a,n: 34)^crypto_ror(x: a,n: 39)
+sha512.lsrk	29	3	28	27	refused	5	let big0=crypto_ror(x: a,n: 28)^crypto_ror(x: a,n: 34)^crypto_ror(x: a,n: 39)
+sha512.lsrk	29	3	34	35	refused	5	let big0=crypto_ror(x: a,n: 28)^crypto_ror(x: a,n: 34)^crypto_ror(x: a,n: 39)
+sha512.lsrk	29	3	28	29	refused	4	let big0=crypto_ror(x: a,n: 28)^crypto_ror(x: a,n: 34)^crypto_ror(x: a,n: 39)
+sha512.lsrk	29	3	39	40	refused	4	let big0=crypto_ror(x: a,n: 28)^crypto_ror(x: a,n: 34)^crypto_ror(x: a,n: 39)
+sha512.lsrk	29	3	39	38	refused	4	let big0=crypto_ror(x: a,n: 28)^crypto_ror(x: a,n: 34)^crypto_ror(x: a,n: 39)
+sha512.lsrk	30	2	&	|	refused	9	let choose=(e&f)^((~e)&g)
+sha512.lsrk	30	2	&	|	refused	6	let choose=(e&f)^((~e)&g)
+sha512.lsrk	31	2	&	|	refused	6	let majority=(a&b)^(a&c)^(b&c)
+sha512.lsrk	31	2	&	|	refused	6	let majority=(a&b)^(a&c)^(b&c)
+sha512.lsrk	31	2	&	|	refused	6	let majority=(a&b)^(a&c)^(b&c)
+sha512.lsrk	32	2	+%	-%	refused	8	let t=z+%big1+%choose+%crypto_round_constant(i:)+%w[i]
+sha512.lsrk	32	2	+%	-%	refused	6	let t=z+%big1+%choose+%crypto_round_constant(i:)+%w[i]
+sha512.lsrk	32	2	+%	-%	refused	6	let t=z+%big1+%choose+%crypto_round_constant(i:)+%w[i]
+sha512.lsrk	32	2	+%	-%	refused	7	let t=z+%big1+%choose+%crypto_round_constant(i:)+%w[i]
+sha512.lsrk	36	2	+%	-%	refused	6	e=d+%t
+sha512.lsrk	40	2	+%	-%	refused	6	a=t+%big0+%majority
+sha512.lsrk	40	2	+%	-%	refused	6	a=t+%big0+%majority
+sha512.lsrk	41	2	+%	-%	refused	7	h[0]=h[0]+%a
+sha512.lsrk	41	3	0	1	refused	5	h[0]=h[0]+%a
+sha512.lsrk	41	3	0	1	refused	5	h[0]=h[0]+%a
+sha512.lsrk	42	2	+%	-%	refused	6	h[1]=h[1]+%b
+sha512.lsrk	42	3	1	0	refused	5	h[1]=h[1]+%b
+sha512.lsrk	42	3	1	2	refused	5	h[1]=h[1]+%b
+sha512.lsrk	42	3	1	0	refused	5	h[1]=h[1]+%b
+sha512.lsrk	42	3	1	2	refused	4	h[1]=h[1]+%b
+sha512.lsrk	43	2	+%	-%	refused	6	h[2]=h[2]+%c
+sha512.lsrk	43	3	2	1	refused	6	h[2]=h[2]+%c
+sha512.lsrk	43	3	2	3	refused	6	h[2]=h[2]+%c
+sha512.lsrk	43	3	2	3	refused	4	h[2]=h[2]+%c
+sha512.lsrk	43	3	2	1	refused	5	h[2]=h[2]+%c
+sha512.lsrk	44	2	+%	-%	refused	8	h[3]=h[3]+%d
+sha512.lsrk	44	3	3	4	refused	5	h[3]=h[3]+%d
+sha512.lsrk	44	3	3	2	refused	5	h[3]=h[3]+%d
+sha512.lsrk	44	3	3	2	refused	5	h[3]=h[3]+%d
+sha512.lsrk	44	3	3	4	refused	6	h[3]=h[3]+%d
+sha512.lsrk	45	2	+%	-%	refused	6	h[4]=h[4]+%e
+sha512.lsrk	45	3	4	3	refused	5	h[4]=h[4]+%e
+sha512.lsrk	45	3	4	5	refused	5	h[4]=h[4]+%e
+sha512.lsrk	45	3	4	3	refused	5	h[4]=h[4]+%e
+sha512.lsrk	45	3	4	5	refused	5	h[4]=h[4]+%e
+sha512.lsrk	46	2	+%	-%	refused	6	h[5]=h[5]+%f
+sha512.lsrk	46	3	5	4	refused	5	h[5]=h[5]+%f
+sha512.lsrk	46	3	5	6	refused	5	h[5]=h[5]+%f
+sha512.lsrk	46	3	5	6	refused	6	h[5]=h[5]+%f
+sha512.lsrk	46	3	5	4	refused	4	h[5]=h[5]+%f
+sha512.lsrk	47	2	+%	-%	refused	7	h[6]=h[6]+%g
+sha512.lsrk	47	3	6	7	refused	5	h[6]=h[6]+%g
+sha512.lsrk	47	3	6	7	refused	6	h[6]=h[6]+%g
+sha512.lsrk	47	3	6	5	refused	5	h[6]=h[6]+%g
+sha512.lsrk	47	3	6	5	refused	4	h[6]=h[6]+%g
+sha512.lsrk	48	2	+%	-%	refused	6	h[7]=h[7]+%z
+sha512.lsrk	48	3	7	8	refused	5	h[7]=h[7]+%z
+sha512.lsrk	48	3	7	8	refused	5	h[7]=h[7]+%z
+sha512.lsrk	48	3	7	6	refused	4	h[7]=h[7]+%z
+sha512.lsrk	48	3	7	6	refused	5	h[7]=h[7]+%z
+sha512.lsrk	50	3	8	9	refused	0	fn crypto_sha512_start(short: bool,edit h: FixedArray[u64,8]) -> unit:
+sha512.lsrk	50	3	8	7	refused	0	fn crypto_sha512_start(short: bool,edit h: FixedArray[u64,8]) -> unit:
+sha512.lsrk	52	1	short	true	refused	6	if short:
+sha512.lsrk	52	1	short	false	refused	6	if short:
+sha512.lsrk	53	3	0xcbbb9d5dc1059ed8	0xcbbb9d5dc1059ed9	refused	5	h[0]=0xcbbb9d5dc1059ed8
+sha512.lsrk	53	3	0	1	refused	5	h[0]=0xcbbb9d5dc1059ed8
+sha512.lsrk	53	3	0xcbbb9d5dc1059ed8	0xcbbb9d5dc1059ed7	refused	4	h[0]=0xcbbb9d5dc1059ed8
+sha512.lsrk	54	3	0x629a292a367cd507	0x629a292a367cd506	refused	6	h[1]=0x629a292a367cd507
+sha512.lsrk	54	3	0x629a292a367cd507	0x629a292a367cd508	refused	4	h[1]=0x629a292a367cd507
+sha512.lsrk	54	3	1	2	refused	4	h[1]=0x629a292a367cd507
+sha512.lsrk	54	3	1	0	refused	4	h[1]=0x629a292a367cd507
+sha512.lsrk	55	3	2	1	refused	5	h[2]=0x9159015a3070dd17
+sha512.lsrk	55	3	0x9159015a3070dd17	0x9159015a3070dd16	refused	6	h[2]=0x9159015a3070dd17
+sha512.lsrk	55	3	2	3	refused	5	h[2]=0x9159015a3070dd17
+sha512.lsrk	55	3	0x9159015a3070dd17	0x9159015a3070dd18	refused	5	h[2]=0x9159015a3070dd17
+sha512.lsrk	56	3	0x152fecd8f70e5939	0x152fecd8f70e593a	refused	5	h[3]=0x152fecd8f70e5939
+sha512.lsrk	56	3	3	4	refused	4	h[3]=0x152fecd8f70e5939
+sha512.lsrk	56	3	0x152fecd8f70e5939	0x152fecd8f70e5938	refused	5	h[3]=0x152fecd8f70e5939
+sha512.lsrk	56	3	3	2	refused	5	h[3]=0x152fecd8f70e5939
+sha512.lsrk	57	3	0x67332667ffc00b31	0x67332667ffc00b32	refused	5	h[4]=0x67332667ffc00b31
+sha512.lsrk	57	3	4	3	refused	4	h[4]=0x67332667ffc00b31
+sha512.lsrk	57	3	0x67332667ffc00b31	0x67332667ffc00b30	refused	6	h[4]=0x67332667ffc00b31
+sha512.lsrk	57	3	4	5	refused	4	h[4]=0x67332667ffc00b31
+sha512.lsrk	58	3	0x8eb44a8768581511	0x8eb44a8768581510	refused	5	h[5]=0x8eb44a8768581511
+sha512.lsrk	58	3	5	6	refused	4	h[5]=0x8eb44a8768581511
+sha512.lsrk	58	3	5	4	refused	4	h[5]=0x8eb44a8768581511
+sha512.lsrk	58	3	0x8eb44a8768581511	0x8eb44a8768581512	refused	5	h[5]=0x8eb44a8768581511
+sha512.lsrk	59	3	6	7	refused	6	h[6]=0xdb0c2e0d64f98fa7
+sha512.lsrk	59	3	6	5	refused	5	h[6]=0xdb0c2e0d64f98fa7
+sha512.lsrk	59	3	0xdb0c2e0d64f98fa7	0xdb0c2e0d64f98fa8	refused	5	h[6]=0xdb0c2e0d64f98fa7
+sha512.lsrk	59	3	0xdb0c2e0d64f98fa7	0xdb0c2e0d64f98fa6	refused	5	h[6]=0xdb0c2e0d64f98fa7
+sha512.lsrk	60	3	0x47b5481dbefa4fa4	0x47b5481dbefa4fa3	refused	6	h[7]=0x47b5481dbefa4fa4
+sha512.lsrk	60	3	7	8	refused	5	h[7]=0x47b5481dbefa4fa4
+sha512.lsrk	60	3	7	6	refused	5	h[7]=0x47b5481dbefa4fa4
+sha512.lsrk	60	3	0x47b5481dbefa4fa4	0x47b5481dbefa4fa5	refused	4	h[7]=0x47b5481dbefa4fa4
+sha512.lsrk	62	3	0	1	refused	6	h[0]=0x6a09e667f3bcc908
+sha512.lsrk	62	3	0x6a09e667f3bcc908	0x6a09e667f3bcc907	refused	5	h[0]=0x6a09e667f3bcc908
+sha512.lsrk	62	3	0x6a09e667f3bcc908	0x6a09e667f3bcc909	refused	5	h[0]=0x6a09e667f3bcc908
+sha512.lsrk	63	3	1	0	refused	5	h[1]=0xbb67ae8584caa73b
+sha512.lsrk	63	3	0xbb67ae8584caa73b	0xbb67ae8584caa73c	refused	4	h[1]=0xbb67ae8584caa73b
+sha512.lsrk	63	3	0xbb67ae8584caa73b	0xbb67ae8584caa73a	refused	4	h[1]=0xbb67ae8584caa73b
+sha512.lsrk	63	3	1	2	refused	5	h[1]=0xbb67ae8584caa73b
+sha512.lsrk	64	3	2	3	refused	5	h[2]=0x3c6ef372fe94f82b
+sha512.lsrk	64	3	0x3c6ef372fe94f82b	0x3c6ef372fe94f82a	refused	5	h[2]=0x3c6ef372fe94f82b
+sha512.lsrk	64	3	0x3c6ef372fe94f82b	0x3c6ef372fe94f82c	refused	5	h[2]=0x3c6ef372fe94f82b
+sha512.lsrk	64	3	2	1	refused	5	h[2]=0x3c6ef372fe94f82b
+sha512.lsrk	65	3	0xa54ff53a5f1d36f1	0xa54ff53a5f1d36f2	refused	5	h[3]=0xa54ff53a5f1d36f1
+sha512.lsrk	65	3	0xa54ff53a5f1d36f1	0xa54ff53a5f1d36f0	refused	5	h[3]=0xa54ff53a5f1d36f1
+sha512.lsrk	65	3	3	2	refused	5	h[3]=0xa54ff53a5f1d36f1
+sha512.lsrk	65	3	3	4	refused	4	h[3]=0xa54ff53a5f1d36f1
+sha512.lsrk	66	3	0x510e527fade682d1	0x510e527fade682d2	refused	5	h[4]=0x510e527fade682d1
+sha512.lsrk	66	3	4	5	refused	5	h[4]=0x510e527fade682d1
+sha512.lsrk	66	3	4	3	refused	4	h[4]=0x510e527fade682d1
+sha512.lsrk	66	3	0x510e527fade682d1	0x510e527fade682d0	refused	4	h[4]=0x510e527fade682d1
+sha512.lsrk	67	3	0x9b05688c2b3e6c1f	0x9b05688c2b3e6c1e	refused	6	h[5]=0x9b05688c2b3e6c1f
+sha512.lsrk	67	3	5	4	refused	5	h[5]=0x9b05688c2b3e6c1f
+sha512.lsrk	67	3	5	6	refused	5	h[5]=0x9b05688c2b3e6c1f
+sha512.lsrk	67	3	0x9b05688c2b3e6c1f	0x9b05688c2b3e6c20	refused	5	h[5]=0x9b05688c2b3e6c1f
+sha512.lsrk	68	3	6	7	refused	6	h[6]=0x1f83d9abfb41bd6b
+sha512.lsrk	68	3	6	5	refused	4	h[6]=0x1f83d9abfb41bd6b
+sha512.lsrk	68	3	0x1f83d9abfb41bd6b	0x1f83d9abfb41bd6c	refused	5	h[6]=0x1f83d9abfb41bd6b
+sha512.lsrk	68	3	0x1f83d9abfb41bd6b	0x1f83d9abfb41bd6a	refused	4	h[6]=0x1f83d9abfb41bd6b
+sha512.lsrk	69	3	7	6	refused	5	h[7]=0x5be0cd19137e2179
+sha512.lsrk	69	3	7	8	refused	6	h[7]=0x5be0cd19137e2179
+sha512.lsrk	69	3	0x5be0cd19137e2179	0x5be0cd19137e2178	refused	5	h[7]=0x5be0cd19137e2179
+sha512.lsrk	69	3	0x5be0cd19137e2179	0x5be0cd19137e217a	refused	4	h[7]=0x5be0cd19137e2179
+sha512.lsrk	75	3	8	9	refused	1	fn crypto_sha512_part(edit h: FixedArray[u64,8],prefix,data: Slice[u8],before: u64,last: bool) -> unit:
+sha512.lsrk	75	3	8	7	refused	0	fn crypto_sha512_part(edit h: FixedArray[u64,8],prefix,data: Slice[u8],before: u64,last: bool) -> unit:
+sha512.lsrk	78	2	+	-	refused	6	let len=lead+as_u64(data.len)
+sha512.lsrk	79	2	+	-	refused	6	let total=before+len
+sha512.lsrk	80	3	0	1	SURVIVED	5	var pad: u64=0
+sha512.lsrk	81	1	last	false	refused	6	if last: pad=144
+sha512.lsrk	81	1	last	true	refused	7	if last: pad=144
+sha512.lsrk	81	3	144	145	refused	6	if last: pad=144
+sha512.lsrk	81	3	144	143	refused	4	if last: pad=144
+sha512.lsrk	82	2	>>	<<	refused	71	let blocks=as_u32((len+pad)>>7)
+sha512.lsrk	82	2	+	-	refused	6	let blocks=as_u32((len+pad)>>7)
+sha512.lsrk	82	3	7	6	refused	5	let blocks=as_u32((len+pad)>>7)
+sha512.lsrk	82	3	7	8	refused	4	let blocks=as_u32((len+pad)>>7)
+sha512.lsrk	83	3	80	81	refused	1	var w: FixedArray[u64,80]=fixed_new()
+sha512.lsrk	83	3	80	79	refused	0	var w: FixedArray[u64,80]=fixed_new()
+sha512.lsrk	84	3	0	1	refused	5	var pos: u64=0
+sha512.lsrk	85	1	<	<=	refused	1	for block in 0..<blocks:
+sha512.lsrk	86	1	<	<=	refused	1	for i in 0..<16:
+sha512.lsrk	86	3	16	15	refused	6	for i in 0..<16:
+sha512.lsrk	86	3	16	17	refused	5	for i in 0..<16:
+sha512.lsrk	87	3	0	1	SURVIVED	4	var word: u64=0
+sha512.lsrk	88	1	<	<=	refused	0	for j in 0..<8:
+sha512.lsrk	88	3	8	9	refused	5	for j in 0..<8:
+sha512.lsrk	88	3	8	7	refused	5	for j in 0..<8:
+sha512.lsrk	89	3	0	1	refused	5	var byte: u8=0
+sha512.lsrk	90	1	<	<=	refused	6	if pos<lead:
+sha512.lsrk	90	1	pos<lead	true	refused	4	if pos<lead:
+sha512.lsrk	90	1	pos<lead	false	refused	6	if pos<lead:
+sha512.lsrk	92	1	pos<len	false	refused	5	else if pos<len:
+sha512.lsrk	92	1	pos<len	true	refused	5	else if pos<len:
+sha512.lsrk	92	1	<	<=	refused	6	else if pos<len:
+sha512.lsrk	93	2	-	+	refused	6	byte=data[as_u32(pos-lead)]
+sha512.lsrk	94	1	==	!=	refused	6	else if pos==len:
+sha512.lsrk	94	1	pos==len	false	refused	6	else if pos==len:
+sha512.lsrk	94	1	pos==len	true	refused	6	else if pos==len:
+sha512.lsrk	95	3	128	129	refused	5	byte=128
+sha512.lsrk	95	3	128	127	refused	4	byte=128
+sha512.lsrk	96	2	<<	>>	refused	7	word=(word<<8)|as_u64(byte)
+sha512.lsrk	96	2	|	&	refused	6	word=(word<<8)|as_u64(byte)
+sha512.lsrk	96	3	8	9	refused	4	word=(word<<8)|as_u64(byte)
+sha512.lsrk	96	3	8	7	refused	4	word=(word<<8)|as_u64(byte)
+sha512.lsrk	97	3	1	0	refused	4	pos+=1
+sha512.lsrk	97	3	1	2	refused	5	pos+=1
+sha512.lsrk	99	1	and	or	refused	6	if last and block+1==blocks:
+sha512.lsrk	99	1	last and block+1==blocks	true	refused	6	if last and block+1==blocks:
+sha512.lsrk	99	1	==	!=	refused	6	if last and block+1==blocks:
+sha512.lsrk	99	1	last and block+1==blocks	false	refused	7	if last and block+1==blocks:
+sha512.lsrk	99	2	+	-	refused	6	if last and block+1==blocks:
+sha512.lsrk	99	3	1	2	refused	5	if last and block+1==blocks:
+sha512.lsrk	99	3	1	0	refused	4	if last and block+1==blocks:
+sha512.lsrk	100	2	>>	<<	refused	6	w[14]=total>>61
+sha512.lsrk	100	3	14	13	refused	6	w[14]=total>>61
+sha512.lsrk	100	3	14	15	SURVIVED	6	w[14]=total>>61
+sha512.lsrk	100	3	61	60	SURVIVED	4	w[14]=total>>61
+sha512.lsrk	100	3	61	62	SURVIVED	4	w[14]=total>>61
+sha512.lsrk	101	2	<<	>>	refused	6	w[15]=total<<3
+sha512.lsrk	101	3	3	4	refused	5	w[15]=total<<3
+sha512.lsrk	101	3	15	14	refused	6	w[15]=total<<3
+sha512.lsrk	101	3	15	16	refused	4	w[15]=total<<3
+sha512.lsrk	101	3	3	2	refused	4	w[15]=total<<3
+sha512.lsrk	106	3	8	9	refused	1	var h: FixedArray[u64,8]=fixed_new()
+sha512.lsrk	106	3	8	7	refused	0	var h: FixedArray[u64,8]=fixed_new()
+sha512.lsrk	107	3	64	65	refused	5	var size: u32=64
+sha512.lsrk	107	3	64	63	refused	4	var size: u32=64
+sha512.lsrk	108	1	short	false	refused	6	if short: size=48
+sha512.lsrk	108	1	short	true	refused	6	if short: size=48
+sha512.lsrk	108	3	48	47	refused	5	if short: size=48
+sha512.lsrk	108	3	48	49	refused	4	if short: size=48
+sha512.lsrk	109	1	dst.len<size	false	refused	6	if dst.len<size: return 0
+sha512.lsrk	109	1	<	<=	refused	6	if dst.len<size: return 0
+sha512.lsrk	109	1	dst.len<size	true	refused	6	if dst.len<size: return 0
+sha512.lsrk	109	3	0	1	refused	5	if dst.len<size: return 0
+sha512.lsrk	111	1	true	false	refused	7	let _=crypto_sha512_part(edit h:,prefix:,data:,before: 0,last: true)
+sha512.lsrk	111	3	0	1	refused	5	let _=crypto_sha512_part(edit h:,prefix:,data:,before: 0,last: true)
+sha512.lsrk	112	1	<	<=	refused	0	for i in 0..<size:
+sha512.lsrk	113	2	>>	<<	refused	6	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	2	&	|	refused	6	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	2	>>	<<	refused	6	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	2	-	+	refused	6	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	7	8	refused	5	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	3	4	refused	6	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	7	6	refused	5	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	8	9	refused	5	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	8	7	refused	5	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	7	8	refused	5	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	7	6	refused	5	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+sha512.lsrk	113	3	3	2	refused	4	dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))

@@ -27,14 +27,15 @@ about trait-level throughput. Raw samples are in oracle/baseline.csv.
 
 ## Driver and reference model
 
-The driver uses the store/api and store/memory files copied unchanged
-from the starting checkout. No changes were made to the original examples
+The driver uses the local copies of store/api and store/memory.
+The memory copy was refreshed at the audit merge with the existing
+API prefix mapping. No changes were made to the original examples
 or other lanes. The reference is a private single-directory registry.
 The handle slots hold at most one current and one new writer. A step
 submits up to 279 initial writes, including the duplicate single-byte
 keys. Later writes cannot introduce more than two fresh keys, because
-only the first takeover commits the successor batch. The fixed 280-row
-index and 128 KiB per model loan cover those inputs. The adapter supplies
+only the first takeover commits the successor batch. The original fixed buffers covered those schedules but failed larger
+direct model tests. Both the registry and the row index now grow. The adapter supplies
 the backing loans, and K owns cursors, batch charging, last-write resolution,
 merge staging, publication and lease state. A refusal discards the stage.
 The first stale commit must fail before publication, and a second refusal
@@ -135,7 +136,7 @@ Rust and 15.395 ms K. The allocation counts matched the first samples.
 
 ## Archive audit
 
-The default sample now covers 40 faults per production file. Of 160
+The seed 1 sample covers 40 faults per production file. Of 160
 changes, 144 failed initially and 13 more failed in the expanded replay.
 Three equivalent edits are explained in mutation-survivors.tsv. The
 new cases include invalid UTF-8 on either side of a comparison, exact
@@ -155,3 +156,34 @@ bytes, refusal text and Difference display. The adapter passes the
 visited row count at full width. For the private reference, even the
 unbounded range fits the offset loan. The generator has 277 initial
 keys and only the first takeover publishes two extra keys.
+
+## Fourth compiler update
+
+The previous tests depended on properties of the current generator.
+The reference can now accept a 131,073-byte value and return 281 rows.
+The linked Rust probes compare both behaviors with the memory store.
+A separate invalid generator exercises the independent validation step
+before the candidate builder. Both the refusal and the operation name
+must match. On mismatches the adapter supplies full Debug strings
+within the ABI width. K decides how to truncate and join them.
+
+The linked schedule check observes the actual decoded Step values
+and must fail with the shift changed from 30 to 29. The instrumented
+bindings also test whether callers depend on successful answers. The
+transcript includes missing keys as well as messages. See
+AUDIT-RESPONSE.md for the findings and the new 160 seeded mutations.
+
+Nine paired generation samples on 9d7587d8 are in oracle/paired-9d7587d8.csv.
+The medians were 16.361 ms for Rust and 15.387 ms for K. Each Rust
+sample requested 10,754,811 bytes and each K sample requested 3,715,072.
+These measurements cover schedule generation only.
+
+The clean Linux archive on 9d7587d8 passed 343 native and Wasm cases,
+one additional native guard, 64 explicit changes and five guard changes.
+Lean approved 454 sites and retained 281 runtime checks per target.
+The linked driver matched 18 stock traces. The three linked probes
+passed and the altered generator failed at seed zero, step zero.
+All 34 altered answers and all 34 bypasses were detected. The eight
+generated comparisons matched a million inputs each. The ordinary and
+ignored suites passed 29 and three tests. The memory fixture passed
+eight and file-host passed 1,007 with 117 ignored by default.

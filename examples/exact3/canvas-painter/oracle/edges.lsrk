@@ -319,8 +319,14 @@ pub fn test_cp_verb_limits() -> bool:
 	let bad=cp_p(x: f32_from_bits(2139095040),y: gp_one)
 	if not cp_line_to(edit verbs:,tag: 0,p: bad) or verbs.len!=0: return false
 	let box=cp_Box(x: gp_zero,y: gp_zero,w: gp_one,h: gp_one)
-	if cp_rect(edit verbs:,box:): return false
-	return not cp_circle(edit verbs:,x: gp_one,y: gp_one,r: gp_one)
+	if cp_rect(edit verbs:,box:,stroke: true): return false
+	if cp_circle(edit verbs:,x: gp_one,y: gp_one,r: gp_one): return false
+	// Allow the initial Move, then refuse the first Line.
+	var rect: Arena[gp_Verb]=arena_new(32)
+	var circle: Arena[gp_Verb]=arena_new(32)
+	if cp_rect(edit verbs: rect,box:,stroke: false) or rect.len!=1: return false
+	if cp_circle(edit verbs: circle,x: gp_one,y: gp_one,r: gp_one): return false
+	return circle.len==1
 
 pub fn test_cp_run_limits() -> bool:
 	facets no_gc, fuel
@@ -412,6 +418,10 @@ pub fn test_cp_blur_boundary() -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u64,32]=fixed_new()
 	if cp_blur(h: h.as_slice(),path: 10,sigma: f32_from_bits(2139095040))!=18446744073709551615: return false
+	if cp_area(width: 4294967295,height: 4294967297)!=18446744073709551615: return false
+	if cp_area(width: 4294967295,height: 4294967298)!=18446744073709551615: return false
+	if cp_area(width: 4294967295,height: 4294967296)!=18446744069414584320: return false
+	if cp_area(width: 18446744073709551615,height: 0)!=0: return false
 	// A three-pixel reach on all sides makes width exactly 2^32.
 	h[1]=4294967290
 	h[2]=4294967289
@@ -486,10 +496,10 @@ pub fn test_cp_degenerate_rectangle() -> bool:
 	facets no_gc, fuel
 	var verbs: Arena[gp_Verb]=arena_new(0)
 	let box=cp_Box(x: gp_zero,y: gp_zero,w: gp_zero,h: gp_one)
-	if not cp_rect(edit verbs:,box:) or verbs.len!=3: return false
+	if not cp_rect(edit verbs:,box:,stroke: true) or verbs.len!=3: return false
 	if verbs.at(1).tag!=1 or verbs.at(1).a.y!=gp_one or verbs.at(2).tag!=5: return false
 	var one: Arena[gp_Verb]=arena_new(32)
-	if cp_rect(edit verbs: one,box:): return false
+	if cp_rect(edit verbs: one,box:,stroke: true): return false
 	return one.len==1
 
 pub fn test_cp_cut_storage() -> bool:
@@ -577,6 +587,11 @@ pub fn test_cp_coincident() -> bool:
 	var h: FixedArray[u64,512]=fixed_new()
 	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
 	if cp_gradient_record(edit h: h.as_mut_slice(),op: 31,s: b"\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	// A defined gradient with no stops differs from an unknown id.
+	if cp_stops(h: h.as_slice(),id: 1)!=0 or cp_stops(h: h.as_slice(),id: 2)!=4294967295: return false
+	var rgba: FixedArray[u32,4]=fixed_new()
+	if cp_add_stop(edit h: h.as_mut_slice(),t: 0.5,rgba: rgba.as_slice())!=0: return false
+	if cp_stops(h: h.as_slice(),id: 1)!=1: return false
 	var q: FixedArray[u64,15]=fixed_new()
 	q[0]=30
 	q[7]=f64_to_bits(1.0)
@@ -589,8 +604,21 @@ pub fn test_cp_coincident() -> bool:
 	q[4]=f64_to_bits(1.0e-30)
 	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0
 
+fn cp_put_bounds() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,305]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	// Zero area can hide a negative width in the pixel count check.
+	if cp_put(edit h: h.as_mut_slice(),s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf\x00\x00\x00\x00\x00\x00\x00\x00")!=29: return false
+	if cp_put(edit h: h.as_mut_slice(),s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	// The pixel fits. Propagate the first restore command's space request.
+	h[11]=1
+	if cp_put(edit h: h.as_mut_slice(),s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\xe0\x6f\x40")!=cp_GROW: return false
+	return h[0]==305 and h[24]==334
+
 pub fn test_cp_pixel_end() -> bool:
 	facets no_gc, fuel
+	if not cp_put_bounds(): return false
 	var q: FixedArray[u64,15]=fixed_new()
 	var data: FixedArray[u32,1]=fixed_new()
 	var dst: FixedArray[u32,4]=fixed_new()
@@ -619,3 +647,22 @@ pub fn test_cp_scan_limits() -> bool:
 	if cp_row(row: 4,height: 5)!=4 or cp_row(row: 5,height: 5)!=5: return false
 	if cp_row(row: 6,height: 5)!=5: return false
 	return cp_row(row: 1,height: 4294967295)==1 and cp_row(row: 4294967294,height: 4294967295)==4294967294
+
+pub fn test_cp_edge_loan() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,340]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	var pts: Arena[gp_P]=arena_new(0)
+	if not pts.push(cp_p(x: gp_zero,y: gp_zero)): return false
+	if not pts.push(cp_p(x: gp_one,y: gp_one)): return false
+	var cs: Arena[gp_Contour]=arena_new(0)
+	if not cs.push(gp_Contour(start: 0,end: 2,closed: true)): return false
+	var left: u64=4
+	var edges: Arena[cp_Edge]=arena_new(1)
+	// Even a contour with no edges needs the path header.
+	var empty: Arena[gp_Contour]=arena_new(0)
+	var small: FixedArray[u64,303]=fixed_new()
+	if cp_new(edit h: small.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	if cp_aliased(edit h: small.as_mut_slice(),pts:,cs: empty,edit left:,edit edges:)!=cp_GROW: return false
+	if small[24]!=304 or small[0]!=300 or left!=4: return false
+	return cp_aliased(edit h: h.as_mut_slice(),pts:,cs:,edit left:,edit edges:)==90 and edges.len==0 and left==4

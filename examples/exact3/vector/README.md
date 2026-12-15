@@ -113,20 +113,26 @@ The full check compares one million seeded inputs per reader listed in
 `native_differential`. A mismatch stops the run and prints the diagnostic.
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the cases and limits.
 
-`oracle/probe.rs` runs first against the original API in the reference
-workspace. The same calls in an extra unit test of the overlay must give
-the same answers. No existing tests are replaced. The total for the
-crate in rung 3 includes this one additional test.
+The original Rust test sources stay unchanged. The overlay also runs
+`oracle/probe.rs` against answers obtained from the unmodified API.
+A separate line test compares all four lowered coordinates with
+the original geometry reader in `oracle/plans.rs`.
 
-The binding instrumentation in `oracle/trace.py` and `oracle/trace.rs`
-records a witness only after the K call succeeds. Each entry in
-`oracle/entries.txt` identifies a function and its caller in the pinned
-overlay. An edit that moves a call requires reviewing the new locations
-in `observed.txt` under the work directory. A missing or extra site
-fails the check. Each site is also tested with an early return using a
-test binary and test name observed in the current run. The check requires
-the fault to execute and the missing call to be detected, even when
-a test would accept the stub value.
+`oracle/trace.rs` instruments the scratch bindings. It records each test
+that reached each successful K call. `oracle/trace.py` checks that the
+caller locations match `oracle/entries.txt`, then runs each site with
+a seeded early return. The fault must execute, the exact test must be
+reported as failed and the process must exit unsuccessfully. A missing
+trace, crash, timeout or successful return cannot satisfy that check.
+The driver tries original tests before supplemental comparisons.
+`bypass_faults` records the failing witness, its origin and exit status.
+`original_passed` excludes the supplemental tests, and
+`supplemental_only_sites` lists the sites with no original failure.
+
+Cargo emits the dependency paths with release LTO disabled. The reference
+collector streams math records through a pipe, counting each operation
+and ULP distance. The platform totals include both harvested vectors and
+the generated native checks.
 
 Both build modes compare vendored base and libm files against snapshot
 006 under `../base/snapshot`. Keep that sibling directory when extracting
@@ -180,6 +186,10 @@ three zeroed words per site, per SVG root. The low 16 bits give the
 row and the high bits select reuse, publish, first overflow or repeated
 overflow. Rust still traverses regions, resolves bindings and inherited
 paint, invokes arbitrary path rewrites and collects plan diagnostics.
+`vector_region_reason` selects a retained diagnostic or the loop refusal.
+It requests an operand description with u32::MAX when needed for a When
+or Match condition. It returns zero for insufficient storage and one
+plus the published byte length on success.
 
 The shape and transform adapters also run on the Rust callers' actual
 inputs. vector_transform returns invalid (0), identity (1), or a matrix
@@ -196,15 +206,16 @@ a path leaves the count of the accepted prefix available.
 
 ## Scaffolding and remaining work
 
-Under oracle/ the harness has 2,465 text lines and the adapter has
-526 more, counted recursively with wc -l. Counts exclude compressed
+Under oracle/ the harness has 2,648 text lines and the adapter has
+547 more, counted recursively with wc -l. Counts exclude compressed
 vectors. The adapter also uses the tape conversion
 and status constants from the harness. Generated bindings, scratch copies,
 and generated test functions are outside these counts. None contributes
 to port coverage. The K tests for runtime bounds predate the change to
 harvested replay. The corpus includes graph isolation and retirement
-checks, synthesized wire failures and stock lowerer inputs. The original
-argument and folding suites still need a plan producer and engine.
+checks, synthesized wire failures and stock lowerer inputs. The argument and folding
+suites have partial replay of compiled plans. The compiler and state
+engine remain external.
 The host oracle and the full lowering suite are not marked replayed.
 
 

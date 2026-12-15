@@ -1,0 +1,8 @@
+{
+  "wasm": 4044,
+  "ratchets": 90,
+  "style_ids": 302,
+  "style_printers": 906,
+  "style_bypass_refused": true,
+  "url_bypass_refused": true
+}
