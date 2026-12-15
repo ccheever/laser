@@ -23,6 +23,13 @@ impl<'a> FnWitnessBuilder<'a> {
     pub(crate) fn explain_operand(&self, expr: &PureExpr) -> (LeanRejectReason, String, &'static str) {
         if let PureExpr::Local(id, _, _) = expr {
             let local = &self.f.locals[id.0 as usize];
+            if self.vmap.omitted_store_indices.contains(id) {
+                return (
+                    LeanRejectReason::ConservativeOp,
+                    format!("no proof slot for the saved store index at the {}-variable limit", crate::domain_ops::MAX_PACK),
+                    "Extract the guarded stores into a smaller helper.",
+                );
+            }
             if local.field_snapshot && !self.vmap.local_var.contains_key(id) {
                 return (
                     LeanRejectReason::UntrackedField,

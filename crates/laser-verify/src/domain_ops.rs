@@ -25,6 +25,7 @@ pub(crate) struct VarMap {
     /// End of the prefix `[0..index_vars)` holding container lengths, indices, and length-guard vars
     /// (`LLP 0028.000` Step 13.0 projected cutpoint candidates).
     pub(crate) index_vars: usize,
+    pub(crate) omitted_store_indices: BTreeSet<LocalId>,
     names: Vec<String>,
 }
 
@@ -128,16 +129,7 @@ impl VarMap {
         // @ref LLP 0041#operand-order — a saved index must carry the
         // proof of its checked calculation across the following load.
         // Add compiler bindings last so user and result slots stay stable.
-        let saved = spare
-            .bindings
-            .into_iter()
-            .filter(|id| f.locals[id.0 as usize].is_temp);
-        for dst in returns
-            .into_iter()
-            .chain(fields)
-            .chain(spare.ends)
-            .chain(saved)
-        {
+        for dst in returns.into_iter().chain(fields).chain(spare.ends) {
             if names.len() == MAX_PACK {
                 break;
             }
@@ -145,6 +137,42 @@ impl VarMap {
                 local_var.insert(dst, names.len());
                 names.push(f.locals[dst.0 as usize].name.clone());
             }
+        }
+        // @ref LLP 0043.002#store-priority — within spare Let slots only,
+        // prefer a saved destination over an unrelated intermediate.
+        // Choose owners before any facts are assigned to these slots.
+        let mut omitted_store_indices = BTreeSet::new();
+        let mut replaceable = Vec::new();
+        let mut promoted = Vec::new();
+        for dst in spare.bindings {
+            if names.len() == MAX_PACK && spare.stores.is_empty() {
+                break;
+            }
+            let l = &f.locals[dst.0 as usize];
+            if !l.is_temp || !l.ty.is_int() || local_var.contains_key(&dst) {
+                continue;
+            }
+            if names.len() < MAX_PACK {
+                if !spare.stores.is_empty() && !hot_ints.contains(&dst) {
+                    replaceable.push(dst);
+                }
+                local_var.insert(dst, names.len());
+                names.push(l.name.clone());
+            } else if spare.stores.contains(&dst) && !promoted.contains(&dst) {
+                if promoted.len() < replaceable.len() {
+                    promoted.push(dst);
+                } else {
+                    omitted_store_indices.insert(dst);
+                }
+            }
+        }
+        // Use the last eligible slots in ascending order. A displaced
+        // binding never re-enters selection, even on repeated definitions.
+        let first = replaceable.len() - promoted.len();
+        for (cold, dst) in replaceable[first..].iter().zip(promoted) {
+            let slot = local_var.remove(cold).unwrap();
+            names[slot] = f.locals[dst.0 as usize].name.clone();
+            local_var.insert(dst, slot);
         }
         // @ref LLP 0043.012#fresh-facts — a shadowed arm and an outer
         // local can have different bounds at the same point in a loop.
@@ -162,6 +190,7 @@ impl VarMap {
             len_var,
             result_var,
             index_vars,
+            omitted_store_indices,
             names,
         }
     }
@@ -252,6 +281,7 @@ struct SpareSlots {
     aliases: BTreeSet<LocalId>,
     ends: Vec<LocalId>,
     bindings: Vec<LocalId>,
+    stores: BTreeSet<LocalId>,
 }
 
 fn collect_bounds_indexed_locals(
@@ -279,8 +309,13 @@ fn collect_bounds_indexed_locals(
                 }
             }
             IrStmt::Call { dst: Some(dst), callee, .. } => call(*dst, *callee),
+            IrStmt::SliceStore { index, .. } => {
+                if let PureExpr::Local(id, ..) = index {
+                    spare.stores.insert(*id);
+                }
+                collect_expr_locals(index, out);
+            }
             IrStmt::SliceLoad { index, .. }
-            | IrStmt::SliceStore { index, .. }
             | IrStmt::SliceEqAt { index, .. }
             | IrStmt::SliceReadLe { index, .. }
             | IrStmt::V128LoadU { index, .. }
