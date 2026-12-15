@@ -20,4 +20,8 @@ def adapter(entry,original,impl):
         assert len(msgs)==14
         reasons="const REASONS:&[&str]=&["+','.join(msgs)+"];"
         return impl.replace("// DECLARATIONS",head).replace("// MASKS",masks).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/spec_rows.rs").read_text())
+    if entry=="gesture_commit":
+        head=original[original.index("/// Native scene"):original.index("impl GestureCommit {")]
+        assert "fn " not in head
+        return impl.replace("// DECLARATIONS",head).replace("// ROWS",Path("oracle/commit_rows.rs").read_text())
     raise ValueError(entry)

@@ -139,3 +139,9 @@
 ## Recognizer declarations and gestures
 
 [observed] The gesture observer covers all 4,096 pairs of permission masks, CSS for all 256 input bytes, 797 validation results, 245 swipe computations, platform presets, pointer constructors, every top-level gesture error and constructor defaults. The [missing documentation failure](oracle/gesture-probe-doc.log.gz) came from adding a public validation observer in a private workspace. Documentation restored, all 5,421 rows passed three arms and both original test suites passed the preflight. The facade cannot call K from Rust const evaluation. This affects PlatformFeel presets and the three TouchAction bit methods. Public constants are still mirrored in the Rust type declarations. The constrained and inverse linear rubber-band functions used by swipe live together in gesture_mod.lsrk.
+
+## Gesture commits
+
+[observed] The K projection emits ordered bytes for engine calls, haptics, presentations, lifecycle events and commits. A failed pan acquisition stops its suffix. The native frame contains the copied host values and token. K clips terminal velocity independently on both axes and determines the committed lifecycle flag. The String facade stages exact payload size before allocation, including over-limit strings callers may wish to inspect. The publication predicate separately rejects a reorder larger than 1,024 escaped UTF-8 bytes. This uses a local JSON string escaper and the vendored Rust-style number writer. No general JSON parser is involved.
+
+[observed] The integrated preflight passed 273 + 13 tests, including the three original commit cases. The 490 records passed on all three arms. The recorder initially printed a machine-size hex length. The checked stream uses a two-byte little-endian length and the generator checks conversion before emitting it. The test includes invalid scales, control characters, UTF-8, a valid 1,024-byte payload and longer refusals.

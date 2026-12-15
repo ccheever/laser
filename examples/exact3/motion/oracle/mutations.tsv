@@ -351,3 +351,21 @@ gesture_types	edges	not motion_gesture_nonnegative(r[8])	motion_gesture_nonnegat
 gesture_types	reason	tap required_taps must be >= 1	tap required_taps must be >= 2
 gesture_types	diagnostic	gesture.unknown:	gesture.absent:
 gesture_types	format	num_unsigned(edit dst:, pos: p, v: node)	num_unsigned(edit dst:, pos: p, v: 0)
+gesture_commit	wire	return tag+9	return tag+8
+gesture_commit	before	if has_before: pos=	if not has_before: pos=
+gesture_commit	escape	if byte==8:	if byte==9:
+gesture_commit	hex	b"0123456789abcdef"	b"0123456789ABCDEF"
+gesture_commit	width	if tag==4: return 6	if tag==4: return 5
+gesture_commit	delimiter	if i!=0: p=num_byte	if i==0: p=num_byte
+gesture_commit	finite	if not motion_finite(numbers[i])	if motion_finite(numbers[i])
+gesture_commit	height	numbers[0]>=0.0	numbers[0]>0.0
+gesture_commit	scale	zoom>0.0 and motion_finite(zoom)	zoom>=0.0 and motion_finite(zoom)
+gesture_commit	payload	w.needed<=as_u64	w.needed<as_u64
+gesture_commit	drop	has_before and base_compare	has_before or base_compare
+gesture_commit	tap	taps>=2	taps>=3
+gesture_commit	haptic	return 0x020308	return 0x020803
+gesture_commit	capture	return 0x090807060504	return 0x09080706
+gesture_commit	commit	return 0x0c0d0a0504	return 0x0c0d0a04
+gesture_commit	quick	if phase==1 and active	if phase==1 and not active
+gesture_commit	cancel	return 0x080b	return 0x08
+gesture_commit	limit	if x< -12000.0: return -12000.0	if x< -12000.0: return -13000.0
