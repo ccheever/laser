@@ -67,6 +67,7 @@ st_register
 st_report
 st_response
 st_same
+st_scan
 st_scene_keys
 st_search
 st_session

@@ -246,6 +246,7 @@ mutants=[
     ('transport', 'if last==1 and same: return 4', 'if last==1 and not same: return 4'),
     ('transport', 'if kind>3 or (calls.len', 'if kind>=3 or (calls.len'),
     ('shapes', 'if tag==6: return st_emit(edit dst:, edit n:, s: b",', 'if tag==5: return st_emit(edit dst:, edit n:, s: b",'),
+    ('projection', 'if compare and not ok: return 7', 'if compare and ok: return 7'),
     ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
     ('keyed','cmp==0 and upper','cmp==0 and not upper'),
     ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),
