@@ -163,6 +163,7 @@ for i,(a,b) in enumerate([('','')]+span_seeds):
     assert not a or spans.count(a)==1,a
     inp.write_text(spans.replace(a,b)+span_test)
     run(laser,'test',inp,'--target=native64',log=f'span{i}.log',mutant=i!=0)
+predicates=test
 for name,rows in cases.items():
     if name in ('span','write'): continue
     data=b''.join(len(v).to_bytes(4,'big')+v for v in rows)
@@ -181,6 +182,8 @@ pub fn test_col_{name}() -> bool:
 replay=s/'replay.lsrk'
 check_names(src+test)
 replay.write_text(src+test)
+import generated
+comparisons=generated.compare(s,stock,laser,run,src,predicates)
 run(laser,'test',replay,'--target=native64',log='test.log')
 parity=(s/'test.log').read_text()
 print(parity[-400:])
@@ -760,6 +763,8 @@ from adapter.build import setup
 root=s/'adapter'
 workspace(root)
 setup(root)
+import skip
+exports=skip.instrument(root)
 def suite(package,log,*args):
     run('cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args,cwd=root,log=log)
     counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/log).read_text())
@@ -786,12 +791,13 @@ probe=file_suite('collection_probe')
 marks=file_suite('native_collection','mark_maintenance::')
 help_text=run('cargo','run','--offline','--locked','--quiet','-p','exact-store-file-host','--features','profile-reads','--example','collection-probe','--','--help',cwd=root,log='cli.log')
 assert help_text.startswith('usage: collection-probe ')
+skips=skip.verify(root,exports)
 from cases import declarations
 cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'collection_probe.log',s/'native_collection.log'])
 assert compiler()==start
 evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
-    2:dict(commands=r2,portable_buffers=portable_buffers,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
+    2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
+    3:dict(commands=commands,early_returns=skips,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
 (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

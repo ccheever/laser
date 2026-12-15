@@ -11,6 +11,8 @@ pub fn test_col_buf_cuts() -> bool:
 	if h[0]!=30 or h[1]!=2: return false
 	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice().take_mut(30),prefix: b"p",lo: b"b",hi: b"d")!=0: return false
 	if h[0]!=30 or h[1]!=1: return false
+	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice().take_mut(30),prefix: b"p",lo: b"a",hi: b"e")!=0: return false
+	if h[0]!=30 or h[1]!=1: return false
 	if not col_buf_query(h: h.as_slice(),data: d.as_slice(),prefix: b"p",lo: b"a",hi: b"",point: true): return false
 	return not col_buf_query(h: h.as_slice(),data: d.as_slice(),prefix: b"p",lo: b"e",hi: b"",point: true)
 
