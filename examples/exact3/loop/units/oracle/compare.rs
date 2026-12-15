@@ -149,6 +149,8 @@ pub fn lo_compare(bench: bool) {
     let routes = blocking_policy::lo_route_compare();
     let covered = blocking_policy::lo_covered_compare();
     let chain = blocking_policy::lo_chain_compare();
+    let points = budget::lo_events_compare();
+    let ranges = budget::lo_index_compare();
     let membership = game_scope::lo_membership_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership}");
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership} {ranges} {points}");
 }

@@ -5,6 +5,8 @@ fn lo_contract() {
     lo_graph_contract();
     lo_lookup_contract();
     budget::lo_wide_contract();
+    budget::lo_index_contract();
+    budget::lo_events_contract();
     budget::lo_margin_contract();
     game_scope::lo_scope_contract();
     game_scope::lo_membership_contract();

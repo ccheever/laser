@@ -663,3 +663,89 @@ original cases, one contract and the separate registry test passed.
 All 34 contract bypasses failed, including the path and chain controls.
 All six policy bypasses failed the original blocking case. Disabling the
 membership check failed the unmodified game workspace case.
+
+## Component order and package spans
+
+K sorts source ordinals by component bytes, breaking ties by insertion
+order. A bounded stack closes completed prefix intervals. The latest
+package at a path wins. Declaration and package input flags propagate
+independently. The owner span merges across excluded paths. A separate
+counter includes intermediate trie nodes that do not name a path.
+The temporary partial check in lo_units_path_ordinary mirrors the
+receipt group's four exclusions. Replace it when that group publishes
+its predicate. The original Paths structure still carries results to
+the Rust event collector. Named timing data still bypass the tree.
+
+The first standalone native run agreed on a million generated trees.
+The first bounded variant failed with the following diagnostic.
+
+```
+probe.lo_units_index (function 15), declared on K line 148: Lean cutpoint check failed. Function not proved. See loops on K lines 159, 168, 177, 201.
+```
+
+Bounding both inner walks by the row count with explicit breaks fixed
+this. The revised code again matched one million native comparisons.
+A test helper using the reserved word out gave LSR0002 and was
+renamed. The standalone run passed 32 batches in each mode on 251
+distinct inputs, 255 Wasm comparisons and 11 targeted fault checks.
+
+The ordering sweep rejected 112 of 116 changes without timeouts.
+Two comparisons cannot see equal operands and two extra sifts affect
+at most a one-element heap. The initial range sweep rejected 213 of
+215 without timeouts. One survivor changed the empty predecessor
+guard. If an excluded Cargo.toml sorts first but entered second,
+its source ordinal equals the one-based owner of the first ordinary
+name z. The mutant then overwrote the end of the excluded interval.
+
+```
+AssertionError [ERR_ASSERTION]: field 5 on [[1,6,4294967306,1],"zCargo.toml",[2,1,3,1,0,0,0,1,0,0,0,1,1,12,1]]
+```
+
+The revised corpus includes the two-row input. The first automatic
+sweeps overlapped the compiler update. The group run repeats the
+three test modes and the named faults on the new pin.
+
+The second sweep rejected 213 of 215 changes, now catching the
+predecessor guard. There were no timeouts. Initializing last to one
+reads the first prefix start, always zero, until a real owner arrives.
+The other survivor adds the declaration bit twice. The corpus now has
+256 observations. See mutation-survivors.tsv.
+
+## Stable path events
+
+The reference uses the original path_cases tail and Cases::add. Each
+harvest records the raw path pairs, actual package spans, row kinds,
+two work counters and every event in the order the Rust sweep consumes
+it. A counting pass and a scatter pass in K emit a flat list in that
+order. The group adapter materializes Cases from this list. Rust still
+assembles the initial path pools, appends the separately named timing
+files and fetches package closures on request. The four timing constants
+are a temporary copy of the replay and pieces groups' Rust inputs.
+
+The standalone run matched 193 Wasm rows, 187 distinct inputs, 24
+batches per mode and ten targeted mutations. One million generated
+comparisons agreed on the complete native lists. The automatic sweep
+rejected 189 of 194 changes with zero timeouts. Four changes count
+work on the second pass instead of the first. The fifth examines an
+empty list on workspace rows. All five are in mutation-survivors.tsv.
+
+The compiler rollout interrupted an early staging check. Two launches
+and a control build using the previous sources returned this diagnostic.
+
+```
+Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check
+```
+
+With compiler 91ed8193 and the rebuilt Lean checker the same inputs
+passed, also starting with an empty cache. Neither the compiler nor
+the vendored decimal code needed an edit in this lane.
+
+## Path ranges and events through the group adapter
+
+All three K modes passed 1,449 batches. The Wasm runner compared
+515 sets of prefixes and 389 event streams including live harvest.
+Both optimized native comparisons passed one million cases. Eight
+original tests and one contract passed with 36 contract bypasses
+refused. The separate registry integration case passed. Disabling
+price application, range construction or event generation individually
+failed its original assertion for the registry declaration.

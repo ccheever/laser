@@ -18,6 +18,22 @@ if [[ ${1:-} == step || ${1:-} == message ]]; then
     node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
     exit
 fi
+if [[ ${1:-} == endpoints ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk endpoints.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/endpoints.js "$probe/check.wasm" oracle/endpoints.jsonl
+    exit 0
+fi
+if [[ ${1:-} == index ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk index_order.lsrk index_ranges.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/index.js "$probe/check.wasm" oracle/index.jsonl
+    exit 0
+fi
 if [[ ${1:-} == membership ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

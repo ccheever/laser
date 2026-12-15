@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 2,916 Rust lines of capture and
-measurement, 974 lines of adapters and their local contracts, 33 lines
-of query contract, 2,820 Python lines, 1,360 JavaScript lines and 158 Bash
+Scaffolding outside the K port totals 3,276 Rust lines of capture and
+measurement, 1,097 lines of adapters and their local contracts, 35 lines
+of query contract, 3,115 Python lines, 1,468 JavaScript lines and 174 Bash
 lines. The capacity test adds five K lines. Shared projection code is
 included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
@@ -88,8 +88,9 @@ new total. At 1 + 6i the first three words per row i give the start
 when active, nesting depth and completed coverage. The remaining words
 and tree are private. The caller must pass the initialized state.
 The Rust overlay projects the active rows into the iterator shape that
-the existing report consumes. Rust still constructs path and copy events,
-emits errors, sums workspace prices and publishes the final distribution.
+the existing report consumes. K computes the workspace sum, path ranges,
+events and warnings. Rust still constructs copy events, orders the
+path errors and publishes the final distribution.
 
 Use `bash check.sh price-fault` for the sweep-specific mutation oracle.
 The second timed workload runs complete 512-event batches over 128
@@ -246,11 +247,11 @@ Use lookup in the automatic mutation command with one worker.
 
 The stock integration test checks the registry row for changes under
 modules/packages and modules/schema. Run the same case through the
-debug adapter and then bypass price events. The test binary uses the
-debug bypass because Cargo compiles the library without cfg(test)
+debug adapter and then bypass price events, path ranges and event
+generation in turn. The test binary uses the debug bypass because
+Cargo compiles the library without cfg(test)
 for integration tests. Only the scratch overlay has that switch.
-The replay covers the single case. Rust still builds the event stream
-and assembles the JSON selections.
+The replay covers the single case. Rust assembles the JSON selections.
 
 ## Workspace budget
 
@@ -431,4 +432,55 @@ the artifacts option projection.
 
 ```bash
 kmutate membership.lsrk --root . --run 'bash check.sh membership' --max 500 --jobs 1 --timeout 40
+```
+
+## Budget path ranges
+
+lo_units_ranges receives pairs of u64 words. The first is a byte span
+in the path pool. The second uses bit zero for a declaration, bit one
+for a package directory and bit two for a package with inputs. Lend
+one package row per package in insertion order, followed by declared
+paths. Names can repeat. The same package has one directory.
+
+K needs 3 + 8n words and returns that size without writing on shortage.
+On success it writes the count of distinct paths, selected paths and
+visited nodes including implicit prefixes. Next are six words per
+distinct path in component order. These give the first input ordinal,
+the half-open start and end in the selected names, one plus the owner
+ordinal or zero, flags and the exclusive end of a new owner span or
+zero. The flags retain bits zero and two after inheritance and add bit
+three for an included path. The remaining words are private scratch.
+
+The group check compares both frozen and freshly harvested inputs.
+Run the sweep separately on index_order.lsrk and index_ranges.lsrk.
+
+```sh
+kmutate "$FILE" --root . --run 'bash check.sh index' --max 500 --jobs 1 --timeout 40
+```
+
+## Path pricing events
+
+lo_units_event_kind takes the gate and this unit's path pairs. It
+returns zero to skip, one for the workspace rule, or two to request
+package selection. Only two requests the dependency closure. K
+retains timing files that a workspace unit also declares explicitly.
+
+lo_units_endpoints takes the ordinary path count, total count, unit
+rows, path pairs, owner spans and path text. Each unit row contains
+the raw gate and two spans of words, first in the path table and
+then in the owner table. The owner span must be empty unless the
+kind is two. A path pair contains a text span and a half-open range.
+Owner spans contain ranges in selection order. Each range packs its
+start in the high word and its exclusive end in the low word.
+
+Reserve 6 + 2 times the sum of total count, path pairs and owner
+ranges. A shorter loan returns the required word count unchanged.
+The first three words hold steps, path checks and the event count.
+The next total count plus two words give offsets for each position
+including the final close. Event words begin at 6 + 2 times total
+count. Each word is twice the original unit index plus one for an
+entry or zero for an exit. Preserve order within one position.
+
+```bash
+kmutate endpoints.lsrk --root . --run 'bash check.sh endpoints' --max 500 --jobs 1 --timeout 40
 ```

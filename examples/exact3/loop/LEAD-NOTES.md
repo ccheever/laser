@@ -72,7 +72,7 @@ record default for rerunning the lead overlay once the dispatch group lands.
 ## Units
 
 The lead owns this group. See units/README.md for the nine queries,
-active budget sweep, path ranking, package dependencies, directory
+active budget sweep, path indexing, event construction, ranking, package dependencies, directory
 lookup, file reads and declared trigger paths. The workspace sum and
 price conflicts now use the same command grouping as the path sweep.
 The command parser checks assignments, Cargo and Bun arguments

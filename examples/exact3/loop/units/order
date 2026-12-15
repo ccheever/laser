@@ -22,3 +22,6 @@ route.lsrk
 covered.lsrk
 chain.lsrk
 membership.lsrk
+index_order.lsrk
+index_ranges.lsrk
+endpoints.lsrk
