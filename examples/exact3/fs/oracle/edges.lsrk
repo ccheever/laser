@@ -222,3 +222,29 @@ pub fn test_efs_private_root_storage() -> bool:
 	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=2: return false
 	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/b")!=6: return false
 	return rows[0]==2 and rows[1]==6
+
+pub fn test_efs_private_error_text() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,64]=fixed_new()
+	if efs_permit(rows: b"\x03\x01\x00\x00\x00/",s: b"/x",edit tmp: text.as_mut_slice())!=0: return false
+	if efs_quote_size(b"\xff")!=0: return false
+	if efs_message(denied: false,display: true,family: 0,detail: b"\xff",edit dst: text.as_mut_slice())!=gr_NONE: return false
+	if efs_message(denied: true,display: false,family: 3,detail: b"",edit dst: text.as_mut_slice())!=gr_NONE: return false
+	let n=efs_message(denied: false,display: false,family: 0,detail: b"detail",edit dst: text.as_mut_slice())
+	return gr_eq(a: text.as_slice().take(n),b: b"detail")
+
+pub fn test_efs_private_admission_rows() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,8]=fixed_new()
+	var extra: FixedArray[u32,9]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	row[0]=3
+	row[5]=2
+	row[6]=2
+	row[7]=128
+	if not efs_admit_operation(rows: row.as_slice(),text: b"/x",family: 3,scheme: 0,port: 0,method: 0,name: b"/x/y",op: b"",edit tmp: tmp.as_mut_slice()): return false
+	if efs_admit_operation(rows: row.as_slice(),text: b"/x",family: 3,scheme: 0,port: 0,method: 0,name: b"/x/../y",op: b"",edit tmp: tmp.as_mut_slice()): return false
+	for i in 0..<8: extra[i]=row[i]
+	if efs_admit_operation(rows: extra.as_slice(),text: b"/x",family: 3,scheme: 0,port: 0,method: 0,name: b"/x",op: b"",edit tmp: tmp.as_mut_slice()): return false
+	row[0]=10
+	return not efs_admit_operation(rows: row.as_slice(),text: b"/x",family: 10,scheme: 0,port: 0,method: 0,name: b"/x",op: b"",edit tmp: tmp.as_mut_slice())
