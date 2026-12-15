@@ -1,0 +1,35 @@
+{
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "library_sha256": "b2c1e34db657fffedc47c56cc6c0b59bef971efcfbdf895ccc30ec94101f35f5",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 17,
+        "residual": 18
+      },
+      "wasm32": {
+        "approved": 17,
+        "residual": 18
+      },
+      "commands": [
+        "laser verify frames.lsrk --lean --target=native64 --json",
+        "laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a",
+        "laser verify frames.lsrk --lean --target=wasm32 --json",
+        "laser build frames.lsrk --release --lean --target=wasm32 -o frames.wasm",
+        "rustc --version"
+      ]
+    },
+    "2": {
+      "tests": 30,
+      "commands": [
+        "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/0078e2abedd38b67/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/4cd1256065c7b4b9/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/4146f756fc7637a3/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out -Lnative=. -lstatic=frames order.rs",
+        "./order",
+        "laser test tests.lsrk"
+      ]
+    }
+  }
+}

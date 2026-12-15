@@ -23,6 +23,16 @@ fn forma_values_replay(data: Slice[u8]) -> bool:
 		var actual: u32=0
 		if op<4:
 			actual=forma_css(op:, s:, x:, edit dst: dst.as_mut_slice())
+		else if op>=38:
+			actual=forma_value(op:, tag: x.read_u32_le(0), aux: x.read_u32_le(4), bits: x.read_u64_le(8), child: s, edit dst: dst.as_mut_slice())
+		else if op>=35:
+			var pool: FixedArray[u8,16384]=fixed_new()
+			var result: FixedArray[u8,16384]=fixed_new()
+			var work: FixedArray[u64,4096]=fixed_new()
+			actual=forma_quantity(op:, s:, x:, edit pool: pool.as_mut_slice(), edit tmp: result.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+		else if op>=30:
+			var tmp: FixedArray[u8,4096]=fixed_new()
+			actual=forma_typeface(op:, src: s, x:, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
 		else if op==28:
 			let key=forma_tokens_token_new(name: x.read_u32_le(0), kind: x.read_u32_le(4))
 			if want!=8 or key!=data.read_u64_le(at): return false
@@ -104,3 +114,41 @@ pub fn test_forma_rpacket() -> bool:
 	if forma_residual(op: 9, data: src.as_slice(), scalar: 0, answers:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xfffffffe: return false
 	if forma_residual(op: 15, data: src.as_slice(), scalar: 0, answers:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xfffffffe: return false
 	return forma_residual(op: 2, data: src.as_slice(), scalar: 0, answers:, edit work: empty.as_mut_slice(), edit dst: dst.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_value_edges() -> bool:
+	var exact: FixedArray[u8,1]=fixed_new()
+	var small: FixedArray[u8,8]=fixed_new()
+	if forma_kind_name(kind: 9, edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_number(bits: 0x4000000000000000, edit dst: exact.as_mut_slice())!=1 or exact[0]!=50: return false
+	if forma_number(bits: 0x4024000000000000, edit dst: exact.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_shadow_split(s: b",", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_shadow_split(s: b"\xff", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_family_names(s: b"\xff", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_motion(op: 0, tag: 0, bits: 0, name: b"\xff", text: b"", answer: 0, ms: 0, other: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_motion(op: 1, tag: 0, bits: 0, name: b"", text: b"\xff", answer: 0, ms: 0, other: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_motion(op: 2, tag: 0, bits: 0, name: b"", text: b"", answer: 0, ms: 0, other: b"\xff", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_motion(op: 0, tag: 0, bits: 0, name: b"linear", text: b"", answer: 0, ms: 0, other: b"", edit dst: small.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_transition_capacity() -> bool:
+	var padding: FixedArray[u8,4135]=fixed_new()
+	for i in 0..<4135:
+		padding[i]=32
+	let all=padding.as_slice()
+	if not forma_motion_reads(prefix: b"opacity 1s", value: all.take(4134), suffix: b""): return false
+	return not forma_motion_reads(prefix: b"opacity 1s", value: all, suffix: b"")
+
+@export_abi
+pub fn test_forma_residual_bounds() -> bool:
+	if not forma_rfits(0xffffffdd) or forma_rfits(0xffffffde): return false
+	var work: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	var src: FixedArray[u8,33]=fixed_new()
+	var v: FixedArray[u64,1]=fixed_new()
+	if forma_rselect(data: b"", tag: 4, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_rhead(edit dst: src.as_mut_slice(), pos: 0, size: 33, tag: 0, bits: 0)!=16: return false
+	if forma_rhead(edit dst: src.as_mut_slice(), pos: 16, size: 17, tag: 1, bits: 0x400921fb54442d18)!=32: return false
+	v[0]=FORMA_ONE
+	if forma_rwalk(data: src.as_slice(), render: false, answers: v.as_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	return dst.as_slice().read_u64_le(4)==0x400921fb54442d18

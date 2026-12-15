@@ -306,6 +306,9 @@ impl FieldLayout {
 
 #[derive(Clone, Debug)]
 pub struct RecordDef {
+    /// Original sibling for a direct native K import. The local copy
+    /// stays private even when a public function mentions it.
+    pub defining_mod: Option<String>,
     pub ownership: OwnershipKind,
     pub id: RecordId,
     pub name: String,
@@ -316,6 +319,20 @@ pub struct RecordDef {
     pub size: u32,
     pub align: u32,
     pub span: Span,
+}
+
+impl RecordDef {
+    // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+    // A nonempty record awaiting layout cannot select the small-record ABI.
+    pub fn resolved(records: &[Self], id: RecordId) -> Option<&Self> {
+        records
+            .get(id.0 as usize)
+            .filter(|r| r.id == id && r.align != 0 && (r.size != 0 || r.fields.is_empty()))
+    }
+
+    pub fn origin<'a>(&'a self, module_name: &'a str) -> &'a str {
+        self.defining_mod.as_deref().unwrap_or(module_name)
+    }
 }
 
 #[derive(Clone, Debug)]

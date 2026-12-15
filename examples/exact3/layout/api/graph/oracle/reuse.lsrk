@@ -42,7 +42,10 @@ fn la_graph_reparent_case(edit m: Slice[u64], edit h: Slice[u64], edit crossed: 
 	facets fuel
 	let _=la_simple_tree_new(edit m:, edit h:, identity: 1)
 	let expression=LaCalcExpression(px: 4.0, fraction: 0.5, percent: la_tree_init_authored_percentage())
-	let calc=la_calc_table_insert(edit m:, edit h:, expression:)
+	var expr: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	let calc=la_calc_table_insert(edit table:, edit rows: expr.as_mut_slice(), expression:)
+	if not la_tree_import_calc(edit m:, edit h:, data: expr.as_slice(), table:): return false
 	if not calc.present: return false
 	var style=la_box_style_default()
 	var host=style.host

@@ -56,3 +56,51 @@ def install(replace):
         replace('request',fn,f'crate::wire::request_new({tag},{args})')
     replace("encoding","push_to",'''out.push_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''')
     replace("encoding","fmt",'''f.write_str(&crate::wire::text(400,|dst|seam_k::seam_encoding_number(self.0.to_bits(),dst)))''','impl std::fmt::Display for Num')
+    replace('grants','validate','''let n=1024+16*line.len();
+        let why=crate::wire::text(n,|b|seam_k::seam_grants_link(line.as_bytes(),&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],b));
+        if why.is_empty(){Ok(())}else{Err(why)}''')
+    replace('grants','parse_with','''let n=1024+16*spec.len();
+        let mut t=vec![0;n];
+        let mut tmp=vec![0;n];
+        let mut why=vec![0;n];
+        let mut dst=vec![0;n];
+        let mut state=[0;7];
+        let mut lines=vec![];
+        let mut errors=vec![];
+        let mut reply:Result<(),String>=Ok(());
+        loop{
+            let message=reply.as_ref().err().map_or("",String::as_str);
+            dst.resize(n+message.len(),0);
+            let action=seam_k::seam_grants_scan(spec.as_bytes(),link.is_some(),reply.is_ok(),message.as_bytes(),&mut state,&mut t,&mut tmp,&mut why,&mut dst).unwrap();
+            let line=||&spec[state[2] as usize..state[3] as usize];
+            match action{
+                0=>return Ok(Grants{lines}),
+                1=>lines.push(line()),
+                2=>reply=link.unwrap()(line()),
+                3=>errors.push(String::from_utf8(dst[..state[5] as usize].to_vec()).unwrap()),
+                4=>return Err(errors),
+                _=>unreachable!()
+            }
+        }''')
+    replace('grants','secrets','''self.lines.iter().filter_map(|line|crate::wire::span(line,seam_k::seam_grants_word(line.as_bytes(),false).unwrap()))''')
+    replace('grants','launch_names','''spec.lines().filter_map(|line|crate::wire::span(line,seam_k::seam_grants_word(line.as_bytes(),true).unwrap()))''')
+    replace('grants','presence','''self.lines.iter().filter_map(|line|{
+        let id=seam_k::seam_grants_policy(line.as_bytes(),&mut vec![0;line.len()]).unwrap();
+        if id==0{return None}
+        let name=crate::wire::span(line,seam_k::seam_grants_word(line.as_bytes(),false).unwrap())?;
+        let policy=exact_grants::Policy::ALL[(id&7) as usize-1];
+        let words=(1..5).map(|i|(id>>(4*i))&15).take_while(|&id|id!=0).map(|i|exact_grants::PLATFORM_WORDS[i as usize-1].into()).collect();
+        Some((name,exact_grants::Presence{policy,optional:id&8!=0,words}))
+    })''')
+    replace('grants','admitting_request','''let scope=request.grants.as_deref();
+        if !request.is_process(){return admitting(spec,scope,&request.url)}
+        let program=crate::process::summary(&request.body).1?;
+        let s=scope.unwrap_or(spec);
+        crate::wire::span(s,seam_k::seam_grants_spawn(spec.as_bytes(),s.as_bytes(),program.as_bytes(),scope.is_some(),&mut vec![0;s.len()],&mut vec![0;program.len()]).unwrap())''')
+    for name,items,mode,spec in [('refusal','errors.iter().map(String::as_str)',0,'""'),('declared','plan.fetches.iter().map(|row|plan.str(row.origin))',1,'""'),('with_declared','plan.fetches.iter().map(|row|plan.str(row.origin))',2,'grants')]:
+        replace('grants',name,f'''let mut tape=vec![];
+        let mut ends=vec![];
+        for s in {items}{{tape.extend_from_slice(s.as_bytes());ends.push(tape.len() as u32);}}
+        let spec={spec};
+        let n=256+tape.len()+16*ends.len()+spec.len();
+        crate::wire::text(n,|b|seam_k::seam_grants_list(spec.as_bytes(),&tape,&ends,{mode},&mut vec![0;n],b))'''+('.lines().map(str::to_owned).collect()' if mode==1 else ''))

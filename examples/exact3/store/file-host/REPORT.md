@@ -2,18 +2,29 @@
 
 Twelve launch groups partition all 110 files. The lead owns core and
 the common records. GROUPS.tsv was committed at f4712c07. No other
-file-host group had landed through d45a2a5d3. The shared import probe
+file-host group had landed through 57ddbe47c. The shared import probe
 passed 36 records and all 273 fields. All 67 dependency files match
 their providers. The new compiler accepts the system archive tool.
 
-## Core check on 378c10b8
+## Current build
+
+The latest complete integration evidence below covers the 14 sources
+before the SAPI_ rename and the observer correction. The reader and
+metadata changes at e3e0f59e4 are under combined test. The provider
+rename first failed with LSR0102 at core/request.lsrk line 77 and now
+builds. The separate lookup check exposed publication after an injected
+NotFound, with Ok(()) where Rust returned Err(NotFound). All 45 lookup
+and read answers now agree. A fresh target per overlay preserved all
+390 library names before and after the additional test.
+
+## Completed 14-source check on 378c10b8
 
 The reference is fa6a2bcc with rustc 1.100.1 (20ddd0171 2026-11-25). The core
-join has zero counterexamples and 162 approved and 111 residual sites.
-37,902 rows passed 499 tests on optimized native, forced checks
-under ASan/UBSan and Pilot. Each of 164 targeted changes failed a test.
+join has zero counterexamples and 223 approved and 181 residual sites.
+38,035 rows passed 634 tests on optimized native, forced checks
+under ASan/UBSan and Pilot. Each of 184 targeted changes failed a test.
 
-The adapter matched 87,381 raw Unix staging names against the Rust
+The adapter matched staging names and parents on 87,381 raw Unix paths against the Rust
 standard library. It passed 1,007 file-host cases and 56 SQLite cases. The
 default suites ignored 117 and 7 respectively. The hourly service
 case and hourly error explorer also passed. The explorer injected
@@ -33,7 +44,8 @@ the overlaid store sources. The dependent and both suites are unchanged.
 Two source files are complete. The fault and native names files are
 partial, with only the methods listed in the README covered. Five
 Rust test files were replayed. These results cover core alone.
-Remaining work includes name event payloads, file-model callbacks,
+The numbered file model now returns K answers and checks every reply
+against Rust. Remaining work includes name event payloads, observer storage,
 instrumented medium, host effects and the eleven other groups. See
 BLOCKERS.md for compiler restrictions and research.md for failed probes.
 The previous timing and coverage below describe an earlier checkout.

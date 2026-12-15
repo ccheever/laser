@@ -5,26 +5,20 @@
       {
         "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
         "exit": 0,
-        "lean_approved": 169,
-        "lean_residual": 97
+        "lean_approved": 693,
+        "lean_residual": 655
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "lean_approved": 215,
-        "lean_residual": 125
+        "lean_approved": 802,
+        "lean_residual": 687
       },
       {
         "command": "$LASER build suite.lsrk --target=wasm32 --release --lean -o suite.wasm",
         "exit": 0,
-        "lean_approved": 215,
-        "lean_residual": 125
-      },
-      {
-        "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
-        "lean_approved": 651,
-        "lean_residual": 637,
-        "exit": 0
+        "lean_approved": 802,
+        "lean_residual": 687
       }
     ],
     "2": [
@@ -43,27 +37,27 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 332,
+        "vectors": 877,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 41,
-        "tests": 41
+        "passed": 97,
+        "tests": 97
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 41,
-        "tests": 41
+        "passed": 97,
+        "tests": 97
       },
       {
         "command": "$LASER test seed.lsrk",
         "exit": 1,
         "mutation": [
-          "id==204 or",
-          "id==203 or"
+          "id==204 or id==67",
+          "id==203 or id==67"
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 40,
-        "tests": 41,
+        "passed": 13,
+        "tests": 14,
         "refused": true
       },
       {
@@ -74,8 +68,8 @@
           "node_type==5"
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 39,
-        "tests": 41,
+        "passed": 12,
+        "tests": 14,
         "refused": true
       },
       {
@@ -86,16 +80,108 @@
           "b\" on node \""
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 37,
-        "tests": 41,
+        "passed": 12,
+        "tests": 14,
         "refused": true
+      },
+      {
+        "command": "./oracle/mutate.sh common.lsrk tier2.lsrk promotions.lsrk diagnostic.lsrk frames.lsrk scope.lsrk selection.lsrk styles.lsrk grid.lsrk blocks.lsrk offsets.lsrk position.lsrk entry.lsrk",
+        "exit": 0,
+        "mutation": "kmutate --max 6 --seed 1 per file",
+        "tried": 78,
+        "refused": 78,
+        "survivors": []
       }
     ],
-    "3": []
+    "3": [
+      {
+        "phase": "stock",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test census",
+        "exit": 101,
+        "counts": {
+          "exact-core-plan": {
+            "passed": 0,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census": [
+          "apps\t83",
+          "plans\t103",
+          "fixtures\t16"
+        ]
+      },
+      {
+        "phase": "observe",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan",
+        "exit": 101,
+        "counts": {
+          "exact-core-plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census": [
+          "apps\t83",
+          "plans\t103",
+          "fixtures\t16"
+        ],
+        "calls": 535,
+        "distinct": 206,
+        "matches": true
+      },
+      {
+        "phase": "adapter",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-engine-origin",
+        "exit": 101,
+        "counts": {
+          "exact-core-plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          },
+          "exact-engine-origin": {
+            "passed": 177,
+            "failed": 0,
+            "ignored": 2
+          }
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census": [
+          "apps\t83",
+          "plans\t103",
+          "fixtures\t16"
+        ],
+        "same_ledger": true
+      }
+    ]
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "snapshot": "Tier 2 differential only. Scope and styles have a joined build pending full replay."
+  "vectors": 877,
+  "private_cases": 137,
+  "failure": "Integration did not pass. See rung 3."
 }

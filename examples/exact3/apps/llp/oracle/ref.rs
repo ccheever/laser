@@ -76,9 +76,16 @@ fn fixtures() {
         ("unmarked.md", "plain text"),
         ("AGENTS.md", "skip"),
         ("a.MD", "skip"),
+        ("name.md.md", "# Title\n# Second\n**Status:** open"),
+        (".md", ""),
     ] {
         std::fs::write(dir.join(name), body).unwrap()
     }
+    std::fs::create_dir_all("io").unwrap();
+    std::fs::write("io/invalid.md", [255]).unwrap();
+    let bad = scan_corpus(std::path::Path::new("io"));
+    assert_eq!(bad.len(), 1);
+    assert_eq!(bad[0].body, "");
     for e in scan_corpus(&dir) {
         let mut b = vec![];
         encode(

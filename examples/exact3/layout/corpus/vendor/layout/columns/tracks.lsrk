@@ -1,0 +1,100 @@
+fn lc_max(x,y: i32) -> i32:
+	facets no_gc
+	if x>y: return x
+	return y
+
+fn lc_min(x,y: i32) -> i32:
+	facets no_gc
+	if x<y: return x
+	return y
+
+@export_abi
+fn lc_gap(px: f64) -> u32:
+	facets no_gc
+	if ((f64_to_bits(px)>>52)&as_u64(2047))==2047: return 2
+	if px<0.0: return 1
+	return 0
+
+// The layout percentage service returns Euclidean whole units and a
+// remainder. Keep both signed 128-bit addends through cancellation.
+@export_abi
+fn lc_gap_sum(px,fraction: f64, inner_width: i32, count: i64, high: i64, low: u64, part: f64) -> i32:
+	facets no_gc
+	let n=i64_to_f64(count)
+	let rest=px*64.0*n+fraction*(i32_to_f64(inner_width)*n)
+	let integral=lc_floor(rest)
+	var carry: u64=0
+	// A tiny negative term and a decimal just below one can both
+	// round their remainders to one. Rust floors the sum (possibly 2).
+	if rest!=integral: carry=as_u64(f64_to_i64_sat((rest-integral)+part))
+	var hi: i64=0
+	var lo: u64=0
+	if integral>=9223372036854775808.0 or integral< -9223372036854775808.0:
+		let scale: f64=18446744073709551616.0
+		if integral>=170141183460469231731687303715884105728.0:
+			hi=9223372036854775807
+			lo=18446744073709551615
+		else:
+			hi=f64_to_i64_sat(lc_floor(integral/scale))
+			let delta=integral-i64_to_f64(hi)*scale
+			if delta>=0.0:
+				if delta>=9223372036854775808.0:
+					lo=as_u64(f64_to_i64_sat(delta-9223372036854775808.0))|9223372036854775808
+				else:
+					lo=as_u64(f64_to_i64_sat(delta))
+	else:
+		let value=f64_to_i64_sat(integral)
+		lo=as_u64(value)
+		if value<0: hi=-1
+	let added=lo+%low
+	var top=hi+%high
+	if added<lo: top=top+%1
+	if hi>=0 and high>=0 and top<0: return LU_MAX
+	if hi<0 and high<0 and top>=0: return 0
+	let raw=added+%carry
+	if raw<added:
+		if top>=0: return LU_MAX
+		top+=1
+	if top<0: return 0
+	if top>0 or raw>2147483647: return LU_MAX
+	return as_i32(raw)
+
+@export_abi
+fn lc_count(inner_width,gap,width: i32, preferred: bool, authored: u32) -> u32:
+	facets no_gc
+	if not preferred: return authored
+	if width<0: return 0
+	let fit=(as_i64(inner_width)+as_i64(gap))/(as_i64(lc_max(x: width,y: 64))+as_i64(gap))
+	if fit<1: return 1
+	if authored!=0 and as_i64(authored)<fit: return authored
+	return as_u32(fit)
+
+@export_abi
+fn lc_tracks(inner_width,between,beyond: i32, count: u32, edit result: Slice[u64]) -> bool:
+	facets no_gc
+	if count==0 or result.len<3: return false
+	let left=as_i64(lc_max(x: 0,y: lu_sub(a: inner_width,b: between)))
+	result[0]=as_u64(left/as_i64(count))
+	result[1]=as_u64(count)
+	result[2]=as_u64(left+as_i64(beyond))
+	return true
+
+fn lc_offset(advance: u64, count,index: u32) -> i32:
+	facets no_gc
+	// advance <= 2 * i32::MAX. Even at u32::MAX the rounded
+	// numerator fits u64.
+	let raw=(advance*%as_u64(index)+as_u64(count/2))/as_u64(count)
+	if raw>2147483647: return LU_MAX
+	return as_i32(raw)
+
+@export_abi
+fn lc_floor(x: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(base_floor(f64_to_bits(x)))
+
+// Joined K callers have the actual percentage. The Rust graph has an
+// opaque percentage, so its shim supplies this same layout service reply.
+fn lc_authored_gap(p: LaAuthoredPercentage,px,fraction: f64,inner_width: i32,count: i64) -> i32:
+	facets no_gc, fuel
+	let term=la_authored_percentage_sum_against(p:,basis: inner_width,count:)
+	return lc_gap_sum(px:,fraction:,inner_width:,count:,high: as_i64(term.whole.hi),low: term.whole.lo,part: term.fraction)

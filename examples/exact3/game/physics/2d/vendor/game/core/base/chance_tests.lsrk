@@ -1,0 +1,40 @@
+pub fn test_gc_chance_words() -> bool:
+	facets no_gc
+	if gc_chance_id()!=gd_fnv1a(b"exact.chance.mix64.1"): return false
+	let entity=gc_roll_key_words_entity(GcEntity(index: 0x1234, generation: 0xabcdef10))
+	if entity.kind!=1 or entity.value!=0xabcdef1000001234: return false
+	let number=gc_roll_key_words_u64(0xffffffffffffffff)
+	if number.kind!=2 or number.value!=0xffffffffffffffff: return false
+	let text=gc_roll_key_words_str(b"exact.chance.mix64.1")
+	if text.kind!=3 or text.value!=GC_CHANCE_ID: return false
+	let custom=gc_roll_key_words(kind: 45, value: 19)
+	return custom.kind==45 and custom.value==19
+
+pub fn test_gc_roll_reference() -> bool:
+	facets no_gc
+	let key=gc_roll_key_words_u64(0)
+	let a=gc_roll(seed: 1, purpose: b"growth", key:, tick: 0, index: 0)
+	let b=gc_roll(seed: 1, purpose: b"growth", key:, tick: 0, index: 1)
+	return a==1293872004330071347 and b==18079098529351877707
+
+pub fn test_gc_utf8_roll_boundary() -> bool:
+	facets no_gc
+	if not gd_utf8(b"\x00\x7f\xc2\x80\xe0\xa0\x80\xed\x9f\xbf\xf4\x8f\xbf\xbf"): return false
+	if gd_utf8(b"\xe0\x9f\xbf") or gd_utf8(b"\xed\xa0\x80") or gd_utf8(b"\xf4\x90\x80\x80"): return false
+	if gd_utf8(b"\xc1\xbf") or gd_utf8(b"\xf0\x8f\xbf\xbf") or gd_utf8(b"\xf0\x90\x80"): return false
+	let bad=gc_draw(seed: 4, tick: 3, index: 2, selector: 3, kind: 1, value: 0, name: b"\x80", purpose: b"")
+	if bad.status!=2 or bad.draw!=0: return false
+	let both=gc_draw(seed: 4, tick: 3, index: 2, selector: 3, kind: 1, value: 0, name: b"\x80", purpose: b"\xff")
+	if both.status!=1 or both.draw!=0: return false
+	let invalid=gc_draw(seed: 4, tick: 3, index: 2, selector: 4, kind: 1, value: 0, name: b"", purpose: b"")
+	return invalid.status==3
+
+pub fn test_gc_clock_boundary() -> bool:
+	facets no_gc
+	let plain=gc_clock_draw(seed: 1, now: 0, at: 912, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: false, fault: false, purpose: b"growth")
+	let delayed=gc_clock_draw(seed: 1, now: 912, at: 0, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: false, fault: false, purpose: b"growth")
+	let fault=gc_clock_draw(seed: 1, now: 912, at: 0, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: false, fault: true, purpose: b"growth")
+	if plain.draw!=delayed.draw or fault.draw==plain.draw: return false
+	if plain.draw!=1293872004330071347: return false
+	let invalid=gc_name_words(b"\xc0\xbf")
+	return invalid.kind==0

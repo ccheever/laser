@@ -142,6 +142,8 @@ fn main() {
         "/state.contract"
     )))
     .unwrap();
+    journal_turns(&stateful);
+    geometry_turns();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

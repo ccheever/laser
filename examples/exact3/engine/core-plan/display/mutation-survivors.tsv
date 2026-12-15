@@ -1,0 +1,6 @@
+file	line	was	became	source	reason
+common.lsrk	17	false	true	let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)	Only the upper flag changes. With hex false base_padded writes decimal digits without consulting upper.
+common.lsrk	18	end<0	false	if end<0: return CP_DISPLAY_NONE	base_padded returns -1 on failure. Narrowing -1 to u32 already gives CP_DISPLAY_NONE, exactly the explicit branch result.
+common.lsrk	18	<	<=	if end<0: return CP_DISPLAY_NONE	base_padded produces at least one digit, so the result is either -1 or strictly positive.
+scope.lsrk	14	>=	>	if pc>=a.len or a.len-pc<2: return false	At pc equal to the length, the following remaining-length check rejects zero bytes. Larger pc values still short circuit.
+scope.lsrk	174	r==12	false	if r==12: continue	The entry is already 12. Reassigning it can only repeat an unchanged pass to the same finite pass limit. No published readiness, status or alternate differs.

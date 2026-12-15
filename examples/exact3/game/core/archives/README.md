@@ -54,3 +54,10 @@ protect all referenced blobs from reclamation.
 Run `./check.sh` with the environment in [PORTING](../../../PORTING.md)
 and RUST_TREE pointing to the pinned checkout. Use `./check.sh build` for
 a standalone build and `./check.sh bench` for raw optimized sample pairs.
+
+First replay uses 89 lines of Rust harness and no adapter.
+
+Root and delta loans use the layouts documented in format.lsrk. The
+parser returns a validated index tied to its source. Use it only with
+that source and its matching tape. The reader adapter provides the
+durable Store calls, concatenates their responses and lends scratch.

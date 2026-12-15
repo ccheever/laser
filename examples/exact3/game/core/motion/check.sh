@@ -3,21 +3,26 @@ set -euo pipefail
 export here=$(cd "$(dirname "$0")" && pwd -P)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpath "$LASER_CACHE_DIR")
+export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd -P) LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd -P)
 export TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/motion.XXXXXXXX") PYTHONDONTWRITEBYTECODE=1
 echo "Results in $TMPDIR"
-if [[ -f ${KPORT:-.}/compiler-pin ]]; then
+if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
     export compiler_pin=$(cat "$KPORT/compiler-pin")
 else
-    export compiler_pin=${COMPILER_PIN:-binary-sha256-$(sha256sum "$LASER" | cut -d" " -f1)}
+    export compiler_pin=${COMPILER_PIN:-}
+    if [[ -z "$compiler_pin" ]]; then
+        compiler_pin=$(git -C "$(dirname "$(command -v "$LASER")")" rev-parse HEAD 2>/dev/null || true)
+    fi
 fi
+if [[ -n ${RUST_TREE:-} ]]; then RUST_TREE=$(cd "$RUST_TREE" && pwd -P); export RUST_TREE; fi
 cd "$here"
 cat ../vendor/game/data/text.lsrk vendor/math/{types,shader_fns,shaders/expand}.lsrk oracle/expand.lsrk > "$TMPDIR/expand.lsrk"
 (cd "$TMPDIR"
  "$LASER" build expand.lsrk --lean --release --target=wasm32 -o expand.wasm
  node "$here/oracle/expand.mjs"
  cmp sampling.lsrk "$here/sampling.lsrk")
-mapfile -t parts < join
+parts=()
+while IFS= read -r file; do parts+=("$file"); done < join
 cat "${parts[@]}" > "$TMPDIR/motion.lsrk"
 cd "$TMPDIR"
 for t in native64 wasm32; do
@@ -26,7 +31,14 @@ done
 "$LASER" build motion.lsrk --lean --release --emit-abi abi --static-lib libmotion.a
 "$LASER" build motion.lsrk --lean --release --target=wasm32 -o motion.wasm
 if [[ ${1:-} == build ]]; then exit 0; fi
+if [[ -z $compiler_pin && ${1:-} != bench ]]; then
+    echo "Set COMPILER_PIN to the commit that built LASER" >&2
+    exit 1
+fi
+: "${RUST_TREE:?}"
+export CARGO_TARGET_DIR="$TMPDIR/reference-target"
 source "$here/oracle/record.sh"
+python3 "$here/oracle/audit.py" compare
 python3 "$here/oracle/bells.py" > bells.log 2>&1 &
 bells=$!
 python3 "$here/oracle/phase.py" > phases.log 2>&1 &
@@ -43,3 +55,4 @@ python3 "$here/oracle/edges.py" | tee edges.log || failed=1
 bash "$here/oracle/adapter/test.sh"
 (( failed == 0 )) || exit 1
 python3 "$here/oracle/evidence.py"
+echo "Receipt in $TMPDIR/evidence.json"
