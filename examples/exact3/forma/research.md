@@ -436,3 +436,18 @@ quotes, operators, exponents, control characters and multibyte text.
 The generator also exercises 4095–4097 bytes and 31–33 nested calls.
 All 1,000,000 CSS comparisons matched. Both Rust inputs are str, so the
 generators produce valid UTF-8. The K-only buffer tests are separate.
+
+## Values integration after the continuation repair
+
+The [values evidence](values/evidence.json) records 12 files
+bypassed, including six core files. The 6,377 rows passed in
+79 tests per arm and under Node Wasm. The targeted campaign refused
+59 faults. Lean approved 1,772 sites on native with 1,593 residual,
+and 1,772 on Wasm with 1,593 residual. Production Wasm occupies
+258,611 bytes and replay 1,164,750 bytes. Each of stock and
+integrated passed the original 279 Forma tests, 205 contract-lower
+tests and three separately enabled operand-limit tests. This includes
+the wide-sum case under its original time limit and the four parity
+tests. These exercise value inputs with the downstream checker and
+colour algebra still supplied by Rust. The million-input CSS campaign
+ran separately on this same library and now runs inside the group check.
