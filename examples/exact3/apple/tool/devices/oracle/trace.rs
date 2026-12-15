@@ -38,7 +38,7 @@ fn run_case(case: &str) -> Result<String> {
             launch_product(&h, &product(), "exact3:///")?
         ));
     }
-    if case == "cli" {
+    if case == "cli" || case == "cli-rows" {
         leases_command();
         return Ok(String::new());
     }

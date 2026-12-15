@@ -277,6 +277,7 @@
     "at_write_remembered"
   ],
   "cli": [
+    "at_lease_output",
     "at_leases",
     "at_leases_command"
   ],
@@ -329,5 +330,10 @@
     "at_simulator_restart",
     "at_simulator_step",
     "at_simulator_stored"
+  ],
+  "cli-rows": [
+    "at_lease_output",
+    "at_leases",
+    "at_leases_command"
   ]
 }

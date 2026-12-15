@@ -49,6 +49,7 @@ seeds = [
     ("ruling control","if seed.len==0: return t.at(1).end==2","if seed.len==0: return t.at(1).end!=2"),
     ("URL entry","connected.tag!=8","connected.tag==8"),
     ("URL result","the app logged no open result","missing open"),
+    ("lease key order","y: t.at(keys.at(y)))<=0","y: t.at(keys.at(y)))>=0"),
     ("wire aborts","received!=3 or aborted!=1","received!=3 or aborted!=0"),
     ("resize revision","rev.bits<=1","rev.bits<1"),
     ("core revision","first revision is not 1","revision failure"),

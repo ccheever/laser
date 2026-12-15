@@ -7,7 +7,7 @@ import sys
 import tempfile
 import probe
 
-CASES="discover leases dispose shutdown named fresh automation retry exhaust cleanup no-create borrowed restart recover checkpoint invalid commands events reinstall pure cli created start paths".split()
+CASES="discover leases dispose shutdown named fresh automation retry exhaust cleanup no-create borrowed restart recover checkpoint invalid commands events reinstall pure cli created start paths cli-rows".split()
 
 def traces(work,tree,env,record=False):
     linked="DEVICE_ABI" in env
@@ -41,6 +41,10 @@ def traces(work,tree,env,record=False):
             temp=root/(skip or case)
             temp.mkdir()
             (temp/"Documents").mkdir()
+            if case=="cli-rows":
+                item=temp/"Documents/record"
+                item.mkdir()
+                (item/"lease.json").write_text('{"z":false,"a":[1,2.75,null,-0.0,{"u":"☺"}],"z":true}')
             pool=temp/".cache/exact3/simulator-pool-v1"
             pool.mkdir(parents=True)
             (pool/"held.json").write_text('{"id":"held"}')

@@ -77,6 +77,30 @@ pub fn claim_lease(path: &std::path::Path, holder: &str) -> std::result::Result<
 }
 
 pub fn leases(root: &std::path::Path) -> std::result::Result<Vec<Value>, String> {
+    lease_rows(root, None)
+}
+
+fn lease_part(raw: &[u8], done: bool, list: &mut Vec<u8>) -> std::result::Result<(), String> {
+    let mut d = vec![0; raw.len() + 256];
+    loop {
+        let code = device_ffi::at_lease_output(raw, list.is_empty(), done, &mut d).unwrap();
+        if code == u64::MAX {
+            d.resize(d.len().checked_mul(2).ok_or("lease storage refused")?, 0);
+            continue;
+        }
+        d.truncate(code as u32 as usize);
+        if code >> 32 != 0 {
+            return Err(String::from_utf8(d).unwrap());
+        }
+        list.extend_from_slice(&d);
+        return Ok(());
+    }
+}
+
+fn lease_rows(
+    root: &std::path::Path,
+    mut printed: Option<&mut Vec<u8>>,
+) -> std::result::Result<Vec<Value>, String> {
     let mut entries = fs::read_dir(root).map_err(|e| e.to_string())?;
     let mut leases = Vec::new();
     let mut path = PathBuf::new();
@@ -86,7 +110,13 @@ pub fn leases(root: &std::path::Path) -> std::result::Result<Vec<Value>, String>
     loop {
         assert_eq!(device_ffi::at_leases(&mut job, &done).unwrap(), 0);
         if job[8] != 0 {
-            return if job[4] == 0 { Ok(leases) } else { Err(error) };
+            if job[4] != 0 {
+                return Err(error);
+            }
+            if let Some(list) = printed {
+                lease_part(&[], true, list)?;
+            }
+            return Ok(leases);
         }
         done = job[9..13].to_vec();
         done.resize(8, 0);
@@ -106,10 +136,12 @@ pub fn leases(root: &std::path::Path) -> std::result::Result<Vec<Value>, String>
                 done[4] = path.is_file().into();
                 Ok(())
             }
-            3 => fs::read(&path)
-                .map_err(|e| e.to_string())
-                .and_then(|v| native_value(&v))
-                .map(|v| leases.push(v)),
+            3 => fs::read(&path).map_err(|e| e.to_string()).and_then(|v| {
+                match printed.as_deref_mut() {
+                    Some(list) => lease_part(&v, false, list),
+                    None => native_value(&v).map(|v| leases.push(v)),
+                }
+            }),
             _ => unreachable!(),
         };
         if let Err(e) = r {
@@ -128,13 +160,14 @@ pub fn leases_command() {
         &mut d,
     )
     .unwrap();
+    let mut bytes = Vec::new();
     let result = if n == 0 {
-        leases(std::path::Path::new(&args[1]))
+        lease_rows(std::path::Path::new(&args[1]), Some(&mut bytes))
     } else {
         Err(String::from_utf8(d[..n as usize].to_vec()).unwrap())
     };
     match result {
-        Ok(leases) => println!("{}", serde_json::to_string(&leases).unwrap()),
+        Ok(_) => println!("{}", std::str::from_utf8(&bytes).unwrap()),
         Err(e) => {
             eprintln!("{e}");
             std::process::exit(1)

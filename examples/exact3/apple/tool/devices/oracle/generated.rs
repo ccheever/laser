@@ -254,6 +254,11 @@ fn main() {
             self::remembered(&memory).as_deref(),
             "{memory:?}"
         );
+        let code = k::at_lease_json(raw.as_bytes(), &mut out).unwrap();
+        match serde_json::from_str::<Value>(&raw) {
+            Ok(v) => check(&raw, code, &out, 0, &v.to_string()),
+            Err(e) => check(&raw, code, &out, 1, &e.to_string()),
+        }
         let actual = k::at_simulator_pin_validate(raw.as_bytes(), b"R", b"D", &mut out).unwrap();
         let (tag, text) = match pin.validate(&raw) {
             Ok(s) => (0, s),
@@ -333,6 +338,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output"]})
+        json!({"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json"]})
     );
 }

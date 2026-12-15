@@ -258,3 +258,16 @@ pub fn test_at_devices_messages() -> bool:
 	if at_simctl_output(s: b"  x \xff z \n", trim: true, edit d: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"x \xef\xbf\xbd z"): return false
 	if at_simctl_output(s: b" \xe2\x82", trim: false, edit d: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b" \xef\xbf\xbd"): return false
 	return at_simctl_output(s: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", trim: false, edit d: d.as_mut_slice())==at_devices_bad
+
+pub fn test_at_devices_lease_output() -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let raw=b"{\"z\":false,\"x\":0,\"a\":[1,-1,2.5,null,true,\"\\u0031\",{},[]],\"x\":-0.0}"
+	let expected=b"[{\"a\":[1,-1,2.5,null,true,\"1\",{},[]],\"x\":-0.0,\"z\":false}"
+	if at_lease_output(raw:, first: true, done: false, edit d: d.as_mut_slice())!=as_u64(expected.len) or not d.as_slice().eq_at(0,expected): return false
+	if at_lease_output(raw: b"{}", first: false, done: false, edit d: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b",{}"): return false
+	if at_lease_output(raw: b"", first: true, done: true, edit d: d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b"[]"): return false
+	if at_lease_output(raw: b"", first: false, done: true, edit d: d.as_mut_slice())!=1 or d[0]!=93: return false
+	if (at_lease_output(raw: b"x", first: false, done: false, edit d: d.as_mut_slice())>>32)!=1 or d[0]!=101: return false
+	var tiny: FixedArray[u8,2]=fixed_new()
+	return at_lease_output(raw:, first: true, done: false, edit d: tiny.as_mut_slice())==0xffffffffffffffff

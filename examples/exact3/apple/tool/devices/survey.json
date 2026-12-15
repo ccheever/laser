@@ -1,7 +1,7 @@
 {
   "identity": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "tests": "983eb4bad258928c5dfa6c365820a4ede6c3164c438cea805b5f071ee36ac104",
+    "tests": "8c5a23761e8de86946179aa53a2417bc22954a9ecd41ff9fd9538b187006c955",
     "sources": {
       "interactive.lsrk": "5f6aac85eea18d790ee6b4d525dead096ec062031acecc0afcb0a3d39833323a",
       "common.lsrk": "00cffcf08806ce486830f163c82a328660d00d2a55138e711e39b7e6f1887fbe",
@@ -19,9 +19,10 @@
       "tree.lsrk": "3048148d7239037369139fd1d0960ad4a3e42f3dc24b5783d0e83861e5765bb6",
       "storage.lsrk": "3df6e7b5b4f747485d7533fdbe7872581babca5ed78483ce07a7408fb421aa5d",
       "native.lsrk": "d9017ce567e469f5c959d283d72d30a7657d1d569872c45e14193f385981957f",
-      "diagnostics.lsrk": "31f796b85596752b93cf002bf3290448e8a1d01c7b42254ca77e4973cf4d9ec0"
+      "diagnostics.lsrk": "31f796b85596752b93cf002bf3290448e8a1d01c7b42254ca77e4973cf4d9ec0",
+      "lease_json.lsrk": "4b0ce0606f9ee4a5166c521bbc4c57fd17b4cf1863945cfb4d59562647336227"
     },
-    "joined": "c39e9662875e336122e6f83f54a703f71e2e73b60e0e2a4415c41e9785422307"
+    "joined": "a883b6c205c31a7f2fa148c0ecbdee1e9dd1f029b32ff9467ed24f2fb307bf3f"
   },
   "origins": {
     "interactive.lsrk": {
@@ -91,6 +92,10 @@
     "diagnostics.lsrk": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "tests": "983eb4bad258928c5dfa6c365820a4ede6c3164c438cea805b5f071ee36ac104"
+    },
+    "lease_json.lsrk": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tests": "8c5a23761e8de86946179aa53a2417bc22954a9ecd41ff9fd9538b187006c955"
     }
   },
   "results": {
@@ -738,6 +743,44 @@
         "became": "true",
         "result": "refused",
         "source": "if tag==14: return at_devices_args(pattern: b\"EXACT_TEST_BOOTED_SIMULATOR: \\x01\", a:, b:, c:, e:, edit d:)"
+      }
+    ],
+    "lease_json.lsrk": [
+      {
+        "file": "lease_json.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not keys.push(i) or not tmp.push(0): return false"
+      },
+      {
+        "file": "lease_json.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "v.tag==7",
+        "became": "true",
+        "result": "refused",
+        "source": "if v.tag==7: return at_devices_put(edit d:, p:, s: b\"null\")"
+      },
+      {
+        "file": "lease_json.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "for k in 0..<t.len:"
+      },
+      {
+        "file": "lease_json.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if depth==0 or p==at_devices_bad: return p"
       }
     ]
   }
