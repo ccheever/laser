@@ -197,7 +197,7 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "registry_case" in row or "grid_fragment" in row:
             parts.append(registry_tests.test_lines(i, row, byte_literal))
             continue
-        if "origin_fixture" in row or "opener" in row:
+        if "origin_wire" in row or "origin_fixture" in row or "opener" in row:
             parts.append(origin_tests.test_lines(i, row, byte_literal))
             continue
         if "link_case" in row:

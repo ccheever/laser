@@ -93,13 +93,13 @@ The original Rust test in control_hooks.rs remains byte-identical in
 the scratch overlay. The second overlay also replaces the
 individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body. The origin adapter
-forwards collection decisions and the two registration suffixes. Its
-caller retains the plan and resolves static names by ID.
+passes the immutable envelope to K for account and collection admission.
+For typed calls the caller retains its plan and resolves static names by ID.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,337 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 3,118 Rust lines, 1,459 Rust adapter
-lines and 2,966 Python lines including adapter tools. Counts cover both
+lines and 1,350 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 3,135 Rust lines, 1,485 Rust adapter
+lines and 3,034 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

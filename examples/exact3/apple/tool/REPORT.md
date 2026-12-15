@@ -255,13 +255,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 186-file joined archive had 6,633
-  approved and 3,998 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 201-file joined archive had 7,203
+  approved and 4,293 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,999 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 4543 with 3000 residual in the
-  library and 74,177 with 17,265 residual in the Wasm tests. All 99 adapter
+* Selection passed 4,034 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 5113 with 3295 residual in the
+  library and 74,852 with 17,560 residual in the Wasm tests. All 100 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -421,3 +421,9 @@ passed 22 of 22 tests and its issue and reference checks.
 The theme mutation sweep rejected 206 of 228 changes. New delimiter,
 kind and offset checks rejected three more on replay. The remaining
 19 changes and the reason for each are in selection/mutation-survivors.tsv.
+
+The 201-source collection build approved 7,203 of 11,496 Lean sites.
+All 35 envelope comparisons and 100 adapter bypass checks passed.
+Admission covers the ordinary projected reader and account frames.
+The account header and partition validation are local K until the
+plan provider publishes decode_with_account.

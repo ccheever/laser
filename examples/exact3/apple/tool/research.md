@@ -410,3 +410,9 @@ home from TMPDIR, while other drivers resolve the path first. Resolve
 the target in the launcher so both paths agree. A launch probe using
 the aliased parent confirmed that the subprocess receives the physical
 group directory. No compiler or module cache was cleared.
+
+The collection reader now imports the plan provider's declaration,
+admission and notebook checks. The local account frame and validation
+helpers in selection/wire_origin.lsrk cover the missing decode_with_account
+path in plan/src/collection/account.rs. See selection/research.md for
+the replacement boundary and the 35 whole-envelope comparisons.

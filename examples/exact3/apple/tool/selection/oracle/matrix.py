@@ -140,7 +140,7 @@ def checker():
         if "registry_case" in r or "grid_fragment" in r:
             lines.extend(registry_tests.comparison(r))
             continue
-        if "origin_fixture" in r or "opener" in r:
+        if "origin_wire" in r or "origin_fixture" in r or "opener" in r:
             lines.extend(origin_tests.comparison(r))
             continue
         if "link_case" in r:

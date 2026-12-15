@@ -1014,3 +1014,28 @@ short unit checks and the remaining mask and prefix changes preserve
 the result. See the 19 entries for theme.lsrk in mutation-survivors.tsv.
 The first scratch retry lacked its selection subdirectory. The complete
 run used the same ABI declarations as the clean native checker.
+
+## Collection admission on 91ed8193
+
+The plan provider supplies the standard projected collection reader,
+body validation, write-site checks, notebook test and error display.
+Seventeen files in its declaration closure matched the provider byte for
+byte, including its base table implementation. The root projection picks
+whole declarations with the same bodies. The application asks for Open
+admission and the ordinary projected reader, without the development
+reader's paging or extended fallback. The two readers disagree on real
+fixtures. The oracle records the product result separately.
+
+The provider has no account partition reader at 513a16a27.
+wire_origin.lsrk supplies account_parts and AccountPartition::validate
+from plan/src/collection/account.rs. It uses the generated settings
+reader and source and field predicates. The harvest asserts the digest
+against the generated Rust constant. Replace the local header, projection
+and partition helpers when the provider exposes decode_with_account.
+
+Seven real envelopes and 28 framing changes matched kind or every byte
+of the refusal. The C comparison starts with no work buffers and checks
+each growth request, the two-word result bound and final sentinels.
+The 4,034-vector harvest produced 4,039 checks per target and the linked
+probe rejected all 100 bypasses. These are targeted results. The full
+automatic sweep has a different recorded source list.

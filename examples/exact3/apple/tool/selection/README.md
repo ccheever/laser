@@ -150,8 +150,7 @@ entries, with both partitions stable. K selects origin prefixes,
 creation calls, accessibility publication, the router extension and
 the complete error for the first unknown key. The caller retains the
 input projection and releases the temporary frame after copying or
-transferring the strings. Plan decoding and the origin envelope stay
-with their providers.
+transferring the strings. See the byte entry points below for admission.
 
 ## Accessibility, styles and the grid
 
@@ -542,3 +541,18 @@ The header precedes the Swift source. Zero header length indicates
 a diagnostic payload. Other plan statuses use the nine error words
 and at_selection_wire_diagnostic. The reader releases every private
 arena before returning. The ordinary swift wrapper just drops the bit.
+
+## Origin envelope reader
+
+Pass the original immutable EXCL bytes to at_selection_wire_origin.
+Lend separate buffers for normalized plan bytes, u32 scratch, a u64 map,
+a message and two result words. Begin with empty buffers and retry with
+the same input when the status is PLAN_NONE. The first word then
+selects normalized bytes (0), scratch words (1), map words (2) or message
+bytes (3). The second word gives the requested capacity in those units.
+On status 1 the first word gives the UTF-8 refusal length. On success
+the two words hold the collection kind and declaration facts. Discard
+all work loans after the call. K owns the reader, the order of checks,
+the sites, the normalized body and the diagnostic. A refusal may borrow
+the declaration name from the envelope and a source name from the inner
+plan. Both loans survive through formatting.
