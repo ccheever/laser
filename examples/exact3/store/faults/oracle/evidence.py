@@ -24,14 +24,22 @@ else:
   cmd=sys.argv[2:]
   p=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   log=p.stdout
-  checks=re.findall(r'^.*(?:passed \(Native|test result:|sites approved by Lean|wasm vectors passed|built .*wasm32|vectors matched|selectors matched|families matched|mutation refused|Pilot unique|traces matched|cases matched|generated vectors).*$',
+  checks=re.findall(r'^.*(?:passed \(Native|test result:|sites approved by Lean|wasm vectors passed|built .*wasm32|vectors matched|selectors matched|families matched|mutation refused|Pilot unique|traces matched|cases matched|generated vectors|passing log over).*$',
                     log,re.M)
   print(*checks,sep='\n')
   record={'rung':rung,'command':portable(' '.join(cmd)),'exit':p.returncode,'counts':[portable(x) for x in checks]}
   if p.returncode:
    print(log[-3000:])
    record['failure']=log[-3000:]
+  # The independent integration runs may finish while a differential runs.
+  import fcntl
+  lock=(P(os.environ['S'])/'evidence.lock').open('w')
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  data=json.loads(path.read_text())
+  data['passed']=False
   data['checks'].append(record)
-path.write_text(json.dumps(data,indent=2)+'\n')
+tmp=path.with_suffix('.tmp')
+tmp.write_text(json.dumps(data,indent=2)+'\n')
+tmp.replace(path)
 if sys.argv[1] not in ('start','finish'):sys.exit(p.returncode)
 if sys.argv[1]=='finish' and not data['passed']:sys.exit('failed check or compiler pin changed during run')
