@@ -41,3 +41,35 @@ all rules instead of indexing candidates by bucket. Class membership
 is linear. This can cost more on large unmatched sheets. On work
 exhaustion during candidate selection a different visitation order may
 leave different unused credit. The public error remains the same.
+
+## Presentation values
+
+The strings, comments, escapes, comma parsing and identifier subset used
+by values.rs run in K. The generic name mapping is a local stand-in for
+kernel/style/theme/typeface. The 31 font vectors include escaped numbers,
+unterminated quotes, generic names and malformed lists. The 37 presentation
+vectors include relative-weight boundaries and numeric formatting. All 231
+K checks passed on all three arms and Wasm, with 19 rejected mutations.
+There is no general CSS token stream API or proof of equivalence for
+arbitrary mixtures of escapes and non-ASCII input. The public integration
+suite exercises a small fraction of the family grammar.
+
+## Index and full document comparison
+
+Replaced the linear prototype with an index over distinct selector keys.
+The matcher visits tag, id and each unique class in input order. Hits
+sort on specificity and original position. A reversed insertion order
+preserves the candidate order of each bucket. Twenty-two Rust traces
+capture the unused credit on either side of work refusal. Varying the
+credit mattered. When a mutant stopped after tag candidates, credit 1
+gave the same refusal and credit 2 exposed the bug.
+
+The first native dump comparison failed at byte 107889, line 19. Updating
+an existing name changed its slot position, losing an unrelated id on a
+third assignment. Query before inserting into base_map_bytes and update
+only the pointed-to value. The private merge regression mutates that lookup.
+When adding fixtures moved four mutation targets, their designated tests
+no longer rejected the mutations. They now follow the XML input itself.
+The corrected comparison includes the formatted error and islands result.
+All 88 dumps agreed over 72,845,161 bytes. The 327 K tests and Wasm
+exports passed, all 44 mutations failed, and both Cargo suites passed.
