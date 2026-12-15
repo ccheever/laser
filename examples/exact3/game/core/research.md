@@ -1637,3 +1637,25 @@ targeted edits failed. The native World archive approved
 All 61 adapter bypasses failed, including gc_resource_unlisted.
 The empty name comparison models the release input to Store.
 The Rust game itself ran on native.
+
+[observed] The 13:18 base check failed after all groups ran.
+At d07548364 my adapter copied the Delivery probe without the
+probe/deep.rs it included at line 7. Commit 15d5d1486a uses
+Delivery's probe runner and its temporary private exposures.
+The 19:18 runtime passed that combination. The historical
+13:18 check exited 1. See LEAD-NOTES.md.
+
+[observed] One u32 slice for the pending break queue left
+room for at most 4,294,967,294 requests. A native Vec of Entity
+can exceed that number. The new implementation gives K a u64
+cursor and page loans. The small public comparison still uses
+the original flat fixture. A separate private observer drained
+six queues across three pages with 1,032 returned handles. The
+two three-arm tests passed. The 3,552-byte Wasm module matched
+8,328 bytes with 32/61 sites approved. Offset tests above 2^32
+exercise arithmetic. The largest materialized queue held 517
+handles. Ten targeted changes failed. The native archive approved
+1,031/1,946. 38 controls passed, one was ignored and 62 skips
+failed. The automatic sweep exited 1 with 19/20 refused and
+no timeout. Changing less-than to less-than-or-equal reassigns
+the identical room count on equality. See mutation-survivors.tsv.

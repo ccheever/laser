@@ -997,9 +997,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,507 lines of oracle/base code and 1,397 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 792
-lines bridge Rust calls, 102 exercise the adapter and 503 prepare
+The 1,507 lines of oracle/base code and 1,425 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 808
+lines bridge Rust calls, 108 exercise the adapter and 509 prepare
 and run the overlay and bypass checks.
 Another 299 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 173 lines in oracle/ledger.py

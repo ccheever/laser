@@ -178,6 +178,10 @@ if proof['2'].get('pending_breaks', {}).get('rows') == 103:
         paths, notes = changes[source]
         changes[source] = (paths + ' pending_breaks.lsrk',
             notes + ' K owns the pending pose break queue through the hierarchy drain.')
+if proof['2'].get('break_pages', {}).get('rows') == 1032 and 'gc_pending_break_span' in proof['3']['adapter_bypasses_refused']:
+    for source in ('src/world.rs', 'src/staged.rs'):
+        paths, notes = changes[source]
+        changes[source] = (paths + ' break_pages.lsrk', notes + ' K pages the queue using a u64 position.')
 if proof['2'].get('propagation', {}).get('rows') == 26 and all(
         f'gc_world_{op}_pose' in proof['3']['adapter_bypasses_refused'] for op in ('begin','finish','adopt')):
     paths, notes = changes['src/world.rs']

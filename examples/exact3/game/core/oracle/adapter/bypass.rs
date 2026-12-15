@@ -100,3 +100,9 @@ mod seals;
 fn resource_seals() {
     assert_eq!(seals::observe(), include_str!("seals.txt"));
 }
+
+mod break_pages;
+#[test]
+fn paged_breaks() {
+    assert_eq!(break_pages::observe(), include_str!("break_pages.txt"));
+}

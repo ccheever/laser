@@ -10,3 +10,4 @@ scratch_text.lsrk	16	2	3	For every nonempty interval a one-third pivot is still 
 scratch_text.lsrk	35	15	16	Zero was returned before hexadecimal encoding. A nonzero scalar has at least one nonzero digit. Checking the last digit for zero cannot consume it.
 staging_keys.lsrk	25	>	>=	When words equals limit, assigning limit leaves words unchanged. The two comparisons agree on every other value.
 epochs.lsrk	11	text.len<message.len	false	gd_copy at offset zero already rejects a short destination before any write, returning the identical GD_NONE value of u32 max.
+break_pages.lsrk	21	<	<=	On equality count is already room. Assigning as_u32(extra) leaves the same count and end because room is between one and 256.

@@ -1434,3 +1434,35 @@ AssertionError
 ```
 
 This still refers to the projection before the symbol prefix fix.
+
+## 19:44 UTC combined results
+
+### Delivery and lead adapter
+
+At d07548364 the lead copied probe.rs alone. The 13:18 combined
+check reached its base adapter and stopped before the Cargo suites.
+
+```text
+error: couldn't find file `core/examples/probe/deep.rs`
+ --> core/examples/gc_delivery_probe.rs:7:1
+7 | include!("probe/deep.rs");
+error: could not compile `exact-game-core` (example "gc_delivery_probe") due to 1 previous error
+```
+
+This was a lead error. Commit 15d5d1486a adopted Delivery's probe
+runner with the deep include and temporary private exposures. The
+19:18 integrated run at 5f701dd5c1 passed that route and rejected
+all 69 Delivery skips. Keep the provider script in Delivery.
+
+### Schema, Pages, World, Tree, Content, Reads, Frames and Saves
+
+The 13:18 snapshot finished after 12 three-arm base tests and
+29 base mutations. Nine group checks exited successfully. The
+individual causes and requested changes are recorded above.
+
+```text
+Checks failed: schema pages world tree content reads frames saves base
+```
+
+The mixed compiler labels also disqualify individual receipts as
+noted above. The 14:18 snapshot has started in the same slot.

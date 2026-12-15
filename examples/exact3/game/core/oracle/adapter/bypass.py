@@ -73,6 +73,10 @@ shutil.copy(world/'propagation/observe.rs', 'propagation.rs')
 shutil.copy(world/'staging_keys/observe.rs', 'staging_keys.rs')
 shutil.copy(world/'staging_keys/observed.txt', 'staging_keys.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
+with (src/'world.rs').open('a') as f:
+    f.write('\n' + (world/'break_pages/probe.rs').read_text())
+shutil.copy(world/'break_pages/observe.rs', 'break_pages.rs')
+shutil.copy(world/'break_pages/observed.txt', 'break_pages.txt')
 with (src/'resources.rs').open('a') as f:
     f.write('\n' + (world/'cells/probe.rs').read_text())
     f.write('\n' + (world/'seals/probe.rs').read_text())
@@ -148,6 +152,8 @@ for name in sorted(sites):
         test = 'required_components'
     if name == 'gc_resource_unlisted':
         test = 'resource_refusals'
+    if name == 'gc_pending_break_span':
+        test = 'paged_breaks'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

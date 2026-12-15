@@ -1,0 +1,57 @@
+// Plan a batch at the current queue position. Explicit teleports use
+// arbitrary stale generations. A staging commit appends fresh entities.
+fn gc_break_append(edit pages: Slice[u64], start, count, base: u32, explicit: bool) -> bool:
+	facets no_gc, fuel
+	var offset=as_u64(start)
+	let limit=offset+as_u64(count)
+	while offset<limit:
+		let span=gc_pending_break_span(offset:, extra: limit-offset)
+		if span.count==0 or span.page>=3 or span.end>limit: return false
+		let page=pages.tail_mut(as_u32(span.page)*257).take_mut(257)
+		if page[0]!=as_u64(span.slot): return false
+		if gc_pending_break_words(queue: page, extra: span.count)!=257: return false
+		for i in 0..<span.count:
+			let k=as_u32(offset)-start+i
+			var generation: u32=0
+			if explicit: generation=~k
+			if not gc_pending_break_push(edit queue: page, index: base+k, generation:): return false
+		offset=span.end
+	return true
+
+@export_abi
+pub fn gc_break_pages_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u64, 771]=fixed_new()
+	let pages=memory.as_mut_slice()
+	var cursor: u32=0
+	var fresh: u32=0
+	for run in 0..<6:
+		if input.len-cursor<12: return 1
+		let prefix=input.read_u32_le(cursor)
+		let batch=input.read_u32_le(cursor+4)
+		let read=input.read_u32_le(cursor+8)
+		if prefix>257 or batch>511 or read>prefix+batch: return 2
+		cursor+=12
+		if not gc_break_append(edit pages:, start: 0, count: prefix, base: 0, explicit: true): return 3
+		if not gc_break_append(edit pages:, start: prefix, count: batch, base: fresh, explicit: false): return 4
+		fresh+=batch
+		let used=as_u64(prefix+batch)
+		var offset: u64=0
+		while offset<used:
+			let span=gc_pending_break_span(offset:, extra: used-offset)
+			if span.count==0 or span.page>=3 or span.end>used: return 5
+			let page=pages.tail_mut(as_u32(span.page)*257).take_mut(257)
+			if gc_pending_break_take(edit queue: page)!=span.count: return 6
+			offset=span.end
+		if read>(input.len-cursor)/8: return 7
+		for i in 0..<read:
+			let span=gc_pending_break_span(offset: as_u64(i), extra: 1)
+			if span.page>=3 or span.count!=1: return 8
+			let page=pages.tail(as_u32(span.page)*257).take(257)
+			let entity=gc_pending_break_entity(queue: page, ordinal: span.slot)
+			if entity.index!=input.read_u32_le(cursor) or entity.generation!=input.read_u32_le(cursor+4): return cursor
+			cursor+=8
+		for page in 0..<3:
+			if pages[page*257]!=0: return 9
+	if cursor!=input.len: return 10
+	return 0
