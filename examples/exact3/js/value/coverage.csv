@@ -3,7 +3,7 @@ js/value/src/declared.rs,96,src,complete,3,index.lsrk declared.lsrk project.lsrk
 js/value/src/decode.rs,507,src,complete,1,decode.lsrk rows.lsrk session.lsrk transfer.lsrk,K decodes via temporary tree and preserves row identity by handle. Native ABI mirrors returned values
 js/value/src/json.rs,619,src,complete,1,store.lsrk number.lsrk json.lsrk encode.lsrk tree.lsrk transfer.lsrk objects.lsrk,K controls sorting and edits. Native handles mirror the selected slots
 js/value/src/lib.rs,449,src,complete,2,plan.lsrk shapes.lsrk decode.lsrk,K resumes the height memo and publishes DAG handles. Rust mirrors Arc handles
-js/value/src/parse.rs,648,src,complete,1,parse.lsrk decimal.lsrk store.lsrk,Iterative parser with full error locations
+js/value/src/parse.rs,648,src,complete,1,parse.lsrk vendor/base/003/number.lsrk store.lsrk,Iterative parser with full error locations
 js/value/src/slab.rs,714,src,complete,2,layout.lsrk slab.lsrk writer.lsrk boundary.lsrk,IBSL v1 via canonical plan bytes with staged output
 js/value/tests/it/decode.rs,424,test,replayed,2,oracle/replay.lsrk,Full native vector replay
 js/value/tests/it/json.rs,562,test,replayed,1,oracle/access.lsrk oracle/replay.lsrk,Full native vector replay. Two wide objects lack Pilot results

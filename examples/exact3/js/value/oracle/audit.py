@@ -13,7 +13,7 @@ assert not duplicates, duplicates
 # laser-ir/src/builtins.rs and add a positive witness when adding a name.
 builtins = set('''arena_new as_i64 as_u32 as_u64 as_u8 clz32 clz64 f32_to_bits
 f64_from_bits f64_to_bits f64_to_f32 f64_to_i64_sat fixed_new i64_to_f64
-u32_to_f64 fill pop push tail take as_slice as_mut_slice'''.split())
+u32_to_f64 fill pop push tail tail_mut take as_slice as_mut_slice'''.split())
 calls = set(re.findall(r'\b(\w+)\(', src))
 unknown = calls - names.keys() - builtins
 assert not unknown, unknown

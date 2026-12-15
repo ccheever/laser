@@ -11,7 +11,11 @@ mkdir -p "$d"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
 export PATH="$d:$PATH"
 ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld/wasm-ld" "$d/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
-cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk shapes.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk unicode.lsrk diagnostic.lsrk project.lsrk tree.lsrk transfer.lsrk objects.lsrk rows.lsrk session.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
+base=vendor/base/003
+tail -n +2 "$base/number.lsrk" > "$d/number.lsrk"
+# Leave out the unrelated Unicode case conversion tables.
+sed '/^const BASE_PAIRS/,$d' "$base/text.lsrk" > "$d/utf8.lsrk"
+cat "$base/fields.lsrk" "$d/number.lsrk" "$d/utf8.lsrk" types.lsrk codec.lsrk index.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk shapes.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk unicode.lsrk diagnostic.lsrk project.lsrk tree.lsrk transfer.lsrk objects.lsrk rows.lsrk session.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
 python3 oracle/audit.py "$d/value.lsrk"
 build_native() {
     "$LASER" build "$d/value.lsrk" --target=native64 --release --lean --emit-abi "$d" --static-lib "$d/libjv.a" --json > "$d/native.json"
