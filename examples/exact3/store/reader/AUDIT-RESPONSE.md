@@ -42,7 +42,7 @@ and the live segment, the cut is the lower of the two limits, as in Rust.
 
 The round-1 input and four variants (including the round-2 one: durable
 head end 8192, set-aside head end 4096) are `g_audit_images` in
-`oracle/generated.rs`. The generator that found the class is in the check
+`oracle/generated/native_images.rs`. The generator that found the class is in the check
 (`generated_native_images`): root and head fields rewritten under resealed
 checksums, durable heads above every root, logs of one to three segments,
 parts, multilevel tables, value files and overflow lists, read through
