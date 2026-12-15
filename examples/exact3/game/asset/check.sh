@@ -1,16 +1,23 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-source "${LANE_ROOT:-$(cd ../../../../.. && pwd)}/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
+export PYTHONDONTWRITEBYTECODE=1
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+mkdir -p "$CARGO_TARGET_DIR"
+export TMPDIR="$CARGO_TARGET_DIR"
 export S="$(mktemp -d "$TMPDIR/asset.XXXXXXXX")"
-export R="$LANE_ROOT/rust/game/asset"
+echo "$S"
+python3 oracle/join.py > "$S/asset.lsrk"
+"$LASER" build "$S/asset.lsrk" --target=native64 --lean --release --emit-abi "$S/abi" --json > "$S/build.json"
+# The portable library and the example need no reference source.
+if [[ ${1:-} == k ]]; then exit 0; fi
+export RUST_TREE="${RUST_TREE:-$(cd ../../../../.. && pwd)/rust}"
+export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+export R="$RUST_TREE/game/asset"
 export RUSTUP_TOOLCHAIN=$(cd "$R"; rustup show active-toolchain | cut -d" " -f1)
 export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/host: //p")/bin/gcc-ld:$PATH"
 ln -s "$(command -v wasm-ld)" "$S/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$S:$PATH"
-echo "$S"
-python3 oracle/join.py > "$S/asset.lsrk"
 profile=debug
 flags=()
 if [[ ${1:-} == bench ]]; then
@@ -21,7 +28,6 @@ fi
 deps="$CARGO_TARGET_DIR/$profile"
 args=(--edition=2021 -L "dependency=$deps/deps" --extern "exact_game_asset=$deps/libexact_game_asset.rlib" --extern "exact_game_core=$deps/libexact_game_core.rlib")
 for dir in "$deps"/build/*/*/out; do args+=(-L "dependency=$dir"); done
-"$LASER" build "$S/asset.lsrk" --target=native64 --lean --release --emit-abi "$S/abi" --json > "$S/build.json"
 clang -std=c11 -O3 -ffp-contract=off -c "$S/abi/asset.c" -o "$S/asset.o"
 if [[ "$profile" == release ]]; then
     rustc "${args[@]}" -O -C overflow-checks=yes oracle/bench.rs -C link-arg="$S/asset.o" -o "$S/bench"

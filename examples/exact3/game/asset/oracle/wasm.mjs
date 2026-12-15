@@ -22,3 +22,6 @@ for(const name of ["verdicts","model_verdicts","motion_counts"]){
   if(status || actual!==expected) throw Error(name+" "+status+" "+actual+" != "+expected)
   console.log(name,actual.toString(),"matches Rust")
 }
+const again = e.laser_ga_example_verdicts(ptr)
+if(again || new DataView(e.memory.buffer,ptr).getBigInt64(0,true)!==oracle.verdicts())
+    throw Error("fixture memory changed after motion checks")

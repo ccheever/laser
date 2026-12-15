@@ -39,3 +39,8 @@ mod actual_kept {
  }
 }
 ''')
+
+import json
+for name,sub in [('hostile','common/hostile.rs'),('models','models/mod.rs'),('motion_counts','common/motion_counts.rs')]:
+    Path(os.environ['S'],name+'.rs').write_text(
+        f'#[allow(dead_code)] #[path = {json.dumps(str(tests/sub))}] mod {name};\n')

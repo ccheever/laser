@@ -58,17 +58,19 @@ fn ga_model_verdicts(rows: Slice[u8]) -> u64:
 	h=ga_hash_error(h:, code:)
 	return gd_finish(v: h, rounds: 1, final_rounds: 3)
 
+// Four immutable cases. Check every count at its wire offset before admission.
 fn ga_motion_counts(rows: Slice[u8]) -> u32:
-	var buf: FixedArray[u8,36000]=fixed_new()
+	let size=rows.len/4
+	if size<40 or rows.len%4!=0: return 0
 	var spans: FixedArray[u32,15]=fixed_new()
-	if ga_animation(b: rows, edit spans: spans.as_mut_slice())!=0: return 0
-	let _=ga_copy(edit dst: buf.as_mut_slice(), p: 0, src: rows)
+	if ga_animation(b: rows.take(size), edit spans: spans.as_mut_slice())!=0: return 0
 	let at=40+rows.read_u32_le(8)+64*56*2+24+8+4
 	var total: u32=0
 	for i in 0..<3:
 		var value=GA_NONE
 		if i==0: value=0x10000000
 		if i==1: value=0x20000002
-		let _=ga_put(edit b: buf.as_mut_slice(), p: at, v: value)
-		if ga_animation(b: buf.as_slice().take(rows.len), edit spans: spans.as_mut_slice())==827: total+=1
+		let data=rows.tail((i+1)*size)
+		if data.read_u32_le(at)!=value: return 0
+		if ga_animation(b: data.take(size), edit spans: spans.as_mut_slice())==827: total+=1
 	return total

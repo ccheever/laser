@@ -197,7 +197,7 @@ fn tables() {
             &[&(status as u32).to_le_bytes()[..], &row, &wire].concat(),
         );
     }
-    let source = include_str!("../../../../../../rust/game/asset/tests/handles.rs");
+    let source = include_str!(concat!(env!("RUST_TREE"),"/game/asset/tests/handles.rs"));
     for (i, line) in source.lines().enumerate().filter(|(_, line)| {
         line.contains(" = ")
             && line.contains("\"")
@@ -286,7 +286,7 @@ fn composition() {
     use exact_game_core::math::{Pose, Vec3};
     let m = models::animated_triangle();
     let model = AnimatedModel::read(&m).unwrap();
-    for x in [-3., 0., 5.5] {
+    for x in [-3., 0., 5.5, f32::from_bits(0x33800000), f32::from_bits(0x3f800001)] {
         let mut p = Pose::IDENTITY;
         p.translation = Vec3::new(x, 2., 3.);
         p.scale = Vec3::new(4., 2., -1.);
@@ -336,8 +336,7 @@ fn schemas() {
     send("registration", &exact_game_asset::list().id.0.to_le_bytes());
 }
 
-#[path = "../../../../../../rust/game/asset/tests/common/motion_counts.rs"]
-mod motion_counts;
+include!(concat!(env!("S"),"/motion_counts.rs"));
 fn examples() {
     let cases = hostile::cases();
     let mut wire = hostile::verdicts().to_le_bytes().to_vec();
@@ -373,7 +372,7 @@ fn examples() {
     }
     send("model_verdicts", &v);
     let indexed: Vec<_> =
-        include_str!("../../../../../../rust/game/clips/tests/fixtures/indexed.hex")
+        include_str!(concat!(env!("RUST_TREE"),"/game/clips/tests/fixtures/indexed.hex"))
             .split_whitespace()
             .flat_map(|line| {
                 (0..line.len())
@@ -381,10 +380,15 @@ fn examples() {
                     .map(move |i| u8::from_str_radix(&line[i..i + 2], 16).unwrap())
             })
             .collect();
-    send(
-        "motion_counts",
-        &[&motion_counts::refusals().to_le_bytes()[..], &indexed].concat(),
-    );
+    let at=40+u32::from_le_bytes(indexed[8..12].try_into().unwrap()) as usize+64*56*2+24+8+4;
+    let mut cases=motion_counts::refusals().to_le_bytes().to_vec();
+    cases.extend(&indexed);
+    for count in [0x10000000u32,0x20000002,u32::MAX]{
+        let mut variant=indexed.clone();
+        models::word(&mut variant,at,count);
+        cases.extend(&variant);
+    }
+    send("motion_counts",&cases);
 }
 include!(concat!(env!("S"), "/harvest.rs"));
 fn projections() {
@@ -454,4 +458,47 @@ fn seeded() {
         );
     }
     std::panic::set_hook(hook);
+}
+
+fn encodings(){
+    use exact_game_asset::model_picture::{EncodingSet,Mips};
+    for tag in 0..=255u8{
+        let got=Encoding::from_byte(tag);
+        send("encoding",&[tag,got.map_or(255,|e|e as u8)]);
+    }
+    for mask in 0..16 {
+        let mut set=EncodingSet::EMPTY;
+        for (i,e) in Encoding::PRIORITY.into_iter().enumerate(){
+            if mask&(1<<i)!=0 {set=set.with(e);}
+        }
+        for (i,e) in Encoding::PRIORITY.into_iter().enumerate(){
+            send("mask",&[mask,i as u8,e as u8,set.bits(),set.contains(e) as u8,set.union(EncodingSet::of(e)).bits()]);
+        }
+    }
+    let wire=b"EXAR\x06\x02\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00";
+    for end in 0..=wire.len(){
+        let value=&wire[..end];
+        send("bad_mips",&[&[code(Mips::read(value))][..],value].concat());
+    }
+    for index in 0..wire.len(){
+        let mut bad=*wire;
+        bad[index]=255;
+        send("bad_mips",&[&[code(Mips::read(&bad))][..],&bad].concat());
+    }
+}
+
+fn row_edges(){
+    let wire=hostile::paletted();
+    let view=record::picture(&wire).unwrap();
+    let pitch=view.width as usize*4;
+    for y in [0,1,view.height-1,view.height,u32::MAX]{
+        for prior in [None,Some(pitch-1),Some(pitch),Some(pitch+1)]{
+            for len in [pitch-1,pitch,pitch+1]{
+                let mut row=vec![0x5a;len];
+                let above=prior.map(|n|vec![1;n]);
+                let status=code(view.row_into(y,above.as_deref(),&mut row));
+                send("row",&[&[status][..],&y.to_le_bytes(),&(prior.unwrap_or_default() as u32).to_le_bytes(),&(len as u32).to_le_bytes(),&row,&wire].concat());
+            }
+        }
+    }
 }

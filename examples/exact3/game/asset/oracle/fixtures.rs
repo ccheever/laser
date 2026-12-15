@@ -1,6 +1,4 @@
-#[allow(dead_code)]
-#[path = "../../../../../../rust/game/asset/tests/common/hostile.rs"]
-mod hostile;
+include!(concat!(env!("S"),"/hostile.rs"));
 use exact_game_asset::{record, Catalogue, Refused};
 fn code<T>(r: Result<T, Refused>) -> u8 {
     r.err().map_or(0, |e| {
@@ -97,9 +95,7 @@ fn fixtures() {
     }
 }
 
-#[allow(dead_code)]
-#[path = "../../../../../../rust/game/asset/tests/models/mod.rs"]
-mod models;
+include!(concat!(env!("S"),"/models.rs"));
 
 fn model_cases() {
     use exact_game_asset::{animation::AnimatedModel, model::ModelRecord};
@@ -138,7 +134,7 @@ fn model_cases() {
         &[&[code(AnimatedModel::read(&moving))][..], &moving].concat(),
     );
     let indexed: Vec<_> =
-        include_str!("../../../../../../rust/game/clips/tests/fixtures/indexed.hex")
+        include_str!(concat!(env!("RUST_TREE"),"/game/clips/tests/fixtures/indexed.hex"))
             .split_whitespace()
             .flat_map(|line| {
                 (0..line.len())
