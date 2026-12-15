@@ -1,0 +1,31 @@
+
+pub fn test_cl_design_role_buffers() -> bool:
+  if not cl_design_accent_wrapper(b"var(--exact-accent,)"): return false
+  if cl_design_accent_wrapper(b"var(--exact-accent,"): return false
+  if cl_design_accent_wrapper(b"var(--exact-accent,x"): return false
+  var dst: FixedArray[u8,12]=fixed_new()
+  if cl_theme_role_named(name: b"label", edit dst: dst.as_mut_slice().take_mut(11))!=0xffffffffffffffff: return false
+  if cl_theme_role_named(name: b"label", edit dst: dst.as_mut_slice())==0xffffffffffffffff: return false
+  if cl_theme_role_named(name: b"\xff", edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_admitted(name: b"a", host: b"", role: 65534, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_admitted(name: b"a", host: b"\xff", role: CL_NONE, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_admitted(name: b"top", host: b"", role: CL_NONE, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  var seen: FixedArray[u8,1]=fixed_new()
+  if cl_theme_set_mode_args(arity: 2, literal_axis: true, literal_value: false, axis: b"a", value: b"", axes: b"", edit seen: seen.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_theme_set_mode_args(arity: 2, literal_axis: true, literal_value: true, axis: b"\xff", value: b"", axes: b"", edit seen: seen.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_design_literal_buffers() -> bool:
+  var nodes: FixedArray[u32,8]=fixed_new()
+  var stack: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  if cl_theme_scan_literals(nodes: nodes.as_slice().take(5), root: 0, templates: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_theme_scan_literals(nodes: nodes.as_slice(), root: 2, templates: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  nodes[4]=1
+  if cl_theme_scan_literals(nodes: nodes.as_slice(), root: 1, templates: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  nodes[7]=1
+  if cl_theme_scan_literals(nodes: nodes.as_slice(), root: 1, templates: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  nodes[1]=4
+  if cl_theme_scan_literals(nodes: nodes.as_slice(), root: 0, templates: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  nodes[1]=1
+  if cl_theme_scan_literals(nodes: nodes.as_slice(), root: 0, templates: false, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+  return cl_theme_scan_literals(nodes: nodes.as_slice(), root: 0, templates: false, edit stack: stack.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())==0xffffffffffffffff

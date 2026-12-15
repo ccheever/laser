@@ -1,0 +1,61 @@
+pub fn test_cl_design_origins() -> bool:
+  if cl_theme_design(file: false, inline_theme: false)!=0: return false
+  if cl_theme_design(file: false, inline_theme: true)!=1: return false
+  if cl_theme_design(file: true, inline_theme: false)!=2: return false
+  if cl_theme_design(file: true, inline_theme: true)!=3: return false
+  if cl_declare_theme(merged: false, params: 0)!=0: return false
+  if cl_declare_theme(merged: false, params: 1)!=2: return false
+  return cl_declare_theme(merged: true, params: 1)==1
+
+pub fn test_cl_design_limits() -> bool:
+  var d: FixedArray[u8,2]=fixed_new()
+  if cl_theme_packages_merge(band: 255, lines: 1048575, package: b"p", title: b"p", app: b"", names: b"", edit decisions: d.as_mut_slice())!=0: return false
+  if cl_theme_packages_merge(band: 256, lines: 0, package: b"p", title: b"p", app: b"", names: b"", edit decisions: d.as_mut_slice())!=1: return false
+  if d[0]!=1: return false
+  if cl_theme_packages_merge(band: 0, lines: 1048576, package: b"p", title: b"p", app: b"", names: b"", edit decisions: d.as_mut_slice())!=1: return false
+  if cl_theme_packages_merge(band: 0, lines: 0, package: b"p", title: b"p", app: b"", names: b"x", edit decisions: d.as_mut_slice())!=CL_NONE: return false
+  return cl_theme_packages_namespace(b"\xff")==CL_NONE
+
+pub fn test_cl_design_bad_projection() -> bool:
+  var work: FixedArray[u32,8]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  var nodes: FixedArray[u32,4]=fixed_new()
+  nodes[0]=1
+  if cl_theme_leaves(nodes: nodes.as_slice(), root: 0, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  nodes[0]=0
+  if cl_theme_leaves(nodes: nodes.as_slice(), root: 0, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_theme_scan_expressions(text: b"xy", hits: nodes.as_slice(), edit ranges: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_scan_bind(ids: nodes.as_slice(), strict: b"", edit slots: work.as_mut_slice(), edit chosen: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_theme_stand_in_profiles(b"bad")==CL_NONE
+
+
+pub fn test_cl_design_refusals() -> bool:
+  var d: FixedArray[u8,2]=fixed_new()
+  if cl_theme_packages_merge(band: 0, lines: 1, package: b"p", title: b"\xff", app: b"", names: b"", edit decisions: d.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_packages_merge(band: 0, lines: 1, package: b"p", title: b"p", app: b"\x04", names: b"\x04\x03\x00\x00\x00p.a", edit decisions: d.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_plan(kind: 2, inherited: true, synthetic: true, retained: true)!=CL_NONE: return false
+  if cl_theme_plan(kind: 2, inherited: false, synthetic: false, retained: false)!=CL_NONE: return false
+  if cl_theme_plan(kind: 7, inherited: false, synthetic: false, retained: true)!=5: return false
+  return cl_theme_plan(kind: 8, inherited: false, synthetic: true, retained: false)==6
+
+pub fn test_cl_design_nonword_hit() -> bool:
+  var hits: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  return cl_theme_scan_expressions(text: b"#", hits: hits.as_slice(), edit ranges: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_design_exact_storage() -> bool:
+  var nodes: FixedArray[u32,8]=fixed_new()
+  var values: FixedArray[u64,1]=fixed_new()
+  var work: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  nodes[4]=2
+  if cl_theme_leaves(nodes: nodes.as_slice(), root: 1, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  return cl_theme_one_scheme_tokens(app: 0, keys: 1, rows: nodes.as_slice().take(0), values: values.as_slice().take(0), edit scratch: work.as_mut_slice().take_mut(2), edit result: dst.as_mut_slice().take_mut(0))==0
+
+pub fn test_cl_design_short_buffers() -> bool:
+  var d: FixedArray[u8,2]=fixed_new()
+  var line: FixedArray[u32,1]=fixed_new()
+  var said: FixedArray[u32,1]=fixed_new()
+  var kept: FixedArray[u32,1]=fixed_new()
+  if cl_theme_fold(strict: b"x", lines: line.as_slice(), edit said: said.as_mut_slice().take_mut(0), edit kept: kept.as_mut_slice())!=0xffffffffffffffff: return false
+  return cl_theme_synthetic(i: 10, edit text: d.as_mut_slice())==0xffffffffffffffff
