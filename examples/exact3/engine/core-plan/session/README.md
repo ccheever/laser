@@ -486,3 +486,11 @@ arguments. Zero returns control to the enclosing scope. Otherwise
 word 0 holds the use position plus one in the high half and the
 argument id in the low half. Evaluate the argument in the prefix
 before that use.
+
+Op 67 enters a derive or component argument evaluation. Supply
+depth, remaining steps and declaration presence. Replies 1, 2 and
+3 mean call depth, malformed reference and iteration limit, in
+that order of precedence. Otherwise the high half gives the nested
+depth and the low half gives the remaining steps. Restore only
+the depth on return. A derive charges its step before lowering.
+A component argument charges its step on successful lowering.

@@ -390,6 +390,22 @@ def install_canonical(hooks):
 def install_observer(hooks):
     replace(hooks, "impl<S: Scope> Scope for FailureObserver", "    fn component_prop(",
             """impl<S: Scope> FailureObserver<'_, S> {
+    fn enter(&mut self, pc: usize, present: bool) -> Result<u8, Trap> {
+        let reply = port::native::ffi::cp_session_enter(self.depth as u32, self.remaining, present).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K enter {},{},{} {reply}", self.depth, self.remaining, present as u8);
+        }
+        match reply {
+            1 => Err(Trap::CallDepth { pc }),
+            2 => Err(Trap::Malformed { pc }),
+            3 => Err(Trap::IterationLimit { pc }),
+            _ => {
+                self.remaining = reply as u32;
+                Ok((reply >> 32) as u8)
+            }
+        }
+    }
+
     fn observe(&mut self, event: u64, index: usize) {
         let (target, wanted) = match self.target {
             FailureTarget::Head(i) => (1, i),
@@ -431,20 +447,22 @@ impl<S: Scope> Scope for FailureObserver<'_, S> {
             let idx = (pick >> 32) as usize - 1;
             let arg = plan.arg(exact_plan::ArgsId(pick as u32));
             if let Ok(steps) = exact_core_eval::lower(plan.code(arg.expr)) {
-                if self.depth == 64 {
-                    return Err(Trap::CallDepth { pc });
-                }
-                let Some(next) = self.remaining.checked_sub(1) else {
-                    return Err(Trap::IterationLimit { pc });
-                };
-                self.remaining = next;
+                let entered = self.enter(pc, true)?;
                 let saved = self.use_chain;
                 self.use_chain = &saved[..idx];
-                self.depth += 1;
+                let old = core::mem::replace(&mut self.depth, entered);
                 let res = exact_core_eval::run(&steps, plan, self);
-                self.depth -= 1;
+                self.depth = old;
                 self.use_chain = saved;
                 return res.map(Some);
             }
         }
 """)
+    replace(hooks, "        if self.depth == 64 {", "        let Ok(steps) = exact_core_eval::lower(self.plan.code(row.body))",
+            """        let row = self.plan.derives.get(index as usize);
+        let entered = self.enter(pc, row.is_some())?;
+        let row = row.unwrap();
+""")
+    replace(hooks, "        self.depth += 1;", "\n",
+            "        let old = core::mem::replace(&mut self.depth, entered);")
+    replace(hooks, "        self.depth -= 1;", "\n", "        self.depth = old;")

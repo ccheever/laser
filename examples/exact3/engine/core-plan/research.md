@@ -1029,3 +1029,14 @@ The parent now accounts for the named bypass dictionary, grouped
 counts and skipped entry lists. I checked the aggregation across
 all ten stored evidence files. It counted 514 of 518 caught for
 display and all recorded seeds for each other group.
+
+## Nested expression guards
+
+The reference guard fixture and observer are described in
+session/research.md. At the 2,857-call snapshot the adapted
+expressions consumed the same steps in all 14 entries. Routes
+passed 5/5, state 2/2 and regions 34/34. The stock side of the
+base 006 full run passed 457 plan tests and failed the census
+at tests/census.rs:344. The cost package passed 25 and ignored
+six. The one-row measurement held 149,396 bytes and the 10,000
+row measurement held 81,677,684.

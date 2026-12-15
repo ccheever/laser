@@ -724,3 +724,19 @@ The private cases add overlapping ranges, absent arguments, truncated
 rows and the u32 limit. All eight targeted mutations were caught.
 Both native and wasm32 passed 201/201. Rust evaluates the selected
 argument expression with the active chain shortened to the K result.
+
+## Failure evaluation limits
+
+I extracted the original derive guard prefix and depth charge into
+a test receiver with the pinned plan, current depth and steps left.
+Four depths, four budgets and a present or missing declaration
+give 32 combinations. At depth 64 the call-depth error precedes
+the missing-row error. A missing row in turn precedes the iteration
+limit. Successful calls consume a step and the caller restores
+only the depth. The mounted adapter agreed with the 14 real
+entries through the page, mutation and nested component tests.
+All 2,857 operations matched SHA-256
+989644c6e14cad40bd6cb9b9484da2ee03844c553d79a8de8be58b01dff538fa.
+All six targeted mutations changed results. Native and wasm32
+each passed 202/202. The reference receiver tests entry alone.
+The overlay still uses Rust to lower and evaluate arbitrary code.

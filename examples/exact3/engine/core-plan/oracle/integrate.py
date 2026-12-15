@@ -156,6 +156,10 @@ def adapted_session(work, dest, env, records):
     if not arguments or re.findall(r"^K argument (\d+) (\d+)$", log, re.M) != arguments:
         raise RuntimeError("component argument resolution differs from the original calls")
     item["component_arguments"] = len(arguments)
+    entries = [(row[4], row[6]) for row in resources if row[1] == "67"]
+    if not entries or re.findall(r"^K enter ([0-9,]+) (\d+)$", log, re.M) != entries:
+        raise RuntimeError("derive and component guard decisions differ from stock")
+    item["observer_entries"] = len(entries)
     chains = []
     for line in expected.splitlines():
         row = line.split("\t")

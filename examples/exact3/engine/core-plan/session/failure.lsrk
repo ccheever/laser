@@ -25,3 +25,13 @@ pub fn cp_session_argument(ranges: Slice[u64], derive: u32) -> u64:
 		if ranges[end+2]>0xffffffff-offset: return 0
 		return (as_u64(end/4+1)<<32)|(ranges[end+2]+offset)
 	return 0
+
+// A nested evaluation temporarily borrows one depth level and
+// permanently consumes one step. The three traps have priority
+// in this order even when another precondition fails as well.
+pub fn cp_session_enter(depth, remaining: u32, present: bool) -> u64:
+	facets no_gc
+	if depth>=64: return 1
+	if not present: return 2
+	if remaining==0: return 3
+	return (as_u64(depth+1)<<32)|as_u64(remaining-1)

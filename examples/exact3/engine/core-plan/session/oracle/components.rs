@@ -78,6 +78,7 @@ fn visible_reads() {
       text saveError testId="saveError"
 "#;
     let p = contract::compile(&source).unwrap();
+    budget_limits(&p);
     let trace = "resource_reads";
     let mut s = launch(trace, &p, 0., true).unwrap();
     let work = s.take_calls().pop().unwrap();
@@ -103,6 +104,9 @@ fn visible_reads() {
             let sees = s.failure_read_target(&[slot], (kind != 3).then_some(0), (kind == 3).then_some(0)).unwrap();
             if kind != 3 {
                 record(trace, 52, "", &[], &[(kind == 1) as u64, 1, 1, (kind == 2) as u64, 0], 0, &[kind]);
+            }
+            if name.ends_with("Error") {
+                record_enter(trace, &p, 0, 65_536, true);
             }
             record(trace, 65, "", &[], &[kind, 0, event, 0, 0], 0, &[sees as u64]);
         }
@@ -160,10 +164,41 @@ component Child(tag: string, detail: string):
             let def = p.component_def(u.def);
             let detail = def.props.iter().nth(1).unwrap();
             let arg = u.args.iter().nth(1).unwrap();
+            let depth = (chain.len() - i - 1) as u8;
+            record_enter(trace, &p, depth, 65_536 - u32::from(depth), true);
             record(trace, 66, "", &ranges[..4*(i+1)], &[detail.0 as u64], 0, &[((i as u64+1)<<32)|arg.0 as u64]);
         }
         if sees {
+            record_enter(trace, &p, 2, 65_534, true);
             record(trace, 65, "", &[], &[1, 0, 9, 0, 0], 0, &[1]);
+        }
+    }
+}
+
+include!("budget.rs");
+
+fn record_enter(trace: &str, plan: &Plan, depth: u8, remaining: u32, present: bool) {
+    assert!(!plan.derives.is_empty());
+    let index = if present { 0 } else { plan.derives.len() as u32 };
+    let mut budget = Budget { plan, depth, remaining };
+    let result = match budget.enter(index, 23) {
+        Ok(()) => ((budget.depth as u64) << 32) | budget.remaining as u64,
+        Err(Trap::CallDepth { pc: 23 }) => 1,
+        Err(Trap::Malformed { pc: 23 }) => 2,
+        Err(Trap::IterationLimit { pc: 23 }) => 3,
+        other => panic!("unexpected budget result {other:?}"),
+    };
+    record(trace, 67, "", &[], &[depth as u64, remaining as u64, present as u64], 0, &[result]);
+}
+
+fn budget_limits(p: &Plan) {
+    let trace = "observer_guards";
+    let _s = launch(trace, p, 0., true).unwrap();
+    for depth in [0, 1, 63, 64] {
+        for remaining in [0, 1, 65_536, u32::MAX] {
+            for present in [false, true] {
+                record_enter(trace, p, depth, remaining, present);
+            }
         }
     }
 }

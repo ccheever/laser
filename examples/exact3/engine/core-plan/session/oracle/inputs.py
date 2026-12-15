@@ -42,6 +42,24 @@ def fixtures(rust, work):
                  "fn read_chain(s:&Session,p:&Plan,id:SlotId)->Vec<u32>{"
                  "OriginalChain{core:s.core(),plan:p}.component_use_chain(id)}")
     (work / "chain.rs").write_text(chain + "\n")
+    # Exercise the actual guard prefix independently of the lowered
+    # evaluator. Even in the overlay, take this oracle from the pin.
+    import os
+    pinned = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/hooks.rs").read_text()
+    start = pinned.index("        if self.depth == 64", pinned.index("    fn derive(&mut self,"))
+    end = pinned.index("        let Ok(steps)", start)
+    enter = pinned.index("        self.depth += 1;", end)
+    (work / "budget.rs").write_text("""
+use exact_core_eval::Trap;
+struct Budget<'a> { plan: &'a Plan, depth: u8, remaining: u32 }
+impl Budget<'_> {
+    fn enter(&mut self, index: u32, pc: usize) -> Result<(), Trap> {
+""" + pinned[start:end] + pinned[enter:pinned.index("\n", enter)] + """
+        let _ = row;
+        Ok(())
+    }
+}
+""")
     for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
 

@@ -354,3 +354,12 @@ EDITS.update({
     "prop_new_id": ("(ranges[end+2]+offset)", "(ranges[end+2])"),
     "prop_new_context": ("as_u64(end/4+1)<<32", "as_u64(end/4)<<32"),
 })
+
+EDITS.update({
+    "enter_new_depth": ("depth>=64: return 1", "depth>=63: return 1"),
+    "enter_new_presence": ("if not present: return 2", "if present: return 2"),
+    "enter_new_iteration": ("remaining==0: return 3", "remaining<=1: return 3"),
+    "enter_new_priority": ("depth>=64: return 1", "depth>=64 and present: return 1"),
+    "enter_new_nested": ("as_u64(depth+1)<<32", "as_u64(depth)<<32"),
+    "enter_new_charge": ("|as_u64(remaining-1)", "|as_u64(remaining)"),
+})
