@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-route/src/lib.rs,864,src,complete,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,22 crate and 25 evaluator tests. K binds original redirect names and resolves current rows
+engine/core-route/src/lib.rs,864,src,partial,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,Audit A-D invalid tables and mutation gaps
 engine/core-route/tests/queries.rs,424,test,replayed,3,declarations.lsrk routes.lsrk values.lsrk,14 unmodified Rust tests
 engine/core-route/tests/support/mod.rs,107,test,replayed,3,declarations.lsrk,reference and variants exercised by all suites
 engine/core-route/tests/url_tables.rs,505,test,replayed,3,declarations.lsrk routes.lsrk values.lsrk selection.lsrk,6 unmodified Rust tests
