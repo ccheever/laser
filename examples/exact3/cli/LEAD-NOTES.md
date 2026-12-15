@@ -1,6 +1,6 @@
 # CLI coordination
 
-The manual implementation is available. The lead has taken parse.
+The manual implementation is available. The lead has taken parse and catalog.
 The table test file still requires cross-group integration. Use the
 group and path assignments in GROUPS.tsv unchanged.
 
@@ -28,3 +28,9 @@ sources, checks or requests for type changes had landed. Manual and
 parse link in the same archive. A failed lookup of abi/manual.rs after
 the combined build belonged to the lead and was corrected. The runtime
 adapter now installs abi/joined.rs. No group action is needed.
+
+
+The lead claimed catalog at 08:02 Pacific after fetching the integration
+branch and finding no catalog directory. Its version and help entry
+points now use the runtime grammar and the parser's diagnostic transfer.
+No shared declaration changed.

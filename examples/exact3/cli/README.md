@@ -52,7 +52,7 @@ scaffolding and receive no port credit.
 ## Implemented sections
 
 The lead ports spec.rs, help.rs and reference.rs in manual/, and
-parse.rs and ops/mod.rs in [parse/](parse/README.md). Rust still
+parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.md) covers ops/version.rs and ops/help.rs. Rust still
 supplies dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
 table.rs suite. It also tests host admission, fixtures and handlers
@@ -96,8 +96,8 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,281 lines
+The root harness, benchmarks and integration drivers have 1,289 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,360 lines in parse/oracle/ plus 335 lines in
-parse/oracle/adapter/. These counts exclude generated bindings and
+parse/oracle/adapter/. Catalog has 319 lines of harness and 64 lines of adapter. These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.
