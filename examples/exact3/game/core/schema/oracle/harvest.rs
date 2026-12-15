@@ -21,6 +21,7 @@ fn policy<const HZ: u32, const ROWS: usize>() {
 }
 
 fn main() {
+    engine_vectors::harvest();
     let d = Sim::describe::<Unconstructible>();
     policy::<0, 0>();
     policy::<0, 64>();
@@ -72,9 +73,9 @@ fn describe<G:Game>() {
 mod fixtures {
     use super::*;
     #[derive(Clone, Copy, Data)]
-    pub struct Gauge(u32);
+    pub struct Gauge(pub u32);
     #[derive(Clone, Copy, Data)]
-    pub struct Extra(u8);
+    pub struct Extra(pub u8);
     #[derive(Clone, Copy)]
     pub struct Cache;
     impl Rebuild for Cache {
@@ -149,3 +150,6 @@ fn admission<const N:u32>() {
     };
     println!("admit {} {} {} {code} {x} {y}",words(&w.words),hex(&w.text),if N==5 {2}else{0});
 }
+
+#[path="engine.rs"]
+mod engine_vectors;

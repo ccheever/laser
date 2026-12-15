@@ -64,7 +64,11 @@ if mode=='bench':
     print(run('./bench',log='bench.csv'))
     sys.exit()
 run(*rust,here/'harvest.rs','-o',work/'oracle',cwd=game)
-vectors = run('./oracle',log='vectors.txt')
+with open('panics.log','w') as err:
+    vectors = subprocess.check_output(['./oracle'],text=True,stderr=err)
+from extract import harvest_values
+vectors += harvest_values(run,rust,work,here,game)
+Path('vectors.txt').write_text(vectors)
 assert vectors == (here/'vectors.txt').read_text(), 'Rust answers changed'
 from replay import generate
 tests = generate(vectors)

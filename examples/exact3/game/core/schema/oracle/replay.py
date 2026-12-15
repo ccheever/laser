@@ -7,6 +7,7 @@ def array(name, values, kind='u64'):
         f'{name}[{i}]={v}' for i,v in enumerate(values) if int(v)]
 
 def fixture(op,v):
+    if op=='rows': return row_test(v)
     if op=='policy':
         return [f'return gc_schema_policy(hz: {v[0]}, rows: {v[1]})=={v[2]}']
     if op=='hz':
@@ -47,7 +48,7 @@ def fixture(op,v):
                 for i,id in enumerate(ids):
                     result.append(f'if rows[table[{8*i+lane}]*4+1]!={id}: return false')
         return result+['return true']
-    raise ValueError(op)
+    return engine_test(op,v)
 
 def generate(vectors):
     tests=[]
@@ -56,3 +57,36 @@ def generate(vectors):
         body='\n\t'.join(fixture(op,v))
         tests.append(f'pub fn test_gc_schema_{op}_{i}() -> bool:\n\t{body}\n')
     return tests
+
+def row_test(v):
+    shape,caps,count,src,store,code,at,why,ty,tag,expected=v
+    sizes=caps.split(',')
+    return array('caps',sizes,'u32')+[
+        f'var nodes: FixedArray[u64, {8*len(sizes)}]=fixed_new()',
+        f'var scratch: FixedArray[u8, {max(1,len(src)//2)}]=fixed_new()',
+        f'let r=gc_registration_read_rows(shape: {literal(shape)}, caps: caps.as_slice(), count: {count}, src: {literal(src)}, store_run: {store}, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())',
+        f'if r.code!={code} or r.at!={at} or r.why!={why} or r.ty!={ty} or r.tag!={tag}: return false',
+        f'return gc_schema_bytes(got: scratch.as_slice(), expected: {literal(expected)}, count: r.written)']
+
+def engine_test(op,v):
+    if op=='write':
+        command,bound,held,target,allowed=v
+        return [f'return gc_engine_write(op: {command}, bound: {bound}, held: {held}, list: {target}, ignore_key: false)=={allowed}']
+    if op=='changed':
+        return [f'return gc_engine_marks_changed(present: {v[0]}, live: {v[1]})=={v[2]}']
+    if op=='digest':
+        return [f'return gc_engine_resource_digest({literal(v[0])})=={v[1]}']
+    if op=='effect':
+        return [f'let e=gc_engine_derived_capability_invalidate({v[0]})',
+                f'return e.status==0 and e.invalidate=={v[1]} and e.bytes=={v[2]}']
+    if op=='lookup':
+        data,text,ids,names=v
+        result=array('rows',data.split(','))+[f'let text={literal(text)}']
+        for i,(id,name) in enumerate(zip(ids.split(','),names.split(','),strict=True)):
+            result.append(f'let at{i}=gc_schema_name(rows: rows.as_slice(), id: {id})')
+            if name=='-':
+                result.append(f'if at{i}!=GC_SCHEMA_NONE: return false')
+            else:
+                result.append(f'if not gc_schema_expect_name(rows: rows.as_slice(), text:, row: at{i}, expected: {literal(name)}): return false')
+        return result+['return true']
+    raise ValueError(op)

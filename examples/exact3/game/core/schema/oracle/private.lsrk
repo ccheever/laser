@@ -20,3 +20,10 @@ pub fn test_gc_schema_retry() -> bool:
 	if make.code!=11 or make.first!=0: return false
 	let ok=gc_schema_new(hz: 1, page_rows: 64, rows: rows.as_slice(), text: b"a", makers: 0, edit table: table.as_mut_slice())
 	return ok.code==0 and ok.lists==1
+
+fn gc_schema_bytes(got, expected: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	if count!=expected.len or got.len<count: return false
+	for i in 0..<count:
+		if got[i]!=expected[i]: return false
+	return true

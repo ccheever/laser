@@ -9,7 +9,7 @@ counts = {}
 for crate in ['exact-game-core','exact-game-drift']:
     path = work/(crate+'.log')
     with path.open('w') as log:
-        proc = subprocess.run(['cargo','test','--offline','--locked','-p',crate],
+        proc = subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p',crate],
             cwd=work/'integrated/game',stdout=log,stderr=subprocess.STDOUT)
     text = path.read_text()
     if proc.returncode:

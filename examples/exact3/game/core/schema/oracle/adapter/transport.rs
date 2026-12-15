@@ -14,7 +14,13 @@ impl WireLists {
     }
 
     pub fn lists(lists: &[&'static List]) -> Self {
-        let mut wire = Self::default();
+        let n:usize=lists.iter().map(|l| 1 + l.columns.len() + l.resources.len()
+            + l.looks.len() + l.cues.len() + l.columns.iter().map(|c|c.reads.len()).sum::<usize>()).sum();
+        let mut wire = Self {
+            words:Vec::with_capacity((n+4)*4),
+            text:Vec::with_capacity(n*32),
+            names:Vec::with_capacity(n+4),
+        };
         for list in lists {
             wire.push(if list.deadlines.is_some() {7} else {0}, list.id.0, list.name);
             for c in list.columns {
