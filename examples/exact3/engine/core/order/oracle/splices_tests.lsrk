@@ -1,0 +1,134 @@
+fn core_order_id(slot: u32) -> CoreSlotId:
+	return CoreSlotId(slot:, generation: as_u32(as_u64(slot)*65537))
+
+fn core_order_initial() -> CoreSceneBase:
+	return CoreSceneBase(acknowledged: 3, frozen: CoreOptionalSequence(present: true, value: 4), head: 5)
+
+fn core_order_parent() -> CoreSlotId:
+	return CoreSlotId(slot: 17, generation: 41)
+
+fn core_order_input(data: Slice[u8], pos, count: u32, edit edits: Arena[CoreSpliceEdit], edit supplied: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		let at=pos+i*20
+		let op=data.read_u32_le(at)
+		let index=data.read_u32_le(at+4)
+		let n=data.read_u32_le(at+8)
+		let start=data.read_u32_le(at+12)
+		let size=data.read_u32_le(at+16)
+		let span=CoreSpan(offset: supplied.len, count: size)
+		for j in 0..<size:
+			if not supplied.push(core_slot_id_bits(core_order_id(start+j))): return false
+		var kind=CoreSpliceKind.Require
+		if op==1: kind=CoreSpliceKind.Replace
+		if op==2: kind=CoreSpliceKind.Move
+		let e=CoreSpliceEdit(kind:, index:, handle: core_order_id(n), remove: n, insert: span, count: n, dest_after_removal: start)
+		if not edits.push(e): return false
+	return true
+
+fn core_order_compare(nodes: Arena[CoreRopeNode], ids: Arena[u64], root: u32, data: Slice[u8], pos, count: u32) -> bool:
+	facets no_gc, fuel
+	if core_rope_size(nodes:, id: root)!=count: return false
+	if core_child_order_get(nodes:, ids:, order: root, index: count).present: return false
+	for i in 0..<count:
+		let h=core_order_id(data.read_u32_le(pos+i*4))
+		if not core_order_require(nodes:, ids:, order: root, index: i, expected: h): return false
+	return true
+
+fn core_order_result(p: CorePendingSplices, nodes: Arena[CoreRopeNode], ids: Arena[u64], base, old: u32, data: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let size=data.read_u32_le(at+8)
+	let before=data.read_u32_le(at+28)
+	if p.base.head!=as_u64(data.read_u32_le(at+4)): return 0
+	if core_pending_splices_encoded_len(p:, nodes:)!=as_u64(data.read_u32_le(at+12)): return 0
+	let keeps=core_pending_splices_keeps(p:, nodes:, ids:, base:)
+	if keeps.same!=(data.read_u32_le(at+16)!=0) or keeps.compared!=as_u64(data.read_u32_le(at+20)): return 0
+	if not core_order_compare(nodes:, ids:, root: p.order, data:, pos: at+32, count: size): return 0
+	if not core_order_compare(nodes:, ids:, root: old, data:, pos: at+32+size*4, count: before): return 0
+	var records: Arena[CoreD2Splice]=arena_new(0)
+	var inserted: Arena[u64]=arena_new(0)
+	if core_pending_splices_records(p:, nodes:, ids:, edit records:, edit inserted:)!=0: return 0
+	let count=data.read_u32_le(at+24)
+	if records.len!=count: return 0
+	var pos=at+32+(size+before)*4
+	for i in 0..<count:
+		let r=records.at(i)
+		if core_slot_id_bits(r.parent)!=core_slot_id_bits(p.parent) or r.index!=data.read_u32_le(pos): return 0
+		if r.remove_count!=data.read_u32_le(pos+4) or r.inserted_slice.count!=data.read_u32_le(pos+8): return 0
+		pos+=12
+		let n=r.inserted_slice.count
+		for j in 0..<n:
+			let want=core_slot_id_bits(core_order_id(data.read_u32_le(pos)))
+			if inserted.at(r.inserted_slice.offset+j)!=want: return 0
+			pos+=4
+	return pos
+
+fn core_order_step(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], edit ids: Arena[u64], data: Slice[u8], pos, base: u32) -> u32:
+	facets no_gc, fuel
+	var anchors: Arena[CoreSpliceAnchor]=arena_new(0)
+	var edits: Arena[CoreSpliceEdit]=arena_new(0)
+	var supplied: Arena[u64]=arena_new(0)
+	let na=data.read_u32_le(pos)
+	let ne=data.read_u32_le(pos+4)
+	let start=pos+8
+	for i in 0..<na:
+		let at=start+i*8
+		if not anchors.push(CoreSpliceAnchor(index: data.read_u32_le(at), handle: core_order_id(data.read_u32_le(at+4)))): return 0
+	if not core_order_input(data:, pos: start+na*8, count: ne, edit edits:, edit supplied:): return 0
+	let at=start+na*8+ne*20
+	let turn=CoreTurnSplices(base: p.base, parent: p.parent, anchors: CoreSpan(offset: 0, count: na), edits: CoreSpan(offset: 0, count: ne), head: p.base.head+1)
+	let before=nodes.len
+	let issued=ids.len
+	let old=p.order
+	let status=core_coalesce_splices(edit pending: p, edit nodes:, edit ids:, turn:, anchors:, edits:, supplied:)
+	if status!=data.read_u32_le(at): return 0
+	if status!=0 and (nodes.len!=before or ids.len!=issued): return 0
+	return core_order_result(p:, nodes:, ids:, base:, old:, data:, at:)
+
+fn core_order_splices(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_order_trace(data:, expected: 108)
+
+fn core_order_moves(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_order_trace(data:, expected: 11)
+
+fn core_order_trace(data: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[CoreRopeNode]=arena_new(0)
+	var ids: Arena[u64]=arena_new(0)
+	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order: 0)
+	let start=core_order_step(edit p:, edit nodes:, edit ids:, data:, pos: 0, base: 0)
+	if start==0 or nodes.len!=2: return false
+	let base=p.order
+	p=core_pending_splices_new(edit nodes:, base: p.base, parent: p.parent, order: base)
+	var pos=start
+	var turns: u32=1
+	while pos<data.len:
+		pos=core_order_step(edit p:, edit nodes:, edit ids:, data:, pos:, base:)
+		if pos==0: return false
+		turns+=1
+	return turns==expected and pos==data.len
+
+pub fn test_core_order_splice_budget() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[CoreRopeNode]=arena_new(1)
+	var ids: Arena[u64]=arena_new(0)
+	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order: 0)
+	var anchors: Arena[CoreSpliceAnchor]=arena_new(0)
+	var edits: Arena[CoreSpliceEdit]=arena_new(0)
+	var supplied: Arena[u64]=arena_new(0)
+	if not supplied.push(1): return false
+	let one=CoreSpan(offset: 0, count: 1)
+	let empty=CoreSpan(offset: 0, count: 0)
+	if not edits.push(CoreSpliceEdit(kind: CoreSpliceKind.Replace, index: 0, handle: p.parent, remove: 0, insert: one, count: 0, dest_after_removal: 0)): return false
+	let turn=CoreTurnSplices(base: p.base, parent: p.parent, anchors: empty, edits: one, head: 6)
+	let code=core_coalesce_splices(edit pending: p, edit nodes:, edit ids:, turn:, anchors:, edits:, supplied:)
+	if code!=CORE_ALLOCATION_REFUSED or ids.len!=0 or nodes.len!=0 or p.base.head!=5: return false
+	var room: Arena[CoreRopeNode]=arena_new(0)
+	let retry=core_coalesce_splices(edit pending: p, edit nodes: room, edit ids:, turn:, anchors:, edits:, supplied:)
+	if retry!=0 or p.base.head!=6 or ids.len!=1: return false
+	var rec: Arena[CoreD2Splice]=arena_new(1)
+	var inserted: Arena[u64]=arena_new(0)
+	let refusal=core_pending_splices_records(p:, nodes: room, ids:, edit records: rec, edit inserted:)
+	return refusal==CORE_ALLOCATION_REFUSED and rec.len==0 and inserted.len==0

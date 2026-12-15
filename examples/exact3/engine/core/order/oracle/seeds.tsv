@@ -5,3 +5,20 @@ base	parent!=other_parent	false
 base	count<=size-index	count<size-index
 base	insert>as_u64	insert>=as_u64
 base	count!=0 and start!=dest	count!=0 or start!=dest
+moves	if x.tail and y.head and x.after==y.first: kept-=1	if false: kept-=1
+moves	x.after<=y.first	true
+moves	if t.kind!=CORE_ROPE_NEW: start+=pos	if false: start+=pos
+moves	if n.head and n.first==0: records-=1	if false: records-=1
+moves	if n.tail and n.after==p.base_len: records-=1	if false: records-=1
+moves	if item==0: item=split.right	if false: item=split.right
+moves	if p.moved==CORE_NO_SLOT: p.moved=p.spans	if true: p.moved=p.spans
+moves	if dest>core_rope_size	if dest>=core_rope_size
+moves	or e.remove!=0 or e.index	or true or e.index
+moves	result.compared+=1	result.compared+=2
+moves	remove: t.offset-old	remove: t.offset
+moves	base.head=turn.head	base.head=0
+moves	if not core_order_require(nodes:, ids:, order: pending.order	if core_order_require(nodes:, ids:, order: pending.order
+moves	while nodes.len>before:	while nodes.len>before+1:
+splice_budget	while ids.len>issued:	while ids.len>issued+1:
+splice_budget	while inserted.len>k:	while inserted.len>k+1:
+splice_budget	if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED	if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_OK

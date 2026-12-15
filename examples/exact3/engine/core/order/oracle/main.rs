@@ -178,7 +178,9 @@ impl Replay {
         }
     }
 }
+mod tree;
 fn main() {
+    tree::collect();
     header();
     let mut r = Replay {
         p: PendingSplices::new(base(), PARENT, ChildOrder::default()),
@@ -224,6 +226,7 @@ fn main() {
             shift(2, 3, 8),
         ],
     );
+    save("moves", r.data.clone());
     let mut seed = 0x9abc7654u32;
     let mut roll = |n| {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
