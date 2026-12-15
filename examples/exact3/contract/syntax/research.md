@@ -1825,3 +1825,67 @@ unlanded groups. Storage loans, tree row IDs and publication
 boundaries do not provide the missing operations. The ledger
 therefore retains four partial source rows and 40 untouched files,
 including all 12 test rows.
+
+## Action control in the joined parser at 26d85b6c88
+
+[observed] The lead cursor already chose the next block item,
+folded branches and committed match rows. Its fresh statement entry
+stopped at the if or match keyword. In 2c4070ab40 cs_p_action
+drives those children through the expression, statement, name,
+pattern, view and tree implementations. The older cs_p_action_line
+continues to return a request to callers with their own drivers.
+A nested collection write still needs an external action context.
+The new entry returns status 201 and tag 11 without publishing any
+state. The mixed Rust file parser still owns typed callbacks. Both
+source rows remain partial.
+
+[observed] The K arena holds the suspended controls. There is one
+slot for each active parent, including an isolated slashdash item.
+An elif chain appends triples in the shared stack. Closing it walks
+those triples backwards and restores the original statement depth.
+A disabled branch discards the child tree and both logs while
+retaining token progress and completed events. A disabled Option arm
+keeps its body list. The Rust closure captures those slots even when
+its side tables are temporarily empty. A disabled pattern arm has
+no entry in the published arm list.
+
+[observed] Compiler 335a4d45 accepted the private arena with nested
+CsParser, CsTree and boolean fields on native64 and wasm32. No arena
+pointer crosses the ABI. The first graph build certified 7,065 of
+11,162 sites on both targets. The 4,097 residual sites keep their
+runtime checks. Relative to the earlier graph the cost is 94 added
+sites, including 43 residual checks. Seven short-loan trials on a
+nested conditional, match and conditional checked all 24 state words
+before retry.
+
+[observed] The focused check replayed 87 branches and 91 matches
+from the cursor capture, including 102 refusals. The checked
+projections include arm order, body lengths, some bindings, source
+spans, disabled event counts, cursor progress and diagnostics. The
+complete row, cell, edge, byte and log prefixes matched between Wasm
+and native on those cases and the earlier 115 statement requests.
+The original parser supplied the projections. The comparison of all
+initialized bytes is between K targets.
+
+[observed] Of 14 new seeded faults, control_else initially passed.
+It changed the count received by cs_p_else_close. The lexer omits
+an indent for an empty source block. Supplying an adjacent indent and
+dedent directly reached the missing refusal and rejected that change.
+The joined positive run then passed 24 tests on all three engines.
+The seed 1 sample of five kmutate faults in cursor/assembly.lsrk,
+from 1,114 candidates, rejected all five with no timeout. The
+sample touched lines 21, 70, 315, 599 and 635. It used the joined
+tests before the extra synthetic empty-block case.
+
+[observed] The initial seeded native replay used the Rust parser
+with the same private probes as the last combined check. Over
+1,000,000 generated inputs (279,293,648 bytes) there were 242,883
+conditional roots, 46,266 Option matches, 44,543 multi-arm matches
+and 666,308 refusals. The largest published tree had 125 rows.
+The generator chooses one to eight levels, intersperses disabled
+siblings and varies incoming depth. It checks final position and
+depth, root kind and span on success and the ID, message and span
+on failure. The Rust projection combines the two match variants.
+This comparison does not reconstruct the complete nested Rust AST
+or test collection writes. It adds no coverage claim for a Rust test
+file. See oracle/nested.rs for the grammar and seed.
