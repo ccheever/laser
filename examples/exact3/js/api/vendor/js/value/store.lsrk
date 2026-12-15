@@ -114,6 +114,27 @@ fn jv_sort(edit t: Arena[JvNode], pool: Arena[u8], id: u32) -> bool:
 		if not ids.push(p): return false
 		let v=t[p]
 		p=v.next
+	// Strict order excludes duplicates. Preserve the raw links even
+	// when reversing the sorted view of a descending record.
+	var increasing=true
+	var decreasing=true
+	for i in 1..<n:
+		let order=jv_key(pool:, a: t[ids[i-1]], b: t[ids[i]])
+		if order>=0: increasing=false
+		if order<=0: decreasing=false
+		if not increasing and not decreasing: break
+	if increasing: return true
+	if decreasing:
+		let head=ids[0]
+		t[head].next=JV_END
+		for i in 1..<n:
+			let current=ids[i]
+			let prev=ids[i-1]
+			t[current].next=prev
+		obj.first=ids[n-1]
+		obj.last=head
+		t[id]=obj
+		return true
 	let half=n/2
 	for i in 0..<half:
 		let ok=jv_sink(t:, pool:, edit ids:, root: half-i-1, n:)
@@ -139,15 +160,13 @@ fn jv_sort(edit t: Arena[JvNode], pool: Arena[u8], id: u32) -> bool:
 	return true
 
 fn jv_uint(edit buf: Arena[u8], x: u64) -> bool:
-	var scale: u64=1
-	for i in 0..<19:
-		if scale>x/10: break
-		scale=scale*10
-	for i in 0..<20:
-		if not buf.push(as_u8(48+((x/scale)%10))): return false
-		if scale==1: return true
-		scale=scale/10
-	return false
+	var text: FixedArray[u8, 20]=fixed_new()
+	let size=base_digits(bits: x, is_signed: false, edit dst: text.as_mut_slice())
+	if size<0: return false
+	let n=as_u32(size)
+	for i in 0..<n:
+		if not buf.push(text[i]): return false
+	return true
 
 fn jv_flush(buf: Arena[u8], edit dst: Slice[u8]) -> u32:
 	if buf.len>dst.len: return JV_END

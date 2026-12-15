@@ -2,6 +2,7 @@ vendor/base/text.lsrk
 execution_mode.lsrk
 vendor/plan/types.lsrk
 vendor/plan/reader.lsrk
+vendor/base/fields.lsrk
 vendor/base/number.lsrk
 types.lsrk
 decode.lsrk
