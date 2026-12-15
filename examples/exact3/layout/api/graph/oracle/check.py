@@ -64,12 +64,12 @@ e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-l
     "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
     "./trace, ./cases and ./extra compared to committed text vectors",
     "laser test replay.lsrk --json",
-    "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576",
     f"node oracle/wasm.mjs test.wasm {len(names)}",
     "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
     "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"],
     vectors=len(data.splitlines())+sum(counts.values()),groups=counts,test=result)
-build(test,"wasm32",["-o",OUT/"test.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"])
+build(test,"wasm32",["-o",OUT/"test.wasm","--wasm-ld-arg","-zstack-size=1048576"])
 run("node",HERE/"oracle/wasm.mjs",OUT/"test.wasm",str(len(names)))
 e["rung2"]["wasm_batches"]=len(names)
 from mutations import mutate

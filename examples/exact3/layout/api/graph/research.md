@@ -159,3 +159,18 @@ value cases, fourteen child and column rows and six tree observations.
 The separate stock and graph-only event streams agree on 58,376 entries
 in ten tests. Neither that count nor the extra fixture runs increase
 the number of unique Rust tests.
+
+## Compiler 2f0700f0
+
+The compiler changed during a repeat of the 378c10b8 gate. That repeat
+was stopped after the replay because its build and later phases would
+have used different compilers. It is excluded from evidence. The first
+complete 378c10b8 gate is in 275dc38fc. The cache-only launcher repeat
+completed with 40 refusals and no timeouts. Its trials span the compiler
+transition. The archived seven kmutate runs predate that transition.
+
+After merging 9a723f226 the graph check passes the Wasm replay stack
+as one `-zstack-size=1048576` argument. The new compiler accepts records
+across modules. The group still follows PLAN.md for the common join
+with nested records and peer ABI helpers. There are no graph arithmetic
+expressions using f32 constants to rebaseline.

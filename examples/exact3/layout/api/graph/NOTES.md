@@ -56,3 +56,7 @@ The graph check joins peer ABI helpers only under oracle. The Cargo
 mirror delegates page operations, interning, child chunks and line
 storage to K. The independent graph trace uses stock peers so its
 observation boundary remains identical to the reference.
+
+The calculation call in the reparent case now uses an independent
+LaCalcTable and a seven-word row, then la_tree_import_calc. The runtime
+fixture uses the same API. The expression and assertions were retained.
