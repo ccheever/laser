@@ -1083,3 +1083,7 @@ Published `catalogue_inputs::Node` for the same 1,487-line catalogue_inputs.rs r
 ## Cargo dependency rows
 
 Published `catalogue_inputs::Dependency` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 30 mutations refused. The combined `./check.sh targets` joined 370 files on native and wasm32, with 13918 Lean approvals and 7804 residuals on each. Five joined Wasm calls passed. Boundary tests for both identifiers rejected the four initial survivors. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Cargo dependency kinds
+
+Published `catalogue_inputs::Kind` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 371 files on native and wasm32, with 13920 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. The initial backward-index survivor is rejected by a dev-only range preceded by a non-dev row. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

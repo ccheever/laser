@@ -16,7 +16,7 @@ catalogue_inputs::Target	payload	apple/tool/src/build/catalogue_inputs.rs	1487	p
 catalogue_inputs::Resolve	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Node	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Dependency	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
-catalogue_inputs::Kind	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
+catalogue_inputs::Kind	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::ArchiveInputs	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::FileState	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::Settings	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open

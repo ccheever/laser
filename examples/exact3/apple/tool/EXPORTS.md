@@ -178,3 +178,7 @@ result, including after a successful rename.
 ## Cargo dependency rows
 
 `shared/cargo_dependency.lsrk` exports `AtCargoDependency(name, pkg, dep_kinds)`, `at_cargo_dependency_new`, `at_cargo_dependency_append` and `at_cargo_dependency_find`. Empty kind ranges are legal. Missing pairs return u32 MAX. Lookup is restricted to the given node.
+
+## Cargo dependency kinds
+
+`shared/cargo_kind.lsrk` exports `AtCargoKind(kind, target)`, `at_cargo_kind_new`, `at_cargo_kind_append`, `at_cargo_kind_find` by exact optional pair, `at_cargo_kind_used` and `at_cargo_kinds_used`. Missing kind is eligible. The empty string and absence remain distinct in pair lookup.

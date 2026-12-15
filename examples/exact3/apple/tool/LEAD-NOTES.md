@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_kind.lsrk`. Map `None` to MAX and intern `dev` once per job. Use `at_cargo_kind_new` and `at_cargo_kind_append` for `dep_kinds`, `at_cargo_kind_used` when framing individual edges in `locked_packages` and `at_cargo_kinds_used` when scheduling dependencies for `Inputs::load_from`. Empty and dev-only ranges schedule nothing.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_dependency.lsrk`. In `cargo_metadata` replace `Vec<Dependency>` with `at_cargo_dependency_new` and `at_cargo_dependency_append` against the kind arena length. Borrow a node’s range when collecting edges in `locked_packages`. `at_cargo_dependency_find` checks both name and package ID. Keep all aliases and all kinds in the graph traversal.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_node.lsrk` and `AtCargoRange` from `shared/cargo_metadata.lsrk`. Use `at_cargo_node_new` and `at_cargo_node_append` to back the borrowed graph. For `Inputs::load_from` replace the collected ID-to-deps map with `at_cargo_node_find` on the resolve range and borrow that row’s dependency range. Keep the full sequence for `locked_packages` and deduplicate features by their bytes before hashing.
