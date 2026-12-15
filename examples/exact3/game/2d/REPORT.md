@@ -3,24 +3,25 @@
 Keep shipping Rust. The local branch lane/game-2d contains a mixed
 implementation in examples/exact3/game/2d. All 20 source files and all
 six examples exercise K, with full implementation credit for 11 source
-files and five examples. The original crate and its tests are unchanged.
+files and four examples. The original crate and its tests are unchanged.
 
-## Seven audit checks
+## Independent audit response
 
-1. Rebuilt and reran on Laser 2f0700f0 and rustc 1.100.1. No game/2d entry appeared in SILENT-FINDINGS.md.
-2. Archived the entire repository at 1ba9a2115 with `git archive HEAD | tar -x -C "$archive"`. All 26,763 entries matched afterward. Tested macOS arm64 only. Linux x86-64 remains unverified.
-3. `env -u RUST_TREE ./check.sh build` passed for native and Wasm in that archive.
-4. All 162 individual skips were detected. Per-case checks cover 178 cases in 25 files and both configurations of the separate delivery test.
-5. The inventory matches 69 distinct Rust files and 19,745 newlines. All test files with credit are replayed. The run records its actual tool versions.
-6. Rust vectors exercise competing glyph errors, zero dimensions, overflow before grid errors and both bounds panic messages. Oversized counts are checked before conversion.
-7. All 21 module controls passed. Of 840 seeded edits, 829 were refused immediately. The 11 survivors are accounted for below, with zero timeouts.
+The previous verdict was REFUTED. See [the response](AUDIT-RESPONSE.md)
+for the five findings, the failing vectors committed before changing
+K, and the limits of local simulation. A second audit is pending.
+The projected rectangle, text and HUD bounds now respect the target's
+zero rule. The adapter verifies each test's wrapper counts and probes
+full and partial fallbacks. Cargo runs the actual overlaid example
+sources. The runner records GPU and Bun availability, each named skip
+and every partial GPU case.
 
 ## Coverage
 
 | Rung | Files | Scope |
 |---|---:|---|
 | 4 | 0 | Review remains with the coordinator |
-| 3 | 52 | 16 complete, 10 partial, 26 replayed test files |
+| 3 | 52 | 15 complete, 11 partial, 26 replayed test files |
 | 2 | 0 | No vector-only rows |
 | 1 | 0 | No build-only rows |
 | 0 | 17 | Rust-only tests and fixtures |
@@ -28,8 +29,8 @@ files and five examples. The original crate and its tests are unchanged.
 
 A partial row claims only the operation in coverage.csv. Complete
 sources are atlas, encode, font, kinds, numbers, pixel, refusal,
-report, shader, shapes and sort. The hash examples and the lantern,
-layered and particle page examples have complete local request logic.
+report, shader, shapes and sort. The two hash examples and the
+lantern and layered pages have complete local request logic.
 Their external fixtures, page memory and console remain host services.
 The picture-wait page still constructs a live application on the host.
 The native example harness tests the inputs, byte results and sequence.
@@ -52,6 +53,9 @@ Rust denied eight private fields and a const call across the binding.
 * particles.rs needs generation-safe payload allocation and retains FX
   rings. particle_report.rs needs a scoped Reported traversal and FX
   reads. text.rs retains const constructors and custom set handles.
+* particles_wasm.rs retains the cfg-selected Rust arrival helper and
+  its frame encoding and browser allocation. Its ordinary frame and
+  report entry points execute K on the host.
 * picture_wait_wasm.rs needs the running game, shelf and renderer.
   The two cfg builds both run K's specification and completion sequence.
 * The uncredited tests are ten fixture modules and a Wasm helper,
@@ -63,18 +67,28 @@ Rust denied eight private fields and a const call across the binding.
 
 Run ./check.sh from the crate. The runner takes the compiler, Lean
 checker, cache directories, Rust sources and pins from the environment.
-The full run uses pinned Bun, Node and Python. Cargo runs offline and
+The full local run uses pinned Bun, Node and Python. Cargo runs offline and
 locked. See evidence.json for individual commands, digests and exits.
 
+A clean archive of d7bf414ab built native and Wasm with RUST_TREE
+unset, then ran the full check with automatic Bun discovery. All 37,247
+file modes, content hashes and link targets matched afterward. The
+executed compiler was already 9d7587d8. I then merged the matching
+compiler sources at c34cf7450, refreshed six unused core files and
+rebuilt with RUST_TREE unset. The joined K, generated Rust binding,
+native archive and Wasm library matched the clean run byte for byte.
+The compiler sources match the pin and all 196 provider files match
+the merged tree.
+
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, rustc 1.100.1.
-  Laser 2f0700f0c59dbe568fb89bcc0548a577065dcede. The native build
-  approved 973 of 1,481 CheckIr sites, retaining 508 checks. The 189
-  local functions produce a joined native archive of 123,712 bytes
-  and Wasm library of 102,990 bytes, including provider code.
-* The 2,210 primary vectors and guard tests passed 238/238 on optimized
+  Laser 9d7587d8ff26367b49c573e7b913cfbdd79e2d64. The native build
+  approved 975 of 1,489 CheckIr sites, retaining 514 checks. The 191
+  local functions produce a joined native archive of 124,480 bytes
+  and Wasm library of 96,953 bytes, including provider code.
+* The 2,231 primary vectors and guard tests passed 248/248 on optimized
   native, forced checks with ASan and UBSan, Pilot and release Wasm.
-  A second suite used 181 real encoder inputs. Its 81 tests include
-  69 repeated guard cases. The combined 250 tests ran unoptimized on
+  A second suite used 181 real encoder inputs. Its 87 tests include
+  75 repeated guard cases. The combined 260 tests ran unoptimized on
   Wasm with a 1 MiB stack. Arithmetic NaNs compare by class. Copied
   payload bytes retain their exact bits.
 * Native differential loops checked 1,048,576 text inputs including
@@ -92,24 +106,32 @@ locked. See evidence.json for individual commands, digests and exits.
   individual bypasses. The original suites and extra probes together
   reached 149 distinct bindings. Seven K helpers are called internally,
   four supply Rust constants and two serve the delivery checks.
-* Each of 267 seeded changes had to produce a specific false result in
+* Each of 271 seeded changes had to produce a specific false result in
   Pilot. The 17 nonzero test exits in that part of the run are expected.
-  None of these 267 was credited on a compile error or a trap.
+  None of these 271 was credited on a compile error or a trap.
+* The 140 observed combinations of wrapper and binding are checked
+  per test. Of 244 sort and 48 HUD calls with verified arguments,
+  the negative controls rejected 244 full removals, 136 nonnegative
+  fallbacks and 24 clip fallbacks. A separate experiment removed
+  one rekey and one clip visit from copies of the count table.
+  Both failed with "adapter calls changed" while leaving all
+  binding names in the original trace intact.
 
 ## Mutation audit
 
 The separate kmutate tool ran each local module in its own copy using
 ./check.sh mutant with G2_MODULE set. The driver joins the implementation
 and evaluates the affected test closure with the committed vectors.
-On 2f0700f0 all 21 unchanged module runs passed. The 840 new edits in
-oracle/audit-sweep.tsv produced 829 initial refusals, no timeouts and
-11 survivors. The sweep script exited 1 because of those survivors.
-Eight have whole-edit equivalences. Two lines contain repeated operators
-with an equivalent position and a distinguishable one. The remaining
-edit admitted DEL into the printable range. With the updated HUD vectors
-the three distinguishable positions failed by name in Wasm. See
-oracle/audit-recheck.tsv for positions and mutation-survivors.tsv for
-equivalences. A tool refusal may include a compile failure.
+All 21 unchanged controls passed. The new oracle/post-sweep.tsv
+records 823 immediate refusals and 17 survivors in 840 attempts.
+The sweep exited 1. No case timed out. Seven survivors are whole-edit
+equivalences. See mutation-survivors.tsv for those proofs and the two
+position-specific exclusions. Retrying each distinct remaining position
+gave 13 named Wasm failures and zero survivors in oracle/post-recheck.tsv.
+A tool refusal may include a compile failure. Every retry here reached a
+named test. The separate oracle/independent-recheck.tsv records named
+failures for all 12 mutations in the review, including the revised
+minimum helper. Prior samples and rechecks remain historical data.
 
 The previous samples per file span the 378c10b8 and 2f0700f0 runs.
 Of 840 mutations in oracle/steer-sweep.tsv, 812 were refused initially,
@@ -122,7 +144,8 @@ of input timed out after 45 seconds in that round. The new scan progress
 guard makes the same change fail the empty-input test. The count cap on
 the same line is a separately documented equivalent edit. HUD is partial.
 
-The binding trace is a sample of first calls on the named test thread.
+The membership trace records first calls on the named test thread.
+The separate count table includes repeated calls.
 The AddressInPayload fault injects the low address bits into the input.
 Keep the captured bytes and compare within the run. A fresh capture
 can have a different SHA. The primary vectors have no such dependence.
@@ -138,15 +161,17 @@ included zero. See oracle/paired.csv, oracle/order-first.csv and
 oracle/order-second.csv. The measurement forces a call boundary.
 Production Rust can inline. The archive repeat in oracle/order-audit.csv
 measured −1.26% with a 95% interval of −1.69% to −0.99%.
+The post-fix rerun in oracle/order-post.csv measured −2.49%
+[−2.93%, −1.93%] and the Rust control −0.14% [−0.24%, +0.01%].
 
-The optimized frame comparison used 21 rotating triples per workload,
+The pre-audit optimized frame comparison used 21 rotating triples per workload,
 10,000 frames per process, uninstrumented bindings and equal packet bytes.
 The mixed 16,384-particle path regressed 10.03% with a 95% paired
 interval of +2.90% to +26.57%. Median peak RSS rose from 4,512 to 4,656
 KiB. The empty frame and lantern ticks 50 and 80 remain unresolved.
 See oracle/frames.csv and research.md for control timings, process
-memory and uncertainty on the shared machine. No adoption or independent
-review.
+memory and uncertainty on the shared machine. Rust remains in production.
+The independent audit assessed correctness and ownership.
 
 ## Failed attempts retained
 
@@ -221,7 +246,18 @@ The following are the failure outputs and the corresponding fixes.
 * npm run check passed the budgets, all 22 cap tests, issue checks and
   the LLP reference scan. No push was performed.
 
-The branch comparison with `git diff --check` flags an existing trailing
-blank line in each of the vendored game/core files delivery/reader.lsrk,
-pose/math.lsrk and tree/index_types.lsrk. All three match their upstream
-copies byte for byte. The comparison excluding vendor is clean.
+## Failures during this revision
+
+* The red vectors first gave 240/242 and then 239/242. All three
+  engines agreed on the failures. See AUDIT-RESPONSE.md for test names.
+* The first extended sweep stopped at
+  "AssertionError: ['test_g2_blit_edges']". Two tests shared a name.
+  I renamed the new case and reran the affected controls and samples.
+* The forced missing-device discovery run exited 101 before case
+  selection. The injected adapter fallback also exited 101 by design.
+  The complete missing-device experiment using pinned Bun passed 194
+  ordinary 2D cases, one timing case and 44 tiles cases. Its 108
+  captured inputs replayed successfully. With an older Bun and no
+  compatible installation the registration assertions ran under Node.
+  The portable checks ran locally. Linux and browser execution remain
+  unverified.

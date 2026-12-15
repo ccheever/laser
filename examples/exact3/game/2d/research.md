@@ -433,8 +433,8 @@ These measurements cannot establish full renderer parity.
 
 [observed] The [raw triples](oracle/frames.csv) compare the release
 profile of the original Rust workspace to the same profile using
-the mixed adapter. This uses the same joined K source as the final
-correctness run. The release driver links the compiler-generated
+the mixed adapter. This baseline used the joined K source before the
+independent audit. The release driver links the compiler-generated
 binding without the visit logger. The original Rust implementation
 is also the optimized reference here. A repeat of that binary gives
 a control for time variation. There is no separate hand-tuned Rust
@@ -514,3 +514,18 @@ console printed 0x9afd835fcfb32ef0 and a newline.
 [−0.24%, +0.01%]. The corpus is still 65,536 bytes with an eight-byte
 digest, with no heap work inside the call. This workload suppresses
 Rust inlining. It cannot establish a whole-frame speedup.
+
+## Compiler update 4
+
+[observed] The clean archive and the simulated headless full gate
+both recorded compiler 9d7587d8. The first successful zero-tie build
+and the final archive reported the same 975 of 1,489 Lean approvals
+for the same joined K. Both kept 514 residual checks. The earlier
+published 508 residuals belong to the smaller pre-fix implementation.
+I compared the merged compiler sources with the pin and verified
+that refreshing the six changed core files leaves the joined source,
+ABI, native archive and Wasm unchanged. The provider selector currently
+reads math and FX definitions. The negative arena probe now gives a
+direct restriction on exported storage. Internal Wasm storage is no
+longer a compiler blocker. The renderer identities and Rust const
+boundary remain separate issues.

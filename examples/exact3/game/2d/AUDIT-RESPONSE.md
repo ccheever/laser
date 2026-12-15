@@ -1,8 +1,9 @@
 # Response to the independent game/2d audit
 
 The prior verdict was REFUTED. This is a request for re-audit of the
-experimental port. Shipping Rust remains in place. The checks below use
-Exact3 fa6a2bcc, Laser 2f0700f0 and rustc 1.100.1 on macOS arm64.
+experimental port. Shipping Rust remains in place. The full clean check used
+Exact3 fa6a2bcc, Laser 9d7587d8 and rustc 1.100.1 on macOS arm64.
+The initial failing vectors were collected under 2f0700f0.
 
 ## 1. Mixed zero signs in report, text and HUD
 
@@ -46,7 +47,9 @@ gave 823 initial refusals, 17 survivors and no timeouts. A duplicate
 test name stopped one unchanged control during development. I renamed
 the test and restarted the remaining modules from a frozen copy.
 [The sweep](oracle/post-sweep.tsv) retains the original outcomes,
-including tool refusals that can be compile errors. For ambiguous
+including tool refusals that can be compile errors. I repeated the
+first module (sort) after checking the compiler rollout time. All
+40 edits and outcomes matched on 9d7587d8. For ambiguous
 columns, oracle/retry.py tries every matching position and deduplicates
 identical edits. [Equivalences](mutation-survivors.tsv) are specific
 to a column where needed. The added tests cover a stale spare clip
@@ -125,3 +128,6 @@ mutation copy. I refreshed the other vendored dependencies from the
 merged checkout. All 196 vendor files match the providers. The full command, inventory, skip lists and digests
 are in [evidence](evidence.json). [The report](REPORT.md) records
 the clean archive, test counts, resource costs and remaining limits.
+After merging the update 4 compiler sources I refreshed six unused
+core files. The post-merge build with RUST_TREE unset exactly reproduced
+the joined source, ABI, native archive and Wasm from the clean check.
