@@ -52,7 +52,8 @@ scaffolding and receive no port credit.
 ## Implemented sections
 
 The lead ports spec.rs, help.rs and reference.rs in manual/, and
-parse.rs and ops/mod.rs in [parse/](parse/README.md). Rust still
+parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.md) covers version, help, operation listing both schemas, diagnostic explanation and table generation.
+Rust still
 supplies dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
 table.rs suite. It also tests host admission, fixtures and handlers
@@ -88,16 +89,17 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   checks that the test files still match the pin. Test workspaces
   and full logs are under CARGO_TARGET_DIR/xcli. A failing Rust suite
   makes the command fail even if stock and adapter agree. See
-  [joined.json](joined.json), [manual and integration evidence](evidence.json)
-  and [parser evidence](parse/evidence.json).
+  [joined.json](joined.json), [manual and integration evidence](evidence.json),
+  [parser evidence](parse/evidence.json) and [catalog evidence](catalog/evidence.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,281 lines
+The root harness, benchmarks and integration drivers have 1,328 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
-The parser adds 1,360 lines in parse/oracle/ plus 335 lines in
-parse/oracle/adapter/. These counts exclude generated bindings and
+The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
+parse/oracle/adapter/. Catalog has 1,048 lines of harness
+and 189 lines of adapter. These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

@@ -44,22 +44,11 @@ pub(super) fn field(
     {
         a[19] |= ((props.flag(key as u16) == Some(false)) as u32) << i;
     }
+    p.check()?;
     let mut b = [0; 16];
-    let bad = |name: &str, s: &str| {
-        format!(
-            "{name} `{}` has no UIKit meaning; use a token in scene/tables/scene.json",
-            s.to_ascii_lowercase()
-        )
-    };
-    match ce_native_abi::ce_native_field(&a,&p.pool,&mut b).map_err(|e|format!("{e:?}"))? {
-        0=>(),
-        3=>return Err(bad("capitalization",p.read(a[11]))),
-        4=>return Err(bad("keyboard",p.read(a[12]))),
-        5=>return Err(bad("returnkey",p.read(a[13]))),
-        6=>return Err(format!("autocomplete `{}` has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers",p.read(a[14]))),
-        7=>return Err(bad("content",&p.read(a[14])[b[1] as usize..b[2] as usize])),
-        s=>return Err(format!("field projection refused {s}"))
-    }
+    let status =
+        ce_native_abi::ce_native_field(&a, &p.pool, &mut b).map_err(|e| format!("{e:?}"))?;
+    field_result(status, &p, &a, &b)?;
     if b[0] != 0 {
         let row = FieldHints {
             node: b[0],
@@ -80,6 +69,25 @@ pub(super) fn field(
             ..Default::default()
         };
         insert(sides, row, p.read(b[15]).into());
+    }
+    Ok(())
+}
+
+fn field_result(status: u32, p: &packet::Packet, a: &[u32], b: &[u32]) -> Result<(), String> {
+    let bad = |name: &str, s: &str| {
+        format!(
+            "{name} `{}` has no UIKit meaning; use a token in scene/tables/scene.json",
+            s.to_ascii_lowercase()
+        )
+    };
+    match status {
+        0=>(),
+        3=>return Err(bad("capitalization",p.read(a[11]))),
+        4=>return Err(bad("keyboard",p.read(a[12]))),
+        5=>return Err(bad("returnkey",p.read(a[13]))),
+        6=>return Err(format!("autocomplete `{}` has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers",p.read(a[14]))),
+        7=>return Err(bad("content",&p.read(a[14])[b[1] as usize..b[2] as usize])),
+        s=>return Err(format!("field projection refused {s}"))
     }
     Ok(())
 }

@@ -1094,3 +1094,241 @@ fn draw_flag_combinations() {
         draw::read_draw_reply(s.output()).unwrap();
     }
 }
+
+// Each payload is one call_reply result, so the harvested vector reaches
+// the K result reader through the public decoder. Rust's answer is the
+// expectation; the comments name the K guard the input sits next to.
+fn reply_result(result: &[u8]) -> Result<Answer, DataError> {
+    let mut w = header(2);
+    w.bytes(&[0; 22]); // no read, topics, entropy, writes, sockets or overload
+    w.bytes(result);
+    call_reply(&w.into_vec(), &mut Store::default())
+}
+
+// HTTP request after its tag (and limit): scope, method, url, headers, body.
+fn http(
+    w: &mut Writer,
+    scope: &[u8],
+    method: &[u8],
+    url: &str,
+    header: (&[u8], &[u8]),
+    body: &[u8],
+) {
+    w.u8(1);
+    bytes(w, scope);
+    bytes(w, method);
+    w.string(url);
+    w.u32(1);
+    bytes(w, header.0);
+    bytes(w, header.1);
+    bytes(w, body);
+}
+
+#[test]
+fn result_guard_witnesses() {
+    let bad: &[u8] = &[0xff];
+    let ok_header: (&[u8], &[u8]) = (b"a", b"b");
+    let plain = |scope: &[u8], method: &[u8], header: (&[u8], &[u8]), body: &[u8]| {
+        let mut w = Writer::default();
+        w.u8(1);
+        http(&mut w, scope, method, "https://x", header, body);
+        reply_result(&w.into_vec())
+    };
+    // read.lsrk:112 grant scope, 137 method, 99 header name, 102/141 header
+    // value: text. read.lsrk:142 body: raw bytes.
+    assert!(plain(bad, b"GET", ok_header, b"").is_err());
+    assert!(plain(b"s", bad, ok_header, b"").is_err());
+    assert!(plain(b"s", b"GET", (bad, b"b"), b"").is_err());
+    assert!(plain(b"s", b"GET", (b"a", bad), b"").is_err());
+    assert!(plain(b"s", b"GET", ok_header, bad).is_ok());
+
+    // Streams: limit, request, protocol names.
+    let stream = |tag: u8, url: &str, protocols: &[&[u8]], tail: &[u8]| {
+        let mut w = Writer::default();
+        w.u8(tag);
+        w.u32(64);
+        http(&mut w, b"s", b"GET", url, ok_header, b"");
+        w.u32(u32::try_from(protocols.len()).unwrap());
+        for p in protocols {
+            bytes(&mut w, p);
+        }
+        w.bytes(tail);
+        reply_result(&w.into_vec())
+    };
+    // read.lsrk:149-150 a bad first name of two stops the loop with BadUtf8.
+    assert!(stream(9, "wss://x", &[bad, b"a"], &[]).is_err());
+    // read.lsrk:160 duplicates found at positions 1 and 2, not only 0.
+    assert!(stream(9, "wss://x", &[b"a", b"b", b"b"], &[]).is_err());
+    assert!(stream(9, "wss://x", &[b"a", b"b", b"c"], &[]).is_ok());
+    // read.lsrk:152 a truncated name keeps its own Truncated operands.
+    {
+        let mut w = Writer::default();
+        w.u8(9);
+        w.u32(64);
+        http(&mut w, b"s", b"GET", "wss://x", ok_header, b"");
+        w.u32(1);
+        w.bytes(&[1, 0]);
+        let got = reply_result(&w.into_vec());
+        assert!(got.is_err(), "{got:?}");
+    }
+    // read.lsrk:164-165 long-poll cursor and origin: text.
+    for (cursor, origin) in [(bad, &b"https://x"[..]), (&b"c"[..], bad)] {
+        let mut tail = Writer::default();
+        bytes(&mut tail, cursor);
+        bytes(&mut tail, origin);
+        tail.u8(0);
+        assert!(stream(10, "https://x", &[], &tail.into_vec()).is_err());
+    }
+
+    // read.lsrk:218 an error text, for each error tag.
+    for tag in [2u8, 3, 4] {
+        let mut w = Writer::default();
+        w.u8(tag);
+        bytes(&mut w, bad);
+        assert!(reply_result(&w.into_vec()).is_err());
+    }
+    // read.lsrk:222 a storage payload is raw bytes.
+    let mut w = Writer::default();
+    w.u8(5);
+    bytes(&mut w, bad);
+    w.u8(0);
+    w.string("");
+    assert!(reply_result(&w.into_vec()).is_ok());
+    // read.lsrk:229 a surface path is text; a valid one is accepted.
+    for path in [bad, &b"p"[..]] {
+        let mut w = Writer::default();
+        w.u8(16);
+        w.string("n");
+        bytes(&mut w, path);
+        w.u8(0);
+        w.string("");
+        assert_eq!(reply_result(&w.into_vec()).is_ok(), path == b"p");
+    }
+
+    // read.lsrk:57 a nested list that ends before its parent's last child.
+    let mut w = Writer::default();
+    w.u8(0);
+    Value::list(vec![Value::list(vec![Value::Unit]), Value::Unit]).encode(&mut w);
+    assert!(reply_result(&w.into_vec()).is_ok());
+    // read.lsrk:70,79 value tag 8 is unknown, alone and below 62 to 65 lists.
+    let mut w = Writer::default();
+    w.u8(0);
+    w.u8(8);
+    let _ = reply_result(&w.into_vec());
+    for depth in 62..=65 {
+        let mut w = Writer::default();
+        w.u8(0);
+        for _ in 0..depth {
+            w.u8(6);
+            w.u32(1);
+        }
+        w.u8(8);
+        w.u32(1);
+        w.bytes(&[3; 8]);
+        let _ = reply_result(&w.into_vec());
+    }
+}
+
+#[test]
+fn names_error_before_grants() {
+    // read.lsrk:90 an invalid first name of two refuses the call before the
+    // grants observation; a valid pair reaches the snapshot.
+    let mut s = Session::new(Echo);
+    for first in [&[0xff][..], b"k"] {
+        let mut w = header(3);
+        w.string("s");
+        Value::list(vec![]).encode(&mut w);
+        w.u8(0);
+        w.u32(2);
+        bytes(&mut w, first);
+        w.string("a");
+        w.u32(0);
+        w.u8(0);
+        w.u32(0);
+        let got = s.dispatch(&w.into_vec());
+        assert_eq!(got.is_ok(), first == b"k", "{got:?}");
+    }
+}
+
+#[test]
+fn call_request_target_and_socket_edges() {
+    // encode.lsrk:55 a target index at u32::MAX encodes; one past it is refused.
+    let store = Store::default();
+    let wide = u32::MAX as usize;
+    for target in [
+        Target::Resource(wide),
+        Target::Resource(wide + 1),
+        Target::Mutation(wide + 1),
+        Target::Sent(wide, 5),
+        Target::Sent(wide + 1, 5),
+        Target::Resource(usize::MAX),
+    ] {
+        let _ = call_request(Some(target), &store, "s", &[], None);
+    }
+    // encode.lsrk:73,87 buffered amounts are looked up by resource among
+    // several rows, in any order, and rows for unopened sockets are kept out.
+    for (open, buffered) in [
+        (vec![(1, 10), (2, 20), (4, 40)], vec![(9, 90), (2, 200), (1, 100)]),
+        (vec![], vec![(1, 100), (2, 200), (3, 300)]),
+        (vec![(3, 30)], vec![(1, 100), (2, 200), (3, 300)]),
+    ] {
+        let mut store = Store::default();
+        store.set_socket_open(open);
+        store.set_socket_buffered(buffered);
+        call_request(None, &store, "s", &[], None).unwrap();
+    }
+}
+
+struct Ends(bool);
+impl DataSource for Ends {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+    fn answer_for(
+        &mut self,
+        _: Target,
+        s: &mut Store,
+        _: &str,
+        _: &[Value],
+    ) -> Result<Answer, DataError> {
+        if self.0 {
+            s.stage_socket(2, SocketOp::Text("t".into()));
+        }
+        s.stage_socket(2, SocketOp::End { connection: 4 });
+        Ok(Answer::Now(Value::Unit))
+    }
+}
+
+struct Inactive;
+impl DataSource for Inactive {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+    fn activate(&mut self) -> Result<(), DataError> {
+        Err(DataError::Unavailable("down".into()))
+    }
+}
+
+#[test]
+fn reply_socket_ops_and_activation_errors() {
+    // encode.lsrk:126 an operation other than text, binary or close is
+    // counted out of the valid ops and the reply carries the overload text.
+    for text_first in [false, true] {
+        let mut s = Session::new(Ends(text_first));
+        let mut w = header(3);
+        w.string("s");
+        Value::list(vec![]).encode(&mut w);
+        w.u8(1);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u8(0);
+        w.u32(0);
+        s.dispatch(&w.into_vec()).unwrap();
+        let _ = call_reply(s.output(), &mut Store::default());
+    }
+    // encode.lsrk:246 a failed activation answers with the error, not Unit.
+    let mut s = Session::new(Inactive);
+    s.dispatch(&activate_request()).unwrap();
+    assert!(unit_reply(s.output()).is_err());
+}

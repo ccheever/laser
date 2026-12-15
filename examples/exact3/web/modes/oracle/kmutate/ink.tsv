@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-ink.lsrk	8	1	i<names.len	false	refused	4	while i<names.len:
-ink.lsrk	8	1	<	<=	refused	3	while i<names.len:
-ink.lsrk	11	1	size==name.len and names.eq_at(i,name)	true	refused	4	if size==name.len and names.eq_at(i,name): return index
-ink.lsrk	19	1	!=	==	refused	4	if slices!=0: return 3
-ink.lsrk	27	1	==	!=	refused	3	if (pin==0 and scheme==0) or included==0: return 0
-ink.lsrk	30	1	false	true	refused	3	var varies=false
-ink.lsrk	31	1	!=	==	refused	4	while at!=KH_NO:
-ink.lsrk	33	1	true	false	refused	3	if pin!=0 and colors[at]==3: varies=true
-ink.lsrk	33	1	and	or	refused	3	if pin!=0 and colors[at]==3: varies=true
-ink.lsrk	36	1	==	!=	refused	3	if scheme==0 and not varies: return 0
-ink.lsrk	37	1	false	true	refused	4	var themed=false
-ink.lsrk	40	1	<	<=	refused	0	for i in 0..<count:
-ink.lsrk	43	1	themed	true	refused	3	if themed: flags=flags|8
-ink.lsrk	43	1	themed	false	refused	3	if themed: flags=flags|8
-ink.lsrk	44	1	colors[id]>=2	false	refused	4	if colors[id]>=2:
-ink.lsrk	44	1	>=	>	refused	4	if colors[id]>=2:
-ink.lsrk	44	1	colors[id]>=2	true	refused	3	if colors[id]>=2:
-ink.lsrk	48	1	themed and varies	false	refused	3	if themed and varies:
-ink.lsrk	48	1	and	or	refused	4	if themed and varies:
-ink.lsrk	49	1	==	!=	refused	4	if n==targets.len: return -1
-ink.lsrk	53	1	varies	true	refused	4	if varies: reach[site]=reach[site]|2
-ink.lsrk	59	1	or	and	refused	4	if gr_eq(a:css,b:b"color:inherit;") or gr_eq(a:css,b:b"color:unset;"):
-ink.lsrk	61	1	!=	==	refused	4	if owner!=0 and (bits&4)!=0:
-ink.lsrk	61	1	and	or	refused	4	if owner!=0 and (bits&4)!=0:
-ink.lsrk	62	1	css.len<6 or not css.eq_at(0,b"color:")	true	refused	4	if css.len<6 or not css.eq_at(0,b"color:"): return 4
-ink.lsrk	62	1	css.len<6 or not css.eq_at(0,b"color:")	false	refused	4	if css.len<6 or not css.eq_at(0,b"color:"): return 4
-ink.lsrk	70	1	not	(removed)	refused	4	if not web_modes_valid(ink) or not web_modes_valid(css): return -2
-ink.lsrk	73	1	kind==4	false	refused	4	if kind==4: return -4
-ink.lsrk	74	1	==	!=	refused	4	if kind==0:
-ink.lsrk	77	1	==	!=	refused	4	if kind==1:
-ink.lsrk	94	1	<	<=	refused	4	if slots.len-i<8: return -3
-ink.lsrk	94	1	slots.len-i<8	false	refused	4	if slots.len-i<8: return -3
-ink.lsrk	98	1	>	>=	refused	3	if size>slots.len-i: return -3
-ink.lsrk	129	1	not web_modes_valid(ink) or not web_modes_valid(fallback)	false	refused	4	if not web_modes_valid(ink) or not web_modes_valid(fallback): return -2
-ink.lsrk	129	1	not web_modes_valid(ink) or not web_modes_valid(fallback)	true	refused	4	if not web_modes_valid(ink) or not web_modes_valid(fallback): return -2
-ink.lsrk	129	1	not	(removed)	refused	3	if not web_modes_valid(ink) or not web_modes_valid(fallback): return -2
-ink.lsrk	130	1	!=	==	refused	3	if tuples.len%4!=0: return -3
-ink.lsrk	147	1	count==1	false	refused	4	if count==1: return p
-ink.lsrk	148	1	<	<=	refused	0	for i in 0..<count:
-ink.lsrk	150	1	<	<=	refused	0	for k in 0..<2:
+ink.lsrk	8	1	i<names.len	false	refused	5	while i<names.len:
+ink.lsrk	9	1	<	<=	refused	5	if names.len-i<4: return KH_NO
+ink.lsrk	12	1	size>names.len-i	false	refused	5	if size>names.len-i: return KH_NO
+ink.lsrk	12	1	>	>=	refused	5	if size>names.len-i: return KH_NO
+ink.lsrk	29	1	==	!=	refused	5	if (pin==0 and scheme==0) or included==0: return 0
+ink.lsrk	32	1	false	true	refused	5	var varies=false
+ink.lsrk	33	1	!=	==	refused	5	while at!=KH_NO:
+ink.lsrk	34	1	!=	==	refused	5	if colors[at]!=0:
+ink.lsrk	35	1	true	false	refused	5	if pin!=0 and colors[at]==3: varies=true
+ink.lsrk	38	1	scheme==0 and not varies	true	refused	5	if scheme==0 and not varies: return 0
+ink.lsrk	38	1	scheme==0 and not varies	false	refused	5	if scheme==0 and not varies: return 0
+ink.lsrk	39	1	false	true	refused	4	var themed=false
+ink.lsrk	42	1	<	<=	refused	0	for i in 0..<count:
+ink.lsrk	45	1	themed	false	refused	4	if themed: flags=flags|8
+ink.lsrk	46	1	>=	>	refused	4	if colors[id]>=2:
+ink.lsrk	46	1	colors[id]>=2	true	refused	5	if colors[id]>=2:
+ink.lsrk	50	1	and	or	refused	5	if themed and varies:
+ink.lsrk	50	1	themed and varies	true	refused	5	if themed and varies:
+ink.lsrk	51	1	n==targets.len	true	refused	5	if n==targets.len: return -1
+ink.lsrk	54	1	themed	true	refused	4	if themed: reach[site]=reach[site]|1
+ink.lsrk	61	1	or	and	refused	5	if gr_eq(a:css,b:b"color:inherit;") or gr_eq(a:css,b:b"color:unset;"):
+ink.lsrk	61	1	gr_eq(a:css,b:b"color:inherit;") or gr_eq(a:css,b:b"color:unset;")	true	refused	4	if gr_eq(a:css,b:b"color:inherit;") or gr_eq(a:css,b:b"color:unset;"):
+ink.lsrk	63	1	owner!=0 and (bits&4)!=0	true	refused	4	if owner!=0 and (bits&4)!=0:
+ink.lsrk	63	1	and	or	refused	4	if owner!=0 and (bits&4)!=0:
+ink.lsrk	63	1	!=	==	refused	5	if owner!=0 and (bits&4)!=0:
+ink.lsrk	66	1	==	!=	refused	5	if owner==0 and (bits&8)!=0: return 3
+ink.lsrk	72	1	not	(removed)	refused	5	if not web_modes_valid(ink) or not web_modes_valid(css): return -2
+ink.lsrk	79	1	==	!=	refused	5	if kind==1:
+ink.lsrk	84	1	==	!=	refused	5	if kind==2:
+ink.lsrk	96	1	<	<=	refused	5	if slots.len-i<8: return -3
+ink.lsrk	107	1	owner!=0	false	refused	5	if owner!=0:
+ink.lsrk	107	1	owner!=0	true	refused	5	if owner!=0:
+ink.lsrk	131	1	not	(removed)	refused	5	if not web_modes_valid(ink) or not web_modes_valid(fallback): return -2
+ink.lsrk	131	1	not web_modes_valid(ink) or not web_modes_valid(fallback)	true	refused	5	if not web_modes_valid(ink) or not web_modes_valid(fallback): return -2
+ink.lsrk	135	1	==	!=	refused	4	if count==1:
+ink.lsrk	140	1	k!=0	false	refused	5	if k!=0: web_modes_put(edit dst:, edit p:, s:b"@layer exact-host{")
+ink.lsrk	140	1	!=	==	refused	5	if k!=0: web_modes_put(edit dst:, edit p:, s:b"@layer exact-host{")
+ink.lsrk	149	1	count==1	true	refused	4	if count==1: return p
+ink.lsrk	149	1	count==1	false	refused	5	if count==1: return p
+ink.lsrk	150	1	<	<=	refused	0	for i in 0..<count:

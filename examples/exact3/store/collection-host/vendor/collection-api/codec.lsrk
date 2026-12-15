@@ -1,0 +1,127 @@
+// Typed transport discriminants are independent of external packet tags.
+fn ca_read_typed(edit h: Slice[u64], s: Slice[u8], edit r: CaReader, kind: u32) -> u64:
+	if kind==1: return ca_read_value(edit h:, s:, edit r:)
+	if kind==2: return ca_read_position(edit h:, s:, edit r:)
+	if kind==3: return ca_read_cut(edit h:, s:, edit r:)
+	if kind==4: return ca_read_span(edit h:, s:, edit r:)
+	if kind==5: return ca_read_ticket(edit h:, s:, edit r:)
+	if kind==6: return ca_read_row(edit h:, s:, edit r:)
+	if kind==7: return ca_read_page(edit h:, s:, edit r:)
+	if kind==8: return ca_read_mark(edit h:, s:, edit r:)
+	if kind==9: return ca_read_standalone_delta_edit(edit h:, s:, edit r:)
+	if kind==10: return ca_read_delta(edit h:, s:, edit r:)
+	if kind==11: return ca_read_advance(edit h:, s:, edit r:)
+	if kind==12: return ca_read_state(edit h:, s:, edit r:)
+	if kind==13: return ca_read_batch(edit h:, s:, edit r:)
+	if kind==14: return ca_read_identity(edit h:, s:, edit r:)
+	if kind==15: return ca_read_located(edit h:, s:, edit r:)
+	if kind==16: return ca_read_anchor(edit h:, s:, edit r:)
+	if kind==17: return ca_read_demand(edit h:, s:, edit r:)
+	if kind==18: return ca_read_counts(edit h:, s:, edit r:)
+	if kind==19: return ca_read_ack(edit h:, s:, edit r:)
+	if kind==20: return ca_read_size(edit h:, s:, edit r:)
+	if kind==21: return ca_read_demand_size(edit h:, s:, edit r:)
+	if kind==22: return ca_read_refusal(edit h:, s:, edit r:)
+	if kind==23: return ca_read_apply_reply(edit h:, s:, edit r:)
+	if kind==24: return ca_read_resume(edit h:, s:, edit r:)
+	if kind==25: return ca_read_edge(edit h:, s:, edit r:)
+	if kind==26: return ca_read_presented(edit h:, s:, edit r:)
+	if kind==27: return ca_read_insert(edit h:, s:, edit r:)
+	if kind==28: return ca_read_delete(edit h:, s:, edit r:)
+	if kind==29: return ca_read_move(edit h:, s:, edit r:)
+	if kind==30: return ca_read_update(edit h:, s:, edit r:)
+	if kind==31: return ca_read_edit(edit h:, s:, edit r:)
+	if kind==32: return ca_read_changes(edit h:, s:, edit r:)
+	if kind==33: return ca_read_receipt(edit h:, s:, edit r:)
+	if kind==34: return ca_get_tag(edit h:, s:, edit r:, last: 1)
+	if kind==35: return ca_get_tag(edit h:, s:, edit r:, last: 1)
+	if kind==36: return ca_get_tag(edit h:, s:, edit r:, last: 4)
+	if kind==37: return ca_get_int(edit h:, s:, edit r:, width: 1)
+	if kind==38: return ca_get_int(edit h:, s:, edit r:, width: 4)
+	if kind==39: return ca_get_int(edit h:, s:, edit r:, width: 8)
+	if kind==40: return ca_get_number(edit h:, s:, edit r:)
+	if kind==41: return ca_get_tag(edit h:, s:, edit r:, last: 1)
+	if kind==42: return ca_get_blob(edit h:, s:, edit r:, text: true)
+	if kind==43: return as_u64(ca_decode_apart(edit h:, s:, edit r:))
+	return as_u64(ca_fail(edit h:, code: CA_TAG))
+
+fn ca_write_typed(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, kind: u32, v: u64) -> bool:
+	if kind==1: return ca_write_value(h:, edit dst:, edit w:, v:)
+	if kind==2: return ca_write_position(h:, edit dst:, edit w:, v:)
+	if kind==3: return ca_write_cut(h:, edit dst:, edit w:, v:)
+	if kind==4: return ca_write_span(h:, edit dst:, edit w:, v:)
+	if kind==5: return ca_write_ticket(h:, edit dst:, edit w:, v:)
+	if kind==6: return ca_write_row(h:, edit dst:, edit w:, v:)
+	if kind==7: return ca_write_page(h:, edit dst:, edit w:, v:)
+	if kind==8: return ca_write_mark(h:, edit dst:, edit w:, v:)
+	if kind==9: return ca_write_delta_edit(h:, edit dst:, edit w:, v:, framed: false)
+	if kind==10: return ca_write_delta(h:, edit dst:, edit w:, v:)
+	if kind==11: return ca_write_advance(h:, edit dst:, edit w:, v:)
+	if kind==12: return ca_write_state(h:, edit dst:, edit w:, v:)
+	if kind==13: return ca_write_batch(h:, edit dst:, edit w:, v:)
+	if kind==14: return ca_write_identity(h:, edit dst:, edit w:, v:)
+	if kind==15: return ca_write_located(h:, edit dst:, edit w:, v:)
+	if kind==16: return ca_write_anchor(h:, edit dst:, edit w:, v:)
+	if kind==17: return ca_write_demand(h:, edit dst:, edit w:, v:)
+	if kind==18: return ca_write_counts(h:, edit dst:, edit w:, v:)
+	if kind==19: return ca_write_ack(h:, edit dst:, edit w:, v:)
+	if kind==20: return ca_write_size(h:, edit dst:, edit w:, v:)
+	if kind==21: return ca_write_demand_size(h:, edit dst:, edit w:, v:)
+	if kind==22: return ca_write_refusal(h:, edit dst:, edit w:, v:)
+	if kind==23: return ca_write_apply_reply(h:, edit dst:, edit w:, v:)
+	if kind==24: return ca_write_resume(h:, edit dst:, edit w:, v:)
+	if kind==25: return ca_write_edge(h:, edit dst:, edit w:, v:)
+	if kind==26: return ca_write_presented(h:, edit dst:, edit w:, v:)
+	if kind==27: return ca_write_insert(h:, edit dst:, edit w:, v:)
+	if kind==28: return ca_write_delete(h:, edit dst:, edit w:, v:)
+	if kind==29: return ca_write_move(h:, edit dst:, edit w:, v:)
+	if kind==30: return ca_write_update(h:, edit dst:, edit w:, v:)
+	if kind==31: return ca_write_edit(h:, edit dst:, edit w:, v:)
+	if kind==32: return ca_write_changes(h:, edit dst:, edit w:, v:)
+	if kind==33: return ca_write_receipt(h:, edit dst:, edit w:, v:)
+	if kind==34: return ca_write_int(edit dst:, edit w:, v:, width: 1)
+	if kind==35: return ca_write_int(edit dst:, edit w:, v:, width: 1)
+	if kind==36: return ca_write_int(edit dst:, edit w:, v:, width: 1)
+	if kind==37 or kind==41: return ca_write_int(edit dst:, edit w:, v:, width: 1)
+	if kind==38: return ca_write_int(edit dst:, edit w:, v:, width: 4)
+	if kind==39: return ca_write_int(edit dst:, edit w:, v:, width: 8)
+	if kind==40: return ca_write_number(edit dst:, edit w:, v:)
+	if kind==42: return ca_write_blob(h:, edit dst:, edit w:, v:)
+	if kind==43:
+		let p=as_u32(v)
+		return ca_encode_apart(h:, row: as_u32(h[p]), sums: as_u32(h[p+1]), edit dst:, edit w:)
+	w.error=CA_TAG
+	return false
+
+@export_abi
+fn ca_wire_read(kind: u32, s: Slice[u8], edit h: Slice[u64]) -> u64:
+	if not ca_init(edit h:): return 0
+	var r=CaReader(pos: 0, end: s.len)
+	var reader=kind
+	if kind>=100:
+		reader-=100
+		h[6]=4294967295
+	let v=ca_read_typed(edit h:, s:, edit r:, kind: reader)
+	h[2]=as_u64(r.pos)
+	return v
+
+@export_abi
+fn ca_wire_write(kind: u32, h: Slice[u64], v: u64, edit dst: Slice[u8]) -> u64:
+	var w=CaWriter(pos: 0, error: 0)
+	let ok=ca_write_typed(h:, edit dst:, edit w:, kind:, v:)
+	return (as_u64(w.pos)<<32)|as_u64(w.error)
+
+@export_abi
+fn ca_remedy_text(tag: u32, edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u64, 32]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return 0
+	let p=ca_remedy(edit h:, tag:)
+	if p==0 or h[p]>as_u64(dst.len): return 0
+	let n=as_u32(h[p])
+	for i in 0..<n: dst[i]=ca_byte(h:, p:, i:)
+	return n
+
+@export_abi
+fn ca_store_code(code: u32) -> u32:
+	return ca_store_refusal(code:)

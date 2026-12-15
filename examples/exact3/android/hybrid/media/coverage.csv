@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/video.rs,165,src,untouched,0,,Pending group check.
+android/hybrid/src/vectors.rs,308,src,untouched,0,,Pending group check.
+android/hybrid/src/symbols.rs,95,src,untouched,0,,Pending group check.
+android/hybrid/src/transforms.rs,201,src,untouched,0,,Pending group check.
+android/hybrid/tests/image_placeholder.rs,74,test,untouched,0,,Pending group check.
+android/hybrid/tests/video.rs,611,test,untouched,0,,Pending group check.
+android/hybrid/tests/vectors.rs,205,test,untouched,0,,Pending group check.
+android/hybrid/tests/symbols.rs,310,test,untouched,0,,Pending group check.
+android/hybrid/tests/transforms_href.rs,585,test,untouched,0,,Pending group check.

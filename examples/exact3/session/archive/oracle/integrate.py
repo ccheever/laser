@@ -65,6 +65,14 @@ def summarize(out, code, work):
 
 def suite(run,ws,work,report,stock):
     phase="stock" if stock else "integrated"
+    if not stock:
+        # Exercise block boundaries independently of the typed projection.
+        os.environ["PORT_BINDINGS"]=str(work/"abi/port.rs")
+        run("rustc","--edition","2021","-O","oracle/pool.rs","-L",work/"abi","-lstatic=port","-o",work/"pool-probe")
+        out=run(work/"pool-probe")
+        stats={k:int(v) for k,v in re.findall(r"(\w+)=(\d+)",out)}
+        assert stats["inserts"]==stats["spills"]+stats["replacements"]+stats["live"]>=1000000
+        report["pool_stress"]=stats
     os.environ.update(CARGO_NET_OFFLINE="true",RUST_TEST_THREADS="2",EXACT_SESSION_TEST_PREBUILT="1",
                       TMPDIR=str(work.parent.parent))
     run("cargo","build","--offline","--locked","--bins","-p","exact-cli",cwd=ws)

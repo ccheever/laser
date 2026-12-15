@@ -129,7 +129,7 @@ const MOTION_ANIM_PLAY: Slice[u8]=b"\x07running\x06paused"
 const MOTION_ANIM_RESERVED: Slice[u8]=b"\x07initial\x07inherit\x05unset\x06revert\x0crevert-layer\x07default"
 fn motion_animation_parse_is_easing(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if not num_utf8(s): return false
+	if not web_styles_num_utf8(s): return false
 	return motion_word_is_easing(s) or (s.len>=7 and motion_equal_ascii(a: s.take(7), b: b"spring("))
 fn motion_anim_count(s: Slice[u8]) -> MotionNumber:
 	if motion_equal_ascii(a: s, b: b"infinite"): return motion_result(f64_from_bits(0x7ff0000000000000))
@@ -172,7 +172,7 @@ fn motion_slots_fill(state,role: u32) -> u32:
 fn motion_slots_take(state: u32, word: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let bits=state&16383
-	if not num_utf8(word): return bits
+	if not web_styles_num_utf8(word): return bits
 	let slots=motion_slots_unpack(bits)
 	if motion_word_time(word).present: return motion_slots_fill(state: bits, role: 0)
 	if motion_word_time_like(word): return bits
@@ -285,7 +285,7 @@ fn motion_animations_parse(s: Slice[u8], linked: bool, edit rows: Slice[f64], ed
 	for i in 0..<9:
 		meta[i]=0
 	if not linked: return 20
-	if not num_utf8(s): return MOTION_NONE
+	if not web_styles_num_utf8(s): return MOTION_NONE
 	let span=motion_parse_trim(s)
 	let text=s.tail(span.first).take(span.count)
 	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 0
@@ -351,17 +351,17 @@ fn motion_equal_ascii(a, b: Slice[u8]) -> bool:
 		if motion_fold(a[i])!=motion_fold(b[i]): return false
 	return true
 fn motion_word_is_number(word: Slice[u8]) -> bool:
-	return num_is_css_number(word)
+	return web_styles_num_is_css_number(word)
 fn motion_no_number() -> MotionNumber:
 	return MotionNumber(value: 0.0, present: false)
 fn motion_word_number(word: Slice[u8]) -> MotionNumber:
 	// CSS accepts overflowing syntax. The enclosing grammar decides whether
 	// infinity is a valid value and which diagnostic names the original word.
 	if not motion_word_is_number(word): return motion_no_number()
-	let d=num_parse_f64(word)
+	let d=web_styles_num_parse_f64(word)
 	return MotionNumber(value: f64_from_bits(d.bits), present: d.status==0)
 fn motion_word_strip_unit(word, suffix: Slice[u8]) -> i64:
-	if suffix.len>word.len or not num_utf8(word) or not num_utf8(suffix): return -1
+	if suffix.len>word.len or not web_styles_num_utf8(word) or not web_styles_num_utf8(suffix): return -1
 	let at=word.len-suffix.len
 	let tail=word.tail(at)
 	if motion_equal_ascii(a: tail, b: suffix): return as_i64(at)
@@ -399,7 +399,7 @@ fn motion_word_lookup(word, table: Slice[u8]) -> u32:
 	return MOTION_NONE
 fn motion_word_easing_call(word: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if not num_utf8(word): return MOTION_NONE
+	if not web_styles_num_utf8(word): return MOTION_NONE
 	for i in 0..<word.len:
 		if word[i]==40:
 			return motion_word_lookup(word: word.take(i), table: MOTION_PARSE_EASING_FUNCTIONS)
@@ -525,7 +525,7 @@ fn motion_parse_fill(n: u32, edit dst: Slice[f64]) -> unit:
 			anchor=i
 fn motion_parse_easing(s: Slice[u8], edit dst: Slice[f64]) -> u32:
 	facets no_gc, fuel
-	if not num_utf8(s): return MOTION_NONE
+	if not web_styles_num_utf8(s): return MOTION_NONE
 	if dst.len<11: return MOTION_PARSE_SHORT
 	for i in 3..<11:
 		dst[i]=0.0
@@ -652,11 +652,11 @@ record MotionSpringConfig:
 	stiffness: f64
 	damping: f64
 	mass: f64
-fn num_format_width(single: bool) -> NumWidth:
+fn web_styles_num_format_width(single: bool) -> WebStylesNumWidth:
 	if single:
-		return NumWidth(p: 23, min_e: -149, max_e: 104, min_k: -46, max_k: 39, sign: 0x80000000, inf: 0x7f800000, nan: 0x7fc00000, limit: 16777216, power: 10)
-	return NumWidth(p: 52, min_e: -1074, max_e: 971, min_k: -324, max_k: 309, sign: 0x8000000000000000, inf: 0x7ff0000000000000, nan: 0x7ff8000000000000, limit: 9007199254740992, power: 22)
-fn num_multiply(edit a: FixedArray[u32, 120], used: u32, factor, digit: u32) -> u32:
+		return WebStylesNumWidth(p: 23, min_e: -149, max_e: 104, min_k: -46, max_k: 39, sign: 0x80000000, inf: 0x7f800000, nan: 0x7fc00000, limit: 16777216, power: 10)
+	return WebStylesNumWidth(p: 52, min_e: -1074, max_e: 971, min_k: -324, max_k: 309, sign: 0x8000000000000000, inf: 0x7ff0000000000000, nan: 0x7ff8000000000000, limit: 9007199254740992, power: 22)
+fn web_styles_num_multiply(edit a: FixedArray[u32, 120], used: u32, factor, digit: u32) -> u32:
 	var carry=as_u64(digit)
 	for i in 0..<used:
 		let v=as_u64(a[i])*as_u64(factor)+carry
@@ -665,18 +665,18 @@ fn num_multiply(edit a: FixedArray[u32, 120], used: u32, factor, digit: u32) -> 
 	if carry==0: return used
 	a[used]=as_u32(carry)
 	return used+1
-fn num_scale10(edit a: FixedArray[u32, 120], used, exponent: u32) -> u32:
+fn web_styles_num_scale10(edit a: FixedArray[u32, 120], used, exponent: u32) -> u32:
 	var size=used
 	let groups=exponent/9
 	for i in 0..<groups:
-		size=num_multiply(edit a:, used: size, factor: 1000000000, digit: 0)
+		size=web_styles_num_multiply(edit a:, used: size, factor: 1000000000, digit: 0)
 	var power: u32=1
 	let rem=exponent%9
 	for i in 0..<rem:
 		power=power*10
 	if power==1: return size
-	return num_multiply(edit a:, used: size, factor: power, digit: 0)
-fn num_shift(edit a: FixedArray[u32, 120], used, bits: u32) -> u32:
+	return web_styles_num_multiply(edit a:, used: size, factor: power, digit: 0)
+fn web_styles_num_shift(edit a: FixedArray[u32, 120], used, bits: u32) -> u32:
 	let words=bits>>5
 	let part=bits&31
 	var size=used+words
@@ -694,7 +694,7 @@ fn num_shift(edit a: FixedArray[u32, 120], used, bits: u32) -> u32:
 	for j in 0..<words:
 		a[j]=0
 	return size
-fn num_compare(a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> i32:
+fn web_styles_num_compare(a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> i32:
 	if n<m: return -1
 	if n>m: return 1
 	for j in 0..<n:
@@ -703,7 +703,7 @@ fn num_compare(a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32)
 			if a[i]<b[i]: return -1
 			return 1
 	return 0
-fn num_subtract(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> u32:
+fn web_styles_num_subtract(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> u32:
 	var borrow: u64=0
 	for i in 0..<n:
 		var v=as_u64(a[i])-%borrow
@@ -714,7 +714,7 @@ fn num_subtract(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m
 		let i=n-1-j
 		if a[i]!=0: return i+1
 	return 1
-fn num_halve(edit a: FixedArray[u32, 120], used: u32) -> u32:
+fn web_styles_num_halve(edit a: FixedArray[u32, 120], used: u32) -> u32:
 	var carry: u32=0
 	for j in 0..<used:
 		let i=used-1-j
@@ -723,34 +723,34 @@ fn num_halve(edit a: FixedArray[u32, 120], used: u32) -> u32:
 		carry=v<<31
 	if used>1 and a[used-1]==0: return used-1
 	return used
-fn num_exact(edit a: FixedArray[u32, 120], used: u32, scale: i64, tail: bool, f: NumWidth) -> u64:
+fn web_styles_num_exact(edit a: FixedArray[u32, 120], used: u32, scale: i64, tail: bool, f: WebStylesNumWidth) -> u64:
 	var b: FixedArray[u32, 120]=fixed_new()
 	b[0]=1
 	var n=used
 	var m: u32=1
 	if scale>=0:
-		n=num_scale10(edit a:, used: n, exponent: as_u32(scale))
+		n=web_styles_num_scale10(edit a:, used: n, exponent: as_u32(scale))
 	else:
-		m=num_scale10(edit a: b, used: m, exponent: as_u32(0-scale))
+		m=web_styles_num_scale10(edit a: b, used: m, exponent: as_u32(0-scale))
 	let nb=n*32-clz32(a[n-1])
 	let mb=m*32-clz32(b[m-1])
 	let width=f.p+1
 	var e=as_i64(nb)-as_i64(mb)-as_i64(width)
 	if e<f.min_e: e=f.min_e
 	if e<0:
-		n=num_shift(edit a:, used: n, bits: as_u32(0-e))
+		n=web_styles_num_shift(edit a:, used: n, bits: as_u32(0-e))
 	else:
-		m=num_shift(edit a: b, used: m, bits: as_u32(e))
-	m=num_shift(edit a: b, used: m, bits: width)
+		m=web_styles_num_shift(edit a: b, used: m, bits: as_u32(e))
+	m=web_styles_num_shift(edit a: b, used: m, bits: width)
 	var q: u64=0
 	let count=width+1
 	for i in 0..<count:
 		q=q<<1
-		if num_compare(a:, n:, b:, m:)>=0:
-			n=num_subtract(edit a:, n:, b:, m:)
+		if web_styles_num_compare(a:, n:, b:, m:)>=0:
+			n=web_styles_num_subtract(edit a:, n:, b:, m:)
 			q=q|1
 		if i<width:
-			m=num_halve(edit a: b, used: m)
+			m=web_styles_num_halve(edit a: b, used: m)
 	// Keep the low bit of a two-bit-wide leading quotient as the
 	// guard. Everything after it, including any decimal tail, is sticky.
 	var up=false
@@ -760,8 +760,8 @@ fn num_exact(edit a: FixedArray[u32, 120], used: u32, scale: i64, tail: bool, f:
 		e=e+1
 	else:
 		if n!=1 or a[0]!=0:
-			n=num_shift(edit a:, used: n, bits: 1)
-		let half=num_compare(a:, n:, b:, m:)
+			n=web_styles_num_shift(edit a:, used: n, bits: 1)
+		let half=web_styles_num_compare(a:, n:, b:, m:)
 		up=half>0 or (half==0 and (tail or (q&1)!=0))
 	if up:
 		q=q+1
@@ -770,7 +770,7 @@ fn num_exact(edit a: FixedArray[u32, 120], used: u32, scale: i64, tail: bool, f:
 			e=e+1
 	if e>f.max_e: return f.inf
 	return (as_u64(e-f.min_e)<<f.p)+q
-fn num_decimal_slow(s: Slice[u8], start, end: u32, k: i64, f: NumWidth) -> u64:
+fn web_styles_num_decimal_slow(s: Slice[u8], start, end: u32, k: i64, f: WebStylesNumWidth) -> u64:
 	var a: FixedArray[u32, 120]=fixed_new()
 	var used: u32=1
 	var size: u32=0
@@ -780,18 +780,18 @@ fn num_decimal_slow(s: Slice[u8], start, end: u32, k: i64, f: NumWidth) -> u64:
 		let c=as_u32(s[i])
 		if c==46: continue
 		if size==800:
-			if power!=1: used=num_multiply(edit a:, used:, factor: power, digit: chunk)
-			return num_exact(edit a:, used:, scale: k-800, tail: true, f:)
+			if power!=1: used=web_styles_num_multiply(edit a:, used:, factor: power, digit: chunk)
+			return web_styles_num_exact(edit a:, used:, scale: k-800, tail: true, f:)
 		chunk=chunk*10+(c-48)
 		power=power*10
 		size=size+1
 		if power==1000000000:
-			used=num_multiply(edit a:, used:, factor: power, digit: chunk)
+			used=web_styles_num_multiply(edit a:, used:, factor: power, digit: chunk)
 			chunk=0
 			power=1
-	if power!=1: used=num_multiply(edit a:, used:, factor: power, digit: chunk)
-	return num_exact(edit a:, used:, scale: k-as_i64(size), tail: false, f:)
-fn num_inverse(j: u32) -> u64:
+	if power!=1: used=web_styles_num_multiply(edit a:, used:, factor: power, digit: chunk)
+	return web_styles_num_exact(edit a:, used:, scale: k-as_i64(size), tail: false, f:)
+fn web_styles_num_inverse(j: u32) -> u64:
 	if j==1: return 0xcccccccccccccccc
 	if j==2: return 0xa3d70a3d70a3d70a
 	if j==3: return 0x83126e978d4fdf3b
@@ -821,7 +821,7 @@ fn num_inverse(j: u32) -> u64:
 	if j==27: return 0x9e74d1b791e07e48
 
 	return 0
-fn num_medium(d: u64, scale: i64, single: bool) -> u64:
+fn web_styles_num_medium(d: u64, scale: i64, single: bool) -> u64:
 	var p: u32=52
 	var bias: i64=1023
 	if single:
@@ -833,7 +833,7 @@ fn num_medium(d: u64, scale: i64, single: bool) -> u64:
 	var e=(j*217706)/65536
 	var factor: u64=1
 	if scale<0:
-		factor=num_inverse(j: as_u32(j))
+		factor=web_styles_num_inverse(j: as_u32(j))
 		e=0-e-1
 	else:
 		let k=as_u32(j)
@@ -867,7 +867,7 @@ fn num_medium(d: u64, scale: i64, single: bool) -> u64:
 	let exponent=e+as_i64(top)+1-as_i64(shift)
 	if single and exponent>127: return 0x7f800000
 	return (as_u64(exponent+bias-1)<<as_u64(p))+q
-fn num_decimal_fast(d: u64, scale: i64, single: bool) -> u64:
+fn web_styles_num_decimal_fast(d: u64, scale: i64, single: bool) -> u64:
 	var power=scale
 	if power<0: power=0-power
 	var p: f64=1.0
@@ -882,30 +882,30 @@ fn num_decimal_fast(d: u64, scale: i64, single: bool) -> u64:
 		return as_u64(f32_to_bits(a*b))
 	if scale<0: return f64_to_bits(x/p)
 	return f64_to_bits(x*p)
-fn num_bad_decimal() -> NumDecimal:
-	return NumDecimal(bits: 0, status: 2)
-fn num_special(s: Slice[u8], start: u32, f: NumWidth, sign: u64) -> NumDecimal:
+fn web_styles_num_bad_decimal() -> WebStylesNumDecimal:
+	return WebStylesNumDecimal(bits: 0, status: 2)
+fn web_styles_num_special(s: Slice[u8], start: u32, f: WebStylesNumWidth, sign: u64) -> WebStylesNumDecimal:
 	let n=s.len-start
-	if n!=3 and n!=8: return num_bad_decimal()
+	if n!=3 and n!=8: return web_styles_num_bad_decimal()
 	var word: u64=0
 	for i in start..<s.len:
 		word=(word<<8)|(as_u64(s[i])|32)
 	if word==0x696e66 or word==0x696e66696e697479:
-		return NumDecimal(bits: sign|f.inf, status: 0)
-	if word==0x6e616e: return NumDecimal(bits: sign|f.nan, status: 0)
-	return num_bad_decimal()
-fn num_read_decimal(s: Slice[u8], single: bool) -> NumDecimal:
+		return WebStylesNumDecimal(bits: sign|f.inf, status: 0)
+	if word==0x6e616e: return WebStylesNumDecimal(bits: sign|f.nan, status: 0)
+	return web_styles_num_bad_decimal()
+fn web_styles_num_read_decimal(s: Slice[u8], single: bool) -> WebStylesNumDecimal:
 	facets no_gc
 	certify no_alloc
-	if s.len==0: return NumDecimal(bits: 0, status: 1)
-	let f=num_format_width(single:)
+	if s.len==0: return WebStylesNumDecimal(bits: 0, status: 1)
+	let f=web_styles_num_format_width(single:)
 	var sign: u64=0
 	var at: u32=0
 	let first=as_u32(s[0])
 	if first==45: sign=f.sign
 	if first==45 or first==43: at=1
-	if at==s.len: return num_bad_decimal()
-	if (as_u32(s[at])|32)>=105: return num_special(s:, start: at, f:, sign:)
+	if at==s.len: return web_styles_num_bad_decimal()
+	if (as_u32(s[at])|32)>=105: return web_styles_num_special(s:, start: at, f:, sign:)
 	var digits: u32=0
 	var integer: u32=0
 	var dot=false
@@ -934,37 +934,37 @@ fn num_read_decimal(s: Slice[u8], single: bool) -> NumDecimal:
 			d=d*10+as_u64(c-48)
 			if c!=48: value=d
 		at=i+1
-	if digits==0: return num_bad_decimal()
+	if digits==0: return web_styles_num_bad_decimal()
 	var exp: i64=0
 	if at<s.len:
-		if (as_u32(s[at])|32)!=101: return num_bad_decimal()
+		if (as_u32(s[at])|32)!=101: return web_styles_num_bad_decimal()
 		at=at+1
-		if at==s.len: return num_bad_decimal()
+		if at==s.len: return web_styles_num_bad_decimal()
 		let c=as_u32(s[at])
 		if c==43 or c==45: at=at+1
-		if at==s.len: return num_bad_decimal()
+		if at==s.len: return web_styles_num_bad_decimal()
 		for j in at..<s.len:
 			let u=as_u32(s[j])
-			if u<48 or u>57: return num_bad_decimal()
+			if u<48 or u>57: return web_styles_num_bad_decimal()
 			if exp<65536: exp=exp*10+as_i64(u-48)
 		if c==45: exp=0-exp
 	let k=as_i64(integer)-as_i64(lead)+exp
-	if length==0 or k<=f.min_k: return NumDecimal(bits: sign, status: 0)
-	if k>f.max_k: return NumDecimal(bits: sign|f.inf, status: 0)
+	if length==0 or k<=f.min_k: return WebStylesNumDecimal(bits: sign, status: 0)
+	if k>f.max_k: return WebStylesNumDecimal(bits: sign|f.inf, status: 0)
 	let scale=k-as_i64(length)
 	if length<=19 and value<=f.limit and scale>=0-f.power and scale<=f.power:
-		return NumDecimal(bits: sign|num_decimal_fast(d: value, scale:, single:), status: 0)
+		return WebStylesNumDecimal(bits: sign|web_styles_num_decimal_fast(d: value, scale:, single:), status: 0)
 	if length<=19 and scale>=-27 and scale<=27:
-		let candidate=num_medium(d: value, scale:, single:)
-		if candidate!=0: return NumDecimal(bits: sign|candidate, status: 0)
-	let bits=num_decimal_slow(s:, start:, end:, k:, f:)
-	return NumDecimal(bits: sign|bits, status: 0)
-fn num_init(edit a: FixedArray[u32, 120], v: u64) -> u32:
+		let candidate=web_styles_num_medium(d: value, scale:, single:)
+		if candidate!=0: return WebStylesNumDecimal(bits: sign|candidate, status: 0)
+	let bits=web_styles_num_decimal_slow(s:, start:, end:, k:, f:)
+	return WebStylesNumDecimal(bits: sign|bits, status: 0)
+fn web_styles_num_init(edit a: FixedArray[u32, 120], v: u64) -> u32:
 	a[0]=as_u32(v)
 	a[1]=as_u32(v>>32)
 	if a[1]==0: return 1
 	return 2
-fn num_add(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> u32:
+fn web_styles_num_add(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> u32:
 	var size=n
 	if m>size: size=m
 	var carry: u64=0
@@ -976,18 +976,18 @@ fn num_add(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32
 	if carry==0: return size
 	a[size]=1
 	return size+1
-fn num_high(a: FixedArray[u32, 120], n: u32, gap: FixedArray[u32, 120], g: u32, scale: FixedArray[u32, 120], m: u32) -> i32:
+fn web_styles_num_high(a: FixedArray[u32, 120], n: u32, gap: FixedArray[u32, 120], g: u32, scale: FixedArray[u32, 120], m: u32) -> i32:
 	var tmp: FixedArray[u32, 120]=fixed_new()
 	for i in 0..<n:
 		tmp[i]=a[i]
-	let size=num_add(edit a: tmp, n:, b: gap, m: g)
-	return num_compare(a: tmp, n: size, b: scale, m:)
-fn num_decode(mag: u64, f: NumWidth) -> NumDecoded:
+	let size=web_styles_num_add(edit a: tmp, n:, b: gap, m: g)
+	return web_styles_num_compare(a: tmp, n: size, b: scale, m:)
+fn web_styles_num_decode(mag: u64, f: WebStylesNumWidth) -> WebStylesNumDecoded:
 	let unit=as_u64(1)<<f.p
 	let field=as_i64(mag>>f.p)
-	if field==0: return NumDecoded(mant: mag<<1, exp: f.min_e-1, subnormal: true)
-	return NumDecoded(mant: (mag&(unit-1))|unit, exp: field+f.min_e-1, subnormal: false)
-fn num_shortest(d: NumDecoded, f: NumWidth, js: bool) -> NumDigits:
+	if field==0: return WebStylesNumDecoded(mant: mag<<1, exp: f.min_e-1, subnormal: true)
+	return WebStylesNumDecoded(mant: (mag&(unit-1))|unit, exp: field+f.min_e-1, subnormal: false)
+fn web_styles_num_shortest(d: WebStylesNumDecoded, f: WebStylesNumWidth, js: bool) -> WebStylesNumDigits:
 	var mant=d.mant
 	var exp=d.exp
 	var plus: u64=1
@@ -1008,25 +1008,25 @@ fn num_shortest(d: NumDecoded, f: NumWidth, js: bool) -> NumDigits:
 	var low: FixedArray[u32, 120]=fixed_new()
 	var high: FixedArray[u32, 120]=fixed_new()
 	var scale: FixedArray[u32, 120]=fixed_new()
-	var n=num_init(edit a:, v: mant)
-	var l=num_init(edit a: low, v: 1)
-	var h=num_init(edit a: high, v: plus)
-	var m=num_init(edit a: scale, v: 1)
+	var n=web_styles_num_init(edit a:, v: mant)
+	var l=web_styles_num_init(edit a: low, v: 1)
+	var h=web_styles_num_init(edit a: high, v: plus)
+	var m=web_styles_num_init(edit a: scale, v: 1)
 	if exp<0:
-		m=num_shift(edit a: scale, used: m, bits: as_u32(0-exp))
+		m=web_styles_num_shift(edit a: scale, used: m, bits: as_u32(0-exp))
 	else:
 		let bits=as_u32(exp)
-		n=num_shift(edit a:, used: n, bits:)
-		l=num_shift(edit a: low, used: l, bits:)
-		h=num_shift(edit a: high, used: h, bits:)
+		n=web_styles_num_shift(edit a:, used: n, bits:)
+		l=web_styles_num_shift(edit a: low, used: l, bits:)
+		h=web_styles_num_shift(edit a: high, used: h, bits:)
 	if point>=0:
-		m=num_scale10(edit a: scale, used: m, exponent: as_u32(point))
+		m=web_styles_num_scale10(edit a: scale, used: m, exponent: as_u32(point))
 	else:
 		let exponent=as_u32(0-point)
-		n=num_scale10(edit a:, used: n, exponent:)
-		l=num_scale10(edit a: low, used: l, exponent:)
-		h=num_scale10(edit a: high, used: h, exponent:)
-	let initial=num_high(a:, n:, gap: high, g: h, scale:, m:)
+		n=web_styles_num_scale10(edit a:, used: n, exponent:)
+		l=web_styles_num_scale10(edit a: low, used: l, exponent:)
+		h=web_styles_num_scale10(edit a: high, used: h, exponent:)
+	let initial=web_styles_num_high(a:, n:, gap: high, g: h, scale:, m:)
 	var advance=true
 	if initial>0 or (initial==0 and inclusive):
 		point=point+1
@@ -1036,34 +1036,34 @@ fn num_shortest(d: NumDecoded, f: NumWidth, js: bool) -> NumDigits:
 	// Binary64 always needs at most 17 significant digits.
 	for place in 0..<17:
 		if advance:
-			n=num_multiply(edit a:, used: n, factor: 10, digit: 0)
-			l=num_multiply(edit a: low, used: l, factor: 10, digit: 0)
-			h=num_multiply(edit a: high, used: h, factor: 10, digit: 0)
+			n=web_styles_num_multiply(edit a:, used: n, factor: 10, digit: 0)
+			l=web_styles_num_multiply(edit a: low, used: l, factor: 10, digit: 0)
+			h=web_styles_num_multiply(edit a: high, used: h, factor: 10, digit: 0)
 		advance=true
 		limit=limit*10
 		digits=digits*10
 		for step in 0..<9:
-			if num_compare(a:, n:, b: scale, m:)<0: break
-			n=num_subtract(edit a:, n:, b: scale, m:)
+			if web_styles_num_compare(a:, n:, b: scale, m:)<0: break
+			n=web_styles_num_subtract(edit a:, n:, b: scale, m:)
 			digits=digits+1
-		let lower=num_compare(a:, n:, b: low, m: l)
-		let upper=num_high(a:, n:, gap: high, g: h, scale:, m:)
+		let lower=web_styles_num_compare(a:, n:, b: low, m: l)
+		let upper=web_styles_num_high(a:, n:, gap: high, g: h, scale:, m:)
 		let down=lower<0 or (lower==0 and inclusive)
 		let up=upper>0 or (upper==0 and inclusive)
 		if down or up:
 			var increment=up
 			if down and up:
-				n=num_shift(edit a:, used: n, bits: 1)
-				let cmp=num_compare(a:, n:, b: scale, m:)
+				n=web_styles_num_shift(edit a:, used: n, bits: 1)
+				let cmp=web_styles_num_compare(a:, n:, b: scale, m:)
 				increment=cmp>=0
 				if js and place>=15 and cmp==0: increment=(digits&1)!=0
 			if increment:
 				digits=digits+1
 				if digits==limit: point=point+1
-			return NumDigits(value: digits, point:)
+			return WebStylesNumDigits(value: digits, point:)
 	// Unreachable for a decoded finite nonzero IEEE value.
-	return NumDigits(value: 0, point: 0)
-fn num_shr_round(edit a: FixedArray[u32, 120], n, bits: u32) -> u32:
+	return WebStylesNumDigits(value: 0, point: 0)
+fn web_styles_num_shr_round(edit a: FixedArray[u32, 120], n, bits: u32) -> u32:
 	let word=(bits-1)/32
 	if word>=n:
 		a[0]=0
@@ -1085,23 +1085,23 @@ fn num_shr_round(edit a: FixedArray[u32, 120], n, bits: u32) -> u32:
 		if value!=0: used=i+1
 	if size==0: a[0]=0
 	if guard and (sticky or (a[0]&1)!=0):
-		used=num_multiply(edit a:, used:, factor: 1, digit: 1)
+		used=web_styles_num_multiply(edit a:, used:, factor: 1, digit: 1)
 	return used
-fn num_rounded(edit a: FixedArray[u32, 120], d: NumDecoded, places: u32) -> u32:
-	var n=num_init(edit a:, v: d.mant)
-	if d.exp>=0: return num_shift(edit a:, used: n, bits: as_u32(d.exp))
+fn web_styles_num_rounded(edit a: FixedArray[u32, 120], d: WebStylesNumDecoded, places: u32) -> u32:
+	var n=web_styles_num_init(edit a:, v: d.mant)
+	if d.exp>=0: return web_styles_num_shift(edit a:, used: n, bits: as_u32(d.exp))
 	let groups=places/13
 	for i in 0..<groups:
-		n=num_multiply(edit a:, used: n, factor: 1220703125, digit: 0)
+		n=web_styles_num_multiply(edit a:, used: n, factor: 1220703125, digit: 0)
 	let rest=places%13
 	var factor: u32=1
 	for i in 0..<rest:
 		factor=factor*5
-	n=num_multiply(edit a:, used: n, factor:, digit: 0)
+	n=web_styles_num_multiply(edit a:, used: n, factor:, digit: 0)
 	let shift=as_u32(0-d.exp)-places
 	if shift==0: return n
-	return num_shr_round(edit a:, n:, bits: shift)
-fn num_to_decimal(edit a: FixedArray[u32, 120], used: u32, edit buf: FixedArray[u8, 800]) -> u32:
+	return web_styles_num_shr_round(edit a:, n:, bits: shift)
+fn web_styles_num_to_decimal(edit a: FixedArray[u32, 120], used: u32, edit buf: FixedArray[u8, 800]) -> u32:
 	var n=used
 	var offset: u32=800
 	for group in 0..<89:
@@ -1121,7 +1121,7 @@ fn num_to_decimal(edit a: FixedArray[u32, 120], used: u32, edit buf: FixedArray[
 			rem=rem/10
 			if done and rem==0: return offset
 	return offset
-fn num_is_css_number(word: Slice[u8]) -> bool:
+fn web_styles_num_is_css_number(word: Slice[u8]) -> bool:
 	facets no_gc
 	certify no_alloc
 	var dot=false
@@ -1147,93 +1147,93 @@ fn num_is_css_number(word: Slice[u8]) -> bool:
 			return false
 		sign=false
 	return digit
-fn num_parse_f64(s: Slice[u8]) -> NumDecimal:
-	return num_read_decimal(s:, single: false)
-fn num_ascii(edit buf: FixedArray[u8, 20], v: u64) -> u32:
+fn web_styles_num_parse_f64(s: Slice[u8]) -> WebStylesNumDecimal:
+	return web_styles_num_read_decimal(s:, single: false)
+fn web_styles_num_ascii(edit buf: FixedArray[u8, 20], v: u64) -> u32:
 	var rest=v
 	for i in 0..<20:
 		buf[19-i]=as_u8(48+rest%10)
 		rest=rest/10
 		if rest==0: return 19-i
 	return 0
-fn num_unsigned(edit dst: Slice[u8], pos, v: u64) -> u64:
+fn web_styles_num_unsigned(edit dst: Slice[u8], pos, v: u64) -> u64:
 	var buf: FixedArray[u8, 20]=fixed_new()
-	let start=num_ascii(edit buf:, v:)
+	let start=web_styles_num_ascii(edit buf:, v:)
 	let all=buf.as_slice()
 	let s=all.tail(start)
-	return num_bytes(edit dst:, pos:, s:)
-fn num_zero(edit dst: Slice[u8], pos: u64, frac: u32) -> u64:
-	var p=num_byte(edit dst:, pos:, c: 48)
+	return web_styles_num_bytes(edit dst:, pos:, s:)
+fn web_styles_num_zero(edit dst: Slice[u8], pos: u64, frac: u32) -> u64:
+	var p=web_styles_num_byte(edit dst:, pos:, c: 48)
 	if frac==0: return p
-	p=num_byte(edit dst:, pos: p, c: 46)
-	return num_repeat(edit dst:, pos: p, c: 48, count: frac)
-fn num_decimal_text(edit dst: Slice[u8], pos: u64, s: Slice[u8], point: i32, force_dot: bool) -> u64:
+	p=web_styles_num_byte(edit dst:, pos: p, c: 46)
+	return web_styles_num_repeat(edit dst:, pos: p, c: 48, count: frac)
+fn web_styles_num_decimal_text(edit dst: Slice[u8], pos: u64, s: Slice[u8], point: i32, force_dot: bool) -> u64:
 	var p=pos
 	if point<=0:
-		p=num_bytes(edit dst:, pos: p, s: b"0.")
-		p=num_repeat(edit dst:, pos: p, c: 48, count: as_u32(0-point))
-		return num_bytes(edit dst:, pos: p, s:)
+		p=web_styles_num_bytes(edit dst:, pos: p, s: b"0.")
+		p=web_styles_num_repeat(edit dst:, pos: p, c: 48, count: as_u32(0-point))
+		return web_styles_num_bytes(edit dst:, pos: p, s:)
 	let split=as_u32(point)
 	if split<s.len:
 		let left=s.take(split)
 		let right=s.tail(split)
-		p=num_bytes(edit dst:, pos: p, s: left)
-		p=num_byte(edit dst:, pos: p, c: 46)
-		return num_bytes(edit dst:, pos: p, s: right)
-	p=num_bytes(edit dst:, pos: p, s:)
-	p=num_repeat(edit dst:, pos: p, c: 48, count: split-s.len)
-	if force_dot: p=num_bytes(edit dst:, pos: p, s: b".0")
+		p=web_styles_num_bytes(edit dst:, pos: p, s: left)
+		p=web_styles_num_byte(edit dst:, pos: p, c: 46)
+		return web_styles_num_bytes(edit dst:, pos: p, s: right)
+	p=web_styles_num_bytes(edit dst:, pos: p, s:)
+	p=web_styles_num_repeat(edit dst:, pos: p, c: 48, count: split-s.len)
+	if force_dot: p=web_styles_num_bytes(edit dst:, pos: p, s: b".0")
 	return p
-fn num_exponential(edit dst: Slice[u8], pos: u64, s: Slice[u8], point: i32, js: bool) -> u64:
-	var p=num_byte(edit dst:, pos:, c: as_u32(s[0]))
+fn web_styles_num_exponential(edit dst: Slice[u8], pos: u64, s: Slice[u8], point: i32, js: bool) -> u64:
+	var p=web_styles_num_byte(edit dst:, pos:, c: as_u32(s[0]))
 	if s.len>1:
 		let rest=s.tail(1)
-		p=num_byte(edit dst:, pos: p, c: 46)
-		p=num_bytes(edit dst:, pos: p, s: rest)
-	p=num_byte(edit dst:, pos: p, c: 101)
+		p=web_styles_num_byte(edit dst:, pos: p, c: 46)
+		p=web_styles_num_bytes(edit dst:, pos: p, s: rest)
+	p=web_styles_num_byte(edit dst:, pos: p, c: 101)
 	var e=point-1
 	if e<0:
-		p=num_byte(edit dst:, pos: p, c: 45)
+		p=web_styles_num_byte(edit dst:, pos: p, c: 45)
 		e=0-e
 	else if js:
-		p=num_byte(edit dst:, pos: p, c: 43)
-	return num_unsigned(edit dst:, pos: p, v: as_u64(e))
-fn num_fixed(edit dst: Slice[u8], pos: u64, d: NumDecoded, frac: u32) -> u64:
+		p=web_styles_num_byte(edit dst:, pos: p, c: 43)
+	return web_styles_num_unsigned(edit dst:, pos: p, v: as_u64(e))
+fn web_styles_num_fixed(edit dst: Slice[u8], pos: u64, d: WebStylesNumDecoded, frac: u32) -> u64:
 	var places: u32=0
 	if d.exp<0: places=as_u32(0-d.exp)
 	if places>frac: places=frac
 	var a: FixedArray[u32, 120]=fixed_new()
-	let n=num_rounded(edit a:, d:, places:)
-	if n==1 and a[0]==0: return num_zero(edit dst:, pos:, frac:)
+	let n=web_styles_num_rounded(edit a:, d:, places:)
+	if n==1 and a[0]==0: return web_styles_num_zero(edit dst:, pos:, frac:)
 	var buf: FixedArray[u8, 800]=fixed_new()
-	let start=num_to_decimal(edit a:, used: n, edit buf:)
+	let start=web_styles_num_to_decimal(edit a:, used: n, edit buf:)
 	let all=buf.as_slice()
 	let s=all.tail(start)
 	let point=as_i32(s.len)-as_i32(places)
-	var p=num_decimal_text(edit dst:, pos:, s:, point:, force_dot: false)
-	if places==0 and frac>0: p=num_byte(edit dst:, pos: p, c: 46)
-	return num_repeat(edit dst:, pos: p, c: 48, count: frac-places)
-fn num_float(edit dst: Slice[u8], pos, bits: u64, mode, frac: u32) -> u64:
-	let f=num_format_width(single: mode==1 or mode==6)
+	var p=web_styles_num_decimal_text(edit dst:, pos:, s:, point:, force_dot: false)
+	if places==0 and frac>0: p=web_styles_num_byte(edit dst:, pos: p, c: 46)
+	return web_styles_num_repeat(edit dst:, pos: p, c: 48, count: frac-places)
+fn web_styles_num_float(edit dst: Slice[u8], pos, bits: u64, mode, frac: u32) -> u64:
+	let f=web_styles_num_format_width(single: mode==1 or mode==6)
 	let mag=bits&(f.sign-1)
 	let js=mode==5
-	if mag>f.inf: return num_bytes(edit dst:, pos:, s: b"NaN")
-	if js and mag==0: return num_byte(edit dst:, pos:, c: 48)
+	if mag>f.inf: return web_styles_num_bytes(edit dst:, pos:, s: b"NaN")
+	if js and mag==0: return web_styles_num_byte(edit dst:, pos:, c: 48)
 	var p=pos
-	if (bits&f.sign)!=0: p=num_byte(edit dst:, pos: p, c: 45)
+	if (bits&f.sign)!=0: p=web_styles_num_byte(edit dst:, pos: p, c: 45)
 	if mag==f.inf:
-		if js: return num_bytes(edit dst:, pos: p, s: b"Infinity")
-		return num_bytes(edit dst:, pos: p, s: b"inf")
+		if js: return web_styles_num_bytes(edit dst:, pos: p, s: b"Infinity")
+		return web_styles_num_bytes(edit dst:, pos: p, s: b"inf")
 	if mag==0:
-		if mode==2: return num_bytes(edit dst:, pos: p, s: b"0e0")
-		if mode==3: return num_zero(edit dst:, pos: p, frac:)
-		if mode==4 or mode==6: return num_bytes(edit dst:, pos: p, s: b"0.0")
-		return num_byte(edit dst:, pos: p, c: 48)
-	let d=num_decode(mag:, f:)
-	if mode==3: return num_fixed(edit dst:, pos: p, d:, frac:)
-	let digits=num_shortest(d:, f:, js:)
+		if mode==2: return web_styles_num_bytes(edit dst:, pos: p, s: b"0e0")
+		if mode==3: return web_styles_num_zero(edit dst:, pos: p, frac:)
+		if mode==4 or mode==6: return web_styles_num_bytes(edit dst:, pos: p, s: b"0.0")
+		return web_styles_num_byte(edit dst:, pos: p, c: 48)
+	let d=web_styles_num_decode(mag:, f:)
+	if mode==3: return web_styles_num_fixed(edit dst:, pos: p, d:, frac:)
+	let digits=web_styles_num_shortest(d:, f:, js:)
 	var buf: FixedArray[u8, 20]=fixed_new()
-	let start=num_ascii(edit buf:, v: digits.value)
+	let start=web_styles_num_ascii(edit buf:, v: digits.value)
 	let all=buf.as_slice()
 	let s=all.tail(start)
 	let point=digits.point
@@ -1247,12 +1247,12 @@ fn num_float(edit dst: Slice[u8], pos, bits: u64, mode, frac: u32) -> u64:
 		let large: f32=10000000000000000.0
 		scientific=single<small or single>=large
 	if js: scientific=point<=-6 or point>21
-	if scientific: return num_exponential(edit dst:, pos: p, s:, point:, js:)
-	return num_decimal_text(edit dst:, pos: p, s:, point:, force_dot: mode==4 or mode==6)
-record NumDecimal:
+	if scientific: return web_styles_num_exponential(edit dst:, pos: p, s:, point:, js:)
+	return web_styles_num_decimal_text(edit dst:, pos: p, s:, point:, force_dot: mode==4 or mode==6)
+record WebStylesNumDecimal:
 	bits: u64
 	status: u32
-record NumWidth:
+record WebStylesNumWidth:
 	p: u32
 	min_e: i64
 	max_e: i64
@@ -1263,25 +1263,25 @@ record NumWidth:
 	nan: u64
 	limit: u64
 	power: i64
-record NumDecoded:
+record WebStylesNumDecoded:
 	mant: u64
 	exp: i64
 	subnormal: bool
-record NumDigits:
+record WebStylesNumDigits:
 	value: u64
 	point: i32
-fn num_utf8(s: Slice[u8]) -> bool:
+fn web_styles_num_utf8(s: Slice[u8]) -> bool:
 	return base_validate(s:)==as_u64(s.len)
-fn num_byte(edit dst: Slice[u8], pos: u64, c: u32) -> u64:
+fn web_styles_num_byte(edit dst: Slice[u8], pos: u64, c: u32) -> u64:
 	if pos<as_u64(dst.len): dst[as_u32(pos)]=as_u8(c)
 	return pos+1
-fn num_bytes(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+fn web_styles_num_bytes(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
 	let end=pos+as_u64(s.len)
 	if end<=as_u64(dst.len):
 		for i in 0..<s.len:
 			dst[as_u32(pos)+i]=s[i]
 	return end
-fn num_repeat(edit dst: Slice[u8], pos: u64, c, count: u32) -> u64:
+fn web_styles_num_repeat(edit dst: Slice[u8], pos: u64, c, count: u32) -> u64:
 	let end=pos+as_u64(count)
 	if end<=as_u64(dst.len):
 		let stop=as_u32(end)

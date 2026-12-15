@@ -1,9 +1,11 @@
 fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet<String>,
          slots:&BTreeMap<u16,ScalarValue>,styles:&StylePresetTable,charts_only:bool)
          ->Result<Vec<ProjectedNode>,WireError> {
+    count(nodes.len())?;
     let remote=graph.is_none();
     let mut names=vec![];
-    let keys:Vec<_>=components.iter().flat_map(|s|[put(&mut names,s.as_bytes()),0]).collect();
+    let mut keys=vec![];
+    for s in components {keys.extend([try_put(&mut names,s.as_bytes())?,0]);}
     let known=|s:&str|k::sh_find(&names,&keys,s.as_bytes(),b"").unwrap()!=0;
     let mut flags=vec![0;nodes.len()];
     let mut count=[0];
@@ -18,7 +20,8 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
         }
     }
     for (idx,n) in nodes.iter().enumerate() {
-        let parent=k::sh_parent(remote,idx as _,n.parent as _,&flags).unwrap();
+        let index=crate::bridge::count(idx)?;
+        let parent=k::sh_parent(remote,index,n.parent as _,&flags).unwrap();
         let mut cond=vec![];
         if parent {
             if let Some(g)=graph {
@@ -29,13 +32,14 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
         }
         if !k::sh_show(parent,&cond,&mut flags[idx..idx+1]).unwrap(){continue}
         let mut data=vec![];
-        let mut text=|s:&str|put(&mut data,s.as_bytes());
+        let mut text=|s:&str|try_put(&mut data,s.as_bytes());
         let action=match &n.action {
             NodeAction::None=>[0,0,NIL],
-            NodeAction::Local{assignments,emit}=>[1,assignments.len() as _,emit.as_ref().map_or(NIL,|(s,_)|text(s))],
-            NodeAction::ServerAction{action_name,..}=>[2,0,text(action_name)]
+            NodeAction::Local{assignments,emit}=>[1,u64::try_from(assignments.len()).unwrap(),emit.as_ref().map(|(s,_)|text(s)).transpose()?.unwrap_or(NIL)],
+            NodeAction::ServerAction{action_name,..}=>[2,0,text(action_name)?]
         };
-        let slot=slots.get(&(idx as u16)).map_or(NIL,|v|text(&v.to_display()));
+        let slot=u16::try_from(index).ok().and_then(|key|slots.get(&key))
+            .map(|v|text(&v.to_display())).transpose()?.unwrap_or(NIL);
         let mut attrs=vec![];
         for a in &n.attrs {
             attrs.extend(match a {
@@ -47,7 +51,7 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
                         2=>{let FormulaExpr::Lit(v)=expr else {unreachable!()};v.to_display()}
                         _=>unreachable!()
                     };
-                    [1,*sink as u64,text(&s),0,0]
+                    [1,*sink as u64,text(&s)?,0,0]
                 }
                 NodeAttr::NumericProp{prop,value}=>[2,*prop as _,value.to_bits(),0,0],
                 NodeAttr::BindingCell(i)=>{
@@ -57,16 +61,16 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
                         Some(ScalarValue::Bool(x))=>(2,*x as _),
                         _=>(0,0)
                     };
-                    [3,*i as _,v.map_or(NIL,|x|text(&x.to_display())),tag,bits]
+                    [3,*i as _,v.map(|x|text(&x.to_display())).transpose()?.unwrap_or(NIL),tag,bits]
                 }
                 NodeAttr::FormatHint(f)=>[4,*f as _,0,0,0],
                 NodeAttr::ChartSpec{mark,series_idx}=>[5,*mark as _,*series_idx as _,0,0],
-                NodeAttr::IslandRef{component_id,slot_name,..}=>[6,known(component_id) as _,text(component_id),text(slot_name),0],
+                NodeAttr::IslandRef{component_id,slot_name,..}=>[6,known(component_id) as _,text(component_id)?,text(slot_name)?,0],
                 _=>continue
             });
         }
         let mut row=[0;29];
-        k::sh_node(remote,idx as _,n.parent as _,n.kind as _,styles.get_word(n.style_rule),slot,&attrs,&action,&mut count,&mut row).unwrap();
+        k::sh_node(remote,index,n.parent as _,n.kind as _,styles.get_word(n.style_rule),slot,&attrs,&action,&mut count,&mut row).unwrap();
         if row[21]!=NIL {row[23]=hash_series_points(graph.unwrap().series_points(row[21] as _));}
         output.push(unpack(&data,&row));
     }
