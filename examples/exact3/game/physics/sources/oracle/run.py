@@ -106,6 +106,9 @@ def main():
     evidence['three_arm_tests']=ok
     evidence['wasm_rows']=int(run('node',root/'wasm.js',vectors))
     assert evidence['wasm_rows']==evidence['window_vectors']
+    from wasm_suite import wasm_suite
+    evidence['wasm_tests']=wasm_suite(run,laser,src+tests)
+    assert evidence['wasm_tests']==ok
     if mode=='k-only': return
     assert mode in ('check','differential')
     evidence['rustc']=run('rustc','--version')

@@ -66,3 +66,18 @@ gets the generated bindings and explicit replacements. The bridge permits
 unsafe only for generated FFI in that tree. Its unused Rust bodies and
 typed storage are excluded from K ownership. See research.md for the
 limitations and the observed test failures.
+
+## Size and evidence
+
+The six implementation files have 793 physical lines, excluding vendor.
+The oracle has 620 lines of Rust including the benchmark and probe, 1,371
+lines of K checks and generated vectors, 586 lines of Python including the
+overlay installers and their embedded Rust, and 25 lines of JavaScript.
+The five Rust adapter fragments add 480 lines. The slot replacement is
+substantial scaffolding. No harness, adapter, original Rust, or generated
+binding lines count toward the K implementation.
+
+The complete private suite also runs in Node. Compiler and reference pins,
+commands, approved and residual sites, outcomes and operand fingerprints
+live in evidence.json. The current compiler's benchmark samples are in
+oracle/baseline-current.txt.

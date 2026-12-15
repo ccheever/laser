@@ -62,3 +62,99 @@ The solver still owns support mapping. Receipt enumeration, geometry
 loans, closed-volume callbacks and typed Rust output buffers remain on
 the other side of the adapter. Tests for these effects use the live
 terrain fixtures.
+
+## Revision and saved-state evidence
+
+The private geometry harness runs the original section function over the
+four motion tags with and without the planar projection. It compares the
+entire projected record, including the unmodified rotation and scale.
+It also calls the real height producer through the three store variants,
+tests a mismatched receipt owner and encodes and decodes pairs of saved
+rows in ascending, duplicate, descending and mismatched-owner order.
+The resulting tests cover the matching K decisions only. The wire codec
+and actual storage are still Rust.
+
+The separate 3D example installs a real world and edits a solid cell.
+The reference first rejects 255 bytes and admits 256. After removing the
+cell, 1,279 bytes fails with a request for 1,280. The previous saved rows
+are unchanged. The retry succeeds and visit credit moves from 64 to 73.
+The remaining calls cover an unchanged receipt, changed friction, reuse and
+omission. K checks charge, request order, flags, dirty state and completion
+against the generated observations. The borrowed producer performs the
+visits. Its budget and the live resource swap are outside this K replay.
+
+A nine-word attempt stores phase, cursor, input count, limit, staged and
+transient charges, required bytes, dirty bit and sticky failure. The
+caller drops it on provider refusal. The state machine validates sorted
+inputs before reading, stages changes, and asks for settlement only after
+the host solve succeeds. A new attempt clears a prior refusal. One risk
+is tie ordering on malformed input. K insertion sort is stable and Rust
+uses unstable sorting before duplicate rejection. Competing errors on
+large sets of duplicate owners have no differential proof.
+
+## Gather and solver boundary
+
+K chooses collision mask matches, admission, invalidations, motion and
+wake flags, subshape rewrites, slot refusal, meeting orientation, support
+minima and ordering of unique IDs. The driver still performs broadphase
+walks, body integration, support-plane queries, geometry loans, and
+allocation of contacts, frontiers and nested proxy lists. It owns
+callbacks and trait specialization. These are substantial Rust paths.
+The default Ground implementation and terrain-specific implementation
+share ps_ground, ps_depth and ps_persistent. The other default iterator
+methods remain in Rust. Private decision checks and native integration
+do not supply a separate three-arm reference vector for every tier hook.
+
+The dependency snapshot contains the unchanged declarations used from
+game/math, game/collide/rigid and game/physics/core. The remaining type
+snapshots come from game/core, game/tiles, game/collide and game/data.
+The join uses gm_ math, rg_meets and pc_limits_scratch_bytes. No local
+replacement dependency or external Rust library is required for these
+functions. The open producer, Data, PagedMap and World operations listed
+in README.md are gaps. K uses local packed rows and binary search for
+private indexes, and insertion sort for owner and candidate lists. These
+are linear-space algorithms with quadratic worst-case work. Large-row
+performance, u32 slice limits and fuel exhaustion remain risks.
+
+## What the checks establish
+
+The native adapter probe feeds the public window bridge a jump and
+compares the visitor, union and final bounds to the original producer.
+It also checks the private planar projection. Returning zero at the K ABI
+instead of executing the operation is detected for each call. A first
+probe build used Cargo's test harness and had no runnable example in
+debug/examples. The dev example now runs its own main.
+
+The two full dependent runs used the unmodified Rust tests. The harness
+checks the case names, target names, results and both operands of failed
+assertions, including all bytes of the arrays. It keeps the original
+failure status. The portable evidence includes operand hashes and first
+differences. Raw process output stays in the build directory.
+
+| Package | Passed | Failed | Ignored | Failure on both builds |
+|---|---:|---:|---:|---|
+| 2D | 305 | 1 | 119 | earlier_rows.rs:48 reports Invalid("reserved_body_flags") for resting reserved [0, 1]. The expected first digest is 857c737db5c9ef56. |
+| 3D | 459 | 2 | 165 | shared/durable_save.rs:132 compares 5,318 to 5,733 bytes. The first difference is at 1,788. observe.rs:553 compares 5,143 to 5,544 bytes at the loaded generated-4 boundary. The first difference is at 882. |
+
+The 62 regular terrain cases and four seeded tier faults are included in
+those passed totals. Each tier's ignored wide terrain draw also passed
+in a separate run. The package's slot test and compile-fail doctest both
+passed. The row for each Rust test file records native replay through K.
+I limited these rows to rung 1 because only selected calls from the
+fixtures were captured for three-arm replay. No full dependent passed.
+A matching failure is still a failure for rung 3.
+
+## Updated toolchain
+
+On compiler 2f0700f0, the joined library passed Lean with 239 of 471
+sites approved and 232 runtime checks left. The whole test driver initially
+failed the wasm Lean cutpoint gate at the two-call retry loop. Writing both
+calls explicitly allowed a separate cursor assertion at each step. The
+Node test uses the emitted wasm module and checks the first failed test
+index, in addition to direct word-for-word comparison of the 905 vectors.
+
+The repeated release run in oracle/baseline-current.txt had nine matching
+digests. Median Rust time was 3,352,333 ns and median K time 7,214,292 ns
+for the same 102,800 operations. Rust won eight pairs and combined peak
+RSS was 2,473,984 bytes. Other lanes were active and individual samples
+varied considerably. The benchmark includes crossing the K ABI.
