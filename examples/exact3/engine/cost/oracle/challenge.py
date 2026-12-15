@@ -71,7 +71,7 @@ events=[json.loads(line) for line in (s/'challenge-build.log').read_text().split
 binary,=[e['executable'] for e in events if e.get('executable') and e['target']['name']=='ec_challenge']
 out=s/'challenge.log'
 with out.open('w') as f:
-    subprocess.run([binary],stdout=f,check=True)
+    subprocess.run([binary],cwd=s,stdout=f,check=True)
 lines=out.read_text().splitlines()
 print('\n'.join(lines))
 witnesses=[l.split()[1] for l in lines if l.startswith('refused ')]
@@ -79,5 +79,6 @@ skipped=[l.split()[1] for l in lines if l.startswith('not_run ')]
 assert sorted(witnesses+skipped)==sorted(k for entries in seeds.values() for k in entries)
 assert not skipped or (os.uname().sysname!='Darwin' and set(skipped)=={'run','run_with','rows_run','positioned'})
 generated=json.loads(lines[-1])
-assert generated and min(generated.values())>=1000000
+assert set(generated)=={'plain','styled','summary_report','same_frame','name','raw_utf8','work','row_text','phase_cursor'}
+assert min(generated.values())>=1000000
 (s/'challenge.json').write_text(json.dumps(dict(refused_bypasses=witnesses,not_run=skipped,generated=generated)))
