@@ -6,6 +6,7 @@ include!("options.rs");
 include!("recipe.rs");
 include!("stock_helpers.rs");
 include!("document_ref.rs");
+mod candidate { use super::{folded,Path};include!("reserve.rs"); pub(super) fn add(to:&str,rows:&mut Vec<u8>)->Result<(), &'static str>{reserve(to,rows)} }
 
 fn manifest(i:usize, val:&str, q:&str, seed:usize)->String{
     let key=["name","id","version","buildNumber"][(seed>>10)%4];
@@ -97,6 +98,15 @@ pub(super) fn compare(){
         assert_eq!(component(&name).is_ok(),k::mac_component(name.as_bytes()).unwrap(),"{i} {name:?}");
         let key=folded(&name);
         assert_eq!(source_name(&name).is_ok(),k::mac_component(name.as_bytes()).unwrap()&&!k::mac_private(key.as_bytes()).unwrap(),"{i} {name:?}");
+        let mut reference=BTreeMap::new();
+        let mut rows=Vec::new();
+        let head=if r&128!=0{"Resources/"}else{"Resources/X/"};
+        for path in [format!("{head}{name}"),format!("{head}{key}/child")]{
+            let a=reserve(&path,&mut reference);
+            let b=candidate::add(&path,&mut rows);
+            assert_eq!(a,b,"{i} {path:?}");
+            if a.is_err(){break}
+        }
         let raw=[b'"',(i%256) as u8,b'"'];
         let mut tape=[0;3];
         let mut slots=[0;22];

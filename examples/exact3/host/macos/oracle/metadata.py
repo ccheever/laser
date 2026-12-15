@@ -61,8 +61,8 @@ def metadata(src, replace):
             '    if !crate::adapter::k::mac_component(name.as_bytes()).unwrap()\n')
     replace(p,'    const PRIVATE:', '    {\n        return Err(',
             '    if crate::adapter::k::mac_private(key.as_bytes()).unwrap()\n')
-    replace(p,'    const RESERVED:', ' {\n        return Err("choose a name outside',
-            '    if crate::adapter::k::mac_reserved(root.as_bytes()).unwrap()')
+    p.write_text(p.read_text().replace('let mut destinations = BTreeMap::new();','let mut destinations = Vec::new();'))
+    replace(p,'fn reserve(to:', 'impl Resources {',open('oracle/adapter/reserve.rs').read())
     p=src/'calls.rs'
     replace(p,'    if origin && exact_apple_tool', '        if dir.join("app.json").is_file()',
             '''    let mut sources=exact_core_plan::app_sources(plan);

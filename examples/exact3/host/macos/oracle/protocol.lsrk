@@ -566,3 +566,16 @@ pub fn test_mac_prebuilt_recipe() -> bool:
 	let second=b"[[],\"x\",\"a\\nb\",\"s\",[]]"
 	if mac_recipe(data:,argc:0,sources:0,deployment:true,store:true,edit dst:dst.as_mut_slice())!=as_u64(second.len): return false
 	return dst.as_slice().eq_at(0,second)
+
+pub fn test_mac_resources_destinations() -> bool:
+	facets fuel
+	if mac_dest(to:b"Resources/x/y")!=11 or mac_dest(to:b"Resource/x")!= -1: return false
+	if not mac_dest_components(tail:b"a/b c") or mac_dest_components(tail:b"a//x") or mac_dest_components(tail:b"x/"): return false
+	var rows: FixedArray[u8,32]=fixed_new()
+	if mac_reserve(key:b"a",path:b"A",leaf:false,used:0,edit records:rows.as_mut_slice().take_mut(4))!=11: return false
+	if mac_reserve(key:b"a",path:b"A",leaf:false,used:0,edit records:rows.as_mut_slice())!=11: return false
+	if mac_reserve(key:b"a",path:b"A",leaf:false,used:11,edit records:rows.as_mut_slice())!=11: return false
+	if mac_reserve(key:b"a",path:b"a",leaf:false,used:11,edit records:rows.as_mut_slice())!= -1: return false
+	if mac_reserve(key:b"a",path:b"A",leaf:true,used:11,edit records:rows.as_mut_slice())!= -1: return false
+	if mac_reserve(key:b"b",path:b"b",leaf:true,used:11,edit records:rows.as_mut_slice())!=22: return false
+	return mac_reserve(key:b"b",path:b"b",leaf:false,used:22,edit records:rows.as_mut_slice())== -1
