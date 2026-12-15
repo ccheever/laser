@@ -80,39 +80,65 @@ fn stamp(time: SystemTime) -> (u64, u32) {
     )
 }
 pub(super) fn newer_rust_than(root: &Path, decl: &str) -> Option<PathBuf> {
-    let mut prior = stamp(root.join(decl).metadata().ok()?.modified().ok()?);
+    let mut state = [0u64; 9];
+    state[0] = std::process::id().into();
+    state[1] = 1;
+    let mut reply = [0; 9];
+    let mut request = [0; 9];
     let mut best = PathBuf::new();
-    let mut pending = vec![root.join("logic")];
-    while let Some(dir) = pending.pop() {
-        let Ok(entries) = dir.read_dir() else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                pending.push(path);
-                continue;
+    let mut path = PathBuf::new();
+    let mut entry = None;
+    let mut stack: Vec<std::fs::ReadDir> = Vec::new();
+    loop {
+        let status = cli_k::cli_surface_scan(
+            &mut state,
+            path.as_os_str().as_encoded_bytes(),
+            best.as_os_str().as_encoded_bytes(),
+            &reply,
+            &mut request,
+        ).unwrap();
+        if status == 0 {
+            return (state[7] != 0).then_some(best);
+        }
+        assert_eq!(status, 4);
+        reply.fill(0);
+        reply[..3].copy_from_slice(&request[..3]);
+        match request[3] {
+            44 | 48 => {
+                let meta = if request[3] == 44 {
+                    root.join(decl).metadata()
+                } else {
+                    std::fs::DirEntry::metadata(entry.as_ref().unwrap())
+                };
+                if let Ok(t) = meta.and_then(|m| m.modified()) {
+                    let (sec, ns) = stamp(t);
+                    reply[4] = sec;
+                    reply[5] = ns.into();
+                } else {
+                    reply[3] = 1;
+                }
             }
-            let Ok(at) = entry.metadata().and_then(|m| m.modified()) else {
-                continue;
-            };
-            let (sec, ns) = stamp(at);
-            if cli_k::cli_surface_newer_rust_than(
-                path.as_os_str().as_encoded_bytes(),
-                sec,
-                ns,
-                best.as_os_str().as_encoded_bytes(),
-                prior.0,
-                prior.1,
-            )
-            .unwrap()
-            {
-                best = path;
-                prior = (sec, ns);
+            45 => {
+                let dir = if request[4] == 0 { root.join("logic") } else { path.clone() };
+                match dir.read_dir() {
+                    Ok(d) => stack.push(d),
+                    Err(_) => reply[3] = 1,
+                }
             }
+            46 => match stack.last_mut().unwrap().next() {
+                Some(Ok(e)) => {
+                    path = e.path();
+                    entry = Some(e);
+                }
+                Some(Err(_)) => reply[3] = 2,
+                None => reply[3] = 1,
+            },
+            47 => reply[4] = u64::from(path.is_dir()),
+            49 => best.clone_from(&path),
+            50 => drop(stack.pop().unwrap()),
+            _ => unreachable!(),
         }
     }
-    (!best.as_os_str().is_empty()).then_some(best)
 }
 
 pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {

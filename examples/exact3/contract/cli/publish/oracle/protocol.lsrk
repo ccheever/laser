@@ -200,3 +200,63 @@ pub fn test_cli_publish_json_bounds() -> bool:
 	if cli_pub_put(edit dst: dst.as_mut_slice(),pos: 4,text: b"")!=4: return false
 	if cli_pub_put(edit dst: dst.as_mut_slice(),pos: 1,text: b"abc")!=4: return false
 	return cli_publish_parse_error(s: b"x",code: 16,cursor: 1,edit dst: dst.as_mut_slice())==-1
+
+// The stream includes a failed read_dir, a bad entry, a non-source, a
+// missing timestamp, a stale file, a nested win and a losing tie.
+fn cli_scan_events(ops, codes: Slice[u8], answer: u32, retained: bool) -> bool:
+	var c: FixedArray[u64, 9]=fixed_new()
+	var rep: FixedArray[u64, 9]=fixed_new()
+	var next_request: FixedArray[u64, 9]=fixed_new()
+	c[0]=7
+	c[1]=5
+	for i in 0..<ops.len+1:
+		var n: u32=10
+		if i>0 and codes[i-1]==9: n=7
+		let z=b"logic/z.rs"
+		let path=z.take(n)
+		var m: u32=0
+		if c[7]!=0: m=10
+		let a=b"logic/a.rs"
+		let best=a.take(m)
+		let st=cli_surface_scan(edit state: c.as_mut_slice(),path:,best:,reply: rep.as_slice(),edit request: next_request.as_mut_slice())
+		if i==ops.len: return st==answer and c[4]==0 and (c[7]!=0)==retained
+		if st!=4 or next_request[3]!=as_u64(ops[i]) or next_request[0]!=7 or next_request[1]!=5 or next_request[2]!=as_u64(i+1): return false
+		for j in 0..<3: rep[j]=next_request[j]
+		let code=codes[i]
+		rep[3]=0
+		rep[4]=0
+		if code<6: rep[3]=as_u64(code)
+		if code==6: rep[4]=1
+		if code==7: rep[4]=100
+		if code==8: rep[4]=101
+	return false
+
+pub fn test_cli_publish_scan_walk() -> bool:
+	if not cli_scan_events(ops: b",",codes: b"\x01",answer: 0,retained: false): return false
+	if not cli_scan_events(ops: b",-",codes: b"\x07\x01",answer: 0,retained: false): return false
+	if not cli_scan_events(ops: b",-.2",codes: b"\x07\x00\x01\x00",answer: 0,retained: false): return false
+	if not cli_scan_events(ops: b",-../-././0./0.2",codes: b"\x07\x00\x02\x00\x06\x01\x00\x09\x00\x00\x01\x00\x00\x07\x01\x00",answer: 0,retained: false): return false
+	return cli_scan_events(ops: b",-./-./01.2./0.2",codes: b"\x07\x00\x00\x06\x00\x00\x00\x08\x00\x01\x00\x00\x00\x08\x01\x00",answer: 0,retained: true)
+
+pub fn test_cli_publish_scan_cancel() -> bool:
+	if not cli_scan_events(ops: b",",codes: b"\x05",answer: 5,retained: false): return false
+	if not cli_scan_events(ops: b",-./-.22",codes: b"\x07\x00\x00\x06\x00\x05\x00\x00",answer: 5,retained: false): return false
+	return cli_scan_events(ops: b",-.22",codes: b"\x07\x00\x01\x05\x00",answer: 5,retained: false)
+
+pub fn test_cli_publish_scan_envelope() -> bool:
+	var c: FixedArray[u64, 9]=fixed_new()
+	var rep: FixedArray[u64, 9]=fixed_new()
+	var next_request: FixedArray[u64, 9]=fixed_new()
+	if cli_surface_scan(edit state: c.as_mut_slice().take_mut(8),path: b"",best: b"",reply: rep.as_slice(),edit request: next_request.as_mut_slice())!=2: return false
+	if cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice(),edit request: next_request.as_mut_slice().take_mut(8))!=2: return false
+	c[2]=1
+	if cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice(),edit request: next_request.as_mut_slice())!=0: return false
+	c[3]=44
+	if cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice().take(8),edit request: next_request.as_mut_slice())!=6: return false
+	for i in 0..<3:
+		for j in 0..<3: rep[j]=c[j]
+		rep[i]+=1
+		if cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice(),edit request: next_request.as_mut_slice())!=6: return false
+	c[2]=0xffffffffffffffff
+	rep[2]=c[2]
+	return cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice(),edit request: next_request.as_mut_slice())==7

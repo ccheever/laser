@@ -2,7 +2,7 @@
 from pathlib import Path
 
 base = ['fields', 'text', 'number', 'radix', 'pull', 'json', 'ignore', 'digest']
-sources = ['json_view', 'surface', 'publication', 'reach']
+sources = ['json_view', 'surface', 'publication', 'reach', 'scan']
 
 def source(root):
     paths = [root / 'vendor/base' / (n+'.lsrk') for n in base]
