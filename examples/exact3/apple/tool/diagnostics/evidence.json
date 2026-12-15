@@ -1,18 +1,22 @@
 {
+  "skipped": [
+    "Windows build host enforcement (cfg windows)",
+    "ignored simulator qualification (requires a live simulator)"
+  ],
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build diagnostics.lsrk --lean --release --static-lib libdiag.a --emit-abi abi",
-    "approved": 972,
-    "residual": 427
+    "approved": 1171,
+    "residual": 494
   },
   "rung2": {
     "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_reference",
     "command": "laser test tests.lsrk",
-    "vectors": 198,
-    "passed": 249,
+    "vectors": 240,
+    "passed": 301,
     "arms": [
       "optimized",
       "sanitizer",
@@ -24,18 +28,22 @@
       "matched": {
         "app": 1000000,
         "command": 1000000,
-        "lossy": 1000000
+        "dispatch": 1000000,
+        "terminal": 1000000,
+        "lossy": 1000000,
+        "compile_display": 1000000,
+        "compile_debug": 1000000
       }
     },
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-      "approved": 1555,
-      "residual": 432,
-      "replay": "node oracle/wasm.js portable.wasm 249",
-      "passed": 249
+      "approved": 2389,
+      "residual": 512,
+      "replay": "node oracle/wasm.js portable.wasm 301",
+      "passed": 301
     },
     "mutations": {
-      "classification": 1,
+      "classification": 3,
       "finding": 8,
       "repair": 13,
       "admission": 2,
@@ -49,10 +57,20 @@
       "child": 1,
       "sdk": 3,
       "signal": 1,
-      "limit": 2,
+      "limit": 3,
       "cleanup": 2,
       "artifact": 8,
       "publication": 1,
+      "compiler_debug": 2,
+      "compiler_warning": 1,
+      "catalog_title": 4,
+      "list_column": 4,
+      "clock_op": 1,
+      "artifact_size": 7,
+      "variable_root": 1,
+      "argv": 1,
+      "terminal": 1,
+      "order": 1,
       "output": 1
     },
     "kmutate": {
@@ -66,9 +84,30 @@
         "process.lsrk": 12,
         "requests.lsrk": 12,
         "host.lsrk": 12,
-        "api.lsrk": 12
+        "api.lsrk": 12,
+        "compile.lsrk": 12,
+        "payload.lsrk": 12,
+        "effects.lsrk": 12,
+        "cli.lsrk": 12
       }
     }
+  },
+  "decoder_control": {
+    "command": "cargo run --offline --locked -p exact-apple-tool --example qualification_control",
+    "observations": [
+      [
+        "{\"findings\":[{}]}",
+        "missing field `id`"
+      ],
+      [
+        "{\"findings\":42}",
+        "invalid type: integer `42`, expected a sequence"
+      ],
+      [
+        "{\"findings\":[}",
+        "expected value at line 1 column 14"
+      ]
+    ]
   },
   "rung3": {
     "claimed": false,
@@ -83,8 +122,16 @@
       "failures": [
         "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
       ],
-      "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.09s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
       "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
+    },
+    "streams": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --bin exact-apple-tool --message-format=json",
+      "passed": 33,
+      "normalized": [
+        "argv[0]",
+        "receipt.elapsed_ms"
+      ]
     },
     "tests": [
       {
@@ -134,7 +181,7 @@
         "failures": [
           "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
         ],
-        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 161.01s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 184.81s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
       }
     ],
@@ -150,7 +197,13 @@
         "at_artifact",
         "at_qualification_step",
         "at_failure_new",
-        "at_diagnostics"
+        "at_diagnostics",
+        "at_compile_format",
+        "at_failure_packet",
+        "at_failure_list",
+        "at_effect_step",
+        "at_cli_args",
+        "at_cli_read"
       ]
     },
     "signal": "Checked TERM arguments then used signal zero for refusal tests"

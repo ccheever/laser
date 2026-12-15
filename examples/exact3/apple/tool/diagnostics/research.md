@@ -80,7 +80,7 @@ pinned Rust scalar table. The test rebuilds that table separately.
 The combined controls, selection and diagnostics graph certified after
 normalizing indentation in scratch. See NOTES.md for the lead change.
 
-## Final differential and mutations
+## First handoff differential and mutations
 
 The native optimized, sanitizer and Pilot arms agreed on 198 Rust
 vectors and 51 private assertions. The same 249 assertions ran as
@@ -129,7 +129,7 @@ cover exact error text and success. The real process test demonstrates
 no successful delivery of TERM. The unfiltered iOS attempt and its
 diagnostics are recorded above. The passing dependent is exact-macos.
 
-## Ownership and cost
+## First handoff ownership and cost
 
 The vendored K inputs are unmodified base 006 text and digest,
 diag revision and the JSON, records, request, diagnostic and envelope
@@ -149,7 +149,7 @@ have no per-record heap allocation, but the integrated adapter does.
 Typed JSON conversion, malformed simulator diagnostics, contract
 formatting and product execution remain outside the claims. A live
 replacement needs those providers and a K owner for long-lived command
-buffers. No full-source row is marked complete.
+buffers. At the first handoff no full-source row was complete.
 
 Median time over eight classification pairs was 1,007,208.5 ns in K,
 560,771 ns in Rust and 558,624.5 ns for the repeated Rust control.
@@ -230,3 +230,59 @@ creating a million products. Refusals use the unchanged Rust entry.
 One million successful requests, one million refusals and one million
 nested terminal values agreed. The original Rust binary tests passed
 all four cases on this host.
+
+## Compiler and audit refresh
+
+The sourced toolchain already contained compiler update 4. The silent
+findings list had no apple/tool entry. The stale-base inventory was
+absent locally. The current base snapshot is 006. Direct comparison
+matched all eight vendor files, and the default checker verifies the
+base copies. No duplicate names, f32 operations, signed i64 slices or
+oversized local frames were found. The joined native and Wasm builds
+resolve calls and reject unsupported frames. The one variable needle in
+production was the artifact root. The guarded call on this compiler
+has a new unequal same-length case and a shorter-path case. Replacing
+the comparison by true is now an explicit seeded mutation.
+
+Each of the six Rust paths appeared once across the coverage tables.
+The 98 top-level Swift files matched the reference byte for byte before
+ratchet evaluation. They account for the same 23,066 lines on both sides.
+
+## Second handoff
+
+The production library built with 1,171 of 1,665 sites approved by
+Lean. The remaining 494 checks run at runtime. The Wasm replay module
+had 2,389 approved and 512 residual. The modules differ because the
+Wasm program also exports the tests. The four-group join now spans
+107 source paths. It still fails at raw line 3029. Normalizing only
+the scratch indentation gave 3,684 approved and 1,802 residual sites
+with the shared declarations intact. Appending repro/style.lsrk then
+failed at line 9287 with LSR0102, as expected for the absent provider.
+
+The first 300-assertion sample let two changes in process.lsrk pass.
+An already sufficient soft limit must skip setrlimit and request the
+child directly. A terminal dot component must disappear while a dot
+prefix in a filename must survive. The new state probe and two path
+cases exercise those distinctions. The original sample had 142 refusals
+and two survivors. The check was restarted to include these regressions
+on all backends and in every mutation trial.
+
+A git archive of the committed group compiled with an empty Laser
+cache, a fresh target, no lane root variable and a nonexistent Rust
+source path. The release build still approved 1,171 of 1,665 sites.
+The raw decoder repro failed 0/1 in this copy. The default checker
+also reran the reference, the seven generated comparisons and the
+integrated cases. The pinned control and the full library reproduced
+the same Swift ceiling failure. All 33 CLI cases matched. The 16
+individual early returns caused observable failures in the adapter
+probe. The selected dependent was exact-macos, with 128 passes and
+77 ignores in 14 suites.
+
+The final three-arm and Wasm runs each passed 301 assertions, including
+240 vectors regenerated from Rust. Each of 29 targeted changes triggered
+at least one named assertion. The final kmutate sample refused 12 per
+handwritten file, 144 in total with no survivors or timeouts. The two
+previously surviving sites both failed on the new inputs. The Unicode
+data remains checked separately by regeneration. The survey uses a
+fresh copy and a seed of 1. It samples the eligible sites. It does
+not establish exhaustive mutation coverage.

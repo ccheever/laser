@@ -10,9 +10,9 @@ refuses the raw concatenation with “mixed indentation”. Use
 `re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2), body, flags=re.M)`
 on each body. The local check does this in scratch.
 
-After the 07:35 Pacific merge, the 103-source graph from controls,
+At the 08:02 Pacific refresh, the 107-source graph from controls,
 diagnostics, symbols and selection failed at raw line 3029 in
-`base_rotr32`. The normalized graph built with 3,485 of 5,220 CheckIr
+`base_rotr32`. The normalized graph built with 3,684 of 5,486 CheckIr
 sites approved and the original shared types file. The diagnostics
 checker verifies the vendor copies before joining. For scratch copies
 outside a lane, pass AT_BASE_SNAPSHOTS pointing to base/snapshot.
