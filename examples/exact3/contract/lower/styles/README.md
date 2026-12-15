@@ -570,3 +570,17 @@ current attribute or declaration span. Lend space for both names and
 256 bytes, released on return. The all-ones result indicates a bad
 projection or insufficient storage. The five admitted names each
 have one style ID at the pin. A changed schema invalidates this shape.
+
+### Scoped decoration names
+
+Lend cl_styles_decor_table the sorted declaration names (u32 byte
+length and UTF-8 bytes), scope presence, source ID and a sequence of
+aliases. Each alias carries a u32 source ID and two counted strings
+for its local name and target. Scope presence means there is at least
+one source in the map, even if its list of aliases is empty.
+
+Supply two u32 words per input name and alias. The result counts
+output words. Each pair selects a name by byte offset and a declaration
+by zero-based index. Read offsets in the alias buffer when scoped,
+otherwise in the declaration buffer. Consume both before releasing
+the borrowed generation. CL_NONE rejects malformed input or capacity.

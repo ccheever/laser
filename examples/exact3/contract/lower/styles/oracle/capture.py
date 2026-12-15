@@ -24,6 +24,10 @@ def prepare(work):
     body=section('decorations',"impl Lowerer<'_> {",'    pub(super) fn bind_decorations(')
     (work/'paint_body.rs').write_text(body+"}\n"+paint[paint.index("const PAINT:"):])
     shutil.copyfile(here/'paint_cases.rs',work/'paint_cases.rs')
+    table=section('decorations','        let mut table = Map::new();','        let value = Expr::Str')
+    (work/'decor_body.rs').write_text("{\n"+table+"        table\n}\n")
+    (work/'decor_input.rs').write_text((here/'adapter/decor_table.rs').read_text().split("pub fn table(")[0])
+    shutil.copyfile(here/'scope_cases.rs',work/'scope_cases.rs')
     (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
     (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
     pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),

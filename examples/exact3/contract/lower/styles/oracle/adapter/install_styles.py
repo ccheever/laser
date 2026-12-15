@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'decor_table.rs',lower/'lower_decor_k.rs')
     shutil.copyfile(here/'paint.rs',lower/'lower_paint_k.rs')
     shutil.copyfile(here/'class_cover.rs',lower/'lower_cover_k.rs')
     shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
@@ -36,6 +37,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_decor_k;\n')
         file.write('\nmod lower_paint_k;\n')
         file.write('\nmod lower_cover_k;\n')
         file.write('\nmod lower_index_k;\n')
@@ -63,6 +65,10 @@ def install_styles(lower, tag_data):
             end=text.index('\n        }\n        Ok(())',start)
             text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), Value::Array(rows)).is_some();
             crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
+            start=text.index('        let mut table = Map::new();')
+            end=text.index('        let value = Expr::Str',start)
+            text=text[:start]+"""        let table=crate::lower_decor_k::table(&self.decorations,&self.decoration_scopes,attr.span.source_id);
+"""+text[end:]
             text=text[:text.index("/// What CSS's")]
         if module=='atoms':
             text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");

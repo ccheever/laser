@@ -38,3 +38,4 @@ class_check.lsrk
 class_index.lsrk
 class_cover.lsrk
 paint.lsrk
+decor_table.lsrk

@@ -721,3 +721,11 @@ rejected an unparenthesized right shift with LSR0010. Parenthesizing
 the shift fixed it. The two duplicate diagnostics share a suffix.
 The class_index seed now includes the original return to distinguish
 its site.
+
+The scoped decoration projection passed 48 three-arm tests with
+200 new cases at 9d7587d8. The Rust probe executes the pinned table
+selection block with ordinal row handles. The replay compares the
+entire sorted key sequence and declaration identity. Missing targets
+leave any earlier alias intact. Unknown sources see the global table
+only if no scopes exist. The adapter still serializes the selected
+table and borrows the stored rows.

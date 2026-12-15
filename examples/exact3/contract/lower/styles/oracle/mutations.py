@@ -457,3 +457,13 @@ seeds += [
     ('paint','cannot style a decoration: a decoration paints','cannot style a decoration: it paints'),
     ('paint','part: b"` takes a literal value"','part: b"` takes a literal"'),
 ]
+seeds += [
+    ('decor_table','plan[at+1]=index\n      return used','plan[at+1]=0\n      return used'),
+    ('decor_table','if order>0: break\n    at+=2','if order<0: break\n    at+=2'),
+    ('decor_table','plan[j+1]=plan[j-1]', 'plan[j+1]=0'),
+    ('decor_table','plan[used+1]=used/2','plan[used+1]=used'),
+    ('decor_table','if not scoped:\n      if plan.len-used<2:', 'if scoped:\n      if plan.len-used<2:'),
+    ('decor_table','if owner!=source: continue','if owner==source: continue'),
+    ('decor_table','if match_id==0: continue','if match_id==0: return used'),
+    ('decor_table','index: match_id-1, used:', 'index: match_id, used:'),
+]
