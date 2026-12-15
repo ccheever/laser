@@ -10,7 +10,9 @@ for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
     group,old,new=line.split('\t')
     assert body.count(old)==1,(old,body.count(old))
     cases=[v for name,v in vectors if name==group]
-    assert cases,group
+    if not cases:
+        assert 'fn test_sc_'+group+'() -> bool:' in body,group
+        cases=['test_sc_'+group+'()']
     src=body.replace(old,new)+'\n@export_abi\nfn test_sc_mutation() -> bool:\n\tfacets fuel\n'
     src+=''.join(f'\tif not ({v}): return false\n' for v in cases)+'\treturn true\n'
     path=s/'mutant.lsrk'

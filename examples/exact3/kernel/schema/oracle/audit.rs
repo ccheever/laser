@@ -126,6 +126,13 @@ fn text_cases(){
 
 fn lookup_cases(){
     use metrics::{self,Column::*};
+    let mut codecs=std::collections::BTreeSet::new();
+    for id in StyleId::ALL {
+        let variant=format!("{:?}",id.codec());
+        if codecs.insert(variant.clone()){
+            row("descriptor",format!("sc_check_descriptor(id:{},expected:{})",id.bit(),lit(&variant)));
+        }
+    }
     for (id,m) in METRICS.iter().enumerate() {
         if matches!(m.kind,MetricKind::Number) || [m.ios,m.macos].iter().any(|v|matches!(v,MetricValue::Em(_)|MetricValue::Rem(_))){
             for c in [Web,Ios,Mac,Neutral,Material,Terminal]{
@@ -143,7 +150,7 @@ fn lookup_cases(){
         row("named",format!("sc_named({})=={id}",lit(s)));
     }
     for c in [Web,Ios,Mac,Neutral,Material,Terminal]{
-        row("weights",format!("sc_text_style_weight(id:1,column:{})=={}",c as u32,metrics::text_style_weight(1,c)));
+        row("weights",format!("sc_text_style_weight(id:4,column:{})=={}",c as u32,metrics::text_style_weight(4,c)));
     }
     row("weights",format!("SC_BUTTON_WIDTH=={:?} and SC_BUTTON_HEIGHT=={:?} and SC_INSET_CURRENT_RGBA=={} and SC_INSET_DEFAULT_SHADOWED_RGBA=={}",metrics::BUTTON_DEFAULT_SIZE.0,metrics::BUTTON_DEFAULT_SIZE.1,metrics::INSET_CURRENT_RGBA,metrics::INSET_DEFAULT_SHADOWED_RGBA));
     for node in NodeType::ALL {
