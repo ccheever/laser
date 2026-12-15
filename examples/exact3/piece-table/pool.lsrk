@@ -161,7 +161,7 @@ fn pt_escape(edit p: PtState, s: Slice[u8], edit b: Slice[u8], json: bool) -> bo
 	else if a==85 and not json: x=pt_hex(edit p:, s:, count: 8)
 	else if a==117:
 		x=pt_hex(edit p:, s:, count: 4)
-		if json and x>=55296 and x<=56319 and pt_at(s:, i: p.i, v: b"\u"):
+		if json and x>=55296 and x<=56319 and pt_at(s:, i: p.i, v: b"\x5cu"):
 			p.i+=2
 			let y=pt_hex(edit p:, s:, count: 4)
 			if y<56320 or y>57343: return pt_fail(edit p:, code: 2)
