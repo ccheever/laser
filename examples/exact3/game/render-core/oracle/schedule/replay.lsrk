@@ -184,3 +184,42 @@ pub fn test_rc_short_fit_loans() -> bool:
 	if t[0]!=0 or t[1]!=9: return false
 	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: m.as_slice(), x: 0, y: 0, width: 32, height: 32, edit tiles: t.as_mut_slice())!=0: return false
 	return t[0]==1 and t[1]==0 and t[4]==32
+
+pub fn test_rc_reject_bad_buffers() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,13]=fixed_new()
+	var specs: FixedArray[u32,3]=fixed_new()
+	var camera: FixedArray[u32,17]=fixed_new()
+	var matrix: FixedArray[u32,16]=fixed_new()
+	var t: FixedArray[u32,22]=fixed_new()
+	a[0]=77
+	specs[0]=10
+	specs[1]=10
+	specs[2]=2
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=1: return false
+	if a[0]!=77: return false
+	specs[1]=0
+	specs[2]=0
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=1: return false
+	if a[0]!=77: return false
+	camera[0]=5
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=4: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=5: return false
+	specs[1]=10
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=0: return false
+	if rc_fitted_camera(declared: a.as_slice().take(12), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=3: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice().take(15), edit cameras: camera.as_mut_slice())!=3: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice().take_mut(16))!=3: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 1, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=4: return false
+	if camera[0]!=5: return false
+	if rc_fitted_camera(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), edit cameras: camera.as_mut_slice())!=0: return false
+	if camera[0]!=1: return false
+	specs[2]=1
+	if rc_depth_targets_new(names: 1, specs: specs.as_slice(), edit declared: a.as_mut_slice())!=0: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice().take(15), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=3: return false
+	if rc_fitted_push_tile(declared: a.as_slice().take(12), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=3: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice().take_mut(0))!=3: return false
+	if rc_fitted_push_tile(declared: a.as_slice(), n: 0, matrix: matrix.as_slice(), x: 0, y: 0, width: 1, height: 1, edit tiles: t.as_mut_slice())!=0: return false
+	var p=rc_scheduled_pass_color()
+	if rc_scheduled_pass_clear(edit p:, present: 1, depth: 2, red: 1, green: 2, blue: 3, alpha: 4): return false
+	return t[0]==1 and p.clear_depth==1

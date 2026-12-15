@@ -197,7 +197,10 @@ fn chain(mask: u32, id: u32, ordinal: u32, target_id: u32) {
 #[cfg(projection_bench)]
 include!("geometry_bench.rs");
 
-#[cfg(not(projection_bench))]
+#[cfg(fit_bench)]
+include!("fit_bench.rs");
+
+#[cfg(not(any(projection_bench,fit_bench)))]
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     declarations();
