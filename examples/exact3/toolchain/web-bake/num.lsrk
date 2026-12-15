@@ -5,31 +5,6 @@
 // bits canonically, so payloads are not reproduced.
 // @ref LLP 0041#parallel-handoff — K owns the arithmetic and its traps.
 
-// Trap codes, rendered by wb_trap_text.
-const WT_NONE: u32=0
-const WT_UNREACHABLE: u32=1
-const WT_MEMORY: u32=2
-const WT_TABLE: u32=3
-const WT_NULL: u32=4
-const WT_DIV_ZERO: u32=5
-const WT_OVERFLOW: u32=6
-const WT_CONVERSION: u32=7
-const WT_STACK: u32=8
-const WT_SIGNATURE: u32=9
-const WT_FUEL: u32=10
-
-fn wb_trap_text(code: u32, edit dst: Slice[u8], at: u32) -> u32:
-	if code==WT_UNREACHABLE: return wb_put(edit dst:, at:, s: b"wasm `unreachable` instruction executed")
-	if code==WT_MEMORY: return wb_put(edit dst:, at:, s: b"out of bounds memory access")
-	if code==WT_TABLE: return wb_put(edit dst:, at:, s: b"undefined element: out of bounds table access")
-	if code==WT_NULL: return wb_put(edit dst:, at:, s: b"uninitialized element 2")
-	if code==WT_DIV_ZERO: return wb_put(edit dst:, at:, s: b"integer divide by zero")
-	if code==WT_OVERFLOW: return wb_put(edit dst:, at:, s: b"integer overflow")
-	if code==WT_CONVERSION: return wb_put(edit dst:, at:, s: b"invalid conversion to integer")
-	if code==WT_STACK: return wb_put(edit dst:, at:, s: b"call stack exhausted")
-	if code==WT_SIGNATURE: return wb_put(edit dst:, at:, s: b"indirect call type mismatch")
-	return wb_put(edit dst:, at:, s: b"all fuel consumed by WebAssembly")
-
 fn wb_b(x: bool) -> u64:
 	if x: return 1
 	return 0

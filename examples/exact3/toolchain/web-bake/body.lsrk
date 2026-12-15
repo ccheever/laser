@@ -219,29 +219,29 @@ fn wb_jump(ctl: Arena[WbCtl], depth, at: u32, edit r: WbRd) -> u32:
 	return ctl.len-1-depth
 
 // Index words.
-fn wb_emit(edit idx: Slice[u32], edit tx: WbTx, w: u32, edit r: WbRd) -> bool:
+fn wb_ir(edit idx: Slice[u32], edit tx: WbTx, w: u32, edit r: WbRd) -> bool:
 	if r.code!=0: return false
 	if tx.pc>=idx.len: return wb_oom(edit r:)
 	idx[tx.pc]=w
 	tx.pc+=1
 	return true
 
-fn wb_emit2(edit idx: Slice[u32], edit tx: WbTx, a, b: u32, edit r: WbRd) -> bool:
-	if not wb_emit(edit idx:, edit tx:, w: a, edit r:): return false
-	return wb_emit(edit idx:, edit tx:, w: b, edit r:)
+fn wb_ir2(edit idx: Slice[u32], edit tx: WbTx, a, b: u32, edit r: WbRd) -> bool:
+	if not wb_ir(edit idx:, edit tx:, w: a, edit r:): return false
+	return wb_ir(edit idx:, edit tx:, w: b, edit r:)
 
 // A ConsumeFuel operator charging 1; returns its position.
 fn wb_fuel_op(edit idx: Slice[u32], edit tx: WbTx, edit r: WbRd) -> u32:
 	let at=tx.pc
-	let _=wb_emit2(edit idx:, edit tx:, a: IR_FUEL, b: 1, edit r:)
+	let _=wb_ir2(edit idx:, edit tx:, a: IR_FUEL, b: 1, edit r:)
 	return at
 
 // The target word of a branch to frame i: a loop's start, else a link in
 // the frame's list of forward branches (0 ends it).
 fn wb_target(edit idx: Slice[u32], edit tx: WbTx, edit ctl: Arena[WbCtl], i: u32, edit r: WbRd) -> bool:
-	if ctl[i].tk==WK_LOOP: return wb_emit(edit idx:, edit tx:, w: ctl[i].start, edit r:)
+	if ctl[i].tk==WK_LOOP: return wb_ir(edit idx:, edit tx:, w: ctl[i].start, edit r:)
 	let link=ctl[i].patch
-	if not wb_emit(edit idx:, edit tx:, w: link, edit r:): return false
+	if not wb_ir(edit idx:, edit tx:, w: link, edit r:): return false
 	let p=tx.pc-1
 	ctl[i].patch=p
 	return true
@@ -259,12 +259,12 @@ fn wb_pin(edit idx: Slice[u32], head, pc: u32) -> bool:
 // A branch to frame i that wasmi encodes as `br` (or a return for the
 // function's own frame).
 fn wb_br(edit idx: Slice[u32], edit tx: WbTx, edit ctl: Arena[WbCtl], i: u32, edit r: WbRd) -> bool:
-	if i==0: return wb_emit(edit idx:, edit tx:, w: IR_RET, edit r:)
+	if i==0: return wb_ir(edit idx:, edit tx:, w: IR_RET, edit r:)
 	ctl[i].branched=true
-	if not wb_emit(edit idx:, edit tx:, w: IR_BR, edit r:): return false
+	if not wb_ir(edit idx:, edit tx:, w: IR_BR, edit r:): return false
 	if not wb_target(edit idx:, edit tx:, edit ctl:, i:, edit r:): return false
 	let c=ctl[i]
-	return wb_emit2(edit idx:, edit tx:, a: wb_label_n(idx:, c:), b: tx.nlocals+c.height, edit r:)
+	return wb_ir2(edit idx:, edit tx:, a: wb_label_n(idx:, c:), b: tx.nlocals+c.height, edit r:)
 
 // Natural alignment (log2) of a load or store.
 fn wb_mem_align(op: u32) -> u32:
@@ -363,7 +363,7 @@ fn wb_v_num(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], ed
 				res.v=v
 	if not wb_vpush(edit opds:, edit tx:, o: res, edit r:): return false
 	if not tx.live: return true
-	if not wb_emit(edit idx:, edit tx:, w: op, edit r:): return false
+	if not wb_ir(edit idx:, edit tx:, w: op, edit r:): return false
 	if trap!=0: tx.live=false
 	return true
 
@@ -375,7 +375,7 @@ fn wb_v_mem(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx
 		if ins.a>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.a, y: 0)
 		if op==0x40: let _=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
 		if not wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: WB_T_I32, imm: false, v: 0), edit r:): return false
-		if tx.live: return wb_emit(edit idx:, edit tx:, w: op, edit r:)
+		if tx.live: return wb_ir(edit idx:, edit tx:, w: op, edit r:)
 		return true
 	if ins.c>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.c, y: 0)
 	if ins.a>as_u64(wb_mem_align(op:)): return wb_fail(edit r:, code: WE_ALIGN_NATURAL, at:, x: 0, y: 0)
@@ -389,7 +389,7 @@ fn wb_v_mem(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx
 		let _=wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: vt, imm: false, v: 0), edit r:)
 	if r.code!=0: return false
 	if not tx.live: return true
-	if not wb_emit2(edit idx:, edit tx:, a: op, b: as_u32(ins.b&0xffffffff), edit r:): return false
+	if not wb_ir2(edit idx:, edit tx:, a: op, b: as_u32(ins.b&0xffffffff), edit r:): return false
 	// A known address past the declared maximum traps at translation.
 	if ptr.imm:
 		let address=(ptr.v&0xffffffff)+ins.b
@@ -415,7 +415,7 @@ fn wb_v_const(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], 
 		if x.ty>=1 and x.ty<=4: return wb_fail(edit r:, code: WE_REF_EXPECTED, at:, x: as_u64(x.ty), y: 0)
 		o=wb_opd(ty: WB_T_I32, imm: x.imm, v: wb_b(x.v==0))
 		if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
-		if tx.live: return wb_emit(edit idx:, edit tx:, w: 0x50, edit r:)
+		if tx.live: return wb_ir(edit idx:, edit tx:, w: 0x50, edit r:)
 		return true
 	if op==0xd2:
 		let f=ins.a
@@ -425,8 +425,8 @@ fn wb_v_const(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], 
 	if not tx.live: o.imm=false
 	if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
 	if not tx.live: return true
-	if not wb_emit(edit idx:, edit tx:, w: IR_CONST, edit r:): return false
-	return wb_emit2(edit idx:, edit tx:, a: as_u32(o.v&0xffffffff), b: as_u32(o.v>>32), edit r:)
+	if not wb_ir(edit idx:, edit tx:, w: IR_CONST, edit r:): return false
+	return wb_ir2(edit idx:, edit tx:, a: as_u32(o.v&0xffffffff), b: as_u32(o.v>>32), edit r:)
 
 // Locals and globals.
 fn wb_v_var(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx: WbCx, locals: Arena[u32], edit tx: WbTx, ins: WbIns, edit r: WbRd) -> bool:
@@ -457,7 +457,7 @@ fn wb_v_var(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], cx
 			if idx[g+1]==0: return wb_fail(edit r:, code: WE_IMMUTABLE, at:, x: 0, y: 0)
 			let _=wb_vpop(edit opds:, ctl:, expected: t, at:, edit r:)
 	if r.code!=0: return false
-	if tx.live: return wb_emit2(edit idx:, edit tx:, a: op, b: as_u32(i), edit r:)
+	if tx.live: return wb_ir2(edit idx:, edit tx:, a: op, b: as_u32(i), edit r:)
 	return true
 
 // The data count check of memory.init and data.drop.
@@ -548,9 +548,9 @@ fn wb_v_bulk(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], c
 	if push!=0: let _=wb_vpush(edit opds:, edit tx:, o: wb_opd(ty: push, imm: false, v: 0), edit r:)
 	if r.code!=0: return false
 	if not tx.live: return true
-	if not wb_emit(edit idx:, edit tx:, w: op, edit r:): return false
-	if words>=2: let _=wb_emit(edit idx:, edit tx:, w: as_u32(ins.a), edit r:)
-	if words==3: let _=wb_emit(edit idx:, edit tx:, w: as_u32(ins.b), edit r:)
+	if not wb_ir(edit idx:, edit tx:, w: op, edit r:): return false
+	if words>=2: let _=wb_ir(edit idx:, edit tx:, w: as_u32(ins.a), edit r:)
+	if words==3: let _=wb_ir(edit idx:, edit tx:, w: as_u32(ins.b), edit r:)
 	return r.code==0
 
 // Pops a function type's parameters and pushes its results.
@@ -609,10 +609,10 @@ fn wb_v_call(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u3
 	if tail and not wb_check_return(edit opds:, edit ctl:, idx:, at:, edit tmp:, edit r:): return false
 	if not tx.live: return true
 	if op==0x10 or op==0x12:
-		if not wb_emit2(edit idx:, edit tx:, a: op, b: as_u32(ins.a), edit r:): return false
+		if not wb_ir2(edit idx:, edit tx:, a: op, b: as_u32(ins.a), edit r:): return false
 	else:
-		if not wb_emit(edit idx:, edit tx:, w: op, edit r:): return false
-		if not wb_emit2(edit idx:, edit tx:, a: t, b: as_u32(ins.b), edit r:): return false
+		if not wb_ir(edit idx:, edit tx:, w: op, edit r:): return false
+		if not wb_ir2(edit idx:, edit tx:, a: t, b: as_u32(ins.b), edit r:): return false
 	if tail: tx.live=false
 	return true
 
@@ -623,7 +623,7 @@ fn wb_v_param(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], 
 	if op==0x1a:
 		let _=wb_vpop(edit opds:, ctl:, expected: 0, at:, edit r:)
 		if r.code!=0: return false
-		if tx.live: return wb_emit(edit idx:, edit tx:, w: op, edit r:)
+		if tx.live: return wb_ir(edit idx:, edit tx:, w: op, edit r:)
 		return true
 	var t: u32=0
 	var x=wb_opd0()
@@ -650,7 +650,7 @@ fn wb_v_param(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], 
 		o.imm=true
 		o.v=x.v
 	if not wb_vpush(edit opds:, edit tx:, o:, edit r:): return false
-	if tx.live: return wb_emit(edit idx:, edit tx:, w: 0x1b, edit r:)
+	if tx.live: return wb_ir(edit idx:, edit tx:, w: 0x1b, edit r:)
 	return true
 
 // Drops saved operands above n.
@@ -689,14 +689,14 @@ fn wb_v_block(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u
 			for k in 0..<tmp.len:
 				if not saved.push(tmp[k]): return wb_oom(edit r:)
 			if cond.imm:
-				if not wb_emit(edit idx:, edit tx:, w: 0x1a, edit r:): return false
+				if not wb_ir(edit idx:, edit tx:, w: 0x1a, edit r:): return false
 				if (cond.v&0xffffffff)==0:
 					c.reach=WR_ELSE
 					tx.live=false
 				else:
 					c.reach=WR_THEN
 			else:
-				if not wb_emit2(edit idx:, edit tx:, a: IR_JZ, b: 0, edit r:): return false
+				if not wb_ir2(edit idx:, edit tx:, a: IR_JZ, b: 0, edit r:): return false
 				c.jz=tx.pc-1
 				c.fuel=wb_fuel_op(edit idx:, edit tx:, edit r:)
 				tx.fuel=c.fuel
@@ -728,7 +728,7 @@ fn wb_v_else(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u3
 		if f.reach==WR_BOTH:
 			if then_end:
 				c.branched=true
-				if not wb_emit2(edit idx:, edit tx:, a: IR_JUMP, b: c.patch, edit r:): return false
+				if not wb_ir2(edit idx:, edit tx:, a: IR_JUMP, b: c.patch, edit r:): return false
 				c.patch=tx.pc-1
 			idx[f.jz]=tx.pc
 		c.fuel=wb_fuel_op(edit idx:, edit tx:, edit r:)
@@ -774,11 +774,11 @@ fn wb_v_end(edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], edit idx: Slice[u32
 		let _=wb_pin(edit idx:, head: f.patch, pc: tx.pc)
 		tx.live=tx.live or f.branched
 		if tx.live and ctl.len==0:
-			if not wb_emit(edit idx:, edit tx:, w: IR_RET, edit r:): return false
+			if not wb_ir(edit idx:, edit tx:, w: IR_RET, edit r:): return false
 	if f.tk==WK_IF:
 		if f.reach==WR_BOTH:
 			if tx.live and nr>=1:
-				if not wb_emit2(edit idx:, edit tx:, a: IR_JUMP, b: f.patch, edit r:): return false
+				if not wb_ir2(edit idx:, edit tx:, a: IR_JUMP, b: f.patch, edit r:): return false
 				f.patch=tx.pc-1
 			idx[f.jz]=tx.pc
 			// The else path copies the parameters in a block of its own.
@@ -827,12 +827,12 @@ fn wb_v_branch(s: Slice[u8], edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], ed
 		if not wb_vdead(edit opds:, edit ctl:, at:, edit r:): return false
 		if not tx.live: return true
 		tx.live=false
-		return wb_emit2(edit idx:, edit tx:, a: IR_TRAP, b: WT_UNREACHABLE, edit r:)
+		return wb_ir2(edit idx:, edit tx:, a: IR_TRAP, b: WT_UNREACHABLE, edit r:)
 	if op==0x0f:
 		if not wb_check_return(edit opds:, edit ctl:, idx:, at:, edit tmp:, edit r:): return false
 		if not tx.live: return true
 		tx.live=false
-		return wb_emit(edit idx:, edit tx:, w: IR_RET, edit r:)
+		return wb_ir(edit idx:, edit tx:, w: IR_RET, edit r:)
 	if op==0x0c:
 		let i=wb_jump(ctl:, depth: as_u32(ins.a), at:, edit r:)
 		if r.code!=0: return false
@@ -852,15 +852,15 @@ fn wb_v_branch(s: Slice[u8], edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], ed
 		if not wb_vpush_n(edit opds:, edit tx:, idx:, c:, which:, flags: 1, tmp:, saved: tmp, base: 0, edit r:): return false
 		if not tx.live: return true
 		if cond.imm:
-			if not wb_emit(edit idx:, edit tx:, w: 0x1a, edit r:): return false
+			if not wb_ir(edit idx:, edit tx:, w: 0x1a, edit r:): return false
 			if (cond.v&0xffffffff)!=0:
 				if not wb_br(edit idx:, edit tx:, edit ctl:, i:, edit r:): return false
 				tx.live=false
 			return true
 		ctl[i].branched=true
-		if not wb_emit(edit idx:, edit tx:, w: IR_BRNZ, edit r:): return false
+		if not wb_ir(edit idx:, edit tx:, w: IR_BRNZ, edit r:): return false
 		if not wb_target(edit idx:, edit tx:, edit ctl:, i:, edit r:): return false
-		return wb_emit2(edit idx:, edit tx:, a: wb_label_n(idx:, c:), b: tx.nlocals+c.height, edit r:)
+		return wb_ir2(edit idx:, edit tx:, a: wb_label_n(idx:, c:), b: tx.nlocals+c.height, edit r:)
 	// br_table: count in a, targets at b, default in c.
 	let index=wb_vpop(edit opds:, ctl:, expected: WB_T_I32, at:, edit r:)
 	let n=as_u32(ins.a)
@@ -892,11 +892,11 @@ fn wb_v_branch(s: Slice[u8], edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], ed
 					let _=wb_u32(s:, edit r: pick)
 				chosen=wb_u32(s:, edit r: pick)
 		if chosen!=WB_BAD:
-			if not wb_emit(edit idx:, edit tx:, w: 0x1a, edit r:): return false
+			if not wb_ir(edit idx:, edit tx:, w: 0x1a, edit r:): return false
 			if not wb_br(edit idx:, edit tx:, edit ctl:, i: ctl.len-1-chosen, edit r:): return false
 		else:
-			if not wb_emit(edit idx:, edit tx:, w: IR_BRTABLE, edit r:): return false
-			if not wb_emit2(edit idx:, edit tx:, a: n, b: dn, edit r:): return false
+			if not wb_ir(edit idx:, edit tx:, w: IR_BRTABLE, edit r:): return false
+			if not wb_ir2(edit idx:, edit tx:, a: n, b: dn, edit r:): return false
 			var walk=wb_rd(start: as_u32(ins.b), end: r.end)
 			let total=n+1
 			for k in 0..<total:
@@ -905,7 +905,7 @@ fn wb_v_branch(s: Slice[u8], edit opds: Arena[WbOpd], edit ctl: Arena[WbCtl], ed
 				let ti=ctl.len-1-depth
 				ctl[ti].branched=true
 				if not wb_target(edit idx:, edit tx:, edit ctl:, i: ti, edit r:): return false
-				if not wb_emit(edit idx:, edit tx:, w: tx.nlocals+ctl[ti].height, edit r:): return false
+				if not wb_ir(edit idx:, edit tx:, w: tx.nlocals+ctl[ti].height, edit r:): return false
 		tx.live=false
 	return wb_vdead(edit opds:, edit ctl:, at:, edit r:)
 
@@ -963,10 +963,10 @@ fn wb_body(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit refs: Arena[u8
 				if not locals.push(t): return wb_oom(edit r:)
 	let hdr=idx[WB_H_HEAP]
 	var tx=WbTx(live: true, fuel: 0, pc: hdr, maxh: 0, nlocals: locals.len, np:, nr:, ftype:, fp:, emptied: 0, done: false)
-	let _=wb_emit2(edit idx:, edit tx:, a: np, b: nr, edit r:)
-	let _=wb_emit2(edit idx:, edit tx:, a: locals.len, b: 0, edit r:)
-	let _=wb_emit2(edit idx:, edit tx:, a: start, b: len, edit r:)
-	let _=wb_emit(edit idx:, edit tx:, w: ftype, edit r:)
+	let _=wb_ir2(edit idx:, edit tx:, a: np, b: nr, edit r:)
+	let _=wb_ir2(edit idx:, edit tx:, a: locals.len, b: 0, edit r:)
+	let _=wb_ir2(edit idx:, edit tx:, a: start, b: len, edit r:)
+	let _=wb_ir(edit idx:, edit tx:, w: ftype, edit r:)
 	if r.code!=0: return false
 	idx[idx[WB_H_FUNCS]+func*WB_FN+WB_FN_PC]=hdr
 	// The function's fuel operator also pays for zeroing its locals.
