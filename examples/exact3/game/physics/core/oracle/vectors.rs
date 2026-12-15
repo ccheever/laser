@@ -16,6 +16,7 @@ fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
 include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
+    admit();
     seeded_counts_refuse_fixed_width_overflow_before_capacity_comparisons();
     let mut seed=47u64;
     for n in [0,1,2,3,31,1000,u32::MAX as u64,u64::MAX] {

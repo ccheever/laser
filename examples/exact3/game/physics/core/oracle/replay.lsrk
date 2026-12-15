@@ -12,7 +12,11 @@ fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 	let nx=src.len/4
 	for i in 0..<nx:
 		xs[i]=src.read_u32_le(i*4)
-	let code=pc_math(op:, src: xs.as_slice(), edit dst: ys.as_mut_slice())
+	var code: u32=0
+	if op<20:
+		code=pc_math(op:, src: xs.as_slice(), edit dst: ys.as_mut_slice())
+	else:
+		code=pc_settings(op:, src: xs.as_slice(), edit dst: ys.as_mut_slice())
 	if code!=status: return false
 	let ny=expected.len/4
 	for i in 0..<ny:

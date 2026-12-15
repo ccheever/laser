@@ -27,7 +27,8 @@ fn pc_error(code:u32)->StepError{
 }
 """)
 p=src/"admission.rs"
-code=p.read_text()
+from adapter.settings import overlay
+code=overlay(p.read_text())
 lo=code.index("let total = count")
 hi=code.index("\n    }",lo)
 p.write_text(code[:lo]+"""

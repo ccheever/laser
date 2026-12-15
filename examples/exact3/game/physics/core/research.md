@@ -35,3 +35,15 @@ at Laser 310118cac0. The join selects only reachable math functions.
 The current record import cannot express the private floating point
 records or function signatures across this join. No alternate math types
 are defined. No host arithmetic fallback is used.
+
+## Admission and integration
+
+All 16 Limits fields and 12 PhysicsConfig fields cross as words. K checks
+each in the same order, including the nonfinite coefficient case and
+overflow before a capacity charge. The vectors observe the field, the
+inclusive frequency bound, counts and limits. Rust retains its Data
+derives, enum declarations and label formatting. The initial integration
+failed with E0463 in tests/state.rs until the generated bridge directory
+was added to the dependency search path. Core passed 37 tests, including
+the negative compilation case. The two physics-sources cases exercise
+slots and a negative import. Neither proves a full simulation.

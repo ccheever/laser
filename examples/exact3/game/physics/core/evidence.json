@@ -97,22 +97,62 @@
       "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
       "exit": 1,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/integration.py",
+      "exit": 0,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "1d3aab20f723c6d621ef5d1f19a94a438bd3e243e7c5da3d767bed5d3517415d",
+  "source_sha256": "c5389ab407b838bed3d6fdd06bb1386dd4d87afdffa5fc054da6bcf5460b3845",
   "native64": {
-    "lean_total_sites": 152,
-    "lean_approved_sites": 122,
-    "residual": 30
+    "lean_total_sites": 232,
+    "lean_approved_sites": 152,
+    "residual": 80
   },
   "wasm32": {
-    "lean_total_sites": 152,
-    "lean_approved_sites": 122,
-    "residual": 30
+    "lean_total_sites": 232,
+    "lean_approved_sites": 152,
+    "residual": 80
   },
-  "vectors": 144,
-  "three_arm_passed": 144,
-  "wasm_passed": 144,
+  "vectors": 204,
+  "three_arm_passed": 204,
+  "wasm_passed": 204,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -137,7 +177,7 @@
     [
       "let b=h*omega*a",
       "let b=h*omega",
-      7
+      8
     ],
     [
       "if swept: return -cap",
@@ -158,6 +198,83 @@
       "PC_HALF*curve*dt*dt",
       "PC_HALF*curve*dt",
       5
+    ],
+    [
+      "dst[6]=4",
+      "dst[6]=3",
+      1
+    ],
+    [
+      "as_u64(rows)*%192",
+      "as_u64(rows)*%191",
+      2
+    ],
+    [
+      "dst[11]=30",
+      "dst[11]=29",
+      1
+    ],
+    [
+      "if src[15]==0",
+      "if src[15]==1",
+      48
+    ],
+    [
+      "hz>max_hz",
+      "hz>=max_hz",
+      4
+    ],
+    [
+      "if relaxed>n",
+      "if relaxed<n",
+      2
+    ],
+    [
+      "if src[27]==0",
+      "if src[27]==1",
+      1
     ]
-  ]
+  ],
+  "integration": {
+    "passed": {
+      "core": 37,
+      "sources": 2
+    },
+    "commands": [
+      [
+        "ar",
+        "rcs",
+        "/Users/ccheever/k-port/lanes/game-physics-core/scratch/libpc.a",
+        "/Users/ccheever/k-port/lanes/game-physics-core/scratch/pc.o"
+      ],
+      [
+        "rustc",
+        "--edition=2021",
+        "--crate-type=rlib",
+        "--crate-name=pc_bridge",
+        "/Users/ccheever/k-port/lanes/game-physics-core/scratch/abi/pc.rs",
+        "-L",
+        "/Users/ccheever/k-port/lanes/game-physics-core/scratch",
+        "-lstatic=pc",
+        "-o",
+        "/Users/ccheever/k-port/lanes/game-physics-core/scratch/libpc_bridge.rlib"
+      ],
+      [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-core"
+      ],
+      [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-sources"
+      ]
+    ]
+  }
 }
