@@ -379,3 +379,11 @@ def cases():
                              (NONE,NONE,0,1),(NONE,NONE-1,1,1),(NONE-1,NONE,0,0),
                              (NONE,1,NONE,0),(NONE,0,NONE,1),(0,0,0,1)]:
         yield case(309,[limit,pos,size],ok)
+    # Overlong request, exact catalogue boundaries, and empty second span.
+    yield case(58,[1,24,0])
+    yield case(58,[1])
+    yield case(59,[1,65535,0,0,0],19,dst=b'style.unknown-65535')
+    yield case(59,[1,1,0,1,0],6,dst=b'style.')
+    yield case(59,[0,0,1,0,1],6,b'x',dst=b'prop.x')
+    for row in [[0,0,2,0,0],[0,0,0,2,0],[0,0,0,0,1],[2,0,0,0,0],[1,65536,0,0,0]]:
+        yield case(59,row)
