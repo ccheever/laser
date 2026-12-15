@@ -65,3 +65,9 @@ launch fails. Module startup, inline worker construction and the factory
 callback are synchronous. A per-invocation local handle table supplies
 their identities. The process reader retains the channel generation
 across callbacks.
+
+The module-only entry must link no writer symbols. The host supplies
+optional function pointers at the three distinct constructor sites.
+Combining those sites and naming the writer in a common function would
+make it reachable even when K chose an empty link mask. This matters to
+the symbol assertion in engine/js-carrier/tests/module_only.rs.

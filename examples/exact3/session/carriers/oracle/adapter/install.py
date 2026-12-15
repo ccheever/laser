@@ -46,25 +46,28 @@ def overlay(s):
     s=s.replace("    owned: bool,","").replace("            owned: false,","")
     s=s.replace("        self.owned = true;","")
     s=s.replace("        self.owned\n","        ses_carrier_owned(self.carried.inbox.lock().flags).unwrap()\n")
-    s=replace(s,"        Self {\n            process,","    }\n}",'''        Self::links(process,None,false)
+    s=replace(s,"        Self {\n            process,","    }\n}",'''        Self::links(process,None,Some(crate::origin::start),Some(crate::origin::PreparedCollection::compile_in),None)
 ''')
-    s=replace(s,"        Self {\n            process,","    /// Link the writer",'''        Self::links(process,Some(module),false)
+    s=replace(s,"        Self {\n            process,","    /// Link the writer",'''        Self::links(process,Some(module),None,None,None)
     }
 
-    fn links(process:Carrying,module:Option<ModuleFactory>,collection:bool)->Self {
-        let bits=ses_carrier_links(module.is_some(),collection).unwrap();
+    fn links(process:Carrying,module:Option<ModuleFactory>,
+        origin:Option<crate::origin::ProcessLink>,
+        prepare_collection:Option<crate::origin::PrepareLink>,
+        collection:Option<crate::origin::ModuleLink>)->Self {
+        let bits=ses_carrier_links(module.is_some(),collection.is_some()).unwrap();
         Self {
             process,
             select_startup: if bits&1!=0 {select_startup} else {|_| Ok(crate::startup::start_process_app)},
-            origin: if bits&2!=0 {Some(crate::origin::start)} else {None},
-            prepare_collection: if bits&4!=0 {Some(crate::origin::PreparedCollection::compile_in)} else {None},
+            origin: origin.filter(|_| bits&2!=0),
+            prepare_collection: prepare_collection.filter(|_| bits&4!=0),
             module:module.filter(|_| bits&8!=0),
-            collection: if bits&16!=0 {Some(crate::origin::start_module)} else {None},
+            collection: collection.filter(|_| bits&16!=0),
         }
     }
 
 ''')
-    s=replace(s,"        self.origin = Some","    }\n}",'''        Self::links(self.process,self.module,true)
+    s=replace(s,"        self.origin = Some","    }\n}",'''        Self::links(self.process,self.module,Some(crate::origin::start),Some(crate::origin::PreparedCollection::compile_in),Some(crate::origin::start_module))
 ''')
     s=s.replace("with_collection_module(mut self)","with_collection_module(self)")
     s=replace(s,'    if !exists("app.ts")', '\n}\n\nfn start_module','''    if ses_carrier_select(0,exists("app.ts")?).unwrap()==2 {
