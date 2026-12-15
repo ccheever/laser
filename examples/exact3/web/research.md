@@ -98,9 +98,9 @@ a run of continuation bytes back to offset zero.
 ## Updated benchmark
 
 The expanded batch has 96 writes, repeated 1,024 times per sample. On this
-shared host the median over nine alternating pairs was 186.08 ms for K
-and 152.75 ms for Rust. The K median was about 22 percent higher. The
-peak RSS reading was 19,660,800 bytes in both arms. Largest returned
+shared host the median over nine alternating pairs was 86.78 ms for K
+and 77.87 ms for Rust. The K median was about 11 percent higher. The
+peak RSS reading was 18,874,368 bytes in both arms. Largest returned
 capacity was 2,039 bytes for K and 3,690 for Rust. Capacities across one
 batch summed to 34,215 and 60,184 bytes. These sums count sequential
 results, so they do not measure simultaneous heap usage. The new samples
@@ -109,7 +109,7 @@ The earlier timings used a different batch.
 
 The latest differential run passed 106 checks on each of native-o3,
 native-asan-ubsan and Pilot. The Wasm probe made 189 export calls. The
-full graph had 529 approved and 400 residual Lean sites on each target.
+full graph had 527 approved and 402 residual Lean sites on each target.
 The module alone had 60 approved and 36 residual sites. All 16 targeted
 K mutations and all five independently bypassed adapter entries were
 refused. These results cover the two embed source files. They give no
@@ -127,12 +127,12 @@ out of bounds`. Growing memory for the return slot fixed the probe.
 This exercise covers record transport only. Each consumer still needs
 its own validation of handles, states, generations and flags.
 
-The median paired K/Rust ratio was 1.31. The second-smallest and
-second-largest ratios were 0.75 and 1.62. This order-statistic interval
+The median paired K/Rust ratio was 1.19. The second-smallest and
+second-largest ratios were 1.08 and 1.25. This order-statistic interval
 would have 96 percent coverage for the median of independent continuous
 samples. Shared machine loads can correlate neighboring observations.
 Nine further pairs ran the same Rust arm twice as a control. The ratio
-of second to first time ranged from 0.68 to 1.86. [Raw pairs](baseline.json)
+of second to first time ranged from 0.78 to 1.20. [Raw pairs](baseline.json)
 show substantial variation. Keep shipping Rust. This measures the writers
 and adapter, with no integrated site timing or peak allocation breakdown.
 
@@ -241,3 +241,36 @@ server and a script cost limit. The complete integration command still
 returns failure. No recorded expectation was updated. The coordinator
 needs the other 43 groups and passing integration before treating the
 whole crate as ported.
+
+
+## Compiler refresh
+
+The pin moved from 2f0700f0 to 9d7587d8 during the initial stock comparison.
+Recompiling all eight modules left the embed proof count at 60/96 on both
+targets. The graph moved from 529/929 to 527/929. Comparing the generated
+native modules isolated both new runtime checks to number.lsrk in base
+006. The two products n*32 and m*32 in base_exact at lines 94–95 now use
+checked multiplication. The K embed writers use base_validate and
+base_quote and never call this number conversion. The vendor snapshot
+stays byte-identical. The new Wasm module is 156,981 bytes. Pilot reported
+zero fuel exhaustion in the three-arm replay. A separate fresh run without
+RUST_TREE repeated all 106 cases, 16 negative controls and Wasm.
+
+For the portable standalone oracle, check.sh now sets
+CARGO_PROFILE_RELEASE_LTO=false. Both languages remain optimized. The
+change avoids linking thin-LTO Rust libraries with bare rustc on macOS.
+The evidence here was gathered on Linux.
+
+The earlier nine pairs for the expanded batch, at commit 17aad7663, had
+medians 186.08 ms (K) and 152.75 ms (Rust). Both arms changed substantially
+when remeasured after the compiler and link configuration change. Host
+load varied and these observations cannot isolate a compiler effect.
+The benchmark above and baseline.json now refer to the refreshed build.
+
+Reusing a Cargo output directory for both scratch trees caused the first
+repeat of integration to fail before any test, with E0463 looking up the
+[adapter](oracle/failures/adapter-link.txt) in web and its
+[dependent](oracle/failures/adapter-link-routes.txt). The link-search
+directive only exists in the modified build script. The adapter copy now
+has a dedicated linked-target under webcheck. Stock uses the original
+output root. The retry kept the verified K archive and generated bindings.
