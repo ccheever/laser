@@ -1,5 +1,5 @@
 {
-  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -167,15 +167,20 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "base_snapshots": {
     "vendor/base/checksum.lsrk": [
-      "003",
-      "004",
-      "005",
       "006"
     ]
   },
@@ -187,20 +192,20 @@
     "wasm_stack_bytes": 1048576
   },
   "source_sha256": "7587741383bba9d981b76421a4b547b7c399b1cc638a71ed5715bca6c593597a",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 441,
+    "lean_approved_sites": 443,
     "lean_total_sites": 895,
     "lean_certify_ok": true,
-    "residual": 454
+    "residual": 452
   },
   "wasm32": {
-    "lean_approved_sites": 441,
+    "lean_approved_sites": 443,
     "lean_total_sites": 895,
     "lean_certify_ok": true,
-    "residual": 454
+    "residual": 452
   },
   "cargo_artifacts": {
     "exact_gpu_device": "release/libexact_gpu_device.rlib",
@@ -216,44 +221,47 @@
     },
     "idp_build_id_readback_frame": {
       "inputs": 1000000
+    },
+    "idp_validate": {
+      "inputs": 1000000
     }
   },
   "scan_256x256": [
     {
       "ids": 1,
       "owners": 1,
-      "rust_ns": 1321583,
-      "k_ns": 289250
+      "rust_ns": 1541917,
+      "k_ns": 259583
     },
     {
       "ids": 16,
       "owners": 16,
-      "rust_ns": 1877917,
-      "k_ns": 260792
+      "rust_ns": 1962917,
+      "k_ns": 238916
     },
     {
       "ids": 256,
       "owners": 256,
-      "rust_ns": 12180667,
-      "k_ns": 1120333
+      "rust_ns": 3692292,
+      "k_ns": 300833
     },
     {
       "ids": 1000,
       "owners": 1000,
-      "rust_ns": 5174250,
-      "k_ns": 621417
+      "rust_ns": 11376125,
+      "k_ns": 591292
     },
     {
       "ids": 4096,
       "owners": 4096,
-      "rust_ns": 6625209,
-      "k_ns": 1566250
+      "rust_ns": 6828125,
+      "k_ns": 1730583
     },
     {
       "ids": 1000,
       "owners": 37,
-      "rust_ns": 3780292,
-      "k_ns": 408500
+      "rust_ns": 3778584,
+      "k_ns": 443958
     }
   ],
   "reference_passed": 8,
@@ -284,10 +292,12 @@
     "audit_merged_bins",
     "audit_scan_terminal",
     "audit_cross_threshold",
-    "audit_last_range_and_prefix"
+    "audit_last_range_and_prefix",
+    "audit_row_limit",
+    "audit_texel_clamp"
   ],
   "replay_audit": {
-    "declarations": 307,
+    "declarations": 311,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -298,8 +308,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 160,
-  "wasm_passed": 160,
+  "three_arm_passed": 162,
+  "wasm_passed": 162,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -430,6 +440,16 @@
       "actual<r.expected or (not padded and actual!=r.expected)",
       "actual<r.expected",
       1
+    ],
+    [
+      "if row>limit: return r",
+      "if row>=limit: return r",
+      1
+    ],
+    [
+      "if bytes!=expected: return 9",
+      "if bytes<expected: return 9",
+      1
     ]
   ],
   "integration": {
@@ -549,8 +569,112 @@
       "idp_build_id_readback_frame": {
         "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- cpu_frame --exact --nocapture",
         "exit": 101
+      },
+      "idp_decode_id": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test id_pass -- id_encoding_picking_and_coverage --exact --nocapture",
+        "exit": 101
       }
     },
-    "required_calls": 138
+    "supplemental": {
+      "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- --test-threads=1 --nocapture",
+      "k_bodies": [
+        "idp_build_id_readback_frame",
+        "idp_bytes",
+        "idp_geometry_message",
+        "idp_get",
+        "idp_predicate",
+        "idp_readback_size",
+        "idp_record",
+        "idp_register",
+        "idp_registration",
+        "idp_reserve",
+        "idp_translucent",
+        "idp_uniform",
+        "idp_unpack",
+        "idp_viewport",
+        "idp_visibility"
+      ],
+      "passed": 2
+    },
+    "cpu_replays": {
+      "wgpu_end_to_end_rgba8_id_readback_roundtrip": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test portable_id_pass -- wgpu_end_to_end_rgba8_id_readback_roundtrip --exact --nocapture",
+        "k_bodies": [
+          "idp_build_id_readback_frame",
+          "idp_encode_id",
+          "idp_index",
+          "idp_index_credit",
+          "idp_pick",
+          "idp_readback",
+          "idp_readback_size",
+          "idp_reply_error",
+          "idp_result",
+          "idp_size",
+          "idp_size_error",
+          "idp_table_add",
+          "idp_table_credit",
+          "idp_table_new",
+          "idp_table_reserve"
+        ],
+        "wire_and_readback_sha256": "bddd6b74185100c995147dba26c458fc7aee06cf2b9fed548fa077958e194334"
+      },
+      "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test portable_geometry -- seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly --exact --nocapture",
+        "k_bodies": [
+          "idp_draw",
+          "idp_encode_id",
+          "idp_finish",
+          "idp_frame_begin",
+          "idp_geometry_id_selection",
+          "idp_geometry_id_vertex_layouts",
+          "idp_header",
+          "idp_index",
+          "idp_index_credit",
+          "idp_pick",
+          "idp_pixels",
+          "idp_prepare",
+          "idp_rasterize_geometry_id",
+          "idp_readback",
+          "idp_reply_error",
+          "idp_result",
+          "idp_scene_credit",
+          "idp_scene_dimensions",
+          "idp_scene_error",
+          "idp_scene_wire",
+          "idp_size",
+          "idp_size_error",
+          "idp_stage",
+          "idp_table_add",
+          "idp_table_credit",
+          "idp_table_new",
+          "idp_table_reserve",
+          "idp_upload_credit",
+          "idp_validate",
+          "idp_wire_credit"
+        ],
+        "wire_and_readback_sha256": "a24921075d222057771a2e4d3433cddd586c665e6d80af4d8843a0b39e20d810"
+      }
+    },
+    "required_calls": 138,
+    "exports": {
+      "total": 55,
+      "original": 42,
+      "supplemental_only": [
+        "idp_bytes",
+        "idp_geometry_message",
+        "idp_get",
+        "idp_predicate",
+        "idp_record",
+        "idp_register",
+        "idp_registration",
+        "idp_reserve",
+        "idp_translucent",
+        "idp_uniform",
+        "idp_unpack",
+        "idp_viewport",
+        "idp_visibility"
+      ],
+      "examples": []
+    }
   }
 }
