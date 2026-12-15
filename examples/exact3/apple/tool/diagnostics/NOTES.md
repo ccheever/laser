@@ -1,23 +1,14 @@
 ## For the lead
 
-No record changes requested. at_failure_class takes an AtFailure tag
-and returns its exit rank. Zero rejects an invalid tag.
+No record changes requested. The normalized join and the selection
+provider now work here. The label test runs the three calls
+at_selection_style_requests, at_selection_stamp_answers and
+at_selection_style_rows for all six compiled fixtures.
 
-Please normalize leading pairs of spaces to tabs in the scratch
-join in oracle/combined.py before compiling. Base 006 digest.lsrk
-uses two spaces per level and text.lsrk uses tabs. The compiler
-refuses the raw concatenation with “mixed indentation”. Use
-`re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2), body, flags=re.M)`
-on each body. The local check does this in scratch.
+Please retain the failed Swift control in aggregation. The pinned
+source has 23,066 lines against the 23,000-line limit. Both unmodified
+Rust and the diagnostics overlay reproduce the failure.
 
-At the 08:02 Pacific refresh, the 107-source graph from controls,
-diagnostics, symbols and selection failed at raw line 3029 in
-`base_rotr32`. The normalized graph built with 3,684 of 5,486 CheckIr
-sites approved and the original shared types file. The diagnostics
-checker verifies the vendor copies before joining. For scratch copies
-outside a lane, pass AT_BASE_SNAPSHOTS pointing to base/snapshot.
-
-The diagnostics run exits nonzero after writing evidence because the
-untouched Rust control and the overlay both fail the 23,000-line Swift
-ratchet. Please keep that result visible in aggregation. The plain-label
-case in lib_tests.rs also awaits at_selection_style_refusals.
+The decoder imports the full base JSON implementation under
+vendor/base/006. When joining, take its full declarations before
+the selection group projects its smaller JSON subset.

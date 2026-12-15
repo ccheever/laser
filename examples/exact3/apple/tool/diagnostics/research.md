@@ -286,3 +286,21 @@ previously surviving sites both failed on the new inputs. The Unicode
 data remains checked separately by regeneration. The survey uses a
 fresh copy and a seed of 1. It samples the eligible sites. It does
 not establish exhaustive mutation coverage.
+
+## Selection integration
+
+The lead now normalizes indentation and provides the style visitor.
+The joined controls, diagnostics and selection archive built with
+the frozen types. In a scratch overlay the original label test
+passed. Each of six plans reached the request, stamp and row calls
+exactly once, traced after a successful return from the generated
+binding. The stamped comparison still uses Rust as its independent
+reference. The host supplies plan storage and the catalogue facts.
+The adapter restores the source modules after the run.
+
+The standalone linker first reported undefined symbols including
+printf with the default SDK. The check now discovers the installed
+26 SDK for native Laser calls as the lead does. An exploratory
+concurrent Cargo run used an overlay before its bindings were supplied
+and failed with E0425. The checker restores original sources before
+building any reference and sequences these operations.
