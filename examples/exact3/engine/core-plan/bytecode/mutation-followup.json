@@ -1,14 +1,29 @@
 {
   "rungs": {
-    "1": [],
+    "1": [
+      {
+        "command": "$LASER build more.lsrk --target=wasm32 --release --lean -o more.wasm",
+        "exit": 0,
+        "cwd": "$BUILD",
+        "approved": 1096,
+        "residual": 998
+      }
+    ],
     "2": [
       {
-        "extra_private": 2,
+        "extra_private": 4,
         "command": "$LASER test more.lsrk",
         "exit": 0,
         "cwd": "$BUILD",
-        "passed": 209,
-        "total": 209
+        "passed": 211,
+        "total": 211
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js more.wasm 211",
+        "exit": 0,
+        "cwd": "$BUILD",
+        "passed": 211,
+        "total": 211
       },
       {
         "seed": "if op>=10 and op<=21:",
@@ -16,8 +31,8 @@
         "command": "$LASER test more_fault.lsrk",
         "exit": 1,
         "cwd": "$BUILD",
-        "passed": 208,
-        "total": 209,
+        "passed": 209,
+        "total": 211,
         "refused": true
       },
       {
@@ -26,8 +41,8 @@
         "command": "$LASER test more_fault.lsrk",
         "exit": 1,
         "cwd": "$BUILD",
-        "passed": 208,
-        "total": 209,
+        "passed": 210,
+        "total": 211,
         "refused": true
       },
       {
@@ -36,8 +51,8 @@
         "command": "$LASER test more_fault.lsrk",
         "exit": 1,
         "cwd": "$BUILD",
-        "passed": 208,
-        "total": 209,
+        "passed": 210,
+        "total": 211,
         "refused": true
       },
       {
@@ -46,8 +61,8 @@
         "command": "$LASER test more_fault.lsrk",
         "exit": 1,
         "cwd": "$BUILD",
-        "passed": 146,
-        "total": 209,
+        "passed": 148,
+        "total": 211,
         "refused": true
       },
       {
@@ -56,8 +71,8 @@
         "command": "$LASER test more_fault.lsrk",
         "exit": 1,
         "cwd": "$BUILD",
-        "passed": 205,
-        "total": 209,
+        "passed": 207,
+        "total": 211,
         "refused": true
       },
       {
@@ -66,8 +81,8 @@
         "command": "$LASER test more_fault.lsrk",
         "exit": 1,
         "cwd": "$BUILD",
-        "passed": 204,
-        "total": 209,
+        "passed": 206,
+        "total": 211,
         "refused": true
       },
       {
@@ -76,8 +91,8 @@
         "command": "$LASER test more_fault.lsrk",
         "exit": 1,
         "cwd": "$BUILD",
-        "passed": 207,
-        "total": 209,
+        "passed": 209,
+        "total": 211,
         "refused": true
       }
     ],

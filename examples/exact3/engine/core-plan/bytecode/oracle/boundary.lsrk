@@ -22,3 +22,66 @@ pub fn test_cp_bytecode_arm_membership() -> bool:
 	if not cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
 	p[44]=1
 	return not cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE)
+
+// Exercise the raw loan interface. Rust's typed plan cannot describe a
+// partial UTF-8 scalar, a split row or a stale result after refusal.
+fn cp_bytecode_probe(p: Slice[u32], op, flags, arg, status: u32) -> bool:
+	var w: FixedArray[u32, 66]=fixed_new()
+	var dst: FixedArray[u64, 80]=fixed_new()
+	dst[0]=7
+	let got=cp_bytecode(p:, text: b"\xc3\xa9", pool: b"", op:, flags:, arg:, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return got==status and dst[0]==0
+
+@export_abi
+pub fn test_cp_bytecode_descriptor() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 66]=fixed_new()
+	p[0]=64
+	for i in 1..<28:
+		p[i]=66
+	p[65]=2
+	if not cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 0): return false
+	p[65]=1
+	if not cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 2): return false
+	p[64]=1
+	if not cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 2): return false
+	p[64]=0
+	p[65]=3
+	if not cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 2): return false
+	p[65]=2
+	p[38]=1
+	if not cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 2): return false
+	p[38]=0
+	p[56]=1
+	if not cp_bytecode_probe(p: p.as_slice(), op: 2, flags: 0, arg: 0, status: 2): return false
+	p[56]=0
+	p[57]=1
+	if not cp_bytecode_probe(p: p.as_slice(), op: 2, flags: 0, arg: 0, status: 2): return false
+	p[57]=2
+	if not cp_bytecode_probe(p: p.as_slice(), op: 2, flags: 0, arg: 0, status: 1): return false
+	if not cp_bytecode_probe(p: p.as_slice(), op: 4, flags: 4, arg: 3, status: 2): return false
+	if not cp_bytecode_probe(p: p.as_slice(), op: 4, flags: 12, arg: 0, status: 2): return false
+	if not cp_bytecode_probe(p: p.as_slice(), op: 14, flags: 0, arg: 3, status: 2): return false
+	if not cp_bytecode_probe(p: p.as_slice(), op: 22, flags: 0, arg: 0, status: 2): return false
+	if not cp_bytecode_probe(p: p.as_slice(), op: 23, flags: 5, arg: 0, status: 2): return false
+	p[40]=2
+	if not cp_bytecode_probe(p: p.as_slice(), op: 10, flags: 0, arg: 0, status: 2): return false
+	p[40]=0
+	p[44]=2
+	if not cp_bytecode_probe(p: p.as_slice(), op: 21, flags: 0, arg: 0, status: 2): return false
+	p[44]=0
+	p[27]=65
+	if not cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 2): return false
+	p[27]=67
+	if not cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 2): return false
+	p[27]=66
+	p[1]=65
+	return cp_bytecode_probe(p: p.as_slice(), op: 0, flags: 0, arg: 0, status: 2)
+
+@export_abi
+pub fn test_cp_bytecode_guard_loan() -> bool:
+	var small: FixedArray[u32, 1]=fixed_new()
+	var exact: FixedArray[u32, 2]=fixed_new()
+	if cp_valid_guard_flow(code: b"\x28", edit w: small.as_mut_slice()): return false
+	if not cp_valid_guard_flow(code: b"\x28", edit w: exact.as_mut_slice()): return false
+	return not cp_valid_guard_flow(code: b"\xff", edit w: exact.as_mut_slice())
