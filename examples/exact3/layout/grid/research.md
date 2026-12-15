@@ -1057,3 +1057,26 @@ is a scoped read loan whose lifetime ends before a retaining API call.
 Both would need a differential over refusals and a cost comparison
 before use. The lane brief excludes reviewers and changes outside the
 crate. No language proposal was adopted.
+
+### Profiling previous-child lookups
+
+[observed] The [profile](oracle/baselines/epoch/README.md) counted
+10,887 lookups of identity, epoch and patch state during 222 patch
+trials in 256 resize edits. The solver already had a dirty bookmark
+in every case. The candidate requested those facts only when no
+bookmark was available and the item preceded the end of the dirty
+interval. This removed all 10,887 reads, with unchanged action counts
+and checksums. It kept the initial unbookmarked prefix scan.
+
+The [31 direct pairs](oracle/baselines/epoch/direct.csv) put resize at
+−0.77% with ranks 10 and 22 of −4.45% and +2.94%. Append moved +4.68%
+with ranks of −1.07% and +7.54%. The same-build resize control moved
+−2.61%. Neither result demonstrates a speed improvement. The candidate
+also failed to establish parity against Rust. Keep it separate.
+
+A [sampled fault](oracle/baselines/epoch/sample-before.tsv) in the
+condition for moving a clean item survived in this study. We had checked
+a lane flip. The added assertions cover both no motion and a vertical
+move with no lane change. All four faults then failed the replay. These
+extra assertions also exercise the original K picker. They changed no
+production source or published trace.

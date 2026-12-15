@@ -81,14 +81,14 @@ The shell launchers add 81 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 865 | 1115 | 207 | 27 | 217 |
+| oracle | 865 | 1234 | 207 | 27 | 217 |
 | geometry/oracle | 641 | 199 | 246 | 35 | 268 |
 | tracks/oracle | 1047 | 549 | 429 | 15 | 432 |
 | place/oracle | 1175 | 269 | 174 | 27 | 413 |
 | sizing/oracle | 773 | 456 | 305 | 18 | 319 |
 | lanes/oracle | 323 | 228 | 143 | 15 | 846 |
 | support/oracle | 603 | 199 | 197 | 16 | 319 |
-| lane_updates/oracle | 198 | 224 | 170 | 23 | 820 |
+| lane_updates/oracle | 198 | 224 | 185 | 23 | 820 |
 
 ## Public interface
 
