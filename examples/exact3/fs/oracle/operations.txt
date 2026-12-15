@@ -813,3 +813,22 @@ pub fn test_efs_leased_13() -> bool:
 	var storage: FixedArray[u8,64]=fixed_new()
 	if not efs_lease_store(target: 1,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
 	return efs_provider(op: 6,copy: false)==2 and efs_lease_request(op: 6,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x64\x69\x72\x2f\x66\x69\x6c\x65",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==0
+pub fn test_efs_rows() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,18]=fixed_new()
+	var text: FixedArray[u8,80]=fixed_new()
+	let at0=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"videos",path: b"/b")
+	if not efs_guard_check(edit rows: rows.as_mut_slice(),at: at0,links: 1,spelt: b"/b",real: b"",prefix: b"/a",actual: b""): return false
+	let at1=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"music",path: b"/a/settings")
+	if not efs_guard_check(edit rows: rows.as_mut_slice(),at: at1,links: 1,spelt: b"/a/settings",real: b"",prefix: b"/a",actual: b""): return false
+	let at2=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"videos",path: b"/b")
+	if not efs_guard_check(edit rows: rows.as_mut_slice(),at: at2,links: 1,spelt: b"/b",real: b"",prefix: b"/a",actual: b""): return false
+	let at3=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"desktop",path: b"/ab")
+	if not efs_guard_check(edit rows: rows.as_mut_slice(),at: at3,links: 1,spelt: b"/ab",real: b"",prefix: b"/a",actual: b""): return false
+	let at4=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"pictures",path: b"/c")
+	if not efs_guard_check(edit rows: rows.as_mut_slice(),at: at4,links: 2,spelt: b"/c",real: b"",prefix: b"/a",actual: b""): return false
+	if (efs_guard_lookup(rows: rows.as_slice(),text: text.as_slice(),role: b"music")==4)!=true: return false
+	if (efs_guard_lookup(rows: rows.as_slice(),text: text.as_slice(),role: b"videos")==4)!=false: return false
+	if (efs_guard_lookup(rows: rows.as_slice(),text: text.as_slice(),role: b"desktop")==4)!=false: return false
+	if (efs_guard_lookup(rows: rows.as_slice(),text: text.as_slice(),role: b"pictures")==4)!=true: return false
+	return rows[0]==4

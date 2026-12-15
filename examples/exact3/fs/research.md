@@ -259,3 +259,24 @@ slice or Arena exports were present. The checker now scans every join.
 It sets the Wasm stack explicitly. The K-only command succeeded with
 a missing Rust tree, KPORT and LANE_ROOT unset. The adapter layout file
 is checked in and compared to declarations in the oracle at test time.
+
+## Completion loops
+
+[observed] The publication loop now distinguishes failure to open a
+missing source from failure of metadata on an open descriptor. Faults
+after rename retain commitment. The first fault probe failed with
+"invalid lowered Beam [LSR0002] expected loop index variable; found
+`fail`". The index is now named fault. Create-only traversal uses K
+offsets across requests. The guard set and lease payloads use sorted
+rows or byte spans. The provider, entropy, digest, lock and resolver
+requests leave native handles or closures with the host. An unchanged
+number.lsrk from base snapshot 002 supplies base_integer and base_digits.
+The join selects only those integral functions. A one-shot digest or a
+JSON encoder needing an output buffer would not replace streaming hashes
+or allocation-free quota arithmetic. The same source order works for
+Wasm and native, whereas imported record parameters still cannot.
+
+[observed] The public known-folder grant remains unconstructible at the
+pin. The resolver, guard and private exclusive operation are tested
+independently. The Linux route connects these parts after authorization.
+The original parser is left intact.

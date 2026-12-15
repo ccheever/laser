@@ -437,6 +437,9 @@ fn dispatch(
         return Err(error(status, p));
     }
     let data = data.unwrap_or_default();
+    if efs_namespace(to.unwrap_or(p).as_bytes()).unwrap() == 5 {
+        return ctx.roots.unwrap().create_known(ctx, op, p, to, data);
+    }
     if op == FsOp::Unlock && efs_namespace(p.as_bytes()).unwrap() != 2 {
         return ctx
             .locks

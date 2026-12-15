@@ -61,6 +61,7 @@ fn main() {
     more::completions();
     grant::failures();
     policy::lease_table();
+    paths::guard_rows();
 }
 
 #[cfg(not(bench))]

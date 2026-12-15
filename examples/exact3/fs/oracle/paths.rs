@@ -176,3 +176,48 @@ pub fn publication() {
         println!("pub fn test_efs_span_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet path={}\n\tvar span: FixedArray[u32,3]=fixed_new()\n\tif efs_publish_source(path:,edit span: span.as_mut_slice())!=0: return false\n\treturn gr_eq(a: path.take(span[2]).tail(span[1]),b: {}) and gr_eq(a: path.take(span[0]),b: {})",bytes(raw.as_bytes()),bytes(name),bytes(p.parent().unwrap().as_os_str().as_bytes()));
     }
 }
+
+pub fn guard_rows() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().to_owned();
+    let base = dir.clone();
+    let mut roots = FsRoots {
+        known_folder: Some(Arc::new(move |_| Ok(base.clone().into()))),
+        ..FsRoots::default()
+    };
+    let guard = roots
+        .guard_known_folders(&GrantSet::none(), &[], &[dir.join("a")])
+        .unwrap();
+    let rows = [
+        ("videos", "b"),
+        ("music", "a/settings"),
+        ("videos", "b"),
+        ("desktop", "ab"),
+        ("pictures", "c"),
+    ];
+    let entries: Vec<_> = rows.iter().map(|(r, p)| (*r, dir.join(p))).collect();
+    guard.protect(&GrantSet::none(), &entries, &[]);
+    fs::write(dir.join("c"), b"ok").unwrap();
+    fs::hard_link(dir.join("c"), dir.join("other")).unwrap();
+    let refused: Vec<_> = ["music", "videos", "desktop", "pictures"]
+        .iter()
+        .map(|name| {
+            matches!(
+                roots.resolve_known_folder(&format!("{name}:/")),
+                Err(FsError::PermissionDenied(_))
+            )
+        })
+        .collect();
+    println!("pub fn test_efs_rows() -> bool:\n\tfacets no_gc, fuel\n\tvar rows: FixedArray[u32,18]=fixed_new()\n\tvar text: FixedArray[u8,80]=fixed_new()");
+    for (i, (role, path)) in rows.iter().enumerate() {
+        let links = if *role == "pictures" { 2 } else { 1 };
+        println!("\tlet at{i}=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b\"{role}\",path: b\"/{path}\")\n\tif not efs_guard_check(edit rows: rows.as_mut_slice(),at: at{i},links: {links},spelt: b\"/{path}\",real: b\"\",prefix: b\"/a\",actual: b\"\"): return false");
+    }
+    for (i, key) in ["music", "videos", "desktop", "pictures"]
+        .iter()
+        .enumerate()
+    {
+        println!("\tif (efs_guard_lookup(rows: rows.as_slice(),text: text.as_slice(),role: b\"{key}\")==4)!={}: return false",refused[i]);
+    }
+    println!("\treturn rows[0]==4");
+}

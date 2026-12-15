@@ -121,9 +121,17 @@ pub(crate) fn reach(
                 let refuse = if let Some(paths) = protected {
                     let meta = std::fs::symlink_metadata(&entry)?;
                     paths.iter().any(|p| {
-                        at.join(part).starts_with(p)
-                            || std::fs::symlink_metadata(p)
-                                .is_ok_and(|m| m.dev() == meta.dev() && m.ino() == meta.ino())
+                        let id = std::fs::symlink_metadata(p).ok();
+                        efs_replaceable(
+                            at.join(part).as_os_str().as_bytes(),
+                            p.as_os_str().as_bytes(),
+                            id.is_some(),
+                            meta.dev(),
+                            meta.ino(),
+                            id.as_ref().map_or(0, |m| m.dev()),
+                            id.as_ref().map_or(0, |m| m.ino()),
+                        )
+                        .unwrap()
                     })
                 } else {
                     owned(&dir, &entry)?

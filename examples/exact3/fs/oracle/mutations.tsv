@@ -74,3 +74,6 @@ leased	provider access	if not copy and (efs_required(op)&2)!=0	if copy and (efs_
 leased	lease name boundary	layout[1]=end	layout[1]=0
 leased	selected remove	or op==6: return 101	or op==7: return 101
 leased	missing leaf	relative.len==0 and op>=1	relative.len==0 and op>=2
+rows	deduplicate guard	if cmp==0: return at	if cmp==0: return 0
+rows	protect component	rows[at+3]=1	rows[at+3]=0
+rows	retain role	rows[j+4]=rows[j]	rows[j+4]=0
