@@ -294,3 +294,18 @@ for match binders. The cursor map uses 2 for binders, 4 for source
 names and 5 for extents. Keep these loans disjoint and maintain a
 separate count for each. PLAN.md lists the conversion. No owner
 needs to renumber tags in existing code.
+
+## Twelfth merge at aa1a78cb3
+
+The fetch was unchanged. No additional requests for shared records
+arrived. The joined and imported builds both approved 6,465 of
+10,295 sites and reproduced 115 statement traces on the two targets.
+
+The combined cursor now consults cs_p_at_write for collection writes
+and cs_p_record_extent for assignments. Pass expression storage and
+the document's cursor maps as distinct loans. cs_p_action_begin
+also captures a named send target before a missing equals sign.
+For completed non-control statements use cs_p_value_statement or
+cs_p_invocation. Sibling drivers can keep the live parser and tree
+across those calls. cs_p_action_line starts a separate generation.
+Only use its returned row IDs within that generation.
