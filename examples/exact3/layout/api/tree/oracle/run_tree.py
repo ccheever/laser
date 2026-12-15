@@ -86,13 +86,14 @@ def vendor_check():
 def compare_private():
     stock=(rust/"layout/api/src/style/admission.rs").read_text()
     (out/"planner.rs").write_text(stock[stock.index("#[derive(Default)]\npub(super) struct RefusingChildren"):stock.index("/// Classifies one")])
-    for name in ("bitmap","unicode"):
+    for name in ("bitmap","unicode","wide"):
         (out/(name+".rs")).write_text(Path("oracle",name+".rs").read_text())
         run("rustc","--edition=2024","-O","-Lnative=.","-lstatic=tree",name+".rs")
     counts=list(map(int,run("./bitmap").split()))
     assert sum(counts)>=200000 and min(counts)>0
     evidence["rung2"]["bitmap_ops"]=counts
     evidence["rung2"]["case_mappings"]=int(run("./unicode"))
+    evidence["rung2"]["wide_lengths"]=int(run("./wide"))
     print("Bitmap operations",counts,"Unicode mappings",evidence["rung2"]["case_mappings"],flush=True)
 
 def harvest():

@@ -126,3 +126,16 @@ pub fn test_la_tree_audit_contents() -> u32:
 	if la_box_children_step(edit walk: walk.as_mut_slice(), scan: 0, present: true, index: 1, generation: 0, display: LA_DISPLAY_CONTENTS, edit item: item.as_mut_slice())!=1: return 8
 	if walk[7]!=0: return 9
 	return 0
+
+pub fn test_la_tree_audit_wide() -> u32:
+	var walk: FixedArray[u32, 5]=fixed_new()
+	var data: FixedArray[u64, 80]=fixed_new()
+	var dst: FixedArray[u64, 14]=fixed_new()
+	data[32]=0x100000000
+	let _=la_tree_project_node(generation: 0, data: data.as_slice(), edit dst: dst.as_mut_slice())
+	if dst[10]!=data[32] or dst[4]!=1: return 1
+	if la_box_children_has_raw_text(walk: walk.as_slice(), length: dst[10]): return 2
+	walk[0]=1
+	if not la_box_children_has_raw_text(walk: walk.as_slice(), length: dst[10]): return 3
+	if la_box_children_has_raw_text(walk: walk.as_slice(), length: 0): return 4
+	return 0
