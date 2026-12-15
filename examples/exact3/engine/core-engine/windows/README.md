@@ -45,7 +45,8 @@ The production join in [build.py](oracle/build.py) places the two base
 004 prerequisites before the shared declarations and the six local
 modules. The private registry stores a live count followed by sorted
 triples of session ID, target span and one-based callback slot. The
-target span puts length above the one-based offset. Host code can lend
+target span puts length above the one-based offset. An empty target
+uses span 1 even if the pool is full. Span 0 means no target. Host code can lend
 zeroed initial storage or call ce_windows_reserve after a capacity
 refusal. Keep rows and the byte pool private to one app and exclusively
 borrow both when editing. A replacement returns the slot whose prior
@@ -72,13 +73,14 @@ Run with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 KPORT and RUST_TREE set as in the port environment. KPORT supplies
 the compiler-pin and exact3-pin files. The script reads the inputs
 from RUST_TREE and writes the overlay only in scratch. CE_STOCK_TARGET
-optionally separates the stock Cargo cache. The default check records
+optionally separates the stock Cargo cache. CE_WINDOWS_TMP can
+select a private build directory under CARGO_TARGET_DIR. The default check records
 a failed full-crate gate in evidence.json and exits nonzero if the stock
 contract fixture failure recurs. Other failed checks also exit nonzero.
 
 The Rust oracle has 355 lines across wake.rs, reference.rs and fixtures.rs.
 It also reads the original host helper and app literals from the assigned
-test file. The Rust adapter has 811 lines across four files including
+test file. The Rust adapter has 816 lines across four files including
 76 lines of field conversion shared with the oracle. Generated bindings
 are build output. No scaffolding counts as ported lines.
 
@@ -95,7 +97,7 @@ The default command also runs the sampled mutation campaign. Run
 `./oracle/mutate.sh wake registry digest snapshot bounds window`
 to repeat just that sample. The per-file TSVs in scratch distinguish
 build rejections from successful commands only by their exit codes.
-The independent 23 directed changes in [faults.py](oracle/faults.py)
+The independent 24 directed changes in [faults.py](oracle/faults.py)
 must each fail a value test. See [mutation-survivors.tsv](mutation-survivors.tsv)
 for the two equivalent changes and [oracle/mutations.tsv](oracle/mutations.tsv)
 for every sampled site. The trace omits elapsed time.

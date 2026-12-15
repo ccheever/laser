@@ -14,3 +14,8 @@ The unmodified stock contract binary fails with E0063 on the missing
 clipboard field in core-link/tests/fixtures/body.expr. Retain the failure
 when collecting evidence. The test-only result for multi_window_1212
 does not establish the full crate gate.
+
+The local admission predicate in bounds.lsrk replaces the part of
+exact_core::layout_seam::Constraints::from_points needed by app.rs.
+Only success matters here. A future shared routine can replace it once
+it accepts raw f32 payloads and matches the same edge vectors.

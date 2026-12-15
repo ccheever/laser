@@ -5,14 +5,14 @@ wake.lsrk	9	1	0	refused
 wake.lsrk	13	!=	==	refused
 wake.lsrk	13	0	1	refused
 wake.lsrk	17	not	(removed)	refused
-registry.lsrk	74	>=	>	refused
-registry.lsrk	91	at==as_u32(rows[0]) or rows[1+3*at]!=sid	true	refused
-registry.lsrk	119	not	(removed)	refused
-registry.lsrk	174	n>dst.len or n>url.len	false	refused
-registry.lsrk	199	!=	==	refused
-registry.lsrk	205	need>4294967295 or bytes>4294967295	false	refused
-registry.lsrk	207	cells<need	false	refused
-registry.lsrk	211	<	<=	refused
+registry.lsrk	66	fresh	true	refused
+registry.lsrk	95	rows.len==0	false	refused
+registry.lsrk	119	or	and	refused
+registry.lsrk	137	wakes.len<n or closed.len<n	true	refused
+registry.lsrk	180	n>dst.len or n>url.len	false	refused
+registry.lsrk	180	>	>=	refused
+registry.lsrk	205	!=	==	refused
+registry.lsrk	215	need<=2147483647	false	refused
 digest.lsrk	6	<	<=	refused
 digest.lsrk	24	<	<=	refused
 digest.lsrk	25	==	!=	refused

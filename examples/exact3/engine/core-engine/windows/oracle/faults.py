@@ -8,6 +8,7 @@ sites = {
         ('inverted lookup','rows[1+3*mid]<sid','rows[1+3*mid]>sid'),
         ('epoch wraps','if header[1]!=18446744073709551615: header[1]=header[1]+1','header[1]=header[1]+%1'),
         ('underallocate','cells=need*2','cells=need'),
+        ('empty span overflows','if length==0: return 1','if length==0: return as_u64(used)+1'),
         ('drop empty target','if span!=0 and','if as_u32(span>>32)!=0 and')],
     'digest':[('FNV separator','h:, x: 255','h:, x: 254'),('skip guards','section==3','section==4')],
     'snapshot':[

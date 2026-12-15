@@ -153,7 +153,12 @@ where
     pub fn set_window_name(&mut self, name: String) {
         let mut dst = vec![0; name.len()];
         assert_eq!(
-            k::ce_set_window_name(self.session.is_some(), name.as_bytes(), &mut dst).unwrap(),
+            k::ce_set_window_name(
+                cfg!(debug_assertions) && self.session.is_some(),
+                name.as_bytes(),
+                &mut dst
+            )
+            .unwrap(),
             3
         );
         self.host

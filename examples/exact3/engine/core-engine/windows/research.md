@@ -12,7 +12,7 @@ The registry, retention and teardown are outside this first probe.
 [observed] On the first widened run 37 of 38 passed. The refusal test
 used a registry loan as decode scratch and reused it after an error.
 That invalidated the registry count. Keeping a disjoint scratch loan
-fixes the test. The joined run now passes 39/39 including the original
+fixes the test. The next joined run passed 39/39 including the original
 wake trace, with the same results under Wasm. The registry allocates
 ordered triples and compacts a contiguous target pool. K assigns and
 recycles callback slots. This makes lookup deterministic and keeps
@@ -29,6 +29,21 @@ publication pattern from directory and layout_graph. No code is copied
 from those examples. The route snapshot supplied project and validate
 through its portable request interface. The join rewrites three loop
 guards in scratch as documented in BLOCKERS.md.
+
+[observed] bounds.lsrk implements the two scalar admission checks from
+exact_core::layout_seam::Constraints::from_points locally. Only whether
+the conversion succeeds is needed. The rounded result is discarded by
+app.rs. No corresponding routine was present in the core K snapshot.
+The queue, reply rotation, route entity key, guard evaluation, local
+reset and restored session commit still require their respective Rust
+engine or session owners. The port does not count any of those bodies.
+
+[observed] An empty target needs a distinct representation even with
+4,294,967,295 bytes already in use. Refusing an empty append in that
+case could cause the host to retry with the same allocation. The K span
+constructor now uses offset one for every empty target. A direct check
+covers the full-pool arithmetic and the last nonempty one-byte span.
+The test exercises offsets without allocating a four-gigabyte buffer.
 
 ## Integration
 
@@ -59,12 +74,14 @@ callback ownership questions unchanged.
 
 ## Failure, mutations and cost
 
-[observed] The 23 directed K mutations each failed an executed value test.
+[observed] The 24 directed K mutations each failed an executed value test.
 The separate kmutate sample uses seed 1212 and up to eight sites per file.
 The first sample allowed a changed closed byte because it still represented
 true. The private test now requires the canonical byte. A subsequent sample
 missed short fence copy storage and needless growth at exact capacity. New
-refusal tests catch both. The final sample rejected 44 out of 46 changes.
+refusal tests catch both. Resampling after the empty span fix found two
+more missed checks. The registry test now updates an empty loan and
+looks up a live target with no space for the result before retrying. The final sample rejected 44 out of 46 changes.
 The remaining two are described in mutation-survivors.tsv. This is a sample
 of a much larger mutation space. No exhaustive claim follows.
 
@@ -77,11 +94,16 @@ callback handles and one byte per closed flag. Scheduling variation was
 large enough to reverse several pairs. Retain shipping Rust. No claim
 about integrated latency follows from an atomic state probe.
 
-[observed] The native and Wasm windows implementations each had 195 of
-380 sites approved with 185 runtime checks remaining. The separate
+[observed] The native and Wasm windows implementations each had 196 of
+381 sites approved with 185 runtime checks remaining. The separate
 native route join had 1,643 approved and 253 residual sites. Lean checks
 selected obligations. It provides no proof that Rust lease retention,
 the JSON handoff or the wake schedule is correct. The portable codec
 uses u32-addressable loans and matches the native Rust error convention
 for a length exceeding the remaining input. A native-width overflow of
 usize on a 32-bit Rust host was not exercised.
+
+[observed] Linking the same Rust harness to the K-backed engine produced
+357 identical TSV records, including the exact callback ID order. This
+extra comparison tests conversion and execution on both sides of the
+ABI. The full engine fixture failure is independent of these records.

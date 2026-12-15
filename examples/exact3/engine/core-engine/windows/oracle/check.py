@@ -117,7 +117,7 @@ def main():
     one["exact_route"]=route(files.routing())
     saved=os.environ["CARGO_TARGET_DIR"]
     os.environ["CARGO_TARGET_DIR"]=os.getenv("CE_STOCK_TARGET",saved)
-    actual,two["stock"]=harvest.stock(tmp,tree,cases)
+    actual,two["stock"]=harvest.from_cargo(tmp,tree,cases)
     (tmp/"vectors.tsv").write_text(actual)
     assert actual==Path("oracle/vectors.tsv").read_text(), "Rust vectors changed"
     two["vectors"]=dict(Counter(row.split("\t")[0] for row in actual.splitlines()))
@@ -139,6 +139,8 @@ def main():
                   rungs={1:one,2:two,3:three})
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if not three["passed"]:
+        # Keep diagnostics in evidence even if another target also fails.
+        assert three["other_targets"]["exit"]==0 and three["doc"]["exit"]==0
         print("Rung 3 blocked by the reproduced stock contract compile error",flush=True)
         sys.exit(1)
 
