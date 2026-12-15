@@ -101,6 +101,30 @@ def cli(run, build, arm):
         results.append(dict(args=args,exit=proc.returncode,stdout=text,stderr=proc.stderr.decode()))
     return dict(cases=results,calls=sorted(p.name for p in track.iterdir()))
 
+def stream_api(run,build):
+    # The generator and walk now draw entirely in K. Exercise the public
+    # weighted entry through the crate as well as through its isolated ABI.
+    track=build/'calls-stream-api'
+    track.mkdir()
+    os.environ['DT_HITS']=str(track)
+    example=overlay.crate/'examples/dt_stream_probe.rs'
+    example.parent.mkdir(exist_ok=True)
+    assert not (overlay.original.parent/'examples'/example.name).exists()
+    example.write_text('use contract_difftest::rng;\n'+Path('oracle/rng.rs').read_text())
+    try:
+        job=run('cargo','run','--offline','--locked','--profile','host-dev','-p','contract-difftest',
+                '--example','dt_stream_probe',cwd=overlay.work,suite=True)
+    finally:
+        example.unlink()
+    calls=sorted(p.name for p in track.iterdir())
+    result=dict(exit=job.returncode,streams=len(job.stdout.splitlines()),calls=calls,
+                sha256=hashlib.sha256(job.stdout).hexdigest(),
+                matched=job.stdout==Path('oracle/rng.tsv').read_bytes())
+    if job.returncode:
+        result['error']=job.stderr.decode(errors='replace')[-2500:]
+    print('Public RNG adapter',result,flush=True)
+    return result
+
 def integrated(run,build):
     overlay.install(build,True)
     setup_env(build)
@@ -112,7 +136,9 @@ def integrated(run,build):
     results={'ok':True, 'adapter':{}, 'stock':{}}
     def suite(package, arm, extra=()):
         key=package
-        if extra:
+        if extra and extra[-1]=='--test-threads=1':
+            key+='-ignored'
+        elif extra:
             key+='-lean-gate' if extra[-1].startswith('gate::') else '-lean-paths'
         print('Running',arm,key,flush=True)
         track=build/('calls-'+arm+'-'+key)
@@ -125,6 +151,8 @@ def integrated(run,build):
         for i,k in enumerate(['passed','failed','ignored']):
             data[k]=sum(int(row[i]) for row in rows)
         data['failures']=re.findall(r'^test (.+?) \.\.\. FAILED$',text,re.M)
+        if key.endswith('-ignored'):
+            data['cases']=dict(re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',text,re.M))
         if package=='contract-difftest' and not extra:
             data['recorded_gate']=bool(re.search(
                 r'^test recorded_gate_agrees_with_the_lean_observations \.\.\. ok$',text,re.M))
@@ -148,6 +176,8 @@ def integrated(run,build):
                                'observe_tests::state_paths_match_on_runner_and_lean_observations')))
     checks.append((packages[0],('--lib','--','--ignored','--exact',
                                'gate::tests::hourly_refuses_edited_expectations_without_writing')))
+    # Report the full opt-in suite separately, including stock failures.
+    checks.append((packages[0],('--lib','--','--ignored','--test-threads=1')))
     failed=[]
     for p,args in checks:
         data=suite(p,'adapter',args)
@@ -170,7 +200,15 @@ def integrated(run,build):
               'dt_gate_same','dt_gate_publish','dt_gate_mode','dt_gate_walk',
               'dt_batch_label','dt_prepare','dt_directory','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
     seen=results['adapter'][packages[0]]['calls']
-    results['missing_calls']=sorted(expected.difference(seen))
+    streams=stream_api(run,build)
+    results['stream_api']=streams
+    required={name for name in expected if name.startswith('dt_rng_')}
+    results['missing_calls']=sorted(required.difference(streams['calls']))
+    # Only weighted lost its last public caller when walk moved into K.
+    # Require all other completed calls specifically in the default suite.
+    results['missing_calls']+=sorted((expected-{'dt_rng_weighted'}).difference(seen))
+    if streams['exit'] or not streams['matched']:
+        results['ok']=False
     scheduler={'dt_lean_split','dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}
     live=results['adapter'][packages[0]+'-lean-paths']['calls']
     results['missing_calls']+=sorted(scheduler.difference(live))
