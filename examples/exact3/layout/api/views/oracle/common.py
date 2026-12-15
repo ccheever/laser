@@ -1,7 +1,7 @@
 from pathlib import Path
 import json, os, platform, re, subprocess, sys
 HERE=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(HERE.parent/"oracle"))
+sys.path.append(str(HERE.parent/"oracle"))
 import workspace
 import run as lead
 from run import run, LASER, RUST
@@ -58,3 +58,6 @@ def replay(data):
     assert pos==len(data)
     tests.append(data[start:pos])
     return "".join(f'\nfn test_la_views_values_{i}() -> u32:\n\tfacets fuel\n\treturn la_views_replay(b"{literal(chunk)}")\n' for i,chunk in enumerate(tests)),counts
+
+def probe():
+    return source("oracle/scroll.lsrk","oracle/replay.lsrk","oracle/project_test.lsrk","oracle/private.lsrk")
