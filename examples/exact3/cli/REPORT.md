@@ -138,7 +138,8 @@ individual groups include the previously recorded runs.
   generated buffer and path cases. All 156 replays passed on three arms
   and caught 24 directed changes. The formatter and editor suite passed
   all 275 tests and 9,775 Wasm calls, with 4,329 sites approved and
-  2,615 residual on native and Wasm. See admission/editor-comparison.json.
+  2,615 residual on native and Wasm. All 48 directed faults were refused.
+  See admission/evidence.json and admission/editor-comparison.json.
   The first harness splice reported E0425 for check::run. Narrowing the
   source match restored the entry point. The adapter still uses Rust for
   serde errors, compilation and the Contract session.
@@ -159,7 +160,7 @@ individual groups include the previously recorded runs.
 
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
-The latest completed Cargo comparison bypassed fourteen implementations
+The 10:41 Pacific Cargo comparison bypassed fourteen implementations
 wholly or in part, including all fix projections, file decisions and
 replacement, scheduling and input selection. It predates the typed decoder. All 24 test files and the downstream test were
 byte-identical to the originals. All 200 named outcomes agreed.
@@ -190,11 +191,14 @@ byte-identical to the originals. All 200 named outcomes agreed.
        left: String("incomplete (hostless): 9 held, 0 false, 1 unknown")
        right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
 
-In a subsequent run the adapter timed out in cli/tests/fix_scenario.rs
+At 11:25 Pacific, after adding the typed decoder and formatter,
+stock passed 166 and failed one. The adapter passed 165 and failed two.
+Both verifier runs passed 24, failed two and ignored seven. Logs for the
+four commands are in scratch/adapter10. The adapter timed out in cli/tests/fix_scenario.rs
 at line 80. The test reported “exact fix records.json --dry-run --json”
 was still running after 5 s. A direct repeat of the same test binary
 passed the complete scenario in 5.41 s with the original per-command
-limit. See scratch/reprobe10.log. The timeout remains a failed run.
+limit. See scratch/reprobe10.log. The timeout remains a failed run. Of the 200 named outcomes, 199 matched.
 
 Two earlier failures occurred while extending the integration.
 The joined Wasm build failed with “stack frame size (65808) exceeds

@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_fmt --wasm-export laser_xcli_fmt_write --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_fmt --wasm-export laser_xcli_fmt_write --wasm-export laser_xcli_check_read --wasm-export laser_xcli_check --wasm-export laser_xcli_check_id --wasm-export laser_xcli_check_buffers --wasm-export laser_xcli_check_overlay --json",
       "exit": 0
     },
     {
@@ -25,6 +25,30 @@
     },
     {
       "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stream_cases.rs @flags -o stockstream",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockstream",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stream_cases.rs @flags --cfg typed -L . -lstatic=manual -o kstream",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kstream",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/generated.rs @flags -L . -lstatic=manual -o buffers",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/buffers",
       "exit": 0
     },
     {
@@ -62,16 +86,24 @@
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     }
   ],
   "lean": {
-    "approved": 4257,
-    "residual": 2598,
+    "approved": 4329,
+    "residual": 2615,
     "modules": 10
   },
   "tests": {
     "ok": true,
-    "passed": 119,
+    "passed": 275,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -81,14 +113,20 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 29707.985
+    "elapsed_ms": 46940.107
   },
   "wasm32": {
-    "approved": 4257,
-    "residual": 2598,
-    "calls": 9097
+    "approved": 4329,
+    "residual": 2615,
+    "calls": 9775
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "stream_cases": 126,
+  "generated_buffers": {
+    "buffers": 560891,
+    "cases": 1000000,
+    "paths": 500345
+  },
   "handlers": 96,
   "generated_spans": {
     "present": 268055,
@@ -118,6 +156,30 @@
     "sync",
     "cleanup",
     "exhausted",
-    "final name"
+    "final name",
+    "limit",
+    "bound text",
+    "incomplete",
+    "bad sequence",
+    "initial request",
+    "overlay host",
+    "conflicting modes",
+    "tree-sitter",
+    "stdin-as",
+    "default entry",
+    "termination warning",
+    "analyzer id",
+    "buffers key",
+    "array set",
+    "path key",
+    "source key",
+    "escaped keys",
+    "ordered count",
+    "source position",
+    "suffix only",
+    "case sensitive",
+    "raw identity",
+    "publish source",
+    "duplicate path"
   ]
 }

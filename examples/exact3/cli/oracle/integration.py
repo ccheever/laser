@@ -147,7 +147,7 @@ def run_suite(dest, package, label, target):
         result['output'] = [line.strip() for line in text.splitlines() if
                             'candidate failed the ' in line or 'incomplete (hostless):' in line
                             and ('left:' in line or 'right:' in line)
-                            or 'called `Option::unwrap()`' in line]
+                            or 'called `Option::unwrap()`' in line or 'was still running after' in line]
     print(label, result, flush=True)
     if p.returncode:
         print(text[-1600:])
