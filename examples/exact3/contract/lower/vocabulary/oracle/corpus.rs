@@ -33,7 +33,7 @@ fn main() {
         ("transition", "box-shadow 110ms ease"),
         ("transition", "all 1s"),
     ] {
-        let source = format!("component App\n  view\n    input type=\"range\"\n      ::slider-thumb\n        {name}=\"{value}\"\n");
+        let source = format!("component App\n  view\n    input type=\"range\" aria-label=\"Size\"\n      ::slider-thumb\n        {name}=\"{value}\"\n");
         println!(
             "slider {name} {value} {:?}",
             editor_grammar::check_source(&source, None)

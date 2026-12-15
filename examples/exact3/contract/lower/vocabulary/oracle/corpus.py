@@ -31,6 +31,11 @@ def compare(work,tree,abi,records):
     expected=execute('original')
     assert 'style-undrawn' in expected and 'lower-gesture-spec' in expected
     assert 'set 2 times' in expected
+    rows=expected.splitlines()
+    assert sum(line.startswith('paint ') for line in rows)==13
+    sliders=[line for line in rows if line.startswith('slider ')]
+    assert len(sliders)==4 and sum(line.endswith('Ok(())') for line in sliders)==2
+    assert sum('[lower-attr-tag]' in line for line in sliders)==2
     from adapter.install import install
     import shutil
     lower=work/'corpus/contract/lower'

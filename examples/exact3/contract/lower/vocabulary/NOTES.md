@@ -11,7 +11,7 @@ cl_tags lookup to obtain its immutable descriptor ordinal.
 
 ### Installing the combined adapter
 
-The Rust adapter requires the optional providers described above. For the
+The Rust adapter requires the optional providers described below. For the
 standalone order see oracle/join_group.py. Before import_records append
 the result of vocabulary/oracle/motion.py's provider(group_path, base)
 to the joined source. It skips declarations already present by name.

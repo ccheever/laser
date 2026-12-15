@@ -166,3 +166,40 @@ The application oracle compares every paint and color row, compile
 attribute and static note against the linked Rust crate. It also sends
 valid and invalid thumb transitions and shadows through check_source.
 The original green tests alone were insufficient evidence for that path.
+
+The first expanded corpus matched 102 output lines but all four slider
+cases also lacked a control name. Adding a label lets both positive cases
+succeed. The oracle now checks for two successes and two lower-attr-tag
+failures as well as all 13 paint triples. This checks the application
+boundary independently of the motion parser vectors.
+
+## What the results cover
+
+The 1,935 answers include exact ordered name streams, diagnostics, both
+full editor outputs, every pinned schema style's selected fields and
+host terminators. The 108 exported replay groups include private
+projection and boundary tests. Five more tests from the joined sources
+run natively. The release Wasm test module approved 4,902 of 6,590 Lean
+sites. Its test code and dependencies differ from the production library.
+The replay does not establish behavior for untested mutations, arbitrary
+replacement schemas, malformed Rust compiler sources or a full native
+entry job. The linked corpus compares warning text, errors, spans and
+binding counts. It does not compare entire plan images.
+
+The group publishes NUL-delimited immutable name streams, typed
+ordinals, selected ranges, request cursors and status codes. The caller
+lends one generation. K owns selection, grouping, sorting, validation,
+message construction and the order in which it needs results. The adapter
+holds typed AST and plan references for providers. In particular, it
+materializes descriptors and static lifetimes for the Rust vocabulary API,
+orders and expands the input rows for style-host traversal, and retains
+the editor pipeline results across stages. The part-color split and error
+selection are entirely in K. The only validation service there is the
+existing values check on each requested TextColor in order.
+
+The labeled corpus matched all 102 lines. The valid shadow and transition
+succeeded. Both invalid declarations failed at line 5, column 9 with
+lower-attr-tag. The corrective lower run passed 205 tests across 13
+reports. The manifest warned about the unused serde_json build dependency
+at contract/lower/Cargo.toml line 46. The scratch build uses the K image
+and leaves the original Cargo manifest intact.
