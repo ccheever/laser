@@ -22,3 +22,4 @@ mutations += [('elem==shape','elem!=shape'),('c=c+32','c=c+31'),
               ('built==session','built!=session'),('dynamic or not configured','dynamic and not configured')]
 mutations += [('route==2 or route==3','route==2 and route==3'),('return 4294967299','return 4294967298')]
 mutations += [('if source: return 4','if source: return 3'),('previous<4','previous<3')]
+mutations += [('return 14+count*3','return 13+count*3'),('let shape=eo_shape_id(s)','let shape=eo_shape_id(s)^1')]

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin/src/catalog.rs,213,src,partial,2,catalog.lsrk lib.lsrk,"Digest, collection ID, descriptor layout and order. Rust projects admitted plan metadata and owns static allocation"
+engine/origin/src/catalog.rs,213,src,complete,3,catalog.lsrk lib.lsrk,"K computes descriptor size, layout, position, field types, digests, order and app length refusal. Rust lends admitted plan metadata and materializes the typed static view"
 engine/origin/src/development.rs,177,src,complete,3,development.lsrk rows.lsrk,"K sequences all development entries, admission, callback, turn, publication and running-plan requests. Rust lends typed inputs and performs dependency calls. Native-only cfg branches exercised as protocols only"
 engine/origin/src/development_tests.rs,461,test,replayed,2,development.lsrk session.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/src/hook.rs,219,src,partial,2,hook.lsrk session.lsrk,"Argument and override searches, debt transitions. Rust owns lowered steps, scopes and marked evaluation"
