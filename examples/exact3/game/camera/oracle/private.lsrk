@@ -9,6 +9,7 @@ pub fn cam_private() -> u32:
 	if not test_cam_unknown_kind(): return 93
 	if not test_cam_ops(): return 94
 	if not test_cam_pose_words(): return 95
+	if not test_cam_private_blend(): return 96
 	var words: FixedArray[u32, 200]=fixed_new()
 	words[198]=1
 	let load=cam_load(words.as_slice())
@@ -287,4 +288,35 @@ pub fn test_cam_pose_words() -> bool:
 	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice().take(2), q: q.as_slice())!=255: return false
 	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice(), q: q.as_slice().take(3))!=255: return false
 	if cam_rect(edit words: rect.as_mut_slice().take_mut(5))!=255: return false
+	return true
+
+// Operation 9 is Rust's private blend_camera for the crate's own tests:
+// word 3 selects the shorter arc, as cam_mix's nearer flag does for Blend.
+pub fn test_cam_private_blend() -> bool:
+	var state: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var a: FixedArray[u32, 50]=fixed_new()
+	var points: FixedArray[u32, 1]=fixed_new()
+	let one: f32=1.0
+	let turn: f32=-0.6
+	let other: f32=0.8
+	a[0]=0
+	a[1]=1
+	a[2]=3
+	for i in 0..<2:
+		// Rotations whose quaternion dot is negative: identity and (0,0,0.8,-0.6).
+		a[16+6]=f32_to_bits(one)
+		a[33+5]=f32_to_bits(other)
+		a[33+6]=f32_to_bits(turn)
+		for k in 0..<3:
+			a[16+7+k]=f32_to_bits(one)
+			a[33+7+k]=f32_to_bits(one)
+		a[16+11]=f32_to_bits(one)
+		a[33+11]=f32_to_bits(one)
+		a[3]=as_u32(i)
+		if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 9, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+		let want=cam_mix(a: cam_input(a.as_slice()), b: cam_input(a.as_slice().tail(17)), curve: 0, elapsed: 1, duration: 3, nearer: i==1)
+		let got=cam_load(dst.as_slice())
+		if not gm_v3_eq(a: got.last.pose.t, b: want.pose.t): return false
+		if f32_to_bits(got.last.pose.q.z)!=f32_to_bits(want.pose.q.z) or f32_to_bits(got.last.pose.q.w)!=f32_to_bits(want.pose.q.w): return false
 	return true

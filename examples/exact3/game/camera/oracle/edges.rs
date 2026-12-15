@@ -1157,6 +1157,12 @@ pub fn audit() {
     let input = [&a[..], &shot(prior), &[1, 1]].concat();
     row(3, &input, 13, 0, &[]);
     answer(3, &input, frame.reframe_shot(&sim2.world(), &at, prior));
+    // The copy is not a published shot, so DropCut leaves its cut alone.
+    let frame = Frame::new::<Focus>(Lens::orthographic(7.)).seeded(CameraFault::DropCut);
+    new(3, Lens::orthographic(7.));
+    set(8, &[24]);
+    row(3, &input, 13, 0, &[]);
+    answer(3, &input, frame.reframe_shot(&sim2.world(), &at, prior));
 
     // The director uses the same saturating counter on a running transition.
     println!();
@@ -1430,17 +1436,20 @@ pub fn follow_edges() {
         answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &square));
     }
     // The second step puts the target exactly on the dead zone's edge:
-    // half a lens of height 4 is 2 world units, so x=1 is NDC 0.5.
-    println!();
+    // half a lens of height 4 is 2 world units, so 1 is NDC 0.5, on x and
+    // then on y.
     let lens = Lens::orthographic(4.);
+    for axis in [Vec3::X, Vec3::Y] {
+    println!();
     let mut f = Follow::new(hero, lens).dead_zone(Vec2::new(0.5, 0.5));
     new(1, lens);
     set(13, &[b(0.5), b(0.5)]);
     for x in [0., 1.] {
-        place(&mut sim, x);
+        sim.edit(|w| w.require_mut::<Transform>(hero).0.translation = axis * x);
         let a = args(square);
         row(1, &a, 10, 0, &[]);
         answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &square));
+    }
     }
     // An entity without a pose: the host clears word 15 and leaves the rest.
     println!();
@@ -1654,23 +1663,26 @@ pub fn math_edges() {
     row(1, &a, 16, 3, &[0]);
     row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
     answer(1, &[&a[..], &shot(from)].concat(), r.step(&sim.world(), &at));
-    // Squared lengths of exactly f32::MIN_POSITIVE are used as they are
-    // (found by search: rescaling them first rounds differently).
-    println!();
-    let tiny = Vec3::new(f32::from_bits(0x1fcfbb3e), f32::from_bits(0x1f959c97), 0.);
-    let look = look_rotation(tiny, Vec3::Y);
-    row(6, &[v(tiny), v(Vec3::Y)].concat(), 0, 29, &q(look));
-    let spin = Quat {
-        x: tiny.x,
-        y: tiny.y,
-        z: 0.,
-        w: 0.,
-    };
-    let mut f = Follow::new(hero, lens).rotation(spin);
-    new(1, lens);
-    set(12, &q(spin));
-    row(1, &a, 10, 0, &[]);
-    answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &at));
+    // Squared lengths of exactly f32::MIN_POSITIVE are used as they are,
+    // and those of the largest subnormal are rescaled first (found by
+    // search: the other choice rounds differently).
+    for (x, y) in [(0x1fcfbb3e, 0x1f959c97), (0x1f87b6b2, 0x1fd910fc)] {
+        println!();
+        let tiny = Vec3::new(f32::from_bits(x), f32::from_bits(y), 0.);
+        let look = look_rotation(tiny, Vec3::Y);
+        row(6, &[v(tiny), v(Vec3::Y)].concat(), 0, 29, &q(look));
+        let spin = Quat {
+            x: tiny.x,
+            y: tiny.y,
+            z: 0.,
+            w: 0.,
+        };
+        let mut f = Follow::new(hero, lens).rotation(spin);
+        new(1, lens);
+        set(12, &q(spin));
+        row(1, &a, 10, 0, &[]);
+        answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &at));
+    }
     // A quaternion dot of exactly 0.9995 interpolates on the arc. At t=1/3
     // (not 1/2, where a normalized lerp equals the arc) the two differ.
     println!();

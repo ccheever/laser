@@ -131,16 +131,17 @@ and selection callbacks. The K library does no system I/O.
 ## Scope of the evidence
 
 `oracle/record.py` links the unmodified crate. Rust generates 142 rectangle
-cases, 809 calls and completions, 114 panic texts, 209 boundary texts and
-13 digest prefixes. The three K builds run all the rectangular and rig
-rows, render every recorded panic text, run private protocol checks and
-the first three prefixes. Optimized native and wasm32 also run all 13
-prefixes through tick 600; wasm32 renders the same 323 texts. The
+cases, 1,078 calls and completions, 116 panic texts with the typed refusal
+of each, 209 boundary texts and 13 digest prefixes. The three K builds run
+all the rectangular and rig rows, render every recorded panic text and
+typed refusal, run the private protocol tests and the first three
+prefixes (77 tests). Optimized native and wasm32 also run all 13 prefixes
+through tick 600; wasm32 replays the 1,220 rows and renders the 325 texts. The
 complete integration suites run on native. A separate recording facade
 re-executes the original public tests and internal projection tests
 against both subjects. It compares 139 ordered binary traces, retaining
 lengths and SHA-256 in `oracle/traces.json`. Computed floating-point NaNs
-compare by class. Other float results compare by bits, including signed
+compare by class (R4). Other float results compare by bits, including signed
 zeros. Copied input words retain their raw bits. Two clamp tests exercise
 game-data alone and the Send test checks trait bounds only.
 
@@ -168,10 +169,11 @@ the production camera modules. The observer separately compiles the
 stock blend helper for one expected value in reframing_tests. The
 integrated replacement does not link that helper.
 
-There are 1,962 first-party K lines and 2,030 vendored K lines. Scaffolding
-is excluded from both. The adapter uses 966 Rust lines plus 67 lines of
-shared packing. The other Rust harnesses use 1,742 lines. The replay and
-driver files under oracle comprise 211 K, 465 Python, 42 shell, 48 JS and
-71 C lines, including both example shims. The check and join scripts
-add 58 shell lines. Bindings are generated in scratch.
+There are 2,260 first-party K lines (15 files) and 2,597 vendored K lines.
+The adapter uses 925 Rust lines plus 73 lines of shared packing. The
+other Rust harnesses (vector programs, edges, generator, text and digest
+comparisons, observers) use 3,483 lines. The replay and driver files under
+oracle comprise 405 K, 767 Python, 45 shell, 79 JS and 71 C lines,
+including both example shims. The check and join scripts add 68 shell
+lines. Bindings are generated in scratch.
 See [research.md](research.md) for limitations and the benchmark.
