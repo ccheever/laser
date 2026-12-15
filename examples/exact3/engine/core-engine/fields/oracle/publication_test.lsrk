@@ -1,0 +1,42 @@
+@export_abi
+pub fn test_ce_fields_declaration() -> bool:
+	var values: FixedArray[u64,4]=fixed_new()
+	var event: FixedArray[u32,1]=fixed_new()
+	event[0]=7
+	let load=b"\x20\x00\x00\x00\x00\x11"
+	let token=ce_fields_binding(prop:true,style:false,field:1,type_id:1,semantic:2,sizing:3,cursor:4,expr:load,load:32,ret:17)
+	if token!=21474836480: return false
+	if ce_fields_bind_step(parsed:token,literal:b"",edit values:values.as_mut_slice())!=0 or values[0]!=1: return false
+	let cancel=ce_fields_binding(prop:true,style:false,field:1,type_id:1,semantic:2,sizing:3,cursor:4,expr:load.take(5),load:32,ret:17)
+	if cancel!=4294967296 or ce_fields_bind_step(parsed:cancel,literal:b"",edit values:values.as_mut_slice())!=0 or values[0]!=0: return false
+	if ce_fields_binding(prop:false,style:true,field:3,type_id:1,semantic:2,sizing:3,cursor:4,expr:load,load:32,ret:18)!=0: return false
+	let sizing=ce_fields_binding(prop:false,style:true,field:3,type_id:1,semantic:2,sizing:3,cursor:4,expr:load,load:32,ret:17)
+	if ce_fields_bind_step(parsed:sizing,literal:b"contend",edit values:values.as_mut_slice())!=0 or values[2]!=0: return false
+	if ce_fields_bind_step(parsed:sizing,literal:b"content",edit values:values.as_mut_slice())!=0 or values[2]!=1: return false
+	if ce_fields_bind_step(parsed:34359738370,literal:b"",edit values:values.as_mut_slice())!=0: return false
+	if ce_fields_bind_step(parsed:34359738371,literal:b"",edit values:values.as_mut_slice())!=0 or values[3]!=3: return false
+	if ce_fields_site_facts(parent:false,arm:false,horizontal:true,vertical:true,input:true,content:true,events:event.as_slice(),press:7)!=15: return false
+	return ce_fields_site_facts(parent:false,arm:true,horizontal:true,vertical:false,input:false,content:true,events:event.as_slice(),press:9)==0
+
+@export_abi
+pub fn test_ce_fields_enclosing() -> bool:
+	if ce_fields_section_step(phase:0,region:false,tag:b"header",is_list:false,has_parent:false,parent:9,has_arm:true,arm:0)!=1108101562368: return false
+	if ce_fields_section_step(phase:1,region:true,tag:b"",is_list:false,has_parent:true,parent:3,has_arm:true,arm:9)!=1103806595075: return false
+	if ce_fields_section_step(phase:1,region:false,tag:b"section",is_list:false,has_parent:true,parent:4,has_arm:false,arm:0)!=2203318222852: return false
+	if ce_fields_section_step(phase:2,region:false,tag:b"",is_list:true,has_parent:false,parent:0,has_arm:false,arm:0)!=12884901888: return false
+	if ce_fields_section_step(phase:2,region:false,tag:b"",is_list:false,has_parent:true,parent:1,has_arm:false,arm:0)!=0: return false
+	if ce_fields_section_step(phase:0,region:false,tag:b"headeR",is_list:true,has_parent:true,parent:0,has_arm:false,arm:0)!=0: return false
+	if ce_fields_section_step(phase:1,region:false,tag:b"header",is_list:true,has_parent:true,parent:0,has_arm:false,arm:0)!=0: return false
+	return ce_fields_section_step(phase:1,region:true,tag:b"",is_list:false,has_parent:false,parent:9,has_arm:false,arm:0)==0
+
+@export_abi
+pub fn test_ce_fields_keyed_patch() -> bool:
+	var patch: FixedArray[u64,4]=fixed_new()
+	if not ce_fields_keyed_present(node:77,keyed:false,back:true): return false
+	if ce_fields_keyed_present(node:77,keyed:false,back:false): return false
+	if ce_fields_keyed_patch(node:77,walked:true,back:true,was_back:false,was_keyed:true,previous:8,old_outlet:6,members:1,has_key:true,key:0,has_outlet:true,outlet:3,edit result:patch.as_mut_slice())!=0: return false
+	if patch[0]!=15 or patch[1]!=8 or patch[2]!=0 or patch[3]!=3: return false
+	if ce_fields_keyed_patch(node:77,walked:false,back:false,was_back:true,was_keyed:true,previous:8,old_outlet:6,members:2,has_key:false,key:0,has_outlet:false,outlet:3,edit result:patch.as_mut_slice())!=0: return false
+	if patch[0]!=2: return false
+	if ce_fields_keyed_patch(node:77,walked:true,back:false,was_back:false,was_keyed:true,previous:8,old_outlet:6,members:2,has_key:true,key:0,has_outlet:false,outlet:3,edit result:patch.as_mut_slice())!=0: return false
+	return patch[0]==0
