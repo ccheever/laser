@@ -12,6 +12,8 @@ from group_runner import audit, evidence, finish, laser, oracle, repo, run, rust
 def main():
     from stage_session import stage_session
     stage_session(repo.parent,work)
+    from stage_bake import stage_bake
+    stage_bake(repo.parent,work)
     version=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]

@@ -566,3 +566,14 @@ borrow the type owner's immutable tables.
 | `cli_ts_plan_node` | Select number, bool, string, unit, option, list or record (0 through 6) from a Plan loan. |
 | `cli_ts_checked_node` | The checked input also admits numeric ID, string ID, enum and tagged enum (7 through 10). Resolve aliases and mark anonymous fields. |
 | `cli_ts_note`, `cli_ts_lookup` | Append nodes in order or fulfill a pending ID once. Output tag 7 defers, 8 refuses. |
+
+## bake_memo.lsrk
+
+`CliBakeMemo` is a pair of table and value-list row IDs created by
+`cli_memo_pair`. The table has a selected handle and live count (two
+little-endian words), then one word per derive. Lend its exact extent.
+`cli_memo_reset` initializes the table with the bake group's cli_bake_memo
+and clears the list. `cli_memo_find` returns the leased Value ID or
+0xffffffff. `cli_memo_save` retains one Value per assigned handle and
+updates existing slots in place. A refused write leaves both loans
+unchanged. Stage the bake group via shared/oracle/stage_bake.py.

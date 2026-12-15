@@ -431,6 +431,15 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+For src/bake/mod.rs and src/bake/tree.rs, stage bake_wire.lsrk and
+text.lsrk as in shared/oracle/stage_bake.py and import
+`shared/bake_memo.lsrk`. Put `cli_memo_pair(table:,values:)` on the
+existing evaluator's cached_derives row. The first ID identifies a
+binary row with an eight-byte header and four bytes per derive. The second ID identifies a private list of
+owner Value row IDs. Use `cli_memo_reset` at boot and round changes,
+`cli_memo_find` for lookups and `cli_memo_save` only after successful
+evaluation. This replaces the Rust payload vector indexed by handles.
+
 The e8e8008207 join already uses the group’s K indexes in
 `bake/members.lsrk` for children and slots and `bake/view_index.lsrk`
 for key lookup. Keep those implementations and the fixed and text
@@ -814,3 +823,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `ts_nodes.lsrk` join on 3214567e passed 88 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `bake_memo.lsrk` join on 3214567e passed 90 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
