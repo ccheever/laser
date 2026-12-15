@@ -8,7 +8,12 @@ game=Path(os.environ['RUST_TREE'],'game')
 s=Path(os.environ['S'])
 laser=os.environ['LASER']
 dep=Path(os.environ['CARGO_TARGET_DIR'],'release')
-e=dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',laser=os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),host=platform.platform(),commands=[])
+def pin(file,env):
+    root=os.environ.get('KPORT')
+    if root and (path:=Path(root,file)).is_file():
+        return path.read_text().strip()
+    return os.environ[env]
+e=dict(host=platform.platform(),commands=[])
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
@@ -35,6 +40,30 @@ run('node','oracle/expand.mjs')
 body='\n'.join((s/p if p=='definitions.lsrk' else Path(p)).read_text() for p in Path('modules').read_text().split())
 e['checked_names']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
+def make_suite(vectors):
+    suite=Path('oracle/replay.lsrk').read_text()+'\n'
+    for i,expr in enumerate(vectors):
+        suite+=f'pub fn test_vector_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n'
+    suite+='@export_abi\npub fn run_vectors() -> u32:\n\tfacets no_gc, fuel\n'
+    for i in range(len(vectors)):suite+=f'\tif not test_vector_{i}(): return {i+1}\n'
+    suite+='\treturn 0\n'
+    return suite
+if sys.argv[1:]==['replay']:
+    vectors=Path('oracle/vectors.txt').read_text().splitlines()
+    assert vectors
+    suite=make_suite(vectors)
+    audit(body+'\n'+suite)
+    tests=s/'suite.lsrk'
+    tests.write_text(body+'\n'+suite)
+    r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=s))
+    assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))
+    print(r)
+    sys.exit()
+if sys.argv[1:]!=['build']:
+    e['rust']=pin('exact3-pin','EXACT3_PIN')
+    e['laser']=pin('compiler-pin','K_PIN')
+    e['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    e['rustc']=run('rustc','--version',cwd=game).strip()
 src=s/'port.lsrk'
 src.write_text(body)
 for target in ['native64','wasm32']:
@@ -57,14 +86,13 @@ if Path('oracle/harvest.py').exists(): run('python3','oracle/harvest.py')
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors
-Path('oracle/vectors.txt').write_text('\n'.join(vectors)+'\n')
+vector_path=Path('oracle/vectors.txt')
+if sys.argv[1:]==['harvest']:
+    vector_path.write_text('\n'.join(vectors)+'\n')
+    sys.exit()
+assert vector_path.read_text().splitlines()==vectors,'Rust output differs from committed vectors'
 e['vectors']=len(vectors)
-suite=Path('oracle/replay.lsrk').read_text()+'\n'
-for i,expr in enumerate(vectors):
-    suite+=f'pub fn test_vector_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n'
-suite+='@export_abi\npub fn run_vectors() -> u32:\n\tfacets no_gc, fuel\n'
-for i in range(len(vectors)):suite+=f'\tif not test_vector_{i}(): return {i+1}\n'
-suite+='\treturn 0\n'
+suite=make_suite(vectors)
 tests=s/'suite.lsrk'
 tests.write_text(body+'\n'+suite)
 def test(code,negative=False):
@@ -75,7 +103,7 @@ def test(code,negative=False):
 audit(body+'\n'+suite)
 r=test(body)
 print(str(r)[:500],flush=True)
-assert r['passed']>=len(vectors)
+assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))
 e['three_arm_passed']=r['passed']
 run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
 run('node','oracle/wasm.mjs')
@@ -92,6 +120,8 @@ if Path('oracle/adapter/run.py').exists():
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])
+assert e['laser']==pin('compiler-pin','K_PIN')
+assert e['compiler_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 report=json.dumps(e,indent=2)
 for value,label in [(s,'$S'),(here,'$PWD'),(dep.parent,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
     report=report.replace(str(value),label)

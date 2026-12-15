@@ -92,6 +92,10 @@ f32_to_bits(st_wrap(f32_from_bits(1078530012)))==3226013658
 f32_to_bits(st_wrap(f32_from_bits(3226013659)))==1078530011
 f32_to_bits(st_wrap(f32_from_bits(1086918618)))==3036676096
 f32_to_bits(st_wrap(f32_from_bits(1086918619)))==0
+f32_to_bits(st_wrap(f32_from_bits(1092013027)))==1078530006
+f32_to_bits(st_wrap(f32_from_bits(1092013028)))==1078530010
+f32_to_bits(st_wrap(f32_from_bits(1092013029)))==3226013656
+f32_to_bits(st_wrap(f32_from_bits(3239496676)))==3226013658
 f32_to_bits(st_wrap(f32_from_bits(1092616192)))==3223601004
 f32_to_bits(st_wrap(f32_from_bits(3240099840)))==1076117356
 st_blend_case(priority: true,bytes: b"\x00\x00\x80\x3f\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f")
