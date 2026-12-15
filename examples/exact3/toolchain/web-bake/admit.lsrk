@@ -79,15 +79,20 @@ fn wb_memtype(s: Slice[u8], edit r: WbRd) -> WbLim:
 	return l
 
 // GlobalType::from_reader: the value type, then 1 if mutable.
-fn wb_globaltype(s: Slice[u8], edit r: WbRd, edit mutable: bool) -> u32:
+// With shared (shared-everything-threads, on in admission's parser)
+// flags up to 3 are accepted.
+fn wb_globaltype(s: Slice[u8], edit r: WbRd, shared: bool, edit mutable: bool) -> u32:
 	facets fuel
 	let t=wb_valtype(s:, edit r:)
 	let flags=wb_u8(s:, edit r:)
 	if r.code!=0: return 0
-	if flags>1:
+	if shared and flags>3:
+		let _=wb_fail(edit r:, code: WE_GLOBAL_FLAGS, at: r.pos-1, x: 0, y: 0)
+		return 0
+	if not shared and flags>1:
 		let _=wb_fail(edit r:, code: WE_MUTABILITY, at: r.pos-1, x: 0, y: 0)
 		return 0
-	mutable=flags==1
+	mutable=(flags&1)==1
 	return t
 
 // Table::from_reader: an optional 0x40 0x00 prefix announces an
@@ -126,7 +131,7 @@ fn wb_typeref(s: Slice[u8], edit r: WbRd) -> bool:
 			else:
 				if kind==3:
 					var mutable=false
-					let g=wb_globaltype(s:, edit r:, edit mutable:)
+					let g=wb_globaltype(s:, edit r:, shared: true, edit mutable:)
 				else:
 					if kind==4:
 						let attr=wb_u8(s:, edit r:)
@@ -176,6 +181,7 @@ fn wb_memory_rows(s: Slice[u8], edit r: WbRd, count: u32) -> u32:
 
 fn wb_table_rows(s: Slice[u8], edit r: WbRd, count: u32, edit total: u64) -> u32:
 	facets fuel
+	r.wide=true
 	for i in 0..<count:
 		var init: u32=0
 		let t=wb_table(s:, edit r:, edit init:)

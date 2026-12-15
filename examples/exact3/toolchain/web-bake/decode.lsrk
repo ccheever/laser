@@ -121,7 +121,8 @@ fn wb_ins0() -> WbIns:
 	return WbIns(op: 0, pos: 0, a: 0, b: 0, c: 0)
 
 // read_memarg: alignment, then a memory index when bit 6 is set, then
-// a 32-bit offset. a is the alignment, b the offset, c the memory.
+// the offset, 64-bit when the reader enables memory64 (admission's
+// parser enables every feature; wasmi's does not). a is the alignment, b the offset, c the memory.
 fn wb_memarg(s: Slice[u8], edit r: WbRd, edit ins: WbIns) -> bool:
 	facets fuel
 	let at=r.pos
@@ -132,9 +133,11 @@ fn wb_memarg(s: Slice[u8], edit r: WbRd, edit ins: WbIns) -> bool:
 		mem=wb_u32(s:, edit r:)
 	if r.code!=0: return false
 	if flags>=64: return wb_fail(edit r:, code: WE_ALIGN_LARGE, at:, x: 0, y: 0)
-	let offset=wb_u32(s:, edit r:)
+	var offset: u64=0
+	if r.wide: offset=wb_var(s:, edit r:, wide: true)
+	else: offset=as_u64(wb_u32(s:, edit r:))
 	ins.a=as_u64(flags)
-	ins.b=as_u64(offset)
+	ins.b=offset
 	ins.c=as_u64(mem)
 	return r.code==0
 

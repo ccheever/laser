@@ -77,6 +77,10 @@ const WE_TYPE_SIZE: u32=75
 const WE_GLOBAL_LOCAL: u32=76
 const WE_NOT_CONST: u32=77
 const WE_CONT_INDEX: u32=78
+const WE_GLOBAL_FLAGS: u32=79
+const WE_FIELD_MUT: u32=80
+const WE_COMPONENT: u32=81
+const WE_NOT_CONST_GC: u32=82
 const WE_NOTHING: u32=90
 const WE_MISMATCH: u32=91
 const WE_REMAINING: u32=93
@@ -286,6 +290,8 @@ fn wb_plain(code: u32, edit dst: Slice[u8], at: u32) -> u32:
 	if code==WE_TAG_ATTR: return wb_put(edit dst:, at:, s: b"invalid tag attributes")
 	if code==WE_TYPE_SIZE: return wb_put(edit dst:, at:, s: b"effective type size exceeds the limit of 1000000")
 	if code==WE_GLOBAL_LOCAL: return wb_put(edit dst:, at:, s: b"constant expression required: global.get of locally defined global")
+	if code==WE_FIELD_MUT: return wb_put(edit dst:, at:, s: b"malformed mutability byte for field type")
+	if code==WE_GLOBAL_FLAGS: return wb_put(edit dst:, at:, s: b"malformed global flags")
 	if code==WE_CONT_INDEX: return wb_put(edit dst:, at:, s: b"invalid continuation type")
 	if code==WE_REMAINING: return wb_put(edit dst:, at:, s: b"type mismatch: values remaining on stack at end of block")
 	if code==WE_LABEL: return wb_put(edit dst:, at:, s: b"unknown label: branch depth too large")
@@ -400,6 +406,19 @@ fn wb_formed(s: Slice[u8], idx: Slice[u32], r: WbRd, edit dst: Slice[u8], at: u3
 		n=wb_tyname(edit dst:, at: n, t: r.y)
 		return wb_put(edit dst:, at: n, s: b"`")
 	if code==WE_FEATURE: return wb_feature(edit dst:, at: n, t: r.x)
+	if code==WE_COMPONENT:
+		n=wb_put(edit dst:, at: n, s: b"unknown binary version and encoding combination: 0x")
+		n=wb_hex(edit dst:, at: n, x: r.x, width: 1)
+		return wb_put(edit dst:, at: n, s: b" and 0x1, note: encoded as a component but the WebAssembly component model feature is not enabled - enable the feature to allow component validation")
+	if code==WE_NOT_CONST_GC:
+		n=wb_put(edit dst:, at: n, s: b"constant expression required: non-constant operator: ")
+		if r.x==0x1000: return wb_put(edit dst:, at: n, s: b"struct.new")
+		if r.x==0x1001: return wb_put(edit dst:, at: n, s: b"struct.new_default")
+		if r.x==0x1006: return wb_put(edit dst:, at: n, s: b"array.new")
+		if r.x==0x1007: return wb_put(edit dst:, at: n, s: b"array.new_default")
+		if r.x==0x1008: return wb_put(edit dst:, at: n, s: b"array.new_fixed")
+		if r.x==0x101c: return wb_put(edit dst:, at: n, s: b"ref.i31")
+		return wb_put(edit dst:, at: n, s: b"ref.i31_shared")
 	if code==WE_NOT_CONST:
 		n=wb_put(edit dst:, at: n, s: b"constant expression required: non-constant operator: ")
 		return wb_visit_name(op: as_u32(r.x), edit dst:, at: n)
