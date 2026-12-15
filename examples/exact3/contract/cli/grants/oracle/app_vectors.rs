@@ -5,6 +5,9 @@ fn words(s: &[u32]) -> String {
     s.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
 }
 fn list(s: &[String]) -> String {
+    if s.is_empty() {
+        return "-".into();
+    }
     s.iter()
         .map(|v| format!("{}:{}", v.len(), hex(v.as_bytes())))
         .collect::<Vec<_>>()
@@ -20,6 +23,9 @@ fn vectors() {
         r#"{"dependencies":{"@exact/child-process":false}}"#,
         r#"{"devDependencies":{"@exact/child-process":null}}"#,
         r#"{"dependencies":{}}"#,
+        r#"{"depEndencies":{"@exact/child-process":true}}"#,
+        r#"{"grAnts":["k"]}"#,
+        r#"{"grantsMore":["a"]}"#,
         r#"{"grants":["","a","b",3,{},["c"],false]}"#,
         r#"{"nameGrants":["d"],"grants":["a"]}"#,
         r#"{"nameGrants":null,"grants":["β"]}"#,
@@ -47,6 +53,7 @@ fn vectors() {
         "execFile\n@exact/child-process",
         "execPath execFile\nspawn\n@exact/child-process",
         "spawn import x @exact/child-process",
+        "spawn import@exact/child-process",
         "spawn_ @exact/child-process",
         "123spawn @exact/child-process",
         "βspawn @exact/child-process",
