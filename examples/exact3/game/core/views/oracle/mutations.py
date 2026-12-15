@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 faults = [
-    ("gc_views_capacity_fits", "rows<=", "rows<", "audit_64"),
+    ("gc_views_capacity_fits", "cross<=", "cross<", "audit_64"),
     ("gc_views_findings", "pages>=4", "pages>4", "findings_0"),
     ("gc_view_lit", "return true", "return false", "scene"),
     ("gc_views_anchor_find", "first>used", "first>=used", "anchor_admission"),

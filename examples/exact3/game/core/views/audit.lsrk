@@ -1,6 +1,13 @@
 fn gc_views_capacity_fits(rows, allocated: u64) -> bool:
-	if allocated==0: return true
-	return rows<=18446744073709551615/allocated
+	// Keep the overflow check in two limbs. The wasm linker has no
+	// compiler runtime for a division by the 64-bit maximum idiom.
+	let rh=rows>>32
+	let ah=allocated>>32
+	if rh!=0 and ah!=0: return false
+	let rl=rows&0xffffffff
+	let al=allocated&0xffffffff
+	let cross=(rh*%al)+%(ah*%rl)
+	return cross<=0xffffffff-((rl*%al)>>32)
 
 // Findings are ordered by input column and then by bit, low first.
 // Preserve the exact metric payload even when both advisories fire.

@@ -93,6 +93,10 @@ fn gc_views_replay_lens(data: Slice[u8]) -> bool:
 
 fn gc_views_replay_audit(data: Slice[u8]) -> bool:
 	facets fuel
+	if gc_views_capacity_fits(rows: 4294967296, allocated: 4294967296): return false
+	if not gc_views_capacity_fits(rows: 4294967295, allocated: 4294967297): return false
+	if gc_views_capacity_fits(rows: 4294967295, allocated: 4294967298): return false
+	if not gc_views_capacity_fits(rows: 0, allocated: 18446744073709551615): return false
 	let count=data.len/84
 	var metrics: FixedArray[u64, 3]=fixed_new()
 	for i in 0..<count:
