@@ -47,7 +47,7 @@ pub fn web_sources_order_gates(text: Slice[u8], order: Slice[u32], keyed, part: 
 		let marker=b"function routeGates(){"
 		var found=false
 		for i in 0..<text.len:
-			if marker.len<=text.len-i and text.eq_at(i,marker):
+			if web_sources_at(s: text, offset: i, word: marker):
 				found=true
 				break
 		if not found: return web_sources_put(edit dst:, n: 0, s: text)

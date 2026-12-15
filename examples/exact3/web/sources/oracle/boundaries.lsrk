@@ -137,3 +137,14 @@ pub fn test_web_sources_gate_only() -> bool:
 	if web_sources_can_reask(handlers: 0, regions: 0, gates: gates.as_slice()): return false
 	gates[1]=1
 	return web_sources_can_reask(handlers: 0, regions: 0, gates: gates.as_slice())
+
+pub fn test_web_sources_dynamic_bytes() -> bool:
+	let s=b"abac"
+	let needle=s.tail(2)
+	if not web_sources_at(s:, offset: 2, word: needle): return false
+	if web_sources_at(s:, offset: 0, word: needle): return false
+	if web_sources_at(s:, offset: 3, word: needle): return false
+	if web_sources_at(s:, offset: 5, word: b""): return false
+	if not web_sources_at(s:, offset: 4, word: b""): return false
+	if web_sources_same(s: s.take(2), word: needle): return false
+	return web_sources_once(s:, hook: needle)==2

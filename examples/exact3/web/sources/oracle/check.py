@@ -77,12 +77,18 @@ def replay(code):
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
 
+def unique(code):
+    names=re.findall(r'^(?:pub )?(?:fn|struct|record|const|enum) (\w+)',code,re.M)
+    duplicates=sorted({n for n in names if names.count(n)>1})
+    if duplicates: raise ValueError(duplicates)
+
 def main():
     global stage
     src=work/'websources.lsrk'
     code='\n'.join(f.read_text() for f in sorted(Path('.').glob('*.lsrk')))
     import resources
     code=resources.joined(code)
+    unique(code)
     src.write_text(code)
     for file in Path('vendor/base/006').glob('*.lsrk'):
         if mode!='replay':
@@ -112,7 +118,7 @@ def main():
     stage=info['rung2']={'commands':[]}
     if mode=="bench": return rust()
     stage['wasm_passed']=int(run('node','oracle/wasm.js',work/'websources.wasm'))
-    assert stage['wasm_passed']==64
+    assert stage['wasm_passed']==sum(len(Path('oracle/'+n+'.tsv').read_text().splitlines()) for n in ('carrier','pages'))
     vectors=Path('oracle/carrier.tsv')
     if mode!='k':
         page_rows=pages.harvest(Path(env['RUST_TREE']),work,run)

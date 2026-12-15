@@ -29,8 +29,15 @@ fn web_sources_number(edit dst: Slice[u8], n: i64, x: u32) -> i64:
 fn web_sources_valid(s: Slice[u8]) -> bool:
 	return base_validate(s)==as_u64(s.len)
 
+fn web_sources_at(s: Slice[u8], offset: u32, word: Slice[u8]) -> bool:
+	facets fuel
+	if offset>s.len or word.len>s.len-offset: return false
+	for j in 0..<word.len:
+		if s[offset+j]!=word[j]: return false
+	return true
+
 fn web_sources_same(s, word: Slice[u8]) -> bool:
-	return s.len==word.len and s.eq_at(0,word)
+	return s.len==word.len and web_sources_at(s:, offset: 0, word:)
 
 // At most two nonoverlapping occurrences matter. Match Rust str::matches.
 fn web_sources_once(s, hook: Slice[u8]) -> i64:
@@ -40,7 +47,7 @@ fn web_sources_once(s, hook: Slice[u8]) -> i64:
 	var i: u32=0
 	let last=s.len-hook.len
 	while i<=last:
-		if s[i]==hook[0] and s.eq_at(i,hook):
+		if s[i]==hook[0] and web_sources_at(s:, offset: i, word: hook):
 			if found>=0: return -1
 			found=as_i64(i)
 			i+=hook.len
