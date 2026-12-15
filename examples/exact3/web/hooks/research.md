@@ -158,8 +158,9 @@ form.rs. The first setup omitted app.json, then omitted the required
 app member. Copying the manifest from the upstream harness fixed both.
 The adapter published 19,278 and 19,700 HTML bytes respectively. These
 are two extra execution probes, separate from the stock comparison.
-The scratch Rust harness still returns owned Cow text even when stock
-can lend a string. The extra allocation matters for timing.
+The first adapter returned owned Cow text even when stock could lend
+a string. The update 6 run preserves the borrowed variant after checking
+the bytes returned by K. The extra temporary allocation matters for timing.
 
 ## Publication and test gates
 
@@ -188,3 +189,20 @@ then passed separately. The budgets were within cap, 22 of 22 cap
 tests passed, issue format passed and ref-check validated 2,089
 references across 310 LLP documents with zero errors or unchecked
 references.
+
+## Compiler update 6
+
+[observed] The pin changed from 91ed8193 to 335a4d45 during the full
+web run. The joined K source and Lean counts stayed fixed. The two
+native archives compared byte for byte, as did the two Wasm modules.
+Only a provenance comment changed in the generated bindings. The
+report checks each archive object against the one bundled by rustc
+and compares the instrumented binding source excluding comments.
+
+A flat slice of eligible sites now enters the K focus reducer in one
+call. The adapter opens its return log once per binding per process.
+Sharing a K row across files does not replace Rust's projection API.
+In particular the host still decodes dataset string operands, visits
+the live region selection and materializes edits on its Page. No K
+owner holds a Rust borrow across a call. The source join is needed for
+private constants and helpers in the lead build.

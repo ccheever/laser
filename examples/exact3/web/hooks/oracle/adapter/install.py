@@ -17,17 +17,22 @@ def masks(s,name):
         pack+='fn unpack(m:u64)->Self{Self{'+unpack+',..Self::default()}}'
     return 'impl '+name+'{'+pack+'}\n'
 
-def bindings(work):
+def instrument(body):
     def trace(m):
         return m[0]+'''
-    if let Some(path)=std::env::var_os("HOOK_CALLS") {
+    static LOG:std::sync::OnceLock<Option<std::fs::File>>=std::sync::OnceLock::new();
+    if let Some(mut file)=LOG.get_or_init(||std::env::var_os("HOOK_CALLS").map(|path|
+        std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap()
+    )).as_ref(){
         use std::io::Write;
-        let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
         file.write_all(format!("{}\\t{}\\n",std::thread::current().name().unwrap_or("-"),"'''+m[1]+'''").as_bytes()).unwrap();
     }'''
-    body=(work/'abi/hooks.rs').read_text()
     body,n=re.subn(r'let st = unsafe \{ laser_(web_\w+)\(.*?;',trace,body)
     assert n>0
+    return body
+
+def bindings(work):
+    body=instrument((work/'abi/hooks.rs').read_text())
     (work/'observed.rs').write_text(body)
     lib=work/'libhook_ffi.rlib'
     subprocess.run(['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','hook_ffi',

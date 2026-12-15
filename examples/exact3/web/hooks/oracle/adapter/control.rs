@@ -58,9 +58,10 @@ impl ColdControls {
     }
 }
 pub(crate) fn retain_focus(plan: &Plan) -> bool {
-    plan.nodes.iter().enumerate().any(|(site, node)| {
+    let mut sites = Vec::new();
+    for (site, node) in plan.nodes.iter().enumerate() {
         let Some(binding) = props::binding(plan, site, PropId::RetainFocus) else {
-            return false;
+            continue;
         };
         let mut selection = Plan::new(plan);
         selection
@@ -71,8 +72,9 @@ pub(crate) fn retain_focus(plan: &Plan) -> bool {
         let reachable = crate::focus::reachable(&selection, site);
         let enabled = crate::expr::constant(&selection, binding.expr, &scope)
             != Some(exact_plan::Value::Bool(false));
-        k::web_hooks_retain_focus(&[pack(&[reachable, enabled]) as u8]).unwrap()
-    })
+        sites.push(pack(&[reachable, enabled]) as u8);
+    }
+    k::web_hooks_retain_focus(&sites).unwrap()
 }
 pub(crate) fn row_kind(plan: &Plan, site: usize, node: &exact_plan::NodesRow) -> u8 {
     k::web_hooks_row_kind(needs_control(plan, site, node), managed_text(plan, node)).unwrap()

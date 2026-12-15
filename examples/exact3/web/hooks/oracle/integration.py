@@ -2,7 +2,7 @@
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-import json, re
+import json, re, os
 from suites import work,src,rust,checkout,assigned,runtime,suite
 from adapter.install import install
 import browser, capture, full, probe
@@ -11,6 +11,7 @@ from cargo_results import update
 def adapter():
     checkout()
     install(work,src,rust)
+    (work/'adapter-pin').write_text(os.environ['K_PIN'])
     env=runtime()
     calls=work/'adapter.calls'
     calls.write_text('')

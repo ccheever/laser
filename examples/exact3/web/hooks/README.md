@@ -96,10 +96,9 @@ Rust toolchain. The check uses scratch below CARGO_TARGET_DIR.
   The lead still needs to supply the same frozen inputs without Rust.
 
 The seven production files contain 1,676 K lines. Separately, the
-handwritten adapter in oracle/adapter has 561 lines, the test harness
-has 1,328 lines including the private K tests, and check.sh has 10.
+handwritten adapter in oracle/adapter has 574 lines, the test harness
+has 1,351 lines including the private K tests, and check.sh has 10.
 The two TSVs hold 3,201 data rows. Generated bindings and vendored base
-code are excluded. The Rust adapter materializes audit text as an owned
-String even for the borrowed case. These measurements cover the UTF-8
-result and the script seen by the caller. They exclude Cow identity and
-per-call Rust allocation parity.
+code are excluded. The adapter returns a borrowed Cow in normal mode after
+checking the K bytes and an owned Cow for audit mode. It still allocates
+a temporary buffer to check the borrowed case.

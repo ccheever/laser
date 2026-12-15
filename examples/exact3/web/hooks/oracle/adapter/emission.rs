@@ -35,7 +35,13 @@ pub(crate) fn literal(tag: u32, opt: bool) -> &'static str {
     intern(write(|d| k::web_hooks_literal(tag, opt, d)).unwrap())
 }
 pub(crate) fn owned(template: &str) -> Cow<'_, str> {
-    Cow::Owned(write(|d| k::web_hooks_owned(template.as_bytes(), AUDIT, d)).unwrap())
+    let rendered = write(|d| k::web_hooks_owned(template.as_bytes(), AUDIT, d)).unwrap();
+    if AUDIT {
+        Cow::Owned(rendered)
+    } else {
+        assert_eq!(rendered, template);
+        Cow::Borrowed(template)
+    }
 }
 pub(crate) fn routed_payload(index: u32, body: &str) -> String {
     write(|d| k::web_hooks_payload(index, body.as_bytes(), AUDIT, d)).unwrap()

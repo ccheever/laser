@@ -1,11 +1,32 @@
 from pathlib import Path
 from hashlib import sha256
-import json, os
+import json, os, subprocess
+from adapter.install import instrument
 import integration
 work=Path(os.environ['TMPDIR'])
 
 def read(name):
     return json.loads((work/(name+'.json')).read_text())
+
+def linkage():
+    # Compare the objects actually bundled with the Rust crate. Compiler
+    # revisions can change the generated source comment without changing code.
+    library=work/'libhooks.a'
+    linked=work/'libhook_ffi.rlib'
+    names=subprocess.check_output(['ar','-t',library],text=True).splitlines()
+    digests=[]
+    for name in names:
+        if name.startswith('__.SYMDEF'):continue
+        raw=subprocess.check_output(['ar','-p',library,name])
+        assert raw and raw==subprocess.check_output(['ar','-p',linked,name])
+        digests.append(sha256(raw).hexdigest())
+    assert digests
+    def code(s):
+        return [line for line in s.splitlines() if not line.lstrip().startswith('//')]
+    assert code(instrument((work/'abi/hooks.rs').read_text()))==code((work/'observed.rs').read_text())
+    return dict(compiler_pin=(work/'adapter-pin').read_text().strip(),
+                object_sha256=digests,bindings_match_excluding_comments=True,
+                checked_against=sha256(library.read_bytes()).hexdigest())
 
 def summarize(e):
     faults=read('faults')
@@ -31,6 +52,7 @@ def summarize(e):
     r['captured_tests']=read('observed')
     assert r['captured_tests']['ok'] and r['captured_tests']['passed']==r['harvest']['distinct']
     e['rung3']=integration.results()
+    e['rung3']['linkage']=linkage()
     e['rung3']['commands']=['python3 -B oracle/suites.py stock','python3 -B oracle/integration.py']
     e['rung3']['adapter']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'
     e['rung3']['fixture_command']='node oracle/fixtures.mjs <scratch>/fixtures.json'
