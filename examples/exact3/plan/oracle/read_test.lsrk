@@ -2,6 +2,13 @@ pub fn test_plan_reader() -> bool:
 	facets no_gc, fuel
 	let data=b"\x7f\x12\x34\x78\x56\x34\x12\x00\x00\x00\x80\xff"
 	var r=plan_reader_new()
+	var beyond=plan_reader_new()
+	beyond.pos=data.len+1
+	if plan_reader_remaining(r: beyond, data:)!=0: return false
+	if plan_reader_reserve(r: beyond, data:, n: 3, each: 1)!=0: return false
+	let refused=plan_reader_bytes(edit r: beyond, data:, n: 0)
+	let error=beyond.error
+	if refused.len!=0 or refused.offset!=beyond.pos or error.tag!=PLAN_TRUNCATED: return false
 	if plan_reader_position(r)!=0 or plan_reader_is_empty(r:, data:): return false
 	if plan_reader_peek(r:, data:)!=127: return false
 	if plan_reader_u8(edit r:, data:)!=127: return false
@@ -40,9 +47,11 @@ pub fn test_plan_sticky() -> bool:
 	if plan_reader_u8(edit r:, data:)!=0 or not plan_sticky_failed(r): return false
 	let err=plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0)
 	if plan_sticky_fail(edit r:, error: err, placeholder: 44)!=44: return false
-	let done=plan_sticky_finish(r)
+	var done=plan_sticky_finish(r)
 	let first=done.error
 	if first.tag!=PLAN_TRUNCATED or first.x!=4 or first.y!=1 or done.pos!=2: return false
+	if done.sticky: return false
+	if plan_reader_u8(edit r: done, data:)!=1 or plan_sticky_failed(done): return false
 	var explicit=plan_sticky_new(plan_reader_new())
 	let value=plan_sticky_fail(edit r: explicit, error: err, placeholder: 7)
 	let zero=plan_reader_count(edit r: explicit, data:)
@@ -57,6 +66,9 @@ pub fn test_plan_text_end() -> bool:
 	let err=r.error
 	if bad.len!=0 or err.tag!=PLAN_BAD_UTF8 or r.pos!=7: return false
 	if plan_reader_u8(edit r:, data:)!=128: return false
+	if not plan_utf8(data:, offset: data.len, len: 0): return false
+	if plan_utf8(data:, offset: data.len+1, len: 0): return false
+	if plan_utf8(data:, offset: PLAN_NONE, len: 0): return false
 	if not plan_utf8(data:, offset: 4, len: 4): return false
 	if plan_utf8(data:, offset: 5, len: 4): return false
 	if plan_utf8(data: b"\xe0\x9f\xbf", offset: 0, len: 3): return false

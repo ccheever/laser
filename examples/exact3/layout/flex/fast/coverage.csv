@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/flex/src/fast_path.rs,353,src,untouched,0,,fast group. Rust owns the file.
+layout/flex/tests/fast_path_equal.rs,1028,test,untouched,0,,fast group. Rust owns the file.

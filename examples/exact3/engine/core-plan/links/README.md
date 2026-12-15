@@ -1,7 +1,8 @@
 # Product links, regions and carried columns
 
-This is the links group of exact-core-plan. The table defines the target
-interface. See coverage.csv for what currently runs. Cp records come from
+This group ports three modules and replays both column tests. All four
+rows in [coverage.csv](coverage.csv) are at rung 2. The table maps the
+Rust API to K, including the remaining Rust boundaries. Cp records come from
 the lead's types.lsrk. An absent optional dispatch index is 0xffffffff.
 The group lends immutable descriptors to the session. Plan, execution
 scope, core turn, rows, styles and diagnostics stay with their respective
@@ -10,23 +11,23 @@ owners. No loan escapes the call.
 | Rust surface | K counterpart and owner |
 |---|---|
 | PlanRef, IntoPlan::into_plan for owned and borrowed Plan, PlanRef and Rc | cp_links_into_plan selects transfer, retain or copy. Session retains the plan through reader retirement. Rust owns Arc/Rc storage in the adapter. |
-| SourceLinks, READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS | CpSourceLinks, cp_links_source constructs a value. lower indexes data dispatch. |
+| SourceLinks, READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS | CpSourceLinks, cp_links_sources applies a preset and ordered modifiers, then publishes eleven words. lower indexes data dispatch. |
 | with_viewport, with_terminal_surface, with_host_facts, with_page, with_accounts, with_members, with_pages | cp_links_source_with returns a new descriptor for each request. |
 | reads_page, has_schedule | CpSourceLinks.page and schedule |
-| Product, Repeated | CpProduct with borrowed bound_edges index, row publication dispatch into the core turn |
-| ThemeLink, THEME | CpThemeLink, cp_links_theme indexes the theme operations |
+| Product, Repeated | cp_links_product validates CpProduct and its bound_edges index. Repeated remains a Rust callback into the core turn. |
+| ThemeLink, THEME | CpThemeLink, cp_links_theme and cp_links_presets index the theme operations |
 | needs_layout | cp_links_needs_layout on two plan table lengths |
 | RouteLinks, LaunchRoute, RouterCheck, ROUTES, LAUNCH_ROOTED, admits | CpRouteLinks, cp_links_routes, cp_links_admits request router then optional location. Eval owns launch and route data. |
 | ClipUnit, CLIPS, bound_clips | CpClipUnit, cp_links_clips selects sites dispatch |
 | BodyLink, RunLink, RegionShape, RegionTemplate, RegionRender | Dispatch indices for eval, shape, template and forest operations. The caller owns the prepared program. |
-| KeptLinks, RegionOccurrences, RegionOccurrence, forest, held | CpKeptLinks, cp_links_kept, cp_links_forest and cp_links_held. Rows owns occurrence data. |
+| KeptLinks, RegionOccurrences, RegionOccurrence, forest, held | CpKeptLinks, cp_links_kept, cp_links_forest and cp_links_held. The rows group owns occurrence data. Rust performs the Any downcast and encodes the borrowed values. |
 | REGIONS, KEYED_REGIONS, regions_with, keyed_regions_with | cp_regions_with selects ordinary or keyed descriptors |
 | DescriptionMargins, RegionTree, RegionLinks, with_descriptions, with_rows | CpDescriptionMargins, CpRegionTree, CpRegionLinks, cp_links_descriptions, cp_regions_with. Tags mounts margins, core reconciles rows. |
-| in_forest, shape, check, lower | cp_links_in_forest, cp_links_shape and cp_links_lower. Template owns declared nodes and the resulting forest. |
-| Links::selects_list_shape, selected_regions | cp_links_selected_regions selects a shape while preserving the lowering |
-| ColumnLink, Publish, COLUMNS, TAB_COLUMNS | CpColumnLink, cp_links_columns and cp_publish. The turn applies requested column, view box, rows and span writes in order. |
-| carried_kind, needs_columns, column, rule_of | cp_carried_kind, cp_links_needs_columns, cp_column, cp_links_rule_of. Borrow catalogue, lists, sites and theme facts. |
-| flags, state, admit, admit_tabbed, unset_line | cp_links_flags, cp_links_state, cp_links_admit and cp_links_unset_line. Admission applies changes to its own map. |
+| in_forest, shape, check, lower | cp_links_in_forest and cp_links_forest_step, cp_links_shape and cp_links_lower. Template owns declared nodes and the resulting forest. |
+| Links::selects_list_shape, selected_regions | cp_links_selects_list and cp_links_selected_regions select a shape while preserving the lowering |
+| ColumnLink, Publish, COLUMNS, TAB_COLUMNS | CpColumnLink, cp_links_columns, cp_links_operand and cp_publish. The turn applies requested column, view box, rows and span writes in order. |
+| carried_kind, needs_columns, column, rule_of | cp_carried_kind, cp_links_scan, cp_links_needs_columns, cp_column, cp_links_rule_of. Borrow catalogue, lists, sites and theme facts. |
+| flags, state, admit, admit_tabbed, unset_line | cp_links_flags, cp_links_state, cp_links_admission, cp_links_remove, cp_links_admit and cp_links_unset_line. Admission applies changes to its own map. |
 
 Each of these Rust masks maps to the same spelling prefixed by CP_LINKS_.
 They are immutable values in K.
@@ -65,10 +66,57 @@ They are immutable values in K.
 - VIEWPORT_MINIMA
 - PROPERTY_SELECTION
 
+## Boundaries
+
+K computes the descriptor values, lowering and refusal decisions, lazy
+scan order, admission requests, numeric conversions and state bits.
+The caller owns the result buffers. The scan cursor is two u32 words.
+The region driver passes completed requests and answers as two masks.
+The K functions allocate no persistent storage. The core turn owns
+commit and rollback of typed writes. Admission owns both count maps.
+
+The adapter binds real Rust function pointers, static link constructors,
+the plan reference counts, opaque values, template fields and external
+group calls. It still serializes property sets and traverses values
+before the K comparison. A lookup table in catalogue.lsrk covers the
+portable catalogue at the pin. See [research.md](research.md) for the
+probe limits and [NOTES.md](NOTES.md) for combined build dependencies.
+
+Production K is 683 lines excluding vendor files and shared declarations.
+Scaffolding comprises 1,488 harness lines (823 Rust, 398 Python, 256 K
+and 11 JavaScript), a four-line shell entry point and 609 adapter lines
+(522 Rust, 87 Python). Generated bindings and scaffolding earn no credit.
+
 ## Reproduction
 
-Set RUST_TREE to the pinned Exact3 tree, and provide LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR and the pinned Rust toolchain. Run
-`./check.sh`. The timing workload for `./check.sh bench` will query property
-ordinals in identical seeded order, comparing checksums, paired elapsed
-nanoseconds and peak RSS. No replacement decision follows from a shared host.
+Run from this directory with the pinned tools on PATH. Supply LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and
+K_PIN or LASER_PIN. Use RUSTUP_TOOLCHAIN=1.100.1 and point RUST_TREE
+to the reference checkout for harvesting, integration and timing.
+Cargo runs offline and locked. Python 3 and Node run the harness. On
+Darwin the native test uses the system linker for SDK compatibility.
+
+| Command | Checks |
+|---|---|
+| `./check.sh` | Build and verify, harvest and compare, replay, seed faults, run stock and adapted exact-core-plan and exact-core-cost. Writes evidence.json even on failure. |
+| `./check.sh build` | Build a native static library with Lean using only K and the frozen schema. |
+| `./check.sh replay` | Replay the committed answers with laser test. An optional file stem limits the suite. |
+| `./check.sh differential` | Repeat rungs 1 and 2 including the Wasm32 run. Replaces evidence.json with this subset. |
+| `./check.sh bench` | Time carried_kind on identical seeded ordinals. Print nine alternating pairs and save checksums and peak RSS in baseline.json. |
+
+The integration gate remains red on the pinned census. Preserve both
+outputs for comparison. No fixture or test is rewritten to accept it.
+
+The separate random mutation audit uses the parent's unchanged schema
+because kmutate copies only the group into scratch.
+
+```sh
+export CP_TYPES="$PWD/../types.lsrk"
+for group in catalogue columns links regions
+do
+    kmutate "$group.lsrk" --root . --run "./check.sh replay $group" --out "$CARGO_TARGET_DIR/$group-faults.tsv"
+done
+```
+
+[oracle/kmutate.tsv](oracle/kmutate.tsv) contains the sampled faults.
+[mutation-survivors.tsv](mutation-survivors.tsv) explains equivalences.

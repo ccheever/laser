@@ -12,3 +12,35 @@ fn cp_bytecode_replay(code, expected: Slice[u8]) -> bool:
 	for j in 0..<3:
 		if dst[j]!=expected.read_u64_le((n+1+j)*8): return false
 	return true
+
+fn cp_bytecode_flow_case(code: Slice[u8], ok: bool) -> bool:
+	var w: FixedArray[u32, 64]=fixed_new()
+	return cp_valid_guard_flow(code:, edit w: w.as_mut_slice())==ok
+
+fn cp_bytecode_replay_plan(rows, text, pool, expected: Slice[u8]) -> u32:
+	facets fuel
+	var p: FixedArray[u32, 1024]=fixed_new()
+	var w: FixedArray[u32, 1024]=fixed_new()
+	var dst: FixedArray[u64, 1024]=fixed_new()
+	let n=rows.len/4
+	for i in 0..<n:
+		p[i]=rows.read_u32_le(4*i)
+	let all=p.as_slice()
+	let table=all.take(n)
+	var pc: u32=0
+	var index: u32=0
+	while pc<expected.len:
+		let op=expected.read_u32_le(pc)
+		let flags=expected.read_u32_le(pc+4)
+		let arg=expected.read_u32_le(pc+8)
+		let status=expected.read_u32_le(pc+12)
+		let count=expected.read_u32_le(pc+16)
+		pc+=20
+		index+=1
+		let rc=cp_bytecode(p: table, text:, pool:, op:, flags:, arg:, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if rc!=status: return index*1000+op*10+1
+		if dst[0]!=as_u64(count): return index*1000+op*10+2
+		for j in 0..<count:
+			if dst[j+1]!=expected.read_u64_le(pc): return index*1000+op*10+3
+			pc+=8
+	return 0

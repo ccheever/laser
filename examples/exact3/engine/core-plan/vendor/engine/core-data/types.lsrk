@@ -189,3 +189,23 @@ record CdEntry:
 	value: CdSpan
 	etag: CdSpan
 	modified: CdSpan
+
+// Evaluation request tags 1 gate, 2 mount, 3 key, 4 argument,
+// 5 fetch, 6 ready, 7 refused. IDs point into the draft's value pool.
+record CdEvaluation:
+	stage: u32
+	mounted: bool
+	paged: bool
+	argc: u32
+	at: u32
+	key: u64
+	bad: u32
+	error: u32
+	question: u32
+
+record CdSampleSlot:
+	linked: bool
+	first: u32
+	count: u32
+	current: u32
+	projector: u32

@@ -108,3 +108,14 @@ fn svg_replay_viewport(preserve: Slice[u8],width,height: u32,data: Slice[u8]) ->
 fn svg_replay_inverse(input,data: Slice[u8]) -> bool:
 	let m=SvgAffine(a: f32_from_bits(input.read_u32_le(0)),b: f32_from_bits(input.read_u32_le(4)),c: f32_from_bits(input.read_u32_le(8)),d: f32_from_bits(input.read_u32_le(12)),e: f32_from_bits(input.read_u32_le(16)),f: f32_from_bits(input.read_u32_le(20)),ok: true)
 	return svg_matrix_bytes(m: svg_invert(m),data:)
+
+fn svg_replay_rotation(degrees: u32,data: Slice[u8]) -> bool:
+	return svg_matrix_bytes(m: svg_rotate(f32_from_bits(degrees)),data:)
+
+fn svg_replay_mapped(segs,input,data: Slice[u8]) -> bool:
+	var rows: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: rows[i]=segs.read_u32_le(i*4)
+	let m=SvgAffine(a: f32_from_bits(input.read_u32_le(0)),b: f32_from_bits(input.read_u32_le(4)),c: f32_from_bits(input.read_u32_le(8)),d: f32_from_bits(input.read_u32_le(12)),e: f32_from_bits(input.read_u32_le(16)),f: f32_from_bits(input.read_u32_le(20)),ok: true)
+	let count=svg_transformed(rows: rows.as_slice(),n: 1,m:,edit dst: dst.as_mut_slice())
+	return count==1 and svg_words(rows: dst.as_slice(),n: 7,data:)

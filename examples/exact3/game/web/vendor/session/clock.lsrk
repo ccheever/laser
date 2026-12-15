@@ -3,8 +3,14 @@ const GS_MAX: u64=18446744073709551615
 const GS_CAP: u64=4
 
 @export_abi
+pub fn gs_clock_can_live(hz: u32, cap: u64) -> bool:
+	return hz!=0 and cap!=0
+
+@export_abi
 pub fn gs_clock_live(hz: u32, cap: u64) -> GsClock:
-	// Zero/zero is the dormant state. The public constructor checks both.
+	// Zero rate indicates refusal for live clocks and encodes Default.
+	if not gs_clock_can_live(hz:, cap:):
+		return GsClock(cap: 0, last: 0, owed: 0, hz: 0, sampled: 0, resting: 0, settled: 0, seed: 0)
 	return GsClock(cap:, last: 0, owed: 0, hz:, sampled: 0, resting: 0, settled: 0, seed: 0)
 
 @export_abi

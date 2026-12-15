@@ -8,7 +8,7 @@ It compares the complete encoded bytes and ledger words in its transcript. Pilot
 and Wasm check the producer decisions and counts, while the audio codec remains
 an external dependency. The player supplies real integration coverage. Sound
 itself has zero Rust tests. Synthetic cursor tests cover a nonzero overflow count
-and pause, not an actual paused session or a 4097-key stream.
+and pause. An actual paused session and a 4097-key stream remain untested.
 
 The first Wasm suite failed with `wasm32 Lean certify gate failed (36/337 sites Lean-certified)`.
 Unrolling the short recorded play lists kept all comparisons and let Lean check
@@ -26,6 +26,10 @@ and ga_batch_finish in K. The adapter supplies the placement subset of each
 command and attaches history and the returned header before the external
 codec runs. The stream loan test covers prefix, placed entity add and
 remove, cursor and backing sizes. No core simulation internals are copied.
+The current Audio command module checks the 32-word row limit before
+allocation. The test tries 134,217,727 and 134,217,728 commands, then
+the exact undo-buffer limit and one beyond it. The join also takes the
+unchanged Audio and Data constants used by the command module.
 
 The benchmark covers repeated publication of an already encoded effects bank.
 The checksum and peak process RSS for each pair are in oracle/bench.csv.
@@ -47,13 +51,13 @@ rejects duplicate declarations before compilation.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-7.573 ms and K time was 11.680 ms. Median process peak RSS was
-2176 KiB for Rust and 2176 KiB for K. This shared machine
+3.811 ms and K time was 4.330 ms. Median process peak RSS was
+2304 KiB for Rust and 2176 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
-Both Lean builds reported 55 approved and 76 residual sites each.
-All 4 groups passed the release, forced-check sanitizer and Pilot
+Both Lean builds reported 57 approved and 78 residual sites each.
+All 5 groups passed the release, forced-check sanitizer and Pilot
 comparison and ran again on Wasm. All 14 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining

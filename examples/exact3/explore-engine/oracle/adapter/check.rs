@@ -50,15 +50,53 @@ fn text(m: &[u64], key: u32) -> String {
     let n = ee_expected_text(m, key, &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()
 }
-fn difference<T: std::fmt::Debug>(step: usize, kind: &str, a: &T, b: &T) -> Option<Difference> {
-    let (x, y) = (format!("{a:?}"), format!("{b:?}"));
-    ee_difference(x.as_bytes(), y.as_bytes())
-        .unwrap()
-        .then(|| Difference {
-            step,
-            kind: kind.into(),
-            detail: format!("oracle {x}, engine {y}"),
-        })
+struct Rows {
+    index: Vec<u32>,
+    bytes: Vec<u8>,
+}
+impl Rows {
+    fn new() -> Self {
+        Self {
+            index: vec![0; 6],
+            bytes: vec![0; 128],
+        }
+    }
+    fn compare<T: std::fmt::Debug>(&mut self, step: usize, channel: u32, a: &T, b: &T) {
+        let (x, y) = (format!("{a:?}"), format!("{b:?}"));
+        loop {
+            match ee_report(
+                &mut self.index,
+                &mut self.bytes,
+                step.try_into().unwrap(),
+                channel,
+                x.as_bytes(),
+                y.as_bytes(),
+            )
+            .unwrap()
+            {
+                1 | 2 => return,
+                0 => {
+                    self.index.resize(self.index.len() * 2, 0);
+                    self.bytes.resize(self.bytes.len() * 2, 0);
+                }
+                _ => unreachable!("invalid comparison channel"),
+            }
+        }
+    }
+    fn finish(self) -> Vec<Difference> {
+        let text = |a: u32, b: u32| {
+            String::from_utf8(self.bytes[a as usize..b as usize].to_vec()).unwrap()
+        };
+        self.index[2..]
+            .chunks_exact(4)
+            .take(self.index[0] as usize)
+            .map(|r| Difference {
+                step: r[0] as usize,
+                kind: text(r[1], r[2]),
+                detail: text(r[2], r[3]),
+            })
+            .collect()
+    }
 }
 
 impl Harness {
@@ -73,13 +111,15 @@ impl Harness {
         mut engine: Subject<'_, E>,
     ) -> Comparison {
         let mut report = Comparison::default();
-        let mut counts = [0; 3];
+        let mut counts = [0; 5];
+        let mut rows = Rows::new();
         let mut m = vec![0; 96 + 10 * schedule.commands.len()];
         assert!(ee_expect_new(&mut m, prepared.app as _, prepared.host() as _).unwrap());
         let mut model = Model::new(prepared.app, 100, PressMode::Posted);
         for (step, command) in schedule.commands.iter().enumerate() {
             let mut expected = None;
-            if report.reference_cannot_take.is_none() {
+            let sides = ee_sides(&counts).unwrap();
+            if sides & 1 != 0 {
                 let before = pack::observation(&model.observe());
                 let cmd = pack::pack(command);
                 let mut candidate = model.clone();
@@ -113,15 +153,17 @@ impl Harness {
                 }
             }
             let mut observed = None;
-            if report.engine_cannot_take.is_none() {
+            if sides & 2 != 0 {
                 match engine.try_step(command.clone()) {
                     Ok(r) => observed = Some(r.verdict),
                     Err(e) => report.engine_cannot_take = Some(e),
                 }
             }
-            let result = ee_compare(
+            let result = ee_finish_step(
                 &mut counts,
-                expected.is_none() || observed.is_none(),
+                step.try_into().unwrap(),
+                expected.is_some(),
+                observed.is_some(),
                 engine.not_driven().is_some(),
                 engine.cancelled_work(),
                 expected.unwrap_or(0),
@@ -138,11 +180,7 @@ impl Harness {
                 v => {
                     let a = Verdict::ALL[v as usize - 3];
                     let b = observed.unwrap();
-                    report.differences.push(Difference {
-                        step,
-                        kind: format!("verdict/{a:?}/{b:?}"),
-                        detail: format!("oracle {a:?}, engine {b:?}"),
-                    });
+                    rows.compare(step, 0, &a, &b);
                 }
             }
             if let Some(host) = &engine.host {
@@ -167,18 +205,13 @@ impl Harness {
                 }
                 let deadline = (m[12] != 0).then_some(m[12]);
                 let actual = &host.effects;
-                report.differences.extend(
-                    [
-                        difference(step, "calls", &calls, &actual.calls),
-                        difference(step, "writes", &writes, &actual.writes),
-                        difference(step, "deadlines", &deadline, &actual.deadline),
-                        difference(step, "content", &text(&m, 13), &host.content),
-                    ]
-                    .into_iter()
-                    .flatten(),
-                );
+                rows.compare(step, 1, &calls, &actual.calls);
+                rows.compare(step, 2, &writes, &actual.writes);
+                rows.compare(step, 3, &deadline, &actual.deadline);
+                rows.compare(step, 4, &text(&m, 13), &host.content);
             }
         }
+        report.differences = rows.finish();
         report.blocked_steps = counts[0] as _;
         report.compared = counts[2] as _;
         report

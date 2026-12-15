@@ -106,10 +106,16 @@ fn color_exp(v: f64) -> f64:
 	return color_scale(v: 1.0+(x*c/(2.0-c)-lo+hi),n: k)
 
 fn color_log(v: f64) -> f64:
-	let raw=f64_to_bits(v)
+	var raw=f64_to_bits(v)
 	if raw>=0x7ff0000000000000: return v
+	// Normalize positive subnormals before extracting the exponent.
+	var adjust: i64=0
+	if raw<0x0010000000000000:
+		if raw==0: return f64_from_bits(0xfff0000000000000)
+		raw=f64_to_bits(v*18014398509481984.0)
+		adjust=54
 	let hx=as_u32(raw>>32)+(0x3ff00000-0x3fe6a09e)
-	let k=i64_to_f64(as_i64(hx>>20)-1023)
+	let k=i64_to_f64(as_i64(hx>>20)-1023-adjust)
 	let x=f64_from_bits((as_u64((hx&0xfffff)+0x3fe6a09e)<<32)|(raw&0xffffffff))
 	let f=x-1.0
 	let half=0.5*f*f

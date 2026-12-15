@@ -11,20 +11,11 @@ pub(crate) fn shapes(parts: &mut Parts, narrow: bool, unwrapped: bool, rim: bool
 }
 #[cfg(not(exact_baked_shaders))]
 fn generate(mut call: impl FnMut(&mut [u8]) -> u32) -> String {
-    let mut bytes = vec![0; 16384];
-    loop {
-        let size = call(&mut bytes);
-        assert_ne!(
-            size,
-            u32::MAX,
-            "shader patch marker missing or output too large"
-        );
-        if size as usize <= bytes.len() {
-            bytes.truncate(size as usize);
-            return String::from_utf8(bytes).unwrap();
-        }
-        bytes.resize(size as usize, 0);
-    }
+    let n = call(&mut []);
+    assert_ne!(n, u32::MAX, "shader patch marker missing or output too large");
+    let mut bytes = vec![0; n as usize];
+    assert_eq!(call(&mut bytes), n);
+    String::from_utf8(bytes).unwrap()
 }
 #[cfg(not(exact_baked_shaders))]
 pub(crate) fn source(parts: Parts) -> String {
@@ -64,7 +55,8 @@ pub(crate) fn assemble(
             11 => layer.take().unwrap()(wgsl),
             op => patch(wgsl, op),
         };
-        plan >>= 8;
+        plan = crate::g2::g2_shader_next(plan, plan & 255).unwrap();
+        assert_ne!(plan, u32::MAX);
     }
     wgsl
 }

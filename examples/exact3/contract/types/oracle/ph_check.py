@@ -16,11 +16,11 @@ def render(rows,lit):
 def check(ctx):
     replay.check(ctx,"placeholder",MODULES,"ph_mutations",render,
                  {"zero":32,"build":87},providers=("fields","number"),
-                 extras=("--extern",f"exact_plan={ctx.target}/libexact_plan.rlib"))
+                 extras=("--extern",ctx.external("exact_plan")))
 
 def bench(ctx):
-    args=["--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",
-          "--extern",f"exact_plan={ctx.target}/libexact_plan.rlib",
+    args=["--extern",ctx.external("contract_syntax"),
+          "--extern",ctx.external("exact_plan"),
           "--extern",f"ct_ffi={ctx.work}/libct_ffi.rlib"]
     ctx.compile_rust("ph_bench",*args)
     ctx.summarize("placeholders-5",ctx.run("./ph_bench"),128)

@@ -57,7 +57,7 @@ keywords	SC_ROM.eq_at(p+5,b"no-")	SC_ROM.eq_at(p+5,b"nx-")
 alert_text	dst.as_slice().eq_at(0,b"This cannot be undone.")	dst.as_slice().eq_at(0,b"That cannot be undone.")
 clear	words[id/64]&(~bit)	words[id/64]|bit
 trim_edge	if x>0.0: return x	if x>=0.0: return x
-short_symbol	s.len>dst.len-pos or s.len>=SC_SHORT-pos: return SC_SHORT	s.len>dst.len-pos or s.len>=SC_SHORT-pos: return SC_NONE
+short_symbol	not sc_fits(pos:,limit:dst.len,size:s.len): return SC_SHORT	not sc_fits(pos:,limit:dst.len,size:s.len): return SC_NONE
 descriptor	if field==0: return sc_nth(list:SC_CODEC_VARIANT,index:code,	if field==0: return sc_nth(list:SC_CODEC_VARIANT,index:code+1,
 offer	height:ScAxis(kind:0,value:h)	height:ScAxis(kind:0,value:w)
 markup	b"markdown"),mask:1	b"Markdown"),mask:1
@@ -65,3 +65,10 @@ role_of	return sc_row(key:b"colors",i:id)	return sc_row(key:b"colors",i:id+1)
 node_fields	dst[0]=300.0	dst[0]=301.0
 boxes	if subtitle and sc_has(words:,id:3)	if subtitle and sc_has(words:,id:2)
 weights	if column>3: return 0	if column>3: return 2
+axis_css_limit	(axes and n>8)	(axes and n>9)
+font_variations	if c<32 or c>126: return false	if c<32 or c>127: return false
+asset	if op>=4 and op<=6: return SC_NONE	if op>=4 and op<=5: return SC_NONE
+named	(sc_metric_kind(sc_child(p:rows,i:id))&3)	(sc_metric_kind(sc_child(p:rows,i:id))&1)
+metric_value	return m.tag|(sc_metric_kind(p)<<8)|(size<<16)	return m.tag|(sc_metric_kind(p)<<8)|(size<<15)
+length_keyword	list:b"left center right"	list:b"left center left"
+keyword_css	if pos>0: pos=sc_byte(edit dst:,pos:,c:32)	if pos>0: pos=sc_byte(edit dst:,pos:,c:44)

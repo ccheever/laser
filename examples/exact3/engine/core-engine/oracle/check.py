@@ -1,5 +1,6 @@
 """Rebuild from the pin and refuse stale evidence."""
 import combined
+import inventory
 import csv
 import hashlib
 import json
@@ -43,7 +44,7 @@ def run(*args, cwd=None, refusal=False):
     return p.stdout
 
 
-def source_check():
+def source_check(*, aggregate=True):
     report["rustc"] = run("rustc", "--version", cwd=rust).strip()
     assert report["rustc"].startswith("rustc 1.100.1 ")
     report["compiler_sha256"] = hashlib.file_digest(open(laser, "rb"), "sha256").hexdigest()
@@ -59,6 +60,9 @@ def source_check():
     with open("GROUPS.tsv") as f:
         groups = list(csv.DictReader(f, delimiter='\t'))
     assert sorted(paths) == sorted(p for g in groups for p in g['paths'].split(','))
+    if aggregate:
+        assert inventory.aggregate(rows, groups) == rows, "stale group coverage"
+    report["coverage"] = inventory.totals(rows)
     assert len(set(paths)) == len(paths) == 116
     assert digest.hexdigest() == "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3"
     report.update(source_sha256=digest.hexdigest(), files=len(rows))

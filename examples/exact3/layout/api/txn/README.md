@@ -37,9 +37,10 @@ child restoration, credit and revalidation queueing. The caller lends
 the words. K chooses the contents, ownership transfers, growth refusals
 and retirement order. In the integrated Rust suites the adapter replaces
 heap ordering, insertion classification, style targets, frame selection,
-several revalidation predicates and the end scheduler. Rust still owns
-the job, observation clones, solver objects, cache and publication
-effects, typed undo values and the actual tree in those suites.
+several revalidation predicates and the end scheduler. The combined
+adapter uses K job scheduling, observation replacement, reference requests
+and parent comparisons. Rust still owns solver objects, cache and
+publication effects, typed undo values and the actual tree in those suites.
 The independent K replay uses the K tree.
 
 | Entry | Protocol |
@@ -48,10 +49,11 @@ The independent K replay uses the K tree.
 | la_txn_validate_step, la_txn_validate_resume | Supply interned root projections, observed keys, mark and heap loans. The cursor returns yield, root, boundary, closed, grow or refusal. Return the parent on escalation. Close and reclaim marks even after cancellation. |
 | la_txn_run_isolated, la_txn_step_until_answer | Hand back the requested ask or frame result with its charges. Jobs still owns cache, shape and frame objects. The cursor tracks pending asks, saved-frame priority, depth, serial and refusal. |
 | la_txn_answer, la_txn_diff_done | Supply a comparison or refusal per answer. Stage the resulting receipt token. The owner must publish the staged holds or acknowledge each release. |
-| la_txn_save_hold, la_txn_restore_patched | Save once. Observation IDs are transferred retained tokens. Root and patch values retain graph IDs. Restore live counts in groups of 64 and preserve the completed prefix on retry. |
+| la_txn_save_hold, la_txn_restore_patched | Save once. Each observation ID identifies a retained 74-word row. Root and patch values retain graph IDs. Restore live counts in groups of 64 and preserve the completed prefix on retry. |
 | la_txn_retire_layout, la_txn_retire_one | Retain a graph root through a LIFO walk. Supply immutable list loans, a live patch projection and space for retired key and index pairs. Report false abandons the walk and drops its hold. |
+| la_txn_save_observation, la_txn_finish_observation | Save the old row once and stage graph holds. Commit drops the saved row. Rollback drops its replacement and transfers the saved row back, including an absent entry. |
 | la_txn_poll_tree | Drive a tree-only journal to yield or completion. Non-tree holds require separate job effects. The adapter drives those via la_txn_end_poll and la_txn_wide_credit. |
-| la_txn_run | Specialized single-root entry. Build one fixed or measured fragment, read it and drain its space edge. The full job and observation manifests have yet to land. |
+| la_txn_run | Start a one-frame job through the K registry. Run its fixed or measured frame, diff with an empty scene, record the observation and hand the accepted job to the release owner. Arbitrary solver objects still need a job bridge. |
 
 ## Running the experiment
 
@@ -71,10 +73,10 @@ for trees without git metadata. Run commands here.
 * `./check.sh bench` prints the paired heap benchmark. The initial
   baseline is in oracle/bench.csv.
 
-Only the ten entries in SOURCES ship in the lead's join (1,276 K lines).
-The local scaffolding has 551 K test lines, 107 Rust harness and benchmark
-lines, 82 Rust adapter lines, 130 Python adapter lines, 408 other Python
+Only the eleven entries in SOURCES ship in the lead's join (1,416 K lines).
+The local scaffolding has 619 K test lines, 107 Rust harness and benchmark
+lines, 82 Rust adapter lines, 155 Python adapter lines, 411 other Python
 lines, 17 C lines, 14 JavaScript lines and 11 shell lines. Counts include
 blanks and comments. They exclude generated bindings, upstream adapter
 helpers and committed vectors. The local scripts reuse the lead's workspace
-mirror, lengths capture and tree admission bridge from the same checkout.
+mirror, lengths capture, tree admission bridge, jobs scheduler and observation wire code from the same checkout.

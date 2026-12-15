@@ -34,6 +34,22 @@ for row in groups:
                  if s.strip() and not s.lstrip().startswith("#")]
     else:
         paths = sorted(p for p in group.glob("*.lsrk") if p.stem not in ("test","tests"))
+    # A merge can carry a new implementation and its coverage row
+    # before the manifest update. Retain the declared order and include
+    # only additional production files explicitly owned by this group.
+    ledger = group/"coverage.csv"
+    if ledger.exists():
+        with ledger.open(newline="") as f:
+            for claim in csv.DictReader(f):
+                if claim["rust_path"] not in row["paths"].split(",") or claim["rung"]=="0":
+                    continue
+                for item in claim["k_paths"].split():
+                    path = src/item
+                    if path.parent!=group or path.suffix!=".lsrk" or path.stem in ("test","tests"):
+                        continue
+                    if path not in paths:
+                        print(f"{name}: adding {path.name} from coverage.csv, missing in sources.txt",file=sys.stderr)
+                        paths.append(path)
     for path in paths:
         assert path.resolve().is_relative_to(group) and path.suffix==".lsrk" and path.is_file(),path
         files.append(path)

@@ -257,7 +257,8 @@ pub fn la_layout_job_record_observation_inner(edit row: Slice[u64], e: Slice[u64
 	let _=la_obs_store(edit row:, e:, edit ops:)
 	return true
 
-fn la_layout_job_record_observation(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> bool:
+@export_abi
+pub fn la_layout_job_record_observation(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> bool:
 	facets fuel
 	if e.len<28 or e[18]!=0: return false
 	return la_layout_job_record_observation_inner(edit row:, e:, edit ops:)

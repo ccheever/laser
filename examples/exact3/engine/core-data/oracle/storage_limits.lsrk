@@ -1,0 +1,157 @@
+pub fn test_cd_header_limits() -> bool:
+	if cd_valid_validator(b"\xff")!=0 or cd_valid_validator(b"x\x1fy")!=0: return false
+	if cd_valid_validator(b"a b")!=3 or cd_valid_validator(b"a\x7fb")!=0: return false
+	if not cd_ascii_word(s: b"AZ", start: 0, end: 2, word: b"az"): return false
+	if cd_ascii_word(s: b"@[", start: 0, end: 2, word: b"`{"): return false
+	if cd_forbids_keep(name: b"\xff", value: b"no-store")!=CD_NONE: return false
+	if cd_forbids_keep(name: b"vary", value: b"\xff")!=CD_NONE: return false
+	if cd_forbids_keep(name: b"Vary", value: b"A, * =b")!=0: return false
+	if cd_forbids_keep(name: b"vary", value: b"*, B")!=2: return false
+	if cd_forbids_keep(name: b"cache-control", value: b",,no-store,")!=1: return false
+	if cd_forbids_keep(name: b"cache-control", value: b"x=no-store")!=0: return false
+	if cd_forbids_keep(name: b"cache-control", value: b"*,a=")!=0: return false
+	if cd_fetch_uses_secret(b"{secret") or cd_fetch_uses_secret(b"{secret!"): return false
+	if not cd_fetch_uses_secret(b"{secret:") or not cd_fetch_uses_secret(b"x{secret:"): return false
+	var slots: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	if cd_extract_validators(name: b"\xff", value: b"tag", edit offsets: slots.as_mut_slice(), base: 0): return false
+	if cd_extract_validators(name: b"etag", value: b"tag", edit offsets: short.as_mut_slice(), base: 0): return false
+	if not cd_extract_validators(name: b"other", value: b"value", edit offsets: slots.as_mut_slice(), base: 0): return false
+	if not cd_extract_validators(name: b"ETag", value: b"a\x01b", edit offsets: slots.as_mut_slice(), base: 0): return false
+	return slots[0]==0 and slots[1]==0
+
+pub fn test_cd_kept_sizes() -> bool:
+	var tiny: FixedArray[u8, 2]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	var header: FixedArray[u8, 8]=fixed_new()
+	var bad: FixedArray[u8, 7]=fixed_new()
+	var dst: FixedArray[u8, 52]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var w=ce_writer(5)
+	if cd_write16(edit dst: tiny.as_mut_slice(), edit w:, n: 65536) or w.pos!=0: return false
+	if not cd_write16(edit dst: tiny.as_mut_slice(), edit w:, n: 65535) or w.pos!=2: return false
+	if cd_write16(edit dst: tiny.as_mut_slice(), edit w:, n: 1): return false
+	if cd_kept_begin(account: b"", edit dst: short.as_mut_slice())!=0: return false
+	if cd_kept_begin(account: b"", edit dst: bad.as_mut_slice())!=0: return false
+	if cd_kept_begin(account: b"", edit dst: header.as_mut_slice())!=8: return false
+	if cd_kept_begin(account: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_kept_begin(account: b"", edit dst: dst.as_mut_slice())!=8: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: b"", etag: b"", modified: b"", value: b"\x03")!=0: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 7, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=0: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"xy", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=0: return false
+	if dst[6]!=0 or dst[7]!=0: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=52: return false
+	var rows: FixedArray[u32, 5]=fixed_new()
+	if cd_kept_decode(s: dst.as_slice(), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=1: return false
+	for i in 0..<52:
+		if cd_kept_decode(s: dst.as_slice().take(i), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	return true
+
+pub fn test_cd_dirty_nested() -> bool:
+	var a: Arena[u8]=arena_new(0)
+	let s=cd_store_copy(edit bytes: a, text: b"\x07\x02\x00\x00\x00\x01\x01\x02\x01\x00\x00\x00x")
+	if not cd_same_wire_value(bytes: a, old: s, value: b"\x07\x02\x00\x00\x00\x01\x01\x02\x01\x00\x00\x00x"): return false
+	if cd_same_wire_value(bytes: a, old: s, value: b"\x07\x02\x00\x00\x00\x01\x01\x02\x01\x00\x00\x00y"): return false
+	if cd_same_wire_value(bytes: a, old: s, value: b"\x07\x02\x00\x00\x00\x01\x00\x02\x01\x00\x00\x00x"): return false
+	if cd_same_wire_value(bytes: a, old: s, value: b"\x06\x02\x00\x00\x00\x01\x01\x02\x01\x00\x00\x00x"): return false
+	if cd_same_wire_value(bytes: a, old: s, value: b"\x07\x01\x00\x00\x00\x01\x01\x02\x01\x00\x00\x00x"): return false
+	if cd_same_wire_value(bytes: a, old: s, value: b"\x03"): return false
+	let invalid=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	let t=cd_store_copy(edit bytes: a, text: invalid)
+	if cd_same_wire_value(bytes: a, old: t, value: invalid): return false
+	let b=cd_store_copy(edit bytes: a, text: b"\x01")
+	if cd_same_wire_value(bytes: a, old: b, value: b"\x01"): return false
+	let e=cd_store_copy(edit bytes: a, text: b"\x02\x01\x00\x00\x00")
+	if cd_same_wire_value(bytes: a, old: e, value: b"\x02\x01\x00\x00\x00"): return false
+	let u=cd_store_copy(edit bytes: a, text: b"\x08")
+	return not cd_same_wire_value(bytes: a, old: u, value: b"\x08")
+
+pub fn test_cd_module_edges() -> bool:
+	if cd_time_order(9223372036854775808)!=9223372036854775807: return false
+	if cd_find_number(text: b"x!x:9", key: b"x", section: 5)!=f64_to_bits(9.0): return false
+	if cd_find_number(text: b"x:", key: b"x", section: 2)!=CD_INF: return false
+	var words: FixedArray[u64, 5]=fixed_new()
+	var short: FixedArray[u64, 4]=fixed_new()
+	var types: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let empty=types.as_slice().take(0)
+	if cd_poll_event(action: 2, text: b"", resource: 0, ty: 0, edit words: short.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: empty, fields: empty, names: b"", edit dst: dst.as_mut_slice())!=0: return false
+	return cd_poll_event(action: 0, text: b"", resource: 0, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: empty, fields: empty, names: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_cd_store_guards() -> bool:
+	var a: Arena[u8]=arena_new(0)
+	let t=cd_store_copy(edit bytes: a, text: b"\x02\x00\x00\x00\x00")
+	if not cd_same_wire_value(bytes: a, old: t, value: b"\x02\x00\x00\x00\x00"): return false
+	let x=cd_store_copy(edit bytes: a, text: b"\x02\x00\x00\x00")
+	if cd_same_wire_value(bytes: a, old: x, value: b"\x02\x00\x00\x00"): return false
+	var entries: Arena[CdEntry]=arena_new(0)
+	let names=b"\x01\x00\x00\x00x"
+	var r: FixedArray[u32, 4]=fixed_new()
+	var k: FixedArray[u8, 32]=fixed_new()
+	var large: FixedArray[u8, 262145]=fixed_new()
+	if cd_remove_resource(edit entries:, names:, name: 0): return false
+	if cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"\x03", etag: b"", modified: b""): return false
+	r[2]=13
+	if cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: false, key: k.as_slice(), value: b"\x03", etag: b"", modified: b""): return false
+	if cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: true, key: b"", value: b"\x03", etag: b"", modified: b""): return false
+	if cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: large.as_slice(), etag: b"", modified: b""): return false
+	for i in 0..<4:
+		if not cd_store_quota(i): return false
+	if not cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"\x03", etag: b"", modified: b""): return false
+	if cd_entry_by_key(entries:, bytes: a, names:, name: 0, key: b"")!=CD_NONE: return false
+	if not cd_update_validators(edit entries:, edit bytes: a, names:, name: 0, key: k.as_slice(), etag: b"", modified: b"now"): return false
+	let row=entries.at(0)
+	return cd_span_eq(bytes: a, span: row.modified, text: b"now")
+
+fn cd_store_quota(i: u32) -> bool:
+	var entries: Arena[CdEntry]=arena_new(0)
+	let names=b"\x01\x00\x00\x00x"
+	var r: FixedArray[u32, 4]=fixed_new()
+	r[2]=13
+	var k: FixedArray[u8, 32]=fixed_new()
+	var small: Arena[u8]=arena_new(31+i)
+	if cd_store_record(edit entries:, edit bytes: small, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"\x03", etag: b"e", modified: b"m"): return false
+	if small.len!=0 or entries.len!=0: return false
+	return true
+
+pub fn test_cd_rollback_short_records() -> bool:
+	var entries: Arena[CdEntry]=arena_new(0)
+	var a: Arena[u8]=arena_new(31)
+	var b: Arena[u8]=arena_new(32)
+	let names=b"\x01\x00\x00\x00x"
+	var r: FixedArray[u32, 4]=fixed_new()
+	r[2]=5
+	var k: FixedArray[u8, 32]=fixed_new()
+	if cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"", etag: b"", modified: b""): return false
+	if cd_store_record(edit entries:, edit bytes: b, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"\x03", etag: b"", modified: b""): return false
+	return entries.len==0 and a.len==0 and b.len==0
+
+pub fn test_cd_image_refusals() -> bool:
+	if cd_kept_declared(keep: false, transient: false, fetch: true, each: 0): return false
+	if cd_kept_declared(keep: true, transient: true, fetch: true, each: 0): return false
+	if cd_kept_declared(keep: true, transient: false, fetch: false, each: 0): return false
+	if cd_kept_declared(keep: true, transient: false, fetch: true, each: 1): return false
+	if cd_read_text(s: b"\x01\x00\xff", p: 0, validator: false)!=CD_NONE: return false
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var zero: FixedArray[u8, 1]=fixed_new()
+	var short: FixedArray[u8, 51]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	if cd_request_key_scoped(declaration: b"", account: b"", secret: false, edit scratch: zero.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if cd_kept_decode(s: b"EXKP\x04\x00\x00\x00", account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	if cd_kept_decode(s: b"EXKP\x04\x00\x01\x00a\x00\x00", account: b"b", scoped: true, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	if cd_kept_decode(s: b"EXKP\x04\x00\x01\x00a\x00\x00", account: b"a", scoped: true, edit rows: rows.as_mut_slice())!=0: return false
+	if cd_kept_decode(s: b"FAIL\x03\x00\x00\x00", account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	if cd_kept_begin(account: b"", edit dst: dst.as_mut_slice())!=8: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 9, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=0: return false
+	if cd_kept_append(edit dst: short.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=0: return false
+	if short[8]!=0: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=52: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 52, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=96: return false
+	if cd_kept_decode(s: dst.as_slice(), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	dst[54]=121
+	if cd_kept_decode(s: dst.as_slice(), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=2: return false
+	dst[6]=255
+	dst[7]=255
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=52: return false
+	return dst[6]==255 and dst[7]==255

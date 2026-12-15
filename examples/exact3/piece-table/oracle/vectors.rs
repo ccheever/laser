@@ -26,7 +26,7 @@ fn emit(
 ) {
     let failed = result.is_err();
     let bytes = result.unwrap_or_else(|err| err);
-    let status = bytes.len() as u64 + ((failed as u64) << 32);
+    let status = u64::from(u32::try_from(bytes.len()).unwrap()) + (u64::from(failed) << 32);
     let [a, z, m, r, f, want] = [old, new, msg, ret, paths, &bytes].map(|s| blob(s.as_bytes()));
     vector(format!("pt_replay(op: {op}, a: {a}, z: {z}, msg: {m}, ret: {r}, files: {f}, status: {status}, want: {want})"));
 }
@@ -251,5 +251,42 @@ fn edges() {
     let a = format!("{growing}\nmeta.key=2");
     for tail in ["other.key=2", "meta.key=3", "meta.key=2"] {
         let _ = transition(&a, &format!("{same}\ngrow=[]\n{tail}"));
+    }
+    // transition reads after first. The revision API reads before first.
+    let malformed = "[[piece]]\npath=2";
+    for (a, z) in [("piece=1", malformed), (malformed, "piece=1")] {
+        let _ = transition(a, z);
+        emit(
+            4,
+            a,
+            z,
+            "",
+            "",
+            "",
+            rust::revision_transition(a, z, "").map(|_| String::new()),
+        );
+    }
+    for tail in [
+        "",
+        "ceiling=-1",
+        "ceiling=0\ngrow=[[-1,'x']]",
+        "ceiling=0\ngrow=[[-1,' ']]",
+    ] {
+        let _ = validate(&format!("{same}\n[[piece]]\npath='x'\n{tail}"));
+    }
+    for growth in [
+        "[[9223372036854775807,'x'],[1,'y']]",
+        "[[9223372036854775807,'x'],[2,'y']]",
+        "[[9223372036854775807,'x'],[2,'y'],[-1,'z']]",
+        "[[9223372036854775807,'x'],[2,' ']]",
+        "[[9223372036854775807,'x'],[9223372036854775807,'x']]",
+        "[[-9223372036854775808,'x']]",
+        "[[-9223372036854775808,'x'],[1,'y']]",
+    ] {
+        let s = format!("ceiling=9223372036854775807\ngrow={growth}");
+        let result = rust::ceiling(s.parse().unwrap())
+            .map(|n| n.unwrap().to_string())
+            .map_err(str::to_owned);
+        emit(0, "", &s, "", "", "", result);
     }
 }

@@ -22,3 +22,4 @@ second: bit^0xffffffff	second: bit^0xfffffffe
 if left<right: return left	if left>right: return left
 else if phase==3: c.action=4	else if phase==3: c.action=3
 if n<=src.len-32: commands=n	if n<src.len-32: commands=n
+if not gd_utf8(name) or not gd_utf8(variant): return 0	if not gd_utf8(name): return 0

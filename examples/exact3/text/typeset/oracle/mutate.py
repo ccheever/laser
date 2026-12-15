@@ -57,6 +57,10 @@ edits += [
     ('else if s.action!=TYPESET_READ:', 'else if s.action==99:'),
     ('wide: v[0]>=2','wide: false'),
     ('if v< -2147483648: return -2147483648','if v< -2147483648: return as_i32(v)'),
+    ('v[i+4]==0xffffffff and (i>=blank or (ch==32 and i==leading))', 'false'),
+    ('i>=blank or (ch==32 and i==leading)', 'i>=blank'),
+    ('i>=blank or (ch==32 and i==leading)', 'ch==32 and i==leading'),
+    ('return typeset_at(code: 28,', 'return typeset_at(code: 26,'),
 ]
 print("planned",len(edits),flush=True)
 bad=[]

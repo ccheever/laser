@@ -9,15 +9,7 @@ export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export O="$CARGO_TARGET_DIR/game-math-check"
 mkdir -p "$O"
 export TMPDIR="$O/" PYTHONDONTWRITEBYTECODE=1
-compiler_pin() {
-    if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
-        cat "$KPORT/compiler-pin"
-    else
-        printf '%s\n' "${K_PIN:?Set K_PIN to the compiler revision}"
-    fi
-}
-GM_PIN=$(compiler_pin)
-export GM_PIN
+export GM_PIN="${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN}}"
 rustc --version | grep '^rustc 1\.100\.1 '
 if [[ ${1:-} != bench ]]; then
     cd "$RUST_TREE/game"
@@ -53,5 +45,9 @@ node "$here/oracle/wasm.mjs" | tee wasm.log
 python3 "$here/oracle/mutate.py" | tee mutations.log
 bash "$here/oracle/exhaustive.sh" | tee exhaustive.log
 bash "$here/oracle/adapter/run.sh" 2>&1 | tee integrated.log
-test "$GM_PIN" = "$(compiler_pin)"
+if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
+    test "$GM_PIN" = "$(cat "$KPORT/compiler-pin")"
+fi
+cat core.lsrk "$here/tests/guards.lsrk" > guards.lsrk
+"$LASER" test guards.lsrk --target=native64 --json | tee guards.log
 python3 "$here/oracle/evidence.py"

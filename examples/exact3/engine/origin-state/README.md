@@ -65,7 +65,11 @@ binding calls the producer once and resumes the same site, then invokes
 the argument evaluator and sends the value back. K consumes replay draws
 before point validation. Answer validation and application use separate
 calls. The caller must pass the checked answer to application. K returns
-status codes and retains progress on ordinary refusal. A host allocation
+status codes and retains progress on ordinary refusal. Missing posted
+edits or page links on unchecked application, out-of-range markers
+and slots, and invalid stamp shapes produce K invariant refusals.
+The adapter raises the corresponding panic. Input sizes and indices
+are checked before conversion to the K word domain. A host allocation
 or bounds trap aborts the job. Drop the whole session in that case.
 
 The adapter converts values, interns Rust row identities, mirrors marker
@@ -78,27 +82,44 @@ substantially more memory than the Rust original.
 
 ## Reproduction
 
-Run `./check.sh` here after sourcing the lane environment. In another
-checkout export `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
-`CARGO_TARGET_DIR` and `RUST_TREE` (the pinned Exact3 tree). Use absolute
-tool and output paths. The harness requires an offline Cargo cache, clang,
-wasm-ld, Python 3 and Node. It uses a private directory under the Cargo
-target and leaves both checkouts alone apart from the evidence file.
-`./check.sh bench` prints raw alternating pairs for WallTime validation
-and a process memory high-water mark on Linux.
-
-To build K alone without the Rust checkout, set a writable `S` directory,
-then run the commands below. The join selects unchanged dependency functions
-from committed K and includes the local modules in dependency order.
+Run from this directory. Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`
+and `CARGO_TARGET_DIR` to the compiler, checker and writable caches. For
+the differential run, set `RUST_TREE` to the pinned Exact3 tree. Select
+the pinned Rust toolchain, supply the offline Cargo cache, and put clang,
+wasm-ld, Python 3 and Node on PATH. The runner can also find wasm-ld in
+the selected Rust sysroot. Set `COMPILER_PIN_FILE` for a deployed compiler
+unless the installation has a compiler-pin file under `KPORT`. Source
+builds can use the compiler checkout's Git revision. A copied Exact3 tree
+without Git metadata needs `EXACT3_PIN`.
 
 ```sh
-export S="$CARGO_TARGET_DIR/origin-state-work"
-mkdir -p "$S/state" "$S/time"
-python3 oracle/join.py
-"$LASER" build "$S/state.lsrk" --release --lean --owner OsState --emit-abi "$S/state" --static-lib "$S/state/libstate.a"
-"$LASER" build "$S/time.lsrk" --release --lean --symbol-prefix ostime --emit-abi "$S/time" --static-lib "$S/time/libtime.a"
-"$LASER" build "$S/portable.lsrk" --release --lean --target=wasm32 -o "$S/portable.wasm"
+./check.sh
+./check.sh bench
+unset RUST_TREE
+./check.sh k
 ```
+
+The check leaves both checkouts unchanged. Build products and the new
+evidence go under `$CARGO_TARGET_DIR/origin-state-work`. The committed
+evidence is a snapshot of a successful run. The benchmark prints raw
+alternating pairs and process peak RSS. The last command builds and
+verifies the native K owner, time library and freestanding Wasm using
+only committed K inputs.
+
+The full check also prepares the dynamic integration executables for
+mutation tests. From this same checkout run the following command for
+each file stem, changing both occurrences of `answers` to that stem.
+
+```sh
+kmutate answers.lsrk --root . --jobs 4 --timeout 180 --run 'python3 oracle/km.py answers' --out "$CARGO_TARGET_DIR/answers.tsv"
+```
+
+The mutation driver joins sources from the copy where it is invoked.
+Native faults run the affected component's committed K vectors and
+compare the two adapter streams. They also run a compiled Notebook
+selection and the original crate and direct dependent suites. Add
+`--full` after the stem to run eleven extra dependent suites. Wasm
+allocator faults run the portable K vectors and direct export probes.
 
 Freestanding Wasm uses an initially zeroed borrowed word region. The caller
 must reserve space for the whole session and discard it after a capacity
@@ -107,10 +128,10 @@ suite. Native builds use growable arenas.
 
 ## Code counted separately
 
-There are 2,118 lines of authored production K. The test and recording
-harness has 1,742 lines of Rust, Python, K and JavaScript in `oracle/`,
-including the join and integration drivers. The Rust adapter has 1,207
-more lines under `oracle/adapter/`, including 263 for private test
+There are 2,148 lines of authored production K. The test and recording
+harness has 2,832 lines of Rust, Python, K and JavaScript in `oracle/`,
+including the join and integration drivers. The Rust adapter has 1,277
+more lines under `oracle/adapter/`, including 267 for private test
 fixtures. These counts exclude manifests, shell entry point, lockfiles,
 vendor copies, vectors and generated bindings. Only the original 4,465
 Rust lines in the seven coverage rows count toward coverage.

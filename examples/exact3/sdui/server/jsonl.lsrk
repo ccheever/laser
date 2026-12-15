@@ -110,7 +110,7 @@ pub fn ss_jsonl_line(s: Slice[u8],done: bool,counts: Slice[u32],edit links: Slic
 	var end: u32=0
 	while i<s.len:
 		let next=base_scalar(s:,at: i)
-		if not ss_space(as_u32(next)):
+		if not base_whitespace(as_u32(next)):
 			if start==s.len: start=i
 			end=as_u32(next>>32)
 		i=as_u32(next>>32)

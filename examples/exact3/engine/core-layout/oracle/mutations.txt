@@ -220,3 +220,21 @@ undo poisoned slot | chunk[start+i]=4294967295 | chunk[start+i]=0
 undo hold | row[0]==1 or row[0]==2 | row[0]==1
 undo settlement | capacity>64: return 1 | capacity>=64: return 1
 undo settlement refusal | full!=0 or last!=0 | full!=0 and last!=0
+# 24
+edit short bound | not pending and value.len<=4096 | not pending and value.len<4096
+edit short equal | value.eq_at(0, previous) | true
+edit short empty | if value.len==0: return 8589934592 | if value.len==1: return 8589934592
+edit short absent | if has_previous and value.len | if value.len
+edit resumed | if copying: | if not copying:
+edit call identity | not same_call or not same_arguments | not same_call and not same_arguments
+edit allocate and yield | if outcome==2: return 17179869184 | if outcome==2: return 21474836480
+edit invalid cursor | if outcome==3: return 30064771072 | if outcome==3: return 0
+edit retirement | return mode==3 and grid | return mode==3
+edit measurement | return entries!=0 and grid | return entries!=0
+edit owned | return bytes!=0 | return bytes==0
+edit summary | if mode==2: return entries==0 | if mode==2: return entries!=0
+edit charge | if stage==3: return 4 | if stage==3: return 3
+edit caption | live and not caption and eligible | live and eligible
+edit final copy | if done: return 5 | if done: return 3
+edit stale | if key: return 7 | if key: return 6
+edit loop | if left!=0: return 1 | if left==0: return 1

@@ -66,14 +66,18 @@ fn plan_values_form(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanVal
 	let released=plan_value_release(edit slots:, cells:, v: root)
 	return result
 
+fn plan_values_finish(edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue) -> u64:
+	facets no_gc, fuel
+	let tag=plan_value_tag(v)
+	if tag==255: return PLAN_VALUES_REFUSED
+	let span=plan_items_as_slice(slots:, v:)
+	if not plan_value_release(edit slots:, cells:, v:): return PLAN_VALUES_REFUSED
+	return (as_u64(tag)<<32)|as_u64(span.len)
+
 @export_abi
 pub fn plan_values_construct(kind: u32, input: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var slots: Arena[PlanValuesSlot]=arena_new(0)
 	var cells: Arena[PlanValue]=arena_new(0)
 	let v=plan_values_form(edit slots:, edit cells:, kind:, input:)
-	let tag=plan_value_tag(v)
-	if tag==255: return PLAN_VALUES_REFUSED
-	let span=plan_items_as_slice(slots:, v:)
-	if not plan_value_release(edit slots:, cells:, v:): return PLAN_VALUES_REFUSED
-	return (as_u64(tag)<<32)|as_u64(span.len)
+	return plan_values_finish(edit slots:, cells:, v:)

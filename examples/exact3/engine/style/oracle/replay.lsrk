@@ -12,7 +12,7 @@ fn es_record(s: Slice[u8], key: u64, expect: u32, visits: u64) -> bool:
 	if es_parse(s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
 	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice())
 	if as_u32(r)!=0: return expect==10+as_u32(r)
-	let v=es_omitted(index: index.as_slice(), key:, scan: 0, edit visits: cost.as_mut_slice())
+	let v=es_omitted(index: index.as_slice(), key:, scan: 0, checked: true, edit visits: cost.as_mut_slice())
 	if visits!=cost[0]: return false
 	if v==0: return expect==6
 	if as_u32(v)>32: return expect==20
@@ -200,10 +200,10 @@ pub fn test_es_storage_credit() -> bool:
 	if es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice().tail_mut(1))!=5: return false
 	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice())
 	if r!=0x200000000 or records[5]!=1 or records[12]!=7 or records[24]!=18: return false
-	if es_omitted(index: index.as_slice(), key: 0, scan: 2, edit visits: cost.as_mut_slice())!=0x100000000: return false
+	if es_omitted(index: index.as_slice(), key: 0, scan: 2, checked: true, edit visits: cost.as_mut_slice())!=0x100000000: return false
 	if cost[0]!=5: return false
-	if as_u32(es_omitted(index: index.as_slice(), key: 2, scan: 0, edit visits: cost.as_mut_slice()))!=1: return false
-	if es_omitted(index: index.as_slice(), key: 8, scan: 2, edit visits: cost.as_mut_slice())!=0: return false
+	if as_u32(es_omitted(index: index.as_slice(), key: 2, scan: 0, checked: true, edit visits: cost.as_mut_slice()))!=1: return false
+	if es_omitted(index: index.as_slice(), key: 8, scan: 2, checked: true, edit visits: cost.as_mut_slice())!=0: return false
 	return cost[0]==7
 
 pub fn test_es_deferred_storage() -> bool:
@@ -228,7 +228,7 @@ fn es_record_error(s: Slice[u8], key: u64, expected: Slice[u8]) -> bool:
 	let r=es_decode(b: buf.as_slice(), t: t.as_slice(), edit index: index.as_mut_slice(), edit records: records.as_mut_slice())
 	var v=r
 	if as_u32(r)==0:
-		v=es_counted(index: index.as_slice(), key:, seed: true, count: as_u32(r>>32), edit visits: cost.as_mut_slice())
+		v=es_counted(index: index.as_slice(), key:, seed: true, count: as_u32(r>>32), checked: true, edit visits: cost.as_mut_slice())
 		if cost[0]!=2: return false
 	let n=es_omitted_error(b: buf.as_slice(), t: t.as_slice(), verdict: v, edit dst: message.as_mut_slice())
 	return n==expected.len and base_compare(a: message.as_slice().take(n), b: expected)==0
@@ -444,3 +444,36 @@ pub fn test_es_suggestion_capacity() -> bool:
 	if es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice())!=STYLE_BAD: return false
 	if d[39]!=58 or d[40]!=32: return false
 	return es_trace_error(code: 257, node: 0, text: b"", near: ids.as_slice(), edit dst: d.as_mut_slice().tail_mut(40))==STYLE_BAD
+
+pub fn test_checked_extents() -> bool:
+	if base_extent(count: 0, stride: 0, prefix: 0)!=0: return false
+	if base_extent(count: 4294967295, stride: 1, prefix: 0)!=4294967295: return false
+	if base_extent(count: 4294967296, stride: 0, prefix: 0)!= -1: return false
+	if base_extent(count: 1073741823, stride: 4, prefix: 3)!=4294967295: return false
+	return base_extent(count: 1073741823, stride: 4, prefix: 4)== -1
+
+pub fn test_es_credit_overflow() -> bool:
+	var v: FixedArray[u64, 1]=fixed_new()
+	var index: FixedArray[u64, 2]=fixed_new()
+	index[1]=0x100000000
+	let limit: u64=0xffffffffffffffff
+	v[0]=limit
+	if es_omitted(index: index.as_slice(), key: 1, scan: 0, checked: true, edit visits: v.as_mut_slice())!=limit: return false
+	if es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: false, edit visits: v.as_mut_slice())!=index[1] or v[0]!=2: return false
+	v[0]=limit-2
+	if es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: true, edit visits: v.as_mut_slice())!=limit or v[0]!=limit-1: return false
+	v[0]=limit-3
+	if es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: true, edit visits: v.as_mut_slice())!=index[1] or v[0]!=limit: return false
+	index[1]=0x100000001
+	v[0]=limit-2
+	if es_counted(index: index.as_slice(), key: 0, seed: true, count: 2, checked: true, edit visits: v.as_mut_slice())!=limit or v[0]!=limit: return false
+	v[0]=limit-3
+	if es_counted(index: index.as_slice(), key: 0, seed: true, count: 2, checked: true, edit visits: v.as_mut_slice())!=index[1] or v[0]!=limit: return false
+	return es_omitted(index: index.as_slice(), key: 0, scan: 0, checked: false, edit visits: v.as_mut_slice().take_mut(0))==limit
+
+pub fn test_es_winner_precedence() -> bool:
+	var s: FixedArray[u32, 3]=fixed_new()
+	if es_resolve(edit state: s.as_mut_slice(), count: 1, guards: 0, inputs: STYLE_BAD, result: 1, number: f64_from_bits(0x7ff8000000000011))!=3: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 1, guards: 0, inputs: STYLE_BAD, result: 1, number: f64_from_bits(0x7ff0000000000000))!=3: return false
+	if es_resolve(edit state: s.as_mut_slice(), count: 1, guards: 0, inputs: STYLE_BAD, result: 1, number: f64_from_bits(0x8000000000000000))!=4: return false
+	return es_resolve(edit state: s.as_mut_slice(), count: STYLE_BAD, guards: STYLE_BAD, inputs: STYLE_BAD, result: 1, number: 4294967294.0)==1 and s[1]==4294967294

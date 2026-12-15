@@ -6,7 +6,8 @@ fn la_roots_replay(data: Slice[u8]) -> u32:
 	var src: FixedArray[u32, 91]=fixed_new()
 	var rows: FixedArray[u32, 35]=fixed_new()
 	var dst: FixedArray[u32, 23]=fixed_new()
-	for i in 0..<(data.len/596):
+	let count=data.len/596
+	for i in 0..<count:
 		let at=i*596
 		for j in 0..<91:
 			src[j]=data.read_u32_le(at+(4*j))

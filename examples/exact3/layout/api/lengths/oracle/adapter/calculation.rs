@@ -91,7 +91,9 @@ impl CalcTable {
         let mut a = vec![12, id.0];
         a.extend(k::bits(largest));
         k::rows(&mut a, self);
-        k::float(&k::call(&a))
+        let d = k::call(&a);
+        assert_eq!(d[2], 0, "calculation index out of bounds");
+        k::float(&d)
     }
 }
 fn resolve_comparison(table: &CalcTable, id: CalcId, basis: LayoutUnit) -> f64 {

@@ -23,10 +23,6 @@ def patch(src):
     replace('particle_report','let time = Time','out.each_many','''
         let time=Time{ tick:Tick(crate::g2::g2_display_tick(tick.0,phase.to_bits()).unwrap()),
             phase:crate::g2::g2_display_phase(tick.0,phase.to_bits()).unwrap() as u8 };''')
-    replace('late','for (at, value) in [pivot','out.update_payload','''
-        let [u,v,r,b]=uv.map(f32::to_bits);
-        let placement=[pivot.x.to_bits(),pivot.y.to_bits(),u,v,r,b,u32::from_le_bytes(sample)];
-        assert!(crate::g2::g2_arrived(&mut payload.bytes,&placement).unwrap());''')
     replace('layers','let inside = |at: u32','    }\n\n    fn report','''
         let mut a=[0;6];
         let flips=flip[0] as u32 | (flip[1] as u32)<<1;
@@ -94,7 +90,11 @@ def patch(src):
     replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
         self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
     from pathlib import Path
+    replace('sync','impl GlyphCache {','    #[cfg(debug_assertions)]\n    pub(crate) fn allocated',Path(__file__).with_name('cache.rs').read_text()+'impl GlyphCache {')
     replace('late','// Freed holes','\n    }\n    fn sync(&self, pictures',Path(__file__).with_name('wait.rs').read_text())
+    replace('late','if !self.shelf.ready() {','    #[cfg(debug_assertions)]\n    fn seed_scan',Path(__file__).with_name('drain.rs').read_text())
+    late=src/'late.rs'
+    late.write_text(late.read_text().replace('data::OrderedMap, ','').replace('OrderedMap<Scope, OrderedMap<PayloadId, PicturePayload>>','Vec<(Scope,Vec<(PayloadId, PicturePayload)>)>'))
     particles=src/'particles.rs'
     text=particles.read_text()
     text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')

@@ -1,0 +1,7 @@
+id	entry	original	mutant
+m3	atan2f	ix+%0xd000000<iy	ix+%0xd000000<=iy
+m4	sinf	c*p+b*q+a*t	c*p+b*q-a*t
+m7	tan	0.0002464631348184699	0.0002464631348184698
+m8	sin	ex>16+	ex>17+
+m12	log1p	k<54:	k<53:
+m13b	tanf	1.58932547735281966916e-8	1.58932547735282e-8

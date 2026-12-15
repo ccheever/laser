@@ -4,14 +4,14 @@ pub fn bake(plan: &exact_plan::Plan) -> Result<Vec<u8>, String> {
     for r in &refused {
         errors.extend(r.site.to_le_bytes());
         for s in [&r.what, &r.fix] {
-            errors.extend((s.len() as u32).to_le_bytes());
+            errors.extend((u32::try_from(s.len()).expect("length exceeds u32")).to_le_bytes());
             errors.extend(s.as_bytes())
         }
     }
     let mut input = vec![];
     for r in records {
         let t = record::record(&r.record);
-        input.extend([r.site, t.len() as u32]);
+        input.extend([r.site, u32::try_from(t.len()).expect("length exceeds u32")]);
         input.extend(t);
     }
     let mut tmp = vec![0; input.len() * 4 + 128];

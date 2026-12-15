@@ -23,7 +23,18 @@ for (const file of process.argv.slice(2)) {
     const s = get(p+8)
     if (s!==140 || get(slot(s))!==2 || get(slot(s+1))!==138 || get(slot(139))!==169) throw Error('text')
     if (command(1,8192-144)!==144 || command(46)!==8192) throw Error('capacity')
+    if (command(1,0)!==8192) throw Error('zero-sized allocation at end')
     if (!wasm.laser_os_command(p,1,1,0,0,0,0,0n,p+8)) throw Error('missing capacity refusal')
+    // Use a separate region after the trap. An overlarge allocation
+    // must fail before clearing any portion of the requested block.
+    const short = slot(8192)
+    put(p,short)
+    put(p+4,512)
+    command(0)
+    command(1,511-138)
+    put(short+511*4,12345)
+    if (!wasm.laser_os_command(p,1,2,0,0,0,0,0n,p+8)) throw Error('partial allocation')
+    if (get(short+511*4)!==12345 || get(short+95*4)!==511) throw Error('partial write')
   }
   let count = 0
   for (const [name,call] of Object.entries(wasm)) {

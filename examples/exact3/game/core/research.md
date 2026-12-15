@@ -404,3 +404,76 @@ slot. The temporary host Vec adds an allocation on nonempty worlds.
 K chooses the writes, marks and digest options. Rust still owns type
 erasure, the Rc lifetimes and invoking destructors. Integration of this
 version needs a new check.
+
+[observed] The first small map replay calls the existing Pages
+numeric implementation. Its two tests compare old values, iteration
+and release as well as contents. All 242 operations matched in three
+arms and Wasm. Twelve mutations changed results on Wasm. No interpreter
+for Rust unsafe code was involved. The [World notes](world/NOTES.md)
+describe the remaining miri.rs scope.
+
+[observed] Saved column selection is separate from decoding. The new
+selector finds physical slots in a sorted id directory, rejects an
+engine writer, and handles the default and custom schemas in 92 Rust
+observations. Two tests passed all three arms, Wasm matched and 11
+edits failed tests. The bridge adds one lazy metadata allocation to
+the immutable Rust schema on the first staged write. A registered
+payload still uses its real Rust decoder and store. Full integration
+of these additions is pending.
+
+## Seventeen group directories at d45a2a5d3
+
+[observed] The earlier 108-source join on 378c10b8 passed native and
+freestanding Wasm with 4,100 of 7,666 sites approved per target. The
+next merge adds two runnable groups and four planning directories.
+Reader, codec and shape appear once. The record probe still accepts
+17 of 49 layouts. The shared file digest has not changed.
+
+[observed] The first ledger refresh stopped at the Pose file
+hier/affine.rs. All 166 Rust files at fa6a2bcc end in a newline and
+each wc -l value is one below the corresponding brief count. Pose,
+Queue, Views and Archives used these newline counts throughout.
+The aggregate checks for a uniform convention within each group and
+can verify all lengths directly with RUST_TREE. Views names the Exact3
+pin rust. Planning-only groups must have only untouched rows and no
+check.sh until they include evidence. None receives a nonzero rung.
+
+[observed] Verification of the 112-source production join stopped at
+tree/batch.lsrk:114 with LSR0105, expected u64 and found GcPoseCount.
+A second caller in tree/frames.lsrk:57 converted the entire record.
+In a disposable joined source I checked the batch overflow flag before
+using count and projected count for the zero-based frame charge.
+Both targets verified on 378c10b8 with 4,213 of 7,831 sites approved
+and 3,618 residual. Both release builds passed, with 504,604 Wasm
+bytes. The group owns these changes. No test or coverage claim uses
+the scratch build. The new diagnostic helper mapped the failed JSON
+back to the correct path and line in the manifest.
+
+[observed] The registered write bridge at 68cf10553 switches Rust
+Slot from two independent mark and hash cells to a single generated
+GcResourceStamp. K chooses when to copy on first write and when to
+publish relative to release, including the deliberate early-drop
+control. A focused 28-test native adapter run and a 151-event Rust
+replay in four three-arm tests and Wasm passed. The replacement test
+caught the real destructor panic and checked the next cache lookup.
+Sixteen targeted mutations failed. The additional kmutate pass
+refused 40 of 41 and accepted an unused argument change documented
+in world/mutation-survivors.tsv. The full root rerun is outstanding.
+
+[observed] World now uses gs_listed_slot from game/store at 887c49379.
+The [vendored excerpt](world/vendor/game/store/base/listed_slot.lsrk)
+copies that function with its declaration and contract unchanged.
+The rest of base/component.lsrk includes an unrelated entity codec.
+The new K resource directory uses a slot for content membership and
+a type id for paged callbacks, preserving registration order. The
+adapter builds two temporary vectors of widened numbers at construction
+and retains one list/base vector per Resources instance. Rust retains
+typed names and callbacks. The original content allocation tests passed
+in a focused integrated run. The cost of those extra arrays is unmeasured.
+
+[observed] Five Rust fixtures including the seed gave 23 bindings and
+75 slot queries. Three three-arm tests and Wasm matched, with 13
+targeted changes refused. The focused runtime adapter passed 18 paged
+and scratch tests (one ignore), 21 content tests and three seeded cases.
+Lean approved 670/1,229 sites for the World library on both targets.
+The complete crate and Drift run remains pending.

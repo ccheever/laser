@@ -85,6 +85,26 @@ fn stream(q: Request) -> Request {
     q
 }
 pub fn harvest() {
+    for (url,data,token) in [("","",0),("https://e.test/雪","a\0b",u64::MAX)]{
+        let b=data.as_bytes();
+        for (tag,q) in [
+            Request::get(url),Request::native(b.to_vec()),Request::auth(b.to_vec()),
+            Request::socket(url),Request::post_json(url,data),Request::storage(b.to_vec()),
+            Request::capture_surface(url),Request::restore_surface(url,b.to_vec()),
+            Request::listen(url,Default::default()),Request::continuation(token)
+        ].into_iter().enumerate(){
+            let mut payload=q.storage.as_deref().unwrap_or(&q.body);
+            let (surface,name)=match q.surface.as_deref(){
+                Some(SurfaceRequest::Capture{name})=>(1,name.as_str()),
+                Some(SurfaceRequest::Restore{name,bytes})=>{payload=bytes;(2,name.as_str())},
+                None=>(0,""),
+                _=>unreachable!()
+            };
+            let (key,value)=q.headers.first().cloned().unwrap_or_default();
+            let limit=match q.http{HttpScheduling::Ordered=>0,HttpScheduling::Independent{max_response_bytes}=>max_response_bytes};
+            println!("seam_test_new(tag: {tag},url: {},data: {},token: {token},method: {},target: {},k: {},v: {},name: {},payload: {},flags: {},limit: {limit},surface: {surface},continuation: {})",lit(url),lit(b),lit(&q.method),lit(&q.url),lit(key),lit(value),lit(name),lit(payload),flags(&q),q.continuation.unwrap_or_default());
+        }
+    }
     for name in [
         "default",
         "no-store",
