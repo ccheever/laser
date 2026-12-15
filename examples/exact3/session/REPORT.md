@@ -22,23 +22,21 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 ## Update 6 in progress
 
 The 335a4d45 library linked with all six groups and the new stored
-responses. Lean approved 3,166 sites and kept 2,104 residual checks
-on each target. All 49 record round trips passed, including Rust.
-Checks passed 287 cases on native O3, ASan/UBSan and Pilot and refused
-all 22 skipped adapter calls. The complete comparison is running again.
-The comparison and joined replay below are the preceding controls
-on 91ed8193. Timings are from fresh update 6 runs.
+responses. The combined suite, checks vectors, targeted mutations
+and timings below have been regenerated. The package comparisons
+and remaining group results are still the preceding controls on
+91ed8193 while the complete comparison runs again.
 
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
-  Compiler 91ed8193 passed 49 cross-file record calls on all three
+  Compiler 335a4d45 passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,130 Lean approvals and 2,032 residual sites
+  The joined library had 3,166 Lean approvals and 2,104 residual sites
   per target.
-* All 889 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+* All 893 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
   This includes 120 archive cases, 143 waits cases, 24 carriers
-  cases and 602 cases across the three lead groups.
+  cases and 606 cases across the three lead groups.
 
 ### Group reproductions before the 7ed7c602af audit changes
 
@@ -61,13 +59,15 @@ on 91ed8193. Timings are from fresh update 6 runs.
 
 ### Lead checks and benchmarks
 
-* For checks, native64 and wasm32 each had 248 Lean approvals and 251 residual sites.
-  All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
-  There were 273 regenerated Rust vectors and ten private checks.
+* For checks, native64 and wasm32 each had 284 Lean approvals and 323 residual sites.
+  All 287 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
+  There were 276 regenerated Rust vectors and eleven private checks.
 * All three request entry points matched one million generated inputs
   apiece. All 1,112,064 Unicode scalar values matched in both positions.
-* All 24 targeted K mutations and 18 skipped adapter calls were detected.
-  The separate kmutate sample refused 19 of 20. The equivalent
+* All 30 targeted K mutations and 22 skipped adapter calls were detected.
+  The new payload sample detected seven of twelve changes initially
+  and all twelve after the boundary assertions. The earlier separate
+  kmutate sample refused 19 of 20. The equivalent
   survivor is accounted for in checks/mutation-survivors.tsv.
 * The 11 paired samples for owned failure messages gave a median
   paired overhead of 78.3% for K. Each process peaked at 1.5 MiB RSS.
@@ -93,7 +93,7 @@ on 91ed8193. Timings are from fresh update 6 runs.
   changed_lines calls was 22.65 ms in Rust and 40.62 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,089 references with zero errors or unchecked items.
+  and 2,169 references with zero errors or unchecked items.
 
 ## Open integration gate
 
