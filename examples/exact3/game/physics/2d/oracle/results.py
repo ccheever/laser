@@ -54,10 +54,10 @@ def samples(folder):
                 assert item['source'].strip()==f.read_text().splitlines()[int(item['line'])-1].strip(),item
                 trials.append([str(f),int(item['line']),item['was'],item['became'],item['result']])
     survivors=[t[:4] for t in trials if t[4]!='refused']
-    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,
+    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,exceptions={'solver/row.lsrk':40},
         rejected=sum(t[4]=='refused' for t in trials),total=len(trials),survivors=survivors,trials=trials)
 
-def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,trace=None):
+def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,trace=None,selected=None,release=None):
     from pathlib import Path
     from join import join
     import hashlib,json
@@ -82,8 +82,24 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
     comparison['admitted']=summary(original,''.join((admitted/(name+'.log')).read_text() for name in more))
     if extras is not None:
         commands.append('python3 oracle/ignored.py TARGET GAME OUT (stock and adapted)')
-        for name in ['durable_save','save_layout','source_ground','sweep','swept_rest','exact_game_physics_2d']:
+        for name in ['durable_save','save_layout','source_ground','sweep','swept_rest','exact_game_physics_2d','drawn']:
             comparison['ignored_'+name]=summary(*[(extras/arm/(name+'.log')).read_text() for arm in ('reference','adapter')])
+    if selected is not None:
+        from sweeps import compare
+        e['sweep_families']=swept=compare(selected)
+        commands.append(swept['command'])
+        comparison['selected_sweeps']=swept.pop('runs')
+    if release is not None:
+        commands.extend(['python3 oracle/release.py GAME LATEST OUT',
+                         'python3 oracle/release.py GAME LATEST OUT --profile',
+                         'python3 oracle/wide.py GAME LATEST OUT ARM (reference and adapter)'])
+        for name in ['release','profile','drawn-wide']:
+            texts=[(release/arm/(name+'.log')).read_text() for arm in ('reference','adapter')]
+            comparison[name]=summary(*texts)
+            if name=='drawn-wide':
+                counts_seen=[list(map(int,re.findall(r'drawn: (\d+) scenes in ',x))) for x in texts]
+                e['drawn']={'seeds':'physics/awaited.toml [drawn] within and outside',
+                            'threads':1,'stock':counts_seen[0],'adapter':counts_seen[1]}
     if trace is not None:
         observed=json.loads((trace/'calls.json').read_text())
         assert observed['source_sha256']==e['source_sha256']
@@ -103,8 +119,11 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
             unseen=sorted(set(e['operations'])-traced),
             failures=[row[:2] for row in rows if row[2]=='FAILED'],
             path=str(calls),sha256=hashlib.sha256(calls.read_bytes()).hexdigest())
+    e["test_profile"]={"opt_level":int(__import__("os").environ["CARGO_PROFILE_TEST_OPT_LEVEL"]),"debug_assertions":True}
     claim=all(r['same_cases_and_results'] and r['same_assertions'] and r['adapter']['counts'][1]==0
               for r in comparison.values()) and not e.get('trace',{}).get('failures')
+    if selected is not None:
+        claim=claim and not swept['different_logs'] and all(v['same'] for v in swept['captures'].values())
     e['integration']=dict(passed=claim,commands=commands,counts_order=['passed','failed','ignored'],
         library_sha256=hashlib.sha256((full/'p2.lsrk').read_bytes()).hexdigest(),
         adapter_sha256=json.loads((full/'integrated.json').read_text())['adapter_sha256'],

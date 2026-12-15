@@ -108,9 +108,19 @@ def faults(code,rows):
     return dict(rejected=len(seeds),seeds=seeds)
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else 'all'
-    if mode not in ('all','latest','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
+    if mode not in ('all','adapted','report','latest','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
                     'integrate','contacts','schedule-tests','body-tests','trace'):
         raise SystemExit('Unknown check '+mode)
+    if mode=='report':
+        from results import report
+        manifest=json.loads((s/'verified.json').read_text())
+        assert manifest['laser']==e['laser'] and manifest['rust']==e['rust']
+        assert manifest['rustc']==run('rustc','--version').strip()
+        report(manifest,s/'stock.log',s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',
+               s/'samples',s/'extras',s/'trace',s/'selected',s/'extra-release')
+        return
+    if mode=='all':
+        subprocess.run([root/'check.sh','reference'],check=True)
     code=join(contacts=mode!='integrate',plan=mode not in ('integrate','contacts'),admit=mode not in ('integrate','contacts','schedule-tests'))
     path=Path('oracle/vectors.jsonl')
     if sys.argv[1:]==['audit']:
@@ -175,8 +185,9 @@ def main():
         return
     if sys.argv[1:]==['bench']:return bench()
     text=harvest(True)
-    assert text==path.read_text(),'Rust oracle changed'
-    e['vectors_sha256']=hashlib.sha256(text.encode()).hexdigest()
+    from replay import compare_harvest
+    compare_harvest(code,list(map(json.loads,text.splitlines())),list(map(json.loads,path.read_text().splitlines())))
+    e['vectors_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
     rows=list(map(json.loads,text.splitlines()))
     if sys.argv[1:]==['vectors']:return
     print("Comparing",len(rows),"Rust vectors",flush=True)
@@ -193,13 +204,9 @@ def main():
     assert set(e['operations'])<={seed[2] for seed in e['mutations']['seeds']}
     print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
-    if mode=='all':
-        from results import report
+    if mode in ('all','adapted'):
+        (s/'verified.json').write_text(json.dumps(e,indent=2)+'\n')
         subprocess.run([root/'oracle/sample.sh'],check=True)
-        stock=s/'stock.log'
-        with stock.open('w') as stream:
-            subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-physics-2d',
-                '-p','exact-game-wharf','--','--test-threads=2'],cwd=game,stdout=stream,stderr=subprocess.STDOUT)
         for job in ['latest','contacts','schedule-tests','body-tests','trace']:
             folder=s/job
             produced={'latest':['integrated.json','physics-2d.log','wharf.log'],
@@ -212,8 +219,18 @@ def main():
             for p in map(folder.joinpath,produced):
                 if not p.is_file() or p.stat().st_mtime_ns==before.get(p):
                     raise SystemExit(f'{job} returned {child.returncode} without writing {p.name}')
-        from ignored import extra
-        extra(Path(os.environ['CARGO_TARGET_DIR']),game,s/'extras/reference')
-        extra(s/'latest/integrated-target',s/'latest/integrated/game',s/'extras/adapter')
-        report(e,stock,s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',s/'samples',s/'extras',s/'trace')
+        from ignored import extra,drawn
+        from release import extra as release_tests
+        from sweeps import replay as sweep_tests
+        from wide import wide
+        latest=s/'latest'
+        target,workspace=latest/'integrated-target',latest/'integrated/game'
+        extra(target,workspace,s/'extras/adapter')
+        drawn(target,workspace,s/'extras/adapter')
+        sweep_tests(target,workspace,s/'selected/adapter')
+        for profile in [False,True]:
+            release_tests(game,latest,s/'extra-release',profile,arms=['adapter'])
+        wide(game,latest,s/'extra-release','adapter')
+        if mode=='all':
+            subprocess.run([root/'check.sh','report'],check=True)
 if __name__=='__main__':main()

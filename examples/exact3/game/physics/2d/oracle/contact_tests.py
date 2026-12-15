@@ -19,7 +19,7 @@ def install(src,scheduled,admit):
 
 def test_flags():
     # Cargo's original test build has compiled the crate's dev dependencies.
-    root=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
+    root=Path(os.environ.get('P2_STOCK_TARGET',os.environ['CARGO_TARGET_DIR']))/'debug'
     flags=['rustc','--edition=2021','--crate-name=exact_game_physics_2d','--test',
            '-Copt-level=1','-Cdebug-assertions=yes','-Coverflow-checks=yes']
     for path in sorted({p.parent for pattern in ['*.rlib','*.so','*.rmeta'] for p in root.rglob(pattern)}):
