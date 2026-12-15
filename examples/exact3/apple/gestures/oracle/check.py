@@ -78,6 +78,7 @@ def negative():
 def generated_cases():
     import generated
     compare=generated.compare_bytes(run)
+    compare["seed"]="0x69a41b2d"
     assert compare["byte_values"]==256 and min(compare["registration"],compare["snapshot_split"])>=1000000
     report.setdefault("rung2",{})["generated"]=compare
 

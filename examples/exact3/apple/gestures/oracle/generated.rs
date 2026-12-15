@@ -90,6 +90,8 @@ fn main() {
             2 => u32::MAX,
             _ => next(&mut seed) % (input.len() as u32 + 2),
         };
+        #[cfg(not(adapted))]
+        let _ = split;
         let utf = std::str::from_utf8(&input);
         valid += usize::from(utf.is_ok());
         #[cfg(adapted)]
@@ -98,6 +100,18 @@ fn main() {
             let expected = utf.map_or(-1, |s| {
                 s.get(..(split as usize).min(s.len())).unwrap_or(s).len() as i64
             });
+            let mut staged = vec![0; input.len()];
+            let range = k::apple_gesture_stage_text(&input, split, &mut staged).unwrap();
+            if expected < 0 {
+                assert_eq!(range, u64::MAX, "accepted case {i} bytes {input:?}");
+            } else {
+                assert_eq!(
+                    range,
+                    (((input.len() as i64 - expected) as u64) << 32) | expected as u64,
+                    "case {i} split {split} bytes {input:?}"
+                );
+                assert_eq!(staged, input, "changed case {i}");
+            }
             assert_eq!(
                 k::apple_gesture_split(&input, split).unwrap(),
                 expected,

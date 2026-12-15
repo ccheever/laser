@@ -211,7 +211,20 @@ impl AppleGestureSession {
             p == Property::Height,
             self.height(node),
             self.engine.is_held(node, p),
-            apple_gesture_same_target(target.is_some(), v.x, v.y, old.x, old.y).unwrap(),
+            apple_gesture_target_equal(
+                target.is_some(),
+                v.x,
+                v.y,
+                v.z,
+                v.w,
+                v.oklab,
+                old.x,
+                old.y,
+                old.z,
+                old.w,
+                old.oklab,
+            )
+            .unwrap(),
         )
         .unwrap()
             && self.observe(node, p, v, t)
@@ -256,10 +269,21 @@ impl AppleGestureSession {
         }
     }
     fn frame(&mut self, t: f64) {
-        let _ = self
-            .engine
-            .advance(apple_gesture_observe(t, self.engine.now()).unwrap());
-        let _ = self.engine.frame();
+        let mut op = 0;
+        loop {
+            op = apple_gesture_frame_next(op).unwrap();
+            match op {
+                306 => {
+                    let _ = self
+                        .engine
+                        .advance(apple_gesture_observe(t, self.engine.now()).unwrap());
+                }
+                307 => {
+                    let _ = self.engine.frame();
+                }
+                _ => break,
+            }
+        }
     }
     pub fn sample_transform(&mut self, node: u64, t: f64) -> ([f64; 6], bool) {
         self.frame(t);
@@ -320,6 +344,8 @@ impl AppleGestureSession {
         t: f64,
         node: u64,
     ) -> Result<u32, String> {
+        let ticket = apple_gesture_request(&mut self.request, op, node, 1).unwrap();
+        assert_ne!(ticket, 0);
         let r = &mut self.runtime;
         let e = &mut self.engine;
         let res = match op {
@@ -332,12 +358,24 @@ impl AppleGestureSession {
             322 => Ok(r.reorder_mut().cancel(t, e)),
             _ => unreachable!(),
         };
-        let flags = apple_gesture_dispatch(op, res.is_ok()).unwrap();
+        let [session, generation, ..] = self.request;
+        let flags = apple_gesture_motion_reply(
+            &mut self.request,
+            op,
+            session,
+            generation,
+            ticket,
+            res.is_ok(),
+        )
+        .unwrap();
+        if flags < 0 {
+            return Err(res.unwrap_err().to_string());
+        }
         if flags & 2 != 0 {
             e.remove(node);
         }
-        res.map(|events| self.publish(events, (flags & 4 != 0).then_some(node)))
-            .map_err(|e| e.to_string())
+        assert_ne!(flags & 1, 0);
+        Ok(self.publish(res.unwrap(), (flags & 4 != 0).then_some(node)))
     }
     pub fn step_pointer(&mut self, s: PointerSample, h: &[u64]) -> Result<u32, String> {
         self.execute(

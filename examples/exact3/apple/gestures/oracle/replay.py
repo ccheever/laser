@@ -32,6 +32,9 @@ def replay(vectors):
             elif name=="style":
                 i,bits,ok=v
                 expr=f"(apple_gesture_observe_style(prop: {i}, x: f64_from_bits({bits}), y: 0.0) and apple_gesture_observe_when_idle(height: {i}==4, registered: false, held: false, same: false))=={ok}"
+            elif name=="idle":
+                z,w,lab,ok=v
+                expr=f"apple_gesture_observe_when_idle(height: false, registered: false, held: false, same: apple_gesture_target_equal(present: true, x: 10.0, y: 12.0, z: f64_from_bits({z}), w: f64_from_bits({w}), lab: {lab}, tx: 10.0, ty: 12.0, tz: 0.0, tw: 0.0, target_lab: false))=={ok}"
             elif name=="scroll":
                 i,axis,a,b,c,bits=v
                 expr=f"apple_gesture_axes({i})=={axis} and apple_gesture_scroll_arbitration(simultaneous: {a}, failure: {b}, block: {c})=={bits}"

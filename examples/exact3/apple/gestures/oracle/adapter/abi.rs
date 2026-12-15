@@ -38,10 +38,10 @@ pub unsafe extern "C" fn exact_gesture_register_dsl(
         return 0;
     };
     let programs = ids.iter().map(|id| id.0).collect::<Vec<_>>();
-    a.primary_gesture_id(ProgramId(
-        apple_gesture_primary_gesture_id(&programs).unwrap(),
-    ))
-    .map_or(0, |g| g.0)
+    let Ok(pid) = u32::try_from(apple_gesture_registration(&programs).unwrap()) else {
+        return 0;
+    };
+    a.primary_gesture_id(ProgramId(pid)).map_or(0, |g| g.0)
 }
 #[no_mangle]
 pub unsafe extern "C" fn exact_gesture_scroll_arbitration(
