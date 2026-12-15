@@ -142,3 +142,8 @@ pub fn test_extra_wide() -> bool:
 	if f64_to_bits(pc_min64(a: z, b: 0.0))!=0x8000000000000000: return false
 	if f64_to_bits(pc_max64(a: z, b: 0.0))!=0x8000000000000000: return false
 	return f64_to_bits(pc_abs64(0.0))==0
+
+pub fn test_extra_lanes() -> bool:
+	for i in 0..<4:
+		if pc_lane_request(i)!=i: return false
+	return pc_lane_request(4)==0xffffffff and pc_lane_request(5)==0xffffffff
