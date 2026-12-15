@@ -49,6 +49,7 @@ def replay(rows):
     if any(r.startswith('["mentions"') for r in rows): guards+="\n"+Path(__file__).with_name("mention_checks.lsrk").read_text()
     if any(r.startswith('["condition"') for r in rows): guards+="\n"+Path(__file__).with_name("condition_checks.lsrk").read_text()
     if any(r.startswith('["lint"') for r in rows): guards+="\n"+Path(__file__).with_name("lint_checks.lsrk").read_text()
+    if any(r.startswith('["literals"') for r in rows): guards+="\n"+Path(__file__).with_name("literal_checks.lsrk").read_text()
     if any(r.startswith('["bind"') for r in rows): guards+="\n"+Path(__file__).with_name("entry_checks.lsrk").read_text()
     if any(r.startswith('["merge"') for r in rows): guards+="\n"+Path(__file__).with_name("merge_checks.lsrk").read_text()
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()

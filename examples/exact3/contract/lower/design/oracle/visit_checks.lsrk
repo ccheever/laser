@@ -24,3 +24,12 @@ pub fn test_cl_design_owner_limits() -> bool:
   if cl_theme_literal_owners(generation: 0,pool: b"x",ends: ends.as_slice(),strict: b"\x00",edit table: table.as_mut_slice(),edit index: idx.as_mut_slice().take_mut(0),edit keep: mask.as_mut_slice())!=CL_NONE: return false
   if cl_theme_literal_owners(generation: 0,pool: b"\xff",ends: ends.as_slice(),strict: b"\x00",edit table: table.as_mut_slice(),edit index: idx.as_mut_slice(),edit keep: mask.as_mut_slice())!=CL_NONE: return false
   return cl_theme_literal_owners(generation: 0,pool: b"x",ends: ends.as_slice(),strict: b"\x00",edit table: table.as_mut_slice(),edit index: idx.as_mut_slice(),edit keep: mask.as_mut_slice())==1
+
+pub fn test_cl_design_missing_bytes() -> bool:
+  var ends: FixedArray[u32,1]=fixed_new()
+  var table: FixedArray[u32,4]=fixed_new()
+  var idx: FixedArray[u64,2]=fixed_new()
+  var mask: FixedArray[u8,1]=fixed_new()
+  ends[0]=1
+  if cl_theme_literal_owners(generation: 0,pool: b"xy",ends: ends.as_slice(),strict: b"\x00",edit table: table.as_mut_slice(),edit index: idx.as_mut_slice(),edit keep: mask.as_mut_slice())!=CL_NONE: return false
+  return cl_design_names(count: 1,pool: b"",ends: ends.as_slice(),edit table: table.as_mut_slice())==CL_NONE
