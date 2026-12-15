@@ -180,3 +180,4 @@ protocol	if frame[0]<frame[1]:	if frame[0]>frame[1]:
 protocol	if t[stop]!=1: return 63	if t[stop]==1: return 63
 input_detail	if code==17: span=d[8]	if code==17: span=d[1]
 protocol	if op==11: return 0x0e0d0c0b	if op==11: return 0x0e0c0d0b
+schedule	if count>(4294967295-2)/4: return 10	if count>=(4294967295-2)/4: return 10

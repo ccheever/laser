@@ -173,6 +173,7 @@ pub fn pt_schedule(kind,player: u32, at,hold,limit: u64, x,y,pointers,actions: u
 	if kind==7: commit=8
 	dst[0]=count
 	dst[1]=commit
+	if count>(4294967295-2)/4: return 10
 	if count>as_u64((dst.len-2)/4): return 8
 	let n=as_u32(count)
 	for i in 0..<n:

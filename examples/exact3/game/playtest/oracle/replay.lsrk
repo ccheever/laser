@@ -880,3 +880,11 @@ pub fn test_pt_stream_short_loans() -> bool:
 	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice())!=3: return false
 	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice())!=6: return false
 	return pt_equal(a: dst.as_slice(),b: b"ABC")
+
+@export_abi
+pub fn test_pt_schedule_extent() -> bool:
+	var dst: FixedArray[u64,2]=fixed_new()
+	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 1073741822,edit dst: dst.as_mut_slice())!=8: return false
+	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 1073741823,edit dst: dst.as_mut_slice())!=10: return false
+	if pt_schedule(kind: 3,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 1,actions: 4294967295,edit dst: dst.as_mut_slice())!=10: return false
+	return dst[0]==4294967296

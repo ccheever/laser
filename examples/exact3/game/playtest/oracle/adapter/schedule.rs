@@ -9,6 +9,9 @@ fn scheduled(
     hold: u64,
     mut payload: Option<Vec<u8>>,
 ) -> Result<(), PlaytestError> {
+    let overflow = || PlaytestError::InputRefused("input batch exceeds K slice capacity".into());
+    let pointers = u32::try_from(points.len()).map_err(|_| overflow())?;
+    let actions = u32::try_from(names.len()).map_err(|_| overflow())?;
     let mut d = vec![0; 10];
     loop {
         match pt::pt_schedule(
@@ -19,8 +22,8 @@ fn scheduled(
             self.max_step_budget,
             value[0].to_bits(),
             value[1].to_bits(),
-            points.len() as u32,
-            names.len() as u32,
+            pointers,
+            actions,
             &mut d,
         )
         .unwrap()
@@ -33,7 +36,8 @@ fn scheduled(
                 })
             }
             2 => return Err(PlaytestError::NonFiniteInput("axis")),
-            8 => d.resize(2 + 4 * d[0] as usize, 0),
+            8 => d.resize(usize::try_from(2 + 4 * d[0]).map_err(|_| overflow())?, 0),
+            10 => return Err(overflow()),
             _ => unreachable!(),
         }
     }
