@@ -671,3 +671,12 @@ compares full errors, source IDs, warning order and paths. It also
 checks unknown and missing literals, ignored directories, files nested
 at and past depth six, and abandoning diagnostics on an unreadable
 source. Grant files remain below integration until the full suite passes.
+
+The bounded child-process scanner searches only the bytes preceding the
+first module specifier. A trailing import keyword on that prefix still
+resets the search for calls. The new transcript also distinguishes
+identical-length property names from actual grant keys. An empty list
+is recorded as a dash and an empty element as a zero-length entry.
+The private test retries both exact capacity and one word short. The
+first reruns detected every seeded change in uses and kept. In warnings
+they left two equivalent changes documented in the group ledger.

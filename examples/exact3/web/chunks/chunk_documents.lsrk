@@ -133,12 +133,13 @@ fn web_chunks_document(html, digest: Slice[u8], mapped, start, end: u32, verifie
 	var scripts: Arena[WebSpan]=arena_new(0)
 	var split=html.len
 	if mapped==1:
-		if start>end or end>html.len: return -3
+		if start>html.len: return -3
 		split=start
 	let first=web_chunks_read(html: html.take(split), offset: 0, edit scripts:, edit info:)
 	if first!=0: return first
 	let before=scripts.len
 	if mapped==1:
+		if end>html.len: return -3
 		let last=web_chunks_read(html: html.tail(end), offset: end, edit scripts:, edit info:)
 		if last!=0: return last
 		if not web_chunks_sha(digest): return -4
@@ -175,6 +176,7 @@ pub fn web_policies(store: Slice[u8], rows: Slice[u32], verified, wasm: u8, edit
 		info[0]=i
 		if not web_chunks_span(store:, start: r[0], count: r[1]): return -3
 		if not web_chunks_span(store:, start: r[2], count: r[3]): return -3
+		if r[4]==3: return -13
 		if r[4]>1 or not web_chunks_span(store:, start: r[7], count: r[8]): return -3
 		let file=store.tail(r[0]).take(r[1])
 		let digest=store.tail(r[7]).take(r[8])

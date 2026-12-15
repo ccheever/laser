@@ -194,7 +194,7 @@ mutations += [
     ('p.read_u32_le(48+i*4)','p.read_u32_le(52+i*4)'),
     ('if payload.len<160: return 1','if payload.len<=160: return 1'),
     ('g3_particles_abs(p: payload, at: 80)','g3_particles_abs(p: payload, at: 88)'),
-    ('if ((corner>>i)&1)==0: shift=-shift','if ((corner>>i)&1)==0: shift=shift'),
+    ('if ((corner>>i)&1)==0: return -half','if ((corner>>i)&1)==0: return half'),
     ('dst[5]=g3_particles_tint(payload)','dst[5]=0'),
 ]
 

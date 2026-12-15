@@ -1,34 +1,45 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "5ea397c7a280dc005e3507a259d66247b35ff540ce1b6ea6d422b89a6803f15a",
+  "k_sha256": "2762b16d13584a11d1da5a7b1f93f88fb55422c15318fd4072f75b76d61ebcf2",
   "rung1": {
     "command": "bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)",
     "native64": {
-      "approved": 1023,
-      "residual": 587
+      "approved": 1031,
+      "residual": 589
     },
     "wasm32": {
-      "approved": 1023,
-      "residual": 587
+      "approved": 1031,
+      "residual": 589
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py",
     "safe_rect": 142,
-    "rig_calls": 683,
-    "tests": 23,
+    "rig_calls": 809,
+    "tests": 35,
     "builds": [
       "Native -O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm_rows": 825,
-    "mutants_refused": 15,
+    "wasm_rows": 951,
+    "mutants_refused": 26,
     "faults": [
+      "half_limit",
+      "margin",
+      "parallel",
+      "ease",
+      "outside",
+      "fade",
+      "pole",
+      "order",
+      "forward",
+      "inactive",
+      "saturation",
       "state",
       "refusal",
       "reply",
@@ -63,10 +74,14 @@
     "safe_rect_refusals": 147424,
     "look_rotation_inputs": 1262144,
     "look_rotation_refusals": 19921,
-    "exact_panic_messages": 108,
+    "exact_panic_messages": 114,
     "typed": 2,
     "skip_entrypoints": [
       "cam_call",
+      "cam_collect",
+      "cam_pose",
+      "cam_rect",
+      "cam_refusal",
       "step-1",
       "step-2",
       "step-3",
@@ -74,11 +89,40 @@
       "step-5",
       "step-6",
       "step-7",
-      "cam_collect",
-      "cam_pose",
-      "cam_rect",
-      "cam_refusal"
+      "op-2",
+      "op-3",
+      "op-4",
+      "op-5",
+      "op-6",
+      "op-7",
+      "op-8",
+      "op-9",
+      "op-10",
+      "op-11",
+      "op-12",
+      "op-13",
+      "op-14",
+      "op-15",
+      "op-16",
+      "op-17",
+      "op-18",
+      "op-19",
+      "op-20",
+      "op-21",
+      "op-22",
+      "op-23",
+      "op-24",
+      "op-25",
+      "op-26",
+      "op-27",
+      "op-28",
+      "op-29",
+      "op-30",
+      "op-31",
+      "op-32",
+      "op-33",
+      "op-34"
     ],
-    "skips_refused": 12
+    "skips_refused": 45
   }
 }

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+wasm_abi.lsrk	19	1	len==0	false	refused	4	if len==0: return 0
+wasm_abi.lsrk	27	1	<	<=	refused	5	if input.len<15 or not input.eq_at(0,b"\x07\x02\x00\x00\x00\x02"): return 0
+wasm_abi.lsrk	27	1	not	(removed)	refused	4	if input.len<15 or not input.eq_at(0,b"\x07\x02\x00\x00\x00\x02"): return 0
+wasm_abi.lsrk	31	1	base_validate(rest.take(len))!=as_u64(len)	false	refused	4	if base_validate(rest.take(len))!=as_u64(len): return 0
+wasm_abi.lsrk	32	1	rest[len]!=6	true	refused	4	if rest[len]!=6: return 0
+wasm_abi.lsrk	32	1	rest[len]!=6	false	refused	5	if rest[len]!=6: return 0

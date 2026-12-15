@@ -417,13 +417,13 @@
       "exit": 0,
       "cases": [
         "a_save_loads_back_to_an_equal_hash",
-        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "the_first_tick_moves_the_marker_and_tells_its_host",
-        "a_press_sends_the_marker_one_stride",
-        "seeded_moved_pin_is_refused",
         "seeded_missing_message_is_refused",
-        "the_track_frames_the_marker_at_the_start_and_both_stops",
-        "the_drive_plays_to_its_pins"
+        "seeded_moved_pin_is_refused",
+        "a_press_sends_the_marker_one_stride",
+        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
+        "the_drive_plays_to_its_pins",
+        "the_track_frames_the_marker_at_the_start_and_both_stops"
       ],
       "passed": 8,
       "failed": 0
@@ -463,8 +463,8 @@
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles",
       "exit": 0,
       "cases": [
-        "saved_subtraction",
-        "saved_addition"
+        "saved_addition",
+        "saved_subtraction"
       ],
       "passed": 2,
       "failed": 0
@@ -494,10 +494,10 @@
       "exit": 0,
       "cases": [
         "a_save_loads_back_to_an_equal_hash",
-        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "the_first_tick_moves_the_marker_and_tells_its_host",
-        "a_press_sends_the_marker_one_stride",
+        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
         "seeded_missing_message_is_refused",
+        "a_press_sends_the_marker_one_stride",
         "seeded_moved_pin_is_refused",
         "the_track_frames_the_marker_at_the_start_and_both_stops",
         "the_drive_plays_to_its_pins"
@@ -540,8 +540,8 @@
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles",
       "exit": 0,
       "cases": [
-        "saved_subtraction",
-        "saved_addition"
+        "saved_addition",
+        "saved_subtraction"
       ],
       "passed": 2,
       "failed": 0
@@ -550,8 +550,8 @@
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles --release",
       "exit": 0,
       "cases": [
-        "saved_addition",
-        "saved_subtraction"
+        "saved_subtraction",
+        "saved_addition"
       ],
       "passed": 2,
       "failed": 0
@@ -560,8 +560,8 @@
       "command": "cargo test --offline --locked -p exact-game-starter-2d --test port_profiles --release --config profile.release.package.exact-game-starter-2d.overflow-checks=false",
       "exit": 0,
       "cases": [
-        "saved_addition",
-        "saved_subtraction"
+        "saved_subtraction",
+        "saved_addition"
       ],
       "passed": 2,
       "failed": 0
@@ -578,8 +578,8 @@
       "passed": 4,
       "failed": 4,
       "failed_without_k": [
-        "the_first_tick_moves_the_marker_and_tells_its_host",
         "the_drive_plays_to_its_pins",
+        "the_first_tick_moves_the_marker_and_tells_its_host",
         "the_track_frames_the_marker_at_the_start_and_both_stops",
         "a_press_sends_the_marker_one_stride"
       ]
@@ -665,8 +665,8 @@
   "skip_k": {
     "replaced": "let mut writes = k::st_tick(",
     "failed": [
-      "the_first_tick_moves_the_marker_and_tells_its_host",
       "the_drive_plays_to_its_pins",
+      "the_first_tick_moves_the_marker_and_tells_its_host",
       "the_track_frames_the_marker_at_the_start_and_both_stops",
       "a_press_sends_the_marker_one_stride"
     ]

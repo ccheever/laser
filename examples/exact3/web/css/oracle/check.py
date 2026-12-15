@@ -1,0 +1,108 @@
+import json, os, platform, re, shlex, shutil, subprocess, sys
+from pathlib import Path as P
+
+env = os.environ
+work = P(env["TMPDIR"]).resolve()
+mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+laser = env["LASER"]
+evidence = dict(host=platform.platform(), compiler_pin=env["K_PIN"], rust_pin=env["EXACT3_PIN"])
+stage = evidence["rung1"] = dict(commands=[])
+
+
+def run(*args, reject=False, **kw):
+    label = shlex.join(list(map(str, args)))
+    for name in ["LASER", "TMPDIR", "CARGO_TARGET_DIR", "RUST_TREE", "HOME"]:
+        if env.get(name):
+            label = label.replace(env[name], "$"+name)
+    print(label, flush=True)
+    stage["commands"].append(label)
+    p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
+    if bool(p.returncode) != reject:
+        print(p.stdout[-4000:], flush=True)
+        raise RuntimeError(label)
+    return p.stdout
+
+
+def source():
+    print(run("python3", "../../base/refresh.py", "vendor/base"))
+    for f in list(P("vendor/base").glob("*.lsrk"))+[P("../types.lsrk")]:
+        shutil.copyfile(f, work/f.name)
+    return "\n".join(p.read_text() for p in sorted(P(".").glob("*.lsrk")))
+
+
+def verify(src):
+    path = work/"webcss.lsrk"
+    path.write_text(src)
+    for target in ["native64", "wasm32"]:
+        v = json.loads(run(laser, "verify", path, "--lean", "--target="+target, "--json"))
+        assert v["ok"] and v["lean_certify_ok"]
+        n = v["lean_approved_sites"]
+        stage[target] = dict(approved=n, residual=v["lean_total_sites"]-n)
+    run(laser, "build", path, "--lean", "--release", "--emit-abi", work, "--static-lib", work/"libwebcss.a")
+    run(laser, "build", path, "--lean", "--release", "--target=wasm32", "-o", work/"webcss.wasm")
+
+
+def harvest():
+    rust = P(env["RUST_TREE"])/"web/src"
+    css = (rust/"css_sheet.rs").read_text()
+    num = re.search(r"pub\(crate\) fn fmt_css_num.*?\n}", css, re.S)[0]
+    inputs = re.findall(r'assert_eq!\(fmt_css_num\((.*?)\), "', css)
+    assert inputs
+    oracle = P("oracle/numbers.rs").read_text().replace("/* css_sheet tests */", ", ".join(inputs))
+    (work/"numbers.rs").write_text(num+"\n"+oracle)
+    run("rustc", "-O", "--edition=2021", "numbers.rs", "-o", "numbers", cwd=work)
+    vectors("numbers", run(work/"numbers"))
+
+
+def vectors(name, data):
+    dest = P("oracle")/(name+".txt")
+    if mode == "harvest":
+        dest.write_text(data)
+    assert dest.read_text() == data, name
+    stage[name] = len(data.splitlines())
+
+
+def replay():
+    lines = [P("oracle/replay.lsrk").read_text()]
+    for i, row in enumerate(P("oracle/numbers.txt").read_text().splitlines()):
+        bits, want = row.split()
+        lines.append(f'pub fn test_web_css_num_{i}() -> bool:\n\tfacets fuel\n\treturn web_css_test_number(bits: {bits}, want: b"{want}")')
+    return "\n".join(lines)+"\n"
+
+
+def test(src, reject=False):
+    path = work/"replay.lsrk"
+    tests = replay()
+    path.write_text(src+"\n"+tests)
+    t = json.loads(run(laser, "test", path, "--json", "--pilot-fuel", "200000000", reject=reject))
+    if reject:
+        assert t["failed"] > 0
+    else:
+        assert t["ok"] and t["passed"] == tests.count("pub fn test_web_")
+        assert t["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
+        stage.update(passed=t["passed"], arms=t["arms"])
+        print(t, flush=True)
+
+
+evidence["rustc"] = run("rustc", "--version").strip()
+src = source()
+if mode not in ("k", "harvest"):
+    verify(src)
+stage = evidence["rung2"] = dict(commands=[])
+if mode != "k":
+    harvest()
+if mode == "bench":
+    from bench import compare
+    compare(work, run)
+    sys.exit()
+if mode == "harvest":
+    sys.exit()
+test(src)
+if mode == "k":
+    sys.exit()
+stage["refused"] = []
+for old, new in [("f32_to_f64(f)==x", "f32_to_f64(f)!=x"), ("dst[0]=48", "dst[0]=49")]:
+    assert src.count(old) == 1
+    test(src.replace(old, new), reject=True)
+    stage["refused"].append(old)
+P("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+activity.lsrk	4	1	product==0	true	refused	1	if product==0:
+activity.lsrk	5	1	part==0	true	refused	1	if part==0: return at_write(s: b"<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.exact.hello\" android:versionCode=\"1\" android:versionName=\"1\">\n    <uses-sdk android:minSdkVersion=\"31\" android:targetSdkVersion=\"36\" />\n    <application android:label=\"@string/app_name\" android:extractNativeLibs=\"false\">\n        <activity android:name=\".MainActivity\" android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n",edit dst:)
+activity.lsrk	5	1	part==0	false	refused	1	if part==0: return at_write(s: b"<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.exact.hello\" android:versionCode=\"1\" android:versionName=\"1\">\n    <uses-sdk android:minSdkVersion=\"31\" android:targetSdkVersion=\"36\" />\n    <application android:label=\"@string/app_name\" android:extractNativeLibs=\"false\">\n        <activity android:name=\".MainActivity\" android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n",edit dst:)
+activity.lsrk	6	1	part==1	false	refused	1	if part==1: return at_write(s: b"package com.exact.hello;\npublic final class MainActivity extends android.app.Activity {\n    @Override public void onCreate(android.os.Bundle state) {\n        super.onCreate(state);\n        System.loadLibrary(\"hello_android\");\n    }\n}\n",edit dst:)
+activity.lsrk	8	1	product==1	false	refused	1	if product==1:
+activity.lsrk	9	1	==	!=	refused	1	if part==0: return at_write(s: b"<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.exact.android.reference\" android:versionCode=\"1\" android:versionName=\"1\">\n    <uses-sdk android:minSdkVersion=\"31\" android:targetSdkVersion=\"36\" />\n    <application android:label=\"@string/app_name\" android:extractNativeLibs=\"false\">\n        <activity android:name=\".MainActivity\" android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n",edit dst:)
+activity.lsrk	10	1	==	!=	refused	1	if part==1: return at_write(s: b"package com.exact.android.reference;\npublic final class MainActivity extends android.app.Activity {\n    @Override public void onCreate(android.os.Bundle state) {\n        super.onCreate(state);\n        android.widget.TextView text = new android.widget.TextView(this);\n        text.setText(\"Hello world\");\n        setContentView(text);\n    }\n}\n",edit dst:)
+activity.lsrk	11	1	part==2	false	refused	1	if part==2: return at_write(s: b"Reference",edit dst:)
+activity.lsrk	21	1	and	or	refused	1	if op>9 or (op==7 and index>=count): return 31
+activity.lsrk	21	1	==	!=	refused	1	if op>9 or (op==7 and index>=count): return 31
+activity.lsrk	21	1	op>9 or (op==7 and index>=count)	true	refused	1	if op>9 or (op==7 and index>=count): return 31
+activity.lsrk	22	1	==	!=	refused	1	if op==0:
+activity.lsrk	22	1	op==0	false	refused	1	if op==0:
+activity.lsrk	23	1	activity	true	refused	1	if activity: return 1
+activity.lsrk	25	1	not ok	true	refused	1	if not ok: return as_u64(op+16)
+activity.lsrk	27	1	op==7	false	refused	1	if op==7:
+activity.lsrk	30	1	op==9	false	refused	1	if op==9: return 0
+activity.lsrk	38	1	pos<path.len	false	refused	1	while pos<path.len:
+activity.lsrk	41	1	start==path.len	false	refused	1	if start==path.len: break
+activity.lsrk	48	1	at_eq(a: name,b: b".") or at_eq(a: name,b: b"..") or at_eq(a: name,b: b"/")	true	refused	1	if at_eq(a: name,b: b".") or at_eq(a: name,b: b"..") or at_eq(a: name,b: b"/"): return 0x100000000
+activity.lsrk	48	1	at_eq(a: name,b: b".") or at_eq(a: name,b: b"..") or at_eq(a: name,b: b"/")	false	refused	1	if at_eq(a: name,b: b".") or at_eq(a: name,b: b"..") or at_eq(a: name,b: b"/"): return 0x100000000
+activity.lsrk	59	1	source.len-i>=5 and source.eq_at(i,b".java")	true	refused	1	if source.len-i>=5 and source.eq_at(i,b".java"):
+activity.lsrk	60	1	dst.len-n<6	false	refused	1	if dst.len-n<6: return -1
+activity.lsrk	60	1	dst.len-n<6	true	refused	1	if dst.len-n<6: return -1
+activity.lsrk	62	1	<	<=	refused	0	for j in 0..<6: dst[n+j]=suffix[j]
+activity.lsrk	91	1	op==1	true	refused	1	if op==1: return at_write(s: b"MainActivity.java",edit dst:)
+activity.lsrk	91	1	==	!=	refused	1	if op==1: return at_write(s: b"MainActivity.java",edit dst:)
+activity.lsrk	92	1	==	!=	refused	1	if op==2: return at_write(s: b"res/values",edit dst:)
+activity.lsrk	94	1	op==4	false	refused	1	if op==4: return at_write(s: b"AndroidManifest.xml",edit dst:)
+activity.lsrk	95	1	==	!=	refused	1	if op==5: return at_write(s: b"aapt2\x00compile\x00--dir\x00res\x00-o\x00resources.zip",edit dst:)
+activity.lsrk	96	1	op==6	true	refused	1	if op==6: return at_write(s: b"aapt2\x00link\x00-I\x00@jar\x00--manifest\x00AndroidManifest.xml\x00-o\x00unsigned.apk\x00resources.zip",edit dst:)
+activity.lsrk	98	1	op==8	true	refused	1	if op==8: return at_write(s: b"javac\x00--release\x008\x00-classpath\x00@jar\x00@sources",edit dst:)
+activity.lsrk	99	1	op==9	true	refused	1	if op==9: return at_write(s: b"d8\x00--release\x00--min-api\x00@min\x00--lib\x00@jar\x00--output\x00.\x00@classes",edit dst:)
+activity.lsrk	100	1	op==17	true	refused	1	if op==17: return at_write(s: b"write Android Activity",edit dst:)
+activity.lsrk	102	1	op==19	false	refused	1	if op==19: return at_write(s: b"write Android string resources",edit dst:)
+activity.lsrk	102	1	op==19	true	refused	1	if op==19: return at_write(s: b"write Android string resources",edit dst:)
+activity.lsrk	105	1	op==22	true	refused	1	if op==22: return at_write(s: b"link Android resources and manifest",edit dst:)
+activity.lsrk	106	1	op==23	true	refused	1	if op==23: return at_write(s: b"copy a Java source",edit dst:)
+activity.lsrk	107	1	==	!=	refused	1	if op==24: return at_write(s: b"compile the Java Activity",edit dst:)
+activity.lsrk	107	1	op==24	false	refused	1	if op==24: return at_write(s: b"compile the Java Activity",edit dst:)

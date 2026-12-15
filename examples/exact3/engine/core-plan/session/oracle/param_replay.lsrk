@@ -1,0 +1,31 @@
+pub fn test_cp_session_param_values() -> u32:
+	facets no_gc, fuel
+	let data=b"PARAMETER_DATA"
+	var table: FixedArray[u32,TABLE_WORDS]=fixed_new()
+	var raw: FixedArray[u8,VALUE_BYTES]=fixed_new()
+	var stack: FixedArray[u32,STACK_WORDS]=fixed_new()
+	var pos: u32=0
+	var step: u32=0
+	while pos<data.len:
+		step+=1
+		let ty=data.read_u32_le(pos)
+		let rows=data.read_u32_le(pos+4)
+		let key=data.read_u32_le(pos+8)
+		let size=data.read_u32_le(pos+12)
+		let count=data.read_u32_le(pos+16)
+		let width=data.read_u32_le(pos+20)
+		let want=data.read_u32_le(pos+24)
+		pos+=28
+		for i in 0..<count:
+			table[i]=data.read_u32_le(pos)
+			pos+=4
+		let name=data.tail(pos).take(key)
+		pos+=key
+		for i in 0..<size: raw[i]=data[pos+i]
+		pos+=size
+		let names=data.tail(pos).take(width)
+		pos+=width
+		let words=table.as_slice().take(count)
+		let status=cp_session_param(name:, ty:, rows: words.take(rows), fields: words.tail(rows), names:, edit value: raw.as_mut_slice().take_mut(size), edit stack: stack.as_mut_slice())
+		if status!=want: return step
+	return 0

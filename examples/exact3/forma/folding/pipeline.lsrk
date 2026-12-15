@@ -1,0 +1,124 @@
+// Stages are typed loans from the existing parser, cache, bounds, icons
+// and checker. A failure publishes no tokens. Icon errors still allow the
+// colour check, with the misplaced token bodies replaced as directed here.
+@export_abi
+pub fn forma_check(parsed: bool) -> u32:
+	if parsed: return 1
+	return 0
+
+@export_abi
+pub fn forma_check_design_cached(test: bool) -> bool:
+	return not test
+
+@export_abi
+pub fn forma_check_design(phase,refusals: u32) -> u32:
+	if phase==0: return 1
+	if phase==1:
+		if refusals!=0: return 0
+		return 2
+	if phase==2: return 3
+	if phase==3: return 4
+	if refusals!=0: return 0
+	return 5
+
+@export_abi
+pub fn forma_strip_icons(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	for i in 0..<forma_count(s:,field: 12):
+		let row=forma_entry(s:,field: 12,i:)
+		let text=s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12))
+		let start=forma_skip(s: text,start: 0,stop: text.len)
+		let literal=text.len-start>=5 and text.eq_at(start,b"icon(")
+		if literal or forma_equal(a: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)),b: b"icon"):
+			p=forma_write(edit dst:,pos: p,v: i)
+			p=forma_string(edit dst:,pos: p,s: b"transparent")
+	return p
+
+fn forma_wrong_base(s: Slice[u8],row,kind: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let key=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let size=forma_diag_open(edit dst:,pos:,line: s.read_u32_le(row+4),col: s.read_u32_le(row+8),id: b"forma-base-kind")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: key)
+	p=forma_add(edit dst:,pos: p,s: b"` is a base length (the scale's `")
+	p=forma_add(edit dst:,pos: p,s: key)
+	p=forma_add(edit dst:,pos: p,s: b"`): an app sets it to a length (`")
+	p=forma_add(edit dst:,pos: p,s: key)
+	p=forma_add(edit dst:,pos: p,s: b" = 12px`), not a ")
+	var buf: FixedArray[u8,16]=fixed_new()
+	let n=forma_kind_name(kind:,edit dst: buf.as_mut_slice())
+	p=forma_add(edit dst:,pos: p,s: buf.as_slice().take(n))
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+fn forma_icon_errors(s,icons: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos:,s: icons)
+	for i in 0..<forma_count(s:,field: 16):
+		let row=forma_entry(s:,field: 16,i:)
+		if forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0:
+			p=forma_diag(s:,loc: row+4,edit dst:,pos: p,id: b"forma-base-kind",a: b"`",b: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),c: b"` is a base length (the scale's): an app sets it as a length token, not an icon",d: b"",e: b"")
+	return p
+
+// Three streams: checker errors, icon errors, and the declarations
+// claiming scale names. On checker success with no icon error, base
+// diagnostics alone keep the design order even for synthetic locations.
+@export_abi
+pub fn forma_combine(s,checked,icons: Slice[u8],kinds: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos: 0,s: checked)
+	if checked.len==0: p=forma_icon_errors(s:,icons:,edit dst:,pos: p)
+	let sort=p!=0
+	for i in 0..<kinds.len:
+		if i>=forma_count(s:,field: 12): break
+		let row=forma_entry(s:,field: 12,i:)
+		if kinds[i]!=1 and forma_base_id(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))!=0: p=forma_wrong_base(s:,row:,kind: kinds[i],edit dst:,pos: p)
+	if checked.len!=0: p=forma_icon_errors(s:,icons:,edit dst:,pos: p)
+	if sort: return as_u64(p)|0x100000000
+	return as_u64(p)
+
+fn forma_location(s: Slice[u8],row: u32) -> u64:
+	return (as_u64(s.read_u32_le(row))<<32)|as_u64(s.read_u32_le(row+4))
+
+fn forma_merge_locations(s: Slice[u8],edit work: Slice[u32],n,base,width: u32) -> u32:
+	facets no_gc, fuel
+	let dst=n-base
+	var start: u32=0
+	while start<n:
+		var mid=start+width
+		if mid>n: mid=n
+		var end=mid+width
+		if end>n: end=n
+		var left=start
+		var right=mid
+		for j in start..<end:
+			if left==mid or (right<end and forma_location(s:,row: work[base+right])<forma_location(s:,row: work[base+left])):
+				work[dst+j]=work[base+right]
+				right+=1
+			else:
+				work[dst+j]=work[base+left]
+				left+=1
+		start+=2*width
+	return dst
+
+@export_abi
+pub fn forma_order_errors(s: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var n: u32=0
+	while at<s.len:
+		if n>=work.len/2: return FORMA_SHORT
+		work[n]=at
+		at=forma_diag_next(s:,i: at)
+		n+=1
+	var start: u32=0
+	var width: u32=1
+	while width<n:
+		start=forma_merge_locations(s:,edit work:,n:,base: start,width:)
+		width=width*2
+	var p: u32=0
+	for i in 0..<n:
+		let row=work[start+i]
+		let end=forma_diag_next(s:,i: row)
+		p=forma_add(edit dst:,pos: p,s: s.tail(row).take(end-row))
+	return p

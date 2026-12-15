@@ -1,0 +1,153 @@
+// The style expression comes from the lowerer. The printer must preserve
+// an explicit length unit, even for a number-valued property.
+fn web_shapes_style(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<3 or e.len!=3: return -3
+	if a[0]==0 or a[1]==0 or a[1]>4: return 0
+	if a[1]==2 and a[2]!=0: return 0
+	var reads=false
+	for i in 3..<a.len:
+		if a[i]==1: reads=true
+	if not reads: return 0
+	var p: i64=0
+	if a[1]<=2:
+		web_shapes_put(edit p:, edit d:, s: b"'")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+		web_shapes_put(edit p:, edit d:, s: b":'+((")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+		web_shapes_put(edit p:, edit d:, s: b")===0?'0':(")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+		web_shapes_put(edit p:, edit d:, s: b")+'px')+';'")
+	else:
+		if a[1]==3:
+			web_shapes_put(edit p:, edit d:, s: b"'")
+			web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+			web_shapes_put(edit p:, edit d:, s: b":'+(")
+			web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+			web_shapes_put(edit p:, edit d:, s: b")+'%;'")
+		else:
+			web_shapes_put(edit p:, edit d:, s: b"'")
+			web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+			web_shapes_put(edit p:, edit d:, s: b":'+(")
+			web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+			web_shapes_put(edit p:, edit d:, s: b")+';'")
+	return p
+
+fn web_shapes_args(edit p: i64, edit d: Slice[u8], first, end: u32) -> unit:
+	facets fuel
+	for i in first..<end:
+		if i!=first:
+			web_shapes_put(edit p:, edit d:, s: b",")
+		web_shapes_put(edit p:, edit d:, s: b"p")
+		web_shapes_num(edit p:, edit d:, n: i)
+
+// Closed-over arguments are evaluated left to right. The forwarded call
+// belongs to the current turn. Only unbound parameters appear outside.
+fn web_shapes_curry(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=3 or e.len<2: return -3
+	let n=e.len-2
+	let arity=a[0]
+	var p: i64=0
+	web_shapes_put(edit p:, edit d:, s: b"(")
+	if arity>n:
+		web_shapes_args(edit p:, edit d:, first: n, end: arity)
+	web_shapes_put(edit p:, edit d:, s: b")=>{")
+	for i in 0..<n:
+		web_shapes_put(edit p:, edit d:, s: b"((p")
+		web_shapes_num(edit p:, edit d:, n: i)
+		web_shapes_put(edit p:, edit d:, s: b")=>{")
+	if a[1]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"$f[")
+		web_shapes_num(edit p:, edit d:, n: a[2])
+		web_shapes_put(edit p:, edit d:, s: b"](")
+		var end=arity
+		if n>end: end=n
+		web_shapes_args(edit p:, edit d:, first: 0, end:)
+		web_shapes_put(edit p:, edit d:, s: b");")
+	else:
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+	for j in 0..<n:
+		let i=n-j
+		web_shapes_put(edit p:, edit d:, s: b"})(")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: i)
+		web_shapes_put(edit p:, edit d:, s: b");")
+	web_shapes_put(edit p:, edit d:, s: b"}")
+	return p
+
+// Layout is k, then only the carriers present in the definition.
+fn web_shapes_factory(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=5 or e.len!=2: return -3
+	var p: i64=0
+	web_shapes_put(edit p:, edit d:, s: b"_c")
+	web_shapes_num(edit p:, edit d:, n: a[0])
+	if a[1]==0:
+		web_shapes_put(edit p:, edit d:, s: b"\nfunction _c")
+		web_shapes_num(edit p:, edit d:, n: a[0])
+		web_shapes_put(edit p:, edit d:, s: b"(k")
+		if a[2]!=0:
+			web_shapes_put(edit p:, edit d:, s: b",$p")
+		if a[3]!=0:
+			web_shapes_put(edit p:, edit d:, s: b",$f")
+		if a[4]!=0:
+			web_shapes_put(edit p:, edit d:, s: b",$s")
+		web_shapes_put(edit p:, edit d:, s: b"){return ")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+		web_shapes_put(edit p:, edit d:, s: b"}")
+	return p
+
+// def, use, qualified, props, actions, slot, filled, flat, next function,
+// argument counts. Fields are slot body, values, actions, caller captures.
+fn web_component_factories_emit(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=11 or as_u64(e.len)<2+as_u64(a[9])+as_u64(a[10]): return -3
+	let start=1+a[9]+a[10]
+	let count=e.len-1-start
+	let hoist=a[5]!=0 and a[6]!=0 and a[7]!=0
+	var p: i64=0
+	if hoist:
+		web_shapes_put(edit p:, edit d:, s: b"10000000000function j")
+		web_shapes_num(edit p:, edit d:, n: a[8])
+		web_shapes_put(edit p:, edit d:, s: b"(k")
+		web_shapes_names(edit p:, edit d:, e:, t:, start:, count:, comma: true)
+		web_shapes_put(edit p:, edit d:, s: b"){return ")
+		web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+		web_shapes_put(edit p:, edit d:, s: b"}")
+		web_shapes_close(edit p:, edit d:, mark: 1)
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"0")
+	web_shapes_put(edit p:, edit d:, s: b"..._c")
+	web_shapes_num(edit p:, edit d:, n: a[0])
+	web_shapes_put(edit p:, edit d:, s: b"(")
+	if a[2]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"JSON.stringify([...JSON.parse(k||'[]'),['u',")
+		web_shapes_num(edit p:, edit d:, n: a[1])
+		web_shapes_put(edit p:, edit d:, s: b"]])")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"k+':u")
+		web_shapes_num(edit p:, edit d:, n: a[1])
+		web_shapes_put(edit p:, edit d:, s: b"'")
+	if a[3]!=0:
+		web_shapes_put(edit p:, edit d:, s: b",[")
+		web_shapes_names(edit p:, edit d:, e:, t:, start: 1, count: a[9], comma: false)
+		web_shapes_put(edit p:, edit d:, s: b"]")
+	if a[4]!=0:
+		web_shapes_put(edit p:, edit d:, s: b",[")
+		web_shapes_names(edit p:, edit d:, e:, t:, start: 1+a[9], count: a[10], comma: false)
+		web_shapes_put(edit p:, edit d:, s: b"]")
+	if a[5]!=0:
+		if a[6]==0:
+			web_shapes_put(edit p:, edit d:, s: b",null")
+		else:
+			if hoist:
+				web_shapes_put(edit p:, edit d:, s: b",()=>j")
+				web_shapes_num(edit p:, edit d:, n: a[8])
+				web_shapes_put(edit p:, edit d:, s: b"(k")
+				web_shapes_names(edit p:, edit d:, e:, t:, start:, count:, comma: true)
+				web_shapes_put(edit p:, edit d:, s: b")")
+			else:
+				web_shapes_put(edit p:, edit d:, s: b",()=>")
+				web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+	web_shapes_put(edit p:, edit d:, s: b")")
+	return p

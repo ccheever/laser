@@ -1,0 +1,10 @@
+file	line	class	was	became	reason
+img_dims.lsrk	59	1	<	<=	At end base_scalar returns 0xffffffff, which is not whitespace. Both loops return the end offset.
+img_dims.lsrk	155	1	<	<=	At exactly five bytes the opening tag has no closing >. Both paths return absent.
+media.lsrk	23	1	<	<=	The pinned script has no trimmed line consisting of exactly two slashes. Other two-byte lines pass either filter.
+paths.lsrk	5	1	>	>=	At length twelve the extra assignment writes the same twelve.
+paths.lsrk	13	1	<	<=	For the final dot the very next guard unconditionally resets dot to name.len.
+bytes.lsrk	9	1	pos<0	false	The following web_images_put rejects the same negative position. Decimal conversion touches local storage only.
+bytes.lsrk	11	1	false	true	Zero extension of a u32 always yields a nonnegative signed 64-bit integer.
+flow.lsrk	101	1	result.head==WEB_IMAGES_FAILED	false	After the fixed-size arena cannot append, every subsequent append under the same byte limit fails too. The unpublished result remains WEB_IMAGES_FAILED.
+walk.lsrk	234	1	<	<=	The enclosing inequality has already excluded equality.

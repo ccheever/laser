@@ -8,6 +8,7 @@ use exact_data_seam::{
 use exact_logic_abi as reference;
 use exact_plan::Value;
 use std::cell::RefCell;
+mod grammar;
 mod port;
 #[link(name = "logic", kind = "static")]
 #[link(name = "state", kind = "static")]
@@ -224,5 +225,10 @@ fn routes(skip: Option<&str>) {
 }
 
 fn main() {
-    routes(std::env::args().nth(1).as_deref())
+    let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("--grammar") {
+        grammar::run()
+    } else {
+        routes(mode.as_deref())
+    }
 }

@@ -33,3 +33,35 @@ pub fn st_diagnostic(file, id, message, path, expected, nearest, fix: Slice[u8],
 	if not st_emit(edit dst:, edit n:, s: b"\x0a  fix  "): return -1
 	if not st_emit(edit dst:, edit n:, s: fix): return -1
 	return as_i64(n)
+
+// Mutations of a diagnostic's text. An absent suggestion preserves the
+// supplied fix, even when an earlier call installed a different fix.
+@export_abi
+pub fn st_fault_text(input: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2 or base_validate(input)!=as_u64(input.len): return -2
+	var n: u32=0
+	if mode==1:
+		if not st_emit(edit dst:, edit n:, s: b"write `"): return -1
+	if not st_emit(edit dst:, edit n:, s: input): return -1
+	if mode==1:
+		if not st_emit(edit dst:, edit n:, s: b"`"): return -1
+	if mode==2:
+		if not st_emit(edit dst:, edit n:, s: b" is not allowed here"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn st_report(records: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>records.len: return -2
+		let item=records.tail(start).take(end-start)
+		if base_validate(item)!=as_u64(item.len): return -2
+		if i>0 and not st_emit(edit dst:, edit n:, s: b"\x0a"): return -1
+		if not st_emit(edit dst:, edit n:, s: item): return -1
+		start=end
+	if start!=records.len: return -2
+	return as_i64(n)

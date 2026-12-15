@@ -62,6 +62,7 @@ pub fn validate_plan_with_mode(
     let mut verdicts = vec![];
     while !s.is_empty() {
         let k = word(&mut s);
+        if k==u32::MAX {panic!("{}",text(&mut s));}
         let body = text(&mut s);
         verdicts.push(match k {
             0 => BodyVerdict::Validated {

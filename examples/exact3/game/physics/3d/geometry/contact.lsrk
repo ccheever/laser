@@ -1,0 +1,49 @@
+record P3GeoNearest:
+	found: bool
+	gap: f32
+	hit: P3Witness
+
+fn p3_geo_witness(p: P3Patch, i: u32) -> P3Witness:
+	if i==0: return p.p0
+	if i==1: return p.p1
+	if i==2: return p.p2
+	return p.p3
+
+@export_abi
+fn p3_geo_nearest(p: P3Patch) -> P3GeoNearest:
+	facets fuel
+	var best=P3GeoNearest(found: false, gap: 0.0, hit: p3_convex_blank())
+	for i in 0..<p.count:
+		let w=p3_geo_witness(p:, i:)
+		let gap=p3_convex_depth(w:, n: p.n)
+		if not best.found or p3_convex_key(gap)<p3_convex_key(best.gap):
+			best=P3GeoNearest(found: true, gap:, hit: w)
+	return best
+
+// Status 1 or 2 delegates a mesh cluster to its own contact provider.
+// No partial patch is published when the clipping buffers need to grow.
+@export_abi
+fn p3_contact(a: P3ConvexFrame, sa: Slice[u32], b: P3ConvexFrame, sb: Slice[u32], last: GMV3, cap: u32, handicap, single: bool, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3ConvexContact:
+	facets fuel
+	var result=P3ConvexContact(status: 0, patch: p3_convex_empty(gm_v3_zero()))
+	if a.tag==0 or b.tag==0 or (a.tag==4 and b.tag==4): return result
+	if a.tag==4: return P3ConvexContact(status: 1, patch: result.patch)
+	if b.tag==4: return P3ConvexContact(status: 2, patch: result.patch)
+	if a.tag==1 and b.tag==1:
+		result.patch=p3_convex_pair(a: a.centre, ay: a.y, ar: a.radius, ah: a.half.y, b: b.centre, by_axis: b.y, br: b.radius, bh: b.half.y, last:)
+	else if a.tag==1:
+		result.patch=p3_convex_round_contact(a:, b:, store: sb, cap:)
+	else if b.tag==1:
+		result.patch=p3_convex_flip(p3_convex_round_contact(a: b, b: a, store: sa, cap:))
+	else:
+		return p3_convex_contact(a:, sa:, b:, sb:, preference: 0.001, screen: 0.0001, screened: true, handicap:, edit poly:, edit buffer:, edit hits:)
+	result.patch=p3_geo_finish_pair(a:, b:, patch: result.patch, reverse: false, single:)
+	return result
+
+@export_abi
+fn p3_geo_finish_pair(a, b: P3ConvexFrame, patch: P3Patch, reverse, single: bool) -> P3Patch:
+	var result=patch
+	if reverse: result=p3_convex_flip(patch)
+	if single and (p3_geo_capsule(a) or p3_geo_capsule(b)) and result.count>1:
+		result.count=1
+	return result

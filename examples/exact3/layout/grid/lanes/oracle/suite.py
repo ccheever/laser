@@ -36,7 +36,7 @@ def harvest():
     return rows
 
 def source():
-    return groups.production([Path('geometry'),Path('place'),group],groups.schema.read_text(),distribution=False)
+    return groups.module_source(group)
 
 def build():
     abi=work/'abi'
@@ -130,6 +130,8 @@ def main():
     rows=harvest()
     res,chunks,helper=check_rows(rows)
 
+    from arena_replay import run_wasm
+    evidence['targets']=dict(arena_tests=run_wasm(run,laser,work,(work/'replay.lsrk').read_text(),'oracle/table.js',res['passed']))
     wasm=work/'lanes.wasm'
     src=work/'portable.lsrk'
     prod=source()

@@ -30,6 +30,167 @@ fn lo_process_vectors() {
             rows.push(json!(["tail", s, n, s.len()-tail(s,n).len()]));
         }
     }
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("a.lock");
+    let lease = crate::lease::Lease::acquire(&path, Duration::ZERO).unwrap();
+    let holder = path.with_extension("holder.json");
+    assert!(lease.check().unwrap_err().contains("expired"));
+    for text in ["", r#"{"pid":7,"expires":40}"#, r#"{"expires":0,"pid":4294967295}"#,
+        r#"{"other":[1,null],"\u0070id":1,"expires":18446744073709551615}"#,
+        "[1,2]", "{}", "[1,2,3]", "{", r#"{"pid":0,"pid":1,"expires":2}"#,
+        r#"{"pid":4294967296,"expires":0}"#, r#"{"pid":-1,"expires":0}"#] {
+        if text.is_empty() { std::fs::remove_file(&holder).unwrap(); }
+        else { std::fs::write(&holder,text).unwrap(); }
+        let e=crate::lease::Lease::acquire(&path,Duration::from_secs(30)).err().unwrap();
+        let msg=if e.contains("remove the corrupt cache entry") { "" } else { &e };
+        rows.push(json!(["busy",text,msg]));
+    }
+    drop(lease);
+    assert!(!holder.exists());
+    let long = crate::lease::Lease::acquire(&path, Duration::MAX).unwrap();
+    long.check().unwrap();
+    let desc: serde_json::Value=serde_json::from_slice(&std::fs::read(holder).unwrap()).unwrap();
+    rows.push(json!(["saturate","",desc["expires"]]));
+    use std::cell::Cell;
+    for (script, merged, lossy, stop_at, expire_at) in [
+        ("printf ok",true,true,1,0),
+        ("printf ok",true,true,2,0),
+        ("printf ok",true,true,3,0),
+        ("printf ok",true,true,0,1),
+        ("printf ok",true,true,0,2),
+        ("true",true,true,0,3),
+        ("printf out; printf err >&2",true,true,0,0),
+        ("printf out; printf err >&2",false,false,0,0),
+        ("printf out; printf err >&2; exit 7",false,false,0,0),
+        ("printf '\\377x'",false,true,0,0),
+        ("printf '\\377x'",false,false,0,0),
+        ("false",true,true,0,0),
+    ] {
+        let stops=Cell::new(0);
+        let expires=Cell::new(0);
+        let mut observed=None;
+        let out=run_observed_with_utf8(shell_command(temp.path(),script),
+            ||{expires.set(expires.get()+1); expires.get()==expire_at},
+            ||{stops.set(stops.get()+1); (stops.get()==stop_at).then(||"pending".to_owned())},
+            merged,lossy,|b|observed=Some(b.to_vec()),||Ok(None));
+        let response=match out {
+            Ok(v)=>json!([v.success,v.timed_out,v.code,v.log]),
+            Err(e)=>json!(e),
+        };
+        rows.push(json!(["run",script,merged,lossy,stop_at,expire_at,observed,response]));
+    }
+    for bytes in [b"a\xffx".as_slice(),b"\xe2\x82",b"\xf0\x80\x80\x80",b"\x80\xe2\x82x",b"ok", "你好".as_bytes()] {
+        rows.push(json!(["lossy","",bytes,String::from_utf8_lossy(bytes)]));
+    }
+    for name in ["", "0", "42", "1234", "2147483647","2147483648","-1","+1","01"," 42","42 ", "42x", "é"] {
+        rows.push(json!(["pid",name,name.parse::<i32>().ok().filter(|n|*n>0).unwrap_or(0)]));
+    }
+    // Obtain traversal, tags, alias policy and refusals from the original
+    // recursive walker. Normalize just the random temporary prefix before
+    // submitting the observed parts to the original digest implementation.
+    let top=temp.path().canonicalize().unwrap();
+    let home=top.join("h");
+    std::fs::create_dir(&home).unwrap();
+    std::fs::write(home.join("f"),"include='config.toml'").unwrap();
+    for doc in ["","[build]\nrustflags=['x']","include='f'","include=['missing','f']",
+        "[[include]]\npath='f'\noptional=true","include=7","bad=",
+        "include=['f','f']","include={path='f'}","include=[]"] {
+        let root=home.join("config.toml");
+        std::fs::write(&root,doc).unwrap();
+        let mut files=vec![];
+        let mut seen=std::collections::BTreeSet::new();
+        let result=configuration_file(&root,&mut seen,&mut files);
+        let err=match result {
+            Ok(())=>0,
+            Err(msg) if msg.contains("include names a path")=>84,
+            Err(msg) if msg.contains("TOML parse error")=>83,
+            Err(msg)=>panic!("{msg}"),
+        };
+        let prefix=top.to_str().unwrap();
+        let mut parts:Vec<Vec<u8>>=Vec::new();
+        let mut child=false;
+        for (tag,path,bytes) in files {
+            let relative=path.strip_prefix(prefix).unwrap();
+            if relative=="/h/f" {child=true;}
+            parts.push(tag.to_vec());
+            parts.push(relative.as_bytes().to_vec());
+            parts.push(if tag==b"seen" {bytes.strip_prefix(prefix.as_bytes()).unwrap().to_vec()} else {bytes});
+        }
+        let hash=crate::tree::digest(parts.iter().map(Vec::as_slice));
+        rows.push(json!(["config",doc,child,err,hash]));
+    }
+    for script in ["","echo witness","printf '  err  '; exit 2","printf 'é'"] {
+        let command=shell_command(temp.path(),script);
+        let args=std::iter::once(command.get_program()).chain(command.get_args())
+            .map(|s|s.to_str().unwrap()).collect::<Vec<_>>();
+        let stdout=capture(temp.path(),&args,&[],None);
+        let raw=command.get_args().last().unwrap().to_str().unwrap();
+        let output=shell(temp.path(),raw,Instant::now()+Duration::from_secs(60)).unwrap();
+        rows.push(json!(["shell",script,args.join("\0"),output.log,output.success,stdout.unwrap_or_else(|e|e)]));
+    }
+    for text in ["[toolchain]\nchannel='  1.100.1  '","toolchain.channel='stable'","[toolchain]\nchannel=7","bad="] {
+        let channel=toml::from_str::<toml::Value>(text);
+        let result=match channel {
+            Ok(t)=>t.get("toolchain").and_then(|t|t.get("channel")).and_then(|c|c.as_str())
+                .map(|s|json!(s.trim())).unwrap_or(json!(-2)),
+            Err(_)=>json!(-1),
+        };
+        rows.push(json!(["channel",text,result]));
+    }
+    for msg in ["io error","permission denied",""] {
+        let log=process_error(std::io::Error::other(msg.to_owned()),||"open command log".into());
+        rows.push(json!(["io",msg,log]));
+    }
+    let output = temp.path().join("fixture.json");
+    for mask in [0_u32, 15, 48, 63] {
+        let mut child=Command::new(std::env::current_exe().unwrap());
+        child.args(["--exact","process::lo_fixture_vectors"]).env_clear().env("LO_FIXTURE",&output)
+            .env("LO_MASK",mask.to_string());
+        for (i,key) in ["PATH","HOME","TMPDIR","DEVELOPER_DIR","CARGO_HOME","RUSTUP_HOME"].iter().enumerate() {
+            if mask & (1<<i)!=0 { child.env(key,"inherited"); }
+        }
+        let result=child.output().unwrap();
+        assert!(result.status.success(),"{}",String::from_utf8_lossy(&result.stdout));
+        let data: Vec<serde_json::Value>=serde_json::from_slice(&std::fs::read(&output).unwrap()).unwrap();
+        rows.extend(data);
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),
         serde_json::to_string_pretty(&rows).unwrap()).unwrap();
+}
+
+#[test]
+fn lo_fixture_vectors() {
+    let path=std::path::PathBuf::from(std::env::var_os("LO_FIXTURE").unwrap());
+    let mask:u32=std::env::var("LO_MASK").unwrap().parse().unwrap();
+    let mut rows=vec![];
+    let root=path.parent().unwrap().join(format!("fixture-{mask}"));
+    let cargo=crate::test_environment::cargo_home(&root);
+    for mode in 0..3 {
+        if mode==1 { std::fs::create_dir_all(&cargo).unwrap(); }
+        if mode==2 { std::fs::create_dir_all(cargo.join("rustup")).unwrap(); }
+        for size in [0,8,64] {
+            let mut cmd=Command::new("true");
+            if mode!=0 {cmd.current_dir(root.join("leaf"));}
+            for i in 0..size {cmd.env(format!("FIXTURE_{i}"),"declared");}
+            let count=crate::test_environment::prepare(&mut cmd);
+            let mut ids=vec![];
+            for (k,v) in cmd.get_envs() {
+                if k.to_str().unwrap().starts_with("FIXTURE_"){continue}
+                let value=v.unwrap();
+                let h=value=="inherited";
+                let id=match k.to_str().unwrap() {
+                    "PATH"=>1,"HOME"=>2,"TMPDIR"=>3,"DEVELOPER_DIR"=>4,
+                    "CARGO_HOME" if h=>5,"RUSTUP_HOME" if h=>6,
+                    "CARGO_HOME"=>7,"CARGO_NET_OFFLINE"=>8,"RUSTUP_HOME"=>9,
+                    "CARGO_INCREMENTAL"=>10,"CARGO_BUILD_JOBS"=>11,
+                    "CARGO_CACHE_AUTO_CLEAN_FREQUENCY"=>12,"RUSTUP_AUTO_INSTALL"=>13,
+                    "RUSTUP_TOOLCHAIN"=>14,_=>unreachable!(),
+                };
+                ids.push(id);
+            }
+            let bits=ids.iter().fold(0u32,|m,i|m|(1<<i));
+            rows.push(serde_json::json!(["fixture","",mask,mode,size,count,bits]));
+        }
+    }
+    std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();
 }

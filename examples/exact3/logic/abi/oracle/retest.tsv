@@ -35,4 +35,4 @@ snapshot.lsrk	24	false	true	if w.error!=0: return false
 snapshot.lsrk	38	w.pos<=dst.len	true	if w.pos<=dst.len:
 write.lsrk	37	<=	<	if w.pos<=dst.len:
 write.lsrk	57	>	>=	if n>PLAN_NONE-p:
-write.lsrk	216	false	true	return false
+write.lsrk	214	false	true	return false

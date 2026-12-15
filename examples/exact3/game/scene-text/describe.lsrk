@@ -30,3 +30,63 @@ pub fn st_default(s: Slice[u8], color: bool, edit dst: Slice[u8]) -> i64:
 	if n==dst.len: return -1
 	dst[n]=34
 	return as_i64(n+1)
+
+// A one-field positional record is transparent except at a command root.
+@export_abi
+pub fn st_transparent(form, count: u32) -> bool:
+	return form==1 and count==1
+
+// A record binds its first matching name, a tuple binds by position.
+// A missing member requests a default if one was declared.
+@export_abi
+pub fn st_member(shape, index, count: u32, pool: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if shape==16 and index<count: return index
+	if shape!=18 or base_validate(name)!=as_u64(name.len): return ST_NONE
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>pool.len: return ST_NONE
+		if end-at==name.len and pool.eq_at(at,name): return i
+		at=end
+	return ST_NONE
+
+// The fields packet has nine strings. Name, type and unit are text,
+// variants, shape, children and hints are completed JSON fragments.
+// The two middle slots may be absent, which differs from empty text.
+@export_abi
+pub fn st_control(pool: Slice[u8], ends: Slice[u32], effective, written, source: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len!=9 or base_validate(pool)!=as_u64(pool.len): return -2
+	var n: u32=0
+	var start: u32=0
+	for i in 0..<9:
+		let end=ends[i]
+		if end<start or end>pool.len: return -2
+		let s=pool.tail(start).take(end-start)
+		start=end
+		if i==0:
+			if not st_emit(edit dst:, edit n:, s: b"{\"name\":"): return -1
+		else if i==1:
+			if not st_emit(edit dst:, edit n:, s: b",\"type\":"): return -1
+		else if i==2:
+			if not st_emit(edit dst:, edit n:, s: b",\"unit\":"): return -1
+		else if i==3:
+			if not st_emit(edit dst:, edit n:, s: b",\"variants\":["): return -1
+		else if i==4:
+			if not st_emit(edit dst:, edit n:, s: b"],\"value\":"): return -1
+		else if i==5:
+			if not st_emit(edit dst:, edit n:, s: b",\"written\":"): return -1
+		else if i==6:
+			if not st_emit(edit dst:, edit n:, s: b",\"shape\":"): return -1
+		else if i==7:
+			if not st_emit(edit dst:, edit n:, s: b",\"fields\":["): return -1
+		else:
+			if not st_emit(edit dst:, edit n:, s: b"],\"hints\":"): return -1
+		if (i==4 and not effective) or (i==5 and (not source or not written)):
+			if not st_emit(edit dst:, edit n:, s: b"null"): return -1
+		else if i<=2 or i==4 or i==5:
+			if not st_json_string(edit dst:, edit n:, text: s): return -1
+		else if not st_emit(edit dst:, edit n:, s: s): return -1
+	if not st_emit(edit dst:, edit n:, s: b"}"): return -1
+	return as_i64(n)

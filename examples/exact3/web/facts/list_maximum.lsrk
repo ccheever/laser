@@ -1,0 +1,302 @@
+from "json.lsrk" import base_quote
+
+// Type words are kind (scalar, list, option, record), element or
+// PLAN_NONE, first field, field count and maximum or zero. Field words
+// are type, name offset and byte count. Propagate demand to a fixed point
+// to support both backward and forward type references.
+fn web_facts_list_mask(types, fields: Slice[u32], edit flags: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if types.len%5!=0 or fields.len%3!=0: return false
+	let count=types.len/5
+	for i in 0..<count:
+		let at=i*5
+		let elem=types[at+1]
+		if elem!=PLAN_NONE and elem>=count: return false
+		if types[at]>3 or types[at+2]>fields.len/3 or types[at+3]>fields.len/3-types[at+2]: return false
+		if (types[at]==1 or types[at]==2) and elem==PLAN_NONE: return false
+		if types[at+4]!=0:
+			if not flags.push(1): return false
+		else:
+			if not flags.push(0): return false
+	let n=fields.len/3
+	for i in 0..<n:
+		if fields[i*3]>=count: return false
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<count:
+			if flags.at(i)!=0: continue
+			let at=i*5
+			let elem=types[at+1]
+			var found=elem!=PLAN_NONE and flags.at(elem)!=0
+			if types[at]==3:
+				let width=types[at+3]
+				for j in 0..<width:
+					if flags.at(fields[(types[at+2]+j)*3])!=0:
+						found=true
+						break
+			if found:
+				changed=true
+				flags[i]=1
+	return true
+
+@export_abi
+pub fn web_list_contains(types, fields: Slice[u32], ty: u32) -> bool:
+	facets no_gc, fuel
+	var flags: Arena[u8]=arena_new(0)
+	if not web_facts_list_mask(types:, fields:, edit flags:): return false
+	return ty<flags.len and flags.at(ty)!=0
+
+@export_abi
+pub fn web_list_runtime(types, fields, slots: Slice[u32], asked, development, extended: bool, carrier: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not asked: return 0
+	if carrier>3: return -1
+	var flags: Arena[u8]=arena_new(0)
+	if not web_facts_list_mask(types:, fields:, edit flags:): return -1
+	var array=false
+	for i in 0..<slots.len:
+		if slots[i]>=flags.len: return -1
+		if flags.at(slots[i])!=0: array=true
+	let narrow=carrier==1 and not extended
+	var buffer: Arena[u8]=arena_new(0)
+	if not plan_writer_bytes(edit dst: buffer, b: b"function $max(v,n"): return -1
+	if not narrow and not plan_writer_bytes(edit dst: buffer, b: b",p"): return -1
+	if not plan_writer_bytes(edit dst: buffer, b: b"){"): return -1
+	if array and not plan_writer_bytes(edit dst: buffer, b: b"if(!Array.isArray(v))throw Error('expected list');"): return -1
+	if development and not plan_writer_bytes(edit dst: buffer, b: b"$work.maxima=($work.maxima||0)+1;"): return -1
+	if not plan_writer_bytes(edit dst: buffer, b: b"if(v.length>n)throw "): return -1
+	if narrow:
+		if not buffer.push(48): return -1
+	else:
+		if not plan_writer_bytes(edit dst: buffer, b: b"Error(p+': '+'list length '+v.length+' exceeds the declared maximum '+n)"): return -1
+	if not plan_writer_bytes(edit dst: buffer, b: b";return v;}"): return -1
+	let n=buffer.len
+	if not plan_writer_into_vec(edit dst: buffer, edit result: dst): return -1
+	return as_i64(n)
+
+fn web_facts_list_uint(edit dst: Arena[u8], x: u32) -> bool:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var n=x
+	var first: u32=10
+	while first>0:
+		first-=1
+		digits[first]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return plan_writer_bytes(edit dst:, b: digits.as_slice().tail(first))
+
+// The inline script escape is local until the sanitize group lands.
+fn web_facts_list_quote(edit dst: Arena[u8], path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path.len>(PLAN_NONE-2)/6: return false
+	var tmp: Arena[u8]=arena_new(0)
+	let size=path.len*6+2
+	for i in 0..<size:
+		if not tmp.push(0): return false
+	let count=base_quote(s: path, edit dst: tmp.as_mut_slice())
+	if count<0: return false
+	let stop=as_u32(count)
+	var i: u32=0
+	while i<stop:
+		let b=tmp.at(i)
+		if b==60:
+			if not plan_writer_bytes(edit dst:, b: b"\\u003c"): return false
+		else if b==62 and i>=2 and tmp.at(i-2)==45 and tmp.at(i-1)==45:
+			if not plan_writer_bytes(edit dst:, b: b"\\u003e"): return false
+		else if b==226 and stop-i>=3 and tmp.at(i+1)==128 and (tmp.at(i+2)==168 or tmp.at(i+2)==169):
+			if not plan_writer_bytes(edit dst:, b: b"\\u202"): return false
+			if not dst.push(tmp.at(i+2)-112): return false
+			i+=2
+		else:
+			if not dst.push(b): return false
+		i+=1
+	return true
+
+fn web_facts_list_limit(edit dst: Arena[u8], maximum: u32, value, path: Slice[u8], quote: bool) -> bool:
+	facets no_gc, fuel
+	if maximum==0: return plan_writer_bytes(edit dst:, b: value)
+	if not plan_writer_bytes(edit dst:, b: b"$max("): return false
+	if not plan_writer_bytes(edit dst:, b: value) or not dst.push(44): return false
+	if not web_facts_list_uint(edit dst:, x: maximum): return false
+	if quote:
+		if not dst.push(44) or not web_facts_list_quote(edit dst:, path:): return false
+	return dst.push(41)
+
+record WebFactsListFrame:
+	ty: u32
+	cursor: u32
+	expr: u32
+	saved: u32
+	path: u32
+	emitted: bool
+
+// Each child has its own expression and key suffix. Restore both when
+// leaving it. The check writer visits only fields containing a limit.
+fn web_facts_list_walk(types, fields: Slice[u32], text: Slice[u8], flags: Slice[u8], root: u32, name: Slice[u8], refusal: bool, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var stack: Arena[WebFactsListFrame]=arena_new(0)
+	var path: Arena[u8]=arena_new(0)
+	var expr: Arena[u8]=arena_new(0)
+	if not plan_writer_bytes(edit dst: path, b: name): return false
+	if not expr.push(118): return false
+	if not stack.push(WebFactsListFrame(ty: root, cursor: 0, expr: 0, saved: 0, path: 0, emitted: false)): return false
+	while stack.len!=0:
+		if stack.len>flags.len: return false
+		let top=stack.len-1
+		var frame=stack.at(top)
+		let at=frame.ty*5
+		let kind=types[at]
+		let elem=types[at+1]
+		let maximum=types[at+4]
+		var child=PLAN_NONE
+		var base=frame.expr
+		let expr_mark=expr.len
+		let path_mark=path.len
+		if refusal and maximum!=0:
+			if not plan_writer_bytes(edit dst:, b: b". The list \x60"): return false
+			if not plan_writer_bytes(edit dst:, b: path.as_slice()): return false
+			if not plan_writer_bytes(edit dst:, b: b"\x60 declares a maximum of "): return false
+			if not web_facts_list_uint(edit dst:, x: maximum): return false
+			return plan_writer_bytes(edit dst:, b: b" and this entry has no enforcing carrier")
+		if kind==3:
+			if frame.cursor==0 and not refusal and not dst.push(40): return false
+			while frame.cursor<types[at+3]:
+				let f=(types[at+2]+frame.cursor)*3
+				let id=fields[f]
+				let index=frame.cursor
+				frame.cursor+=1
+				if flags[id]==0: continue
+				if frame.emitted and not refusal and not dst.push(44): return false
+				frame.emitted=true
+				if not expr.push(91) or not web_facts_list_uint(edit dst: expr, x: index) or not expr.push(93): return false
+				let start=fields[f+1]
+				let n=fields[f+2]
+				if not web_facts_fits(data: text, pos: start, n:): return false
+				if not path.push(46) or not plan_writer_bytes(edit dst: path, b: text.tail(start).take(n)): return false
+				child=id
+				break
+		else if frame.cursor==0:
+			frame.cursor=1
+			if kind==1:
+				if not refusal and not web_facts_list_limit(edit dst:, maximum:, value: expr.as_slice().tail(base), path: path.as_slice(), quote: true): return false
+				if flags[elem]!=0:
+					if not refusal and not plan_writer_bytes(edit dst:, b: b".forEach(item=>"): return false
+					if not plan_writer_bytes(edit dst: path, b: b"[]"): return false
+					base=expr.len
+					if not plan_writer_bytes(edit dst: expr, b: b"item"): return false
+					child=elem
+					frame.emitted=true
+			else if kind==2:
+				if not refusal:
+					if not dst.push(40) or not plan_writer_bytes(edit dst:, b: expr.as_slice().tail(base)): return false
+					if not plan_writer_bytes(edit dst:, b: b"==null||("): return false
+				child=elem
+			else:
+				return false
+		if child!=PLAN_NONE:
+			stack[top]=frame
+			if not stack.push(WebFactsListFrame(ty: child, cursor: 0, expr: base, saved: expr_mark, path: path_mark, emitted: false)): return false
+		else:
+			if refusal: return false
+			if kind==2 and not dst.push(41): return false
+			if (kind!=1 or frame.emitted) and not dst.push(41): return false
+			let _=plan_writer_rollback(edit dst: expr, mark: frame.saved)
+			let _=plan_writer_rollback(edit dst: path, mark: frame.path)
+			stack.pop()
+	return true
+
+// 0 limit, 1 named limit, 2 typed write, 3 admission, 4 diagnostic.
+// Set the demand flag only after successfully copying the script.
+@export_abi
+pub fn web_list_maximum(mode, ty: u32, types, fields: Slice[u32], text, value, path: Slice[u8], edit demand: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>4 or demand.len==0: return -1
+	if base_validate(value)!=as_u64(value.len) or base_validate(path)!=as_u64(path.len): return -1
+	var flags: Arena[u8]=arena_new(0)
+	if not web_facts_list_mask(types:, fields:, edit flags:) or ty>=flags.len: return -1
+	var buffer: Arena[u8]=arena_new(0)
+	var node=ty
+	if mode==2:
+		var credit=flags.len
+		while types[node*5]==2:
+			if credit==0: return -1
+			credit-=1
+			node=types[node*5+1]
+	let maximum=types[node*5+4]
+	let elem=types[node*5+1]
+	var asked=false
+	if mode==4:
+		if not plan_writer_bytes(edit dst: buffer, b: value): return -1
+		if flags.at(ty)!=0 and not web_facts_list_walk(types:, fields:, text:, flags: flags.as_slice(), root: ty, name: path, refusal: true, edit dst: buffer): return -1
+	else if mode==3 and flags.at(ty)!=0 and (maximum==0 or (elem!=PLAN_NONE and flags.at(elem)!=0)):
+		if not plan_writer_bytes(edit dst: buffer, b: b"(v=>("): return -1
+		if not web_facts_list_walk(types:, fields:, text:, flags: flags.as_slice(), root: ty, name: path, refusal: false, edit dst: buffer): return -1
+		if not plan_writer_bytes(edit dst: buffer, b: b",v))(") or not plan_writer_bytes(edit dst: buffer, b: value) or not buffer.push(41): return -1
+		asked=true
+	else if mode==2 and ty!=node and maximum!=0:
+		if not plan_writer_bytes(edit dst: buffer, b: b"(v=>v==null?v:"): return -1
+		if not web_facts_list_limit(edit dst: buffer, maximum:, value: b"v", path:, quote: true): return -1
+		if not plan_writer_bytes(edit dst: buffer, b: b")(") or not plan_writer_bytes(edit dst: buffer, b: value) or not buffer.push(41): return -1
+		asked=true
+	else:
+		if not web_facts_list_limit(edit dst: buffer, maximum:, value:, path:, quote: mode!=0): return -1
+		asked=maximum!=0
+	let n=buffer.len
+	if not plan_writer_into_vec(edit dst: buffer, edit result: dst): return -1
+	if asked: demand[0]=1
+	return as_i64(n)
+
+// Each visit row carries its declared type and slot-name span. Exclusions
+// refer to positions in the visit, independent of the slot ID.
+@export_abi
+pub fn web_list_visit(types, fields, slots, excluded: Slice[u32], text: Slice[u8], edit demand: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if slots.len%3!=0 or demand.len==0: return -1
+	var flags: Arena[u8]=arena_new(0)
+	if not web_facts_list_mask(types:, fields:, edit flags:): return -1
+	var result: Arena[u8]=arena_new(0)
+	var expr: Arena[u8]=arena_new(0)
+	let n=slots.len/3
+	for i in 0..<n:
+		var skip=false
+		for j in 0..<excluded.len:
+			if excluded[j]==i: skip=true
+		if skip: continue
+		let ty=slots[i*3]
+		if ty>=flags.len: return -1
+		if flags.at(ty)==0: continue
+		let at=slots[i*3+1]
+		let size=slots[i*3+2]
+		if not web_facts_fits(data: text, pos: at, n: size): return -1
+		let name=text.tail(at).take(size)
+		if base_validate(name)!=as_u64(size): return -1
+		expr.clear()
+		if not plan_writer_bytes(edit dst: expr, b: b"v[") or not web_facts_list_uint(edit dst: expr, x: i) or not expr.push(93): return -1
+		if not plan_writer_bytes(edit dst: result, b: b"try{"): return -1
+		let maximum=types[ty*5+4]
+		let elem=types[ty*5+1]
+		if maximum!=0 and (elem==PLAN_NONE or flags.at(elem)==0):
+			if not web_facts_list_limit(edit dst: result, maximum:, value: expr.as_slice(), path: name, quote: true): return -1
+		else:
+			if not plan_writer_bytes(edit dst: result, b: b"(v=>("): return -1
+			if not web_facts_list_walk(types:, fields:, text:, flags: flags.as_slice(), root: ty, name:, refusal: false, edit dst: result): return -1
+			if not plan_writer_bytes(edit dst: result, b: b",v))(") or not plan_writer_bytes(edit dst: result, b: expr.as_slice()) or not result.push(41): return -1
+		if not plan_writer_bytes(edit dst: result, b: b";}catch{") or not plan_writer_bytes(edit dst: result, b: expr.as_slice()): return -1
+		if not plan_writer_bytes(edit dst: result, b: b"=routeInitial[") or not web_facts_list_uint(edit dst: result, x: i): return -1
+		if not plan_writer_bytes(edit dst: result, b: b"];}"): return -1
+	let len=result.len
+	if not plan_writer_into_vec(edit dst: result, edit result: dst): return -1
+	if len!=0: demand[0]=1
+	return as_i64(len)
+
+@export_abi
+pub fn web_list_route_helpers(types, fields, slots: Slice[u32], asked: bool, finite: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<finite.len: return -1
+	for i in 0..<finite.len:
+		dst[i]=finite[i]
+	let n=web_list_runtime(types:, fields:, slots:, asked:, development: false, extended: false, carrier: 2, edit dst: dst.tail_mut(finite.len))
+	if n<0: return -1
+	return n+as_i64(finite.len)

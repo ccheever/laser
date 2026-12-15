@@ -49,3 +49,29 @@ let (mut modules,mut calls,mut updates)=(true,false,false);
 {updates=!meta.appkit.updates.is_empty()}
 crate::k::ai_ready(err,replies,settled,modules,calls,updates,meta.closed,meta.error.is_some(),
                    meta.appkit.pending.is_some()).unwrap()
+// @exact_worker_text_scale
+let session=&mut *raw.cast::<WorkerSession>();
+let Some(worker)=&session.worker else {return 0};
+let result=worker.set_text_scale(scale);
+let status=crate::k::ai_window(result.is_ok(),matches!(result,Err(Verdict::QueueFull)),false).unwrap();
+if status==0 {session.error=format!("text scale refused ({:?})",result.unwrap_err())}
+status
+// @exact_worker_window_page
+let session=&mut *raw.cast::<WorkerSession>();
+let Some(worker)=&session.worker else {return 0};
+let result=worker.set_window_page(focused,kept,restores);
+let status=crate::k::ai_window(result.is_ok(),matches!(result,Err(Verdict::QueueFull)),false).unwrap();
+if status==0 {session.error=format!("window page refused ({:?})",result.unwrap_err())}
+status
+// @exact_worker_resize_with_insets
+let session=&mut *raw.cast::<WorkerSession>();
+let Some(worker)=&session.worker else {return -1};
+let result=worker.resize_with_insets(Viewport{width,height,font},insets);
+let status=crate::k::ai_window(result.is_ok(),matches!(result,Err(Verdict::QueueFull)),true).unwrap();
+match status {
+    1=>session.viewport_height=crate::k::ai_height(f64::from(height)).unwrap(),
+    -1=>session.error=format!("viewport update refused ({:?})",result.unwrap_err()),
+    -2=>{},
+    _=>unreachable!(),
+}
+status
