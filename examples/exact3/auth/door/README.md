@@ -67,18 +67,40 @@ little-endian u32 byte count before each string. A Unix path can contain
 non-UTF-8 bytes. The tested integration target is macOS arm64. Linux was
 not run locally. The portable tests also run on wasm32.
 
+### Refusals and limits
+
+The native ABI checks slice lengths at the u32 boundary. Queue growth and
+header capacity take wider input counts and refuse unrepresentable sizes
+before narrowing. Ticket exhaustion and visit-count overflow leave the
+prior state unchanged. The Rust adapter converts these private refusals to
+the checked-addition panic of a debug Rust build. The replay exercises
+the final valid value and the next attempted increment without allocating
+a huge array. No public input larger than 4 GiB was allocated. The public
+header and projection adapters report an error if a result outgrows the
+portable slice representation.
+
 ## Checks
 
 From this directory run `./check.sh` with the pinned `LASER`,
 `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `RUSTUP_TOOLCHAIN`,
 `K_PIN`, `EXACT3_PIN` and `RUST_TREE` pointing to the reference root.
-The lane environment also supplies a default Rust tree. Python 3, Node,
-Cargo and the offline registry are required. The driver writes only the
-evidence and per-test call tables here. It rebuilds an overlay under
-`CARGO_TARGET_DIR/auth_door`. Run modes sequentially.
+If `RUST_TREE` is unset, Rust comparisons use `EXACT3_BASE`. Python 3,
+Node, Cargo and a populated offline registry are required. Run modes
+sequentially. The driver rebuilds a disposable overlay and writes logs
+under `$CARGO_TARGET_DIR/auth_door`. If the environment does not supply
+a target, it prints the temporary output path it created.
+
+The default run writes `evidence.json` and `cases/<package>.tsv` under
+that output directory. It leaves all tracked files alone. The checked-in
+[evidence](evidence.json) and [case traces](oracle/exact-auth-door.tsv)
+are copies from the reviewed run. The runner checks the vendored base
+files against the numbered snapshots in this repository before building.
+It prints every matching version and requires the latest one. The three
+files in this checkout match base 006.
 
 - `./check.sh build` joins the vendored K and builds the verified ABI and
-  library without reading the Rust source tree.
+  library without reading the Rust source tree. Both `RUST_TREE` and
+  `EXACT3_BASE` may be unset.
 - The default compares fresh Rust output with the committed vectors,
   runs Laser's three test builds and fixed mutations, runs wasm32, checks
   ten million generated comparisons and runs both unmodified test suites
@@ -93,11 +115,11 @@ evidence and per-test call tables here. It rebuilds an overlay under
 - `./check.sh bench` prints alternating optimized state_name samples and
   combined process peak memory. See [research](research.md) for limitations.
 
-The 1,095 local implementation lines exclude all vendor and scaffolding
-files. The local adapter has 2,207 lines, including 555 Python lines with
-inline Rust and 1,652 Rust lines including two fragments. The unchanged
+The 1,099 local implementation lines exclude all vendor and scaffolding
+files. The local adapter has 2,238 lines, including 555 Python lines with
+inline Rust and 1,683 Rust lines including two fragments. The unchanged
 origin-start adapter adds 1,096 Rust lines. The oracle and drivers have
-2,186 lines, including 546 Python, 873 Rust, 755 private K and 12 JavaScript,
+2,303 lines, including 571 Python, 895 Rust, 825 private K and 12 JavaScript,
 plus a four-line shell launcher. Counts exclude tables, generated bindings,
 negative probes and the original Rust source. The adapter installs its
 changes in a disposable copy. Original tests and test support remain intact.
