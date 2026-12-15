@@ -9,10 +9,11 @@ See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
 The lead covers entry, bytes, pool and the [envelopes](envelopes/README.md)
 generators and field codecs. The join includes schema and row operations,
 instruction assembly and decoding, values and page state, strings, messages
-and surface arguments. The shared file has ID, span, error and row layouts.
-Remaining work includes complete schema generation, plan validation and
-codec, builders, launches and collections. No separate test file has full
-vector coverage. Run [check.sh](check.sh) for [evidence](evidence.json)
+and surface arguments, plus semantic validation and component traversal.
+The shared file has ID, span, error and row layouts. Schema supplies
+the generated constants and 60 typed accessors. The digest suite has
+a replay. Plan edits, redecode, codec, builders, launches, collections
+and their test files still need work. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
 ## Public interface

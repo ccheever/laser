@@ -376,3 +376,19 @@ overlong inputs have the same peak at 4,097 and 65,536 bytes. The eager
 copy exceeds the limit. These are Rust observations for the launch
 writer. They add no K coverage. The eight per-suite digests, typed
 projection and 251-block digests are unchanged.
+
+## Semantic join and coverage
+
+On ff3c572c6 the 378c10b8 builds with and without native imports each
+approved 4,623 sites of 6,240. There were 1,617 residual checks. The two
+files in generated/ match the newly produced schema constants and typed
+functions. The semantics snapshot of the latter is identical. The root
+build uses 41 flat records from the sibling declaration module.
+
+The intermediate 41-file view combines the individual successful writer
+receipts carrying dc92ac9b. It includes all five digest tests, the two
+semantics rows and the value and text writers' integrated claims. It
+does not establish that those adapters work together or certify them
+on the new pin. The two envelope rows use the lead receipt's own
+differential and integration evidence together. A separate envelope
+rerun alone cannot promote a build script to integrated.

@@ -11,7 +11,12 @@ for group in groups.landed():
     receipt = root/group/'evidence.json'
     if not receipt.is_file():
         continue
-    writer = json.loads(receipt.read_text())
+    # The integration boost for envelopes comes from the lead's OUT_DIR
+    # comparison. Pair it only with the differential run that supplied it.
+    if group=='envelopes':
+        writer = lead['groups'][group]['evidence']
+    else:
+        writer = json.loads(receipt.read_text())
     assert writer['ok'],group
     for pin in ('exact3_pin','compiler_pin'):
         assert writer[pin]==lead[pin],(group,pin)
