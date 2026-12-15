@@ -7,22 +7,35 @@ const GC_QUEUE_ARGS: u32=4
 const GC_QUEUE_CONTENT: u32=6
 const GC_QUEUE_IGNORE: u32=10
 
+// A typed event may own more bytes than a wire slice. Its timestamp,
+// tag and topic prefix suffice to decide which provider to consult.
+@export_abi
+pub fn gc_queue_request(at, now: u64, tag: u32, active, capsule, delivery: bool, topic: Slice[u8]) -> u32:
+	if at<now: return GC_QUEUE_PAST
+	if tag==5 and (delivery or (active and capsule)):
+		return gc_development_capsule_input(tag:, topic:, delivery:)
+	if tag==4: return GC_QUEUE_ARGS
+	if tag==6: return GC_QUEUE_CONTENT
+	return 0
+
 @export_abi
 pub fn gc_sim_input(event: Slice[u8], now: u64, active, capsule, delivery: bool, buffered: Slice[u8], fault: u32) -> u32:
 	var r=gc_events_start()
 	if not gc_events_event(src: event, edit r:, slots: true) or r.pos!=event.len: return GC_QUEUE_INVALID
-	if event.read_u64_le(0)<now: return GC_QUEUE_PAST
 	let tag=event.read_u32_le(9)
-	if tag==5 and (delivery or (active and capsule)):
-		let topic=event.tail(17).take(event.read_u32_le(13))
-		return gc_development_capsule_input(tag:, topic:, delivery:)
+	var start: u32=0
+	var length: u32=0
+	if tag==5:
+		start=17
+		length=event.read_u32_le(13)
+	let topic=event.tail(start).take(length)
+	let code=gc_queue_request(at: event.read_u64_le(0), now:, tag:, active:, capsule:, delivery:, topic:)
+	if code!=0: return code
 	if tag==0:
 		let name=event.tail(17).take(event.read_u32_le(13))
 		let limit=gc_input_check_press(src: buffered, player: event[8], name:, fault:)
 		if limit==1: return GC_QUEUE_LIMIT
 		if limit!=0: return GC_QUEUE_INVALID
-	if tag==4: return GC_QUEUE_ARGS
-	if tag==6: return GC_QUEUE_CONTENT
 	return 0
 
 @export_abi
@@ -36,6 +49,9 @@ pub fn gc_queue_finish(request: u32, decoded, accept_any: bool, content_code: u3
 
 // Canonical framing for the two convenience constructors. Stage all
 // bounds and text checks ahead of any write.
+fn gc_queue_frame_fits(size, capacity: u32) -> bool:
+	return size!=0 and size<=capacity
+
 fn gc_queue_header(edit dst: Slice[u8], now: u64, tag: u32) -> u32:
 	let p=gc_events_tick(edit dst:, at: 0, tick: now)
 	dst[p]=0
@@ -44,14 +60,14 @@ fn gc_queue_header(edit dst: Slice[u8], now: u64, tag: u32) -> u32:
 @export_abi
 pub fn gc_sim_set_args(edit dst: Slice[u8], now: u64, same_type: bool, encoded: Slice[u8]) -> u32:
 	let size=gc_queue_frame_loan(message: false, topic: 0, payload: encoded.len)
-	if not same_type or size==0 or size>dst.len: return GC_QUEUE_INVALID
+	if not same_type or not gc_queue_frame_fits(size:, capacity: dst.len): return GC_QUEUE_INVALID
 	let p=gc_queue_header(edit dst:, now:, tag: 4)
 	return gd_bytes(edit dst:, at: p, src: encoded, text: false)
 
 @export_abi
 pub fn gc_sim_send(edit dst: Slice[u8], now: u64, topic, payload: Slice[u8]) -> u32:
 	let size=gc_queue_frame_loan(message: true, topic: topic.len, payload: payload.len)
-	if size==0 or size>dst.len or not gd_utf8(topic): return GC_QUEUE_INVALID
+	if not gc_queue_frame_fits(size:, capacity: dst.len) or not gd_utf8(topic): return GC_QUEUE_INVALID
 	let p=gc_queue_header(edit dst:, now:, tag: 5)
 	let tail=gd_bytes(edit dst:, at: p, src: topic, text: false)
 	return gd_bytes(edit dst:, at: tail, src: payload, text: false)
@@ -149,8 +165,9 @@ pub fn gc_queue_publish(completion: u32, at: u64, ticks: Slice[u64], tags: Slice
 		let _=gc_queue_insert(edit handles: args, count: queued, at: before)
 		plan.arguments=queued+1
 	plan.events=ticks.len+1
-	plan.refresh=not bypass
-	plan.trace=not bypass and (active or seed==1)
+	let flags=gc_queue_effects(bypass:, active:, seed:)
+	plan.refresh=flags.refresh
+	plan.trace=flags.trace
 	plan.status=0
 	return plan
 
@@ -179,3 +196,67 @@ pub fn gc_queue_frame_loan(message: bool, topic, payload: u32) -> u32:
 	let size=gc_queue_frame_size(message:, topic:, payload:)
 	if size>=4294967295: return 0
 	return as_u32(size)
+
+// Loan only the fields of a typed value that the queue reads. The
+// provider retains each unbounded string or payload behind its handle.
+@export_abi
+pub fn gc_queue_name_part(left, right: Slice[u8]) -> bool:
+	return left.len==right.len and left.eq_at(0, right)
+
+@export_abi
+pub fn gc_queue_press_note(player, owner: u8, same, duplicate: bool, count: u32) -> u32:
+	if player!=owner: return 0
+	if same: return GC_QUEUE_IGNORE
+	if duplicate or count>=256: return 0
+	return 1
+
+@export_abi
+pub fn gc_queue_press_limit(count, fault: u32) -> u32:
+	if fault!=9 and count>=256: return GC_QUEUE_LIMIT
+	return 0
+
+record GcQueueStamp:
+	at: u64
+	player: u8
+	tag: u32
+
+@export_abi
+pub fn gc_queue_stamp(now: u64, message: bool) -> GcQueueStamp:
+	var tag: u32=4
+	if message: tag=5
+	return GcQueueStamp(at: now, player: 0, tag:)
+
+record GcQueueEffects:
+	trace: bool
+	refresh: bool
+
+@export_abi
+pub fn gc_queue_effects(bypass, active: bool, seed: u8) -> GcQueueEffects:
+	return GcQueueEffects(trace: not bypass and (active or seed==1), refresh: not bypass)
+
+// Upper bound on an ordered provider table. Ask for the tail first so
+// appending never needs a table copy. Each reply supplies one tick.
+record GcQueueSearch:
+	lo: u64
+	hi: u64
+	probe: u64
+
+@export_abi
+pub fn gc_queue_search(count: u64) -> GcQueueSearch:
+	var probe: u64=0
+	if count!=0: probe=count-1
+	return GcQueueSearch(lo: 0, hi: count, probe:)
+
+@export_abi
+pub fn gc_queue_reply(edit search: GcQueueSearch, tick, at: u64) -> bool:
+	if search.probe<search.lo or search.probe>=search.hi: return false
+	if tick<=at:
+		search.lo=search.probe+1
+	else:
+		search.hi=search.probe
+	search.probe=search.lo+(search.hi-search.lo)/2
+	return true
+
+@export_abi
+pub fn gc_queue_pointer(tag: u32) -> bool:
+	return tag==3 or tag==7

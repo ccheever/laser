@@ -30,6 +30,20 @@ fn main() {
     let mode = std::env::args().nth(1).unwrap();
     let mut s = Sim::new::<Empty>(1, 0, Identity::default()).unwrap();
     match mode.as_str() {
+        // An unrecorded message owns the zeroed allocation but never reads
+        // its payload. The pending press and capsule probes must not pack it.
+        "wide" => {
+            let mut big = press(0);
+            big.kind = InputKind::Message(Inbound {
+                topic: "ordinary".into(),
+                payload: vec![0; 1usize << 32],
+            });
+            s.input(big).unwrap();
+            s.input(press(1)).unwrap();
+            s.check_capsule_inputs().unwrap();
+            let guard = s.record_capsule_inputs().unwrap();
+            println!("{} {}", guard.is_attached(), s.input_cursor());
+        }
         "diagnostics" => {
             std::panic::set_hook(Box::new(|_| {}));
             diagnostic(|| s.set_args(false));
@@ -83,6 +97,7 @@ fn main() {
         _ => {
             let mut guard = s.record_inputs();
             match mode.as_str() {
+                "input" => println!("{:?}", s.input(press(0))),
                 "set_args" => s.set_args(7u32),
                 "send" => s.send("ordinary", 2u32).unwrap(),
                 _ => s.input(press(0)).unwrap(),

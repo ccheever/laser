@@ -111,12 +111,17 @@ receipt = dict(
                wasm32=int(tests[1]), refused=faults),
 )
 if stage == 3:
-    from skip import returns
+    from skip import returns, changes
     diagnostics = int(re.search(r"Matching diagnostics (\d+)",Path("bypass.log").read_text())[1])
     bypasses = re.findall(r"^Rejected bypass (\w+)$",Path("bypass.log").read_text(),re.M)
     assert sorted(bypasses)==sorted(returns)
+    probe = Path("bypass.log").read_text()
+    changed = re.findall(r"^Rejected changed result (\w+) (\w+)$",probe,re.M)
+    assert sorted(changed)==sorted((name, fn) for name,(fn,_) in changes.items())
+    assert "Matching wide admission true 0" in probe
     receipt["rung3"] = dict(
         rejected_bypasses=bypasses, matching_diagnostic_lines=diagnostics,
+        rejected_k_results=dict(changed), wide_message_bytes=1 << 32,
         files=owned,
         commands=["cargo test --offline --locked -p exact-game-core",
                   "cargo test --offline --locked -p exact-game-replay",

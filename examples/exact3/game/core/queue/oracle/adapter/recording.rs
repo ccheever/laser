@@ -43,15 +43,21 @@ impl Drop for InputRecording {
 }
 impl crate::Sim {
     pub fn check_capsule_inputs(&self) -> Result<(), crate::Refused> {
-        match k::gc_sim_check_capsule_inputs(&crate::data::encode(&self.input.pending.queue))
-            .unwrap()
-        {
-            0 => Ok(()),
-            761 => Err(crate::Refused::Content(crate::development::recording())),
-            _ => panic!("invalid pending input"),
+        for event in &self.input.pending.queue {
+            if let crate::InputKind::Message(m) = &event.kind {
+                let topic = &m.topic.as_bytes()[..m.topic.len().min(10)];
+                match k::gc_queue_capsule_topic(topic).unwrap() {
+                    0 => (),
+                    761 => return Err(crate::Refused::Content(crate::development::recording())),
+                    _ => unreachable!(),
+                }
+            }
         }
+        Ok(())
     }
     pub fn record_capsule_inputs(&self) -> Result<InputRecording, crate::Refused> {
-        self.install_lease(true, &crate::data::encode(&self.input.pending.queue))
+        self.check_capsule_inputs()?;
+        // Each pending topic was checked above. No wire rows remain.
+        self.install_lease(true, &[0; 4])
     }
 }

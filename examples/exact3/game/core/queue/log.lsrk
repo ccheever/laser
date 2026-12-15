@@ -146,3 +146,9 @@ pub fn gc_queue_trim(log: Slice[u8], through: u64, inclusive: bool) -> bool:
 pub fn gc_queue_charge(log: Slice[u8], total: u64) -> u64:
 	let row=gc_sim_input_log_usage(log)
 	return total+row.bytes
+
+// A typed page stores a zero-length byte body and pins the event in
+// its provider. Charge the canonical event size only on a usage query.
+@export_abi
+pub fn gc_queue_pinned_charge(log: Slice[u8], total, size: u64) -> u64:
+	return gc_queue_charge(log:, total:)+size

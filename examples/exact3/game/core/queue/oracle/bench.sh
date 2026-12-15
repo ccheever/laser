@@ -1,4 +1,5 @@
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 export QUEUE_ABI="$TMPDIR/abi/queue.rs"
 python3 "$Q/oracle/tree.py" adapter
 build_arm() {

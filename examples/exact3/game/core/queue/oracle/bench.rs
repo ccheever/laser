@@ -30,7 +30,42 @@ impl Game for Empty {
     fn tick(_: &mut World, _: &Input, _: &()) {}
 }
 
+fn messages(count: usize) {
+    let mut sim = Sim::new::<Empty>((), 0, Identity::default()).unwrap();
+    let _guard = sim.record_inputs();
+    let start = Instant::now();
+    CALLS.store(0, Relaxed);
+    BYTES.store(0, Relaxed);
+    for i in 0..count {
+        sim.send("ordinary", u64::try_from(i).unwrap()).unwrap();
+    }
+    let rows = sim.inputs_queued(0).unwrap();
+    let ns = start.elapsed().as_nanos();
+    let calls = CALLS.load(Relaxed);
+    let bytes = BYTES.load(Relaxed);
+    assert_eq!(rows.len(), count);
+    assert_eq!(sim.input_cursor(), count);
+    let mut checksum = 0u64;
+    for (i, (when, event)) in rows.iter().enumerate() {
+        let InputKind::Message(m) = &event.kind else {
+            panic!("expected message")
+        };
+        assert_eq!(
+            (*when, event.at, event.player),
+            (Tick(0), Tick(0), Player(0))
+        );
+        assert_eq!(m.topic, "ordinary");
+        let value = data::decode::<u64>(&m.payload).unwrap();
+        assert_eq!(value, u64::try_from(i).unwrap());
+        checksum = checksum.rotate_left(5) ^ value;
+    }
+    println!("{ns} {calls} {bytes} {checksum}");
+}
+
 fn main() {
+    if let Some(n) = std::env::args().nth(1) {
+        return messages(n.parse().unwrap());
+    }
     let events: Vec<InputEvent> = (0..32)
         .map(|i| InputEvent {
             at: Tick(0),
