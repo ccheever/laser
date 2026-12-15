@@ -14,12 +14,16 @@ fn plan_writer_rollback(edit dst: Arena[u8], mark: u32) -> bool:
 		dst.pop()
 	return false
 
+fn plan_writer_fits(mark, width, limit: u32) -> bool:
+	facets no_gc
+	return mark<=limit and width<=limit-mark
+
 // A caller may reserve a suffix for a later field. Never start a copy
 // that would cross the caller's end offset or the u32 address limit.
 fn plan_writer_bytes_within(edit dst: Arena[u8], b: Slice[u8], limit: u32) -> bool:
 	facets no_gc, fuel
 	let mark=dst.len
-	if mark>limit or b.len>limit-mark: return false
+	if not plan_writer_fits(mark:, width: b.len, limit:): return false
 	for i in 0..<b.len:
 		if not dst.push(b[i]):
 			return plan_writer_rollback(edit dst:, mark:)
@@ -32,7 +36,7 @@ fn plan_writer_bytes(edit dst: Arena[u8], b: Slice[u8]) -> bool:
 fn plan_writer_word(edit dst: Arena[u8], v: u64, width: u32) -> bool:
 	facets no_gc, fuel
 	let mark=dst.len
-	if width>PLAN_NONE-mark: return false
+	if not plan_writer_fits(mark:, width:, limit: PLAN_NONE): return false
 	for i in 0..<width:
 		if not dst.push(as_u8(v>>(i*8))):
 			return plan_writer_rollback(edit dst:, mark:)

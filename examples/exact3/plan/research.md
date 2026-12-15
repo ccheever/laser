@@ -392,3 +392,18 @@ does not establish that those adapters work together or certify them
 on the new pin. The two envelope rows use the lead receipt's own
 differential and integration evidence together. A separate envelope
 rerun alone cannot promote a build script to integrated.
+
+## Fixed-width limits
+
+The field rerun rejected 38 of 40 edits. The two equivalent cases
+are explained in mutation-survivors.tsv. The account sample left seven
+edits alive. Test the private emitter with a missing frame before the
+first write and with short stores ending at the digest, policy, order
+and codec boundaries. A budget of 485 bytes must suffice. This test
+passes all three arms. A second writer sample moved the three remaining
+edits to the word overflow path. Both byte and word writes now use
+the same checked end test, with direct u32 cases immediately below
+and across the maximum. Pool tests exercise one invalid store component
+at a time and check ID and generation exhaustion. The first test with
+fresh per-iteration arenas failed LSR1005. Scoping each destination
+in a helper passed all four pool tests.

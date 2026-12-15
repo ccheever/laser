@@ -79,8 +79,12 @@ pub fn test_plan_writer_refusal() -> bool:
 
 pub fn test_plan_writer_limits() -> bool:
 	facets no_gc, fuel
+	if not plan_writer_fits(mark: 4294967287, width: 8, limit: PLAN_NONE): return false
+	if plan_writer_fits(mark: 4294967288, width: 8, limit: PLAN_NONE): return false
 	var dst: Arena[u8]=arena_new(5)
 	if not dst.push(88): return false
+	if plan_writer_word(edit dst:, v: 99, width: PLAN_NONE): return false
+	if dst.len!=1: return false
 	if plan_writer_bytes_within(edit dst:, b: b"", limit: 0): return false
 	if not plan_writer_bytes_within(edit dst:, b: b"", limit: 1): return false
 	if plan_writer_bytes_within(edit dst:, b: b"ab", limit: 2): return false
