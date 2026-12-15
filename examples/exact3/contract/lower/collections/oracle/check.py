@@ -41,7 +41,7 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = dict(fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
+        labels = dict(dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
             graphql='path ok',paths='text fields expected',write='input expected',
             slot='subject i name init',status='name slots expected',subject='reads expected',
             order='key field served ordered descending account paged result',
@@ -72,7 +72,7 @@ def compiler():
 if not mode: started=compiler()
 def subset(module,raw):
     tags=dict(port=['port'],work=['bound','fixture','filter'],actions=['actions','held','status','slot','subject'],
-        writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach'])
+        writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
 from focus import focus
@@ -101,7 +101,7 @@ def harness():
     args = ['rustc','--edition=2021','--test','harvest.rs','-o','harvest']
     for d in sorted(paths):
         args.extend(['-L',f'dependency={d}'])
-    for name in ['serde_json','sha2','exact_plan','contract_syntax','contract_types','contract_analyze','contract_lower']:
+    for name in ['serde_json','sha2','exact_kernel_style','exact_plan','contract_syntax','contract_types','contract_analyze','contract_lower']:
         args.extend(['--extern',f'{name}={deps[name]}'])
     root=(oracle/'harvest.rs').read_text()
     for t in tests:
@@ -145,6 +145,8 @@ elif mode!=['bench']:
 verify=run(laser,'verify','collections.lsrk','--lean',label='verify')
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 run(laser,'build','collections.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libcollections.a',label='native')
+from adapter.bypass import instrument,verify as verify_bypass
+if not mode: instrument(work/'abi/collections.rs')
 abi=['rustc','--edition=2021','--crate-name','cl_ffi','--crate-type=rlib','abi/collections.rs','-O','-L','.','-l','static=collections','-o','libcl_ffi.rlib']
 run(*abi,label='ffi')
 if mode==['bench']:
@@ -182,6 +184,10 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('flow','if outer>=depth:', 'if outer>depth:'),
+    ('flow','if not math_done and depth<8:', 'if not math_done and depth<=8:'),
+    ('flow','if depth>=8: return 0','if depth>8: return 0'),
+    ('flow','if not compact and bits==0x80000000:', 'if false:'),
     ('flow','count>2: return 3','count>1: return 3'),
     ('flow','if value>0.0:', 'if value<0.0:'),
     ('flow','allowed=v==17','allowed=v!=17'),
@@ -242,6 +248,8 @@ executor.shutdown()
 from adapter.audit import audit
 if audit(work)!=(oracle/'reach.tsv').read_text():
     sys.exit('per-case K call coverage changed, inspect the traces in '+str(work/'reach'))
+skips=verify_bypass(work)
+print('adapter bypasses rejected',len(skips),flush=True)
 assert started==compiler(), "compiler changed during this run"
 integrated=json.loads((work/'integration.json').read_text())
 for name,item in integrated.items():
@@ -254,5 +262,5 @@ info=dict(exact3=exact,laser=started[0],
           rust=run('rustc','--version').strip(),host=platform.platform(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,generated=generated,seed=seed,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
-          integration=integrated,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
+          integration=integrated,bypasses=skips,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 (src/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')

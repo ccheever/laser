@@ -15,6 +15,8 @@ use actions::spans;
 mod work;
 #[cfg(test)]
 mod work_abi;
+#[cfg(test)]
+mod abi_edges;
 const NONE: u32 = u32::MAX;
 
 pub(super) fn trace(what: &str) {

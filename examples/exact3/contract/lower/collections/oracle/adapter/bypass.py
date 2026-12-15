@@ -1,0 +1,60 @@
+"""Insert an early return at each Rust-to-K entry and require the gate to notice."""
+from pathlib import Path
+import os, re, subprocess
+
+here=Path(__file__).resolve().parent
+
+def entries():
+    return sorted(set(re.findall(r'(?:cl_ffi|k)::(cl_\w+)', '\n'.join(
+        (here/name).read_text() for name in (
+            'origin.rs','port.rs','work.rs','flow.rs','install.py','inset.inc','template.inc','check.inc','theme.rs','nested.inc')))))
+
+def instrument(path):
+    code=path.read_text().replace('pub mod ffi {','pub mod ffi {\n'+(here/'observe.rs').read_text())
+    for name in entries():
+        start=code.index('pub fn '+name+'(')
+        end=code.index('\n}',start)
+        body=code[start:end]
+        assert 'Ok(out_ret)' in body and ('laser_'+name+'(') in body
+        body=body.replace('    let st = unsafe',f'    if cl_skip("{name}") {{return Ok(Default::default())}}\n    let st = unsafe')
+        body=body.replace('    Ok(out_ret)',f'    cl_observe("{name}",false);\n    Ok(out_ret)')
+        assert 'cl_skip(' in body
+        code=code[:start]+body+code[end:]
+    path.write_text(code)
+
+def traces(path):
+    if not path.exists(): return []
+    return [s.split('\t') for s in path.read_text().splitlines()]
+
+def verify(work):
+    folder=work/'skip'
+    folder.mkdir(exist_ok=True)
+    observed=traces(work/'contract-lower.abi')
+    def key(row):
+        binary,test,*_=row
+        return ('::abi_edges::' in test,'origin::work' in test,len(test),test)
+    groups={}
+    for binary,test,name,skip in sorted(observed,key=key):
+        assert skip=='0'
+        if test not in ('-','main'):
+            groups.setdefault(name,(binary,test))
+    missing=set(entries())-groups.keys()
+    if missing: raise RuntimeError(f'unexercised adapter entries: {sorted(missing)}')
+    results={}
+    for name in entries():
+        binary,test=groups[name]
+        trace=folder/(name+'.trace')
+        trace.unlink(missing_ok=True)
+        cmd=[binary,'--exact',test,'--test-threads=1']
+        env=dict(os.environ,CL_ABI_TRACE=str(trace),CL_ABI_SKIP=name)
+        run=subprocess.run(cmd,cwd=work/'exact3/contract/lower',stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,text=True,env=env,timeout=90)
+        (folder/(name+'.log')).write_text(run.stdout)
+        statuses=[s for _,case,op,s in traces(trace) if op==name and case==test]
+        if statuses!=['1']: raise RuntimeError(f'no verified bypass of {name} via {test}: {statuses}')
+        # A skipped instruction can legitimately have the same default value
+        # on this input. The positive call-trace requirement must still fail.
+        if run.returncode!=0 and 'FAILED' not in run.stdout:
+            raise RuntimeError(f'non-test failure for {name}: {run.stdout[-500:]}')
+        results[name]=[test,'assertion' if run.returncode else 'missing call']
+    return results

@@ -51,6 +51,27 @@ fn main() {
         inputs.insert(s);
     }
     let mut rows = BTreeSet::new();
+    for value in [
+        0.0,
+        -0.0,
+        0.1,
+        -3.25,
+        33554432.0,
+        -33554432.0,
+        33554436.0,
+        -33554436.0,
+        f64::MAX,
+        f64::MIN,
+        f64::NAN,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::from_bits(1),
+        -f64::from_bits(1),
+        f64::from(f32::from_bits(1)),
+    ] {
+        let expected = exact_kernel_style::style::calc::narrow(value).to_bits();
+        rows.insert(json!(["dimension", value.to_bits(), expected]).to_string());
+    }
     for source in inputs {
         if let Ok(file) = contract_syntax::parse(&source) {
             rows.insert(port(&file).to_string());

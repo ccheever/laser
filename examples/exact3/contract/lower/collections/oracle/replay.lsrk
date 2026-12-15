@@ -476,3 +476,59 @@ pub fn test_cl_col_work_edges() -> bool:
   if cl_col_digits(edit dst: data.as_mut_slice(), pos: 196, i: 1)!=CL_NONE: return false
   if cl_col_fixture(controls: 3, edit dst: data.as_mut_slice())!=CL_NONE: return false
   return cl_col_fixture(controls: 1, edit dst: data.as_mut_slice().take_mut(0))==CL_NONE
+
+fn cl_col_test_dimension(bits: u64, expected: u32) -> bool:
+  let want=0x100000000|as_u64(expected)
+  if cl_col_normalize(compact: false, left: 1, right: 2, first: bits, second: 0)!=want: return false
+  return cl_col_normalize(compact: false, left: 2, right: 1, first: 0x8000000000000000, second: bits)==want
+
+pub fn test_cl_col_theme() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,6]=fixed_new()
+  rows[0]=1
+  rows[2]=2
+  rows[3]=1
+  rows[4]=3
+  rows[5]=1
+  let r=rows.as_slice()
+  if cl_col_measure(text: b"x", names: b"xxx", rows: r, depth: 7, math_done: false, base: true)!=1: return false
+  if cl_col_measure(text: b"x", names: b"xxx", rows: r, depth: 8, math_done: false, base: true)!=0x100000003: return false
+  if cl_col_measure(text: b"x", names: b"x", rows: r.take(2), depth: 0, math_done: true, base: true)!=0: return false
+  if cl_col_measure(text: b"y", names: b"xxx", rows: r, depth: 0, math_done: true, base: true)!=2: return false
+  if cl_col_measure(text: b"y", names: b"xxx", rows: r, depth: 0, math_done: true, base: false)!=0: return false
+  if cl_col_measure(text: b"x#", names: b"xxx", rows: r, depth: 0, math_done: true, base: true)!=0: return false
+  if cl_col_measure(text: b"x", names: b"xx", rows: r, depth: 0, math_done: true, base: false)!=0xffffffffffffffff: return false
+  if cl_col_alias(alias: b"x", name: b"y", base: true, depth: 7)!=1: return false
+  if cl_col_alias(alias: b"x", name: b"x", base: true, depth: 7)!=2: return false
+  if cl_col_alias(alias: b"x", name: b"x", base: true, depth: 8)!=0: return false
+  if cl_col_alias(alias: b"calc(x)", name: b"x", base: false, depth: 7)!=3: return false
+  if cl_col_alias(alias: b"x", name: b"x", base: false, depth: 7)!=0: return false
+  if cl_col_normalize(compact: true, left: 2, right: 1, first: 0, second: 0x8000000000000000)!=0x180000000: return false
+  if cl_col_normalize(compact: false, left: 1, right: 2, first: 0, second: 1)!=0: return false
+  return cl_col_normalize(compact: false, left: 2, right: 2, first: 0, second: 0)==0
+
+pub fn test_cl_col_nesting() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,9]=fixed_new()
+  var attrs: FixedArray[u32,8]=fixed_new()
+  rows[1]=4
+  rows[2]=1
+  rows[3]=1
+  rows[4]=4
+  rows[6]=2
+  rows[7]=8
+  rows[8]=1
+  attrs[0]=12
+  attrs[3]=16
+  attrs[4]=2
+  attrs[5]=2
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0x200000001: return false
+  rows[6]=0
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0: return false
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: true)!=1: return false
+  attrs[4]=8
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0x200000002: return false
+  attrs[4]=0
+  if cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)!=0x200000003: return false
+  rows[6]=3
+  return cl_col_nesting(nodes: rows.as_slice(), attrs: attrs.as_slice(), inner: false)==0xffffffffffffffff

@@ -341,3 +341,91 @@ pub fn cl_col_mode(edit state: Slice[u32], first, hairline: bool, points: u32) -
     if state[0]==0: return 5
     if state[0]!=kind or state[1]!=value: state[2]=1
   return state[2]
+
+// Resolve one token in the mode-specific table. The caller projects the
+// kernel's bound names as (exclusive end, length kind) pairs. Ordered
+// selection prefers the first length even if another kind shadows a base.
+// Tags: 0 unresolved, 1 ask math_with, 2 ask scale::of, 3 read entry.
+@export_abi
+pub fn cl_col_measure(text, names: Slice[u8], rows: Slice[u32], depth: u32, math_done, base: bool) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text) or rows.len%2!=0: return 0xffffffffffffffff
+  if not math_done and depth<8: return 1
+  if text.len==0: return 0
+  for i in 0..<text.len:
+    if text[i]==32 or text[i]==40 or text[i]==35: return 0
+  var start: u32=0
+  var defined=false
+  var found=CL_NONE
+  let count=rows.len/2
+  for i in 0..<count:
+    let end=rows[2*i]
+    if end<start or end>names.len or rows[(2*i)+1]>1: return 0xffffffffffffffff
+    let name=names.tail(start).take(end-start)
+    if not cl_text(name): return 0xffffffffffffffff
+    if cl_same(a: name, b: text):
+      defined=true
+      if rows[(2*i)+1]==1 and found==CL_NONE: found=i
+    start=end
+  if start!=names.len: return 0xffffffffffffffff
+  if found!=CL_NONE: return (as_u64(found)<<32)|3
+  if base and not defined: return 2
+  return 0
+
+// 0 original value, 1 resolve alias, 2 built-in scale, 3 substitute
+// named bases and fold. At the reference depth limit retain the raw value.
+@export_abi
+pub fn cl_col_alias(alias, name: Slice[u8], base: bool, depth: u32) -> u32:
+  facets no_gc, fuel
+  if not cl_text(alias) or not cl_text(name): return CL_NONE
+  if depth>=8: return 0
+  if base:
+    if cl_same(a: name, b: alias): return 2
+    return 1
+  if base_find(s: alias, needle: b"(", start: 0)>=0: return 3
+  return 0
+
+// Tagged projection of a Dimension::Calc or a comparison sum of two
+// values. Unit 1 is px and unit 2 is percent. A high bit distinguishes
+// a plain points result (including zero) from no normalization.
+@export_abi
+pub fn cl_col_normalize(compact: bool, left, right: u32, first, second: u64) -> u64:
+  var n=f64_from_bits(first)
+  if left==2 and right==1 and n==0.0:
+    n=f64_from_bits(second)
+  else if left!=1 or right!=2 or f64_from_bits(second)!=0.0:
+    return 0
+  if not compact:
+    if n!=n or n==0.0: n=0.0
+    if n>33554432.0: n=33554432.0
+    if n< -33554432.0: n= -33554432.0
+  let bits=f32_to_bits(f64_to_f32(n))
+  if not compact and bits==0x80000000: return 0x100000000
+  return 0x100000000|as_u64(bits)
+
+// Each triple is depth, resolved attribute end and virtualized flag.
+// Only a virtual list can start a nested region. A sibling at equal
+// depth ends it. The highest word retains the original node ordinal.
+@export_abi
+pub fn cl_col_nesting(nodes, attrs: Slice[u32], inner: bool) -> u64:
+  facets no_gc, fuel
+  if nodes.len%3!=0 or attrs.len%4!=0: return 0xffffffffffffffff
+  var outer=CL_NONE
+  var start: u32=0
+  var prev: u32=0
+  let count=nodes.len/3
+  for i in 0..<count:
+    let depth=nodes[i*3]
+    let end=nodes[(i*3)+1]
+    let active=nodes[(i*3)+2]
+    if depth>i or depth>prev+1 or active>1: return 0xffffffffffffffff
+    if end<start or end>attrs.len or end%4!=0: return 0xffffffffffffffff
+    if outer>=depth: outer=CL_NONE
+    if active==1:
+      let result=cl_col_nested(attrs: attrs.tail(start).take(end-start), inner: inner or outer!=CL_NONE)
+      if result!=0: return (as_u64(i)<<32)|as_u64(result)
+      outer=depth
+    start=end
+    prev=depth
+  if start!=attrs.len: return 0xffffffffffffffff
+  return 0

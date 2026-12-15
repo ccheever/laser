@@ -14,14 +14,8 @@ def install(lower):
         let keys=k::cl_bind_keep_mounted(item!=0,item).unwrap();''')
     cut('        // Reorder is','        let mut own = attrs.to_vec();',(adapter/'check.inc').read_text())
     cut('    /// `reorderdrop`','    // Component uses','')
-    cut('                        if inner {','                        // Resolve','')
-    cut('                        let resolved_bound','                        self.check_nested(children, true)', '''                        match k::cl_col_nested(&words(&expanded),inner).unwrap(){
-                            0=>{},
-                            1=>return err("lower-collection-depth","virtualized lists nest one level deep: this list is inside a virtualized list that is itself in a virtualized list's row",opt.span),
-                            2=>return err("lower-collection-reorder","reordering is not built for a virtualized list in another's row (LLP 1070 §4.7)",literal(attrs,"reorderdrop").unwrap().span),
-                            3=>return err("lower-collection-unbounded","a virtualized list in a virtualized list's row needs a literal `height` or `max-height`: the row's height is its content's, so `flex` bounds nothing there",*span),
-                            _=>unreachable!()
-                        }''')
+    cut('    // Component uses','    /// Main-axis padding',(adapter/'nested.inc').read_text())
+    cut('fn point_margin','fn window_margin',(adapter/'theme.rs').read_text())
     cut('        let main_axis =','        for a in attrs.iter().filter(|a| main_axis', '''        let main_axis=|name:&str|k::cl_col_inset(name.as_bytes(),row).unwrap()!=0;''')
     cut('        for a in attrs {\n            let allowed =',None,'''        let result=k::cl_col_flow(&words(attrs),container,horizontal).unwrap();
         if result==0{return Ok(())}
