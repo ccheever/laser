@@ -93,3 +93,44 @@ stay on the file generation that owns the spelling and type IDs.
 [The sibling tests](shared/test_lexical.lsrk) cover all eleven kinds,
 a call nested inside a local, duplicate names, sibling isolation,
 retyping, branch depth, exhausted buffers and stale generations.
+
+## Checked file for contract/cli and contract/lower
+
+Vendor [shared/checked.lsrk](shared/checked.lsrk) unchanged. This
+module has no imports. The checker owns a seven-word file header,
+nine u32s per expression and seven per refusal. Keep those loans,
+the input document, expansion, types and name table alive together.
+Give each new file check a fresh generation below 4294967295.
+Publish only after populating all companion stores. Use the same
+header and storage on every call. Copying a lease does not extend
+the file lifetime.
+
+| Phase | Functions and records |
+|---|---|
+| Begin | `ct_checked_create` records the generation, authored file ID, expansion ID and type store ID. A failed check may lack an expansion or type store. |
+| Populate | `ct_checked_edit` inserts or updates a `CtCheckedExpr` by occurrence and lexical scope. `ct_checked_refuse` appends a `CtRefusalSite` in reporting order. Each returns false without modifying the store on invalid input or insufficient space. |
+| Publish | `ct_checked_seal` closes the writer. `ct_checked_find` returns a `CtFileLease`. Status 2 denotes success, 1 a check with refusals, 3 a missing or stale lease. |
+| Read | `ct_checked_lookup` returns the expression slot for an occurrence and scope, 4294967295 for absence or 4294967293 for misuse. Enumerate `ct_checked_expression` and `ct_checked_refusal` by zero-based slot. |
+| End | `ct_checked_release` invalidates future reads and edits. Discard previously borrowed views before reclaiming storage. |
+
+All fields are u32, in the following order.
+
+* `CtFileLease` holds `generation, status, file, expanded, types,
+  expressions, refusals`. The last two are counts. `file` always
+  identifies the original file before expansion.
+* `CtCheckedExpr` holds `occurrence, scope, ty, purity, external,
+  expanded, span, kind, index`. Occurrences distinguish repeated
+  syntax even at one span. `expanded` identifies the typed expansion
+  occurrence. `ty` uses the inferred IDs above. Purity is 0 unknown,
+  1 pure, 2 impure. `external` is 0 for no external call or the
+  checker-supplied nonzero call tag. `kind` and `index` identify
+  the resolved reference in lexical numbering. A missing reference,
+  span or expansion uses 4294967295. An invalid read has that
+  occurrence and type ID 4294967293.
+* `CtRefusalSite` holds `code, message, occurrence, line, col,
+  end_col, source_id`. The first two identify the diagnostic texts.
+  Invalid reads use code 4294967295.
+
+The writer takes checked facts. It does not run syntax expansion,
+infer purity from a spelling or invent type IDs. The caller supplies
+the checker results. See [test_checked.lsrk](shared/test_checked.lsrk).

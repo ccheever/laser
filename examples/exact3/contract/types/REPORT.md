@@ -1520,3 +1520,9 @@ tests under native O3, ASan/UBSan, Pilot and Wasm. Wasm approved
 The initial inferred sweep left eight changes in the checks for
 capacity, invalid tags, generations and incomplete edges. The
 additional test supplies each case.
+
+The updated inference tests rejected all 40 seeded changes on
+335a4d45 without timeouts. The first checked-file tests passed twice
+per target (two tests on each native arm and two on Wasm). The Wasm
+build approved 87 sites and retained 41. These are publication and
+lifetime tests, independent of the unfinished checker driver.

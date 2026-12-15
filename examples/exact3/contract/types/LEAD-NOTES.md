@@ -459,3 +459,13 @@ component frame, then use `ct_scope_child` and `ct_scope_edit` for
 locals, regions and calls. Replace Rust `Scope::lookup` and its
 rebasing loop with `ct_scope_resolve`. This covers the same eight
 rows listed under contract/lower above. The two totals overlap.
+
+### contract/cli
+
+Vendor `shared/checked.lsrk`. Borrow the sealed file with
+`ct_checked_find` and use `ct_checked_lookup` and
+`ct_checked_expression` for occurrence, purity, external tag and
+typed expansion. Report `ct_checked_refusal` in slot order. The
+waiting rows are assert_scenarios, lean, route_pages and vnext
+(4,342 lines). The checker must supply the facts on that lease
+before the consumer can remove its Rust path.
