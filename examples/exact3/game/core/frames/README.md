@@ -23,12 +23,6 @@ in the first column are Rust items in game/core/src/present.
 | Scopes::work, reset, inject, seed, since, each_staged | gc_frames_work, gc_frames_reset, gc_frames_inject, gc_sim_seed_present, gc_frames_since, gc_frames_changed | Development counters and staged rows belong to the frame. |
 | driver::present, judge_publish, cleanup | gc_frames_begin, gc_frames_publish, gc_frames_retire | Commit rows, reads, deadlines and breaks together. Advance retirement before releasing a value. |
 
-Use `RUST_TREE=/path/to/exact3 ./check.sh` with the coordinator's
-compiler, Lean checker, cache and Cargo environment. The build mode
-uses only K. Bench measures target ordering with identical
-inputs on optimized Rust and K and reports raw pairs, including the
-boundary cost. No shipping decision follows from a single workload.
-
 ## Implemented boundary
 
 The transaction works for games that represent a value by one immutable
@@ -71,30 +65,43 @@ ownership and reclamation.
 
 ## Running checks
 
-Run `./check.sh build` for Lean and release libraries without Rust.
-Use `RUST_TREE=/path/to/exact3 ./check.sh` for the whole group. Supply
-LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR. Use
-`./check.sh replay` for just the main three-arm replay. For a copied
-group set FRAMES_CORE to the original core directory containing the
-provider files. The check creates a fresh work directory below
-CARGO_TARGET_DIR. It copies Exact3 there to apply the adapter and
-checks the test sources against the reference before compiling them.
+Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
+K_PIN and the pinned Rust toolchain. Use a shell with Python 3, Node
+and Cargo on PATH and the locked dependencies cached. From this
+directory run the following commands with RUST_TREE pointing at the
+reference checkout for the second command.
 
-Use `./check.sh extra` for the additional key, clock, turn, break
-and edit-order tests. Use `./check.sh folds` for the shared-fold
-mutation replay. The normal check runs both sets, including their wasm32
-exports. Use `RUST_TREE=/path/to/exact3 ./check.sh bench` to print
-the raw optimized target-order samples.
+```sh
+(unset RUST_TREE && ./check.sh build)
+./check.sh
+```
 
-The full check also compares generated key bytes and refusals, checks
-the committed private index and scratch traces, and runs an independent
-typed game through the release Rust and K-backed interfaces. It requires
-successful runtime returns from each forwarded binding and verifies that
-a probe fails when that entry returns early. See [the receipt](evidence.json)
-for the observed counts.
+The first command verifies and builds the release library for native64
+and wasm32 using only committed sources. The full command also rebuilds
+the Rust vectors, compares generated inputs and runs core and Drift in
+a scratch overlay. It prints a fresh directory on the first line and
+the completed receipt path on success. CARGO_TARGET_DIR and
+LASER_CACHE_DIR are optional. Without them the check uses temporary
+storage. Compare the receipt to [the recorded run](evidence.json).
+The wrapper leaves the checkout unchanged, including that file.
 
-The port contains 664 production K lines. Separate scaffolding comprises
-366 lines of Rust harvesters, 641 lines of K replay and private providers,
-541 lines of Python, 18 lines of JavaScript and an 18-line shell entry.
-The adapter directory adds 417 lines of Rust, Python and shell. Generated
-bindings, vectors and upstream fixtures are excluded.
+Use `./check.sh replay` for the main three-arm tests, `./check.sh extra`
+for key, clock, turn, break and dependency edits, and `./check.sh folds`
+for the fold tests. The full command also runs the private storage
+fixtures and all three replay programs on release wasm32. The adapter
+records successful K returns for each binding and fails if a probe
+accepts an injected early return. A separate release game compares
+typed cache behavior with stock Rust, including callback failure and
+recursive initialization. All compared values here are integral or
+byte strings.
+
+Use `./check.sh bench` with RUST_TREE for raw paired timings and peak
+resident memory of the combined sorting process. The results describe
+only the target-order workload. See [the audit notes](research.md) for
+mutation commands and the limits of the implementation.
+
+The port contains 700 production K lines. Separate scaffolding comprises
+366 lines of Rust harvesters, 1,086 lines of K tests and private providers,
+584 lines of Python, 18 lines of JavaScript and a 35-line shell entry.
+The adapter directory adds 443 lines of Rust, Python and shell. Counts
+exclude generated bindings, vectors and upstream fixtures.

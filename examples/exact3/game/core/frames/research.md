@@ -136,7 +136,7 @@ folds, 28 outside-read frames, twelve canonical keys, twelve break
 snapshots and 200 repeated-turn frames. See [evidence.json](evidence.json)
 for both source hashes and individual mutation witnesses.
 
-The rerun of [the timing workload](bench.csv) on the current pin
+An earlier run of [the timing workload](bench-earlier.csv) on the current pin
 had medians of 470.09 ms for Rust and 214.33 ms for K per 2,000
 iterations. Maximum RSS of the paired process was 2,304 KiB again.
 The workloads share scratch where applicable. These are measurements
@@ -226,7 +226,7 @@ and release decision. The actual allocator belongs to the typed host.
 Neither the dense arrival counters nor the warm one-lookup allocation
 law is established by this test.
 
-### Verification boundary
+### Earlier verification boundary
 
 The combined library built 146 joined sources at 2f0700f0. Both targets
 approved 5,042 of 9,265 sites with 4,223 residual checks. The Frames
@@ -244,7 +244,7 @@ ordinal limits. These projections do not cover arbitrary Rust Key
 implementations. The large-writer capacity and typed payload tests
 are separate from the byte generator.
 
-### Final results
+### Earlier results
 
 All 120 tests ran on native optimized, forced sanitizers, Pilot and
 Node wasm32. The main program has 58 entries, the additional program
@@ -268,6 +268,101 @@ They ran in the same fresh work directory after the main command and
 checked the library and main replay digests before extending the
 receipt. The current check.sh runs both stages. The group ledger
 matches all 16 paths assigned by GROUPS.tsv with no other group
-claiming one. The optional aggregate ledger failed before Frames
-on Delivery's older compiler receipt. The lead has the details in
-[NOTES.md](NOTES.md).
+claiming one. An earlier aggregate run failed on Delivery's older receipt. The lead
+updated the ledger validation before the clean archive run.
+
+## Independent audit preparation
+
+### Reproduction
+
+The audit started with the coordinator's Update 3 toolchain. Frames
+has no entry in SILENT-FINDINGS. The exact compiler pin and observed
+Rust version are in [evidence.json](evidence.json). Generate a clean
+archive of the whole Laser repository so the group providers are
+present. From its Frames directory follow the [check instructions](README.md).
+The wrapper builds in scratch, discovers Rust libraries and their
+search directories in Cargo artifact messages and uses the toolchain
+on PATH. It keeps intermediate results separate from the final receipt.
+The host here was Linux x86-64. macOS arm64 remains untested.
+
+The combined core release join passed on both targets with 170 sources,
+5,960 Lean-approved sites and 4,866 residual checks. The Frames-only
+build with RUST_TREE unset passed with 449 approved and 348 residual
+checks on each target. The aggregate validator read 166 unique paths.
+It preserves the root assignment's extra line per file. The 16 group
+rows use the exact wc -l counts from the pinned Rust files.
+
+### Boundaries
+
+The driver validates mark alignment, row widths and tag ranges before
+using a mark. A malformed bank fails before a conflicting turn or a
+short destination. Non-clock outside reads win over simultaneous
+deadline wakes. The first refusal survives cancellation. Writer tests
+distinguish entity look types from instance ownership and check which
+declaration survives a conflict. The K tests include malformed
+edit completions, exhaustion on just one side of a suffix, competing
+publication failures, stale free-slot bytes, exhausted generations and
+claim counts. The typed fold adapter translates the K reentrant request
+back to the Rust panic and preserves the inner published result.
+
+An initial settings fixture failed with LSR0109 because its arguments
+were out of declaration order. The corrected constructor follows
+GcSettings. The initial mutation setup for driver and targets failed
+with FileNotFoundError when a subtree archive was addressed relative
+to the repository root. The rerun used the directory containing each
+implementation as the mutation root.
+
+### Mutation sample
+
+From the Frames directory with the ordinary compiler environment set,
+use the following commands. Each command runs against the copied K
+implementation. Provider files come from the parent group directory.
+Use a scratch path for any --out report. A surviving mutation makes
+kmutate exit nonzero.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+kmutate shared.lsrk --root . --run './check.sh folds'
+for file in keys targets driver scopes present publish; do
+    FRAMES_SUBJECT="$file" kmutate "$file.lsrk" --root . --run './check.sh mutation'
+done
+```
+
+The [saved samples](oracle/mutations/) contain the default seed and
+limit runs, with durations and source excerpts omitted. Shared used
+the fold replay. The other six used development wasm32 with Node.
+Keys used only its codec cases. Publication and the first driver and
+target snapshots included the extra cases. Scopes and present used
+the main replay. Later runs may refuse more edits because the tests
+grew after each sample. The initial key run had 26 refusals in 28
+trials. Removing the size check could let a sentinel-length key
+modify the destination. The revised writer checks the numeric cursor
+before writing. Its tests reach both sides of the limit without
+allocating a four-gigabyte buffer. Its 24 new trials replace the
+earlier 28 in the totals.
+
+| File | Sampled | Initially refused | Caught by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| driver | 40 | 36 | 4 | 0 |
+| keys | 24 | 23 | 0 | 1 |
+| present | 40 | 37 | 2 | 1 |
+| publish | 40 | 36 | 4 | 0 |
+| scopes | 40 | 37 | 2 | 1 |
+| shared | 40 | 37 | 0 | 3 |
+| targets | 40 | 37 | 3 | 0 |
+| Total | 264 | 243 | 15 | 6 |
+
+The main replay rejected all 15 changed programs after the new tests
+were added. The full check matches each saved survivor against a live
+mutation witness or an [equivalence argument](mutation-survivors.tsv).
+The samples give no exhaustive guarantee.
+
+### Paired target ordering
+
+The [eight fresh pairs](bench.csv) from the archive gave medians of
+129.20 ms in Rust and 49.73 ms in K for 2,000 overlapping orders.
+The host reported a 19,200 KiB peak resident set for the child process
+via wait4. That figure can include the launcher footprint. It cannot
+attribute memory to one implementation. The earlier baseline used an
+external timing tool. Shared-host load and the measurement method
+differ between runs. Neither timing exercise measures the full game.
