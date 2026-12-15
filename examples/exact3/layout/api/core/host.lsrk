@@ -32,7 +32,7 @@ fn la_host_block_measure(edit source: LaHostSource, axes: LaIndexPair) -> LaHost
 fn la_host_used_axis(axis: u32, extent, origin, size, margin: i32) -> i32:
 	facets no_gc
 	if axis==LA_HOST_AXIS_DEFINITE: return extent
-	let edge=la_unit_add(a: la_unit_add(a: origin, b: size), b: margin)
+	let edge=lu_add(a: lu_add(a: origin, b: size), b: margin)
 	if edge<0: return 0
 	if axis==LA_HOST_AXIS_MAXIMUM and edge>extent: return extent
 	return edge
