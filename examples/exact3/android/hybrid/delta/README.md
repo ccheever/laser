@@ -61,7 +61,8 @@ tests. Add `audit` for fresh mechanical edits, or `bench` for nine
 paired timings of 200,000 length-prefixed UTF-8 writes. Use the root
 `./check.sh jvm` for the opt-in Android canvas and host suites.
 
-The implementation spans 444 K lines in six files. The temporary
+The implementation spans 444 K lines in six files. Replay and
+boundary checks use 461 K lines. The temporary
 adapter has 361 Rust lines. Observers, boundaries and the seeded
 generator add 178 Rust lines. Setup and scratch-package substitutions
 use 170 Python lines and the launcher uses ten shell lines. The

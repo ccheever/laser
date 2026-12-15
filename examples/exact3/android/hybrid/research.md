@@ -529,3 +529,12 @@ The output occupies 43 bytes. Each side reuses 256 bytes with
 no allocation during a write. K writes the four-byte length and
 then copies the bytes in a loop. The raw sample in
 `delta/oracle/bench.tsv` records whole batches in nanoseconds.
+
+The motion flag for a second curve requires both support and the
+row bit. A mutation replacing the conjunction with disjunction
+survived until the replay tried each input alone. The motion
+binary search has one equivalent comparator edit recorded in
+`delta/mutation-survivors.tsv`. The tree cases include a missing
+root, a repeated child, a full work stack and exact output space.
+An absent clip with nonzero unused coordinates tests the reuse
+of a stale record, which the Rust projection normally clears.
