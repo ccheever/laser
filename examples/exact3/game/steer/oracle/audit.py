@@ -3,7 +3,7 @@ import collections
 import re
 
 BUILTINS = set("""
-as_u8 as_u32 as_u64 as_i32 as_i64 fixed_new at as_mut_slice as_slice tail take
+as_u8 as_u32 as_u64 as_i32 as_i64 fixed_new clz32 clz64 tail_mut at as_mut_slice as_slice tail take
 read_u32_le read_u64_le eq_at f32_from_bits f32_to_bits f32_to_f64 f32_sqrt
 f64_from_bits f64_to_bits f64_to_f32 f64_sqrt f64_to_i32_sat f64_to_i64_sat
 u32_to_f64 i32_to_f64 i64_to_f64
