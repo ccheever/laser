@@ -12,4 +12,7 @@ if ! command -v "wasm-ld-$major" >/dev/null; then
     export PATH="$CARGO_TARGET_DIR/ee/bin:$PATH"
 fi
 python3 oracle/run.py "$@"
-if [[ "${1:-}" != bench ]]; then exec python3 oracle/integration.py; fi
+if [[ "${1:-}" != bench ]]; then
+    python3 oracle/sample.py run
+    exec python3 oracle/integration.py
+fi

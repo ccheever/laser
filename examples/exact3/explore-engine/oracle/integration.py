@@ -1,6 +1,8 @@
 """Compare the complete unfiltered stock and adapter test logs."""
 from pathlib import Path
 import hashlib
+import csv
+import join
 import json
 import os
 import re
@@ -31,6 +33,17 @@ def summary(path,log,status):
 def record(work,rust,stock,adapter):
     report=json.loads((work/'differential.json').read_text())
     assert hashlib.sha256((work/'ee.lsrk').read_bytes()).hexdigest()==report['rung1']['source_sha256']
+    assert (work/'ee.lsrk').read_text()==join.source()
+    assert hashlib.sha256(join.cases().encode()).hexdigest()==report['oracle']['sha256']
+    samples=[]
+    for source in sorted(Path('.').glob('*.lsrk')):
+        with (work/(source.stem+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert len(rows)==3 and all(r['result']=='refused' for r in rows),source
+        for r in rows:
+            samples.append({k:r[k] for k in ('file','line','was','became','result')})
+    report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=3,
+                           refused=len(samples),samples=samples)
     for src in Path('oracle/adapter').glob('*.rs'):
         assert src.read_bytes()==(work/'workspace/explore-engine/src'/src.name).read_bytes()
     for src in (rust/'explore-engine').rglob('*.rs'):

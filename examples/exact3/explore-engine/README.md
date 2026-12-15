@@ -44,19 +44,19 @@ loans. Arbitrary TOML diagnostics and arbitrary larger files are unverified.
 Source lane-env.sh and set RUST_TREE to the pinned workspace. Other checkouts
 need LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN
 and K_PIN_FILE or K_PIN. Use Rust 1.100.1 with its offline Cargo cache,
-Clang, wasm-ld, Python 3 and Node. The coordinator's compiler-pin file takes
+Clang, wasm-ld, Python 3, kmutate and Node. The coordinator's compiler-pin file takes
 precedence over K_PIN. The K graph is the files in oracle/order joined once,
 with imports resolved inside the graph. No Rust source generates K library data.
 
 Run `./check.sh` to verify and build, regenerate both sets of Rust vectors,
 compare them to their snapshots, replay them on three builds, exercise
-seeded faults, run Wasm, then compare both complete Cargo runs. It writes
+seeded faults, run Wasm, sample mutations with kmutate, then compare both complete Cargo runs. It writes
 evidence.json and exits nonzero for the six census failures and the missing
 dependent. Cargo logs live in CARGO_TARGET_DIR/ee_verified. The check does
 not skip failing tests. Use `python3 oracle/sample.py run` for the separate
 kmutate sample with the same environment. Use `./check.sh bench` for ten
 alternating pairs of 400,000 policy parses and combined peak RSS.
 
-Oracle code totals 1,078 lines excluding committed vector data and the
-15-line check.sh. Adapter scaffolding adds 1,675 lines including the packer
+Oracle code totals 1,145 lines excluding committed vector data and the
+18-line check.sh. Adapter scaffolding adds 1,675 lines including the packer
 shared with the oracle. Neither counts as ported behavior.

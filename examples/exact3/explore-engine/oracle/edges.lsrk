@@ -29,3 +29,21 @@ pub fn test_ee_names() -> bool:
 	if n!=0: return false
 	let size: f32=1.5
 	return ee_measure(text: b"a\xc2\xa2", size:)==3.0 and ee_measure(text: b"\x80", size:)<0.0
+
+// The due time alone can replace an arm. Removing it also makes a
+// reissue fresh even if neither the time nor serial changes.
+pub fn test_ee_arm_reissue() -> bool:
+	var c: FixedArray[u64, 4]=fixed_new()
+	if not ee_timer(edit clock: c.as_mut_slice(), present: true, due: 5, serial: 7): return false
+	if not ee_timer(edit clock: c.as_mut_slice(), present: true, due: 6, serial: 7): return false
+	if ee_timer(edit clock: c.as_mut_slice(), present: false, due: 6, serial: 7): return false
+	if c[1]!=0: return false
+	return ee_timer(edit clock: c.as_mut_slice(), present: true, due: 6, serial: 7)
+
+pub fn test_ee_controller_order() -> bool:
+	if ee_prepare(app: 10, completed: 0, failed: false)!=255: return false
+	if ee_prepare(app: 0, completed: 5, failed: true)!=255: return false
+	for i in 0..<4:
+		if ee_prepare(app: 9, completed: i, failed: false)!=i+1: return false
+		if ee_prepare(app: 0, completed: i+1, failed: true)!=129+i: return false
+	return ee_prepare(app: 9, completed: 4, failed: false)==0
