@@ -772,3 +772,18 @@ the group closure. Their definitions must match before the build drops
 a duplicate. The Rust overlay takes Wire and the upstream canonical
 resolver, including its fix-string projection. This covers URL resolution
 before boot and navigation. It does not install a K router in the session.
+
+## Observing lifecycle count reads
+
+[observed] Stock CoreLifecycle exposes lifecycle_posted_len as a method
+of the wrapped engine. The earlier adapter sampled before a suspended
+run and after a publisher run without a queued viewport. It also read
+the count while checking direct operations without scoped input. These
+extra calls do not change a CoreEngine queue but a custom implementation
+can count them. A probe in engine/oracle/capture.rs now packs each call
+order in octal, using 1 for a count, 2 for a run, 3 for applying a posted
+viewport and 4 for direct resize. The 96 cases vary pending count, a
+queued viewport, stalling, suspension, scope and the requested operation.
+The first 307 existing answers are preserved when filtering out these
+additional rows. ce_lifecycle_drain and ce_lifecycle_recount now control
+the count requests. A late scoped reply feeds the next progress check.

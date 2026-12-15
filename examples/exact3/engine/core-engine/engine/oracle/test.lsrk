@@ -413,3 +413,79 @@ fn test_ce_boot_trace() -> bool:
 	if not ce_launch_trace(start:4,replies:1280,routes:true,rooted:true,expect:b"\x08\x0a\x0d\x0e\x0f\x10\x11"): return false
 	if not ce_launch_trace(start:2,replies:1152,routes:true,rooted:false,expect:b"\x07\x0a\x0d\x0e\x0f\x10\x11"): return false
 	return ce_launch_next(start:3,prior:0,routes:true,rooted:false,success:true)==0
+
+@export_abi
+fn test_ce_life_read_order() -> bool:
+	facets fuel
+	var q: FixedArray[u32,68]=fixed_new()
+	if ce_lifecycle_recount(q.as_slice()): return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:0,pending:8)!=0: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8)!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:0)!=0: return false
+	let run=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:3)
+	if (run&7)!=1: return false
+	let ask=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:run,pending:2)
+	if (ask&7)!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:3)!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:4)!=3: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:0)!=0: return false
+	let next=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:ask,pending:1)
+	if next!=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:2,pending:1): return false
+	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,width:1134559232,height:1131413504,font:1098907648)!=3: return false
+	if not ce_lifecycle_recount(q.as_slice()): return false
+	let vp=ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:0,pending:8)
+	if vp!=9 or ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:0)!=3: return false
+	var view: FixedArray[u32,3]=fixed_new()
+	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:8,edit viewport:view.as_mut_slice())!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:vp,pending:8)!=2: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:false,token:vp,pending:8)!=0: return false
+	if ce_lifecycle_drain(q:q.as_slice(),scoped:true,token:3,pending:1)!=7: return false
+	return ce_lifecycle_drain(q:q.as_slice().take(2),scoped:true,token:0,pending:1)==7
+
+// Mirror a counted CoreLifecycle loan. Each octal digit is a read (1),
+// publisher run (2), posted viewport (3) or direct resize (4).
+fn ce_check_reads(flags, count, expected: u32, order: u64) -> bool:
+	facets fuel
+	var q: FixedArray[u32,68]=fixed_new()
+	if not ce_lifecycle_presented(edit q:q.as_mut_slice(),accepted:true): return false
+	if (flags&1)!=0:
+		if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:count,width:1134559232,height:1131413504,font:1098907648)!=3: return false
+	if (flags&4)!=0:
+		if ce_lifecycle_post_session_activity(edit q:q.as_mut_slice(),activity:1)!=256: return false
+	if ce_lifecycle_suspended(q.as_slice()): return expected==2 and order==0
+	let direct=(flags&8)!=0
+	var token: u64=0
+	var trace: u64=0
+	var measured: u32=0
+	var remaining=count
+	var verdict: u32=0
+	var viewport: FixedArray[u32,3]=fixed_new()
+	for i in 0..<16:
+		if direct:
+			token=ce_lifecycle_drain(q:q.as_slice(),scoped:(flags&16)!=0,token:,pending:measured)
+			let op=token&7
+			if op==0: return expected==0 and order==trace*8+4
+			if op==3: return expected==verdict and order==trace
+			if op==2:
+				measured=remaining
+				trace=trace*8+1
+				continue
+			if op!=1: return false
+		trace=trace*8+1
+		let before=remaining
+		let next=ce_lifecycle_next(edit q:q.as_mut_slice(),pending:before,edit viewport:viewport.as_mut_slice())
+		if next==2:
+			trace=trace*8+3
+			verdict=0
+		else if next==1:
+			trace=trace*8+2
+			verdict=6
+			if remaining!=0 and (flags&2)==0:
+				remaining-=1
+				verdict=0
+			if ce_lifecycle_recount(q.as_slice()):
+				trace=trace*8+1
+				if not ce_lifecycle_after(edit q:q.as_mut_slice(),before:,after:remaining): return false
+		else: return false
+		if not direct: return expected==verdict and order==trace
+	return false

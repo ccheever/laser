@@ -127,3 +127,14 @@ prior zero. Carry the returned action to the next call.
 
 All loans belong to one open. A failed operation never retries a side
 effect. A saved-image fallback starts another open with fresh loans.
+
+## Pending event reads
+
+Check suspension before asking the wrapped engine for any event count.
+After a publisher call, ce_lifecycle_recount indicates whether a queued
+viewport makes a second count necessary. For a direct sync or resize,
+start ce_lifecycle_drain with a zero token and count. Return its complete
+token on the next call. The low three bits request a run on 1, an event
+count on 2 and a stalled return on 3. Execute the direct operation only
+on 0. A viewport prefix uses its own progress measure. A scoped input
+drain reuses the last count and requires a strict decrease.

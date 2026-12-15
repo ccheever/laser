@@ -30,6 +30,7 @@ def suite(text):
     data = bytearray()
     queue = bytearray()
     samples = []
+    reads = bytearray()
     for kind, *args in cases:
         if kind == 'product':
             width, height, font, error = args
@@ -40,6 +41,8 @@ def suite(text):
             assert error in (None, 'routes.tab: regenerate the product links with its tabs')
             tests += (f'\tif ce_product_tabs(routes:true,selected:{select},properties:{mask},bit:{bit},scanned:true,'
                       f'tabs:ce_test_tabs(flags:{literal(bytes(flags))}))!={2 if error else 0}: return false\n')
+        elif kind == 'reads':
+            reads.extend(struct.pack('<IIIQ', *args))
         elif kind == 'admit':
             width, height, font, expected = args
             samples.append((width, height, font, expected))
@@ -81,6 +84,17 @@ def suite(text):
         tests += (f'\tif ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,'
                   f'width:{width},height:{height},font:{font})!={expected}: return false\n')
     tests += '\treturn q[2]==16\n'
+    assert len(reads) == 96 * 20
+    tests += f"""
+@export_abi
+fn test_ce_life_read_effects() -> bool:
+	facets fuel
+	let data={literal(reads)}
+	for i in 0..<96:
+		let at=i*20
+		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u32_le(at+4),expected:data.read_u32_le(at+8),order:data.read_u64_le(at+12)): return false
+	return true
+"""
     return tests
 
 
@@ -121,6 +135,11 @@ def mutations():
         ('development', 'question==4 and std and development', 'question==4 and std'),
         ('no decode on empty', 'if image: return 3', 'if true: return 3'),
         ('fresh image', 'if previous==5: return 7', 'if previous!=5: return 7'),
+        ('skip recount', 'return ce_life_valid(q) and q[2]!=0', 'return ce_life_valid(q) and q[2]==0'),
+        ('unscoped read', 'if scoped: return 2', 'if not scoped: return 2'),
+        ('scoped read', 'return (prior<<3)|2', 'return (prior<<3)|1'),
+        ('retain prior', 'if prior!=0 and not ce_lifecycle_advanced', 'if prior==0 and not ce_lifecycle_advanced'),
+        ('stalled prefix', 'prior:,pending:0): return 3', 'prior:,pending:0): return 0'),
         ('navigate handler', 'if start==5: return 1', 'if start==5: return 3'),
         ('journal before verdict', 'if prior==2 or prior==3: return 4', 'if prior==2 or prior==3: return 6'),
         ('rooted boot', 'if routes and rooted: return 8', 'if rooted: return 8'),
@@ -190,7 +209,7 @@ def main():
     c.build('lifecycle', source)
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
+    entry.update(read_traces=counts.count("reads"), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']

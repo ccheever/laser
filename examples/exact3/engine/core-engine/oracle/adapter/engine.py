@@ -78,11 +78,6 @@ def lifecycle(path):
 ''')
     src = splice(src, '    fn reconcile_posted_events(', 'impl<E: CoreLifecycle, P: LifecyclePublisher<E>> Engine for',
                  Path('oracle/adapter/lifecycle.rs').read_text() + '\n')
-    src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn sync(&mut self,', '''
-    fn run(&mut self) -> Verdict {
-        self.run_next()
-    }
-''')
     path.write_text(src)
 
 
