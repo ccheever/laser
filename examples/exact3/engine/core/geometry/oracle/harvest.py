@@ -22,10 +22,11 @@ def generated(lib,run):
         "-Clink-arg=geometry.o","generated.rs")
     counts=json.loads(run("./generated"))
     assert counts["inputs_per_table"]>=1000000
+    assert counts["streams"]>=1000000
     return counts
 focus_keys.update({"env":["environment","segment_edges","regions"],"driver":["owner","environment","owner_edges"]})
 dependents=["exact-core-layout"]
-focus_keys["points"]=["collapsed","receipt","lines","line_overflow","text_workspace"]
+focus_keys["points"]=["collapsed","receipt","lines","line_overflow","text_workspace","max_grid"]
 focus_keys["eligibility"]=["tree","gaps","paint","paths"]
 required+=["core_solver_gaps","core_grid_limit","core_grid_finish"]
 native_cases+=["compiled","zero_space","descriptor","schema_limit"]
@@ -45,11 +46,11 @@ def example():
         assert match and int(match[1])>0,name
         calls[name]=int(match[1])
     return dict(command="cargo run --offline --locked -p exact-core --example text_plan_size",exit=0,calls=calls)
-focus_keys["admission"]=["admission","count_limit"]
+focus_keys["admission"]=["admission","count_limit","count_buffers"]
 required_calls.append(("exact-core-plan","core_admission_add"))
-focus_keys["bindings"]=["bindings","binding_flags"]
+focus_keys["bindings"]=["bindings","binding_flags","binding_buffers"]
 required_calls.append(("exact-core-plan","core_binding_inspect"))
-focus_keys["intern"]=["intern"]
+focus_keys["intern"]=["intern","bucket_edges"]
 required_calls.append(("exact-core-plan","core_vm_intern"))
 required_calls.extend(("exact-core-plan",name) for name in (
     "core_solver_gaps","core_tree_gaps","core_caption_gaps","core_paint_gaps","core_vm_continue",

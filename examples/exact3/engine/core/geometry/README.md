@@ -68,6 +68,6 @@ tests still need the session owner.
 
 The portable suite projects the same tests and implementations excluding
 the codec cases that need Arena. A separate generated comparison checks
-the Rust and K loaders and execution traces under both opcode tables.
+the Rust and K loaders and execution traces under both opcode tables. A second stream checks the length of collapsed text after each UTF-8 fragment.
 The profile gate counts actual calls in each suite. Some group functions
 are exercised only by their differential vectors.

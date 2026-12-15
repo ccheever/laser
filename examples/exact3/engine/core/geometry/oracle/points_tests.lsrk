@@ -72,3 +72,19 @@ pub fn test_core_geometry_text_workspace() -> bool:
 	if state[0]!=0 or state[1]!=0 or state[2]!=0: return false
 	if core_grid_start(font: 64, width: 128, spacing: 0, whitespace: 0, edit grid: state.as_mut_slice()): return false
 	return core_grid_line(length: 1, count: 1, edit grid: grid.as_mut_slice())==CORE_OUT_OF_BOUNDS
+
+@export_abi
+pub fn test_core_geometry_max_grid() -> bool:
+	facets no_gc, fuel
+	var grid: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[i32, 3]=fixed_new()
+	grid[0]=1
+	grid[1]=18446744073709551615
+	grid[2]=2147483647
+	grid[3]=2147483647
+	if core_grid_finish(font: 1, width: 1, clamp: 0, grid: grid.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=2147483647 or dst[1]!=2147483647: return false
+	grid[0]=2147483647
+	grid[3]=1
+	if core_grid_finish(font: 1, width: 1, clamp: 0, grid: grid.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==2147483647

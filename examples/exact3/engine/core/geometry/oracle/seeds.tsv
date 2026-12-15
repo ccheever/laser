@@ -160,3 +160,22 @@ descriptor	if parent!=4294967295 and not core_kind_child	if false and not core_k
 descriptor	w.bits>2147483647	w.bits>=2147483647
 descriptor	h.bits>2147483647	h.bits>=2147483647
 schema_limit	max_len: limit)): return false	max_len: limit)): return true
+count_buffers	if at>pool.len or size>pool.len-at: return 2	if at>=pool.len or size>pool.len-at: return 2
+count_buffers	if pair.len<2	if pair.len<=0
+count_buffers	if count>18446744073709551615-pair[1]	if count>=18446744073709551615-pair[1]
+count_buffers	if book.len<2	if book.len<=2
+count_buffers	if at>pool.len or size>pool.len-at: return CORE_OUT_OF_BOUNDS	if at>=pool.len or size>pool.len-at: return CORE_OUT_OF_BOUNDS
+binding_buffers	if button or button_box: flags+=4	if true: flags+=4
+binding_buffers	let metadata=(kind&64)!=0	let metadata=(kind&64)==0
+binding_buffers	if (bits&1)!=0: flags=flags|8	if (bits&1)==0: flags=flags|8
+binding_buffers	if added==3: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+binding_buffers	if prop>=32 and prop<=35	if prop>=32 or prop<=35
+binding_buffers	if core_viewport_edge(prop): flags=flags|32	if true: flags=flags|32
+bucket_edges	if id>used: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+bucket_edges	if cmp==2: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+bucket_edges	if at>pool.len or n>pool.len-at: return false	if at>=pool.len or n>pool.len-at: return false
+bucket_edges	if pos==CORE_NO_PARENT or table[pos]!=0	if pos==CORE_NO_PARENT and table[pos]!=0
+bucket_edges	if used>=table.len/2	if used>table.len/2
+max_grid	grid[3]>2147483647	grid[3]>=2147483647
+max_grid	grid[0]>2147483647	grid[0]>=2147483647
+max_grid	lines>2147483647	lines>=2147483647
