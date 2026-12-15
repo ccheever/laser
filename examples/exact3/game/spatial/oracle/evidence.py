@@ -182,10 +182,14 @@ e['rungs']['3']={'commands':['PORT_SKIP_K=1 capture::graph (expected failure)','
 # Only credit tests that pass normally and fail at an actual binding.
 def cases(log, control=False):
     results={}
-    blocks=re.split(r'^ +Running ',read(log),flags=re.M)[1:]
+    blocks=re.split(r'^ +(?=Running |Doc-tests exact_game_)',read(log),flags=re.M)[1:]
     for block in blocks:
-        target=re.search(r'/build/exact-game-([a-z0-9-]+)/',block)[1].replace('-','_')
-        binary=block.split(' (',1)[0].strip()
+        if block.startswith('Doc-tests '):
+            target=block.splitlines()[0].split('exact_game_')[-1].strip()
+            binary='doctests'
+        else:
+            target=re.search(r'/build/exact-game-([a-z0-9-]+)/',block)[1].replace('-','_')
+            binary=block.split(' (',1)[0].strip()
         marked=set()
         for name,body in re.findall(r'^---- (.+?) stdout ----\n(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
             if 'K entry disabled by port test' in body and re.search(r'^skipped game_',body,re.M):
