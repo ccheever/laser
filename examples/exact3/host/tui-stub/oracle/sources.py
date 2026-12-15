@@ -27,14 +27,16 @@ def read(*files):
 
 
 def production():
-    parts = [read(*VENDORS), read("types.lsrk")]
+    parts = [read(*VENDORS)]
+    imports = []
     for name in MODULES:
         code = read(f"reload/{name}.lsrk")
-        if name == "hot":
+        while code.startswith("from "):
             declaration, code = code.split("\n", 1)
-            assert declaration == 'from "types.lsrk" import TuiEvent'
+            if declaration not in imports:
+                imports.append(declaration)
         parts.append(code)
-    return "\n".join(parts)
+    return "\n".join(imports + parts)
 
 
 def suite():

@@ -16,6 +16,18 @@
       "exit": 0
     },
     {
+      "command": "laser test $TMPDIR/records/records.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/records/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records/records.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/records/records.wasm",
+      "exit": 0
+    },
+    {
       "command": "laser check $TMPDIR/hot.lsrk",
       "exit": 0
     },
@@ -24,8 +36,13 @@
       "exit": 0
     },
     {
-      "command": "cargo run --locked --offline -p exact-tui-stub --quiet --example harvest",
+      "command": "laser build $TMPDIR/joined.lsrk --release --lean --static-lib $TMPDIR/libjoined.a --json",
       "exit": 0
+    },
+    {
+      "command": "cargo run --locked --offline -p exact-tui-stub --quiet --example harvest",
+      "exit": 0,
+      "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
     },
     {
       "command": "rustc --edition=2024 $TMPDIR/trace.rs -o $TMPDIR/trace",
@@ -329,7 +346,8 @@
     },
     {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
-      "exit": 0
+      "exit": 0,
+      "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/generated",
@@ -337,19 +355,23 @@
     },
     {
       "command": "cargo metadata --offline --locked --no-deps --format-version 1",
-      "exit": 0
+      "exit": 0,
+      "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
     },
     {
       "command": "cargo test --locked --offline -p exact-tui-stub --tests -- --test-threads=1",
-      "exit": 0
+      "exit": 0,
+      "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
     },
     {
       "command": "cargo test --locked --offline -p exact-tui-stub --tests -- --test-threads=1",
-      "exit": 0
+      "exit": 0,
+      "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
     },
     {
       "command": "cargo run --locked --offline -p exact-tui-stub --quiet --example harvest",
-      "exit": 0
+      "exit": 0,
+      "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -364,7 +386,56 @@
     },
     "debug_toggles": 1825
   },
+  "shared_records": {
+    "names": [
+      "TuiRequest",
+      "TuiCompletion",
+      "TuiSpan",
+      "TuiDiagnostic",
+      "TuiStatus",
+      "TuiResult",
+      "TuiMetric",
+      "TuiGeneration",
+      "TuiEvent",
+      "TuiControl",
+      "TuiAot",
+      "TuiWorkerConfig",
+      "TuiCommand",
+      "TuiReply",
+      "TuiSignature",
+      "TuiKernelStage",
+      "TuiSurface",
+      "TuiServe",
+      "TuiSupervisor",
+      "TuiBoot"
+    ],
+    "per_arm": 20,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 20
+  },
   "rung1": {
+    "approved": 475,
+    "residual": 200
+  },
+  "groups": {
+    "order": [
+      "reload",
+      "surface"
+    ],
+    "checked": [],
+    "absent": [
+      "serve",
+      "kernel",
+      "build",
+      "worker",
+      "driver"
+    ],
+    "additional_sources": [],
+    "inventory": 19,
     "approved": 475,
     "residual": 200
   },

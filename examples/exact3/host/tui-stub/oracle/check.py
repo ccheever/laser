@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import audit
+import groups
 from faults import FAULTS
 from sources import MODULES, focused, production, read, suite
 
@@ -27,6 +28,8 @@ def run(*args, cwd=None, fault=None):
     print(label, flush=True)
     p = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
     record = dict(command=label, exit=p.returncode)
+    if cwd:
+        record["cwd"] = str(cwd).replace(str(target), "$CARGO_TARGET_DIR")
     data["commands"].append(record)
     output = p.stdout + p.stderr
     if fault:
@@ -72,8 +75,7 @@ def vendors():
 
 
 def build_archive():
-    for path in ["types.lsrk", "reload/hot.lsrk"]:
-        shutil.copyfile(path, tmp / Path(path).name)
+    shutil.copyfile("reload/hot.lsrk", tmp / "hot.lsrk")
     run(laser, "check", tmp / "hot.lsrk")
     src = tmp / "tui.lsrk"
     src.write_text(production())
@@ -141,6 +143,7 @@ def integration(stock_answers):
                 names=stock, calls=calls, adapter_vectors=answers.count("if not tui_"), bypass=bypass)
 
 
+shutil.copyfile("types.lsrk", tmp / "types.lsrk")
 if mode == "replay":
     print(test(vectors.read_text()))
     sys.exit()
@@ -148,12 +151,13 @@ if mode == "replay":
 data["rustc"] = run("rustc", "--version").strip()
 assert data["rustc"].startswith("rustc 1.100.1 ")
 data["vendor"] = vendors()
+data["shared_records"] = groups.imports(run, tmp, laser)
 data["rung1"] = build_archive()
 if mode == "k":
     print(data["rung1"])
     sys.exit()
 
-from sandbox import work, crate, prepare
+from sandbox import work, crate, prepare, root
 
 prepare()
 if mode == "bench":
@@ -161,6 +165,7 @@ if mode == "bench":
     measure(cargo, crate, tmp)
     sys.exit()
 
+data["groups"] = groups.joined(run, tmp, laser, production(), root)
 stock_answers = cargo("run", "--quiet", "--example", "harvest")
 shutil.copyfile(crate / "src/wake.rs", tmp / "wake.rs")
 shutil.copyfile("oracle/wake.rs", tmp / "trace.rs")
