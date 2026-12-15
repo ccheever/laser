@@ -37,6 +37,29 @@ fn main() {
             assert!(m.len() < 1 << 24);
             m.resize(m.len() * 2, 0);
         }
+        let mut direct = vec![0; m.len()];
+        assert_eq!(
+            cl_termination_check_with_render_bindings(&mut direct, &p, &text, &code, mode == 1)
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            direct[..m[20] as usize],
+            m[..m[20] as usize],
+            "render mode {name}"
+        );
+        if mode == 1 {
+            direct.fill(0);
+            assert_eq!(
+                cl_termination_check_new(&mut direct, &p, &text, &code).unwrap(),
+                0
+            );
+            assert_eq!(
+                direct[..m[20] as usize],
+                m[..m[20] as usize],
+                "Check::new {name}"
+            );
+        }
         let mut d = vec![m[38], m[50], m[33]];
         for i in 0..14 {
             d.extend([m[64 + i], m[80 + i]]);
@@ -80,7 +103,43 @@ fn main() {
                 cl_termination_check_warnings(&mut a, &mut b, &p, &text, &spans, rows, 0).unwrap(),
                 0
             );
-            got.extend((a[55] as u32).to_le_bytes());
+            if got.is_empty() && mode == 1 {
+                let mut scratch = vec![0; a.len()];
+                let mut out = vec![0; b.len()];
+                let status = if spans.is_empty() {
+                    cl_termination_plan_warnings(&mut scratch, &mut out, &p, &text, &code)
+                } else {
+                    cl_termination_plan_warnings_mapped(
+                        &mut scratch,
+                        &mut out,
+                        &p,
+                        &text,
+                        &code,
+                        &spans,
+                    )
+                };
+                assert_eq!(status.unwrap(), 0);
+                assert_eq!(scratch[55], a[55]);
+                assert_eq!(out, b, "plan warnings {name}");
+                scratch.fill(0);
+                out.fill(0);
+                assert_eq!(
+                    cl_termination_append_warnings(
+                        &mut scratch,
+                        &mut out,
+                        &p,
+                        &text,
+                        &code,
+                        &spans,
+                        true
+                    )
+                    .unwrap(),
+                    0
+                );
+                assert_eq!(scratch[55], a[55]);
+                assert_eq!(out, b, "append warnings {name}");
+            }
+            got.extend(u32::try_from(a[55]).unwrap().to_le_bytes());
             let mut s = a[53] as usize;
             while s != 0 {
                 let span = a[s + 3] as usize;
@@ -93,7 +152,7 @@ fn main() {
                     got.extend(if span == 0 { 0 } else { spans[span + i] }.to_le_bytes())
                 }
                 let msg = a[s + 4];
-                got.extend((id.len() as u32).to_le_bytes());
+                got.extend(u32::try_from(id.len()).unwrap().to_le_bytes());
                 got.extend((msg as u32).to_le_bytes());
                 got.extend(id.as_bytes());
                 let start = (msg >> 32) as usize;

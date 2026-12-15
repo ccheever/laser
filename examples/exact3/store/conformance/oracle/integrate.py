@@ -1,5 +1,6 @@
 import re, hashlib
 
+if not sys.argv[1:]: exec((here/'oracle/audit.py').read_text())
 work = s/'integration'
 copy_workspace(work)
 src = work/'store'/crate/'src'
@@ -52,7 +53,8 @@ def suite(name, *args):
     return dict(passed=sum(int(p) for p,_ in results),ignored=sum(int(i) for _,i in results))
 
 shutil.copy(adapter/'generate.rs',src/'generate.rs')
-exec((adapter/'lib.py').read_text())
+shutil.copy(adapter/'reference.rs',src/'reference.rs')
+(src/'lib.rs').write_text('\n'.join((adapter/f).read_text() for f in ['lib.rs','drive.rs','replies.rs']))
 assert fixture(src.parent)==answers
 evidence['defect_and_model_traces']=len(answers)
 evidence['rung3']={

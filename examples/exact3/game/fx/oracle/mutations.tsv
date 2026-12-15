@@ -44,7 +44,7 @@ gravity*(t*t*half)	gravity*(t*t*one)	test_fx_content
 if not gm_finite(fx_reach	if gm_finite(fx_reach	test_fx_content
 if old>horizon: horizon=old	if old>horizon: horizon=0	test_fx_history
 horizon=a.tick	horizon=0	test_fx_history
->as_u64(h[1]): h[31]=0	>as_u64(h[0]): h[31]=0	test_fx_history
+>fx_lifetime(h): h[31]=0	>as_u64(h[0]): h[31]=0	test_fx_history
 if before.tick!=tick or (before.flags&2)==0: return true	if before.tick==tick: return true	test_fx_history
 if sampled: flags=5	if sampled: flags=4	test_fx_history
 if broke: fill.flags=flags|2	if broke: fill.flags=flags	test_fx_history

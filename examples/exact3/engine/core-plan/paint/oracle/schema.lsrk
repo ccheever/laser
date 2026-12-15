@@ -1,0 +1,13 @@
+from "types.lsrk" import CpPaintField
+from "types.lsrk" import CpAnimList
+from "types.lsrk" import CpShadowList
+from "types.lsrk" import CpPaintUnit
+from "paint_field.lsrk" import cp_field
+
+pub fn test_cp_paint_schema() -> bool:
+	let n=cp_field(b"border_color_bottom")
+	let field=CpPaintField(tag: as_u8(n), index: n>>8)
+	let animation=CpAnimList(entries: 1, exit: 1, read: 1)
+	let shadow=CpShadowList(layers: 2, read: 0)
+	let unit=CpPaintUnit(prepare: 2, bind: 2)
+	return field.tag==31 and field.index==2 and animation.exit==1 and shadow.layers==2 and unit.prepare==2

@@ -1,0 +1,81 @@
+file	line	was	became	result
+fast/admission.lsrk	29	id==2	true	refused
+fast/admission.lsrk	36	id==9	false	refused
+fast/admission.lsrk	37	==	!=	refused
+fast/admission.lsrk	38	==	!=	refused
+fast/admission.lsrk	38	id==11	true	refused
+fast/admission.lsrk	40	==	!=	refused
+fast/admission.lsrk	42	id==15	true	refused
+fast/admission.lsrk	43	==	!=	refused
+fast/admission.lsrk	44	id==17	false	refused
+fast/admission.lsrk	45	==	!=	refused
+fast/admission.lsrk	46	==	!=	refused
+fast/admission.lsrk	47	==	!=	refused
+fast/admission.lsrk	51	==	!=	refused
+fast/admission.lsrk	52	id==25	true	refused
+fast/admission.lsrk	60	not	(removed)	refused
+fast/admission.lsrk	69	not inline	false	refused
+fast/admission.lsrk	69	not inline	true	refused
+fast/admission.lsrk	76	!=	==	refused
+fast/admission.lsrk	77	d[93]==LA_ALIGN_CONTENT_BASELINE	false	refused
+fast/admission.lsrk	96	and	or	refused
+fast/admission.lsrk	107	not	(removed)	refused
+fast/admission.lsrk	108	indefinite and d[at]==5 and d[at+1]==LA_SIZE_KEYWORD_STRETCH	true	refused
+fast/admission.lsrk	108	==	!=	refused
+fast/admission.lsrk	108	==	!=	refused
+fast/admission.lsrk	109	d[92]!=0	false	refused
+fast/admission.lsrk	110	alignment==LA_ALIGN_ITEMS_BASELINE	true	refused
+fast/admission.lsrk	113	d[6]!=0	true	refused
+fast/admission.lsrk	113	!=	==	refused
+fast/admission.lsrk	116	!=	==	refused
+fast/admission.lsrk	117	!=	==	refused
+fast/admission.lsrk	118	maximum	false	refused
+fast/admission.lsrk	119	minimum	true	refused
+fast/admission.lsrk	120	==	!=	refused
+fast/admission.lsrk	129	>	>=	refused
+fast/admission.lsrk	141	not maximum.ok	true	refused
+fast/admission.lsrk	141	not maximum.ok	false	refused
+fast/admission.lsrk	141	not	(removed)	refused
+fast/admission.lsrk	147	property!=0	false	refused
+fast/admission.lsrk	149	==	!=	refused
+fast/admission.lsrk	157	==	!=	refused
+fast/stack.lsrk	6	and	or	refused
+fast/stack.lsrk	6	>=	>	refused
+fast/stack.lsrk	6	>=	>	refused
+fast/stack.lsrk	9	bases[3]==0 and fx_factor(f32_from_bits(shrink))>0.0	true	refused
+fast/stack.lsrk	9	and	or	refused
+fast/stack.lsrk	9	>	>=	refused
+fast/stack.lsrk	9	bases[3]==0 and fx_factor(f32_from_bits(shrink))>0.0	false	refused
+fast/stack.lsrk	9	==	!=	refused
+fast/stack.lsrk	15	>=	>	refused
+fast/stack.lsrk	16	!=	==	refused
+fast/stack.lsrk	16	<	<=	refused
+fast/stack.lsrk	16	capacity<hypothetical and bases[3]!=0	false	refused
+fast/stack.lsrk	16	and	or	refused
+fast/stack.lsrk	23	>	>=	SURVIVED
+fast/stack.lsrk	23	capacity>total	true	refused
+fast/stack.lsrk	23	capacity>total	false	refused
+fast/stack.lsrk	28	>	>=	refused
+fast/stack.lsrk	47	>=	>	refused
+fast/stack.lsrk	49	<	<=	refused
+fast/stack.lsrk	54	>=	>	refused
+fast/stack.lsrk	54	and	or	refused
+fast/stack.lsrk	55	not	(removed)	refused
+fast/stack.lsrk	55	not fx_in_flow(d[106])	true	refused
+fast/stack.lsrk	57	status!=0	false	refused
+fast/stack.lsrk	57	status!=0	true	refused
+fast/stack.lsrk	58	state[10]==0	false	refused
+fast/stack.lsrk	58	state[10]==0	true	refused
+fast/stack.lsrk	61	!=	==	refused
+fast/stack.lsrk	61	result!=0	true	refused
+fast/stack.lsrk	61	result!=0	false	refused
+fast/stack.lsrk	62	(m[54]&1)!=0	false	refused
+fast/stack.lsrk	67	state[12]!=0	true	refused
+fast/stack.lsrk	77	>=	>	refused
+fast/stack.lsrk	77	>=	>	refused
+fast/stack.lsrk	80	!=	==	refused
+fast/stack.lsrk	80	state[5]!=0 or state[10]!=0	false	refused
+fast/stack.lsrk	80	or	and	refused
+fast/stack.lsrk	86	a==0 and offered	false	refused
+fast/stack.lsrk	86	==	!=	refused
+fast/stack.lsrk	86	a==0 and offered	true	refused

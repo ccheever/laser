@@ -16,4 +16,14 @@ mkdir -p "$TMPDIR"
 export CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export RUST_TEST_THREADS=4 PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")"
-exec python3 oracle/run.py "$@"
+if [[ $# == 0 ]]; then
+    python3 oracle/run.py
+    python3 oracle/generated.py
+    exec python3 oracle/skip.py
+elif [[ $# == 1 && $1 == generated ]]; then
+    exec python3 oracle/generated.py
+elif [[ $# == 1 && $1 == profile ]]; then
+    exec python3 oracle/generated.py profile
+else
+    exec python3 oracle/run.py "$@"
+fi

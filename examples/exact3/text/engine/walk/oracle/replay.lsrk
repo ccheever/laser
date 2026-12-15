@@ -1,0 +1,53 @@
+fn te_signed(x: u32) -> i64:
+	if x>0x7fffffff: return as_i64(x)-4294967296
+	return as_i64(x)
+
+fn te_check_width(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	let a=row.read_u32_le(4)
+	let b=row.read_u32_le(8)
+	if op==2:
+		let used=f64_from_bits(row.read_u64_le(12))
+		let width=f64_from_bits(row.read_u64_le(20))
+		if base_round(f64_to_bits(used*64.0))!=row.read_u64_le(28): return false
+		return te_prefix_safe(used:, width:, nonempty: (a&1)!=0, single: (a&2)==0, earlier: (a&4)!=0)==(b==1)
+	if op==1:
+		var q: FixedArray[i64,8]=fixed_new()
+		q[1]=te_signed(a)
+		q[2]=te_signed(b)
+		var state=te_tight(edit q: q.as_mut_slice(), empty: row.read_u32_le(12)==1, lines: 0, used: 0)
+		var pos: u32=20
+		while pos<row.len:
+			if state!=0 or q[7]!=te_signed(row.read_u32_le(pos)): return false
+			let n=te_signed(row.read_u32_le(pos+4))
+			let used=as_i32(te_signed(row.read_u32_le(pos+8)))
+			state=te_tight(edit q: q.as_mut_slice(), empty: false, lines: n, used:)
+			pos+=12
+		if state==2: return row.read_u32_le(16)==0x80000000
+		return state==1 and q[7]==te_signed(row.read_u32_le(16))
+	var scan: FixedArray[u64,12]=fixed_new()
+	var i: u32=32
+	while i<row.len:
+		let result=te_scan_choice(edit q: scan.as_mut_slice(), tag: row.read_u32_le(i), index: row.read_u32_le(i+4), end: row.read_u32_le(i+8), used: f64_from_bits(row.read_u64_le(i+12)))
+		i+=20
+		if result<0 or (result==1)!=(i==row.len): return false
+	return scan[1]==as_u64(a) and scan[2]==as_u64(b) and scan[3]==row.read_u64_le(12) and scan[4]==as_u64(row.read_u32_le(20)) and scan[0]==as_u64(row.read_u32_le(24)) and scan[11]==as_u64(row.read_u32_le(28))
+
+@export_abi
+fn test_te_walk_state() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[i64,7]=fixed_new()
+	if te_tight(edit q: short.as_mut_slice(), empty: true, lines: 0, used: 0)!=-1: return false
+	var q: FixedArray[i64,8]=fixed_new()
+	q[0]=6
+	if te_tight(edit q: q.as_mut_slice(), empty: true, lines: 0, used: 0)!=-1: return false
+	var small: FixedArray[u64,11]=fixed_new()
+	if te_scan_choice(edit q: small.as_mut_slice(), tag: 0, index: 0, end: 0, used: 0.0)!=-1: return false
+	var state: FixedArray[u64,12]=fixed_new()
+	if te_scan_choice(edit q: state.as_mut_slice(), tag: 1, index: 0, end: 0, used: 0.0)!=-1: return false
+	if te_scan_choice(edit q: state.as_mut_slice(), tag: 0, index: 0, end: 0, used: 0.0)!=0: return false
+	if te_scan_choice(edit q: state.as_mut_slice(), tag: 6, index: 0, end: 1, used: 0.0)!=0: return false
+	if te_scan_choice(edit q: state.as_mut_slice(), tag: 26, index: 1, end: 2, used: 0.0)!=1: return false
+	if state[0]!=1 or state[11]!=1: return false
+	return te_scan_choice(edit q: state.as_mut_slice(), tag: 1, index: 2, end: 2, used: 0.0)==-1

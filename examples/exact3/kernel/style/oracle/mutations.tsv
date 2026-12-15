@@ -211,3 +211,13 @@ traits	comma	c==40 or c==123 or c==44	c==40 or c==123 or c==45
 traits	retry	4294967296-count-2	4294967296-count-1
 traits	pretty	if pretty: return ks_error_pretty	if not pretty: return ks_error_pretty
 traits	limit	return n>4294967295	return n>=4294967295
+ignore	rootSkip	if slot<2: return 11	if slot<2: return 1
+ignore	styleSkip	if slot==3: return 13	if slot==3: return 1
+ignore	hostSkip	if slot==0: return 16	if slot==0: return 1
+ignore	propSkip	if slot==2: return 12	if slot==2: return 1
+ignore	enumSkip	if slot==4: return 6	if slot==4: return 1
+ignore	nestedSkip	if depth==5: return false	if depth==4: return false
+ignore	replace	dst[p]=48	dst[p]=44
+retained	depth	state[1]>127-parent	state[1]>126-parent
+retained	collapse	opened=state[1]	opened=0
+retained	cut	cut=first+state[4]	cut=first+state[4]+1

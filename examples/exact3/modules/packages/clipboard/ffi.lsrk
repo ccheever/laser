@@ -25,3 +25,34 @@ pub fn clip_buffer(freeing, output, input: bool, size: u64) -> u32:
 		return 3
 	if not input and size!=0: return 1
 	return 2
+
+// A host request has exactly one completion. The high word is the action,
+// the low word is the public status. A failed VM operation retains its
+// original exception. Only sanitizer failures create an argument exception.
+// 1 read array, 2 HTML, 3 PNG, 4 publish C, 5 publish Java, 6 throw,
+// 7 return C status, 8 propagate VM failure.
+@export_abi
+pub fn clip_bridge(phase: u32, java, png: bool, status: u32) -> u64:
+	if phase==0 and java: return 0x100000000
+	if phase<=1:
+		if status!=0: return 0x800000000
+		if png: return 0x300000000
+		return 0x200000000
+	if java:
+		if status==0: return 0x500000000
+		return 0x600000000|as_u64(status)
+	if status==0: return 0x400000000
+	return 0x700000000|as_u64(status)
+
+@export_abi
+pub fn clip_exception(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"java/lang/IllegalArgumentException"): return 0
+	return n
+
+// The payload variant is independent of the C enum layout.
+@export_abi
+pub fn clip_status(variant: u32) -> u32:
+	if variant<8: return variant+1
+	return 10

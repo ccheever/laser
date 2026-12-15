@@ -30,13 +30,13 @@ def source(group):
         paint.replay(case, join.paint, Path('oracle/paint.jsonl').read_text())
         palette.replay(case, join.paint, Path('oracle/palette.jsonl').read_text())
         return join.paint + '\n'.join(case.parts)
-    if group == 'sides':
+    if group in ('catalogue', 'sides'):
         sides.replay(case, join.sides, json.loads(Path('oracle/sides.json').read_text()))
         return join.sides + '\n'.join(case.parts)
-    if group in ('packing', 'stacking', 'stacking_absent'):
+    if group in ('packing', 'index', 'stacking', 'stacking_absent'):
         stack.replay(case, join.stack, Path('oracle/stack.jsonl').read_text())
         return join.stack + '\n'.join(case.parts)
-    if group in ('lib', 'lifecycle', 'queue', 'launch', 'run', 'revision'):
+    if group in ('lib', 'lifecycle', 'session', 'queue', 'launch', 'run', 'revision', 'product'):
         sys.path.insert(0, 'engine/oracle')
         import run
         return run.source + run.suite(Path('engine/oracle/cases.jsonl').read_text())

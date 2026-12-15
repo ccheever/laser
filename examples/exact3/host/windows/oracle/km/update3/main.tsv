@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	5	1	not	(removed)	refused	3	if not windows: return 5
+main.lsrk	5	1	not windows	false	refused	3	if not windows: return 5
+main.lsrk	5	1	not windows	true	refused	3	if not windows: return 5
+main.lsrk	6	1	!=	==	refused	4	if argc!=1: return 6
+main.lsrk	6	1	argc!=1	true	refused	3	if argc!=1: return 6
+main.lsrk	6	1	argc!=1	false	refused	3	if argc!=1: return 6
+main.lsrk	7	1	failed	false	refused	3	if failed: return 6+prev
+main.lsrk	7	1	failed	true	refused	3	if failed: return 6+prev
+main.lsrk	7	2	+	-	refused	2	if failed: return 6+prev
+main.lsrk	8	2	+	-	refused	3	return prev+1
+main.lsrk	12	1	code==5	false	refused	3	if code==5: return win_copy(text: b"run exact-windows on Windows",edit dst:)
+main.lsrk	12	1	==	!=	refused	3	if code==5: return win_copy(text: b"run exact-windows on Windows",edit dst:)
+main.lsrk	12	1	code==5	true	refused	3	if code==5: return win_copy(text: b"run exact-windows on Windows",edit dst:)
+main.lsrk	13	1	==	!=	refused	3	if code==6: return win_copy(text: b"usage: exact-windows <app.plan>",edit dst:)
+main.lsrk	13	1	code==6	false	refused	3	if code==6: return win_copy(text: b"usage: exact-windows <app.plan>",edit dst:)
+main.lsrk	13	1	code==6	true	refused	3	if code==6: return win_copy(text: b"usage: exact-windows <app.plan>",edit dst:)
+main.lsrk	13	3	6	7	refused	2	if code==6: return win_copy(text: b"usage: exact-windows <app.plan>",edit dst:)
+main.lsrk	14	1	code==17	true	refused	3	if code==17: return win_copy(text: b"this Windows trial has no text services yet; use a page without fields",edit dst:)
+main.lsrk	14	1	code==17	false	refused	3	if code==17: return win_copy(text: b"this Windows trial has no text services yet; use a page without fields",edit dst:)
+main.lsrk	14	1	==	!=	refused	3	if code==17: return win_copy(text: b"this Windows trial has no text services yet; use a page without fields",edit dst:)
+main.lsrk	18	1	<	<=	refused	1	for i in 0..<text.len:
+main.lsrk	19	2	+	-	refused	3	dst[at+i]=text[i]
+main.lsrk	20	2	+	-	refused	3	return at+text.len
+main.lsrk	26	1	and	or	refused	4	if code!=7 and code!=8: return 0
+main.lsrk	26	1	!=	==	refused	3	if code!=7 and code!=8: return 0
+main.lsrk	26	1	!=	==	refused	2	if code!=7 and code!=8: return 0
+main.lsrk	26	1	code!=7 and code!=8	true	refused	2	if code!=7 and code!=8: return 0
+main.lsrk	26	1	code!=7 and code!=8	false	refused	3	if code!=7 and code!=8: return 0
+main.lsrk	27	1	as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64	true	refused	3	if as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64: return 0
+main.lsrk	27	1	<	<=	refused	2	if as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64: return 0
+main.lsrk	27	1	as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64	false	refused	3	if as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64: return 0
+main.lsrk	27	2	+	-	refused	3	if as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64: return 0
+main.lsrk	27	2	+	-	refused	4	if as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64: return 0
+main.lsrk	27	3	64	65	refused	3	if as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64: return 0
+main.lsrk	29	1	code==7	true	refused	4	if code==7:
+main.lsrk	29	1	code==7	false	refused	3	if code==7:
+main.lsrk	29	1	==	!=	refused	3	if code==7:
+main.lsrk	34	1	==	!=	refused	3	if code==8: n=win_append(text: b" with contract build --target windows",at: n,edit dst:)
+main.lsrk	34	1	code==8	true	refused	3	if code==8: n=win_append(text: b" with contract build --target windows",at: n,edit dst:)
+main.lsrk	34	1	code==8	false	refused	3	if code==8: n=win_append(text: b" with contract build --target windows",at: n,edit dst:)

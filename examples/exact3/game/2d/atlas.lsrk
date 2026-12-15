@@ -1,8 +1,8 @@
-// Validate in Rust's order. The image must fit before checking the grid.
 @export_abi
 pub fn g2_atlas_new(w, h, cols, rows: u32, bytes: u64) -> u32:
 	let pixels=as_u64(w)*%as_u64(h)
-	if pixels==0 or pixels>0x3fffffffffffffff or (pixels<<2)!=bytes: return 200
+	if pixels>0x3fffffffffffffff: return 2
+	if pixels==0 or (pixels<<2)!=bytes: return 200
 	if cols==0 or rows==0: return 201
 	if w%cols!=0 or h%rows!=0: return 201
 	return 0
@@ -112,3 +112,29 @@ pub fn g2_dimensions(w, h: u32) -> u64:
 @export_abi
 pub fn g2_single_grid() -> u64:
 	return g2_dimensions(w: 1, h: 1)
+
+// Atlas::flat computes the ceiling first, then multiplies the dimensions.
+// Distinguish arithmetic panics from the typed zero-size atlas refusal.
+@export_abi
+pub fn g2_flat_plan(cell, columns: u32, count: u64, edit dims: Slice[u32]) -> u32:
+	if columns==0: return 1
+	if cell==0: return 200
+	if count>0xffffffff: return 2
+	if g2_flat_size(cell:, columns:, count: as_u32(count), edit size: dims)!=0: return 2
+	return 0
+
+// Atlas::colour is an unchecked public pixel read in Rust. It has a
+// different failure surface from sprite region admission. Return the byte
+// offending endpoint on a bounds failure, or an arithmetic failure before slicing.
+@export_abi
+pub fn g2_colour(aw, ah, cols, rows, cell: u32, rgba: Slice[u8]) -> u64:
+	if g2_atlas_new(w: aw, h: ah, cols:, rows:, bytes: as_u64(rgba.len))!=0: return 0xffffffffffffffff
+	let x=(cell%cols)*(aw/cols)
+	let y=as_u64(cell/cols)*%as_u64(ah/rows)
+	if y>0xffffffff: return 0xffffffffffffffff
+	let pixel=y*%as_u64(aw)+as_u64(x)
+	if pixel>0x3fffffff: return 0xffffffffffffffff
+	let start=as_u32(pixel)<<2
+	if start>rgba.len: return 0x200000000+as_u64(start)
+	if start==rgba.len: return 0x100000000+as_u64(start)+4
+	return as_u64(rgba.read_u32_le(start))

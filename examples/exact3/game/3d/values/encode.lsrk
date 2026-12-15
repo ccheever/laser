@@ -1,0 +1,111 @@
+from "types.lsrk" import G3Material, G3Sun, G3Fill, G3Environment
+
+const G3_PAYLOAD: u32=128
+
+fn g3_values_finite(bits: u32) -> bool:
+	return (bits&0x7fffffff)<0x7f800000
+
+fn g3_values_nonnegative(bits: u32) -> bool:
+	return bits<0x7f800000 or bits==0x80000000
+
+fn g3_values_unit(bits: u32) -> bool:
+	return bits<=0x3f800000 or bits==0x80000000
+
+fn g3_values_light(dx, dy, dz, r, g, b, lux: u32) -> bool:
+	if not g3_values_finite(dx) or not g3_values_finite(dy) or not g3_values_finite(dz): return false
+	if not g3_values_nonnegative(lux): return false
+	if not g3_values_nonnegative(r) or not g3_values_nonnegative(g) or not g3_values_nonnegative(b): return false
+	let x=f32_from_bits(dx)
+	let y=f32_from_bits(dy)
+	let z=f32_from_bits(dz)
+	let zero: f32=0.0
+	let v=GMV3(x:, y:, z:)
+	return gm_v3_dot(a: v, b: v)>zero
+
+@export_abi
+pub fn g3_check_sun(sun: G3Sun) -> bool:
+	return g3_values_light(dx: sun.dx, dy: sun.dy, dz: sun.dz, r: sun.red, g: sun.green, b: sun.blue, lux: sun.illuminance)
+
+@export_abi
+pub fn g3_check_fill(fill: G3Fill) -> bool:
+	return g3_values_light(dx: fill.dx, dy: fill.dy, dz: fill.dz, r: fill.red, g: fill.green, b: fill.blue, lux: fill.illuminance)
+
+@export_abi
+pub fn g3_check_environment(env: G3Environment) -> bool:
+	if not g3_values_nonnegative(env.zenith_r) or not g3_values_nonnegative(env.zenith_g) or not g3_values_nonnegative(env.zenith_b): return false
+	if not g3_values_nonnegative(env.horizon_r) or not g3_values_nonnegative(env.horizon_g) or not g3_values_nonnegative(env.horizon_b): return false
+	if not g3_values_nonnegative(env.ground_r) or not g3_values_nonnegative(env.ground_g) or not g3_values_nonnegative(env.ground_b): return false
+	if not g3_values_nonnegative(env.sun_disc) or not g3_values_nonnegative(env.ambient): return false
+	return g3_values_nonnegative(env.density) and g3_values_nonnegative(env.falloff) and g3_values_finite(env.base)
+
+@export_abi
+pub fn g3_check(m: G3Material, cutoff: u32) -> bool:
+	if not g3_values_unit(m.base_r) or not g3_values_unit(m.base_g) or not g3_values_unit(m.base_b) or not g3_values_unit(m.base_a): return false
+	if not g3_values_unit(m.metallic) or not g3_values_unit(m.roughness) or not g3_values_unit(m.clearcoat) or not g3_values_unit(cutoff): return false
+	if not g3_values_unit(m.pattern_strength) or not g3_values_unit(m.translucency): return false
+	if m.pattern_scale==0 or m.pattern_scale>=0x7f800000: return false
+	return g3_values_nonnegative(m.emissive_r) and g3_values_nonnegative(m.emissive_g) and g3_values_nonnegative(m.emissive_b)
+
+// Keep each rounding point in binary32. NaN casts to zero in Rust.
+fn g3_values_quantize(bits: u32, scale, low, high: f32) -> u32:
+	let half: f32=0.5
+	let v=f32_from_bits(bits)*scale+half
+	if v<low: return as_u32(f64_to_i32_sat(f32_to_f64(low)))
+	if v>high: return as_u32(f64_to_i32_sat(f32_to_f64(high)))
+	return as_u32(f64_to_i32_sat(f32_to_f64(v)))
+
+@export_abi
+pub fn g3_pack_fx_and_pattern(m: G3Material) -> u32:
+	let pat=m.pattern&15
+	let zero: f32=0.0
+	let one: f32=1.0
+	let eight: f32=8.0
+	let full: f32=31.0
+	let max_scale: f32=127.0
+	var scale: u32=0
+	var strength: u32=0
+	if pat!=0:
+		scale=g3_values_quantize(bits: m.pattern_scale, scale: eight, low: one, high: max_scale)
+		strength=g3_values_quantize(bits: m.pattern_strength, scale: full, low: zero, high: full)
+	let trans=g3_values_quantize(bits: m.translucency, scale: full, low: zero, high: full)
+	let packed=(m.surface_fx&7)|(pat<<3)|(scale<<7)|(strength<<14)|(trans<<19)
+	return f32_to_bits(f64_to_f32(u32_to_f64(packed)))
+
+@export_abi
+pub fn g3_bytes(slots: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if slots.len!=32 or dst.len<G3_PAYLOAD: return false
+	for i in 0..<32:
+		let word=slots[i]
+		let at=i*4
+		dst[at]=as_u8(word)
+		dst[at+1]=as_u8(word>>8)
+		dst[at+2]=as_u8(word>>16)
+		dst[at+3]=as_u8(word>>24)
+	return true
+
+@export_abi
+pub fn g3_encode(m: G3Material, edit dst: Slice[u8]) -> bool:
+	facets no_gc
+	var slots: FixedArray[u32, 32]=fixed_new()
+	slots[0]=m.base_r
+	slots[1]=m.base_g
+	slots[2]=m.base_b
+	slots[3]=m.base_a
+	slots[4]=m.emissive_r
+	slots[5]=m.emissive_g
+	slots[6]=m.emissive_b
+	slots[7]=m.metallic
+	slots[8]=m.roughness
+	if m.alpha==1: slots[9]=m.cutoff
+	if m.receives==0: slots[10]=0x3f800000
+	slots[24]=m.grid_cell
+	slots[25]=m.grid_width
+	slots[26]=m.grid_darken
+	slots[27]=m.clearcoat
+	slots[28]=m.sway
+	slots[29]=g3_pack_fx_and_pattern(m)
+	let one: f32=1.0
+	slots[30]=f32_to_bits(f32_from_bits(m.opacity)-one)
+	slots[31]=m.rim
+	return g3_bytes(slots: slots.as_slice(), edit dst:)

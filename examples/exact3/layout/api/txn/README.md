@@ -78,9 +78,37 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   Optionally append a production filename to inspect that file only.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output.
+* After the full check, `python3 -B oracle/reach.py` builds the same
+  replay for native execution and adds entry counters to a separate
+  diagnostic C copy. Compare `$CARGO_TARGET_DIR/txn/reach.tsv` with
+  oracle/reach.tsv. These counters measure function entry. The two
+  Rust overlays and bypass tests provide the integration evidence.
 * `./check.sh bench` prints the paired heap benchmark. The initial
-  baseline is in oracle/bench.csv. The 378c10b8 rerun is in
-  oracle/bench-steer.csv.
+  baseline is in oracle/bench.csv. The earlier pinned rerun is in
+  oracle/bench-steer.csv. The current run is in oracle/bench-update3.csv.
+
+A successful run writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
+checked-in file is a snapshot. The lead also collects the new file
+from its disposable group copy. Build and replay need no Rust tree.
+All generated sources, Cargo mirrors and mutation copies live under
+the supplied target directory.
+
+The first integration uses ordinary compiler-generated bindings. The
+second checks the calls listed in oracle/adapter/entries.txt after K
+returns successfully. Each observed executable runs again with the
+same arguments, first normally and then with one binding returning a
+contract error before it can enter K. Missing calls and accepted skips
+fail the check. Private cases run against the original bodies after
+the stock tests and compare signed-zero keys, chunk boundaries, an
+idle future, bookmark edits and bounded patch restoration. They also
+compare three example panic messages. Separate K tree fixtures exercise
+the edit helpers without claiming live solver or cache replacement.
+
+The style overlay calls the lengths group's percentage parser. A seeded
+generator compares each Rust FromStr answer or public error with K,
+including malformed exponent and precision boundaries. Lone non-UTF-8
+bytes exercise only the K byte boundary because Rust FromStr takes str.
+This group has no serde implementation, Unicode tables or platform math.
 
 Native product objects on Linux use function and data sections so
 the linker can remove unrelated functions. The Rust tests and adapter
@@ -90,9 +118,9 @@ wrapper and a 1 MiB stack for replay. The group introduces no arithmetic
 on f32 literals. Calculation keys are input bits, including signed zeros.
 These vectors contain no computed NaN result.
 
-The fifteen entries in SOURCES contain 1,867 K lines. Local scaffolding
-has 954 K test lines, 14 K reproducer lines, 107 Rust harness and
-benchmark lines, 561 Rust adapter lines, 496 Python adapter lines, 479
-other Python lines, 17 C lines, 14 JavaScript lines and 18 shell lines.
+The fifteen entries in SOURCES contain 1,868 K lines. Local scaffolding
+has 1,046 K test lines, 14 K reproducer lines, 163 Rust harness and
+benchmark lines, 672 Rust adapter lines, 632 Python adapter lines, 549
+other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
 and the other groups' producer bridges are excluded.

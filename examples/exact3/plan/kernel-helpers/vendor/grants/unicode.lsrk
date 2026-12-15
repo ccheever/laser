@@ -169,22 +169,22 @@ fn gr_normalize_host(host: Slice[u8],edit dst: Slice[u8]) -> u32:
 					n=gr_put(edit dst:,p: n,s: b".")
 					p+=1
 				continue
-		var size: u32=0
-		if encoded:
-			size=gr_puny_payload(s: label.tail(4),edit points: points.as_mut_slice())
-		else:
-			size=gr_map_points(s: label,edit points: points.as_mut_slice())
+		// Mapping can erase or introduce any part of the ACE prefix
+		// and can expand the payload. Decode only the mapped spelling.
+		var size=gr_map_points(s: label,edit points: points.as_mut_slice())
 		if size==gr_NONE: return gr_NONE
-		if encoded and not gr_already_nfc(points.as_slice().take(size)): return gr_NONE
-		let check=gr_context(label: points.as_slice().take(size),encoded:)
+		let begin=n
+		let count=size
+		for k in 0..<count:
+			n=gr_utf8_put(edit dst:,p: n,cp: points[k])
+		if n==gr_NONE: return gr_NONE
+		let ace=gr_starts(s: dst.tail(begin).take(n-begin),p: b"xn--")
+		if ace:
+			size=gr_puny_payload(s: dst.tail(begin+4).take(n-begin-4),edit points: points.as_mut_slice())
+			if size==gr_NONE or not gr_already_nfc(points.as_slice().take(size)): return gr_NONE
+		let check=gr_context(label: points.as_slice().take(size),encoded: ace)
 		if check==4: return gr_NONE
 		bidi=bidi|check
-		if encoded:
-			n=gr_put(edit dst:,p: n,s: label)
-		else:
-			let count=size
-			for k in 0..<count:
-				n=gr_utf8_put(edit dst:,p: n,cp: points[k])
 		p+=len
 		if p<host.len:
 			n=gr_put(edit dst:,p: n,s: b".")

@@ -17,13 +17,13 @@ mkdir -p "$CARGO_TARGET_DIR/seam-probe"
 grep seam_take "$CARGO_TARGET_DIR/seam-probe"/owned.{h,rs}
 ```
 
-At 378c10b8 the weak owner, atomic, retained callable and reentry examples
+At 2f0700f0 the weak owner, atomic, retained callable and reentry examples
 give LSR0101. The stored loan gives LSR1001 and the unrooted return gives
 LSR1002. The attempted projected loan gives a parameter syntax error.
 Nested slice elements give LSR0102. Wasm emission fails in clang on a
 missing LaserArena type. The last probe builds successfully. Its C header
-uses a LaserArena pointer while the Rust wrapper takes a mutable u64.
-Inspect declarations only. The seam never calls that ABI.
+uses a LaserArena pointer. The generated Rust file now marks the entry
+C only and omits the wrapper. The seam never calls that ABI.
 
 These inputs isolate direct representations. An offset table, explicit
 request and completion protocol or lent slab often suffices. The report
