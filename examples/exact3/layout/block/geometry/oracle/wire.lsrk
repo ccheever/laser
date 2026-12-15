@@ -1,0 +1,146 @@
+// Transport for stock vectors and the integration overlay. Sixteen input
+// words followed by twelve answer words, including inactive zero fields.
+record LbGeoAnswer:
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+	e: u32
+	f: u32
+	g: u32
+	h: u32
+	i: u32
+	j: u32
+	k: u32
+	l: u32
+
+fn lb_geo_bit(p: bool) -> u32:
+	if p: return 1
+	return 0
+
+fn lb_geo_answer(x: Slice[u8]) -> LbGeoAnswer:
+	facets no_gc, fuel
+	let op=x.read_u32_le(0)
+	let a=x.read_u32_le(4)
+	let b=x.read_u32_le(8)
+	let c=x.read_u32_le(12)
+	let d=x.read_u32_le(16)
+	let e=x.read_u32_le(20)
+	let f=x.read_u32_le(24)
+	let g=x.read_u32_le(28)
+	let h=x.read_u32_le(32)
+	let i=x.read_u32_le(36)
+	let j=x.read_u32_le(40)
+	let k=x.read_u32_le(44)
+	let l=x.read_u32_le(48)
+	var v=LbGeoAnswer(a: 0,b: 0,c: 0,d: 0,e: 0,f: 0,g: 0,h: 0,i: 0,j: 0,k: 0,l: 0)
+	if op==1 or op==2:
+		var t=lb_axis_side_indices(a)
+		if op==1: t=lb_physical_axis_sides(mode: a,s: LaLayoutSides(top: as_i32(b),right: as_i32(c),bottom: as_i32(d),left: as_i32(e)))
+		v.a=as_u32(t.inline_low)
+		v.b=as_u32(t.inline_high)
+		v.c=as_u32(t.block_start)
+		v.d=as_u32(t.block_end)
+	else if op==3:
+		let t=lb_logical_size(mode: a,size: LaLayoutSize(width: as_i32(b),height: as_i32(c)))
+		v.a=as_u32(t.first)
+		v.b=as_u32(t.second)
+	else if op==4 or op==5:
+		var t=lb_physical_size(mode: a,inline_size: as_i32(b),block_size: as_i32(c))
+		if op==5: t=lb_final_physical_size(mode: a,inline_size: as_i32(b),block_size: as_i32(c))
+		v.a=as_u32(t.width)
+		v.b=as_u32(t.height)
+	else if op==6 or op==7:
+		var t=lb_physical_child_origin(mode: a,parent_width: as_i32(b),child_width: as_i32(c),inline_low: as_i32(d),block_start: as_i32(e))
+		if op==7: t=lb_physical_static_point(mode: a,parent_width: as_i32(b),rect_width: as_i32(c),inline_low: as_i32(d),block_start: as_i32(e))
+		v.a=as_u32(t.x)
+		v.b=as_u32(t.y)
+	else if op==8:
+		v.a=lb_geo_bit(lb_is_orthogonal(parent: a,child: b))
+	else if op==9:
+		let delta=LaLayoutPoint(x: as_i32(b),y: as_i32(c))
+		let t=lb_physical_shift_to_logical(mode: a,delta:)
+		v.a=as_u32(t.x)
+		v.b=as_u32(t.y)
+	else if op==10:
+		let basis=LaBasis(first: LaOptionalUnit(present: b!=0,raw: as_i32(c)),second: LaOptionalUnit(present: d!=0,raw: as_i32(e)))
+		let offer=LaOffer(first: LaAvailable(tag: f,raw: as_i32(g)),second: LaAvailable(tag: h,raw: as_i32(i)))
+		let env=as_u64(l)|(as_u64(x.read_u32_le(52))<<32)
+		let t=lb_orthogonal_child_space(parent: LaWriting(mode: a,direction: 0),basis:,available: offer,child: LaWriting(mode: j,direction: k),env:)
+		v.a=t.available.first.tag
+		v.b=as_u32(t.available.first.raw)
+		v.c=t.available.second.tag
+		v.d=as_u32(t.available.second.raw)
+		v.e=lb_geo_bit(t.percent_basis.first.present)
+		v.f=as_u32(t.percent_basis.first.raw)
+		v.g=lb_geo_bit(t.percent_basis.second.present)
+		v.h=as_u32(t.percent_basis.second.raw)
+		v.i=lb_geo_bit(t.new_formatting_context)
+		v.j=t.writing.mode|(t.writing.direction<<8)
+		v.k=as_u32(t.env)
+		v.l=as_u32(t.env>>32)
+	else if op==11 or op==12 or op==13:
+		let s=LaMarginStrut(positive: as_i32(a),negative: as_i32(b))
+		if op==13:
+			v.a=as_u32(lb_sum(s))
+		else:
+			var t=lb_margin(a: s,b: as_i32(c))
+			if op==11: t=lb_join(a: s,b: LaMarginStrut(positive: as_i32(c),negative: as_i32(d)))
+			v.a=as_u32(t.positive)
+			v.b=as_u32(t.negative)
+	else if op==14: v.a=lb_geo_bit(lb_positioned(a))
+	else if op==15: v.a=lb_geo_bit(lb_separate(display: a,position: b,float_side: c,align_content: d,overflow_inline: e,overflow_block: f,count: g!=0,width: h!=0,replaced: i!=0))
+	else if op==16: v.a=lb_solver(a)
+	else if op==17: v.a=lb_geo_bit(lb_is_inline(display: a,position: b,float_side: c,clear: d))
+	else if op==18 or op==19:
+		var t=lb_point(x: as_i32(a),y: as_i32(b))
+		if op==19: t=lb_translate(p: t,d: lb_point(x: as_i32(c),y: as_i32(d)))
+		v.a=as_u32(t.x)
+		v.b=as_u32(t.y)
+	else if op==20: v.a=lb_geo_bit(lb_left(side: a,direction: b))
+	else if op==21: v.a=lb_geo_bit(lb_clears(clear: a,on_left: b!=0,direction: c))
+	return v
+
+@export_abi
+pub fn lb_geo_call(x: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if x.len!=64 or dst.len!=12: return false
+	let tag=x.read_u32_le(0)
+	if tag==0 or tag>21: return false
+	let v=lb_geo_answer(x)
+	dst[0]=v.a
+	dst[1]=v.b
+	dst[2]=v.c
+	dst[3]=v.d
+	dst[4]=v.e
+	dst[5]=v.f
+	dst[6]=v.g
+	dst[7]=v.h
+	dst[8]=v.i
+	dst[9]=v.j
+	dst[10]=v.k
+	dst[11]=v.l
+	return true
+
+@export_abi
+pub fn lb_geo_check(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<data.len:
+		if data.len-at<112: return false
+		let x=data.tail(at)
+		let v=lb_geo_answer(x)
+		if v.a!=x.read_u32_le(64): return false
+		if v.b!=x.read_u32_le(68): return false
+		if v.c!=x.read_u32_le(72): return false
+		if v.d!=x.read_u32_le(76): return false
+		if v.e!=x.read_u32_le(80): return false
+		if v.f!=x.read_u32_le(84): return false
+		if v.g!=x.read_u32_le(88): return false
+		if v.h!=x.read_u32_le(92): return false
+		if v.i!=x.read_u32_le(96): return false
+		if v.j!=x.read_u32_le(100): return false
+		if v.k!=x.read_u32_le(104): return false
+		if v.l!=x.read_u32_le(108): return false
+		at+=112
+	return true

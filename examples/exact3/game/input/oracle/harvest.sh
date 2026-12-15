@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source /home/ccheever/k-port/lanes/game-input/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/input"
-source oracle/env.sh
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 export TRACES="$(mktemp -d "$W/traces.XXXXXX")"
 echo "$TRACES" > "$W/traces.path"
 cd "$R"

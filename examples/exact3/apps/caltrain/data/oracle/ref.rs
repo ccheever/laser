@@ -1,6 +1,21 @@
 use exact_data_seam::Value;
 fn main() {
     queries();
+    for x in [f64::INFINITY, f64::NEG_INFINITY] {
+        let board = Value::list(vec![Value::record(vec![
+            Value::Unit,
+            Value::Unit,
+            Value::Unit,
+            Value::Unit,
+            Value::Number(x),
+        ])]);
+        let result = caltrain_data::map::train_progress(&board, x).unwrap();
+        println!(
+            "ct_progress(at: f64_from_bits(0x{:x}), now: f64_from_bits(0x{:x}))=={result:?}",
+            x.to_bits(),
+            x.to_bits()
+        );
+    }
     drawing();
     let mut seed = 42u32;
     for at in [1000., 1800000., 1200000., 3000000.] {
@@ -61,6 +76,9 @@ fn queries() {
         ("nextTrains", vec![N(-1.)]),
         ("other", vec![U]),
     ];
+    for t in [-86400000., 0., 9007199254740992., 1e24, f64::MAX, f64::NAN] {
+        cases.push(("nextTrains", vec![N(t)]));
+    }
     for n in [-1., 1.5, f64::INFINITY, 10., 0., 3., 9.] {
         cases.push(("nearest", vec![zero(), N(n)]))
     }

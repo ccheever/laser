@@ -1,0 +1,74 @@
+// Only a fresh draft can split a template or load an area matrix.
+// A failed construction poisons that draft until session destruction.
+owner GdNames:
+	keys: Arena[u8]=arena_new(0)
+	buckets: Arena[u32]=arena_new(0)
+	entries: Arena[GdEntry]=arena_new(0)
+	lines: Arena[GdOccurrence]=arena_new(0)
+	sizes: Arena[u8]=arena_new(0)
+	tracks: u32=0
+	state: u32=0
+
+	fn valid(s: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return gd_valid_name(s)
+
+	fn area_tracks(first: Slice[u8], rows: u32) -> u64:
+		facets no_gc, fuel
+		return gd_area_tracks(first:, rows:)
+
+	fn set_tracks(count: u64) -> bool:
+		if state==2: return false
+		state=1
+		tracks=gd_tracks(count)
+		return true
+
+	fn split(s: Slice[u8], repeated: bool, repetitions: u64) -> u32:
+		facets no_gc, fuel
+		if state!=0: return 0
+		state=2
+		tracks=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s:, repeated:, repetitions:, key_limit: 2147483647)
+		if tracks==0: return 0
+		state=1
+		return sizes.len
+
+	fn read_sizes(edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if state!=1: return false
+		return gd_read(bytes: sizes, edit dst:)
+
+	fn areas(s: Slice[u8], lengths: Slice[u32], columns: bool) -> bool:
+		facets no_gc, fuel
+		if state!=0: return false
+		state=2
+		tracks=gd_areas(edit keys:, edit buckets:, edit entries:, edit lines:, s:, lengths:, columns:)
+		if tracks==0: return false
+		state=1
+		return true
+
+	fn dimensions() -> u64:
+		if state==2: return 0
+		let words=as_u64(entries.len)*2+as_u64(lines.len)+1
+		if words>2147483647: return 0
+		return (as_u64(keys.len)<<32)|words
+
+	fn snapshot(debug: bool, edit dst: Slice[u8], edit meta: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if state==2: return false
+		if debug: return gd_debug(keys:, entries:, lines:, tracks:, edit dst:, edit meta:)
+		return gd_export(keys:, entries:, lines:, tracks:, edit dst:, edit meta:)
+
+	fn merge(src: Slice[u8], meta: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if state==2: return false
+		state=2
+		let n=gd_merge(edit keys:, edit buckets:, edit entries:, edit lines:, src:, meta:)
+		if n==4294967295: return false
+		if n>tracks: tracks=n
+		state=1
+		return true
+
+	fn query(op: u32, a, b: Slice[u8], x, y: i32, count: u64, flag: bool, edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if state==2: return false
+		return gd_query(keys:, buckets:, entries:, lines:, tracks:, op:, a:, b:, x:, y:, count:, flag:, edit dst:)

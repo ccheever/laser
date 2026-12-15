@@ -88,3 +88,74 @@ lookup, but the Rust adapter still invokes the kernel's dynamic setter
 and materializes the typed StyleProps. Malformed JSON maps to one syntax
 status rather than serde_json's full source-location diagnostic. Exact
 rounding near integral thresholds needs more tests. Keep this row partial.
+
+## Design and first integration
+
+496 cases passed on all four executions, with 54 refused mutations and
+1,596 of 2,579 Lean sites approved. A first mutation changed the text pin
+boundary but ran a duplicate-axis case that still rejected. A second
+inverted name equality but tested a batch with both equal and unequal
+names, still rejected. The checks reported 1/1 passed on those mutants.
+Corrected the selected axis index and included both compatible and
+incompatible batches. All nine inline tests and 21 apple-stamp tests
+passed with K linked. The template icon tests reach K at run time.
+
+K owns icon rule validation via the unchanged schema parser, tuple digits,
+the design stream bytes, SHA-256, token comparison, edits, age and scrub
+wire data. Shape uses a local typeface parts reader. Rust Debug's handling
+of unusual control and nonprinting characters in a font name is not
+covered by JSON quoting. The adapter still calls Plan::structure for its
+specialized remapped bytes. The plan vendor lacks that projection.
+The adapter's plan packs all helper tables even for a single query.
+The Rust interface keeps original data declarations and inline tests.
+Only claimed functions are replaced in a partial module.
+
+## Navigation
+
+K consumes a transcript and issues a request for the next missing reply.
+A tree accessor may return a different value on each call. Caching by
+node ID would change observable behavior. The Rust adapter appends each
+answer once, then restarts the walk from the first root. This is quadratic
+in callback count and needs storage for the transcript. The private
+covered-sheet path is ported as mode 3 but no public Rust caller enables
+it. The head fields and child order are direct record projections.
+
+First run of the larger suite passed 533/533 on the three arms. The
+mutation harness stopped at AssertionError ('return 0x500000000', 3)
+after two new uses of the same status. Scoped the mutation to the
+nonfinite offset check. The integrated comparison separately passed
+533 vectors and 9 + 21 tests. On merge c73e702d, adopted base 003 and
+seam_grants_own and deleted the local grant predicate. Updated local
+copies of dependency sources, including plan-analysis and kernel-style.
+The fixed-width record import update cannot carry KhWalk between functions
+in separate files. The portable single-source join remains necessary.
+
+The combined run passed 533 vectors on all four executions, with 62
+mutations refused and 1,678 of 2,909 Lean sites approved. Repeated Cargo
+testing found E0601 main function not found in crate pack and E0432
+unresolved imports crate::pack and crate::design. Cargo had discovered
+helper modules copied by the preceding integration as standalone binaries.
+Placed modules under examples/vectors/main.rs in the integrated tree.
+Replayed the integration twice, each with 9 + 21 tests and all 533
+vectors passing. This checkpoint keeps the first run's interrupted log
+in evidence pending the next full run.
+
+## Fonts, properties and style selection
+
+58 font cases and 105 property cases passed on the three arms. The
+first property harness had 100/105 and two bounds traps (slice.take(5)
+out of bounds and slice.read_le(16, w=4) out of bounds). The harness
+prepended a prop ID before assigning offsets into its list wire. Moved
+the ID outside that address space. All 696 vectors matched through the
+adapter. New mutations target limits, identifier syntax, escape handling,
+lookup, stack ordering, inheritance and prop refusal. Ordinals in
+ordinals.lsrk freeze prop kinds and dimension/inheritance flags at the
+pin. This avoids generating the kernel-schema build ROM from Rust at
+check time. Length attributes use the shared sc_length_spec. Core-eval's
+number formatting delegates to exact-num. K uses num_float mode 5 and
+mode 0 for JS strings and plan JSON respectively.
+
+Runtime font IDs and name storage use K-managed append cursors in loans.
+Rust pins the contiguous loans and mirrors the published names for its
+borrowed String slice. Truncation retires both views. The adapter keeps
+the kernel metric and theme bindings and typed style patch application.

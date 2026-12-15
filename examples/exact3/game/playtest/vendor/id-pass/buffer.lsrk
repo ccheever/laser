@@ -1,0 +1,131 @@
+@export_abi
+pub fn idp_size(width, height: u32, stride, actual, limit: u64, padded: bool) -> IdpSize:
+	var r=IdpSize(status: 1, expected: 0, packed: 0)
+	if width==0 or height==0: return r
+	let row=as_u64(width)*4
+	if row>limit: return r
+	var pitch=row
+	if padded:
+		if stride<row: return IdpSize(status: 2, expected: row, packed: 0)
+		pitch=stride
+	if pitch>limit/as_u64(height): return r
+	r.expected=pitch*%as_u64(height)
+	r.packed=row*%as_u64(height)
+	r.status=0
+	if actual<r.expected or (not padded and actual!=r.expected): r.status=3
+	return r
+
+@export_abi
+pub fn idp_unpack(raw: Slice[u8], edit dst: Slice[u8], pitch, width: u32) -> u32:
+	let row=width*4
+	for i in 0..<dst.len:
+		dst[i]=raw.at((i/row)*pitch+(i%row))
+	return dst.len
+
+@export_abi
+pub fn idp_pick(rgba: Slice[u8], rows: Slice[u32], width, height, x, y: u32) -> u64:
+	if x>=width or y>=height: return 0
+	let code=idp_decode_id(rgba.read_u32_le((y*width+x)*4))
+	if code==0 or code>0xffffffff: return code
+	let slot=idp_get(rows:, id: as_u32(code))
+	if slot==4294967295: return 0x700000000|code
+	if rows.at(slot*4+1)==0: return 0x800000000|code
+	return as_u64(slot)+1
+
+fn idp_bound(first, size, limit: u32) -> u32:
+	let end=as_u64(first)+as_u64(size)
+	if end>as_u64(limit): return limit
+	return as_u32(end)
+
+// A bin contains the representative slot, count and exclusive bounds.
+// Bins are also reused across report rectangles. The mask is optional.
+@export_abi
+pub fn idp_scan(rgba, keys, mask: Slice[u8], rows: Slice[u32], edit bins: Slice[u64], width, height: u32, area: IdpRegion) -> u64:
+	let x1=idp_bound(first: area.x, size: area.w, limit: width)
+	let y1=idp_bound(first: area.y, size: area.h, limit: height)
+	let n=rows.len/4
+	for y in area.y..<y1:
+		for x in area.x..<x1:
+			if mask.len>0:
+				if mask.read_u32_le((y*width+x)*4)==0: continue
+				bins[0]=bins.at(0)+1
+			let hit=idp_pick(rgba:, rows:, width:, height:, x:, y:)
+			if hit==0: continue
+			if hit>0xffffffff: return hit
+			let slot=as_u32(hit-1)
+			for i in 0..<n:
+				let at=1+i*6
+				if bins.at(at+1)==0:
+					bins[at]=as_u64(slot)
+					bins[at+1]=1
+					bins[at+2]=as_u64(x)
+					bins[at+3]=as_u64(y)
+					bins[at+4]=as_u64(x)+1
+					bins[at+5]=as_u64(y)+1
+					break
+				if idp_compare(rows:, keys:, a: slot, b: as_u32(bins.at(at)))!=0: continue
+				bins[at+1]=bins.at(at+1)+1
+				if as_u64(x)<bins.at(at+2): bins[at+2]=as_u64(x)
+				if as_u64(y)<bins.at(at+3): bins[at+3]=as_u64(y)
+				if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1
+				if as_u64(y)>=bins.at(at+5): bins[at+5]=as_u64(y)+1
+				break
+	return 0
+
+@export_abi
+pub fn idp_order(rows: Slice[u32], keys: Slice[u8], edit bins: Slice[u64], by_count: bool) -> u32:
+	let n=rows.len/4
+	for i in 0..<n:
+		if bins.at(2+i*6)==0: return i
+		for j in 0..<i:
+			let b=1+(i-j)*6
+			let a=b-6
+			let x=bins.at(a+1)
+			let y=bins.at(b+1)
+			if by_count and x>y: break
+			if not by_count or x==y:
+				if idp_compare(rows:, keys:, a: as_u32(bins.at(a)), b: as_u32(bins.at(b)))<=0: break
+			for k in 0..<6:
+				let t=bins.at(a+k)
+				bins[a+k]=bins.at(b+k)
+				bins[b+k]=t
+	return n
+
+const idp_zero: f32=0.0
+const idp_half: f32=0.5
+const idp_one: f32=1.0
+
+fn idp_float(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+fn idp_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+fn idp_edge(x: f32, limit: u32, ceil: bool) -> u32:
+	let v_idp_zero: f32=idp_zero
+	if not (x>v_idp_zero): return 0
+	let n=f64_to_i64_sat(f32_to_f64(x))
+	if n>=as_i64(limit): return limit
+	if ceil and idp_float(as_u32(n))<x: return as_u32(n)+1
+	return as_u32(n)
+
+@export_abi
+pub fn idp_rect(l, t, r, b: f32, width, height: u32, edit rect: Slice[u32]) -> u32:
+	let v_idp_zero: f32=idp_zero
+	let v_idp_half: f32=idp_half
+	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0
+	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+	let x=idp_edge(x: l-v_idp_half, limit: width, ceil: true)
+	let y=idp_edge(x: t-v_idp_half, limit: height, ceil: true)
+	rect[0]=x
+	rect[1]=y
+	rect[2]=idp_edge(x: r-v_idp_half, limit: width, ceil: true)-x
+	rect[3]=idp_edge(x: b-v_idp_half, limit: height, ceil: true)-y
+	return 2
+
+@export_abi
+pub fn idp_visibility(extent: u32, visible, translucent, blocked: bool) -> u32:
+	if extent<2: return extent
+	if visible: return 2
+	if translucent and not blocked: return 3
+	return 4

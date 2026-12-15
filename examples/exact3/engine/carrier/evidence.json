@@ -1,0 +1,38 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --json",
+        "laser build --release --lean --emit-abi .",
+        "laser build --release --lean --target=wasm32"
+      ],
+      "native64": {
+        "approved": 952,
+        "residual": 645
+      },
+      "wasm32": {
+        "approved": 952,
+        "residual": 645
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo run --offline --locked -p exact-engine-carrier --example k_carrier_vectors",
+        "laser test replay.lsrk --target=native64 --json",
+        "node oracle/wasm.js replay.wasm",
+        "laser test mutant.lsrk --target=native64 --json"
+      ],
+      "tests": 40,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 40,
+      "mutations": 20
+    }
+  }
+}

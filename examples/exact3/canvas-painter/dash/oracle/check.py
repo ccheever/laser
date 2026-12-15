@@ -27,6 +27,7 @@ def run(r,*args,cwd=work,refuse=False,stdin=None):
     cmd=list(map(str,args))
     entry=dict(command=norm(shlex.join(cmd)),cwd=norm(str(cwd)))
     if r: evidence['rungs'][str(r)].append(entry)
+    if refuse: entry['expected_refusal']=True
     if stdin: entry['stdin']=stdin
     if r: print(entry['command'][:150])
     with open(work/stdin if stdin else os.devnull,'rb') as f:
@@ -86,12 +87,15 @@ def join(*parts):
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in parts)+'\n'
 
 def core():
-    code=join('vendor/gpu/painter/types','vendor/gpu/painter/path','types','cursor','accept','pattern','measure','walk','dash')
+    code=join('vendor/gpu/painter/types','vendor/gpu/painter/path',
+        'vendor/canvas/types','vendor/canvas/codes','vendor/canvas/list','vendor/canvas/geom',
+        'vendor/canvas-painter/types','types','cursor','accept','pattern','measure','walk','dash')
     names=re.findall(r'^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',code,re.M)
     assert len(set(names))==len(names)
     (work/'dash.lsrk').write_text(code)
     run(1,laser,'verify','dash.lsrk','--lean','--json')
     (work/'unit.lsrk').write_text(code+join('unit'))
+    run(1,laser,'verify','unit.lsrk','--lean','--json')
     run(1,laser,'build','unit.lsrk','--owner','DashUnit','--lean','--release','--emit-abi','abi','--static-lib','libunit.a')
     env['DASH_ABI']=str(work/'abi/unit.rs')
     run(2,'rustc','--edition=2021',src/'oracle/owner.rs','-L',work,'-lstatic=unit','-o','owner')
@@ -108,7 +112,27 @@ def core():
         print('Wasm cutter unavailable:',p.stdout.splitlines()[1])
     return code
 
+def canvas_exchange(code):
+    canvas=code+join('vendor/canvas-painter/store','vendor/canvas-painter/shapes',
+                     'vendor/canvas-painter/strokes','vendor/canvas-painter/dashes','oracle/canvas')
+    (work/'canvas.lsrk').write_text(canvas)
+    run(2,laser,'test','canvas.lsrk','--json')
+    assert canvas.count('dst[1]=credit')==1
+    (work/'credit.lsrk').write_text(canvas.replace('dst[1]=credit','dst[1]=credit-1'))
+    run(2,laser,'test','credit.lsrk','--json',refuse=True)
+
+def cursor_guard():
+    # The original source test can only scan Rust. Check K collection reads
+    # separately, including a deliberately unmetered access.
+    outside=join('dash','measure','walk','unit','pattern','accept')
+    bypass=re.compile(r'\b(gaps|paths|pieces|chords)\s*(?:\.\s*at\s*\(|\[)')
+    assert not bypass.search(outside)
+    assert bypass.search(outside+'let bypass=chords.at(0)')
+    evidence['cursor_guard']=dict(files=6,seeds=1)
+
 def differential(code):
+    cursor_guard()
+    canvas_exchange(code)
     harvest.harvest(run,rust,work,src,target)
     evidence['rungs']['2'][-1].update(passed=33)
     frozen=src/'oracle/vectors.bin.xz'
@@ -140,7 +164,7 @@ def differential(code):
     assert run(2,'./sanitized',stdin='vectors.bin').strip()==f'{count} frames'
     evidence['rungs']['2'][-1]['passed']=count
     mutate.mutations(run,laser,work,code,extra,evidence)
-    evidence['mutations_rejected']=4+len(evidence['mutations'])
+    evidence['mutations_rejected']=5+len(evidence['mutations'])
 
 def integrated(code):
     (work/'unit.lsrk').write_text(code+join('oracle/adapter/inspect','unit','oracle/adapter/fixture'))
@@ -159,6 +183,7 @@ if __name__=='__main__':
         code=core()
         differential(code)
         integrated(code)
+        mutate.owners(run,laser,src,work,code+join('unit'),evidence)
         evidence['ok']=True
     finally:
         (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

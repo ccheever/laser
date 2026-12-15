@@ -37,3 +37,22 @@ pub fn del_ensure(done,status: u32) -> u32:
 pub fn del_leaf(not_dir,invalid,looped: bool) -> bool:
   facets no_gc
   return not_dir or invalid or looped
+
+// Host directory entries are opaque OS bytes. Only the two navigation
+// names are excluded from enumeration. Opened leaves must be regular.
+@export_abi
+pub fn del_entry(name: Slice[u8]) -> bool:
+  facets no_gc
+  if name.len==1 and name[0]==46: return false
+  if name.len==2 and name[0]==46 and name[1]==46: return false
+  return true
+
+@export_abi
+pub fn del_regular(done,status: u32) -> u32:
+  facets no_gc
+  if done==0: return 1
+  if status==1:
+    if done==1: return 4
+    return 5
+  if status!=0: return 6
+  return done+1

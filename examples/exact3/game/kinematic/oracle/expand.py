@@ -3,7 +3,7 @@ from pathlib import Path
 import os,subprocess
 s=Path(os.environ['S'])
 v=Path.cwd()/'vendor/math'
-game=Path(os.environ['LANE_ROOT'],'rust/game')
+game=Path(os.environ['RUST_TREE'],'game')
 src=(game/'core/src/sampling.rs').read_text()
 (s/'tokens.rs').write_text((v/'tokens.rs').read_text()+src[src.index('exact_game_math::shader_fns!'):].replace('exact_game_math::shader_fns!', 'shader_fns!'))
 subprocess.run(['rustc','--edition=2021',s/'tokens.rs','-o',s/'tokens'],cwd=game,check=True)

@@ -1,0 +1,157 @@
+// Local layout API projection until the lengths group publishes resolve.
+// The frozen table loan starts with the comparison flag, followed by
+// seven little-endian words per LaCalcExpression in prefix order.
+record GdDiagnostic:
+	code: u32
+
+fn gd_optional(present: bool, raw: i32) -> LaOptionalUnit:
+	return LaOptionalUnit(present:, raw:)
+
+fn gd_none() -> LaOptionalUnit:
+	return gd_optional(present: false, raw: 0)
+
+fn gd_some(raw: i32) -> LaOptionalUnit:
+	return gd_optional(present: true, raw:)
+
+fn gd_upper(a, b: i32) -> i32:
+	if a>b: return a
+	return b
+
+fn gd_lower(a, b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn gd_nonnegative(v: i32) -> i32:
+	return gd_upper(a: v, b: 0)
+
+fn gd_pick(pair: LaUnitPair, axis: u32) -> i32:
+	if axis==0: return pair.first
+	return pair.second
+
+fn gd_by_axis(pair: LaLengthPair, axis: u32) -> LaLengthValue:
+	if axis==0: return pair.first
+	return pair.second
+
+fn gd_intrinsic(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_KEYWORD and v.word<=LA_SIZE_KEYWORD_FIT_CONTENT
+
+fn gd_stretch(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_KEYWORD and v.word==LA_SIZE_KEYWORD_STRETCH
+
+fn gd_words(data: Slice[u32], p: u32) -> u64:
+	return as_u64(data[p])|(as_u64(data[p+1])<<32)
+
+fn gd_expression(calc: Slice[u32], id: u32) -> LaCalcExpression:
+	let p=1+(id*7)
+	let percent=LaAuthoredPercentage(coeff_lo: calc[p+4], coeff_hi: calc[p+5], exponent: as_i32(calc[p+6]))
+	return LaCalcExpression(px: f64_from_bits(gd_words(data: calc, p:)), fraction: f64_from_bits(gd_words(data: calc, p: p+2)), percent:)
+
+fn gd_needs_basis(e: LaCalcExpression) -> bool:
+	return e.fraction!=0.0 or not la_authored_percentage_is_zero(e.percent)
+
+fn gd_reads_basis(v: LaLengthValue, calc: Slice[u32]) -> bool:
+	if v.tag==LA_LENGTH_VALUE_CALC: return gd_needs_basis(gd_expression(calc:, id: v.word))
+	return v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
+
+fn gd_term(e: LaCalcExpression, basis: i32, comparison: bool) -> f64:
+	if comparison:
+		let px=f64_to_f32(e.px)
+		if not gd_needs_basis(e): return f32_to_f64(px)
+		let b=f64_to_f32(lu_pixels(basis))
+		let p=f64_to_f32(la_authored_percentage_fraction(e.percent)*100.0)
+		let hundred: f32=100.0
+		return f32_to_f64(px+((p/hundred)*b)+(f64_to_f32(e.fraction)*b))
+	if not gd_needs_basis(e): return e.px
+	let decimal=la_authored_percentage_raw_units(p: e.percent, basis:)
+	return ((e.px*64.0)+(e.fraction*i32_to_f64(basis))+decimal)/64.0
+
+fn gd_scalar(op: u32, a, b: f64) -> f64:
+	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
+	if op==1:
+		if a<b: return a
+		return b
+	if op==2:
+		if a>b: return a
+		return b
+	if op==4: return a+b
+	if op==5: return a-b
+	if op==6: return a*b
+	return a/b
+
+// CalcValue admits at most 64 nodes. Each active header records the
+// reduction, remaining operands and whether to round leaves to binary32.
+fn gd_comparison(calc: Slice[u32], id: u32, basis: i32) -> f64:
+	facets fuel
+	var tags: FixedArray[u32, 64]=fixed_new()
+	var left: FixedArray[u32, 64]=fixed_new()
+	var values: FixedArray[u64, 64]=fixed_new()
+	var first: FixedArray[u64, 64]=fixed_new()
+	var depth: u32=0
+	var comparisons: u32=0
+	for k in 0..<64:
+		let e=gd_expression(calc:, id: id+k)
+		if (f64_to_bits(e.fraction)&0x7fffffffffffffff)==0x7ff0000000000000 and e.px>=1.0:
+			let header=as_u32(f64_to_i32_sat(e.px))
+			tags[depth]=header
+			left[depth]=header>>3
+			if (header&7)<=3: comparisons+=1
+			depth+=1
+			continue
+		var v=gd_term(e:, basis:, comparison: comparisons!=0)
+		while depth!=0:
+			let j=depth-1
+			let head=tags[j]
+			let op=head&7
+			let index=(head>>3)-left[j]
+			if index==0:
+				first[j]=f64_to_bits(v)
+			else if op==3:
+				if index==2:
+					v=gd_scalar(op: 2, a: f64_from_bits(first[j]), b: gd_scalar(op: 1, a: f64_from_bits(values[j]), b: v))
+			else:
+				v=gd_scalar(op:, a: f64_from_bits(values[j]), b: v)
+			values[j]=f64_to_bits(v)
+			left[j]=left[j]-1
+			if left[j]!=0: break
+			if op<=3: comparisons=comparisons-1
+			depth=j
+		if depth==0:
+			if v!=v: return 0.0
+			return v
+	return f64_from_bits(0x7ff8000000000000)
+
+fn gd_resolve_length(v: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u32], edit err: GdDiagnostic) -> LaOptionalUnit:
+	if err.code!=0 or v.tag==LA_LENGTH_VALUE_AUTO: return gd_none()
+	if v.tag==LA_LENGTH_VALUE_KEYWORD:
+		if v.word==LA_SIZE_KEYWORD_CONTENT: err.code=LU_NEEDS_INTRINSIC
+		return gd_none()
+	var px: f64=0.0
+	if v.tag==LA_LENGTH_VALUE_PX:
+		px=f32_to_f64(f32_from_bits(v.word))
+	else if v.tag==LA_LENGTH_VALUE_PERCENT:
+		if (v.word&0x7fffffff)>=0x7f800000:
+			err.code=LU_NAN_INPUT
+			return gd_none()
+		if not basis.present: return gd_none()
+		px=lu_percent(basis: basis.raw, fraction: f32_from_bits(v.word))
+	else if v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
+		if not basis.present: return gd_none()
+		return gd_some(la_authored_percentage_against(p: v.percent, basis: basis.raw))
+	else:
+		let e=gd_expression(calc:, id: v.word)
+		let infinite=(f64_to_bits(e.fraction)&0x7fffffffffffffff)==0x7ff0000000000000
+		if e.px!=e.px or e.fraction!=e.fraction or infinite:
+			if calc[0]==0:
+				err.code=LU_NAN_INPUT
+				return gd_none()
+			if not basis.present: return gd_none()
+			if not infinite or not (e.px>=1.0):
+				err.code=LU_NAN_INPUT
+				return gd_none()
+			px=gd_comparison(calc:, id: v.word, basis: basis.raw)
+		else:
+			if gd_needs_basis(e) and not basis.present: return gd_none()
+			px=gd_term(e:, basis: basis.raw, comparison: false)
+	let q=lu_saturating(px:, mode: LU_TRUNC)
+	err.code=q.diagnostic
+	return gd_some(q.raw)

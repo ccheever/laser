@@ -39,16 +39,11 @@ impl CommitReceipt {
     }
 }
 
-fn run<'a, R: Reads<'a>>(
-    f: &Form<'a>,
-    a: &[Value<'a>],
-    r: &R,
+fn pack_policy(
     p: Option<&DelegationPolicy>,
-    expected: Option<CommitReceipt>,
     nonce: Option<u64>,
     mode: u64,
-    ev: &mut Evaluation<'a, R::Row>,
-) -> Result<Result<DryRun, DelegationDenial>, R::Error> {
+) -> crate::Buffer<u64, 1031> {
     let mut policy = [0; 7];
     policy[0] = mode;
     policy[1] = nonce.is_some() as u64;
@@ -69,7 +64,21 @@ fn run<'a, R: Reads<'a>>(
     if packed.len == 0 {
         packed.extend(&policy);
     }
-    let (w, receipt) = request(f, a, r, ev, packed.slice(), expected)?;
+    packed
+}
+
+fn run<'a, R: Reads<'a>>(
+    f: &Form<'a>,
+    a: &[Value<'a>],
+    r: &R,
+    p: Option<&DelegationPolicy>,
+    expected: Option<CommitReceipt>,
+    nonce: Option<u64>,
+    mode: u64,
+    ev: &mut Evaluation<'a, R::Row>,
+) -> Result<Result<DryRun, DelegationDenial>, R::Error> {
+    let packed = pack_policy(p, nonce, mode);
+    let (w, receipt) = request(f, a, r, ev, packed.slice(), expected, None)?;
     let changed_rows = w[12] as usize;
     let changed_fields = w[13] as usize;
     let limit = w[11] as usize;
@@ -164,39 +173,78 @@ pub fn probe_affordances_with_nonce<'a, R: Reads<'a>>(
     ev: &mut Evaluation<'a, R::Row>,
     out: &mut [ProbeEntry],
 ) -> Result<usize, R::Error> {
-    let mut completed = 0;
-    for (candidate, entry) in candidates.iter().zip(out) {
-        let affordance = match run(
+    let policy = pack_policy(p, nonce, 2);
+    let mut probe = crate::Probe {
+        progress: [
+            0,
+            0,
+            candidates.len().try_into().unwrap(),
+            out.len().try_into().unwrap(),
+        ],
+        entry: [0; 9],
+        id: 0,
+        status: 0,
+    };
+    // Start without touching the first borrowed form. K sets the limit,
+    // requests each candidate, and advances only on completed entries.
+    probe.status = ffi::op_probe(
+        true,
+        &[],
+        &[],
+        &[],
+        &[],
+        policy.slice(),
+        &mut [0; 452],
+        &mut probe.entry,
+        &mut [0; 32],
+        &mut probe.progress,
+    )
+    .unwrap();
+    while probe.status == 24 {
+        let i = probe.progress[0] as usize;
+        let candidate = &candidates[i];
+        probe.id = candidate.id;
+        let (_, receipt) = request(
             candidate.form,
             candidate.arguments,
             r,
-            p,
-            None,
-            nonce,
-            2,
             ev,
-        )? {
-            Err(e) => Affordance::Denied(e),
-            Ok(d) => match d.verdict {
-                Verdict::Changed | Verdict::Unchanged => Affordance::Ready {
-                    effect: d.effect,
-                    changes: d.verdict == Verdict::Changed,
-                    changed_rows: d.changed_rows,
-                    changed_fields: d.changed_fields,
-                    receipt: d.receipt,
-                },
-                Verdict::Refused(code) => Affordance::Refused { code },
-                Verdict::NotHeld => Affordance::NotHeld,
-                Verdict::Arguments => Affordance::InvalidArguments,
-                Verdict::Stored { slot, field } => Affordance::StoredMismatch { slot, field },
-                Verdict::Fault => Affordance::Fault,
-            },
-        };
-        *entry = ProbeEntry {
-            id: candidate.id,
-            affordance,
-        };
-        completed += 1;
+            policy.slice(),
+            None,
+            Some(&mut probe),
+        )?;
+        out[i] = unpack_entry(probe.entry, receipt);
     }
-    Ok(completed)
+    assert_eq!(probe.status, 0);
+    Ok(probe.progress[0] as usize)
+}
+
+// Decode the published wire entry, never the evaluator's verdict.
+fn unpack_entry(w: [u64; 9], receipt: CommitReceipt) -> ProbeEntry {
+    use Affordance::*;
+    let affordance = match w[1] {
+        0 | 1 => Ready {
+            effect: effect(w[6]),
+            changes: w[1] == 0,
+            changed_rows: w[7] as usize,
+            changed_fields: w[8] as usize,
+            receipt,
+        },
+        2 => Refused { code: w[2] as u8 },
+        3 => NotHeld,
+        4 => InvalidArguments,
+        5 => StoredMismatch {
+            slot: w[2] as u8,
+            field: w[3] as u32,
+        },
+        6 => Fault,
+        7 if w[4] == 4 => Denied(DelegationDenial::CollectionNotAllowed {
+            collection: w[5] as u16,
+        }),
+        _ => unreachable!(),
+    };
+    ProbeEntry {
+        id: w[0] as u32,
+        affordance,
+    }
 }

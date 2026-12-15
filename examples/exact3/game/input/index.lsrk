@@ -3,7 +3,9 @@
 fn gi_slot(h: Slice[u32],r: u32) -> u32:
 	return h[4]+(r-GI_HEADER)/GI_ROW*5
 
-fn gi_binding(h: Slice[u32],p,c: u32) -> u32:
+// Rust searches the stable (channel, target name, row) sequence and
+// selects the last match. Only AcceptAmbiguous admits repeated channels.
+fn gi_last_pair(h: Slice[u32],p,c: u32) -> u32:
 	if p>255: return GI_NONE
 	let key=p*256+c
 	var lo=h[2]
@@ -11,12 +13,27 @@ fn gi_binding(h: Slice[u32],p,c: u32) -> u32:
 	for j in 0..<32:
 		if lo>=hi: break
 		let mid=lo+(hi-lo)/4*2
-		if h[mid]==key: return h[mid+1]
-		if h[mid]<key:
+		if h[mid]<=key:
 			lo=mid+2
 		else:
 			hi=mid
-	return GI_NONE
+	if lo==h[2] or h[lo-2]!=key: return GI_NONE
+	return lo-2
+
+fn gi_binding(h: Slice[u32],p,c: u32) -> u32:
+	let pair=gi_last_pair(h:,p:,c:)
+	if pair==GI_NONE: return GI_NONE
+	return h[pair+1]
+
+fn gi_bound_name(h: Slice[u32],p,c: u32,s: Slice[u8]) -> bool:
+	let pair=gi_last_pair(h:,p:,c:)
+	if pair==GI_NONE: return false
+	let n=(pair-h[2])/2+1
+	for i in 0..<n:
+		let x=pair-2*i
+		if h[x]!=h[pair]: break
+		if gi_matches(h:,r: h[x+1],p:,s:): return true
+	return false
 
 fn gi_find_target(h: Slice[u32],old: Slice[u32],r: u32) -> u32:
 	var lo=h[3]
@@ -51,7 +68,8 @@ pub fn gi_index(edit h: Slice[u32]) -> u32:
 			var at=end
 			let count=(end-pairs)/2
 			for k in 0..<count:
-				if h[at-2]<=key: break
+				if h[at-2]<key: break
+				if h[at-2]==key and gi_by_name(a: h,r: h[at-1],b: h,t: r)<=0: break
 				h[at]=h[at-2]
 				h[at+1]=h[at-1]
 				at-=2

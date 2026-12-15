@@ -3,9 +3,8 @@ from pathlib import Path
 import re
 import os
 
-root = Path(os.environ['LANE_ROOT'])
-src = root / 'rust/color/src'
-out = root / 'scratch'
+src = Path(os.environ["RUST_TREE"]) / "color/src"
+out = Path(os.environ["COLOR_BUILD"])
 lib = (src / 'lib.rs').read_text()
 tests = (src / 'tests.rs').read_text()
 names = re.findall(r'#\[test\]\s+fn (\w+)\(', tests)

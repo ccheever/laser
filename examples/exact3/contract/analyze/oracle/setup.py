@@ -14,12 +14,12 @@ for p in (src/'contract').iterdir():
     if p.name in ('analyze','lower'):
         shutil.copytree(p,d/'contract'/p.name,dirs_exist_ok=True)
     elif not (d/'contract'/p.name).exists(): (d/'contract'/p.name).symlink_to(p)
+shutil.copytree(here,d/'oracle',dirs_exist_ok=True)
 for name in ["contract/analyze","contract/lower","oracle"]:
     target=d/name/'Cargo.toml'
     def absolute(m):
         p=(src/name/m[1]).resolve()
         return 'path="'+str(p)+'"' if p.name!='analyze' else m[0]
-    shutil.copytree(here,d/'oracle',dirs_exist_ok=True)
     if name!='oracle': target.write_text(re.sub(r'path *= *"(\.\./[^"]+)"',absolute,target.read_text()))
 root=(src/'Cargo.toml').read_text()
 (d/'Cargo.toml').write_text('[workspace]\nexclude=["route","engine","plan","kernel","motion","num","color","host","forma","contract/syntax","contract/types"]\nmembers=["contract/analyze","contract/lower","oracle"]\n'+root[root.index('resolver ='):])

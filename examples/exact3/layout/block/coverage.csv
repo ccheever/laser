@@ -12,14 +12,14 @@ layout/block/src/button_scope.rs,223,src,untouched,0,,controls group. Rust owns 
 layout/block/src/clamp.rs,517,src,untouched,0,,controls group. Rust owns the file.
 layout/block/src/content_alignment.rs,184,src,untouched,0,,alignment group. Rust owns the file.
 layout/block/src/flow.rs,965,src,untouched,0,,flow group. Rust owns the file.
-layout/block/src/geometry.rs,687,src,untouched,0,,geometry group. Rust owns the file.
+layout/block/src/geometry.rs,687,src,partial,2,geometry/geometry.lsrk,K margins and style predicates. Rust metrics and frame operations.
 layout/block/src/inline.rs,1204,src,untouched,0,,inline group. Rust owns the file.
 layout/block/src/inline_cache.rs,308,src,untouched,0,,shaping group. Rust owns the file.
 layout/block/src/lib.rs,1469,src,untouched,0,,frame group. Rust owns the file.
 layout/block/src/line_output.rs,890,src,untouched,0,,lines group. Rust owns the file.
-layout/block/src/logical.rs,310,src,untouched,0,,geometry group. Rust owns the file.
+layout/block/src/logical.rs,310,src,partial,2,geometry/logical.lsrk,K transforms and child space. Rust finalization and overflow.
 layout/block/src/lookahead.rs,176,src,untouched,0,,inline group. Rust owns the file.
-layout/block/src/margin_trim.rs,134,src,untouched,0,,trim group. Rust owns the file.
+layout/block/src/margin_trim.rs,134,src,untouched,0,,geometry group. Rust owns the file.
 layout/block/src/overflow_seed.rs,96,src,untouched,0,,alignment group. Rust owns the file.
 layout/block/src/place_seed.rs,258,src,untouched,0,,inline group. Rust owns the file.
 layout/block/src/position.rs,223,src,untouched,0,,position group. Rust owns the file.
@@ -47,7 +47,7 @@ layout/block/tests/features/button_content.rs,409,test,untouched,0,,controls gro
 layout/block/tests/features/length_math.rs,195,test,untouched,0,,geometry group. Rust owns the file.
 layout/block/tests/features/line_clamp.rs,554,test,untouched,0,,controls group. Rust owns the file.
 layout/block/tests/features/main.rs,13,test,untouched,0,,controls group. Rust owns the file.
-layout/block/tests/features/margin_trim.rs,97,test,untouched,0,,trim group. Rust owns the file.
+layout/block/tests/features/margin_trim.rs,97,test,untouched,0,,geometry group. Rust owns the file.
 layout/block/tests/features/named_grid_lines.rs,96,test,untouched,0,,products group. Rust owns the file.
 layout/block/tests/flow_and_position.rs,1484,test,untouched,0,,position group. Rust owns the file.
 layout/block/tests/fragmentation.rs,98,test,untouched,0,,lines group. Rust owns the file.
