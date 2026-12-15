@@ -112,6 +112,7 @@ fn index_cases(){
 }
 fn main(){
     extras::cases();
+    extras::diagnostics();extras::conversions();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook=std::panic::take_hook();std::panic::set_hook(Box::new(|_|{}));index_cases();std::panic::set_hook(hook);
     for n in text::numbers(){

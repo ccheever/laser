@@ -44,3 +44,91 @@ pub fn cases(){
         emit("merge",w);
     }
 }
+
+fn rec(fields:&[(u32,Shape)]) -> Shape{
+    Shape::Record(Record{id:99,name:"",retired:Retired::default(),
+        fields:fields.iter().map(|(tag,s)|Field{tag:*tag,shape:s.clone(),name:"",default:None}).collect()})
+}
+
+pub fn diagnostics(){
+    use DecodeError::*;
+    for e in [End{at:411}, Invalid{at:99,what:"a bool"},UnknownField{ty:u64::MAX,tag:32},
+        MissingField{ty:3,tag:10},UnknownVariant{ty:11,tag:u32::MAX},
+        TooLong{capacity:7,len:42},Reshaped{ty:90}]{
+        let mut w=Writer::new();outcome(&mut w,Some(e.clone()),0);
+        w.str(if let Invalid{what,..}=e{what}else{""});w.str(&e.to_string());emit("error",w)
+    }
+    let mut wire=Wire::default();
+    let mut w=Writer::new();
+    for (ty,rows) in [(4,vec![]),(8,vec![(9,0),(2,1)]),(8,vec![(9,0),(2,1)]),
+        (4,vec![(0,0)]),(8,vec![(9,0),(2,2)]),(8,vec![(2,1),(9,0)])]{
+        w.bool(wire.is_empty());w.u64(ty);w.len(rows.len());
+        let fields:Vec<_>=rows.iter().map(|&(tag,k)|{w.u32(tag);w.u32(k);
+            WireField{tag,skip:match k{0=>None,1=>Some(Shape::U8),_=>Some(Shape::Bool)}}}).collect();
+        outcome(&mut w,wire.record_fields(ty,&fields).err(),0);
+        let saved=Reader::evolving(&[],&wire).saved_fields(ty).unwrap();
+        w.len(saved.len());for f in saved.iter(){w.u32(f.tag);w.u32(u32::from(f.skip.is_some()));}
+    }
+    emit("wire",w);
+    let s=rec(&[(6,Shape::U16),(5,Shape::Bool),(1,Shape::Str(Cap::NONE))]);
+    let Shape::Record(r)=&s else{unreachable!()};
+    let data=[1,2,0,2,0,0,0,33,44,55];
+    for n in 0..=data.len(){
+        let mut w=Writer::new(); w.bytes(&shape_bytes(&s));w.bytes(&data[..n]);
+        let fields=LoadReport::field_bytes(r,&data[..n]);
+        outcome(&mut w,fields.as_ref().err().cloned(),0);
+        for f in fields.unwrap_or_default(){w.bytes(&f);}
+        emit("spans",w);
+    }
+}
+
+fn conversion(a:&Shape,b:&Shape,src:&[u8],holes:&[Hole],mode:u32,cap:u32,fault:CodecFault){
+    let mut w=Writer::new();w.bytes(&shape_bytes(a));w.bytes(&shape_bytes(b));w.bytes(src);
+    w.section(|w|defaults(w,b,None));w.u32(mode);w.u32(cap);w.u32(fault as u32);
+    w.len(holes.len());
+    for (path,id) in holes{w.u32(*id);w.len(path.len());for step in *path{w.u32(*step);}}
+    let mut r=Reader::new(src);r.set_fault(fault);
+    let mut placed=Vec::new();let mut out=Writer::new();
+    let v=if mode==0{a.convert(b,&mut r,holes,&mut Bytes::Write(&mut out),&mut placed)}
+          else{a.locate(&mut r,holes,mode==2,&mut placed)};
+    outcome(&mut w,v.err(),r.position());w.u64(r.steps());w.bytes(out.as_bytes());w.len(placed.len());
+    for p in placed{w.u32(p.hole);w.u32(p.met);w.len(p.at);w.len(p.end);w.bytes(&shape_bytes(p.shape));}
+    emit("convert",w)
+}
+pub fn conversions(){
+    use Shape::*;
+    use CodecFault::None as good;
+    let a=rec(&[(7,U16),(4,U8),(3,Bool)]);
+    let b=rec(&[(3,Bool),(7,U16),(4,U8)]);
+    let h:&[Hole]=&[(&[3],33),(&[7],77)];
+    for mode in [0,1,2]{
+        let data:&[u8]=if mode==2{&[3,5,6,1]}else{&[6]};
+        conversion(&a,&a,data,h,mode,u32::MAX,good);
+        conversion(&a,&a,&[3,5,6,1],&[],mode,u32::MAX,good);
+        conversion(&a,&a,data,&[(&[],0)],mode,u32::MAX,good);
+    }
+    conversion(&a,&b,&[6],h,0,u32::MAX,good);
+    conversion(&a,&b,&[3,5,6,1],&[],0,u32::MAX,good);
+    conversion(&a,&b,&[3,5,6,1],&[(&[8],1)],0,u32::MAX,good);
+    let mut c=rec(&[(7,U16),(0,U8),(4,U8),(3,Bool)]);
+    conversion(&a,&c,&[3,5,6,1],&[],0,u32::MAX,good);
+    if let Record(r)=&mut c{r.fields[1].default=Some(|w|w.u8(255));}
+    conversion(&a,&c,&[3,5,6,1],&[],0,u32::MAX,good);
+    conversion(&a,&rec(&[]),&[],&[],0,u32::MAX,good);
+    conversion(&U8,&U32,&[7],&[],0,u32::MAX,good);
+    let opt=Option(Box::new(U8));
+    for val in [0,1,2]{conversion(&opt,&opt,&[val],&[(&[0],2)],0,u32::MAX,good);}
+    let array=Array(Box::new(opt),2);
+    conversion(&array,&array,&[1,0],&[(&[0,0],4)],0,u32::MAX,good);
+    for cap in [2,u32::MAX]{
+        let s=Seq(Box::new(U8),Cap(cap));
+        for fault in [good,CodecFault::CountInBytes,CodecFault::CountUnbounded]{
+            conversion(&s,&s,&[3,0,0,0,1,9],&[(&[1],2)],0,cap,fault);
+        }
+        conversion(&s,&s,&[3,0,0,0],&[],0,cap,good);
+        let z=Seq(Box::new(rec(&[])),Cap(cap));
+        for count in [1u32,2,5,u32::MAX]{
+            conversion(&z,&z,&count.to_le_bytes(),&[],0,cap,good);
+        }
+    }
+}
