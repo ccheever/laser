@@ -42,17 +42,17 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 15 open rows in GROUPS.tsv. At 7ed7c602af archive retains public projections, file operations
+The coordinator staffs the 14 open rows in GROUPS.tsv. At b6a8643bd7 archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
 passed subsequently in both complete Linux session runs. The other
-12 group directories are absent. They cover transport, jobs, selection,
+11 group directories are absent. They cover transport, selection,
 history, resident, host_edits, hosting, origin, launch, driver, inspect
-and commands. Their 86 files remain at rung 0. The launch group owns
+and commands. Their 81 files remain at rung 0. The launch group owns
 session/src/lib.rs, including digest. The sources group still uses
 ses_src_digest for that operation pending publication.
-The lead retains checks, sources and editing.
+The lead retains checks, sources, jobs and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
@@ -67,6 +67,16 @@ The engine owns development tables and scene objects. Two style fixtures
 exercise the engine and style crates directly. They do not enter session
 code. One needs a macOS retired-instructions counter and is ignored on
 its target. Neither receives session replay credit.
+
+The worker registry owns its byte keys, lexical order, wait rows, times
+and verdict state in K. The Rust host retains WorkHandle metadata, verdict
+objects, threads, stage files, sender order and operation projection. The
+paint bridge still uses Record decoding, style validation, the Forma
+index and span resolution, atomics and weak references. A single key
+store or loan cannot exceed u32 bytes or elements. The lifetime of the
+session must fit below the reserved u64 nanosecond deadline. The ignored
+handles_ios test creates and deletes dedicated simulators. This Linux
+host cannot run it. The ignored handles_web case ran separately.
 
 The writer still depends on host lease operations, path projection,
 permission handles and Rust allocations. The contract parser, style
@@ -244,7 +254,7 @@ their workers.
 The first unmodified session test build on 335a4d45 stopped during the
 build_why link. No test ran in that attempt. The linker reported
 `collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped`.
-See interrupted_stock in checks/evidence.json. The shared build volume
+See [the interrupted stock run](checks/oracle/interrupted-stock.json). The shared build volume
 was near capacity. The cause is unconfirmed. The full stock comparison
 passed the link on retry and returned the same 11 session and six
 verifier failure names as the K overlay.

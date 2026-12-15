@@ -440,7 +440,7 @@ of the earlier symbol count. The concurrency issue still reproduces
 and the supplementary targets gave the same counts as before.
 
 
-## Aggregate verification on 335a4d45
+## Six-group verification on 335a4d45
 
 The six groups ran in GROUPS.tsv order. I checked the implementation
 and dependency digests of joined.json against suite.json. I then
@@ -456,3 +456,56 @@ complete source and four are replayed tests. Twelve are partial,
 including the waits integration test at rung 0. The remaining six
 are untouched. These counts give no credit for a host-side body
 executed by the comparison harness.
+
+## Worker registry and paint ingress
+
+At b6a8643bd7 the three most requested available groups each had
+two direct dependents. I reserved jobs before adding its first file.
+It feeds host_edits and launch. The five published paths are unchanged.
+
+The handle table replaces the private BTreeMap with an insertion
+ticket and a separate sorted permutation. Insertion shifts only the
+permutation. The ticket stays valid when the next string sorts before
+earlier strings. For example, open-10 precedes open-2 even if issued
+later. The sorted index determines which live work blocks a host.
+Wait rows refer to tickets. The three-word header tracks the unread
+suffix and retained prefix. A scan moves a retained row only to an
+earlier or equal slot. Both cursors reset only on the final zero.
+The channel projection consumes one sender per nonzero event.
+A worker that completed exactly at the deadline wins even when the
+actor wakes later. A late verdict preserves the frozen stage. A live
+timeout asks for the current stage. Closing drains replies with Closed.
+
+The paint row stores the full host and target identity. A style edit
+with no test ID differs from one with a present empty ID. Token aliases
+use the path and the resolved declaration span. All spans come from
+Span::at with source ID zero. A barrier drops the predecessor and the
+parsed design. K checks the previous weak reference's liveness before
+authorizing a cache hit. The host atomic operation reruns the K transition
+if its compare fails. This prevents a newer request from superseding an
+already publishing permit. The original queue tests still count both
+the read attempts and the unsuccessful supersession attempts.
+
+The local ordered index and wait queue are session-specific. The
+unchanged base snapshot 006 supplies decimal digits, byte comparison,
+UTF-8 and Unicode whitespace. No new dependency stand-in is involved.
+The Rust oracle calls private owners from child modules in a scratch
+copy. It records admission, sender delivery, error bytes and order.
+It also records permit observations and sends actual edits through
+Ingress. See [the projection rules](jobs/README.md).
+
+The first 12-fault paint sample accepted a change that reused the
+previous design when its host had the new host as a proper prefix.
+A new test goes from web#b to web and also checks web#c. All twelve
+faults were rejected on replay. The handle sample rejected ten of
+twelve. The two equivalent outcomes and their input contracts are in
+[jobs/mutation-survivors.tsv](jobs/mutation-survivors.tsv).
+The samples used 335a4d45, one worker and the jobs replay command.
+
+Seven paired process samples each checked one million host paths
+over a fixed set of 16 strings. The median time was 21.17 ms using
+Rust Path::components and 7.93 ms using ses_handle_valid through
+the generated ABI. Both accepted 562,500 strings per sample. Median
+peak RSS was 1.5 MiB for each process, with one K peak of 2.25 MiB.
+These samples ran on a shared machine and cover just this predicate.
+See [jobs/bench.json](jobs/bench.json).

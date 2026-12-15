@@ -57,11 +57,13 @@ root module are omitted there. Entries under vendor/ normally
 remain separate providers. A private helper, private sum or owner
 implementation that crosses a file boundary needs a local join. Plan's
 certify no_alloc also requires the body of base_validate in scope.
-In the six-group build, first verify all matching provider bytes.
+In the seven-group build, first verify all matching provider bytes.
 Inline the shared base files once in field, text, radix, number, pull,
 JSON, ignore and digest order. Bring the common syntax closure into
 the root before its raw lexer, then use the observation and Plan files
 in waits/sources.order. Include the Studio board table ahead of archive.
+Place jobs between carriers and editing. Its paint and handle files
+use a private byte-copy routine and the common number and text providers.
 Translate two-space indentation to tabs only in scratch. The shared
 session records remain imports. See BLOCKERS.md for the reduced case. If
 a provider requires an unusual assembly step, document its files and

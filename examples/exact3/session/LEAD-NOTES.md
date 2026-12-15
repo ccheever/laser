@@ -272,3 +272,12 @@ runs each reported 431 passes and 17 failures in your parser, including
 four passing and one failing filtered child. The whole-target totals
 are 427 and 16. The two supplementary runs again restored all three
 close and two notebook cases. Keep the 11 independent stock failures.
+
+## jobs
+
+The lead reserved this group at b6a8643bd7. Host edits and launch
+can use the [worker and ingress calls](jobs/README.md). A ticket is
+one-based, remains valid through the worker's completion and belongs
+to one session. The actor must finish each wait scan before admitting
+another wait. Compare resolved token spans on the same standalone
+design path. The frozen SesWork and SesPaint layouts are unchanged.
