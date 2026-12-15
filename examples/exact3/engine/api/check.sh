@@ -8,6 +8,8 @@ rm -f evidence.json
 bash oracle/harvest.sh
 bash oracle/vectors.sh
 python3 oracle/pack.py
+python3 oracle/pack.py --small
 bash oracle/check.sh | tee "$s/check.log"
 python3 oracle/mutate.py > "$s/mutations.log"
+bash oracle/adapter/run.sh
 python3 oracle/evidence.py
