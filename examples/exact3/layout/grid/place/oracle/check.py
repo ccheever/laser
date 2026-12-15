@@ -35,12 +35,19 @@ def harness():
             *["--extern="+n+"="+str(deps[n]) for n in ["exact_layout","exact_layout_grid"]]]
 
 def source():
-    return Path('../shared.lsrk').read_text()+Path('lines.lsrk').read_text()
+    return Path('../shared.lsrk').read_text()+Path('lines.lsrk').read_text()+Path('repeat.lsrk').read_text()
+
+def literal(values):
+    data=b''.join(int(v).to_bytes(8,'little',signed=True) for v in values)
+    return 'b"'+''.join('\\x%02x'%i for i in data)+'"'
 
 def replay(rows):
     for i, row in enumerate(rows):
         kind,*values=row.split()
-        assert kind=='line'
+        if kind=='repeat':
+            yield f'pub fn test_gd_repeat_{i}() -> bool:\n\treturn gd_replay_repeat({literal(values)})\n'
+            continue
+        assert kind=='line' 
         args=', '.join(k+': '+v for k,v in zip('first end a x b y mask l r definite start span'.split(),values,strict=True))
         yield f'pub fn test_gd_line_{i}() -> bool:\n\treturn gd_line_test({args})\n'
 
@@ -68,19 +75,24 @@ def main():
     vectors=run(work/"harvest")
     Path("oracle/vectors.txt").write_text(vectors)
     suite=list(replay(vectors.splitlines()))
-    tests=Path("oracle/edges.lsrk").read_text()+"\n".join(suite)
+    helpers=Path("oracle/edges.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()
+    tests=helpers+"\n".join(suite)
     src=work/'replay.lsrk'
     src.write_text(prod+tests)
     result=json.loads(run(laser,"test",src,"--json"))
     print(result,flush=True)
     assert result["ok"] and result["passed"]==len(suite)
     evidence['rung2']=dict(tests=result['passed'],arms=result['arms'],rejected=[])
-    for old,new in [('v.start>=first','v.start>first'),('x!=y','x==y')]:
-        assert prod.count(old)==1
-        src.write_text(prod.replace(old,new)+tests)
+    for row in Path('oracle/mutations.tsv').read_text().splitlines():
+        kind,old,new=row.split('\t')
+        assert prod.count(old)==1,old
+        cases=[t for t in suite if 'test_gd_'+kind+'_' in t]
+        src.write_text(prod.replace(old,new)+helpers+"\n".join(cases))
         bad=json.loads(run(laser,'test',src,'--json',reject=True))
         assert bad['failed']>0
         evidence['rung2']['rejected'].append([old,new,bad['failed']])
+    from integrated import integration
+    evidence['rung3']=integration(run,rust,abi,work,['repeat.rs'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__=='__main__': main()

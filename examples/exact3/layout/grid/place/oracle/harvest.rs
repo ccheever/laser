@@ -78,10 +78,12 @@ mod placement {
     }
 }
 
+include!("repeats.rs");
 fn main() {
     assert_eq!(
         exact_layout_grid::MAX_GRID_TRACKS,
         placement::MAX_GRID_TRACKS
     );
     placement::lines();
+    repeat::cases();
 }

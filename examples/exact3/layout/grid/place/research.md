@@ -15,3 +15,23 @@ span. Both equality mutations failed. The first paired run took about
 10 ms in Rust and 24 ms via K per 992,000 calls. The mixed process peaked
 at 2,240 KiB. No per-call allocation is needed in either arm. See
 [raw pairs](oracle/bench.csv). The adapter and compiler costs are combined.
+
+## Repeat
+
+The 54 records use the public Rust count and an independent instantiation
+of the original private repeat module. The recorded states include partially
+accumulated sizes, gap and breadth failures, min-only and max-only offers,
+exact track limit, no offer and malformed groups. Each record also tests
+nine index lookups against the identity of the selected Rust track.
+The earlier lead snapshot provides no geometry or tracks group in this
+checkout. The Rust adapter supplies the existing BoxGeometry, resolve_length
+and counting_breadth calls as external producer operations. K chooses the
+basis, indices, operation order, transitions and decisions. No gap or track
+resolver has been credited to this group. A suspended plan borrows no host
+pointer. We use the shared grid declarations in one join because functions
+take and return records and the editable plan crosses helper calls.
+
+With repeat.rs replaced, all 65 grid tests and 181 dependent block tests
+passed. Four dependent tests were ignored by their own suite. The initial
+combined replay killed 13 mutations. The host still provides placement
+apart from the edge slice at this checkpoint.
