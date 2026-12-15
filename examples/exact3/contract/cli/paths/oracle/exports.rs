@@ -16,6 +16,9 @@ fn oracle(mode: u32, raw: &[u8], query: &str) -> Result<Option<String>, String> 
 #[cfg(not(sweep))]
 fn main() {
     fn hex(bytes: &[u8]) -> String {
+        if bytes.is_empty() {
+            return "-".to_owned();
+        }
         bytes.iter().map(|b| format!("{b:02x}")).collect()
     }
     let mut cases = Vec::new();

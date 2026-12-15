@@ -17,7 +17,7 @@ def emit(module, i, call):
 
 tests = {m:[Path(m+'_test.in').read_text()] for m in ['read','walk']}
 for i,line in enumerate(Path('virtual.tsv').read_text().splitlines()):
-    module,*data = line.split('\t')
+    module,*data = ['' if x=='-' else x for x in line.split('\t')]
     if module=='read':
         mode,raw,fault,code,body,rel,*ops=data
         trace=bytearray()

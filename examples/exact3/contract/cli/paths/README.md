@@ -61,3 +61,20 @@ symlinks, absent parents and leaves, ordered output, non-UTF-8 data,
 individual and cumulative limits and error text. Early returns are injected
 only in oracle copies. Neither the integration adapter nor the pinned
 source has a runtime bypass option.
+
+## Package exports
+
+The base 006 pull reader and unquote function build a preorder table of
+nodes. K checks the final event, resolves escaped and duplicate names,
+chooses direct subpath keys or nested contract and default conditions,
+and constructs exact syntax errors with line and column. The raw entry
+accepts one complete JSON document. The other entry accepts an existing
+Value as flat nodes. The adapter carries every member through the ABI
+and returns the original string by index when the public result borrows
+it. This part of resolve.rs takes a previously parsed Value as input.
+The remaining file discovery and manifest callers still use Rust.
+
+The combined crate check builds each group separately and runs one
+stock and one adapted suite against all linked groups. A standalone
+paths/check.sh installs only paths. Both modes use the same test runner
+and place the test executable inside the scratch checkout.

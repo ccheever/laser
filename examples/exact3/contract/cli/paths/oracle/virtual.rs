@@ -97,6 +97,9 @@ impl Directory {
     }
 }
 fn hex(bytes: &[u8]) -> String {
+    if bytes.is_empty() {
+        return "-".to_owned();
+    }
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 fn take() -> Vec<(u8, String, usize)> {

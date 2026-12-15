@@ -7,7 +7,7 @@ def literal(s):
 
 out = [Path('policy_test.in').read_text()]
 for i,line in enumerate(Path('policy.tsv').read_text().splitlines()):
-    item, *data = line.split('\t')
+    item, *data = ['' if x=='-' else x for x in line.split('\t')]
     out.extend([f'pub fn test_cli_policy_{i}() -> bool:', '\tfacets no_gc, fuel'])
     if item=='lexical':
         raw,answer=map(literal,data)
