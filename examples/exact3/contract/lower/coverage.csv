@@ -32,7 +32,7 @@ contract/lower/src/disabled_look.rs,70,src,untouched,0,,groups
 contract/lower/src/editor_grammar.rs,311,src,untouched,0,,vocabulary
 contract/lower/src/edits.rs,388,src,untouched,0,,values
 contract/lower/src/entry.rs,618,src,untouched,0,,entry
-contract/lower/src/error.rs,128,src,partial,2,foundation/operand.lsrk,Operand limit and local advance only
+contract/lower/src/error.rs,128,src,complete,2,foundation/operand.lsrk foundation/error.lsrk foundation/bytes.lsrk,Diagnostics and unsigned operand checks
 contract/lower/src/expr.rs,1353,src,untouched,0,,expressions
 contract/lower/src/fetches.rs,689,src,untouched,0,,sources
 contract/lower/src/fields.rs,197,src,untouched,0,,controls
@@ -138,7 +138,7 @@ contract/lower/src/values/style_syntax.rs,146,src,untouched,0,,values
 contract/lower/src/values/tests.rs,157,test,untouched,0,,values
 contract/lower/src/var_tokens.rs,1014,src,untouched,0,,params
 contract/lower/src/vocab.rs,539,src,untouched,0,,vocabulary
-contract/lower/src/warning_rank.rs,171,src,untouched,0,,foundation
+contract/lower/src/warning_rank.rs,171,src,complete,2,foundation/warning_rank.lsrk foundation/error.lsrk foundation/bytes.lsrk,Stable rank and one-scheme formatting
 contract/lower/src/warnings.rs,1410,src,untouched,0,,diagnostics
 contract/lower/src/warnings/container.rs,191,src,untouched,0,,warnings_layout
 contract/lower/src/warnings/contrast.rs,109,src,untouched,0,,warnings_content

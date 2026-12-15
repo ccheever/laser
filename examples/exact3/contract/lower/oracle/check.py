@@ -44,7 +44,7 @@ for d in [target / 'release/deps', *sorted(target.glob('release/build/*/*/out'))
 for name in ['contract_lower', 'contract_syntax', 'exact_kernel_style']:
     deps.extend(['--extern', f'{name}={target}/release/lib{name}.rlib'])
 
-names = ['identity', 'operand']
+names = ['identity', 'operand', 'bytes', 'error', 'warning_rank']
 for name in names:
     shutil.copyfile(src/'foundation'/f'{name}.lsrk', work/f'{name}.lsrk')
 shutil.copyfile(src/'types.lsrk', work/'types.lsrk')
@@ -52,7 +52,7 @@ shutil.copyfile(src/'types.lsrk', work/'types.lsrk')
 run(laser, 'build', 'operand.lsrk', '--release', '--lean', '--static-lib', 'liboperand.a', log='import')
 def joined(p):
     return ''.join(line for line in p.read_text().splitlines(True) if not line.startswith('from '))
-source = '\n'.join(joined(work/(n+'.lsrk')) for n in ['types', *names])
+source = joined(src/'vendor/base/text.lsrk').expandtabs(2)+'\n'+'\n'.join(joined(work/(n+'.lsrk')) for n in ['types', *names])
 (work/'lower.lsrk').write_text(source)
 verify = run(laser,'verify','lower.lsrk','--lean',log='lean').stdout
 approved, sites = map(int, re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
@@ -65,8 +65,14 @@ if bench:
     sys.exit(0)
 
 shutil.copyfile(tree/'contract/lower/src/error.rs', work/'error.rs')
+shutil.copyfile(tree/'contract/lower/src/warning_rank.rs', work/'warning_rank.rs')
 driver('vectors')
 raw = run('./vectors', log='vectors').stdout
+def lit(x):
+    return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(x))+'"'
+def call(name, labels, vals):
+    assert len(labels.split())==len(vals)
+    return 'cl_replay_'+name+'('+', '.join(k+': '+v for k,v in zip(labels.split(),vals))+')'
 cases = collections.defaultdict(list)
 for row in csv.reader(raw.splitlines(), delimiter='\t'):
     tag, *args = row
@@ -78,11 +84,20 @@ for row in csv.reader(raw.splitlines(), delimiter='\t'):
     elif tag == 'local':
         before, at, after = map(int,args)
         test = f'cl_next_local({before})=={at<<32|after}'
+    elif tag in ('keep','merge'):
+        data, rows, split, limit, want = args
+        test=call('order','data encoded want split limit keep',[lit(data),lit(rows),lit(want),split,limit,str(tag=='keep').lower()])
+    elif tag=='rank':
+        test=call(tag,'id message rank web info site close',[lit(args[0]),lit(args[1]),*args[2:]])
+    elif tag in ('display','limit','line'):
+        func,labels={'display':('diag','id msg attrs text expected'),'limit':('limit','id message'),
+                     'line':('line','close sites indices expected')}[tag]
+        test=call(func,labels,list(map(lit,args)))
     else:
         raise ValueError(row)
     cases[tag].append('  if not ('+test+'): return false\n')
 def replay(tags):
-    body = ''
+    body = (oracle/'replay.lsrk').read_text()
     for tag in tags:
         for i in range(0,len(cases[tag]),12):
             body += f'\npub fn test_cl_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -98,6 +113,24 @@ print(parity_log, flush=True)
 passed, total = map(int,re.search(r'(\d+)/(\d+) passed',parity_log).groups())
 assert passed==total and total>0
 mutations = [
+    ('display','row[4+i]=span[i]','row[4+i]=0'),
+    ('display','part: b" ["','part: b" ("'),
+    ('limit','local past the 65535','local past the 65536'),
+    ('merge','a.source_id!=b.source_id','a.end_col!=b.end_col'),
+    ('merge','if count==CL_NONE or count>=limit: return count\n  for i in split','if count==CL_NONE or count>limit: return count\n  for i in split'),
+    ('merge','for i in split..<size:', 'for i in size..<size:'),
+    ('keep','if count==20:', 'if count==19:'),
+    ('rank','b"lower-symbol-alias"','b"lower-alias"'),
+    ('rank','b"lower-swipe-wiring"','b"lower-swipe"'),
+    ('rank','b") and "', 'b") or "'),
+    ('rank','b" blank on web too"', 'b"blank on web too"'),
+    ('rank','b"style-undrawn"', 'b"style-drawn"'),
+    ('rank','or not message.eq_at', 'or message.eq_at'),
+    ('line','if ends.len>3:', 'if ends.len>2:'),
+    ('line','if i<3:', 'if i<2:'),
+    ('line','if json: return n','if not json: return n'),
+    ('line','says how to repair each','says how to repair all'),
+    ('line',"says each token's repair","says one token's repair"),
     ('identity','0x100000001b3','0x100000001b5'),
     ('operand','n>maximum','n>=maximum'),
     ('operand','maximum=255','maximum=254'),
@@ -109,7 +142,7 @@ mutations = [
 for i,(tag,old,new) in enumerate(mutations):
     assert source.count(old)==1,old
     p = parity(source.replace(old,new)+replay([tag]),'mut'+str(i),False)
-    if not p.returncode or 'test_cl_' not in p.stdout:
+    if not p.returncode or 'FAIL test_cl_' not in p.stdout:
         sys.exit(f'mutation {old} not refused by replay: {p.stdout[:700]}')
 print(len(mutations),'mutations refused')
 run(laser,'build','lower.lsrk','--release','--lean','--target=wasm32',
