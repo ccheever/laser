@@ -712,7 +712,7 @@ failures:
 
 ---- seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch stdout ----
 
-thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (491814) panicked at session/verify/tests/cli.rs:217:5:
+thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (4091239) panicked at session/verify/tests/cli.rs:217:5:
 assertion `left == right` failed: {
   "artifacts": [],
   "envelope": 1,
@@ -764,7 +764,7 @@ assertion `left == right` failed: {
       "verify",
       "--json"
     ],
-    "elapsed_ms": 621,
+    "elapsed_ms": 476,
     "input": {
       "args": {
         "depth": null,
@@ -784,7 +784,7 @@ assertion `left == right` failed: {
     "version": "0.1.0"
   },
   "result": {
-    "app": "exact-verify-cli-lost-clear-491806",
+    "app": "exact-verify-cli-lost-clear-4091235",
     "claims": [
       {
         "assumes": [
@@ -799,7 +799,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 0,
             "depth": 6,
-            "elapsed_ms": 375,
+            "elapsed_ms": 297,
             "events": 5,
             "fixed": [
               "typed text",
@@ -842,7 +842,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 0,
             "depth": 6,
-            "elapsed_ms": 375,
+            "elapsed_ms": 297,
             "events": 5,
             "fixed": [
               "typed text",
@@ -884,7 +884,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 0,
             "depth": 6,
-            "elapsed_ms": 375,
+            "elapsed_ms": 297,
             "events": 5,
             "fixed": [
               "typed text",
@@ -923,7 +923,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 0,
             "depth": 6,
-            "elapsed_ms": 375,
+            "elapsed_ms": 297,
             "events": 5,
             "fixed": [
               "typed text",
@@ -959,7 +959,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 0,
             "depth": 6,
-            "elapsed_ms": 375,
+            "elapsed_ms": 297,
             "events": 5,
             "fixed": [
               "typed text",
@@ -996,7 +996,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 0,
             "depth": 6,
-            "elapsed_ms": 375,
+            "elapsed_ms": 297,
             "events": 5,
             "fixed": [
               "typed text",
@@ -1037,7 +1037,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 1,
             "depth": 1,
-            "elapsed_ms": 56,
+            "elapsed_ms": 33,
             "events": 1,
             "fixed": [
               "open /notes/1",
@@ -1064,7 +1064,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 2,
             "depth": 2,
-            "elapsed_ms": 41,
+            "elapsed_ms": 30,
             "events": 2,
             "fixed": [
               "open /notes/1",
@@ -1092,7 +1092,7 @@ assertion `left == right` failed: {
             "cut": 0,
             "deepest": 3,
             "depth": 3,
-            "elapsed_ms": 50,
+            "elapsed_ms": 31,
             "events": 3,
             "fixed": [
               "open /notes/1",
@@ -1131,7 +1131,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs stdout ----
 
-thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (575322) panicked at session/verify/tests/cli.rs:189:60:
+thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (4128125) panicked at session/verify/tests/cli.rs:189:60:
 called `Option::unwrap()` on a `None` value
 
 
@@ -1139,7 +1139,7 @@ failures:
     seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch
     seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs
 
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 73.54s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 62.51s
 
 error: test failed, to rerun pass `-p exact-session-verify --test cli`
      Running tests/exact_state.rs ($CARGO_TARGET_DIR/debug/build/exact-session-verify/c6318b771119ad18/out/exact_state-c6318b771119ad18)
@@ -1151,7 +1151,7 @@ failures:
 
 ---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----
 
-thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (577852) panicked at session/verify/tests/exact_state.rs:433:9:
+thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (4129920) panicked at session/verify/tests/exact_state.rs:433:9:
 unlisted non-test statics in 5-crate runtime:
 engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
@@ -1160,7 +1160,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     closed_statics_and_thread_local_inventory_covers_five_crates
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.33s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.21s
 
 error: test failed, to rerun pass `-p exact-session-verify --test exact_state`
      Running tests/footprints_and_certify.rs ($CARGO_TARGET_DIR/debug/build/exact-session-verify/064915e94c143733/out/footprints_and_certify-064915e94c143733)
@@ -1172,7 +1172,7 @@ failures:
 
 ---- q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier stdout ----
 
-thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (578160) panicked at session/verify/tests/footprints_and_certify.rs:308:52:
+thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (4129993) panicked at session/verify/tests/footprints_and_certify.rs:308:52:
 property parses: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1192,7 +1192,7 @@ failures:
 
 ---- notes_dropped_save_guards_are_caught stdout ----
 
-thread 'notes_dropped_save_guards_are_caught' (578189) panicked at session/verify/tests/id_and_enum.rs:544:5:
+thread 'notes_dropped_save_guards_are_caught' (4130004) panicked at session/verify/tests/id_and_enum.rs:544:5:
 expected save guard line in apps/notes
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1212,7 +1212,7 @@ failures:
 
 ---- notes_reaches_each_route_and_names_each_control stdout ----
 
-thread 'notes_reaches_each_route_and_names_each_control' (578198) panicked at session/verify/tests/verify.rs:110:5:
+thread 'notes_reaches_each_route_and_names_each_control' (4130007) panicked at session/verify/tests/verify.rs:110:5:
 assertion `left == right` failed
   left: "incomplete (hostless): 9 held, 0 false, 1 unknown"
  right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
@@ -1222,7 +1222,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     notes_reaches_each_route_and_names_each_control
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.50s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.39s
 
 error: test failed, to rerun pass `-p exact-session-verify --test verify`
 error: 5 targets failed:

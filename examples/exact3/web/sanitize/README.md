@@ -127,10 +127,10 @@ the refusal payload and order of each rendered list.
 
 ## Test scaffolding
 
-The Rust oracle and benchmark total 746 lines. The Rust adapter adds
-262 lines including constant extraction and binding imports. The K
-replay is 135 lines before generating batches. The Wasm runner is 24
-lines of JavaScript. Python orchestration uses 689 lines and the shell
+The Rust oracle, wide test and benchmark total 879 lines. The Rust
+adapter adds 369 lines including constant extraction and binding
+imports. The K replay is 380 lines before generating batches. The Wasm runner is 24
+lines of JavaScript. Python orchestration uses 766 lines and the shell
 entry point uses nine. None counts toward the port. The production
 module builds from K and committed data alone. The scripts use the
 web lead's Linux socket restrictions and temporary-directory setup,
