@@ -48,6 +48,9 @@ mod slots;
 mod rig;
 mod pose;
 fn main() {
+    let list=exact_game_3d::animation_list();
+    assert_eq!(list.looks.len(),1);
+    std::fs::write("listing.bin",[list.id.0.to_le_bytes(),list.looks[0].id.to_le_bytes()].concat()).unwrap();
     slots::run();
     pose::run();
     stage::harvest();

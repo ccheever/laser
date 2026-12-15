@@ -2,7 +2,7 @@ from pathlib import Path
 import os, re, shutil
 here=Path(__file__).resolve().parent
 
-def install(src):
+def install(src,registry,entries):
     path=src/'animate_clock.rs'
     s=path.read_text()
     path.write_text(s[:s.index('impl ClockPair {')]+(here/'clock.rs').read_text()+'\n'+s[s.index('#[cfg(test)]'):])
@@ -141,6 +141,9 @@ def install(src):
     s=s.replace('if let Some(code) = s.error[side].and(s.error[1]) {','''let result=k::g3_animation_refusal(scope_id(scope),scope_id(s.scope),false,false,side as u32,reason(s.error[0]),reason(s.error[1])).unwrap();
             if let Some(code) = message(result) {''')
     s=s.replace('if solids.lamps.is_some() {','if k::g3_animation_setup(true,solids.lamps.is_some(),false).unwrap()==1 {')
+    reg=registry([('look',key,name) for kind,key,name in entries if kind=='animate'])
+    reg=reg.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_animation_list(')
+    s=s.replace('components! { looks: [Animate] }',reg).replace('use exact_game_core::components;','')
     animated(src)
     path.write_text(s)
     return ['animate_clock.rs','palette_bytes.rs','animate_upload.rs','animate_draw.rs','model_animated.rs','animate.rs']
@@ -177,7 +180,7 @@ def scenes(run,work,game):
         entries[test].add(entry)
     assert sum('clock::tests::' in t for t in entries)==2
     assert all(any(t.startswith(prefix) for t in entries) for prefix in names)
-    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind','g3_animation_fragment','g3_animation_shader','g3_animation_report','g3_animation_active','g3_animation_playback','g3_animation_seek','g3_animation_slot','g3_animation_sync','g3_animation_changed','g3_animation_pipeline','g3_animation_registration','g3_animation_locate','g3_animation_until','g3_animation_wait','g3_animation_index','g3_animation_invalidate','g3_animation_notify','g3_animation_work','g3_animation_bake','g3_animation_setup','g3_animation_refusal','g3_animation_node'}<=set().union(*entries.values())
+    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind','g3_animation_fragment','g3_animation_shader','g3_animation_report','g3_animation_active','g3_animation_playback','g3_animation_seek','g3_animation_slot','g3_animation_sync','g3_animation_changed','g3_animation_pipeline','g3_animation_registration','g3_animation_locate','g3_animation_until','g3_animation_wait','g3_animation_index','g3_animation_invalidate','g3_animation_notify','g3_animation_work','g3_animation_bake','g3_animation_setup','g3_animation_refusal','g3_animation_node','g3_animation_list'}<=set().union(*entries.values())
     failure=sorted(entries.pop(paused))
     assert failure
     return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)},

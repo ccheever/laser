@@ -671,23 +671,36 @@ fn g3_bad_placement(mode: u32) -> bool:
 	if mode==3: spans[1]=spans[2]+1
 	if mode==4: spans[1]=spans[0]+36
 	if mode==5: spans[0]=spans[1]+1
-	if mode==6: spans[2]=spans[6]
-	if mode==7: spans[9]=spans[10]
+	if mode==6:
+		spans[2]=spans[6]-24
+		for i in 0..<8: raw[spans[2]+i]=0
+	if mode==7:
+		spans[10]=spans[9]
+		for i in 0..<8: raw[spans[2]+i]=0
 	if mode==8:
 		raw[spans[9]]=3
 		let _=g3_animation_word(edit bytes: raw.as_mut_slice(), p: spans[9]+4, v: 0xffffffff)
 	if mode==9: raw[spans[10]]=2
 	if mode==10: spans[14]-=1
+	if mode>=11:
+		// Empty parts are disallowed at admission. An empty borrowed
+		// range still has a well-defined end at each section boundary.
+		for i in 0..<8: raw[spans[2]+i]=0
+		if mode==11: spans[0]=spans[1]
+		if mode==12: spans[1]=spans[2]
+		if mode==13:
+			let _=g3_animation_word(edit bytes: raw.as_mut_slice(), p: spans[9]+4, v: (spans[11]-spans[10])/20)
 	camera[15]=0x3f800000
 	bounds[0]=25.0
 	let code=g3_animation_report(b: raw.as_slice(), spans: spans.as_slice(), part: 0, rows: rows.as_slice(), world: world.as_slice().take(size), view: camera.as_slice().take(n), edit bounds: bounds.as_mut_slice().take_mut(m))
+	if mode>=11: return code==0
 	if code!=2: return false
 	return mode>=8 or bounds[0]==25.0
 
 @export_abi
 pub fn test_g3_placement_edges() -> bool:
 	facets fuel
-	for i in 0..<11:
+	for i in 0..<14:
 		if not g3_bad_placement(i): return false
 	return true
 
@@ -769,3 +782,14 @@ pub fn test_g3_short_shaders() -> bool:
 	let n=gd_copy(edit dst: small.as_mut_slice(), at: 0, src: b"fn lit_depth(in: LitOut) {}")
 	let status=g3_shader_entry(entry: b"lit_depth", used: n, edit dst: small.as_mut_slice().take_mut(n), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())
 	return status==GD_NONE and c.as_slice().eq_at(0,b"fn animated_both_lit_depth")
+
+@export_abi
+pub fn test_g3_animation_list() -> bool:
+	facets fuel
+	var text: FixedArray[u8,64]=fixed_new()
+	for i in 0..<2:
+		let n=g3_animation_name(slot: i, edit dst: text.as_mut_slice())
+		let id=G3_ANIM_LISTING.read_u64_le(8*i)
+		if n==0 or gd_fnv1a(text.as_slice().take(n))!=id or g3_animation_list(i)!=id: return false
+		if g3_animation_name(slot: i, edit dst: text.as_mut_slice().take_mut(n-1))!=0: return false
+	return g3_animation_name(slot: 2, edit dst: text.as_mut_slice())==0 and g3_animation_list(2)==0

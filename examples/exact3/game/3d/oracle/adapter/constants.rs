@@ -57,6 +57,12 @@ fn main() {
     }
     for i in 0..=1 {
         let mut buf = [0u8; 64];
+        let n = k::g3_animation_name(i, &mut buf).unwrap() as usize;
+        let name = std::str::from_utf8(&buf[..n]).unwrap();
+        println!("animate {} {name}", k::g3_animation_list(i).unwrap());
+    }
+    for i in 0..=1 {
+        let mut buf = [0u8; 64];
         let n = k::g3_socket_name(i, &mut buf).unwrap() as usize;
         let name = std::str::from_utf8(&buf[..n]).unwrap();
         println!("joint {} {name}", k::g3_socket_list(i).unwrap());

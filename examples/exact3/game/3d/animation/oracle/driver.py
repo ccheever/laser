@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('animation/oracle').resolve()
-vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0),'rig':(5,0),'placed':(12,0),'expanded':(1,0),'active':(192,152)}
+vectors={'listing':(1,16),'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0),'rig':(5,0),'placed':(12,0),'expanded':(1,0),'active':(192,152)}
 
 def harvest(run,work,src,flags,update):
     draw=(src/'animate_draw.rs').read_text()
@@ -280,4 +280,9 @@ mutations += [
  ('remaining: revision+%1','remaining: revision+%2'),
  ('if sockets and lamps: return 1','if sockets or lamps: return 1'),
  ('if registered: return 2','if not registered: return 2'),
+]
+
+mutations += [
+ ('gd_fnv1a(b"Animate")','gd_fnv1a(b"animate")'),
+ ('name: b"Animate", edit dst:', 'name: b"animate", edit dst:'),
 ]

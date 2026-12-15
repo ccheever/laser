@@ -11,7 +11,7 @@ Animation was reserved at 09:01 and sockets at 09:59.
 | Awaiting evidence | 42 | 11,940 | 10 sources, 28 tests and four examples |
 | 1 only | 0 | 0 | No rows only at this rung |
 | 2 only | 13 | 3,184 | Cluster slack, the model setup example and 11 socket files |
-| 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes two partial animation rows. |
+| 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Joined animation work and drawing
@@ -991,3 +991,15 @@ Rust timings and separate process RSS are in each oracle/bench.json.
 | Three shifted cascades | 1,095,958 | 1,790,292 | +61.83% | 2,097,152 | 2,097,152 |
 | 144,384 illuminance samples | 1,169,500 | 1,991,959 | +68.78% | 2,113,536 | 2,113,536 |
 | 96 boulders | 2,662,875 | 1,783,375 | −32.85% | 2,637,824 | 2,211,840 |
+
+## Animation registry and repeated mutations
+
+At 10:25 the animation registry passed 31 batches and all 199 directed
+edits. Each target had 867 approvals and 919 residual checks. Both K
+IDs match the original list. The 40 scene cases and five supplemental
+clients passed in a native overlay, with 319 refused early returns in
+that build. The shader sweep now detects 40 of 40 changes. Placement
+detects 37 of 40. Its three equal-coordinate assignments are recorded
+in animation/mutation-survivors.tsv. The original paused-owner failure
+remains reproducible. Its input reaches K, so animation_states.rs stays
+partial even though the production group has no pending bodies.

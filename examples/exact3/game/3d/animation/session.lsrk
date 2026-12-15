@@ -74,3 +74,15 @@ pub fn g3_animation_setup(sockets, lamps, registered: bool) -> u32:
 	if sockets and lamps: return 1
 	if registered: return 2
 	return 0
+
+@export_abi
+pub fn g3_animation_list(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d::animate")
+	if slot==1: return gd_fnv1a(b"Animate")
+	return 0
+
+@export_abi
+pub fn g3_animation_name(slot: u32, edit dst: Slice[u8]) -> u32:
+	if slot==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d::animate", edit dst:)
+	if slot==1: return g3_values_name(name: b"Animate", edit dst:)
+	return 0

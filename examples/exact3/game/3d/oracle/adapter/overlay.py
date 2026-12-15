@@ -196,7 +196,7 @@ path = "lib.rs"
     from models.oracle.adapter.overlay import install as models_install
     local.extend(models_install(src))
     from animation.oracle.adapter.overlay import install as animation_install
-    local.extend(animation_install(src))
+    local.extend(animation_install(src,registry,entries))
     from sockets.oracle.adapter.overlay import install as sockets_install
     local.extend(sockets_install(src,registry,entries))
     for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:

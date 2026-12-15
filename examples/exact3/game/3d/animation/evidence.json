@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache laser_test_g3_animated_shaders laser_test_g3_animated_entry laser_test_g3_animation_placement laser_test_g3_rig_capacity_edges laser_test_g3_active_replay laser_test_g3_view_policy laser_test_g3_animation_slots laser_test_g3_owner_seek laser_test_g3_animation_sync laser_test_g3_page_timing laser_test_g3_placement_edges laser_test_g3_animation_session laser_test_g3_animation_accounting laser_test_g3_short_shaders",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache laser_test_g3_animated_shaders laser_test_g3_animated_entry laser_test_g3_animation_placement laser_test_g3_rig_capacity_edges laser_test_g3_active_replay laser_test_g3_view_policy laser_test_g3_animation_slots laser_test_g3_owner_seek laser_test_g3_animation_sync laser_test_g3_page_timing laser_test_g3_placement_edges laser_test_g3_animation_session laser_test_g3_animation_accounting laser_test_g3_short_shaders laser_test_g3_animation_list",
       "exit": 0
     },
     {
@@ -172,7 +172,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -309,7 +309,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -433,7 +433,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -555,7 +555,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -677,7 +677,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -903,7 +903,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1066,7 +1066,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1222,7 +1222,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1351,7 +1351,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1478,7 +1478,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1612,7 +1612,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1746,7 +1746,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1878,7 +1878,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2004,7 +2004,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2128,7 +2128,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2259,7 +2259,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2381,7 +2381,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2503,7 +2503,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2625,7 +2625,7 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 41,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2712,9 +2712,31 @@
           "cases": [
             "test_g3_animation_session"
           ]
+        },
+        {
+          "check": "test_g3_refuse_197",
+          "target": "g3_animation_list",
+          "mutation": [
+            "gd_fnv1a(b\"Animate\")",
+            "gd_fnv1a(b\"animate\")"
+          ],
+          "cases": [
+            "test_g3_animation_list"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_198",
+          "target": "g3_animation_name",
+          "mutation": [
+            "name: b\"Animate\", edit dst:",
+            "name: b\"animate\", edit dst:"
+          ],
+          "cases": [
+            "test_g3_animation_list"
+          ]
         }
       ],
-      "passed": 37,
+      "passed": 40,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -2725,18 +2747,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 863,
+        "approved": 867,
         "residual": 919
       },
       "wasm32": {
-        "approved": 863,
+        "approved": 867,
         "residual": 919
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 30,
+        "passed": 31,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -2746,9 +2768,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 30
+        "wasm": 31
       },
-      "mutations_refused": 197
+      "mutations_refused": 199
     }
   },
   "base_snapshots": {
@@ -2786,6 +2808,7 @@
     ]
   },
   "vectors": {
+    "listing": 1,
     "clock": 434,
     "palette": 13,
     "stage": 1,

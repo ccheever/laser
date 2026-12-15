@@ -103,3 +103,8 @@ capacity, motion and playback failures and suppresses socket duplicates.
 `g3_animation_node` guards reads of published node rows. The typed
 adapter carries the catalogue references and borrowed matrices across
 calls. Work deltas are computed by `g3_animation_work`.
+
+The component registry uses `g3_animation_name` and `g3_animation_list`
+for the published label and the Animate look. Both IDs are compared
+with the original registration. The adapter emits the corresponding
+static Rust declarations in the disposable crate.

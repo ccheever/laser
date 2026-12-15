@@ -1,4 +1,6 @@
 fn check_animation() {
+    assert_ne!(k::g3_animation_list(0).unwrap(),0);
+    assert_eq!(k::g3_animation_name(1,&mut [0;32]).unwrap(),7);
     check_animation_upload();
     check_animation_rig();
     check_animation_owners();
