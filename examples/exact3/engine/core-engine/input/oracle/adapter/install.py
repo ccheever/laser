@@ -106,7 +106,7 @@ def inputs(text):
         let scene=self.view.scene.snapshot();
         let item=scene.item(target.node);
         input_k::ce_live_alert_target(item.is_some(),target.generation,item.map_or(0,|i|i.node.generation)).unwrap()''')
-    return routes.patch(text,body,span,part).replace('exact_scene::parse_reorder_drop_payload(value)','ce_reorder_parse(value)')+'\n'+part('local')
+    return routes.commit(routes.patch(text,body,span,part),body,span,part).replace('exact_scene::parse_reorder_drop_payload(value)','ce_reorder_parse(value)')+'\n'+part('local')
 
 def install(rust,tree,abi):
     if not tree.is_dir():
@@ -129,7 +129,7 @@ def install(rust,tree,abi):
         write(tree/path,patch((rust/path).read_text()))
 
 def reorder(text):
-    text=span(text,'                t.revision != 0','            })','''
+    text=span(text,'                t.revision != 0','\n            })','''
                 let item=scene.item(t.node);
                 input_k::ce_input_reorder_target(t.revision,scene.header.revision,item.is_some(),
                     t.generation,item.as_ref().map_or(0,|i|i.node.generation),

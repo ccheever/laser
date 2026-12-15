@@ -29,6 +29,11 @@ def build():
         assert file.read_bytes()==(latest/file.relative_to('vendor/base/006')).read_bytes()
         print(file,'matches',latest)
     stage['base']=latest.name
+    stage['scene']={}
+    for file in sorted(P('vendor/scene').glob('*.lsrk')):
+        upstream=P('../../../scene')/file.name
+        if upstream.exists(): assert file.read_bytes()==upstream.read_bytes()
+        stage['scene'][file.name]=hashlib.sha256(file.read_bytes()).hexdigest()
     stage['laser']=run(laser,'--version').strip()
     assert report['compiler'] in stage['laser']
     abi.mkdir(exist_ok=True)
@@ -141,6 +146,18 @@ def main():
         integrate.harvest(tree,work,flags,stage,'record' in sys.argv)
     test()
     report.update(verified_rung=2)
+    if 'k' not in sys.argv:
+        stage['sweeps']={}
+        for path in sorted(P('.').glob('*.lsrk')):
+            results=P('oracle/sweeps',path.stem+'.tsv')
+            with results.open() as stream: faults=list(csv.DictReader(stream,delimiter='\t'))
+            assert len(faults)==40 and all(row['source'] in path.read_text().splitlines()[int(row['line'])-1] for row in faults)
+            refused=sum(f['result']=='refused' for f in faults)
+            stage['sweeps'][path.name]=dict(command='./oracle/sweep.sh '+path.name,
+                seeded=len(faults),refused=refused,survived=len(faults)-refused)
+            for fault in faults:
+                if fault['result']!='refused':
+                    assert (path.name,fault['line'],fault['was'],fault['became'])==('reorder.lsrk','108','>','>='),fault
     if 'k' in sys.argv: return
     stock=stage['stock_native']
     stage=report['rungs'][3]={}
@@ -157,7 +174,7 @@ def main():
 if __name__=='__main__':
     try: main()
     except Exception as e:
-        stage['failure']=str(e)
+        stage['failure']=str(e).replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE')
         raise
     finally:
         if not set(sys.argv)&{'bench','k','mutate'}:

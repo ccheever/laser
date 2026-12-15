@@ -334,7 +334,72 @@ pub fn test_ce_input_live_bits() -> bool:
 	if ce_dispatch_published_shown(captured:true,queued:false,tag:0,kind:7,submit:true,key:true,hover:false,bytes:0)!=16: return false
 	var a:FixedArray[u32,2]=fixed_new()
 	a[1]=4
+	if ce_input_native_flags(initial:0,view:true,hover:false,appkit:false,suppress:false,handlers:a.as_slice().take(1))!=5: return false
 	if ce_input_native_flags(initial:0,view:true,hover:false,appkit:false,suppress:false,handlers:a.as_slice())!=8197: return false
 	var r:FixedArray[u32,4]=fixed_new()
 	var p:FixedArray[u8,1]=fixed_new()
 	return ce_input_overlay(edit rows:r.as_mut_slice(),node:3,generation:7,interaction:8,edit pool:p.as_mut_slice(),used:1,present:false,text:b"")==1
+
+@export_abi
+pub fn test_ce_input_delivery_order() -> bool:
+	var slots:FixedArray[u32,3]=fixed_new()
+	slots[0]=4
+	slots[1]=0
+	slots[2]=4
+	var cursor:FixedArray[u32,3]=fixed_new()
+	if ce_input_delivery(failed:true,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:cursor.as_mut_slice())!=15: return false
+	let order=b"\x20\x21\x20\x20\x21\x22\x23\x24\x25\x26\x27\x28"
+	for i in 0..<order.len:
+		let op=ce_input_delivery(failed:false,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:cursor.as_mut_slice())
+		if op!=as_u32(order[i]): return false
+	if cursor[0]!=3 or cursor[2]!=1: return false
+	if ce_input_delivery(failed:false,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:cursor.as_mut_slice())!=0: return false
+	var empty:FixedArray[u32,3]=fixed_new()
+	let short=b"\x22\x23\x24\x27\x28"
+	for i in 0..<short.len:
+		let op=ce_input_delivery(failed:false,slots:slots.as_slice().take(0),router:false,root:0,host:false,debug:false,edit cursor:empty.as_mut_slice())
+		if op!=as_u32(short[i]): return false
+	empty[1]=1
+	if ce_input_delivery(failed:false,slots:slots.as_slice().take(0),router:false,root:0,host:false,debug:false,edit cursor:empty.as_mut_slice())!=16: return false
+	empty[1]=10
+	return ce_input_delivery(failed:false,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:empty.as_mut_slice())==16
+
+@export_abi
+pub fn test_ce_input_link_modes() -> bool:
+	if ce_input_link(appkit:true,named:true,url:b"/",target:b"alpha")!=1: return false
+	if ce_input_link(appkit:true,named:true,url:b"//",target:b"alpha")!=0: return false
+	if ce_input_link(appkit:true,named:true,url:b"",target:b"alpha")!=0: return false
+	if ce_input_link(appkit:true,named:true,url:b"foo",target:b"alpha")!=0: return false
+	if ce_input_link(appkit:false,named:true,url:b"/",target:b"_bLaNk")!=2: return false
+	if ce_input_link(appkit:true,named:false,url:b"/",target:b"_exact_reuse")!=4: return false
+	if ce_input_link(appkit:false,named:false,url:b"/",target:b"_exact_auto")!=5: return false
+	if ce_input_link(appkit:false,named:false,url:b"/",target:b"_exact_")!=3: return false
+	if ce_input_link(appkit:false,named:false,url:b"/",target:b"_blahh")!=0: return false
+	if ce_input_window_effects(route:true,reset:true,guards:true)!=3: return false
+	if ce_input_window_effects(route:false,reset:false,guards:true)!=0: return false
+	if ce_input_window_effects(route:true,reset:true,guards:false)!=1: return false
+	return ce_input_reuse(specified:false,value:false,key:true) and not ce_input_reuse(specified:true,value:false,key:true)
+
+@export_abi
+pub fn test_ce_input_host_rejections() -> bool:
+	if ce_collect_host_commands(name:b"exitFullscreen",arity:1,ios:false,appkit:true,reveals:false)!=255: return false
+	if ce_collect_host_commands(name:b"hideWindow",arity:1,ios:false,appkit:true,reveals:false)!=255: return false
+	if ce_input_reveal(block:b"",inline_axis:b"start",behavior:b"",offset:0,bits:0)!=0: return false
+	return ce_input_scheme(b"dark\xff   ")==255
+
+@export_abi
+pub fn test_ce_input_route_boundaries() -> bool:
+	if ce_input_displayed(mounted:true,recovering:false,accepted:true,dirty:true,router:true)!=2: return false
+	if ce_input_displayed(mounted:false,recovering:false,accepted:true,dirty:false,router:true)!=0: return false
+	if ce_input_displayed(mounted:true,recovering:true,accepted:true,dirty:false,router:true)!=0: return false
+	if ce_input_displayed(mounted:true,recovering:false,accepted:false,dirty:false,router:true)!=0: return false
+	if ce_input_clock(explicit:true,live:true,bits:f64_to_bits(-1.0)): return false
+	if ce_input_native(kind:18,live:true,handler:true,field:false,image:false,native:false,key:false,hover:false)!=41: return false
+	var keep:FixedArray[u32,1]=fixed_new()
+	if ce_input_dialog(kind:0,added:false,haptic:b"\x01",edit keep:keep.as_mut_slice())!=0: return false
+	var decision:FixedArray[u64,3]=fixed_new()
+	if not ce_native_decision(request:42,node:1,generation:2,allowed:1,edit dst:decision.as_mut_slice()): return false
+	if decision[0]!=42 or decision[1]!=0x200000001 or decision[2]!=1: return false
+	if not ce_live_alert_target(present:true,generation:1,actual:1): return false
+	if ce_set_image_intrinsic(mounted:false,resolved:false,image:false,present:false,w:0,h:0)!=17: return false
+	return ce_input_link(appkit:false,named:false,url:b"",target:b"ablank")==0

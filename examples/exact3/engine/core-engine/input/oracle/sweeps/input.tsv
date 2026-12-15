@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-input.lsrk	5	1	<=	<	refused	2	return kind!=6 or bytes<=256
-input.lsrk	10	1	kind==6 and not key	true	refused	1	if kind==6 and not key: return 5
-input.lsrk	11	1	and	or	refused	1	if (kind==7 or kind==8) and not hover: return 5
+input.lsrk	11	1	not	(removed)	refused	1	if (kind==7 or kind==8) and not hover: return 5
 input.lsrk	12	1	kind==17 and not reorder	true	refused	1	if kind==17 and not reorder: return 16
-input.lsrk	19	1	false	true	refused	2	if s.len!=word.len: return false
-input.lsrk	26	1	false	true	refused	1	if textarea: return false
-input.lsrk	36	1	<	<=	refused	0	for i in 0..<mask.len: dst[i]=mask[i]
-input.lsrk	37	1	==	!=	refused	1	if tag==7: return 3
-input.lsrk	51	1	disabled or (native and refused)	true	refused	1	if disabled or (native and refused): return false
-input.lsrk	51	1	or	and	refused	1	if disabled or (native and refused): return false
-input.lsrk	51	1	false	true	refused	1	if disabled or (native and refused): return false
-input.lsrk	52	1	not inert	false	refused	1	if not inert: return true
-input.lsrk	53	1	and	or	refused	1	return (kind==2 or kind==4 or kind==5 or kind==6) and field and accepts
-input.lsrk	59	1	not	(removed)	refused	1	if not mounted:
-input.lsrk	62	1	tag==3 or tag==4	true	refused	1	if tag==3 or tag==4:
-input.lsrk	62	1	==	!=	refused	1	if tag==3 or tag==4:
-input.lsrk	65	1	tag==7	false	refused	1	if tag==7:
-input.lsrk	66	1	session!=observed	false	refused	1	if session!=observed: return 5
-input.lsrk	69	1	tag>=9	true	refused	1	if tag>=9: return 16
-input.lsrk	79	1	and	or	refused	1	if not has_input and change: return 1
-input.lsrk	85	1	first	true	refused	1	if first: return 1
-input.lsrk	99	1	==	!=	refused	1	if kind==34: return 90
-input.lsrk	99	1	kind==34	true	refused	1	if kind==34: return 90
-input.lsrk	105	1	(kind==6 and not key) or ((kind==7 or kind==8) and not hover)	false	refused	1	if (kind==6 and not key) or ((kind==7 or kind==8) and not hover): return 16
+input.lsrk	37	1	tag==7	true	refused	1	if tag==7: return 3
+input.lsrk	43	1	not mounted or recovering or not accepted	true	refused	1	if not mounted or recovering or not accepted: return 0
+input.lsrk	43	1	or	and	refused	1	if not mounted or recovering or not accepted: return 0
+input.lsrk	51	1	disabled or (native and refused)	false	refused	1	if disabled or (native and refused): return false
+input.lsrk	67	1	!=	==	refused	1	if generation!=reported: return 6
+input.lsrk	75	1	and	or	refused	1	return (bits&0x7fffffffffffffff)<0x7ff0000000000000 and f64_from_bits(bits)>=0.0
+input.lsrk	97	1	kind==32 or kind==36	true	refused	1	if kind==32 or kind==36: return 49
+input.lsrk	98	1	kind==33	true	refused	1	if kind==33: return 68
+input.lsrk	100	1	kind==35	false	refused	1	if kind==35: return 69
+input.lsrk	106	1	not live	true	refused	1	if not live: return 4
 input.lsrk	107	1	==	!=	refused	1	if kind==7 or kind==8:
-input.lsrk	110	1	kind==4 or kind==5	false	refused	1	if kind==4 or kind==5:
-input.lsrk	111	1	not handler	true	refused	1	if not handler: return 0
-input.lsrk	117	1	not	(removed)	refused	1	if kind==23 and not native: return 4
+input.lsrk	111	1	not	(removed)	refused	1	if not handler: return 0
+input.lsrk	113	1	kind==18	false	refused	1	if kind==18:
+input.lsrk	114	1	not	(removed)	refused	1	if not handler: return 0
+input.lsrk	116	1	and	or	refused	1	if kind==38 and not image: return 4
 input.lsrk	117	1	kind==23 and not native	false	refused	1	if kind==23 and not native: return 4
-input.lsrk	119	1	not handler	false	refused	1	if not handler: return 0
-input.lsrk	122	1	kind==23	false	refused	1	if kind==23: return 38
-input.lsrk	123	1	==	!=	refused	1	if kind==38: return 64
-input.lsrk	133	1	haptic[i]==1	true	refused	1	if haptic[i]==1:
-input.lsrk	143	1	attached	false	refused	1	if attached: return app
-input.lsrk	148	1	not	(removed)	refused	1	return selected and not flight
-input.lsrk	154	1	==	!=	refused	1	if present and session==held and revision==stamp and generation==epoch: return 3
-input.lsrk	154	1	and	or	refused	1	if present and session==held and revision==stamp and generation==epoch: return 3
-input.lsrk	154	1	and	or	refused	1	if present and session==held and revision==stamp and generation==epoch: return 3
+input.lsrk	121	1	==	!=	refused	1	if kind==22: return 40
+input.lsrk	129	1	or	and	refused	1	if kind!=2 or keep.len<haptic.len: return 0
+input.lsrk	132	1	<	<=	refused	0	for i in 0..<haptic.len:
 input.lsrk	164	1	windows and position	false	refused	1	if windows and position: return 1
-input.lsrk	214	1	or	and	refused	1	if not image or (present and (not ce_input_dimension(w) or not ce_input_dimension(h))): return 16
+input.lsrk	197	1	<	<=	refused	1	if dst.len<3: return false
+input.lsrk	205	1	==	!=	refused	1	return present and generation==actual
+input.lsrk	208	1	>	>=	refused	2	return bits>0 and bits<0x7f800000
+input.lsrk	212	1	not mounted	false	refused	1	if not mounted: return 17
+input.lsrk	213	1	not resolved	true	refused	1	if not resolved: return 4
+input.lsrk	227	1	i>slots.len or phase>9	true	refused	1	if i>slots.len or phase>9: return 16
+input.lsrk	230	1	router and slots[i]==root	true	refused	1	if router and slots[i]==root:
+input.lsrk	230	1	and	or	refused	1	if router and slots[i]==root:
+input.lsrk	251	1	cursor[1]==5	false	refused	1	if cursor[1]==5:
+input.lsrk	268	1	route	true	refused	1	if route: flags=1
+input.lsrk	276	1	>	>=	refused	1	if appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47): return 1
+input.lsrk	276	1	and	or	refused	1	if appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47): return 1
+input.lsrk	276	1	and	or	refused	1	if appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47): return 1
+input.lsrk	276	1	appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47)	false	refused	1	if appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47): return 1
+input.lsrk	278	1	==	!=	refused	1	if target.len==12 and target.eq_at(0,b"_exact_reuse"): return 4
+input.lsrk	278	1	target.len==12 and target.eq_at(0,b"_exact_reuse")	false	refused	1	if target.len==12 and target.eq_at(0,b"_exact_reuse"): return 4
+input.lsrk	281	1	target.len!=6 or target[0]!=95	false	refused	1	if target.len!=6 or target[0]!=95: return 0
+input.lsrk	283	1	<	<=	refused	0	for i in 1..<6:

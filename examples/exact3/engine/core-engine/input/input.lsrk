@@ -213,3 +213,78 @@ pub fn ce_set_image_intrinsic(mounted,resolved,image,present:bool,w,h:u32) -> u3
 	if not resolved: return 4
 	if not image or (present and (not ce_input_dimension(w) or not ce_input_dimension(h))): return 16
 	return 0
+
+// Post-commit cursor shared by controls, multi-argument and ordinary
+// deliveries. Slots arrive in journal order, including repeated writes.
+// Every route write reprojects before the next write. A rejected action
+// records its diagnostic and never starts publication.
+@export_abi
+pub fn ce_input_delivery(failed:bool,slots:Slice[u32],router:bool,root:u32,host,debug:bool,edit cursor:Slice[u32]) -> u32:
+	if cursor.len<3: return 16
+	if failed: return 15
+	let i=cursor[0]
+	let phase=cursor[1]
+	if i>slots.len or phase>9: return 16
+	if phase==0:
+		if i<slots.len:
+			if router and slots[i]==root:
+				cursor[1]=1
+			else:
+				cursor[0]=i+1
+			return 32
+		cursor[1]=2
+	if phase==1:
+		if i>=slots.len: return 16
+		cursor[0]=i+1
+		cursor[1]=0
+		cursor[2]=1
+		return 33
+	if cursor[1]==2:
+		cursor[1]=3
+		return 34
+	if cursor[1]==3:
+		cursor[1]=4
+		return 35
+	if cursor[1]==4:
+		cursor[1]=5
+		return 36
+	if cursor[1]==5:
+		cursor[1]=6
+		if host: return 37
+	if cursor[1]==6:
+		cursor[1]=7
+		if debug: return 38
+	if cursor[1]==7:
+		cursor[1]=8
+		return 39
+	if cursor[1]==8:
+		cursor[1]=9
+		return 40
+	return 0
+
+@export_abi
+pub fn ce_input_window_effects(route,reset,guards:bool) -> u32:
+	var flags:u32=0
+	if route: flags=1
+	if reset and guards: flags=flags|2
+	return flags
+
+// Mode 0 passes through to navigation, 1 opens a named window,
+// 2 opens a blank window, 3..5 resolve the entity with false/true/auto.
+@export_abi
+pub fn ce_input_link(appkit,named:bool,url,target:Slice[u8]) -> u32:
+	if appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47): return 1
+	if target.len>=7 and target.eq_at(0,b"_exact_"):
+		if target.len==12 and target.eq_at(0,b"_exact_reuse"): return 4
+		if target.len==11 and target.eq_at(0,b"_exact_auto"): return 5
+		return 3
+	if target.len!=6 or target[0]!=95: return 0
+	let word=b"_blank"
+	for i in 1..<6:
+		if (as_u32(target[i])|32)!=as_u32(word[i]): return 0
+	return 2
+
+@export_abi
+pub fn ce_input_reuse(specified,value,key:bool) -> bool:
+	if specified: return value
+	return key

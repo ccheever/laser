@@ -7,3 +7,11 @@ if request!=0 or value.len>64	if request!=0 or value.len>=64
 word:b"light"): return 1	word:b"light"): return 2
 if candidates[i]!=15	if candidates[i]==15
 if item!=0 and (flags&2)!=0	if item==0 and (flags&2)!=0
+if router and slots[i]==root:	if router and slots[i]!=root:
+if size>code.len-i: return 4294967295	if size>=code.len-i: return 4294967295
+if handle!=0:	if handle==0:
+if revision!=reported or generation!=actual: return 4	if revision!=reported and generation!=actual: return 4
+if tag==7: return 3	if tag==7: return 2
+if session!=observed: return 5	if session==observed: return 5
+if edge and mode==3: mode=1	if edge and mode==3: mode=2
+if op==7:	if op==8:

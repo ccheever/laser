@@ -87,3 +87,23 @@ def patch(text,body,span,part):
                 let event_kind=exact_plan::EventKind::from_wire((op-32) as u8).unwrap();
                 if session.handler(id,event_kind).is_none(){return Verdict::ALL[event(false) as usize]}''','| exact_scene::NativeEvent::ImageError')
     return text+'\n'+part('event')
+
+def commit(text,body,span,part):
+    for name in ['deliver_control_event','deliver_action_args','deliver_action']:
+        text=span(text,'        let mut did_route_change = false;', '\n    }','        self.ce_publish_action(id,changed,writes)','fn '+name+'(')
+    text=text.replace('    fn open_link_target(',part('delivery')+'\n    fn open_link_target(')
+    text=span(text,'        let named = cfg!(exact_host_appkit)','            Some((Some(format!("exact:window:','''
+        let mode=input_k::ce_input_link(cfg!(exact_host_appkit),
+            exact_core_plan::native_tables::appkit_window_name(link_target),url.as_bytes(),link_target.as_bytes()).unwrap();
+        if mode==0{return None}
+        let session=self.session.as_ref()?;
+        let reuse_override=match mode{4=>Some(true),5=>None,_=>Some(false)};
+        let resolved=if mode==1 {''','fn open_link_target(')
+    text=text.replace('} else if link_target.starts_with("_exact_") {','} else if mode>=3 {')
+    text=text.replace('reuse_override.unwrap_or_else(|| key.is_some())','input_k::ce_input_reuse(reuse_override.is_some(),reuse_override.unwrap_or(false),key.is_some()).unwrap()')
+    text=text.replace('        if did_route_change {','''
+        let effects=input_k::ce_input_window_effects(did_route_change,did_reset,!self.plan.route_guards.is_empty()).unwrap();
+        if effects&1!=0 {''')
+    text=text.replace('if did_reset && !self.plan.route_guards.is_empty() {','if effects&2!=0 {')
+    text=text.replace('return Verdict::CommitRefused;', 'return Verdict::ALL[input_k::ce_input_delivery(true,&[],false,0,false,false,&mut [0;3]).unwrap() as usize];')
+    return text
