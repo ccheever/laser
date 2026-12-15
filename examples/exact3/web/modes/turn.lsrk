@@ -1,0 +1,95 @@
+// Match the six replacements in order. A disabled turn removes every
+// occurrence, including hooks formed by removing an earlier hook.
+fn web_modes_replacement(step, enabled, simple, pins, platforms: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: i64=0
+	if enabled==0:
+		if step==1: web_modes_put(edit dst:, edit p:, s:b"body();")
+	else if simple!=0:
+		if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={};let undo;")
+		if step==1: web_modes_put(edit dst:, edit p:, s:b"body(mode);")
+		if step==2: web_modes_put(edit dst:, edit p:, s:b"if(mode.word){undo=r.dataset.exactMode;writeMode(mode.word);}")
+		if step==5: web_modes_put(edit dst:, edit p:, s:b"if(undo)writeMode(undo);")
+	else:
+		if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={parent:modeTurn,saved:saved.slots};modeTurn=mode;")
+		if step==1: web_modes_put(edit dst:, edit p:, s:b"body(mode);mode.edits=edits;")
+		if step==2: web_modes_put(edit dst:, edit p:, s:b"publishMode(mode);")
+		if step==3: web_modes_put(edit dst:, edit p:, s:b"acceptMode(mode);")
+		if step==4: web_modes_put(edit dst:, edit p:, s:b"try{")
+		if step==5:
+			if platforms==0: web_modes_put(edit dst:, edit p:, s:b"if(mode.dirty||mode.innerWrites&&mode.edits.length){prepared=view();commitView();}")
+			web_modes_put(edit dst:, edit p:, s:b"}finally{modeTurn=mode.parent;")
+			if pins!=0: web_modes_put(edit dst:, edit p:, s:b"prunePins(mode);")
+			web_modes_put(edit dst:, edit p:, s:b"if(mode.undo!==undefined||mode.dirty)writeMode(mode.undo??modeTuple,mode.dirty);}")
+	return as_u32(p)
+
+fn web_modes_anchor(step: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: i64=0
+	if step==0: web_modes_put(edit dst:, edit p:, s:b"/*mode.begin*/")
+	if step==1: web_modes_put(edit dst:, edit p:, s:b"/*mode.body*/")
+	if step==2: web_modes_put(edit dst:, edit p:, s:b"/*mode.publish*/")
+	if step==3: web_modes_put(edit dst:, edit p:, s:b"/*mode.accept*/")
+	if step==4: web_modes_put(edit dst:, edit p:, s:b"/*mode.restore*/")
+	if step==5: web_modes_put(edit dst:, edit p:, s:b"/*mode.refuse*/")
+	return as_u32(p)
+
+@export_abi
+pub fn web_modes_turn_error(step: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if step>=6: return -3
+	var anchor: FixedArray[u8,16]=fixed_new()
+	let size=web_modes_anchor(step:, edit dst:anchor.as_mut_slice())
+	var p: i64=0
+	web_modes_put(edit dst:, edit p:, s:b"event attachment needs exactly one \"")
+	web_modes_put(edit dst:, edit p:, s:anchor.as_slice().take(size))
+	web_modes_put(edit dst:, edit p:, s:b"\" hook; restore the DOM attachment seam")
+	return p
+
+fn web_modes_splice(source, key, replacement: Slice[u8], enabled, step: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: i64=0
+	var at: u32=0
+	var hits: u32=0
+	while at<source.len:
+		let found=base_find(s:source, needle:key, start:at)
+		if found<0: break
+		let index=as_u32(found)
+		web_modes_put(edit dst:, edit p:, s:source.tail(at).take(index-at))
+		web_modes_put(edit dst:, edit p:, s:replacement)
+		hits+=1
+		at=index+key.len
+	if enabled!=0 and hits!=1: return -4-as_i64(step)
+	web_modes_put(edit dst:, edit p:, s:source.tail(at))
+	return p
+
+@export_abi
+pub fn web_modes_turn(enabled, simple, pins, platforms: u32, source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(source): return -2
+	var key: FixedArray[u8,16]=fixed_new()
+	var code: FixedArray[u8,256]=fixed_new()
+	var left: Arena[u8]=arena_new(0)
+	var right: Arena[u8]=arena_new(0)
+	if source.len>4294966783: return -1
+	let limit=source.len+512
+	for i in 0..<limit:
+		if not left.push(0) or not right.push(0): return -1
+	var size=source.len
+	for step in 0..<6:
+		let a=web_modes_anchor(step:,edit dst:key.as_mut_slice())
+		let n=web_modes_replacement(step:,enabled:,simple:,pins:,platforms:,edit dst:code.as_mut_slice())
+		let anchor=key.as_slice().take(a)
+		let replacement=code.as_slice().take(n)
+		var used: i64=0
+		if step==0:
+			used=web_modes_splice(source:,key:anchor,replacement:,enabled:,step:,edit dst:left.as_mut_slice())
+		else if step==5:
+			return web_modes_splice(source:left.as_slice().take(size),key:anchor,replacement:,enabled:,step:,edit dst:)
+		else if step%2==0:
+			used=web_modes_splice(source:right.as_slice().take(size),key:anchor,replacement:,enabled:,step:,edit dst:left.as_mut_slice())
+		else:
+			used=web_modes_splice(source:left.as_slice().take(size),key:anchor,replacement:,enabled:,step:,edit dst:right.as_mut_slice())
+		if used<0: return used
+		size=as_u32(used)
+	return -3

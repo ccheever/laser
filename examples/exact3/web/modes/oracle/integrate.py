@@ -1,0 +1,42 @@
+from pathlib import Path
+import os, shutil, subprocess, sys, re, json
+env=os.environ
+work=Path(env['TMPDIR']).resolve()
+tree=work/'exact'
+root=Path(env['RUST_TREE'])
+src=tree/'web/src'
+
+def install(original):
+    if not tree.exists():
+        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','node_modules'))
+    lib=(root/'web/src/lib.rs').read_text()
+    line='mod mode_facts;\n'
+    shutil.copyfile('oracle/adapter/facts.rs',src/'mode_facts.rs')
+    if original:
+        line+='''#[path="mode.rs"] mod stock_mode;
+#[path="window_mode.rs"] mod stock_window;
+mod observe;
+pub(crate) use observe::{mode,window_mode};'''
+        shutil.copyfile('oracle/observe.rs',src/'observe.rs')
+    else:
+        link()
+        line+='extern crate web_modes_abi as k;\nmod mode_adapter;\npub(crate) use mode_adapter::{mode,window_mode};'
+    (src/'lib.rs').write_text(lib.replace('pub(crate) mod mode;',line).replace('mod window_mode;',''))
+
+def suite(label,args):
+    dest=work/label
+    if dest.exists(): shutil.rmtree(dest)
+    dest.mkdir()
+    log=work/(label+'.log')
+    print('running',label,flush=True)
+    with log.open('w') as out:
+        rc=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-static-web',*args],
+            cwd=tree,env=dict(env,EXACT_MODE_PINS_OUT=str(dest),MODE_TRACE=str(dest/'trace'),CARGO_PROFILE_TEST_DEBUG='0'),
+            stdout=out,stderr=subprocess.STDOUT).returncode
+    print(label,rc,log.read_text()[-700:],flush=True)
+    return rc
+
+if __name__=='__main__':
+    install(True)
+    suite('capture',['--test','mode_pins','--','--include-ignored','--test-threads=1'])
+    suite('census',['--lib','mode_census_tests','--','--nocapture'])

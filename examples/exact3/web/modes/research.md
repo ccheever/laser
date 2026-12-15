@@ -12,3 +12,22 @@ This first slice lacks full-crate linkage. The implementation uses the
 unchanged text module from base 006. The first link attempt failed with
 "unknown architecture arm64e.x1-macos" in the SDK 27 stubs. Selecting the
 installed SDK 26 for LLVM 21 resolved it. No compiler change was made.
+
+## Publication and turns
+
+The scratch harness installs forwarding modules around both private Rust
+modules. Libtest and the two reference implementations stay verbatim.
+The capture with EXACT_MODE_PINS_OUT set ran 41 integration and two census
+cases. 31 integration cases failed on the reference. Several never reach
+the mode boundary, including fixtures with a retired boolean operator.
+Before setting the publication directory the exploratory run had 39
+failures. The local harness retains the failure output for comparison.
+
+The 189 distinct calls from the two traces match on all three K builds.
+The K turn keeps two private growable drafts for the ordered replacements.
+This preserves later hooks formed by removing earlier ones. This costs two
+buffers even when no hook occurs. JSON strings use base 006. The join uses
+unchanged definitions from the kernel helper and its grants dependency.
+The projection, resource and control groups are absent. For this slice
+local K owns attribute escaping, inline JSON quoting and the fixed drain
+script for the sole button. Both included script fragments live in K.

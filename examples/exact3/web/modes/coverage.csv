@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/mode.rs,498,src,untouched,0,,Interface only
+web/src/mode.rs,498,src,partial,1,mode.lsrk bytes.lsrk scripts.lsrk,Tuple words and DOM emitters. Pin chain and ink pending
 web/src/mode_census_tests.rs,202,test,untouched,0,,Census and viewport
-web/src/window_mode.rs,252,src,partial,1,bytes.lsrk,Attribute writer only. Private body extracted for initial vectors
+web/src/window_mode.rs,252,src,partial,1,bytes.lsrk window_mode.lsrk turn.lsrk scripts.lsrk,Window emitters and decisions. Admission audit pending
 web/tests/mode-pins/ink.rs,566,test,untouched,0,,Ink publications
 web/tests/mode-pins/repairs.rs,240,test,untouched,0,,Repair publications
 web/tests/mode-pins/window.rs,713,test,untouched,0,,Window publications

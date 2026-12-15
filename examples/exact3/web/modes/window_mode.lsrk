@@ -1,0 +1,216 @@
+@export_abi
+pub fn web_modes_enabled(window: u32) -> bool:
+	return window!=0
+
+@export_abi
+pub fn web_modes_argument(enabled: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: i64=0
+	if enabled!=0: web_modes_put(edit dst:, edit p:, s:b"mode")
+	return p
+
+@export_abi
+pub fn web_modes_initial(enabled: u32, pairs: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if enabled==0: return 0
+	var p: i64=0
+	var pos: u32=0
+	while pos<pairs.len:
+		if pos!=0: web_modes_put(edit dst:, edit p:, s:b" ")
+		for i in 0..<2:
+			if pairs.len-pos<4: return -3
+			let len=pairs.read_u32_le(pos)
+			pos+=4
+			if len>pairs.len-pos: return -3
+			let s=pairs.tail(pos).take(len)
+			if not web_modes_valid(s): return -2
+			if i!=0: web_modes_put(edit dst:, edit p:, s:b"=")
+			web_modes_put(edit dst:, edit p:, s:)
+			pos+=len
+	return p
+
+@export_abi
+pub fn web_modes_floating(enabled, axes: u32) -> bool:
+	return enabled!=0 and axes>1
+
+@export_abi
+pub fn web_modes_varies(enabled, axes, pins: u32) -> bool:
+	return enabled!=0 and (pins==0 or axes>1)
+
+// Effects are router, resource, mutation, timer and browser command bits.
+// Each handler contributes its own store and command bits.
+@export_abi
+pub fn web_modes_managed(enabled, axes, changing, effects: u32, handlers: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if web_modes_floating(enabled:, axes:): return true
+	if enabled==0 or changing==0: return false
+	if effects!=0: return true
+	for i in 0..<handlers.len:
+		if handlers[i]==3: return true
+	return false
+
+@export_abi
+pub fn web_modes_final(axes, development, effects, managed: u32) -> bool:
+	return axes==1 and development==0 and effects==0 and managed==0
+
+fn web_modes_skip(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		let c=s[i]
+		if c!=32 and c!=9 and c!=10 and c!=13: break
+		i+=1
+	return i
+
+// Values which aren't a complete JSON string are expressions.
+fn web_modes_string(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start:web_modes_skip(s:, start:0), edit next:next.as_mut_slice(), edit dst:)
+	if n<0: return n
+	if web_modes_skip(s:, start:next[0])!=s.len: return -2
+	return n
+
+fn web_modes_literal(plan, axis, value: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kh_count(p:plan,t:14)!=1: return KH_NO
+	let a=web_modes_string(s:axis,edit dst:)
+	if a<0: return KH_NO
+	let name=kh_str(p:plan,id:kh_get(p:plan,t:14,i:0))
+	if not kh_is(p:plan,a:name,text:dst.take(as_u32(a))): return KH_NO
+	let v=web_modes_string(s:value,edit dst:)
+	if v<0: return KH_NO
+	return kh_digit(p:plan,i:0,value:dst.take(as_u32(v)))
+
+@export_abi
+pub fn web_modes_setter(plan: Slice[u8], simple: u32, axis, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(axis) or not web_modes_valid(value): return -2
+	let tuple=web_modes_literal(plan:,axis:,value:,edit dst:)
+	var p: i64=0
+	if tuple==KH_NO:
+		web_modes_put(edit dst:, edit p:, s:b"setMode(mode,")
+		web_modes_put(edit dst:, edit p:, s:axis)
+		web_modes_put(edit dst:, edit p:, s:b",")
+		web_modes_put(edit dst:, edit p:, s:value)
+		web_modes_put(edit dst:, edit p:, s:b");")
+	else:
+		web_modes_put(edit dst:, edit p:, s:b"mode.word=")
+		if simple==0: web_modes_put(edit dst:, edit p:, s:b"[")
+		web_modes_tuple(edit dst:, edit p:, plan:, tuple:, quoted:true)
+		if simple==0: web_modes_put(edit dst:, edit p:, s:b"]")
+		web_modes_put(edit dst:, edit p:, s:b";")
+	return p
+
+@export_abi
+pub fn web_window_mode_emit(plan: Slice[u8], enabled, simple, validate, pins, fragment, development: u32, initial: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(initial): return -2
+	if enabled==0: return 0
+	var p: i64=0
+	let floating=pins!=0 and web_modes_floating(enabled:,axes:kh_count(p:plan,t:14))
+	if validate!=0 or floating or fragment!=0:
+		web_modes_put(edit dst:, edit p:, s:b"const modeWords=[")
+		let count=kh_tuples(plan)
+		for tuple in 0..<count:
+			if p<0: return -1
+			if tuple!=0: web_modes_put(edit dst:, edit p:, s:b",")
+			web_modes_tuple(edit dst:, edit p:, plan:, tuple:, quoted:true)
+		web_modes_put(edit dst:, edit p:, s:b"];")
+	if fragment!=0:
+		web_modes_put(edit dst:, edit p:, s:b"if(!modeWords.includes(r.dataset.exactMode))r.dataset.exactMode=")
+		web_modes_quote(edit dst:, edit p:, text:initial)
+		web_modes_put(edit dst:, edit p:, s:b";")
+	if simple==0: web_modes_put(edit dst:, edit p:, s:b"let modeTuple=r.dataset.exactMode,modeTurn;")
+	if validate!=0:
+		web_modes_put(edit dst:, edit p:, s:b"function setMode(mode,axis,value){if(typeof axis==='string'&&typeof value==='string'){const word=axis+'='+value;")
+		if simple!=0:
+			web_modes_put(edit dst:, edit p:, s:b"if(modeWords.includes(word)){mode.word=word;return;}")
+		else:
+			web_modes_put(edit dst:, edit p:, s:b"const base=modeTuple.split(' '),i=base.findIndex(word=>word.startsWith(axis+'='));if(i>=0){base[i]=word;if(modeWords.includes(base.join(' '))){(mode.word??=[])[i]=word;return;}}")
+		web_modes_put(edit dst:, edit p:, s:b"}")
+		if development!=0: web_modes_put(edit dst:, edit p:, s:b"console.warn('setMode requires a declared axis and value:',axis,value);")
+		web_modes_put(edit dst:, edit p:, s:b"}")
+	if simple!=0:
+		web_modes_put(edit dst:, edit p:, s:b"function writeMode(word){if(r.dataset.exactMode!==word)r.setAttribute('data-exact-mode',word);}")
+		return p
+	web_modes_put(edit dst:, edit p:, s:b"const overlayMode=(tuple,words)=>tuple.split(' ').map((word,i)=>words[i]??word).join(' ');")
+	if pins!=0:
+		if floating:
+			web_modes_put(edit dst:, edit p:, s:b"const pinWord=(table,tuple)=>modeWords[table[tuple]],tupleIndex=word=>modeWords.indexOf(word);")
+		else:
+			web_modes_put(edit dst:, edit p:, s:b"const pinWord=word=>word,tupleIndex=()=>0;")
+		web_modes_put(edit dst:, edit p:, s:WEB_MODES_PINS)
+	web_modes_put(edit dst:, edit p:, s:b"function writeMode(word,dirty){const changed=modeTuple!==word;modeTuple=word;if(changed&&r.dataset.exactMode!==word)r.setAttribute('data-exact-mode',word);")
+	if pins!=0: web_modes_put(edit dst:, edit p:, s:b"paintPins(changed?modePins.keys():dirty,word);")
+	web_modes_put(edit dst:, edit p:, s:b"}\nfunction publishMode(mode){if(mode.word)mode.undo=modeTuple;writeMode(mode.word?overlayMode(modeTuple,mode.word):modeTuple,mode.dirty);}\nfunction acceptMode(mode){\n  let committed=modeTuple;\n  for(let p=mode.parent;p;p=p.parent){\n    for(const [i,value]of mode.edits)if(!mode.innerWrites?.has(i)){p.saved[i]=value;(p.innerWrites??=new Set()).add(i);}\n    ")
+	if development!=0: web_modes_put(edit dst:, edit p:, s:b"if(p.present&&mode.present)p.present=mode.present;")
+	web_modes_put(edit dst:, edit p:, s:b"\n    if(p.undo===undefined)continue;\n    if(mode.word){p.undo=overlayMode(p.undo,mode.word);p.word=p.word.map((word,i)=>mode.word[i]??word);}\n    committed=p.undo;\n  }\n  modeTurn=mode.parent;")
+	if development!=0: web_modes_put(edit dst:, edit p:, s:b"mode.present?.(committed);")
+	web_modes_put(edit dst:, edit p:, s:b"\n}")
+	return p
+
+// Input is the typed instruction stream reduced to (opcode, arg0, arg1).
+// Keep admission separate so that rejected pages never ask for an ink walk.
+@export_abi
+pub fn web_modes_candidate(axes, router, handlers, regions, live, pins: u32) -> bool:
+	return axes==1 and router==0 and handlers==1 and regions==0 and live==0 and pins==0
+
+@export_abi
+pub fn web_modes_target(event, args: u32, counts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if event!=0 or args!=0: return KH_NO
+	for i in 0..<counts.len:
+		if counts[i]==1: return i
+	return KH_NO
+
+@export_abi
+pub fn web_modes_press(tag: Slice[u8], ops: Slice[u32], edit ids: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not gr_eq(a:tag,b:b"button") or ids.len<3 or ops.len%3!=0: return false
+	var n: u32=0
+	let count=ops.len/3
+	for i in 0..<count:
+		let op=ops[i*3]
+		if op==40: continue
+		if n<2:
+			if op!=2: return false
+		else:
+			if n!=2 or op!=35 or ops[i*3+2]!=2: return false
+		ids[n]=ops[i*3+1]
+		n+=1
+	return n==3
+
+@export_abi
+pub fn web_modes_bare(plan, command, axis, value: Slice[u8], ink: u32) -> u32:
+	facets no_gc, fuel
+	if not gr_eq(a:command,b:b"setMode") or ink!=0: return KH_NO
+	if kh_count(p:plan,t:14)!=1: return KH_NO
+	let name=kh_str(p:plan,id:kh_get(p:plan,t:14,i:0))
+	if not kh_is(p:plan,a:name,text:axis): return KH_NO
+	return kh_digit(p:plan,i:0,value:)
+
+@export_abi
+pub fn web_modes_bare_script(plan: Slice[u8], tuple: u32, initial: Slice[u8], outside: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_modes_valid(initial): return -2
+	var word: Arena[u8]=arena_new(0)
+	for i in 0..<initial.len:
+		if not word.push(0): return -1
+	let size=web_modes_words(plan:,tuple:,edit dst:word.as_mut_slice())
+	if size==as_i64(initial.len) and word.as_slice().eq_at(0,initial): return 0
+	var p: i64=0
+	if outside!=0:
+		web_modes_put(edit dst:, edit p:, s:b"<script>{let m;document.currentScript.previousSibling.addEventListener(\"click\",()=>m||=document.body.dataset.exactMode=")
+		web_modes_tuple(edit dst:, edit p:, plan:, tuple:, quoted:true)
+		web_modes_put(edit dst:, edit p:, s:b");addEventListener(\"pagehide\",e=>m||=!e.persisted)}</script>")
+	else:
+		web_modes_put(edit dst:, edit p:, s:b"<script>{let m;const n=document.currentScript.previousSibling,r=document.body,press=()=>m||=r.dataset.exactMode=")
+		web_modes_tuple(edit dst:, edit p:, plan:, tuple:, quoted:true)
+		web_modes_put(edit dst:, edit p:, s:b";n.addEventListener(\"click\",press);addEventListener(\"pagehide\",e=>m||=!e.persisted);const log=r._log||[];r._log=r.onclick=null;for(const [target,e] of log)if(e instanceof Event&&e.isTrusted&&target===n)press(e);}</script>")
+	return p
+
+@export_abi
+pub fn web_modes_dynamic(script: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return script.len!=0 and script[0]==115

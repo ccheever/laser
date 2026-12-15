@@ -35,38 +35,15 @@ def harvest():
     if mode=='harvest': path.write_text(raw)
     assert path.read_text()==raw
 
-def literal(x):
-    if x.startswith('x'):
-        return 'b"'+''.join('\\x%02x'%c for c in bytes.fromhex(x[1:]))+'"'
-    return x[1:]
-
-def replay(src, rows):
-    tests = []
-    for i,row in enumerate(rows):
-        name,*args,answer = row.split('\t')
-        params = re.search('fn '+name+r'\((.*?)\)',src)[1].split(',')
-        args = [p.split(':')[0].strip()+':'+literal(a) for p,a in zip(params,args)]
-        text = answer.startswith('x')
-        size = len(answer)//2 if text else 0
-        prefix = f'{name}('+', '.join(args)+', edit dst:buf.as_mut_slice().take_mut('
-        lines = [f'pub fn test_web_modes_{i}() -> bool:', 'facets fuel',
-                 f'var buf: FixedArray[u8,{max(1,size)}]=fixed_new()']
-        if size:
-            lines.append(f'if {prefix}{size-1}))!=-1: return false')
-        lines.append(f'let n={prefix}{size}))')
-        if text:
-            lines.append(f'return n=={size} and buf.as_slice().eq_at(0,{literal(answer)})')
-        else:
-            lines.append(f'return n=={literal(answer)}')
-        tests.append('\n\t'.join(lines))
-    return src+'\n'+'\n\n'.join(tests)+'\n'
+from stage import join
+from replay import replay, captured
 
 def main():
     for path in Path('vendor/base').glob('*.lsrk'):
         shutil.copy(path,work)
     shutil.copy('../types.lsrk',work)
     src = (work/'webmodes.lsrk')
-    src.write_text(Path('bytes.lsrk').read_text())
+    src.write_text(join())
     evidence['rung1'] = {'commands':commands}
     for target in ['native64','wasm32']:
         flags = ['--static-lib',work/'libwebmodes.a','--emit-abi',work] if target=='native64' else ['--target=wasm32','-o',work/'modes.wasm']
@@ -78,16 +55,19 @@ def main():
     if mode!='k':
         evidence['rustc']=run('rustc','--version').strip()
         harvest()
-    rows = Path('oracle/vectors.tsv').read_text().splitlines()
+    path=Path('oracle/fixtures.tsv')
+    if mode=='harvest': path.write_text(captured(work))
+    rows=(Path('oracle/vectors.tsv').read_text()+path.read_text()).splitlines()
     cases = work/'cases.lsrk'
     program = replay(src.read_text(),rows)
     cases.write_text(program)
-    result=json.loads(run(laser,'test',cases,'--json'))
+    result=json.loads(run(laser,'test',cases,'--json','--pilot-fuel','100000000'))
     print(result)
     assert result['ok'] and result['passed']==len(rows)
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    if mode=='dev': return
     cases.write_text(program.replace('b"&amp;"','b"&amp"'))
-    assert json.loads(run(laser,'test',cases,'--json',reject=True))['failed']
+    assert json.loads(run(laser,'test',cases,'--json','--pilot-fuel','100000000',reject=True))['failed']
     evidence['rung2']=dict(commands=commands,passed=result['passed'],arms=result['arms'],mutations=1)
     if mode!='k': Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 

@@ -8,12 +8,12 @@
       "$LASER build $TMPDIR/webmodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/modes.wasm"
     ],
     "native64": {
-      "approved": 76,
-      "residual": 47
+      "approved": 727,
+      "residual": 497
     },
     "wasm32": {
-      "approved": 76,
-      "residual": 47
+      "approved": 727,
+      "residual": 497
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -22,10 +22,10 @@
       "rustc --version",
       "rustc --edition=2021 $TMPDIR/harvest.rs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
-      "$LASER test $TMPDIR/cases.lsrk --json",
-      "$LASER test $TMPDIR/cases.lsrk --json"
+      "$LASER test $TMPDIR/cases.lsrk --json --pilot-fuel 100000000",
+      "$LASER test $TMPDIR/cases.lsrk --json --pilot-fuel 100000000"
     ],
-    "passed": 19,
+    "passed": 208,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
