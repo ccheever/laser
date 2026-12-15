@@ -135,9 +135,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,314 lines and the index Rust adapter has 357. The
-session oracle has 2,092 lines and its adapter has 399 lines of Rust
-and 212 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,325 lines and the index Rust adapter has 357. The
+session oracle has 2,195 lines and its adapter has 422 lines of Rust
+and 221 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -1008,8 +1008,8 @@ earn no source coverage.
 | `Session::resource_tail` | `cp_session_resource_tail` | session |
 | `Session::resource_snapshot` | `cp_session_resource_snapshot` | session |
 | `Session::mutation_snapshot` | `cp_session_mutation_snapshot` | session |
-| `Session::last_write_pc` | `CpSession.send` 23 for numeric action stores | session |
-| `Session::clear_last_write_pcs` | `cp_session_clear_last_write_pcs` | session |
+| `Session::last_write_pc` | `CpSession.send` 23 on numeric roots or 40 on mounted graphs | session |
+| `Session::clear_last_write_pcs` | `CpSession.send` 41 | session |
 | `Session::failed_resources` | `cp_session_failed_resources` | session |
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
 | `Session::replace_design_plan` | `cp_session_replace_design_plan` | session |

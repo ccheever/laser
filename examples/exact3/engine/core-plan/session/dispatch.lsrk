@@ -44,7 +44,13 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 	if op==34 or op==38: return cp_session_initial_timers(s:, facts: args, numeric: op==38, edit msg: msg)
 	if op==35: return cp_session_armed(mounted: s.mounted, rows: args, edit msg: msg)
 	if op==33: return cp_session_named(mounted: s.mounted, text: key, ends: args, edit msg: msg)
-	if op>=30 and op<=32:
+	if op==41 and roots.len>0 and not roots.at(0).sparse:
+		for i in 0..<roots.len:
+			var row=roots.at(i)
+			row.last_pc=0xffffffffffffffff
+			roots[i]=row
+		return 0
+	if (op>=30 and op<=32) or (op>=39 and op<=41):
 		if not s.mounted:
 			msg[0]=0
 			return 0

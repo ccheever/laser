@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,383 and 1,017 production K lines respectively. All twenty
+and session, 1,383 and 1,054 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through 9a723f226. The
 lead answered their notes without changing the shared layout. All
@@ -44,9 +44,9 @@ The index compares 54 scalar vectors and 1,433 operations over 20
 traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
 Node. All 22 stateful and private tests passed. The latest 40 sampled
 changes failed after adding collision, splice and partial-spread cases.
-Session passed 46/46 with 1,127 operations in 33 traces and 13
-private tests. Lean certified 843/1,387 sites. This slice includes
-change time storage, timer views, root name lookup, frame storage, journal selection, command partitioning
+Session passed 48/48 with 1,174 operations in 34 traces and 14
+private tests. Lean certified 892/1,448 sites. This slice includes
+last action write sites, change time storage, timer views, root name lookup, frame storage, journal selection, command partitioning
 and pending direct writes across refusal. Node ran 66 launch and
 modal cases on the preceding slice. The earlier mounted overlay
 initially failed E0425 at state/list/feedback.rs:762. Routing that
@@ -75,7 +75,8 @@ each passed 25 and ignored six. They held 149,600 and 153,422 bytes
 respectively for one row. All 1,081 adapted operations matched. This run uses the sparse host facts slice,
 before indexed replacement and root name lookup. A later focused
 mount matched 1,108/1,108 operations, including 316 name lookups
-and the two six-timer snapshots. Catalogue passed 41/41.
+and the two six-timer snapshots. The change-time overlay matched
+1,127/1,127, including all 14 snapshots. Catalogue passed 41/41.
 
 The first two integration runs each had identical stock and adapted
 outcomes. exact-core-plan passed 457 and failed the census, with

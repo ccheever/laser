@@ -30,8 +30,8 @@ engine/core-plan/src/regions.rs,242,src,partial,2,links/regions.lsrk,K owns memb
 engine/core-plan/src/rows.rs,130,src,partial,1,catalogue/rows.lsrk,Dispatch and sources awaiting replay
 engine/core-plan/src/shadows.rs,44,src,complete,2,paint/shadows.lsrk,retained ordered layers and reader slots
 engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk;sites/facts.lsrk;sites/sites.lsrk;sites/overflow.lsrk;sites/query.lsrk,link completions pending integration
-engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/timer_views.lsrk;session/queues.lsrk;session/commands.lsrk;session/settlement.lsrk;session/journal.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, change key, attachments, close, sparse pending reads, geometry lookup, per-commit line deduplication, queue order and stable named, arity and predicate drains in K. Graph and arbitrary Value payloads remain Rust."
-engine/core-plan/src/state/actions.rs,118,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and numeric roots with arithmetic, branches, locals and ordered intents. Mixed values, calls and hooks remain Rust."
+engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/timer_views.lsrk;session/queues.lsrk;session/commands.lsrk;session/settlement.lsrk;session/journal.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, change key, attachments, close, sparse pending reads and store PCs, geometry lookup, per-commit line deduplication, queue order and stable named, arity and predicate drains in K. Graph and arbitrary Value payloads remain Rust."
+engine/core-plan/src/state/actions.rs,118,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Write site reset, id, arity, numeric arguments and numeric roots with arithmetic, branches, locals and ordered intents. Mixed values, calls and hooks remain Rust."
 engine/core-plan/src/state/append.rs,128,src,untouched,0,,rows
 engine/core-plan/src/state/boot.rs,169,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
 engine/core-plan/src/state/budget_tests.rs,482,test,untouched,0,,session_cases
@@ -42,7 +42,7 @@ engine/core-plan/src/state/data_work_tests.rs,306,test,untouched,0,,session_case
 engine/core-plan/src/state/delivered.rs,466,src,untouched,0,,data
 engine/core-plan/src/state/door_tests.rs,408,test,untouched,0,,session_cases
 engine/core-plan/src/state/guards.rs,396,src,untouched,0,,data
-engine/core-plan/src/state/hooks.rs,1169,src,partial,2,session/queues.lsrk;session/names.lsrk;session/timer_views.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk;session/settlement.lsrk,"Armed timer view, root slot and derive name lookup, modal order, log appends, geometry flags, frame storage and frame or measure answers and direct writes with sparse host tokens. Host hooks and settings remain Rust."
+engine/core-plan/src/state/hooks.rs,1169,src,partial,2,session/queues.lsrk;session/names.lsrk;session/timer_views.lsrk;session/frames.lsrk;session/dispatch.lsrk;session/owner.lsrk;session/settlement.lsrk,"Last write lookup and clear, armed timer view, root slot and derive name lookup, modal order, log appends, geometry flags, frame storage and frame or measure answers and direct writes with sparse host tokens. Host hooks and settings remain Rust."
 engine/core-plan/src/state/landed_tests.rs,1390,test,untouched,0,,session_cases
 engine/core-plan/src/state/list.rs,1379,src,untouched,0,,windows
 engine/core-plan/src/state/list/feedback.rs,1055,src,untouched,0,,windows

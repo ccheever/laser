@@ -110,6 +110,17 @@ def adapted_session(work, dest, env, records):
                  if line.startswith("change_key\t38\t")]
     if len(inherited) != 12 or item["timer_views"] != [[6, 5], [6, 6]] + inherited:
         raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
+    sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    requested = []
+    for line in expected.splitlines():
+        _, op, _, _, args, _, values = line.split("\t")
+        if op == "23":
+            requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
+        if op == "40":
+            requested.append((args, values.split(",")[0]))
+    item["write_site_reads"] = len(sites)
+    if len(requested) != 98 or sites != requested:
+        raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
                 sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
     if actual != expected:

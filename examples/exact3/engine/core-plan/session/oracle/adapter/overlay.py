@@ -210,3 +210,12 @@ def install(root):
             f"                    {handle}.set_change(Some(at));")
     replace(data, "                    state.change_key = old_key;", "\n",
             f"                    {handle}.set_change(old_key);")
+    replace(state, "    #[cfg(not(exact_core_no_std))]\n    last_write_pcs:", "\n}", "")
+    replace(state, "            self.state\n                .last_write_pcs", "\n        }",
+            f"            self.{handle}.store_pc(slot, action, u32::try_from(pc).unwrap());")
+    replace(directory / "actions.rs", "                state.last_write_pcs.borrow_mut().clear();", "\n",
+            f"                {handle}.clear_pcs();")
+    replace(hooks, "        self.state\n            .as_ref()?\n            .last_write_pcs",
+            "\n    }", "        self.port.last_pc(slot)")
+    replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",
+            f"            {handle}.clear_pcs();")

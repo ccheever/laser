@@ -239,3 +239,20 @@ timer opens, it inherits the change time if present. Otherwise it uses
 the session clock. The timer key and inherited time are distinct.
 The key must be finite when evaluated. An infinite inherited time
 makes the deadline ineligible for the armed view.
+
+## Last action writes
+
+Clear the previous action's write sites with op 41 when starting an
+action after argument checks. Record each accepted store with op 39.
+Words 0–2 are the slot id, action id and instruction byte offset. Each
+must fit u32. Op 40 takes a slot in word 0. Presence and the packed
+action and offset are returned in words 0 and 1. The action occupies
+the high half. Later writes to the same slot replace the earlier site.
+A settlement refusal leaves these sites available for inspection.
+
+Ops 39 and 40 use the sparse mounted table. The pending value and
+write site may occupy one row. Op 32 drops only the pending values.
+Op 41 drops only the sites. Both compact unused rows while preserving
+the positions of outstanding host loans. For dense numeric roots the
+action evaluator records sites directly and op 23 reads them. Op 41
+also clears that table's sites.

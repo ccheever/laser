@@ -398,3 +398,40 @@ pub fn test_cp_change_key() -> bool:
 	if cp_session_initial_timers(s:, facts: args.as_slice().take(1), numeric: true, edit msg: msg.as_mut_slice())!=8: return false
 	if cp_session_initial_timers(s:, facts: args.as_slice(), numeric: true, edit msg: msg.as_mut_slice())!=8: return false
 	return cp_session_initial_timers(s:, facts: args.as_slice(), numeric: false, edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_write_sites() -> bool:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	// The first two records initially contain only write sites.
+	for i in 0..<2:
+		msg[0]=as_u64(i)
+		msg[1]=0xffffffff
+		msg[2]=0xffffffff
+		if cp_session_direct(edit roots:, op: 39, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=1
+	if cp_session_direct(edit roots:, op: 31, edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	for i in 0..<2:
+		msg[0]=2-as_u64(i)
+		msg[1]=51+as_u64(i)
+		if cp_session_direct(edit roots:, op: 30, edit msg: msg.as_mut_slice())!=0 or msg[0]!=as_u64(i): return false
+	msg[0]=1
+	msg[2]=0x100000000
+	if cp_session_direct(edit roots:, op: 39, edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0x100000000
+	msg[2]=0
+	if cp_session_direct(edit roots:, op: 39, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_direct(edit roots:, op: 40, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=0xffffffffffffffff: return false
+	if cp_session_direct(edit roots:, op: 41, edit msg: msg.as_mut_slice())!=0 or roots.len!=2: return false
+	for i in 0..<2:
+		msg[0]=2-as_u64(i)
+		if cp_session_direct(edit roots:, op: 31, edit msg: msg.as_mut_slice())!=0: return false
+		if msg[0]!=1 or msg[1]!=51+as_u64(i) or msg[2]!=as_u64(i): return false
+	msg[0]=1
+	msg[1]=2
+	msg[2]=3
+	if cp_session_direct(edit roots:, op: 39, edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_direct(edit roots:, op: 32, edit msg: msg.as_mut_slice())!=0 or roots.len!=1: return false
+	msg[0]=1
+	if cp_session_direct(edit roots:, op: 40, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=0x200000003: return false
+	return cp_session_direct(edit roots:, op: 41, edit msg: msg.as_mut_slice())==0 and roots.len==0

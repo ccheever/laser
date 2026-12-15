@@ -422,3 +422,22 @@ had three arguments after adding the numeric-key flag. The corrected
 dispatcher passed 45/45, then 46/46 with a private test of the read
 path, malformed flags, key bits, unmounted writes and odd inputs.
 Lean certified 843/1,387 sites. The release owner built.
+
+The adapter now routes reads, writes and restores of the inherited
+change time through the same mounted handle. It matched 1,127/1,127
+stock operations. All fourteen timer snapshots went through K.
+
+## Last action write positions
+
+The Rust oracle decodes the stores in straight-line mixed boolean and
+numeric actions with exact_core_eval::instruction. The first action
+writes the same slot twice at offsets 9 and 30. The second writes
+another slot. An invalid action id leaves the previous sites intact.
+The final clear removes them. Dense numeric reads also check op 41.
+
+The 34 traces cover 1,174 calls. The initial result was 47/47. With a
+private compaction, maximum-bit and independent-clear test, the result
+was 48/48 on all arms and 892/1,448 sites certified. The release
+owner built. The sparse row shares the dense candidate field for a
+host position. The new presence bit fits beside the two existing
+flags without changing the one-row allocation test.

@@ -148,11 +148,11 @@ pub(super) fn number_action(
     if status != 0 {
         return false;
     }
-    let mut pcs = state.last_write_pcs.borrow_mut();
+    let port = state.session_port.as_ref().unwrap();
     for row in stores[..msg[0] as usize * 3].chunks_exact(3) {
         let slot = SlotsId(row[0] as u32);
         writes.push((slot, Value::Number(f64::from_bits(row[1]))));
-        pcs.push((slot, row[2]));
+        port.store_pc(slot, id.0, row[2] as u32);
     }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         std::eprintln!("K action {} stores {}", id.0, msg[0]);
@@ -395,5 +395,28 @@ impl Port {
         let mut msg = [0; 10];
         assert_eq!(self.call(37, &mut msg), 0);
         (msg[0] != 0).then(|| f64::from_bits(msg[1]))
+    }
+}
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn store_pc(&self, slot: super::SlotsId, action: u32, pc: u32) {
+        let mut msg = [0; 10];
+        msg[..3].copy_from_slice(&[slot.0.into(), action.into(), pc.into()]);
+        assert_eq!(self.call(39, &mut msg), 0);
+    }
+
+    pub(super) fn last_pc(&self, slot: super::SlotsId) -> Option<u64> {
+        let mut msg = [0; 10];
+        msg[0] = slot.0.into();
+        assert_eq!(self.call(40, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K write site {} present {}", slot.0, msg[0]);
+        }
+        (msg[0] != 0).then_some(msg[1])
+    }
+
+    pub(super) fn clear_pcs(&self) {
+        assert_eq!(self.call(41, &mut [0; 10]), 0);
     }
 }

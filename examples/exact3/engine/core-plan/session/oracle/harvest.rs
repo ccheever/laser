@@ -129,6 +129,7 @@ include!("queues.rs");
 include!("turns.rs");
 fn main() {
     scalar_turns();
+    write_sites();
     direct_turns();
     named_root_turns();
     timer_views();

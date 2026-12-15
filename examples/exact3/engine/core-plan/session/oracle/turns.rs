@@ -131,6 +131,9 @@ fn scalar_turns() {
     ] {
         invoke_numbers(trace, &p, &mut s, id, &values);
     }
+    s.clear_last_write_pcs();
+    record(trace, 41, "", &[], &[], 0, &[]);
+    slots(trace, &s, initial.len());
 }
 
 fn invoke_numbers(trace: &str, p: &Plan, s: &mut Session, id: u32, values: &[f64]) {
@@ -585,4 +588,55 @@ fn inherited_timers() {
             );
         }
     }
+}
+
+fn write_sites() {
+    // All the actions are straight-line. Read the store inputs directly
+    // from their bytecode, then ask the session which PC it retained.
+    let p = contract::compile(
+        r#"component App
+  state first = 0
+  state second = true
+  state last = 1
+  action both
+    first = 1
+    second = false
+    first = 2
+  action third
+    last = 8
+  view
+    text "writes"
+"#,
+    )
+    .unwrap();
+    let trace = "write_sites";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let read = |s: &Session| {
+        for slot in [2, 1, 0, u32::MAX] {
+            let answer = match s.last_write_pc(SlotsId(slot)) {
+                Some(pc) => vec![1, pc],
+                None => vec![0],
+            };
+            record(trace, 40, "", &[], &[u64::from(slot)], 0, &answer);
+        }
+    };
+    read(&s);
+    for id in [0, 1, 0] {
+        s.action(ActionsId(id), &[]).unwrap();
+        record(trace, 41, "", &[], &[], 0, &[]);
+        let mut r = exact_plan::bytes::Reader::new(p.code(p.actions[id as usize].body));
+        while !r.is_empty() {
+            let at = r.position();
+            let (op, args) = exact_core_eval::instruction(&mut r).unwrap();
+            if op == exact_plan::Opcode::StoreSlot {
+                record(trace, 39, "", &[], &[args[0], id.into(), at as u64], 0, &[]);
+            }
+        }
+        read(&s);
+        assert!(s.action(ActionsId(u32::MAX), &[]).is_err());
+        read(&s);
+    }
+    s.clear_last_write_pcs();
+    record(trace, 41, "", &[], &[], 0, &[]);
+    read(&s);
 }
