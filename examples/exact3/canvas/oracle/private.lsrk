@@ -110,3 +110,15 @@ fn test_canvas_private_angle_equal() -> bool:
 	let end=f64_from_bits(0x401921fb54442d19)
 	if not canvas_angles(start:,end:,anticlockwise: false,edit dst: dst.as_mut_slice()): return false
 	return f64_to_bits(dst[1])==0x401921fb54442d18
+
+@export_abi
+fn test_canvas_private_write_iterator() -> bool:
+	facets no_gc, fuel
+	// Preserve the payload and sign at the given index, even for NaNs.
+	let raw=b"\x00\x00\x00\x00\x00\x00\x00\x80\x42\x00\x00\x00\x00\x00\xf8\x7f"
+	var word: FixedArray[u64,1]=fixed_new()
+	if canvas_operand_next(raw:,index: 0,edit dst: word.as_mut_slice())!=1 or word[0]!=0x8000000000000000: return false
+	if canvas_operand_next(raw:,index: 1,edit dst: word.as_mut_slice())!=2 or word[0]!=0x7ff8000000000042: return false
+	if canvas_operand_next(raw:,index: 2,edit dst: word.as_mut_slice())!=0: return false
+	if word[0]!=0x7ff8000000000042: return false
+	return canvas_operand_next(raw:,index: 0,edit dst: word.as_mut_slice().take_mut(0))==0
