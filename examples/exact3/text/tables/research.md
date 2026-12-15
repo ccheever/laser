@@ -1,6 +1,52 @@
 # Unicode table study
 
-## Audit follow-up, 2026-12-15
+## Second audit follow-up, 2026-12-15
+
+[observed] The second audit of a4758abd agreed with the previous five
+complete source rows and one partial test row. The coordinator then
+authorized downloading the [official Unicode 18.0.0 files](https://www.unicode.org/Public/18.0.0/ucd/).
+I fetched the twelve files into scratch and retained their SHA-256
+values in the [manifest](oracle/ucd18.sha256) and [evidence](evidence.json).
+The official test passed on pinned Rust and through the adapter.
+Native and Wasm K each checked 13 properties on all 1,112,064 scalars
+and rejected all 13 seeds. The generator reproduced all five K files
+exactly. This closes the test row for the pinned data.
+
+[observed] The old reader rejected a replaced unknown line-break
+class with 0x110005 and a replaced unknown default with 0x110004.
+Both failures reproduced on both targets before db82bd40. Unknown
+aliases now leave markers in the dense column. A later value can
+overwrite the marker. Only surviving scalar values can cause the
+lookup error. This also covers surrogate-only rows. The K reader
+still bounds the alias index, uses ASCII field delimiters and compares
+columns separately. It can report a different first error when more
+than one property is corrupted. Its contract concerns the original
+test on the pinned files and the exercised directory variants.
+
+[observed] The original two invalid glyph deltas did not pin the
+surrogate upper boundary, the first out-of-range open bracket or
+the mirror-only lower boundary. The expanded probe includes all
+three in eight cases. The weakened contracts n3, n3b and n3c each
+exposed the expected wrong scalar under native64 and wasm32.
+
+[observed] The separate [mutation survey](oracle/kmutate.tsv) used
+one invocation per handwritten implementation file with seed 1 and
+the default maximum of 40. Of 209 changes, 201 returned nonzero in
+the initial run. The 8 survivors (six reader, two script) all built
+and failed assertions when individually replayed against the added
+tests. See [audit response](AUDIT-RESPONSE.md) for the witnesses.
+This sample is separate from the 45 three-arm mutations in the gate.
+
+[observed] The first standalone reader rebuild used a stale Rust
+archive and reported `error[E0514]: found crate exact_text_tables
+compiled by an incompatible version of rustc`. Rebuilding the
+reference with rustc 1.100.1 resolved the mismatch. A scratch module
+called r2-sanity.lsrk caused `error: expected ';' after top level
+declarator` in Clang. The emitted C identifier contained a hyphen.
+The same 11 fixtures passed all three arms with an underscore.
+The earlier results below are historical.
+
+## First audit follow-up, 2026-12-15
 
 [observed] The [audit response](AUDIT-RESPONSE.md) supersedes the
 early results below. I fast-forwarded to c1d03708. The active compiler

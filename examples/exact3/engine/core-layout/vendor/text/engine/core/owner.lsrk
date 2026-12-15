@@ -1,0 +1,58 @@
+// One session per list. A pending drain admits only a matching retry or
+// retirement. The session releases the backing even if cancelled mid-page.
+owner TePartsOwner:
+	rows: Arena[TePartRow]=arena_new(0)
+	parts: TeParts=TeParts(first: 0, count: 0, full: 0, tail: 0)
+	drain: TePartsDrain=TePartsDrain(page: 0, charged: 0, mode: 0, width: 0)
+	work: TeWork=TeWork(steps: 0, scheduled: 0, releases: 0)
+
+	fn schedule(steps: u8) -> bool:
+		facets no_gc
+		if drain.mode!=0: return false
+		work.steps=steps
+		work.scheduled=1
+		return true
+
+	fn count() -> u32:
+		facets no_gc
+		return parts.count-parts.first
+
+	fn push(value: u32) -> bool:
+		facets no_gc
+		if drain.mode!=0: return false
+		return te_parts_push(edit rows:, edit parts:, value:)
+
+	fn append(src: Slice[u32], capacity: u32) -> bool:
+		facets no_gc, fuel
+		if drain.mode!=0: return false
+		return te_parts_append(edit rows:, edit parts:, src:, capacity:)
+
+	fn get(index: u32) -> i64:
+		facets no_gc
+		if drain.mode!=0: return -1
+		return te_parts_get(rows:, index:)
+
+	fn last() -> i64:
+		facets no_gc
+		if drain.mode!=0: return -1
+		let index=te_parts_last_index(parts)
+		if index<0: return -1
+		return te_parts_get(rows:, index: as_u32(index))
+
+	fn replace(index, value: u32) -> bool:
+		facets no_gc
+		if drain.mode!=0: return false
+		return te_parts_set(edit rows:, index:, value:)
+
+	fn pop() -> i64:
+		facets no_gc
+		if drain.mode!=0: return -1
+		return te_parts_pop(edit rows:, edit parts:)
+
+	fn step(discard: bool, width: u32, edit dst: Slice[u32]) -> i64:
+		facets no_gc, fuel
+		return te_parts_step(edit rows:, edit parts:, edit drain:, edit work:, discard:, width:, edit dst:)
+
+	fn steps() -> u8:
+		facets no_gc
+		return work.steps

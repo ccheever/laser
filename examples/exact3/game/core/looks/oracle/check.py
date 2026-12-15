@@ -1,17 +1,31 @@
+import private
+from publications import projection
+from rows import rows
 from limits import limit
 from pathlib import Path
-import os, sys, subprocess, json, platform, hashlib, re
+import os, sys, subprocess, json, platform, hashlib, re, shutil
 here=Path(__file__).resolve().parent
 group=here.parent
 core=group.parent
 work=Path(os.environ['TMPDIR']).resolve()
 laser=os.environ['LASER']
+def fingerprint():
+    pin=os.getenv('COMPILER_PIN')
+    if not pin and 'KPORT' in os.environ: pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    digest=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    return (pin or 'binary-sha256-'+digest, digest)
+identity=fingerprint()
+print('compiler',*identity,flush=True)
 mode=sys.argv[1]
+if mode not in ('build','test','check','bench','scan'): raise SystemExit('usage: ./check.sh [build|test|bench|scan]')
 def run(*args, cwd=work, **kwargs):
     return subprocess.run(args,cwd=cwd,check=True,text=True,**kwargs)
 def join(directory, manifest):
     return ''.join((directory/name).read_text()+'\n' for name in manifest.read_text().splitlines())
-lib=join(core,core/'base/join')+join(core/'motion',core/'motion/join')+join(group,group/'join')
+lib=join(core,core/'base/join')+join(core/'motion',core/'motion/join')+join(core/'content',core/'content/join')+join(group,group/'join')
+declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',lib,re.M)
+assert len(declared)==len(set(declared))
+assert not set(re.findall(r'\b((?:gd|gc)_\w+)\(',lib))-set(declared)
 (work/'looks.lsrk').write_text(lib)
 commands=[]
 lean={}
@@ -42,17 +56,21 @@ if mode=='bench':
         cwd=game,env=dict(os.environ,LOOKS_ABI=str(work/'abi/looks.rs')))
     run('./bench')
     sys.exit()
+(work/'publications.rs').write_text((game/'core/tests/publications.rs').read_text()+'\n'+(here/'publications.rs').read_text())
+(work/'hints.rs').write_text((game/'core/tests/hints.rs').read_text()+'\n'+(here/'hints.rs').read_text())
+(work/'tracks.rs').write_text((here/'tracks.rs').read_text())
 (work/'limits.rs').write_text((here/'limits.rs').read_text())
 (work/'declaration.rs').write_text((here/'adapter/limit.rs').read_text().split('fn publication_limit')[0])
 (work/'names.rs').write_text((here/'names.rs').read_text())
 (work/'record.rs').write_text((here/'record.rs').read_text())
 run('rustc','--edition=2021',work/'record.rs','--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',
-    *deps,'-o',work/'record',cwd=game)
+    *deps,'-o',work/'record',cwd=game,env=dict(os.environ,CARGO_PKG_NAME='exact-game-core'))
 raw=run('./record',stdout=subprocess.PIPE).stdout
 (work/'vectors.txt').write_text(raw)
 assert raw==(here/'vectors.txt').read_text()
 tests=[]
 for line in raw.splitlines():
+    if line[0] in 'HROKTAVDEJ': continue
     if line.startswith('P '):
         tests.extend(limit(line,len(tests)))
         continue
@@ -76,6 +94,11 @@ for line in raw.splitlines():
         if tag==1: tests.append(f'\tif a[15]!={tick}: return false')
     if s==16 and since==13: tests.append('\treturn true')
 replay=(here/'limit_tests.lsrk').read_text()+(here/'name_tests.lsrk').read_text()+'\n'.join(tests)+'\n'
+replay+=(here/'row_tests.lsrk').read_text()+'\n'.join(rows(raw))+'\n'
+replay+='\n'.join(projection(raw))+'\n'
+records=private.harvest(game,work)
+assert records==(here/'private.txt').read_text()
+replay+=(here/'proof_tests.lsrk').read_text()+(here/'summary_tests.lsrk').read_text()+'\n'.join(private.replay(records))+'\n'
 def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
     p=subprocess.run([laser,'test','testlooks.lsrk'],cwd=work,text=True,capture_output=True)
@@ -86,17 +109,27 @@ def test(body):
     assert passed==total
     return int(passed)
 count=test(lib)
-if mode=='test': sys.exit()
+(work/'replay.lsrk').write_text(lib+replay.replace('pub fn test_gc_looks_', '@export_abi\npub fn test_gc_looks_'))
+run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm',stdout=(work/'wasm_tests.log').open('w'))
+run('node',here/'wasm.mjs',str(count))
+import fixtures
+extra=fixtures.check(lib,game,work,target,deps,records,laser)
+if mode=='scan':
+    run(sys.executable,here/'scan.py',work)
+if mode in ('test','scan'): sys.exit()
 from mutations import mutate
 seeds=mutate(laser,work,replay)
 run(sys.executable,here/'adapter/overlay.py',work)
-pin=os.getenv('COMPILER_PIN')
-if not pin and 'KPORT' in os.environ: pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
-if not pin: pin='binary-sha256-'+hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-evidence=dict(compiler_pin=pin,exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',host=platform.platform(),
+if fingerprint()!=identity: raise RuntimeError('compiler changed during check')
+exact=os.getenv('EXACT3_PIN')
+if not exact and 'KPORT' in os.environ: exact=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip()
+if not exact: exact=run('git','rev-parse','HEAD',cwd=game,stdout=subprocess.PIPE).stdout.strip()
+evidence=dict(compiler_pin=identity[0],compiler_sha256=identity[1],rustc=run('rustc','--version',cwd=game,stdout=subprocess.PIPE).stdout.strip(),
+    exact3_pin=exact,host=platform.platform(),
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),rungs={
     '3':json.loads((work/'adapter.json').read_text()),
     '1':dict(commands=commands,**lean),
-    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','laser test testlooks.lsrk'],
-             tests=count,vectors=len(raw.splitlines()),mutations=seeds)})
+    '2':dict(commands=['cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record',' '.join(private.cmd),'laser test testlooks.lsrk',
+                'laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test mutant.lsrk (oracle/mutations.py)'],
+             fixtures=extra,tests=count,wasm_tests=count,private_rust_cases=20,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
 (group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

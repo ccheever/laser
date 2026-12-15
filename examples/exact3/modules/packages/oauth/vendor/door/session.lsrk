@@ -1,0 +1,203 @@
+// Session is the first row. It owns generation and all three counters.
+// A completed or stale request changes tag from 92 to 114. Queued
+// requests have a zero lease until the wake is published.
+fn door_event(edit r: Arena[DoorRow], kind,id,pkg,name,detail: u64) -> u64:
+	facets no_gc
+	let event=DoorRow(t: 96,a: kind,b: id,c: pkg,d: name,e: detail,f: 0,g: 0,h: 0)
+	return as_u64(door_put(edit r:,v: event))
+
+fn door_admit(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var s=r.at(1)
+	let pkg=x[0]
+	let name=x[1]
+	if door_first(r:,t: 81,a: pkg)==0: return 11
+	let index=door_find(r:,t: 82,a: pkg,b: name)
+	if index==0: return 12
+	let op=r.at(index)
+	r[0]=op
+	if x[7]!=0 and (op.d&1)!=0: return 13
+	let p=door_first(r:,t: 85,a: pkg)
+	if p==0: return 14
+	let binding=r.at(p)
+	let support=door_support(r:,pkg:,provider: binding.b,slice: op.c,target: s.c,options: 0)
+	if not door_supported(r:,index: support) and not (binding.c==0 and x[11]!=0):
+		r[0]=door_row(t: 0,a: as_u64(support),b: binding.b)
+		let slice=op.c
+		r[0].c=slice
+		return 15
+	if door_find(r:,t: 116,a: pkg,b: op.c)==0: return 14
+	let slice=door_find(r:,t: 89,a: pkg,b: op.c)
+	if slice!=0:
+		let check=door_require(edit r:,parent: as_u64(slice),args: x[2])
+		if check!=0: return 15+check
+	let grants=door_require(edit r:,parent: as_u64(index),args: x[2])
+	if grants!=0: return 15+grants
+	if (op.d&2)!=0 and (x[5]==0 or not door_interactive(as_u32(x[4]))): return 18
+	if (op.d&4)!=0 and x[6]==0: return 19
+	let invalid=door_arguments(edit r:,operation: as_u64(index),args: x[2])
+	if invalid!=0: return 100+invalid
+	let admitted=door_reserve(edit r:,operation: index,req: s.f,parent: x[8],has_parent: x[10]&1)
+	if admitted>3: return admitted
+	let result=r.at(0)
+	var lease=result.a
+	if admitted==3: lease=0
+	let context=DoorRow(t: 93,a: s.a,b: s.b,c: x[3],d: x[4],e: x[5],f: x[6],g: x[8],h: x[9])
+	let ctx=door_put(edit r:,v: context)
+	var durable: u64=0
+	if op.e!=0:
+		s.h+=1
+		durable=s.h
+		r[1]=s
+		let issued=door_event(edit r:,kind: 11,id: durable,pkg:,name:,detail: op.e)
+	let pending=DoorRow(t: 92,a: s.f,b: as_u64(index),c: x[2],d: lease,e: as_u64(ctx),f: durable,g: pkg,h: name)
+	let record_call=door_put(edit r:,v: pending)
+	let sent=door_event(edit r:,kind: 1,id: s.f,pkg:,name:,detail: binding.c+4*door_bit(admitted==2))
+	return admitted
+
+fn door_start(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var s=r.at(1)
+	if s.e!=0: return 10
+	s.f+=1
+	r[1]=s
+	let status=door_admit(edit r:,x:)
+	if status>3:
+		let refused=door_event(edit r:,kind: 2,id: s.f,pkg: x[0],name: x[1],detail: status)
+	return status
+
+fn door_wake(edit r: Arena[DoorRow], lease: u64, mutated: bool) -> u64:
+	facets no_gc, fuel
+	let n=door_release(edit r:,id: lease,mutated:,suspend: false,destroy: false)
+	for i in 1..<r.len:
+		let wake=r.at(i)
+		if wake.t!=59: continue
+		let p=door_first(r:,t: 92,a: wake.b)
+		if p!=0:
+			let id=wake.c
+			r[p].d=id
+	return n
+
+fn door_cancel(edit r: Arena[DoorRow], req: u64, stale: bool) -> u64:
+	facets no_gc, fuel
+	let p=door_first(r:,t: 92,a: req)
+	let pending=r.at(p)
+	if stale:
+		if p==0: return 0
+		let ctx=r.at(as_u32(pending.e))
+		let s=r.at(1)
+		if ctx.b>=s.b: return 0
+		r[p].t=114
+	else:
+		if p!=0: r[p].t=0
+	if not stale or pending.d==0:
+		let cancelled=door_cancel_wait(edit r:,req:)
+	let event=door_event(edit r:,kind: 4,id: req,pkg: 0,name: 0,detail: 0)
+	var n: u64=0
+	if p!=0 and pending.d!=0: n=door_wake(edit r:,lease: pending.d,mutated: false)
+	if stale: return 1
+	return n
+
+fn door_callback(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let p=door_first(r:,t: 92,a: x[0])
+	if op==109:
+		if p==0: return 0
+		let call=r.at(p)
+		let schema=r.at(as_u32(call.b))
+		var ctx=r.at(as_u32(call.e))
+		ctx.g=0
+		if (schema.d&8)!=0 and door_first(r:,t: 54,a: call.d)!=0: ctx.g=call.d
+		r[0]=ctx
+		return 1
+	let s=r.at(1)
+	let valid=s.e==0 and s.a==x[1] and s.b==x[2] and p!=0 and door_first(r:,t: 58,a: x[0])==0
+	let event=door_event(edit r:,kind: 6-door_bit(valid),id: x[0],pkg: x[1],name: x[3],detail: x[2])
+	return door_bit(valid)
+
+fn door_activation(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let s=r.at(1)
+	if op==97:
+		let p=door_find(r:,t: 97,a: x[0],b: x[1])
+		if p==0: return 0
+		let root=r.at(p)
+		let defer=s.d!=0 and s.c==0 and root.c!=0 and root.d==0
+		var tag: u32=99
+		if defer: tag=98
+		let added=door_put(edit r:,v: door_row(t: tag,a: root.a,b: root.b))
+		let event=door_event(edit r:,kind: 14-door_bit(defer),id: 0,pkg: root.a,name: root.b,detail: 0)
+		return as_u64(tag)
+	if op==99: return door_bit(door_find(r:,t: 99,a: x[0],b: x[1])!=0)
+	r[1].d=0
+	let clear=door_clear(edit r:,t: 100)
+	var n: u64=0
+	let end=r.len
+	for i in 1..<end:
+		let root=r.at(i)
+		if root.t==98:
+			r[i].t=99
+			let added=door_put(edit r:,v: door_row(t: 100,a: root.a,b: root.b))
+			let started=door_event(edit r:,kind: 14,id: 0,pkg: root.a,name: root.b,detail: 0)
+			n+=1
+	return n
+
+fn door_busy(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==101:
+		var s=r.at(1)
+		s.g+=1
+		r[1]=s
+		let saved=door_put(edit r:,v: door_row(t: 101,a: s.g,b: x[0]))
+		let event=door_event(edit r:,kind: 15,id: s.g,pkg: 0,name: x[0],detail: 0)
+		return s.g
+	if op==103: return door_bit(door_count(r:,t: 101)>0)
+	let p=door_first(r:,t: 101,a: x[0])
+	if p==0: return 0
+	r[p].t=0
+	let event=door_event(edit r:,kind: 16,id: x[0],pkg: 0,name: 0,detail: 0)
+	return 1
+
+fn door_durable(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let p=door_first(r:,t: 104,a: x[0])
+	if x[1]==0:
+		return as_u64(p)
+	let value=door_input(t: 104,x:)
+	if p!=0:
+		r[p]=value
+	else:
+		let saved=door_put(edit r:,v: value)
+	return door_event(edit r:,kind: 12,id: x[2],pkg: 0,name: 0,detail: x[3])
+
+fn door_session(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==85: return door_bind(edit r:,x:)
+	if op==86: return door_availability(edit r:,x:)
+	if op==91: return door_start(edit r:,x:)
+	if op==97 or op==99 or op==100: return door_activation(edit r:,op:,x:)
+	if op==98: return as_u64(door_put(edit r:,v: door_input(t: 97,x:)))
+	if op>=101 and op<=103: return door_busy(edit r:,op:,x:)
+	if op==104: return door_durable(edit r:,x:)
+	if op==105 or op==106: return door_cancel(edit r:,req: x[0],stale: op==106)
+	if op==107:
+		var s=r.at(1)
+		s.b+=1
+		r[1]=s
+		return s.b
+	if op==108:
+		r[1].e=1
+		let cleared=door_clear(edit r:,t: 92)
+		let busy=door_clear(edit r:,t: 101)
+		let leases=door_lease(edit r:,op: 67,x:)
+		let event=door_event(edit r:,kind: 17,id: x[0],pkg: 0,name: 0,detail: 0)
+		return 1
+	if op==109 or op==110: return door_callback(edit r:,op:,x:)
+	if op==111:
+		let p=door_first(r:,t: 92,a: x[0])
+		if p==0: return 0
+		let pending=r.at(p)
+		return door_bit(pending.d!=0 and pending.d==x[1])
+	if op==117: return door_grant(r:,spec: door_input(t: 88,x:),args: x[4])
+	if op==118: return door_event(edit r:,kind: x[0],id: x[1],pkg: x[2],name: x[3],detail: 0)
+	return as_u64(door_put(edit r:,v: door_input(t: op,x:)))

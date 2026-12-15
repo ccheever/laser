@@ -1,17 +1,26 @@
 from pathlib import Path
-import hashlib, json, os, platform, re, shlex, subprocess as sp, sys
+import join, shutil, hashlib, json, os, platform, re, shlex, subprocess as sp, sys
 
 root = Path.cwd()
 env = os.environ
 rust = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target / 'ee'
+work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_verified')
 work.mkdir(exist_ok=True, parents=True)
 laser = env['LASER']
 profile = 'host-dev' if 'bench' in sys.argv else 'dev'
 lib = target / ('debug' if profile == 'dev' else profile)
-report = dict(rust_pin=env.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-              compiler_pin=env['K_PIN'], host=platform.platform())
+def identity():
+    file=env.get('K_PIN_FILE') or (Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None)
+    pin=Path(file).read_text().strip() if file else env['K_PIN']
+    assert re.fullmatch('[a-f0-9]{40}',pin)
+    version=sp.check_output(['rustc','--version'],text=True,cwd=rust).strip()
+    assert version.startswith('rustc 1.100.1 ')
+    return dict(compiler_pin=pin, rustc=version,
+                compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+                lean_checker_sha256=hashlib.sha256(Path(shutil.which(env['LASER_LEAN_CHECK'])).read_bytes()).hexdigest())
+tools=identity()
+report=dict(rust_pin=env['EXACT3_PIN'],host=platform.platform(),**tools)
 group = report['rung1'] = dict(commands=[])
 
 def run(*cmd, cwd=root, refuse=False):
@@ -21,7 +30,7 @@ def run(*cmd, cwd=root, refuse=False):
     group['commands'].append(line)
     p=sp.run(cmd,cwd=cwd,stdout=sp.PIPE,stderr=sp.PIPE,text=True)
     if bool(p.returncode)!=refuse:
-        print(p.stdout[-3000:],p.stderr[-4000:])
+        print(p.stdout[:650],p.stdout[-600:],p.stderr[-4000:])
         raise RuntimeError(line)
     return p.stdout
 
@@ -36,12 +45,16 @@ def rustc(name):
     response=work/'search.args'
     response.write_text(''.join('-Ldependency='+str(p)+'\n' for p in [lib/'deps',*paths]))
     args=[]
-    for dep in ['exact_explore_engine','exact_explore','exact_model']:
+    deps=['exact_explore_engine','exact_explore','exact_model']
+    if name=='private':
+        deps.extend('exact_plan contract_syntax contract_lower contract_types contract_analyze exact_core_engine exact_engine_api exact_scene exact_kernel_style toml'.split())
+    for dep in deps:
         args.extend(['--extern',f'{dep}={rlibs[dep]}'])
     env['K_BINDINGS']=str(work/'ee.rs')
-    run('rustc','--edition=2024',root/f'oracle/{name}.rs','@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
+    run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
 
-raw='\n'.join(Path(f).read_text() for f in Path('oracle/order').read_text().splitlines())
+raw=join.source()
+if profile!='dev': raw=raw.split('// The embedded document')[0]
 source=work/'ee.lsrk'
 source.write_text(raw)
 proof=json.loads(run(laser,'verify',source,'--lean','--json'))
@@ -59,12 +72,21 @@ if profile!='dev':
     rustc('bench')
     print(run(work/'bench'))
     sys.exit()
+import harvest
+import mutate
+harvest.prepare(rust,work,root)
+rustc('private')
 rustc('main')
-vectors=run(work/'main')
+vectors=Path('oracle/replay.lsrk').read_text()+'\n'+run(work/'main')
 snapshot=Path('oracle/vectors.txt')
 if 'record' in sys.argv: snapshot.write_text(vectors)
 assert snapshot.read_text()==vectors,'Rust output drift'
-group.update(sha256=hashlib.sha256(vectors.encode()).hexdigest())
+extra=run(work/'private')
+private_snapshot=Path('oracle/internal.txt')
+if 'record' in sys.argv: private_snapshot.write_text(extra)
+assert private_snapshot.read_text()==extra,'Private Rust output drift'
+vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+vectors+extra
+group.update(public_cases=snapshot.read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
 group=report['rung2']=dict(commands=[],mutations=[])
 tests=work/'vectors.lsrk'
 tests.write_text(raw+'\n'+vectors)
@@ -73,19 +95,10 @@ assert v['ok'] and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 assert v['passed']==vectors.count('pub fn test_')>0
 print(v,flush=True)
 group.update(tests=v['passed'],arms=v['arms'])
-for row in Path('oracle/mutations.tsv').read_text().splitlines():
-    old,new,*prefix=row.split('\t')
-    assert old in raw,old
-    subset=''.join(f for f in re.split('(?=^pub fn test_)',vectors,flags=re.M)
-                   if not prefix or any(f.startswith('pub fn test_ee_'+p) for p in prefix))
-    mutant=work/'mutant.lsrk'
-    mutant.write_text(raw.replace(old,new,1)+'\n'+subset)
-    refused=json.loads(run(laser,'test',mutant,'--json',refuse=True))
-    assert refused['failed']>0,row
-    group['mutations'].append([old,new,refused['failed']])
-    print('refused',old,flush=True)
+group['mutations']=mutate.run_all(laser,work,raw,vectors,run)
 group=report['wasm32']=dict(commands=[])
 run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304','-o',work/'ee.wasm')
 group['passed']=int(run('node','oracle/wasm.js',work/'ee.wasm'))
 assert group['passed']==v['passed']
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+assert tools==identity()
+(work/'differential.json').write_text(json.dumps(report,indent=2)+'\n')

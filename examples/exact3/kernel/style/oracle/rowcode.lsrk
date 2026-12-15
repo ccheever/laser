@@ -1,0 +1,33 @@
+fn ks_replay_rowcode(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,4096]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let mode=as_u32(data[p])
+		let n=data.read_u32_le(p+1)
+		let m=data.read_u32_le(p+5)
+		p+=9
+		let tail=data.tail(p)
+		let rows=tail.take(n)
+		let got=ks_emit_row_code(mode:, rows:, edit dst: scratch.as_mut_slice().take_mut(m))
+		if got!=as_i64(m): return false
+		p+=n
+		for i in 0..<m:
+			if scratch[i]!=data[p+i]: return false
+		p+=m
+	return p!=0
+
+@export_abi
+fn test_ks_rowcode_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let size=ks_emit_row_code(mode: 0, rows: b"", edit dst: dst.as_mut_slice())
+	if size<=0: return false
+	if ks_emit_row_code(mode: 0, rows: b"", edit dst: dst.as_mut_slice().take_mut(1))!= -2-size: return false
+	if ks_emit_row_code(mode: 4, rows: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	let row=b"\x01\x00\x00\x00\x02\x00\x00\x00\x00xu8"
+	for i in 1..<row.len:
+		if ks_emit_row_code(mode: 0, rows: row.take(i), edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_emit_row_code(mode: 0, rows: b"\x01\x00\x00\x00\x02\x00\x00\x00\x80xu8", edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_emit_row_code(mode: 0, rows: b"\x01\x00\x00\x00\x02\x00\x00\x00\x00\xffu8", edit dst: dst.as_mut_slice())!= -1: return false
+	return ks_emit_row_code(mode: 0, rows: b"\x01\x00\x00\x00\x02\x00\x00\x00\x00xno", edit dst: dst.as_mut_slice())== -1

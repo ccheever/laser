@@ -79,7 +79,8 @@ fn ca_bytes(edit h: Slice[u64], s: Slice[u8]) -> u32:
 	let p=ca_reserve(edit h:, n: s.len)
 	if p==0: return 0
 	for i in 0..<s.len:
-		let ok=ca_put(edit h:, p:, i:, v: s[i])
+		let at=p+1+(i>>3)
+		h[at]=h[at]|(as_u64(s[i])<<((i&7)*8))
 	return p
 
 fn ca_cmp(h: Slice[u64], a, b: u32) -> i32:
@@ -87,8 +88,8 @@ fn ca_cmp(h: Slice[u64], a, b: u32) -> i32:
 	let m=as_u32(h[b])
 	for i in 0..<n:
 		if i>=m: return 1
-		let x=ca_byte(h:, p: a, i:)
-		let y=ca_byte(h:, p: b, i:)
+		let x=as_u8(h[a+1+(i>>3)]>>((i&7)*8))
+		let y=as_u8(h[b+1+(i>>3)]>>((i&7)*8))
 		if x<y: return -1
 		if x>y: return 1
 	if n<m: return -1

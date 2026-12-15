@@ -1,45 +1,54 @@
 #[allow(dead_code, unused_imports)]
-mod k { include!(concat!(env!("OUT_DIR"),"/kh.rs")); }
-#[link(name="kh",kind="static")]
+mod k {
+    include!(concat!(env!("OUT_DIR"), "/kh.rs"));
+}
+#[link(name = "kh", kind = "static")]
 unsafe extern "C" {}
-mod pack;
-mod views;
-mod edit;
 pub mod activation;
 pub mod bridge;
 pub mod decorations;
 pub mod design;
+mod edit;
 pub mod head;
+mod pack;
 pub mod uses;
+mod views;
 
-use exact_plan::{NodesId,Plan};
+use exact_plan::{NodesId, Plan};
 
-pub fn bound_prop(p:&Plan,id:exact_kernel_style::PropId)->bool {
-    k::kh_bound_prop(&pack::plan(p,&[]),id as u32).unwrap()
+pub fn bound_prop(p: &Plan, id: exact_kernel_style::PropId) -> bool {
+    k::kh_bound_prop(&pack::plan(p, &[]), id as u32).unwrap()
 }
-pub fn wakelock_bound(p:&Plan)->bool {
-    k::kh_wakelock_bound(&pack::plan(p,&[])).unwrap()
+pub fn wakelock_bound(p: &Plan) -> bool {
+    k::kh_wakelock_bound(&pack::plan(p, &[])).unwrap()
 }
-pub fn panel_sites(p:&Plan)->Vec<NodesId>{
-    let mut ids=vec![0;p.nodes.len()];
-    let n=k::kh_panel_sites(&pack::plan(p,&[]),&mut ids).unwrap();
+pub fn panel_sites(p: &Plan) -> Vec<NodesId> {
+    let mut ids = vec![0; p.nodes.len()];
+    let n = k::kh_panel_sites(&pack::plan(p, &[]), &mut ids).unwrap();
     ids[..n as usize].iter().copied().map(NodesId).collect()
 }
-fn scratch(s:&[u8])->(Vec<u32>,Vec<u8>) {
-    (vec![0;12*(s.len()+2)],vec![0;s.len()])
+fn scratch(s: &[u8]) -> (Vec<u32>, Vec<u8>) {
+    (vec![0; 12 * (s.len() + 2)], vec![0; s.len()])
 }
-fn text(mut bytes:Vec<u8>,n:u32)->String{
-    assert!(n as usize<=bytes.len());
+fn text(mut bytes: Vec<u8>, n: u32) -> String {
+    assert!(n as usize <= bytes.len());
     bytes.truncate(n as usize);
     String::from_utf8(bytes).unwrap()
 }
 struct Read<'a>(&'a [u8]);
 impl Read<'_> {
-    fn word(&mut self)->u32 {
+    fn word(&mut self) -> u32 {
         u32::from_le_bytes(self.0.split_off(..4).unwrap().try_into().unwrap())
     }
-    fn string(&mut self)->String{
-        let n=self.word();
+    fn string(&mut self) -> String {
+        let n = self.word();
         String::from_utf8(self.0.split_off(..n as usize).unwrap().to_vec()).unwrap()
     }
+}
+
+#[allow(dead_code)]
+mod analysis;
+fn put(b: &mut Vec<u8>, s: &str) {
+    b.extend(pack::word(s.len()).to_le_bytes());
+    b.extend(s.as_bytes());
 }

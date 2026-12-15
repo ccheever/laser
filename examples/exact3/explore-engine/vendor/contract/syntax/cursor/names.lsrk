@@ -1,0 +1,74 @@
+const CS_RESERVED: Slice[u8]=b"when\x00if\x00else\x00for\x00in\x00match\x00case\x00as\x00fn\x00and\x00or\x00not\x00true\x00false\x00none\x00some\x00"
+const CS_PLATFORM_KEYS: Slice[u8]=b"apple\x00android\x00windows\x00linux\x00web\x00"
+
+@export_abi
+pub fn cs_is_reserved(w: Slice[u8]) -> bool:
+  return cs_table_index(table: CS_RESERVED, word: w)!=CS_NONE
+
+fn cs_p_ident(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_IDENT: return CsResult(status: CS_P_EXPECTED_NAME, value: p.pos)
+  let rest=text.tail(t.text.start)
+  let word=rest.take(t.text.end-t.text.start)
+  if cs_is_reserved(word): return CsResult(status: CS_P_RESERVED, value: p.pos)
+  let pos=p.pos
+  let consumed=cs_p_next(edit p:, tokens:)
+  return CsResult(status: CS_OK, value: pos)
+
+fn cs_p_field_name(edit p: CsParser, tokens: Slice[u32]) -> CsResult:
+  let pos=p.pos
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT: return CsResult(status: CS_P_EXPECTED_NAME, value: pos)
+  let t=cs_p_next(edit p:, tokens:)
+  return CsResult(status: CS_OK, value: pos)
+
+fn cs_p_dotted_name_ahead(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var probe=p
+  var words: u32=0
+  while probe.pos<probe.tokens-1:
+    if cs_p_peek_kind(p: probe, tokens:)!=CS_T_IDENT: break
+    probe.pos=probe.pos+1
+    words+=1
+    if words>1 and cs_p_at_punct(p: probe, tokens:, text:, word: b"="): return words
+    if not cs_p_eat_punct(edit p: probe, tokens:, text:, word: b"."): break
+  return CS_NONE
+
+fn cs_p_platform_attr_ahead(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  if cs_p_dotted_name_ahead(p:, tokens:, text:)!=2: return false
+  let t=cs_p_peek(p:, tokens:)
+  let rest=text.tail(t.text.start)
+  return cs_table_index(table: CS_PLATFORM_KEYS, word: rest.take(t.text.end-t.text.start))!=CS_NONE
+
+const CS_MISSPELLINGS: Slice[u8]=b"prop\x00states\x00derives\x00resources\x00mutations\x00actions\x00tasks\x00sequences\x00views\x00slots\x00provides\x00injects\x00"
+
+fn cs_reserved_message(w: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let id=cs_table_index(table: CS_RESERVED, word: w)
+  var at=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  at=cs_bytes(edit dst:, pos: at, src: w)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60 is reserved in Contract (")
+  if id!=CS_NONE and id>=12:
+    at=cs_bytes(edit dst:, pos: at, src: b"it is a literal")
+  else:
+    at=cs_bytes(edit dst:, pos: at, src: b"it shapes an expression")
+  return cs_bytes(edit dst:, pos: at, src: b"); choose another name")
+
+fn cs_section_hint(word: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let id=cs_table_index(table: CS_MISSPELLINGS, word:)
+  if id==CS_NONE: return 0
+  var at=cs_bytes(edit dst:, pos: 0, src: b": did you mean \x60")
+  if id==0:
+    at=cs_bytes(edit dst:, pos: at, src: b"props\x60 (any component but the first in the file declares them)")
+  else:
+    at=cs_bytes(edit dst:, pos: at, src: word.take(word.len-1))
+    at=cs_bytes(edit dst:, pos: at, src: b"\x60")
+    if id==3 or id==4 or id==6 or id==7:
+      at=cs_bytes(edit dst:, pos: at, src: b" (only the root component declares one)")
+  return cs_bytes(edit dst:, pos: at, src: b"?")
+
+fn cs_stray(word: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var at=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  at=cs_bytes(edit dst:, pos: at, src: word)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60 without a matching construct: ")
+  if word.len==4 and cs_matches(data: word, pos: 0, word: b"else"):
+    return cs_bytes(edit dst:, pos: at, src: b"an \x60else\x60 sits at its \x60if\x60's indentation, on the line after the \x60if\x60's block")
+  return cs_bytes(edit dst:, pos: at, src: b"a \x60case\x60 arm sits indented under its \x60match\x60")

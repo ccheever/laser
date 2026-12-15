@@ -108,3 +108,78 @@ fn idp_message_vector(code: u32, expected: Slice[u8]) -> bool:
 	let e=idp_scene_error(code:, id: 1)
 	let size=idp_geometry_message(code: as_u32(e.a), edit dst: buf.as_mut_slice())
 	return e.tag==15 and size==expected.len and idp_equal(bytes: buf.as_slice(), start: 0, key: expected)
+
+fn idp_predicate_case(accept, calls, size: u32, matched: bool) -> bool:
+	var rows: FixedArray[u32, 12]=fixed_new()
+	rows[5]=1
+	var p=IdpPredicate(request: 0, slot: 0)
+	var answer=false
+	var n: u32=0
+	let a=idp_table_credit(t: idp_table_new(), producer: true, bytes: size, accepted: true)
+	let b=idp_table_credit(t: a, producer: false, bytes: 0, accepted: false)
+	let failure=idp_registration(id: 0, size:)
+	if b.names!=size or b.ranges!=5 or b.keys!=0 or b.rows!=0 or failure.tag!=9 or failure.length!=size: return false
+	for i in 0..<4:
+		p=idp_predicate(rows: rows.as_slice(), previous: p, matched: answer)
+		if p.request!=1: return n==calls and (p.request==2)==matched
+		answer=p.slot+1==accept
+		n+=1
+	return false
+
+fn idp_audit_vector(slot: u32, empty: bool, tag: u32, total: u64) -> bool:
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var keys: FixedArray[u8, 18]=fixed_new()
+	for i in 0..<2:
+		let a: MutSlice[u32]=rows.as_mut_slice()
+		let b: MutSlice[u8]=keys.as_mut_slice()
+		let n=idp_record(edit row: a.tail_mut(i*4), edit dst: b.tail_mut(i*9), start: i*9, id: i+1, kind: 0, a: i+1, b: 1, key: b"", opaque: true)
+	var bins: FixedArray[u64, 13]=fixed_new()
+	if not empty:
+		bins[0]=4
+		if slot>0:
+			bins[1]=as_u64(slot-1)
+			bins[2]=4
+	let v=idp_resolve(rows: rows.as_slice(), keys: keys.as_slice(), edit bins: bins.as_mut_slice(), kind: 0, a: 1, b: 1, key: b"", geometry: true, extent: 0, width: 2, height: 2)
+	return v.tag==tag and v.total==total
+
+fn idp_scene_vector(n: u32, baked: bool, mesh, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u8, 64]=fixed_new()
+	var handles: FixedArray[u32, 11]=fixed_new()
+	var payload: FixedArray[u8, 2048]=fixed_new()
+	var rows: FixedArray[u32, 48]=fixed_new()
+	var words: FixedArray[u32, 42]=fixed_new()
+	let c=IdpScene(width: 319, height: 161, base: 4294967283, generation: 0x11223344, readback: 0x1234567887654321)
+	var s=idp_frame_begin(base: c.base, baked: false, supplied: baked, edit ops: ops.as_mut_slice(), edit handles: handles.as_mut_slice())
+	let start=idp_header(edit dst: payload.as_mut_slice(), supplied: baked)
+	for i in 0..<42:
+		words[i]=mesh.read_u32_le(i*4)
+	let data: Slice[u32]=words.as_slice()
+	for j in 0..<n:
+		var m=IdpMask(w: 3, h: 2, cutoff: 133)
+		var size: u32=6
+		if j==1:
+			m=IdpMask(w: 0, h: 0, cutoff: 0)
+			size=0
+		let d=idp_draw(first: s.next, vertices: 4, indices: 6, masked: j!=1)
+		let alpha: Slice[u8]=b"\x00\x01\x03\x07\x80\xff"
+		let end=idp_stage(edit rows: rows.as_mut_slice(), edit payload: payload.as_mut_slice(), slot: s.prepared, at: s.offset, d:, matrix: data.take(16), vertices: data.tail(16).take(20), indices: data.tail(36), id: 0x1200fe+j, mask: m, alpha: alpha.take(size))
+		s=idp_prepare(state: s, d:, mask_bytes: size, edit ops: ops.as_mut_slice())
+		if s.offset!=end: return false
+	let final=idp_finish(state: s, edit ops: ops.as_mut_slice())
+	return idp_scene_end(c:, s: final, ops: ops.as_slice(), rows: rows.as_slice(), bytes: payload.as_slice(), baked:, expected:)
+
+fn idp_scene_end(c: IdpScene, s: IdpFrame, ops: Slice[u8], rows: Slice[u32], bytes: Slice[u8], baked: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var wire: FixedArray[u8, 16384]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var key_len: u32=0
+	if baked: key_len=32
+	for i in 0..<32:
+		key[i]=as_u8(i)
+	let shader: Slice[u8]=key.as_slice()
+	let written=idp_scene_wire(c:, s:, ops: ops, shader: shader.take(key_len), payload: bytes.take(s.offset), rows: rows, edit dst: wire.as_mut_slice())
+	if written!=expected.len: return false
+	for i in 0..<written:
+		if wire.at(i)!=expected.at(i): return false
+	return true

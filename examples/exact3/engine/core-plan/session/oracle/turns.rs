@@ -1,0 +1,160 @@
+use exact_plan::{ActionsId, SlotsId};
+
+fn modal_bounds(trace: &str, p: &Plan) {
+    let mut s = launch(trace, p, 0., true).unwrap();
+    for (group, dimensions, refuse) in [
+        (0, Some((0., 1.)), false),
+        (1, None, false),
+        (2, Some((0., 1.)), false),
+        (2, Some((-1., 1.)), false),
+        (1, Some((f32::NAN, 1.)), false),
+        (1, Some((1., f32::INFINITY)), false),
+        (1, Some((1., 33554432.)), false),
+        (2, Some((1., 0.0078124)), false),
+        (2, Some((1., 0.0078125)), false),
+        (2, Some((1., 0.015625)), false),
+        (1, Some((22., 12.)), false),
+        (1, Some((22.001, 12.)), false),
+        (1, Some((22.5, 12.)), true),
+        (1, Some((22.5, 12.)), false),
+        (1, Some((22.5, 12.)), false),
+        (2, None, true),
+        (2, None, false),
+        (2, None, false),
+        (1, None, false),
+    ] {
+        let cap = s.limits().outcome_records;
+        if refuse {
+            s.limits().outcome_records = s.core().outcomes().len();
+        }
+        let answer = s.set_modal_container_bounds(group, dimensions);
+        s.limits().outcome_records = cap;
+        let (status, changed) = match answer {
+            Ok(b) => (0, b),
+            Err(exact_core::CoreVerdict::Refused(exact_core::RefusalCause::Fault(
+                exact_core::CoreFault::InvalidPlan,
+            ))) => (5, false),
+            Err(exact_core::CoreVerdict::ResourceExhausted) if refuse => (7, false),
+            Err(e) => panic!("{e:?}"),
+        };
+        let (w, h) = dimensions.unwrap_or_default();
+        record(
+            trace,
+            18,
+            "",
+            &[],
+            &[
+                group as u64,
+                p.router.is_some() as u64,
+                dimensions.is_some() as u64,
+                w.to_bits() as u64,
+                h.to_bits() as u64,
+                u64::from(!refuse),
+            ],
+            status,
+            &[changed as u64],
+        );
+    }
+}
+
+fn slots(trace: &str, s: &Session, n: usize) {
+    for id in 0..n {
+        let slot = SlotsId(id as u32);
+        let v = s.slot(slot).unwrap().as_number().unwrap();
+        let pc = s.last_write_pc(slot).unwrap_or(u64::MAX);
+        record(trace, 23, "", &[], &[id as u64], 0, &[v.to_bits(), pc]);
+    }
+}
+
+fn scalar_turns() {
+    let p = contract::compile("component App\n  state a = 1\n  state b = 2\n  action set(v: number)\n    b = a\n    a = v\n  action reset\n    a = 3\n    b = 4\n  view\n    text \"ok\"\n").unwrap();
+    let trace = "scalar";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let initial = [1f64.to_bits(), 2f64.to_bits()];
+    record(trace, 20, "", &initial, &[], 0, &[]);
+    slots(trace, &s, initial.len());
+    for (direct, refuse, rows) in [
+        (true, false, vec![(0, 5.), (0, 6.), (1, 9.)]),
+        (false, false, vec![(0, 0.), (1, f64::NAN)]),
+        (false, true, vec![(0, 4.)]),
+        (false, false, vec![(0, 3.), (0, 7.)]),
+        (false, false, vec![(1, 0.), (0, -0.)]),
+        (false, false, vec![(1, -0.), (0, 0.)]),
+        (true, false, vec![(0, 12.)]),
+    ] {
+        let args: Vec<_> = rows
+            .iter()
+            .flat_map(|&(i, v)| [i as u64, v.to_bits()])
+            .collect();
+        let writes: Vec<_> = rows
+            .iter()
+            .map(|&(i, v)| (SlotsId(i), Value::Number(v)))
+            .collect();
+        if direct {
+            s.set_slots_direct(&writes);
+            record(trace, 21, "", &args, &[], 0, &[]);
+        } else {
+            let cap = s.limits().outcome_records;
+            if refuse {
+                s.limits().outcome_records = s.core().outcomes().len();
+            }
+            let result = s.write_slots(writes, Vec::new());
+            s.limits().outcome_records = cap;
+            let (status, result) = match result {
+                Ok(written) => (
+                    0,
+                    std::iter::once(written.len() as u64)
+                        .chain(written.iter().map(|x| x.0 as u64))
+                        .collect::<Vec<_>>(),
+                ),
+                Err(ActionError::NonFiniteValue { name }) => {
+                    (10, vec![if name == "a" { 0 } else { 1 }])
+                }
+                Err(ActionError::Core(exact_core::CoreVerdict::ResourceExhausted)) if refuse => {
+                    (7, vec![])
+                }
+                Err(e) => panic!("{e:?}"),
+            };
+            record(trace, 22, "", &args, &[u64::from(!refuse)], status, &result);
+        }
+        slots(trace, &s, initial.len());
+    }
+    for (id, values) in [
+        (2, vec![]),
+        (0, vec![]),
+        (0, vec![1., 2.]),
+        (1, vec![1.]),
+        (0, vec![f64::INFINITY]),
+        (0, vec![15.]),
+        (0, vec![17.]),
+        (1, vec![]),
+    ] {
+        let params: Vec<_> = values.iter().copied().map(Value::Number).collect();
+        let mut args: Vec<_> = values.iter().map(|v| v.to_bits()).collect();
+        let mut code = &[][..];
+        let mut expected = 0;
+        if let Some(row) = p.actions.get(id as usize) {
+            expected = row.params.len;
+            code = p.code(row.body);
+            args.extend(row.writes.iter().map(|i| p.write(i).slot.0 as u64));
+        }
+        let (status, out) = match s.action(ActionsId(id), &params) {
+            Ok(()) => (0, vec![]),
+            Err(ActionError::UnknownAction(i)) => (9, vec![i.0 as u64]),
+            Err(ActionError::Arity {
+                expected, actual, ..
+            }) => (11, vec![expected as u64, actual as u64]),
+            Err(ActionError::NonFiniteValue { .. }) => (10, vec![0]),
+            Err(e) => panic!("{e:?}"),
+        };
+        let bytes = code.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        println!(
+            "{trace}\t24\t{bytes}\t{}\t{id},{},{expected},{}\t{status}\t{}",
+            words(&args),
+            p.actions.len(),
+            params.len(),
+            words(&out)
+        );
+        slots(trace, &s, initial.len());
+    }
+}

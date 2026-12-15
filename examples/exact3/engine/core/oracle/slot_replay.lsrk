@@ -1,8 +1,34 @@
-fn core_replay_slots(data: Slice[u8]) -> bool:
+// Rust exposes the debug image of every allocated row, including holes.
+// The oracle preserves head order, explicit links and the waiting epoch.
+fn core_slot_image_member(meta: CoreMeta, tag, next: u32, epoch: u64) -> bool:
+	facets no_gc
+	let kind=meta.membership
+	match kind:
+		CoreMembership.Retired: return tag==0
+		CoreMembership.Live: return tag==1
+		CoreMembership.Free: return tag==2 and meta.next==next
+		CoreMembership.Waiting: return tag==3 and meta.next==next and meta.epoch==epoch
+
+fn core_slot_image_equal(h: CoreHeads, rows: Arena[CoreMeta], images: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	if images.read_u32_le(p+4)!=rows.len: return false
+	if images.read_u32_le(p+8)!=h.next or images.read_u32_le(p+12)!=h.issued: return false
+	if images.read_u32_le(p+16)!=h.released_mounts or images.read_u32_le(p+20)!=h.free: return false
+	if images.read_u32_le(p+24)!=h.first or images.read_u32_le(p+28)!=h.last: return false
+	for i in 0..<rows.len:
+		let q=p+32+i*32
+		let m=rows.at(i)
+		if m.generation!=images.read_u32_le(q) or m.mount!=images.read_u32_le(q+4): return false
+		if m.number!=images.read_u32_le(q+8) or m.released_mount!=images.read_u32_le(q+12): return false
+		if not core_slot_image_member(meta: m, tag: images.read_u32_le(q+16), next: images.read_u32_le(q+20), epoch: images.read_u64_le(q+24)): return false
+	return true
+
+fn core_replay_slots(data, images: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var state=core_slots_new()
 	var rows: Arena[CoreMeta]=arena_new(0)
 	var undo: Arena[CoreSlotUndo]=arena_new(0)
+	var image_pos: u32=0
 	let n=data.len/25
 	for i in 0..<n:
 		let p=i*25
@@ -31,8 +57,11 @@ fn core_replay_slots(data: Slice[u8]) -> bool:
 		if op==4:
 			let ack=core_slots_advance_ack(edit state:, epoch:)
 		let done=core_slots_commit(edit undo:)
-	return n==654
+		if image_pos<images.len and images.read_u32_le(image_pos)==i+1:
+			if not core_slot_image_equal(h: state.heads, rows:, images:, p: image_pos): return false
+			image_pos+=32+32*rows.len
+	return n==654 and data.len==25*n and image_pos==images.len and image_pos!=0
 
 fn test_core_slot_vectors() -> bool:
 	facets no_gc, fuel
-	return core_replay_slots(CORE_VEC_SLOTS)
+	return core_replay_slots(data: CORE_VEC_SLOTS, images: CORE_VEC_SLOT_IMAGES)

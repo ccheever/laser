@@ -275,3 +275,131 @@ leaf streams and line counts. Integration passed 167 syntax tests and
 one dependent test. The differential evidence for cst.rs covers
 consumer behavior with grammar events and a slip result as inputs.
 No replacement of the Rust expression grammar is implied.
+
+[observed] The twenty-source join now scans for calls with the shared
+cs_ prefix before verification. At 5652c1ea there were 414 declarations
+and 97 distinct called cs_ names. In a scratch copy a deliberately
+undefined call failed with 'cursor/parser.lsrk:161: unresolved call to
+cs_absent'. A duplicate failed with 'cursor/parser.lsrk:162: CS_NONE
+already declared at shared.lsrk:2'. The guard checks names only. It
+does not validate the layout of a group's private buffers.
+
+[observed] Differential development run at 5652c1ea passed 22 checks
+and rejected 12 additional mutations. Inputs included 78 block
+transactions, 65 pairs of error streams and 99 use declarations. One
+stream contained 32 diagnostics, 30 of them retired, which must keep
+all 32 rows. An ordinary 21-row stream was truncated to 20. The
+parser's filter removes parsed errors on a refused lexical line.
+Only the public original supplies the expected ID order. Diagnostic
+input streams come from projections of the original parser before
+the merge. The block capture uses unchanged private methods in the
+scratch copy. Grouped imports await the vNext declarations producer.
+
+[observed] During a manual resume of the development check, the
+installer refused an unexpected scratch parent with
+'AssertionError' at 'assert here.is_relative_to(Path(os.environ["TMPDIR"]).resolve())'.
+A surrounding shell conditional suppressed errexit and let the next
+step start. I stopped that Cargo process, retained the output, set
+the correct scratch parent and reran from adapter installation.
+Installation now exits explicitly on failure and evidence checks the
+actual adapter sources present in the scratch workspace. The regular
+check creates its working directory under TMPDIR as before.
+
+[observed] Verified all 118 timer, naming, annotation and continuation
+inputs against the corresponding unchanged methods in scratch. The
+full cursor replay now passed 23/23 three-arm checks. The digit
+spelling follows Rust Display via snapshot 002 base_display in
+non-JSON mode. Test loans are the exact message length and one byte
+shorter. A scratch subset script initially reported
+'SyntaxError: unmatched ]' in its generated slice. I fixed the
+subset runner and kept the committed loop over all mutations.
+
+[observed] While the first combined sweep was replaying lex shards,
+the coordinator pin moved from dc92ac9b to 378c10b8. Running cmp
+against the starting pin reported 'differ: byte 1, line 1'. Discard
+the mixed cycle for evidence. The opt-in shard cache uses the starting
+pin and program bytes, so it cannot substitute a prior-pin pass for a
+fresh result. The cursor check now also snapshots and compares pins.
+
+[observed] At e1c90be60 the coordinator documented update 2, 378c10b8.
+The pin file and the compiler's LSR0102 rejection of cs_absent confirm
+the update. The lane environment K_PIN still named dc92ac9b. Use
+the coordinator pin files in preference to that fallback. No entry
+for this crate was present in SILENT-FINDINGS.md. The previous lexical
+sweep was terminated with status 143 after the pin mismatch. A
+scratch launcher then passed its cycle number through to check.sh
+and got 'usage: ./check.sh [bench]' and exit 2. Clear the launcher's
+positional arguments before running the full checks.
+
+[observed] The 378c10b8 rerun of oracle/imports.py still accepted
+100/123 records with 100/100 tests. Repeated all seven refusal probes
+under Friction. Nested fields, bool, sums, cross-module record arguments
+and results and the two explicit targets still require the join.
+The nonliteral eq_at miscompile is fixed on this pin. The byte loop
+remains useful because its contract returns false on a short window.
+
+[observed] Sampled mutation audit at 378c10b8. The initial cst_build
+sample accepted replacing events[j+2]>43 with false. The grammar table
+accepted replacing the disjunction in the word window guard with a
+conjunction. Cook accepted ignoring a lower matching opener, and the
+parser accepted setting first_refused for a component even when a
+prior component survived. Added tests for malformed ranges, exact and
+short windows, crossing delimiters and first vs later refusals.
+Reapplied those four changes in fresh copies. They failed
+test_cs_cst_crossing_reject_invalid, test_cs_word_window_bounds,
+test_cs_mismatched_closer_stack and test_cs_cursor_hidden respectively.
+The changed word window also traps on an out-of-range subtraction.
+The corresponding unchanged modules passed 56 lex and 24 cursor checks.
+
+[observed] Added 145 messages and 10 duplicate-name checks from
+unchanged parser methods in the scratch exposure. All 26 focused
+cursor checks passed across three builds, including status, error ID,
+message bytes, position and a short output loan. The parser now renders
+units via the lexical table and base_display. The duplicate-attribute
+search compares UTF-8 by range and reports the first repeated row.
+The dotted-name audit found one equivalent mutation. Reading the
+required EOF at the end of the token prefix fails the identifier
+test before consuming anything. See mutation-survivors.tsv.
+
+[observed] The fourth merge at ff3c572c6 built for native64 and
+wasm32 without Rust. The focused lexer replay passed 57/57 on three
+builds, including control characters immediately outside the whitespace
+range and a refused string write retried into a larger loan at a
+nonzero offset. The short loan may retain unpublished bytes.
+
+[observed] With 21 sources the development verifier certified 1,051
+of 1,957 sites, retaining 906 checks. The 38 cursor tests passed on
+three builds. The 140 additional declaration cases compare recovering
+and fail-fast modes on the same 70 inputs. Public parse_source_partial_raw
+independently checks kept roots and diagnostics in recovering mode.
+A scratch projection observes parser position, hidden names, timelines
+and completed events on either exit. Cases include 19, 20 and 21
+refusals, failures that consumed no input, nested slashdash prefixes
+and a disabled duplicate of a live timeline. The production request
+selects the next child without K recursion. The test driver supplies
+only the timeline and ungrouped import productions. The complete
+AST producer and deferred method resolution are still outstanding.
+
+[observed] The focused lex check passed 61/61. The sampled mutation
+audit now includes every file in lex/sources.txt. The generated
+debug_ranges table has no candidate operators. Its Rust generator
+and the committed bytes are compared by the full check. Two changes
+to literals that the earlier sample accepted failed the new string
+test. Of nine further survivors, eight failed dedicated tests for
+empty attribute prefixes, nested template exhaustion, invalid type
+roots or UTF-8 and query dispatch. One comparison at the vendor
+prefix boundary is equivalent, as recorded in mutation-survivors.tsv.
+Results are from seed 1 with at most five candidates per file. This
+sample does not establish exhaustive mutation coverage.
+
+[observed] Cursor integration from the fourth merge's snapshot
+(20 sources before declaration requests) passed 26 focused checks.
+All 55 seeded mutations failed their intended checks. Wasm matched
+117 trees and 378 nodes. All 167 original syntax cases and a dependent
+validation case passed over the runtime K lexer and CST builder.
+The module hash and toolchain are in cursor/evidence.json. Subsequent
+declaration and argument work has separate development results.
+The first compilation of the scratch argument projection failed with
+“error: missing documentation for a function” at arg_position and
+after_else_capture. Documented both projections. The rerun captured
+58 argument lists and nine else continuations.

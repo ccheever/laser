@@ -1,0 +1,51 @@
+// Match release Rust's wrapping day offset. Truncating division needs
+// one correction to put negative dates in their Euclidean era.
+@export_abi
+fn num_civil(days: i64) -> NumDate:
+	let z=days+%719468
+	var era=z/146097
+	var doe=z%146097
+	if doe<0:
+		doe=doe+146097
+		era=era-1
+	let yoe=(doe-doe/1460+doe/36524-doe/146096)/365
+	let doy=doe-(365*yoe+yoe/4-yoe/100)
+	let mp=(5*doy+2)/153
+	let day=as_u32(doy-(153*mp+2)/5+1)
+	var month=mp+3
+	var year=yoe+era*400
+	if mp>=10:
+		month=mp-9
+		year=year+1
+	return NumDate(year:, month: as_u32(month), day:)
+
+fn num_name(edit dst: Slice[u8], s: Slice[u8]) -> NumWrite:
+	let pos=num_bytes(edit dst:, pos: 0, s:)
+	return num_finish(cap: dst.len, at: 0, pos:)
+
+@export_abi
+fn num_month(edit dst: Slice[u8], index: u32) -> NumWrite:
+	if index==0: return num_name(edit dst:, s: b"January")
+	if index==1: return num_name(edit dst:, s: b"February")
+	if index==2: return num_name(edit dst:, s: b"March")
+	if index==3: return num_name(edit dst:, s: b"April")
+	if index==4: return num_name(edit dst:, s: b"May")
+	if index==5: return num_name(edit dst:, s: b"June")
+	if index==6: return num_name(edit dst:, s: b"July")
+	if index==7: return num_name(edit dst:, s: b"August")
+	if index==8: return num_name(edit dst:, s: b"September")
+	if index==9: return num_name(edit dst:, s: b"October")
+	if index==10: return num_name(edit dst:, s: b"November")
+	if index==11: return num_name(edit dst:, s: b"December")
+	return num_reject(cap: dst.len, at: 0)
+
+@export_abi
+fn num_weekday(edit dst: Slice[u8], index: u32) -> NumWrite:
+	if index==0: return num_name(edit dst:, s: b"Sunday")
+	if index==1: return num_name(edit dst:, s: b"Monday")
+	if index==2: return num_name(edit dst:, s: b"Tuesday")
+	if index==3: return num_name(edit dst:, s: b"Wednesday")
+	if index==4: return num_name(edit dst:, s: b"Thursday")
+	if index==5: return num_name(edit dst:, s: b"Friday")
+	if index==6: return num_name(edit dst:, s: b"Saturday")
+	return num_reject(cap: dst.len, at: 0)

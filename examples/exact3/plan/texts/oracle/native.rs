@@ -48,7 +48,7 @@ fn main() {
         v = &v[9 + size + len..];
         let mut buf = vec![99; len + 1];
         let got = k::plan_texts_call(op.into(), input, &mut buf);
-        if got != Ok(len as u32) || buf[..len] != *expected || buf[len] != 99 {
+        if got != Ok(u32::try_from(len).unwrap()) || buf[..len] != *expected || buf[len] != 99 {
             println!(
                 "{} op{} input {:?} got {:?} {:?}, expected {:?}",
                 n,

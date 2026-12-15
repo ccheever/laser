@@ -32,4 +32,23 @@ fn main() {
             }
         }
     }
+
+    // Both remainders can round up to one before addition. Also cover
+    // negative floor, cancellation across bit 63 and maximum clamping.
+    for (text, px, raw, expected) in [
+        ("99.999999999999999", -1e-20, 1, 1),
+        ("50", 0.0078125, 1, 1),
+        ("250", -0.0078125, 1, 2),
+        ("-922337203685477580700", 144115188075855872., 1, 1),
+        ("100", 1e38, 1, i64::from(i32::MAX)),
+    ] {
+        let term = CalcExpression {
+            percent: text.parse().unwrap(),
+            px,
+            ..Default::default()
+        };
+        let value = LengthValue::Calc(calc.insert(term));
+        let gap = Gap::new(value, 16., U::from_raw(raw), &calc).unwrap();
+        assert_eq!(gap.sum(1), expected, "{text}");
+    }
 }

@@ -15,3 +15,10 @@ if cap<32	if cap<31
 bytes>r.maximum	bytes>=r.maximum
 result==0: d.applied	result!=0: d.applied
 meta[at]=arrived	meta[at]=0
+if not ready or refused: return 6	if ready or refused: return 6
+if first==0 and history: return 4	if first!=0 and history: return 4
+if plain: return 2	if not plain: return 2
+second: bit^0xffffffff	second: bit^0xfffffffe
+if left<right: return left	if left>right: return left
+else if phase==3: c.action=4	else if phase==3: c.action=3
+if n<=src.len-32: commands=n	if n<src.len-32: commands=n

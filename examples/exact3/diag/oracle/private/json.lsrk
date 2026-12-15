@@ -1,0 +1,21 @@
+fn dg_rejects(s: Slice[u8], code: u64) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var p=dg_state()
+	return dg_parse(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s:, code:)==0 and p.err!=1
+
+pub fn test_dg_schema_refusals() -> bool:
+	facets no_gc, fuel
+	if not dg_rejects(s: b"{}", code: 0) or not dg_rejects(s: b"[]", code: 10): return false
+	if not dg_rejects(s: b"\"wrong\"", code: 7): return false
+	if not dg_rejects(s: b"{\"id\":\"a\",\"class\":\"usage\",\"severity\":\"error\"}", code: 10): return false
+	if not dg_rejects(s: b"{\"file\":\"x\"}", code: 11): return false
+	if not dg_rejects(s: b"{}", code: 12): return false
+	if not dg_rejects(s: b"{\"kind\":\"edit\"}", code: 15): return false
+	var t: FixedArray[u64,1]=fixed_new()
+	var nodes: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if dg_codec(s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return dg_codec(s: b"{}", edit t: nodes.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())==0xffffffff

@@ -19,7 +19,7 @@ fn core_window_copy_delta(w: CoreViewport, stage: Arena[u64], edit saved: Arena[
 // A clone has its own dense cells and produces its own next delta.
 fn core_window_copy(w: CoreViewport, live: Arena[u64], edit dest: CoreViewport, edit cells: Arena[u64]) -> u32:
 	facets no_gc, fuel
-	let n=w.count
+	let n=core_view_words(w)
 	if not core_window_reserve(edit words: cells, count: n): return CORE_ALLOCATION_REFUSED
 	for i in 0..<n:
 		cells[i]=live.at(i)
@@ -54,7 +54,7 @@ owner CoreWindow2D:
 		return state.count
 
 	fn cell_id(row, col: u32) -> u64:
-		facets no_gc
+		facets no_gc, fuel
 		return core_view_cell(w: state, live: cells, row:, col:)
 
 	fn scroll_step(r0, r1, c0, c1: u32) -> u32:

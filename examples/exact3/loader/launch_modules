@@ -24,6 +24,7 @@ vendor/route/location.lsrk
 vendor/route/table.lsrk
 vendor/route/index.lsrk
 vendor/route/chain.lsrk
+vendor/route/geometry.lsrk
 vendor/route/router.lsrk
 vendor/num/records.lsrk
 vendor/num/decimal.lsrk

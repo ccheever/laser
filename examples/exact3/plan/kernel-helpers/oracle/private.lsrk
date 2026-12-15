@@ -1,0 +1,38 @@
+// These are ABI misuse and capacity cases with no Rust public input.
+pub fn test_kh_private_0() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	let root=b"\x01\x00\x00\x00\x04\x00\x00\x00"
+	if kh_walk(mode:0,p:root,edit q:q.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x100000004: return false
+	let wrong=b"\x01\x00\x00\x00\x04\x00\x00\x00\x02\x00\x00\x00"
+	if kh_walk(mode:0,p:wrong,edit q:q.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x400000000: return false
+	return kh_walk(mode:0,p:root,edit q:q.as_mut_slice().tail_mut(1),edit dst:dst.as_mut_slice())==0x500000000
+
+pub fn test_kh_private_1() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,3]=fixed_new()
+	var bytes: FixedArray[u8,5]=fixed_new()
+	if kh_intern(edit rows:rows.as_mut_slice(),edit names:bytes.as_mut_slice().tail_mut(1),s:b"Serif",compiled:0)!=KH_NO-1: return false
+	if rows[0]!=0 or bytes[1]!=0: return false
+	if kh_intern(edit rows:rows.as_mut_slice(),edit names:bytes.as_mut_slice(),s:b"Serif",compiled:0)!=0: return false
+	if kh_intern(edit rows:rows.as_mut_slice(),edit names:bytes.as_mut_slice(),s:b"\xff",compiled:0)!=KH_NO: return false
+	if kh_truncate(edit rows:rows.as_mut_slice(),n:2)!=KH_NO: return false
+	return rows[0]==1 and rows[1]==5
+
+pub fn test_kh_private_2() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,1]=fixed_new()
+	if kh_set_tuple(edit state:state.as_mut_slice(),value:39)!=0: return false
+	if kh_tuple(state.as_slice())!=39: return false
+	if kh_set_tuple(edit state:state.as_mut_slice(),value:0)!=39: return false
+	return kh_tuple(state.as_slice())==0
+
+pub fn test_kh_private_3() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	var state: FixedArray[u8,1]=fixed_new()
+	let rules=b"\x01\x00\x00\x00a\x02\x00\x00\x00bc"
+	let r=kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())
+	if r!=0xffffffffffffffff or state[0]!=0: return false
+	return kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:1,parsed:1,edit dst:dst.as_mut_slice())==0xffffffffffffffff

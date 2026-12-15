@@ -1,0 +1,54 @@
+fn hu_equal(b: Slice[u32], expected: Slice[u8]) -> bool:
+	var pos: u32=0
+	let n=b[0]*3
+	for i in 0..<n:
+		if b[i+2]!=expected.read_u32_le(pos): return false
+		pos+=4
+	let f=b[1]
+	for i in 0..<f:
+		let start=194+i*65
+		let len=b[start]+1
+		for j in 0..<len:
+			if b[start+j]!=expected.read_u32_le(pos): return false
+			pos+=4
+	return pos==expected.len
+
+@export_abi
+pub fn test_hu_refusal() -> bool:
+	var b: FixedArray[u32,3]=fixed_new()
+	var p: FixedArray[u32,3]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	if hu_build(src: p.as_slice(), edit dst: b.as_mut_slice(), edit work: w.as_mut_slice())!=7: return false
+	return hu_prism(radius: 1.0, height: 1.0, edit dst: b.as_mut_slice())==7 and hu_sealed(prism: false, ok: false)==6
+
+@export_abi
+pub fn test_plane_edges() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var p: FixedArray[f64,12]=fixed_new()
+	p[3]=1.0
+	p[7]=1.0
+	p[11]=HU_EPS
+	let flat=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	if flat.mask!=0: return false
+	p[3]=0.0
+	p[5]=1.0
+	p[6]=1.0
+	p[7]=-1.0
+	p[9]=1.0
+	let tie=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	return tie.mask==7 and tie.axis==1 and tie.rev
+
+@export_abi
+pub fn test_outline_order() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var p: FixedArray[f64,15]=fixed_new()
+	var dst: FixedArray[u32,65]=fixed_new()
+	p[0]=1.0
+	p[1]=1.0
+	p[4]=1.0
+	p[9]=1.0
+	p[14]=HU_EPS
+	let face=HuPlane(mask: 31,axis: 2,rev: false)
+	if hu_outline(p: p.as_slice(),n: 2,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=6: return false
+	if hu_outline(p: p.as_slice(),n: 5,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=0: return false
+	return dst[0]==4 and dst[1]==0 and dst[2]==1 and dst[3]==2 and dst[4]==3

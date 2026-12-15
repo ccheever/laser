@@ -1,0 +1,39 @@
+fn cl_locales_test_margin(literal: bool, s: Slice[u8], status: u32, expected, id, msg: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,80]=fixed_new()
+  if cl_intersect_margin(literal:, s:, edit dst: dst.as_mut_slice().take_mut(s.len))!=status: return false
+  if status==1:
+    return cl_same(a: CL_INTERSECT_ID, b: id) and cl_same(a: CL_INTERSECT_MSG, b: msg)
+  return cl_same(a: dst.as_slice().take(s.len), b: expected)
+
+pub fn test_cl_locales_margin_refusal() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2]=fixed_new()
+  dst[0]=23
+  if cl_intersect_margin(literal: true, s: b"0px", edit dst: dst.as_mut_slice())!=2: return false
+  if cl_intersect_margin(literal: true, s: b"\xff", edit dst: dst.as_mut_slice())!=5: return false
+  return dst[0]==23
+
+fn cl_locales_test_result(r: u64, dst: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
+  return as_u32(r>>32)==site and as_u32(r)==expected.len and dst.len>=expected.len and dst.eq_at(0, expected)
+
+fn cl_locales_test_time(tag, attrs: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let r=cl_live_time_check(tag:, attrs:, edit dst: dst.as_mut_slice())
+  return cl_locales_test_result(r:, dst: dst.as_slice(), site:, expected:)
+
+pub fn test_cl_locales_bad_projection() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,4]=fixed_new()
+  if cl_live_time_check(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_live_time_check(tag: b"time", attrs: b"", edit dst: dst.as_mut_slice())!=CL_LOCALES_FULL: return false
+  if cl_live_time_check(tag: b"time", attrs: b"\x00", edit dst: dst.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_locales_row(data: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x00\x00\x00\x00\x05", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x00\x00\x00\x00\x02", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x01\x00\x00\x00\x04x", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\xff", pos: 0).kind!=CL_NONE: return false
+  if cl_locales_row(data: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\xff", pos: 0).kind!=CL_NONE: return false
+  return cl_locales_row(data: b"", pos: 1).kind==CL_NONE

@@ -1,0 +1,44 @@
+// Vectors are sparse little-endian words. Cursor zero starts each batch.
+// The last entry is 255. A row compares every active and vacant cell.
+fn la_obs_vectors(data: Slice[u8]) -> u32:
+	facets fuel
+	var cursor: u32=0
+	var ordinal: u32=0
+	while cursor<data.len:
+		ordinal=ordinal+1
+		var v: FixedArray[u64, 256]=fixed_new()
+		while true:
+			let i=as_u32(data[cursor])
+			cursor=cursor+1
+			if i==255: break
+			let n=as_u32(data[cursor])
+			cursor=cursor+1
+			var word: u64=0
+			for b in 0..<n:
+				word=word|(as_u64(data[cursor])<<(b*8))
+				cursor=cursor+1
+			v[i]=word
+		if v[0]==1:
+			var row: FixedArray[u64, 74]=fixed_new()
+			var ops: FixedArray[u64, 19]=fixed_new()
+			for k in 0..<74: row[k]=v[k+1]
+			let all=v.as_slice()
+			let e=all.tail(75)
+			if not la_layout_job_record_observation_inner(edit row: row.as_mut_slice(), e:, edit ops: ops.as_mut_slice()): return ordinal
+			for k in 0..<74:
+				if row[k]!=v[k+103]: return ordinal*1000+k
+			if ops[1]!=v[177]: return ordinal*1000+90
+			if (ops[0]!=0 and e[26]!=0)!=(v[178]!=0): return ordinal*1000+91
+		else if v[0]==2:
+			let data2=v.as_slice()
+			let style=data2.tail(1)
+			let a=data2.tail(8)
+			let b=a.tail(as_u32(v[6]))
+			if la_parent_summary_eq(style:, a: a.take(as_u32(v[6])), b: b.take(as_u32(v[7])))!=(v[5]!=0): return ordinal
+		else if v[0]==3:
+			if not la_obs_child_case(v.as_slice()): return ordinal
+		else if v[0]==4:
+			let r=la_bookmark_changed(first: as_u32(v[1]), end: as_u32(v[2]), start: as_u32(v[3]), stop: as_u32(v[4]))
+			if (r>>32)!=v[5] or (r&4294967295)!=v[6]: return ordinal
+		else: return ordinal
+	return 0

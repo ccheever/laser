@@ -64,7 +64,10 @@ impl Value {
             _ => tx::items(&values),
         };
         let selected = k::plan_values_construct(kind, &input).unwrap();
-        assert_eq!(selected as u32 as usize, values.len());
+        assert_eq!(
+            usize::try_from(selected & u64::from(u32::MAX)).unwrap(),
+            values.len()
+        );
         match selected >> 32 {
             4 => Self::Unit,
             5 => Self::Option(Some(Rc::new(values.into_iter().next().unwrap()))),
@@ -92,7 +95,7 @@ impl Value {
     pub fn text_len(&self) -> usize {
         let p = self.loan();
         match p.tag {
-            2 | 3 => p.words[0] as usize,
+            2 | 3 => usize::try_from(p.words[0]).unwrap(),
             _ => 0,
         }
     }
@@ -103,7 +106,7 @@ impl Value {
         let p = self.loan();
         match p.tag {
             2 => p.shared.cloned(),
-            3 => Some(Str::from(&p.bytes[..p.words[0] as usize])),
+            3 => Some(Str::from(&p.bytes[..usize::try_from(p.words[0]).unwrap()])),
             _ => None,
         }
     }
@@ -146,7 +149,7 @@ impl Value {
     pub fn as_str(&self) -> Option<&str> {
         let p = self.loan();
         match p.tag {
-            2 | 3 => Some(&p.bytes[..p.words[0] as usize]),
+            2 | 3 => Some(&p.bytes[..usize::try_from(p.words[0]).unwrap()]),
             _ => None,
         }
     }

@@ -5,13 +5,22 @@ from pathlib import Path
 name=sys.argv[1]
 bench=sys.argv[2:]==['bench']
 driver=Path(__file__).resolve().parent
-lane=Path(os.environ['LANE_ROOT'])
-pins=Path(os.environ['KPORT'])
-work=lane/'scratch'/name
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+work=target/'exact3-check'/name
 work.mkdir(exist_ok=True,parents=True)
-os.environ.update(TMPDIR=str(lane/'scratch'),CARGO_HOME=str(lane/'scratch/cargo-home'))
-evidence=dict(rust_pin=(pins/'exact3-pin').read_text().strip(),
-              compiler_pin=(pins/'compiler-pin').read_text().strip(),
+os.environ.update(TMPDIR=str(work.parent), K_WORK=str(work.parent), CARGO_TARGET_DIR=str(target),
+                  EXACT3_DIR=str(driver.parents[2]), RUSTUP_TOOLCHAIN="1.100.1")
+if sys.argv[2:]==["k"]:
+    sys.exit(subprocess.call(["bash","oracle/build.sh"]))
+os.environ["RUST_TREE"]=str(Path(os.environ["RUST_TREE"]).resolve())
+if not os.environ.get("CARGO_HOME"):
+    os.environ["CARGO_HOME"]=str(Path.home()/".cargo")
+rustc=subprocess.check_output(["rustc","-V"],text=True).strip()
+if not rustc.startswith("rustc 1.100.1 "): sys.exit("Expected Rust 1.100.1, got "+rustc)
+pinfile=Path(os.environ.get("KPORT","."))/"compiler-pin"
+pin=pinfile.read_text().strip() if pinfile.is_file() else os.environ.get("K_PIN","unknown")
+evidence=dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),rustc=rustc,
+              compiler_pin=pin,compiler_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
               host=platform.system()+' '+platform.release()+' '+platform.machine(),rungs={})
 dest=Path('evidence.json')
 def publish():
@@ -23,7 +32,7 @@ def run(*args):
     if r.returncode:
         print(r.stdout[-2000:])
         (work/'failure.log').write_text(r.stdout)
-        evidence['failure']=dict(command=[x.replace(str(lane),'$LANE_ROOT') for x in cmd],output=r.stdout[-2000:].replace(str(lane),'$LANE_ROOT'))
+        evidence['failure']=dict(command=[x.replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR') for x in cmd],output=r.stdout[-2000:].replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR'))
         if name=='op' and 'integrate.sh' in cmd[1]:
             for mode in ['adapter','control']:
                 log=work/(mode+'.log')
@@ -47,21 +56,31 @@ def counts(module):
     assert tests['ok'] and tests['passed'] and len(tests['arms'])==3
     result['tests']=tests['passed']
     result['arms']=tests['arms']
+    if not (d/'wasm.log').exists():
+        result['wasm_tests']=None
+        return result
     result['wasm_tests']=int(re.search(r'(\d+) Wasm tests passed',(d/'wasm.log').read_text())[1])
     assert result['tests']==result['wasm_tests']
     return result
 publish()
 sub('record.sh',name)
+run('cmp','oracle/vectors.lsrk',work/'vectors.lsrk')
 run('bash','oracle/build.sh')
-modules=[name]+(['generator'] if name=='wire' else [])
+modules=[name]+(['generator','wide'] if name=='wire' else [])
 evidence['rungs']['1']=dict(commands=['bash oracle/build.sh','laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],modules={m:counts(m) for m in modules})
+if any(m["wasm_tests"] is None for m in evidence["rungs"]["1"]["modules"].values()):
+    evidence["rungs"]["1"]["commands"][-1]="laser build --release --lean --target=native64"
+    evidence["wasm_skip"]="wasm-ld unavailable, verification only"
 publish()
 extra=sub('compare.sh',name)
 if bench:
     sub('measure.sh',name)
     sys.exit(0)
 commands=['bash $driver/record.sh '+name,'laser test --target=native64 --json','node $driver/wasm.js','bash $driver/compare.sh '+name]
+if "wasm_skip" in evidence: commands.remove("node $driver/wasm.js")
 if name=='wire':
+    run('cmp','oracle/tables.lsrk',work/'tables.lsrk')
+    evidence['table_vectors']=Path('oracle/tables.lsrk').read_text().count('pub fn test_')
     (work.parent/'generator/page.mjs').write_bytes(Path('oracle/page.mjs').read_bytes())
     subprocess.run(['bun','../generator/page.mjs'],cwd=work,check=True)
     commands.append('bun ../generator/page.mjs')
@@ -78,5 +97,5 @@ if Path('oracle/adapter/install.py').exists() or name=='stdlib':
     (work/'integrated.log').write_text(result)
     suites=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',result)
     assert suites and all(int(v[1])==0 for v in suites)
-    evidence['rungs']['3']=dict(commands=['bash $driver/integrate.sh '+name],passed=sum(int(v[0]) for v in suites),ignored=sum(int(v[2]) for v in suites),suites=[re.sub(r'; finished in [^ ]+s','',s.strip().replace(str(lane),'$LANE_ROOT')) for s in result.splitlines() if 'Running ' in s or 'test result:' in s or 'Doc-tests ' in s])
+    evidence['rungs']['3']=dict(commands=['bash $driver/integrate.sh '+name],passed=sum(int(v[0]) for v in suites),ignored=sum(int(v[2]) for v in suites),suites=[re.sub(r'; finished in [^ ]+s','',s.strip().replace(str(target),'$CARGO_TARGET_DIR')) for s in result.splitlines() if 'Running ' in s or 'test result:' in s or 'Doc-tests ' in s])
     publish()
