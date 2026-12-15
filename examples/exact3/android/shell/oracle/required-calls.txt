@@ -84,3 +84,10 @@ ash_primary
 ash_pad_stamp
 ash_cancel
 ash_pointer_id
+ash_launch
+ash_created
+ash_reason
+ash_roles
+ash_report
+ash_resize
+ash_fallback

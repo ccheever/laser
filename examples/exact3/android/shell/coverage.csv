@@ -8,7 +8,7 @@ android/shell/src/android/view_reports.rs,79,src,untouched,0,,JNI field access a
 android/shell/src/android/view_reports/tests.rs,321,test,untouched,0,,Live JVM exception fixture runs in mixed integration. No independent JNI replay.
 android/shell/src/android/world_surface.rs,343,src,untouched,0,,"Android JNI native methods, text, haptics and Activity callback bindings."
 android/shell/src/boundary.rs,103,src,complete,2,boundary.lsrk,K supplies declarations and routes plus the registration requests and JNI outcome.
-android/shell/src/boundary/handlers.rs,342,src,partial,2,boundary.lsrk events.lsrk contacts.lsrk,"K token index, extent and inset validation, motion and publication outcomes. Rust retains live handles and report orchestration."
+android/shell/src/boundary/handlers.rs,342,src,complete,2,handlers.lsrk boundary.lsrk events.lsrk contacts.lsrk,K handles startup and display refusals and commits typed facts through staged and live holder pins.
 android/shell/src/boundary/handlers/tests.rs,1375,test,partial,2,boundary.lsrk view.lsrk,"Table, extent and projection vectors. Host callbacks and seeded holder mutations remain in mixed tests."
 android/shell/src/boundary/handlers/tests/events.rs,1278,test,partial,2,events.lsrk post.lsrk,Event doubles and haptics sampled. Integration retains original Java-free doubles.
 android/shell/src/boundary/handlers/tests/holders.rs,699,test,partial,1,contacts.lsrk windows.lsrk,Ordered tokens and overlap exercised. Token vectors compare with BTreeMap. Live owner tests require the mixed build.

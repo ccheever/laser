@@ -224,7 +224,8 @@ def patch_boundary(src,adapter,work,run):
                     _=>unreachable!()
                 }
 ''')
-    path.write_text(patch_motion(data))
+    from . import handlers
+    path.write_text(handlers.patch(patch_motion(data),replace))
 
 def patch_motion(data):
     data=replace(data,'    let phase = match action.kind {','            return input(MotionInput::Moves(','''    let request=ash::ash_motion(action.kind,action.flags).unwrap();

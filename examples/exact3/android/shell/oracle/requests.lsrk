@@ -460,3 +460,21 @@ pub fn test_ash_tail() -> bool:
 	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 0)!=0: return false
 	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 2)!=2: return false
 	return links[0]==1 and links[1]==1 and links[2]==2 and links[3]==0
+
+pub fn test_ash_report() -> bool:
+	if ash_launch(0,true)!=0 or ash_launch(0,false)!=1 or ash_launch(1,false)!=2 or ash_launch(2,false)!=3 or ash_launch(3,false)!=4: return false
+	if ash_created(report: false, owner: true, stage: 0)!=0 or ash_created(report: true, owner: false, stage: 0)!=3: return false
+	if ash_created(report: true, owner: true, stage: 0)!=1 or ash_created(report: true, owner: true, stage: 1)!=2: return false
+	if ash_created(report: true, owner: true, stage: 2)!=0 or ash_created(report: true, owner: true, stage: 3)!=4: return false
+	if ash_roles(token: 0, staged: 0, live: 0, present: 0)!=0 or ash_roles(token: 0, staged: 0, live: 0, present: 3)!=3: return false
+	if ash_roles(token: -1, staged: -1, live: 0, present: 3)!=1 or ash_roles(token: -1, staged: 0, live: -1, present: 3)!=2: return false
+	if ash_report(roles: 0, done: false, accepted: false)!=0 or ash_report(roles: 3, done: false, accepted: false)!=1: return false
+	if ash_report(roles: 2, done: false, accepted: false)!=2 or ash_report(roles: 1, done: true, accepted: true)!=4: return false
+	if ash_report(roles: 2, done: true, accepted: true)!=3 or ash_report(roles: 1, done: true, accepted: false)!=0: return false
+	if ash_resize(valid: true, changed: true, insets: false)!=0 or ash_resize(valid: true, changed: true, insets: true)!=1: return false
+	if ash_resize(valid: false, changed: false, insets: true)!=2 or ash_resize(valid: false, changed: true, insets: true)!=3: return false
+	if ash_fallback(completed: false, refused: true, valid: true, closed: false, active: false)!=1: return false
+	if ash_fallback(completed: false, refused: false, valid: false, closed: true, active: false)!=1: return false
+	if ash_fallback(completed: true, refused: true, valid: false, closed: true, active: false)!=0: return false
+	if ash_fallback(completed: false, refused: false, valid: true, closed: false, active: true)!=2: return false
+	return ash_fallback(completed: true, refused: false, valid: false, closed: false, active: false)==3

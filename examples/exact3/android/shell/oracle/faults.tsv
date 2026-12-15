@@ -95,3 +95,7 @@ events	if device: return 0	if device: return 2
 queue	q[1]+=1+moves	q[1]+=moves
 queue	if next: return 1	if next: return 0
 queue	if fresh: return 7	if fresh: return 6
+handlers	if not owner: return 3	if not owner: return 0
+handlers	if active: return 2	if active: return 3
+handlers	if changed: return 3	if changed: return 2
+handlers	if step==1: return 2	if step==1: return 3
