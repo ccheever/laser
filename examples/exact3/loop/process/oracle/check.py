@@ -209,7 +209,7 @@ def repro():
     with (src/'lease.rs').open('a') as f:
         f.write('\n'+Path('repro/compare.rs').read_text())
     output=run(cargo+['lease::lo_repro_diagnostics','--exact','--nocapture'],src.parent.parent,
-               CARGO_TARGET_DIR=str(work/'rust-capture'))
+               CARGO_TARGET_DIR=str(work/'rust-diagnostics'))
     assert '1 passed' in output
     print(output[output.index('Holder Rust'):output.index('test lease::lo_repro')].strip())
 
