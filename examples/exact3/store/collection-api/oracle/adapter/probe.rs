@@ -70,6 +70,9 @@ fn main() {
         Refusal::Busy.remedy(),
         store_refusal(exact_store_api::Refusal::Full)
     );
+    println!("{:?}", Vec::<u8>::read(&mut &[0, 0, 0, 2, 1][..]));
+    println!("{:?}", Vec::<u8>::read(&mut &[0, 0, 0, 2, 1, 2][..]));
+    println!("{:?}", Vec::<bool>::read(&mut &[0, 0, 0, 2, 2][..]));
     source_client::exercise();
     ports_client::exercise();
 }

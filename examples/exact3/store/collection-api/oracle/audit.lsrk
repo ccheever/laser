@@ -124,3 +124,12 @@ pub fn test_ca_row_failure_consumes_frame() -> bool:
 	let h=words.as_mut_slice()
 	let v=ca_wire_read(kind: 6, s: b"\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x00\x00\x00\x55", edit h:)
 	return v==0 and h[1]==CA_TRAILING and h[2]==17
+
+pub fn test_ca_sequence_budget() -> bool:
+	if ca_sequence(op: 0, count: 4294967295, remaining: 0, size: 0)!=1: return false
+	if ca_sequence(op: 0, count: 4294967296, remaining: 0, size: 0)!=0: return false
+	if ca_sequence(op: 1, count: 4, remaining: 4, size: 0)!=1: return false
+	if ca_sequence(op: 1, count: 5, remaining: 4, size: 0)!=0: return false
+	if ca_sequence(op: 2, count: 5000, remaining: 4096, size: 0)!=4096: return false
+	if ca_sequence(op: 2, count: 5000, remaining: 4094, size: 1)!=4095: return false
+	return ca_sequence(op: 2, count: 5000, remaining: 4999, size: 4097)==1

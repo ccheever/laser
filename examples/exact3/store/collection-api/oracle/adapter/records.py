@@ -9,3 +9,5 @@ def replace_records(p,here):
     raw=raw[:raw.index('impl Wire for Value')]+raw[raw.index('choice! { Durability'):]
     raw=raw[:raw.index('impl Refusal {')]+raw[raw.index('choice! { EdgeState'):]
     records.write_text(raw[:raw.index('impl Wire for Row')]+(here/'records.rs').read_text())
+    declarations=wire.read_text().split('pub(super) fn finish')[0]
+    wire.write_text(declarations[declarations.index('pub trait Record'):]+(here/'wire.rs').read_text())
