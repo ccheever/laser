@@ -48,3 +48,11 @@ fn seam_guard_launch() -> bool:
 	rows[0]=0
 	rows[1]=5
 	return seam_launch_env_value(name: b"A",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())==4
+
+fn seam_guard_http() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if seam_request_http_cache_name(id: 7,edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_request_http_redirect_name(id: 3,edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_request_http_error(cache: true,s: b"\xff",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	return seam_request_http_set_preload(name: b"more-than-eight",edit dst: dst.as_mut_slice())==SEAM_NONE

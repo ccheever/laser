@@ -48,8 +48,8 @@ for name,mask in [('timeout','u32::MAX'),('idle_timeout','!16384u32')]:
 req('ceiling_refusal','crate::wire::reason(crate::wire::LIMIT,seam_k::seam_request_ceiling(crate::wire::flags(self),crate::wire::limit(self)).unwrap())')
 req('long_poll_refusal','let p=self.long_poll.as_ref()?;crate::wire::reason(crate::wire::POLL,seam_k::seam_request_long_poll(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),p.cursor.as_bytes(),p.from.as_bytes()).unwrap())')
 req('stream','let limit=seam_k::seam_request_stream(crate::wire::flags(&request),crate::wire::limit(&request)).unwrap();request.stream=true;request.http=HttpScheduling::Independent{max_response_bytes:limit};Answer::Later(request)','request','impl Answer {')
-req('prefetch_refusal','seam_k::seam_request_http_prefetch(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes()).unwrap().then_some("exactPrefetch requires a plain HTTP read")','request_http')
-req('preload_refusal','(!seam_k::seam_request_http_preload(self.preload.as_ref()?.as_bytes()).unwrap()).then_some("exactPreload must match ^[a-z][a-z0-9-]*$")','request_http')
+req('prefetch_refusal','seam_k::seam_request_http_prefetch(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes()).unwrap().then(||crate::wire::http_reason(false))','request_http')
+req('preload_refusal','(!seam_k::seam_request_http_preload(self.preload.as_ref()?.as_bytes()).unwrap()).then(||crate::wire::http_reason(true))','request_http')
 req('protocols_refusal','seam_k::seam_request_socket_refusal(crate::wire::flags(self),self.url.as_bytes(),self.protocols.len().try_into().unwrap()).unwrap().then_some("exactProtocols: only a WebSocket stream takes protocols")','request_socket')
 req('check_protocols','crate::wire::protocols(self)','request_socket')
 req('upload_progress_refusal','crate::wire::reason(crate::wire::UP,seam_k::seam_upload_refusal(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),self.redirect as u32).unwrap())','upload')
@@ -59,7 +59,7 @@ req('upload_progress','crate::wire::upload(false,loaded,total)','upload','impl M
 req('upload_start','crate::wire::upload(true,0,0)','upload','impl Message {')
 req('upload_progress','self.upload_progress=seam_k::seam_upload_enable(crate::wire::flags(&self)).unwrap()&128!=0; self','upload','impl Request {')
 req('prefetch','self.prefetch=seam_k::seam_request_http_set_prefetch(crate::wire::flags(&self)).unwrap()&8192!=0; self','request_http')
-req('preload','self.preload=Some(crate::wire::optional(name.len(),|dst|seam_k::seam_request_http_set_preload(name.as_bytes(),dst)).ok_or("exactPreload must match ^[a-z][a-z0-9-]*$")?.into()); Ok(self)','request_http')
+req('preload','self.preload=Some(crate::wire::optional(name.len(),|dst|seam_k::seam_request_http_set_preload(name.as_bytes(),dst)).ok_or_else(||crate::wire::http_reason(true))?.into()); Ok(self)','request_http')
 for cache,kind,variants,names in [('true','CacheMode','Unspecified Default NoStore Reload NoCache ForceCache OnlyIfCached','default no-store reload no-cache force-cache only-if-cached'),('false','Redirect','Follow Manual Error','follow manual error')]:
     family='cache' if cache=='true' else 'redirect'
     table=','.join('Self::'+v for v in variants.split())

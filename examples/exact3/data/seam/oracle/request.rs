@@ -106,6 +106,15 @@ pub fn harvest() {
     }
     let base = "https://example.test";
     let get = || Request::get("https://example.test/data");
+    for name in ["a","z","a0","a9","a-","a/","a:","a@","a{","-","_","0","a_", "aZ", "aé"] {
+        let result=get().preload(name);
+        println!("seam_request_http_preload({})=={}",lit(name),result.is_ok());
+        if let Err(e)=result {
+            bytes("seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())".into(),e.as_bytes());
+        }
+    }
+    let why = get().body_from("app:/a").prefetch().prefetch_refusal().unwrap();
+    bytes("seam_request_http_reason(preload: false,edit dst: buf.as_mut_slice())".into(),why.as_bytes());
     for method in [
         "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE",
     ] {

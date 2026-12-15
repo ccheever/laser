@@ -316,3 +316,12 @@ arithmetic. The new Unicode reader has a 16,000-byte scratch array.
 The Wasm build now reserves a 1 MiB stack. Joined builds check unresolved
 calls. The compiler pin comes from the active pin file, and the runner
 compares it and the compiler digest again after mutation tests.
+
+## Request HTTP
+
+K now writes both static preload and prefetch refusals. The Rust shim
+binds the emitted bytes to a static lifetime and reboxes the bytes K
+published. Mode, name, error, field and admission operations use the
+same calls in the overlay and direct replay. Added ASCII endpoints,
+adjacent invalid punctuation, non-ASCII tails and small output loans.
+The enclosing request object belongs to request.rs.

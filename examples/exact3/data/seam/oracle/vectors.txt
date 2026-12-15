@@ -10,6 +10,32 @@ seam_request_http_redirect_parse(b"follow")==0
 seam_request_http_redirect_parse(b"manual")==1
 seam_request_http_redirect_parse(b"error")==2
 seam_request_http_redirect_parse(b"invalid")==4294967295
+seam_request_http_preload(b"a")==true
+seam_request_http_preload(b"z")==true
+seam_request_http_preload(b"a0")==true
+seam_request_http_preload(b"a9")==true
+seam_request_http_preload(b"a-")==true
+seam_request_http_preload(b"a/")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"a:")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"a@")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"a{")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"-")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"_")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"0")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"a_")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"aZ")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_preload(b"a\xc3\xa9")==false
+seam_request_http_reason(preload: true,edit dst: buf.as_mut_slice())==41 and gr_eq(a: buf.as_slice().take(41),b: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+seam_request_http_reason(preload: false,edit dst: buf.as_mut_slice())==40 and gr_eq(a: buf.as_slice().take(40),b: b"exactPrefetch requires a plain HTTP read")
 seam_request_class(f: 0,method: b"GET",url: b"https://example.test/data")==3
 seam_request_class(f: 0,method: b"HEAD",url: b"https://example.test/data")==3
 seam_request_class(f: 0,method: b"POST",url: b"https://example.test/data")==7

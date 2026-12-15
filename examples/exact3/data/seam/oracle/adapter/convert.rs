@@ -196,3 +196,18 @@ pub fn upload(start: bool, loaded: u64, total: u64) -> crate::Message {
     });
     crate::Message { event, id, data, ..Default::default() }
 }
+
+pub fn static_text(
+    words: &'static [&'static str],
+    write: impl FnOnce(&mut [u8]) -> Result<u32, seam_k::LaserError>,
+) -> &'static str {
+    let mut bytes = [0; 192];
+    let n = write(&mut bytes).unwrap() as usize;
+    words.iter().copied().find(|w| w.as_bytes() == &bytes[..n]).unwrap()
+}
+
+pub fn http_reason(preload: bool) -> &'static str {
+    static_text(&["exactPreload must match ^[a-z][a-z0-9-]*$",
+        "exactPrefetch requires a plain HTTP read"],
+        |b| seam_k::seam_request_http_reason(preload,b))
+}
