@@ -372,3 +372,94 @@ pub fn test_la_tree_leaf_handoff() -> u32:
 	var links: FixedArray[u64, 6]=fixed_new()
 	var reply: FixedArray[u64, 3]=fixed_new()
 	return la_tree_fixture_leaf_table(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit reply: reply.as_mut_slice())
+
+pub fn test_la_tree_unchanged_proof() -> bool:
+	let a=la_tree_empty_proof()
+	if not la_tree_equal_proof(a:, b: a): return false
+	var d=a.deps
+	d.percentage=LaCounts(first: 1, second: 0)
+	let b=LaTreeProof(deps: d, hints: a.hints)
+	if la_tree_equal_proof(a:, b:): return false
+	if not la_tree_crosses(a:, b:): return false
+	var w=la_tree_idle()
+	w.deps=1
+	return la_ancestor_undo_pending(w)
+
+fn la_tree_fixture_local_style(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 3)
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	let expr=la_lengths_px(60.0)
+	let id=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: expr)
+	if not id.present or id.id!=0: return 1
+	if la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: expr).present: return 2
+	if not la_tree_import_calc(edit m:, edit h:, data: rows.as_slice(), table:): return 3
+	var parent=la_box_style_default()
+	parent.display=5
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: parent, edit crossed: c, local: false)
+	var s=la_tree_fixture_width(1123024896)
+	var host=s.host
+	host.position=1
+	host.box_sizing=1
+	host.size=LaLengthPair(first: la_tree_fixture_calc(0), second: la_tree_init_length_value())
+	s.host=host
+	let a=la_box_style_column_style_mut(edit s:, edit h:)
+	let k=la_simple_tree_insert(edit m:, edit h:, parent: root, style: s, edit crossed: c, local: true)
+	if not k.present: return 4
+	let _=la_simple_tree_begin_turn(edit m:)
+	s.columns=la_tree_init_optional_id()
+	let b=la_box_style_column_style_mut(edit s:, edit h:)
+	if a.id==b.id or not b.present: return 5
+	host.inset=la_tree_zero_sides()
+	s.host=host
+	if la_simple_tree_set_style(edit m:, edit h:, key: k.node, style: s, edit crossed: c, local: true)!=0: return 6
+	if la_layout_tree_epoch(m:, node: k.node)!=0 or la_layout_tree_epoch(m:, node: root.node)!=1: return 7
+	host.border=LaLayoutSides(top: 0, right: 3, bottom: 0, left: 7)
+	s.host=host
+	let share=la_tree_share_style(edit m:, edit h:, style: s)
+	let result=la_simple_tree_set_shared_style(edit m:, edit h:, key: k.node, id: share, prior: true, size: LaLayoutSize(width: 10, height: 10), edit crossed: c, local: true)
+	let _=la_tree_drop(edit h:, id: share)
+	if result!=1: return 8
+	host.border=la_tree_init_layout_sides()
+	s.host=host
+	let next=la_tree_share_style(edit m:, edit h:, style: s)
+	let change=la_simple_tree_set_shared_style(edit m:, edit h:, key: k.node, id: next, prior: true, size: LaLayoutSize(width: 10, height: 10), edit crossed: c, local: true)
+	let _=la_tree_drop(edit h:, id: next)
+	if change!=2: return 9
+	var t=la_tree_init_text_style()
+	for i in 0..<2:
+		let at=la_tree_alloc(edit h:, words: LA_TREE_TEXT_PROPERTIES_WORDS)
+		let _=la_tree_write_text_properties(edit m: h, at:, v: la_text_properties_default())
+		t.properties=LaOptionalId(present: true, id: at)
+		if not la_simple_tree_set_text_style(edit m:, edit h:, key: k.node, style: t, edit crossed: c, local: true): return 10
+		if i==0:
+			let post=LaTreeLeaf(member: true, ready: true, source: 0, final_height: true)
+			if not la_tree_leaf_edit(edit m:, edit h:, key: k.node, leaf: post, edit crossed: c, local: true): return 11
+	if not la_layout_tree_leaf_source(m:, node: k.node).ready: return 12
+	t.white_space=1
+	if not la_simple_tree_set_text_style(edit m:, edit h:, key: k.node, style: t, edit crossed: c, local: true): return 13
+	if la_layout_tree_leaf_source(m:, node: k.node).ready: return 14
+	return 0
+
+pub fn test_la_tree_local_style() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	return la_tree_fixture_local_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice())
+
+pub fn test_la_tree_track_values() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 32]=fixed_new()
+	let a=LaSpan(start: 0, count: 1)
+	let b=LaSpan(start: LA_TREE_GRID_TRACK_SIZE_WORDS, count: 1)
+	var v=la_tree_init_grid_track_size()
+	v.tag=4
+	v.fr=1.0
+	let _=la_tree_write_grid_track_size(edit m: words.as_mut_slice(), at: a.start, v:)
+	let _=la_tree_write_grid_track_size(edit m: words.as_mut_slice(), at: b.start, v:)
+	if not la_tree_equal_tracks(h: words.as_slice(), a:, b:): return false
+	v.fr=2.0
+	let _=la_tree_write_grid_track_size(edit m: words.as_mut_slice(), at: b.start, v:)
+	return not la_tree_equal_tracks(h: words.as_slice(), a:, b:)
