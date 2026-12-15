@@ -41,7 +41,10 @@ Wasm build and the committed vectors. The searches recorded in
 added after the searches includes path escaping, Unicode whitespace,
 scanner cursor positions, short storage, event links, numeric fold
 metadata and failure attribution. Equivalent changes are explained in
-`mutation-survivors.tsv`. A timeout earns no refusal credit.
+`mutation-survivors.tsv`. On recheck the expanded suite refused 53 of the 60 survivors and
+seven were equivalent. The non-advancing scanner mutation still timed
+out. Timeouts earn no refusal credit. For entries with multiple instances
+of one operator on a line, the recheck tried each matching position.
 
 The Rust workspace needs an offline-unavailable ibex Git dependency.
 The harness isolates pinned crate copies under scratch, prunes the lock with
