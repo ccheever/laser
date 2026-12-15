@@ -1,0 +1,109 @@
+@export_abi
+pub fn gd_unit(raw: i64) -> i32:
+	return lu_narrow(raw)
+
+const GD_ONE_FR: u64=8796093022208
+
+fn gd_track_wide(lo: u64) -> GdWide:
+	return GdWide(lo:, hi: 0)
+
+fn gd_track_bits(v: GdWide) -> LuWide:
+	return LuWide(hi: as_u64(v.hi), lo: v.lo)
+
+fn gd_track_limbs(v: LuWide) -> GdWide:
+	return GdWide(lo: v.lo, hi: as_i64(v.hi))
+
+fn gd_track_magnitude(v: GdWide) -> LuWide:
+	return lu_signed(a: gd_track_bits(v), negative: v.hi<0)
+
+fn gd_track_from_i64(v: i64) -> GdWide:
+	if v<0: return GdWide(lo: as_u64(v), hi: -1)
+	return gd_track_wide(as_u64(v))
+
+// Going through f64 first can round a weight twice, including sums
+// one raw unit either side of a binary32 midpoint.
+fn gd_track_float(v: GdWide) -> f32:
+	facets fuel
+	let mag=gd_track_magnitude(v)
+	let n=lu_bits(mag)
+	if n<=53: return f64_to_f32(i64_to_f64(as_i64(v.lo)))
+	let shift=n-24
+	var top: u32=0
+	for i in 0..<24:
+		top=(top<<1)|as_u32(lu_nth(a: mag, i: n-1-i))
+	if lu_nth(a: mag, i: shift-1)!=0:
+		var odd=(top&1)!=0
+		let rest=shift-1
+		for i in 0..<rest:
+			if lu_nth(a: mag, i:)!=0:
+				odd=true
+				break
+		if odd: top=top+1
+	var bits=((n+125)<<23)+top
+	if v.hi<0: bits=bits|0x80000000
+	return f32_from_bits(bits)
+
+fn gd_track_integer(x: f32) -> GdWide:
+	let bits=f32_to_bits(x)
+	let exponent=(bits>>23)&255
+	if exponent<190: return gd_track_from_i64(f64_to_i64_sat(f32_to_f64(x)))
+	let negative=(bits>>31)!=0
+	if exponent>=254:
+		if negative: return GdWide(lo: 0, hi: LU_SUM_MIN)
+		return GdWide(lo: 0xffffffffffffffff, hi: LU_SUM_MAX)
+	let significand=as_u64((bits&0x7fffff)|0x800000)
+	let shift=as_u64(exponent-150)
+	var mag=LuWide(hi: 0, lo: 0)
+	if shift>=64:
+		mag.hi=significand<<(shift-64)
+	else:
+		mag.hi=significand>>(64-shift)
+		mag.lo=significand<<shift
+	return gd_track_limbs(lu_signed(a: mag, negative:))
+
+@export_abi
+pub fn gd_add_fr_weight(acc, weight: GdWide) -> GdWide:
+	facets fuel
+	let a=gd_track_float(acc)
+	let b=gd_track_float(weight)
+	return gd_track_integer(a+b)
+
+record GdFrRemainder:
+	carry: u32
+
+@export_abi
+pub fn gd_fr_remainder_default() -> GdFrRemainder:
+	return GdFrRemainder(carry: 0)
+
+@export_abi
+pub fn gd_fr_remainder_expand(edit rem: GdFrRemainder, space: i64, factors, weight: GdWide, base: i32) -> i32:
+	facets fuel
+	let scale: f32=8796093022208.0
+	let epsilon=f32_from_bits(0x34000000)
+	let fraction=gd_track_float(gd_track_from_i64(space))/(gd_track_float(factors)/scale)
+	let product=fraction*(gd_track_float(weight)/scale)
+	let pending=product+f32_from_bits(rem.carry)
+	let raw=f64_to_i64_sat(f32_to_f64(pending+epsilon))
+	if raw<as_i64(base): return base
+	rem.carry=f32_to_bits(pending-gd_track_float(gd_track_from_i64(raw)))
+	return gd_unit(raw)
+
+fn gd_track_small(v: GdWide) -> bool:
+	return v.hi<0 or (v.hi==0 and v.lo<=0x7fffffffffffffff)
+
+@export_abi
+pub fn gd_share(total: i64, weight, denominator: GdWide) -> i64:
+	facets fuel
+	requires denominator.hi!=0 or denominator.lo!=0 or (total<=2147483647 and (weight.hi<0 or (weight.hi==0 and weight.lo<=0x7fffffffffffffff)))
+	if total<=2147483647 and gd_track_small(denominator) and gd_track_small(weight):
+		let part=lu_mul_div(raw: as_i32(total), num: as_i64(weight.lo), den: as_i64(denominator.lo), mode: LU_FLOOR)
+		return as_i64(part.raw)
+	// Track products fit i128. Only the low limb of the quotient escapes.
+	let w=gd_track_magnitude(weight)
+	let t=lu_mag(total)
+	let p=lu_product(a: t, b: w.lo)
+	let n=LuWide(hi: p.hi+%(w.hi*%t), lo: p.lo)
+	let d=gd_track_magnitude(denominator)
+	let negative=((total<0)!=(weight.hi<0))!=(denominator.hi<0)
+	let result=lu_rounded(n:, d:, mode: LU_TRUNC, negative:)
+	return as_i64(result.lo)

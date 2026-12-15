@@ -399,3 +399,42 @@ pub fn loader_life(verdict: u32) -> u32:
 	if verdict==EA_QUEUED: return 1
 	if verdict==EA_ENDED: return 2
 	return 0
+
+// A transport may retain the backing cell beyond teardown. Its four
+// words are generation, engine ticket, origin handle and public verdict.
+// The host keeps the origin alive while any cell can still refer to it.
+@export_abi
+pub fn loader_token(edit cell: Slice[u64], event: u32, id, ticket, origin: u64) -> bool:
+	if event==0:
+		cell[0]=id
+		cell[1]=ticket
+		cell[2]=origin
+		cell[3]=as_u64(EA_QUEUED)
+	else if event==1:
+		cell[3]=as_u64(EA_CANCELLED)
+	else if event==2:
+		cell[3]=as_u64(EA_CONSUMED)
+	else if event==EA_ENDED:
+		cell[3]=as_u64(EA_ENDED)
+	else:
+		return false
+	return true
+
+@export_abi
+pub fn loader_session(cell: Slice[u64], origin: u64) -> bool:
+	return cell[2]==origin
+
+@export_abi
+pub fn loader_final(prior: u32) -> u32:
+	if prior==22: return EA_ACCEPTED
+	return prior
+
+@export_abi
+pub fn loader_failure(closed: bool, size, bound: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if closed: return loader_copy(edit dst:, at: 0, s: b"loader closed: start a new loader before issuing work")
+	let a=loader_copy(edit dst:, at: 0, s: b"body-ceiling: ")
+	let b=loader_decimal(edit dst:, at: a, n: size)
+	let c=loader_copy(edit dst:, at: b, s: b" bytes exceeds bound ")
+	let e=loader_decimal(edit dst:, at: c, n: bound)
+	return loader_copy(edit dst:, at: e, s: b"; raise Loader::new(body_ceiling)")

@@ -89,4 +89,19 @@ The logical methods above share these entry points. The length-prefixed table ho
 | scoped_identifier | nt_scoped_identifier |
 | door admission, dispatch, cancellation and wake routing | nt_door, nt_operation and nt_table |
 
-Rust still presents the borrowed route list, translates typed data including payload JSON, constructs public error variants, drives door requests and performs platform calls. It retains the public constant interfaces. See research.md for limits. Oracle Rust totals 445 lines including bench. Adapter Rust totals 795 lines including type declarations. The normal test suite ignores two Swift probes. Run `./check.sh swift` for the extended run, which currently fails on the reference Swift source.
+Rust still presents the borrowed route list, translates typed data including payload JSON, constructs public error variants, drives door requests and performs platform calls. It retains the public constant interfaces. See research.md for limits. Oracle Rust totals 608 lines including bench. Adapter Rust totals 795 lines including type declarations. The normal test suite ignores two Swift probes. Run `./check.sh swift` for the extended run, which currently fails on the reference Swift source.
+
+## Reproduction details
+
+Use the lane environment or supply the tool paths above, RUSTUP_TOOLCHAIN from the reference and KPORT pointing to the pin files. Outside that environment provide K_PIN and EXACT3_PIN. The harness records the actual Rust version and hashes the compiler executable. It builds a workspace in the parent of CARGO_TARGET_DIR, checks the resolved packages against the pinned lock and uses Cargo offline with the lock enforced. The setup requires Node for Wasm. On macOS a scratch clang launcher selects the Apple linker for the local SDK.
+
+The harness also includes 297 Python lines, 11 JavaScript lines and a six-line shell launcher. The committed vector text and private K tests are test data. The file oracle/kmutate.tsv records the extra mutation sample separately from the directed edits in evidence.json. To repeat it after the default check, run the following in the sourced environment. Give TMPDIR and PATH the same scratch location and clang launcher as the runner.
+
+```sh
+export TMPDIR="$(dirname "$CARGO_TARGET_DIR")"
+export PATH="$TMPDIR/bin:$PATH"
+for file in *.lsrk
+do
+  kmutate "$file" --max 4 --seed 1 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
+done
+```

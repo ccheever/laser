@@ -2,19 +2,28 @@ import shutil, struct, hashlib, json, os, platform, re, shlex, subprocess, sys, 
 from pathlib import Path
 
 root = Path.cwd()
-target = Path(os.environ["CARGO_TARGET_DIR"])
-rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+rust = Path(os.environ["RUST_TREE"]).resolve() if os.environ.get("RUST_TREE") else None
 laser = os.environ["LASER"]
 work = Path(tempfile.mkdtemp(dir=target, prefix="sizing_"))
-evidence = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                host=platform.platform(), commands=[])
+evidence = dict(host=platform.platform(), commands=[])
+
+def version(*cmd):
+    return subprocess.check_output(cmd,text=True).strip()
+
+def provenance():
+    if rust is None:
+        raise SystemExit("Set RUST_TREE to the reference checkout")
+    pin = version("git","-C",rust,"rev-parse","HEAD") if (rust/".git").exists() else os.environ["EXACT3_PIN"]
+    evidence.update(rust=pin, rustc=version("rustc","--version"),
+                    compiler=version("git","-C",Path(shutil.which(laser)).resolve().parent,"rev-parse","HEAD"))
 
 def run(*args, cwd=root, reject=False):
     args = list(map(str, args))
     cmd = shlex.join(args)
     for path, key in [(work,"WORK"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(root,"SIZING"),(rust,"RUST_TREE")]:
-        cmd=cmd.replace(str(path),"$"+key)
+        if path is not None:
+            cmd=cmd.replace(str(path),"$"+key)
     evidence["commands"].append(cmd)
     print(cmd,flush=True)
     p=subprocess.run(args,cwd=cwd,text=True,capture_output=True)
@@ -61,8 +70,8 @@ def trace():
     return run(work/"trace")
 
 def source(grid_only=False):
-    first=[] if grid_only else ["../vendor/layout/unit/lib.lsrk"]
-    return "\n".join(Path(p).read_text() for p in first+["../shared.lsrk","flex.lsrk","track_math.lsrk","spread.lsrk","axis.lsrk","groups.lsrk","step.lsrk"])
+    first=[] if grid_only else ["../vendor/layout/unit/types.lsrk","../vendor/layout/unit/lib.lsrk"]
+    return "\n".join(Path(p).read_text() for p in first+["../shared.lsrk","../tracks/math.lsrk","../tracks/stages.lsrk"]+Path("SOURCES").read_text().splitlines())
 
 def replay(raw):
     for i,line in enumerate(raw.splitlines()):
@@ -80,7 +89,7 @@ def replay(raw):
 		if status==2: return false
 		if status==1: break"""
         for j,(b,y) in enumerate(zip(bases,expected)):
-            yield f"\tif gd_sz_expand_weight(edit carry:, q: f.fraction, w: gd_sz_weight(tracks[{j}]), base: {b})!={y}: return false"
+            yield f"\tif gd_sz_expand_weight(edit carry:, q: f.fraction, w: gd_track_bits(gd_track_weight(tracks[{j}])), base: {b})!={y}: return false"
         yield f"\tif gd_finalize_simple_tracks(edit tracks:, gap: 0, definite: true, basis: {n}, lower: 0, upper: LU_MAX, align: 0)!={n}: return false"
         for j,y in enumerate(expected):
             yield f"\tlet t{j}=tracks[{j}]"
@@ -117,17 +126,16 @@ def build():
     src=work/"sizing.lsrk"
     abi=work/"abi"
     src.write_text(source()+Path("owner.lsrk").read_text())
-    if shutil.which("llvm-ar"):
-        (work/"ar").symlink_to(shutil.which("llvm-ar"))
-        os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
     report=json.loads(run(laser,"build",src,"--owner","GdSizing","--lean","--release",
                           "--emit-abi",abi,"--static-lib",abi/"libgd.a","--json"))
     assert report["verification_mode"]=="lean4"
     sites=report["lean_ir"]
     info=dict(approved=sites["approved"],residual=sites["total"]-sites["approved"],
               source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),owner=report["owner"])
-    files=["../vendor/layout/api/shared.lsrk","../vendor/layout/unit/lib.lsrk"]
+    files=["../vendor/layout/api/shared.lsrk","../vendor/layout/unit/types.lsrk","../vendor/layout/unit/lib.lsrk"]
+    files+=["../vendor/layout/unit/distribution.lsrk"]
     files+=["../vendor/layout/api/core/"+n+".lsrk" for n in ("types","ratio","host","budget")]
+    files+=["../vendor/layout/api/lengths/percentage.lsrk"]
     joined=work/"joined.lsrk"
     text="\n".join(Path(f).read_text() for f in files)+"\n"+source(grid_only=True)
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",text)
@@ -165,6 +173,7 @@ def main():
     if args==["build"]:
         print(abi)
         return
+    provenance()
     if args==["bench"]:
         from bench import benchmark
         benchmark(run,harness,rust,overlay(rust,abi,work),work)
@@ -195,8 +204,9 @@ def main():
     dst=overlay(rust,abi,work)
     evidence["rung3"]=integrated(run,dst)
     evidence["supplemental"]=extra_tests(run,rust,dst)
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print(evidence["supplemental"])
+    print(work/"evidence.json")
 
 if __name__=="__main__":
     main()

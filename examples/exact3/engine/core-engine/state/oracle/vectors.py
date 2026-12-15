@@ -1,0 +1,119 @@
+import json
+from pathlib import Path
+
+def lit(s):
+    return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
+
+def test(name,lines):
+    return f'@export_abi\npub fn test_ce_state_{name}() -> bool:\n' + ''.join('\t'+x+'\n' for x in lines)+ '\treturn true\n\n'
+
+def journal(data):
+    tests=Path('oracle/journal_tests.lsrk').read_text()
+    count=0
+    for line in data.splitlines():
+        tag,*args=line.split('\t')
+        if tag=='roots':
+            owners,indices=args
+            ids=json.loads(indices)
+            lines=[f'var slots: FixedArray[u32, {len(ids)}]=fixed_new()',
+                   f'if ce_initial_writes(owned: {lit(owners)}, edit slots: slots.as_mut_slice())!={len(ids)}: return false']
+            lines+=[f'if slots[{i}]!={slot}: return false' for i,slot in enumerate(ids)]
+        elif tag=='write':
+            name,v,output=args
+            n=len(output)//2
+            lines=[f'var dst: FixedArray[u8, {n}]=fixed_new()',
+                   f'if ce_write(name: {lit(name)}, value: {lit(v)}, edit text: dst.as_mut_slice())!={n}: return false',
+                   f'if not dst.as_slice().eq_at(0,{lit(output)}): return false']
+        elif tag=='turn':
+            i,arrival,index,cause,verdict,url,result=args
+            a,b=json.loads(arrival)
+            x,y=json.loads(result)
+            lines=['var rows: FixedArray[u64, 11]=fixed_new()', 'var saved: FixedArray[u8, 3]=fixed_new()',
+                   f'if ce_record(edit rows: rows.as_mut_slice(), n: 0, index: {int(i)+7}, cause: 123, writes: 0, verdict: {i}, released: 1, cancelled: 2, url: b"/\\xc3\\xa9", edit saved: saved.as_mut_slice(), ingress: {a}, observed: {b})!=0: return false',
+                   f'if not saved.as_slice().eq_at(0,{lit(url)}): return false']
+            lines+=[f'if rows[{k}]!={v}: return false' for k,v in enumerate([index,cause,0,0,verdict,1,2,3,x,y,0])]
+        else: continue
+        tests+=test('journal_'+str(count),lines)
+        count+=1
+    return tests,count
+
+faults={'journal':[('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('prefix: name','prefix: b""'),('rows[p+6]=cancelled','rows[p+6]=released')]}
+
+def utf(text):
+    return lit(text.encode().hex())
+
+def boolean(x):
+    return 'true' if x else 'false'
+
+def refusal(data):
+    tests=Path('oracle/refusal_tests.lsrk').read_text()
+    count=0
+    for line in data.splitlines():
+        case,a,b,*_=line.split('\t')
+        lines=['var dst: FixedArray[u8, 256]=fixed_new()']
+        if case=='fault':
+            kind,core,layout,field,names,trap,x,y,name,named=json.loads(a)
+            tag,verdict,retry,key,windows,msg=json.loads(b)
+            lines.append(f'if ce_delivery(kind: {kind}, core: {core}, layout: {boolean(layout is not None)})!={(tag<<32)+verdict}: return false')
+            leaf=(trap+[0])[0]
+            outer=trap[4] if len(trap)>4 else 0
+            text=layout or field
+            for bit,s in [(0,key),(65536,windows)]:
+                lines+=[f'if ce_reason_key(tag: {tag}, kind: {kind}, leaf: {leaf}, outer: {outer}, retry: {boolean(retry)}, layout: {boolean(layout)}, selection: {bit}, text: {utf(text)}, edit dst: dst.as_mut_slice())!={len(s.encode())}: return false',
+                        f'if not dst.as_slice().eq_at(0,{utf(s)}): return false']
+            if tag==2:
+                lines+=[f'var trap: FixedArray[u32, {max(1,len(trap))}]=fixed_new()']
+                lines+=[f'trap[{i}]={v}' for i,v in enumerate(trap)]
+                lines+=[f'if ce_action_refusal_message(kind: {kind}, retry: {boolean(retry)}, named: {boolean(named)}, detailed: false, action: {utf(name)}, field: {utf(field)}, names: {utf(names)}, trap: trap.as_slice(), x: {x}, y: {y}, edit dst: dst.as_mut_slice())!={len(msg.encode())}: return false',
+                        f'if not dst.as_slice().eq_at(0,{utf(msg)}): return false']
+        elif case=='reader':
+            lines+=[f'if ce_reason_key(tag: 2, kind: 2, leaf: 20, outer: {a}, retry: false, layout: false, selection: 0, text: b"", edit dst: dst.as_mut_slice())!={len(b)}: return false',
+                    f'if not dst.as_slice().eq_at(0,{utf(b)}): return false']
+        else: continue
+        tests+=test('fault_'+str(count),lines)
+        count+=1
+    return tests,count
+
+faults['refusal']=[('core==0 or core==1','core==1'),('action.retry','action.again'),('if detailed:', 'if not detailed:'),('router=0','router=1')]
+
+def state(data):
+    tests=Path('oracle/state_tests.lsrk').read_text()
+    count=0
+    for line in data.splitlines():
+        tag,*args=line.split('\t')
+        if tag=='forget':
+            old,n,before,kept,nxt,result=map(int,args)
+            lines=[f'if ce_forget(forgotten: {old}, before: {before}, count: {n})!={result}: return false',
+                   f'if ce_next_index(forgotten: {old}, count: {n})!={nxt}: return false',
+                   f'if ce_since(forgotten: {old}, start: {before}, count: {n})!={n-kept}: return false']
+        elif tag=='env':
+            width,vp,area,font=args
+            lines=[f'if ce_state_points({width})!={vp} or ce_state_points({width})!={area}: return false',
+                'let w=ce_window_new(viewport: 1, body: 2, points: 0)',
+                'let e=CeBoxedEnv(announced_keyboard: 0, preferences: 42, env: 3, font: 4)',
+                f'if ce_font_points(w:, env: e, body: 0x41800000)!={font}: return false']
+        else: continue
+        tests+=test('state_'+str(count),lines)
+        count+=1
+    return tests,count
+faults['state']=[('count: count-1','count: count'),('64.0','63.0'),('and not recovering','and recovering'),('if indices[mid]<turn','if indices[mid]<=turn')]
+
+def clock_arm(data):
+    tests=Path('oracle/clock_arm_tests.lsrk').read_text()
+    count=0
+    lines=['var q: FixedArray[u64, 211]=fixed_new()','var arm=ce_clock_arm_new()',
+           'let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)']
+    for line in data.splitlines():
+        tag,*args=line.split('\t')
+        if tag!='post': continue
+        i,n,bits,v,after=args
+        lines+=[f'if ce_posted_len(q.as_slice())!={n}: return false',
+                f'let f{i}=ce_clock_floor(now: 0.0, arm:, q: q.as_slice())',
+                f'if ce_post_at(mode: 0, at_ms: f64_from_bits({bits}), floor: f{i}, refused: 0, count: {n})!={v}: return false',
+                f'if ce_push_input(edit q: q.as_mut_slice(), item:, ingress: {int(bits)^0xffffffffffffffff}, observed: 0, owner: 0)!={v}: return false',
+                f'if ce_posted_len(q.as_slice())!={after}: return false']
+        count+=1
+    tests+=test('posts',lines)
+    return tests,count
+
+faults['clock_arm']=[('return serial+1','return serial+2'),('key=src[p]-%base','key=src[p]+%base'),('deadline<=f64_from_bits','deadline<f64_from_bits'),('if live or halted:','if live and halted:')]

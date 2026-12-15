@@ -52,6 +52,19 @@ fn rasterize(p: &Path, rule: FillRule, t: Transform, w: u32, h: u32) -> SparseSt
 
 include!(concat!(env!("S"), "/coverage.rs"));
 
+#[allow(dead_code)]
+mod rounding {
+    include!(concat!(env!("R"), "/src/raster.rs"));
+    pub(super) fn cases() {
+        for (u, v, s) in [(0x3ce838f8, 0x3feafa5a, 0x3edd93a5),
+                          (0x3d3e5e36, 0x3efe1753, 0x3f5c2575)] {
+            let r = ramp(f32::from_bits(u), f32::from_bits(v), 0);
+            let p = f32::from_bits(s) * (1. - r);
+            super::vector(18, &[u, v, s], 0, 0, Some(vec![r.to_bits(),p.to_bits()]));
+        }
+    }
+}
+
 pub fn harvest() {
     fixtures();
     tiles::cases();
@@ -59,6 +72,7 @@ pub fn harvest() {
     builders::cases();
     builders::arcs();
     positions::cases();
+    rounding::cases();
     let id = Transform::identity();
     let far = 2f32.powi(80);
     for ps in [
@@ -89,6 +103,15 @@ pub fn harvest() {
         flatten(&p, Transform::translate(f(), f()), true, 512);
     }
     flatten(&p, Transform::scale(f32::NAN, 1.), true, 1);
+    let cs = vec![Contour {
+        points: vec![[-1., 0.], [0., 0.], [1., 2.]],
+        closed: false,
+    }];
+    let style = StrokeStyle { width: f32::from_bits(0x40b8b334), ..Default::default() };
+    let mut left = Allowance(99);
+    let result = stroke_within(cs.clone(), style, id, &mut left).unwrap();
+    vector(2, &pack::stroke_words(&cs, style, id), 99, left.0 as u64,
+           Some(pack::contour_words(&result)));
     for cap in [LineCap::Butt, LineCap::Round, LineCap::Square] {
         for join in [LineJoin::Miter, LineJoin::Round, LineJoin::Bevel] {
             for closed in [true, false] {

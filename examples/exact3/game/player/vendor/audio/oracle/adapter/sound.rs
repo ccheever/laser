@@ -3,15 +3,14 @@ pub struct Audio {
     pub(crate) sounds: Vec<u64>,
     pub(crate) data: Vec<u8>,
 }
-use crate::{
-    k,
-    rows::{bits, f},
-};
+use crate::{k, rows::bits};
 const WIDTH: usize = 24;
 fn blank() -> [u64; WIDTH] {
+    defaults(0, 1, 0., 0.)
+}
+fn defaults(rate: u32, channels: u32, low: f32, high: f32) -> [u64; WIDTH] {
     let mut w = [0; WIDTH];
-    w[15] = bits(1.0);
-    w[16] = bits(1.0);
+    k::ga_source_defaults(&mut w, rate, channels, low, high).unwrap();
     w
 }
 fn source_row(source: &Source) -> [u64; WIDTH] {
@@ -42,37 +41,14 @@ fn source_row(source: &Source) -> [u64; WIDTH] {
     ]);
     w
 }
-fn reason(code: u32) -> Option<&'static str> {
+pub(crate) fn reason(code: u32) -> Option<&'static str> {
     if code == 0 {
         return None;
     }
-    Some([
-        "",
-        "samples have a rate above zero",
-        "samples hold one frame or more",
-        "stereo samples hold a left and a right for each frame",
-        "samples hold fewer than 2^31 frames",
-        "an oscillator's frequency is finite and above zero",
-        "a sound lasts more than zero seconds and at most 300",
-        "an envelope's times are from 0 to 300 seconds and its sustain from 0 to 1",
-        "a filter's cutoffs are from 0 to 10^6 Hz",
-        "an inverse or exponential model's values are from 0 to 10^9, its reference above 0",
-        "a linear model's values are from 0 to 10^9, its max above its reference, its rolloff at most 1"
-    ][code as usize])
+    Some(STATIC_REASONS[code as usize])
 }
 fn refused(code: u32, w: [u64; 4]) -> Refused {
-    let id = w[0];
-    match code {
-        464 => refusal::unknown_sound(id),
-        472 => refusal::sounds_bytes(id),
-        473 => refusal::bus_twice(id),
-        474 => refusal::sound_twice(id),
-        475 => refusal::sound_refused(id, reason(w[1] as _).unwrap()),
-        476 => refusal::bus_same_id(id),
-        477 => refusal::sound_same_id(id),
-        486 => refusal::sound_heard_plain(id),
-        _ => panic!("bank status {code}"),
-    }
+    refusal::made(code, &w, "")
 }
 impl Default for Audio {
     fn default() -> Self {
@@ -81,12 +57,13 @@ impl Default for Audio {
 }
 impl Audio {
     pub fn new() -> Self {
+        let mut buses = vec![0; WIDTH];
+        assert_eq!(k::ga_bank_new(&mut buses).unwrap(), 0);
         Self {
-            buses: vec![],
+            buses,
             sounds: vec![],
             data: vec![],
         }
-        .bus("master")
     }
     fn register(mut self, name: &str, op: u32, w: [u64; WIDTH], pcm: &[i32]) -> Self {
         let a = if op == 0 {
@@ -97,10 +74,18 @@ impl Audio {
         let used = a.len();
         let size = self.data.len();
         let mut err = [0; 4];
-        if op < 2 {
-            a.resize(used + WIDTH, 0);
-            self.data.resize(size + name.len() + 2 * pcm.len(), 0);
-        }
+        let mut sizes = [0; 2];
+        assert!(k::ga_bank_room(
+            op,
+            used.try_into().unwrap(),
+            size.try_into().unwrap(),
+            name.len().try_into().unwrap(),
+            pcm.len().try_into().unwrap(),
+            &mut sizes
+        )
+        .unwrap());
+        a.resize(sizes[0] as _, 0);
+        self.data.resize(sizes[1] as _, 0);
         let code = k::ga_register(
             a,
             &mut self.data,
@@ -115,10 +100,6 @@ impl Audio {
         .unwrap();
         if code != 0 {
             raise(refused(code, err))
-        }
-        if op < 2 {
-            a.truncate(err[2] as _);
-            self.data.truncate(err[3] as _)
         }
         self
     }
@@ -147,28 +128,41 @@ impl Audio {
         w[14..18].copy_from_slice(&[tag as _, bits(a), bits(b), bits(c)]);
         self.register(name, 3, w, &[])
     }
-    fn name(&self, row: &[u64]) -> &str {
-        let start = row[19] as usize;
-        std::str::from_utf8(&self.data[start..][..row[20] as usize]).unwrap()
+    fn entry(&self, row: &[u64]) -> (u64, &str) {
+        let mut span = [0; 3];
+        assert!(k::ga_bank_entry(row, &self.data, &mut span).unwrap());
+        let name = match span[1] {
+            u64::MAX => "master",
+            start => std::str::from_utf8(&self.data[start as usize..][..span[2] as usize]).unwrap(),
+        };
+        (span[0], name)
     }
     pub fn buses(&self) -> impl Iterator<Item = (BusId, &str)> {
-        self.buses
-            .chunks_exact(WIDTH)
-            .enumerate()
-            .map(|(i, w)| (BusId(w[0]), if i == 0 { "master" } else { self.name(w) }))
+        self.buses.chunks_exact(WIDTH).map(|w| {
+            let (id, name) = self.entry(w);
+            (BusId(id), name)
+        })
     }
     pub fn sounds(&self) -> impl Iterator<Item = (SoundId, &str)> {
-        self.sounds
-            .chunks_exact(WIDTH)
-            .map(|w| (SoundId(w[0]), self.name(w)))
+        self.sounds.chunks_exact(WIDTH).map(|w| {
+            let (id, name) = self.entry(w);
+            (SoundId(id), name)
+        })
     }
     pub fn sound_name(&self, id: SoundId) -> Option<&str> {
         let p = k::ga_lookup(&self.sounds, id.0).unwrap();
-        (p != u32::MAX).then(|| self.name(&self.sounds[p as usize..]))
+        (p != u32::MAX).then(|| self.entry(&self.sounds[p as usize..]).1)
     }
     pub fn encode(&self) -> Vec<u8> {
-        let mut dst =
-            vec![0; 8 + self.data.len() + 64 * (self.buses.len() + self.sounds.len()) / WIDTH];
+        let mut dst = vec![
+            0;
+            k::ga_bank_bytes(
+                self.buses.len() as _,
+                self.sounds.len() as _,
+                self.data.len() as _
+            )
+            .unwrap() as usize
+        ];
         let n = k::ga_bank_encode(&self.buses, &self.sounds, &self.data, &mut dst).unwrap();
         assert_ne!(n, u32::MAX);
         dst.truncate(n as _);
@@ -185,14 +179,17 @@ impl Audio {
         Self::read(bytes, false, seed as u32 + 1)
     }
     fn read(bytes: &[u8], plain: bool, seed: u32) -> Result<Self, Refused> {
-        let mut cap = 16 * WIDTH;
+        let mut cap = k::ga_bank_capacity(0).unwrap() as usize;
         loop {
             let mut buses = vec![0; cap];
             let mut sounds = vec![0; cap];
             let mut info = [0; 4];
             match k::ga_bank_decode(bytes, &mut buses, &mut sounds, seed, plain, &mut info).unwrap()
             {
-                8 => cap *= 2,
+                8 => {
+                    cap = k::ga_bank_capacity(cap as _).unwrap() as _;
+                    assert_ne!(cap, 0)
+                }
                 0 => {
                     buses.truncate(info[2] as _);
                     sounds.truncate(info[3] as _);

@@ -1,0 +1,16 @@
+fn game_space_layer_cases(data: Slice[u8]) -> u32:
+	facets no_gc
+	for i in 0..<2:
+		for j in 0..<4:
+			let mask=data.read_u32_le(20*i+4*j)
+			let yes=game_space_names(layers: mask, mask: 0xffffffff, every: true, by_mask: i!=0, ignored: false, late: false)
+			if yes!=(data[i*20+16+j]!=0): return 1+4*i+j
+	let n=(data.len-48)/4
+	var rows: FixedArray[u64, 16]=fixed_new()
+	for i in 0..<n:
+		rows[i]=as_u64(data.read_u32_le(48+4*i))
+	let op=game_space_refresh_plan(has_revision: true, same: false, rebuild: false, changed_only: false)
+	if op!=2: return 9
+	let charged=game_space_word_order(edit data: rows.as_mut_slice().take_mut(n), unique: true)
+	if as_u64(charged)!=data.read_u64_le(40): return 10
+	return 0

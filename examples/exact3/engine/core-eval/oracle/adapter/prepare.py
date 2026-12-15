@@ -8,14 +8,14 @@ for pkg in ['eval','data','routes']:
     (root/pkg).mkdir(exist_ok=True,parents=True)
 (root/'Cargo.toml').write_text('[workspace]\nmembers=["eval","data"]\nexclude=["routes"]\nresolver="2"\n')
 manifest=Path('oracle/Cargo.toml').read_text().split('[[bin]]')[0]
-manifest=manifest.replace('ce-oracle','exact-core-eval').replace('0.1.0','0.1.1').replace('exact-core-eval={path="../../rust/engine/core-eval"}','exact-core-route={path="../routes"}')
+manifest=manifest.replace('[package]', '[package]\nbuild="link.rs"').replace('ce-oracle','exact-core-eval').replace('0.1.0','0.1.1').replace('exact-core-eval={path="../../rust/engine/core-eval"}','exact-core-route={path="../routes"}')
 (root/'eval/Cargo.toml').write_text(manifest.replace('../../rust','../../../rust')+'[lib]\npath="lib.rs"\n')
 data=(src.parents[1]/'core-data/Cargo.toml').read_text()
 data=data.replace('version.workspace = true','version="0.1.0"').replace('edition.workspace = true','edition="2021"').replace('license.workspace = true','').replace('"../../','"../../../rust/').replace('"../core"','"../../../rust/engine/core"').replace('"../core-eval"','"../eval"')
 (root/'data/Cargo.toml').write_text(data+'\n[lib]\npath="../../../rust/engine/core-data/src/lib.rs"\n')
 for filename in ['Cargo.lock','eval/build.rs']:
     path=home/Path(filename).name
-    if path.exists(): shutil.copy(path,root/filename)
+    if path.exists(): shutil.copy(path,root/filename.replace('build.rs','link.rs'))
 # Project private fields from the scope's actual Routes. Only the visibility
 # of data in the isolated dependency changes. The reference retains its pin.
 import re
@@ -34,7 +34,7 @@ with (root/'eval/lib.rs').open('w') as out:
     out.write('extern crate alloc;\n')
     for a,z in [(33,33),(42,159),(340,446),(458,470)]:
         out.writelines(decl[a-1:z])
-    out.write(harvest[harvest.index('fn word'):harvest.index('fn vecrow')])
+    out.write(harvest[harvest.index('fn word'):harvest.index('fn vecrow')].replace('u32::try_from(n).expect("wire length")','narrow(n)'))
     out.write(harvest[harvest.index('fn enc('):harvest.index('mod strings_observer')])
     out.write(Path('oracle/route.rs').read_text().replace('seq(&[Value::list(rows), text(r.identity_queries()), n(0)])','scope_table(r, Value::list(rows), text(r.identity_queries()))'))
     out.write((home/'redirect.rs').read_text())
@@ -56,7 +56,7 @@ with (root/'eval/lib.rs').open('a') as out:
         names=ast.literal_eval(next(l for l in wire if l.startswith('const '+table+':')).split('=')[1]).decode().split('\0')
         out.write('pub mod '+module+' {use super::*;\n')
         if module=='calls':
-            out.write('pub fn supports(id:exact_plan::Stdlib)->bool{k::ce_roster(id as u32).unwrap()!=BAD}\npub fn handler(id:exact_plan::Stdlib)->Option<Handler>{symbol(33|((id as u32)<<8))}\n')
+            out.write('pub fn supports(id:exact_plan::Stdlib)->bool{k::ce_roster(id as u32).unwrap()!=BAD}\npub fn handler(id:exact_plan::Stdlib)->Option<Handler>{symbol(k::ce_handler(id as u32,true).unwrap())}\n')
         for index,name in enumerate(names):
             if not name: continue
             token=index if module=='op' else 33|(index<<8)
@@ -84,3 +84,14 @@ with (root/'eval/lib.rs').open('a') as out:
 (root/'literal_count').write_text(str(len(bodies)))
 (root/'eval/tests').mkdir(exist_ok=True)
 shutil.copy(home/'abi.rs',root/'eval/tests/zz_abi.rs')
+
+# Execute the same observed workload in a second process through the
+# facade, including live lowering, linkage, call dispatch and callbacks.
+ref = root.parent / 'ref'
+for name in ['route','strings','lists','expressions','record','format_locales','untrusted']:
+    text=(ref / (name+'.rs')).read_text()
+    (root / 'eval' / (name+'.rs')).write_text(text.replace('../../rust/', '../../../rust/'))
+(root/'eval/html.rs').write_text('pub use exact_core_eval::strings::escape_html;\n')
+(root/'eval/observe.rs').write_text(harvest.replace('let n = a % b;', 'let n = ce::expressions::rem_f64(a,b);'))
+with (root/'eval/Cargo.toml').open('a') as f:
+    f.write('[[bin]]\nname="observe"\npath="observe.rs"\ntest=false\n')

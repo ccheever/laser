@@ -11,6 +11,7 @@ pub(crate) fn wide(lo: u32, hi: u32) -> u64 {
 }
 impl<'a> ModelRecord<'a> {
     pub fn read(b: &'a [u8]) -> Result<Self, Refused> {
+        crate::count(b.len())?;
         let mut s = [0; 7];
         result(k::ga_model(b, &mut s).unwrap())?;
         Ok(Self {
@@ -18,13 +19,17 @@ impl<'a> ModelRecord<'a> {
         })
     }
     pub fn vertices(&self) -> &'a [u8] {
-        self.sections[0]
+        let bytes = self.sections[0];
+        &bytes[..k::ga_stream(bytes, 0).unwrap() as usize]
     }
     pub fn indices(&self) -> &'a [u8] {
-        self.sections[1]
+        let bytes = self.sections[1];
+        &bytes[..k::ga_stream(bytes, 1).unwrap() as usize]
     }
     pub fn counts(&self) -> [u32; 6] {
-        std::array::from_fn(|i| k::ga_count(self.sections[i].len() as _, i as _).unwrap())
+        std::array::from_fn(|i| {
+            k::ga_count(u32::try_from(self.sections[i].len()).unwrap(), i as _).unwrap()
+        })
     }
     pub fn part(&self, i: u32) -> Option<Part> {
         let a = row::<12>(self.sections[2], i as _, false)?;
@@ -74,6 +79,16 @@ pub fn write(
     nodes: &[Node],
     pictures: &[u64],
 ) -> Result<Vec<u8>, Refused> {
+    for (count, stride) in [
+        (vertices.len(), 1),
+        (indices.len(), 1),
+        (parts.len(), 11),
+        (materials.len(), 23),
+        (nodes.len(), 20),
+        (pictures.len(), 1),
+    ] {
+        crate::capacity(count, stride, 0)?;
+    }
     let mut p = vec![];
     for part in parts {
         p.extend(part.vertices);

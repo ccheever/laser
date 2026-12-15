@@ -16,6 +16,7 @@ fn plan_semantics_load(edit tables: Arena[PlanTable], edit cells: Arena[u64], da
 		t.source=span
 		t.rows=rows
 		t.lent=true
+		if owned and not plan_semantics_own(id:, edit t:, edit cells:, data:): return false
 		tables[id]=t
 	return true
 
@@ -24,14 +25,17 @@ pub fn plan_semantics_component_call(data: Slice[u8], op, id: u32) -> u64:
 	facets no_gc, fuel
 	var tables: Arena[PlanTable]=arena_new(0)
 	var cells: Arena[u64]=arena_new(0)
-	if not plan_semantics_load(edit tables:, edit cells:, data:, owned: false): return 18446744073709551614
-	if op==1:
+	if not plan_semantics_load(edit tables:, edit cells:, data:, owned: op>=10): return 18446744073709551614
+	if op%10==1:
 		if plan_is_component_region(tables:, cells:, data:, region: id): return 1
 		return 0
-	if op==2: return plan_component_action_prop(tables:, cells:, data:, action: id)
-	if op==3: return as_u64(plan_def_frame(tables:, cells:, data:, def: id))
-	if op==4: return as_u64(plan_use_frame(tables:, cells:, data:, use_id: id))
-	if op==5: return plan_component_prop(tables:, cells:, data:, derive: id)
+	if op%10==2: return plan_component_action_prop(tables:, cells:, data:, action: id)
+	if op%10==3: return as_u64(plan_def_frame(tables:, cells:, data:, def: id))
+	if op%10==4: return as_u64(plan_use_frame(tables:, cells:, data:, use_id: id))
+	if op%10==5: return plan_component_prop(tables:, cells:, data:, derive: id)
 	let e=plan_validate_components(tables:, cells:, data:)
+	if op%10==6:
+		if e.tag==PLAN_BAD_REFERENCE and e.table==PLAN_TABLE_COMPONENT_DEFS and e.row==0 and e.field==2: return 1
+		return 0
 	if e.tag==0: return 0
 	return (as_u64(e.tag)<<48)|(as_u64(e.table)<<40)|(as_u64(e.field)<<32)|as_u64(e.row)

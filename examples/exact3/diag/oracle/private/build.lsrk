@@ -1,0 +1,32 @@
+fn dg_table_ok(table: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var p=dg_state()
+	return dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table:)!=0
+
+pub fn test_dg_table_rules() -> bool:
+	facets no_gc, fuel
+	if dg_table_ok(b"extra=1\nbudget.ids=1\ndiagnostic=[]"): return false
+	if dg_table_ok(b"budget.ids=-1\ndiagnostic=[]"): return false
+	if dg_table_ok(b"budget.ids='1'\ndiagnostic=[]"): return false
+	if dg_table_ok(b"budget.ids=1\nbudget.x=0\ndiagnostic=[]"): return false
+	if dg_table_ok(b"budget.ids=1\ndiagnostic=1"): return false
+	if dg_table_ok(b"budget.ids=1\n[[diagnostic]]\nid='a.b'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle='x'\nrule='x'\nextra=0"): return false
+	if dg_table_ok(b"budget.ids=1\n[[diagnostic]]\nid='a.b'\nclass='usage'\nseverity='warning'\nlayer='x'\ntitle='x'\nrule='x'"): return false
+	return dg_table_ok(b"budget.ids=1\n[[diagnostic]]\nid='a.b'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle=' x '\nrule='x'")
+
+fn dg_trimmed(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return dg_len(dg_trim(b: s, a: dg_span(lo: 0, hi: s.len), left: true))
+
+pub fn test_dg_blanks() -> bool:
+	facets no_gc, fuel
+	if dg_trimmed(b"\xc2\x85\xc2\xa0\xe1\x9a\x80\xe3\x80\x80\xe2\x80\x80\xe2\x80\xa8\xe2\x80\xa9\xe2\x80\xaf\xe2\x81\x9f")!=0: return false
+	if dg_trimmed(b"\xe1\x9a\x81")!=3 or dg_trimmed(b"\xe3\x80\x81")!=3: return false
+	if dg_trimmed(b"\xe4\x80\x80")!=3 or dg_trimmed(b"\xe4\x9a\x80")!=3: return false
+	if dg_trimmed(b"\xe2\x80\x8b")!=3 or dg_trimmed(b"\xe2\x81\x80")!=3: return false
+	let a=dg_span(lo: 0, hi: 3)
+	if dg_id(b: b".a.", a:) or dg_id(b: b"a.B", a:) or dg_id(b: b"ab.", a:): return false
+	if dg_id(b: b".ab", a:) or dg_id(b: b"abc", a:): return false
+	return dg_id(b: b"a..", a:)

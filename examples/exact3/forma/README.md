@@ -215,10 +215,22 @@ denotes a function prefix. See coverage.csv for implementation status.
 
 ## Reproduce
 
-From this directory run `./check.sh` with the lane environment, or
-`./check.sh bench` for nine paired samples and peak resident memory.
-The runner sources lane-env.sh and keeps artifacts under scratch.
-It validates [group assignments](GROUPS.tsv), probes the shared records,
+Run `./check.sh` for the combined check or `./check.sh bench` for
+nine paired samples and peak resident memory. Supply LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
+through the environment. Use the Rust toolchain from the reference.
+If LANE_ROOT is set, the launcher sources its lane-env.sh and defaults
+RUST_TREE to its rust directory. It takes a scratch snapshot under
+CARGO_TARGET_DIR for the duration of each check. The committed
+[identity file](oracle/identity.json) binds the 76 Rust sources, lock,
+workspace manifest and toolchain to the reference. A local compiler
+pin comes from KPORT/compiler-pin, LASER_PIN or COMPILER_PIN. For a
+standalone audit with no declared pin, identical binary hashes recover
+the recorded commit. A different binary is identified by its digest.
+`python3 oracle/production.py` supplies the joined K source without
+consulting the Rust tree.
+
+The combined runner validates [group assignments](GROUPS.tsv), probes the shared records,
 runs each landed check in a scratch copy in dependency order, and verifies
 and archives the combined production sources. Core integration evidence
 covers only the files listed in its bypass list. Group checks and the
@@ -226,8 +238,20 @@ combined library have separate results in the combined section.
 It projects the pinned Cargo workspace to Forma and contract-lower
 and removes only other members' dev dependencies to avoid unrelated
 uncached Git sources. Cargo runs offline and locked. The timing and test
-builds use release with LTO off. LLVM ar supplies deterministic archives.
+builds use release with LTO off. Compiler 378c10b8 supports the system archiver. The runner records
+the Rust compiler, checks the K pin for drift, and separately runs
+the three ignored full-width dependent cases in a single thread.
 See [evidence](evidence.json) for the exact commands, pins and counts.
+
+## Native mutation audit
+
+With kmutate on PATH, `./check.sh audit` reruns the separate fixed-seed
+campaign against the committed K vector readers. Each command operates
+on an independent copy, runs its unchanged control first and samples
+40 faults per implementation file. The regular check retains its own
+three-arm replay and all 78 targeted mutations. See the
+[raw campaign](oracle/mutation-audit.tsv), [counts](oracle/mutation-audit.json)
+and [equivalence explanations](mutation-survivors.tsv).
 
 ## Core entry points
 
@@ -247,20 +271,51 @@ prefix is valid. They never keep borrowed text or pointers.
 | work_begin, work_end, work_left, import_measure_work | Borrow four zero-initialized u64 cells per job. Enter and leave nested scopes in order. Save the remaining units at entry and measure before leaving. |
 | spend, spent, work_message | Status 0 accepts, 1 refuses and 2 rejects a malformed loan. Read the latched refusal separately from the remaining credit. |
 | size, copy_charge, tree | Consume preorder triples of node kind, payload length or child count, and key length. Charge before publishing an object. An adapter projects the borrowed serde tree into triples. |
+| param_name, role_spelling | Check a component name or prefixed role. The role body follows the seven-byte prefix. |
+| conds_key, same_conds | Borrow concatenated key and value bytes, triples of offsets and a writable index permutation. For comparison concatenate both inputs and pass the first pair count. |
+| parse | Borrow source plus writable line rows, word offsets, temporary bytes and an output buffer. |
+| format | As for parse, with an additional private tape loan. Reparse the proposed output before publishing. |
+| value_with | Supply the declaration text, new value, dial flag, word offsets, temporary bytes and output loan. |
+| dial_kind_name | Write the name of a dial kind from its ordinal. |
+
+## Parsing and formatting
+
+Use the shared lexer and grammar together in a single source for the
+private helper calls. The ABI uses scalar and slice arguments. For
+parse, format and value_with the upper 32 bits report success (0),
+diagnostics (1), short storage (2) or invalid UTF-8 (3). The lower
+32 bits give the published byte count. Grow scratch and retry on 2.
+Reserve six line words per nonempty lexical row, one word per byte
+plus one, and temporary bytes for the larger of 48 and the source
+length. Formatting needs space for the second parse too.
+
+The parser writes one record per accepted declaration in source order,
+or just the ordered diagnostics. Each starts with four little-endian
+u32s giving total size, tag, line and column. Tags 1 through 11 identify
+the header, axis, dial, theme token, icon, param value, exports marker,
+component, component param, export and when. Length-prefixed text and
+positions are inline. A missing kind uses u32 max. Tag 7 distinguishes
+an empty exports block from an absent one. Errors 100 through 105
+carry header, indentation, block, syntax, component or formatter text
+through the end of the record. The [Rust reader](oracle/adapter/syntax.rs)
+restores typed values. This is a transfer representation. It leaves
+every shared record name and layout unchanged.
 
 ## What runs today
 
-K implements the lexer, the subset cursor and the import budget in
+K implements lexical analysis, subsets, import work, grammar and formatting in
 `core/`. The scratch adapter replaces the production bodies of lex.rs,
-selectors.rs and budget.rs. It retains the public Rust shapes, conversions,
+selectors.rs, budget.rs, syntax.rs, component.rs and fmt.rs. The
+parser writes the design in K and the formatter owns layout, edit
+replacements, reparsing and the publication decision. The adapter
+retains public Rust shapes, conversions,
 thread-local storage for the borrowed job cells, closure calls, and
 projection of existing serde trees. The byte buffers, iterator loan,
 typed Vec and String results at the Rust API remain caller allocations.
 K owns the scan, order, status, positions, continuation, accounting and
-publication decisions for these operations. The plan's other ten
-groups still run Rust, including the checker, real import and export
-paths, editor and file operations. Passing the suites exercises the three
-substitutions only. No standalone test file is claimed as replayed.
+publication decisions for these operations. The combined Rust adapter
+still runs the other ten groups in Rust, including the checker, real import and export
+paths, editor and file operations. Suite credit stays tied to the bypass list in the evidence.
 
 The runner executes the public Rust oracle and imports the original
 private modules by path into the scratch examples. It re-harvests the
@@ -273,9 +328,9 @@ See [research](research.md) for the comparison and limitations.
 
 | Scaffolding | Handwritten lines |
 |---|---:|
-| Rust adapter including the 25-line shared JSON projection | 238 |
-| Other Rust examples, K replay and smoke entry, Python and Node runner | 1104 |
-| Shell launcher | 8 |
+| Rust adapter including the 25-line shared JSON projection | 427 |
+| Other Rust examples, K replay and smoke entry, Python and Node runner | 1954 |
+| Shell launcher | 11 |
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.

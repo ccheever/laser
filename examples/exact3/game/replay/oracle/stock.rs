@@ -1,9 +1,15 @@
+include!("fault.rs");
 include!("attempt.rs");
 include!("pause.rs");
 include!("example.rs");
 include!("text.rs");
 include!("error_vectors.rs");
 include!("state.rs");
+include!("capsule.rs");
+include!("codec.rs");
+include!("archive.rs");
+include!("recording.rs");
+include!("atoms.rs");
 include!("search.rs");
 include!("keeper.rs");
 #[allow(dead_code)]
@@ -37,6 +43,7 @@ fn main() {
     let old = cases::unhex(include_str!("legacy-input.capsule.hex"));
     #[cfg(bench)]
     return bench(&old);
+    faults();
     envelope(&data);
     envelope(&old);
     envelope(&cases::cases()[0].bytes);
@@ -83,9 +90,22 @@ fn main() {
             envelope(&data);
         }
     }
+    for (tag, required) in [(30,true),(42,true),(42,false),(41,false),(40,false),(20,false),(22,false)] {
+        structure(&cases::extra_tag(&data,tag,required));
+    }
+    view_vectors();
+    codec_rows();
+    archive::sample();
+    queue_vectors();
+    confirm_vectors();
+    contracts::sample();
+    atom_rows();
+    variants(&cases::valid());
+    variants(&Capsule::decode(&old).unwrap());
     pins();
     slots();
     claim::sample();
+    sampled_rules::sample();
     attempt::sample();
     records(&cases::valid());
     records(&Capsule::decode(&old).unwrap());

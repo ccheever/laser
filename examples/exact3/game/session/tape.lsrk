@@ -1,0 +1,15 @@
+// 0 enqueue, 1 hold the current move, 2 flush every contact, 3 release
+// this contact and enqueue. The caller searches only for action 3.
+@export_abi
+pub fn gs_queue(moving, next, taped, only_taped, supplied, flush_all: bool) -> u32:
+	if moving and next and (taped or not only_taped) and not supplied: return 1
+	if next and flush_all: return 2
+	return 3
+
+@export_abi
+pub fn gs_retry(refused, dropped: bool) -> bool:
+	return refused and not dropped
+
+@export_abi
+pub fn gs_commit(paused, force: bool) -> bool:
+	return not paused or force

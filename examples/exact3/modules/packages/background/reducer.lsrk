@@ -53,7 +53,11 @@ fn bg_receipt(s: Slice[u8], done: u32, id: Slice[u8], edit value: Slice[u8]) -> 
 
 fn bg_update(edit dst: Slice[u8], p: u32, s: Slice[u8], obj: u32, field,key,value: Slice[u8], edit tmp: Slice[u8]) -> u32:
 	facets fuel
+	// Value::index_mut promotes null to a map. A scalar here is a
+	// corrupted state, for which Rust raises a programmer error.
+	if obj>=s.len or (s[obj]!=123 and not bg_is(s:, at: obj, text: b"null")): return BG_FULL-1
 	let at=bg_get(s:, at: obj, key: field)
+	if value.len!=0 and at<s.len and s[at]!=123 and not bg_is(s:, at:, text: b"null"): return BG_FULL-1
 	if value.len==0 and (at>=s.len or s[at]!=123):
 		if at<s.len: return bg_copy(edit dst:, p:, s:, at: obj)
 		return bg_change(edit dst:, p:, s:, at: obj, key: field, value: b"null")
@@ -124,6 +128,7 @@ pub fn bg_step(s: Slice[u8], edit value: Slice[u8], edit tmp: Slice[u8], edit ds
 		p=bg_update(edit dst:, p:, s:, obj: durable, field: b"completedTransfers", key: full, value: v, edit tmp:)
 	else:
 		p=bg_copy(edit dst:, p:, s:, at: durable)
+	if p==BG_FULL-1: return p
 	p=bg_put(edit dst:, p:, s: b",\"session\":")
 	if enqueue or done<s.len:
 		var count: u32=0
@@ -131,6 +136,7 @@ pub fn bg_step(s: Slice[u8], edit value: Slice[u8], edit tmp: Slice[u8], edit ds
 		p=bg_update(edit dst:, p:, s:, obj: session, field: b"inFlightTransfers", key: id, value: v.take(count), edit tmp:)
 	else:
 		p=bg_copy(edit dst:, p:, s:, at: session)
+	if p==BG_FULL-1: return p
 	p=bg_put(edit dst:, p:, s: b"},")
 	if enqueue: return bg_intent(edit dst:, start: p, s:, args:, id:, request: v)
 	p=bg_put(edit dst:, p:, s: b"[{\"Reply\":{\"request_id\":")

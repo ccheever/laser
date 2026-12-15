@@ -1,0 +1,116 @@
+record GcTreeMerge:
+	comparisons: u64
+	count: u32
+	status: u32
+
+// The caller lends two sorted, deduplicated streams. When space runs
+// out only the returned prefix has been written. Retry with a larger loan.
+@export_abi
+pub fn gc_tree_union(a, b: Slice[u32], edit dst: Slice[u32]) -> GcTreeMerge:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	var r=GcTreeMerge(comparisons: 0, count: 0, status: 0)
+	while i<a.len or j<b.len:
+		if r.count==dst.len:
+			r.status=1
+			return r
+		var left=j==b.len
+		var right=i==a.len
+		if i<a.len and j<b.len:
+			r.comparisons+=1
+			left=a[i]<=b[j]
+			right=b[j]<=a[i]
+		if left:
+			dst[r.count]=a[i]
+			i+=1
+		else:
+			dst[r.count]=b[j]
+		if right: j+=1
+		r.count+=1
+	return r
+
+@export_abi
+pub fn gc_tree_page(page, links, poses, matrices: u64, all: bool) -> bool:
+	return all or page<links or page<poses or page<matrices
+
+// A single marked word emits at most 64 indices, in entity order.
+@export_abi
+pub fn gc_tree_collect(start: u32, word, links, poses, matrices: u64, all: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var bits=word
+	if not all: bits=bits&(links|poses|matrices)
+	if start>0xffffffc0 or dst.len<64: return 65
+	var n: u32=0
+	while bits!=0:
+		let low=bits&((~bits)+%1)
+		dst[n]=start+(63-clz64(low))
+		bits=bits&(bits-1)
+		n+=1
+	return n
+
+fn gc_tree_contains(set: Slice[u32], key: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=set.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if set[mid]==key: return true
+		if set[mid]<key: lo=mid+1
+		else: hi=mid
+	return false
+
+record GcTreePlacement:
+	roots_at: u32
+	moved_at: u32
+	action: u32
+	searches: u32
+	merged: u64
+
+// Actions 0, 1, 2 mean leave, insert and remove. Charge comparisons
+// even for a retired slot. Only a removal of a present row is work.
+@export_abi
+pub fn gc_tree_place(roots, moved: Slice[u32], root_at, moved_at, index: u32, alive, parented, member: bool, faults: u64) -> GcTreePlacement:
+	facets fuel
+	var p=GcTreePlacement(roots_at: root_at, moved_at:, action: 0, searches: 0, merged: 0)
+	var root=false
+	if (faults&0x10000000)!=0:
+		p.searches=1
+		root=gc_tree_contains(set: roots, key: index)
+	else:
+		while p.roots_at<roots.len:
+			p.merged+=1
+			let x=roots[p.roots_at]
+			if x>=index:
+				root=x==index
+				break
+			p.roots_at+=1
+	while p.moved_at<moved.len and moved[p.moved_at]<index:
+		p.moved_at+=1
+	if not alive: return p
+	let reparented=p.moved_at<moved.len and moved[p.moved_at]==index
+	let rewrite=(faults&0x20000000)!=0
+	let roots_only=(faults&0x80000)!=0
+	if (root and (reparented or rewrite)) or (parented!=member and (root or not roots_only)):
+		if parented or rewrite: p.action=1
+		else if member: p.action=2
+	return p
+
+@export_abi
+pub fn gc_tree_seeded_exit(faults: u64) -> u32:
+	return as_u32((faults>>34)&3)
+
+@export_abi
+pub fn gc_world_pose_now(local: bool, entity: u64) -> u64:
+	if not local: return GC_TREE_NONE
+	return entity
+
+record GcTreeMarked:
+	entity: u64
+	present: u32
+
+@export_abi
+pub fn gc_read_poses_marked(entity: u64, present: bool) -> GcTreeMarked:
+	var bit: u32=0
+	if present: bit=1
+	return GcTreeMarked(entity:, present: bit)

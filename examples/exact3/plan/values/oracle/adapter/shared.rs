@@ -11,7 +11,7 @@ use core::{
 };
 use plan_values_k::{self as k, host::Session};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, Weak, mpsc};
+use std::sync::{mpsc, Arc, Mutex, Weak};
 
 type Request = Box<dyn FnOnce(&mut Session) + Send>;
 struct Route(mpsc::Sender<Request>);
@@ -101,7 +101,7 @@ macro_rules! project {
                 k::plan_values_address($items, self.0.key).unwrap() as usize
             }
             pub fn strong_count(this: &Self) -> usize {
-                this.0.held($items, 2) as usize
+                usize::try_from(this.0.held($items, 2)).unwrap()
             }
         }
         impl Clone for $ty {
@@ -221,8 +221,8 @@ impl InlineStr {
     pub(crate) fn new(s: &str) -> Option<Self> {
         let mut bytes = [0; Self::CAP];
         let id = k::plan_values_inline_abi(s.as_bytes(), &mut bytes).unwrap();
-        (id != 0).then_some(Self {
-            len: s.len() as u8,
+        (id != 0).then(|| Self {
+            len: u8::try_from(s.len()).unwrap(),
             bytes,
         })
     }
@@ -241,7 +241,7 @@ impl PartialEq for InlineStr {
 impl Eq for InlineStr {}
 impl Hash for InlineStr {
     fn hash<H: Hasher>(&self, h: &mut H) {
-        (self.len() as u8).hash(h);
+        u8::try_from(self.len()).unwrap().hash(h);
         self.bytes.hash(h)
     }
 }

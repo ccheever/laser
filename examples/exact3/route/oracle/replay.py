@@ -57,6 +57,17 @@ if __name__=='__main__':
     sizes=json.loads((S/'words.json').read_text())
     target=S/'replay.lsrk'
     indices=list(map(int,sys.argv[1:]))
+    # Sample every dispatch operation, all ten wrong answers and the
+    # independent boundary probes. Test a second batch if needed.
+    tested={json.loads(vectors[i][0])["op"] for i in indices}
+    for i,(req,_) in enumerate(vectors):
+        q=json.loads(req)
+        if q["op"] not in tested or 5315<=i<5325 or (i>=5315 and (
+            q.get("arg") in ("/🍊","/߿","//b") or q["op"]=="rects" or
+            q["op"]=="chain" and q["arg"]=="/a" or
+            q["op"]=="check" and q["table"]["routes"][-1]["pattern"] in ("/:a9","/a}","/a)"))):
+            if i not in indices: indices.append(i)
+            tested.add(q["op"])
     assert indices
     for start in range(0,len(indices),32):
         batch=indices[start:start+32]

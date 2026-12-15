@@ -2,7 +2,7 @@
 import json,os,re,subprocess,sys
 from pathlib import Path
 s=Path(os.environ['S'])
-original=Path(os.environ['LANE_ROOT'])/'rust'
+original=Path(os.environ['RUST_TREE'])
 def summary(log):
     results=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
     outcomes=sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)',log,re.M))
@@ -29,7 +29,28 @@ def main():
         row=compare(cmd,os.environ,live,tier+'-all')
         print(tier,row['stock']['totals'],row['overlay']['totals'],'matched',row['matched'],flush=True)
         report[tier]=row
+        names={name.split("::")[-1] for name,state in row["overlay"]["tests"] if state=="ok"}
+        row['additional']={}
+        for target,args in [('queries',['--lib','--','--ignored','query_api::','--test-threads=1']),
+                            ('layouts',['--test','save_layout','--','--ignored','shared::record_layouts'])]:
+            extra=compare(cmd+args,os.environ,live,tier+'-'+target)
+            row['additional'][target]=extra
+            print(tier,target,extra['stock']['totals'],extra['overlay']['totals'],'matched',extra['matched'],flush=True)
+            status|=extra['stock']['exit'] or extra['overlay']['exit'] or int(not extra['matched'])
+            if extra['matched']:
+                names.update(name.split("::")[-1] for name,state in extra["overlay"]["tests"] if state=="ok")
+        if row["matched"]:
+            row["files_with_all_cases"]={}
+            for path in sorted((original/"game/physics/core/tests/shared").glob("*.rs")):
+                code=path.read_text()
+                cases=re.findall(r"#\[test\](?:(?!#\[test\]).)*?fn (\w+)\(",code,re.S)
+                if cases and set(cases)<=names:
+                    row["files_with_all_cases"][path.name]=cases
         Path('oracle/extended.json').write_text(json.dumps(report,indent=2)+'\n')
         status|=row['stock']['exit'] or row['overlay']['exit'] or int(not row['matched'])
+    evidence["full_suites"]={dim:dict(command=report[dim]["command"],matched=report[dim]["matched"],
+        additional=report[dim]["additional"],stock=report[dim]["stock"]["totals"],overlay=report[dim]["overlay"]["totals"],
+        failed=[f[0] for f in report[dim]["overlay"]["failures"]],cases=report[dim].get("files_with_all_cases",{})) for dim in ("2d","3d")}
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     sys.exit(status)
 if __name__=='__main__':main()

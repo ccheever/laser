@@ -3,7 +3,7 @@ from pathlib import Path
 d=Path(os.environ['S'])
 load=lambda n:json.loads((d/(n+'.json')).read_text())
 
-report=dict(exact3=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),laser=os.environ.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),host=platform.platform(),
+report=dict(load('revisions'),rustc=(d/'rustc-version').read_text().strip(),host=platform.platform(),
     source_sha256=hashlib.sha256((d/'asset.lsrk').read_bytes()).hexdigest())
 report['1']={'commands':['laser build --release --lean --target=native64 --emit-abi','laser verify --lean --target={native64,wasm32} --json','laser build --release --lean --target=wasm32']}
 for target in ['native64','wasm32']:
@@ -22,4 +22,8 @@ report['2']['vectors_sha256']=hashlib.sha256((d/'vectors').read_bytes()).hexdige
 report['2']['mutation_count']=len(report['2']['mutations'])
 report['3']=dict(commands=['cargo test --locked --offline -p {exact-game-asset,exact-game-clips} (stock)','bash oracle/adapter/run.sh (same Cargo tests in source overlay)','python3 oracle/integrated.py'],packages=load('integration'))
 report["3"]["example_exports"]=len((d/"example.log").read_text().split())
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+report['3']['probe_lines']=len((d/'probe.log').read_text().splitlines())
+report['3']['probe_sha256']=hashlib.sha256((d/'probe.log').read_bytes()).hexdigest()
+report['3']['const_adapter']='RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only'
+report['3']['functions_entered']=len((d/'integrated-functions.txt').read_text().splitlines())
+(d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

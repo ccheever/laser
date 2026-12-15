@@ -95,3 +95,38 @@ faults.extend([
     (['gc_authoring_description_declare',writer],'assets[j+6]','assets[j+2]',404),
     ([writer],'span: tools[j+2], raw: false, name: true','span: tools[j+2], raw: false, name: false',404),
 ])
+faults.extend([
+    (['gc_authoring_describe'],'if listing[j+1]==0:', 'if listing[j+1]!=0:',405),
+    (['gc_authoring_describe'],'code: 2, first: k','code: 0, first: k',405),
+])
+faults.extend([
+    (['gc_content_construct'],'if result.code!=0:', 'if result.code==0:',406),
+    (['gc_content_provider'],'if overrides: return 3','if overrides: return 0',407),
+    (['gc_content_read_complete'],'or not decoded','or decoded',407),
+    (['gc_content_intern'],'return ends.len','return 0',408),
+])
+text='gc_content_command_text'
+decimal='gc_content_decimal'
+faults.extend([
+    ([text,case],'b"value"','b"Value"',0),
+    ([text,case],'b"["','b"("',69),
+    ([text,case],'mag=0-%mag','mag=1-%mag',49),
+    ([decimal],'b"NaN"','b"nan"',411),
+    ([decimal],'if (bits>>63)!=0','if (bits>>63)==0',412),
+    ([decimal],'if exponent==0 and mantissa==0','if exponent==0',410),
+    ([decimal],'point=point-1','point=point-2',416),
+    ([decimal],'point=point+1\n\tvar digits','point=point+2\n\tvar digits',415),
+])
+faults.extend([
+    (['gc_content_start'],'if starts[i*2]==id:', 'if starts[i*2]!=id:',423),
+    (['gc_content_check_source'],'if not supplied: continue','if supplied: continue',423),
+    (['gc_content_check_source'],'size>GC_CONTENT_LIMIT-used','size>=GC_CONTENT_LIMIT-used',423),
+    (['gc_content_publish'],'content: true','content: false',424),
+    (['gc_registration_content_seeded'],'or fault==8','or fault==7',425),
+])
+faults.append(([command],'as_u64(b)>as_u64(members.len/2)','as_u64(b)>=as_u64(members.len/2)',426))
+faults.extend([
+    (['gc_content_digest_matches','gc_content_resolve'],'actual==digest','actual!=digest',421),
+    (['gc_content_string'],'not raw and not gd_utf8(bytes)','false',427),
+    (['gc_content_node_equal'],'a.len<10','a.len<=10',427),
+])

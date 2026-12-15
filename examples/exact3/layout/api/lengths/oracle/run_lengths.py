@@ -1,4 +1,4 @@
-import hashlib, csv, ast, lzma, json, os, platform, re, struct, subprocess, sys
+import shutil, hashlib, csv, ast, lzma, json, os, platform, re, struct, subprocess, sys
 from pathlib import Path
 from collections import Counter
 
@@ -8,7 +8,19 @@ out.mkdir(parents=True,exist_ok=True)
 os.environ['TMPDIR']=str(out)
 rust=Path(os.environ.get('RUST_TREE','.')).resolve()
 laser=os.environ['LASER']
-e={'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f','compiler_pin':(Path(os.environ['KPORT'])/'compiler-pin' if 'KPORT' in os.environ else Path('../oracle/compiler-pin')).read_text().strip(),'host':platform.platform(),'passed':False,'commands':[]}
+def compiler():
+    # The CLI banner uses the caller's git tree. Use the rollout's sidecar
+    # for the actual executable, or the checkout that supplied the tool.
+    if 'KPORT' in os.environ:
+        pin=Path(os.environ['KPORT'])/'compiler-pin'
+        if pin.is_file():
+            return subprocess.check_output(['cat',pin],text=True).strip()
+    if 'LASER_COMMIT' in os.environ:
+        return os.environ['LASER_COMMIT']
+    return subprocess.check_output(['git','-C',Path(shutil.which(laser)).resolve().parent,
+                                    'rev-parse','HEAD'],text=True).strip()
+
+e={'host':platform.platform(),'passed':False,'commands':[]}
 
 def run(*args,cwd=root,env=None):
     cmd=list(map(str,args))
@@ -83,6 +95,12 @@ def tests(data):
     print(e['rung2'],flush=True)
 
 def main():
+    if len(sys.argv)==1:
+        e['compiler_pin']=compiler()
+        assert re.fullmatch('[0-9a-f]{40}',e['compiler_pin'])
+        e['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+        e['exact3_pin']=os.environ.get('EXACT3_PIN') or re.search(
+            r'[0-9a-f]{40}', Path('../../../PORTING.md').read_text()).group()
     src=out/'lengths.lsrk'
     src.write_text(join()+(Path('oracle/bench.lsrk').read_text() if 'bench' in sys.argv else ''))
     e['rung1']={}
@@ -105,7 +123,7 @@ def main():
         assert len(coverage)==5
         for row in coverage:
             path=rust/row['rust_path']
-            assert len(path.read_bytes().split(b'\n'))==int(row['rust_lines'])
+            assert path.read_bytes().count(b'\n')==int(row['rust_lines'])
             assert all(Path(k).is_file() for k in row['k_paths'].split())
         e['rust_files']={r['rust_path']:hashlib.sha256((rust/r['rust_path']).read_bytes()).hexdigest() for r in coverage}
         e['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
@@ -118,9 +136,10 @@ def main():
     run("node","oracle/wasm.mjs",out/"lengths.wasm",out/"vectors.bin")
     tests(data)
     path=Path('oracle/vectors.xz')
-    if 'refresh' in sys.argv: path.write_bytes(lzma.compress(data))
+    if 'refresh' in sys.argv:
+        (out/'vectors.xz').write_bytes(lzma.compress(data))
+        return
     assert lzma.decompress(path.read_bytes())==data
-    if 'refresh' in sys.argv: return
     e['rung2'].update(wasm32=e['rung2']['vectors'],sha256=hashlib.sha256(data).hexdigest(),
         core='RUSTFLAGS=--cfg exact_core_no_std for oracle/core.rs')
     e['rung2']['mutations']=reject(src.read_text(),laser,out)
@@ -141,8 +160,12 @@ def main():
     exe=generator('check',out/'adapter',env={**os.environ,**bindings()},flags=('--target-dir',out/'target-adapter'),link=[f'-Ldependency={out}'])
     assert run(exe,out/'inputs')==(out/'stock.bin').read_bytes()
     e['rung3']['public_generator_matched']=True
+    assert compiler()==e['compiler_pin']
     e['passed']=True
 
 try: main()
 finally:
-    if len(sys.argv)==1: Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    if len(sys.argv)==1:
+        path=out/'evidence.json'
+        path.write_text(json.dumps(e,indent=2)+'\n')
+        print('Evidence written to',path)

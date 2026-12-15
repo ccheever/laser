@@ -1,23 +1,23 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 sdui/server/examples/sdui_demo_server.rs,680,example,partial,2,example.lsrk,Query and host and static path. Rust owns sockets and response state
-sdui/server/src/contract_screen.rs,508,src,untouched,0,,Rust reference
-sdui/server/src/demo.rs,632,src,partial,2,demo.lsrk,Demo update values and HTML artifact. Screen and manifest construction remain Rust
-sdui/server/src/diagnostics.rs,815,src,partial,2,diagnostics.lsrk,Field lists and spelling and card. Rust retains dry run and structured validation
+sdui/server/src/contract_screen.rs,508,src,partial,2,contract_screen.lsrk lower.lsrk,Borrowed Plan projection to ordered screen and refusals. Rust owns error text and Plan access
+sdui/server/src/demo.rs,632,src,partial,2,demo.lsrk demo_screen.lsrk,Screen and manifest and update stream and HTML artifact. Rust retains widget documents
+sdui/server/src/diagnostics.rs,815,src,partial,2,diagnostics.lsrk hints.lsrk,Field lists and spelling and card and hints. Rust retains dry run and diagnostic rendering
 sdui/server/src/diagram.rs,469,src,complete,2,diagram.lsrk types.lsrk,All three layouts and DGL1. Trig equivalence sampled only
 sdui/server/src/expr_parser.rs,547,src,partial,2,expr_parser.lsrk types.lsrk,Formula and interpolation tapes. Error strings incomplete
-sdui/server/src/jsonl.rs,1417,src,partial,2,jsonl.lsrk,JSON parsing and admission and cell and init. Rust owns lowering and patches
+sdui/server/src/jsonl.rs,1417,src,partial,2,jsonl.lsrk widget.lsrk node.lsrk stream.lsrk patch.lsrk hints.lsrk,Streaming decisions and graph and frames and rollback. Diagnostic details incomplete
 sdui/server/src/lib.rs,39,src,untouched,0,,Rust reference
 sdui/server/src/math.rs,471,src,partial,2,math.lsrk types.lsrk,TeX parser and encoding and rules. Error details and arbitrary matrices not covered
-sdui/server/src/push.rs,460,src,partial,2,push.lsrk,Replay and epoch and eviction decisions. Rust owns queues and locking
-sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk template.lsrk manifest.lsrk,URL and digest and TS and init and delta. Rust owns from_plan and builder
+sdui/server/src/push.rs,460,src,partial,2,push.lsrk,Replay and epoch and eviction decisions. K owns ring and checkpoint. Rust retains channel map and queues and locking
+sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk template.lsrk manifest.lsrk capabilities.lsrk builder.lsrk,URL and Plan manifest and digest and TS and init and delta. Builder uses public Rust backing vectors
 sdui/server/src/template.rs,1095,src,partial,2,template.lsrk lower.lsrk manifest.lsrk,Tree lowering and slots and sessions and streams. Rust retains DSL and error text
-sdui/server/tests/agent_eval.rs,794,test,untouched,0,,Rust reference
+sdui/server/tests/agent_eval.rs,794,test,replayed,2,oracle/replay.lsrk,8 cases call K via partial adapter. See calls in evidence
 sdui/server/tests/charts.rs,151,test,untouched,0,,Rust reference
-sdui/server/tests/first_party.rs,699,test,untouched,0,,Rust reference
-sdui/server/tests/math_and_diagram.rs,380,test,untouched,0,,Rust reference
+sdui/server/tests/first_party.rs,699,test,replayed,2,oracle/replay.lsrk,6 cases call K via partial adapter
+sdui/server/tests/math_and_diagram.rs,380,test,replayed,2,oracle/replay.lsrk,4 cases call K via partial adapter. See calls in evidence
 sdui/server/tests/native_bridge_contract.rs,1240,test,untouched,0,,Rust reference
 sdui/server/tests/notes_assistant_e2e.rs,358,test,untouched,0,,Rust reference
 sdui/server/tests/notes_assistant_live_web.rs,446,test,untouched,0,,Rust reference
 sdui/server/tests/sdui_demo_e2e.rs,853,test,untouched,0,,Rust reference
 sdui/server/tests/web_parity_1222.rs,943,test,untouched,0,,Rust reference
-sdui/server/tests/widgets.rs,267,test,untouched,0,,Rust reference
+sdui/server/tests/widgets.rs,267,test,replayed,2,oracle/replay.lsrk,3 cases call K via partial adapter. See calls in evidence

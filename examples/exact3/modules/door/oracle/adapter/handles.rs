@@ -30,17 +30,20 @@ impl HandleTable {
                 generation,
             ],
         ));
+        // A Rust borrow needs an address. Materialize it exclusively
+        // from the stable K slot, including ownership and binding.
+        let row = k.first(10, id.0);
         self.records.insert(
             id,
             SharedHandleRecord {
-                id,
-                kind,
-                package_id,
-                provider,
-                binding,
-                session_id,
-                generation,
-                ref_count: k.get(k.first(10, id.0), 7) as u32,
+                id: HandleId(k.get(row, 0)),
+                kind: k.text(k.get(row, 1)),
+                package_id: k.text(k.get(row, 2)),
+                provider: k.text(k.get(row, 3)),
+                binding: crate::binding(k.get(row, 4)),
+                session_id: k.get(row, 5),
+                generation: k.get(row, 6),
+                ref_count: k.get(row, 7) as u32,
             },
         );
         id

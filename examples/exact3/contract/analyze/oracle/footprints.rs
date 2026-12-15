@@ -45,7 +45,7 @@ fn action(v: &mut Vec<u8>, a: &ActionFootprint) {
     names(v, &a.nav_verbs);
     names(v, &a.capabilities);
     names(v, &a.unresolved);
-    v.extend((a.visited as u32).to_le_bytes())
+    v.extend(u64::try_from(a.visited).unwrap().to_le_bytes())
 }
 pub fn table(f: &File, e: &Expanded) -> ProgramFootprints {
     let fp = compute_footprints(f, e);
@@ -100,6 +100,7 @@ pub fn cases() {
             fp.components.insert("Extra".into(), fp.root.clone());
         }
     }
+    fp.clock.visited=usize::MAX;
     for k in [
         PropertyKind::Clock,
         PropertyKind::Always,
@@ -113,7 +114,7 @@ pub fn cases() {
             match check_only_writes(&fp, &k, &allow) {
                 FrameVerdict::Checked { visited, writes } => {
                     v.push(1);
-                    v.extend((visited as u32).to_le_bytes());
+                    v.extend(u64::try_from(visited).unwrap().to_le_bytes());
                     for n in writes {
                         s(&mut v, &n)
                     }
