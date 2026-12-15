@@ -365,18 +365,65 @@ fn descriptor_case() {
     );
 }
 
+// A correct adapter must expose each wrong K answer in a fault build.
+fn probe(stock: bool) {
+    let mut demand = Vec::new();
+    frame(
+        Demand {
+            collection: 1,
+            prefix: vec![],
+            anchor: Anchor::Start,
+            before: 1,
+            after: 2,
+            velocity_rows_per_second: 0.0,
+        },
+        &mut demand,
+    );
+    let id = 1u32.to_be_bytes();
+    let mut key = id.to_vec();
+    vec![Value::Unsigned(1)].write(&mut key).unwrap();
+    macro_rules! read {
+        ($src:expr,$view:expr) => {{
+            let mut s = $src;
+            let mut v = $view;
+            for e in [
+                s.read(0, &id).err(),
+                s.read(1, &key).err(),
+                s.read(4, &id).err(),
+                v.read(s.engine(), 17, 7, &demand).err(),
+                v.read(s.engine(), 17, 15, &[0; 8]).err(),
+            ] {
+                println!("{}", e.unwrap_or("ok"));
+            }
+        }};
+    }
+    if stock {
+        read!(
+            original::Source::open(store()).unwrap(),
+            original_view::ViewPort::default()
+        );
+    } else {
+        read!(
+            source::Source::open(store()).unwrap(),
+            view::ViewPort::default()
+        );
+    }
+}
+
 fn main() {
-    descriptor_case();
     match std::env::args().nth(1).as_deref() {
         Some("--read-vectors") => return direct_reads(false),
+        Some("--probe") => return probe(false),
+        Some("--stock-probe") => return probe(true),
         Some("--direct") => return direct_reads(true),
         _ => (),
     }
+    descriptor_case();
     lifecycle();
     let rounds: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
-    let mut rng = 0x5ca1ab1e_519d1ff0;
+    let mut rng: u64 = 0x5ca1ab1e_519d1ff0;
     let mut bytes = Vec::new();
-    let mut counts = [0u32; 13];
+    let mut counts = [0u32; 15];
     let mut rust = original::Source::open(store()).unwrap();
     let mut port = source::Source::open(store()).unwrap();
     let mut a = original_view::ViewPort::default();
@@ -388,6 +435,27 @@ fn main() {
             a = original_view::ViewPort::default();
             b = view::ViewPort::default();
         }
+        // Vary length independently of opcode, before polling the lease.
+        let op = 2 + (i % 254) as u8;
+        let v = (i % 250) as u8;
+        let v = if v < 7 { v } else { v + 6 };
+        let words = rng.to_be_bytes();
+        let data = &words[..((i / 254) % 9) as usize];
+        assert_eq!(
+            rust.read(op, data),
+            port.read(op, data),
+            "unknown source {op} at {i}"
+        );
+        counts[13] += 1;
+        let data = &words[..((i / 250) % 9) as usize];
+        let lease = a.lease();
+        assert_eq!(
+            a.read(rust.engine(), 17, v, data),
+            b.read(port.engine(), 17, v, data),
+            "unknown view {v} at {i}"
+        );
+        assert_eq!((a.lease(), b.lease()), (lease, lease));
+        counts[14] += 1;
         for op in [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12] {
             generate(op, i, &mut rng, &mut bytes);
             let d = &bytes[..];
