@@ -320,6 +320,16 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('module.json'))){
     default:assert.fail(kind)
     }
 }
+for(const [op,reply,count] of [[1,0,1],[11,1,1],[15,0,5],[11,3,1]]){
+    mem.fill(0,at(1),at(1)+64)
+    mem.writeBigUInt64LE(BigInt(op),at(1))
+    mem.writeBigUInt64LE(1n,at(1)+16)
+    mem.writeBigUInt64LE(4n,at(1)+24)
+    const before=Buffer.from(mem.subarray(at(1),at(1)+64))
+    assert.equal(call(k.laser_xcli_admission_step(loan(0,'a'),loan(3,'a'),
+        slice(2,6),reply,BigInt(count),slice(1,8),slice(9,128),base+128)),-2)
+    assert.deepEqual(mem.subarray(at(1),at(1)+64),before)
+}
 function manifestGuard(doc,id,cap){
     return call(k.laser_xcli_module_manifest(loan(0,doc),loan(1,id),
         slice(2,128),slice(3,128),slice(4,128),slice(9,cap),base+128))

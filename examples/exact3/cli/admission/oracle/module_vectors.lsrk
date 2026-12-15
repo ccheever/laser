@@ -89,6 +89,17 @@ fn xcli_m_guard(s,package: Slice[u8],cap: u32) -> i64:
 	var dst: FixedArray[u8,128]=fixed_new()
 	return xcli_module_manifest(s:,package:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit stage: stage.as_mut_slice(),edit d: dst.as_mut_slice().take_mut(cap))
 
+fn xcli_m_bad_reply(op: u64,reply: u32,count: u64) -> bool:
+	facets fuel
+	var lengths: FixedArray[u64,6]=fixed_new()
+	var st: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	st[0]=op
+	st[2]=1
+	st[3]=4
+	let r=xcli_admission_step(original: b"a",observed: b"a",lengths: lengths.as_slice(),reply:,count:,edit st: st.as_mut_slice(),edit d: dst.as_mut_slice())
+	return r==-2 and st[0]==op and st[1]==0 and st[2]==1 and st[3]==4 and st[4]==0 and st[5]==0 and st[6]==0 and st[7]==0
+
 pub fn test_xcli_module_header() -> bool:
 	facets fuel
 	return xcli_m_guard(s: b"{",package: b"local/a",cap: 3)==-1 and xcli_m_guard(s: b"{",package: b"local/a",cap: 4)==0
@@ -100,3 +111,7 @@ pub fn test_xcli_module_segment() -> bool:
 pub fn test_xcli_module_pretty_space() -> bool:
 	facets fuel
 	return xcli_m_guard(s: b"{}",package: b"local/a",cap: 4)==-1
+
+pub fn test_xcli_module_bad_count() -> bool:
+	facets fuel
+	return xcli_m_bad_reply(op: 1,reply: 0,count: 1) and xcli_m_bad_reply(op: 11,reply: 1,count: 1) and xcli_m_bad_reply(op: 15,reply: 0,count: 5) and xcli_m_bad_reply(op: 11,reply: 3,count: 1)

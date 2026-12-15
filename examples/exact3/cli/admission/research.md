@@ -291,3 +291,15 @@ All three new directed faults were refused. The 213 module replays
 passed on all three arms and admission passed 17,466 Wasm calls.
 The signed status check at line 78 also survived. The equivalent
 space result and its preconditions are in the root survivor ledger.
+
+## Completion counts
+
+[observed] An independent sample on starter.lsrk caught 23 of 24
+changes. Removing the guard on completed byte counts survived. The
+K and Wasm probes now reject a count on a non-write, a failed write
+or an interruption, and a count beyond the outstanding bytes. The
+full state must be unchanged on rejection. The first directed rerun
+omitted the private helper in the extracted test, so it emitted no
+test JSON. Moved the helper above the public test declarations. The
+rerun passed all 214 tests on each arm and rejected all three directed
+changes. Admission now passes 17,470 Wasm calls.

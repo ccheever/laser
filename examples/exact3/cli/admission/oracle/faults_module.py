@@ -29,6 +29,9 @@ def mutations(run,body,tests):
             ('line ending','d[4+as_u32(n)]=10','d[4+as_u32(n)]=13','manifest_0'),
         ],
         'starter':[
+            ('nonwrite count','count!=0 and (not writing or reply!=0 or count>st[3])','false','bad_count'),
+            ('error count','not writing or reply!=0 or count>st[3]','not writing or count>st[3]','bad_count'),
+            ('excess count','count>st[3]','count>st[3]+1','bad_count'),
             ('existing directory','reply==0: op=8','reply==0: op=7','steps_1'),
             ('manifest short write','remaining!=0: op=prior','remaining==0: op=prior','steps_0'),
             ('starter interrupt','reply==3: op=prior','reply==3: op=20','steps_8'),
