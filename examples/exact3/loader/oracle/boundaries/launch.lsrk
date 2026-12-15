@@ -1,0 +1,496 @@
+fn loader_expected(h: Slice[u32], p: u32, s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if h[p]!=s.len: return false
+  for i in 0..<s.len:
+    if h[p+1+i]!=as_u32(s[i]): return false
+  return true
+
+pub fn test_loader_launch_0() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 36]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=20
+  nodes[28]=5
+  nodes[29]=5
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 24, resource: res)!=true: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31\x3a\x38\x37\x38\x37\x2f\x69\x74\x65\x6d\x73", method: b"\x47\x45\x54", doc: b"", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 24, resource: res, mode: 0, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  if op!=1 or answer[2]!=1: return false
+  if not loader_expected(h: h.as_slice(), p: answer[0], s: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31\x3a\x38\x37\x38\x37\x2f\x69\x74\x65\x6d\x73"): return false
+  return loader_expected(h: h.as_slice(), p: answer[1], s: b"")
+
+pub fn test_loader_launch_1() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x61\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x0a\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 60]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=2
+  nodes[26]=3220439040
+  nodes[28]=5
+  nodes[29]=6
+  nodes[36]=3
+  nodes[37]=6
+  nodes[38]=15
+  nodes[40]=15
+  nodes[41]=16
+  nodes[42]=24
+  nodes[48]=20
+  nodes[49]=36
+  nodes[52]=16
+  nodes[53]=16
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 48, resource: res)!=true: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x7b\x71\x7d\x2f\x7b\x61\x7d", method: b"\x47\x45\x54", doc: b"", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 48, resource: res, mode: 0, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  if op!=1 or answer[2]!=1: return false
+  if not loader_expected(h: h.as_slice(), p: answer[0], s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x61\x25\x32\x46\x62\x25\x32\x30\x25\x43\x33\x25\x42\x43\x25\x33\x46\x7e\x25\x30\x41\x2f\x2d\x31\x2e\x32\x35"): return false
+  return loader_expected(h: h.as_slice(), p: answer[1], s: b"")
+
+pub fn test_loader_launch_2() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x62\x6e\x6f\x62\x6a\x61\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x0a\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 108]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=1
+  nodes[25]=1
+  nodes[28]=5
+  nodes[29]=5
+  nodes[36]=21
+  nodes[37]=24
+  nodes[40]=5
+  nodes[41]=6
+  nodes[48]=4
+  nodes[52]=6
+  nodes[53]=7
+  nodes[54]=36
+  nodes[60]=20
+  nodes[61]=48
+  nodes[64]=7
+  nodes[65]=10
+  nodes[72]=2
+  nodes[74]=3220439040
+  nodes[76]=10
+  nodes[77]=11
+  nodes[78]=60
+  nodes[84]=3
+  nodes[85]=11
+  nodes[86]=20
+  nodes[88]=20
+  nodes[89]=21
+  nodes[90]=72
+  nodes[96]=20
+  nodes[97]=84
+  nodes[100]=21
+  nodes[101]=21
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 96, resource: res)!=true: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x7b\x71\x7d\x2f\x7b\x61\x7d", method: b"\x50\x4f\x53\x54", doc: b"", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 96, resource: res, mode: 1, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  if op!=1 or answer[2]!=0: return false
+  if not loader_expected(h: h.as_slice(), p: answer[0], s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x61\x25\x32\x46\x62\x25\x32\x30\x25\x43\x33\x25\x42\x43\x25\x33\x46\x7e\x25\x30\x41\x2f\x2d\x31\x2e\x32\x35"): return false
+  return loader_expected(h: h.as_slice(), p: answer[1], s: b"\x7b\x22\x61\x22\x3a\x2d\x31\x2e\x32\x35\x2c\x22\x6f\x62\x6a\x22\x3a\x7b\x22\x62\x22\x3a\x74\x72\x75\x65\x2c\x22\x6e\x22\x3a\x6e\x75\x6c\x6c\x7d\x2c\x22\x71\x22\x3a\x22\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x5c\x6e\x22\x7d")
+
+pub fn test_loader_launch_3() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x62\x6e\x6f\x62\x6a\x61\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x0a\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 108]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=1
+  nodes[25]=1
+  nodes[28]=5
+  nodes[29]=5
+  nodes[36]=21
+  nodes[37]=24
+  nodes[40]=5
+  nodes[41]=6
+  nodes[48]=4
+  nodes[52]=6
+  nodes[53]=7
+  nodes[54]=36
+  nodes[60]=20
+  nodes[61]=48
+  nodes[64]=7
+  nodes[65]=10
+  nodes[72]=2
+  nodes[74]=3220439040
+  nodes[76]=10
+  nodes[77]=11
+  nodes[78]=60
+  nodes[84]=3
+  nodes[85]=11
+  nodes[86]=20
+  nodes[88]=20
+  nodes[89]=21
+  nodes[90]=72
+  nodes[96]=20
+  nodes[97]=84
+  nodes[100]=21
+  nodes[101]=21
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 96, resource: res)!=true: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x7b\x71\x7d\x2f\x7b\x61\x7d", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 96, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  if op!=1 or answer[2]!=1: return false
+  if not loader_expected(h: h.as_slice(), p: answer[0], s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x61\x25\x32\x46\x62\x25\x32\x30\x25\x43\x33\x25\x42\x43\x25\x33\x46\x7e\x25\x30\x41\x2f\x2d\x31\x2e\x32\x35"): return false
+  return loader_expected(h: h.as_slice(), p: answer[1], s: b"\x7b\x22\x71\x75\x65\x72\x79\x22\x3a\x22\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x5c\x6e\x20\x20\x66\x6f\x6f\x28\x73\x3a\x5c\x22\x78\x5c\x22\x29\x5c\x6e\x7d\x22\x2c\x22\x76\x61\x72\x69\x61\x62\x6c\x65\x73\x22\x3a\x7b\x22\x61\x22\x3a\x2d\x31\x2e\x32\x35\x2c\x22\x6f\x62\x6a\x22\x3a\x7b\x22\x62\x22\x3a\x74\x72\x75\x65\x2c\x22\x6e\x22\x3a\x6e\x75\x6c\x6c\x7d\x2c\x22\x71\x22\x3a\x22\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x5c\x6e\x22\x7d\x7d")
+
+pub fn test_loader_launch_4() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x61\x61\x62\x6e\x6f\x62\x6a\x61\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x0a\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 132]=fixed_new()
+  nodes[12]=3
+  nodes[13]=5
+  nodes[14]=6
+  nodes[16]=6
+  nodes[17]=6
+  nodes[24]=3
+  nodes[25]=6
+  nodes[26]=7
+  nodes[28]=7
+  nodes[29]=7
+  nodes[36]=13
+  nodes[37]=12
+  nodes[38]=24
+  nodes[40]=7
+  nodes[41]=7
+  nodes[48]=1
+  nodes[49]=1
+  nodes[52]=7
+  nodes[53]=7
+  nodes[60]=21
+  nodes[61]=48
+  nodes[64]=7
+  nodes[65]=8
+  nodes[72]=4
+  nodes[76]=8
+  nodes[77]=9
+  nodes[78]=60
+  nodes[84]=20
+  nodes[85]=72
+  nodes[88]=9
+  nodes[89]=12
+  nodes[96]=2
+  nodes[98]=3220439040
+  nodes[100]=12
+  nodes[101]=13
+  nodes[102]=84
+  nodes[108]=3
+  nodes[109]=13
+  nodes[110]=22
+  nodes[112]=22
+  nodes[113]=23
+  nodes[114]=96
+  nodes[120]=20
+  nodes[121]=108
+  nodes[124]=23
+  nodes[125]=23
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 36, args: 120, resource: res)!=false: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x7b\x71\x7d\x2f\x7b\x61\x7d", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 36, args: 120, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  if op!=1 or answer[2]!=1: return false
+  if not loader_expected(h: h.as_slice(), p: answer[0], s: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x61\x25\x32\x46\x62\x25\x32\x30\x25\x43\x33\x25\x42\x43\x25\x33\x46\x7e\x25\x30\x41\x2f\x2d\x31\x2e\x32\x35"): return false
+  return loader_expected(h: h.as_slice(), p: answer[1], s: b"\x7b\x22\x71\x75\x65\x72\x79\x22\x3a\x22\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x5c\x6e\x20\x20\x66\x6f\x6f\x28\x73\x3a\x5c\x22\x78\x5c\x22\x29\x5c\x6e\x7d\x22\x2c\x22\x76\x61\x72\x69\x61\x62\x6c\x65\x73\x22\x3a\x7b\x22\x61\x22\x3a\x2d\x31\x2e\x32\x35\x2c\x22\x6f\x62\x6a\x22\x3a\x7b\x22\x62\x22\x3a\x74\x72\x75\x65\x2c\x22\x6e\x22\x3a\x6e\x75\x6c\x6c\x7d\x2c\x22\x71\x22\x3a\x22\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x5c\x6e\x22\x7d\x7d")
+
+pub fn test_loader_launch_5() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x61\x61\x62\x6e\x6f\x62\x6a\x61\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x0a\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 144]=fixed_new()
+  nodes[12]=3
+  nodes[13]=5
+  nodes[14]=6
+  nodes[16]=6
+  nodes[17]=6
+  nodes[24]=3
+  nodes[25]=6
+  nodes[26]=7
+  nodes[28]=7
+  nodes[29]=7
+  nodes[36]=13
+  nodes[37]=12
+  nodes[38]=24
+  nodes[40]=7
+  nodes[41]=7
+  nodes[48]=14
+  nodes[49]=36
+  nodes[52]=7
+  nodes[53]=7
+  nodes[60]=1
+  nodes[61]=1
+  nodes[64]=7
+  nodes[65]=7
+  nodes[72]=21
+  nodes[73]=60
+  nodes[76]=7
+  nodes[77]=8
+  nodes[84]=4
+  nodes[88]=8
+  nodes[89]=9
+  nodes[90]=72
+  nodes[96]=20
+  nodes[97]=84
+  nodes[100]=9
+  nodes[101]=12
+  nodes[108]=2
+  nodes[110]=3220439040
+  nodes[112]=12
+  nodes[113]=13
+  nodes[114]=96
+  nodes[120]=3
+  nodes[121]=13
+  nodes[122]=22
+  nodes[124]=22
+  nodes[125]=23
+  nodes[126]=108
+  nodes[132]=20
+  nodes[133]=120
+  nodes[136]=23
+  nodes[137]=23
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 48, args: 132, resource: res)!=false: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x6b\x2f\x7b\x71\x7d\x2f\x7b\x61\x7d", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 48, args: 132, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  return op==0
+
+pub fn test_loader_launch_6() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x62\x6e\x6f\x62\x6a\x61\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x0a\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 108]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=1
+  nodes[25]=1
+  nodes[28]=5
+  nodes[29]=5
+  nodes[36]=21
+  nodes[37]=24
+  nodes[40]=5
+  nodes[41]=6
+  nodes[48]=4
+  nodes[52]=6
+  nodes[53]=7
+  nodes[54]=36
+  nodes[60]=20
+  nodes[61]=48
+  nodes[64]=7
+  nodes[65]=10
+  nodes[72]=2
+  nodes[74]=3220439040
+  nodes[76]=10
+  nodes[77]=11
+  nodes[78]=60
+  nodes[84]=3
+  nodes[85]=11
+  nodes[86]=20
+  nodes[88]=20
+  nodes[89]=21
+  nodes[90]=72
+  nodes[96]=20
+  nodes[97]=84
+  nodes[100]=21
+  nodes[101]=21
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 96, resource: res)!=true: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x7b\x6d\x69\x73\x73\x69\x6e\x67\x7d", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 96, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  return op==0
+
+pub fn test_loader_launch_7() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x62\x6e\x6f\x62\x6a\x61\x61\x2f\x62\x20\xc3\xbc\x3f\x7e\x0a\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 108]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=1
+  nodes[25]=1
+  nodes[28]=5
+  nodes[29]=5
+  nodes[36]=21
+  nodes[37]=24
+  nodes[40]=5
+  nodes[41]=6
+  nodes[48]=4
+  nodes[52]=6
+  nodes[53]=7
+  nodes[54]=36
+  nodes[60]=20
+  nodes[61]=48
+  nodes[64]=7
+  nodes[65]=10
+  nodes[72]=2
+  nodes[74]=3220439040
+  nodes[76]=10
+  nodes[77]=11
+  nodes[78]=60
+  nodes[84]=3
+  nodes[85]=11
+  nodes[86]=20
+  nodes[88]=20
+  nodes[89]=21
+  nodes[90]=72
+  nodes[96]=20
+  nodes[97]=84
+  nodes[100]=21
+  nodes[101]=21
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 96, resource: res)!=true: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x7b\x71", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 96, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  return op==0
+
+pub fn test_loader_launch_8() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x6f\x6b\x71"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 84]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=1
+  nodes[28]=5
+  nodes[29]=5
+  nodes[36]=10
+  nodes[40]=5
+  nodes[41]=5
+  nodes[48]=3
+  nodes[49]=5
+  nodes[50]=7
+  nodes[52]=7
+  nodes[53]=7
+  nodes[60]=15
+  nodes[61]=24
+  nodes[62]=36
+  nodes[63]=48
+  nodes[64]=7
+  nodes[65]=8
+  nodes[72]=20
+  nodes[73]=60
+  nodes[76]=8
+  nodes[77]=8
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 72, resource: res)!=false: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x2f", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 72, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  if op!=1 or answer[2]!=1: return false
+  if not loader_expected(h: h.as_slice(), p: answer[0], s: b"\x2f"): return false
+  return loader_expected(h: h.as_slice(), p: answer[1], s: b"\x7b\x22\x71\x75\x65\x72\x79\x22\x3a\x22\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x5c\x6e\x20\x20\x66\x6f\x6f\x28\x73\x3a\x5c\x22\x78\x5c\x22\x29\x5c\x6e\x7d\x22\x2c\x22\x76\x61\x72\x69\x61\x62\x6c\x65\x73\x22\x3a\x7b\x22\x71\x22\x3a\x22\x6f\x6b\x22\x7d\x7d")
+
+pub fn test_loader_launch_9() -> bool:
+  facets no_gc, fuel
+  let s=b"\x69\x74\x65\x6d\x73\x62\x61\x64"
+  var h: FixedArray[u32, 4096]=fixed_new()
+  var a: FixedArray[u32, 64]=fixed_new()
+  var answer: FixedArray[u32, 3]=fixed_new()
+  var v: FixedArray[u32, 4]=fixed_new()
+  v[1]=4
+  var nodes: FixedArray[u32, 48]=fixed_new()
+  nodes[12]=1
+  nodes[13]=1
+  nodes[16]=5
+  nodes[17]=5
+  nodes[24]=2
+  nodes[26]=2146959360
+  nodes[28]=5
+  nodes[29]=8
+  nodes[36]=20
+  nodes[37]=24
+  nodes[40]=8
+  nodes[41]=8
+  var resources: FixedArray[u32, 2]=fixed_new()
+  resources[1]=5
+  let res=loader_resource(s:, name: b"\x69\x74\x65\x6d\x73", resources: resources.as_slice())
+  if loader_guard_safe(v: v.as_slice(), guards: v.as_slice().take(0), nodes: nodes.as_slice(), gate: 12, args: 36, resource: res)!=true: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[10]=4294967295
+  let op=loader_resolve(s:, url: b"\x2f", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 36, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
+  return op==0
