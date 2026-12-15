@@ -4,8 +4,8 @@ because every imported name is in the same joined file."""
 import re, sys
 from pathlib import Path
 
-BASE = ["vendor/base/fields.lsrk", "vendor/base/text.lsrk", "vendor/base/number.lsrk", "vendor/base/toml/reader.lsrk"]
-DIAG = ["vendor/diag/" + n + ".lsrk" for n in ("text", "pool", "parse", "json", "record")]
+BASE = ["vendor/base/fields.lsrk", "vendor/base/text.lsrk", "vendor/base/radix.lsrk", "vendor/base/number.lsrk", "vendor/base/toml/reader.lsrk"]
+DIAG = ["vendor/diag/" + n + ".lsrk" for n in ("types", "text", "pool", "parse", "json", "record")]
 OWN = ["unicode.lsrk", "cite.lsrk", "pool.lsrk", "record.lsrk", "tree.lsrk", "copied.lsrk", "answer.lsrk", "discover.lsrk", "checks.lsrk", "cli.lsrk", "lib.lsrk"]
 FILES = BASE + DIAG + OWN
 

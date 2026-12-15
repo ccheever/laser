@@ -4,7 +4,6 @@ use exact_governs::copied::Copy as GvCopy;
 use exact_governs::discover;
 use exact_governs::record::{self, Pattern, Record};
 use exact_governs::tree;
-use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -12,6 +11,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
+
+// The unmodified discover.rs and tree.rs, each followed by one accessor that
+// exposes a private item (`lex`, `Ignore::skips`). fuzz.py writes them and
+// checks that each starts with the pinned file byte for byte.
+#[allow(dead_code, unused_imports)]
+mod stock_discover;
+#[allow(dead_code, unused_imports)]
+mod stock_tree;
 
 #[link(name = "all", kind = "static")]
 unsafe extern "C" {}
@@ -161,8 +168,10 @@ where
         std::process::exit(1);
     }
     let ms = t0.elapsed().as_millis();
-    eprintln!("PASS [{name}]: {total} inputs in {ms} ms");
-    total
+    let compared = done.load(Ordering::Relaxed);
+    assert_eq!(compared, total, "a worker range was skipped");
+    eprintln!("PASS [{name}]: {compared} inputs in {ms} ms");
+    compared
 }
 
 fn gen_cite_input(rng: &mut Rng, idx: usize) -> String {
@@ -917,21 +926,6 @@ fn fuzz_checks(total: usize, threads: usize, work_dir: &Path) -> usize {
     })
 }
 
-#[derive(Clone, Debug, Deserialize)]
-struct StockCopy {
-    path: String,
-    from: String,
-    oracle: String,
-    check: String,
-    gate: bool,
-}
-
-#[derive(Deserialize)]
-struct StockCopyFile {
-    #[serde(default)]
-    copy: Vec<StockCopy>,
-}
-
 fn gen_toml_val(rng: &mut Rng, depth: usize) -> String {
     let choice = if depth >= 3 { rng.usize(10) } else { rng.usize(13) };
     match choice {
@@ -1055,310 +1049,109 @@ fn gen_owners_toml(rng: &mut Rng) -> Vec<u8> {
     s.into_bytes()
 }
 
-fn stock_owner_mem(bytes: &[u8], path: &str) -> Value {
-    let text = match std::str::from_utf8(bytes) {
-        Ok(t) => t,
-        Err(e) => {
-            return json!({
-                "map": "malformed",
-                "error": {
-                    "file": "owners.toml",
-                    "message": format!("the ownership map is not UTF-8: byte {} is not valid", e.valid_up_to())
-                }
-            });
-        }
-    };
-    let value: toml::Value = match toml::from_str(text) {
-        Ok(v) => v,
-        Err(e) => {
-            return json!({
-                "map": "malformed",
-                "error": {
-                    "file": "owners.toml",
-                    "message": format!("the ownership map does not parse: {}", e.message())
-                }
-            });
-        }
-    };
-    let mut best: Option<(usize, &toml::Table)> = None;
-    let mut stack = vec![&value];
-    while let Some(node) = stack.pop() {
-        match node {
-            toml::Value::Table(table) => {
-                let single = table
-                    .get("path")
-                    .and_then(toml::Value::as_str)
-                    .into_iter();
-                let many = table
-                    .get("paths")
-                    .and_then(toml::Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(toml::Value::as_str);
-                for pat in single.chain(many) {
-                    if (Pattern { text: pat.into(), line: 1 }).contains(path)
-                        && best.map_or(true, |(len, _)| pat.len() > len)
-                    {
-                        best = Some((pat.len(), table));
-                    }
-                }
-                stack.extend(table.values());
+/// Byte edits over a generated document: insert, delete or replace with a
+/// byte that matters to TOML, a control byte, a multi-byte scalar or an
+/// invalid UTF-8 byte, so syntax errors of every kind are reached.
+fn mutate_bytes(rng: &mut Rng, raw: &mut Vec<u8>) {
+    const BYTES: &[u8] = b"[]{}=,.\"'#\\\n\r\t -_+:0123456789aeinftruzTZx\x00\x01\x7f\x08\x0c\x1b\xc3\xa9\xff\x80\xe2";
+    let edits = 1 + rng.usize(3);
+    for _ in 0..edits {
+        let at = rng.usize(raw.len() + 1);
+        match rng.usize(3) {
+            0 => raw.insert(at, *rng.pick(BYTES)),
+            1 if at < raw.len() => {
+                raw.remove(at);
             }
-            toml::Value::Array(items) => stack.extend(items),
-            _ => {}
+            _ if at < raw.len() => raw[at] = *rng.pick(BYTES),
+            _ => raw.push(*rng.pick(BYTES)),
         }
     }
-    let entry = best.map(|(_, t)| serde_json::to_value(t).unwrap());
-    json!({"map": "owners.toml", "entry": entry})
 }
 
-fn stock_copies_mem(bytes: &[u8]) -> (bool, Vec<Value>) {
-    let text = match std::str::from_utf8(bytes) {
-        Ok(t) => t,
-        Err(_) => return (false, vec![]),
-    };
-    match toml::from_str::<StockCopyFile>(text) {
-        Ok(parsed) => (
-            true,
-            parsed
-                .copy
-                .into_iter()
-                .map(|c| {
-                    json!({
-                        "path": c.path,
-                        "from": c.from,
-                        "oracle": c.oracle,
-                        "check": c.check,
-                        "gate": c.gate,
-                        "file": "copied/a.toml",
-                    })
-                })
-                .collect(),
-        ),
-        Err(_) => (false, vec![]),
+fn copies_json(copies: &[GvCopy], malformed: &[exact_governs::copied::Malformed]) -> Value {
+    json!([
+        copies.iter().map(|c| json!({
+            "path": c.path, "from": c.from, "oracle": c.oracle,
+            "check": c.check, "gate": c.gate, "file": c.file,
+        })).collect::<Vec<_>>(),
+        malformed.iter().map(|m| json!({"file": m.file, "message": m.message})).collect::<Vec<_>>(),
+    ])
+}
+
+fn owner_json(owner: exact_governs::copied::Owner) -> Value {
+    use exact_governs::copied::Owner;
+    match owner {
+        Owner::Absent => json!(["absent", null]),
+        Owner::Malformed(m) => json!(["malformed", {"file": m.file, "message": m.message}]),
+        Owner::Entry(e) => json!(["entry", e]),
     }
 }
 
-fn fuzz_toml(total: usize, threads: usize) -> usize {
-    run_parallel("copied TOML (read_copies+owner)", total, threads, |tid, start, end| {
+fn k_owner_json(mut v: Value) -> Value {
+    match v["map"].as_str().unwrap() {
+        "absent" => json!(["absent", null]),
+        "malformed" => json!(["malformed", v["error"].take()]),
+        _ => json!(["entry", v["entry"].take()]),
+    }
+}
+
+fn fuzz_copies(total: usize, threads: usize, work_dir: &Path) -> usize {
+    run_parallel("copied::read_copies", total, threads, |tid, start, end| {
         let mut rng = Rng::new(0x7777_0000_0000_0007u64 ^ (tid as u64).wrapping_mul(0x9e37));
         let mut kbuf = KBuf::new(65536, 262144, 65536);
+        let root = thread_root(work_dir, "copies", tid);
+        std::fs::create_dir_all(root.join("copied")).unwrap();
         let dir_json = serde_json::to_vec(&json!([[1, "a.toml"]])).unwrap();
         for idx in start..end {
-            if (idx & 1) == 0 {
-                let raw = gen_copied_toml(&mut rng);
-                let (r_ok, r_copies) = stock_copies_mem(&raw);
-                let kv = kbuf.call_io(9, &json!(null), |req, _| match req {
-                    2 => (0, dir_json.clone()),
-                    1 => (0, raw.clone()),
-                    _ => panic!("unexpected req {req}"),
-                });
-                let k_copies = kv[0].as_array().unwrap();
-                let k_errs = kv[1].as_array().unwrap();
-                let k_ok = k_errs.is_empty();
-                if r_ok != k_ok || (r_ok && *k_copies != r_copies) {
-                    return Err(format!(
-                        "copies idx={idx} input={:?}\n  rust_ok={r_ok} rust={r_copies:?}\n  k_ok={k_ok} k={kv}",
-                        String::from_utf8_lossy(&raw)
-                    ));
-                }
-            } else {
-                let raw = gen_owners_toml(&mut rng);
-                let path = *rng.pick(&["src/lib.rs", "src/a/b.rs", "cli/main.rs", "other.rs", ""]);
-                let r = stock_owner_mem(&raw, path);
-                let k = kbuf.call_io(10, &json!(path), |req, _| match req {
-                    1 => (0, raw.clone()),
-                    _ => panic!("unexpected req {req}"),
-                });
-                let r_map = r["map"].as_str().unwrap();
-                let k_map = k["map"].as_str().unwrap();
-                if r_map != k_map || (r_map == "owners.toml" && r["entry"] != k["entry"]) {
-                    return Err(format!(
-                        "owner idx={idx} path={path:?} input={:?}\n  rust={r}\n  k   ={k}",
-                        String::from_utf8_lossy(&raw)
-                    ));
-                }
+            let mut raw = gen_copied_toml(&mut rng);
+            if rng.bool(1, 2) {
+                mutate_bytes(&mut rng, &mut raw);
+            }
+            std::fs::write(root.join("copied/a.toml"), &raw).unwrap();
+            let (copies, malformed) = exact_governs::copied::read_copies(&root);
+            let r = copies_json(&copies, &malformed);
+            let k = kbuf.call_io(9, &json!(null), |req, _| match req {
+                2 => (0, dir_json.clone()),
+                1 => (0, raw.clone()),
+                _ => panic!("unexpected req {req}"),
+            });
+            if r != k {
+                return Err(format!(
+                    "copies idx={idx} input={:?}\n  rust={r}\n  k   ={k}",
+                    String::from_utf8_lossy(&raw)
+                ));
             }
         }
         Ok(())
     })
 }
 
-fn stock_lex_codes(text: &str) -> Vec<u32> {
-    let s: Vec<char> = text.chars().collect();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < s.len() {
-        let c = s[i];
-        let next = s.get(i + 1).copied();
-        if c.is_whitespace() {
-            i += 1;
-        } else if c == '/' && next == Some('/') {
-            while i < s.len() && s[i] != '\n' {
-                i += 1;
+fn fuzz_owners(total: usize, threads: usize, work_dir: &Path) -> usize {
+    run_parallel("copied::owner", total, threads, |tid, start, end| {
+        let mut rng = Rng::new(0x7777_0000_0000_0017u64 ^ (tid as u64).wrapping_mul(0x9e37));
+        let mut kbuf = KBuf::new(65536, 262144, 65536);
+        let root = thread_root(work_dir, "owners", tid);
+        for idx in start..end {
+            let mut raw = gen_owners_toml(&mut rng);
+            if rng.bool(1, 2) {
+                mutate_bytes(&mut rng, &mut raw);
             }
-        } else if c == '/' && next == Some('*') {
-            let mut depth = 0usize;
-            while i < s.len() {
-                if s[i] == '/' && s.get(i + 1) == Some(&'*') {
-                    depth += 1;
-                    i += 2;
-                } else if s[i] == '*' && s.get(i + 1) == Some(&'/') {
-                    depth -= 1;
-                    i += 2;
-                    if depth == 0 {
-                        break;
-                    }
-                } else {
-                    i += 1;
-                }
+            let path = *rng.pick(&["src/lib.rs", "src/a/b.rs", "cli/main.rs", "src", "cli", "other.rs", ""]);
+            std::fs::write(root.join("owners.toml"), &raw).unwrap();
+            let r = owner_json(exact_governs::copied::owner(&root, path));
+            let k = k_owner_json(kbuf.call_io(10, &json!(path), |req, _| match req {
+                1 => (0, raw.clone()),
+                _ => panic!("unexpected req {req}"),
+            }));
+            if r != k {
+                return Err(format!(
+                    "owner idx={idx} path={path:?} input={:?}\n  rust={r}\n  k   ={k}",
+                    String::from_utf8_lossy(&raw)
+                ));
             }
-        } else if c == '"' {
-            i += 1;
-            while i < s.len() {
-                if s[i] == '\\' {
-                    i += 2;
-                } else if s[i] == '"' {
-                    i += 1;
-                    break;
-                } else {
-                    i += 1;
-                }
-            }
-        } else if c == '\'' {
-            if s.get(i + 1) == Some(&'\\') {
-                let mut j = i + 3;
-                while j < s.len() && s[j] != '\'' {
-                    j += 1;
-                }
-                i = j + 1;
-            } else if s.get(i + 2) == Some(&'\'') {
-                i += 3;
-            } else {
-                i += 1;
-            }
-        } else if c == '#'
-            && (next == Some('[') || (next == Some('!') && s.get(i + 2) == Some(&'[')))
-        {
-            let open = if next == Some('[') { i + 1 } else { i + 2 };
-            let mut depth = 0usize;
-            let mut j = open;
-            while j < s.len() {
-                match s[j] {
-                    '"' => {
-                        j += 1;
-                        while j < s.len() {
-                            if s[j] == '\\' {
-                                j += 2;
-                            } else if s[j] == '"' {
-                                j += 1;
-                                break;
-                            } else {
-                                j += 1;
-                            }
-                        }
-                        continue;
-                    }
-                    '[' => {
-                        depth += 1;
-                    }
-                    ']' => {
-                        depth -= 1;
-                        if depth == 0 {
-                            j += 1;
-                            break;
-                        }
-                    }
-                    _ => {}
-                }
-                j += 1;
-            }
-            i = j;
-            if next == Some('[') {
-                out.push(2);
-            }
-        } else if c.is_alphabetic() || c == '_' {
-            let start = i;
-            while i < s.len() && (s[i].is_alphanumeric() || s[i] == '_') {
-                i += 1;
-            }
-            let word: String = s[start..i].iter().collect();
-            let raw_prefix = matches!(word.as_str(), "r" | "br" | "cr");
-            if raw_prefix && (s.get(i) == Some(&'"') || s.get(i) == Some(&'#')) {
-                let mut hashes = 0;
-                let mut j = i;
-                while s.get(j) == Some(&'#') {
-                    hashes += 1;
-                    j += 1;
-                }
-                if s.get(j) == Some(&'"') {
-                    i = j + 1;
-                    while i < s.len() {
-                        if s[i] == '"' && (1..=hashes).all(|k| s.get(i + k) == Some(&'#')) {
-                            i += 1 + hashes;
-                            break;
-                        }
-                        i += 1;
-                    }
-                    continue;
-                }
-                if word == "r"
-                    && hashes == 1
-                    && s.get(j).is_some_and(|c| c.is_alphabetic() || *c == '_')
-                {
-                    i = j;
-                    while i < s.len() && (s[i].is_alphanumeric() || s[i] == '_') {
-                        i += 1;
-                    }
-                    out.push(1);
-                    continue;
-                }
-            }
-            if matches!(word.as_str(), "b" | "c") && s.get(i) == Some(&'"') {
-                i += 1;
-                while i < s.len() {
-                    if s[i] == '\\' {
-                        i += 2;
-                    } else if s[i] == '"' {
-                        i += 1;
-                        break;
-                    } else {
-                        i += 1;
-                    }
-                }
-                continue;
-            }
-            if word == "b" && s.get(i) == Some(&'\'') {
-                if s.get(i + 1) == Some(&'\\') {
-                    let mut j = i + 3;
-                    while j < s.len() && s[j] != '\'' {
-                        j += 1;
-                    }
-                    i = j + 1;
-                } else if s.get(i + 2) == Some(&'\'') {
-                    i += 3;
-                } else {
-                    i += 1;
-                }
-                continue;
-            }
-            out.push(1);
-        } else if c.is_ascii_digit() {
-            while i < s.len() && (s[i].is_alphanumeric() || s[i] == '_') {
-                i += 1;
-            }
-        } else {
-            match c {
-                '{' => out.push(3),
-                '}' => out.push(4),
-                ';' => out.push(5),
-                ':' | '<' | '>' | '(' | ')' | ',' | '!' | '-' | '&' | '*' | '.' => {}
-                _ => out.push(6),
-            }
-            i += 1;
         }
-    }
-    out
+        Ok(())
+    })
 }
 
 fn gen_rust_src(rng: &mut Rng) -> String {
@@ -1389,9 +1182,9 @@ fn fuzz_discover_lex(total: usize, threads: usize) -> usize {
         let mut kbuf = KBuf::new(65536, 262144, 65536);
         for idx in start..end {
             let src = gen_rust_src(&mut rng);
-            let r = stock_lex_codes(&src);
+            let r: Vec<(u32, String)> = stock_discover::oracle_lex(&src);
             let kv = kbuf.call(13, &json!(src));
-            let k: Vec<u32> = serde_json::from_value(kv).unwrap();
+            let k: Vec<(u32, String)> = serde_json::from_value(kv).unwrap();
             if r != k {
                 return Err(format!("idx={idx} src={src:?}\n  rust={r:?}\n  k   ={k:?}"));
             }
@@ -1422,32 +1215,15 @@ fn gen_gitignore(rng: &mut Rng) -> (String, String) {
     (text, name)
 }
 
-fn stock_ignore(text: &str, name: &str) -> (Vec<String>, Vec<String>, bool) {
-    let mut names = Vec::new();
-    let mut suffixes = Vec::new();
-    for line in text.lines().map(str::trim) {
-        let item = line.strip_suffix('/').unwrap_or(line);
-        if let Some(suffix) = item.strip_prefix('*') {
-            if !suffix.contains(['*', '/', '?', '[']) {
-                suffixes.push(suffix.to_string());
-            }
-        } else if !item.is_empty() && !item.contains(['*', '/', '?', '[', '!', '#']) {
-            names.push(item.to_string());
-        }
-    }
-    let skips = name.starts_with('.')
-        || names.iter().any(|n| n == name)
-        || suffixes.iter().any(|s| name.ends_with(s.as_str()));
-    (names, suffixes, skips)
-}
-
-fn fuzz_ignore(total: usize, threads: usize) -> usize {
+fn fuzz_ignore(total: usize, threads: usize, work_dir: &Path) -> usize {
     run_parallel("tree::Ignore", total, threads, |tid, start, end| {
         let mut rng = Rng::new(0x9999_0000_0000_0009u64 ^ (tid as u64).wrapping_mul(0x9e37));
         let mut kbuf = KBuf::new(32768, 131072, 32768);
+        let root = thread_root(work_dir, "ignore", tid);
         for idx in start..end {
             let (text, name) = gen_gitignore(&mut rng);
-            let (r_names, r_sufs, r_skip) = stock_ignore(&text, &name);
+            std::fs::write(root.join(".gitignore"), &text).unwrap();
+            let (r_names, r_sufs, r_skip) = stock_tree::oracle_ignore(&root, &name);
             let raw = text.as_bytes().to_vec();
             let k_ig = kbuf.call_io(6, &json!(null), |req, _| match req {
                 1 => (0, raw.clone()),
@@ -1466,68 +1242,116 @@ fn fuzz_ignore(total: usize, threads: usize) -> usize {
     })
 }
 
-fn fuzz_disk_targets(total: usize, work_dir: &Path) -> usize {
-    let t0 = Instant::now();
-    let dir = work_dir.join("fuzz-disc");
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(dir.join("src")).unwrap();
-    std::fs::write(
-        dir.join("Cargo.toml"),
-        "[package]\nname = \"fpkg\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
-    )
-    .unwrap();
-    let mut rng = Rng::new(0xAAAA_0000_0000_000Au64);
-    let mut kbuf = KBuf::new(65536, 262144, 65536);
-    for idx in 0..total {
-        let mut src = String::new();
-        let n = 1 + rng.usize(4);
-        for i in 0..n {
-            if rng.bool(1, 2) {
-                src.push_str(rng.pick(&["#[test]\n", "#[tokio::test]\n", "#[test]\n#[ignore]\n", "#[ignore = \"why\"]\n#[test]\n"]));
-            }
-            if rng.bool(1, 3) {
-                src.push_str(rng.pick(&["pub ", "async ", "unsafe ", "pub async "]));
-            }
-            src.push_str(&format!("fn t_{i}() {{ {} }}\n", gen_rust_src(&mut rng)));
-            if rng.bool(1, 4) {
-                src.push_str(&format!("mod m_{i} {{ #[test] fn inner_{i}() {{}} }}\n"));
-            }
+/// A fresh scratch root per entry point and thread.
+fn thread_root(work_dir: &Path, what: &str, tid: usize) -> PathBuf {
+    let root = work_dir.join("fuzz-roots").join(format!("{what}-{tid}"));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    root
+}
+
+fn gen_manifest(rng: &mut Rng) -> Vec<u8> {
+    let mut s = String::new();
+    if rng.bool(9, 10) {
+        s.push_str("[package]\n");
+        if rng.bool(9, 10) {
+            s.push_str(rng.pick(&["name = \"fpkg\"\n", "name = \"f-pkg\"\n", "name = 'lit'\n", "name = 5\n", "name = \"\"\n"]));
         }
-        std::fs::write(dir.join("src/lib.rs"), &src).unwrap();
-        let rust = discover::targets(&dir);
-        let mut base = PathBuf::new();
-        let kv = kbuf.call_io(12, &json!(dir), |req, name| {
-            if req == 7 {
-                base = PathBuf::from(name);
-                (0, vec![])
-            } else {
-                io_real(&base, req, name)
+        s.push_str(rng.pick(&["", "version = \"0.1.0\"\n", "edition.workspace = true\n", "autotests = false\n", "autobins = false\n", "autotests = \"no\"\n"]));
+    }
+    for _ in 0..rng.usize(3) {
+        match rng.usize(5) {
+            0 => s.push_str(rng.pick(&["[lib]\n", "[lib]\ntest = false\n", "[lib]\nharness = false\n", "[lib]\npath = \"src/other.rs\"\n", "lib = 3\n"])),
+            1 => s.push_str(rng.pick(&["[[test]]\nname = \"it\"\n", "[[test]]\nname = \"it\"\nharness = false\n", "[[test]]\nname = \"it\"\ntest = false\n", "[[test]]\npath = \"tests/it.rs\"\n", "[[test]]\nname = \"it\"\npath = \"tests/it.rs\"\n"])),
+            2 => s.push_str(rng.pick(&["[[bin]]\nname = \"fpkg\"\n", "[[bin]]\nname = \"tool\"\npath = \"src/lib.rs\"\n", "[[bin]]\nname = \"b\"\n"])),
+            3 => s.push_str(rng.pick(&["[dependencies]\nserde = \"1\"\n", "[workspace]\n", "# comment\n", "\n", "[features]\ndefault = []\n"])),
+            _ => {
+                s.push_str("x = ");
+                s.push_str(&gen_toml_val(rng, 1));
+                s.push('\n');
             }
-        });
-        let r_json = match &rust {
-            Ok(ts) => json!(ts
-                .iter()
-                .map(|t| json!({
-                    "kind": match t.kind {
-                        discover::Kind::Lib => "lib",
-                        discover::Kind::Bin => "bin",
-                        discover::Kind::Test => "test",
-                    },
-                    "name": t.name,
-                    "harness": t.harness,
-                    "tests": t.tests.iter().map(|x| json!({"name": x.name, "ignored": x.ignored})).collect::<Vec<_>>(),
-                }))
-                .collect::<Vec<_>>()),
-            Err(e) => json!(e),
-        };
-        if r_json != kv {
-            eprintln!("FAIL [discover::targets]: idx={idx} src={src:?}\n  rust={r_json}\n  k   ={kv}");
-            std::process::exit(1);
         }
     }
-    let _ = std::fs::remove_dir_all(&dir);
-    eprintln!("PASS [discover::targets disk]: {total} packages in {} ms", t0.elapsed().as_millis());
-    total
+    let mut raw = s.into_bytes();
+    if rng.bool(1, 2) {
+        mutate_bytes(rng, &mut raw);
+    }
+    raw
+}
+
+fn gen_lib(rng: &mut Rng) -> String {
+    let mut src = String::new();
+    let n = 1 + rng.usize(4);
+    for i in 0..n {
+        if rng.bool(1, 2) {
+            src.push_str(rng.pick(&["#[test]\n", "#[tokio::test]\n", "#[test]\n#[ignore]\n", "#[ignore = \"why\"]\n#[test]\n"]));
+        }
+        if rng.bool(1, 3) {
+            src.push_str(rng.pick(&["pub ", "async ", "unsafe ", "pub async "]));
+        }
+        src.push_str(&format!("fn t_{i}() {{ {} }}\n", gen_rust_src(rng)));
+        if rng.bool(1, 4) {
+            src.push_str(&format!("mod m_{i} {{ #[test] fn inner_{i}() {{}} }}\n"));
+        }
+    }
+    src
+}
+
+fn targets_json(rust: &Result<Vec<discover::Target>, String>) -> Value {
+    match rust {
+        Ok(ts) => json!(ts
+            .iter()
+            .map(|t| json!({
+                "kind": match t.kind {
+                    discover::Kind::Lib => "lib",
+                    discover::Kind::Bin => "bin",
+                    discover::Kind::Test => "test",
+                },
+                "name": t.name,
+                "harness": t.harness,
+                "tests": t.tests.iter().map(|x| json!({"name": x.name, "ignored": x.ignored})).collect::<Vec<_>>(),
+            }))
+            .collect::<Vec<_>>()),
+        Err(e) => json!(e),
+    }
+}
+
+/// `discover::targets` on a package written to disk: a generated (and half
+/// the time byte-edited) manifest over a generated library and test file.
+/// Rust reads the files itself; K reads them through the host shim.
+fn fuzz_targets(total: usize, threads: usize, work_dir: &Path) -> usize {
+    run_parallel("discover::targets", total, threads, |tid, start, end| {
+        let mut rng = Rng::new(0xAAAA_0000_0000_000Au64 ^ (tid as u64).wrapping_mul(0x9e37));
+        let mut kbuf = KBuf::new(65536, 262144, 65536);
+        let dir = thread_root(work_dir, "targets", tid);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::create_dir_all(dir.join("tests")).unwrap();
+        for idx in start..end {
+            let manifest = gen_manifest(&mut rng);
+            std::fs::write(dir.join("Cargo.toml"), &manifest).unwrap();
+            if idx % 16 == start % 16 || rng.bool(1, 8) {
+                std::fs::write(dir.join("src/lib.rs"), gen_lib(&mut rng)).unwrap();
+                std::fs::write(dir.join("tests/it.rs"), gen_lib(&mut rng)).unwrap();
+            }
+            let rust = targets_json(&discover::targets(&dir));
+            let mut base = PathBuf::new();
+            let kv = kbuf.call_io(12, &json!(dir), |req, name| {
+                if req == 7 {
+                    base = PathBuf::from(name);
+                    (0, vec![])
+                } else {
+                    io_real(&base, req, name)
+                }
+            });
+            if rust != kv {
+                return Err(format!(
+                    "idx={idx} manifest={:?}\n  rust={rust}\n  k   ={kv}",
+                    String::from_utf8_lossy(&manifest)
+                ));
+            }
+        }
+        Ok(())
+    })
 }
 
 fn main() {
@@ -1569,18 +1393,20 @@ fn main() {
     if want("checks") {
         report.insert("checks_resolve", fuzz_checks(count, threads, &work_dir));
     }
-    if want("toml") {
-        report.insert("copied_toml", fuzz_toml(count, threads));
+    if want("copies") {
+        report.insert("copied_read_copies", fuzz_copies(count, threads, &work_dir));
+    }
+    if want("owners") {
+        report.insert("copied_owner", fuzz_owners(count, threads, &work_dir));
     }
     if want("discover_lex") {
         report.insert("discover_lex", fuzz_discover_lex(count, threads));
     }
     if want("ignore") {
-        report.insert("tree_ignore", fuzz_ignore(count, threads));
+        report.insert("tree_ignore", fuzz_ignore(count, threads, &work_dir));
     }
-    if want("discover_disk") {
-        let disk_n = (count / 1000).max(500).min(2000);
-        report.insert("discover_targets_disk", fuzz_disk_targets(disk_n, &work_dir));
+    if want("targets") {
+        report.insert("discover_targets", fuzz_targets(count, threads, &work_dir));
     }
     println!("{}", serde_json::to_string(&report).unwrap());
 }
