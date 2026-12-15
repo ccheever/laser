@@ -1,5 +1,4 @@
 vector_aspect@lower.rs-842
-vector_bake@lib.rs-26
 vector_binding@lower.rs-174
 vector_check_dash_budget@record.rs-405
 vector_constant@lower.rs-52
@@ -21,6 +20,7 @@ vector_order@lower.rs-135
 vector_pack_record@record.rs-448
 vector_path_data@lower.rs-905
 vector_plan_index@lower.rs-80
+vector_publish@lib.rs-35
 vector_region_reason@lower.rs-278
 vector_template@lower.rs-880
 vector_template_error@lower.rs-894

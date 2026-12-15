@@ -18,3 +18,12 @@ pub record vector_RecordHeader:
 pub record vector_PaintRow:
 	site: u32
 	what: u32
+
+pub record vector_Issue:
+	site: u32
+	message: u32
+	fix: u32
+
+pub record vector_Source:
+	site: u32
+	words: u32

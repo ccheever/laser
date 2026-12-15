@@ -659,3 +659,25 @@ fn vector_replay_folded(s,want: Slice[u8]) -> bool:
 			i+=12
 			count+=1
 	return count>=s.read_u32_le(i) and count==want.read_u32_le(0)
+
+@export_abi
+fn test_vector_private_bake_headers() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[vector_Source,1]=fixed_new()
+	var issues: FixedArray[vector_Issue,1]=fixed_new()
+	var words: FixedArray[u32,6]=fixed_new()
+	var tape: FixedArray[u32,8]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	src[0]=vector_Source(site: 7,words: 7)
+	issues[0]=vector_Issue(site: 4,message: 3,fix: 2)
+	let n=vector_publish(issues: issues.as_slice(),strings: b"badgo",sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if as_u32(n)!=32 or base_compare(a: dst.as_slice().take(as_u32(n>>32)),b: b"svg plan node 4: bad; go")!=0: return false
+	if vector_publish(issues: issues.as_slice(),strings: b"badg",sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=24: return false
+	if vector_publish(issues: issues.as_slice(),strings: b"badgo",sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(16),edit dst: dst.as_mut_slice())!=23: return false
+	if vector_publish_sources(sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=24: return false
+	src[0]=vector_Source(site: 7,words: 6)
+	words[5]=9
+	if vector_publish_sources(sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice().take_mut(7),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=23: return false
+	let _=vector_publish_sources(sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return tape[0]==7 and tape[1]==6 and tape[7]==9

@@ -20,7 +20,7 @@ families = {
     'wire': 'pack-fit verb-tag label-utf8 encoded-size v_boundary v_drop_neg_width dash-period dash-count align parent row node-count finite trailing encoding',
     'seed': 'sweep relative close',
     'geometry': 'ellipse length',
-    'bake': 'alias',
+    'bake': 'publication-site alias',
     'refusal': 'refusal',
     'overflow': 'diagnostic',
     'lower': 'align-axis px box repeat',
