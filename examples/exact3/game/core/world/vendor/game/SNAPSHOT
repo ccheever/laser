@@ -2,3 +2,5 @@ Laser a4758abd12261ecea44c75cc27b4e4bb972ae6e3
 The store and math files here are unchanged copies from examples/exact3/game.
 oracle/dense/project.py selects the dense game's math operations and prefixes
 their private names. The driver also uses the crate's vendored game/data.
+Store base/page/{decode,table}.lsrk added from Laser adb5a59d7ef3728ddc6c524857bd9472e0e951ad.
+Data escape.lsrk added from Laser ef2bbc8deb902d699f4195c958b3709b50396f77.

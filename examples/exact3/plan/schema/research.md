@@ -317,3 +317,114 @@ mutation-survivors.tsv. An earlier archive run was stopped during row
 tests when signed zero exposed a new failure. Its receipt was discarded.
 The final archive remained byte-identical through the full check and
 a separate emit with RUST_TREE unset. The repository gate passed.
+
+## Second independent audit and compiler update 3
+
+[observed] The reviewer confirmed Linux linkage and the first round's
+malformed-schema results at aa1a78cb3, but found new discrepancies. The
+[second audit response](AUDIT-RESPONSE.md) supersedes the first report.
+The initial Pascal pass differed on 21 Unicode 18 scalars. All differences
+disappeared after adopting snapshot 006. The check now compares both
+lowercase and uppercase sequences, as well as Pascal conversion, against
+the pinned toolchain for all 1,112,064 scalars. Joining verbatim failed
+with "mixed indentation" because the digest implementation uses two
+spaces. The scratch join normalizes only indentation and imports.
+
+[observed] Validating unstripped declarations and using a separate
+constructed-Value entry fixed the three enum cases and the digest
+nesting failures. The original table wrapped in two more containers
+could exceed the parse limit. The bridge now accepts sorted compact
+bytes from serde_json. Its iterative index uses one u32 per input byte
+for token ends and stores a parent link in each still-open token. The
+Rust bridge constructs the envelope and serializes the Value. For
+source bytes K parses and orders the entire input itself. The source
+limit remains 127. The adapter depth check includes 512. The build
+bridge still uses Rust derives for Schema, Table, Field, Opcode and
+StdlibEntry to supply the other groups.
+
+[observed] In the first direct comparison, replacing a collection
+field with enum:_my_enum made the Rust collection generator fail at
+collection.rs:296. Appending the field to the last extension table
+isolated the declaration behavior. Original Rust emitted the new enum.
+Old K returned -5. Both now emit it. Two more cases require rejecting
+a number and an empty list as declarations. The malformed-schema
+manifest compares build acceptance. The exact panic strings in the
+private Rust build helpers are outside the K status API.
+
+[observed] The generator uses Cargo artifact paths, including both
+serde_core feature sets and the derive library. Keeping only the last
+rlib per name lost the build-time serde_core and rustc reported E0463.
+The pinned validation functions and emitted Rows body run on the
+reference side only. Both stock suites now run on the same host as the
+overlay before their totals are compared. A separate instrumented
+binding requires successful K calls and tests early returns in 25
+adapter paths. Returning stock Rust digest answers failed with
+"missing K call value_digest". No changes to test files in the Cargo
+overlay were required.
+
+### Performance
+
+[observed] A diagnostic sorted-object run compared the preceding library
+from the first audit with the updated one. Both received the same
+canonical bytes and had to return the stock digest. These are single
+wall-clock observations, including parsing, scratch and hashing. The
+libraries differ in compiler and source. Treat the table as a scaling
+check. Snapshot 006 detects increasing runs, avoiding the old repeated
+walk from the first key. The current check records fresh numbers as
+sorted_object_ns in the receipt.
+
+| Keys | Input bytes | Previous K ms | Updated K ms | Rust ms on repeat |
+|---:|---:|---:|---:|---:|
+| 200 | 3,091 | 0.716 | 0.056 | 0.051 |
+| 1,000 | 15,891 | 14.684 | 0.232 | 0.171 |
+| 4,000 | 66,891 | 185.890 | 0.887 | 0.758 |
+| 10,000 | 168,891 | 1,202.118 | 2.161 | 1.977 |
+
+[observed] On the primary pinned-schema comparison the [eleven paired
+observations](oracle/round2.csv) give median times of 544,725 ns for K
+and 184,138 ns for shipping Rust. The median paired ratio is 2.94
+with quartiles 2.87 and 3.09. The control ratio is 1.05 with quartiles
+1.00 and 1.14. Requested peak live heap was 476,872 bytes for K over
+three allocations and 381,269 for Rust over 3,056 allocations and
+reallocations. Both returned to baseline. No adoption or integrated
+parity claim. No external reviewers were convened in this lane.
+
+### Group integration
+
+[observed] The lead removed the duplicate coverage rows. Its snapshot
+002 now conflicts with the eight dependencies required by schema. At
+aa1a78cb3 the aggregate source selector raised "conflicting digest.lsrk
+snapshots". The lead also orders only a subset of the new dependencies.
+A scratch join prefixed fields, text, number, radix, pull, ignore, json
+and digest from 006 once, then the 93 sources in the lead's production
+order. Native Lean verification passed with 5,458 of 7,574 sites approved.
+This proves the proposed join verifies. The lead still needs to update
+its source selector and rerun the aggregate checks. The lane's edit
+scope excludes that file. The lane handoff records the exact recipe.
+
+### Clean archive at a9bb2e132
+
+[observed] On macOS arm64 with compiler 2f0700f0 and rustc 1.100.1,
+the 80 recorded commands passed their expected outcomes. The normal
+suite ran 134 distinct tests and 42 short repeats on each of optimized
+native, sanitizer and Pilot. The 75 original build comparisons gave
+seven accepts and 68 refusals. There were 99 additional native probes,
+240 Wasm reader cases and 10,800 direct digest comparisons. Both stock
+and overlay passed 164 plan tests with three existing ignores and all
+three observe tests. All five native adapter boundary checks passed.
+
+[observed] All 12 generated comparisons reached one million each. The
+receipt separates successes and refusals for every entry. The 22
+explicit K changes failed, including s4b in one short test and n4 and
+n4b in test_plan_limit_72 and test_plan_limit_71 respectively. The
+16-file sweep refused 557 of 569 edits. The three joins reading the
+digest fixture were rerun after adding the short table, missing ordinal
+and prose-only probes. The other thirteen files retained their current
+results. Each of the twelve survivors has an equivalence explanation.
+
+[observed] Lean approved 1,305 of 2,118 generator sites (813 residual)
+and 24 of 35 wire sites (11 residual) on both targets. The hosted
+native module approved 2,327 of 3,222 sites (895 residual). The
+freestanding arena probe still reports "unknown type name 'LaserArena'".
+The separate emit with RUST_TREE unset regenerated all three outputs.
+Both runs left the schema archive unchanged. The repository gate passed.

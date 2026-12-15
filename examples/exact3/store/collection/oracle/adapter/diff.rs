@@ -2,8 +2,8 @@ pub(super) fn diff(old: &View, next: &View) -> Edits {
     let mut out = [0; 3072];
     let used = col_boundary::col_diff(
         &packet(old, next),
-        old.rows.len() as u32,
-        next.rows.len() as u32,
+        u32::try_from(old.rows.len()).expect("collection ABI range"),
+        u32::try_from(next.rows.len()).expect("collection ABI range"),
         &mut out,
     )
     .unwrap();

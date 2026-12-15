@@ -1,0 +1,151 @@
+// In-place repairs never resize a row. When a dirty item shrinks,
+// each automatic row in its span needs a clean, single-row witness.
+fn gd_patch_multi_scan(cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	while s[1]<s[3]:
+		let j=s[1]
+		s[1]=j+1
+		let c=gd_patch_cell(cells:,i: j)
+		if as_i64(c.row_start)==s[147] and not gd_patch_dirty(i: j,s:):
+			return gd_patch_request(op: 23,index: j,edit s:)
+	if s[147]!=0: return 0
+	s[149]=s[11]
+	return 38
+
+fn gd_patch_multi_witness(cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	while s[158]<s[163]:
+		if s[164+as_u32(s[158]-s[147])]!=0:
+			while s[1]<s[3]:
+				let j=s[1]
+				s[1]=j+1
+				let c=gd_patch_cell(cells:,i: j)
+				if as_i64(c.row_start)==s[158] and c.row_end==c.row_start+1 and not gd_patch_dirty(i: j,s:):
+					return gd_patch_request(op: 25,index: j,edit s:)
+			return 0
+		s[158]=s[158]+1
+	return gd_patch_request(op: 26,index: s[159],edit s:)
+
+fn gd_patch_multi(op: u32,a,cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if op==22:
+		s[148]=a[0]
+		s[1]=0
+		return gd_patch_multi_scan(cells:,edit s:)
+	if op==23:
+		if a[0]!=GD_PATCH_UNKNOWN:
+			let c=gd_patch_cell(cells:,i: s[30])
+			if s[148]==GD_PATCH_UNKNOWN and as_i64(c.row_end)==s[163]: s[148]=a[0]
+			if a[1]!=0:
+				s[149]=a[2]
+				return 38
+		return gd_patch_multi_scan(cells:,edit s:)
+	if op==24:
+		if a[0]>s[148]: return 0
+		if a[0]==s[148]: return gd_patch_request(op: 26,index: s[159],edit s:)
+		s[158]=s[147]
+		s[1]=0
+		return gd_patch_multi_witness(cells:,edit s:)
+	if op==25:
+		if a[0]!=0 and a[1]>=a[2]:
+			s[158]=s[158]+1
+			s[1]=0
+		return gd_patch_multi_witness(cells:,edit s:)
+	if op!=26: return 0
+	if (s[147]==0 or s[163]>s[25]) and gd_patch_changed(a): return 0
+	s[156]=s[156]+1
+	s[2]=s[2]+1
+	return 40
+
+fn gd_patch_track(a,cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if a[2]!=0 or a[0]<0 or a[0]>1 or a[1]<0 or a[1]>1: return 0
+	let auto=a[0]==1 or a[1]==1
+	if auto: s[150]=1
+	if s[144]!=0:
+		s[151]=a[3]
+		s[1]=s[145]
+		s[148]=GD_PATCH_UNKNOWN
+		return gd_patch_sparse_scan(cells:,edit s:)
+	let row=s[30]
+	s[164+as_u32(row-s[147])]=as_i64(auto)
+	if row+1<s[163]: return gd_patch_request(op: 12,index: row+1,edit s:)
+	if s[150]!=0: return gd_patch_request(op: 24,index: s[159],edit s:)
+	return gd_patch_request(op: 26,index: s[159],edit s:)
+
+// Internal transitions do not require a host round trip. Publication
+// follows all the child transfers, the optional suffix shift, and any
+// baseline recalculation. A rejected trial cannot resume.
+fn gd_patch_advance(action: u32,cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	var op=action
+	if op==33: return gd_patch_natural(cells:,edit s:)
+	if op==34:
+		if s[150]!=0: return gd_patch_request(op: 16,index: s[40],edit s:)
+		s[153]=s[148]
+		op=gd_patch_sparse_size(edit s:)
+	if op==36: op=gd_patch_replace(edit s:)
+	if op==37:
+		if s[155]!=0 and (s[147]==0 or s[147]==s[25]):
+			s[161]=33
+			s[162]= -1
+			return gd_patch_request(op: 21,index: s[145],edit s:)
+		op=41
+	if op==38:
+		if s[148]==GD_PATCH_UNKNOWN: return 0
+		s[153]=s[148]
+		return gd_patch_request(op: 12,index: s[147],edit s:)
+	if op==40:
+		if s[2]<s[24]:
+			let i=s[40+as_u32(s[2])]
+			let c=gd_patch_cell(cells:,i:)
+			s[159]=i
+			s[147]=as_i64(c.row_start)
+			s[163]=as_i64(c.row_end)
+			s[150]=0
+			return gd_patch_request(op: 22,index: i,edit s:)
+		op=41
+	if op==41:
+		if s[17]!=0 or s[154]!=0:
+			s[19]=as_i64(LA_HEIGHT_PROOF_MEASURED)
+			if s[18]!=GD_PATCH_UNKNOWN: s[19]=as_i64(LA_HEIGHT_PROOF_DEFINITE)
+		s[29]=s[156]*3+3
+		return gd_patch_request(op: 31,index: 0,edit s:)
+	return op
+
+fn gd_patch_cells(cells,s: Slice[i64]) -> bool:
+	facets fuel
+	if cells[0]!=1 or cells[1]<0 or cells[1]>=4096: return false
+	for c in 0..<as_u32(s[4]):
+		if cells[2+c]<0 or cells[2+c]>s[3]: return false
+	for i in 0..<as_u32(s[3]):
+		let p=34+4*i
+		let r=cells[p]
+		let end=cells[p+1]
+		if r<0 or end<=r or end>cells[1]+1 or end-r>8: return false
+		if cells[p+2]<0 or cells[p+3]<=cells[p+2] or cells[p+3]>s[4]: return false
+	return true
+
+@export_abi
+fn gd_patch_step(op: u32,a,cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if s.len!=192: return 0
+	let pending=s[0]
+	s[0]=0
+	if op==0 or op>26 or pending!=as_i64(op) or a.len!=33: return 0
+	if s[3]<4 or s[3]>4096 or s[4]<1 or s[4]>32 or s[24]<1 or s[24]>8: return 0
+	if cells.len!=34+4*as_u32(s[3]): return 0
+	if op==1 and not gd_patch_cells(cells:,s:): return 0
+	var action: u32=0
+	if op<=8: action=gd_patch_columns(op:,a:,cells:,edit s:)
+	else if op<=11: action=gd_patch_validate(op:,a:,cells:,edit s:)
+	else if op==12: action=gd_patch_track(a:,cells:,edit s:)
+	else if op<=18: action=gd_patch_sparse(op:,a:,cells:,edit s:)
+	else if op<=21: action=gd_patch_baseline(op:,a:,cells:,edit s:)
+	else: action=gd_patch_multi(op:,a:,cells:,edit s:)
+	return gd_patch_advance(action:,cells:,edit s:)
+
+@export_abi
+fn gd_try_patch_prev_grid(published: u32) -> u32:
+	if published==0: return 0
+	return 1

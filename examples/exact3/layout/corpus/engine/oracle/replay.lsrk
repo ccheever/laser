@@ -1,0 +1,143 @@
+fn lce_fill(row: Slice[u8], edit dst: Slice[i32]) -> bool:
+	facets fuel
+	for i in 0..<row.len/4: dst[i]=as_i32(row.read_u32_le(i*4))
+	return true
+
+fn lce_check(a, b, c: Slice[u8], columns: bool, expected: i64, answer: Slice[u8]) -> bool:
+	facets fuel
+	var e: FixedArray[i32, 512]=fixed_new()
+	var m: FixedArray[i32, 64]=fixed_new()
+	var t: FixedArray[i32, 64]=fixed_new()
+	var d: FixedArray[i32, 256]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var slots: FixedArray[u64, 64]=fixed_new()
+	let _=lce_fill(row: a, edit dst: e.as_mut_slice())
+	let _=lce_fill(row: b, edit dst: m.as_mut_slice())
+	let _=lce_fill(row: c, edit dst: t.as_mut_slice())
+	let n=lc_engine_project(e: e.as_slice().take(a.len/4), meta: m.as_slice().take(b.len/4), text: t.as_slice().take(c.len/4), columns:, edit slots: slots.as_mut_slice(), edit work: w.as_mut_slice(), edit dst: d.as_mut_slice())
+	if n!=expected: return false
+	for i in 0..<answer.len/4:
+		if d[i]!=as_i32(answer.read_u32_le(i*4)): return false
+	return true
+
+fn lce_controls(s: Slice[u8], mode: u32, answer: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 64]=fixed_new()
+	if lc_lines_legacy_candidates(s:, at: 7, mode:, edit dst: dst.as_mut_slice())!=as_i64(answer.len/12): return false
+	for i in 0..<answer.len/4:
+		if dst[i]!=as_u64(answer.read_u32_le(i*4)): return false
+	return true
+
+fn lce_holds(s: Slice[u8], id, pos: u64) -> bool:
+	facets fuel
+	var g: FixedArray[u64, 2]=fixed_new()
+	g[0]=id
+	g[1]=pos
+	return lc_lines_holds(text: s, base: 0, glyphs: g.as_slice())
+
+pub fn test_lc_line_extent() -> bool:
+	facets fuel
+	var g: FixedArray[i32, 8]=fixed_new()
+	var dst: FixedArray[i32, 4]=fixed_new()
+	g[0]= -10
+	g[2]=30
+	g[3]=40
+	g[4]=1
+	g[5]= -22
+	g[6]=120
+	g[7]=32
+	if lc_engine_line_extent(rows: g.as_slice().take(0), edit rect: dst.as_mut_slice())!=0: return false
+	if lc_engine_line_extent(rows: g.as_slice(), edit rect: dst.as_mut_slice())!=1: return false
+	return dst[0]== -10 and dst[1]== -22 and dst[2]==120 and dst[3]==40
+
+pub fn test_lc_engine_state() -> bool:
+	var w: FixedArray[u64, 3]=fixed_new()
+	if lc_engine_solve(edit state: w.as_mut_slice(), event: 0, value: 0)!=5: return false
+	if lc_engine_solve(edit state: w.as_mut_slice(), event: 0, value: 2)!=0: return false
+	if lc_engine_solve(edit state: w.as_mut_slice(), event: 2, value: 2)!=1: return false
+	if lc_engine_solve(edit state: w.as_mut_slice(), event: 3, value: 0)!=1: return false
+	if lc_engine_solve(edit state: w.as_mut_slice(), event: 3, value: 0)!=0: return false
+	if lc_engine_solve(edit state: w.as_mut_slice(), event: 1, value: 0)!=5: return false
+	if lc_engine_solve(edit state: w.as_mut_slice(), event: 0, value: 1)!=0: return false
+	return lc_engine_solve(edit state: w.as_mut_slice(), event: 6, value: 0)==4
+
+fn lce_unpack(v: Slice[u8], start, n: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<n: dst[i]=as_u64(v.read_u32_le(4*(start+i)))
+	return true
+
+fn lce_legacy(v: Slice[u8], a, b, c, d: u32, answer: Slice[u8]) -> bool:
+	facets fuel
+	var po: FixedArray[u32, 32]=fixed_new()
+	var go: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u64, 32]=fixed_new()
+	var h: FixedArray[u64, 9]=fixed_new()
+	let _=lce_unpack(v:, start: 0, n: 9, edit dst: h.as_mut_slice())
+	var controls: FixedArray[u64, 16]=fixed_new()
+	let _=lce_unpack(v:, start: 9, n: a, edit dst: controls.as_mut_slice())
+	var published: FixedArray[u64, 16]=fixed_new()
+	let _=lce_unpack(v:, start: 9+a, n: b, edit dst: published.as_mut_slice())
+	var ends: FixedArray[u64, 16]=fixed_new()
+	let _=lce_unpack(v:, start: 9+a+b, n: b, edit dst: ends.as_mut_slice())
+	var starts: FixedArray[u64, 32]=fixed_new()
+	let _=lce_unpack(v:, start: 9+a+2*b, n: c, edit dst: starts.as_mut_slice())
+	var g: FixedArray[u64, 128]=fixed_new()
+	let _=lce_unpack(v:, start: 9+a+2*b+c, n: d, edit dst: g.as_mut_slice())
+	let n=lc_lines_legacy_ranges(h: h.as_slice(), controls: controls.as_slice().take(a), published: published.as_slice().take(b), ends: ends.as_slice().take(b), starts: starts.as_slice().take(c), g: g.as_slice().take(d), edit po: po.as_mut_slice(), edit go: go.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(answer.len/16): return false
+	return lce_equal(dst: dst.as_slice(), answer:)
+
+fn lce_equal(dst: Slice[u64], answer: Slice[u8]) -> bool:
+	facets fuel
+	for j in 0..<answer.len/4:
+		if dst[j]!=as_u64(answer.read_u32_le(4*j)): return false
+	return true
+
+pub fn test_lc_window() -> bool:
+	facets fuel
+	var v: FixedArray[u64, 9]=fixed_new()
+	v[0]=1
+	v[3]=3
+	v[6]=5
+	return lc_lines_legacy_window(controls: v.as_slice(), base: 1, begin: 2, end: 4)==0x200000001
+
+pub fn test_lc_member() -> bool:
+	if lc_lines_member(display: 14, side: 1, position: 2, inside: true, nonempty: false, rendered: false, measured: false)!=2: return false
+	if lc_lines_member(display: 0, side: 1, position: 0, inside: false, nonempty: true, rendered: false, measured: false)!=5: return false
+	return lc_lines_member(display: 0, side: 0, position: 0, inside: false, nonempty: false, rendered: true, measured: true)==4
+
+pub fn test_lc_em() -> bool:
+	var m: FixedArray[u32, 7]=fixed_new()
+	if not lc_engine_face_metrics(bits: 0x41800000, edit dst: m.as_mut_slice()): return false
+	return m[0]==0x41500000 and m[1]==0x40400000 and m[2]==0 and m[3]==0x414ccccd and m[4]==0 and m[5]==0xc0400000 and m[6]==m[0]
+
+pub fn test_lc_bad_glyphs() -> bool:
+	facets fuel
+	var g: FixedArray[u64, 1]=fixed_new()
+	if lc_lines_holds(text: b"x", base: 0, glyphs: g.as_slice()): return false
+	if lc_lines_holds(text: b"\xff", base: 0, glyphs: g.as_slice().take(0)): return false
+	return lc_lines_member(display: 2, side: 0, position: 0, inside: true, nonempty: true, rendered: true, measured: false)==5
+
+pub fn test_lc_metric_limits() -> bool:
+	var short: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 7]=fixed_new()
+	if lc_engine_face_metrics(bits: 0, edit dst: short.as_mut_slice()): return false
+	if not lc_engine_face_metrics(bits: 0, edit dst: dst.as_mut_slice()): return false
+	if dst[5]!=0x80000000 or dst[6]!=0: return false
+	if not lc_engine_face_metrics(bits: 0xc0200000, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0xc0000000 and dst[1]==0xbf800000 and dst[3]==0xc0000000 and dst[5]==0x3f800000
+
+pub fn test_lc_legacy_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 2]=fixed_new()
+	if lc_lines_legacy_candidates(s: b"\x09", at: 0, mode: 3, edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_lines_legacy_candidates(s: b"\x80", at: 0, mode: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if lce_clip(2147483648)!=2147483647 or lce_clip(-2147483649)!=as_i32(0x80000000): return false
+	if lce_advance(0xff800000)!=as_i32(0x80000000) or lce_advance(0x7fc00000)!=0: return false
+	if lce_advance(0x4b800000)!=1073741824 or lce_advance(0x4c000000)!=2147483647: return false
+	return lce_advance(0x3c000000)==1 and lce_advance(0xbc000000)== -1 and lce_advance(0x3bffffff)==0
+
+// A leading tab has a following glyph only. Its other caret is the line start.
+pub fn test_lc_leading_tab() -> bool:
+	facets fuel
+	return lce_legacy(v: b"\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x09\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x40\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00", a: 3, b: 0, c: 1, d: 4, answer: b"\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x40\x00\x00\x00")

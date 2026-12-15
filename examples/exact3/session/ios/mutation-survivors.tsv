@@ -1,0 +1,2 @@
+file	line	change	reason
+pool.lsrk	4	now<idle to now<=idle	At equality elapsed time is zero and the threshold is positive.

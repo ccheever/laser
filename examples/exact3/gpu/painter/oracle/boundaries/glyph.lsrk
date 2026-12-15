@@ -1,0 +1,36 @@
+pub fn test_gp_exgl_buffers() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,22]=fixed_new()
+	var data: FixedArray[u8,79]=fixed_new()
+	words[4]=1
+	words[10]=1
+	words[15]=1
+	if gp_encode_exgl_v3(doc: words.as_slice(),edit dst: data.as_mut_slice())!=79: return false
+	if gp_decode_exgl(src: data.as_slice(),edit dst: dst.as_mut_slice())!=22: return false
+	if gp_decode_exgl(src: data.as_slice(),edit dst: dst.as_mut_slice().tail_mut(11))!=-1: return false
+	if gp_decode_exgl(src: data.as_slice(),edit dst: dst.as_mut_slice().tail_mut(18))!=-1: return false
+	if gp_encode_exgl_v3(doc: words.as_slice(),edit dst: data.as_mut_slice().tail_mut(65))!=-1: return false
+	if gp_encode_exgl_v3(doc: words.as_slice(),edit dst: data.as_mut_slice().tail_mut(40))!=-1: return false
+	if gp_encode_exgl_v3(doc: words.as_slice(),edit dst: data.as_mut_slice().tail_mut(23))!=-1: return false
+	words[3]=3
+	if gp_encode_exgl_v3(doc: words.as_slice(),edit dst: data.as_mut_slice().tail_mut(62))!=-1: return false
+	words[3]=0
+	if gp_encode_exgl_v3(doc: words.as_slice(),edit dst: data.as_mut_slice())!=79: return false
+	data[61]=128
+	data[62]=127
+	if gp_decode_exgl(src: data.as_slice(),edit dst: dst.as_mut_slice())!=-9: return false
+	data[62]=0
+	data[69]=128
+	data[70]=127
+	if gp_decode_exgl(src: data.as_slice(),edit dst: dst.as_mut_slice())!=-9: return false
+	if gp_encode_exgl_v3(doc: words.as_slice(),edit dst: data.as_mut_slice())!=79: return false
+	data[4]=2
+	data[40]=0
+	data[48]=0
+	if gp_decode_exgl(src: data.as_slice().take(52),edit dst: dst.as_mut_slice())!=16: return false
+	data[8]=2
+	data[4]=3
+	data[36]=1
+	data[53]=0
+	return gp_decode_exgl(src: data.as_slice().take(76),edit dst: dst.as_mut_slice())==-5

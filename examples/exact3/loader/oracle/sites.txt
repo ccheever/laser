@@ -60,6 +60,7 @@ faults.start.loader_fault_start.1
 launch.collect.loader_path_offset.1
 launch.collect.loader_plan_begin.1
 launch.collect.loader_plan_step.1
+launch.decoded_plan.plan_adapter_decode.1
 launch.guard_safe_pre_url.loader_guard_safe.1
 launch.guard_safe_pre_url.loader_resource.1
 launch.resolve.loader_resolve.1

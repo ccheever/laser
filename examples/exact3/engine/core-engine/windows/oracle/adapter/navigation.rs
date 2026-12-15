@@ -11,10 +11,16 @@ pub struct NavSnapshot {
 impl NavSnapshot {
     pub fn route_table_digest(p: &Plan) -> u64 {
         let f = Fields::plan(p);
+        if f.wide || f.rows.len() > PAGE {
+            return f.segmented_digest();
+        }
         k::ce_nav_snapshot_route_table_digest(&f.rows, &f.text).unwrap()
     }
     pub fn encode(&self) -> Result<Vec<u8>, String> {
         let f = Fields::snapshot(self);
+        if f.wide || f.rows.len() > PAGE / 8 || 4 + 8 * f.rows.len() + f.text.len() > PAGE {
+            return Ok(f.segmented_encode());
+        }
         let mut bytes = vec![0; 4 + 8 * f.rows.len() + f.text.len()];
         let n = k::ce_nav_snapshot_encode(&f.rows, &f.text, &mut bytes).unwrap();
         if n >> 32 != 0 {
@@ -24,22 +30,47 @@ impl NavSnapshot {
         Ok(bytes)
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+        let errors = |e: u32| {
+            match e {
+                3 => "invalid nav snapshot magic",
+                4 => "truncated nav snapshot",
+                5 => "invalid utf-8 in nav snapshot",
+                6 => "trailing bytes in nav snapshot",
+                _ => "nav snapshot overflow",
+            }
+            .to_string()
+        };
+        if bytes.len() > PAGE {
+            let loans = segmented_decode(bytes).map_err(errors)?;
+            let index = std::cell::Cell::new(0);
+            return Self::transfer(
+                || {
+                    let i = index.get();
+                    index.set(i + 1);
+                    loans[i].0
+                },
+                |_| loans[index.get() - 1].1,
+            );
+        }
         let mut rows = vec![0; bytes.len() / 4];
         let n = k::ce_nav_snapshot_decode(bytes, &mut rows).unwrap();
-        match n >> 32 {
-            0 => (),
-            3 => return Err("invalid nav snapshot magic".into()),
-            4 => return Err("truncated nav snapshot".into()),
-            5 => return Err("invalid utf-8 in nav snapshot".into()),
-            6 => return Err("trailing bytes in nav snapshot".into()),
-            _ => return Err("nav snapshot overflow".into()),
+        if n >> 32 != 0 {
+            return Err(errors((n >> 32) as u32));
         }
         let mut fields = rows[..n as usize].iter().copied();
-        let mut read = || fields.next().unwrap();
-        let text = |span: u64| {
-            let at = span as u32 as usize;
-            String::from_utf8(bytes[at..at + (span >> 32) as usize].to_vec()).unwrap()
-        };
+        Self::transfer(
+            || fields.next().unwrap(),
+            |span| {
+                let at = span as u32 as usize;
+                &bytes[at..at + (span >> 32) as usize]
+            },
+        )
+    }
+    fn transfer<'a>(
+        mut read: impl FnMut() -> u64,
+        mut slice: impl FnMut(u64) -> &'a [u8],
+    ) -> Result<Self, String> {
+        let mut text = |span| String::from_utf8(slice(span).to_vec()).unwrap();
         let schema_version = read() as u32;
         let plan_route_digest = read();
         let auth_epoch = read();

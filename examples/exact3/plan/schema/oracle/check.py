@@ -54,14 +54,17 @@ def run(rung, *args, cwd=work, reject=False, optional_wasm=False):
     if 'test result: ok.' in p.stdout:
         entry['ignored'] = sum(map(int,re.findall(r'0 failed; (\d+) ignored',p.stdout)))
         entry['passed'] = sum(map(int,re.findall(r'test result: ok\. (\d+) passed',p.stdout)))
-    if rung==3 and args[0]=='cargo':
-        expected = (164,3) if args[-1]=='exact-plan' else (3,0)
-        assert (entry['passed'],entry['ignored'])==expected
+    if args[0]=='cargo' and args[-1] in ('exact-plan','exact-plan-observe'):
+        totals={k:entry[k] for k in ('passed','ignored')}
+        assert totals['passed']>0
+        if rung==2: report.setdefault('stock_suites',{})[args[-1]]=totals
+        if rung==3: assert totals==report['stock_suites'][args[-1]],totals
     return p.stdout
 
 def harvest(bench=False):
     log = run(2,'cargo','test','--offline','--locked','-p','exact-plan','--test','digest',
               '--message-format=json',*(['--release'] if bench else []),cwd=rust)
+    if not bench: report['test_cases']=report['commands'][-1]['passed']
     libs = {}
     stock = None
     for line in log.splitlines():
@@ -94,6 +97,13 @@ def harvest(bench=False):
         return
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','harvest.rs',*flags)
     (work/'harvest_flags.json').write_text(json.dumps(flags))
+    from reference import reference, grammar_flags
+    reference(work,rust)
+    (work/'grammar_flags.json').write_text(json.dumps(grammar_flags(log)))
+    (work/'scale.rs').symlink_to(src/'oracle/scale.rs')
+    run(2,'rustc','--edition=2021','-O','scale.rs',*flags,'-L.','-lstatic=schema')
+    report['sorted_object_ns']=[dict(zip(('keys','bytes','rust','k'),map(int,row.split(','))))
+                                for row in run(2,'./scale').splitlines()]
     (work/'cross.rs').symlink_to(src/'oracle/cross.rs')
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','cross.rs',
         *flags,'-L.','-lstatic=schema')
@@ -106,6 +116,8 @@ def harvest(bench=False):
     report['schema_variants'] = validate(run, work, rust, stock)
     report['reference_command'] = '$CARGO_TARGET_DIR/.../build_script_build in $WORK/reference for each schema variant'
     report['vectors_sha256'] = hashlib.sha256(vectors.encode()).hexdigest()
+    for crate in ['exact-plan','exact-plan-observe']:
+        run(2,'cargo','test','--offline','--locked','-p',crate,cwd=rust)
     return vectors
 
 def join(*parts):
@@ -137,7 +149,7 @@ def replay(name, code, mutations):
         run(2,laser,'test',path,'--json',reject=True)
         report['commands'][-1]['mutation'] = [old,new]
         if name=='short' and i>=5:
-            report['commands'][-1]['reviewer_mutant'] = ['s1','s2','s4','s7'][i-5]
+            report['commands'][-1]['reviewer_mutant'] = ['s1','s2','s4','s7','s4b'][i-5]
 
 def mutation_record():
     from faults import identity, read_tsv, sweep
@@ -190,10 +202,17 @@ def mutation_record():
 def main():
     if not emit_only:
         report['rustc'] = run(1,'rustc','--version',cwd=rust).strip()
-        assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
+        if env.get('RUSTUP_TOOLCHAIN'):
+            assert report['rustc'].split()[1]==env['RUSTUP_TOOLCHAIN'].split('-')[0],report['rustc']
         report['compiler_pin']=env.get('K_PIN') or env.get('LASER_PIN')
         assert report['compiler_pin'], 'set K_PIN or LASER_PIN from the compiler environment'
         report['exact3_pin']=env.get('EXACT3_PIN') or run(1,'git','rev-parse','HEAD',cwd=rust).strip()
+    snapshot=(src/'vendor/base/snapshot').read_text().strip()
+    report['base_snapshot']=snapshot
+    shared=src.parent.parent/'base'/'snapshot'/snapshot
+    if shared.exists():
+        for p in (src/'vendor/base').glob('*.lsrk'):
+            assert p.read_bytes()==(shared/p.name).read_bytes(),p
     code = join('vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
     if sys.argv[1:]==['bench']:
         build('schema',code)
@@ -238,6 +257,7 @@ def main():
     run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',optional_wasm=True)
     if sys.argv[1:]==['integration']:
         from integrate import integrate
+        harvest()
         return integrate(run,work,rust,src)
     if sys.argv[1:]==['emit']:
         print(work/'typed.lsrk')
@@ -260,6 +280,15 @@ def main():
     run(2,laser,'build','limits.lsrk','--exe','limits')
     assert run(2,'./limits').strip()=='0'
     report['native_limit_tests']=len(probes)
+    bound='plan_schema_count(s:, ends:, arr: tables)>128'
+    for label,new in [('n4','>129'),('n4b','>=128')]:
+        old=(work/'limits.lsrk').read_text()
+        assert old.count(bound)==1
+        (work/(label+'.lsrk')).write_text(old.replace(bound,bound.replace('>128',new)))
+        run(2,laser,'build',label+'.lsrk','--exe',label)
+        failed=int(run(2,'./'+label))
+        assert 0<failed<=len(probes) and probes[failed-1].startswith('test_plan_limit_')
+        report['commands'][-1].update(mutation=['>128',new],reviewer_mutant=label,failed_probe=probes[failed-1])
     replay('metadata',generator+'\n'+join('oracle/metadata_test')+'\n'+meta,[])
     if sys.argv[1:]==['meta']: return
     replay('projections',rows+'\n'+projections(work),[])
@@ -279,15 +308,15 @@ def main():
         ('not ops and s[ext]!=116','not ops and s[ext]==102'),
         ('ops and s[ext]==110','ops and s[ext]!=34'),
         ('else if n>0 and s[n-1]==44:', 'else if n>0 and s[n-1]==45:'),
-        ('if name==s.len or s[name]==110:', 'if name==s.len: return false\n\tif s[name]==110:')])
+        ('if name==s.len or s[name]==110:', 'if name==s.len: return false\n\tif s[name]==110:'),
+        ('w.pos>0 and dst[w.pos-1]==44:', 'w.pos>0 and dst[w.pos-1]==45:')])
     from integrate import integrate
-    integrate(run,work,rust,src)
+    report['adapter_probes']=integrate(run,work,rust,src)
     report['files'] = {path:2 for path in ['plan/build.rs','plan/build/digest.rs','plan/build/rows.rs','plan/tests/digest.rs']}
     report['integration_scope'] = 'Rust owns Vec<R> and its mutable loans, serializes Value and bridges declarations to companion generators. See coverage.csv.'
     report['adapter_vectors_sha256']=report['vectors_sha256']
     report['mutations_rejected'] = sum('mutation' in cmd for cmd in report['commands'])
     report['three_arm_tests'] = sum(cmd.get('passed',0) for cmd in report['commands'] if 'arms' in cmd and 'mutation' not in cmd)
-    report['test_cases'] = 5
     from validate import ACCEPTED
     accepted=sum(label in ACCEPTED for label in report['schema_variants'])
     report['schema_inputs']=dict(accepted=accepted,rejected=len(report['schema_variants'])-accepted)

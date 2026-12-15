@@ -17,7 +17,7 @@ range limit	width: 10	width: 9
 duplicate	index: first	index: 0
 durability	width: 32	width: 31
 opening epoch	state[1]=42	state[1]=41
-visit progress	as_u64(rows)	as_u64(rows)+1
+visit progress	state[2]+rows	state[2]+rows+1
 handover accounting	state[3]+1	state[3]+2
 first stale probe	if count==0:	if count==9:
 view	if before: return 1	if before: return 2

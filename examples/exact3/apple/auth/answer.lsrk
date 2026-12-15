@@ -1,0 +1,10 @@
+// Negative results carry no bytes. Both typed and C clients lend storage.
+@export_abi
+pub fn aa_answer(ending: u32, callback: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ending==1: return -1
+	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2
+	if callback.len>dst.len: return -4
+	for i in 0..<callback.len:
+		dst[i]=callback[i]
+	return as_i64(callback.len)

@@ -1,0 +1,92 @@
+from "types.lsrk" import XtcIdentity, XtcSpan
+from "radix.lsrk" import base_padded
+from "text.lsrk" import base_compare, base_validate
+
+fn xtc_storage_letter(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+@export_abi
+pub fn xtc_local_located(origin: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if origin.len<4 or not xtc_storage_letter(origin[0]): return false
+	for i in 1..<origin.len:
+		let c=origin[i]
+		if c==58: return origin.len-i>=3 and origin.eq_at(i,b"://")
+		if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
+	return false
+
+@export_abi
+pub fn xtc_local_require_origin(origin: Slice[u8], debug, airgapped: bool) -> bool:
+	facets no_gc, fuel
+	if debug or airgapped: return true
+	return base_validate(origin)==as_u64(origin.len) and xtc_local_located(origin)
+
+fn xtc_storage_same(a, b: XtcIdentity) -> bool:
+	return a.volume==b.volume and a.number==b.number
+
+@export_abi
+pub fn xtc_local_confirm(expected: bool, dev, ino: u64, present: bool, volume, number: u64, held: bool) -> bool:
+	if not expected: return not held
+	if not present: return false
+	return xtc_storage_same(a: XtcIdentity(volume: dev, number: ino), b: XtcIdentity(volume:, number:))
+
+// Eight words per place: present, device, inode, reserved, then offset/count
+// of the canonical line and original spelling in the pair pool (word indices).
+@export_abi
+pub fn xtc_local_overlap(places, ids: Slice[u64], outer_ok, inner_ok: u32) -> u64:
+	facets no_gc, fuel
+	if places.len%8!=0: return 0xffffffffffffffff
+	let count=places.len/8
+	for a in 0..<count:
+		let base=a*8
+		if places[base]==0: continue
+		let id=XtcIdentity(volume: places[base+1], number: places[base+2])
+		for b in 0..<count:
+			if a==b or (a==outer_ok and b==inner_ok): continue
+			var row=b*8+4
+			if a==0: row+=2
+			let off=places[row]
+			let n=places[row+1]
+			if off>as_u64(ids.len) or n>(as_u64(ids.len)-off)/2: return 0xffffffffffffffff
+			for i in 0..<as_u32(n):
+				let p=as_u32(off)+i*2
+				let at=XtcIdentity(volume: ids[p], number: ids[p+1])
+				if xtc_storage_same(a: id, b: at): return (as_u64(a)<<32)|as_u64(b+1)
+	return 0
+
+fn xtc_storage_put(edit dst: Slice[u8], at: u64, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=at+as_u64(text.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<text.len:
+			dst[as_u32(at)+i]=text[i]
+	return end
+
+fn xtc_storage_decimal(edit dst: Slice[u8], at, n: u64) -> u64:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let len=base_padded(x: n, hex: false, upper: false, width: 1, at: 0, edit dst: buf.as_mut_slice())
+	return xtc_storage_put(edit dst:, at:, text: buf.as_slice().take(as_u32(len)))
+
+@export_abi
+pub fn xtc_local_reason(tag: u32, path, os: Slice[u8], limit: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at: u64=0
+	if tag==1: return xtc_storage_put(edit dst:, at:, text: b"confined path must not be empty")
+	if tag==2: at=xtc_storage_put(edit dst:, at:, text: b"confined path must use normal segments only: ")
+	if tag==3: at=xtc_storage_put(edit dst:, at:, text: b"missing ")
+	if tag==5: at=xtc_storage_put(edit dst:, at:, text: b"use a regular file for ")
+	if tag==2 or tag==3 or tag==5: return xtc_storage_put(edit dst:, at:, text: path)
+	if tag==6 or tag==7:
+		if tag==6: at=xtc_storage_put(edit dst:, at:, text: b"file exceeds ")
+		if tag==7: at=xtc_storage_put(edit dst:, at:, text: b"file grew past ")
+		at=xtc_storage_decimal(edit dst:, at:, n: limit)
+		return xtc_storage_put(edit dst:, at:, text: b" byte cap")
+	if tag==8: return xtc_storage_put(edit dst:, at:, text: b"app.json must be within 1048576 bytes")
+	if tag==12:
+		at=xtc_storage_put(edit dst:, at:, text: b"use a real directory for ")
+		at=xtc_storage_put(edit dst:, at:, text: path)
+		at=xtc_storage_put(edit dst:, at:, text: b": ")
+	if tag==13: return xtc_storage_put(edit dst:, at:, text: b"use an HTTPS origin, or trust a directory explicitly: exact-bootstrap APP DIRECTORY CACHE --airgapped-origin -- ARGS")
+	if tag==14: return xtc_storage_put(edit dst:, at:, text: b"the cache directory disappeared")
+	return xtc_storage_put(edit dst:, at:, text: os)

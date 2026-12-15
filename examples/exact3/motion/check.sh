@@ -19,4 +19,5 @@ if command -v llvm-ar >/dev/null; then
     llvm_bin="$(dirname "$(command -v llvm-ar)")"
     if [[ -x "$llvm_bin/clang" ]]; then export PATH="$llvm_bin:$PATH"; fi
 fi
+if [[ "$#" == 1 && "$1" == layout ]]; then exec python3 -B oracle/groups.py; fi
 exec python3 -B oracle/check.py "$@"

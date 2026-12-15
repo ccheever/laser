@@ -90,3 +90,29 @@ edit_budget	if status==CORE_OK: changed=result	if true: changed=result
 edit_budget	code>2 and code<65536	code>3 and code<65536
 matrix	if tag==6 or tag==8: return a<=1	if false: return a<=1
 matrix	if tag==0: return true	if tag==0: return false
+writer_edges	as_u64(s.len)>max_bytes	as_u64(s.len)>=max_bytes
+writer_edges	n>dst.len-pos	n>=dst.len-pos
+writer_edges	pos>dst.len or n>dst.len-pos	false
+writer_edges	src.len!=11	false
+writer_edges	if not core_sir_rule_valid(r): return 0	if false: return 0
+writer_edges	if dst.len<8: return false	if true: return false
+sandbox_edges	n==0 or not rules.push(r)	n==1 or not rules.push(r)
+sandbox_edges	if status!=0: return status	if false: return status
+sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16385, max_rules: 64
+sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16383, max_rules: 64
+sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16384, max_rules: 65
+workspace	if n<=1: return true	if n<1: return true
+workspace	return n<=0x7fffffff	return n<0x7fffffff
+workspace	if not core_style_sort(edit entries: order): return false	if not core_style_sort(edit entries: order): return true
+workspace	if not core_style_sort(edit entries: inverse): return false	if not core_style_sort(edit entries: inverse): return true
+workspace	key: core_sir_rank(input.at(i)), ordinal: i)): return false	key: core_sir_rank(input.at(i)), ordinal: i)): return true
+token_budget	while pos<inherited:	while false:
+token_bridge	src.len%7!=0 or parent.len%5!=0	src.len%7!=0 and parent.len%5!=0
+token_bridge	parent.len%5!=0 or steps.len==0	parent.len%5!=0 and steps.len==0
+token_bridge	src[at]>=32768	src[at]>32768
+abi_errors	src.len%11!=0	false
+abi_errors	needed>as_u64(dst.len)	false
+abi_errors	inverse.len%2!=0	false
+abi_errors	if wrote==0: return core_sir_abi_result(CORE_ALLOCATION_REFUSED)	if false: return core_sir_abi_result(CORE_ALLOCATION_REFUSED)
+abi_errors	v.tag!=tag or not core_style_tag_valid(tag:, a: v.a)	false
+abi_errors	not core_style_tag_valid(tag:, a:) or dst.len<=core_sir_width(tag)	false

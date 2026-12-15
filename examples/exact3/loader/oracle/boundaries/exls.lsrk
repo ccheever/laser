@@ -806,6 +806,9 @@ pub fn test_loader_exls_limits() -> bool:
 	let n=loader_exls_message(tag: 2, n: 4294967296, quoted: b"", edit dst: dst.as_mut_slice())
 	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.size: 4294967296 bytes exceeds cap 65536"): return false
 	if loader_decode(s: b"", plan: b"", check: false, clear: false, edit m: m.as_mut_slice())!=23: return false
+	m[0]=65535
+	m[1]=0
+	if loader_encode(s: b"", digest: 0, edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or dst[6]!=255 or dst[7]!=255: return false
 	m[0]=65536
 	m[1]=9
 	if loader_encode(s: b"", digest: 0, edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=7: return false

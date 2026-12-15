@@ -13,11 +13,11 @@ pub fn test_ea_draw_failure_paths() -> bool:
 	if ea_failure_read(s: b"{\x22Other\x22:0}", edit text: data.as_mut_slice())!=-2: return false
 	if ea_failure_wire(tag: 3, bytes: b"x", edit dst: data.as_mut_slice())!=-2: return false
 	if ea_failure_wire(tag: 1, bytes: b"x", edit dst: data.as_mut_slice())!=-1: return false
-	if ea_box_read(s: b"[1,null,2,3]", edit words: ends.as_mut_slice()): return false
-	if ea_list_read(s: b"[[[256]],true]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-2: return false
-	if ea_list_read(s: b"[[[1,2,3]],true]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-1: return false
-	if ea_list_read(s: b"[[7],false]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-2: return false
-	if ea_list_read(s: b"[[],0]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-2: return false
+	if ea_sample_box_read(s: b"[1,null,2,3]", edit words: ends.as_mut_slice()): return false
+	if ea_sample_list_read(s: b"[[[256]],true]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-2: return false
+	if ea_sample_list_read(s: b"[[[1,2,3]],true]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-1: return false
+	if ea_sample_list_read(s: b"[[7],false]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-2: return false
+	if ea_sample_list_read(s: b"[[],0]", edit ends: ends.as_mut_slice(), edit bytes: data.as_mut_slice())!=-2: return false
 	ends[0]=2
 	return ea_list_wire(ends: ends.as_slice(), bytes: b"a", frame: false, edit dst: data.as_mut_slice())==-2
 
@@ -41,7 +41,7 @@ pub fn test_ea_box_limit() -> bool:
 	var w: FixedArray[u32,4]=fixed_new()
 	if ea_failure_read(s: b"{\x22Full\x22:null}", edit text: buf.as_mut_slice())!=3: return false
 	if ea_failure_read(s: b"{\x22Full\x22:1}", edit text: buf.as_mut_slice())!=-2: return false
-	if ea_box_read(s: b"[]", edit words: w.as_mut_slice()): return false
+	if ea_sample_box_read(s: b"[]", edit words: w.as_mut_slice()): return false
 	for i in 0..<32:
 		if ea_box_wire(words: w.as_slice(), edit dst: buf.as_mut_slice().take_mut(i))!=-1: return false
 	w[0]=1

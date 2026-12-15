@@ -1,0 +1,14 @@
+// Transfer one hold on the normalized paragraph to layout. A refused
+// allocation leaves the completed flow available for a larger loan.
+fn te_flow_publish_text(rows: Arena[TeFlowRaw], j: TeFlowTask, edit slots: Slice[u32], edit store: Slice[u8]) -> LaTextAllocation:
+	facets fuel
+	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+	let allocation=la_shape_paragraph_with_capacity(edit slots:, limit: store.len, capacity: j.bytes)
+	if not allocation.ok: return allocation
+	var p=allocation.value
+	for i in 0..<j.written:
+		let row=rows.at(i)
+		if not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp):
+			let _=la_shape_paragraph_release(edit slots:, p:)
+			return la_text_failure()
+	return LaTextAllocation(ok: true, value: p)

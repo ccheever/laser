@@ -1,0 +1,27 @@
+@export_abi
+pub fn gc_scratch_messages(tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 128]=fixed_new()
+	var result: FixedArray[u8, 256]=fixed_new()
+	let dst=memory.as_mut_slice()
+	let text=result.as_mut_slice()
+	var cursor: u32=0
+	while cursor<tape.len:
+		let tick=tape.read_u64_le(cursor)
+		let count=tape.read_u64_le(cursor+8)
+		cursor+=16
+		var index: u64=0
+		var size: u32=0
+		while cursor<tape.len:
+			let scalar=tape.read_u32_le(cursor)
+			let part=gc_scratch_text(tick:, count:, index:, scalar:, edit dst:)
+			if part.index!=tape.read_u64_le(cursor+4) or part.action!=tape.read_u32_le(cursor+12): return cursor
+			if part.written>dst.len: return cursor
+			size=gd_copy(edit dst: text, at: size, src: dst.take(part.written))
+			index=part.index
+			cursor+=16
+			if part.action==0: break
+		if size!=tape.read_u32_le(cursor): return cursor
+		if not tape.eq_at(cursor+4, text.take(size)): return cursor
+		cursor+=4+size
+	return 0

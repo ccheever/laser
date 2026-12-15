@@ -1,0 +1,53 @@
+// Thread-local and mutex storage is provided by the calling runtime.
+// Values to restore on an unwind are returned before invoking the callback.
+@export_abi
+pub fn forma_trace(op,saved: u32,edit state: Slice[u32]) -> u32:
+	if state.len<1: return FORMA_SHORT
+	let previous=state[0]
+	if op==1: state[0]=1
+	else if op==2: state[0]=saved
+	return previous
+
+// state is a count followed by four slot ids, oldest first, then their
+// trace flags indexed by id. The slot belongs to K. Its typed answer
+// stays opaque to the replacement policy, including cached refusals.
+fn forma_cache_key(key,a,b,c,d: Slice[u8],id: u32) -> bool:
+	if id==0: return forma_equal(a: key,b: a)
+	if id==1: return forma_equal(a: key,b:)
+	if id==2: return forma_equal(a: key,b: c)
+	return forma_equal(a: key,b: d)
+
+@export_abi
+pub fn forma_cached(key,a,b,c,d: Slice[u8],trace,op: u32,edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<9: return FORMA_SHORT
+	let n=state[0]
+	if n>4: return FORMA_SHORT
+	if op==2: return 5
+	var slot=n
+	var start: u32=0
+	var end=n
+	if op==0:
+		var i: u32=0
+		while i<n:
+			let id=state[i+1]
+			if state[5+id]==trace and forma_cache_key(key:,a:,b:,c:,d:,id:):
+				slot=id
+				break
+			i+=1
+		if i==n: return 4
+		start=i+1
+	else:
+		if n==4:
+			slot=state[1]
+			start=1
+		else:
+			end=n+1
+			start=end
+			state[0]=end
+		state[5+slot]=trace
+	while start<end:
+		state[start]=state[start+1]
+		start+=1
+	state[end]=slot
+	return slot

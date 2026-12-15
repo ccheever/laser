@@ -29,7 +29,11 @@ parser.add_argument('--groups', action='store_true',
                     help='report individual group receipts while a new combined run is pending')
 parser.add_argument('--pending', action='store_true',
                     help='print just the untouched rows still awaiting a group ledger')
+parser.add_argument('--newlines', action='store_true',
+                    help='use wc -l counts from the pinned Rust tree for the audit')
 args = parser.parse_args()
+if args.newlines and not os.environ.get('RUST_TREE'):
+    parser.error('--newlines needs RUST_TREE')
 pending = set()
 sys.dont_write_bytecode = True
 from paths import inventory
@@ -69,7 +73,7 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
     delta = {int(index[c['rust_path']]['rust_lines']) - int(c['rust_lines']) for c in claims}
     assert delta in ({0}, {1}), (group, delta)
     if delta == {1}:
-        print(group, 'uses newline counts. Keeping the assignment counts.', file=sys.stderr)
+        print(group, 'uses newline counts.', file=sys.stderr)
     for c in claims:
         row = index[c['rust_path']]
         assert row['kind'] == c['kind'], c['rust_path']
@@ -141,6 +145,11 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
 counts = collections.Counter()
 lines = collections.Counter()
 for row in rows:
+    if args.newlines:
+        data = (Path(os.environ['RUST_TREE']) / row['rust_path']).read_bytes()
+        count = data.count(b'\n')
+        assert data.endswith(b'\n') and count+1 == int(row['rust_lines']), row['rust_path']
+        row['rust_lines'] = str(count)
     counts[row['status']] += 1
     lines[row['status']] += int(row['rust_lines'])
 for status in sorted(counts):

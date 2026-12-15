@@ -1,4 +1,4 @@
-//! Test bridge for Linux. Only the pinned public value layouts are shared.
+//! Test bridge for Linux and macOS. Only the pinned public value layouts are shared.
 //! The executable links no exact-fs rlib from Cargo.
 #![allow(dead_code)]
 use exact_grants::{Grant, GrantSet};
@@ -149,7 +149,7 @@ impl<'a> FsContext<'a> {
             | ((self.roots.is_some_and(|r| r.home.is_some()) as u32) << 1)
             | ((self.roots.is_some_and(|r| r.bundle.is_some()) as u32) << 2)
             | ((self.documents.is_some() as u32) << 3)
-            | ((!cfg!(any(target_os="linux",target_os="macos",windows)) as u32) << 6)
+            | ((!cfg!(any(target_os = "linux", target_os = "macos", windows)) as u32) << 6)
             | ((self.locks.is_some() as u32) << 4)
             | ((self.roots.is_some_and(|r| r.known_folder.is_some()) as u32) << 5)
     }
@@ -365,8 +365,18 @@ pub fn copy_document(
     p: &str,
     to: &str,
 ) -> Answer<FsResult> {
-    dispatch(&FsContext { directories:d, documents:docs, ..FsContext::new(g) },
-        FsOp::CopyFile, p, Some(to), None, true)
+    dispatch(
+        &FsContext {
+            directories: d,
+            documents: docs,
+            ..FsContext::new(g)
+        },
+        FsOp::CopyFile,
+        p,
+        Some(to),
+        None,
+        true,
+    )
 }
 fn path_error(status: u32, s: &str) -> FsError {
     let mut dst = vec![0; s.len() + 96];
@@ -559,13 +569,10 @@ fn dispatch(
                             return Ok(kind(&if source.1.is_empty() {
                                 source.0.metadata()?
                             } else {
-                                std::fs::symlink_metadata(source.entry())?
+                                std::fs::symlink_metadata(source.entry()?)?
                             }))
                         }
-                        2 => {
-                            here =
-                                std::fs::read_link(format!("/proc/self/fd/{}", root.as_raw_fd()))?
-                        }
+                        2 => here = file_path(root)?,
                         3 => held = Some(root.metadata()?),
                         4 => current = Some(here.metadata()?),
                         _ => unreachable!(),

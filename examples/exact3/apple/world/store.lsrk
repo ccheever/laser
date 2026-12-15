@@ -1,0 +1,121 @@
+// Host lends the raw directory and opens files only on request.
+// 1 mkdir, 2 open lock, 3 try lock, 4 load, 5 exists, 6 read aside,
+// 7 create temporary, 8 write all, 9 sync file, 10 close, 11 rename,
+// 12 open directory, 13 sync directory. A zero request is terminal.
+// Completion codes are 0 success, 1 missing/absent, 2 busy, 3 I/O error.
+@export_abi
+pub fn aw_store_begin(op: u32, inhibited: bool) -> AwStore:
+	var s=AwStore(request: 1, slot: 0, failure: 0, inhibit: false, present: false)
+	if op==2: s.request=4
+	if op==3:
+		s.request=7
+		if inhibited:
+			s.request=0
+			s.failure=15
+	if op==4:
+		s.request=5
+		s.slot=1
+	return s
+
+@export_abi
+pub fn aw_store_step(state: AwStore, result_code: u32, same: bool) -> AwStore:
+	var s=state
+	let op=s.request
+	s.request=0
+	if op==0: return s
+	if op==4 and result_code==1: return s
+	if op==5 and result_code==1:
+		s.request=7
+		return s
+	if result_code!=0:
+		s.failure=op
+		if op==3 and result_code==2: s.failure=14
+		s.inhibit=s.slot!=0
+		return s
+	if op==3 or op==13: return s
+	if op==4:
+		s.present=true
+		return s
+	if op==6:
+		if same: return s
+		if s.slot==4294967295:
+			s.failure=16
+			s.inhibit=true
+			return s
+		s.slot=s.slot+1
+		s.request=5
+		return s
+	s.request=op+1
+	return s
+
+@export_abi
+pub fn aw_stem(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not gh_utf8(s: name): return -2
+	return base_percent_custom(s: name, mask: AW_MASK, edit dst:)
+
+@export_abi
+pub fn aw_equal(a, b: Slice[u8]) -> bool:
+	return gh_eq(a:, b:)
+
+const AW_MASK: Slice[u8]=b"\xff\xff\xff\xff\xff\xdf\x00\xfc\x01\x00\x00\x78\x01\x00\x00\xf8"
+
+fn aw_put(edit dst: Slice[u8], pos: u32, data: Slice[u8]) -> u32:
+	facets fuel
+	let ignored=gh_copy(edit b: dst, pos:, src: data)
+	return pos+data.len
+
+// All suffixes, including a ten-digit slot, fit in 25 bytes.
+@export_abi
+pub fn aw_suffix(slot: u32, lock_file, partial: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<25: return 0
+	var n: u32=0
+	if lock_file: return aw_put(edit dst:, pos: 0, data: b".lock")
+	if slot==0:
+		n=aw_put(edit dst:, pos: 0, data: b".save")
+	else:
+		n=aw_put(edit dst:, pos: 0, data: b".aside")
+		if slot!=1:
+			dst[n]=46
+			var buf: FixedArray[u8, 10]=fixed_new()
+			let count=base_digits(bits: as_u64(slot), is_signed: false, edit dst: buf.as_mut_slice())
+			n=aw_put(edit dst:, pos: n+1, data: buf.as_slice().take(as_u32(count)))
+	if partial: n=aw_put(edit dst:, pos: n, data: b".partial")
+	return n
+
+@export_abi
+pub fn aw_failure(code: u32, dir, save, surface, why: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let size=as_u64(dir.len)*2+as_u64(save.len)+as_u64(surface.len)*2+as_u64(why.len)+256
+	if size>as_u64(dst.len): return 0
+	var p: u32=0
+	if code==15:
+		p=aw_put(edit dst:, pos: p, data: b"refused to replace ")
+		p=aw_put(edit dst:, pos: p, data: save)
+		p=aw_put(edit dst:, pos: p, data: b" because a previous refused save could not be set aside; fix: make ")
+		p=aw_put(edit dst:, pos: p, data: dir)
+		return aw_put(edit dst:, pos: p, data: b" writable and preserve the existing save")
+	if code==16:
+		p=aw_put(edit dst:, pos: p, data: b"too many set-aside saves in ")
+		p=aw_put(edit dst:, pos: p, data: dir)
+		return aw_put(edit dst:, pos: p, data: b"; fix: clear old set-aside files")
+	p=aw_put(edit dst:, pos: p, data: b"the world's save directory ")
+	p=aw_put(edit dst:, pos: p, data: dir)
+	if code==14:
+		p=aw_put(edit dst:, pos: p, data: b" is already locked by another session for ")
+		p=aw_put(edit dst:, pos: p, data: surface)
+		p=aw_put(edit dst:, pos: p, data: b"; fix: close the existing session before mounting ")
+		p=aw_put(edit dst:, pos: p, data: surface)
+		return aw_put(edit dst:, pos: p, data: b" again")
+	p=aw_put(edit dst:, pos: p, data: b" could not ")
+	if code==1: p=aw_put(edit dst:, pos: p, data: b"be made")
+	if code==2: p=aw_put(edit dst:, pos: p, data: b"open its lock")
+	if code==3: p=aw_put(edit dst:, pos: p, data: b"take its lock")
+	if code==4: p=aw_put(edit dst:, pos: p, data: b"read its save")
+	if code==5: p=aw_put(edit dst:, pos: p, data: b"look for its set-aside save")
+	if code==6: p=aw_put(edit dst:, pos: p, data: b"read its set-aside save")
+	if code>=7: p=aw_put(edit dst:, pos: p, data: b"write a save whole")
+	p=aw_put(edit dst:, pos: p, data: b" (")
+	p=aw_put(edit dst:, pos: p, data: why)
+	return aw_put(edit dst:, pos: p, data: b"); fix: give the world a writable directory of the app's")

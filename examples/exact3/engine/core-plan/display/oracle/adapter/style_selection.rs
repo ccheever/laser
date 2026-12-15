@@ -211,8 +211,9 @@ pub(super) fn centered_caption<'a>(
     let n = p.node(NodesId(text as u32));
     let mut a = vec![
         button as u32,
-        n.parent.map_or(u32::MAX, |x| x.0),
+        n.parent.map_or(0, |x| x.0),
         n.node_type.into(),
+        n.parent.is_some() as u32,
     ];
     for id in n.bindings.iter() {
         let b = p.binding(id);
@@ -222,6 +223,7 @@ pub(super) fn centered_caption<'a>(
                 a[0],
                 a[1],
                 a[2],
+                a[3],
                 b.kind as u32,
                 b.id.into(),
                 b.written as u32,
