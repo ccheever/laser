@@ -9,28 +9,59 @@
     "laser verify $OUT/lengths.lsrk --target=wasm32 --lean --json",
     "laser build $OUT/lengths.lsrk --target=wasm32 --release --lean -o $OUT/lengths.wasm",
     "cargo build --offline --locked --release -p exact-layout --message-format=json",
-    "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release $GROUP/oracle/check.rs -o $OUT/oracle",
-    "$OUT/oracle $OUT/inputs",
-    "node oracle/wasm.mjs $OUT/lengths.wasm $OUT/vectors",
+    "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release $GROUP/oracle/check.rs -o $OUT/check",
+    "$OUT/check $OUT/inputs",
+    "cargo build --offline --locked --release -p exact-layout --message-format=json --target-dir $OUT/target-core",
+    "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$OUT/target-core/release/libexact_layout.rlib -Ldependency=$OUT/target-core/release/build/foldhash/4c99fc3247a9258d/out -Ldependency=$OUT/target-core/release/build/libm/42d81db666097d91/out -Ldependency=$OUT/target-core/release/build/hashbrown/743081beabd2fc4b/out -Ldependency=$OUT/target-core/release/build/exact-layout-unit/86c1001e5d254732/out -Ldependency=$OUT/target-core/release $GROUP/oracle/core.rs -o $OUT/core",
+    "$OUT/core",
+    "node oracle/wasm.mjs $OUT/lengths.wasm $OUT/vectors.bin",
     "laser test $OUT/replay.lsrk --json"
   ],
   "rung1": {
     "native64": {
-      "approved": 274,
-      "residual": 80
+      "approved": 806,
+      "residual": 501
     },
     "wasm32": {
-      "approved": 274,
-      "residual": 80
+      "approved": 806,
+      "residual": 501
     }
   },
+  "captured_calls": 1277,
   "rung2": {
-    "vectors": 276,
+    "vectors": 1967,
     "tags": {
+      "1": 42,
       "2": 234,
-      "1": 42
+      "3": 638,
+      "10": 124,
+      "11": 34,
+      "12": 36,
+      "15": 8,
+      "17": 5,
+      "20": 153,
+      "21": 2,
+      "22": 3,
+      "23": 70,
+      "24": 70,
+      "25": 70,
+      "26": 14,
+      "27": 20,
+      "30": 20,
+      "31": 1,
+      "32": 6,
+      "33": 132,
+      "34": 44,
+      "35": 43,
+      "36": 22,
+      "37": 22,
+      "38": 27,
+      "39": 23,
+      "40": 69,
+      "41": 35
     },
-    "batches": 12,
+    "batches": 103,
+    "private": 2,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
