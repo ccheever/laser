@@ -131,3 +131,22 @@ Second-run medians were 7.37 and 42.54 ms. Median process peak RSS
 after both runs, from Linux VmHWM inside the executable, was 3,860 KiB
 Rust and 4,732 KiB K. These include the runtime. Neither allocator-only
 costs nor integrated frame timings were isolated. K lost in every pair.
+
+## Comparing numeric maps after a row edit
+
+The old numeric walk entered the entire directory when only the row
+root changed. A 66-key probe in reverse storage order now inspects one
+32-row leaf after a replacement. The paired traversal pads a shallower
+tree with virtual first children. It collects both keys of each changed
+slot, then looks them up in key order to suppress relocation and equal
+write-backs. A 65th distinct candidate switches to the original merge
+before writing any results. This bounds scratch at the cost of extra
+work on dense changes. Visit counts cover the physical comparison and
+fallback walk, excluding candidate lookups. They are separate from the
+typed store counters. The shorter path makes no timing claim.
+
+All three arms initially rejected test_gc_pages_cross_height. A 20-page
+loan left seven pages for an eight-page reservation after detaching a
+row path. The test had ignored the resulting refusal. It now checks the
+remove status with a 24-page loan. The repeat passed 42 of 42 checks.
+The short-loan checks remain separate.

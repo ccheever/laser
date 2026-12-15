@@ -29,7 +29,7 @@ cases=[
     ('probe','if s.command==3: reply=item.key==key','if s.command==3: reply=false','map_1'),
     ('digest','final_rounds: 3)','final_rounds: 2)','map_0'),
     ('cache','if cached and p[node+3]!=0','if false and p[node+3]!=0','map_1'),
-    ('delta','if va.slot==vb.slot and va.key==vb.key','if va.key==vb.key','map_2'),
+    ('delta','if a.kind==b.kind and a.slot==b.slot','if a.kind==b.kind','map_2'),
     ('sort','return not previous or order==1','return not previous or order<=2','refusal'),
     ('truncated','if n>src.len-4','if n>src.len','refusal'),
     ('capacity','if count*%stride+4>','if count*%stride+4+1000>','map_0'),

@@ -330,3 +330,58 @@ pub fn test_gc_pages_fault_routing() -> bool:
 	if gc_paged_map_pop_first_if(present: true, accepted: false)!=1: return false
 	if gc_paged_map_pop_first_if(present: true, accepted: true)!=2: return false
 	return gc_pages_pruned(before: 7, after: 3)==4 and gc_pages_upsert_action(true)==0 and gc_pages_upsert_action(false)==1
+
+// A shared key directory does not imply shared values. The physical
+// row order here runs opposite to key order. A copied 32-row page is
+// the only one that needs probing after one write.
+pub fn test_gc_pages_sparse_paths() -> bool:
+	var p: FixedArray[u64, 2884]=fixed_new()
+	var keys: FixedArray[u64, 66]=fixed_new()
+	let a=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	for i in 0..<66:
+		let r=gc_paged_map_insert(edit p: p.as_mut_slice(), m: a, key: as_u64(65-i), value: i)
+		if r.status!=0: return false
+	let b=gc_pages_fork(edit p: p.as_mut_slice(), m: a)
+	let _=gc_paged_map_update(edit p: p.as_mut_slice(), m: a, key: 50, value: 88)
+	let one=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice(), max_keys: 66)
+	if one.count!=1 or keys[0]!=50 or one.probes!=32 or one.visits!=4: return false
+	let _=gc_paged_map_update(edit p: p.as_mut_slice(), m: a, key: 5, value: 75)
+	let short=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice().take_mut(1), max_keys: 2)
+	if short.status!=2 or short.count!=1 or keys[0]!=5: return false
+	let first=gc_paged_map_first_difference(p: p.as_slice(), now: b, was: a)
+	if first.kind!=1 or first.key!=5: return false
+	for i in 0..<66:
+		let _=gc_paged_map_update(edit p: p.as_mut_slice(), m: a, key: as_u64(i), value: 100+i)
+	let full=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice(), max_keys: 66)
+	if full.count!=66 or full.status!=0: return false
+	for i in 0..<66:
+		if keys[i]!=as_u64(i): return false
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m: a): return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m: b) and p[0]==p[2]
+
+pub fn test_gc_pages_cross_height() -> bool:
+	var p: FixedArray[u64, 1732]=fixed_new()
+	var keys: FixedArray[u64, 4]=fixed_new()
+	let a=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	for i in 0..<32:
+		let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m: a, key: as_u64(i), value: i)
+	let b=gc_pages_fork(edit p: p.as_mut_slice(), m: a)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m: a, key: 32, value: 0)
+	let _=gc_paged_map_update(edit p: p.as_mut_slice(), m: a, key: 0, value: 2)
+	let fwd=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice(), max_keys: 4)
+	if fwd.count!=2 or keys[0]!=0 or keys[1]!=32: return false
+	let gone=gc_paged_map_remove(edit p: p.as_mut_slice(), m: a, key: 12)
+	if gone.status!=1: return false
+	let rev=gc_paged_map_changes(p: p.as_slice(), now: b, was: a, edit keys: keys.as_mut_slice(), max_keys: 4)
+	if rev.count!=3 or keys[0]!=0 or keys[1]!=12 or keys[2]!=32: return false
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m: b): return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m: a) and p[0]==p[2]
+
+pub fn test_gc_pages_poisoned_commit() -> bool:
+	var p: FixedArray[u64, 148]=fixed_new()
+	var path: FixedArray[u32, 40]=fixed_new()
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	let _=gc_pages_find(p: p.as_slice(), h:, key: 7, edit path: path.as_mut_slice(), mode: 1)
+	p[as_u32(h)+4]=1
+	if gc_pages_commit_status(edit p: p.as_mut_slice(), h:, path: path.as_slice())!=3: return false
+	return gc_pages_release(edit p: p.as_mut_slice(), h:)
