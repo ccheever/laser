@@ -14,7 +14,7 @@ game/physics/core/src/query/request.rs,260,src,complete,3,query/request.lsrk,"K 
 game/physics/core/src/registration.rs,91,src,complete,3,registration.lsrk,Static type lists projected from K. Runtime K installation program invokes typed Registration operations.
 game/physics/core/src/state.rs,308,src,partial,3,state.lsrk,Impact list semantics and contacts. Rust owns backing maps and reader
 game/physics/core/src/tier_authoring.rs,451,src,partial,3,tier_authoring.lsrk,Coefficient and material admission wake flags and replacement writes. Rust world transactions and dimension arithmetic
-game/physics/core/src/tier_inputs.rs,99,src,partial,3,tier_inputs.lsrk schema.lsrk,Pose and saved row comparison. Rust reads world and compares Collider
+game/physics/core/src/tier_inputs.rs,99,src,complete,3,tier_inputs.lsrk schema.lsrk,K requests root and part rows and compares all nine Indexed implementations. Typed World calls project the requested data.
 game/physics/core/src/tier_kinematic.rs,110,src,partial,3,tier_kinematic.lsrk,Movement detection target equality and push sort. World step and velocity integration in Rust
 game/physics/core/src/tier_query.rs,174,src,partial,3,tier_query.lsrk,Filtering index mode and part ranking. Rust world lookup and index traversal
 game/physics/core/src/tier_sweep_paths.rs,792,src,partial,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,K timing support incident planes and sweep bounds. Host placement support maps flight sources and broadphase

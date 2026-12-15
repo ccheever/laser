@@ -71,6 +71,8 @@ pub fn test_extra_tier_authoring() -> bool:
 	return pc_set_motion(old: 1, next: 0, target: false, velocity: false, force: true)==9
 
 pub fn test_extra_tier_inputs() -> bool:
+	if pc_input_request(0)!=0x80000001 or pc_input_request(1)!=2 or pc_input_request(2)!=3 or pc_input_request(3)!=0: return false
+	if not pc_input_root(entity: 11, body: 11) or pc_input_root(entity: 3, body: 4): return false
 	var a=gm_pose_identity()
 	var b=gm_pose_identity()
 	a.q=GMQuat(x: f32_from_bits(0x7f800000), y: 0.0, z: 0.0, w: -1.0)

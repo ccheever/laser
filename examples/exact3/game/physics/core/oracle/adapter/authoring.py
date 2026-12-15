@@ -70,6 +70,38 @@ fn pc_same<T:exact_game_data::Data>(root:bool,row:u32,now:Option<T>,old:Option<T
     for ty,row,prior in [('Rigid',3,'Some(p.body.rigid)'),('Velocity',5,'Some(p.body.saved)'),('Forces',7,'Some(p.body.force)'),('Mass',9,'p.inputs.mass'),('ShapeRef',12,'p.inputs.shape'),('Material',11,'Some(p.material)'),('RollingResistance',32,'Some(RollingResistance{arm:p.rolling})')]:
         i=str(row)+('+u32::from(array(V::ZERO).len()==3)' if row<10 else '')
         code=replace(code,'fn same(',f'pc_same(root(p),{i},now,{prior})',code.index('impl Indexed for '+ty))
+    code=replace(code,'pub fn read(','''
+        let mut result=Self{mass:None,shape:None,pose:None,relative};
+        let mut cursor=0;
+        loop{
+            let op=pc_abi::pc_input_request(cursor).unwrap();
+            let entity=if op>>31==0{e}else{root};
+            match op&0x7fffffff{
+                0=>return result,
+                1=>result.mass=w.get::<Mass>(entity).map(|row|*row),
+                2=>result.shape=w.get::<ShapeRef>(entity).map(|row|*row),
+                3=>result.pose=w.get::<Transform>(entity).map(|row|row.0),
+                _=>unreachable!()
+            }
+            cursor+=1;
+        }''')
+    code=replace(code,'fn root(','''
+        let id=|e:EntityKey|u64::from(e.index)<<32|u64::from(e.generation);
+        pc_abi::pc_input_root(id(p.id),id(p.body.id)).unwrap()''')
+    code=replace(code,'fn same(','''
+        use exact_game_collide::Shape;
+        let pack=|c:Collider|{
+            let vec=|v:exact_game_math::Vec3|pc_abi::GMV3{x:v.x,y:v.y,z:v.z};
+            let mut a=pc_abi::PcCollider{offset:vec(c.offset),layers:c.on,touches:c.touches,sensor:c.sensor,..Default::default()};
+            match c.shape{
+                Shape::Sphere{radius}=>a.extent.x=radius,
+                Shape::Capsule{radius,half_height}=>{a.kind=1;a.extent.x=radius;a.extent.y=half_height;}
+                Shape::Box{half}=>{a.kind=2;a.extent=vec(half);}
+                _=>unreachable!()
+            }
+            a
+        };
+        pc_abi::pc_same_collider(now.is_some(),p.collider.is_some(),&now.map(pack).unwrap_or_default(),&p.collider.map(pack).unwrap_or_default()).unwrap()''',code.index('impl Indexed for Collider'))
     p.write_text(code)
     p=src/'tier_authoring.rs'
     code=p.read_text()

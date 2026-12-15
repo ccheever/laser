@@ -508,3 +508,21 @@ fn pc_terminal_test(start, limit: f32, work: u64, ok: bool) -> bool:
 fn pc_all_test(layers: u32, sensors, has_except: bool) -> bool:
 	let a=pc_query_filter_all()
 	return a.layers==layers and a.include_sensors==sensors and a.has_except==has_except
+
+fn pc_input_collider(kind, change: u32, same: bool) -> bool:
+	var s=PcShape(kind:, extent: gm_v3_x(), table_kind: 0, ordinal: 0)
+	var extent=s.extent
+	if kind==1: extent.y=2.0
+	s.extent=extent
+	let old=pc_body_shape_rows(pc_body_shape_new(s))
+	var now=old
+	if change==1: now.sensor=true
+	if change==2: now.layers=2
+	if change==3: now.touches=2
+	if change==4: now.offset=GMV3(x: 0.0, y: 1.0, z: 0.0)
+	if change==5:
+		now.kind=0
+		now.extent=GMV3(x: 2.0, y: 0.0, z: 0.0)
+	if change==6: now.offset=GMV3(x: -0.0, y: 0.0, z: 0.0)
+	if change==7: now.offset=GMV3(x: f32_from_bits(0x7fc00000), y: 0.0, z: 0.0)
+	return pc_same_collider(present: change!=8, stored: true, a: now, b: old)==same
