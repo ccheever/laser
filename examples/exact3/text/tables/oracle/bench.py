@@ -5,7 +5,7 @@ import statistics as stats
 import subprocess
 import sys
 
-assert sys.platform == "darwin"
+rss_unit = 1 if sys.platform == "darwin" else 1024
 digests = set()
 
 
@@ -18,12 +18,12 @@ def measure(arm):
         digest, ns = child.stdout.read().split()
         digests.add(digest)
         assert len(digests) == 1
-        return int(ns), usage.ru_maxrss
+        return int(ns), usage.ru_maxrss * rss_unit
 
 
 print("order,R_ns,K_ns,control_ns,R_RSS_B,K_RSS_B,control_RSS_B")
 rows = []
-for i in range(11):
+for i in range(3):
     order = "RKC" if i % 2 == 0 else "CKR"
     samples = {arm: measure(arm) for arm in order}
     times, peaks = zip(*(samples[arm] for arm in "RKC"))

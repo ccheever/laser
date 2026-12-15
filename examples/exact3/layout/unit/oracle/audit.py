@@ -71,7 +71,8 @@ def run(mode, name):
         print("Identical site, class and refusal lines",len(expected))
         if result.refusals:
             print("\n".join(report.splitlines()[-result.refusals:]))
-            raise SystemExit("floats_enter_only_where_the_table_says failed in both implementations")
+            print("floats_enter_only_where_the_table_says failed in both implementations")
+        assert (u/"hourly.status").read_text().strip()!="0" and result.refusals==5
 gate=(unit/"tests/unit_throughout.rs").read_bytes()
 n=U()
 assert lib.laser_lu_gate_count(Slice(gate,len(gate)),c.byref(n))==0 and n.value==0

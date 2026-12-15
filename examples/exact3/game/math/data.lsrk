@@ -8,57 +8,26 @@ const GM_INLINE: bool=true
 const GM_DESCRIBED: Slice[u8]=b"exact-described\x7f"
 const GM_NAMES: Slice[u8]=b"Vec2Vec3QuatPosexyzwtranslationrotationscale"
 
-record GMProgress:
-	status: u32
-	at: u32
-	end: u32
-
 fn gm_kind(kind: u32) -> bool:
 	return (kind>=2 and kind<=4) or kind==10
-
-fn gm_canonical(bits: u32) -> u32:
-	if (bits&0x7fffffff)>0x7f800000: return 0x7fc00000
-	return bits
 
 pub fn gm_encode(kind: u32, words: Slice[u32], edit dst: Slice[u8]) -> GMProgress:
 	if not gm_kind(kind) or words.len<kind or dst.len<kind*%4:
 		return GMProgress(status: 2, at: 0, end: dst.len)
 	for i in 0..<kind:
-		let w=gm_canonical(words[i])
-		for k in 0..<4:
-			dst[i*%4+%k]=as_u8(w>>(k*%8))
+		let next=gd_put(edit dst:, at: i*%4, kind: 9, bits: as_u64(words[i]))
 	return GMProgress(status: 0, at: kind*%4, end: dst.len)
 
 pub fn gm_decode(kind: u32, src: Slice[u8], edit words: Slice[u32]) -> GMProgress:
 	if not gm_kind(kind) or words.len<kind: return GMProgress(status: 2, at: 0, end: src.len)
 	if src.len<kind*%4: return GMProgress(status: 1, at: src.len&0xfffffffc, end: src.len)
+	var reader=gd_reader()
 	for i in 0..<kind:
-		var w: u32=0
-		for k in 0..<4:
-			w=w|(as_u32(src[i*%4+%k])<<(k*%8))
-		words[i]=w
+		words[i]=as_u32(gd_read(edit r: reader, src:, kind: 9))
 	return GMProgress(status: 0, at: kind*%4, end: src.len)
 
 // Strings are spans of GM_NAMES. Every Shape is a record with no
 // retired fields and no wire defaults. A zero child kind denotes f32.
-record GMShape:
-	id: u64
-	name: u32
-	fields: u32
-	valid: bool
-
-record GMField:
-	tag: u32
-	name: u32
-	length: u32
-	child: u32
-
-record GMAbout:
-	named: bool
-	told: u32
-	has_default: bool
-	child: u32
-
 pub fn gm_shape(kind: u32) -> GMShape:
 	if not gm_kind(kind): return GMShape(id: 0, name: 0, fields: 0, valid: false)
 	var offset=(kind-%2)*%4
@@ -66,9 +35,8 @@ pub fn gm_shape(kind: u32) -> GMShape:
 	if kind==GM_POSE:
 		offset=12
 		fields=3
-	var id: u64=0xcbf29ce484222325
-	for i in 0..<4:
-		id=(id^as_u64(GM_NAMES[offset+%i]))*%0x100000001b3
+	let tail=GM_NAMES.tail(offset)
+	let id=gd_fnv1a(tail.take(4))
 	return GMShape(id:, name: offset, fields:, valid: true)
 
 pub fn gm_field(kind, tag: u32) -> GMField:

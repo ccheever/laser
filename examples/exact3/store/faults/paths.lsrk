@@ -1,0 +1,152 @@
+// Each history ends in a zero byte. Modes are ASCII, including ':' for 10.
+fn sf_choice(edit paths: Arena[u8], comma: bool, index: u32, w: sfOp, digits: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if comma and not paths.push(44): return false
+	var div: u32=1
+	while index/div>=10:
+		div=div*10
+	while div!=0:
+		if not paths.push(as_u8(48+(index/div)%10)): return false
+		div=div/10
+	if not paths.push(58): return false
+	return sf_append(edit dst: paths, b: digits, p: w.mode, n: w.units)
+
+fn sf_finish(edit paths: Arena[u8], empty: bool) -> bool:
+	facets no_gc
+	if empty and not paths.push(45): return false
+	return paths.push(0)
+
+fn sf_fill(edit digits: Arena[u8], w: sfOp, v: u8) -> bool:
+	facets no_gc, fuel
+	let n=w.units
+	for i in 0..<n:
+		digits[w.mode+i]=v
+	return true
+
+fn sf_swap(edit order: Arena[u32], i, j: u32) -> bool:
+	facets no_gc
+	let a=order.at(i)
+	let b=order.at(j)
+	order[i]=b
+	order[j]=a
+	return true
+
+fn sf_increment(edit digits: Arena[u8], w: sfOp) -> bool:
+	facets no_gc, fuel
+	let n=w.units
+	for i in 0..<n:
+		let d=as_u32(digits.at(w.mode+i))
+		if d<sf_last(w: w, unit: i):
+			digits[w.mode+i]=as_u8(d+1)
+			return true
+		digits[w.mode+i]=48
+	return false
+
+// Iterative preorder. Restore each swap only after all modes of that
+// sibling have been visited. Convergent images still consume budget.
+fn sf_walk(ops: Arena[sfOp], edit digits: Arena[u8], edit order: Arena[u32], bound: u32, edit paths: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	if ops.len>32 or bound==0: return 0
+	if not sf_finish(edit paths: paths, empty: true): return SF_CAP
+	var swap: FixedArray[u32, 33]=fixed_new()
+	var depth: u32=0
+	var remaining=bound-1
+	var enter=true
+	while true:
+		if enter:
+			swap[depth]=depth
+			enter=false
+		else:
+			let current=ops.at(order.at(depth))
+			if sf_increment(edit digits: digits, w: current):
+				depth+=1
+				enter=true
+			else:
+				let changed=sf_swap(edit order: order, i: depth, j: swap[depth])
+				swap[depth]=swap[depth]+1
+		if not enter:
+			if swap[depth]==ops.len:
+				if depth==0: return 1
+				depth-=1
+				continue
+			let changed=sf_swap(edit order: order, i: depth, j: swap[depth])
+			let selected=ops.at(order.at(depth))
+			let changed=sf_fill(edit digits: digits, w: selected, v: 48)
+			if selected.units!=0: digits[selected.mode]=49
+			depth+=1
+			enter=true
+		if remaining==0: return 0
+		remaining-=1
+		for i in 0..<depth:
+			let id=order.at(i)
+			if not sf_choice(edit paths: paths, comma: i!=0, index: id, w: ops.at(id), digits: digits): return SF_CAP
+		if not sf_finish(edit paths: paths, empty: false): return SF_CAP
+	return 1
+
+fn sf_anchors(ops: Arena[sfOp], edit digits: Arena[u8], edit paths: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for k in 0..<2:
+		var empty=true
+		for i in 0..<ops.len:
+			let w=ops.at(i)
+			if (w.kind==3)==(k==1):
+				let changed=sf_fill(edit digits: digits, w: w, v: 49)
+				if not sf_choice(edit paths: paths, comma: not empty, index: i, w: w, digits: digits): return false
+				empty=false
+		if not sf_finish(edit paths: paths, empty: empty): return false
+	for i in 0..<ops.len:
+		let w=ops.at(i)
+		if w.kind>2: continue
+		let changed=sf_fill(edit digits: digits, w: w, v: 49)
+		if not sf_choice(edit paths: paths, comma: false, index: i, w: w, digits: digits) or not sf_finish(edit paths: paths, empty: false): return false
+		if w.kind==2:
+			if not sf_choice(edit paths: paths, comma: false, index: i, w: w, digits: digits): return false
+			for j in 0..<i:
+				let prev=ops.at(j)
+				if prev.id==w.id and prev.kind==1:
+					let changed=sf_fill(edit digits: digits, w: prev, v: 49)
+					if not sf_choice(edit paths: paths, comma: true, index: j, w: prev, digits: digits): return false
+			if not sf_finish(edit paths: paths, empty: false): return false
+		else:
+			let n=w.units
+			for j in 0..<n:
+				let high=sf_last(w: w, unit: j)+1
+				for m in 50..<high:
+					let changed=sf_fill(edit digits: digits, w: w, v: 48)
+					if m!=50:
+						for k in 0..<j:
+							digits[w.mode+k]=49
+					digits[w.mode+j]=as_u8(m)
+					if not sf_choice(edit paths: paths, comma: false, index: i, w: w, digits: digits) or not sf_finish(edit paths: paths, empty: false): return false
+	return true
+
+fn sf_paths(ops: Arena[sfOp], edit digits: Arena[u8], seed: u64, bound, samples: u32, edit paths: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<ops.len:
+		if not order.push(i): return SF_CAP
+	let status=sf_walk(ops: ops, edit digits: digits, edit order: order, bound: bound, edit paths: paths)
+	if status!=0: return status
+	for i in 0..<ops.len:
+		order[i]=i
+	if not sf_anchors(ops: ops, edit digits: digits, edit paths: paths): return SF_CAP
+	var rng=seed
+	for t in 0..<samples:
+		var n=ops.len
+		while n>1:
+			let k=sf_below(edit state: rng, n: n)
+			n-=1
+			let changed=sf_swap(edit order: order, i: n, j: k)
+		var empty=true
+		for j in 0..<order.len:
+			let i=order.at(j)
+			if sf_below(edit state: rng, n: 2)==0: continue
+			let w=ops.at(i)
+			let units=w.units
+			for u in 0..<units:
+				let mode=sf_below(edit state: rng, n: sf_last(w: w, unit: u)-47)
+				digits[w.mode+u]=as_u8(48+mode)
+			if not sf_choice(edit paths: paths, comma: not empty, index: i, w: w, digits: digits): return SF_CAP
+			empty=false
+		if not sf_finish(edit paths: paths, empty: empty): return SF_CAP
+	return 0

@@ -1,0 +1,152 @@
+@export_abi
+pub fn sf_changes(tag: u32) -> bool:
+	facets no_gc
+	return tag>=5 and tag<=13
+
+fn sf_number(edit numbers: Arena[sfInode], edit files: Arena[sfFile], key: u64, create: bool) -> u32:
+	facets no_gc, fuel
+	var i=numbers.len
+	while i!=0:
+		i-=1
+		let a=numbers.at(i)
+		if a.key==key and not create: return a.id
+	let id=files.len
+	if sf_add(edit files: files, id: id, p: 0, n: 0, stable: true)!=0: return SF_NONE
+	if not numbers.push(sfInode(key: key,id: id)): return SF_NONE
+	return id
+
+fn sf_whole(edit b: Arena[u8], edit files: Arena[sfFile], w: sfOp) -> bool:
+	facets no_gc, fuel
+	var f=files.at(w.id)
+	if w.kind==1:
+		if not sf_patch(edit b: b, edit f: f, at: w.at, p: w.bytes, n: w.n, zero: false): return false
+	else:
+		if not sf_extent(edit b: b, edit f: f, size: w.at): return false
+	f.base=f.live
+	f.durable=f.size
+	files[w.id]=f
+	return true
+
+fn sf_units(at,n: u32) -> u32:
+	facets no_gc
+	if n==0: return 0
+	return (at+n-1)/4096-at/4096+1
+
+fn sf_native_step(edit b: Arena[u8], edit numbers: Arena[sfInode], edit files: Arena[sfFile], edit writes: Arena[sfOp], edit names: Arena[sfName], edit pending: Arena[sfEntry], edit stuck: Arena[sfEntry], c: sfChange) -> bool:
+	facets no_gc, fuel
+	let tag=c.tag
+	if tag>=14: return tag<=16
+	if tag==3 or tag==13: return sf_directory(edit b: b, edit names: names, edit pending: pending, edit stuck: stuck, p: c.path, n: c.n, lose: tag==3)
+	var item=sfEntry(kind: 0,p: c.path,n: c.n,id: SF_NONE,old: 0,m: 0)
+	if tag==1: return sf_set(b: b, edit names: names, v: sfName(p: c.path,n: c.n,id: SF_NONE), remove: false, paths: true)
+	if tag==11: return sf_change(b: b, edit pending: pending, edit stuck: stuck, e: item)
+	if tag==10 or tag==12:
+		item.kind=1
+		return sf_change(b: b, edit pending: pending, edit stuck: stuck, e: item)
+	if tag==9:
+		var recent=sf_recent(b: b, entries: pending, p: c.path, n: c.n)
+		if recent==0: recent=sf_recent(b: b, entries: stuck, p: c.path, n: c.n)
+		if recent==2 or (recent==0 and sf_folder(b: b, names: names, p: c.path, n: c.n)):
+			let rename=sfEntry(kind: 2,p: c.data,n: c.m,id: SF_NONE,old: c.path,m: c.n)
+			return sf_change(b: b, edit pending: pending, edit stuck: stuck, e: rename)
+		item.kind=1
+		if not sf_change(b: b, edit pending: pending, edit stuck: stuck, e: item): return false
+		item.kind=0
+		item.p=c.data
+		item.n=c.m
+	let id=sf_number(edit numbers: numbers, edit files: files, key: c.inode, create: tag==5)
+	if id==SF_NONE: return false
+	if tag==0:
+		files[id]=sfFile(id: id,live: c.data,size: c.m,base: c.data,durable: c.m,flushed: true,removed: false)
+		return sf_set(b: b, edit names: names, v: sfName(p: c.path,n: c.n,id: id), remove: false, paths: true)
+	if tag==5 or tag==9:
+		item.id=id
+		return sf_change(b: b, edit pending: pending, edit stuck: stuck, e: item)
+	if tag==6 or tag==7:
+		if c.at>SF_NONE-4096 or c.m>SF_NONE-4096-c.at: return false
+		return writes.push(sfOp(id: id,kind: tag-5,at: c.at,bytes: c.data,n: c.m,mode: 0,units: sf_units(at: c.at, n: c.m)))
+	let total=writes.len
+	var left: u32=0
+	for i in 0..<total:
+		let w=writes.at(i)
+		if w.id!=id:
+			writes[left]=w
+			left+=1
+		else:
+			if tag==8 and not sf_whole(edit b: b, edit files: files, w: w): return false
+	while writes.len>left:
+		writes.pop()
+	return true
+
+// Native writes retain arrival order across files. Their digit ranges
+// are independent even for two disjoint writes in a single unit.
+fn sf_search(edit b: Arena[u8], files: Arena[sfFile], writes: Arena[sfOp], edit saved: Arena[sfFile], edit states: Arena[sfImage]) -> u32:
+	facets no_gc, fuel
+	var ordered: Arena[sfOp]=arena_new(0)
+	var digits: Arena[u8]=arena_new(0)
+	var paths: Arena[u8]=arena_new(0)
+	for i in 0..<writes.len:
+		var w=writes.at(i)
+		w.mode=digits.len
+		if not ordered.push(w): return SF_CAP
+		let units=w.units
+		for j in 0..<units:
+			if not digits.push(48): return SF_CAP
+	let result=sf_paths(ops: ordered, edit digits: digits, seed: 0x1172, bound: 256, samples: 24, edit paths: paths)
+	if result==SF_CAP: return SF_CAP
+	var image: Arena[sfFile]=arena_new(0)
+	var start: u32=0
+	for p in 0..<paths.len:
+		if paths.at(p)!=0: continue
+		if sf_resolve(edit b: b, files: files, ops: ordered, edit digits: digits, path: paths, start: start, end: p, edit image: image)!=0: return SF_CAP
+		let first=saved.len
+		for i in 0..<image.len:
+			if not saved.push(image.at(i)): return SF_CAP
+		let a=sfImage(first: first,count: image.len,path: 0,n: 0)
+		if not sf_insert_image(b: b, saved: saved, edit states: states, item: a): return SF_CAP
+		start=p+1
+	return 1-result
+
+fn sf_variants(edit b: Arena[u8], files: Arena[sfFile], edit writes: Arena[sfOp], edit saved: Arena[sfFile], edit states: Arena[sfImage], edit samples: u32) -> bool:
+	facets no_gc, fuel
+	let first=sf_search(edit b: b, files: files, writes: writes, edit saved: saved, edit states: states)
+	if first==SF_CAP: return false
+	samples+=first
+	let total=writes.len
+	for i in 0..<total:
+		let w=writes.at(i)
+		if w.kind!=1 or w.n==0: continue
+		for j in 0..<3:
+			var from: u32=0
+			var to=w.n
+			if j==0: to=w.n/2
+			if j==1: to=w.n-1
+			if j==2: from=512-w.at%512
+			if from>=to: continue
+			writes[i]=sfOp(id: w.id,kind: 1,at: w.at+from,bytes: w.bytes+from,n: to-from,mode: 0,units: sf_units(at: w.at+from, n: to-from))
+			let result=sf_search(edit b: b, files: files, writes: writes, edit saved: saved, edit states: states)
+			if result==SF_CAP: return false
+			samples+=result
+		writes[i]=w
+	return true
+
+fn sf_owned(edit b: Arena[u8], files: Arena[sfFile], writes: Arena[sfOp], owner,n: u32, edit owned: Arena[sfFile]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<files.len:
+		if not owned.push(files.at(i)): return false
+	for i in 0..<writes.len:
+		let w=writes.at(i)
+		if w.kind!=1: continue
+		var f=owned.at(w.id)
+		let end=(w.at+w.n+4095)/4096*4096
+		let start=f.size
+		if start>=end: continue
+		if not sf_extent(edit b: b, edit f: f, size: end): return false
+		for j in start..<end:
+			if j<n:
+				let x=b.at(owner+j)
+				b[f.live+j]=x
+		f.base=f.live
+		f.durable=end
+		owned[w.id]=f
+	return true

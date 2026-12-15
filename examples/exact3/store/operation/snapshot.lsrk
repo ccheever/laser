@@ -103,3 +103,14 @@ fn op_observe(edit s: Slice[u32], data: Slice[u8], event, collection, slot, fiel
 		let value=op_hash_value(edit s:, data:, v: old)
 	else:
 		let missing=op_byte(edit s:, v: 0)
+
+// Resolve the old value lazily against the immutable snapshot. A new
+// snapshot can have a different row layout, so look up the key again.
+fn op_diff(data: Slice[u8], rows, ev: Slice[u64], index: u32) -> OpValue:
+	facets no_gc, fuel
+	if as_u64(index)>=ev[5]: return OpValue(ty: 0, bits: 0)
+	let proposal=136+4*index
+	let slot=as_u32(ev[128+as_u32(ev[proposal])])
+	let row=op_key(data:, rows:, ev:, r: 32+12*slot)
+	if row==rows.len: return OpValue(ty: 0, bits: 0)
+	return op_stored(rows:, row:, field: as_u32(ev[proposal+1]))

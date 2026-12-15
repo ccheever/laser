@@ -1,4 +1,6 @@
 [workspace]
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(harvest)'] }
 [package]
 name = "tc-oracle"
 version = "0.1.0"

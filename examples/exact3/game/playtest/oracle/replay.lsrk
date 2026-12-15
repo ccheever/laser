@@ -1,0 +1,21 @@
+fn pt_check_codec(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(2)
+	let data=v.tail(6)
+	let src=data.take(n)
+	let want=data.tail(n)
+	var buf: FixedArray[u8,128]=fixed_new()
+	var r: i64=0
+	if v[0]==0:
+		r=base_encode64(s: src, edit dst: buf.as_mut_slice())
+	else:
+		r=pt_decode64(src:, edit dst: buf.as_mut_slice())
+	if v[1]!=0: return r==0-as_i64(v[1])
+	if r!=as_i64(want.len): return false
+	for j in 0..<want.len:
+		if buf[j]!=want[j]: return false
+	return true
+
+@export_abi
+pub fn test_pt_short() -> bool:
+	var b: FixedArray[u8,1]=fixed_new()
+	return pt_decode64(src: b"AAAA",edit dst: b.as_mut_slice())==-1

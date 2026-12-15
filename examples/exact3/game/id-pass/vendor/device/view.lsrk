@@ -1,0 +1,91 @@
+// Lookup against a live preflight loan. The caller supplies one validated
+// handle or bound slot. Result fields 60..63 hold only word indices and sizes.
+// 0 texture, 1 attachment, 2 attachment size, 3 layout, 4 bindings,
+// 5 group, 6 compute group, 7 view mip, 8 drawing.
+pub fn gd_inspect(edit w: Slice[u32], op, key, generation: u32) -> u32:
+	facets no_gc, fuel
+	if w[45]!=1 or w[21]==0 or w[15]!=0: return 113
+	w[58]=key
+	w[59]=generation
+	let h: u32=58
+	if op==0:
+		let d=gd_texture(edit w: w, h: h)
+		w[60]=d
+	else if op==1 or op==2 or op==7:
+		let v=gd_view(edit w: w, h: h)
+		if v==0: return w[15]
+		let mip=gd_mip(w: w, v: v)
+		if op==7:
+			w[60]=w[v+2]
+			w[61]=mip
+			w[62]=gd_count(w: w, v: v)
+		else:
+			let d=gd_texture(edit w: w, h: w[v+2])
+			if d==0: return w[15]
+			w[60]=d
+			if op==2:
+				w[60]=gd_dim(size: w[w[d]], mip: mip)
+				w[61]=gd_dim(size: w[w[d]+1], mip: mip)
+	else if op==3 or op==4:
+		var kind: u32=7
+		if op==4: kind=5
+		let c=gd_get(edit w: w, kind: kind, h: h)
+		if c==0: return w[15]
+		w[60]=w[c+2]
+	else if op==5 or op==6:
+		let bound=gd_lookup(w: w, m: w[26], kind: 0, key: key)
+		if bound==0: return 113
+		let group=gd_get(edit w: w, kind: 6, h: bound)
+		if group==0: return w[15]
+		w[60]=w[group+3]
+	else if op==8:
+		if w[23]==0 or w[25]==0: return 113
+		w[60]=w[23]
+		w[61]=w[w[25]+2]
+	else:
+		return 113
+	return w[15]
+
+// Explicit native request/response boundary. A short error loan reports
+// its required size and consumes nothing. An extension refusal cancels
+// the delta and inherits the shared use-before-creation prefix rule.
+pub fn gd_preflight_error(edit w: Slice[u32], msg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w[45]!=1 or w[21]==0 or w[16]==0: return 0
+	var prefix=false
+	let cmds=w[w[1]]
+	let n=w[cmds]
+	let start=w[16]
+	if msg.len>=8 and msg.eq_at(0,b"unknown "):
+		for i in start..<n:
+			let c=w[cmds+i+1]
+			let kind=gd_kind(tag: w[c])
+			if kind<10:
+				var tmp: FixedArray[u8, 96]=fixed_new()
+				var p=gd_append(edit dst: tmp.as_mut_slice(), pos: 0, text: b"unknown ")
+				p=gd_name(edit dst: tmp.as_mut_slice(), pos: p, at: gd_cases.read_u16_le(gd_meta.read_u16_le(gd_Kind*10+2)+kind*7+5))
+				p=gd_append(edit dst: tmp.as_mut_slice(), pos: p, text: b" handle ")
+				p=gd_dec(edit dst: tmp.as_mut_slice(), pos: p, x: w[w[c+1]])
+				p=gd_append(edit dst: tmp.as_mut_slice(), pos: p, text: b";")
+				if p<=msg.len:
+					var equal=true
+					for j in 0..<p:
+						if tmp[j]!=msg[j]: equal=false
+					if equal: prefix=true
+	var offset: u32=0
+	if prefix: offset=gd_append(edit dst: dst, pos: 0, text: b"use before creation: ")
+	if msg.len>4294967295-offset: return 0
+	let len=gd_append(edit dst: dst, pos: offset, text: msg)
+	if len<=dst.len:
+		w[16]=w[16]-1
+		let cancelled=gd_cancel(edit w: w)
+	return len
+
+pub fn gd_picture_index(w: Slice[u32], frame: u32) -> u32:
+	facets no_gc, fuel
+	let cmds=w[frame]
+	let n=w[cmds]
+	for i in 0..<n:
+		let c=w[cmds+n-i]
+		if w[c]==25: return n-i
+	return 0

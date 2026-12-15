@@ -1,0 +1,132 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --lean",
+        "exit": 0,
+        "counts": [
+          "verify /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk: CHECKED (no entry certify claims or postconditions) (5971.75 ms)"
+        ]
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --target=native64 --release --lean --emit-abi /Users/ccheever/k-port/lanes/markdown/scratch/k",
+        "exit": 0,
+        "counts": [
+          "  1660/4184 CheckIr sites approved by Lean, 2524 residual, output writes completed"
+        ]
+      }
+    ],
+    "2": [
+      {
+        "command": "bash oracle/ref.sh",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.00s",
+          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s"
+        ]
+      },
+      {
+        "command": "bash oracle/capture.sh",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 91 filtered out; finished in 0.00s",
+          "test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s"
+        ]
+      },
+      {
+        "command": "clang -O3 -ffp-contract=off -dynamiclib /Users/ccheever/k-port/lanes/markdown/scratch/k/md.c -o /Users/ccheever/k-port/lanes/markdown/scratch/lib.dylib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "python3 oracle/check.py",
+        "exit": 0,
+        "counts": [
+          "matched 84849 Counter({2: 14471, 1: 10220, 5: 9613, 3: 9588, 10: 8726, 7: 8724, 8: 8720, 9: 8712, 37: 1049, 21: 976, 32: 966, 31: 965, 27: 960, 30: 960, 12: 36, 0: 29, 23: 22, 22: 15, 24: 13, 25: 12, 4: 12, 33: 9, 17: 8, 11: 5, 13: 5, 14: 5, 15: 5, 19: 5, 6: 4, 26: 3, 34: 3, 36: 2, 35: 2, 28: 1, 29: 1, 18: 1, 20: 1}) failed 0 Counter()"
+        ]
+      },
+      {
+        "command": "python3 oracle/vectors.py",
+        "exit": 0,
+        "counts": [
+          "84849 vectors 1580 in 45 Pilot batches"
+        ]
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --target=wasm32 --release --lean -o /Users/ccheever/k-port/lanes/markdown/scratch/md.wasm",
+        "exit": 0,
+        "counts": [
+          "built md (wasm32 freestanding, -O3, 176107 bytes, 7436.01 ms, elided=666, emitted=2454, LEAN 1660/4184)"
+        ]
+      },
+      {
+        "command": "node oracle/wasm.js /Users/ccheever/k-port/lanes/markdown/scratch/md.wasm /Users/ccheever/k-port/lanes/markdown/scratch/vectors.bin 53646336 84849",
+        "exit": 0,
+        "counts": [
+          "replayed 84849 vectors on Wasm32"
+        ]
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --target=native64 --release --lean --force-all-checks --emit-abi /Users/ccheever/k-port/lanes/markdown/scratch/checked",
+        "exit": 0,
+        "counts": [
+          "  1660/4184 CheckIr sites approved by Lean, 2524 residual, output writes completed"
+        ]
+      },
+      {
+        "command": "clang -O1 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -I /Users/ccheever/k-port/lanes/markdown/scratch/checked /Users/ccheever/k-port/lanes/markdown/scratch/checked/md.c oracle/replay.c -o /Users/ccheever/k-port/lanes/markdown/scratch/checked-test",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "/Users/ccheever/k-port/lanes/markdown/scratch/checked-test /Users/ccheever/k-port/lanes/markdown/scratch/vectors.bin 53646336 84849",
+        "exit": 0,
+        "counts": [
+          "replayed 84849 vectors"
+        ]
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/markdown/scratch/test.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test /Users/ccheever/k-port/lanes/markdown/scratch/test.lsrk: 48/48 passed (Native -O3 == ASan/UBSan == Pilot) in 283426.52 ms"
+        ]
+      },
+      {
+        "command": "python3 oracle/mutations.py",
+        "exit": 0,
+        "counts": [
+          "refused 42/42 mutations at 1-based cases suffix=355 utf16=36 heading=594 emphasis=20 code-space=862 mail=455 title=102 autolink=474 reveal=3 ordinal=412 plain=434 provider=320 widget=70932 table=70936 relative=372 prefix=24 role=363 scale=1261 limit=1293 quoting=6 formats=1377 command=1090 bold=941 italic=941 strike=948 ticks=881 level=922 bullet=925 outdent=934 link=34 task=927 toggle=928 indent=933 quote=931 ordered=926 fence=939 figure=6 footnote=912 renumber=1009 apply=84801 spoken=84839 styled=84836"
+        ]
+      }
+    ],
+    "3": [
+      {
+        "command": "bash oracle/adapter/run.sh",
+        "exit": 0,
+        "counts": [
+          "matched 92 captured test names including workers, Pilot/total by module added=149/69693 atom_tests=91/91 autolinks=335/374 code_spans=59/59 commands=175/175 markdown=690/14366 reply_tests=20/22 segment_test=2/2 titles=59/67",
+          "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.01s",
+          "test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        ]
+      }
+    ]
+  },
+  "vectors": {
+    "total": 84849,
+    "pilot": 1580,
+    "words": 53646336,
+    "pilot_limit": "FixedArray <= 1048576 words, fuel 5000000 per test. See research.md."
+  }
+}

@@ -1,0 +1,17 @@
+// Repeated and mixed ids exercise state that is absent from the fresh
+// report in the reference work vectors. Refusal keeps the first row.
+@export_abi
+pub fn test_gd_report_retry() -> bool:
+	var changes: FixedArray[u64, 10]=fixed_new()
+	var space: FixedArray[u64, 6]=fixed_new()
+	var large: FixedArray[u64, 12]=fixed_new()
+	var tags: FixedArray[u32, 2]=fixed_new()
+	tags[1]=9
+	let all=tags.as_slice()
+	let a=gd_removed_fields(initial: gd_report(), edit rows: changes.as_mut_slice(), edit nodes: space.as_mut_slice(), id: 4, tags: all)
+	if a.code!=8 or a.fields!=1 or changes.at(4)!=1: return false
+	let b=gd_removed_fields(initial: a, edit rows: changes.as_mut_slice(), edit nodes: large.as_mut_slice(), id: 4, tags: all.tail(1))
+	if b.code!=0 or b.fields!=2 or changes.at(9)!=1: return false
+	var c=b
+	let ok=gd_report_field(edit report: c, edit rows: changes.as_mut_slice(), id: 4, tag: 9, changed: false, defaulted: true, removed: false)
+	return ok and c.fields==2 and changes.at(8)==1 and changes.at(4)==1

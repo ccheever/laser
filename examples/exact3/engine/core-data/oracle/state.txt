@@ -1,0 +1,22 @@
+member 8 false false 1 1
+member 8 false true 8 1
+member 8 true false 1 1
+member 8 true true 8 1
+member 10000 false false 1 1
+member 10000 false true 10000 1
+member 10000 true false 1 1
+member 10000 true true 10000 1
+due 0 (18446744073709551615, 5, 0) (18446744073709551615, 5, 0)
+due 2 (5, 4, 3) (5, 4, 3)
+due 1 (5, 1, 1) (5, 1, 1)
+due 0 (5, 1, 0) (5, 1, 0)
+due 2 (4, 3, 2) (4, 3, 2)
+due 2 (0, 0, 0) (5, 1, 0)
+due 0 (5, 2, 1) (5, 1, 1)
+due 1 (0, 0, 0) (5, 2, 1)
+due 0 (0, 0, 0) (0, 0, 0)
+refresh 8 false 1 0
+refresh 8 true 8 0
+refresh 64 false 1 0
+refresh 64 true 64 0
+batch 5 5 10 8 [1, 2, 3, 4, 6, 7, 8, 9]

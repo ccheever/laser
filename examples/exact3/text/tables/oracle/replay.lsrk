@@ -1,0 +1,38 @@
+// The recording stores identical adjacent answers once. Always visit
+// each input, even inside long runs of unassigned scalar values.
+fn tt_replay(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	var seen: u32=0
+	while p<data.len:
+		let cp0=data.read_u32_le(p)
+		let times=data.read_u32_le(p+4)
+		let n=data.read_u32_le(p+60)
+		for j in 0..<times:
+			let cp=cp0+j
+			if tt_flag(tt_is_scalar(cp))!=data.read_u32_le(p+8): return false
+			if tt_east_asian_width(cp)!=data.read_u32_le(p+12): return false
+			if tt_line_break_class(cp)!=data.read_u32_le(p+16): return false
+			if tt_bidi_class(cp)!=data.read_u32_le(p+20): return false
+			if tt_bidi_bracket(cp)!=data.read_u32_le(p+24): return false
+			if tt_bidi_mirroring_glyph(cp)!=data.read_u32_le(p+28): return false
+			if tt_grapheme_break_class(cp)!=data.read_u32_le(p+32): return false
+			if tt_indic_conjunct_break(cp)!=data.read_u32_le(p+36): return false
+			if tt_flag(tt_is_unassigned_cn(cp))!=data.read_u32_le(p+40): return false
+			if tt_flag(tt_is_pi_or_pf(cp))!=data.read_u32_le(p+44): return false
+			if tt_flag(tt_is_mn_or_mc(cp))!=data.read_u32_le(p+48): return false
+			if tt_flag(tt_is_extended_pictographic(cp))!=data.read_u32_le(p+52): return false
+			if tt_script(cp)!=data.read_u32_le(p+56): return false
+			if tt_script_extensions_len(cp)!=n: return false
+			let limit=n+1
+			for i in 0..<limit:
+				if tt_script_extension(cp:, i:)!=data.read_u32_le(p+64+i*4): return false
+			seen+=1
+		p+=68+n*4
+	return p==data.len and seen==count
+
+fn tt_metadata(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<7:
+		if tt_unicode_version_byte(i)!=data.read_u32_le(i*4): return false
+	return tt_total_table_bytes()==data.read_u64_le(28)

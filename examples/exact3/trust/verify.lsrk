@@ -1,0 +1,139 @@
+fn trust_word(data: Slice[u8],offset: u32) -> u64:
+  facets no_gc
+  return data.read_u64_le(offset)
+
+fn trust_step(data,s,answers: Slice[u8],offset: u32,edit current: FixedArray[u64,32],edit keys: FixedArray[u8,3168],edit r: FixedArray[u64,24],edit epoch: FixedArray[u8,1088],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var next: FixedArray[u64,32]=fixed_new()
+  var bank: FixedArray[u8,3168]=fixed_new()
+  let err=trust_parse_root(s:,edit m: next,edit bin: bank)
+  if err!=0: return trust_parse_error(edit r:,code: err,role: 1,limit: TRUST_ROOT_LIMIT)
+  let mismatch=trust_identity(data:,s:,m: next.as_slice(),edit r:,edit dst:)
+  if mismatch!=0: return mismatch
+  if current[7]==18446744073709551615: return 42
+  let version=current[7]+1
+  if next[7]!=version: return trust_fail(edit r:,code: 49,role: 0,a: version,b: next[7],c: 0)
+  let now=trust_word(data:,offset: 104)
+  if trust_future(issued: next[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: next[8],b: now,c: 0)
+  let msg=s.take(as_u32(next[1]))
+  let n=as_u32(next[2])
+  let prev=trust_threshold(role: 4,group: 0,m: current.as_slice(),keys: keys.as_slice(),env: bank.as_slice(),msg:,count: n,answers:,edit r:,edit dst:)
+  if prev!=0: return prev
+  let fresh=trust_threshold(role: 5,group: 0,m: next.as_slice(),keys: bank.as_slice(),env: bank.as_slice(),msg:,count: n,answers:,edit r:,edit dst:)
+  if fresh!=0: return fresh
+  r[12]=r[12]+1
+  r[13]=r[14]
+  let bound=r[12]*32
+  if r[13]>bound: return trust_fail(edit r:,code: 61,role: 0,a: r[13],b: bound,c: 0)
+  // Only overlapping sets extend the epoch during rotation. A disjoint
+  // replacement gets a fresh floor only after a valid release.
+  let count=as_u32(next[18])
+  let size=r[11]
+  if r[7]>0 and trust_overlap(epoch: epoch.as_slice(),size:,keys: bank.as_slice(),count:):
+    r[11]=trust_union(edit epoch:,size:,keys: bank.as_slice(),count:)
+  r[9]=trust_advance(floor: r[9],issued: next[8],now:)
+  r[6]=version
+  r[5]=1
+  r[16]=as_u64(s.len)
+  r[17]=as_u64(offset)
+  for i in 0..<32:
+    current[i]=next[i]
+  for i in 0..<3168:
+    keys[i]=bank[i]
+  return 0
+
+fn trust_chain(data,answers: Slice[u8],mode,steps,now: u64,offsets: FixedArray[u32,6],edit current: FixedArray[u64,32],edit keys: FixedArray[u8,3168],edit r: FixedArray[u64,24],edit epoch: FixedArray[u8,1088],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=offsets[5]
+  let count=as_u32(steps)
+  for i in 0..<count:
+    let len=trust_word(data:,offset: 128+i*8)
+    if len>as_u64(data.len-p): return 99
+    let tail=data.tail(p)
+    let status=trust_step(data:,s: tail.take(as_u32(len)),answers:,offset: p,edit current:,edit keys:,edit r:,edit epoch:,edit dst:)
+    if status!=0: return status
+    p+=as_u32(len)
+  if p!=data.len: return 99
+  if now>=current[9]: return trust_fail(edit r:,code: 53,role: 0,a: current[7],b: current[9],c: now)
+  if mode==1: return 0
+  let ts=data.tail(offsets[3])
+  let tg=data.tail(offsets[4])
+  return trust_release(data:,stamp: ts.take(offsets[4]-offsets[3]),targets: tg.take(offsets[5]-offsets[4]),answers:,root: current.as_slice(),keys: keys.as_slice(),edit r:,edit epoch:,edit dst:)
+
+fn trust_evaluate(data,answers: Slice[u8],edit r: FixedArray[u64,24],edit epoch: FixedArray[u8,1088],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if data.len<1376: return 99
+  let mode=trust_word(data:,offset: 280)
+  if mode>3: return 99
+  let now=trust_word(data:,offset: 104)
+  if trust_word(data:,offset: 96)==0: return 45
+  for i in 0..<6:
+    r[i+6]=trust_word(data:,offset: i*8)
+  if mode!=0 and trust_future(issued: r[9],now:): return trust_fail(edit r:,code: 46,role: 0,a: now,b: r[9],c: 0)
+  let steps=trust_word(data:,offset: 88)
+  if steps>as_u64(TRUST_MAX_ROOT_STEPS): return trust_fail(edit r:,code: 48,role: 0,a: steps,b: 16,c: 0)
+  if r[11]>33 or r[10]>1: return 99
+  r[18]=trust_word(data:,offset: 112)
+  if r[18]>16: r[18]=16
+  r[19]=1
+  var p: u32=1376
+  var offsets: FixedArray[u32,6]=fixed_new()
+  for i in 0..<5:
+    offsets[i]=p
+    let len=trust_word(data:,offset: 48+i*8)
+    if len>as_u64(data.len-p): return 99
+    p+=as_u32(len)
+    if i<2 and not validate_utf8_range(bytes: data,start: offsets[i],end: p): return 99
+  offsets[5]=p
+  let installed=data.tail(offsets[2])
+  let root=installed.take(offsets[3]-offsets[2])
+  var current: FixedArray[u64,32]=fixed_new()
+  var keys: FixedArray[u8,3168]=fixed_new()
+  let err=trust_parse_root(s: root,edit m: current,edit bin: keys)
+  if err!=0: return trust_parse_error(edit r:,code: err,role: 1,limit: TRUST_ROOT_LIMIT)
+  if mode==0:
+    if trust_future(issued: current[8],now:): return trust_fail(edit r:,code: 47,role: 1,a: current[8],b: now,c: 0)
+    let checked=trust_threshold(role: 6,group: 0,m: current.as_slice(),keys: keys.as_slice(),env: keys.as_slice(),msg: root.take(as_u32(current[1])),count: as_u32(current[2]),answers:,edit r:,edit dst:)
+    if checked!=0: return checked
+    if now>=current[9]: return trust_fail(edit r:,code: 53,role: 0,a: current[7],b: current[9],c: now)
+    return 0
+  let mismatch=trust_identity(data:,s: root,m: current.as_slice(),edit r:,edit dst:)
+  if mismatch!=0: return mismatch
+  if current[7]!=r[6]: return trust_fail(edit r:,code: 49,role: 0,a: r[6],b: current[7],c: 0)
+  r[16]=as_u64(root.len)
+  r[17]=as_u64(offsets[2])
+  for i in 0..<1088:
+    epoch[i]=data[288+i]
+  if mode==2:
+    for j in 0..<3:
+      r[12+j]=trust_word(data:,offset: 256+j*8)
+      if r[12+j]>4294967295: return 99
+  return trust_chain(data:,answers:,mode:,steps:,now:,offsets:,edit current:,edit keys:,edit r:,edit epoch:,edit dst:)
+
+fn trust_publish(status: u32,data,answers: Slice[u8],edit r: FixedArray[u64,24],epoch: FixedArray[u8,1088],edit reply: Slice[u64],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if status==99: return 99
+  if answers.len>0 and r[19]>0 and as_u64(answers.len)!=r[19]: return 99
+  r[0]=as_u64(status)
+  if status!=0:
+    for j in 12..<16:
+      r[j]=0
+  if status==98 or trust_word(data:,offset: 280)==0 or (status!=0 and r[5]==0):
+    for j in 5..<17:
+      r[j]=0
+  else:
+    for i in 0..<1088:
+      dst[i]=epoch[i]
+    let _=trust_copy(edit dst:,p: 1088,src: data,at: as_u32(r[17]),n: as_u32(r[16]))
+  for i in 0..<17:
+    reply[i]=r[i]
+  return status
+
+@export_abi
+pub fn trust_dispatch(data,answers: Slice[u8],edit reply: Slice[u64],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if reply.len<17 or dst.len<16480: return 99
+  var r: FixedArray[u64,24]=fixed_new()
+  var epoch: FixedArray[u8,1088]=fixed_new()
+  let status=trust_evaluate(data:,answers:,edit r:,edit epoch:,edit dst:)
+  return trust_publish(status:,data:,answers:,edit r:,epoch:,edit reply:,edit dst:)

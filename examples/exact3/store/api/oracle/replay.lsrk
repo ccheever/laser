@@ -16,6 +16,17 @@ pub fn sa_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) ->
 		let second=first.tail(m)
 		let y=second.take(n)
 		i+=20+m+n
+		// A run of a zero bytes. Retain its logical length in the row.
+		// Native and Wasm also replay the fully materialized operation.
+		if op==7:
+			let charge=sa_charge(remaining: batch.remaining, key: x, bytes: as_u64(a))
+			if charge.status!=0:
+				batch.status=charge.status
+			else:
+				let status=sa_submit(edit batch:, edit data: work, key: x, value: y, deleted: false)
+				batch.remaining=charge.detail
+				if charge.detail==0:
+					let pos=sa_word(edit dst: work, pos: 2, n: a)
 		if op<=2:
 			let status=sa_submit(edit batch:, edit data: work, key: x, value: y, deleted: op==2)
 		if op==3:

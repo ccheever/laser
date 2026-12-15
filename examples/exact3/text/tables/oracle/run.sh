@@ -6,7 +6,9 @@ src="$LANE_ROOT/laser/examples/exact3/text/tables"
 cd "$TMPDIR"
 bash "$src/oracle/record.sh"
 python3 "$src/assemble.py"
-"$LASER" test tests.lsrk --target=native64 --json
+python3 "$src/oracle/replay.py"
+python3 "$src/oracle/three.py"
+python3 "$src/oracle/mutate.py"
 for target in native64 wasm32; do
     "$LASER" verify tables.lsrk --target="$target" --lean --json > "$target.json"
 done

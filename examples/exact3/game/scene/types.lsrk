@@ -1,0 +1,16 @@
+// Positions refer to a single borrowed canonical byte buffer.
+const GS_FORMAT: u32=1
+const GS_NONE: u32=4294967295
+
+record GsBundle:
+	format: u32
+	hz: u32
+	schemas: u32
+	parts: u32
+	tables: u32
+	end: u32
+	status: u32
+
+record GsProbe:
+	index: u32
+	compared: u64

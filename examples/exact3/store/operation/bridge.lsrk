@@ -1,0 +1,76 @@
+// ABI for typed builders. Inputs carry the Rust variant's scalar fields
+// in declaration order. K owns length checks, count and all wire writes.
+pub fn op_append(edit buf: Slice[u8], cursor, tag, a, b, c, d: u32, bits: u64, text: Slice[u8], fields: Slice[u32], edit next: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if next.len<1: return 19
+	var p=cursor
+	let err=op_push(edit buf:, edit p:, tag:, a:, b:, c:, d:, bits:, text:, fields:)
+	if err==0: next[0]=p
+	return err
+
+// Cache offsets are used by the private callback driver. Six words per
+// instruction carry a typed view including ranges into the original packet.
+pub fn op_describe(data: Slice[u8], edit cache: Slice[u32], edit view: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if cache.len<97 or view.len<586: return 19
+	let err=op_decode(data:, edit cache:)
+	if err!=0: return err
+	let count=cache[0]
+	let params=as_u32(data[12])
+	view[0]=as_u64(params)
+	view[1]=as_u64(data[13+params])
+	for i in 0..<params:
+		view[2+i]=as_u64(data[13+i])
+	for i in 0..<count:
+		let p=cache[1+i]
+		let tag=as_u32(data[p])
+		let x=10+6*i
+		view[x]=as_u64(tag)
+		if op_width(tag:, n: 0)==2: view[x+1]=as_u64(data[p+1])
+		if tag==OP_TAG_INT: view[x+1]=data.read_u64_le(p+1)
+		if tag==OP_TAG_TEXT:
+			view[x+1]=as_u64(p+3)
+			view[x+2]=as_u64(op_u16(data:, p: p+1))
+		if tag==OP_TAG_FIELD:
+			view[x+1]=as_u64(data[p+1])
+			view[x+2]=as_u64(data.read_u32_le(p+2))
+			view[x+3]=as_u64(data[p+6])
+		if tag==OP_TAG_KEY or tag==OP_TAG_SET:
+			view[x+1]=as_u64(op_u16(data:, p: p+1))
+			view[x+2]=as_u64(data[p+3])
+			view[x+3]=as_u64(data[p+4])
+			if tag==OP_TAG_KEY:
+				view[x+4]=as_u64(data[p+5])
+			else:
+				view[x+4]=as_u64(p+5)
+	return 0
+
+pub fn op_word(data: Slice[u8], index: u32) -> u32:
+	certify no_alloc
+	return data.read_u32_le(4*index)
+
+// The shim passes the immutable checked form and only completed replies.
+// Replay is local. A pending request never repeats a host call and never
+// authorizes publication. 22 requests a key, 23 a field, 21 a key error.
+pub fn op_call(data: Slice[u8], size, count: u32, cache: Slice[u32], args, replies, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if ev.len<452 or receipt.len!=32 or cache.len<97 or size>data.len: return 19
+	let reset=op_reset(edit ev:)
+	for i in 0..<32:
+		receipt[i]=0
+	if count!=cache[0]:
+		ev[0]=6
+		return 0
+	return op_decide(requests: true, data:, size:, cache:, args:, rows: replies, policy:, expected:, edit ev:, edit receipt:)
+
+pub fn op_sha_feed(edit s: Slice[u32], action: u32, data: Slice[u8], edit digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if s.len!=26 or digest.len!=32 or action>2: return false
+	if action==0: let init=op_init(edit s:)
+	if action==1: let fed=op_update(edit s:, data:, start: 0, n: data.len)
+	if action==2: let done=op_final(edit s:, edit dst: digest)
+	return true

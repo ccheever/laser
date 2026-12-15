@@ -16,10 +16,6 @@ arm64e.x1-macos" for the default SDK. Selecting the installed 26.5 SDK
 worked. Static archive generation reported "ar: illegal option -- D".
 The harness compiles the emitted C directly with contraction disabled.
 
-The baseline will time a whole mutation schedule from construction through
-trace publication and destruction, optimized on this host. Alternate order,
-compare bytes and retain raw elapsed times and peak process RSS. This is
-a baseline, with no replacement or speed claim.
 
 The version 2 slice matched 6,684 native cases, including each truncation
 and each single-byte x replacement in the goldens. The first run differed
@@ -47,3 +43,109 @@ use the K observation envelope instead of Rust Debug formatting. The
 explorer checks deduplication counts on the actual workload. A count match
 does not establish all possible equivalence classes. The test-only explorer
 is Exact3 explore/src/search.rs, compiled unmodified into the harness.
+
+After the coordinator's rule change, a test-only copy logs input histories
+without supplying any answers. The separate vectors binary runs them
+through the unmodified crate. It collected 1,950 prefixes including the
+test fault witnesses. The model tests and exact-explore tests passed
+58 and 2 respectively after replacing the engine. All 48 test faults
+were detected in the generated test-only K variant. At this stage the
+Rust protocol and codecs still participated in the integration.
+
+A further 308 vectors from serde_json and the original InstanceKey methods
+passed all three arms with 64 codec vectors. The local schema reader
+supports the named record and enum shapes used here. Generic Rust
+Serializer implementations and arbitrary unknown extension fields are
+outside this concrete interface. The 0042 merge brought no numbered
+base snapshot for the word-region representation. The local integer,
+UTF-8, path, string and hex helpers operate on regions in that store.
+
+The integrated workspace now replaces the original engine, fixtures,
+InstanceKey algorithms and both Rust codec implementations. An ABI
+marshaller only packs typed fields into rows or unpacks K output.
+The 58 tests passed again with all 48 mutant witnesses. Both tests in
+the unchanged dependent exact-explore passed against the clean build.
+The test-only K build exposes a mutation selector. The regular build
+has no selector. The first attempt to add the JSON transport dependency
+failed with "cannot update the lock file ... because --locked was passed".
+The adapter now carries its own offline lock with the pinned versions.
+
+## Replay and compiler cost
+
+The updated compiler dc92ac9b accepts shared public flat integer records.
+The model has one private variable-length row store with checked constructors
+and no duplicated public record declarations. The new import feature removes
+no join here. The fixed source order keeps private helpers together. The
+local store in storage.lsrk supplies allocation, ordered lists and sparse
+maps. text.lsrk supplies UTF-8 validation, tokenization, checked decimal
+parsing and hex. serde.lsrk handles JSON escaping and schema traversal.
+These use u64 cells, including for intermediate text. There is no production
+workspace dependency. The Rust explorer is used only to test the port.
+
+An early combined Pilot run was stopped after eleven minutes with no
+result. Large slices were costly across calls. I batched copies and number
+output and used direct cell reads in the hot paths. This cost proof
+coverage. The earlier native build approved 1,186 of 2,195 sites. The
+final native and Wasm builds approve 1,024 of 2,221 with 1,197 runtime
+checks remaining. Lean certification succeeds under entry assumptions.
+It does not prove termination, native toolchain correctness or the app laws.
+
+The test generator partitions cases across three workers. Long schedules
+compare each waited and final observation in order, rewind the transient
+snapshot, and compare the entire trace at the end. The Wasm run checks
+the contiguous public output for these same schedules. Two harness
+failures mattered. Generated helper renaming initially produced
+"redefinition of 'laser_model_expect_8192'". Names are now assigned
+after sizing and checked for uniqueness. One group then reported
+`"passed":197,"failed":1`. Calling each generated native export isolated
+turns_77, a checkpoint after two restores. The measured region used
+4,591 words against a 4,096-word loan. The generated checkpoint minimum
+is now 8,192 words. The expected output stayed identical.
+
+## Final gate
+
+The full check ran on dc92ac9b. Residual checks comprise 737 bounds,
+459 arithmetic overflow and one division check. All 596 differential
+vectors matched under native O3, ASan with UBSan, Pilot and freestanding
+Wasm. These include 219 stateful cases, 308 identity and JSON cases and
+69 targeted codec cases. The verdict slice and two private boundary tests
+bring the three-arm total to 599. The 6,689 native codec comparisons
+include the larger corruption sweep. Native loan tests refused 35,994
+short regions without publishing any bytes, then matched 16 retries
+at exact capacity. The independent edits killed by the Wasm comparisons
+numbered 18, plus one three-arm verdict edit and the 48 integrated K
+faults. The final adapter passed 28, 17 and 13 tests from the three Rust
+model test files and both exact-explore tests.
+
+The exhaustive search and shrinking loops run natively. The input probe
+omits those loops and takes the 48 minimized schedules from the Rust log.
+The unmodified Rust reference provides the expected responses, including
+waited drains and order. The integrated gate independently runs the whole
+search and mutation suite over K. This is finite evidence over the ten
+fixture apps. The generic app boundary becomes a compile-time K choice.
+The retained Rust ABI only serves tests. The host keeps input histories,
+returns slices and owns copies of published values. Replaying a long
+prefix for every interactive step costs repeated work and memory.
+
+## Mutation schedule baseline
+
+One run of `bash check.sh bench` on macOS 27.0.1 arm64 measured five
+alternating optimized pairs. Each arm warmed up once and parsed the same
+golden schedule, constructed a fresh model, executed all commands, emitted
+and checked the exact trace and dropped the result 2,000 times. Times
+are elapsed nanoseconds per batch. RSS is peak resident bytes for the
+whole process from `/usr/bin/time -l`, including runtime and warmup.
+The K wrapper allocates 4,096 words plus 2,048 output bytes per replay.
+Rust step materializes intermediate responses and drops them. K mode 0
+only materializes the requested trace. The samples compare that end
+product on a shared machine. They do not establish interactive latency,
+a memory bound or a replacement decision.
+
+```csv
+pair,order,rust_ns,k_ns,rust_peak_rss_bytes,k_peak_rss_bytes
+1,rust-k,13988458,4320708,3014656,2260992
+2,k-rust,13581042,4462750,2965504,2260992
+3,rust-k,13930708,4314583,2932736,2277376
+4,k-rust,13032167,4310166,2965504,2277376
+5,rust-k,13459084,4372416,2949120,2277376
+```

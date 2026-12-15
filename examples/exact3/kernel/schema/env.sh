@@ -15,3 +15,7 @@ DRIVER
   chmod +x "$S/bin/clang"
   export PATH="$S/bin:$PATH"
 fi
+sc_deps=()
+for folder in "$CARGO_TARGET_DIR"/release/build/exact-num/*/out; do
+  sc_deps+=(-L "$folder")
+done

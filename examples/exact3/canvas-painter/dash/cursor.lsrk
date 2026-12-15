@@ -1,0 +1,37 @@
+const DASH_LIMIT: u32=262144
+const DASH_EXHAUSTED: u32=1
+const DASH_TRANSITIONS: u32=2
+
+fn dash_meter(left: u64) -> DashMeter:
+	return DashMeter(left:,work: 0,visits: 0,remaining: DASH_LIMIT,error: 0)
+
+fn dash_pay(edit m: DashMeter,n: u64) -> bool:
+	if m.left<n:
+		m.error=DASH_EXHAUSTED
+		return false
+	m.left=m.left-n
+	return true
+
+fn dash_step(edit m: DashMeter) -> bool:
+	if not dash_pay(edit m:,n: 1): return false
+	m.work+=1
+	return true
+
+// The cursor is one past the paid item. Reading it again is free.
+fn dash_next(edit m: DashMeter,edit pos: u32,end: u32,around: bool) -> bool:
+	if pos==end and around: pos=0
+	if pos>=end: return false
+	if not dash_step(edit m:): return false
+	pos+=1
+	return true
+
+fn dash_transition(edit m: DashMeter) -> bool:
+	if m.remaining==0:
+		m.error=DASH_TRANSITIONS
+		return false
+	m.remaining-=1
+	return true
+
+fn dash_verb(src: Slice[u32],pos: u32) -> gp_Verb:
+	let i=6+(pos-1)*7
+	return gp_Verb(tag: src[i],a: gp_read_p(src:,pos: i+1),b: gp_read_p(src:,pos: i+3),c: gp_read_p(src:,pos: i+5))
