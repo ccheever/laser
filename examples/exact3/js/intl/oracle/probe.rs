@@ -111,6 +111,7 @@ fn precedence(raw: &[u8]) {
 }
 
 fn main() {
+    println!("equal {}", NumberOptions::default() == NumberOptions::default());
     let raw = std::fs::read(std::env::var("INTL_ASSET").unwrap()).unwrap();
     provider_calls();
     audit_cases(&raw);

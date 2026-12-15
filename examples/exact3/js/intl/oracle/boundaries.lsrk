@@ -448,6 +448,8 @@ pub fn test_intl_plan_lookup() -> bool:
 	var index: FixedArray[u32, 32]=fixed_new()
 	if intl_decode(src:, edit index: index.as_mut_slice())!=21: return false
 	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"", category: 0, opts: 1, edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=4191043914: return false
 	if intl_relative_hash(index: 2)!=933717933: return false
 	if intl_relative_hash(index: 8)!=1440152390: return false
 	if intl_relative_hash(index: 15)!=775677190: return false
@@ -804,7 +806,9 @@ pub fn test_intl_cache_compaction() -> bool:
 	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"last", category: 0, plan: plan.as_slice())!=1015: return false
 	if state[6]!=132 or state[0]!=66 or state[1]!=64 or state[2]!=1: return false
 	if as_u32(state[1031])!=0 or as_u32(state[7])!=2 or as_u32(state[1015])!=128: return false
-	return keys.as_slice().eq_at(0, b"fraaab") and keys.as_slice().eq_at(128, b"last")
+	if not keys.as_slice().eq_at(0, b"fraaab") or not keys.as_slice().eq_at(128, b"last"): return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"us", category: 0, plan: plan.as_slice())!=1015: return false
+	return state[1031]==(as_u64(2)<<32) and keys.as_slice().eq_at(0, b"frab")
 
 @export_abi
 pub fn test_intl_case_delta_bounds() -> bool:
@@ -815,3 +819,46 @@ pub fn test_intl_case_delta_bounds() -> bool:
 	if w.at!=0: return false
 	if not intl_exception(ex: b"\x04\x10\x41", cp: 65, upper: true, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
 	return w.at==1 and dst[0]==0
+
+@export_abi
+pub fn test_intl_locales_extensions() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 48]=fixed_new()
+	if (intl_parse(tag: b"en-a-0UvkAj -1t", all_unicode: true, edit key: buf.as_mut_slice())>>32)!=2: return false
+	if intl_parse(tag: b"en-a-0UvkAj ", all_unicode: true, edit key: buf.as_mut_slice())!=3: return false
+	if intl_parse(tag: b"en-a-xy-ndV\x00-a-ab", all_unicode: true, edit key: buf.as_mut_slice())!=4: return false
+	if intl_subcmp(tag: b"abcdef-abcde", a: 0, b: 7)!=1: return false
+	if (intl_locale(tag: b"en-u-foo-nu-latn", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=12: return false
+	if not buf.as_slice().eq_at(0,b"en-u-nu-latn"): return false
+	if (intl_locale(tag: b"en-9999", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=7: return false
+	if (intl_locale(tag: b"en-t-en-9999", all_unicode: false, edit key: buf.as_mut_slice())>>32)!=2: return false
+	return intl_keyword(key: b"en-u-nu-ca-gregory", base: 2, name: b"nu")==0
+
+@export_abi
+pub fn test_intl_cache_edges() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 32]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var scratch: FixedArray[u8, 32]=fixed_new()
+	var index: FixedArray[u32, 4]=fixed_new()
+	let empty: Slice[u8]=b"EXICU02\x00\x00\x01\xc4\x92\xdc\xdd\x00\x00\x00"
+	if intl_decode(src: empty, edit index: index.as_mut_slice())!=3: return false
+	if intl_open(src: empty, index: index.as_slice(), edit state: state.as_mut_slice())!=1: return false
+	if intl_relative_hash(index: 19)!=427122790: return false
+	plan[1]=as_u64(1)<<56
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"en-u-hc-h11", category: 1, plan: plan.as_slice())!=1031: return false
+	if intl_ensure(src: empty, index: index.as_slice(), tag: b"en-u-hc-h11", category: 1, options: 0, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())!=1031: return false
+	// A builder must reject an oversized entry count before editing its frame.
+	let oversized: Slice[u8]=b"EXICU02\x00\x00\x01\xc4\x92\xdc\xdd\x00\x00\x80\x80\x80\x80\x10"
+	return intl_insert(src: oversized, hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: scratch.as_mut_slice())== -2
+
+@export_abi
+pub fn test_intl_cache_nu() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x03\x66\x6f\x6f\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x03\x66\x6f\x6f\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"foo", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[4]!=0

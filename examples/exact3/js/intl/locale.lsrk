@@ -200,7 +200,13 @@ pub fn intl_parse(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64
 		if n==0 or n>8: return error
 		if not valid:
 			if n==1 and start!=0: return 3
-			return error
+			// Other extensions consume malformed 2..8-byte parts but
+			// require at least one successfully parsed subtag.
+			if ext==0 or ext==116 or ext==117 or ext==120: return error
+			if stop==tag.len: break
+			start=stop+1
+			if start==tag.len: return error
+			continue
 		let first=intl_lower(tag[start])
 		var script=false
 		var region=false
