@@ -108,10 +108,28 @@ def bypass(trace,tree,out,env):
     observed={entry for _,_,entry in calls(trace)}
     assert required <= observed, ('missing runtime calls',sorted(required-observed))
     assert observed == refused.keys(), ('entries without a failed bypass',sorted(observed-refused.keys()))
+    # Run a separate crate consumer only after recording both untouched suites.
+    extra=tree/'game/scene-text/tests/st_columns.rs'
+    aux=out/'columns.trace'
+    aux.unlink(missing_ok=True)
+    command=['cargo','test','--offline','--locked','-p','exact-game-scene-text',
+             '--test','st_columns','--','--test-threads=1']
+    with extra.open('xb') as f:
+        f.write(Path(__file__).with_name('baked_columns.rs').read_bytes())
+    try:
+        result=subprocess.run(command,cwd=tree/'game',env=dict(env,ST_TRACE=str(aux)),
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (out/'columns.log').write_text(result.stdout)
+        assert result.returncode==0 and '1 passed; 0 failed' in result.stdout,result.stdout[-2000:]
+    finally:
+        extra.unlink()
+    columns={(exe,case) for exe,case,entry in calls(aux) if entry=='st_table'}
+    assert len(columns)==1
     changed={}
     for entry,tests in sorted(candidates.items()):
         # Keep the audited lexer witness independent of incidental callers.
         # A passing result with the replacement is a discarded answer.
+        if entry=='st_table': tests=columns
         if entry=='st_lex':
             tests={(exe,case) for exe,case in tests
                    if Path(exe).name.startswith('acceptance-') and case=='case_6_durations'}
@@ -124,7 +142,7 @@ def bypass(trace,tree,out,env):
                 changed[entry]=[Path(exe).name.split('-')[0],case]
                 break
     assert observed == changed.keys(), ('answers without a failed substitution',sorted(observed-changed.keys()))
-    return dict(answers_changed=changed,reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
+    return dict(supplemental=dict(command=command,passed=1),answers_changed=changed,reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
 
 def isolate(trace,tree,out,run):
     """Attribute calls from anonymous workers and spawned CLI processes."""
