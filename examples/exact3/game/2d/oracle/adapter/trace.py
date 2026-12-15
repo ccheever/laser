@@ -7,16 +7,54 @@ def bindings(work):
     source=(work/'abi/g2.rs').read_text()
     notes=Path(__file__).with_suffix('.rs').read_text()
     names=[]
+    calls=[]
     def inject(m):
-        n=m[1]
-        words='words' if n=='g2_encode_payload' else '&[]'
-        names.append(n)
-        return m[0]+f'\n    super::g2_visit({len(names)-1},"{n}",{words});'
-    code=re.sub(r'^pub fn (g2_\w+)\(.*?LaserError> \{',inject,source,flags=re.M)
+        name=m[1]
+        words='words' if name=='g2_encode_payload' else '&[]'
+        idx=len(names)
+        names.append(name)
+        args=[]
+        for param in m[2].split(', '):
+            if not param: continue
+            typ=param.split(': ')[1]
+            if typ.startswith('&mut'): args.append('&mut []')
+            elif typ.startswith('&'): args.append('&[0;12]' if name=='g2_encode_payload' else '&[]')
+            else: args.append('Default::default()')
+        calls.append('let _=ffi::'+name+'('+','.join(args)+');')
+        # Observe only *after* the native call. A skipped entry cannot
+        # create its own witness by reaching the top of a Rust function.
+        assert 'laser_'+name+'(' in m[3]
+        visit=f'\n    super::g2_visit({idx},"{name}",{words});'
+        seed='\n    #[cfg(bypass)] if super::SKIP.load(std::sync::atomic::Ordering::Relaxed) {return Ok(Default::default())}'
+        return m[0].replace(m[3],seed+m[3]+visit)
+    code=re.sub(r'^pub fn (g2_\w+)\((.*?)\) -> Result<\w+, LaserError> \{(\n(?:    .*\n)*?    let st = unsafe .*?;)$',inject,source,flags=re.M)
     assert 0<len(names)<=256 and 'g2_encode_payload' in names
+    assert set(names)==set(re.findall(r'^pub fn (g2_\w+)\(',source,re.M))
     (work/'visits').mkdir()
     os.environ['G2_VISITS']=str(work/'visits')
     (work/'observed.rs').write_text(code+'\n'+notes)
+    (work/'bypass.rs').write_text(code+"""
+static SKIP:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+static COUNT:std::sync::atomic::AtomicU32=std::sync::atomic::AtomicU32::new(0);
+fn g2_visit(i:u32,_:&str,_:&[u32]){
+    assert_eq!(COUNT.fetch_add(1,std::sync::atomic::Ordering::Relaxed),i);
+}
+fn exercise(){
+"""+'\n'.join(calls)+"""
+}
+fn main(){
+    use std::sync::atomic::Ordering::Relaxed;
+    exercise();
+    let expected="""+str(len(names))+"""u32;
+    let check=|| COUNT.swap(0,Relaxed)==expected;
+    assert!(check());
+    SKIP.store(true,Relaxed);
+    exercise();
+    assert!(!check(),"check accepted a bypassed native library");
+    println!("{expected}");
+}
+""")
+    return len(names)
 
 def collect(work,log,timing):
     visited=defaultdict(set)

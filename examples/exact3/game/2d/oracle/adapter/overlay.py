@@ -90,7 +90,10 @@ def patch(src,constants):
 
 def integrate(run,work,target,tree):
     from .trace import bindings,collect
-    bindings(work)
+    expected=bindings(work)
+    run('rustc','--edition=2021','--cfg','bypass','-O','bypass.rs','-Lnative=.','-lstatic=g2','-o','bypass')
+    bypassed=int(run('./bypass'))
+    assert bypassed==expected
     digest=hashlib.sha256((work/'libg2.a').read_bytes()).hexdigest()
     native='g2_'+digest[:16]
     deps=target/'g2-ffi'
@@ -131,5 +134,5 @@ def integrate(run,work,target,tree):
                '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',cwd=overlay/'game')
     assert timing.count('1 passed; 0 failed')==2
     from .arrival import arrival
-    return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing),
+    return dict(bypass_entries=bypassed,packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing),
                 arrival=arrival(run,work,overlay,native))
