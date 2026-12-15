@@ -409,3 +409,17 @@ fn audit_cross_threshold() -> bool:
 	b.x=f32_from_bits(0x7f7fffff)
 	c.y=2.0
 	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: px.as_mut_slice())
+
+fn audit_last_range_and_prefix() -> bool:
+	var ranges: FixedArray[u32, 5]=fixed_new()
+	var names: FixedArray[u8, 1]=fixed_new()
+	names[0]=127
+	let denied=idp_table_reserve(edit ranges: ranges.as_mut_slice(), edit names: names.as_mut_slice(), producer: b"x", base: 16777214, capacity: 2, start: 0)
+	if denied.tag!=2 or names.at(0)!=127: return false
+	let ok=idp_table_reserve(edit ranges: ranges.as_mut_slice(), edit names: names.as_mut_slice(), producer: b"x", base: 16777214, capacity: 1, start: 0)
+	if ok.tag!=0 or names.at(0)!=120 or ranges.at(1)!=16777215: return false
+	var rows: FixedArray[u32, 8]=fixed_new()
+	rows[3]=1
+	rows[7]=2
+	if idp_compare(rows: rows.as_slice(), keys: b"ab", a: 0, b: 1)!= -1: return false
+	return idp_compare(rows: rows.as_slice(), keys: b"ab", a: 1, b: 0)==1
