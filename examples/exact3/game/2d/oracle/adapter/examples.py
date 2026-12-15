@@ -24,8 +24,9 @@ def patch(directory,native):
             prelude=src[:src.index('#[no_mangle]')].replace('"mod.rs"','"../tests/particle_arrival/mod.rs"').replace('"../common/mod.rs"','"../tests/common/mod.rs"')
             body=src[src.index('    let mut bytes'):src.index('    Box::leak')]
             reference='\n#[cfg(test)]\npub(super) fn reference_packet()->Vec<u8>{\n'+body+'    packet\n}\n'
-            header=[line.replace('../tests/particle_arrival/wasm.rs','g2_arrivals.rs') for line in header]
-            (directory/'g2_arrivals.rs').write_text(prelude+(here/'arrivals.rs').read_text()+reference)
+            # A file directly under examples/ becomes an extra Cargo target.
+            header=[line.replace('../tests/particle_arrival/wasm.rs','../src/g2_arrivals.rs') for line in header]
+            (directory.parent/'src/g2_arrivals.rs').write_text(prelude+(here/'arrivals.rs').read_text()+reference)
         p.write_text('\n'.join(header)+link+host+adapter)
     console=directory/'text_layout_hash.rs'
     console.write_text(link+'''use std::io::Write;
