@@ -136,6 +136,7 @@ fn cp_clocks_phrase(edit dst: Slice[u8], delta: f64) -> u64:
 	if r.value==0: return num_bytes(edit dst:, pos: 0, s: b"now")
 	var n=as_u64(r.value)
 	var p: u64=0
+	if r.value==(-9223372036854775807-1): p=num_byte(edit dst:, pos: p, c: 45)
 	if r.value<0: n=0-%n
 	else: p=num_bytes(edit dst:, pos: 0, s: b"in ")
 	p=cp_clocks_digits(edit dst:, pos: p, value: n, pad: false)

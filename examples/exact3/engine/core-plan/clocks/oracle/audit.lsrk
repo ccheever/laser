@@ -71,3 +71,60 @@ pub fn test_cp_clocks_stall() -> bool:
 	a[5]=1
 	if cp_clocks_step(flags: 0, ms: 1, live: true, now: 1.0e308, cutoff: 0.0, edit slot: a.as_mut_slice())!=5: return false
 	return a[3]==0 and cp_clocks_step(flags: 0, ms: 1, live: true, now: 1.0, cutoff: 0.0, edit slot: a.as_mut_slice())==0 and a[3]==f64_to_bits(2.0)
+
+pub fn test_cp_clocks_minimum_year() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let want=b"-9223372036854775808 yr. ago"
+	let n=cp_clocks_format_into(edit dst: dst.as_mut_slice(), dt: 0.0, now: f64_from_bits(CP_CLOCKS_INF), offset: 1.0e30, name: b"relative", reserve: false)
+	return n==as_u64(want.len) and dst.as_slice().eq_at(0, want)
+
+pub fn test_cp_clocks_retained_width() -> bool:
+	var a: FixedArray[u64, 14]=fixed_new()
+	var b: FixedArray[u8, 320]=fixed_new()
+	var e: FixedArray[u64, 7]=fixed_new()
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 8, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 8, op: 1, present: true, bits: 0, text: b"")!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 8, op: 2, present: true, bits: 0, text: b"timer")!=0: return false
+	if cp_live_times_stage(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit effects: e.as_mut_slice(), at: 36000000.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+	if cp_clocks_stage(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit effects: e.as_mut_slice(), at: 0.0, epoch: 0.0, offset: 0.0, changed: true, prefix: true, checked: false)!=0: return false
+	if cp_live_times_stage(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), edit effects: e.as_mut_slice(), at: 36000000.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+	return a[11]==2 and e[0]==1 and e[2]==3
+
+pub fn test_cp_clocks_partial_prefix() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	b[1]=f64_to_bits(2.5)
+	if not cp_clocks_prefix(a: a.as_slice(), b: b.as_slice(), left: b"en/UTC/2.5", right: b"en/UTC"): return false
+	b[0]=f64_to_bits(1.0)
+	if cp_clocks_prefix(a: a.as_slice(), b: b.as_slice(), left: b"en/UTC/2.5", right: b"en/UTC"): return false
+	if cp_clocks_prefix(a: a.as_slice(), b: b.as_slice(), left: b"en/UTC2.5/1", right: b"en/UTC"): return false
+	return not cp_clocks_prefix(a: a.as_slice(), b: b.as_slice(), left: b"en/UTC/2.5/1", right: b"fr/UTC")
+
+pub fn test_cp_clocks_index_guards() -> bool:
+	var a: FixedArray[u64, 27]=fixed_new()
+	var b: FixedArray[u8, 640]=fixed_new()
+	var c: FixedArray[u64, 27]=fixed_new()
+	var d: FixedArray[u8, 640]=fixed_new()
+	b[60]=9
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 8, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+	if cp_live_times_begin(old: a.as_slice(), data: b.as_slice(), edit rows: c.as_mut_slice(), edit bytes: d.as_mut_slice())!=0 or d[60]!=0: return false
+	c[0]=2
+	c[14]=8
+	if cp_clocks_index(rows: c.as_slice(), edit bytes: d.as_mut_slice()): return false
+	a[7]=0
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 8, op: 0, present: true, bits: 0, text: b"time")!=0 or a[6]!=1: return false
+	a[6]=0
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 8, op: 0, present: true, bits: 0, text: b"time")!=0 or a[6]!=0: return false
+	b[48]=57
+	return cp_clocks_order_slots(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice()) and b[48]==57
+
+pub fn test_cp_clocks_zero_capacity() -> bool:
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	var c: FixedArray[u64, 1]=fixed_new()
+	if cp_live_times_begin(old: a.as_slice(), data: b"", edit rows: c.as_mut_slice(), edit bytes: b.as_mut_slice().take_mut(0))!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 3, present: true, bits: 0, text: b"")!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 1, present: false, bits: 0, text: b"")!=0: return false
+	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 0, present: true, bits: 0, text: b"div")!=0: return false
+	return cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 0, present: true, bits: 0, text: b"time")==1
