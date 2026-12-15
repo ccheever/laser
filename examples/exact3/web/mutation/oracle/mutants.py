@@ -7,7 +7,7 @@ if os.environ.get('KMUTATE_ROOT'):
     root=Path(os.environ['MUTATION_STAGE'])
     unit='\n'.join(Path(p).read_text() for p in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines())
     unit=re.sub(r'(?m)^from .* import .*\n','',unit)
-    unit='from "types.lsrk" import WebTransport\n'+unit
+    unit='from "types.lsrk" import WebTransport, WebSpan\n'+unit
     unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     shutil.copy(root/'types.lsrk','types.lsrk')
     test=Path('fault.lsrk')

@@ -32,7 +32,7 @@ This calls for accessor functions over existing handles. No change to
 the numeric layout of types.lsrk is needed. See repro for the three
 places where treating the handle as the payload fails.
 
-The request_mount implementation is a local stand-in for sources.rs.
-Replace it when the sources group publishes its equivalent. The JSON
+The request_mount operation now calls web_sources_request_mount.
+Include sources when joining mutation. The JSON
 writer uses base and the inline-script helper from sanitize. The
 history audit uses the unmodified digest snapshot in the test unit.

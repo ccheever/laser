@@ -10,7 +10,7 @@ def check(work):
         import join
         results=[]
         for optional in [[],['modules']]:
-            groups=['sanitize','shapes','active','sources']+optional+['mutation']
+            groups=['sanitize','shapes','active','events','resources','sources']+optional+['mutation']
             with tempfile.TemporaryDirectory(dir=work) as temp:
                 path=join.assemble(groups,Path(temp),{})
                 proc=subprocess.run([os.environ['LASER'],'check',path],capture_output=True,text=True)
