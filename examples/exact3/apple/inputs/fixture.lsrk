@@ -6,6 +6,7 @@ from "text.lsrk" import base_validate
 // The input size bounds the total decoded bytes, including superseded
 // values. Keys reuse the next free span. An error publishes no rows.
 fn ai_fixture_key(data: Slice[u8], start, size: u32) -> u32:
+	if start>data.len or size>data.len-start: return 6
 	if size==6:
 		if data.eq_at(start,b"prefix"): return 0
 		if data.eq_at(start,b"method"): return 2

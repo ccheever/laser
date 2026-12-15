@@ -338,3 +338,9 @@ pub fn test_ai_token_outputs() -> bool:
 pub fn test_ai_token() -> bool:
 	if ai_token(releasing: true, present: false)!=0 or ai_token(releasing: false, present: false)!=0: return false
 	return ai_token(releasing: true, present: true)==2 and ai_token(releasing: false, present: true)==1
+
+pub fn test_ai_reply_rollback() -> bool:
+	if ai_delivery(worker: false, attempted: false, accepted: false)!=0: return false
+	if ai_delivery(worker: true, attempted: false, accepted: false)!=1: return false
+	if ai_delivery(worker: true, attempted: true, accepted: true)!=2: return false
+	return ai_delivery(worker: true, attempted: true, accepted: false)==3
