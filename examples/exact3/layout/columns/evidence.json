@@ -6,8 +6,8 @@
     "commands": [
       "$LASER verify columns.lsrk --lean --json"
     ],
-    "approved": 76,
-    "residual": 2
+    "approved": 485,
+    "residual": 139
   },
   "rung2": {
     "commands": [

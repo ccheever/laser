@@ -19,3 +19,9 @@ No source was copied from those trials.
 Baseline workload planned before measurement is the charged admission
 scan of 64 children with one credit per step. Pair release runs with the
 same result checks, alternate order and report process peak RSS separately.
+
+The second build verifies 466 sites with 158 residual checks. It adds
+gap arithmetic, track fitting, edge propagation, scope checks, iterative
+candidate and piece traversals. The stack is a K arena and the graph is a
+breadth-first snapshot. A native build caught a C keyword collision on the
+inline field. The initial differential replay still covers admission only.

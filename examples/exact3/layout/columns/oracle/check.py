@@ -39,14 +39,14 @@ def main():
     rows=build_oracle()
     Path('oracle/admission.txt').write_text(rows)
     e['rung2']['visits']=len(rows.splitlines())
-    body='\n'.join(Path(x+'.lsrk').read_text() for x in ['vendor/layout/api/shared','vendor/layout/unit/lib','vendor/layout/api/core/budget','lib','intrinsic'])
+    body='\n'.join(Path(x+'.lsrk').read_text() for x in ['vendor/layout/api/shared','vendor/layout/unit/lib','vendor/layout/api/core/budget','tracks','types','input','lib','intrinsic','record','edges','scope','scan','pieces','cut'])
     (s/'columns.lsrk').write_text(body)
     v=json.loads(run(1,laser,'verify','columns.lsrk','--lean','--json'))
     assert v['ok'] and v['lean_certify_ok']
     e['rung1'].update(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'])
     tests=body+'\n'+replay(rows)
     for mut in [False,True]:
-        (s/'test.lsrk').write_text(tests.replace('==9','==8') if mut else tests)
+        (s/'test.lsrk').write_text(tests.replace('(flags&15)==9','(flags&15)==8') if mut else tests)
         result=json.loads(run(2,laser,'test','test.lsrk','--json',fail=mut))
         print(result)
         if mut:
