@@ -8,25 +8,25 @@ js/ibex/src/host.rs,617,src,partial,3,host.lsrk bindings.lsrk,K prelude names an
 js/ibex/src/intl.rs,768,src,partial,3,intl.lsrk bindings.lsrk,K live and probe constructor table and locale projection order and options and truthiness and digits and currency. Rust owns ibex_vm receivers and exact_js_intl_catalogue formatters and caches
 js/ibex/src/lib.rs,1443,src,partial,3,lib.lsrk telemetry.lsrk,K live engine meter and cache eligibility and promises and section extent and trailing decision and messages and limits. Rust owns ibex_bc verification and ibex_vm realm templates and execution
 js/ibex/src/runtime.rs,111,src,partial,3,runtime.lsrk names.lsrk payloads.lsrk,K signature cursor and sorted name index and duplicate replacement and shape diagnostics and reply selection. Rust owns PlanShapes and public BTreeMap materialization and dispatcher and engine
-js/ibex/src/tests.rs,1236,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/src/tests.rs,1236,test,untouched,0,,Full replay needs ibex_vm realm snapshots and pooled roots. See repro/lib.lsrk
 js/ibex/src/turn_host.rs,196,src,partial,3,turn_host.lsrk payloads.lsrk,K callback activation and argument checks and install and pump protocol and diagnostics. Rust owns Rc host loans and ibex_vm roots and host calls
 js/ibex/src/web_events.rs,830,src,partial,3,web_events.lsrk bindings.lsrk,K receiver kinds and listener limit and duplicate policy and listener and snapshot cursors and polling and abort reentry and commit order. Rust owns ibex_vm traced event slots and DOM callback execution
 js/ibex/src/wire.rs,1474,src,partial,3,wire.lsrk typed.lsrk reader.lsrk,K typed and untyped frames and token reader and diagnostics and root cursor and reserve and charging. Rust owns Plan shapes and recursive ibex_vm value conversion and reply traversal
 js/ibex/src/wire/string_tests.rs,127,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
 js/ibex/src/wire/strings.rs,129,src,complete,3,strings.lsrk,K frame sizing and reservation and encoding. Caller lends storage
-js/ibex/tests/burst_and_pay_for_use.rs,1222,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/capsec_phase_b.rs,1173,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/carrier_direct_bytes.rs,473,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/conformance_1209.rs,178,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/fault_locations.rs,411,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/host_copies.rs,349,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/ibc_fuzz.rs,604,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/ota_fuzz_and_profiles.rs,893,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/pair_c_and_containment.rs,1265,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/sdk_matrix/burst.rs,258,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/sdk_matrix/ledger.rs,216,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/sdk_matrix/replay.rs,357,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/sdk_matrix/turn_host.rs,192,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/sdk_matrix_15.rs,727,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/slab_wire.rs,115,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
-js/ibex/tests/web_events_and_bounds.rs,1239,test,untouched,0,,Rust integration only. See research and lane blockers for missing cases
+js/ibex/tests/burst_and_pay_for_use.rs,1222,test,untouched,0,,Full replay needs ibex_vm execution profiles for burst calls. See repro/lib.lsrk
+js/ibex/tests/capsec_phase_b.rs,1173,test,untouched,0,,Full replay needs ibex_vm provider registration and revocation. See repro/capsec.lsrk
+js/ibex/tests/carrier_direct_bytes.rs,473,test,untouched,0,,Full replay needs ibex_vm execution of verified app exports. See repro/carrier.lsrk
+js/ibex/tests/conformance_1209.rs,178,test,untouched,0,,Full replay needs ibex_vm execution of actor turns. See repro/actor.lsrk
+js/ibex/tests/fault_locations.rs,411,test,untouched,0,,Full replay needs ibex_bc instruction offsets and fault frames from execution. See repro/ibc.lsrk
+js/ibex/tests/host_copies.rs,349,test,untouched,0,,Full replay needs ibex_vm backing store allocation tracing. See repro/host.lsrk
+js/ibex/tests/ibc_fuzz.rs,604,test,untouched,0,,Full replay needs ibex_bc binary verification. See repro/ibc.lsrk
+js/ibex/tests/ota_fuzz_and_profiles.rs,893,test,untouched,0,,Full replay needs ibex_vm installation of resolved profile capabilities. See repro/capsec.lsrk
+js/ibex/tests/pair_c_and_containment.rs,1265,test,untouched,0,,Full replay needs ibex_vm realm rollback after a fault. See repro/lib.lsrk
+js/ibex/tests/sdk_matrix/burst.rs,258,test,untouched,0,,Full replay needs ibex_vm reset between SDK calls. See repro/lib.lsrk
+js/ibex/tests/sdk_matrix/ledger.rs,216,test,untouched,0,,Full replay needs ibex_vm accounting of SDK turns. See repro/actor.lsrk
+js/ibex/tests/sdk_matrix/replay.rs,357,test,untouched,0,,Full replay needs ibex_vm replay of SDK modules. See repro/actor.lsrk
+js/ibex/tests/sdk_matrix/turn_host.rs,192,test,untouched,0,,Full replay needs ibex_vm host loan across microtask drains. See repro/turn_host.lsrk
+js/ibex/tests/sdk_matrix_15.rs,727,test,untouched,0,,Full replay needs SDK module execution including unavailable S2_BUNDLES. See repro/actor.lsrk
+js/ibex/tests/slab_wire.rs,115,test,untouched,0,,Full replay needs ibex_seam::TypedSlab view of native and web writers outside the Ibex crate. See repro/slab.lsrk
+js/ibex/tests/web_events_and_bounds.rs,1239,test,untouched,0,,Full replay needs ibex_vm traced listener objects and guest callbacks. See repro/web_events.lsrk
