@@ -630,6 +630,11 @@ pub fn test_web_images_window() -> u32:
 	if web_images_jpeg(s: split, start: 2, more: false)!=0: return 9
 	if web_images_literal(b"assets/") or not web_images_literal(b"assets/x"): return 10
 	if web_images_literal(b"assets/#x") or web_images_literal(b"assets/x/"): return 11
+	// A lone opener must stop before reading the tag name. An unsupported
+	// RIFF chunk can still contain an explicit, valid SVG opening tag.
+	if web_img_dims_decode(b"<")!=0 or web_img_dims_decode(b"<s")!=0: return 12
+	if web_img_dims_decode(b"RIFF1234WEBPjunk<svg width=5 height=6>")!=((as_u64(5)<<32)|6): return 13
+	if web_img_dims_decode(b"RIFF1234WEBPjunk<svg width=0 height=6>")!=0: return 14
 	return 0
 
 pub fn test_web_images_large_read() -> u32:

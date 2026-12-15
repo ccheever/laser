@@ -94,3 +94,15 @@ Contract sources are byte-checked against the other groups' copies.
 No generated K needs a Rust checkout. The sampler uses one unchanged
 control per implementation file and seed 41. See the report for the
 sample counts and the full-suite failures that keep rung 3 open.
+
+## Additional sampled faults
+
+Two changes to img_dims passed the first sample. Disabling the check
+for a single opening angle bracket allowed an out-of-bounds read.
+The replay now checks both `<` and `<s`. Returning immediately on any
+WebP signature skipped the SVG fallback on an unsupported chunk.
+Rust returned 5 by 6 on `RIFF1234WEBPjunk<svg width=5 height=6>` and
+no dimensions when the width was zero. Both cases are now in
+test_web_images_window. Evidence assembly rebuilds the unchanged
+control and each surviving candidate against the final tests before
+counting a refusal.

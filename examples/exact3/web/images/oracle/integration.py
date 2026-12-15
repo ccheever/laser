@@ -3,7 +3,35 @@ import json,collections,os,re,subprocess,sys,shlex,shutil
 from tree import tree
 from skip import binding,skip_checks
 
+def shared_modules(work,run):
+    # The plan unit contains all of base text and digest. Cargo may pull
+    # either rlib first. Retire only complete, redundant K objects from a
+    # scratch copy, checking the union of public symbols before and after.
+    def symbols(path):
+        return set(re.findall(r'\bT _?(laser_\w+)',run('nm','-g',path)))
+    image=work/'libwebimages.a'
+    plan=symbols(work/'libimageplan.a')
+    original=symbols(image)
+    common=original & plan
+    assert {'laser_base_compare','laser_base_sha256'} <= common
+    assert all(n.startswith('laser_base_') or n=='laser_crypto_digest' for n in common)
+    members=[]
+    obj=work/'module.o'
+    for name in dict.fromkeys(run('ar','t',image).splitlines()):
+        if name.startswith('__.SYMDEF'): continue
+        obj.write_bytes(subprocess.check_output(['ar','p',image,name]))
+        exports=symbols(obj)
+        if exports & common:
+            assert exports<=common, (name,exports-common)
+            members.append(name)
+    local=work/'libwebentries.a'
+    shutil.copyfile(image,local)
+    run('ar','-ds',local,*members)
+    assert symbols(local)==original-common
+    print('Shared K exports linked once',len(common),flush=True)
+
 def prepare(work,run):
+    shared_modules(work,run)
     root=tree(work)
     manifest=root/'web/Cargo.toml'
     manifest.write_text(manifest.read_text().replace('[package]', '[package]\nbuild = "webimages_build.rs"'))
@@ -14,7 +42,7 @@ def prepare(work,run):
     println!("cargo:rerun-if-changed={}/libimage_plan.rlib", env!("IMAGE_WORK"));
     println!("cargo:rerun-if-changed={}/libimage_k.rlib", env!("IMAGE_WORK"));'''))
     run('rustc','--crate-name','image_k','--edition=2021','--crate-type=rlib','-O',
-        binding(work,'webimages'),'-L','native='+str(work),'-lstatic=webimages','-o',work/'libimage_k.rlib')
+        binding(work,'webimages'),'-L','native='+str(work),'-lstatic=webentries','-o',work/'libimage_k.rlib')
     run('rustc','--crate-name','image_plan','--edition=2021','--crate-type=rlib','-O',
         binding(work,'imageplan'),'-L','native='+str(work),'-lstatic=imageplan','-o',work/'libimage_plan.rlib')
     src=root/'web/src'

@@ -112,8 +112,8 @@ The two test files remain Rust. No shipping files change. The group has
 1,659 production K lines before vendoring, including 98 in the separate
 library. Scaffolding counts for zero port lines. The Rust adapter has 1,059
 lines, including 182 of plan transport. The Rust oracle and probes have
-1,004 lines. K test helpers have 888 lines. Shell, Python and JS harnesses
-including check.sh have 1,114 lines. Counts exclude vectors, logs,
+1,004 lines. K test helpers have 893 lines. Shell, Python and JS harnesses
+including check.sh have 1,142 lines. Counts exclude vectors, logs,
 generated files in scratch and vendored sources.
 
 ## Malformed SVG progress

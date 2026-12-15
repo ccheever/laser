@@ -11,7 +11,10 @@ including index before assets, then flow, walk and cache. Build the
 separate plan library using oracle/check.py plan_source to keep the
 plan reader and validator in one proof unit. The vendored values_text
 is the upstream plan/values/text module with a collision-free filename.
-Link imageplan before webimages when both include base text and digest.
+The helper contains base text and digest. The Rust integration calls
+oracle/integration.py shared_modules to omit their duplicate object files
+from a scratch copy of the image archive. Keep one definition of each
+public symbol regardless of the order in which the caller links crates.
 The helper library also joins the Contract hint validator for the linked
 tests. The parent can use its existing Contract binding.
 
@@ -105,6 +108,15 @@ images both stopped before compilation with this diagnostic.
 The lead subsequently reported a successful 39-group assembly including
 images, with styles, windows and modules held. See ../LEAD-NOTES.md
 and ../oracle/held.tsv. That result predates the new window exports.
+
+At b6a8643bd7 the 42-group assembly has 34 conflicts. Selecting the
+39 groups in the lead's current script still brings styles back through
+css/attributes.lsrk importing escape.lsrk for web_styles_html_css.
+The reduced selection has nine conflicts. The controls excluding
+images report the same counts and first diagnostics.
+
+    edits/vendor/motion/linked.lsrk: motion_word_is_number differs from styles/support/printer.lsrk
+    styles/support/printer.lsrk: motion_easing_validate differs from edits/vendor/motion/linked.lsrk
 
 ## Malformed SVG progress
 
