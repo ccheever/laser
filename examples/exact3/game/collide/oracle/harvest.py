@@ -33,3 +33,5 @@ decl=(Path(os.environ['RUST_TREE'])/'game'/Path.cwd().name/'src/refusal.rs').rea
 records=sorted(re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)":',decl,re.M))
 Path(os.environ['S'],'diagnostics.rs').write_text(repr([(i,len(args.split(',')) if args else 0,int(code)) for i,(_,args,code) in enumerate(records)]))
 Path(os.environ['S'],'wide_cases.rs').write_text(wide[wide.index('use exact_game_core'):wide.index('/// A list of at most')])
+pair=(Path(os.environ['RUST_TREE'])/'game/collide/src/pair.rs').read_text()
+Path(os.environ['S'],'seeds.rs').write_text(extract_item(pair,pair.index('fn seeds(')))

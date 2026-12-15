@@ -2,6 +2,7 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    pair_seeds::cases();
     wide_oracle::cases();
     receipt::cases();
     for (slot,arity,code) in include!(concat!(env!("S"),"/diagnostics.rs")) {
@@ -232,6 +233,17 @@ mod wide_oracle {
                 let bytes=words(a).into_iter().chain(words(b)).chain(result).flat_map(u64::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
                 println!("co_wide_case(op: {op},words: b\"{bytes}\",ok: {})",v.is_some());
             }
+        }
+    }
+}
+
+mod pair_seeds {
+    struct Placed(u32);
+    impl Placed { fn seeds(&self)->u32 { self.0 } }
+    include!(concat!(env!("S"),"/seeds.rs"));
+    pub fn cases() {
+        for (a,b) in [(0,0),(1,0),(0,2),(15,22)]{
+            println!("co_pair_seeds(left: {a},right: {b})=={}",seeds(&Placed(a),&Placed(b)));
         }
     }
 }

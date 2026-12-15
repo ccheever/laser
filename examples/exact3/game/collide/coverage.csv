@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/collide/src/contact.rs,151,src,partial,3,contact.lsrk,K orders and validates transitions. Rust owns Vec and generic Data
 game/collide/src/lib.rs,653,src,partial,3,lib.lsrk,"Revision plan, stale ownership and derived write decisions in K. World, marks and registration remain Rust"
 game/collide/src/near.rs,518,src,complete,3,near.lsrk pair.lsrk placed.lsrk types.lsrk,"K owns tagged core geometry, triangle dispatch, marker equality and debug bytes. The Rust adapter retains the constructor used by the unit test."
-game/collide/src/pair.rs,291,src,partial,3,pair.lsrk refusal.lsrk,"K overlap, sweeps, bounds, rays, validation and touch conversion. Rust retains typed records, seed union and refusal delivery"
+game/collide/src/pair.rs,291,src,complete,3,pair.lsrk refusal.lsrk wide.lsrk,"K owns seed union, sweep, overlap, casts, outward bounds, validation and touch state. Rust translates the tagged results."
 game/collide/src/placed.rs,333,src,partial,3,placed.lsrk,Validated placement and extent. Rust retains Unplaced display and record conversions.
 game/collide/src/refusal.rs,187,src,partial,3,refusal.lsrk oracle/adapter,K selects delivery codes and checks argument counts at runtime. Rust constructs typed panic objects and renders debug messages. Wire vectors are differential.
 game/collide/src/source.rs,451,src,partial,3,source.lsrk terrain.lsrk,"Part, closed cell spans, facets, dirty grid and audit windows and digest. Rust supplies closures, handles and storage"

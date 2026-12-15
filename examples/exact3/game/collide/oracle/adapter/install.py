@@ -236,3 +236,5 @@ t=body(t,'fn fmt(','''let mut name=[0;5];
 let n=port_ffi::co_facet_name(&mut name).unwrap();
 f.write_str(std::str::from_utf8(&name[..n as usize]).unwrap())''')
 p.write_text(t)
+p=src/'pair.rs'
+p.write_text(body(p.read_text(),'fn seeds(','port_ffi::co_pair_seeds(a.seeds(),b.seeds()).unwrap()'))
