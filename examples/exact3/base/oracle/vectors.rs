@@ -462,7 +462,7 @@ fn json() {
 }
 
 fn digest() {
-    use sha2::{Digest, Sha256, Sha512};
+    use sha2::{Digest, Sha256, Sha384, Sha512};
     let random = seed(1498314).to_le_bytes().repeat(16);
     for (i, s) in [
         b"" as &[u8],
@@ -481,6 +481,7 @@ fn digest() {
         println!("\tvar buf: FixedArray[u8, 64]=fixed_new()");
         for (width, v) in [
             (256, Sha256::digest(s).to_vec()),
+            (384, Sha384::digest(s).to_vec()),
             (512, Sha512::digest(s).to_vec()),
         ] {
             println!(

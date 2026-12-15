@@ -309,3 +309,31 @@ unchanged. At 4c2a6677 no other crate vendors both definitions. The
 codec-only copies in auth/test-idp, data/seam, game/playtest, gpu/web/fixture,
 kernel/style, modules/schema, scene and sdui/server should refresh before
 adding radix. No eq_at fixes are required in 001 through 003.
+
+## SHA-2 in 004
+
+Use digest.lsrk alone. Supply separate output and check the returned
+length before publishing. Failure returns zero without writing.
+
+```text
+base_sha256(s: data, edit dst: dst)
+base_sha384(s: data, edit dst: dst)
+base_sha512(s: data, edit dst: dst)
+crypto_digest(sha: 384, data: data, edit dst: dst)
+```
+
+The first three return 32, 48 and 64 respectively. The dispatcher
+accepts 256, 384 or 512. The following inventory is at 4c2a6677.
+
+| Crates with local work | What to replace or retain |
+| --- | --- |
+| data/crypto | The SHA-384/512 body in sha512.lsrk and dispatcher in digest.lsrk are the originals. The snapshot includes both verbatim. Use a single copy per graph. |
+| diag, filesystem, gpu/manifest, grants, kernel/schema, store/collection-api, store/operation | Local SHA-256. Use base_sha256 for a contiguous input. Keep domain prefixes, truncation, hex spelling and incremental state for segmented messages. See the [function list](DUPLICATES.md#family-16). |
+| fs, modules/subtle-crypto | Local incremental SHA-384/512 framing over vendored crypto_compress. Use one-shot calls only for complete messages. Preserve the streaming and KDF paths. |
+| trust | std SHA-256 and crypto SHA-512 callers. Keep public-key verification framing. Avoid joining a second sha256_digest definition. |
+| delivery, js/ibex, session/host, session/host/engine | Vendored data/crypto or diag copies. Preserve prefixed and incremental interfaces. |
+| auth/test-idp, contract/certify, data/seam, kernel/style, loader, modules/schema, plan, plan/observe, plan/schema, sdui/server, store/collection | Already carry base digest. Refresh for SHA-384. Check private compressor and initialization calls in joined sources, especially modules/schema. |
+
+The data/crypto source uses two-space indentation. Import digest as a
+sibling. If manually concatenating code, use one indentation convention
+throughout the assembled unit. Do not also append std/sha256.lsr.

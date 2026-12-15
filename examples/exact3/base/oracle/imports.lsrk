@@ -8,7 +8,7 @@ from "order.lsrk" import base_sort32, base_sort64, base_sort_signed, base_lower3
 from "table.lsrk" import base_map64, base_map_bytes, base_bit
 from "codec.lsrk" import base_hex, base_unhex, base_encode64, base_decode64
 from "json.lsrk" import base_accept, base_json, base_quote, base_unquote
-from "digest.lsrk" import base_sha256, base_sha512
+from "digest.lsrk" import base_sha256, base_sha512, base_sha384, crypto_digest
 
 // Exercise the consumer ABI with independent mutable slices. Publish a
 // digest of a JSON number only after all intermediate returns succeed.
@@ -36,6 +36,8 @@ pub fn test_base_imports() -> bool:
 	if base_crc32(prior: 0, s: b"123456789", castagnoli: true)!=0xe3069283: return false
 	if base_bit(edit words: bits.as_mut_slice(), id: 0, op: 1)!=0: return false
 	if base_bit(edit words: bits.as_mut_slice(), id: 0, op: 2)!=1: return false
+	if base_sha384(s: b"abc", edit dst: tmp.as_mut_slice())!=48 or tmp[0]!=203: return false
+	if crypto_digest(sha: 256, data: b"abc", edit dst: tmp.as_mut_slice())!=32 or tmp[0]!=186: return false
 	ops[0]=0x100000000
 	if base_compare(a: b"1", b: b"2")!=-1: return false
 	if base_find(s: b"123", needle: b"3", start: 1)!=2: return false

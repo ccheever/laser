@@ -35,7 +35,10 @@ vector	if n>cap-mark:	if n>=cap-mark:
 number	if neg: return 4	if neg: return 3
 codec	if s.len%4!=0: return -2	if s.len%4!=0: return -1
 digest	if dst.len<32: return 0	if dst.len<32: return 1
-digest	if dst.len<64: return 0	if dst.len<64: return 1
+digest	if dst.len<size: return 0	if dst.len<size: return 1
+digest	0xcbbb9d5dc1059ed8	0xcbbb9d5dc1059ed9
+digest	sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512	sha==CRYPTO_SHA384 and sha==CRYPTO_SHA512
+digest	sha: 384, data: s	sha: 512, data: s
 radix	c<=70	c<70
 radix	n+55	n+54
 radix	x*16+d	x*15+d

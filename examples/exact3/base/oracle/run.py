@@ -131,6 +131,8 @@ def check(name):
     src = d / (name + ".lsrk")
     def join(body):
         lines = (deps + body + "\n" + tests + "\n" + vectors).splitlines()
+        if name=="digest":
+            lines = [l.replace("\t", "  ") for l in lines]
         return "\n".join(l for l in lines if l.strip() and not l.lstrip().startswith("//"))+"\n"
     src.write_text(join(raw))
     assert len(src.read_text().splitlines()) <= 1500

@@ -302,3 +302,12 @@ The pull reader skips the index altogether.
 in that field. A Value pre-pass rejects these. ignore.lsrk checks syntax
 and uses a caller stack of one byte per skipped container. It matched
 215,367 IgnoredAny cases. A short stack is a retryable storage refusal.
+
+[observed] The SHA-2 proof includes the data/crypto dispatcher and its
+SHA-384/512 implementation unchanged. That lane normally joins Beam
+std/sha256.lsr after lowering K. Here a private K sha256_digest supplies
+the same fixed array result from the base SHA-256 compressor. Combining
+tab and two-space K sources initially failed at line 108 with mixed
+indentation. The digest unit and generated digest replay now use two
+spaces. The original bodies compare byte-for-byte. All 3,072 digests,
+3,072 dispatches and 3,072 short-buffer refusals matched sha2.
