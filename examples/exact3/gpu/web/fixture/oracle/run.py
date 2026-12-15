@@ -41,6 +41,7 @@ def install(src, dest):
         shutil.copyfile(src,dest)
 
 def clean():
+    (crate/f"examples/bench_{name}.rs").unlink(missing_ok=True)
     for target in (reference/"src").rglob("*.rs"):
         install(target, crate / target.relative_to(reference))
     install(reference/"Cargo.toml",crate/"Cargo.toml")

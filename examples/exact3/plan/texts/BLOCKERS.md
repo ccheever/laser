@@ -86,3 +86,42 @@ arena jobs and test the independent hour-cycle scanner on Wasm.
 An inline conversion in `for j in 0..<as_u32(n)` failed Lean cutpoint
 checks in plan_texts_bad_name. Writing `let digits=as_u32(n)` first
 fixed it. Prefer supporting the direct expression.
+
+### Reduced loop probes
+
+```
+record PlanRange:
+	start: u32
+	len: u32
+
+fn plan_texts_count(texts: PlanRange) -> u32:
+	var n: u32=0
+	for i in 0..<texts.len:
+		n+=1
+	return n
+
+cutpoint.plan_texts_count (function 0), declared on K line 5: Lean cutpoint check failed. Function not proved.
+```
+
+```
+pub fn test_plan_drop() -> bool:
+	var i: u32=0
+	while i<2:
+		var dst: Arena[u8]=arena_new(0)
+		if not dst.push(99): return false
+		i+=1
+	return true
+
+[LSR1005] Error line 3:2 (48..58): cannot consume outer moved value inside a `while` loop
+```
+
+## For the lead
+
+No shared record changes. The validation entry takes data, read-only
+PlanTextsLocale and PlanTextsEntry arenas and two PlanTextsSlot projections.
+Use PLAN_NONE for a missing slot and wire kind 2 for String. For a
+BadReference the table is PLAN_NONE (header) or 44 (locales). Fields
+1 through 5 denote header.locale, locales.name, header.format,
+locales.format and locales.texts in order. Translate these local field
+numbers to schema diagnostic names at the integration boundary.
+The emitters use base snapshot 002 text and number. Join each once.

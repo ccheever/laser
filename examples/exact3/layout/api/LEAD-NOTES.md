@@ -22,3 +22,17 @@ Identify the record, proposed layout and Rust source. The first merge
 at c1d03708 had no group requests. Native imports passed for 33 of 134
 shared records. Record arguments and results and Wasm still require
 the fixed join. Keep each shared type defined once.
+
+## Core storage
+
+The three appended shared records preserve all existing layouts and names.
+LaPageKey(lo, hi) holds a 128-bit slot. The four named slot constructors
+take u32, FragmentId, LaNodeKey and LaSceneKey respectively. A custom key
+supplies both halves. LaDefaultHasher(state) supports streaming byte writes.
+LaNodeMarks(entries, count) starts with la_node_marks_default(). A caller
+lends Slice[u64] words. Grow in multiples of 768 words and preserve the
+previous bytes on retry. la_node_marks_insert returns LA_MARK_DUPLICATE,
+LA_MARK_INSERTED, LA_MARK_GROW or LA_MARK_LIMIT. Do not retain node offsets
+across a mutation. la_node_marks_clear resets the table. On a nonzero
+la_node_marks_reclaim result transfer the old storage to the retirement
+queue for that many logical chunks, otherwise reuse the loan.

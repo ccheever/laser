@@ -6,6 +6,7 @@ use std::io::{Read as _, Write as _};
 mod common;
 #[path = "extra.rs"]
 mod extra;
+mod audit;
 mod wire {
     include!(concat!(env!("S"), "/transport.rs"));
     pub fn take<T: Field>(s: &mut &[u8]) -> T {

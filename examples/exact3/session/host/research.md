@@ -39,3 +39,34 @@ line and column diagnostics. The second run of the Rust vector generator
 through the overlay produced identical text for all 132 vectors. Several
 requests are still tested only as private transitions, including failed
 unlink and immutable output on a refused revision change.
+
+[observed] The stage adapter now performs requests from host_stage.
+A directory at the temporary path forces write failure. The live name
+still reads back as published. The timing adapter passes raw Value
+tags to K. A child process with timing enabled appends two rows,
+including nested maps, arrays, escaping, signed minimum, unsigned
+maximum and a negative fraction. The harness checks elapsed and epoch
+ranges on the live rows, then replays fixed seconds for byte equality.
+The base reader limits nesting to 127 containers. The adapter keeps
+the original panic boundary and provides borrowed buffers, process
+handles, file handles and clock readings. The earlier 132-vector
+run grew to 137 vectors with seven private tests and 45 refused edits.
+
+[observed] A second launch pass replaced the registry BTreeMap with K
+names, lengths, tags and stable callback slots. Rust keeps opaque
+closures in slot order. The stock oracle exercises UTF-8 names, cloning,
+replacement, missing and misnamed carriers. Seven manifest cases select
+a file through the original revision function. The test identifies the
+selected file by comparing revisions of distinct file contents. The
+manifest scanner checks nested fields, duplicate keys, escapes, invalid
+input and the fallback file. K also renders selection refusals, mount
+keys and diagnostic messages. The adapter retains the catalogue types.
+The Lean build gate refused a loop over table[0]. A local copy of the
+bound resolved it. No duplicate top-level names are needed.
+
+[observed] The final host pass matched all 164 generated vectors through
+the adapter. There are eight additional private cases. The 56 mutations
+were all rejected and the Wasm runner passed all 172 cases. The two
+crate tests include a compile-fail doctest. The real host-engine
+dependent passed 14 tests. This does not exercise every carrier or
+establish that the entire host is replaceable.

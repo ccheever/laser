@@ -9,7 +9,7 @@ fn gd_replay_schema(v: Slice[u8]) -> bool:
 	if nodes.at(5)!=data.read_u64_le(n+28): return false
 	var dst: FixedArray[u8, 2048]=fixed_new()
 	let size=gd_shape_encode(nodes: nodes.as_slice(), root: 0, edit dst: dst.as_mut_slice())
-	return size==data.read_u32_le(n+36) and dst.eq_at(0,data.tail(n+40))
+	return size==data.read_u32_le(n+36) and gd_match(src: dst.as_slice(), pat: data.tail(n+40), at: 0)
 
 fn gd_replay_skip(v: Slice[u8]) -> bool:
 	facets no_gc, fuel

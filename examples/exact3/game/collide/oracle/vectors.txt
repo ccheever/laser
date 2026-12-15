@@ -59,6 +59,55 @@ co_outward(bits: 9218868437227405311,up: true)==2139095040
 co_outward(bits: 9218868437227405311,up: false)==2139095039
 co_outward(bits: 18442240474082181119,up: true)==4286578687
 co_outward(bits: 18442240474082181119,up: false)==4286578688
+co_contact_case(rows: b"\x03\x04\x01\x01\x02\x00\x03\x04\x00\x01\x02\x01\x00\x09\x00",want: b"\x00\x09\x00\x01\x02\x00\x01\x02\x01\x03\x04\x01\x03\x04\x00")
+co_repeat_case()
+co_pair_order(a: 0,b: 0)==311
+co_pair_order(a: 1,b: 2)==0
+co_pair_order(a: 2,b: 1)==1
+co_allows(excluded: false,mask: 2,layers: 0,sensor: false,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 0,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 1,sensor: false,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 1,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 2,sensor: false,sensors: false,unlayered: false,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 2,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 3,sensor: false,sensors: false,unlayered: false,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 3,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 0,sensor: false,sensors: true,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 0,sensor: true,sensors: true,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 1,sensor: false,sensors: true,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 1,sensor: true,sensors: true,unlayered: false,seeds: 0)==false
+co_allows(excluded: false,mask: 2,layers: 2,sensor: false,sensors: true,unlayered: false,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 2,sensor: true,sensors: true,unlayered: false,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 3,sensor: false,sensors: true,unlayered: false,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 3,sensor: true,sensors: true,unlayered: false,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 0,sensor: false,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 0,sensor: true,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 1,sensor: false,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 1,sensor: true,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 2,sensor: false,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 2,sensor: true,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 3,sensor: false,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: false,mask: 2,layers: 3,sensor: true,sensors: true,unlayered: true,seeds: 0)==true
+co_allows(excluded: true,mask: 2,layers: 0,sensor: false,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: true,mask: 2,layers: 0,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: true,mask: 2,layers: 1,sensor: false,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: true,mask: 2,layers: 1,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: true,mask: 2,layers: 2,sensor: false,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: true,mask: 2,layers: 2,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: true,mask: 2,layers: 3,sensor: false,sensors: false,unlayered: false,seeds: 0)==false
+co_allows(excluded: true,mask: 2,layers: 3,sensor: true,sensors: false,unlayered: false,seeds: 0)==false
+co_order(x: 2147483648,y: 0,a: 2,b: 1,has_a: false,has_b: false,i: 0,j: 0)==0
+co_order(x: 3225419776,y: 3212836864,a: 2,b: 1,has_a: false,has_b: false,i: 0,j: 0)==0
+co_order(x: 1065353216,y: 1065353216,a: 0,b: 1,has_a: false,has_b: false,i: 0,j: 0)==0
+co_order(x: 1065353216,y: 1065353216,a: 1,b: 1,has_a: false,has_b: true,i: 0,j: 0)==0
+co_order(x: 1065353216,y: 1065353216,a: 1,b: 1,has_a: true,has_b: false,i: 0,j: 0)==2
+co_order(x: 1065353216,y: 1065353216,a: 1,b: 1,has_a: true,has_b: true,i: 2,j: 1)==2
+co_order(x: 1073741824,y: 1073741824,a: 1,b: 1,has_a: false,has_b: false,i: 0,j: 0)==1
+co_order(x: 2143289344,y: 1077936128,a: 1,b: 1,has_a: false,has_b: false,i: 0,j: 0)==2
+co_ray_check(x: 2143289344,y: 0,z: 0,max: 3212836864,unit: false)==308
+co_ray_check(x: 0,y: 0,z: 0,max: 3212836864,unit: false)==309
+co_ray_check(x: 0,y: 0,z: 0,max: 0,unit: false)==310
+co_ray_check(x: 0,y: 0,z: 0,max: 1065353216,unit: true)==0
 co_cell_case(x: 2147483648, y: 2147483648, bits: 0, xy: 9223372039002259456)
 co_cell_case(x: 2147483648, y: 2147483647, bits: 4294967295, xy: 9223372039002259455)
 co_cell_case(x: 4290967296, y: 4000000, bits: 9206192169822259456, xy: 18429564204529551616)

@@ -1,0 +1,141 @@
+fn vl_num(edit h: Slice[u32],n: u32) -> u32:
+	facets no_gc, fuel
+	return vl_decimal(edit h:, x: as_u64(n))
+
+fn vl_debug_str(edit h: Slice[u32],a: u32) -> u32:
+	facets no_gc, fuel
+	let dst=vl_alloc(edit h:, n: 3+10*h[a])
+	if h[2]!=0: return 0
+	var i: u32=0
+	var n: u32=1
+	h[dst+1]=34
+	var raw: FixedArray[u8, 4]=fixed_new()
+	var buf: FixedArray[u8, 12]=fixed_new()
+	while i<h[a]:
+		for j in 0..<4:
+			if i+j<h[a]: raw[j]=as_u8(h[a+1+i+j])
+		let cp=cs_decode(text: raw.as_slice(),i: 0)
+		let size=cs_debug_char(cp: cp.code,at: 0,edit dst: buf.as_mut_slice())
+		for j in 0..<size:
+			n+=1
+			h[dst+n]=as_u32(buf[j])
+		i+=cp.size
+	h[dst+n+1]=34
+	h[dst]=n+1
+	return dst
+
+fn vl_id(edit h: Slice[u32],node: u32) -> u32:
+	facets no_gc, fuel
+	return vl_wrap(edit h:, left: b"NodeId(", a: vl_num(edit h:, n: h[node+4]), right: b")")
+
+fn vl_comma(edit h: Slice[u32],a,b: u32) -> u32:
+	facets no_gc, fuel
+	return vl_cat(edit h:, a: vl_wrap(edit h:, left: b"", a:, right: b", "), b:)
+
+fn vl_ids(edit h: Slice[u32],xs: u32,bracket: bool) -> u32:
+	facets no_gc, fuel
+	var s: u32=0
+	let limit32=h[xs]
+	for i in 0..<limit32:
+		let id=vl_id(edit h:, node: vl_item(h:, a: xs, i:))
+		if i==0: s=id
+		else: s=vl_comma(edit h:, a: s, b: id)
+	if bracket: return vl_wrap(edit h:, left: b"[", a: s, right: b"]")
+	return s
+
+fn vl_debug_node(edit h: Slice[u32],node: u32) -> u32:
+	facets no_gc, fuel
+	let tag=h[node]
+	let x=h[node+1]
+	let args=h[node+3]
+	if tag==0: return vl_wrap(edit h:, left: b"Number(", a: vl_decimal(edit h:, x: as_u64(x)|(as_u64(h[node+2])<<32)), right: b")")
+	if tag==1: return vl_wrap(edit h:, left: b"Str(", a: vl_debug_str(edit h:, a: x), right: b")")
+	if tag==2:
+		if x==0: return vl_str(edit h:, t: b"Bool(false)")
+		return vl_str(edit h:, t: b"Bool(true)")
+	if tag==3: return vl_str(edit h:, t: b"None")
+	if tag==4: return vl_str(edit h:, t: b"Unit")
+	let num=vl_num(edit h:, n: x)
+	if tag==5: return vl_wrap(edit h:, left: b"Slot(", a: num, right: b")")
+	if tag==6: return vl_wrap(edit h:, left: b"Param(", a: num, right: b")")
+	if tag==7: return vl_wrap(edit h:, left: b"Derive(", a: num, right: b")")
+	if tag==8: return vl_wrap(edit h:, left: b"Resource(", a: num, right: b")")
+	let ids=vl_ids(edit h:, xs: args, bracket: tag>=14 and tag<=16)
+	if tag==9: return vl_wrap(edit h:, left: b"Some(", a: ids, right: b")")
+	if tag==10: return vl_wrap(edit h:, left: b"Unary(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
+	if tag==11: return vl_wrap(edit h:, left: b"Binary(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
+	if tag==12: return vl_wrap(edit h:, left: b"Concat(", a: ids, right: b")")
+	if tag==13: return vl_wrap(edit h:, left: b"Ternary(", a: ids, right: b")")
+	if tag==14: return vl_wrap(edit h:, left: b"StdlibCall(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
+	if tag==15: return vl_wrap(edit h:, left: b"List(", a: ids, right: b")")
+	if tag==16: return vl_wrap(edit h:, left: b"Record(", a: vl_comma(edit h:, a: num, b: ids), right: b")")
+	return vl_wrap(edit h:, left: b"Field(", a: vl_comma(edit h:, a: ids, b: num), right: b")")
+
+fn vl_writes(edit h: Slice[u32],rows: u32) -> u32:
+	facets no_gc, fuel
+	var a=rows
+	var s: u32=0
+	while a!=0 and h[2]==0:
+		let key=vl_wrap(edit h:, left: b"", a: vl_num(edit h:, n: h[a]), right: b": ")
+		let pair=vl_cat(edit h:, a: key, b: vl_id(edit h:, node: h[a+1]))
+		if a==rows: s=pair
+		else: s=vl_comma(edit h:, a: s, b: pair)
+		a=h[a+2]
+	return vl_wrap(edit h:, left: b"{", a: s, right: b"}")
+
+fn vl_effects(edit h: Slice[u32],rows: u32) -> u32:
+	facets no_gc, fuel
+	var a=rows
+	var s: u32=0
+	while a!=0 and h[2]==0:
+		let e=h[a]
+		let n=vl_num(edit h:, n: h[e+2])
+		var item=vl_wrap(edit h:, left: b"Refresh(", a: n, right: b")")
+		if h[e+1]!=2:
+			let tail=vl_comma(edit h:, a: vl_debug_str(edit h:, a: h[e+3]), b: vl_ids(edit h:, xs: h[e+4], bracket: true))
+			if h[e+1]==0: item=vl_wrap(edit h:, left: b"Send(", a: vl_comma(edit h:, a: n, b: tail), right: b")")
+			else: item=vl_wrap(edit h:, left: b"Command(", a: tail, right: b")")
+		let pair=vl_wrap(edit h:, left: b"(", a: vl_comma(edit h:, a: vl_id(edit h:, node: h[e]), b: item), right: b")")
+		if a==rows: s=pair
+		else: s=vl_comma(edit h:, a: pair, b: s)
+		a=h[a+1]
+	return vl_wrap(edit h:, left: b"[", a: s, right: b"]")
+
+fn vl_same_writes(h: Slice[u32],rows,other: u32) -> bool:
+	facets no_gc, fuel
+	var a=rows
+	var b=other
+	while a!=0 and b!=0:
+		if h[a]!=h[b] or h[a+1]!=h[b+1]: return false
+		a=h[a+2]
+		b=h[b+2]
+	return a==b
+
+fn vl_same_fx(h: Slice[u32],rows,other: u32) -> bool:
+	facets no_gc, fuel
+	var a=rows
+	var b=other
+	while a!=0 and b!=0:
+		let x=h[a]
+		let y=h[b]
+		if h[x]!=h[y] or h[x+1]!=h[y+1] or h[x+2]!=h[y+2]: return false
+		if not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_eq(h:, a: h[x+4], b: h[y+4]): return false
+		a=h[a+1]
+		b=h[b+1]
+	return a==b
+
+fn vl_mismatch(edit h: Slice[u32],prefix: Slice[u8],a,b: u32) -> u32:
+	facets no_gc, fuel
+	return vl_cat(edit h:, a: vl_wrap(edit h:, left: prefix, a:, right: b" vs "), b:)
+
+fn vl_compare(edit h: Slice[u32],ast,vm,writes,effects: u32) -> u32:
+	facets no_gc, fuel
+	if h[15]==0: return vl_str(edit h:, t: b"VM body wrote slot outside declared action write allowlist")
+	if ast!=vm: return vl_mismatch(edit h:, prefix: b"return mismatch: ", a: vl_debug_node(edit h:, node: ast), b: vl_debug_node(edit h:, node: vm))
+	if not vl_same_writes(h:, rows: writes, other: h[10]): return vl_mismatch(edit h:, prefix: b"write mismatch: ", a: vl_writes(edit h:, rows: writes), b: vl_writes(edit h:, rows: h[10]))
+	var a=h[10]
+	while a!=0:
+		if not vl_allowed(h:, slot: h[a]): return vl_wrap(edit h:, left: b"slot ", a: vl_num(edit h:, n: h[a]), right: b" missing from declared write table")
+		a=h[a+2]
+	if not vl_same_fx(h:, rows: effects, other: h[9]): return vl_mismatch(edit h:, prefix: b"effect mismatch: ", a: vl_effects(edit h:, rows: effects), b: vl_effects(edit h:, rows: h[9]))
+	return 0

@@ -14,3 +14,23 @@ record GsBundle:
 record GsProbe:
 	index: u32
 	compared: u64
+
+// Two AVL roots share a capacity but allocate independent slots.
+record GsIndex:
+	forward: u32
+	free_forward: u32
+	used_forward: u32
+	count: u32
+	reverse: u32
+	free_reverse: u32
+	used_reverse: u32
+	mapped: u32
+	visited: u64
+	inserts: u64
+	rebuilds: u64
+	status: u32
+
+record GsEntity:
+	index: u32
+	generation: u32
+	found: bool

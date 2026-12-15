@@ -14,7 +14,7 @@ impl Doc {
             self.spans.push(at); self.spans.len()-1
         });
         self.data.push(t);
-        for n in [self.parent,0,id as u32,at.line,s.len().try_into().unwrap()] {
+        for n in [self.parent,0,id as u32,at.line,s.len().try_into().unwrap(),at.col] {
             self.data.extend(n.to_le_bytes());
         }
         self.data.extend(s.as_bytes());
@@ -97,8 +97,70 @@ impl Doc {
     fn params(&mut self,ps:&[Param]){
         for p in ps {self.open(T_PARAM,&p.name,p.span);if let Some(t)=&p.ty{self.leaf(T_TYPE,&t.to_string(),p.span)} self.close()}
     }
+    fn attrs(&mut self,attrs:&[Attr]){
+        for a in attrs{self.open(T_ATTR,&a.name,a.span);self.expr(&a.value);self.close()}
+    }
+    fn nodes(&mut self,nodes:&[Node]){
+        for n in nodes{
+            let at=n.span();
+            match n{
+                Node::Element{tag,positional,attrs,children,..}=>{
+                    self.open(T_ELT,tag,at);for e in positional{self.expr(e)}
+                    self.attrs(attrs);self.nodes(children)
+                }
+                Node::Use{name,args,children,..}=>{self.open(T_USE,name,at);self.attrs(args);self.nodes(children)}
+                Node::When{cond,then,otherwise,..}=>{self.open(T_WHEN,"",at);self.expr(cond);self.nodes(then);self.nodes(otherwise)}
+                Node::Each{var,index,list,key,body,..}=>{
+                    self.open(T_LOOP,var,at);self.expr(list);self.leaf(T_BIND,var,at);
+                    if let Some(i)=index{self.leaf(T_BIND,i,at)}
+                    self.expr(key);self.nodes(body)
+                }
+                Node::Match{subject,some,none,..}=>{
+                    self.open(T_MATCHVIEW,"",at);self.expr(subject);
+                    self.open(T_SCOPE,"",at);self.leaf(T_BIND,&some.0,at);self.nodes(&some.1);self.close();self.nodes(none)
+                }
+                Node::MatchArms{subject,outcome,arms,..}=>{
+                    self.open(T_MATCHVIEW,"",at);self.expr(subject);
+                    if let Some(g)=outcome.as_ref().and_then(|o|o.gate.as_ref()){self.expr(g)}
+                    for arm in arms{self.open(T_SCOPE,"",at);for b in arm.pattern.bindings(){self.leaf(T_BIND,&b,at)}
+                        self.nodes(&arm.body);self.close()}
+                }
+                Node::Let{name,value,body,..}=>{
+                    self.open(T_LETVIEW,name,at);self.expr(value);self.leaf(T_BIND,name,at);self.nodes(body)
+                }
+                Node::WithStyle{attrs,body,..}=>{self.open(T_VIEW,"",at);self.attrs(attrs);self.nodes(body)}
+                Node::Section{attrs,when,body,..}=>{
+                    self.open(T_VIEW,"",at);self.attrs(attrs);
+                    if let Some(e)=when{self.expr(e)}self.nodes(body)
+                }
+                _=>self.open(T_CHILD,"",at)
+            }
+            self.close()
+        }
+    }
+    pub fn checked(ck:&contract_types::Checked<'_>)->Self{
+        use contract_types::Ty;
+        let mut d=Self::expanded(ck.file,&ck.expanded);
+        d.parent=1;
+        for ct in &ck.types.components{
+            let at=Span::point(1,1);
+            d.open(T_TYPE,&ct.name,at);
+            for t in &ct.props{d.leaf(T_PROP,if matches!(t,Ty::Action(_)){"action"}else{""},at)}
+            for params in &ct.actions{
+                d.open(T_ACTION,"",at);
+                for t in params{let s=t.to_string(); d.leaf(T_PARAM,if *t==Ty::Unknown{""}else{&s},at)}
+                d.close()
+            }
+            d.close()
+        }
+        d.close();d
+    }
     pub fn component(&mut self,t:u8,c:&Component){
         self.open(t,&c.name,c.span);
+        for p in &c.props{self.leaf(T_PROP,&p.name,p.span)}
+        for p in &c.injects{self.leaf(T_INJECT,&p.name,p.span)}
+        for p in &c.provides{self.open(T_PROVIDE,&p.name,p.span);self.expr(&p.expr);self.close()}
+        for p in &c.persist{self.leaf(T_PERSIST,&p.name,p.span)}
         for s in &c.states{self.field(T_STATE,&s.name,&s.expr)}
         for s in &c.derives{self.field(T_DERIVE,&s.name,&s.expr)}
         for m in &c.mutations {
@@ -149,15 +211,39 @@ impl Doc {
             self.open(T_ACTION,&a.name,a.span);self.params(&a.params);
             self.stmts(&a.body);self.close()
         }
+        self.open(T_VIEW,"",c.span);
+        self.nodes(&c.view);
+        self.close();
         self.close()
+    }
+    pub fn functions(&mut self,fns:&[FnDecl]){
+        for fun in fns{self.open(T_FUNCTION,&fun.name,fun.span);self.params(&fun.params);self.expr(&fun.body);self.close()}
     }
     pub fn start(f:&File)->Self {
         let mut d=Self::new();
         d.open(255,"",Span::point(1,1));
         if let Some(r)=&f.routes {d.leaf(T_ROUTES,&r.slot,r.span)}
         if let Some(r)=&f.theme {d.leaf(T_THEME,"",r.span)}
-        if let Some(r)=f.app_decl() {d.leaf(T_APP,&r.root,r.span)}
-        for fun in &f.fns{d.open(T_FUNCTION,&fun.name,fun.span);d.params(&fun.params);d.expr(&fun.body);d.close()}
+        if let Some(r)=f.app_decl() {
+            use contract_syntax::ast::vnext::AppCapability::*;
+            d.open(T_APP,&r.root,r.span);
+            for cap in &r.capabilities{match cap{
+                Http(n,s)=>d.leaf(T_HTTP,n,*s), Named(n,s)=>d.leaf(T_CAP,n,*s),
+                Routes(s)=>d.leaf(T_ROUTES,"routes",*s), Timers(s)=>d.leaf(T_TIMER,"timers",*s),
+                Storage(s)=>d.leaf(T_PERSIST,"storage",*s)
+            }}d.close()
+        }
+        for m in &f.modules{d.open(T_MODULE,&m.name,m.span);
+            if m.kind==ModuleKind::Send{d.leaf(T_SEND,"",m.span)}d.close()}
+        for c in f.collections(){d.leaf(T_COLLECTION,&c.name,c.span)}
+        for source in &f.sources{
+            d.open(T_SOURCE,&source.name,source.span);
+            for l in &source.lines{d.open(T_LINE,&l.key,l.span);
+                if let Some(SourceWord::Quoted(n)|SourceWord::Bare(n))=l.words.first(){d.leaf(T_URL,n,l.span)}
+                d.close()
+            }d.close()
+        }
+        d.functions(&f.fns);
         for c in &f.components {d.component(T_COMPONENT,c)}
         d
     }
@@ -175,3 +261,53 @@ impl Doc {
 }
 #[path="tags.rs"]mod tags;
 use tags::*;
+impl Doc {
+    pub fn add_properties(&mut self,ps:&[PropertyDecl]){
+        self.parent=1;
+        for p in ps{
+            self.open(T_PROPERTY,&p.name,p.span);
+            match &p.kind{
+                PropertyKind::After(n)=>self.leaf(T_AFTER,n,p.span),
+                PropertyKind::Clock=>self.leaf(T_CLOCK,"",p.span),
+                _=>self.leaf(T_RAW,"",p.span)
+            }
+            for l in &p.lines{
+                let at=l.span;
+                match &l.form{
+                    PropertyForm::OnlyWrites(ns)=>{self.open(T_ONLY,"",at);for n in ns{self.leaf(T_WRITE,n,at)}self.close()}
+                    PropertyForm::Hold{name,test}=>{
+                        self.open(T_HOLD,name,at);
+                        match test{
+                            PropertyTest::In(vs)=>{self.open(T_SET,"",at);for v in vs{self.value(v,at)}self.close()}
+                            PropertyTest::Stays(v)=>{self.open(T_STAYS,"",at);self.value(v,at);self.close()}
+                            PropertyTest::Whole=>self.leaf(T_WHOLE,"",at),
+                            _=>self.leaf(T_RAW,"",at)
+                        }
+                        self.close()
+                    }
+                    PropertyForm::Expr(_)=>self.leaf(T_EXPR,"",at),
+                    PropertyForm::Command{name,..}=>self.leaf(T_COMMAND,name,at)
+                }
+            }
+            self.close()
+        }
+        self.close()
+    }
+    fn value(&mut self,v:&PropertyValue,at:Span){
+        use PropertyValue::*;
+        match v{
+            Number(n)=>self.leaf(T_NUMBER,&n.to_string(),at),
+            String(n)=>self.leaf(T_STR,n,at),
+            Bool(n)=>self.leaf(T_BOOL,&n.to_string(),at),
+            None=>self.leaf(T_VALUE,"None",at),
+            Some=>self.leaf(T_VALUE,"Some",at),
+            EmptyList=>self.leaf(T_VALUE,"EmptyList",at)
+        }
+    }
+    pub fn surfaces(f:&File,m:&std::collections::BTreeMap<String,Vec<String>>)->Self{
+        let mut d=Self::start(f);
+        let at=Span::point(1,1);
+        for (name,fields) in m {d.open(T_ALLOW,name,at);for n in fields{d.leaf(T_PARAM,n,at)}d.close()}
+        d.close();d
+    }
+}

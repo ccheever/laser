@@ -1,0 +1,54 @@
+fn idp_range(base, size: u32) -> u64:
+	var ranges: FixedArray[u32, 10]=fixed_new()
+	if true:
+		let a: MutSlice[u32]=ranges.as_mut_slice()
+		let first=idp_reserve(edit ranges: a.take_mut(5), base: 1, capacity: 10, start: 0, size: 1)
+	return idp_reserve(edit ranges: ranges.as_mut_slice(), base:, capacity: size, start: 1, size: 1)
+
+fn idp_counts(data: Slice[u8], first, second, right: u64) -> bool:
+	var rows: FixedArray[u32, 8]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	rows[3]=1
+	rows[4]=2
+	rows[5]=1
+	rows[6]=1
+	rows[7]=1
+	var bins: FixedArray[u64, 13]=fixed_new()
+	let a=IdpRegion(x: 0, y: 0, w: 4, h: 4)
+	let result=idp_scan(rgba: data, keys: b"ab", mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 4, height: 4, area: a)
+	return result==0 and bins.at(2)==first and bins.at(8)==second and bins.at(5)==right
+
+fn idp_fixture(data: Slice[u8], side, items, expected: u32) -> bool:
+	facets no_gc, fuel
+	var depth: FixedArray[f32, 4096]=fixed_new()
+	var pixels: FixedArray[u8, 16384]=fixed_new()
+	var matrix: FixedArray[f32, 16]=fixed_new()
+	var vertices: FixedArray[f32, 80]=fixed_new()
+	var indices: FixedArray[u32, 24]=fixed_new()
+	var at: u32=0
+	for j in 0..<items:
+		let id=data.read_u32_le(at)
+		let nv=data.read_u32_le(at+4)*5
+		let ni=data.read_u32_le(at+8)
+		at+=12
+		for i in 0..<16:
+			matrix[i]=f32_from_bits(data.read_u32_le(at))
+			at+=4
+		for i in 0..<nv:
+			vertices[i]=f32_from_bits(data.read_u32_le(at))
+			at+=4
+		for i in 0..<ni:
+			indices[i]=data.read_u32_le(at)
+			at+=4
+		let mask=IdpMask(w: data.read_u32_le(at), h: data.read_u32_le(at+4), cutoff: as_u32(data.at(at+8)))
+		at+=9
+		let ix: Slice[u32]=indices.as_slice()
+		let drawn=idp_rasterize_geometry_id(width: side, height: side, id:, vertices: vertices.as_slice(), matrix: matrix.as_slice(), indices: ix.take(ni), mask:, alpha: data.tail(at), edit depth: depth.as_mut_slice(), edit rgba: pixels.as_mut_slice())
+		if side>64: return drawn==0 and expected==0
+		at+=mask.w*mask.h
+	var hash: u32=0
+	let n=side*side
+	for i in 0..<n:
+		hash=(hash*%16777619)^(pixels.read_u32_le(i*4)&0xffffff)
+	return hash==expected

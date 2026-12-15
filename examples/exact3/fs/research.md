@@ -158,3 +158,92 @@ app_fs.rs implementation module in scratch. They check the common
 fallback error and that callbacks do not run. This says nothing about
 the Rust cfg selection or NT. The first 436-check pass rejected 54
 changes. It compared lengths and existence for the private create paths.
+
+## Final differential and boundaries
+
+[observed] At fa6a2bcc with compiler dc92ac9b, 448 vectors and one
+private cleanup case passed on optimized native, forced ASan/UBSan,
+Pilot and Wasm32. Both Lean targets approved 1,172 sites and retained
+563 residual checks. All 59 focused changes produced failing tests.
+The 448 vectors consist of 394 public and lexical comparisons, 27
+serially observed dispatches, 18 inactive platform calls and nine
+create-only cases. Private creation transcripts now compare published
+bytes too. A separate Linux script matched 55 observations. The
+original seven tests pass with each library. The adapter also passed
+three unchanged portable path tests. No dependent exists in the pinned
+workspace. There is no rung 3 result.
+
+[observed] The test file is marked replayed because all six functional
+cases use the K-backed library and the seventh case's ten reads of
+seven distinct source files also went through the K bounded reader.
+The original test still runs against the original manifest directory.
+A second invocation of that assertion runs against a byte-checked mirror
+populated with those reads. Its text assertion has no bearing on the
+correctness of a Windows implementation. Pilot checks read transitions,
+admission and selected results. Only the Linux runs exercise actual I/O,
+file lifetime and directory contents.
+
+[observed] Copied text.lsrk from base snapshot 001 unchanged for
+base_compare and base_ascii. K sorts a permutation of directory entries
+with heapsort and no second byte arena. Hashing, JSON envelope sizes,
+lock text and the operation state machines use the K files named in
+order. Grant and SHA-512 sources remain unchanged. The numbered snapshot
+has no decimal, SHA-2 or JSON module. The local unsigned parser, lock ID
+formatter, byte accounting and path traversal functions remain candidates
+for sharing. A scan of the joined program found no duplicate top-level
+names, nonliteral eq_at calls, f32 uses or signed i64 slice arguments.
+
+[observed] The diagnostic for an attempted bounded mutable digest
+suffix was "[LSR0105] argument `s` of `base_ascii`: expected
+`MutSlice[u8]`, found `Slice[u8]`". The implementation now uppercases
+the scratch result before writing the diagnostic prefix. A minimal
+Arena export and both incompatible generated signatures are recorded
+in the lane BLOCKERS.md. Per WORKAROUNDS.md 05 and 09 the portable
+boundary uses scalar slices. Only the caller can grow these across
+requests.
+
+[inferred] Host allocations, recursive frames, some link and resolver
+checks and early error paths prevent an ownership claim for eight source
+files. The bridge may differ in diagnostics, non-UTF-8 inputs, reentrant
+provider calls, races and failures after partial writes. There is no
+evidence of parity on those paths. The four NT interfaces stay untouched.
+The fallback module and Windows lexical checks are the two complete
+source rows. The supplied per-file counts sum to 5,550 source and
+450 test lines, 6,000 total. Counts in coverage.csv follow the rows.
+
+[observed] The required repository check passed. The first npm invocation
+also triggered an automatic metadata lookup outside the lane network
+fence. The scratch npm log contains "http fetch GET 200
+https://registry.npmjs.org/npm 91ms". No package was installed.
+The follow-up check uses offline mode and disables the update notifier.
+
+## Final paired samples
+
+[observed] Same workload and limitations as the first baseline. The
+median for 950,000 operations was 494,332 ns for Rust and 1,763,848 ns
+for K, including the ABI call. Both share a process and peak RSS.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+491058 2329277 2360
+505158 1748656 2360
+490816 1826202 2360
+477898 1763848 2360
+482684 1805321 2360
+498468 1758300 2360
+494513 1753392 2360
+494332 1763037 2360
+498829 1791370 2360
+```
+
+## Handoff audit
+
+[observed] The first row audit using Python splitlines reported
+"AssertionError: (PosixPath('/home/ccheever/k-port/lanes/fs/rust/fs/src/app_fs.rs'), 179)".
+The brief counts newline bytes plus one, including a final empty line.
+All 15 rows match that convention and the itemized brief exactly.
+The disposable Rust tree has no .git directory. An attempted status
+check printed "fatal: not a git repository (or any of the parent
+directories): .git". The pin comes from the lane metadata. The
+ordered source SHA-256 matches evidence.json and each vendor file
+matches its source byte for byte.
