@@ -9,7 +9,7 @@ import sys
 entries = """
 entity_words roll_key_words_u64 name_words clock_draw
 lz_candidate delivery_loan section_append cue_kind_named delivery_start_tick
-message_value cue_value outbox_new outbox_snapshot outbox_message outbox_cue
+message_read cue_read outbox_new outbox_snapshot outbox_message outbox_cue
 outbox_confirmed outbox_take outbox_discard delivery_list outbox_equal
 delivery_open outbox_open delivery_plan delivery_row
 """.split()
@@ -20,6 +20,12 @@ directions = {
     'delivery_open': [('message', '!cue'), ('cue', 'cue')],
     'delivery_row': [('message', '!cue'), ('cue', 'cue')],
 }
+
+
+fields = '''bool u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 take length count
+            bytes text section finish seq str progress'''.split()
+for binding in ('message_read', 'cue_read'):
+    directions[binding] = [(name, f'op == {i}') for i, name in enumerate(fields)]
 
 
 def faults(entry):
