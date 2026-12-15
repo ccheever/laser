@@ -1,0 +1,61 @@
+// The rows have the same shape as fold results. In a view each base
+// child contributes its CSS or its ordered base names. The numeric view
+// requests the actual residual fold only when it reaches that child.
+fn forma_sprior(s: Slice[u8], key: Slice[u8], work: Slice[u32]) -> bool:
+	for j in 0..<work.len:
+		let off=work[j]
+		if forma_equal(a: s.tail(off+4).take(s.read_u32_le(off)), b: key): return true
+	return false
+
+@export_abi
+pub fn forma_shadow_view(op: u32, s,x: Slice[u8], edit work: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let render=op==44 or op==48
+	let single=op>=47
+	let rows=s.read_u32_le(0)
+	if render and rows==0: return forma_add(edit dst:, pos: 0, s: b"none")
+	var p: u32=0
+	if not render and op!=45: p=forma_write(edit dst:, pos: 0, v: 0)
+	var i: u32=4
+	var n: u32=0
+	var index: u32=0
+	var at: u32=0
+	for row in 0..<rows:
+		let inset=s.read_u32_le(i)
+		let count=s.read_u32_le(i+4)
+		let color=s.read_u32_le(i+8)
+		i+=12
+		if render and not single:
+			if row!=0: p=forma_add(edit dst:, pos: p, s: b", ")
+			if inset!=0: p=forma_add(edit dst:, pos: p, s: b"inset ")
+		for j in 0..<count:
+			let tag=s.read_u32_le(i)
+			let value=s.tail(i+8).take(s.read_u32_le(i+4))
+			if render:
+				if tag==2: p=forma_face_put_number(edit dst:, pos: p, bits: value.read_u64_le(0), kind: 2)
+				else: p=forma_add(edit dst:, pos: p, s: value)
+				if not single: p=forma_add(edit dst:, pos: p, s: b" ")
+			else if op==45:
+				if tag==6:
+					var k: u32=0
+					while k<value.len:
+						let key=value.tail(k+4).take(value.read_u32_le(k))
+						if not forma_sprior(s:, key:, work: work.take(n)):
+							if n==work.len: return FORMA_SHORT
+							work[n]=i+8+k
+							n+=1
+							p=forma_write(edit dst:, pos: p, v: i+8+k)
+						k+=4+key.len
+			else if tag==2: p=forma_add(edit dst:, pos: p, s: value)
+			else:
+				if at==x.len: return forma_sask(edit dst:, tag: 17, index:)
+				if x.read_u32_le(at)==0: return forma_write(edit dst:, pos: 0, v: 1)
+				p=forma_add(edit dst:, pos: p, s: x.tail(at+8).take(8))
+				at+=16
+			i+=8+value.len
+			index+=1
+		if render and not single:
+			if color==0: p=forma_add(edit dst:, pos: p, s: b"currentcolor")
+			else: p=forma_add(edit dst:, pos: p, s: s.tail(i).take(color-1))
+		if color!=0: i+=color-1
+	return p

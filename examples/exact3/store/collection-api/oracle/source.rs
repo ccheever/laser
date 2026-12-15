@@ -1,7 +1,7 @@
 #![allow(dead_code, unused_imports)]
 include!(concat!(
-    env!("LANE_ROOT"),
-    "/rust/store/collection-api/tests/source.rs"
+    env!("RUST_TREE"),
+    "/store/collection-api/tests/source.rs"
 ));
 use super::{ffi, rng};
 

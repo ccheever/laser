@@ -1,0 +1,23 @@
+length	running.len!=again.len	running.len==again.len
+contents	running.eq_at(0, again)	true
+admission	return EOD_ADMIT_OPEN	return EOD_LINKS
+selection	if request==EOD_LINKS: return EOD_SELECT	if request==EOD_LINKS: return EOD_DIRECTORY
+selected	return eod_compiled_with_application(false)	return eod_compiled_with_application(true)
+directory	if authored: return EOD_TEST_DIRECTORY	if not authored: return EOD_TEST_DIRECTORY
+viewport	words[1]=f32_to_bits(view.height)	words[1]=f32_to_bits(view.width)
+admitted_paging	if paging: return 2	if paging: return 3
+notebook	if stamps: return 1	if stamps: return 2
+session	return built==session	return built!=session
+mapped	if request==EOD_OPEN: return EOD_MAP	if request==EOD_OPEN: return EOD_TEST_MAP
+accounts	if accounts: return EOD_ACCOUNTS	if not accounts: return EOD_ACCOUNTS
+authored_accounts	if accounts: return EOD_TEST_ACCOUNTS	if not accounts: return EOD_TEST_ACCOUNTS
+ordinary	return EOD_ORDINARY	return EOD_ACCOUNTS
+running	if request==EOD_COMPILE: return EOD_RUNNING	if request==EOD_COMPILE: return EOD_COMPARE
+source	b"app.contract"	b"app.contracT"
+changed	if not ok: return EOD_CHANGED	if ok: return EOD_CHANGED
+diagnostic	restart the session	restart a session
+table	if request==EOD_TABLE: return EOD_TRACE	if request==EOD_TABLE: return EOD_DONE
+trace	if request==EOD_TRACE: return EOD_DONE	if request==EOD_TRACE: return EOD_REFUSED
+capacity	if dst.len<text.len: return 0	if dst.len<=text.len: return 0
+open_error	if not ok: return EOD_REFUSED\n\tif request==EOD_ADMIT_OPEN	if not ok: return EOD_DONE\n\tif request==EOD_ADMIT_OPEN
+trace_error	if not ok: return EOD_REFUSED\n\tif request==EOD_READ	if not ok: return EOD_DONE\n\tif request==EOD_READ

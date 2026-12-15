@@ -1,0 +1,3 @@
+file	line	was	became	reason
+text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.
+png.lsrk	16	false	true	The 1620-byte preflight guarantees capacity. The PNG writer never branches on the failure latch. ha_tag checks position only, ha_raw uses tag results, and every ha_be and ha_crc result is discarded. Bytes and returned position are identical.

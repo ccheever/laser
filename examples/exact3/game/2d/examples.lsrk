@@ -69,3 +69,38 @@ pub fn g2_particle_page(report: bool, slots, repeats: u32, edit request: Slice[u
 		request[1]=slots
 		request[2]=repeats
 	return true
+
+// File-picture page. The host holds the running engine, shelf and digest.
+// Request data is shared by Stage, catalogue creation and the renderer.
+@export_abi
+pub fn g2_picture_page(edit spec: Slice[u32], edit rgba: Slice[u8], edit name: Slice[u8]) -> bool:
+	if spec.len!=11 or rgba.len!=16 or name.len!=7: return false
+	spec[0]=10
+	spec[1]=0x3f800000
+	spec[2]=0x40800000
+	spec[3]=2
+	spec[4]=1
+	spec[5]=4096
+	spec[6]=0x42000000
+	spec[7]=0
+	spec[8]=1
+	spec[9]=0xff3cb428
+	spec[10]=2
+	for i in 0..<16: rgba[i]=as_u8(spec[9]>>((i%4)*8))
+	let label=b"picture"
+	for i in 0..<7: name[i]=label[i]
+	return true
+
+// Start with 0. Acknowledge each successful request with its tag.
+// 1 present, 2 view, 3 sync while waiting, 4 record, 5 step, 6 sync,
+// 7 report, 8 publish. A failed completion aborts without publication.
+@export_abi
+pub fn g2_picture_next(waiting: bool, completed: u32, ok: bool) -> u32:
+	if not ok or completed>=8: return 0
+	if completed==2 and not waiting: return 4
+	return completed+1
+
+@export_abi
+pub fn g2_picture_result(count, tint: u32) -> u32:
+	if tint!=0xff3cb428: return 0
+	return count

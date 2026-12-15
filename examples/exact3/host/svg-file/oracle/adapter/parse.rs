@@ -1,3 +1,11 @@
+// The scan needs space for a diagnostic even when all input bytes
+// contribute to a single name. Check this before allocating the loan.
+fn scan_capacity(len: usize) -> Result<usize, Error> {
+    u32::try_from(len).ok().and_then(|n| n.checked_add(192))
+        .map(|n| n as usize)
+        .ok_or_else(|| Error::at(1, "SVG input exceeds the u32 buffer range"))
+}
+
 pub fn parse(text: &str) -> Result<Document, Error> {
     lower::parse(text.as_bytes())
 }

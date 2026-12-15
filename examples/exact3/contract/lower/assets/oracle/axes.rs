@@ -36,7 +36,7 @@ fn main() {
     probe(&other);
     for n in [0,4,5,6,12,16,27,28,39,40,44,59,60,79,80,99,100,103,104] {
         let mut s=data[..n].to_vec();
-        if n>=28 {s[24..28].copy_from_slice(&((n-28) as u32).to_be_bytes());}
+        if n>=28 {s[24..28].copy_from_slice(&(u32::try_from(n-28).unwrap()).to_be_bytes());}
         probe(&s);
     }
     let mut later=data.clone();

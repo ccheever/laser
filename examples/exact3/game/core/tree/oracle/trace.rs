@@ -107,7 +107,11 @@ fn trace(seed: u64) {
             data[10] = 1;
             for (j, col) in matrix.0.iter().enumerate() {
                 for i in 0..3 {
-                    data[11 + j * 3 + i] = col[i].to_bits();
+                    data[11 + j * 3 + i] = if col[i].is_nan() {
+                        0x7fc00000
+                    } else {
+                        col[i].to_bits()
+                    };
                 }
             }
         }

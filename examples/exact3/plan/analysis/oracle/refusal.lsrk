@@ -8,3 +8,19 @@ pub fn test_pa_refusal() -> bool:
 	if first!=PA_FULL or d[0]!=42: return false
 	let n=pa_page(op: 0, s:, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())
 	return n==15 and d[0]==0 and d[2]==1
+
+pub fn test_pa_loan() -> bool:
+	facets no_gc, fuel
+	if not pa_fits(4294967295) or pa_fits(4294967296): return false
+	var d: FixedArray[u8, 8]=fixed_new()
+	if pa_long(edit d: d.as_mut_slice(), p: 0, v: 42)!=8: return false
+	if pa_long(edit d: d.as_mut_slice(), p: 1, v: 42)!=PA_FULL: return false
+	if pa_add(edit d: d.as_mut_slice(), p: 8, s: b"")!=8: return false
+	if pa_add(edit d: d.as_mut_slice(), p: 9, s: b"")!=PA_FULL: return false
+	if pa_byte(edit d: d.as_mut_slice(), p: 8, v: 0)!=PA_FULL: return false
+	return pa_add(edit d: d.as_mut_slice(), p: 7, s: b"ab")==PA_FULL
+
+pub fn test_pa_empty_suffix() -> bool:
+	var d: FixedArray[u8, 8]=fixed_new()
+	if pa_pick(edit d: d.as_mut_slice(), p: 0, s: b"a|b", id: 2)!=0: return false
+	return pa_at(s: b"ab", i: 2, key: b"")

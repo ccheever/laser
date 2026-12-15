@@ -33,16 +33,13 @@
     pub fn encode(&self) -> Vec<u8> {
         let text = self.bindings.as_ref().map(Bindings::to_text);
         let bytes = text.as_deref().unwrap_or("").as_bytes();
-        let size = crate::ffi::gs_settings_size(
-            bytes.len().try_into().unwrap(),
-            self.volumes.len().try_into().unwrap(),
-        )
-        .unwrap();
-        let mut dst = vec![0; size.try_into().unwrap()];
+        let size=crate::ffi::gs_settings_capacity(bytes.len() as u64, self.volumes.len() as u64).unwrap();
+        assert_ne!(size,0,"settings exceed the supported wire length");
+        let mut dst=vec![0;size as usize];
         let end =
             crate::ffi::gs_encode_settings(&mut dst, text.is_some() as u32, bytes, &self.words())
                 .unwrap();
-        assert_eq!(u64::from(end), size);
+        assert_eq!(end, size);
         dst
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Refusal> {
@@ -61,15 +58,18 @@
                     .into(),
             )
         };
-        let header = crate::ffi::gs_settings_header(bytes).unwrap();
-        if header.error != 0 {
-            return Err(bad(header.error as usize));
+        if u32::try_from(bytes.len()).is_err() {
+            return Err(refusal::settings_invalid("a length overflows".into()));
         }
-        let bindings = if header.present == 0 {
-            None
-        } else {
+        let header = crate::ffi::gs_settings_header(bytes).unwrap();
+        let parsed=if header.error==0 && header.present!=0 {
             let s = std::str::from_utf8(&bytes[14..header.end as usize]).unwrap();
-            Some(Bindings::parse(s).map_err(|e| refusal::settings_invalid(e.to_string()))?)
+            Bindings::parse(s).map(Some)
+        } else { Ok(None) };
+        let bindings=match crate::ffi::gs_binding_result(&header,parsed.is_err()).unwrap() {
+            0=>parsed.unwrap(),
+            10=>return Err(refusal::settings_invalid(parsed.unwrap_err().to_string())),
+            code=>return Err(bad(code as usize)),
         };
         let mut rows = vec![0; bytes.len() / 10 * 2];
         let result = crate::ffi::gs_decode_volumes(bytes, &header, &mut rows).unwrap();

@@ -1,0 +1,80 @@
+// Low bytes are subject, operation, law and visibility. High word is target.
+@export_abi
+pub fn cc_row(n, i: u32) -> u64:
+	if n==0 or i>=24: return 0xffffffffffffffff
+	let ops=b"\x00\x01\x01\x01\x02\x03\x03\x03\x04\x05\x05\x05\x06\x06\x06\x07\x08\x09\x03\x03\x03\x03\x03\x03"
+	let subjects=b"\x01\x04\x02\x02\x02\x03\x03\x03"
+	var subject: u32=0
+	if i>=16: subject=as_u32(subjects[i-16])
+	let op=as_u32(ops[i])
+	var law: u32=2
+	if op==1 or op>=8: law=0
+	if op==2 or op==3: law=1
+	var at: u32=0
+	if i==2 or i==6 or i==10 or i==13 or i==19 or i==22: at=n/2
+	if i==3 or i==7 or i==14 or i==20 or i==23: at=n-1
+	if i==11: at=n
+	var shown: u32=1
+	if subject==3 and at!=0: shown=0
+	return (as_u64(at)<<32)|as_u64(subject|(op<<8)|(law<<16)|(shown<<24))
+
+@export_abi
+pub fn cc_name(subject, op, at, n: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var pos: u32=0
+	if subject==2: pos=ec_put(edit dst:, pos:, s: b"list-")
+	if subject==3: pos=ec_put(edit dst:, pos:, s: b"window-")
+	if op==0: return ec_put(edit dst:, pos:, s: b"boot")
+	if op==2: return ec_put(edit dst:, pos:, s: b"reply-equal")
+	if op==4: return ec_put(edit dst:, pos:, s: b"reply-all")
+	if op==7: return ec_put(edit dst:, pos:, s: b"move-head-to-tail")
+	if op==8: return ec_put(edit dst:, pos:, s: b"scroll-one-row")
+	if op==9: return ec_put(edit dst:, pos:, s: b"parent-property")
+	if op==10: return ec_put(edit dst:, pos:, s: b"notes-type")
+	if op>10: return EC_SHORT
+	if op==1: pos=ec_put(edit dst:, pos:, s: b"press-")
+	if op==3: pos=ec_put(edit dst:, pos:, s: b"reply-one-")
+	if op==5: pos=ec_put(edit dst:, pos:, s: b"insert-")
+	if op==6: pos=ec_put(edit dst:, pos:, s: b"remove-")
+	if at==0: return ec_put(edit dst:, pos:, s: b"head")
+	if at>=n or at==n-1: return ec_put(edit dst:, pos:, s: b"tail")
+	return ec_put(edit dst:, pos:, s: b"middle")
+
+// Write in final order. Only Equal swaps object fields. No intermediate
+// JSON Value or heap allocation is necessary for numeric ids and fixed titles.
+@export_abi
+pub fn cc_body(n, op, at: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op>9: return EC_SHORT
+	if (op==3 or op==6) and at>=n: return EC_SHORT
+	if op==7 and n==0: return EC_SHORT
+	if op==5 and (at>n or n==0xffffffff): return EC_SHORT
+	var count=n
+	if op==5: count+=1
+	if op==6: count=count-1
+	var pos=ec_put(edit dst:, pos: 0, s: b"[")
+	for i in 0..<count:
+		if i!=0: pos=ec_put(edit dst:, pos:, s: b",")
+		var id=as_u64(i)+1
+		if op==5:
+			if i==at: id=as_u64(n)+1
+			if i>at: id=id-1
+		if op==6 and i>=at: id+=1
+		if op==7:
+			id+=1
+			if id>as_u64(n): id=1
+		if op==2:
+			pos=ec_put(edit dst:, pos:, s: b"{\x22title\x22:\x22Note ")
+			pos=ec_uint(edit dst:, pos:, x: id)
+			pos=ec_put(edit dst:, pos:, s: b"\x22,\x22id\x22:")
+			pos=ec_uint(edit dst:, pos:, x: id)
+			pos=ec_put(edit dst:, pos:, s: b"}")
+		else:
+			pos=ec_put(edit dst:, pos:, s: b"{\x22id\x22:")
+			pos=ec_uint(edit dst:, pos:, x: id)
+			pos=ec_put(edit dst:, pos:, s: b",\x22title\x22:\x22Note ")
+			pos=ec_uint(edit dst:, pos:, x: id)
+			if op==4 or (op==3 and i==at): pos=ec_put(edit dst:, pos:, s: b"x")
+			pos=ec_put(edit dst:, pos:, s: b"\x22}")
+		if pos==EC_SHORT: return EC_SHORT
+	return ec_put(edit dst:, pos:, s: b"]")

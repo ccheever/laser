@@ -809,3 +809,45 @@ The remaining 15 groups have published interfaces and no landed
 directories here. The generated methods need their typed row operations,
 storage lifetimes and relative values. Full diagnostic and grammar
 coverage still needs the reexports and unported CSS parsers.
+
+## Update 3 and the environment group
+
+[observed] At 2f0700f0 direct imports in the provider and consumer
+allow typed arguments and results in both backends. A first probe
+still asserted `built["modules"]==3` and raised AssertionError after
+adding the echo module. Four modules now exercise all 125 shared
+records. Sibling staging is still needed for parent-relative paths.
+
+[observed] See environment/research.md for the two failed checks and
+their corrections. The generated parser comparisons cover 15 entries
+and separately one million raw schemas. In the first passing standalone
+run the schema example accepted 165,718 and refused 834,282. Skipping
+each reachable binding individually distinguished 64 entries. This
+extends the previous differential controls to the actual adapter paths.
+The iterator in build_skip.lsrk uses base 005 for unknown values. The
+63/64 ignored-member boundary in the earlier probe now matches.
+
+[observed] The scale-cell version of the depth experiment failed
+earlier than the ignored-field one. At 62 nested arrays Rust returned
+Ok(211712) and K returned None. The new pull reader visits every
+retained token, counts the typed ancestors and validates numbers and
+escapes before compacting. The scale probe now agrees at depths 0,
+61 through 65 and 123 through 128. Both refuse starting at 125.
+The expanded stress run accepted 163,221 schemas and refused 836,779.
+The K failure for {} still lacks Rust's missing-field detail.
+
+[observed] The first 40 mutations of the skipped-member walker
+left nine survivors. The new direct checks probe the exact-sized
+destination, root arrays, preservation of typed fields and container
+selection. Five previously accepted mutations fail. The remaining
+four concern guards after whole-document validation. See
+mutation-survivors.tsv.
+
+[observed] The retained-value sweep initially refused 23 faults,
+timed out twice and accepted 15 changes. Removing the sticky error
+exit causes the two timeouts. Direct probes of the value reader
+check destination length, the input extent, parent depth, scale row
+types, overflow and unchanged scalar contents. These catch twelve
+changes. The other three have explanations in mutation-survivors.tsv.
+The new direct reader probe was added after the first joined run
+harvested its cases. Count it only on subsequent joined runs.

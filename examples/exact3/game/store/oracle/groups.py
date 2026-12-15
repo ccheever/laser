@@ -5,14 +5,14 @@ from pathlib import Path
 import re
 import os
 import json
-from records import stage
+from records import joined_fragment, stage
 
 SCHEMA = ['group', 'paths', 'needs', 'ready', 'state']
 VENDOR = [Path('vendor/data')/(x+'.lsrk') for x in ('text','digest','codec','refusal')]
 # These remain independent native owner builds with the portable entry points
 # from their respective groups in the full transition join.
-NATIVE = {'base/counters.lsrk', 'base/ties.lsrk', 'base/page/slab.lsrk', 'holds/stack.lsrk'}
-SPECIAL = {'base/bounded.lsrk', 'base/page/bounded.lsrk','holds/bounded.lsrk'}
+NATIVE = {'base/page/directory.lsrk', 'base/counters.lsrk', 'base/ties.lsrk', 'base/page/slab.lsrk', 'holds/stack.lsrk'}
+SPECIAL = {'base/page/directory_bounded.lsrk', 'base/bounded.lsrk', 'base/page/bounded.lsrk','holds/bounded.lsrk'}
 
 
 def coverage(rows):
@@ -70,7 +70,7 @@ def manifest(report=None):
         writers[group] = dict(files=len(paths), rust_lines=total, state=state, ready=ready)
         writers[group]['coverage'] = coverage([claims[p] for p in paths])
         assigned.update(paths)
-    assert assigned == set(expected) and len(assigned) == 61
+    assert assigned == set(expected) == set(actual)
     if report is not None:
         report['coverage'] = coverage(claims.values())
     return writers
@@ -126,18 +126,18 @@ def combined(writers, work, run, verify, digest):
     text = ''
     symbols = {}
     for path in paths:
-        part = path.read_text()
+        part = joined_fragment(path)
         for name in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', part, re.M):
             if name in symbols:
                 raise RuntimeError(f'{name} declared in {symbols[name]} and {path}')
             symbols[name] = str(path)
         text += part+'\n'
     joined.write_text(text)
-    result = dict(declarations=len(symbols), source_sha256=digest(text),
-                  native64=verify(joined, 'native64'))
-    run_laser = os.environ['LASER']
     native = work/'native'
-    result['imports'] = stage(native, joined)
+    imports = stage(native, joined)
+    result = dict(declarations=len(symbols), source_sha256=digest(text),
+                  native64=verify(native/joined.name, 'native64'), imports=imports)
+    run_laser = os.environ['LASER']
     output = run(run_laser, 'build', native/joined.name, '--release', '--lean', '--emit-abi',
                  work/'joined_abi', '--static-lib', work/'libjoined.a', '--json')
     assert json.loads(output)['ok']

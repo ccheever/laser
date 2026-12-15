@@ -24,3 +24,26 @@ def install_manifest(body,here,read,write):
     write("record",body(read("record"),"    pub(crate) fn same_recovery(",'''
         delivery_k::manifest::del_recovery(self.activation,before.activation,self.active==before.active,
             self.healthy==before.healthy,self.stable,before.stable).unwrap()'''))
+    write("lib",body(read("lib"),"fn verify_manifest(",'''
+    let mut op=0;
+    let mut error=None;
+    let mut manifest=None;
+    loop{
+        op=delivery_k::manifest::del_head(op,error.is_some(),bytes.len() as u64,targets.manifest_bytes,
+            targets.target.as_bytes(),envelope.target.as_bytes()).unwrap();
+        match op{
+            4=>return Ok((ReleaseId{sequence:targets.sequence,manifest_sha256:targets.manifest_sha256},manifest.unwrap())),
+            5=>return Err(Error::ManifestLength),
+            6=>return Err(Error::Envelope(format!("signed target {:?}",targets.target))),
+            7=>return Err(error.unwrap()),_=>{}
+        }
+        error=(||->Result<()>{
+            match op{
+                1=>manifest=Some(read_manifest(bytes,targets.manifest_sha256)?),
+                2=>check_envelope(manifest.as_ref().unwrap(),envelope)?,
+                3=>{blob_index(manifest.as_ref().unwrap().assets.entries())?;},
+                _=>unreachable!()
+            }
+            Ok(())
+        })().err();
+    }'''))

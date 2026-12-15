@@ -28,8 +28,19 @@ fn main() {
         checksum += spent as u64;
     }
     let ns = start.elapsed().as_nanos();
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    let rss = status.lines().find(|line| line.starts_with("VmHWM:")).unwrap()
-        .split_whitespace().nth(1).unwrap();
-    println!("{checksum} {ns} {rss}");
+    #[cfg(target_os = "linux")]
+    {
+        // wait4 can include the launcher's pre-exec resident set.
+        let status = std::fs::read_to_string("/proc/self/status").unwrap();
+        let kib = status
+            .lines()
+            .find(|line| line.starts_with("VmHWM:"))
+            .unwrap()
+            .split_whitespace()
+            .nth(1)
+            .unwrap();
+        println!("{checksum} {ns} {kib}");
+    }
+    #[cfg(not(target_os = "linux"))]
+    println!("{checksum} {ns}");
 }

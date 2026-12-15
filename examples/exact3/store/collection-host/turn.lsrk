@@ -66,7 +66,7 @@ pub fn ch_report(state: Slice[u64], rejected: bool, address: u64, edit text: Sli
 		command=state[15]
 	var n: u32=0
 	if command==0:
-		n=ch_template(edit dst: text, text: b"invalid byte store request")
+		n=ch_invalid(edit dst: text)
 	if command==4:
 		n=ch_template(edit dst: text, text: b"open the collection store first")
 	if command!=0 and command!=4:
