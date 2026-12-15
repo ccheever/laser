@@ -94,29 +94,32 @@ def overlay():
     path.write_text(s+"\nmod obs_wire;\n")
     path=src/"incremental/revalidate.rs"
     s=path.read_text()
-    s=span(s,"            let changed = match","            self.state.arena.release_space", """
-            let old=self.state.accepted_roots.get(&r).copied();
-            let changed=txn_k::la_txn_changed(old.is_some(),old.map_or(0,|x|x.0.0),space_id.0,
-                old.map_or(0,|x|x.1 as u32),solver as u32).unwrap();
+    s=method(s,"validate",body="self.txn_review(roots,slices).await")
+    s=s.replace("self.state.txn.validating = true;", """let entry=txn_k::la_txn_review_status(self.state.txn.active,false).unwrap();
+            debug_assert_eq!(entry,1);
+            self.state.txn.validating = entry==1;""")
+    s=s.replace("self.state.txn.validating = false;", "self.state.txn.validating=txn_k::la_txn_review_status(self.state.txn.active,true).unwrap()==1;")
+    s=method(s,"reclaim",body="""
+        let mut ops=txn_k::la_txn_review_drop(1,0).unwrap();
+        while ops!=0 {
+            match ops&255 {
+                1=>self.queued.reclaim(&self.arena),
+                2=>self.solved_roots.reclaim(&self.arena),
+                _=>unreachable!()
+            }
+            ops>>=8;
+        }
 """)
-    s=span(s,"            if self.state.txn.inserted(node)","            if marks.queued.insert(node)", """
-            let parent=self.tree.parent(node);
-            if txn_k::la_txn_skip_new(self.state.txn.inserted(node),self.tree.epoch(node)==self.tree.turn(),
-                self.state.caches.observation(&node).is_some(),
-                parent.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
-                parent.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
-                roots.iter().any(|(r,..)|*r==node)).unwrap() {continue;}
+    s=method(s,"drop",start=s.index("impl Drop for HeldFragment"),body="""
+        if txn_k::la_txn_review_drop(2,0).unwrap()==3 {self.0.release(self.1);}
 """)
-    s=span(s,"                    let refused = obs.ineligible","                });", """
-                    txn_k::la_txn_candidate(obs.ineligible,obs.questions.is_empty(),self.tree.contains(parent),
-                        self.tree.style(node).display==Display::None,marks.queued.contains(&parent),
-                        self.tree.has_unread_keywords(node)).unwrap().then_some(parent)
+    s=method(s,"drop",start=s.index("impl Drop for HeldAnswers"),body="""
+        let mut held=self.answers.drain(..);
+        while txn_k::la_txn_review_drop(3,held.len().try_into().unwrap()).unwrap()==4 {
+            held.next().unwrap().1.release(&self.arena);
+        }
 """)
-    s=span(s,"                            let keep = emitted","                            if emitted", """
-                            let keep=txn_k::la_txn_keep_patch(emitted,!consumed.is_empty(),
-                                self.state.patched_live.contains_key(&node),self.tree.has_measured_leaf(node)).unwrap();
-""")
-    path.write_text(s)
+    path.write_text(s+"\n"+(folder/"review.rs").read_text())
     path=src/"incremental/rollback.rs"
     s=path.read_text()
     tests=s[s.index("#[cfg(test)]"):]
