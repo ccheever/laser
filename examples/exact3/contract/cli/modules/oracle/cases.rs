@@ -738,7 +738,12 @@ fn audit_events() {
     }));
     std::panic::set_hook(hook);
     let panic = refused.expect_err("Rust should reject a missing scope");
-    assert!(panic.downcast_ref::<String>().unwrap().contains("index out of bounds"));
+    assert!(
+        panic
+            .downcast_ref::<String>()
+            .unwrap()
+            .contains("index out of bounds")
+    );
     let mut d = Doc::default();
     let root = d.input(&f, &[]);
     emit("missing_scope", &d, root, 0, &[3]);
@@ -759,4 +764,38 @@ fn audit_bool() {
     };
     trial(&m, vec![item(false), item(true)]);
     trial(&m, vec![item(true), item(false)]);
+}
+
+// Exercise the entire ABI, including growth retries. The declaration
+// forces a new substitute, so equality checks key order and deduplication.
+#[cfg(check_adapter)]
+pub fn wide() {
+    use std::{fmt::Write, time::Instant};
+    for n in [10_000, 20_000, 40_000] {
+        let mut m = module("wide");
+        m.options = vec![field("items", named("Items"))];
+        let mut sub = String::from("{");
+        for i in (0..n).rev() {
+            write!(sub, r#""k{i:05}":{i},"#).unwrap();
+        }
+        sub.push_str(r#""declares":{"items":"id"},"k00007":false}"#);
+        m.substitute = sub;
+        let mut f = app();
+        f.components[0].actions[0].body = vec![send(&m, vec![kw("items", list(vec![]))])];
+        f.modules = vec![m];
+        let mut expected = f.clone();
+        let start = Instant::now();
+        modules::desugar(&mut expected, &[]).unwrap();
+        let rust_ns = start.elapsed().as_nanos();
+        assert_ne!(expected.modules[0].substitute, f.modules[0].substitute);
+        let start = Instant::now();
+        let mut d = Doc::default();
+        let root = d.input(&f, &[]);
+        let (actual, id, status) = d.run(0, root);
+        assert_eq!(status, 0);
+        actual.write_file(id, &mut f);
+        let k_ns = start.elapsed().as_nanos();
+        assert_eq!(f, expected);
+        println!("{n} {rust_ns} {k_ns}");
+    }
 }

@@ -80,6 +80,10 @@ fn types() -> Vec<T> {
     all
 }
 fn main() {
+    #[cfg(check_adapter)]
+    if std::env::args().nth(1).as_deref() == Some("wide") {
+        return cases::wide();
+    }
     schemas();
     cases::run();
     fixture::run();

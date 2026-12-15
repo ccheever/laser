@@ -210,3 +210,19 @@ pub fn test_cli_modules_import_window() -> bool:
 	if cli_m_test_window(p: 2, n: 1)!=3: return false
 	if cli_m_test_window(p: 3, n: 0)!=3: return false
 	return cli_m_test_window(p: 4294967295, n: 1)==3
+
+pub fn test_cli_modules_order() -> bool:
+	var words: FixedArray[u64,512]=fixed_new()
+	var bytes: FixedArray[u8,256]=fixed_new()
+	let d=words.as_mut_slice()
+	let b=bytes.as_mut_slice()
+	d[0]=8
+	let obj=cli_m_parse(edit d:, edit b:, src: b"{\"z\":1,\"a\":2,\"z\":3,\"\":4,\"a\":5,\"b\":6,\"a\":7}")
+	let last=cli_m_lookup(d:, b:, obj:, key: b"a")
+	if cli_m_bits(d:, v: last)!=7: return false
+	let out_id=cli_m_encode(edit d:, edit b:, root: obj)
+	if not cli_m_is(d:, b:, id: out_id, word: b"{\"\":4,\"a\":7,\"b\":6,\"z\":3}"): return false
+	if d[3]!=0: return false
+	d[0]=as_u64(d.len)-d[1]*5-3
+	cli_m_order(edit d:, b:, obj:)
+	return d[3]==2
