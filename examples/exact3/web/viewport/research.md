@@ -323,3 +323,23 @@ live publication owner. The three examples under repro show what changes
 with the same local descriptor when the scope, resource or style owner
 changes its answer. Use those existing service boundaries when joining
 the publishers. No new syntax or language change is proposed.
+
+## Integrated result on 91ed8193
+
+[observed] The linked web and routes suites made 54,138 calls. The web
+run reported 1,040 passes, 43 failures and 250 ignored. Rustdoc then
+could not find the exact_delivery archive. The separate unchanged
+doctest passed after Cargo rebuilt it. Routes had 86 passes, five
+failures and 21 ignored. Four first diagnostic lines initially differed
+in their scratch directory prefixes. After normalizing only these roots
+and random temporary names, the failure identities, locations and first
+lines match all 43 exact stock web cases and the full stock routes run.
+See oracle/comparison.json. These failures still prevent rung 3.
+
+[observed] The differential capture matched its saved selection and
+12,964 calls. The ignored control passed separately. The repeated fixture
+matched both pages and all six calls. Its five frames include a dropped
+stale press. The browser package remains unavailable.
+
+[decision] Keep the topology source at complete, rung 2, and the list,
+row and pointer sources at partial, rung 2. Keep Rust in production.

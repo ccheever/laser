@@ -7,6 +7,9 @@ def load(name):
 
 def panics(data):
     text=Path(data['output']).read_text()
+    # Logs use tokens for workspaces. Normalize just the temporary root
+    # before a random .tmp component. Keep the relative path and message.
+    text=re.sub(r'\$(?:CARGO_TARGET_DIR|LANE_ROOT/scratch/[^"\s]+)/viewport/(?=\.tmp[a-zA-Z0-9]+/)', '$WORK/', text)
     entries=re.findall(r'(?ms)^---- (.+?) stdout ----\n(.*?)(?=^---- |^failures:|\Z)',text)
     result={}
     for name,entry in entries:

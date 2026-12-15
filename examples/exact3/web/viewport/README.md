@@ -55,7 +55,7 @@ accessors. K selects the read set, comparison or media request, and
 whole-value fallback. Browser consumption is outside this evidence.
 
 Production viewport code has 1,462 lines excluding dependencies. Scaffolding
-has 620 lines of adapter Rust, 183 of other Rust, 1,229 of Python, JavaScript
+has 620 lines of adapter Rust, 183 of other Rust, 1,232 of Python, JavaScript
 and shell together, and 506 of oracle K. These counts exclude reproducers,
 the temporary decimal compatibility helper, generated files, evidence,
 vectors and other groups' adapters read at build time.
