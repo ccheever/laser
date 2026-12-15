@@ -79,6 +79,14 @@ diagnostics in order. A separate pan sweep rejected 94 of 95 changes.
 The remaining change failed after a new 32-byte boundary test.
 For 70 plans in four product and tier combinations, K issued 4,016
 stamp requests and emitted 1,380 ordered style, pan and handle refusals.
+The new transform cases exposed a mismatch for a malformed byte
+after a completed NativeProps. K now submits the successfully decoded
+prefix to the gesture evaluator, preserving the earlier result. The
+expanded set has 212 transform cases and 115 rosters. The old transform
+sweep left 20 of 249 changes undetected. The new tuple visitor left 14
+of 193. Two old mask expressions have changed. Of the other 32, the
+expanded comparison detected 11. The other 21 need review or further
+inputs and are separate from the earlier full sweep.
 The first adapter probe looked for three Rust helper names at the ABI.
 The corrected probe checks the actual K entry points. The
 worker and drawing sweeps rejected all 106 and 172 changes respectively.
@@ -105,9 +113,9 @@ return types and an edit qualifier per mutable loan fixed both errors.
   approved and 2,110 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,520 differential vectors and five private checks
+* Selection passed 3,547 differential vectors and five private checks
   on each native arm and Wasm. Lean approved 1799 with 1678 residual in the
-  library and 60,239 with 8,697 residual in the Wasm tests. All 88 adapter
+  library and 60,491 with 8,697 residual in the Wasm tests. All 88 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48

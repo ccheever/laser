@@ -724,3 +724,23 @@ failed, 3,525 replays passed per target and the library filters passed
 125 and 13 cases. The first compile needed an explicit helper return
 type. A grouped edit qualifier applied only to the first loan, yielding
 LSR1003 on view and packed. Repeating edit for each slice fixed it.
+
+## Transform completion and record values
+
+The original transform sweep detected 229 of 249 changes. The replacement
+roster decoder detected 179 of 193. The probe copied the original box
+predicate with just the accepted-site result supplied explicitly for
+four additional mask inputs. The other new cases keep the upstream
+lowerer and exercise colliding prop IDs, records of several arities
+and partial instruction streams. Nine extra tuple cases vary the bytes
+after the second field, including EOF after the comma.
+
+The first new matrix failed on a key, None, NativeProps(1) and 0xff.
+Rust returns true on the completed property pair. K initially returned
+false on the trailing byte. Passing just the decoded prefix to the
+provider respects its early result. The fixed run passed 3,552 cases
+per target, 88 bypass checks and 125 and 13 original library cases.
+Of 32 still applicable survivors, the revised comparisons caught eight
+transform changes and three tuple changes. Two literal mask mutations
+had already disappeared when the layer query began taking a mask.
+The outstanding expressions are preserved in the targeted evidence.

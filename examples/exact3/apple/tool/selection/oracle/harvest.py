@@ -24,7 +24,11 @@ def harvest(work, root):
     excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
     excerpts.append("use exact_apple_tool::selection::vector_sites;")
     shutil.copyfile("oracle/roster.rs", examples / "at_roster.in")
-    shutil.copyfile("oracle/transforms.rs", examples / "at_transforms.in")
+    start=selection.index("pub(crate) fn uses_box_transforms(")
+    end=selection.index("\n}",start)+2
+    masked=selection[start:end].replace("uses_box_transforms(plan:", "masked_transform(plan:").replace("Plan) -> bool", "Plan, skip:&[u32]) -> bool")
+    masked=masked.replace("let vectors = vector_sites(plan);","let vectors = skip;")
+    (examples/"at_transforms.in").write_text(masked+"\n"+Path("oracle/transforms.rs").read_text())
     shutil.copyfile("oracle/tier.rs", examples / "at_tier.in")
     shutil.copyfile("oracle/kinds.rs", examples / "at_kinds.in")
     shutil.copyfile("oracle/wake.rs", examples / "at_wake.in")

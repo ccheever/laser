@@ -82,6 +82,47 @@ fn transform_cases(bound:&Plan) {
             }
         }
     }
+    // A scale on the second vector tests advancement through a sorted
+    // exclusion set. Keep the actual plan columns and substitute only
+    // the upstream accepted-site response.
+    *p.bindings.to_mut()=vec![pad,pad,BindingsRow{expr:expr[0],..b}];
+    for skip in [vec![1u32],vec![0,1],vec![0],vec![]] {
+        let v=views::project(&p);
+        let fields:Vec<_>=p.types.iter().map(|t|t.fields.len).collect();
+        println!("{}",json!({"transforms":masked_transform(&p,&skip),"fields":fields,"skip":skip,
+            "nodes":hex(&v.nodes),"bindings":hex(&v.bindings),"events":hex(&v.events),
+            "code":hex(&p.code),"spans":hex(&v.spans),"text":hex(&v.text)}));
+    }
+    // Probe property ID collisions with translation styles, unowned
+    // padding and records of zero, one and multiple fields.
+    for id in [60,158,179] {
+        *p.bindings.to_mut()=vec![pad,pad,BindingsRow{id,kind:BindingKind::Prop,expr:expr[14],..b}];
+        transform_record(&p);
+    }
+    let name=word(&mut p,"exact-gesture");
+    let mut corpus=vec![vec![3,46,1,0,0,0,255],vec![3,46,1,0,0,0,33,255],vec![3,33,255,46,1,0,0,0,40]];
+    use exact_plan::{TypesRow,TypeKind,FieldsRange,StrId,TypesId,FieldsRow};
+    let ty=TypesId(p.types.len() as u32);
+    p.types.push(TypesRow{kind:TypeKind::String,elem:None,fields:FieldsRange{start:0,len:0},name:StrId(0)});
+    for n in [0,1,2,4] {
+        let id=p.types.len() as u32;
+        let start=p.fields.len() as u32;
+        for _ in 0..n {p.fields.push(FieldsRow{name:StrId(0),ty});}
+        p.types.push(TypesRow{kind:TypeKind::Record,elem:None,fields:FieldsRange{start,len:n},name:StrId(0)});
+        for count in [n,n+1] {
+            let mut path=vec![3;count as usize];
+            path.push(13);
+            path.extend(id.to_le_bytes());
+            path.extend([46,1,0,0,0,40]);
+            corpus.push(path);
+        }
+    }
+    for path in corpus {
+        let data=code(&mut p,&[&name[..],&path].concat());
+        *p.bindings.to_mut()=vec![pad,BindingsRow{kind:BindingKind::Prop,id:219,expr:data,..b},
+            BindingsRow{expr:expr[0],..b}];
+        transform_record(&p);
+    }
     for text in ["svg(width=30, height=30, viewBox=\"0 0 30 30\", scale=2):\n      circle(cx=15, cy=15, r=6)",
                  "svg(width=30, height=30, viewBox=\"0 0 30 30\"):\n      circle(cx=15, cy=15, r=6, scale=2)"] {
         let src=format!("component App:\n  view:\n    {text}\n");

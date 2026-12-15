@@ -29,7 +29,12 @@ def verify():
         (scratch / "at_parents.in").write_bytes((parent / "parents.rs").read_bytes())
         (scratch / "at_viewport.in").write_bytes((parent / "viewport.rs").read_bytes())
         (scratch / "at_wake.in").write_bytes((parent / "wake.rs").read_bytes())
-        (scratch / "at_transforms.in").write_bytes((parent / "transforms.rs").read_bytes())
+        queries=(parent / "adapter/queries.rs").read_text()
+        start=queries.index("pub(crate) fn uses_box_transforms(")
+        masked=queries[start:queries.index("\n}",start)+2].replace("uses_box_transforms(plan:","masked_transform(plan:").replace("Plan) -> bool","Plan, skip:&[u32]) -> bool")
+        masked=masked.replace("let skip: Vec<_> = vector_sites(plan).into_iter().collect();",
+            'if std::env::var("AT_BYPASS").as_deref()==Ok("selection_uses_box_transforms"){return false;}')
+        (scratch / "at_transforms.in").write_text(masked+"\n"+(parent / "transforms.rs").read_text())
         (scratch / "at_glyph.in").write_bytes((parent / "glyph.rs").read_bytes())
         (scratch / "at_handles.in").write_bytes((parent / "handles.rs").read_bytes())
         # Only use the upstream name table in the adapted comparison.
