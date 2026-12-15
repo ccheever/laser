@@ -879,3 +879,11 @@ built on both targets and passed the joint tests. These results
 have separate entries in lead-evidence.json. The root check needs
 the checkout's examples/exact3/base/refresh.py and base/snapshot/
 beside the contract directory, including when testing an archive.
+
+The nineteenth join at e03ed7bd3 used compiler 9d7587d8 and base
+006. Both forms on both targets approved 6,873 of 10,825 sites
+with 3,952 residual. The [cursor results](cursor/evidence.json)
+come from a full run of that group at 39a698bc3. The four focused
+changes through 0fc117ad6 are separate entries in lead-evidence.json.
+The lexer regenerated matching input bytes and reused 52 passing
+parity shards from the independent base 006 run.

@@ -1349,3 +1349,20 @@ passed. Eight new mutations and the two existing mutations whose
 selectors needed more context were rejected. Both targets approved
 1,863 of 3,025 sites, leaving 1,162 residual. Child types, refinements,
 expressions and action bodies still call other Rust grammar methods.
+
+## Nineteenth merge
+
+The 14:58 UTC fetch still pointed to 3b5476346. At e03ed7bd3
+the 105-source graph and standalone file both approved 6,873 of
+10,825 sites, leaving 3,952 residual on each target. All 115 paired
+traces, 11 parity tests and 29 assembled mutations passed. The root
+check continued into the group suites.
+
+The separate base 006 lexer replay at 39a698bc3 matched 17,332 native
+and Wasm cases, 1,641,450 raw tokens in Wasm and 168 integrations.
+All 52 shards came from a separate base 006 run with byte-identical
+vectors. Also passed 62 parity tests, 25 mutations and four Wasm unit
+queries. Both targets approved 650 of 1,138 sites with 488 residual.
+The full cursor check at that revision passed 78 parity tests, 372
+mutations and 168 integrations. Both targets approved 1,796 of 2,943
+sites with 1,147 residual.
