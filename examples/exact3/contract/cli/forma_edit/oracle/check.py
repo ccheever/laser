@@ -12,7 +12,7 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
     print(name)
     if args[:2]==[laser,'test'] and not os.getenv('SDKROOT'):
         # ld64.lld cannot read arm64e.x1 stubs in the macOS 27 SDK.
-        compatible=sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
+        compatible=compatible_sdks()
         if compatible:
             env=dict(os.environ,SDKROOT=str(compatible[0]))
             ev['laser_test_sdk']=compatible[0].name
@@ -31,14 +31,15 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
         print(entry['output'])
         raise SystemExit(1)
     return t
-def lit(h):
-    return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
+from replay import lit, quotes
 def main():
     snap=sorted(Path('../../../base/snapshot').iterdir())[-1]
     for file in Path('vendor/base').glob('*.lsrk'):
         assert file.read_bytes()==(snap/file.name).read_bytes()
         print(file.name,snap.name)
         shutil.copy(file,work)
+    import vendor
+    vendor.stage_syntax(work)
     ev['base']=snap.name
     original=(rust/'contract/cli/src/forma_contract.rs').read_text()
     body=original[original.index('pub(crate) fn string_literal'):].split('\n}')[0]+'\n}\n'
@@ -50,23 +51,8 @@ def main():
     vectors=here/'vectors.tsv'
     if '--record' in sys.argv: vectors.write_text(data)
     assert vectors.read_text()==data
-    tests=''
-    for i,line in enumerate(data.splitlines()):
-        s,v=line.split('\t')
-        size=len(v)//2
-        tests+=f'''pub fn test_cli_fe_quote_{i}() -> bool:
-	var dst: FixedArray[u8, {size}]=fixed_new()
-	if cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice())!={size}: return false
-	if not dst.as_slice().eq_at(0, {lit(v)}): return false
-	for j in 0..<{size}:
-		if cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice().take_mut(j))!=-1: return false
-	return true
-'''
+    tests=quotes(data)
     ev['literal_vectors']=len(data.splitlines())
-    tests+='''pub fn test_cli_fe_encoding() -> bool:
-	var dst: FixedArray[u8, 9]=fixed_new()
-	return cli_string_literal(s: b"\\xff", edit dst: dst.as_mut_slice())==-2
-'''
     import collect, suites
     complete=not any(option in sys.argv for option in ['--group','--reuse','bench'])
     if complete:
@@ -154,6 +140,12 @@ def main():
     assert vectors.read_text()==selection
     tests+=collect.selection_tests(selection.splitlines(),lit)
     ev['selection_vectors']=len(selection.splitlines())
+    comments=(work/'comments.jsonl').read_text()
+    vectors=here/'comments.jsonl'
+    if '--record' in sys.argv: vectors.write_text(comments)
+    assert vectors.read_text()==comments
+    tests+=collect.comment_tests(comments.splitlines(),lit)
+    ev['comment_vectors']=len(comments.splitlines())
     tests+=(here/'guards.lsrk').read_text()
     ev['state_vectors']=len(state_data.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)
@@ -176,6 +168,11 @@ def main():
                 ev['rungs']['3'].append(dict(label=key,**results[key]))
                 if results[key]['exit']: ev['failed_steps'].append(key)
             ev['comparison']={k:v for k,v in results.items() if k not in ['stock','forma','adapted']}
+            import audit
+            audit.audit()
+            ev['sampled_mutations']=audit.report()
+            m=ev['sampled_mutations']
+            if m['refused']!=m['mutations']:ev['failed_steps'].append('sampled mutations')
             if ev['failed_steps']:raise SystemExit(1)
 try:
     main()
@@ -183,4 +180,6 @@ except BaseException as error:
     if not ev['failed_steps']: ev['failed_steps'].append(repr(error))
     raise
 finally:
-    if 'bench' not in sys.argv and '--reuse' not in sys.argv: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    if 'bench' not in sys.argv:
+        path=work/'reuse.json' if '--reuse' in sys.argv else Path('evidence.json')
+        path.write_text(json.dumps(ev,indent=2)+'\n')

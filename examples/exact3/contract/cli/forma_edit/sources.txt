@@ -12,3 +12,4 @@ state.lsrk
 diff.lsrk
 requests.lsrk
 selection.lsrk
+comments.lsrk

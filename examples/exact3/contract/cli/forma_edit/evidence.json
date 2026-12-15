@@ -8,14 +8,14 @@
       {
         "command": "$LASER build forma_edit.lsrk --lean --release --emit-abi abi --static-lib libforma_edit.a",
         "exit": 0,
-        "approved": 725,
-        "residual": 371
+        "approved": 948,
+        "residual": 517
       },
       {
         "command": "$LASER build wasm_tests.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fe_wasm --wasm-ld-arg -zstack-size=1048576 -o tests.wasm",
         "exit": 0,
-        "approved": 2524,
-        "residual": 455
+        "approved": 3364,
+        "residual": 601
       }
     ],
     "2": [
@@ -38,8 +38,8 @@
       {
         "command": "$LASER test replay.lsrk",
         "exit": 0,
-        "passed": 212,
-        "tests": 212
+        "passed": 303,
+        "tests": 303
       },
       {
         "command": "node wasm.js",
@@ -48,78 +48,134 @@
       {
         "command": "$LASER test fault_quote.lsrk",
         "exit": 1,
-        "passed": 211,
-        "tests": 212,
+        "passed": 9,
+        "tests": 10,
         "refused": true
       },
       {
         "command": "$LASER test fault_tag.lsrk",
         "exit": 1,
-        "passed": 197,
-        "tests": 212,
+        "passed": 49,
+        "tests": 64,
         "refused": true
       },
       {
         "command": "$LASER test fault_packet.lsrk",
         "exit": 1,
-        "passed": 113,
-        "tests": 212,
+        "passed": 4,
+        "tests": 64,
         "refused": true
       },
       {
         "command": "$LASER test fault_inverse.lsrk",
         "exit": 1,
-        "passed": 210,
-        "tests": 212,
+        "passed": 52,
+        "tests": 54,
         "refused": true
       },
       {
         "command": "$LASER test fault_restore.lsrk",
         "exit": 1,
-        "passed": 170,
-        "tests": 212,
+        "passed": 12,
+        "tests": 54,
         "refused": true
       },
       {
         "command": "$LASER test fault_comment.lsrk",
         "exit": 1,
-        "passed": 209,
-        "tests": 212,
+        "passed": 51,
+        "tests": 54,
         "refused": true
       },
       {
         "command": "$LASER test fault_overlap.lsrk",
         "exit": 1,
-        "passed": 209,
-        "tests": 212,
+        "passed": 51,
+        "tests": 54,
         "refused": true
       },
       {
         "command": "$LASER test fault_range.lsrk",
         "exit": 1,
-        "passed": 210,
-        "tests": 212,
+        "passed": 52,
+        "tests": 54,
         "refused": true
       },
       {
         "command": "$LASER test fault_param.lsrk",
         "exit": 1,
-        "passed": 210,
-        "tests": 212,
+        "passed": 29,
+        "tests": 31,
         "refused": true
       },
       {
         "command": "$LASER test fault_word.lsrk",
         "exit": 1,
-        "passed": 210,
-        "tests": 212,
+        "passed": 52,
+        "tests": 54,
         "refused": true
       },
       {
         "command": "$LASER test fault_split.lsrk",
         "exit": 1,
-        "passed": 211,
-        "tests": 212,
+        "passed": 27,
+        "tests": 28,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_state.lsrk",
+        "exit": 1,
+        "passed": 19,
+        "tests": 28,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_order.lsrk",
+        "exit": 1,
+        "passed": 9,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_compare.lsrk",
+        "exit": 1,
+        "passed": 5,
+        "tests": 10,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_row.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_diff.lsrk",
+        "exit": 1,
+        "passed": 15,
+        "tests": 54,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_file_map.lsrk",
+        "exit": 1,
+        "passed": 32,
+        "tests": 33,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_pair.lsrk",
+        "exit": 1,
+        "passed": 30,
+        "tests": 33,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_selection.lsrk",
+        "exit": 1,
+        "passed": 20,
+        "tests": 26,
         "refused": true
       }
     ],
@@ -141,14 +197,14 @@
     "forma_rows_bound::a_for_position_is_a_number",
     "forma_rows_bound::a_let_over_a_call_is_the_builds",
     "forma_rows_bound::a_match_over_an_untyped_subject_is_the_builds",
-    "forma_rows_bound::a_motion_refusal_precedes_a_judged_row",
     "forma_rows_bound::a_match_arms_computed_rows_are_judged",
+    "forma_rows_bound::a_motion_refusal_precedes_a_judged_row",
     "forma_rows_bound::a_region_over_a_call_is_the_builds",
     "forma_rows_bound::a_records_field_is_typed_at_the_root",
     "forma_rows_bound::a_row_left_to_the_build_before_a_judged_one_is_refused_first",
     "forma_rows_bound::a_row_through_a_let_is_judged",
-    "forma_rows_bound::a_style_choice_left_to_the_build_precedes_a_judged_row",
     "forma_rows_bound::an_asset_refusal_precedes_a_newly_broken_row",
+    "forma_rows_bound::a_style_choice_left_to_the_build_precedes_a_judged_row",
     "forma_rows_bound::an_existing_build_failure_precedes_a_newly_broken_row",
     "forma_rows_bound::an_inner_binding_shadows_the_outer",
     "forma_rows_bound::an_if_in_a_region_and_a_region_in_an_instance_are_judged",
@@ -157,14 +213,14 @@
     "forma_rows_check::a_computed_call_is_the_builds",
     "forma_rows_bound::the_first_refusal_keeps_its_package_source",
     "forma_rows_check::a_computed_row_the_build_accepts_is_accepted",
-    "forma_rows_check::a_computed_number_row_is_judged_against_every_number_token",
     "forma_rows_check::a_computed_row_the_check_cannot_type_is_the_builds",
+    "forma_rows_check::a_computed_number_row_is_judged_against_every_number_token",
     "forma_rows_check::a_deletable_rows_look_yields",
     "forma_rows_check::a_family_lowering_cant_read_leaves_the_rows_inside_it",
     "forma_rows_check::a_folded_labels_arms_are_the_builds",
     "forma_rows_check::a_file_whose_build_fails_leaves_its_rows_to_the_build",
-    "forma_rows_check::a_hand_written_swipes_row_yields_its_look",
     "forma_rows_check::a_font_choice_is_judged_whole",
+    "forma_rows_check::a_hand_written_swipes_row_yields_its_look",
     "forma_rows_check::a_kind_change_is_refused_in_the_compilers_words",
     "forma_rows_check::a_literal_arm_beside_a_computed_one_is_judged",
     "forma_rows_check::a_marked_box_in_a_plain_section_keeps_its_look",
@@ -179,8 +235,8 @@
     "forma_rows_check::a_press_scale_through_an_alias_and_by_a_value_is_refused",
     "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
     "forma_rows_check::a_type_token_made_to_vary_on_a_container_is_refused",
-    "forma_rows_check::a_write_fixing_the_failing_row_is_accepted_before_and_after_the_verdict",
     "forma_rows_check::a_write_reaches_a_row_through_a_base_name",
+    "forma_rows_check::a_write_fixing_the_failing_row_is_accepted_before_and_after_the_verdict",
     "forma_rows_check::a_write_reaches_a_row_through_references",
     "forma_rows_check::a_yielded_row_look_is_not_judged",
     "forma_rows_check::a_write_taking_the_last_number_token_is_judged",
@@ -188,8 +244,8 @@
     "forma_rows_check::an_audios_display_is_the_builds",
     "forma_rows_check::an_audios_display_with_a_class_is_the_builds",
     "forma_rows_check::an_element_lowering_refuses_first_is_the_builds",
-    "forma_rows_check::an_unused_style_and_a_shorthand_are_not_judged",
     "forma_rows_check::an_svg_elements_row_is_judged",
+    "forma_rows_check::an_unused_style_and_a_shorthand_are_not_judged",
     "forma_rows_check::rows_alike_are_refused_at_the_builds_first_place",
     "forma_rows_check::the_row_map_of_a_reused_build_is_a_fresh_ones",
     "forma_rows_check::rows_the_build_judges_otherwise_are_left_to_it",
@@ -219,7 +275,7 @@
     "forma_set_param::set_param_writes_the_apps_value_and_undo_restores_the_default"
   ],
   "capture_command": "cargo test --offline --locked -p contract --test it -- forma_rows_ forma_set_param:: --test-threads=2",
-  "calls": 339,
+  "calls": 340,
   "unique_ops": 64,
   "generated_cases": 1000000,
   "small_vectors": 54,
@@ -227,7 +283,10 @@
   "split_vectors": 28,
   "history_vectors": 10,
   "row_vectors": 14,
+  "request_vectors": 33,
+  "selection_vectors": 26,
+  "state_vectors": 28,
   "laser_test_sdk": "MacOSX26.5.sdk",
-  "wasm_cases": 212,
-  "mutants": 11
+  "wasm_cases": 303,
+  "mutants": 19
 }

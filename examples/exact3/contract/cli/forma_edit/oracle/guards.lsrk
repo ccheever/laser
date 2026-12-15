@@ -30,3 +30,26 @@ pub fn test_cli_fe_invalid_state_or_diff() -> bool:
 	if cli_state_edit(text: b"", names: b"", attrs: attrs.as_slice().take(0), header: 0, state: b"x", row: b"\xff", value: b"1", setting: true, edit dst: dst.as_mut_slice())!=-2: return false
 	if cli_file_diff(path: b"\xff", a: b"", b: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_file_diff(path: b"a", a: b"\xff", b: b"", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_offset_limits() -> bool:
+	if cli_fe_replace_size(size: 0xffffffff, capacity: 0xffffffff)!=0: return false
+	if cli_fe_replace_size(size: 0x100000000, capacity: 0xffffffff)!=-3: return false
+	if cli_fe_replace_size(size: 0xffffffff, capacity: 0xfffffffe)!=-1: return false
+	if cli_fe_order_length(0xffffffff): return false
+	if not cli_fe_order_length(0xfffffffe): return false
+	return not cli_param_word(b"a.b")
+
+// A supplied projection with no matching header cannot authorize taking a
+// header comment. An unrelated line must leave the prior header result alone.
+pub fn test_cli_fe_absent_header() -> bool:
+	var attrs: FixedArray[u32, 7]=fixed_new()
+	attrs[0]=2
+	attrs[6]=8
+	let keys=b"\x02\x1b\x00\x00\x00\x02\x16\x00\x00\x00\x01\x01\x00\x00\x00S\x01\x05\x00\x00\x00hover\x01\x01\x00\x00\x00x"
+	return cli_history_commented(text: b"style S\n  x=1", names: b":hover x", attrs: attrs.as_slice(), style: b"S", state: b"hover", row: b"x", removed: keys)==0
+
+pub fn test_cli_fe_invalid_source_list() -> bool:
+	var dst: FixedArray[u8, 192]=fixed_new()
+	if cli_edit_files(s: b"\x03\x00\x00\x00\x00", path: b"x.contract", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit_files(s: b"\x02\x01\x00\x00\x00", path: b"x.contract", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_edit_files(s: b"\x02\x00\x00\x00\x00", path: b"\xfe", edit dst: dst.as_mut_slice())==-2

@@ -19,6 +19,7 @@ def install():
     (tree/'contract/cli/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("FE_LIB"));println!("cargo:rustc-link-lib=static=forma_edit");}\n')
     for name in ['optional','required','seen_files','files_json']:replace('ops',name,'')
     with (src/'forma_ops.rs').open('a') as f:f.write((ad/'requests.rs').read_text())
+    replace('history','commented',(ad/'state_projection.rs').read_text().replace('state_projection','history_projection')+(ad/'commented.rs').read_text()+(ad/'comment_query.rs').read_text())
     replace('history','pairs',(ad/'pairs.rs').read_text())
     replace('ops','parse_ops',(ad/'ops.rs').read_text())
     replace('contract','file_of',(ad/'declarations.rs').read_text()+(ad/'file_of.rs').read_text())

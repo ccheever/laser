@@ -49,7 +49,7 @@ fn cli_fe_write_order(s: Slice[u8], rows: Slice[u32], order: Arena[u32], edit w:
 	for i in 0..<order.len:
 		if i>0: n+=2
 		n+=as_u64(rows[order.at(i)+5])
-	if n>=0xffffffff or not cli_fe_word(edit w:, edit dst:, x: as_u32(n)): return false
+	if not cli_fe_order_length(n) or not cli_fe_word(edit w:, edit dst:, x: as_u32(n)): return false
 	for j in 0..<order.len:
 		if j>0:
 			if not cli_fe_put(edit w:, edit dst:, bytes: b", "): return false
@@ -131,3 +131,7 @@ pub fn cli_revert_plan(order, unchanged, declared, current, spread, own, was, no
 	if not now and later: return 8
 	if own: return 9
 	return 10
+
+// The all-ones length is reserved for absence in the wire format.
+fn cli_fe_order_length(n: u64) -> bool:
+	return n<0xffffffff
