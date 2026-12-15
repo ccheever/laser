@@ -7,6 +7,7 @@ mutations=[
  ("return as_i64(ce_length","return 1+as_i64(ce_length","index_split"),
  ("op==96 or op==39","op==96 or op==40","replace"),
  ("amp;","amp!","escape"),
+ ("i: cut)>=53","i: cut)>53","numbers"),
 ]
 for old,new,test in mutations:
     assert old in src,old

@@ -30,3 +30,16 @@ if "$LASER" test entry_bad.lsrk --target=native64 >entry_bad.log 2>&1; then
 fi
 grep -q "FAIL test_plan_entry_identifier" entry_bad.log
 cat entry_bad.log
+
+cat "$src"/types.lsrk "$src"/reader.lsrk "$src"/oracle/{types,read}_test.lsrk >read.lsrk
+"$LASER" test read.lsrk --target=native64
+for target in native64 wasm32; do
+    "$LASER" verify read.lsrk --lean --target="$target" --json >"read-$target.json"
+done
+"$LASER" build read.lsrk --release --lean --target=native64 --emit-abi reads --static-lib libread.a >read-build.log
+"$LASER" build read.lsrk --release --lean --target=wasm32 -o read.wasm
+export PLAN_BINDINGS="$work/reads/read.rs"
+"$compiler" --edition=2021 -C opt-level=3 -C panic=abort -C codegen-units=1 "$src/oracle/read.rs" --extern "exact_plan=$release/libexact_plan.rlib" "${deps[@]}" -L . -l static=read -o read
+./read
+node "$src/oracle/read.js"
+python3 "$src/oracle/mutate.py" read

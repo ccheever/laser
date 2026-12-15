@@ -1,0 +1,84 @@
+fn gh_intervals(hz: u32) -> bool:
+	facets no_gc, fuel
+	let billion: u64=1000000000
+	for k in 0..<5:
+		for j in 0..<7:
+			let edge=as_u64(j)*billion/as_u64(hz)
+			var start=edge
+			if start>0: start-=1
+			let stop=edge+3
+			var age=start
+			while age<stop:
+				var expect: u32=0
+				if k>0: expect=257
+				for i in 0..<k:
+					if age*%as_u64(hz)<as_u64(k-i)*billion: expect=i+1
+				if gh_place(began: age, hz:, k:, stamp: 0)!=expect: return false
+				age+=1
+	return true
+
+pub fn test_gh_periods() -> bool:
+	facets no_gc
+	if gh_place(began: 3, hz: 100000000, k: 4, stamp: 3)!=4: return false
+	return gh_intervals(hz: 100000000) and gh_intervals(hz: 60) and gh_intervals(hz: 90) and gh_intervals(hz: 120)
+
+pub fn test_gh_shared_limit() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 66916]=fixed_new()
+	let q=b.as_mut_slice()
+	for i in 0..<64:
+		if gh_focus(edit q:, stamp: 0, gain: true)!=0: return false
+	if gh_post(edit q:, stamp: 1, text: b"set 9")!=GH_FULL: return false
+	if gh_admit_released(edit q:, stamp: 1, event: 3)!=GH_DISCARD: return false
+	if gh_focus(edit q:, stamp: 0, gain: false)!=0: return false
+	return gh_focus(edit q:, stamp: 1, gain: false)==GH_FULL
+
+fn gh_visits(n: u32) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 66916]=fixed_new()
+	let q=b.as_mut_slice()
+	for i in 0..<n:
+		if gh_device(edit q:, stamp: as_u64(i), event: as_u64(i))!=0: return false
+	var ticks: u32=0
+	var visits: u32=0
+	for j in 0..<3:
+		var k: u32=4
+		if j==0: k=0
+		var r=gh_begin(edit q:, began: 60, hz: 100000000, k:)
+		while gh_batch(q: q.tail(0), edit run: r):
+			ticks+=1
+			visits+=r.end-r.start
+			let commit=gh_finish_tick(edit q:, edit run: r, failure: 0)
+		let drain=gh_finish_run(edit q:, run: r)
+		if j==0 and visits!=0: return false
+		if j>0 and visits!=n: return false
+	return ticks==8
+
+pub fn test_gh_once() -> bool:
+	facets no_gc
+	return gh_visits(n: 8) and gh_visits(n: 64)
+
+pub fn test_gh_waiter() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 66916]=fixed_new()
+	let q=b.as_mut_slice()
+	if gh_post(edit q:, stamp: 0, text: b"set 5")!=0: return false
+	for i in 0..<3:
+		var k: u32=1
+		if i==0: k=0
+		var r=gh_begin(edit q:, began: 0, hz: 60, k:)
+		while gh_batch(q: q.tail(0), edit run: r):
+			let commit=gh_finish_tick(edit q:, edit run: r, failure: 0)
+		let drain=gh_finish_run(edit q:, run: r)
+		if i==1 and r.admitted!=1: return false
+		if i!=1 and r.admitted!=0: return false
+	return true
+
+pub fn test_gh_ties() -> bool:
+	facets no_gc
+	var b: FixedArray[u8, 66916]=fixed_new()
+	let q=b.as_mut_slice()
+	if gh_device(edit q:, stamp: 2, event: 7)!=0 or gh_device(edit q:, stamp: 1, event: 3)!=0 or gh_device(edit q:, stamp: 2, event: 5)!=0: return false
+	var r=gh_begin(edit q:, began: 2, hz: 60, k: 1)
+	if not gh_batch(q: q.tail(0), edit run: r) or r.end!=3: return false
+	return gh_event(q: q.tail(0), i: 0)==3 and gh_event(q: q.tail(0), i: 1)==7 and gh_event(q: q.tail(0), i: 2)==5

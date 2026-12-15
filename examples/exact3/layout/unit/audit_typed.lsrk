@@ -1,0 +1,148 @@
+// The release THIR dump stores expressions by index. Delay classifying a
+// body until each referenced operand has a type, including forward edges.
+record LuExpr:
+	kind: LuText
+	op: LuText
+	floating: bool
+	start: u32
+	stop: u32
+	file: LuText
+	line: u32
+
+fn lu_mentions(s: Slice[u8],t: LuText) -> bool:
+	facets no_gc, fuel
+	var p=t.lo
+	while p<t.hi:
+		if s[p]==102 and (p==t.lo or not lu_word(s[p-%1])):
+			if lu_at(s:,p:,end: t.hi,w: b"f32") or lu_at(s:,p:,end: t.hi,w: b"f64"):
+				if p+%3==t.hi or not lu_word(s[p+%3]): return true
+		p+=1
+	return false
+
+fn lu_expr_kind(s: Slice[u8],e: LuExpr,first,any: bool) -> u32:
+	facets no_gc, fuel
+	let k=e.kind
+	let op=e.op
+	if lu_eq(s:,t: k,w: b"Binary"):
+		if e.floating:
+			if lu_eq(s:,t: op,w: b"Add") or lu_eq(s:,t: op,w: b"Sub") or lu_eq(s:,t: op,w: b"Mul") or lu_eq(s:,t: op,w: b"Div") or lu_eq(s:,t: op,w: b"Rem"): return 3
+		if first:
+			if lu_eq(s:,t: op,w: b"Lt") or lu_eq(s:,t: op,w: b"Le") or lu_eq(s:,t: op,w: b"Gt") or lu_eq(s:,t: op,w: b"Ge") or lu_eq(s:,t: op,w: b"Eq") or lu_eq(s:,t: op,w: b"Ne"): return 4
+	if lu_eq(s:,t: k,w: b"AssignOp") and first: return 3
+	if lu_eq(s:,t: k,w: b"Unary") and e.floating and lu_eq(s:,t: op,w: b"Neg"): return 3
+	if lu_eq(s:,t: k,w: b"Cast") and (e.floating or first): return 5
+	if lu_eq(s:,t: k,w: b"Call") and (e.floating or any): return 6
+	if e.floating and (lu_eq(s:,t: k,w: b"Literal") or lu_eq(s:,t: k,w: b"NamedConst")): return 7
+	if e.floating and lu_eq(s:,t: k,w: b"Field"): return 8
+	return 9
+
+fn lu_close_body(s: Slice[u8],item: LuText,exprs: Arena[LuExpr],args: Arena[u32],edit sites: Arena[LuAuditSite]) -> bool:
+	facets no_gc, fuel
+	let limit_i_exprs=exprs.len
+	for i in 0..<limit_i_exprs:
+		let e=exprs[i]
+		var first=false
+		var any=false
+		var j=e.start
+		while j<e.stop:
+			let id=args[j]
+			if id<exprs.len:
+				let arg=exprs[id]
+				if arg.floating:
+					if j==e.start: first=true
+					any=true
+			j+=1
+		let kind=lu_expr_kind(s:,e:,first:,any:)
+		if kind<9 and e.file.hi>0:
+			if not lu_emit_site(edit sites:,file: e.file,item:,kind:,line: e.line): return false
+	return true
+
+fn lu_body_name(s: Slice[u8],t: LuText) -> LuText:
+	facets no_gc, fuel
+	var name=lu_empty()
+	var p=lu_find(s:,start: t.lo,end: t.hi,w: b" ~ ")
+	let end=t.hi-%2
+	while p<end:
+		let q=lu_find(s:,start: p,end:,w: b"::")
+		if q==end: break
+		p=q+%2
+		let stop=lu_find(s:,start: p,end:,w: b"::")
+		if p<stop and s[p]!=123: name=lu_range(lo: p,hi: stop)
+	return name
+
+fn lu_typed(s: Slice[u8],dump: LuText,edit sites: Arena[LuAuditSite]) -> bool:
+	facets no_gc, fuel
+	var exprs: Arena[LuExpr]=arena_new(0)
+	var args: Arena[u32]=arena_new(0)
+	var spans: Arena[LuModule]=arena_new(0)
+	var item=lu_empty()
+	var binding: u32=0
+	var reading=false
+	var in_args=false
+	var p=dump.lo
+	while p<dump.hi:
+		let start=p
+		let end=lu_until(s:,start:,end: dump.hi,c: 10)
+		p=end+%1
+		var at=start
+		while at<end and s[at]==32:
+			at+=1
+		let depth=at-%start
+		let t=lu_range(lo: at,hi: end)
+		if depth==0 and lu_prefix(s:,t:,w: b"DefId(") and s[end-%1]==58:
+			if not lu_close_body(s:,item:,exprs:,args:,edit sites:): return false
+			exprs.clear()
+			args.clear()
+			item=lu_body_name(s:,t:)
+			continue
+		if depth==4: reading=lu_prefix(s:,t:,w: b"exprs: [")
+		if lu_prefix(s:,t:,w: b"span: "):
+			let colon=lu_until(s:,start: at+%6,end:,c: 58)
+			if colon<end and colon+%1<end and lu_digit(s[colon+%1]):
+				let file=lu_range(lo: at+%6,hi: colon)
+				let line=lu_natural(s:,start: colon+%1,end:)
+				while spans.len<=depth:
+					if not spans.push(LuModule(file: lu_empty(),name: lu_empty())): return false
+				spans[depth]=LuModule(file:,name: lu_range(lo: line,hi: line))
+		if lu_eq(s:,t:,w: b"kind: Binding {"): binding=depth+%4
+		else if binding>0 and binding==depth and lu_prefix(s:,t:,w: b"ty: "):
+			if lu_mentions(s:,t:) and depth-%4<spans.len:
+				let span=spans[depth-%4]
+				if span.file.hi>0:
+					if not lu_emit_site(edit sites:,file: span.file,item:,kind: 2,line: span.name.lo): return false
+			binding=0
+		if not reading: continue
+		if depth==8 and lu_eq(s:,t:,w: b"Expr {"):
+			let empty=lu_empty()
+			if not exprs.push(LuExpr(kind: empty,op: empty,floating: false,start: args.len,stop: args.len,file: empty,line: 0)): return false
+			continue
+		if exprs.len==0 or (depth!=12 and depth!=16 and depth!=20): continue
+		let idx=exprs.len-%1
+		var e=exprs[idx]
+		if depth==12:
+			if lu_prefix(s:,t:,w: b"kind: "):
+				var j=at+%6
+				while j<end and lu_word(s[j]):
+					j+=1
+				e.kind=lu_range(lo: at+%6,hi: j)
+			else if lu_prefix(s:,t:,w: b"ty: "): e.floating=lu_mentions(s:,t:)
+			else if lu_prefix(s:,t:,w: b"span: ") and spans.len>12:
+				let span=spans[12]
+				e.file=span.file
+				e.line=span.name.lo
+		else:
+			var pos=end
+			let call=lu_eq(s:,t: e.kind,w: b"Call")
+			if depth==16:
+				in_args=lu_eq(s:,t:,w: b"args: [")
+				if lu_prefix(s:,t:,w: b"op: "): e.op=lu_range(lo: at+%4,hi: end-%1)
+				if not call:
+					if lu_prefix(s:,t:,w: b"lhs: ") or lu_prefix(s:,t:,w: b"arg: "): pos=at+%5
+					if lu_prefix(s:,t:,w: b"source: "): pos=at+%8
+			else if in_args and call: pos=at
+			if pos<end and s[pos]==101: pos+=1
+			if pos<end and lu_digit(s[pos]):
+				if not args.push(lu_natural(s:,start: pos,end:)): return false
+				e.stop=args.len
+		exprs[idx]=e
+	return lu_close_body(s:,item:,exprs:,args:,edit sites:)

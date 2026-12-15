@@ -17,7 +17,8 @@ for (const name of tests) {
 }
 let count = 0;
 for (const line of fs.readFileSync(cases, "utf8").trimEnd().split("\n")) {
-    const [width, top, bottom, rows, points, data, cap, edges, gaps] = JSON.parse(line);
+    const [width, top, bottom, rows, points, data, edges, gaps] = JSON.parse(line);
+    const cap = 4096;
     let offset = base + 48;
     function slice(slot, type, values) {
         const addr = base + slot * 8;

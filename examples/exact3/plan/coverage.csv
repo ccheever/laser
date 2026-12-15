@@ -9,7 +9,7 @@ plan/build/rows.rs,139,untouched,,,schema group
 plan/src/asm.rs,299,untouched,,,code group
 plan/src/builder.rs,1488,untouched,,,builder group
 plan/src/bytecode.rs,398,untouched,,,code group
-plan/src/bytes.rs,284,untouched,,,lead group
+plan/src/bytes.rs,284,partial,types.lsrk reader.lsrk,oracle/read_test.lsrk + oracle/read.rs + oracle/read.js,Reader and Sticky. Rust retains Writer and owned string reads.
 plan/src/collection.rs,1262,untouched,,,collection group
 plan/src/collection/account.rs,510,untouched,,,account group
 plan/src/collection/body.rs,338,untouched,,,collection group
@@ -34,7 +34,7 @@ plan/tests/collection/projected_order.rs,140,untouched,,,collection_tests group
 plan/tests/collection_add_id.rs,315,untouched,,,collection_tests group
 plan/tests/collection_allocation.rs,201,untouched,,,collection_tests group
 plan/tests/digest.rs,117,untouched,,,schema group
-plan/tests/format.rs,1498,untouched,,,format group
+plan/tests/format.rs,1498,partial,oracle/read_test.lsrk,oracle/read.rs + oracle/read.js,Count boundary covered. Value UTF-8 matrix at Reader only. Format group retains plan and value tests.
 plan/tests/launch_set.rs,1337,untouched,,,launch group
 plan/tests/list_maxima.rs,105,untouched,,,format group
 plan/tests/query.rs,243,untouched,,,format group

@@ -1,12 +1,12 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-canvas/src/context/image.rs,651,untouched,,,Rust reference
-canvas/src/context/text.rs,293,untouched,,,Rust reference
-canvas/src/context.rs,1372,untouched,,,Rust reference
-canvas/src/font.rs,667,untouched,,,Rust reference
-canvas/src/geom.rs,410,untouched,,,Rust reference
-canvas/src/lib.rs,193,untouched,,,Rust reference
-canvas/src/list.rs,628,partial,list.lsrk,list_tests.lsrk oracle/check.rs,Only draws_text. Rust owns the rest.
-canvas/src/outline.rs,158,untouched,,,Rust reference
-canvas/src/path2d.rs,846,untouched,,,Rust reference
-canvas/src/seam.rs,250,untouched,,,Rust reference
-canvas/tests/cases.rs,708,untouched,,,Rust reference
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+canvas/src/context/image.rs,651,src,untouched,0,,Rust reference
+canvas/src/context/text.rs,293,src,untouched,0,,Rust reference
+canvas/src/context.rs,1372,src,untouched,0,,Rust reference
+canvas/src/font.rs,667,src,untouched,0,,Rust reference
+canvas/src/geom.rs,410,src,untouched,0,,Rust reference
+canvas/src/lib.rs,193,src,untouched,0,,Rust reference
+canvas/src/list.rs,628,src,partial,1,list.lsrk,Only draws_text. Rust owns the rest.
+canvas/src/outline.rs,158,src,untouched,0,,Rust reference
+canvas/src/path2d.rs,846,src,untouched,0,,Rust reference
+canvas/src/seam.rs,250,src,untouched,0,,Rust reference
+canvas/tests/cases.rs,708,test,untouched,0,,Rust reference

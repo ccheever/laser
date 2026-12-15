@@ -31,3 +31,9 @@ The block and segment checkpoint matches 1,431 recorded calls (12 embeds,
 for-loop cutpoints in initialization and figure iteration. Binding bounds
 once made both pass. Lean then approved 452/945 sites. The indexed word
 region trades memory for stable scalar references across helpers.
+
+Inline reading matched 9,653 calls excluding atom configurations. Scope and
+refusal/retry tests passed all three arms. The checked-in Unicode boundary
+table stores transitions in char::is_alphanumeric for non-ASCII scalars.
+The scanner stores partial code runs and pairs before resolving emphasis.
+Lean approved 797/2045 sites including all reader outputs.

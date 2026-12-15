@@ -1,5 +1,5 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-grants/src/lib.rs,1376,partial,text.lsrk,local_tests.lsrk,Names and normalized paths only
+grants/src/lib.rs,1376,partial,text.lsrk + paths.lsrk + origin.lsrk + vocabulary.lsrk,oracle,Grant sets and full WHATWG support remain
 grants/src/local.rs,190,complete,local.lsrk + text.lsrk,local_tests.lsrk + oracle,Strict IP parsing and DNS service rules
 grants/src/policy.rs,1094,untouched,,,Rust reference
 grants/src/policy_parse.rs,574,untouched,,,Rust reference

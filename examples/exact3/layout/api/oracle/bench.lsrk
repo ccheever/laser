@@ -1,0 +1,28 @@
+slab LaSample:
+	ax: u32
+	ay: u32
+	w: i32
+	h: i32
+	x: i32
+	y: i32
+	width: i32
+	height: i32
+	right: i32
+	bottom: i32
+
+@export_abi
+fn la_measure_batch(rows: SlabView[LaSample]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var checksum: u64=0
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		let axes=LaIndexPair(first: r.ax, second: r.ay)
+		let metrics=la_leaf_metrics_fixed(LaUnitPair(first: r.w, second: r.h))
+		var source=LaHostSource(ok: true, failure: 0, metrics:, reads: 0)
+		let result=la_host_block_measure(edit source:, axes:)
+		if not result.ok or source.reads!=1: return 0
+		let rect=LaLayoutRect(x: r.x, y: r.y, width: r.width, height: r.height)
+		let used=la_host_block_used(block: result.block, rect:, end_margin: LaUnitPair(first: r.right, second: r.bottom))
+		checksum=checksum+%(as_u64(as_u32(used.first))|(as_u64(as_u32(used.second))<<32))
+	return checksum

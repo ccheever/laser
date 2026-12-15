@@ -74,3 +74,38 @@ with symlinks to the unchanged package manifest, library and tests. It
 uses the pinned workspace package settings and release profile.
 `oracle/check.rs` tests the generated native bindings and writes the Rust
 answers read by `oracle/wasm.mjs`. All outputs go under scratch.
+
+### Generated input and checks
+
+Run from the lane after sourcing its environment. The script uses the
+pinned Laser and Lean checker, Python 3, Cargo, rustc, Clang, wasm-ld
+and Node. To run the official-data test too, export `EXACT_UCD_DIR`
+as the absolute directory containing the twelve pinned Unicode 18.0.0
+text files before running `bash oracle/run.sh`.
+
+* `python3 assemble.py` alone builds `$LANE_ROOT/scratch/tables.lsrk`
+  from literal arrays, discriminants and version in the four generated
+  files and the K sources in order (trie, lb, bidi, grapheme, script).
+  No oracle, Cargo, runtime input file or generated Rust is needed to
+  execute this module. Include the assembled source to share named
+  constants. The byte count covers exactly the arrays Rust counts,
+  excluding the version and test-only alias spellings.
+* `tests.lsrk` in scratch adds the K test reader, budget and ten test
+  entries. The five unit cases retain the original assertions.
+  `oracle/run.sh` runs Laser tests, verifies the library with Lean and
+  builds and executes both targets. The differential includes invalid
+  inputs outside Rust char's domain, checked against the documented
+  convention. The corpus uses seed 0x18c0ffee. Mutation scripts alter
+  scratch copies and require a compiled test failure.
+* `oracle/ucd.sh` runs the original ignored Rust test and the K reader
+  on both targets. It always checks reconstructed files first.
+  `oracle/fixture.rs` serializes the unmodified Rust oracle as UCD-style
+  ranges with synthetic aliases, representative categories and comments.
+  This exercises the readers without an independent Unicode reference.
+  `oracle/ucd.rs` and `oracle/ucd.mjs` supply raw bytes and reusable
+  storage. K validates UTF-8, checks the version, parses aliases and
+  ranges, applies defaults, compares every scalar and rejects each
+  original seed. K checks one property column per pass in Rust mismatch
+  order. A result below 0x110000 gives the first mismatching code point
+  in that column. 0x110000 means success. Higher codes indicate a
+  rejected test input, count or seed. Callers discard scratch on failure.

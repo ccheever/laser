@@ -12,3 +12,35 @@ for (const [unit, expected] of [["px", 0], ["ch", 11], ["x", 0xffffffff], ["", 0
   assert.equal(words[heap / 4 + 2], expected)
 }
 console.log("4 wasm unit queries passed")
+
+const corpus = require("node:fs").readFileSync("cases.bin")
+let cursor = 0
+let cases = 0
+let count = 0
+function next() {
+  const x = corpus.readUInt32LE(cursor)
+  cursor += 4
+  return x
+}
+while (cursor < corpus.length) {
+  const n = next()
+  const src = corpus.subarray(cursor, cursor + n)
+  cursor += n
+  const rows = next()
+  const buf = heap + 128
+  const raw = buf + Math.ceil(n / 4) * 4
+  const stack = raw + rows * 20
+  const need = stack + (n + 1) * 4 - api.memory.buffer.byteLength
+  if (need > 0) api.memory.grow(Math.ceil(need / 65536))
+  const mem = Buffer.from(api.memory.buffer)
+  mem.set(src, buf)
+  new Uint32Array(api.memory.buffer, heap, 6).set([buf, n, raw, rows * 5, stack, n+1])
+  assert.equal(api.laser_cs_scan_raw(heap, heap+8, heap+16, heap+32), 0)
+  assert.equal(mem.readUInt32LE(heap + 32), 0)
+  assert.equal(mem.readUInt32LE(heap + 40), rows)
+  assert(mem.subarray(raw, stack).equals(corpus.subarray(cursor, cursor + rows*20)))
+  cursor += rows*20
+  count += rows
+  cases++
+}
+console.log(cases, "Wasm scans matched", count, "raw tokens")

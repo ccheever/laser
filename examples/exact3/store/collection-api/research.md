@@ -39,3 +39,12 @@ billion suffices for a u32-length significand. Nonzero remainder or a
 discarded bit rejects integral numbers. All 15,171 Rust comparisons passed,
 including million-byte inputs. The stack workspaces cost 960 bytes plus
 locals. Omitting the fast path simplifies exactness at a speed cost.
+
+[observed] All 6,532 framing comparisons matched Rust for the packet
+fixtures, every truncation, appended bytes and seeded byte mutations.
+The structural run passed 17 three-arm and Wasm tests with 794/1346
+approved sites. Scratch links defer vector reservation until each item
+has decoded, at a cost of two extra words per item. Byte strings use a
+packed length and eight bytes per word. Refusal tags 24 and 25 remain
+retired. The oracle fixtures also run Rust's seeded failures, whose
+messages such as "decoder accepted a trailing byte" are expected.

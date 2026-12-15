@@ -65,7 +65,13 @@ const MD_COL_TOPS: u32=84
 const MD_COL_OPEN: u32=85
 const MD_COL_FIRST: u32=86
 const MD_COL_ATOM: u32=87
-const MD_COLS: u32=24
+const MD_COL_INDEX: u32=88
+const MD_COL_CHAIN: u32=89
+const MD_COL_ORDER: u32=90
+const MD_COL_USED: u32=91
+const MD_COL_LINKROW: u32=92
+const MD_COL_RESUME: u32=93
+const MD_COLS: u32=30
 // A request owns one resettable region. Indices 0..127 are its directory.
 // Source bytes begin at 128. Parallel columns use the same byte indices.
 // Variable-length strings have a length word followed by UTF-8 bytes.
@@ -332,7 +338,8 @@ fn md_init(s: Slice[u8], arg: Slice[u8], edit w: Slice[u32]) -> u32:
 		u+=1+md_bit(x: w[i]>=240)
 		i=j
 	w[w[MD_COL_U]+w[MD_END]]=u
-	w[MD_TOP]=t
+	w[MD_TEMP]=t
+	w[MD_TOP]=t+1200
 	w[MD_ARG]=md_put(c: arg.len, edit w:)
 	let _=md_lit(s: arg, edit w:)
 	return 0

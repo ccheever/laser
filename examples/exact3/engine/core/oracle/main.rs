@@ -48,6 +48,8 @@ fn bounds() {
     println!("native bounds {}", cases.len());
 }
 
+mod window;
 fn main() {
     bounds();
+    window::check();
 }

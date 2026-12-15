@@ -42,3 +42,26 @@ approved 116/164 sites and retained 48 checks. The K table uses five
 words per row in fixed storage. An undersized destination refuses
 before writing. The open plan preserves the two attempts without
 requiring a callable value. Platform opening remains external.
+
+## Queue
+
+[observed] The fixed_queue example shows a loan over caller storage.
+A queue needs mutable reordering across calls. K now allocates 66916
+bytes per queue and sorts 65 indices instead of moving payloads. A
+partial drain rebuilds the suffix in a second buffer. Its worst case
+reserves much more stack than the Rust Vec. Live stamp accounting and
+byte release matched 1011 traces (oracle/queue.rs), including stop and
+retry, stable ties, reserved loss ahead of ordinary rows, restored work
+and terminal failure. A released event uses a different full status.
+The expanded tests passed 20/20 native three-arm checks and rejected
+21 individual source changes. The test binary uses the interim device's
+inline event representation. Other applications can supply an opaque
+word and must manage external resources referred to by that word.
+
+The first Wasm link with a live queue failed with "undefined symbol:
+__multi3". The clamp guard proves age times rate fits so the multiplication
+now uses explicit wrapping. The first large test then failed with
+"RuntimeError: memory access out of bounds". The linker ignored the
+equals form of --wasm-ld-arg. Supplying separate arguments allocates
+a 4 MiB test stack and the same tests pass. See BLOCKERS.md in the lane
+for the freestanding Arena failure. No Rust allocator was substituted.

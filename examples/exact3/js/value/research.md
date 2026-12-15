@@ -21,3 +21,14 @@ uses the limb primitives copied and prefixed from examples/decimal for
 exact-num. It trades stack storage for heap traffic in arithmetic. K still
 allocates the output. A loop over obj.count initially failed verification
 with "function 23 failed Lean cutpoint check". Naming the limit fixed it.
+
+## Parser
+The original 20,000 seeded documents and their rewrites, 50,000 damaged
+inputs, edge vectors, duplicates and both 50,000-member orders passed
+byte comparison against the unmodified crate. The Rust suite reported
+1,714 differing float reads in serde_json. K uses the local decimal port.
+The cursor tracks the error byte and a UTF-8 correction. A parent link
+replaces recursion. Object completion sorts integer handles by key and
+arrival, then keeps the last duplicate. Temporary nodes and erased
+members live to the end of the call. The current tree path materializes
+discarded subtrees, a memory cost relative to Rust's direct visitor.

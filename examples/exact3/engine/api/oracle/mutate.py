@@ -6,6 +6,14 @@ import subprocess
 scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
 source = (scratch / 'api.lsrk').read_text()
 mutants = [
+    ("session", "and c.session!=session", "and c.session==session"),
+    ("generation", "and c.generation!=epoch.generation", "and c.generation==epoch.generation"),
+    ("stamp", "and c.stamp!=epoch.stamp", "and c.stamp==epoch.stamp"),
+    ("owner", "if info.owner!=owner:", "if info.owner==owner:"),
+    ("durable", "if cap.info.kind!=EA_DURABLE:", "if cap.info.kind==EA_DURABLE:"),
+    ("table scan", "reads+=1", "reads+=owners.len"),
+    ("expiry", "stamp>=4294967295", "stamp>=4294967294"),
+    ("rotation", "epoch=ea_epoch()\n\treturn true", "epoch=epoch\n\treturn true"),
     ("inactive rectangle", "f.segment_count>3 and", "f.segment_count>=0 and"),
     ("safe edge", "not ea_nonnegative(e.top)", "not ea_finite(e.top)"),
     ("region fallback", "if region==4: return regions.e", "if region==4: return regions.d"),

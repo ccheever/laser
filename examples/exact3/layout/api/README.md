@@ -1018,3 +1018,7 @@ test and fixture producer. oracle/probe.lsrk transports raw words for the tests.
 oracle/check.mjs replays the same checked answers on Wasm32, including the output
 length and untouched tail. Outputs and generated bindings go to scratch/core.
 No oracle, binding or product adapter earns production coverage.
+
+From the same directory run `python3 -B oracle/bench.py` for the native release
+baseline. It writes scratch/core/samples.csv. The Rust benchmark driver is
+instrumentation only. See [research](research.md) for the sampling rule and limits.

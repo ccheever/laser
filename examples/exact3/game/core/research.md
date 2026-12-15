@@ -41,3 +41,33 @@ substitution reproduces the delayed event failure. The direct K fixture
 maintains the Drawn sequence in an arena and checks allocation results.
 It exercises no arbitrary game registration. The real Sim runs in the
 oracle. K borrows the clock and retains no state between rolls.
+
+## Addressed chance
+
+[observed] The widened join passed seven three-arm tests and rejected
+14 single edits. Lean approved all 24 library sites on each target.
+The comparison covers 2,160 garden addresses, 16,384 seeded addresses
+and the id. It checks both key words, every result and the status on
+native64 and wasm32. Native K also agrees with Rust str validation on
+131,072 two-byte name and purpose inputs. The oracle uses the stock
+RollKey implementations and supplies the returned words back to the
+public World method as a custom RollKey. Invalid strings have no Rust
+str equivalent. K rejects the purpose first, then a selected text key.
+The id is pinned to the literal hash and checked against both providers.
+
+[observed] Local dependency `base/fnv.lsrk` implements exact-game-data's
+fnv1a. Its byte loop and the mix are adapted from examples/game/digest.lsrk.
+`base/utf8.lsrk` validates K input in place. The join avoids crossing a
+module boundary with a record. External code calls a checked export
+through the generated binding. The fixture injects the bad tick only
+in tests. No production Rust is linked into the K library.
+
+[observed] In [the first chance sample](oracle/base/roll.csv) one million
+numeric calls with purpose growth took median 11.691 ms in World.roll_n_at
+and 7.897 ms via the generated K binding. Paired change −32.44% (quartiles
+−32.81%, −32.15%). Repeat Rust −0.02%. All median process peaks were
+2,304 KiB. No per-draw heap storage. This measures a specialized K entry
+with the purpose literal in its body against the public Rust method.
+Inlining, constant propagation, ABI costs and World access may differ.
+The measurements include neither simulation setup time nor a full game.
+They do not establish replacement parity.

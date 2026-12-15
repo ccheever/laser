@@ -6,7 +6,7 @@ diag/fixtures/governs.unknown-llp/input/src/layout.rs,2,untouched,,,interface on
 diag/fixtures/governs.unknown-llp/input/src/lib.rs,2,untouched,,,interface only
 diag/src/apply.rs,229,untouched,,,interface only
 diag/src/catalog.rs,134,untouched,,,interface only
-diag/src/lib.rs,303,untouched,,,interface only
+diag/src/lib.rs,303,partial,json.lsrk parse.lsrk pool.lsrk,oracle/check.rs,JSON validation and serialization. Rust retains builders and range
 diag/src/render.rs,148,untouched,,,interface only
 diag/src/revision.rs,27,complete,sha.lsrk revision.lsrk,tests.lsrk oracle/check.rs,empty digest and 1000 inputs
 diag/tests/fixtures.rs,142,untouched,,,interface only

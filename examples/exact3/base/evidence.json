@@ -1,0 +1,153 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "entry": "./check.sh",
+  "setup": [
+    "cargo build --manifest-path oracle/Cargo.toml --offline --locked --release --bin vectors"
+  ],
+  "modules": {
+    "text": {
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/target/release/vectors text",
+          "$LASER test $LANE_ROOT/scratch/text/text.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/text/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/text/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/text/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/text/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/text/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/text/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/text/mutation.lsrk --json",
+          "cargo rustc --manifest-path oracle/Cargo.toml --offline --locked --release --bin base-oracle -- -Lnative=$LANE_ROOT/scratch/text -lstatic=base",
+          "$LANE_ROOT/scratch/target/release/base-oracle"
+        ],
+        "vectors": 9,
+        "vectors_sha256": "bdc6d19698ae6d3994819ee5d3ff1010d111a152c8d68201a01c496577e43faf",
+        "tests": 11,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "rejected": [
+          [
+            "a.len<b.len: return -1",
+            "a.len<b.len: return 1"
+          ],
+          [
+            "if same: return as_i64(i)",
+            "if same: return 0"
+          ],
+          [
+            "ends[n]=i",
+            "ends[n]=0"
+          ],
+          [
+            "x+32",
+            "x+31"
+          ],
+          [
+            "lead==237",
+            "lead==236"
+          ],
+          [
+            "(b&63)",
+            "(b&62)"
+          ],
+          [
+            "if upper: row+=9",
+            "if upper: row+=0"
+          ]
+        ],
+        "native_differential": [
+          "4096 comparisons",
+          "4096 byte traces, every Unicode scalar and sigma context"
+        ]
+      },
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/text/text.lsrk --target=native64 --lean --json",
+          "$LASER build $LANE_ROOT/scratch/text/text.lsrk --target=native64 --lean --release --emit-abi $LANE_ROOT/scratch/text --static-lib $LANE_ROOT/scratch/text/libbase.a"
+        ],
+        "native64": {
+          "approved": 183,
+          "residual": 30
+        }
+      },
+      "source_sha256": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+      "wasm_commands": [
+        "$LASER verify $LANE_ROOT/scratch/text/text.lsrk --target=wasm32 --lean --json",
+        "$LASER build $LANE_ROOT/scratch/text/text.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/text/test.wasm",
+        "node oracle/wasm.js $LANE_ROOT/scratch/text/test.wasm"
+      ],
+      "wasm32": {
+        "approved": 183,
+        "residual": 30,
+        "passed": 11
+      },
+      "rung": 2
+    },
+    "vector": {
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/target/release/vectors vector",
+          "$LASER test $LANE_ROOT/scratch/vector/vector.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/vector/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/vector/mutation.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/vector/mutation.lsrk --json",
+          "cargo rustc --manifest-path oracle/Cargo.toml --offline --locked --release --bin base-oracle -- -Lnative=$LANE_ROOT/scratch/vector -lstatic=base",
+          "$LANE_ROOT/scratch/target/release/base-oracle"
+        ],
+        "vectors": 3,
+        "vectors_sha256": "3a1210e81472bf309be66f035160a5c72f962c68729ad80dcf9a11a6368f4ce0",
+        "tests": 4,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "rejected": [
+          [
+            "status=3",
+            "status=2"
+          ],
+          [
+            "dst[i]=v.at(i)",
+            "dst[i]=v.at(0)"
+          ],
+          [
+            "dst[i*2+1]=pair.second",
+            "dst[i*2+1]=pair.first"
+          ]
+        ],
+        "native_differential": [
+          "1000 batches, 64000 commands"
+        ]
+      },
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/vector/vector.lsrk --target=native64 --lean --json",
+          "$LASER build $LANE_ROOT/scratch/vector/vector.lsrk --target=native64 --lean --release --emit-abi $LANE_ROOT/scratch/vector --static-lib $LANE_ROOT/scratch/vector/libbase.a"
+        ],
+        "native64": {
+          "approved": 221,
+          "residual": 14
+        }
+      },
+      "source_sha256": "4bc1cec6f0ed0fec3f9cc540939127450a6cee88e1c02e257d0e4522b4b8e807",
+      "wasm_commands": [
+        "$LASER verify $LANE_ROOT/scratch/vector/vector.lsrk --target=wasm32 --lean --json",
+        "$LASER build $LANE_ROOT/scratch/vector/vector.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/vector/test.wasm"
+      ],
+      "wasm32": {
+        "approved": 221,
+        "residual": 14,
+        "blocked": "<stdin>:1337:5: error: use of undeclared identifier 'LaserArena'"
+      },
+      "rung": 2
+    }
+  },
+  "rust_files": 0,
+  "rung3": "No assigned Rust crate, test files or dependent"
+}

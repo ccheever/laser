@@ -24,15 +24,23 @@ fn model_expect(data: Slice[u8], wanted: Slice[u8], mode, press, status: u32, se
     return true
 """
 tests=[]
+helpers={}
 for suite in sys.argv[1:]:
     for i,line in enumerate((scratch/(suite+'.cases')).read_text().splitlines()):
         mode,press,status,rest=line.split(' ',3)
         rest=re.sub(r'\\u\{([0-9a-f]+)\}',lambda m: chr(int(m[1],16)),rest)
         data,n=json.JSONDecoder().raw_decode(rest)
         expected=json.loads(rest[n:].strip())
+        status,_,session=status.partition(':')
+        session=session or '100'
+        size=4096
+        while size<4*(len(data)+len(expected))+1024:
+            size*=2
+        helper_name=f'model_expect_{size}'
+        helpers[size]=helper.replace('model_expect',helper_name).replace('32768',str(size)).replace('16384',str(size//2))
         tests.append(f"""
 pub fn test_model_{suite}_{i}() -> bool:
     facets no_gc, fuel
-    return model_expect(data: {literal(data)}, wanted: {literal(expected)}, mode: {mode}, press: {press}, status: {status}, session: 100)
+    return {helper_name}(data: {literal(data)}, wanted: {literal(expected)}, mode: {mode}, press: {press}, status: {status}, session: {session})
 """)
-(scratch/'cases.lsrk').write_text(source+(helper+''.join(tests)).replace('    ', '\t'))
+(scratch/'cases.lsrk').write_text(source+re.sub('(?m)^    ', '\t', ''.join(helpers.values())+''.join(tests)).replace('\t    if dst', '\t\tif dst'))

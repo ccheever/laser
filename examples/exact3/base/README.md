@@ -26,7 +26,7 @@ Source the lane environment and run from this directory.
 ```bash
 source /Users/ccheever/k-port/lanes/base/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/base"
-python3 oracle/run.py
+./check.sh
 ```
 
 Use a module stem as argument for one section. The runner writes to
@@ -48,7 +48,7 @@ The two embedded case tables come from oracle/unicode.rs on rustc 1.97.
 
 ## Number
 
-integer and digits use signed=true for i64 and false for u64.
+integer and digits use is_signed=true for i64 and false for u64.
 float and display use single=true for f32 and false for f64.
 Pass raw bits (low word for f32). Parsers store in dst[0] only on success.
 Status 0 succeeds, 1 empty, 2 invalid, 3 positive overflow, 4 negative

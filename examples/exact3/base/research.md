@@ -70,3 +70,14 @@ both case maps. This does not exhaust contextual sequences. No syntax change.
 ### codec
 
 [observed] base64_768 encodes 768 bytes into 1,024 reused bytes per implementation with scalar K locals. The strict decode checks unused bits as well as padding and alphabet. ROM literals simplify lookup. No language change.
+
+## Vector replay under the revised lane rules
+
+[observed] After merging ede7efbc the compiler pin remained af0e038d.
+No assigned Rust crate, fixture tree, test files or dependent exists for
+base. The coverage header has zero data rows. Module evidence uses the
+rung 2 protocol. The Rust oracle emits literal expected answers as K
+test functions before the builds. Earlier direct regressions live outside
+the vendorable sources. The large native comparisons supplement replay.
+The timing table above predates this change. Future timing is limited
+to check.sh bench on compare256.

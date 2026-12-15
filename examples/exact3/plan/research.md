@@ -46,3 +46,23 @@ subtraction guard. The tests include an exact maximum and an overflowing
 range. Record declarations without operations receive no coverage credit.
 The schema writer must still generate typed row accessors. Within a
 joined compilation unit field privacy relies on the accessor convention.
+
+## Reader
+
+The cursor holds its own last error. Sticky mode freezes that error
+and progress. Reader mode can retry even after a short field. K validates
+UTF-8 including surrogate, overlong and last-scalar boundaries. This
+covers the portable check used in place of simdutf8. No exact-num subset
+is needed here. f64 stays raw, including signaling NaN payloads.
+
+The first version used `0..<span.len`. Verify returned
+`reader.function 19 failed Lean cutpoint check` and the same message
+for functions 20 through 27. Binding the field to a local before the
+loop restored certification (LLP 0037, authoring evidence). Six tests
+including shared types passed in all arms. Native and Wasm each matched
+14,077 traces of 15 observations against Rust Reader and Sticky,
+including format.rs's three full 64 MiB count cases and the text
+alignment matrix. This exercises the string reader in isolation.
+The Value decoder and whole plan are still Rust. Lean approved 124/134
+sites on both targets. Ten residual checks remain. Thirteen independent
+mutations in oracle/mutate.py returned false in their intended tests.

@@ -1,3 +1,4 @@
+mod ports;
 mod source;
 include!(concat!(env!("S"), "/native/collection.rs"));
 use api::{EvolutionError::*, FormatRange as R};
@@ -37,6 +38,7 @@ fn main() {
     shapes(&mut seed);
     digests(&mut seed);
     source::numeric(&mut seed);
+    ports::run();
 }
 
 fn shapes(seed: &mut u64) {
