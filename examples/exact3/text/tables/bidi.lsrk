@@ -16,6 +16,7 @@ pub fn tt_bidi_class(cp: u32) -> u32:
 // negative deltas. The pinned table has no mapping to U+0000.
 fn tt_bidi_mapping(cp: u32) -> u32:
 	facets no_gc
+	if not tt_is_scalar(cp): return TT_INVALID
 	let leaf=tt_leaf(cp:, size: 4, page: 6, top_bits: 4, middle_bits: 6, top: TT_BIDI_GLYPH_TOP, middle: TT_BIDI_GLYPH_MIDDLE)
 	let index=tt_run(cp:, leaf:, changes: TT_BIDI_GLYPH_CHANGES)
 	let tag=tt_packed(data: TT_BIDI_GLYPH_LEAVES, bits: 6, index:)
