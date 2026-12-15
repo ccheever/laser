@@ -31,7 +31,7 @@ def measure(run,exe,mode):
     Path('oracle/'+mode+'.json').write_text(json.dumps(summary,indent=2)+'\n')
 
 def joined_benchmark(run,root,rust,abi,work,mode):
-    """Both solver builds use a single layout API with the same two field readers."""
+    """Both solver builds use a single layout API with the same read-only field accessors."""
     import os
     from integration import overlay
     dst=overlay(rust,abi,work)

@@ -80,6 +80,9 @@ are reviewed snapshots of those outputs.
 * `./check.sh build` stages the ABI for the grid lead without a Rust
   source dependency and builds Wasm. `./check.sh bench` saves paired samples
   in `oracle/` for alignment and a solve with both modules replaced.
+* `./check.sh walk-bench` compares the natural-height item decision on
+  eight trees, using both default hints and forced unproven hints. The
+  second case includes the transfer of each requested node.
 * `./check.sh refresh` writes candidate vectors in `oracle/full/vectors.bin.gz`
   under the output directory. Ordinary runs compare their decompressed bytes with a fresh
   Rust capture. `bash oracle/full/sample.sh` runs the supplemental

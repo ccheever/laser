@@ -13,9 +13,19 @@ also consumes the repeat count from place. Each directory keeps its
 own check.sh, oracle, evidence and coverage for the assigned rows.
 The lead runs names from the crate root, with place supplying the
 repeat-count assertion in repeated_lines.rs. Tracks and sizing delivered
-their native adapters. The lead reserved and completed the remaining
-ten groups. All twelve participate in the native grid and block tests.
-The published paths and the frozen schema are unchanged.
+their native adapters. The lead reserved the remaining ten groups and integrated
+the subsequent geometry and placement handoffs. All twelve participate in the native grid and block tests.
+The published paths and the frozen schema are unchanged. Names uses
+the root coverage file. Each other group publishes its own ledger. The
+combined check requires the union to cover every source and test once.
+
+Geometry now uses the shared API projections and a 27-operation test
+interface. The frame includes its wire module in the scratch overlay.
+Each child request loans the current visit prefix for one call. K owns
+the order, bounds and refusal. Placement transfers the pending heap,
+wide rows, cursor slots and two key lists to the arena at retirement.
+An outstanding published item stays with its consumer. The session
+cannot retire twice.
 
 ## Frozen values and linking
 
