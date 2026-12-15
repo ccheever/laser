@@ -1,0 +1,121 @@
+// A revocation set is a concatenation of length-prefixed user names.
+// Rebuild into a disjoint loan. A failed insertion keeps the prior set.
+@export_abi
+pub fn si_revocations(op: u32, users, id: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==3: return 0
+	if base_validate(id)!=as_u64(id.len): return 4294967294
+	let at=si_member(data: users, id:)
+	if op==0:
+		if at<users.len: return 1
+		return 0
+	if op==2 and at<users.len:
+		let n=si_put(edit dst:, at: 0, v: users.take(at))
+		return si_put(edit dst:, at: n, v: users.tail(ms_end(s: users, p: at)))
+	let n=si_put(edit dst:, at: 0, v: users)
+	if op!=1 or at<users.len: return n
+	if n>dst.len or dst.len-n<4: return 4294967295
+	for i in 0..<4: dst[n+i]=as_u8(id.len>>(i*8))
+	return si_put(edit dst:, at: n+4, v: id)
+
+// The door cancels a queued sheet. A credential read consults revocation
+// before calling the provider. The remaining two actions select the sheet.
+@export_abi
+pub fn si_dispatch(op: u32, queued: bool, users, id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if queued:
+		if op==1: return 6
+		return 5
+	if op==2 and si_member(data: users, id:)<users.len: return 3
+	return op
+
+@export_abi
+pub fn si_label(code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==0: return si_put(edit dst:, at: 0, v: b"authorized")
+	if code==1: return si_put(edit dst:, at: 0, v: b"revoked")
+	if code==2: return si_put(edit dst:, at: 0, v: b"not-found")
+	if code==3: return si_put(edit dst:, at: 0, v: b"transferred")
+	if code==5: return si_put(edit dst:, at: 0, v: b"apple-sheet")
+	if code==6: return si_put(edit dst:, at: 0, v: b"google-sheet")
+	if code==7: return si_put(edit dst:, at: 0, v: b"no platform Apple sign-in bridge bound")
+	if code==8: return si_put(edit dst:, at: 0, v: b"no platform Google sign-in bridge bound")
+	if code==10: return si_put(edit dst:, at: 0, v: b"ClientIdGrantDenied")
+	if code==11: return si_put(edit dst:, at: 0, v: b"NonceMismatch")
+	if code==12: return si_put(edit dst:, at: 0, v: b"InvalidNonce")
+	if code==13: return si_put(edit dst:, at: 0, v: b"Unavailable")
+	if code==14: return si_put(edit dst:, at: 0, v: b"UnsupportedOnTarget")
+	if code==15: return si_put(edit dst:, at: 0, v: b"fresh-apple-nonce-0123456789")
+	if code==16: return si_put(edit dst:, at: 0, v: b"fresh-google-nonce-0123456789")
+	if code==17: return si_put(edit dst:, at: 0, v: b"apple-user-001")
+	if code==18: return si_put(edit dst:, at: 0, v: b"signInWithApple")
+	if code==19: return si_put(edit dst:, at: 0, v: b"signInWithGoogle")
+	if code==21: return si_put(edit dst:, at: 0, v: b"nonce")
+	if code==22: return si_put(edit dst:, at: 0, v: b"userId")
+	return si_put(edit dst:, at: 0, v: b"getAppleCredentialState")
+
+@export_abi
+pub fn si_assertion(provider: u32, token, user: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(token)!=as_u64(token.len) or base_validate(user)!=as_u64(user.len): return 4294967294
+	var n=si_put(edit dst:, at: 0, v: b"{\"identityToken\":")
+	n=si_put(edit dst:, at: n, v: token)
+	if provider==0: n=si_put(edit dst:, at: n, v: b",\"provider\":\"apple\",\"userId\":")
+	else: n=si_put(edit dst:, at: n, v: b",\"provider\":\"google\",\"userId\":")
+	n=si_put(edit dst:, at: n, v: user)
+	return si_put(edit dst:, at: n, v: b"}")
+
+@export_abi
+pub fn si_unbound(edit state: Slice[u8], op: u32) -> u32:
+	if op==0: return 7
+	if op==1: return 8
+	if op==2: return 2
+	if op==4: state[0]=1
+	return as_u32(state[0])
+
+// The sheet runs only after authorization. A rejected assertion leaves
+// prior revocation intact. The host executes one command at a time.
+@export_abi
+pub fn si_next(op, completed: u32, failed: bool) -> u32:
+	if failed: return 9
+	if completed==0: return 1
+	if completed==1:
+		if op==0: return 2
+		return 3
+	if completed==2 or completed==3: return 4
+	if completed==4: return 5
+	return 6
+
+@export_abi
+pub fn si_scenario(step: u32, edit params: Slice[u32]) -> u32:
+	params[0]=1
+	if step==0:
+		params[1]=15
+		return 0
+	if step==1:
+		params[1]=17
+		return 2
+	if step==2:
+		params[1]=16
+		return 1
+	return 3
+
+// Door loans use the operation index and a single string argument.
+// Output slots hold the operation, argument key, origin, activation, foreground.
+@export_abi
+pub fn si_door(op: u32, active, foreground: bool, edit args: Slice[u32]) -> bool:
+	if args.len<5 or op>2: return false
+	args[0]=18+op
+	args[1]=21
+	args[2]=0
+	args[3]=0
+	args[4]=0
+	if op==2:
+		args[1]=22
+		args[4]=1
+		return true
+	if active:
+		args[2]=1
+		args[3]=1
+	if foreground: args[4]=1
+	return true

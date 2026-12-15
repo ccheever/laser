@@ -10,8 +10,8 @@ SCHEMA = ['group', 'paths', 'needs', 'ready', 'state']
 VENDOR = [Path('vendor/data')/(x+'.lsrk') for x in ('text','digest','codec','refusal')]
 # These remain independent native owner builds with the portable entry points
 # from their respective groups in the full transition join.
-NATIVE = {'base/page/slab.lsrk', 'holds/stack.lsrk'}
-SPECIAL = {'base/page/bounded.lsrk','holds/bounded.lsrk'}
+NATIVE = {'base/counters.lsrk', 'base/ties.lsrk', 'base/page/slab.lsrk', 'holds/stack.lsrk'}
+SPECIAL = {'base/bounded.lsrk', 'base/page/bounded.lsrk','holds/bounded.lsrk'}
 
 
 def manifest():

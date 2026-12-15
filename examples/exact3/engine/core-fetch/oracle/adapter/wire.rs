@@ -4,9 +4,11 @@ pub(crate) struct Wire<'a> {
     pub w: Vec<u32>,
     pub b: Vec<u8>,
     pub loans: Vec<&'a Value>,
+    identities: std::collections::HashMap<(u32, usize), u32>,
     lists: bool,
     pub t: [u64; 24],
     pub v: u32,
+    pub resource: u32,
 }
 impl<'a> Wire<'a> {
     pub fn new() -> Self {
@@ -85,6 +87,21 @@ impl<'a> Wire<'a> {
         p as u32
     }
     pub fn loan(&mut self, v: &'a Value) -> u32 {
+        // The wire carries stable indices, never process addresses. Preserve
+        // repeated references even when reached via different slots.
+        let key = match v {
+            Value::HeapStr(_) => Some((3, v.as_str().unwrap().as_ptr() as usize)),
+            Value::Option(Some(x)) => Some((5, std::rc::Rc::as_ptr(x) as usize)),
+            Value::List(x) => Some((6, x.addr())),
+            Value::Record(x) => Some((7, x.addr())),
+            _ => None,
+        };
+        if let Some(k) = key {
+            if let Some(&id) = self.identities.get(&k) {
+                return id;
+            }
+            self.identities.insert(k, self.w.len() as u32);
+        }
         let p = self.reserve(5);
         self.loans.push(v);
         self.w[p + 4] = self.loans.len() as u32;
@@ -309,6 +326,9 @@ pub fn execute<'a>(
     a.w[2] = a.shape(shape, plan, paths);
     if let Some(v) = held {
         a.w[3] = a.loan(v)
+    }
+    if flags & 1024 != 0 {
+        a.resource = k::fetch_open_listing(&mut a.w).unwrap();
     }
     a.range(4, path);
     a.w[6] = flags;

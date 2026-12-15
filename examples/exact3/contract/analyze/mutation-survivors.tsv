@@ -1,0 +1,4 @@
+file	line	change	reason
+clock.lsrk	53	return true to return false	Both ca_settle calls bind the result to unused locals (functions and derives). The loop and workspace updates finish before this return.
+facts.lsrk	46	return true to return false	All three ca_argument_values callers discard the result (call or handler). The joined argument values have already been written to the workspace.
+limits.lsrk	26	0..<6 to 0..<7	The extra iteration checks props without injects. Passing iteration zero already established enough props including injects. Counts are immutable and the extra iteration emits nothing.

@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/looks.rs,1222,src,untouched,0,,pending
-game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk,Capacity and plain-integer walk plus name index
-game/core/src/publish/name_work.rs,123,src,complete,2,looks/name_work.lsrk,Integrated tests pending
-game/core/src/restarts.rs,218,src,partial,2,looks/restarts.lsrk,Observer replay. Integration and private seeds pending
-game/core/src/tests/look_proof.rs,189,test,untouched,0,,pending
-game/core/src/tests/present_publication.rs,245,test,untouched,0,,pending
-game/core/src/tests/present_retirement.rs,160,test,untouched,0,,pending
-game/core/src/tests/present_values.rs,71,test,untouched,0,,pending
-game/core/tests/hints.rs,124,test,untouched,0,,pending
-game/core/tests/publications.rs,102,test,untouched,0,,pending
-game/core/tests/spare.rs,191,test,untouched,0,,pending
+game/core/src/looks.rs,1222,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk,Token rows and scalar tracks. Rust still owns generic dispatch and integrated frame and storage
+game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk,Shape limit and specialized projection. Rust owns generic codecs and integrated projection
+game/core/src/publish/name_work.rs,123,src,complete,3,looks/name_work.lsrk,Runtime K search and work including both diagnostic seeds
+game/core/src/restarts.rs,218,src,complete,3,looks/restarts.lsrk,Runtime K lazy activation and restore window including separate diagnostic seed
+game/core/src/tests/look_proof.rs,189,test,replayed,2,looks/proof.lsrk looks/oracle/proof_tests.lsrk looks/oracle/fixtures.lsrk,Ten proof seeds plus clone and repack using immediate storage edits
+game/core/src/tests/present_publication.rs,245,test,partial,1,looks/oracle/proof_tests.lsrk,Aborted birth and retry only. Needs frames counters
+game/core/src/tests/present_retirement.rs,160,test,partial,1,looks/transaction.lsrk looks/oracle/proof_tests.lsrk,Claim retries for both sizes. No unwinding Drop
+game/core/src/tests/present_values.rs,71,test,replayed,2,looks/transaction.lsrk looks/oracle/fixtures.lsrk,Counted field claims at both sizes including copy seed
+game/core/tests/hints.rs,124,test,replayed,2,looks/oracle/row_tests.lsrk looks/rows.lsrk looks/transaction.lsrk,Original game and extended two-present windows
+game/core/tests/publications.rs,102,test,replayed,2,looks/publish.lsrk looks/oracle/fixtures.lsrk,HUD typed shape and byte reads including missing name and both mismatch diagnostics
+game/core/tests/spare.rs,191,test,untouched,0,,Requires spare index and frame scope users. Rust suite runs with integrated hooks

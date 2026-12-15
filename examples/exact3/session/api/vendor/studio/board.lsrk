@@ -4,3 +4,140 @@ const st_refreshes: u64=2
 pub fn st_declared(live: bool) -> u64:
 	if live: return st_live
 	return st_refreshes
+
+// Type ids below 10 are primitives. Records occupy 10..29, sums 30..39.
+// Add 100 for a sequence or 200 for an option. 9 is a (name, Applied) pair.
+const st_string: u32=1
+const st_bool: u32=2
+const st_u64: u32=3
+const st_u16: u32=4
+const st_scenario: u32=10
+const st_answer: u32=11
+const st_preview: u32=12
+const st_made: u32=13
+const st_bounds: u32=14
+const st_board: u32=15
+const st_card: u32=16
+const st_refused: u32=17
+const st_input: u32=30
+const st_reply: u32=31
+const st_read: u32=32
+const st_seen: u32=33
+const st_op: u32=34
+const st_said: u32=35
+const st_code: u32=36
+const st_applied: u32=37
+
+// Names always fit in the private 32-byte key buffer.
+fn st_field(edit key: Slice[u8], name: Slice[u8], child: u32) -> u32:
+	for i in 0..<name.len:
+		key[i]=name[i]
+	return child*256+name.len
+
+fn st_member(t, i: u32, edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if t==st_scenario:
+		if i==0: return st_field(edit key:, name: b"name", child: 1)
+		if i==1: return st_field(edit key:, name: b"host", child: 1)
+		if i==2: return st_field(edit key:, name: b"url", child: 1)
+		if i==3: return st_field(edit key:, name: b"prefix", child: 130)
+		if i==4: return st_field(edit key:, name: b"fixture", child: 111)
+		if i==5: return st_field(edit key:, name: b"reads", child: 132)
+		if i==6: return st_field(edit key:, name: b"cached", child: 213)
+	if t==st_answer:
+		if i==0: return st_field(edit key:, name: b"method", child: 1)
+		if i==1: return st_field(edit key:, name: b"url", child: 1)
+		if i==2: return st_field(edit key:, name: b"reply", child: 31)
+	if t==st_preview:
+		if i==0: return st_field(edit key:, name: b"url", child: 1)
+		if i==1: return st_field(edit key:, name: b"seen", child: 133)
+	if t==st_made:
+		if i==0: return st_field(edit key:, name: b"preview", child: 12)
+		if i==1: return st_field(edit key:, name: b"design", child: 1)
+	if t==st_bounds:
+		if i==0: return st_field(edit key:, name: b"live", child: 3)
+		if i==1: return st_field(edit key:, name: b"refreshes", child: 3)
+	if t==st_board:
+		if i==0: return st_field(edit key:, name: b"design", child: 1)
+		if i==1: return st_field(edit key:, name: b"bounds", child: 14)
+		if i==2: return st_field(edit key:, name: b"cards", child: 116)
+	if t==st_card:
+		if i==0: return st_field(edit key:, name: b"name", child: 1)
+		if i==1: return st_field(edit key:, name: b"host", child: 1)
+		if i==2: return st_field(edit key:, name: b"live", child: 2)
+		if i==3: return st_field(edit key:, name: b"refreshing", child: 2)
+		if i==4: return st_field(edit key:, name: b"preview", child: 213)
+		if i==5: return st_field(edit key:, name: b"current", child: 2)
+		if i==6: return st_field(edit key:, name: b"refused", child: 201)
+	if t==st_refused:
+		if i==0: return st_field(edit key:, name: b"code", child: 36)
+		if i==1: return st_field(edit key:, name: b"message", child: 1)
+		if i==2: return st_field(edit key:, name: b"fix", child: 1)
+	if t==18:
+		if i==0: return st_field(edit key:, name: b"test_id", child: 1)
+		if i==1: return st_field(edit key:, name: b"text", child: 1)
+	if t==19:
+		if i==0: return st_field(edit key:, name: b"status", child: 4)
+		if i==1: return st_field(edit key:, name: b"body", child: 1)
+	if t==20:
+		if i==0: return st_field(edit key:, name: b"test_id", child: 1)
+		if i==1: return st_field(edit key:, name: b"property", child: 1)
+	if t==21:
+		if i==0: return st_field(edit key:, name: b"test_id", child: 1)
+		if i==1: return st_field(edit key:, name: b"texts", child: 101)
+	if t==22:
+		if i==0: return st_field(edit key:, name: b"test_id", child: 1)
+		if i==1: return st_field(edit key:, name: b"property", child: 1)
+		if i==2: return st_field(edit key:, name: b"value", child: 201)
+	if t==23:
+		if i==0: return st_field(edit key:, name: b"scenario", child: 1)
+		if i==1: return st_field(edit key:, name: b"input", child: 30)
+	if t==24:
+		if i==0: return st_field(edit key:, name: b"token", child: 1)
+		if i==1: return st_field(edit key:, name: b"value", child: 1)
+	if t==25:
+		if i==0: return st_field(edit key:, name: b"wait_ms", child: 3)
+	if t==26:
+		if i==0: return st_field(edit key:, name: b"design", child: 1)
+		if i==1: return st_field(edit key:, name: b"copies", child: 109)
+	if t==27:
+		if i==0: return st_field(edit key:, name: b"started", child: 101)
+		if i==1: return st_field(edit key:, name: b"finished", child: 101)
+		if i==2: return st_field(edit key:, name: b"running", child: 3)
+	if t==st_input:
+		if i==0: return st_field(edit key:, name: b"press", child: 1)
+		if i==1: return st_field(edit key:, name: b"type", child: 18)
+		if i==2: return st_field(edit key:, name: b"back", child: 0)
+	if t==st_reply:
+		if i==0: return st_field(edit key:, name: b"response", child: 19)
+		if i==1: return st_field(edit key:, name: b"failed", child: 1)
+	if t==st_read:
+		if i==0: return st_field(edit key:, name: b"texts", child: 1)
+		if i==1: return st_field(edit key:, name: b"style", child: 20)
+	if t==st_seen:
+		if i==0: return st_field(edit key:, name: b"texts", child: 21)
+		if i==1: return st_field(edit key:, name: b"style", child: 22)
+	if t==st_op:
+		if i==0: return st_field(edit key:, name: b"declare", child: 110)
+		if i==1: return st_field(edit key:, name: b"select", child: 1)
+		if i==2: return st_field(edit key:, name: b"deselect", child: 1)
+		if i==3: return st_field(edit key:, name: b"input", child: 23)
+		if i==4: return st_field(edit key:, name: b"edit", child: 24)
+		if i==5: return st_field(edit key:, name: b"tick", child: 25)
+		if i==6: return st_field(edit key:, name: b"read", child: 0)
+	if t==st_said:
+		if i==0: return st_field(edit key:, name: b"board", child: 15)
+		if i==1: return st_field(edit key:, name: b"edited", child: 26)
+		if i==2: return st_field(edit key:, name: b"ticked", child: 27)
+	if t==st_code:
+		if i==0: return st_field(edit key:, name: b"unknown", child: 0)
+		if i==1: return st_field(edit key:, name: b"declared", child: 0)
+		if i==2: return st_field(edit key:, name: b"no-host", child: 0)
+		if i==3: return st_field(edit key:, name: b"live-bound", child: 0)
+		if i==4: return st_field(edit key:, name: b"not-reproduced", child: 0)
+		if i==5: return st_field(edit key:, name: b"edit", child: 0)
+	if t==st_applied:
+		if i==0: return st_field(edit key:, name: b"kept", child: 0)
+		if i==1: return st_field(edit key:, name: b"reopen", child: 0)
+		if i==2: return st_field(edit key:, name: b"replayed", child: 0)
+	return 0

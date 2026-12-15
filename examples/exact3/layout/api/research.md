@@ -339,3 +339,127 @@ other writers' directories. The build summary takes each assigned group's
 coverage rows and the lead's rows, selects the highest rung for each
 reference path and counts each file once. At this merge 12 paths had
 at least one claim and 49 remained untouched.
+
+## Gate on the first coordinator join
+
+The full gate after a4758abd passed all five group checks and the combined
+build. The separate core gate passed 909 tests in the three K arms, 89
+mutant refusals, 112 stock and observed tests apiece, and 112 plus 67
+through the adapter. Both adapted generators matched. Lean approved 451
+of 730 sites in core and 805 of 1,229 with transport. This gate still
+uses the Rust map reexports. It covers the page directory through direct
+ABI, sanitizer and integrated replay and records the limited Pilot scope.
+
+## Integrating collection operations
+
+After returning the last removed value, la_table_drain now authorizes
+release of the value and spare loans. The directory preserves its base and
+end. A retained partial chunk is reset in place, so the pool needs at most
+257 words after a drain. A checked growth calculation falls back to the
+minimum if doubling a valid descriptor region plus its header exceeds u32.
+
+The block dependent also calls reserve, extend and or_insert. The corpus
+now covers 16,928 operations. Expanded replay initially failed Lean at the
+loop cutpoint in la_map_replay despite passing all three test arms. A short
+loop delegating one operation to a separate K helper verified at both
+widths. The replay still checks each row. Neither the limit nor its fix
+changed the production map.
+
+## Observing map use
+
+The first manual trace ran 48 module and 61 integration tests twice.
+The normalized streams were identical across 643 owners and 27,371
+operations. Each stream uses a table-local identity carried alongside
+the payload in hashbrown. A lookup miss has identity zero. A new
+insertion receives the next nonzero identity. A clone starts with
+the source's live identities in sorted order. Independent streams are
+sorted only after collection. A trace captures key equivalence, operation
+order and the requested type of access. It loses original hash values and
+the application-specific mutations of user values. The unmodified crate
+generates answers for the reconstructed table inputs with unique payload
+numbers. The dependent and crate tests use real keys and values through
+the adapter. The extra synthetic inputs force complete hash collisions,
+including removal of a bucket head and reuse after deletion.
+
+The no-growth mutation in reserve stalled both native arms of a private
+test. Stopping those children yielded 13 failures including unrelated
+controls. Discard that result. The K retry loop now checks for forward
+progress. Its isolated rerun rejected the mutation in two tests. The
+mutation runner also requires a passing control and a full count from
+all three arms for every injected private fault.
+
+## Second compiler pin and repeated page inputs
+
+The coordinator changed the pin during the first integrated map run.
+The pin check rejected the run. The next build uses 378c10b8 and
+Rust 1.100.1. The coordinator identified no silent compiler failures
+in layout/api. Retain the joined-name check to diagnose duplicates.
+Unknown calls now also fail in the compiler.
+
+Table operations 37 and 38 in the Pilot transport count consecutive
+identical read-only or mutable lookups. Each loop iteration calls the
+original K operation, checks the tagged payload and verifies the table
+length. Inserts and removals retain their original positions. The
+first focused run completed all 43,795 operations on eight more owners
+in all three arms. It did not raise the test fuel limit.
+
+## Full fixture collection
+
+Running the observed release suite with ignored tests included adds
+three map owners and 15 operations to the manual capture. The fixture
+now has 27,386 observed requests from 646 owners plus 16,928 synthetic
+requests from 69 owners. Recompiling oracle/storage/maps.rs against the
+stock crate reproduced the 44,314 operations byte for byte.
+
+## Running requests through joined code at ff3c572c6
+
+The joined file contains 1,826 distinct declarations from core, the
+eight landed groups and their dependencies. Lean approved 4,895 of 8,712
+sites for each target. The 137-record native probe still accepts 36
+declarations on 378c10b8. The build requires a single translation unit.
+
+The joined test removes the eight precomputed replies from each of 1,024
+stock root style inputs. It calls la_lengths_host_root with the original
+authored fields and an empty calculation table, then checks the full
+edited projection or refusal. Inputs contain Auto, Px and Percent. The
+standalone core test still checks request order and bases. For each of
+480 forwarding requests the joined test compares the core and views
+insets, consumes the gutter once in views and forwards the resulting
+border through core. The final answer must match stock Rust. All 24
+batches passed on the three K arms. These tests cover the two boundaries.
+Other group adapters still use some services from Rust.
+
+## Mark loans and iteration
+
+Move la_mark_query, la_mark_change and the streaming hash exports into
+the core library. Code that uses the production join can now resize,
+clear and retire mark loans without including the oracle. la_pages_nodes
+returns the low index and generation as separate words, preserving the
+whole page cursor across calls. The adapter only reconstructs NodeKey and
+borrows the selected value. Seventeen private cases passed on all three
+arms. Nine added faults in chunk size, retention, split limits and node
+projection each failed one case with passing controls. Lean approved 533
+of 860 core sites on both targets. The new fixture capture also reproduced
+all 646 map input streams in the same order.
+
+## Refusing a mismatched bucket loan
+
+A new private test passed a live token with a bucket array holding a
+different head for the same hash. Removal returned failure after replacing
+that other head. Before the fix all three arms returned zero for
+test_la_map_refused_unlink_keeps_bucket and only 17/18 tests passed.
+Probe the head before modifying the bucket. With the extra lookup all
+18 tests passed and the caller could retry with the original loan. This
+adds a second bucket probe on chain head removal. Its cost is unmeasured.
+
+## Longer Pilot histories
+
+Thirteen independent page owners between 2,050 and 11,888 commands
+passed in full with their own fuel allowances. The focused test ran
+65,613 operations in 400.884 seconds on the shared machine. This adds
+45,645 operations beyond the original prefixes. Keep the shorter 1,536
+batch limit when packing several owners into one test. The resulting
+generator produces 130 batches with 1,617 entire histories and 14
+prefixes, 603,774 operations in total. The larger direct replays still
+process all 1,753,581 commands. Do not claim full Pilot coverage for
+the directory.

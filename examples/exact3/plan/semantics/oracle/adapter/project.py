@@ -24,4 +24,10 @@ def layouts(tables,names):
         if t['name'] in names:
             key=t['name'].upper()
             s+=f'\tif id==PLAN_TABLE_{key}: return plan_rows_new(PLAN_LAYOUT_{key})\n'
-    return s+'\treturn plan_rows_new(b"")\n'
+    s+='\treturn plan_rows_new(b"")\n'
+    s+='fn plan_semantics_own(id: u32, edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8]) -> bool:\n'
+    for t in tables:
+        if t['name'] in names:
+            key=t['name'].upper()
+            s+=f'\tif id==PLAN_TABLE_{key}: return plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_{key}, limit: PLAN_NONE)\n'
+    return s+'\treturn false\n'

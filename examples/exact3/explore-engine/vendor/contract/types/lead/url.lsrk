@@ -2,6 +2,7 @@ from "shared.lsrk" import CtUrlRefusal
 from "shared.lsrk" import CtUrlSink
 from "text.lsrk" import base_validate
 from "text.lsrk" import base_scalar
+from "text.lsrk" import base_whitespace
 
 // High word is the outcome. Low word counts published bytes. A short
 // loan (7) publishes nothing. URL data errors are ordinary outcomes.
@@ -212,14 +213,6 @@ pub fn ct_runtime_safe_href_js(custom: Slice[u8], ends: Slice[u32], edit dst: Sl
 	facets no_gc, fuel
 	return ct_url_render(mode: 2, sink: 0, custom:, ends:, edit dst:)
 
-// Rust char::is_whitespace for the authority, distinct from the URL
-// admission rule that trims only ASCII space.
-fn ct_origin_space(c: u32) -> bool:
-	if c>=9 and c<=13: return true
-	if c==32 or c==133 or c==160 or c==5760: return true
-	if c>=8192 and c<=8202: return true
-	return c==8232 or c==8233 or c==8239 or c==8287 or c==12288
-
 fn ct_origin_bad_scheme(s: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	let head=b"the URL's scheme is `https` or `http`, not `"
@@ -262,7 +255,7 @@ pub fn ct_normalize_http_origin(url: Slice[u8], edit dst: Slice[u8]) -> u64:
 			break
 		if c==64: has_user=true
 		if c==58: colon=p
-		if c==92 or ct_origin_space(c): bad_char=true
+		if c==92 or base_whitespace(c): bad_char=true
 		p=as_u32(scalar>>32)
 	if stop==end and end!=url.len:
 		return ct_url_write(text: b"the URL's origin is written out, before any `{\xe2\x80\xa6}`: `https://host/{id}`, not `https://{host}/\xe2\x80\xa6`", tag: 1, edit dst:)

@@ -1,0 +1,14 @@
+fn cp_bytecode_replay(code, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 256]=fixed_new()
+	if cp_scan_walk(code:, start: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=as_u64(code.len): return false
+	let n=expected.len/8-4
+	if dst[1]!=as_u64(n/6): return false
+	for i in 0..<n:
+		if dst[2+i]!=expected.read_u64_le(i*8): return false
+	let status=cp_literal(code:, edit dst: dst.as_mut_slice())
+	if as_u64(status)!=expected.read_u64_le(n*8): return false
+	for j in 0..<3:
+		if dst[j]!=expected.read_u64_le((n+1+j)*8): return false
+	return true

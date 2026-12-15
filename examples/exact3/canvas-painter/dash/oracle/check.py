@@ -1,26 +1,37 @@
-import hashlib,lzma,re
+import hashlib,lzma,re,shutil
 import harvest,integrate,vectors,mutate
 import json, os, platform, shlex, struct, subprocess, sys, tempfile
 from pathlib import Path
 
 env = os.environ
 src = Path.cwd()
-rust = Path(env['RUST_TREE']).resolve()
-laser = env['LASER']
+rust = Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
+laser = str(Path(shutil.which(env['LASER'])).resolve())
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = Path(tempfile.mkdtemp(prefix='dash.', dir=env['TMPDIR']))
 print(work)
-pins = Path(env.get('KPORT',work))
-def pin(file, default):
-    return (pins/file).read_text().strip() if (pins/file).exists() else default
+evidence = dict(host=platform.platform(),rungs={'1':[], '2':[], '3':[]},ok=False)
 
-evidence = dict(exact3_pin=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-    compiler_pin=pin('compiler-pin','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-    host=platform.platform(),rungs={'1':[], '2':[], '3':[]},ok=False)
+def revision(root):
+    return subprocess.check_output(['git','-C',root,'rev-parse','--verify','HEAD'],text=True).strip()
+
+def provenance():
+    # The binary can be installed separately from the build checkout.
+    root=Path(env.get('LASER_SOURCE',Path(laser).parent)).resolve()
+    compiler=revision(root)
+    evidence.update(compiler_pin=compiler,
+                    compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+                    compiler_command='git -C $LASER_SOURCE rev-parse --verify HEAD',
+                    rustc=run(0,'rustc','--version').strip(),
+                    exact3_pin=env.get('EXACT3_PIN') or revision(rust))
+    print(evidence['rustc'],compiler)
+    pin=(rust/'rust-toolchain.toml').read_text()
+    expected=re.search(r'channel\s*=\s*"([^"]+)"',pin)[1]
+    assert evidence['rustc'].split()[1]==expected,(expected,evidence['rustc'])
 
 def norm(s):
     for k,v in [(work,'$WORK'),(src,'$CRATE'),(rust,'$RUST_TREE'),(target,'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
-        s=s.replace(str(k),v)
+        if k is not None: s=s.replace(str(k),v)
     return s
 
 def run(r,*args,cwd=work,refuse=False,stdin=None):
@@ -86,17 +97,22 @@ def accept():
 def join(*parts):
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in parts)+'\n'
 
-def core():
+def joined():
     code=join('vendor/gpu/painter/types','vendor/gpu/painter/path',
         'vendor/canvas/types','vendor/canvas/codes','vendor/canvas/list','vendor/canvas/geom',
         'vendor/canvas-painter/types','types','cursor','accept','pattern','measure','walk','dash')
     names=re.findall(r'^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',code,re.M)
     assert len(set(names))==len(names)
+    return code
+
+def core(k_only=False):
+    code=joined()
     (work/'dash.lsrk').write_text(code)
     run(1,laser,'verify','dash.lsrk','--lean','--json')
     (work/'unit.lsrk').write_text(code+join('unit'))
     run(1,laser,'verify','unit.lsrk','--lean','--json')
     run(1,laser,'build','unit.lsrk','--owner','DashUnit','--lean','--release','--emit-abi','abi','--static-lib','libunit.a')
+    if k_only: return code
     env['DASH_ABI']=str(work/'abi/unit.rs')
     run(2,'rustc','--edition=2021',src/'oracle/owner.rs','-L',work,'-lstatic=unit','-o','owner')
     assert run(2,'./owner').strip()=='owner sequence passed'
@@ -113,7 +129,7 @@ def core():
     return code
 
 def canvas_exchange(code):
-    canvas=code+join('vendor/canvas-painter/store','vendor/canvas-painter/shapes',
+    canvas=code+join('vendor/gpu/painter/stroke','vendor/canvas-painter/store','vendor/canvas-painter/shapes',
                      'vendor/canvas-painter/strokes','vendor/canvas-painter/dashes','oracle/canvas')
     (work/'canvas.lsrk').write_text(canvas)
     run(2,laser,'test','canvas.lsrk','--json')
@@ -172,12 +188,18 @@ def integrated(code):
     integrate.integrated(run,rust,work,src,evidence)
 
 if __name__=='__main__':
+    if sys.argv[1:]==['k-only']:
+        core(k_only=True)
+        print('Built the native DashUnit library in',work)
+        sys.exit(0)
+    if rust is None: sys.exit('Set RUST_TREE to the Exact3 checkout')
+    provenance()
     if sys.argv[1:]==['bench']:
         import bench
         core()
         bench.bench(run,src,work,target,rust)
         sys.exit(0)
-    if sys.argv[1:]: sys.exit('usage: check.sh [bench]')
+    if sys.argv[1:]: sys.exit('usage: check.sh [k-only|bench]')
     try:
         accept()
         code=core()
@@ -186,4 +208,5 @@ if __name__=='__main__':
         mutate.owners(run,laser,src,work,code+join('unit'),evidence)
         evidence['ok']=True
     finally:
-        (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        print('Evidence',work/'evidence.json')
+        (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

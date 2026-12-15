@@ -1,0 +1,6 @@
+file	line	was	became	equivalence
+challenge.lsrk	5	44	45	32 input bytes always encode into 44 bytes and only 43 unpadded bytes are read. Byte 45 is unused.
+challenge.lsrk	6	false	true	The length guard guarantees 32 bytes and the temporary has 44 spaces. base_encode64 must return 44 before the branch.
+challenge.lsrk	17	false	true	base_sha256 has only the short-output failure. The fixed digest has exactly 32 bytes.
+bytes.lsrk	46	<	<=	base_digits writes at least one digit even for zero. Its only other result is a negative capacity error.
+fields.lsrk	44	<	<=	At a == s.len the scanner returns a. The empty-pair branch increments a and continues without writing. The input limit prevents overflow.

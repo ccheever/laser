@@ -1,0 +1,133 @@
+// Action 1 samples the next interval endpoint, 2 bisects the first
+// failed interval, 3 rebinds two adjacent clocks and 0 publishes.
+fn pc_next_cell(c: PcCells) -> PcCells:
+	var r=c
+	r.index+=1
+	if r.index>64:
+		r.action=0
+		r.result=f32_from_bits(0x7f800000)
+		return r
+	r.action=1
+	let start=r.clock+r.elapsed
+	let count: f32=64.0
+	r.hi=r.end
+	if r.index!=64:
+		r.hi=start+(r.end-start)*(f64_to_f32(u32_to_f64(r.index))/count)
+	r.dt=r.hi-r.lo
+	return r
+
+pub fn pc_turn_begin(clock, elapsed, end, depth: f32) -> PcCells:
+	return pc_next_cell(PcCells(clock:, elapsed:, end:, depth:, lo: clock+elapsed, hi: end, good: 0.0, bad: 0.0, index: 0, splits: 0, action: 0, dt: 0.0, result: 0.0))
+
+pub fn pc_turn_safe(n, a0, a1, z0, z1: GMV3, start: f64, depth, snap, speed, dt, radius: f32) -> bool:
+	if gm_v3_eq(a: n, b: gm_v3_zero()): return false
+	let eps: f32=0.000003814697265625
+	var room=start+f32_to_f64(depth-snap-speed*dt-eps*radius)
+	for j in 0..<2:
+		var a=a0
+		var z=z0
+		var dir=gm_v3_neg(n)
+		if j==1:
+			a=a1
+			z=z1
+			dir=n
+		for i in 0..<3:
+			let d=f32_to_f64(pc_component(p: z, i:))-f32_to_f64(pc_component(p: a, i:))
+			room+=pc_min64(a: d*f32_to_f64(pc_component(p: dir, i:)), b: 0.0)
+	return room>=0.0
+
+pub fn pc_turn_step(c: PcCells, safe: bool, endpoint, start: f64) -> PcCells:
+	var r=c
+	if c.action==1:
+		if safe:
+			if endpoint<=0.0 and c.lo>c.clock+c.elapsed:
+				r.action=0
+				r.result=pc_grant(clock: c.clock, elapsed: c.elapsed, endpoint: c.hi)
+				return r
+			r.lo=c.hi
+			return pc_next_cell(r)
+		r.good=c.lo
+		r.bad=c.hi
+	if c.action==2:
+		if safe:
+			r.good=c.hi
+		else:
+			r.bad=c.hi
+	if c.action!=3:
+		let left=f32_to_bits(r.good)
+		let mid=f32_from_bits(left+%((f32_to_bits(r.bad)-%left)>>1))
+		if r.splits<31 and mid!=r.good and mid!=r.bad:
+			r.splits+=1
+			r.action=2
+			r.hi=mid
+			r.dt=mid-r.lo
+			return r
+		if r.bad<r.end and f32_from_bits(f32_to_bits(pc_norm_zero(r.good))+%1)==r.bad:
+			r.action=3
+			r.lo=r.good
+			r.hi=r.bad
+			r.dt=0.0
+			return r
+	else:
+		let d=f32_to_f64(c.depth)
+		if start>d and endpoint>=(-d) and endpoint<=d: r.good=r.bad
+	r.action=0
+	r.result=pc_grant(clock: c.clock, elapsed: c.elapsed, endpoint: r.good)
+	return r
+
+// The terminal rounding band is at most u16::MAX clocks wide.
+// Room probes are the only part requiring the world's placed supports.
+pub fn pc_end_begin(first, end, error: f32) -> PcEnd:
+	let clock=f32_to_bits(end)
+	var limit=f32_to_bits(first)
+	if clock>=65535 and clock-65535>limit: limit=clock-65535
+	var action: u32=1
+	if not gm_finite(error): action=0
+	return PcEnd(first: f32_to_bits(first), clock:, limit:, error: f32_to_f64(error), room: 0.0, work: 0, action:, ok: false)
+
+pub fn pc_end_step(c: PcEnd, room: f64, snap_negative: bool) -> PcEnd:
+	var r=c
+	r.action=0
+	if c.action==1:
+		if snap_negative: return r
+		r.room=room
+		if room>=0.0 and room<c.error and c.first<c.limit:
+			r.action=2
+			return r
+	if c.action==2 and room<c.error: return r
+	if c.action==3: r.room=room
+	r.work+=1
+	if (f64_to_bits(r.room)&0x7ff0000000000000)==0x7ff0000000000000 or r.room<0.0: return r
+	if r.room>=c.error or c.clock==c.first:
+		r.ok=true
+		return r
+	if c.clock<=c.limit: return r
+	r.clock-=1
+	r.action=3
+	return r
+
+pub fn pc_snap_angle(goal, placed: GMQuat, reach: f32, offset: f64) -> f64:
+	let zero: f32=0.0
+	var sign: f32=1.0
+	if gm_q_dot(a: goal, b: placed)<zero: sign=-1.0
+	let x=f32_to_f64(goal.x-placed.x*sign)
+	let y=f32_to_f64(goal.y-placed.y*sign)
+	let z=f32_to_f64(goal.z-placed.z*sign)
+	let w=f32_to_f64(goal.w-placed.w*sign)
+	return 2.0*f64_sqrt(x*x+y*y+z*z+w*w)*(f32_to_f64(reach)+offset)
+
+pub fn pc_snap_charge(relative, normal: PcPoint, angular: f64) -> f32:
+	return -pc_lower(-(pc_max64(a: pc_point_dot(a: relative, b: normal), b: 0.0)+angular))
+
+pub fn pc_path_less(a, b: Slice[u32]) -> bool:
+	for i in 0..<7:
+		var x=a[i]
+		var y=b[i]
+		if i!=1:
+			x=co_float_key(x)
+			y=co_float_key(y)
+		if x!=y: return x<y
+	return false
+
+pub fn pc_swept(a, b: u32) -> bool:
+	return ((a|b)&127)==PC_SWEPT

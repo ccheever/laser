@@ -297,12 +297,12 @@ fn files(result:Result<String,String>)->Result<Vec<GeneratedFile>,String> {
 fn manifest_call(f:fn(&[u8],&mut[u8],&mut[u8])->Result<i64,k::LaserError>,input:&[u8])->Result<String,String>{
     k::call(|s,d|{let mut work=vec![0;d.len()];f(s,&mut work,d)},input)
 }
-fn manifest_completion(app:&Path)->Result<String,String> {
-    fs::read_to_string(child(app,"app.json")?).map_err(|e|e.to_string())
+fn manifest_completion(app:&Path)->Result<Vec<u8>,String> {
+    fs::read(child(app,"app.json")?).map_err(|e|e.to_string())
 }
 '''
     local.write_text(replace(body,'android_permissions','''pub fn android_permissions(app:&Path,schema:&mut ModuleSchema,names:&[String])->Result<(),String>{
-    let run=|raw:Option<&str>|manifest_call(k::ms_android_permissions,&(&schema.package_id,&schema.slices,names,raw).ms_bytes());
+    let run=|raw:Option<&[u8]>|manifest_call(k::ms_android_permissions,&(&schema.package_id,&schema.slices,names,raw.map(k::rows::Raw)).ms_bytes());
     let result=match run(None) {
         Err(v) if v=="read:app.json"=>run(Some(&manifest_completion(app)?)),
         other=>other
@@ -312,7 +312,7 @@ fn manifest_completion(app:&Path)->Result<String,String> {
 }'''))
     apple=src/'local/apple.rs'
     apple.write_text(replace(apple.read_text(),'apple_access','''pub fn apple_access(app:&Path,id:&str,target:Target,required:&[GrantSpec])->Result<AppleAccess,String>{
-    let run=|raw:Option<&str>|manifest_call(k::ms_apple_access,&(id,target,required,raw).ms_bytes());
+    let run=|raw:Option<&[u8]>|manifest_call(k::ms_apple_access,&(id,target,required,raw.map(k::rows::Raw)).ms_bytes());
     let result=match run(None) {
         Err(v) if v=="read:app.json"=>run(Some(&manifest_completion(app)?)),
         other=>other
@@ -331,21 +331,154 @@ fn manifest_completion(app:&Path)->Result<String,String> {
 }'''))
     release.write_text(replace(release.read_text(),'protocol_routes','''pub fn protocol_routes(app:&Path)->Result<BTreeMap<String,String>,String>{
     let raw=app.join("app.json").try_exists().map_err(|e|e.to_string())?.then(||manifest_completion(app)).transpose()?;
-    let result=manifest_call(k::ms_protocol_routes,&raw.ms_bytes())?;
+    let result=manifest_call(k::ms_protocol_routes,&raw.as_deref().map(k::rows::Raw).ms_bytes())?;
     Ok(k::fields(&result).chunks_exact(2).map(|r|(r[0].clone(),r[1].clone())).collect())
 }'''))
     (src/'local/parse.rs').write_text('''use super::*;
-pub(super) struct Import {pub path:String,pub names:Vec<Imported>}
-pub(super) struct Imported {pub name:String,pub alias:Option<String>}
-type Uses=Vec<(String,Vec<(String,Option<String>)>)>;
-type Defaults=Vec<(String,Vec<(String,String)>)>;
-pub(super) fn read(text:&str,id:&str)->Result<(Interface,Vec<Import>),String>{
+pub(super) type Uses=Vec<(String,Vec<(String,Option<String>)>)>;
+pub(super) type Defaults=Vec<(String,Vec<(String,String)>)>;
+pub(super) type Node=(ModuleSchema,Uses,Defaults);
+pub(super) fn read(text:&str,id:&str)->Result<Node,String>{
     let bytes=manifest_call(k::ms_parse_read,&(id,text).ms_bytes())?;
-    let (schema,uses,defaults):(ModuleSchema,Uses,Defaults)=serde_json::from_str(&bytes).expect("K module ABI");
-    let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
-       (p,serde_json::from_str(&value).unwrap())).collect())).collect();
-    let uses=uses.into_iter().map(|(path,names)|Import{path,names:names.into_iter()
-        .map(|(name,alias)|Imported{name,alias}).collect()}).collect();
-    Ok((Interface{schema,defaults,origins:Default::default()},uses))
+    Ok(serde_json::from_str(&bytes).expect("K parse ABI"))
 }
 ''')
+    body=local.read_text()
+    body=body[:body.index('struct Workspace {')]+'''struct Workspace;
+''' +body[body.index('impl Workspace {'):]
+    body=replace(body,'visit','')
+    body=replace(body,'listed','')
+    a=body.index('        let manifest =',body.index('    fn read_inputs('))
+    b=body.index('        let root = ws.app.join',a)
+    body=body[:a]+'''        let manifest=fs::read(file).map_err(|e|e.to_string())?;
+        let mut nodes:Vec<parse::Node>=vec![];
+        let mut consulted=vec![];
+        let mut unit=loop {
+            let result=k::call(|s,dst|{
+                let mut work=vec![0;dst.len()];
+                let mut cache=vec![0;dst.len()];
+                k::ms_interface(s,&mut work,&mut cache,dst)
+            },&(app.to_str().ok_or("app path is not UTF-8")?,id,k::rows::Raw(&manifest),&nodes).ms_bytes());
+            match result {
+                Ok(value)=>{
+                    let (schema,origins,defaults):(ModuleSchema,Vec<(String,String)>,parse::Defaults)=serde_json::from_str(&value).unwrap();
+                    let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
+                        (p,serde_json::from_str(&value).unwrap())).collect())).collect();
+                    break Interface{schema,origins:origins.into_iter().collect(),defaults}
+                }
+                Err(request) if request.starts_with("read:")=>{
+                    let args=k::fields(&request[5..]);
+                    let dir=child(&child(&app,"modules")?,slug(&args[0])?)?;
+                    let file=child(&dir,"module.contract")?;
+                    assert_eq!(file,Path::new(&args[1]));
+                    let text=fs::read_to_string(&file).map_err(|e|format!("{}: {e}",file.display()))?;
+                    let node=parse::read(&text,&args[0]).map_err(|e|format!("{}: {e}",file.display()))?;
+                    consulted.push(args[1].clone());
+                    nodes.push(node);
+                }
+                Err(e)=>return Err(e)
+            }
+        };
+''' +body[b:]
+    local.write_text(body.replace('ws.app.join','app.join').replace('ws.consulted','consulted'))
+    shutil.copyfile(adapter/'fs.rs',src/'local/host.rs')
+    body=local.read_text()
+    body=body[:body.index('fn child(')]+'''mod host;
+fn child(base:&Path,name:&str)->Result<PathBuf,String>{
+    let next=base.join(name);
+    let path=next.to_str().ok_or("non-UTF-8 provider file")?;
+    k::call(k::ms_child,&host::perform("stat",path,mac_framework_alias).ms_bytes())?;
+    Ok(next)
+}
+fn io_loop(mut next:impl FnMut(&[host::Completion])->Result<String,String>)->Result<String,String> {
+    let mut log=vec![];
+    loop {
+        match next(&log) {
+            Err(r) if matches!(r.split_once(':').map(|v|v.0),Some("test"|"have"|"stat"|"link"|"list"|"alia"))=>{
+                let (op,path)=r.split_once(':').unwrap();
+                log.push(host::perform(op,path,mac_framework_alias));
+            }
+            result=>return result
+        }
+    }
+}
+pub fn mac_framework_alias(path:&Path)->Result<PathBuf,String> {
+    let path=path.to_str().ok_or_else(||format!("{}: invalid versioned framework alias",path.display()))?;
+    io_loop(|log|manifest_call(k::ms_mac_framework_alias,&(path,log).ms_bytes())).map(PathBuf::from)
+}
+fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&mut Vec<String>)->Result<(),String>{
+    let root=root.to_str().ok_or("non-UTF-8 provider file")?;
+    let mut scans:Vec<(Target,Option<String>,Vec<String>)>=vec![];
+    loop {
+        match manifest_call(k::ms_add_sources,&(&*schema,targets,&scans).ms_bytes()) {
+            Err(request) if request.starts_with("scan:")=>{
+                let target=Target::ALL[request[5..].parse::<usize>().unwrap()];
+                let result=io_loop(|log|manifest_call(k::ms_source_files,&(root,target,log).ms_bytes()))?;
+                let mut fields=k::fields(&result).into_iter();
+                let error=fields.next().unwrap();
+                let mut files=vec![];
+                for field in fields {
+                    match field.split_at(1) {
+                        ("p",file)=>files.push(file.to_string()),
+                        ("c",file)=>{consulted.push(file.to_owned());}
+                        _=>panic!("invalid K scan")
+                    }
+                }
+                scans.push((target,(!error.is_empty()).then_some(error),files));
+            }
+            Ok(value)=>{*schema=serde_json::from_str(&value).unwrap();return Ok(())}
+            Err(e)=>return Err(e)
+        }
+    }
+}
+''' +body[body.index('struct Workspace;'):]
+    a=body.index('        if !targets.is_empty()')
+    b=body.index('        unit.schema.validate()',a)
+    body=body[:a]+'''        add_sources(&root,targets,&mut unit.schema,&mut consulted)?;
+''' +body[b:]
+    body=replace(body,'load','''pub fn load(app:&Path,id:&str,target:Target)->Result<ModuleSchema,String>{
+    let (unit,_)=Workspace::read_inputs(app,id,&[target])?;
+    k::call(k::ms_load,&(&unit.schema,target).ms_bytes())?;
+    Ok(unit.schema)
+}''')
+    body=replace(body,'declaration','''pub fn declaration(app:&Path,id:&str)->Result<String,String>{
+    let (unit,_)=Workspace::read(app,id)?;
+    k::call(|s,dst|{
+        let mut work=vec![0;dst.len()];
+        let mut tape=vec![0;dst.len()];
+        k::ms_declaration(s,&mut work,&mut tape,dst)
+    },&(unit.schema,unit.origins,unit.defaults).ms_bytes())
+}''')
+    body=body.replace("Ok((unit, consulted.into_iter().collect()))", """let paths=k::call(k::ms_inputs,&consulted.ms_bytes())?;
+        Ok((unit,k::fields(&paths).into_iter().map(PathBuf::from).collect()))""")
+    local.write_text(body)
+    body=release.read_text().split("fn implementation(")[0]
+    release.write_text(body.replace("use sha2::{Digest, Sha256};","")+(adapter/'release.rs').read_text())
+    body=lib.read_text()
+    for name,job,opts in [('Target','target_as_str','ios macos tvos android web linux windows'),
+                          ('DistributionProfile','distribution_profile_as_str','direct app-store play enterprise app-drop microsoft-store flatpak')]:
+        start=body.index('impl '+name+' {')
+        body=body[:start]+replace(body[start:],'as_str',f'''    pub fn as_str(self)->&'static str {{
+        match k::call(k::ms_{job},&self.ms_bytes()).unwrap().as_str() {{
+''' + ''.join(f'            "{opt}"=>"{opt}",\n' for opt in opts.split())+'''
+            _=>unreachable!()
+        }
+    }''')
+    body=replace(body,'new','''    pub fn new(package_id:impl Into<String>,resource_name:impl Into<String>)->Self{
+        let mut data=k::fields(&k::call(k::ms_resource_key_new,&(package_id.into(),resource_name.into()).ms_bytes()).unwrap()).into_iter();
+        Self{package_id:data.next().unwrap(),resource_name:data.next().unwrap()}
+    }''')
+    body=replace(body,'fmt','''    fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result {
+        f.write_str(&k::call(k::ms_schema_error_display,&(self.code,&self.path,&self.message,&self.fix).ms_bytes()).unwrap())
+    }''')
+    body=replace(replace(body,'is_slug',''),'is_ident','')
+    lib.write_text(body)
+    for path,job in [(lib,"module_schema_from_toml"),(pred,"protocol_schema_from_toml")]:
+        body=replace(path.read_text(),"from_toml",f'''    pub fn from_toml(text:&str)->Result<Self,String>{{
+        let value=k::call(|s,dst|{{
+            let mut work=vec![0;dst.len()];
+            k::ms_{job}(s,&mut work,dst)
+        }},text.as_bytes())?;
+        Ok(serde_json::from_str(&value).expect("K TOML result ABI"))
+    }}''')
+        path.write_text(body)

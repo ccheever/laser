@@ -22,3 +22,20 @@ Lex and cursor joined from 19 sources. Both native64 and wasm32 built
 without the Rust tree, with 780 of 1,535 sites approved. No other group
 or shared request had landed. The full check is queued behind the first
 corpus sweep. The independent cursor run passed 168 integrated tests.
+
+## Third merge at e1c90be60
+
+The coordinator branch now includes GROUPS.tsv. No new syntax group
+or type request had landed. The 20 production files for lex and cursor
+built on both targets with 951 of 1,805 sites certified. Update 2
+rejects unresolved K calls. The root join also checks cs_ calls before
+invoking the compiler. See PLAN.md for block, refusal and use APIs.
+
+## Fourth merge at ff3c572c6
+
+The 20 lex and cursor sources built on both targets without Rust.
+Lean certified 1,011 of 1,890 sites. There were no other syntax
+groups or requests for schema changes in the merge. Cursor now exposes
+cs_p_expected_message, cs_p_newline_message and cs_p_name_message.
+Each takes the offending token ID and returns the byte length written
+or CS_NONE for an insufficient loan. The combined run is in progress.

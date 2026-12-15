@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-grants/src/lib.rs,1376,src,partial,2,text.lsrk vendor/base/002/text.lsrk paths.lsrk origin.lsrk unicode.lsrk ucd.lsrk vocabulary.lsrk sets.lsrk parse.lsrk codec.lsrk subsumes.lsrk,"K also handles request URLs, NFC, IDNA context and scheme projections. Full WHATWG authority compatibility remains unverified."
-grants/src/local.rs,190,src,complete,3,local.lsrk text.lsrk,Strict IP parsing and DNS service rules
-grants/src/policy.rs,1094,src,partial,2,policy_parse.lsrk sets.lsrk resolve.lsrk digest.lsrk diff.lsrk ota.lsrk,"K owns v1 documents, graph closure, digests, approvals, diffs and OTA. Arbitrary public Rust data structures are not interchangeable."
-grants/src/policy_parse.rs,574,src,complete,3,policy_parse.lsrk json.lsrk codec.lsrk,"K validates JSON, typed grants, presence and budgets. Host normalization depends on the partial lib.rs port."
-grants/src/policy_tests.rs,517,test,replayed,2,oracle/policy.lsrk oracle/replay.lsrk,Graph and parsed policy inputs from all ten cases
-grants/src/presence.rs,241,src,complete,3,presence.lsrk,Presence transitions and ordered rendering
-grants/src/process.rs,232,src,complete,3,process.lsrk paths.lsrk,Indexed borrowed results and message renderer
-grants/src/quoted_tests.rs,205,test,replayed,3,paths.lsrk parse.lsrk oracle/replay.lsrk,"All seven tests through the K-backed paths, grants, operations, projections and mapping adapter."
-grants/src/sha256.rs,206,src,complete,3,sha256.lsrk,Streaming state and one-shot digest
-grants/src/subsumes.rs,472,src,complete,3,sets.lsrk subsumes.lsrk,Set algebra replayed including split operations
-grants/src/windows_path.rs,93,src,complete,3,paths.lsrk,Drive component zero encoded as uppercase drive in spelling
+grants/src/lib.rs,1375,src,complete,3,text.lsrk vendor/base/002/text.lsrk paths.lsrk origin.lsrk executor.lsrk unicode.lsrk ucd.lsrk vocabulary.lsrk sets.lsrk parse.lsrk codec.lsrk subsumes.lsrk,"K owns grant ordering, parsing, permissions, projections, mapping and URL normalization. Executor replies use a K state machine."
+grants/src/local.rs,189,src,complete,3,local.lsrk text.lsrk,Strict IP parsing and DNS service rules
+grants/src/policy.rs,1093,src,complete,3,typed.lsrk policy_parse.lsrk sets.lsrk resolve.lsrk digest.lsrk diff.lsrk ota.lsrk,"K resolves typed and parsed policies, including independent presence and unrestricted operation names. It owns digests, approvals, diffs and OTA."
+grants/src/policy_parse.rs,573,src,complete,3,policy_parse.lsrk json.lsrk codec.lsrk,"K validates JSON, typed grants, presence and budgets. The parser uses the same K host normalization as lib.rs."
+grants/src/policy_tests.rs,516,test,replayed,3,oracle/policy.lsrk oracle/replay.lsrk,All ten cases through the K parser and typed policy engine
+grants/src/presence.rs,240,src,complete,3,presence.lsrk,Strict parser transitions and arbitrary typed words with ordered rendering
+grants/src/process.rs,231,src,complete,3,process.lsrk paths.lsrk,Indexed borrowed results and message renderer
+grants/src/quoted_tests.rs,204,test,replayed,3,paths.lsrk parse.lsrk oracle/replay.lsrk,"All seven tests through the K-backed paths, grants, operations, projections and mapping adapter."
+grants/src/sha256.rs,205,src,complete,3,sha256.lsrk,Streaming state and one-shot digest
+grants/src/subsumes.rs,471,src,complete,3,sets.lsrk subsumes.lsrk,Set algebra replayed including split operations
+grants/src/windows_path.rs,92,src,complete,3,paths.lsrk,Drive component zero encoded as uppercase drive in spelling

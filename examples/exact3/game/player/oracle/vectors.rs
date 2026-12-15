@@ -1,6 +1,6 @@
 use exact_game_audio_player::*;
 fn main(){
-    extra();clocks();callback();text_digest();handoff();
+    slots();extra();clocks();callback();text_digest();handoff();admission();controls();
     let mut seed=33u32;
     for rate in [0,1,999,1000,1999,2000,8000,24000,44100,48000,192000,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -115,5 +115,63 @@ fn handoff() {
             _=>unreachable!()
         };
         println!("ply_packet_size(n: {size}, status: {status}, actual: {actual}, limit: {limit})");
+    }
+}
+
+fn admission(){
+    use exact_game_audio::{Audio,Stream,encode};
+    use exact_game_core::Tick;
+    for opened in [false,true] {for plain in [false,true] {for valid in [false,true] {
+        let mut p=Player::new(8000,60,2,true);
+        p.input=Audio::default().encode();
+        if opened {assert_eq!(if plain {p.open_plain()} else {p.open()},0);}
+        let batch=Stream::begin(1,Tick(0),8000,60).batch([]);
+        p.input=if valid {encode(&batch)} else {vec![255;40]};
+        let raw:String=p.input.iter().map(|b|format!("\\x{b:02x}")).collect();
+        let n=if valid {batch.commands.len()} else {0};
+        println!("ply_push_vector(opened: {opened}, plain: {plain}, valid: {valid}, code: {}, sample: b\"{raw}\", commands: {n})",p.push(1));
+    }}}
+}
+
+fn controls(){
+    use exact_game_audio::Audio;
+    use exact_game_host::AudioPull;
+    for hz in [0,60] {for valid in [false,true] {
+        let bank=if valid {Audio::default().encode()} else {vec![1]};
+        let result=AudioRenderNode::new(bank,hz,2,false);
+        println!("(ply_node(hz: {hz}, invalid: {})==0)=={}",!valid,result.is_ok());
+    }}
+    let n=AudioRenderNode::new(Audio::default().encode(),60,2,false).unwrap();
+    for (bit,paused) in [(8,true),(1,true),(8,false),(1<<31,true),(u32::MAX,false)] {
+        let old=n.pause_bits();
+        n.set_pause_bit(bit,paused);
+        println!("ply_pause_case(old: {old}, bit: {bit}, paused: {paused})=={}",n.pause_bits());
+    }
+    for rate in [0,7999,8000,8000,192000,192001] {
+        let previous=n.generation();
+        let ok=n.configure(rate).is_ok();
+        let state=n.sender().stream_state();
+        println!("ply_control_case(previous: {previous}, rate: {rate}, ok: {ok}, generation: {}, active: {})",state.generation,state.sample_rate_hz);
+    }
+    for (l,r) in [(0,0),(1,0),(2,4),(7,4),(1025,1024)] {
+        let mut left=vec![1.0;l];
+        let mut right=vec![1.0;r];
+        let start=n.rendered_frames();
+        assert_eq!(n.render_planar_realtime(&mut left,&mut right,192000),0);
+        assert!(left.iter().chain(&right).all(|v|*v==0.0));
+        println!("ply_layout(left: {l}, right: {r}, planar: true)=={}",n.rendered_frames()-start);
+    }
+}
+
+fn slots(){
+    for n in [0u32,1,1024,1025,1026,1027,u32::MAX] {
+        let node=AudioRenderNode::new(exact_game_audio::Audio::default().encode(),60,2,true).unwrap();
+        let sender=node.sender();
+        let mut packet=[0u8;1058];
+        packet[28..32].copy_from_slice(&n.to_le_bytes());
+        let status=match sender.try_push(u64::MAX,&packet) {
+            Ok(())=>0,Err(HandoffError::Full)=>3,Err(e)=>panic!("{e:?}")
+        };
+        println!("ply_slots(n: {n}, status: {status}, dropped: {})",sender.dropped());
     }
 }

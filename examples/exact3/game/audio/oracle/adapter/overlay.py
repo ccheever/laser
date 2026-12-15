@@ -80,7 +80,19 @@ put('wire',bridge('wire')+tests('wire'))
 exec((here/'bank.py').read_text())
 m=read('mixer')
 types=m[m.index('/// What a span'):m.index('struct Bus {')]
-types=types.replace('*id == bus', 'crate::k::ga_bus_match(id.0,bus.0).unwrap()')
+types=method(types,'bus',"""
+    for (i,(id,levels)) in self.levels.iter().enumerate() {
+        if crate::k::ga_bus_query(id.0,bus.0,i as u64,self.levels.len() as u64).unwrap()==1 {
+            return levels;
+        }
+    }
+    let end=self.levels.len() as u64;
+    match crate::k::ga_bus_query(0,bus.0,end,end).unwrap(){
+        463=>panic!("the bus is registered with `Audio::bus`"),
+        _=>unreachable!()
+    }
+""")
+types=method(types,'master','self.bus(BusId(crate::k::ga_named(b"master").unwrap()))')
 put('mixer',method(types,'digest','crate::k::ga_digest(&self.samples).unwrap()')+bridge('mixer'))
 put('lib',(dest/'lib.rs').read_text().replace('mod voice;', ''))
 errors=Path('refusal.lsrk').read_text()

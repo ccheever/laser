@@ -1,0 +1,24 @@
+adapter=root/'oracle/adapter'
+original=(Path(env['OUT_DIR'])/'panel.plan').read_bytes()
+env['OUT_DIR']=str(work)
+rust('compile_plan',adapter/'build.rs',link=True)
+run(work/'compile_plan',cwd=src)
+assert original==(work/'panel.plan').read_bytes()
+data['plan_bytes']=len(original)
+deps='exact_plan exact_linux'
+rust('libpanel_monitor.rlib',adapter/'lib.rs',['--crate-name','panel_monitor','--crate-type=rlib'])
+libs['panel_monitor']=str(work/'libpanel_monitor.rlib')
+deps+=' panel_monitor'
+data['rung3']['adapter']=0
+for suite in ['flipper','monitor']:
+    rust(suite,src/f'tests/{suite}.rs',['--test'],True)
+    result=run('./'+suite)
+    data['rung3']['adapter']+=int(re.search(r'ok. (\d+) passed',result)[1])
+rust('monitor_app',adapter/'main.rs',link=True)
+run('./monitor_app','--frame','k.ppm')
+run(original_bin,'--frame','rust.ppm')
+assert (work/'k.ppm').read_bytes()==(work/'rust.ppm').read_bytes()
+data['frame_bytes']=(work/'k.ppm').stat().st_size
+for code,args in failures.items():
+    assert cli_failure('./monitor_app',args)==messages[code]
+data['cli_refusals']=len(failures)

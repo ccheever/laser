@@ -8,19 +8,26 @@ import retire
 from statistics import median
 from integrate import link
 from layout_bench import layout
-from assemble import scratch, here, assemble
+from assemble import scratch, here, assemble, integrated
 
 
 def bench(run, release):
     stock = prepare("stock")
     deps = dependency_paths(run, stock)
     engine = assemble()
+    integrated()
     run(os.environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
         "--target=native64", "--emit-abi", "native")
     retire.build(run)
     link(run)
     parts.owner(run)
     scan.build(run, engine)
+    import groups
+    groups.paragraph(run)
+    run("rustc", "--crate-type=rlib", "--crate-name", "paragraph_k", "--edition=2021", "-O",
+        "paragraph/paragraph.rs", "-o", "libparagraph_k.rlib")
+    run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-include", here / "oracle/meter.h",
+        "-c", "paragraph/paragraph.c", "-o", "measured_paragraph.o")
     run("rustc", "--crate-type=rlib", "--crate-name", "scan_bench", "--edition=2021", "-O",
         "scan/scan.rs", "-o", "libscan_bench.rlib")
     work = (stock / "text/engine/src/work.rs").read_text()
@@ -29,7 +36,7 @@ def bench(run, release):
         "-c", "parts/parts.c", "-o", "measured.o")
     run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-include", here / "oracle/meter.h",
         "-c", "scan/scan.c", "-o", "measured_scan.o")
-    run("llvm-ar", "rcsD", "libmeasured.a", "measured.o", "measured_scan.o")
+    run("llvm-ar", "rcsD", "libmeasured.a", "measured.o", "measured_scan.o", "measured_paragraph.o")
     # Same Rust predicates, same sliding lookahead and checked destination as K.
     raw = (stock / "text/engine/src/linebreak.rs").read_text()
     stream = raw[:raw.index("async fn tokens(")] + raw[raw.index("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]"):raw.index("pub struct Opportunity")].rsplit("#[derive", 1)[0]

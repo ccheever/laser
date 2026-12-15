@@ -1,0 +1,61 @@
+pub fn test_revocation() -> bool:
+	var a: FixedArray[u8,5]=fixed_new()
+	var b: FixedArray[u8,5]=fixed_new()
+	if si_revocations(op: 1, users: b"", id: b"a", edit dst: a.as_mut_slice())!=5: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"a")!=3: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"b")!=2: return false
+	if si_revocations(op: 1, users: a.as_slice(), id: b"b", edit dst: b.as_mut_slice())!=4294967295: return false
+	if si_revocations(op: 1, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())!=5: return false
+	return si_revocations(op: 2, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())==0
+
+pub fn test_short() -> bool:
+	var a: FixedArray[u8,63]=fixed_new()
+	a[0]=42
+	if si_hash_nonce_sha256_hex(raw: b"0123456789abcdef", edit dst: a.as_mut_slice())!=5: return false
+	return a[0]==42
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if si_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if si_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return si_initial(edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_sheet() -> bool:
+	if si_dispatch(op: 0, queued: true, users: b"", id: b"")!=5: return false
+	if si_dispatch(op: 1, queued: true, users: b"", id: b"")!=6: return false
+	if si_next(op: 0, completed: 1, failed: false)!=2: return false
+	if si_next(op: 1, completed: 1, failed: false)!=3: return false
+	if si_next(op: 0, completed: 2, failed: false)!=4: return false
+	if si_next(op: 0, completed: 4, failed: false)!=5: return false
+	for i in 1..<5:
+		if si_next(op: 0, completed: i, failed: true)!=9: return false
+	return true
+
+pub fn test_origin() -> bool:
+	var args: FixedArray[u32,5]=fixed_new()
+	if not si_door(op: 0, active: true, foreground: false, edit args: args.as_mut_slice()): return false
+	if args[2]!=1 or args[3]!=1 or args[4]!=0: return false
+	if not si_door(op: 1, active: false, foreground: true, edit args: args.as_mut_slice()): return false
+	if args[2]!=0 or args[3]!=0 or args[4]!=1: return false
+	if not si_door(op: 2, active: true, foreground: false, edit args: args.as_mut_slice()): return false
+	return args[0]==20 and args[1]==22 and args[2]==0 and args[3]==0 and args[4]==1
+
+pub fn test_bad_wire() -> bool:
+	var buffer: FixedArray[u8,96]=fixed_new()
+	if si_step(tag: 1, name: b"\xff", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if si_step(tag: 1, name: b"", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"[", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if si_num(edit dst: buffer.as_mut_slice(), at: 0, x: 31)!=2 or buffer[0]!=51 or buffer[1]!=49: return false
+	if si_end(s: b"[{},[]],1", at: 0)!=7: return false
+	return si_end(s: b"{},1", at: 0)==2
+
+pub fn test_sheet_keys() -> bool:
+	var state: FixedArray[u8,1]=fixed_new()
+	var buffer: FixedArray[u8,6]=fixed_new()
+	if si_unbound(edit state: state.as_mut_slice(), op: 5)!=0: return false
+	if si_unbound(edit state: state.as_mut_slice(), op: 4)!=1: return false
+	if si_revocations(op: 0, users: b"", id: b"a", edit dst: buffer.as_mut_slice())!=0: return false
+	if si_label(code: 22, edit dst: buffer.as_mut_slice())!=6: return false
+	return base_compare(a: buffer.as_slice(), b: b"userId")==0

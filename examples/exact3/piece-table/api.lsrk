@@ -92,9 +92,9 @@ fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) ->
 	let ok2500=pt_put(edit w:, edit dst:, v: b"\n; repair the row before merging")
 	return false
 
-fn pt_validate(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> u32:
+fn pt_validate(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let root=pt_table(edit p:, edit t:, edit b:, s:, single: false)
+	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
 	if root==0:
 		if p.err!=1:
 			let ok2829=pt_syntax(s:, p:, edit w:, edit dst:)
@@ -102,9 +102,9 @@ fn pt_validate(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[
 	if not pt_rows(edit t:, b:, root:, edit w:, edit dst:): return 0
 	return root
 
-fn pt_ceiling(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+fn pt_ceiling(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	let root=pt_table(edit p:, edit t:, edit b:, s:, single: true)
+	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
 	if root==0: return false
 	let err=pt_row(edit t:, b:, n: root)
 	if err==1:
@@ -128,24 +128,24 @@ fn pt_ceilings(t: Slice[u64], b: Slice[u8], root: u32, checked: bool, edit w: Pt
 	return true
 
 @export_abi
-pub fn pt_run(op: u32, before, after, message, retired, files: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn pt_run(op: u32, before, after, message, retired, files: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if not pt_init(edit t:) or op>4: return ~0
 	var p=pt_state()
 	var w=pt_writer()
 	var good=false
 	if op==0:
-		good=pt_ceiling(edit p:, edit t:, edit b:, s: after, edit w:, edit dst:)
+		good=pt_ceiling(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
 	else if op==4:
-		good=pt_revision(edit p:, edit t:, edit b:, before:, after:, message:, retired:, files:, edit w:, edit dst:)
+		good=pt_revision(edit p:, edit t:, edit b:, edit events:, edit raw:, before:, after:, message:, retired:, files:, edit w:, edit dst:)
 	else:
-		let new=pt_validate(edit p:, edit t:, edit b:, s: after, edit w:, edit dst:)
+		let new=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
 		good=new!=0
 		if good and op==2:
 			w.framed=true
 			good=pt_ceilings(t:, b:, root: new, checked: false, edit w:, edit dst:)
 		if good and op==3:
-			let old=pt_validate(edit p:, edit t:, edit b:, s: before, edit w:, edit dst:)
+			let old=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: before, edit w:, edit dst:)
 			good=old!=0 and pt_transition(t:, b:, old:, new:, edit w:, edit dst:)
 	if p.err==1 or w.full: return ~0
 	if good: return as_u64(w.pos)
