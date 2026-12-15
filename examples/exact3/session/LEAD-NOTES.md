@@ -613,3 +613,12 @@ For Table.carrier_asks in test_faults.rs use SesAskCount, ses_asks_new,
 ses_asks_observe and ses_asks_read from shared/ask_count.lsrk.
 Pass the actual carrier presence on the live fallback path from
 lib.rs. Read the total with the final hits and errors.
+
+## checks
+
+For Body in request_json.rs use SesBody from types.lsrk and
+ses_body_view and ses_body_member from shared/body_view.lsrk.
+Retain the completed parser tape and data from ses_body_parse. Walk
+children without building another Rust value tree for K consumers.
+Preserve the original packet for ses_body_equal. Oversized public
+input and the public Rust enum still need separate projections.

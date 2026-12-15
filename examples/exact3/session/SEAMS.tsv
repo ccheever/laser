@@ -35,7 +35,7 @@ Table.door	callback	session/src/test_faults.rs	312	published
 Hit	payload	session/src/test_faults.rs	312	published
 Table.errors	storage	session/src/test_faults.rs	312	published
 Table.carrier_asks	storage	session/src/test_faults.rs	312	published
-Body	payload	session/src/request_json.rs	274	open
+Body	payload	session/src/request_json.rs	274	published
 Error	payload	session/src/request_json.rs	274	open
 Staged	storage	session/src/edit_stage.rs	133	adopted
 Provenance	callback	session/src/provenance.rs	102	open

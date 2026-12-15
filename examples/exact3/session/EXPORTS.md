@@ -342,3 +342,12 @@ Import SesAskCount(value) from `shared/ask_count.lsrk`. Use
 ses_asks_new, ses_asks_observe and ses_asks_read under the table lock.
 Count only a live unsaved call that bypassed fault delivery with a
 carrier present.
+
+## Request body views
+
+Import SesBody from `types.lsrk` and ses_body_view and ses_body_member
+from `shared/body_view.lsrk`. Use a completed parser tape with root
+offset 7. Scalar tags 0 through 2 have no extent. Tags 3 and 4 carry
+a byte extent, with signed scale for 4. Array and object tags 5 and 6
+hold a first-child word offset and count. ses_body_member traverses
+sibling links with parent validation and zero for absence.
