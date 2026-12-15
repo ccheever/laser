@@ -656,3 +656,33 @@ also matched the 74 control and 45 metadata and read answers.
 The final admission medians for this build were 1,834,084 ns in
 Rust, 2,598,375 ns in K and 1,901,167 ns in the Rust repeat with
 respective first-run peaks of 2,260,992 and 2,293,760 bytes.
+
+## Record calls on 2f0700f0
+
+After the merge at 9a723f226, the native compiler checks types.lsrk
+by itself. The probe now makes a separate module construct every
+record and take a read-only copy of each record. The root also
+constructs each record and checks every returned field. The 72 public
+calls and all 273 fields passed on optimized native, ASan/UBSan and
+Pilot. A separate wasm32 build returned true from each of the 36
+read-only probes, checked through both the status and the result byte.
+An initial native run outside the normal driver failed to link with
+`ld64.lld: error: could not load TAPI file` for arm64e.x1-macos.
+Using the existing Darwin compiler driver resolved it.
+
+The same experiment with an edit parameter gave LSR0203 on every
+record. Public functions taking an arena also give LSR0203. The
+join retains the shared private helpers and these mutable calls.
+The earlier explicit-target workaround is obsolete. The extra
+wasm32 build of the full K sources failed on the disk provider with
+`<stdin>:1559:30: error: unknown type name 'LaserArena'`. The one-file
+reduction without any import failed at 1322:5 on the same type. See
+the lane BLOCKERS.md for reproductions. File-host itself is Unix only.
+
+The 17-source native join built without a Rust tree on the new
+compiler. The new admission medians were 1,828,834 ns Rust, 3,177,250 ns
+K and 1,880,125 ns Rust repeat. Both peaks were 2,260,992 bytes. The
+independent repeat on control rejected all 40 changes. The prior
+feature check with powercut-native and profile-reads compiled the
+adapter with seven dead-code warnings. The repository checks passed
+all 22 budget tests and checked 1,538 references before the merge.

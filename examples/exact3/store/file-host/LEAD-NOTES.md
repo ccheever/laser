@@ -10,8 +10,17 @@ name, fault and accounting interfaces. Use fh_names_state for the first
 error latch. The adapter retains the OS error text indicated by its
 return flags. Use fh_name_class for raw leaf and parent byte slices.
 The native import check exercises every shared record. Keep a single
-types.lsrk and join any functions exchanging those records. The root
+types.lsrk. The mutable and arena calls still need a join. The root
 check reads your join.txt and invokes your check.sh in scratch.
+
+## Imports on compiler 2f0700f0
+
+The 36 shared records now work as read-only parameters and returns
+of contract-free sibling functions, including on wasm32. No record
+layout or name changed. For edit parameters on records or arenas,
+join the provider and its caller. A named mutable variable must
+receive an edit. Copy a field to a variable and write it back after
+the call. Keep listing every production source in join.txt.
 
 ## Core path and work operations
 

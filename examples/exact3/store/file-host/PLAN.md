@@ -20,17 +20,21 @@ fixture with no test functions still needs its calling cases exercised.
 
 ## Composition
 
-On dc92ac9b, all 36 records and all 273 fields passed native import
-tests on three arms. Two modules importing the same FhRequest also
-passed a scalar call across the module boundary. Keep the declarations
-separate. Stage types.lsrk unchanged beside each native root and use
+On 2f0700f0, all 36 records and 273 fields passed native import tests
+on three arms. All 36 also cross a function boundary as arguments and
+results on the three arms and wasm32. Keep types.lsrk separate and
+unchanged beside each staged root. Use
 `from "types.lsrk" import FhRequest, FhService` with the needed names.
-Scalar and slice calls can remain separate. Only flat public fixed-width
-integer declarations cross the boundary. Join record arguments and returns,
-arena operations, private helper calls and owner methods into a single
-source in scratch, providers first. Import the list of shared types once
-at its head. For a standalone replay or target requiring one file prepend
-types.lsrk once instead. Never redeclare imported types. Use unchanged
+A contract-free public function can take read-only, plain integer
+records and return a record in a sibling module. Use imports for these
+interfaces in group checks. Stage the same files together for an
+explicit wasm32 target. The system library itself targets Unix.
+
+Mutable record arguments, arena parameters and shared private helpers
+still require a common implementation module. Stage their providers
+first, import the required shared declarations once at its head and
+use a single root for native ABI generation. Keep join.txt complete
+for the crate-wide link even for functions tested separately. Use unchanged
 vendor/api, files, faults, reader, sqlite and web modules as needed.
 Join the private/nested types of each dependency once before its functions.
 At 57ddbe47c the API provider is vendor/api/store.lsrk, including all
