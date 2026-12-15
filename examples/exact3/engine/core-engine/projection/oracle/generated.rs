@@ -31,6 +31,22 @@ fn main() {
         let verdict=k::ce_image_sizes_raw(5,5,1,&rows,data,&mut answer).unwrap();
         assert_eq!(verdict,if text.is_some(){0}else{16},"raw {i} {at} {len} {data:?}");
         if verdict==0 {assert_eq!(answer,[1,0]);}
+        let guarded=k::ce_projection_guard(1,2,data,other).unwrap();
+        assert_eq!(guarded,!data.is_empty() && data==other && std::str::from_utf8(data).is_ok(),
+                   "back {i} {data:?} {other:?}");
+        // Same source on both sides. A positive measurement needs a name.
+        // Span refusal precedes publication, even on an otherwise live mount.
+        let mut packet=[5,5,1,1,1,1,0, 5,1,9,7,span,1,1,7,7,u64::MAX,1,1,span,0,0,0];
+        let mut changes=[0;10];
+        let want=if text.is_some_and(|s| !s.is_empty()){0}else{16};
+        let got=k::ce_image_sizes(&packet,data,&mut changes).unwrap();
+        assert_eq!(got,want,"primary {i} {at} {len} {data:?}");
+        if got==0 {assert_eq!(changes,[1,5,1,1,9,7,5,3,0,1],"primary {i} {at} {len} {data:?}");}
+        packet[4]=0;
+        changes.fill(0);
+        let got=k::ce_image_sizes_for_scene(&packet,data,&mut changes).unwrap();
+        assert_eq!(got,want,"companion {i} {at} {len} {data:?}");
+        if got==0 {assert_eq!(changes,[1,5,1,1,9,7,5,3,0,1],"companion {i} {at} {len} {data:?}");}
         count+=1;
     }
     println!("{count}");

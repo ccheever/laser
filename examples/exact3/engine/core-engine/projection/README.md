@@ -72,5 +72,5 @@ Use a separate output directory per concurrent invocation.
 
 The seven implementation files contain 820 lines. The adapter contains
 621 lines, and the remaining executable oracle and test sources contain
-1,163 lines, excluding check.sh, data, generated bindings and vendor code.
+1,179 lines, excluding check.sh, data, generated bindings and vendor code.
 These counts are separate from Rust file coverage.

@@ -24,11 +24,11 @@ without changing the Rust decisions. The five distinct initial flag
 patterns leave listener, pinned and direction cases to private checks.
 The image harness passes raw IEEE bits. Rust translates typed reader
 access and invokes the session's atomic update. K scans text with base
-006, decides the entire batch and returns the ordered changes. A failed
+007, decides the entire batch and returns the ordered changes. A failed
 batch never sends its private prefix to the session. K maintains the
 index in a growable loan. It does not retain pointers between calls.
 
-The child-order baseline in oracle/bench.tsv has five pairs for 256 calls
+The first child-order baseline in oracle/bench-initial.tsv has five pairs for 256 calls
 on 2,048 elements, optimized on both sides. The harness includes per-call
 output allocation and comparison. The same peak RSS on every sample
 includes the parent process high-water mark, so this cannot distinguish
@@ -62,3 +62,79 @@ the shared UTF-8 provider. The base 007 text copy is byte-identical to
 006. No new common record is necessary. The typed scene and plan
 interfaces remain incomplete across groups. The root join keeps the
 paint, fields and native definitions in one place.
+
+## Verification and limitations
+
+Every native_views and wave2_image_sizes case runs unchanged on the
+bridge. A separate tracing copy wraps the original private decisions
+to obtain 197 flag rows, 23 ordered walks, 50 batch outcomes, seven
+splice layouts and four structural change orders. The additional image
+cases use the test's helpers. The linked private ordering function also
+checks the 32 generated cases. Repeated flag inputs with equal answers
+share a K test. The committed JSONL contains all observations. These
+traces compare the owned decisions. They cannot demonstrate that a new,
+independent K host would build the same full scene.
+
+The verification matrix covers native64 and wasm32 release builds,
+optimized and sanitized native tests, Pilot and exported Wasm tests.
+The generated native ABI checks a million deterministic inputs per byte
+entry against Rust predicates. Additional private checks exercise
+malformed slots, stale parent generations, capacity, equal-length
+prefixes, empty and overlapping ranges, maximal positions, independent
+feature flags, and role zero. The walk test was strengthened during the
+serial check and rerun independently with all its arms and seed changes.
+A stock build passed all 17 assigned cases. The first integrated build
+passed those 17, all 81 library cases and all 41 worker cases. Omitting
+K image application failed three tests. Omitting candidate order failed
+14. Bypassing splice construction failed the adjacent-subtrees regression.
+The package test still fails to compile. See BLOCKERS.md.
+
+ce_projection_tint resolves the carrier of the optional tint, paired
+ink, fallback current colour, and the semantic role independently of
+paint selection. ce_projection_structure_keeps rejects a removed
+contribution or an effective new row and selects dynamic sites by
+index. The actual scene maps and palette payloads still live with the
+engine. In particular, several Rust read paths remain eager. A large
+snapshot can require a full dense loan even when a predicate could have
+stopped at its first image. The sorted intrinsic map uses binary search
+and linear insertion. Growable temporary arenas and loaned u32/u64
+tables replace the standard library collections for the owned work.
+There is no new libm dependency. The image predicate compares positive
+finite f32 payloads in integer order, including explicit signed-zero
+handling for clears.
+
+The revised benchmark in oracle/bench.tsv reads VmHWM in the child at
+exit on Linux. Across five pairs the median elapsed times were 8,483,659
+ns for Rust and 13,956,044 ns for K. Median resident high-water marks
+were 2,711,552 and 2,727,936 bytes respectively. These peaks include the
+entire process. This measures one private operation on a busy machine.
+
+## Failed iterations
+
+The early bridge and harness failed with these diagnostics, in addition
+to the versioned linker and edit-parameter failures in BLOCKERS.md.
+
+```text
+error[E0753]: expected outer doc comment
+error[E0599]: no method named `as_bytes` found for struct `exact_core::scene_delta::Text` in the current scope
+error[E0425]: cannot find value `special` in this scope
+error[E0609]: no field `title` on type `&exact_core_plan::native_tables::NativeTables`
+called `Result::unwrap()` on an `Err` value: "adapter read 16 reader rows, expected 8"
+[LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`
+```
+
+The additional integration test now copies the helper prefix without
+repeating the module documentation. The bridge borrows Text with
+with_str, keeps the head-only code under its original configuration
+and transfers rows from one read. Parentheses now separate shifts from
+comparison in the private feature test. All subsequent suite runs
+include the corrected checks. No test in the pinned tree changed.
+
+I expanded the generated replay after the initial three comparisons
+(scroll, WebView source, raw image source). The same native archive
+also passed one million inputs each for back guard identity and both
+typed batch entry points. The harness compares valid nonempty source
+spans, malformed UTF-8, empty input and out-of-range spans, and all ten
+output words on acceptance. This is a differential against the Rust
+byte and range predicates. The linked crate remains the oracle for
+the committed scene traces.
