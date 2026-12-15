@@ -78,35 +78,50 @@ pub fn gc_read_word(first: u64, spill: Slice[u64], index: u32) -> u64:
 	if index>spill.len: return 0
 	return spill[index-1]
 
-@export_abi
-pub fn gc_read_contains(first: u64, spill: Slice[u64], slot: u32) -> bool:
-	let word=gc_read_word(first:, spill:, index: slot/64)
-	return ((word>>(slot%64))&1)!=0
+// A native Vec can be longer than a K slice. Select a single spill word
+// to lend, preserving the inline word and the bit within the chosen word.
+record GcReadWindow:
+	offset: u64
+	local: u64
 
 @export_abi
-pub fn gc_read_words(used, slot: u32) -> u32:
+pub fn gc_read_window(slot: u64) -> GcReadWindow:
+	if slot<64: return GcReadWindow(offset: 0, local: slot)
+	return GcReadWindow(offset: slot/64-1, local: 64+slot%64)
+
+@export_abi
+pub fn gc_read_contains(first: u64, spill: Slice[u64], slot: u64) -> bool:
+	if slot/64>as_u64(spill.len): return false
+	let word=gc_read_word(first:, spill:, index: as_u32(slot/64))
+	return ((word>>as_u32(slot%64))&1)!=0
+
+@export_abi
+pub fn gc_read_words(used, slot: u64) -> u64:
 	if slot/64>used: return slot/64
 	return used
 
 @export_abi
-pub fn gc_read_mark(first: u64, edit spill: Slice[u64], used, slot: u32) -> GcReadState:
+pub fn gc_read_mark(first: u64, edit spill: Slice[u64], used: u32, slot: u64) -> GcReadState:
 	facets no_gc, fuel
-	let words=gc_read_words(used:, slot:)
-	if words>spill.len: return GcReadState(first:, words: GC_READ_FULL, count: 0)
-	let bit=as_u64(1)<<(slot%64)
+	let need=gc_read_words(used: as_u64(used), slot:)
+	if need>as_u64(spill.len): return GcReadState(first:, words: GC_READ_FULL, count: 0)
+	let words=as_u32(need)
+	let bit=as_u64(1)<<as_u32(slot%64)
 	if slot<64: return GcReadState(first: first|bit, words:, count: 0)
 	for i in used..<words:
 		spill[i]=0
-	let at=slot/64-1
+	let at=as_u32(slot/64)-1
 	spill[at]=spill[at]|bit
 	return GcReadState(first:, words:, count: 0)
 
-// Same contraction rule as store/staging.rs. Return the capacity to keep.
+// The Rust workspace checks overflow even in release. last is usize::MAX
+// on the caller's target. No nonempty element type can have MAX capacity.
 @export_abi
-pub fn gc_read_contract(capacity, bound: u32) -> u32:
+pub fn gc_read_contract(capacity, bound, last: u64) -> u64:
 	var limit=bound
 	if limit==0: limit=1
-	if as_u64(capacity)>as_u64(limit)*4: return bound
+	if limit>last/4: return 18446744073709551615
+	if capacity>limit*4: return bound
 	return capacity
 
 // One record occupies three consecutive u64 cells. A failed reservation

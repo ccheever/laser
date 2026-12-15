@@ -28,9 +28,18 @@ pub fn gc_read_replay(data: Slice[u8]) -> u32:
 	var mem: FixedArray[u32, 74]=fixed_new()
 	var transform: FixedArray[u8, 40]=fixed_new()
 	if not gc_world_new(edit store: mem.as_mut_slice()): return 1
+	let probe=GcEntity(index: 0, generation: 0)
+	if gc_read_world_value(store: mem.as_slice(), op: 8, entity: probe)!=0: return 1
+	if gc_read_world_value(store: mem.as_slice(), op: 9, entity: probe)!=1: return 1
 	let target=gc_world_spawn(edit store: mem.as_mut_slice(), bytes: b"")
+	if gc_read_world_value(store: mem.as_slice(), op: 8, entity: target)!=1: return 1
+	if gc_read_world_value(store: mem.as_slice(), op: 9, entity: target)!=0: return 1
+	transform[4]=37
 	let owner=gc_world_spawn(edit store: mem.as_mut_slice(), bytes: transform.as_slice())
 	if target.index!=0 or owner.index!=1: return 1
+	// Round the rate to f32 before dividing, as Read::dt does.
+	if f32_to_bits(gc_read_dt(16777217))!=0x33800000: return 1
+	if f32_to_bits(gc_read_dt(33554435))!=0x32fffffe: return 1
 	if data.len<72: return 1
 	var recorder=gc_read_begin(recording: true, wake: false, faults: data.read_u64_le(16))
 	if not gc_read_enter(edit recorder:, owned: true, owner:): return 1
@@ -71,7 +80,7 @@ pub fn gc_read_replay(data: Slice[u8]) -> u32:
 			if gc_read_world_value(store: mem.as_slice(), op:, entity:)!=as_u32(value): return event
 		if op==1:
 			let slot=gc_read_world_transform(store: mem.as_slice(), entity: owner)
-			if slot==GC_READ_FULL or as_u64(mem[slot])!=value: return event
+			if slot==GC_READ_FULL or as_u64(mem[slot])!=value or mem[slot+1]!=37: return event
 		if op==5 or op==10:
 			if x!=value: return event
 		if op==6:
@@ -82,7 +91,7 @@ pub fn gc_read_replay(data: Slice[u8]) -> u32:
 			let entity=GcEntity(index: as_u32(x), generation: as_u32(y))
 			if gc_read_world_value(store: mem.as_slice(), op:, entity:)!=as_u32(value): return event
 		if op==17 and mode==3:
-			if gc_read_has_slot(bank:, spill: spill.as_slice(), slot: as_u32(x))!=(value==1): return event
+			if gc_read_has_slot(bank:, spill: spill.as_slice(), slot: x)!=(value==1): return event
 		if op==20 and gc_read_hz(as_u32(x))!=as_u32(value): return event
 		if op==21 and f32_to_bits(gc_read_dt(as_u32(x)))!=as_u32(value): return event
 		if op==22 and gc_read_instance_equal(left: x, right: y)!=(value==1): return event

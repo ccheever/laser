@@ -29,7 +29,7 @@ fn gc_read_leave(edit recorder: GcReadRecorder, panicking: bool) -> bool:
 	recorder.aborted=(state&2)!=0
 	return not recorder.aborted
 
-fn gc_read_has_slot(bank: GcReadState, spill: Slice[u64], slot: u32) -> bool:
+fn gc_read_has_slot(bank: GcReadState, spill: Slice[u64], slot: u64) -> bool:
 	if bank.words>spill.len: return false
 	return gc_read_contains(first: bank.first, spill: spill.take(bank.words), slot:)
 

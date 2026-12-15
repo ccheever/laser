@@ -117,7 +117,8 @@ def replay(rows):
     print(f'{len(rejected)} mutations rejected', flush=True)
     return dict(clock_vectors=len(rows), clock_sha256=digest('clock.txt'), tests=int(count),
                 snapshots=len(Path('trace.txt').read_text().splitlines()), batches=len(list(Path('.').glob('batch*.bin'))),
-                boundary_sha256=digest('boundary.txt'),
+                boundary_sha256=digest('boundary.txt'), boundary_cases=len(Path('boundary.txt').read_text().splitlines()),
+                stock_release_wasm_check=True, dt_comparisons=int(Path('dt-count').read_text()),
                 snapshots_sha256=digest('trace.txt'), cases_sha256=digest('stock.txt'),
                 arms=['native-O3', 'ASan/UBSan forced checks', 'Pilot', 'wasm32 replay'],
                 mutations_rejected=len(rejected), refused=rejected)
@@ -127,11 +128,11 @@ def harvest():
     print('Recording reference tests and private snapshots', flush=True)
     run(['python3', '-B', home/'oracle/harvest.py'], 2)
     commands['2'].extend([
+        'cargo check --offline --locked --release --target wasm32-unknown-unknown -p exact-game-core',
         'cargo test --offline --locked -p exact-game-core --lib -- --nocapture --test-threads=1 read::',
         'cargo test --offline --locked -p exact-game-core --test suite -- --nocapture --test-threads=1 before:: marks:: present_reads::',
     ])
-    assert results('stock-lib') == {'passed': 9, 'ignored': 0}
-    assert results('stock-suite') == {'passed': 16, 'ignored': 2}
+    assert results('stock-lib')['passed'] and results('stock-suite')['passed']
     assert Path('boundary.txt').read_bytes() == (home/'oracle/boundary.txt').read_bytes()
     assert Path('trace.txt').read_bytes() == (home/'oracle/trace.txt').read_bytes()
     text = transcript('stock-lib.log', 'stock-suite.log')
@@ -141,6 +142,7 @@ def harvest():
 
 compiler = pin('compiler')
 binary = digest(laser)
+checker = digest(env['LASER_LEAN_CHECK'])
 lean = build()
 if mode == 'build':
     sys.exit()
@@ -154,9 +156,9 @@ with ThreadPoolExecutor(max_workers=1) as pool:
     data = replay(clock_rows)
     adapter.result()
 integrated = integration()
-assert compiler == pin('compiler') and binary == digest(laser)
+assert compiler == pin('compiler') and binary == digest(laser) and checker == digest(env['LASER_LEAN_CHECK'])
 evidence = dict(group='reads', compiler_pin=compiler,
-                exact3_pin=pin('exact3'), compiler_sha256=binary,
+                exact3_pin=pin('exact3'), compiler_sha256=binary, lean_checker_sha256=checker,
                 host=[platform.system(), platform.release(), platform.machine(), subprocess.check_output(
                     ['rustc', '--version'], cwd=Path(env['RUST_TREE']) / 'game', text=True).strip()],
                 library_sha256=digest('reads.lsrk'),

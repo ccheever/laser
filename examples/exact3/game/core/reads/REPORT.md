@@ -1,7 +1,8 @@
 # Game core reads audit
 
-The six assigned paths reached rung 3. Counts use wc -l. The assignment
-counts six terminal empty lines in addition to the 1,563 newline characters.
+I fixed the findings from both reviews. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+maps the findings to the new tests and records the failures before the
+fix. The coordinator's independent follow-up is pending.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -9,53 +10,51 @@ counts six terminal empty lines in addition to the 1,563 newline characters.
 | 3, tests replayed | 5 | 1,138 |
 | 0, 1, 2 or 4 | 0 | 0 |
 
-## Seven checks
+The six assigned files have 1,563 lines by wc -l. The assignment's
+1,569 counts one extra terminal line per file.
 
-1. **Compiler and toolchain.** The full check used 2f0700f0 and Rust 1.100.1.
-   All 40 tests passed under optimized native code, sanitizers and Pilot.
-   Wasm matched 537 snapshots in 11 batches and 252 clock comparisons.
-   The silent findings for game/core concern Pose.
-2. **Clean archive.** I exported 9be568c25 with git archive and ran the
-   check there on Linux x86-64. Before and after hashes matched. The
-   receipt was generated in scratch. I could not execute macOS arm64 here.
-3. **Standalone build.** With RUST_TREE unset, native64 and wasm32 each
-   approved 193 of 326 Lean sites with 133 residual. The full 170-source
-   build approved 5,943 of 10,804 with 4,861 residual per target.
-4. **Runtime calls.** The adapter passed 887 active core tests with 19
-   ignored by default and 16 Drift tests. The 24 active assigned cases
-   matched the original transcript and the other two ran in release.
-   The probe rejected early returns from all 27 reads bindings.
-5. **Rows and evidence.** The authoritative group ledger counts six
-   unique paths. Core generates its parent summary separately. The
-   receipt records the compiler pin, binary hash, host, actual Rust
-   version, commands, results and vector hashes.
-6. **Refusals and limits.** K checks narrow arguments before conversion,
-   distinguishes stale and missing rows and preserves a maximum native
-   column payload. The same Rust fixture checks both sides. Validation
-   precedes cancellation, then capacity checks at each recorder step.
-7. **Mutations.** The full check rejected 95 named changes. The separate
-   kmutate sweep on all five implementation files rejected 159 of 161
-   changes with no timeouts. The two equivalent changes and their reasons
-   are in mutation-survivors.tsv. The raw report is mutation-results.tsv.
+## Verification
+
+The full check used compiler 91ed8193 and Rust 1.100.1 on Linux x86-64
+in a clean archive at 866ee733d. File names and hashes were unchanged
+afterward. The [receipt](evidence.json) records the exact pins, compiler
+and Lean checker hashes, commands and measured counts.
+
+- Both standalone targets built with RUST_TREE unset. Lean approved
+  198 of 334 sites with 136 residual on each. The combined core build
+  passed on both targets with 6,732 of 12,238 approved and 5,506 residual.
+- All 45 tests passed on optimized native code, sanitizers and Pilot.
+  Node matched 537 snapshots across 11 batches and 252 predicates.
+  Rust and K returned identical bits for 1,000,022 durations.
+- Stock and adapted core passed release wasm32 compilation checks.
+  The linked Rust tests ran natively. Core passed 887 tests with 19
+  ignored by default. Drift passed 16. The 24 active assigned cases
+  matched stock output. The other two passed separately in release.
+- The adapted probe matched all 42 boundary observations and the entire
+  recorder trace. The check rejected 30 of 30 binding bypasses and
+  110 of 110 named K mutations.
+- The separate kmutate sweep rejected 157 of 161 changes with zero
+  timeouts. Its nonzero exits reflect four [equivalent changes](mutation-survivors.tsv).
+  The [raw results](mutation-results.tsv) include the two repeated
+  sweeps after adding the word wraparound and subtree boundary tests.
 
 ## Ownership and limitations
 
-K owns the read decisions, observation order, logical storage and mask
-growth, duplicate suppression, wake selection, retry and abort. The adapter
-retains the Rust frame layout, backing allocations, guard lifetimes and
-identity pins. World, resources, store, tree and frame providers remain
-separate. Their typed loans and provider errors still come from Rust in
-the integrated run. The reads group contains no text parser or serde
-decoder. No standalone K game is claimed.
+K owns observation order, target selection, mask growth and indexing,
+contraction and overflow decisions, deduplication, wake, retry, abort
+and diagnostic layout. Rust supplies backing storage, enum transport,
+typed provider guards and identity pins. It forwards fields to the
+caller's formatter and raises the selected provider refusal or panic.
+World, Store, Tree and Frames remain separate providers.
 
-The ordered join handles the remaining shared record layout limit.
-The lead owns regeneration of the aggregate ledger. No outstanding
-implementation blocker prevents this group from being reviewed.
+The Wasm runtime test executes K in Node. The Rust Wasm check stops at
+compilation. I could not test macOS arm64 on this host. There is no
+remaining implementation blocker for the reads group.
 
 ## Performance
 
-The release rerun missed the 7.68 ms target at 35.04 ms. Rest and
-unread met their targets. Earlier runs also missed the rerun target
-on stock Rust. The paired benchmark kept all nine counts equal. System
-load and the memory measurement change limit comparisons. See
-research.md for raw timings, prior failures and memory figures.
+The release rerun missed the 7.68 ms target at 33.33 ms. Rest and
+unread met their targets. The paired before benchmark counted 90,000
+hits on each side in all nine rounds. Peak combined RSS was 24,148 KiB.
+The timings vary widely under shared load. [research.md](research.md)
+records the measurements, earlier stock misses and initial failures.
