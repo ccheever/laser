@@ -309,7 +309,17 @@ impl Producer for Meshes {
                 t.is_some() as u32,
             ]);
         }
-        k::gmsh_tokens(&self.owners, &mut rows).unwrap();
+        // The merge buffers are reused for preflight, releases and compaction.
+        let mut work = vec![
+            0;
+            if tints.is_empty() {
+                0
+            } else {
+                self.owners.len() + self.payloads.len() + 1
+            }
+        ];
+        let count = k::gmsh_tokens(&self.owners, &mut rows, &mut work).unwrap();
+        assert_eq!(count as usize, tints.len());
         let code = k::gmsh_sync(
             &self.state,
             &self.models,
@@ -318,10 +328,11 @@ impl Producer for Meshes {
             &rows,
             scope,
             &mut log,
+            &mut work,
         )
         .unwrap();
         if !rows.is_empty() {
-            let used = k::gmsh_collect(&mut self.owners, &mut self.parts).unwrap();
+            let used = k::gmsh_collect(&mut self.owners, &mut self.parts, &mut work).unwrap();
             self.owners.truncate(used as usize);
         }
         for row in log[3..].chunks_exact(2).take(log[2] as usize) {

@@ -143,6 +143,9 @@ def oracle():
         info["generated"]=json.loads(run("./generated").stdout)
         info["renderer_frames"]=info["generated"].pop("frames")
         assert info["renderer_frames"]>=512
+        times=info["generated"].pop("stress_ns")
+        assert len(times)==5
+        info["owner_stress_ns"]=dict(zip([64,256,512,1024,2048], times))
         assert info["generated"] and min(info["generated"].values())>=1000000
         print("Generated comparisons:",info["generated"],flush=True)
     if bench:

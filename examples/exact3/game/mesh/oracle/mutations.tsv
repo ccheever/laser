@@ -14,7 +14,7 @@ transform	gm_transform(p: parent,	gm_transform(p: local,
 register	if s[5]==0: return false	if s[5]!=0: return false
 default	let tint=p[at+9]	let tint=p[at+10]
 scope	p[at+13]==as_u32(scope>>32)	p[at+13]==as_u32(scope)
-rank	rows[6*i+4]=rank	rows[6*i+4]=0
+rank	rows[6*i+4]=work[2*stride+slot]	rows[6*i+4]=0
 relocate	p[slot]=fresh	p[slot]=old
 write	if p[at+11]!=0:	if p[at+11]==0:
 wgsl	unpack4x8unorm(record.word0)	unpack4x8unorm(record.word1)
