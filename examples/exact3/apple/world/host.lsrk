@@ -54,3 +54,19 @@ pub fn aw_caps(simulator, optional: bool, base, astc, indirect: u32) -> u32:
 		return astc|indirect
 	if simulator: return 0
 	return base
+
+// Return a one-based payload slot, or zero on a full push or empty pop.
+// The caller holds the same lock over the cursor and all eight slots.
+@export_abi
+pub fn aw_fifo(edit q: AwFifo, push: bool) -> u32:
+	if q.head>=8 or q.count>8: return 0
+	if push:
+		if not aw_room(as_u64(q.count)): return 0
+		let slot=(q.head+q.count)%8
+		q.count=q.count+1
+		return slot+1
+	if q.count==0: return 0
+	let slot=q.head
+	q.head=(q.head+1)%8
+	q.count=q.count-1
+	return slot+1

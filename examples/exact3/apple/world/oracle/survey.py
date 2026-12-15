@@ -10,7 +10,7 @@ def survey(work):
     for f in sorted(Path().glob('*.lsrk')):
         if f.stem=='types':continue
         tsv=work/(f.stem+'.tsv')
-        cmd=['kmutate',f.name,'--root','.','--max','40','--jobs','1','--seed','17',
+        cmd=['kmutate',f.name,'--root','.','--max','40','--jobs','2','--seed','17',
             '--run','python3 -B oracle/fault.py '+f.name,'--out',str(tsv)]
         res=subprocess.run(cmd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         print(res.stdout,flush=True)

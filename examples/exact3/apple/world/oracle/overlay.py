@@ -102,7 +102,14 @@ def rendered(s):
     return s
 
 def host(s):
-    s=change(s,'untaken.len() < MAX_PENDING_REFUSALS','crate::k::aw_room(untaken.len() as u64).unwrap()')
+    s=change(s,'use std::collections::VecDeque;','')
+    s=change(s,'untaken: Mutex<VecDeque<Refusal>>,','untaken: Mutex<(crate::k::AwFifo,[Option<Refusal>;8])>,')
+    s=region(s,'        if untaken.len()','        drop(untaken);',"""        let n=crate::k::aw_fifo(&mut untaken.0,true).unwrap();
+        if n!=0 {untaken.1[n as usize-1]=Some(why.clone());}
+""")
+    s=body(s,'take_refusal',"""        let mut q=lock(&self.untaken);
+        let n=crate::k::aw_fifo(&mut q.0,false).unwrap();
+        if n==0 {None} else {q.1[n as usize-1].take()}""")
     s=body(s,'output','''        let (tag, skipped) = match &value {
             Output::RecordReady => (1,false),
             Output::Reading(Reading::Picture { outcome, .. }) =>
@@ -271,6 +278,23 @@ def scene(s):
     return s
 
 def launch(s):
+    s=change(s,'fn run<D, H, M>(',Path('oracle/adapter/effects.inc').read_text()+'fn run<D, H, M>(')
+    s=change(s,'host::CAPABILITIES,','aw_caps(false),')
+    s=change(s,'host::OPTIONAL_CAPABILITIES,','aw_caps(true),')
+    s=change(s,"""                            let text = why.0.clone();
+                            shared.refuse(why);
+                            shared.report_terminal_fault(&text);""","""                            aw_terminal(&shared,why);""",2)
+    s=change(s,"""                            shared.refuse(Refusal(why.clone()));
+                            shared.report_terminal_fault(&why);""","""                            aw_terminal(&shared,Refusal(why));""")
+    s=change(s,"""                ending.0.refuse(Refusal(msg.clone()));
+                ending.0.report_terminal_fault(&msg);""","""                aw_terminal(&ending.0,Refusal(msg));""")
+    s=region(s,'        let edge = match phase {','        self.handle()',"""        let phase_code=match phase {
+            PointerPhase::Down=>0, PointerPhase::Move=>1, PointerPhase::Up=>2, PointerPhase::Cancel=>3,
+        };
+        let edge=match k::aw_edge(phase_code).unwrap() {
+            1=>ContactEdge::Begin, 2=>ContactEdge::Sample, 3=>ContactEdge::End, _=>unreachable!()
+        };
+""")
     s=region(s,'    match Mount::open(', '\n}\n\nfn bind_caps',Path('oracle/adapter/run.inc').read_text())
     s=change(s,'if ticks == 0 {','if !k::aw_step_needed(ticks).unwrap() {')
     s=region(s,'            ending.0.ended.store(marks','\n        };','''            let mut effects=[0;3];
@@ -320,9 +344,17 @@ def launch(s):
 def guards(s):
     s=change(s,'row.surface == surface_name','crate::k::aw_mount_match(surface_name.as_bytes(),row.surface.as_bytes()).unwrap()')
     s=change(s,'out_buf.is_null() || out_cap == 0','!crate::k::aw_take(!out_buf.is_null(),out_cap as u64).unwrap()',4)
-    s=change(s,'if !session.ready() {','if !crate::k::aw_ready(true,true,session.ready()).unwrap() {')
+    s=body(s,'exact_world_gamepad_ready',"""    let session=unsafe {handle.as_ref()}.and_then(ExactWorldHandle::live_session);
+    let ready=session.is_some_and(|s|s.ready());
+    if !crate::k::aw_ready(session.is_some(),!enabled.is_null(),ready).unwrap() {return false;}
+    *unsafe {enabled.as_mut()}.unwrap()=session.unwrap().wants_gamepad();
+    true""")
     s=change(s,'    use exact_game_core::ContactSlot;','''    if !crate::k::aw_contact(slot,phase,x,y,timestamp_s).unwrap() {return false;}
     use exact_game_core::ContactSlot;''')
     s=change(s,'x.is_finite()\n        && y.is_finite()\n        && timestamp_s.is_finite()\n        && session.contact','session.contact')
     s=change(s,'    if !metal_layer.is_null() {','    if crate::k::aw_window(!metal_layer.is_null(),cfg!(target_vendor="apple"),true).unwrap()!=0 {',2)
+    s=change(s,'let Some(main) = objc2::MainThreadMarker::new() else {',"""let marker=objc2::MainThreadMarker::new();
+        if crate::k::aw_window(true,true,marker.is_some()).unwrap()==2 {""",2)
+    s=change(s,'        // SAFETY: `WorldView.swift` passes','        let main=marker.unwrap();\n        // SAFETY: `WorldView.swift` passes')
+    s=change(s,'        if layer.set_pixel_size(pixels, main).is_err() {','        let main=marker.unwrap();\n        if layer.set_pixel_size(pixels, main).is_err() {')
     return s

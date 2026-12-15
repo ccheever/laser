@@ -11,7 +11,7 @@ fn aw_capture_generated() {
         let a = &raw[..(seed%9) as usize];
         let b = &raw[..((seed>>8)%9) as usize];
         let mark = seed >> 32;
-        let rank = (seed&3) as u8;
+        let rank = ((seed>>42)&3) as u8;
         let who = [Origin::Device, Origin::Wake, Origin::Tool, Origin::App][rank as usize];
         let mut encoded = Envelope::write(a,b,Some(WallTime(mark)),seed,who);
         let mut dst = [0u8; 64];

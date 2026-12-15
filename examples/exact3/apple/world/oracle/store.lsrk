@@ -81,3 +81,12 @@ fn aw_failure_case(code: u32, expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8, 512]=fixed_new()
 	let n=aw_failure(code:, dir: b"dir", save: b"dir/world.save", surface: b"world", why: b"reason", edit dst: dst.as_mut_slice())
 	return n==expected.len and dst.as_slice().eq_at(0, expected)
+
+pub fn test_aw_store_finished() -> bool:
+	facets fuel
+	let stopped=AwStore(request: 0, slot: 12, failure: 7, inhibit: true, present: false)
+	let after=aw_store_step(state: stopped, result_code: 0, same: false)
+	if after.request!=0 or after.failure!=7 or not after.inhibit: return false
+	var short: FixedArray[u8, 24]=fixed_new()
+	if aw_suffix(slot: 0, lock_file: true, partial: false, edit dst: short.as_mut_slice())!=0: return false
+	return aw_failure_case(code: 14, expected: b"the world's save directory dir is already locked by another session for world; fix: close the existing session before mounting world again")

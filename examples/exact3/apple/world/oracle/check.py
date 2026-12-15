@@ -71,6 +71,8 @@ pub fn test_aw_events() -> bool:
 
 def main():
     from join import join
+    if mode in ('check','refresh'): oracle()
+    if mode=='capture': probes()
     source=join()
     (work/'world.lsrk').write_text(source)
     if mode=='bench':
@@ -85,8 +87,6 @@ def main():
         print('pair rust_ns k_ns checksum')
         print(data)
         return
-    if mode in ('check','refresh'): oracle()
-    if mode=='capture': probes()
     rows,suite=tests()
     more=P('oracle/answers.txt')
     if more.exists():
@@ -95,7 +95,7 @@ def main():
         for i in range(0,len(cases),24):
             suite+=f'\npub fn test_aw_probes_{i}() -> bool:\n\tfacets fuel\n'
             suite+=''.join(f'\tif not ({v}): return false\n' for v in cases[i:i+24])
-            suite+='\treturn true\n' 
+            suite+='\treturn true\n'
     suite+='\n'+'\n'.join(p.read_text() for p in sorted(P('oracle').glob('*.lsrk')))
     (work/'tests.lsrk').write_text(suite)
     (work/'suite.lsrk').write_text(source+suite)
@@ -109,18 +109,50 @@ def main():
     build=run(laser,'build','world.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libworld.a')
     sites=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',build)
     assert sites and int(sites[1])==checked['lean_approved_sites']
-    if mode=='k': return
-    if mode in ("integrate","check"):
-        from integrate import exercise
-        integration=exercise(tree,work,run)
-        if mode=="integrate":
-            (work/"integration.json").write_text(json.dumps(integration,indent=2))
-            sys.exit(0 if all(x["ok"] for x in integration.values()) else 1)
-    else: integration={}
-    evidence=dict(rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],rustc=run('rustc','--version').strip(),
-        host=platform.platform(),commands=commands,integration=integration,
-        rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
-        differential=dict(vectors=rows,tests=int(m[1]),arms=['optimized','sanitizers','Pilot']))
+    from portable import wasm, math_check, vendored
+    if mode=='wasm':
+        wasm(work,run,laser)
+        return
+    if mode=='mutations':
+        from survey import survey
+        data=survey(work)
+        (work/'mutations.json').write_text(json.dumps(data,indent=2))
+        sys.exit(int(any(row['unresolved'] for row in data.values())))
+    if mode in ('k','capture','refresh'): return
+    from integrate import exercise,baseline
+    if mode=='integrate':
+        data=exercise(tree,work,run)
+        (work/'integration.json').write_text(json.dumps(data,indent=2))
+        sys.exit(int(not all(x['ok'] for x in data.values())))
+    if mode!='check': raise SystemExit('unknown check mode')
+    import hashlib
+    from harvest import generated
+    from survey import survey
+    vendor=vendored()
+    wa=wasm(work,run,laser)
+    math=math_check(work,run,laser)
+    random=generated(tree('integrated'),work,run)
+    stock=baseline(work,run)
+    integration=exercise(tree,work,run)
+    data=survey(work)
+    failures=[name for name,group in data.items() if group['unresolved']]
+    apple=integration['exact-apple-world']
+    assert sorted(apple['failed'])==sorted(stock['failed']) or not apple['ok']
+    rustc=run('rustc','--version').strip()
+    compiler=run('printenv','K_PIN').strip()
+    pin=run('printenv','EXACT3_PIN').strip()
+    assert len(pin)==40 and len(compiler)==40
+    passed=all(x['ok'] for x in integration.values()) and stock['ok'] and not failures
+    evidence=dict(rust_pin=pin,compiler_pin=compiler,rustc=rustc,
+        compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
+        source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        host=platform.platform(),commands=commands,ok=passed,
+        vendor=vendor,rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
+        differential=dict(vectors=rows,tests=int(m[1]),arms=['optimized','sanitizers','Pilot'],
+            generated=random,math=math,wasm=wa),mutations=data,unresolved=failures,
+        stock=stock,integration=integration)
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print('wrote evidence.json, unresolved mutation groups',failures,flush=True)
+    sys.exit(int(not passed))
 
 if __name__=='__main__': main()

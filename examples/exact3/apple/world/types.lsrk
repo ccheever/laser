@@ -74,3 +74,7 @@ record AwDraw:
 	render: bool
 	retire: u32
 	create: bool
+
+record AwFifo:
+	head: u32
+	count: u32

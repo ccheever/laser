@@ -28,3 +28,21 @@ pub fn test_aw_host_outputs() -> bool:
 	if aw_caps(simulator: true, optional: false, base: 1, astc: 2, indirect: 4)!=0: return false
 	if aw_caps(simulator: false, optional: false, base: 1, astc: 2, indirect: 4)!=1: return false
 	return aw_caps(simulator: false, optional: true, base: 1, astc: 2, indirect: 4)==6
+
+pub fn test_aw_refusals() -> bool:
+	facets fuel
+	var q=AwFifo(head: 0, count: 0)
+	for i in 0..<24:
+		let slot=aw_fifo(edit q:, push: true)
+		if slot!=1+i%8: return false
+		if i>=7:
+			if aw_fifo(edit q:, push: true)!=0 or q.count!=8: return false
+			if aw_fifo(edit q:, push: false)!=1+(i-7)%8: return false
+	for i in 0..<7:
+		if aw_fifo(edit q:, push: false)!=i+2: return false
+	if aw_fifo(edit q:, push: false)!=0 or q.count!=0 or q.head!=0: return false
+	q.head=8
+	if aw_fifo(edit q:, push: false)!=0 or aw_fifo(edit q:, push: true)!=0: return false
+	q.head=0
+	q.count=9
+	return aw_fifo(edit q:, push: false)==0 and aw_fifo(edit q:, push: true)==0
