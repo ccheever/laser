@@ -49,7 +49,7 @@ def rust(output):
                 if row.get('profile',{}).get('opt_level','3')=='3': link[row['target']['name']]=name
     args=['rustc','--edition=2021','-O']
     for d in sorted(dirs): args.extend(['-L','dependency='+str(d)])
-    for lib in ('exact_session_web','exact_session_host','serde_json'):
+    for lib in ('exact_session_web','exact_session_host','serde_json','sha2'):
         args.extend(['--extern',lib+'='+link[lib]])
     shutil.copyfile(tree/'session/web/src/build.rs',work/'build.rs')
     if sys.argv[1:]==['bench']:
@@ -60,14 +60,15 @@ def rust(output):
         print(*pairs,sep='\n')
         return
     shutil.copyfile('oracle/fuzz_extra.rs',work/'fuzz_extra.rs')
+    shutil.copyfile('oracle/fuzz_wire.rs',work/'fuzz_wire.rs')
     shutil.copyfile('oracle/fuzz.rs',work/'fuzz.rs')
     run(*args,work/'fuzz.rs','-L',work,'-lstatic=sw','-o',work/'fuzz')
-    report[phase]['generated_each_receipt_id_manifest']=int(run(work/'fuzz').stdout)
+    report[phase].update(json.loads(run(work/'fuzz').stdout))
     shutil.copyfile('oracle/changes.rs',work/'changes.rs')
     shutil.copyfile('oracle/keys.rs',work/'keys.rs')
     run(*args,work/'keys.rs','-o',work/'reference')
     result=run(work/'reference').stdout
-    for lib in ('exact_session','exact_diag','exact_static_web','sha2','contract','contract_syntax'):
+    for lib in ('exact_session','exact_diag','exact_static_web','contract','contract_syntax'):
         args.extend(['--extern',lib+'='+link[lib]])
     src=tree/'session/web/src'
     env['CARGO_MANIFEST_DIR']=str(src.parent)
