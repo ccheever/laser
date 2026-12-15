@@ -8,7 +8,9 @@ import sys
 HERE = Path.cwd()
 sys.path.append(str(HERE.parent/"oracle"))
 from join import sources, prod, paths, abi_source, peer_abi, names as check_names
-from run import LASER, RUST, build, run, rust, verify
+from run import LASER, RUST, build, run, verify
+from host import native_linker, rust
+native_linker()
 OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 os.environ["TMPDIR"] = str(OUT)
 compiler = os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
@@ -68,7 +70,8 @@ assert not untested,untested
 result = json.loads(run(LASER,"test",test,"--json",capture=True))
 assert result["ok"] and result["passed"]==len(names) and len(result["arms"])==3
 print(result)
-e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-layout",
+e["rung2"] = dict(binding_skips_rejected=skips,commands=["python3 oracle/bypass.py via check.py (standalone binding probe)",
+    "CARGO_PROFILE_RELEASE_LTO=false cargo build --release --offline --locked -p exact-layout --message-format=json",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=<rlib> oracle/trace.rs -o trace",
     "repeat compilation for oracle/cases.rs and oracle/extra.rs",
     "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
@@ -93,7 +96,7 @@ from harvest import harvest
 e["rung2"]["fixture_trace"]=harvest()
 from adapter.integrate import integrate
 e["rung2"]["mutations_rejected"]=len(e["rung2"]["mutations"])
-e["rung3"]={"adapter_skips_rejected":skips,"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."}
+e["rung3"]={"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."}
 report=json.dumps(e,indent=2)+"\n"
 (OUT/"evidence.json").write_text(report)
 # The parent removes this file in its disposable group copy before invoking us.

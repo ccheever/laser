@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import os
 
-ROOT = Path.cwd()
+ROOT = Path(__file__).resolve().parents[1]
 API = Path(os.environ.get("GRAPH_API", ROOT.parent)).resolve()
 sys.path.append(str(API/"oracle"))
 from run import SOURCES

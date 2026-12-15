@@ -112,3 +112,24 @@ fn la_graph_test_cache(bytes: Slice[u8]) -> bool:
 	if not la_node_cache_drop(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice()): return false
 	let spent=la_graph_test_flush(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice())
 	return as_u64(spent)==bytes.read_u64_le(bytes.len-16) and as_u64(slots[1])==bytes.read_u64_le(bytes.len-8)
+
+fn la_graph_test_basis(bytes: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u64, 132]=fixed_new()
+	var raw: FixedArray[u64, 7]=fixed_new()
+	raw[3]=la_graph_pair(hi: 1, lo: 100)
+	raw[4]=la_graph_pair(hi: 1, lo: 200)
+	let sizes=LaMinMaxSizes(min_content: 11, max_content: 22)
+	let key=la_graph_input(data: raw.as_slice(), at: 0)
+	if not la_node_cache_store_intrinsic(edit data: data.as_mut_slice(), solver: 0, key:, sizes:): return false
+	let n=bytes.len/24
+	for i in 0..<n:
+		let at=i*24
+		raw[3]=la_graph_pair(hi: 1, lo: as_u32(bytes.read_u64_le(at)))
+		raw[4]=la_graph_pair(hi: 1, lo: as_u32(bytes.read_u64_le(at+8)))
+		let probe=la_graph_input(data: raw.as_slice(), at: 0)
+		let hit=la_node_cache_intrinsic(data: data.as_slice(), solver: 0, key: probe)
+		let want=bytes.read_u64_le(at+16)
+		if hit.present!=(want!=0): return false
+		if hit.present and la_graph_xy(x: hit.sizes.min_content, y: hit.sizes.max_content)!=want: return false
+	return n==4

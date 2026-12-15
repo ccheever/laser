@@ -19,7 +19,7 @@ for group in sys.argv[1:]:
             print(data)
             return p
         assert run().returncode==0
-        with Path("oracle/km.tsv").open() as f:
+        with Path(os.environ.get("GRAPH_REPORT","oracle/km.tsv")).open() as f:
             for row in csv.DictReader(f,delimiter="\t"):
                 if row["file"]!=group+".lsrk" or row["result"]=="refused": continue
                 path=root/row["file"]

@@ -25,5 +25,5 @@ def bypass(out):
             assert p.returncode==0,p.stderr
         else:
             assert p.returncode!=0 and f"bypassed {name}" in p.stderr,(name,p.stderr)
-    print("Graph adapter skips rejected",len(targets))
+    print("Graph standalone binding skips rejected",len(targets))
     return targets

@@ -3,7 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 from adapter.integrate import overlay,binding,OUT
-from run import RUST, run, rust
+from run import RUST, run
+from host import rust
 
 def sample(path):
     if sys.platform=="linux":

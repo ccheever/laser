@@ -38,7 +38,10 @@ fn main() {
     assert_eq!(holds[0], 2 * some + 3);
     assert!(la_graph_normalize_space(&[0; 44], &mut [0; 37]).unwrap());
     assert!(la_graph_later(true, 9).unwrap());
-    assert_eq!(la_graph_handle(&mut [3]).unwrap(), 3);
+    let mut handles = [0; 4];
+    assert_eq!(la_graph_handle(&mut handles).unwrap(), 0);
+    assert_eq!(la_graph_handle(&mut handles).unwrap(), 1);
+    assert!(la_graph_recycle(&mut handles, 0).unwrap());
     assert_eq!(la_graph_chunk_next(0, 2).unwrap(), 1);
     assert_ne!(
         la_graph_first_chunk(&mut [0; 192], &mut [0; 512], 1, 1).unwrap(),
@@ -75,6 +78,7 @@ fn main() {
         )
         .unwrap()
     );
+    assert!(la_graph_cache_read(&cache, &[5, 0], &mut [0; 2]).unwrap());
     assert_eq!(la_graph_queue(&mut fifo, 1, 7, 2, 0).unwrap(), 1);
     assert_eq!(la_graph_next(&fifo, 1).unwrap(), 7 * some + 2);
     assert_eq!(la_graph_request(&fifo, &mut [0], 1).unwrap(), 7 * some + 2);

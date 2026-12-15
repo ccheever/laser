@@ -143,7 +143,7 @@ pub fn test_la_graph_drain_budget() -> bool:
 	facets fuel
 	var fifo: FixedArray[u64, 2]=fixed_new()
 	var spent: FixedArray[u64, 1]=fixed_new()
-	var next: FixedArray[u32, 1]=fixed_new()
+	var next: FixedArray[u32, 3]=fixed_new()
 	if la_graph_handle(edit next: next.as_mut_slice())!=0 or next[0]!=1: return false
 	next[0]=LA_GRAPH_NONE
 	if la_graph_handle(edit next: next.as_mut_slice())!=LA_GRAPH_NONE or next[0]!=LA_GRAPH_NONE: return false
