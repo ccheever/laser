@@ -56,3 +56,16 @@ pub fn g2_layered(hostile: bool, bound: u32, edit request: Slice[u32]) -> bool:
 		request[0]=6
 		request[1]=0
 	return true
+
+@export_abi
+pub fn g2_particle_page(report: bool, slots, repeats: u32, edit request: Slice[u32]) -> bool:
+	if request.len<3: return false
+	if report:
+		request[0]=8
+		request[1]=24
+		request[2]=0x3f000000
+	else:
+		request[0]=7
+		request[1]=slots
+		request[2]=repeats
+	return true

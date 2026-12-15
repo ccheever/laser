@@ -29,18 +29,24 @@ pub extern "C" fn lantern_frames() -> u32 {
     lantern_packet().as_ptr() as usize as u32
 }
 fn prepare(tick: u32) -> Box<lantern::Reading> {
-    let [2, t, _] = lantern_request(1, tick) else { unreachable!() };
+    let [2, t, _] = lantern_request(1, tick) else {
+        unreachable!()
+    };
     Box::new(lantern::prepare(t.into()))
 }
 pub extern "C" fn lantern_prepare(tick: u32) -> *mut lantern::Reading {
     Box::into_raw(prepare(tick))
 }
 pub extern "C" fn lantern_measure(r: &mut lantern::Reading, repeats: u32) {
-    let [3, n, _] = lantern_request(2, repeats) else { unreachable!() };
+    let [3, n, _] = lantern_request(2, repeats) else {
+        unreachable!()
+    };
     lantern::measure(r, n);
 }
 pub extern "C" fn lantern_report(tick: u32) -> u64 {
-    let [4, t, omit] = lantern_request(3, tick) else { unreachable!() };
+    let [4, t, omit] = lantern_request(3, tick) else {
+        unreachable!()
+    };
     lantern::report_digest(t.into(), omit != 0)
 }
 
@@ -77,6 +83,43 @@ pub extern "C" fn layered_hostile() -> u32 {
 }
 #[test]
 fn layered_page() {
-    compare(layer_packet(false, layered::BOUND), layered::encoded(layered::frames(layered::BOUND)));
-    compare(layer_packet(true, 0), layered::encoded(layered::hostile().into_iter().map(|h| h.0)));
+    compare(
+        layer_packet(false, layered::BOUND),
+        layered::encoded(layered::frames(layered::BOUND)),
+    );
+    compare(
+        layer_packet(true, 0),
+        layered::encoded(layered::hostile().into_iter().map(|h| h.0)),
+    );
+}
+
+#[path = "../tests/particle_measure/mod.rs"]
+mod particles;
+
+fn particle_packet(slots: u32, repeats: u32) -> &'static [u8] {
+    let mut r = [0; 3];
+    assert!(k::g2_particle_page(false, slots, repeats, &mut r).unwrap());
+    let [7, slots, repeats] = r else {
+        unreachable!()
+    };
+    packet(r[0], particles::encoded(slots, repeats))
+}
+pub extern "C" fn particle_frames(slots: u32, repeats: u32) -> u32 {
+    particle_packet(slots, repeats).as_ptr() as usize as u32
+}
+pub extern "C" fn particle_report_count() -> u32 {
+    let mut r = [0; 3];
+    assert!(k::g2_particle_page(true, 0, 0, &mut r).unwrap());
+    let [8, count, at] = r else { unreachable!() };
+    let (renderer, sim, view) = particles::prepared(count);
+    renderer.report(&sim, &view, f32::from_bits(at)).seen.len() as u32
+}
+#[test]
+fn particle_page() {
+    compare(particle_packet(24, 2), particles::encoded(24, 2));
+    let (renderer, sim, view) = particles::prepared(24);
+    assert_eq!(
+        particle_report_count(),
+        renderer.report(&sim, &view, 0.5).seen.len() as u32
+    );
 }
