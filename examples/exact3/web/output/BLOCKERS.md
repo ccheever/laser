@@ -83,3 +83,19 @@ Running laser check on repro/delivery-host.lsrk gives the following.
 
 A direct extern would still require the host permission. The check leaves
 the Rust harness intact and the IP restriction in effect.
+
+### web/src/output.rs, 472 lines
+
+The missing capability is a live staging service shared with the owner
+of the Rust Receipt and Fingerprint objects. Its operations include
+Receipt::stage, Fingerprint::reuse and installed, tempfile::TempDir and
+std::fs::rename. A tag can request a call. It cannot take ownership of
+a Rust destructor or borrowed cache. A stored operation probe gives
+
+    repro/receipt.lsrk: K line 3: expected one typed field per line
+
+The driver keeps these resources alive across requests. It also converts
+the emitted JSON to the caller's serde_json::Value and projected plan
+fields into bytes. K now chooses revisions, stores measurement rows,
+formats the publication and IO errors and controls stage cleanup. This
+is a host integration gap. Stored callbacks alone would not close it.

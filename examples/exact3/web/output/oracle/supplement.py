@@ -15,7 +15,7 @@ def native(work,report):
 
 def verify_trace(report):
     web=report['integrated']['exact-static-web']
-    required=['web_build_with_agent_manifest','web_output_agent_attach','web_output_write','web_output_inventory',
+    required=['web_build_with_agent_manifest','web_output_agent_attach','web_output_write','web_output_inventory','web_output_result','web_output_summary','web_output_digest',
               'web_measure_brotli_parallel','web_local_delivery_check','web_output_revision',
               'web_check_document_assets','web_open_document','web_output_folded','web_delivery_prepare']
     web['missing_calls']=[entry for entry in required if not web['calls'].get(entry)]

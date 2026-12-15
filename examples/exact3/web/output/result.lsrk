@@ -1,0 +1,62 @@
+// The selected file or asset is an existing inventory handle. The digest
+// of a co-located asset wins even when the bytes come from memory.
+@export_abi
+pub fn web_output_digest(file, asset: u32, data, digest: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if asset==0:
+		if file==0 or digest.len!=0: return -3
+		return web_output_revision(data:, edit dst:)
+	if base_validate(digest)!=as_u64(digest.len): return -2
+	return web_output_put(edit dst:, pos: 0, s: digest)
+
+// The Rust ABI supplies raw counters, policy and host resource handles.
+// Keep one canonical measurement per published path in the invocation.
+fn web_output_file_row(names: Slice[u8], ends: Slice[u32], item: WebMeasurement, pos: i64, edit dst: Slice[u8]) -> i64:
+	requires item.revision<ends.len
+	var n=web_output_put(edit dst:, pos:, s: b"{")
+	if item.measured!=0:
+		n=web_output_put(edit dst:, pos: n, s: b"\"brotli\":")
+		n=web_output_integer(value: item.brotli_bytes, pos: n, edit dst:)
+		n=web_output_put(edit dst:, pos: n, s: b",")
+	n=web_output_put(edit dst:, pos: n, s: b"\"file\":")
+	n=web_output_string(data: names, ends:, i: item.revision, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b",\"raw\":")
+	n=web_output_integer(value: item.raw_bytes, pos: n, edit dst:)
+	return web_output_put(edit dst:, pos: n, s: b"}")
+
+@export_abi
+pub fn web_output_result(names: Slice[u8], ends: Slice[u32], raw, sizes: Slice[u64], policy: u32, testing: bool, distinct, work: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel, no_gc
+	if policy>1 or ends.len!=raw.len or sizes.len!=raw.len: return -3
+	if distinct>as_u64(ends.len) or (policy==1 and (distinct!=0 or work!=0)): return -3
+	var rows: Arena[WebMeasurement]=arena_new(0)
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>names.len: return -3
+		let name=names.tail(start).take(ends[i]-start)
+		if base_validate(name)!=as_u64(name.len): return -2
+		start=ends[i]
+		let artifact=WebArtifact(path: i, blob: i, bytes: raw[i], digest: i)
+		let row=WebMeasurement(revision: artifact.digest, raw_bytes: artifact.bytes, brotli_bytes: sizes[i], measured: as_u8(policy==0))
+		if not rows.push(row): return -4
+	if start!=names.len: return -3
+	var n=web_output_put(edit dst:, pos: 0, s: b"{")
+	if testing:
+		n=web_output_put(edit dst:, pos: n, s: b"\"compression_work\":{\"artifacts\":")
+		n=web_output_integer(value: distinct, pos: n, edit dst:)
+		n=web_output_put(edit dst:, pos: n, s: b",\"bytes\":")
+		n=web_output_integer(value: work, pos: n, edit dst:)
+		n=web_output_put(edit dst:, pos: n, s: b"},")
+	n=web_output_put(edit dst:, pos: n, s: b"\"files\":[")
+	for i in 0..<rows.len:
+		if i!=0: n=web_output_put(edit dst:, pos: n, s: b",")
+		let item=rows.at(i)
+		if item.revision>=ends.len: return -3
+		n=web_output_file_row(names:, ends:, item:, pos: n, edit dst:)
+		if n<0: return n
+	return web_output_put(edit dst:, pos: n, s: b"]}")
+
+@export_abi
+pub fn web_output_summary(count: u64, edit dst: Slice[u8]) -> i64:
+	var n=web_output_put(edit dst:, pos: 0, s: b"Built ")
+	n=web_output_integer(value: count, pos: n, edit dst:)
+	return web_output_put(edit dst:, pos: n, s: b" files")

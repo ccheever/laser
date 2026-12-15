@@ -1,6 +1,6 @@
 from "json.lsrk" import base_quote
 from "number.lsrk" import base_digits
-from "types.lsrk" import WebMeasure, WebProgress, WebRequest, WebCompletion
+from "types.lsrk" import WebMeasure, WebProgress, WebRequest, WebCompletion, WebMeasurement, WebArtifact
 from "text.lsrk" import base_validate, base_alphanumeric, base_whitespace, base_scalar, base_encode_scalar
 from "digest.lsrk" import base_sha256
 

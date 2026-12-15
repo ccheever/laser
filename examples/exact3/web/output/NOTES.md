@@ -36,3 +36,10 @@ oracle/adapter/vendor so their private imports cannot enter the web join.
   Zero is absent. The last fingerprint for a repeated path wins. Pass
   the corresponding prefix of flags to the writer. Check folded conflicts
   on the resulting exact names before starting a publication job.
+
+web_output_digest consumes handles from the inventory. The fingerprint
+digest wins on a shared path. web_output_result consumes raw and compressed
+counts in inventory order, checks their cardinality and policy, and writes
+the result object before rename. The summary uses only the committed count.
+The WebArtifact and WebMeasurement records come from types.lsrk unchanged.
+web_output_error uses the same operation codes as web_output_write.

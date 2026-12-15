@@ -13,7 +13,7 @@ Only the caller may publish a successful prefix.
 | append_scheme, document_sheet, open_document | web_append_scheme, web_document_sheet, web_open_document | Output composes escaped page pieces into caller storage |
 | folded, check_document_assets | web_output_folded, web_check_document_assets | K owns canonical keys and first conflicting name, images owns fingerprints |
 | published path map and names | web_output_inventory | K arena merges file and fingerprint handles, chooses the final fingerprint and marks each path |
-| publish, publish_with_measure (tests), publish_recorded | web_output_write | K owns the sorted publication index, effects and cleanup. Rust retains file data, fingerprints, receipt handles, diagnostics and outcome |
+| publish, publish_with_measure (tests), publish_recorded | web_output_write | K owns the sorted publication index, effects and cleanup. K writes outcome bytes and IO diagnostics via web_output_result, web_output_summary and web_output_error. Rust converts the bytes to Value and keeps file, fingerprint and receipt resources |
 | output_measure::Measure::{ExactBrotli,RawOnly} | WebMeasure.tag 0, 1 | Immutable policy held by publication |
 | measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. Rust runs workers and collects brotlic results |
 | agent_manifest::SIDECAR_PATH | WEB_OUTPUT_SIDECAR | Immutable path |
