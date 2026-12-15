@@ -126,6 +126,7 @@ fn main() {
         println!("{}", json!(["trace", {"files": {}, "ops": [[13, text]]}, tokens]));
     }
     // kmutate on lib.lsrk: the private `#[path]` reader (op 14).
+    #[cfg(not(bench))]
     for attrs in [
         vec![],
         vec!["path = \"a.rs\""],
