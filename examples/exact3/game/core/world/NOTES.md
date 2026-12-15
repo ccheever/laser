@@ -93,3 +93,9 @@ traversals matched each arm, with 14 native tests and 89 refused
 edits. The full World library approved 249/476 Lean sites per target.
 The remaining 227 checks stay enabled. The next root check repeats
 the whole group from one scratch directory.
+
+[observed] The clean World run at a4758abd confirmed the separate
+runs above. The receipt covers four partial sources and three test
+files replayed at rung 2. A new Recorder for the dense example has
+harvested 21 initial worlds, 1,912 tick hashes and six digests from
+the unmodified Rust release crate. The ordinary and dense games agree.
