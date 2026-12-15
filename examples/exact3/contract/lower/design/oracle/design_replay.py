@@ -203,6 +203,14 @@ def private(case):
             for i,key in enumerate(ids): checks.append(f'if ids[{i}]!={key}: return false')
             for i,value in enumerate(first): checks.append(f'if first[{i}]!={value}: return false')
         else:
+            first=[int(pair not in lines[:j]) for j,pair in enumerate(lines)]
+            data=b'';limits=[]
+            for text,_ in lines:
+                data+=text.encode()
+                limits.append(len(data))
+            checks+=array('limits',limits)+['var idx: FixedArray[u64,32]=fixed_new()', 'var mask: FixedArray[u8,8]=fixed_new()', 'var owner_table: FixedArray[u32,64]=fixed_new()',
+                f'if cl_theme_literal_owners(generation: 4294967300,pool: {byte_string(data)},ends: limits.as_slice().take({len(lines)}),strict: {byte_string([int(b) for _,b in lines])},edit table: owner_table.as_mut_slice(),edit index: idx.as_mut_slice(),edit keep: mask.as_mut_slice())!={sum(first)}: return false']
+            checks += [f'if mask[{i}]!={flag}: return false' for i,flag in enumerate(first)]
             checks+=['var bins: FixedArray[u32,256]=fixed_new()']
             checks+=[f'var {x}: FixedArray[u32,128]=fixed_new()' for x in ('hits','ranges','words','rows','ids','slots','chosen')]
             checks+=['var priority: FixedArray[u8,64]=fixed_new()',

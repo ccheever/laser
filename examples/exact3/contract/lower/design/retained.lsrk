@@ -1,6 +1,6 @@
 // The producer interns equal declarations, view maps and carried attributes
 // to the same key for this call. Snapshot IDs stay local to one generation.
-fn cl_design_reuse(offer: ClDesignScan, declared, views, carried: u32) -> bool:
+fn cl_design_snapshot_equal(offer: ClDesignScan, declared, views, carried: u32) -> bool:
   return offer.declared==declared and offer.views==views and offer.carried_rows==carried
 
 // A lite visit leaves the offer intact. A full visit consumes it, even
@@ -12,13 +12,13 @@ pub fn cl_theme_retained_scan(keep, stop: bool, declared, views, carried: u32, o
   var action: u32=5
   if offer.len==5:
     let old=ClDesignScan(declared: offer[0], views: offer[1], carried_rows: offer[2], read: offer[3], rows: offer[4])
-    if cl_design_reuse(offer: old, declared:, views:, carried:): action=3
+    if cl_design_snapshot_equal(offer: old, declared:, views:, carried:): action=3
   if not stop: action=action|8
   return action
 
 // The two slots name the offered and newly grouped generations. A zero
 // result in either publication field leaves the caller's old field alone.
-fn cl_design_publish(scan: ClDesignScan, publish: bool, edit capture: Slice[u32]) -> unit:
+fn cl_design_capture_slots(scan: ClDesignScan, publish: bool, edit capture: Slice[u32]) -> unit:
   requires capture.len>=3
   capture[0]=scan.read
   capture[1]=0
@@ -39,5 +39,5 @@ pub fn cl_theme_retained_job(stop: bool, offer: Slice[u32], prior, current: Slic
   var selected=ClDesignScan(declared: 0,views:,carried_rows: 0,read: 2,rows: 2)
   if (action&2)!=0:
     selected=ClDesignScan(declared: offer[0],views: offer[1],carried_rows: offer[2],read: offer[3],rows: offer[4])
-  cl_design_publish(scan: selected,publish: (action&8)!=0,edit capture:)
+  cl_design_capture_slots(scan: selected,publish: (action&8)!=0,edit capture:)
   return action

@@ -2,7 +2,7 @@
 from pathlib import Path
 import csv, hashlib, json, os, platform, re, shutil, subprocess, sys
 from stage import work, overlay, stage, lower, oracle
-from join_design import build, root
+from join_design import build, root, siblings, fingerprints
 from tool_identity import identity, require_unchanged
 from design_replay import replay
 
@@ -53,8 +53,8 @@ def mutate(source,rows,selected=None):
     assert source.endswith(body)
     trial=work/'seed'
     trial.mkdir(exist_ok=True)
-    for name in parts+['types.lsrk']:
-        shutil.copyfile((work if name=='types.lsrk' else root)/name,trial/name)
+    for name in parts+siblings():
+        shutil.copyfile((root if name in parts else work)/name,trial/name)
     (trial/'prefix').write_text(source[:-len(body)])
 
     action='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(parts)+' tests > trial.lsrk && "$LASER" test trial.lsrk'
@@ -67,7 +67,7 @@ def mutate(source,rows,selected=None):
     def digest(data):
         return hashlib.sha256(data).hexdigest()
     for p in selected or reversed(parts):
-        tag={'conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
+        tag={'visits':'read','conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
         chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
         assert chosen
         (trial/'tests').write_text(replay(chosen))
@@ -99,6 +99,7 @@ def mutate(source,rows,selected=None):
 
 mode=sys.argv[1:]
 source=build(work)
+modules=fingerprints(work)
 verified=native(source)
 if mode==['generated']:
     from generated import generated
@@ -121,7 +122,7 @@ if mode[:1] not in (['replay'],['mutate']):
     from harvest import harvest
     harvest(run,'reference')
 rows=store.read_text().splitlines()+(oracle/'private.jsonl').read_text().splitlines()
-evidence=dict(pin,host=platform.platform(),rustc=run('rustc',['rustc','--version']).strip(),
+evidence=dict(pin,imports=modules,host=platform.platform(),rustc=run('rustc',['rustc','--version']).strip(),
     compiler=run('compiler',[laser,'--version']).strip(),commands=commands,
     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
     vectors_sha256=hashlib.sha256(store.read_bytes()+(oracle/'private.jsonl').read_bytes()).hexdigest(),rung1=verified)
@@ -140,7 +141,7 @@ with ThreadPoolExecutor(max_workers=1) as worker:
     trials=worker.submit(mutate,source,rows)
     evidence['rung3']=integrate(run)
     evidence['rung2']['mutations']=trials.result()
-assert source==build(work)
+assert source==build(work) and modules==fingerprints(work)
 evidence['types_sha256']=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest()
 require_unchanged(pin,'design')
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2).replace(str(work),'$WORK')+'\n')

@@ -7,6 +7,7 @@
 pub fn cl_theme_scan_literals(nodes: Slice[u32], root: u32, templates: bool, edit stack, edit dst: Slice[u32]) -> u64:
   facets fuel
   if nodes.len%4!=0 or root>=nodes.len/4 or stack.len==0: return 0xffffffffffffffff
+  var visits: Arena[ClOccurrence]=arena_new(0)
   stack[0]=root
   var top: u32=1
   var n: u32=0
@@ -36,6 +37,8 @@ pub fn cl_theme_scan_literals(nodes: Slice[u32], root: u32, templates: bool, edi
     if kind!=2: flags=flags&1
     if kind==1 or (templates and kind==3):
       if n==dst.len: return 0xffffffffffffffff
-      dst[n]=node
+      let id=cl_occ_add(edit rows: visits,generation: 0,node:,parent: CL_NONE,scope: root)
+      if id==CL_NONE: return 0xffffffffffffffff
+      dst[n]=visits.at(id).node
       n+=1
   return (flags<<32)|as_u64(n)

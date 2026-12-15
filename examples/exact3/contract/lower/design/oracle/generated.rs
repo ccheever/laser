@@ -213,6 +213,33 @@ fn design_generated() {
                 .as_bytes(),
             "pin {case} {pins:?}"
         );
+        let mut owners = [0u8; 4];
+        let texts = [head, tail, head, tail];
+        let strict = [0, 0, 1, (case % 2) as u8];
+        let mut unique = std::collections::HashSet::new();
+        let mut bytes = Vec::new();
+        let mut ends = [0; 4];
+        let mut expected = [0; 4];
+        for (i, text) in texts.into_iter().enumerate() {
+            bytes.extend_from_slice(text.as_bytes());
+            ends[i] = bytes.len() as u32;
+            expected[i] = u8::from(unique.insert((text, strict[i])));
+        }
+        let count = ffi::cl_theme_literal_owners(
+            u64::from(seed) << 32,
+            &bytes,
+            &ends,
+            &strict,
+            &mut [0; 32],
+            &mut [0; 16],
+            &mut owners,
+        )
+        .unwrap();
+        assert_eq!(
+            (count as usize, owners),
+            (unique.len(), expected),
+            "owners {case}"
+        );
         let bad = [case as u8, 0xff];
         assert_eq!(
             ffi::cl_theme_scan_words(&bad, &mut ranges).unwrap(),

@@ -8,6 +8,19 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+On 3dfd1fda9d, design imports occurrences, expansion, design and
+theme through imports.txt. Stage shared/design.lsrk as design_state
+to leave the root module name available. The shared occurrence and
+expansion indices now distinguish visits and first owners. For
+scan.rs still supply expanded node and statement children, source
+occurrence IDs for rewritten expressions, and scope and shape replies
+from the same generation. The scan's spelling and strictness keys
+only deduplicate the collected literals. They cannot stand in for
+syntax equality. The standalone read receives a merged declaration
+list and no motion result. Entry must supply the original source
+handles and an actual motion completion for cross-pass reuse.
+
+
 On 335a4d45 keep the frozen fields. Please supply these backing stores
 from the owners, with an explicit end of generation. See [negative
 examples](repro/README.md) for exactly where each handle stops.
