@@ -1,0 +1,8 @@
+fn cl_sites_test_counts(n, owners, spans: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,224]=fixed_new()
+  let got=cl_sites_check_regions(regions: n, owners:, spans:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+  if got!=expected.len: return false
+  if not dst.as_slice().eq_at(0, expected): return false
+  if got==0: return true
+  return cl_sites_check_regions(regions: n, owners:, spans:, edit dst: dst.as_mut_slice().take_mut(got-1))==CL_NONE
