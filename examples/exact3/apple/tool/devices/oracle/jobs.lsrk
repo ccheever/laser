@@ -208,3 +208,24 @@ pub fn test_at_devices_stream_admission() -> bool:
 	if at_simulator_bundle(paths:, path: b"b")!=2: return false
 	if at_simulator_bundle(paths: paths.take(8), path: b"q")!=0xffffffff: return false
 	return at_simulator_bundle(paths: paths.take(10), path: b"q")==0xffffffff
+
+pub fn test_at_devices_empty_receiver() -> bool:
+	facets fuel
+	var pid: FixedArray[i32,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if at_events_next(s: b"", waiting: b"x", received: false, edit pid: pid.as_mut_slice().take_mut(0), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if at_events_next(s: b"", waiting: b"\xff", received: false, edit pid: pid.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	return true
+
+pub fn test_at_devices_interactive_arguments() -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let install=b"install\x00u\x00a b.app\x00"
+	let start=b"launch\x00--terminate-running-process\x00u\x00bundle\x00--interactive\x00--url\x00schema:///a?q=b\x00"
+	if at_launch_interactive(install: true, id: b"u", bundle: b"a b.app", identifier: b"bundle", url: b"", edit d: d.as_mut_slice())!=install.len or not d.as_slice().eq_at(0,install): return false
+	if at_launch_interactive(install: false, id: b"u", bundle: b"a b.app", identifier: b"bundle", url: b"schema:///a?q=b", edit d: d.as_mut_slice())!=start.len or not d.as_slice().eq_at(0,start): return false
+	if at_launch_interactive(install: false, id: b"u", bundle: b"a", identifier: b"id", url: b"/\x00", edit d: d.as_mut_slice())!=0xffffffff: return false
+	if at_launch_interactive(install: true, id: b"u", bundle: b"a", identifier: b"", url: b"", edit d: d.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	if at_inventory_args(edit d: d.as_mut_slice())!=b"list\x00devicetypes\x00runtimes\x00-j\x00".len: return false
+	let log=b"simctl\x00spawn\x00u\x00log\x00stream\x00--style\x00compact\x00--predicate\x00processID == 41 OR eventMessage BEGINSWITH \"Exact refused\"\x00"
+	return at_spawn_log_stream(id: b"u", present: true, pid: 41, edit d: d.as_mut_slice())==log.len and d.as_slice().eq_at(0,log)

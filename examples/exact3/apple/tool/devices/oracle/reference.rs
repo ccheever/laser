@@ -92,6 +92,7 @@ fn discovery() {
     let pool=BTreeSet::from(["OWNED-RENAMED".to_string()]);
     let sample=sample_inventory();
     for raw in [&sample[..],
+        r#"{"devices":{"a.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}],"z.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}]}}"#,
         r#"{"devices":{"z.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}],"a.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}]}}"#,
         r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"x","udid":"u","deviceTypeIdentifier":123,"state":false}]}}"#, "{}", "x", r#"{"devices":null}"#,
         r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"iPad","udid":"u1"},{"name":"x","udid":"2","isAvailable":false},{"udid":"3"},{"name":"4"},null]}}"#,
@@ -123,6 +124,7 @@ fn discovery() {
     for sim in &mut duplicate {sim.udid="same".into();sim.state="Shutdown".into();sim.device_type="iPhone".into();}
     duplicate[0].name="Zulu".into();
     duplicate[1].name="Alpha".into();
+    select(&duplicate,Some("this name is longer than the entire prefix that holds the first title in the decoded token store"),&[],None);
     select(&duplicate,None,&[],Some("same"));
     select(&duplicate,Some("same"),&[],None);
     for sim in &mut duplicate {sim.state="Booted".into();}

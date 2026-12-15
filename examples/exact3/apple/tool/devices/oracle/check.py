@@ -34,14 +34,16 @@ def run(args, cwd=work, env=None, refusal=False):
     return log if args[0] == laser else proc.stdout
 
 
-def workspace():
+def workspace(tree=tree):
     if not tree.exists():
         shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
     if not (tree/".git").exists():
         run(["git","init","-q"],tree)
     tool = tree / "apple/tool"
     for name in ["interactive.rs", "simulator.rs"]:
-        shutil.copyfile(rust / "apple/tool/src" / name, tool / "src" / name)
+        reference=rust / "apple/tool/src" / name
+        if reference.read_bytes()!=(tool/"src"/name).read_bytes():
+            shutil.copyfile(reference, tool / "src" / name)
     (tool / "build.rs").unlink(missing_ok=True)
     examples = tool / "examples"
     examples.mkdir(exist_ok=True)
@@ -105,6 +107,8 @@ def test(source, tests, refusal=False):
 
 
 def main():
+    if mode and mode[0] not in ("build","harvest","integration","full","differential","bench","replay","mutant"):
+        raise SystemExit("unrecognized mode")
     source = join()
     (work / "devices.lsrk").write_text(source)
     if mode not in (["replay"], ["mutant"]):
@@ -136,7 +140,7 @@ def main():
     log = test(source, tests)
     print(log[-270:], flush=True)
     assert f"{count}/{count} passed" in log and "3-arm parity" in log
-    if mode:
+    if mode in (["replay"], ["mutant"], ["harvest"]):
         return
     portable = tests.replace("pub fn test_", "@export_abi\npub fn test_")
     (work / "portable.lsrk").write_text(source + portable)
@@ -154,7 +158,21 @@ def main():
                   rung2=dict(oracle=" ".join(command), vectors=len(rows), passed=count,
                              command="laser test tests.lsrk --pilot-fuel 200000000", arms=3,
                              wasm=wasm, refused=mutations))
+    from collections import Counter
+    record["rung2"].update(cases=dict(Counter(row[0] for row in rows)),state_tests=count-len(rows),
+                           mutations="./check.sh differential",baseline="oracle/baseline.json")
+    if not mode:
+        from audit import audit
+        from integration import check as linked
+        record["rung2"]["survey"]=audit(reuse=True)
+        overlay=work/"overlay"
+        workspace(overlay)
+        results=linked(work,overlay,rust,True,tree)
+        record["rung3"]=dict(claimed=False,passed=not any(r["status"] for r in results if r["target"]=="linked"),checks=results)
+        Path("integration.json").write_text(json.dumps(results,indent=2)+"\n")
     Path("evidence.json").write_text(json.dumps(record, indent=2) + "\n")
+    if not mode and not record["rung3"]["passed"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
