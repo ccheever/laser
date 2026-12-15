@@ -7,11 +7,11 @@ game/session/src/deliver.rs,270,src,untouched,0,,
 game/session/src/devices.rs,889,src,untouched,0,,
 game/session/src/devices/data.rs,223,src,untouched,0,,
 game/session/src/devices/travel.rs,347,src,untouched,0,,
-game/session/src/held.rs,54,src,untouched,0,,
+game/session/src/held.rs,54,src,partial,3,held.lsrk,K selects paired ranges and 65-bit distance. Sim owns events and adapter commits the splice
 game/session/src/hosted.rs,19,src,untouched,0,,
 game/session/src/hosted/native.rs,235,src,untouched,0,,
 game/session/src/keys.rs,48,src,untouched,0,,
-game/session/src/lib.rs,905,src,untouched,0,,
+game/session/src/lib.rs,905,src,partial,3,lib.lsrk,K validates size and rounds sides. Rust owns session driver and world state
 game/session/src/live.rs,277,src,untouched,0,,
 game/session/src/origin.rs,156,src,untouched,0,,
 game/session/src/publications.rs,370,src,untouched,0,,

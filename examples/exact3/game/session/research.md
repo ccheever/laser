@@ -52,3 +52,36 @@ tests. Both suites passed, 261 session cases and 37 hosted cases. 4,431
 observations from nine public clock tests and a boundary driver matched on
 native, forced sanitizer, Pilot and Wasm. Eleven targeted edits were rejected.
 The remaining session bodies still ran in Rust during that run.
+
+## Contact sampling and target size
+
+[observed] The Rust samples in tests/admit.rs give a contact script.
+The harness extracts that constructor and script and runs the original private
+held.rs with original contact extraction. Additional i32 extremes exercise
+the carry bit in the sum of squares. K decides the replacement range and
+the paired take, including tie and no-anchor cases. Rust still lends the
+opaque event vector owned by Sim, packs observations and applies the
+returned splice. The adapter uses 256 stack bytes for up to 16 events and
+a temporary projection above that. This is an outstanding memory cost.
+The Rust allocation check covers only the warm pointer case.
+
+[observed] lib.lsrk includes a local equivalent of core View::size_pixels
+because the frozen core snapshot lacks it. It performs two binary32
+operations and a saturating cast. The 168 size vectors include half pixels,
+nonfinite inputs, invalid scale and either side of the target limit.
+The private contact replay adds 60 calls. Seven more mutations were rejected.
+
+[inferred] Compare the warm hold and take cycle on one contact and the
+public pixels call on jittered widths, 100,000 calls each, using the
+same rotation and paired range as the clock. Keep projection and splice
+inside the measurement. A slice of typed core events would remove the
+projection if the element layout could carry an owned tagged payload.
+
+[observed] [Contact and size pairs](oracle/moves.csv) put projected contact
+cycles at +77.5% (+76.9 to +95.1%) against shipping Rust. Rust control
+−0.1% (−0.8 to +0.3%). Each arm retained capacity for two 72-byte events.
+The K size call took 93.3% less time (93.3 to 94.1% less), Rust control
+−0.2% (−6.0 to +0.3%). This compares a packed direct result with a stock
+method constructing a View and full errors. The latter is a shipping
+comparison only, with different error costs. Neither result warrants adoption.
+All 298 adapter cases passed including the warmed allocation guard.

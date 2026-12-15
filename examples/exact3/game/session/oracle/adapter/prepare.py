@@ -20,3 +20,10 @@ def module(name):
 
 replace('lib.rs','mod clock;', 'use session_k::ffi;\nmod clock;')
 module('clock')
+shutil.copyfile('oracle/adapter/held.rs',src/'held.rs')
+replace('lib.rs','let positive = |v: f32| v.is_finite() && v > 0.;\n        match positive(width) && positive(height) && positive(scale)',
+        'match ffi::gs_size(width,height,scale).unwrap()')
+replace('lib.rs','match self.seeded(Seed::Truncates) {\n            true => [size.width, size.height].map(|v| (v * scale) as u32),\n            false => view.size_pixels(),\n        }',
+        'let _=view; [size.width,size.height].map(|v|ffi::gs_side(v,scale,self.seeded(Seed::Truncates)).unwrap())')
+replace('lib.rs','pixels.iter().all(|p| (1..=MOST).contains(p))','ffi::gs_within(pixels[0],pixels[1]).unwrap()!=0')
+# All other modules and private unit tests remain original.
