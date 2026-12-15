@@ -1,0 +1,16 @@
+pub fn test_hf_count0() -> bool:
+	return hf_count(nx: 0, nz: 1, samples: 0)==1
+pub fn test_hf_count1() -> bool:
+	return hf_count(nx: 1, nz: 0, samples: 0)==1
+pub fn test_hf_count2() -> bool:
+	return hf_count(nx: 65537, nz: 1, samples: 0)==2
+pub fn test_hf_count3() -> bool:
+	return hf_count(nx: 256, nz: 256, samples: 0)==3
+pub fn test_hf_count4() -> bool:
+	return hf_count(nx: 1, nz: 2, samples: 5)==3
+pub fn test_hf_count5() -> bool:
+	return hf_count(nx: 3, nz: 2, samples: 12)==0
+pub fn test_hf_count6() -> bool:
+	return hf_count(nx: 1, nz: 1, samples: 4)==0
+pub fn test_hf_count7() -> bool:
+	return hf_count(nx: 4294967295, nz: 4294967295, samples: 0)==2

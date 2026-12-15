@@ -1,0 +1,6 @@
+@export_abi
+pub fn hf_count(nx, nz, samples: u32) -> u32:
+	if nx==0 or nz==0: return 1
+	if as_u64(nx)*%as_u64(nz)>65536: return 2
+	if (nx+1)*(nz+1)!=samples: return 3
+	return 0
