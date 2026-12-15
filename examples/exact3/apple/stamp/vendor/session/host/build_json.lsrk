@@ -1,0 +1,140 @@
+// Emit a compact record from the same typed rows used by Display.
+// Publication precedes steps in the transport. Save its cursor and
+// consume the row first, then append it after steps in wire order.
+fn build_string(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=host_count(src:, edit r:)
+	if r.bad or n>src.len-r.pos:
+		r.bad=true
+		return false
+	let tail=src.tail(r.pos)
+	r.pos+=n
+	return host_quote(edit w:, edit dst:, s: tail.take(n))
+
+fn build_bool(value: bool, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if value: return host_write(edit w:, edit dst:, s: b"true")
+	return host_write(edit w:, edit dst:, s: b"false")
+
+fn build_input_json(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let field1=host_write(edit w:, edit dst:, s: b"{\"file\":")
+	let field2=build_string(src:, edit r:, edit w:, edit dst:)
+	let field3=host_write(edit w:, edit dst:, s: b",\"range\":")
+	if host_byte(src:, edit r:)==0:
+		let field4=host_write(edit w:, edit dst:, s: b"null")
+	else:
+		let field5=host_write(edit w:, edit dst:, s: b"[")
+		for i in 0..<4:
+			if i!=0:
+				let field6=host_write(edit w:, edit dst:, s: b",")
+			let field7=host_dec(edit w:, edit dst:, x: as_u64(host_count(src:, edit r:)))
+		let field8=host_write(edit w:, edit dst:, s: b"]")
+	let field9=host_write(edit w:, edit dst:, s: b"}")
+	return not r.bad and not w.failed
+
+fn build_product_json(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let field10=host_write(edit w:, edit dst:, s: b",\"publication\":{\"selection\":{")
+	let count=host_count(src:, edit r:)
+	for i in 0..<count:
+		if r.bad or w.failed: return false
+		if i!=0:
+			let field11=host_write(edit w:, edit dst:, s: b",")
+		let field12=build_string(src:, edit r:, edit w:, edit dst:)
+		let field13=host_write(edit w:, edit dst:, s: b":")
+		let field14=build_string(src:, edit r:, edit w:, edit dst:)
+	let field15=host_write(edit w:, edit dst:, s: b"},\"cache_key\":")
+	let field16=build_string(src:, edit r:, edit w:, edit dst:)
+	let bundle=host_wide(src:, edit r:)
+	let field17=host_write(edit w:, edit dst:, s: b",\"executable_bytes\":")
+	let field18=host_dec(edit w:, edit dst:, x: host_wide(src:, edit r:))
+	let field19=host_write(edit w:, edit dst:, s: b",\"bundle_bytes\":")
+	let field20=host_dec(edit w:, edit dst:, x: bundle)
+	let reuse=host_byte(src:, edit r:)
+	if reuse!=0:
+		let field21=host_write(edit w:, edit dst:, s: b",\"open_reused\":")
+		let field22=build_bool(value: reuse==2, edit w:, edit dst:)
+	let field23=host_write(edit w:, edit dst:, s: b",\"reinstalled\":")
+	let field24=build_bool(value: host_byte(src:, edit r:)!=0, edit w:, edit dst:)
+	if host_byte(src:, edit r:)!=0:
+		let field25=host_write(edit w:, edit dst:, s: b",\"plan_replaced_in_place\":")
+		let input=build_input_json(src:, edit r:, edit w:, edit dst:)
+	if host_byte(src:, edit r:)!=0:
+		let field26=host_write(edit w:, edit dst:, s: b",\"live_plan_revision\":")
+		let field27=host_dec(edit w:, edit dst:, x: host_wide(src:, edit r:))
+	let field28=host_write(edit w:, edit dst:, s: b"}")
+	return not r.bad and not w.failed
+
+fn build_step_json(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8], clear, rebuilt: bool) -> bool:
+	facets no_gc, fuel
+	let field29=host_write(edit w:, edit dst:, s: b"{\"name\":")
+	let field30=build_string(src:, edit r:, edit w:, edit dst:)
+	if rebuilt:
+		let field31=host_write(edit w:, edit dst:, s: b",\"status\":\"rebuilt\",\"inputs\":[")
+	else:
+		let field32=host_write(edit w:, edit dst:, s: b",\"status\":\"reused\",\"inputs\":[")
+	let reason=host_byte(src:, edit r:)!=0
+	let start=r.pos
+	if reason:
+		let n=host_count(src:, edit r:)
+		if r.bad or n>src.len-r.pos:
+			r.bad=true
+			return false
+		r.pos+=n
+	let count=host_count(src:, edit r:)
+	for i in 0..<count:
+		if r.bad or w.failed: return false
+		if i!=0:
+			let field33=host_write(edit w:, edit dst:, s: b",")
+		let input=build_input_json(src:, edit r:, edit w:, edit dst:)
+	let field34=host_write(edit w:, edit dst:, s: b"]")
+	if reason:
+		let field35=host_write(edit w:, edit dst:, s: b",\"reason\":")
+		var saved=HostReader(pos: start, bad: false)
+		let text=build_string(src:, edit r: saved, edit w:, edit dst:)
+	if host_byte(src:, edit r:)!=0:
+		let ms=host_wide(src:, edit r:)
+		if host_timings(ios: false, clear:, present: true):
+			let field36=host_write(edit w:, edit dst:, s: b",\"elapsed_ms\":")
+			let field37=host_dec(edit w:, edit dst:, x: ms)
+	let field38=host_write(edit w:, edit dst:, s: b"}")
+	return not r.bad and not w.failed
+
+pub fn host_build_json(src: Slice[u8], clear: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var r=HostReader(pos: 0, bad: false)
+	var w=HostWriter(at: 0, failed: false)
+	let count=host_count(src:, edit r:)
+	if r.bad or count>src.len-r.pos: return -2
+	r.pos+=count
+	let field39=host_write(edit w:, edit dst:, s: b"{\"target\":")
+	let field40=build_string(src:, edit r:, edit w:, edit dst:)
+	let field41=host_write(edit w:, edit dst:, s: b",\"key\":")
+	let field42=build_string(src:, edit r:, edit w:, edit dst:)
+	let field43=host_write(edit w:, edit dst:, s: b",\"previous_key\":")
+	if host_byte(src:, edit r:)==0:
+		let field44=host_write(edit w:, edit dst:, s: b"null")
+	else:
+		let field45=build_string(src:, edit r:, edit w:, edit dst:)
+	let product=host_byte(src:, edit r:)!=0
+	let begin=r.pos
+	if product:
+		var probe=HostWriter(at: w.at, failed: w.failed)
+		let skipped=build_product_json(src:, edit r:, edit w: probe, edit dst:)
+		if probe.failed: return -1
+		if r.bad: return -2
+	let field46=host_write(edit w:, edit dst:, s: b",\"steps\":[")
+	for i in 0..<count:
+		if w.failed: return -1
+		if r.bad: return -2
+		if i!=0:
+			let field47=host_write(edit w:, edit dst:, s: b",")
+		let step=build_step_json(src:, edit r:, edit w:, edit dst:, clear:, rebuilt: src[4+i]!=0)
+	let field48=host_write(edit w:, edit dst:, s: b"]")
+	if r.bad or r.pos!=src.len: return -2
+	if product:
+		var pub_row=HostReader(pos: begin, bad: false)
+		let append=build_product_json(src:, edit r: pub_row, edit w:, edit dst:)
+	let field49=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)
