@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 15,857 lines of oracle code include the Rust observers, K replay driver,
+Its 16,092 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -964,3 +964,24 @@ checkpoints and compares every encoding and digest after replacement,
 write and restore. The [native sample](oracle/string_resources/sample.rs)
 compares both accepted and refused UTF-8 inputs to the Rust codec.
 This specialization is separate from the generic runtime bridge.
+
+## Pose revision publication
+
+[GcPoseCursor](propagation.lsrk) belongs to one World. Call
+gc_world_begin_pose with the current store revision before handing
+the World and cursor.published to hierarchy propagation. Finish
+once with the outcome. A failed call discards the pending revision.
+A successful call publishes the sampled revision even when writing
+the computed poses changed the store. A checkpoint restore or a
+derived-column rebuild uses gc_world_adopt_pose after the columns
+are ready. A second start or adoption while running fails without
+changing the cursor.
+
+The [adapter](../oracle/adapter/propagation.rs) catches an unwind
+to release the cursor and resumes the same panic. The hierarchy
+code still owns traversal and composition. The [observer](oracle/propagation/observe.rs)
+runs against the unmodified crate and a copy that logs the private
+revisions. Of 20 propagation calls, seven changed the store revision
+during the step. The trace also covers three rebuilds and three
+checkpoint restores. Failed, nested and stale acknowledgements
+have separate K controls.

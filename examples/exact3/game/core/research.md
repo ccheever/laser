@@ -1449,3 +1449,22 @@ instrumented control passed 31 with one ignored and all 51
 one-call omissions failed. Both tool hashes and the pin matched
 at the end. The automatic ordinal sweep refused all 13 mutations
 with no timeouts. This run predates the String resource replay.
+
+[observed] The 18:18 build at d266803cf joined 200 sources on
+91ed8193. Native and Wasm each approved 6,815 of 12,410 sites
+and retained 5,595 checks. The module was 809,857 bytes. Import
+probes still accepted 22 of 49 shared records. Six were imported.
+
+[observed] In seven of 20 propagation calls, hierarchy writes
+advanced the store revision after World sampled it. The first
+such call read 16 and left 18. World published 16. The cursor in
+world/propagation.lsrk keeps the sample through the callback and
+clears it on unwind. Three rebuilds and three restores adopted
+the resulting revision. The public Rust program and a copy
+logging private revisions passed. Two three-arm tests and a
+1,393-byte Wasm module matched the 858-byte trace. Lean approved
+10 of 16 sites in the driver. All 11 targeted edits failed.
+The World native archive approved 998 of 1,904 sites. The adapter
+control passed 32 with one ignored and refused all 54 omissions.
+Three of those ran the dedicated pose fixture. This is a focused
+comparison. The full group ledger remains at its last receipt.

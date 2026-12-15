@@ -1,0 +1,13 @@
+pub fn test_gc_cursor_failure() -> bool:
+	facets no_gc
+	var cursor=GcPoseCursor(published: 18446744073709551615, pending: 0, running: false)
+	if gc_world_finish_pose(edit cursor:, completed: true): return false
+	if not gc_world_begin_pose(edit cursor:, revision: 1): return false
+	if not gc_world_finish_pose(edit cursor:, completed: false): return false
+	if cursor.running or cursor.pending!=0 or cursor.published!=18446744073709551615: return false
+	if gc_world_finish_pose(edit cursor:, completed: false): return false
+	if not gc_world_adopt_pose(edit cursor:, revision: 0): return false
+	if not gc_world_begin_pose(edit cursor:, revision: 18446744073709551615): return false
+	if cursor.published!=0: return false
+	if not gc_world_finish_pose(edit cursor:, completed: true): return false
+	return cursor.published==18446744073709551615 and cursor.pending==0 and not cursor.running

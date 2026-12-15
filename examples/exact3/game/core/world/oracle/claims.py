@@ -178,6 +178,11 @@ if proof['2'].get('pending_breaks', {}).get('rows') == 103:
         paths, notes = changes[source]
         changes[source] = (paths + ' pending_breaks.lsrk',
             notes + ' K owns the pending pose break queue through the hierarchy drain.')
+if proof['2'].get('propagation', {}).get('rows') == 26 and all(
+        f'gc_world_{op}_pose' in proof['3']['adapter_bypasses_refused'] for op in ('begin','finish','adopt')):
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' propagation.lsrk',
+        notes + ' K owns pose revision publication through propagation, rebuild and restore.')
 if 'ordinals' in proof['2'] and 'gc_staging_bounds' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' ordinals.lsrk',

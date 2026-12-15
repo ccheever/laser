@@ -69,8 +69,22 @@ if joined:
     start = s.index('        crate::pose::bind_fallback(&mut store);')
     end = s.index('            outbox: RefCell::default()', start)
     s = s[:start] + (here / 'construct.rs').read_text() + s[end:]
-    assert s.count('            posed: Revision(0),') == 1
-    s = s.replace('            posed: Revision(0),', '            posed: Revision(plan.posed),')
+    for old, new in [
+        ('pub(crate) posed: Revision,', 'pub(crate) posed: crate::gc::GcPoseCursor,'),
+        ('posed: Revision(0),',
+         'posed: crate::gc::GcPoseCursor { published: plan.posed, pending: 0, running: false },'),
+    ]:
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    start = s.index('        let read = self.store.revision();', s.index('    pub fn propagate('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here/'propagation.rs').read_text().rstrip() + s[end:]
+    for file, owner in [('sim.rs', 'sim'), ('checkpoints.rs', 'self')]:
+        unit = src/file
+        code = unit.read_text()
+        old = f'{owner}.world.posed = {owner}.world.store.revision();'
+        assert code.count(old) == 1, old
+        unit.write_text(code.replace(old, f'{owner}.world.adopt_poses();'))
     for method, body in {
         'tick': 'Tick(crate::gc::gc_world_tick(self.tick).unwrap().value)',
         'hz': 'crate::gc::gc_world_hz(self.schema.registration.hz).unwrap()',

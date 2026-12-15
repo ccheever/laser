@@ -65,3 +65,9 @@ mod ordinals;
 fn staging_ordinals() {
     assert_eq!(ordinals::observe(), include_str!("ordinals.txt"));
 }
+
+mod propagation;
+#[test]
+fn pose_revision() {
+    propagation::observe();
+}

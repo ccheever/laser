@@ -66,6 +66,7 @@ shutil.copy(world/'pending_breaks/observe.rs', 'pending_breaks.rs')
 shutil.copy(world/'pending_breaks/observed.txt', 'pending_breaks.txt')
 shutil.copy(world/'ordinals/observe.rs', 'ordinals.rs')
 shutil.copy(world/'ordinals/observed.txt', 'ordinals.txt')
+shutil.copy(world/'propagation/observe.rs', 'propagation.rs')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
 required = {'exact_game_' + crate for crate in ('data', 'derive', 'math', 'store', 'durable')}
 libs = {}
@@ -108,6 +109,8 @@ hits = {s: Path(s+'.hit').read_text() for s in sites}
 refused = {}
 for name in sorted(sites):
     test = 'break_publication' if name.startswith('gc_pending_break_') else hits[name]
+    if name in ('gc_world_begin_pose', 'gc_world_finish_pose', 'gc_world_adopt_pose'):
+        test = 'pose_revision'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

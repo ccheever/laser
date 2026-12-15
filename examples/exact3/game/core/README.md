@@ -88,6 +88,9 @@ The [constructor](world/construct.lsrk) selects the next factory and
 its optional list key, discards the prefix on panic and supplies the
 initial clock, seed, pose revision and simulation key at publication.
 Rust invokes the selected factory and holds each returned box.
+The [pose cursor](world/propagation.lsrk) captures the revision
+before the hierarchy runs and publishes it only after success.
+Restore and rebuild adopt the resulting revision directly.
 A missing required component uses the [K formatter](world/missing.lsrk)
 on the native host. Rust supplies the type name and the liveness of
 the exact handle. The release Wasm host keeps its numeric refusal.
@@ -390,7 +393,7 @@ out of the corresponding delivery builds.
 | function `Staging::commit` | `gc_staging_commit` | world | src/staged.rs#103 |
 | struct `World` | `GcWorld` | world | src/world.rs#28 |
 | function `World::try_resource` | `gc_world_try_resource` | world | src/world.rs#118 |
-| function `World::propagate` | `gc_world_propagate` | world | src/world.rs#126 |
+| function `World::propagate` | `gc_world_begin_pose`, `gc_world_finish_pose`, `gc_world_adopt_pose` | world | src/world.rs#126 |
 | function `World::spawn` | `gc_world_spawn` | world | src/world.rs#154 |
 | function `World::despawn` | `gc_world_despawn` | world | src/world.rs#164 |
 | function `World::insert` | `gc_world_insert` | world | src/world.rs#170 |
@@ -988,9 +991,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,506 lines of oracle/base code and 1,206 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 715
-lines bridge Rust calls, 67 exercise the adapter and 424 prepare
+The 1,506 lines of oracle/base code and 1,244 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 730
+lines bridge Rust calls, 73 exercise the adapter and 441 prepare
 and run the overlay and bypass checks.
 Another 299 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 173 lines in oracle/ledger.py
