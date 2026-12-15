@@ -125,3 +125,12 @@ if (api.laser_gm_order_guard) {
     }
   }
 }
+if (api.laser_gm_signal_open) {
+  word(0, 5)
+  word(24, 0)
+  fails(() => api.laser_gm_signal_open(p, 5, 2n, 3n, p + 152))
+  fails(() => api.laser_gm_signal_finish(p, 1n, 1, 1, 4n, 4n, p + 152))
+}
+if (api.laser_gm_link_deliver) {
+  fails(() => api.laser_gm_link_deliver(p, 7n, 8n, 0, 1, p + 152))
+}

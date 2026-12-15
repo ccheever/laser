@@ -117,7 +117,11 @@ landed group checks in [manifest order](GROUPS.tsv). Each group check
 gets an isolated scratch copy and target. The final native library is
 a single import graph containing all listed production modules. The
 check uses `nm -g` to require one definition per generated ABI declaration. A
-separate two-module test round-trips the fields of every shared record.
+separate two-module test round-trips the original 50 shared records.
+The shared replay exercises typed arena growth, replacement, all fields,
+invalid indexes, ordered maps, handler tags and live state transitions.
+The inventory recomputes SEAMS.tsv line counts from the pin and rejects
+duplicate names or paths, undeclared owners and out-of-order ranks.
 [LEAD-NOTES.md](LEAD-NOTES.md) describes the handoff for new groups.
 
 * `./check.sh build` builds the release libraries with Lean and no Rust
@@ -126,6 +130,10 @@ separate two-module test round-trips the fields of every shared record.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.
+* Run `shared/check.sh` to compare the shared Rust references and replay
+  the new K modules on native, Pilot and wasm32. The replay-only mode
+  with FOCUS set to the implementation stem without gm_ is for mutations.
+  The default parent check includes the shared suite.
 * On macOS the default check harvests the original Rust observations,
   compares them byte for byte, then runs Metal and exact-gpu-painter with
   the selected bodies replaced. It also requires named Rust tests to
@@ -140,22 +148,24 @@ separate two-module test round-trips the fields of every shared record.
 ## Scaffolding
 
 Physical lines in each oracle and its check script are shown below.
-The Rust adapter column counts files under oracle/adapter. Python
+The Rust adapter column counts files under oracle/adapter or shared/adapter. Python
 includes overlay source substitutions and shared drivers. The root also
-has the Node wasm32 probe. K here means oracle helpers and replay tests.
+has the Node wasm32 probe. The shared row counts its own Node runner.
+K here means oracle helpers, replay tests and the shared link probe.
 Generated bindings, saved vectors and production modules are excluded.
 None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1067 | 427 | 901 | 258 | 22 | 33 |
+| reports | 1067 | 416 | 940 | 258 | 22 | 33 |
 | archive | 241 | 102 | 37 | 37 | 17 | 0 |
 | validation | 303 | 39 | 49 | 38 | 17 | 0 |
-| native | 1232 | 457 | 411 | 133 | 18 | 0 |
+| native | 1232 | 460 | 427 | 133 | 18 | 0 |
 | pacing | 155 | 41 | 78 | 19 | 17 | 0 |
-| surfaces | 234 | 23 | 69 | 16 | 17 | 0 |
-| resources | 329 | 93 | 80 | 55 | 17 | 0 |
+| surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
+| resources | 329 | 93 | 125 | 55 | 17 | 0 |
 | passes | 139 | 22 | 75 | 29 | 17 | 0 |
-| transfers | 134 | 82 | 45 | 28 | 17 | 0 |
-| queue | 309 | 150 | 43 | 21 | 17 | 0 |
+| transfers | 134 | 82 | 49 | 28 | 17 | 0 |
+| queue | 309 | 150 | 47 | 21 | 17 | 0 |
 | executor | 301 | 69 | 77 | 18 | 17 | 0 |
+| shared | 77 | 333 | 301 | 678 | 19 | 136 |

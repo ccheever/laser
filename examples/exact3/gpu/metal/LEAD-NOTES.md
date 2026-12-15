@@ -78,6 +78,7 @@ request and subsequent request and overwrites the final answer separately.
 | resources.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
 | resources.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
 | resources.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
+| resources.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
 
 In resources.rs import gm_object_resolve from gm_objects.lsrk to replace
 staged.get().unwrap_or_else(live). Use gm_object_write and
@@ -104,6 +105,7 @@ that directory. Pipeline objects and native command issuance remain.
 | validate.rs | resources::ComputeState | arena_ops.lsrk | GmComputeState with gm_compute_state_append, gm_compute_state_get and gm_compute_state_exchange |
 | validate.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
 | validate.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
+| validate.rs | Checks.variants | gm_visitors.lsrk | gm_variant_find replaces the exact layout or first matching shader range lookup. The variant loan belongs to manifest. |
 
 Validate.rs must pass the live loan to gm_object_read in gm_objects.lsrk
 and check both kind and index. The full device view remains in NEEDS.md.
@@ -165,6 +167,8 @@ encoder boundary. Bind-group payloads still need a separate owner.
 | transfer.rs | transfer::Belt | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use the complete request size as number and the bucket row as value. |
 | transfer.rs | MetalDevice.discarded | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on texture and mip. Presence is the set membership bit. |
 | transfer.rs | transfer::TextureWrites | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use texture index as number and command ordinal as value. |
+| transfer.rs | ffi::PresentedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish route first-picture and recorded presentation tickets through tags 0 and 1. |
+| transfer.rs | ffi::CompletedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish handle first-picture completion or report delivery with tags 2 and 3. |
 
 Use gm_object_resolve in gm_objects.lsrk for transfer.rs texture, buffer
 and snapshot reads, including staged uploads.
@@ -208,6 +212,8 @@ gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 | lib.rs | transfer::Belt | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use the complete request size as number and the bucket row as value. |
 | lib.rs | MetalDevice.discarded | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on texture and mip. Presence is the set membership bit. |
 | lib.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
+| lib.rs | ffi::CommandBufferFailure classifier | gm_callbacks.lsrk | gm_completion_failure classifies the SDK domain and full error code after the native read. |
+| lib.rs | Checks.variants | gm_visitors.lsrk | gm_variant_find replaces the exact layout or first matching shader range lookup. The variant loan belongs to manifest. |
 
 Use gm_object_write in gm_objects.lsrk before publishing a live payload
 in lib.rs. Release the old retain after taking the old row.
@@ -249,6 +255,10 @@ the retained layers after detach.
 | host.rs | host::DeviceThread | arena_ops.lsrk | GmDeviceThread with gm_device_thread_append, gm_device_thread_get and gm_device_thread_exchange |
 | window.rs, surface.rs | window::WindowSize | arena_ops.lsrk | GmWindowSize with gm_window_size_append, gm_window_size_get and gm_window_size_exchange |
 | window.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
+| surface.rs | ffi::PresentedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish route first-picture and recorded presentation tickets through tags 0 and 1. |
+| surface.rs | ffi::CompletedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish handle first-picture completion or report delivery with tags 2 and 3. |
+| window.rs, host.rs, surface.rs | ffi::on_main | gm_callbacks.lsrk | gm_on_main selects immediate execution or posting an owned operation on the main queue. |
+| surface.rs | surface::configure rollback | gm_callbacks.lsrk | gm_restore_layer requests rollback on failure and keeps a second failure distinct from the first. |
 
 Surface.rs uses the resolved texture from gm_object_resolve in
 gm_objects.lsrk before the extent and format test.
@@ -283,6 +293,11 @@ loan. Window size, display ownership and drawable lifetimes remain.
 | ffi.rs | resources::PipelineBatch | arena_ops.lsrk | GmPipelineWork with gm_pipeline_work_append, gm_pipeline_work_get and gm_pipeline_work_exchange |
 | ffi/compute.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
 | ffi/present.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
+| ffi.rs | ffi::CommandBufferFailure classifier | gm_callbacks.lsrk | gm_completion_failure classifies the SDK domain and full error code after the native read. |
+| ffi/present.rs | ffi::PresentedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish route first-picture and recorded presentation tickets through tags 0 and 1. |
+| ffi/present.rs | ffi::CompletedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish handle first-picture completion or report delivery with tags 2 and 3. |
+| ffi/present.rs | ffi::on_main | gm_callbacks.lsrk | gm_on_main selects immediate execution or posting an owned operation on the main queue. |
+| ffi.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
 
 Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
 in gm_directory.lsrk through Resources::buffer. The SDK receives the
@@ -299,6 +314,9 @@ retained buffer in the returned slot. The encoder lifetime remains native.
 | archive.rs | archive::Origin | arena_ops.lsrk | GmArchiveOrigin with gm_origin_append, gm_origin_get and gm_origin_exchange |
 | archive.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
 | archive.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
+| archive.rs | archive::Serialize | gm_callbacks.lsrk | gm_serialized distinguishes success, a consumed payload and a write failure after the directory probe. |
+| archive.rs | archive::discard_after | gm_callbacks.lsrk | gm_discard_checked selects the hook and then removal only under the lock for the same file identity. |
+| archive.rs | archive::open_cached | gm_callbacks.lsrk | gm_open_cached accepts the staged handle only on successful completion. |
 
 Archive.rs still owns its ordered seal and pipeline descriptor collection.
 It must distinguish the complete digest and target payload from the
@@ -321,6 +339,9 @@ resource directory's two-word key.
 | ffi/link.rs, pacing.rs | ffi::Job | arena_ops.lsrk | GmLinkJob with gm_job_append, gm_job_get and gm_job_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkConfig | arena_ops.lsrk | GmLinkConfig with gm_link_config_append, gm_link_config_get and gm_link_config_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkThread | arena_ops.lsrk | GmLinkThread with gm_link_thread_append, gm_link_thread_get and gm_link_thread_exchange |
+| pacing.rs | ffi::PresentedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish route first-picture and recorded presentation tickets through tags 0 and 1. |
+| ffi/link.rs, pacing.rs | ffi::LinkDelegate | gm_visitors.lsrk | gm_link_begin and gm_link_deliver capture generation and process the update under the slot lock. Release displaced drawables after unlocking. |
+| pacing.rs, ffi/link.rs | pacing::Shared.detached release | gm_visitors.lsrk | gm_link_detached returns the orphan token once on success. Release it before notifying waiters. |
 
 For pacing.rs use gm_surface_visible and gm_surface_timeout in
 gm_surface.lsrk. The held update has priority over both the display and
@@ -345,6 +366,7 @@ display delegate cannot retain a borrowed K slice across a callback.
 | frame_executor.rs | frame_executor::MetalFrameBinding | arena_ops.lsrk | GmBinding with gm_binding_append, gm_binding_get and gm_binding_exchange |
 | frame_executor.rs | frame_executor::PacedSource | arena_ops.lsrk | GmPacedSource with gm_paced_source_append, gm_paced_source_get and gm_paced_source_exchange |
 | frame_executor.rs | frame_executor::MetalFrameExecutor | arena_ops.lsrk | GmExecutor with gm_executor_append, gm_executor_get and gm_executor_exchange |
+| frame_executor.rs | ffi::CommandBufferFailure classifier | gm_callbacks.lsrk | gm_completion_failure classifies the SDK domain and full error code after the native read. |
 
 For frame_executor.rs project the held update under its existing mutex.
 gm_surface_fits in gm_surface.lsrk selects its measured extent or the

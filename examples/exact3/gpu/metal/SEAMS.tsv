@@ -13,11 +13,11 @@ pacing::Shared	object	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gp
 pacing::Slot	storage	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs,gpu/metal/src/ffi/link.rs	3228	published
 transfer::PresentSnapshotReadback	payload	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/surface.rs	3128	published
 surface::SnapshotSink	object	gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs,gpu/metal/src/frame_executor.rs	3105	published
-ffi::CommandBufferFailure classifier	callback	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/frame_executor.rs	3072	open
+ffi::CommandBufferFailure classifier	callback	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/frame_executor.rs	3072	published
 Libraries	map	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/archive.rs	3057	published
 ffi::FailedEncoding	payload	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	3007	adopted
 resources::StagedResources	storage	gpu/metal/src/resources.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2954	published
-ffi::PresentedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/transfer.rs	2914	open
+ffi::PresentedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/transfer.rs	2914	published
 pacing::Paced	payload	gpu/metal/src/pacing.rs,gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs	2656	published
 surface::ExecutorSlot	storage	gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/pacing.rs	2656	published
 indirect::IndirectClamp	storage	gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs,gpu/metal/src/transfer.rs	2647	published
@@ -34,7 +34,7 @@ MetalFrameRecord	payload	gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2384	pub
 archive::Archive	object	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs,gpu/metal/src/lib.rs	2363	published
 archive::Collection	map	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs,gpu/metal/src/lib.rs	2363	published
 archive::Entry	payload	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs,gpu/metal/src/lib.rs	2363	published
-ffi::CompletedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs	2215	open
+ffi::CompletedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs	2215	published
 host::HostLayer	payload	gpu/metal/src/host.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs	2131	published
 resources::ViewData	payload	gpu/metal/src/resources.rs,gpu/metal/src/transfer.rs,gpu/metal/src/render.rs	2001	published
 indirect::PassIndirect	payload	gpu/metal/src/indirect.rs,gpu/metal/src/render.rs,gpu/metal/src/transfer.rs,gpu/metal/src/ffi/encode.rs	2000	published
@@ -43,10 +43,10 @@ frame_executor::MetalFrameBinding	object	gpu/metal/src/frame_executor.rs,gpu/met
 frame_executor::PacedSource	object	gpu/metal/src/frame_executor.rs,gpu/metal/src/pacing.rs	1912	published
 transfer::Blit	object	gpu/metal/src/transfer.rs,gpu/metal/src/ffi.rs	1771	published
 CheckedFrame	payload	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs	1768	published
-Checks.variants	callback	gpu/metal/src/validate.rs,gpu/metal/src/lib.rs	1768	open
+Checks.variants	callback	gpu/metal/src/validate.rs,gpu/metal/src/lib.rs	1768	published
 validate::Checks	object	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs	1768	published
 resources::PreparedPipeline	payload	gpu/metal/src/resources.rs,gpu/metal/src/archive.rs,gpu/metal/src/ffi.rs	1750	published
-ffi::on_main	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/window.rs,gpu/metal/src/host.rs,gpu/metal/src/surface.rs	1565	open
+ffi::on_main	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/window.rs,gpu/metal/src/host.rs,gpu/metal/src/surface.rs	1565	published
 resources::Bound	payload	gpu/metal/src/resources.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/validate.rs	1547	published
 resources::GroupEntries	storage	gpu/metal/src/resources.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/validate.rs	1547	published
 ffi::TextureCopy	payload	gpu/metal/src/ffi/encode.rs,gpu/metal/src/transfer.rs	1525	published
@@ -57,23 +57,23 @@ resources::Pipeline	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs
 MetalDevice.retired	storage	gpu/metal/src/lib.rs,gpu/metal/src/memory.rs	1307	published
 ffi::Job	payload	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
 ffi::LinkConfig	payload	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
-ffi::LinkDelegate	callback	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	open
+ffi::LinkDelegate	callback	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
 ffi::LinkThread	object	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
-pacing::Shared.detached release	callback	gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	1271	open
+pacing::Shared.detached release	callback	gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	1271	published
 resources::ComputeState	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/compute.rs	1264	published
 transfer::Bucket	storage	gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	1219	published
 transfer::Chunk	payload	gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	1219	published
 frame_executor::MetalFrameExecutor	object	gpu/metal/src/frame_executor.rs	1213	published
-ffi::PipelineResult delivery	callback	gpu/metal/src/ffi.rs,gpu/metal/src/resources.rs	1193	open
+ffi::PipelineResult delivery	callback	gpu/metal/src/ffi.rs,gpu/metal/src/resources.rs	1193	published
 resources::PipelineBatch	storage	gpu/metal/src/resources.rs,gpu/metal/src/ffi.rs	1193	published
 transfer::TextureWrites	map	gpu/metal/src/transfer.rs	1148	published
 archive::PipelineKey	payload	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs	1127	published
 window::WindowSize	object	gpu/metal/src/window.rs,gpu/metal/src/surface.rs	1068	published
-surface::configure rollback	callback	gpu/metal/src/surface.rs	744	open
+surface::configure rollback	callback	gpu/metal/src/surface.rs	744	published
 surface::held	callback	gpu/metal/src/surface.rs	744	published
 PassContext.sample	payload	gpu/metal/src/ffi/timestamps.rs,gpu/metal/src/ffi/compute.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs	705	published
 window::Session	payload	gpu/metal/src/window.rs,gpu/metal/src/ffi/present.rs	647	published
 archive::Origin	object	gpu/metal/src/archive.rs	557	published
-archive::Serialize	callback	gpu/metal/src/archive.rs	557	open
-archive::discard_after	callback	gpu/metal/src/archive.rs	557	open
-archive::open_cached	callback	gpu/metal/src/archive.rs	557	open
+archive::Serialize	callback	gpu/metal/src/archive.rs	557	published
+archive::discard_after	callback	gpu/metal/src/archive.rs	557	published
+archive::open_cached	callback	gpu/metal/src/archive.rs	557	published

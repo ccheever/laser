@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${LASER:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR/metal_shared"
 export TMPDIR="$(cd "$CARGO_TARGET_DIR/metal_shared" && pwd)"

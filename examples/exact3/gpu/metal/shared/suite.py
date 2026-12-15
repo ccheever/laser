@@ -56,9 +56,13 @@ def memory(row):
 
 
 def generate(work, focus=''):
-    for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('shared/arena_ops.lsrk'),Path('shared/rows.lsrk'),Path('native/native_encoding.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
+    for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('shared/arena_ops.lsrk'),Path('shared/rows.lsrk'),Path('native/native_encoding.lsrk'),Path('native/native_host.lsrk'),Path('native/native_present.lsrk'),Path('pacing/gm_pacing.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
         shutil.copyfile(p,work/p.name)
     parts=[]
+    if focus in ('','visitors'):
+        parts.append(Path('shared/visitor_tests.lsrk').read_text())
+    if focus in ('','callbacks'):
+        parts.append(Path('shared/callback_tests.lsrk').read_text())
     if focus in ('','keys'):
         parts.append(Path('shared/key_tests.lsrk').read_text())
         # Independent canonical encodings. Cover all Option combinations and

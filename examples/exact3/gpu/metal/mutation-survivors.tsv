@@ -26,3 +26,5 @@ shared/gm_layers.lsrk	29	2	3	Choosing a pivot a third of the way into the nonemp
 shared/gm_surface.lsrk	49	1	2	The acquire function reads and writes only misses[0]. No caller observes the unused second element.
 shared/gm_owners.lsrk	58	>=	>	At base equal to levels the remaining count is zero. The second guard still returns levels.
 shared/gm_owners.lsrk	59	>=	>	At equality base plus count exactly equals the level count, without overflow.
+shared/gm_visitors.lsrk	42	9	8	Delivery uses op 1, which only accesses indices 0 through 7. The ninth word is used by the separate begin operation.
+shared/gm_visitors.lsrk	42	9	10	The appended slot is never read or published by delivery.

@@ -222,3 +222,54 @@ texture index. Those numeric maps pass an empty byte span. The library
 and collection use number zero and the full encoded key as their span.
 Collection order follows Rust's tuple, UTF-8 string, Option and vector
 order. Embedded zeroes are data. The prefix markers delimit strings.
+
+## Callbacks
+
+[gm_callbacks.lsrk](shared/gm_callbacks.lsrk) imports native_host.lsrk
+and native_present.lsrk from the native group. GmSignal contains a tag,
+destination, ticket and pending bit. The caller holds the owning lock.
+The SDK block captures a ticket and destination. It never captures a
+borrowed K argument. gm_signal_open refuses to replace a pending signal.
+gm_signal_finish accepts its matching ticket once. An old or duplicate
+delivery leaves the current signal alone.
+
+| Tag | Native completion | K result |
+|---:|---|---|
+| 0 | Presented | 1 sets the first-picture flag. |
+| 1 | Presentation record | 2 delivers drawable and time, 3 delivers an error. |
+| 2 | Presenting command completed | 1 sets the flag only on completed status. |
+| 3 | Command completed | 4 reports successful completion, 5 reports failure. |
+| 4 | Pipeline compiled | 6 moves the retain to the recipient, 3 delivers an error, 7 releases an unclaimed successful retain. |
+
+Zero requires no further work. The host performs the requested atomic
+write, send, release or SDK read after returning from K.
+
+| Operation | Effect |
+|---|---|
+| gm_completion_failure | Compare Metal error domain and the full platform status code for a background refusal. |
+| gm_on_main | Select immediate execution with a main-thread marker or queue the owned work. |
+| gm_restore_layer | On failure request restoration and distinguish original error from failed restoration. |
+| gm_serialized | Classify the write using serializer status, stage probe and consumed-payload evidence. |
+| gm_discard_checked | Compare device and inode under the path lock. Run the checked hook before removal. |
+| gm_open_cached | Return a usable staged native handle or the absent token. |
+
+[gm_visitors.lsrk](shared/gm_visitors.lsrk) imports GmPacingSlot from
+rows.lsrk and gm_pacing_step from the pacing group. gm_variant_find
+uses a sorted loan of complete 64-byte library keys, a 32-byte shader
+and either a 32-byte layout or an empty slice for any layout. It returns
+the matching ordinal, row count for a miss or u32 MAX for malformed
+input. Named predicates implement the two lookup modes.
+
+gm_link_begin returns the generation to capture before SDK reads.
+gm_link_deliver updates the slot under its lock and returns the existing
+pause, release and wake action. The incoming reference is one-based.
+After unlocking, release values displaced by the action. gm_link_detached
+returns the orphan claim once on successful detach or preserves it on
+failure. Complete release on the pacing thread before waking waiters.
+
+## Check entry
+
+[entry.lsrk](shared/entry.lsrk) exposes gm_shared_link to the joined
+build. It exercises the shared providers with disposable storage and
+returns a Boolean for the check. Consumers should import the individual
+operations above.

@@ -620,3 +620,56 @@ The ordered-map combined check passed 31 ABI modules, 136 shared tests
 on each native arm and wasm32, 247 Metal and 60 painter tests with all
 73 bypasses rejected. The exact-size extension also passed a focused
 replay before inclusion in the subsequent combined check.
+
+## Shared callbacks and Update 6 verification
+
+GmSignal holds one pending delivery, identified by destination and ticket.
+Finishing a stale or already consumed ticket leaves the owner's state
+alone. The stored tag selects the presentation, completion, report or
+pipeline action. The host retains the SDK block and carries out the
+returned action. A second module passes a named predicate for an exact
+layout or the first variant of a shader. It also carries the display link
+generation over SDK reads and transfers an orphan only on successful
+detachment. The archive hooks preserve primary failures and check the
+device and inode under the path lock.
+
+The callback sweep refused all 121 changes. The initial visitor sweep
+missed a key stride fault. A 4,032-byte loan now distinguishes 63 full
+keys from the neighboring stride. The repeat rejected 111 of 113.
+The remaining two change the capacity of an unobservable scratch array.
+The delivery path uses words 0 through 7. The ninth word belongs to a
+different operation.
+
+Across the changed shared implementations, the final sweeps seeded
+1,204 faults. After the full-prefix lookup replay, 1,191 were refused,
+four timed out in non-progressing layer loops and nine were equivalent.
+The nine are itemized in mutation-survivors.tsv. These figures exclude
+the separate targeted controls in the default check. For a focused run
+set FOCUS to the stem without gm_ (or arena_ops or rows), then use
+shared/check.sh replay as the mutation command in a scratch copy with
+its own target. The frozen shared.lsrk remained byte-identical.
+
+The initial inventory covered 20 source files and 10,060 distinct lines.
+The 78 entries in SEAMS.tsv overlap. They record seven adoptions and
+71 other published interfaces. Related arena specializations, map
+encodings and callback operations were checked and committed together
+by implementation. The only new complete source is memory.rs, 71 lines.
+A published interface still needs a consumer conversion and independent
+bypass controls before any other file can be promoted.
+
+The final shared run passed 141 tests per native arm and on wasm32,
+including the new stride case. An additional 98 empty arena reads and
+exchanges returned contract status 4 on wasm32. A fresh isolated build
+with no reference tree produced a byte-identical 45,615-byte joined
+module and passed all 17 Rust workgroup observations. The 36 Metal test
+and support files and all 27 painter Rust files compared byte for byte
+with the pin in the integrated copy.
+
+The final combined check passed 33 ABI modules with 172 unique generated
+exports. Native and wasm32 each recorded 583 Lean approvals and 479
+residual checks. The 540 group replays, 50 original layout tests, one
+joined test and 141 shared tests make 732 tests per native arm. The Rust
+reports harness passed nine tests. The integrated Apple run passed 247
+Metal and 60 painter tests, with five and seven ignored respectively.
+All 123 targeted K mutations and all 73 native bypass controls failed
+as required, including the three isolated accounting controls.

@@ -1,3 +1,5 @@
+from "gm_visitors.lsrk" import gm_variant_find
+from "gm_callbacks.lsrk" import gm_on_main
 from "gm_keys.lsrk" import gm_library_key
 from "gm_order.lsrk" import gm_order_pair
 from "rows.lsrk" import GmBeltBucket
@@ -13,9 +15,11 @@ from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open
 
 pub fn gm_shared_link() -> bool:
 	facets fuel
+	if gm_on_main(main_thread: false)!=2: return false
 	var encoded: FixedArray[u8,64]=fixed_new()
 	let seal=b"0123456789abcdef0123456789abcdef"
 	if gm_library_key(shader: seal,layout: seal,edit dst: encoded.as_mut_slice())!=64: return false
+	if gm_variant_find(keys: encoded.as_slice(),shader: seal,layout: b"")!=0: return false
 	if gm_order_pair(major: 4,minor: 3)!=0x400000003: return false
 	var buckets: Arena[GmBeltBucket]=arena_new(0)
 	if not gm_bucket_append(edit rows: buckets,value: GmBeltBucket(free: 42,quota: 17)): return false
