@@ -1,29 +1,19 @@
 {
-  "oracle": "isolated",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "pins": {
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "4a31be231ff0eaa906f13f9acba702297aac2dac97031b8de3a121eb72f23ffc",
-  "vectors_sha256": "eedb55ffc5a5d9a019c082e9be6e0f4e3c00e9bcc3b065d9d0424b0440d628c6",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "668b7e768220c56b69857f9a8829bcbec9bdc3b7ff90fb3fe0dd7a83256afaaf",
   "rung1": {
-    "commands": [
-      "laser verify --lean",
-      "laser build --release --lean native and wasm32"
-    ],
-    "approved": 1,
-    "residual": 0
+    "command": "./check.sh k",
+    "output": "built 2 modules (-O3, 1/2 CAS hits, 171627.58 ms, elided=785, emitted=1090, cache=12338 KiB, LEAN 1842/2945)\n  types: CAS HIT (lsri=182d158c8a86.., elided=0, emitted=0)\n  vocabulary: compiled (lsri=43f489bf151b.., elided=785, emitted=1090)\n",
+    "approved": 1842,
+    "residual": 1103
   },
-  "rung2": {
-    "commands": [
-      "cargo build --release --offline --locked -p contract-lower",
-      "rustc -O oracle/harvest.rs",
-      "laser test parity.lsrk",
-      "laser test mutated.lsrk"
-    ],
-    "passed": 114,
-    "wasm": 114,
-    "mutants_refused": 1
-  },
+  "rung2": null,
   "rung3": null
 }

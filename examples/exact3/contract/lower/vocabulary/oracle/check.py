@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from join_group import assemble
-from replay import tests
+from vocabulary_cases import tests
 from tool_identity import identity, require_unchanged
 
 env = os.environ

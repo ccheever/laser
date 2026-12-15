@@ -18,9 +18,16 @@ def integrated(work,tree,lib):
     shutil.copytree(tree/'contract/lower',lower,symlinks=True)
     install(lower/'src')
     with (lower/'src/lib.rs').open('a') as f:
-        f.write('\n#[allow(warnings)] mod cl_ffi { include!(env!("CL_VOCAB_BINDINGS")); }\n')
+        f.write('\nextern crate cl_ffi;\n')
     build=lower/'build.rs'
     build.write_text(build.read_text().replace('fn main() {','''fn main() {
+    let dir=std::env::var("OUT_DIR").unwrap();
+    let bindings=std::env::var("CL_VOCAB_BINDINGS").unwrap();
+    println!("cargo:rerun-if-changed={bindings}");
+    assert!(std::process::Command::new(std::env::var_os("RUSTC").unwrap())
+        .args(["--edition=2021","--crate-type=rlib","--crate-name=cl_ffi","--out-dir",&dir,&bindings])
+        .status().unwrap().success());
+    println!("cargo:rustc-link-search=dependency={dir}");
     println!("cargo:rustc-link-search=native={}",std::env::var("CL_VOCAB_DIR").unwrap());
     println!("cargo:rustc-link-lib=static=vocabulary");
     println!("cargo:rerun-if-changed={}/libvocabulary.a",std::env::var("CL_VOCAB_DIR").unwrap());'''))

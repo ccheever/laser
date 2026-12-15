@@ -20,7 +20,7 @@ def install(lower):
     code=(here/'part_colors.rs').read_text()
     table=constant('part_colors.lsrk','CL_PART_COLORS_COLORS').split('\0')[:-1]
     rows=['('+', '.join(map(json.dumps,table[i:i+3]))+')' for i in range(0,len(table),3)]
-    code+='\npub const COLORS: &[(&str, &str, &str)] = &['+',\n'.join(rows)+'];\n'
+    code+='\n/// Declaration, dataset key and property.\npub const COLORS: &[(&str, &str, &str)] = &['+',\n'.join(rows)+'];\n'
     code+='const PAIR_ERROR: &str = '+json.dumps(constant('part_colors.lsrk','CL_PART_COLORS_PAIR_ERROR'))+';\n'
     (lower/'part_colors.rs').write_text(code)
     d=lower/'dataset.rs'
@@ -61,3 +61,11 @@ def install(lower):
             collection="static ATTRS: std::sync::OnceLock<Vec<(&'static str, AttrTarget)>> = std::sync::OnceLock::new();\n    ATTRS.get_or_init(|| {\n        "+collection+"\n    })"
         text=replace(text,'fn '+name+'(',collection)
     v.write_text(text)
+    projection=(group.parent/'tags/oracle/adapter/valued.rs').read_text()
+    projection=projection[projection.index('pub(crate) fn project('):projection.index('pub(crate) fn requires_authored_value(')]
+    (lower/'style_hosts.rs').write_text((here/'style_hosts.rs').read_text()+projection)
+    text=replace(d.read_text(),'pub fn data_words(','attr_words(file, false)')
+    text=replace(text,'pub fn hatch_words(','attr_words(file, true)')
+    a=text.index('fn attr_words(')
+    b=text.index('\n}',a)+2
+    d.write_text(text[:a]+(here/'words.rs').read_text()+text[b:])

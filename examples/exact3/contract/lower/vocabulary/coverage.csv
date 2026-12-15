@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/build.rs,311,build,partial,1,tables.lsrk vocab.lsrk,Committed patterns and kernel defaults plus host expansion. Source scanner pending
-contract/lower/src/dataset.rs,761,src,partial,1,dataset.lsrk,Word grammar traversal paint literals. Binding and expression services pending
+contract/lower/build.rs,311,build,partial,1,build.lsrk tables.lsrk vocab.lsrk,Match scanner and schema projection. Rust still emits Rust constants
+contract/lower/src/dataset.rs,761,src,partial,1,dataset.lsrk bindings.lsrk,Walk and sorted requests. Gesture and motion results plus expression code and plan writer external
 contract/lower/src/editor_grammar.rs,310,src,partial,1,editor_grammar.lsrk tables.lsrk,Grammar writers and stage order. Entry not wired
 contract/lower/src/part_colors.rs,80,src,partial,1,part_colors.lsrk,Checked color spans and diagnostic selection. Values supplies style checks
-contract/lower/src/style_hosts.rs,155,src,untouched,0,,Interface only
-contract/lower/src/vocab.rs,538,src,partial,1,vocab.lsrk tables.lsrk editor_grammar.lsrk,Live ordered names and schema vocabulary. External hints and transition list pending
+contract/lower/src/style_hosts.rs,155,src,partial,1,style_hosts.lsrk,Groups and formats warnings. Caller supplies ordered expanded rows and target descriptions
+contract/lower/src/vocab.rs,538,src,partial,1,vocab.lsrk tables.lsrk editor_grammar.lsrk,Live ordered names and schema vocabulary. Diagnostic hints and module tag are borrowed

@@ -229,3 +229,52 @@ pub fn cl_vocab_build_image_hint(index: u32, edit dst: Slice[u8]) -> u32:
       return cl_decimal(edit dst:, pos: next, value: sc_nat(sc_field(p: row, key: b"id")))
     found+=1
   return CL_NONE
+
+// Motion wire rows are 0 through 26. Append D (28), omit Layout (27)
+// and the non-authorable ShadowColor (23). Keep motion declaration order.
+@export_abi
+pub fn cl_vocab_transition_properties(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=cl_put(edit dst:, pos: 0, part: b"all\x00border-color\x00")
+  let table=CL_VOCAB_MOTION_NAMES
+  var row: u32=0
+  var first: u32=0
+  for i in 0..<table.len:
+    if table[i]!=0: continue
+    if row!=23 and row!=27:
+      p=cl_put(edit dst:, pos: p, part: table.tail(first).take(i+1-first))
+    first=i+1
+    row+=1
+  return p
+
+// module_tag is the transforms group's cl_is_module_tag reply.
+@export_abi
+pub fn cl_vocab_open_set(name: Slice[u8], module_tag: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  if cl_dataset_word(name)!=CL_NONE: return cl_put(edit dst:, pos: 0, part: CL_VOCAB_DATA_NOTE)
+  if not module_tag or (name.len>=5 and name.eq_at(0,b"aria-")): return CL_NONE
+  if cl_same(a: name, b: b"column-span") or cl_same(a: name, b: b"page-break-before"): return CL_NONE
+  if cl_same(a: name, b: b"page-break-after") or cl_same(a: name, b: b"page-break-inside"): return CL_NONE
+  return cl_put(edit dst:, pos: 0, part: CL_VOCAB_MODULE_NOTE)
+
+fn cl_vocab_hint_offset(message, prefix, name: Slice[u8]) -> u32:
+  if message.len<=prefix.len or not message.eq_at(0,prefix): return 0
+  if name.len>=message.len-prefix.len or not message.eq_at(prefix.len,name): return 0
+  let pos=prefix.len+name.len
+  if message[pos]!=96: return 0
+  return pos+1
+
+// The diagnostics group supplies unknown_tag and unknown_attr("view", true).
+@export_abi
+pub fn cl_vocab_refusal(name, tag, attr: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(tag) or not cl_text(attr): return CL_NONE
+  let a=tag.tail(cl_vocab_hint_offset(message: tag, prefix: b"unknown tag \x60", name:))
+  let b=attr.tail(cl_vocab_hint_offset(message: attr, prefix: b"\x60view\x60 has no attribute \x60", name:))
+  var p=cl_vocab_char(edit dst:, p: 0, c: 96)
+  p=cl_put(edit dst:, pos: p, part: name)
+  p=cl_put(edit dst:, pos: p, part: b"\x60 is not a tag or an attribute")
+  p=cl_put(edit dst:, pos: p, part: a)
+  if cl_same(a:, b:): return p
+  return cl_put(edit dst:, pos: p, part: b)

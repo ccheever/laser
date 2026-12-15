@@ -8,6 +8,7 @@ pub(crate) fn declaration(name: &str) -> Option<(&'static str, &'static str)> {
     COLORS.get(i as usize).map(|row| (row.1, row.2))
 }
 
+/// CSS property for a reserved plan key.
 pub fn property(key: &str) -> Option<&'static str> {
     let i = cl_ffi::cl_part_colors_property(key.as_bytes()).unwrap();
     COLORS.get(i as usize).map(|row| row.2)
@@ -18,6 +19,7 @@ fn project(value: &str, spans: [u32; 4], count: u32) -> Vec<&str> {
         .map(|p| &value[p[0] as usize..p[1] as usize]).collect()
 }
 
+/// Borrow each color from its authored literal.
 pub fn components<'a>(property: &str, value: &'a str) -> Result<Vec<&'a str>, &'static str> {
     let mut spans = [0; 4];
     let count = cl_ffi::cl_part_colors_components(property.as_bytes(), value.as_bytes(), &mut spans).unwrap();

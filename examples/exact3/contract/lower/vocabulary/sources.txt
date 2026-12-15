@@ -13,3 +13,6 @@ vendor/kernel/style/vendor/kernel/schema/detents.lsrk
 tables.lsrk
 editor_grammar.lsrk
 vocab.lsrk
+style_hosts.lsrk
+build.lsrk
+bindings.lsrk
