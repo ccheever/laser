@@ -12,7 +12,7 @@ def harvest(run,work,crate,reference):
         p.write_text(s.replace(needle,needle+'\n'+trace))
     try:
         page_trace.taps(tap)
-        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules"),("kept.rs","kept_probe")]:
+        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules"),("kept.rs","kept_probe"),("lib.rs","adapter/project"),("mutations.rs","queue"),("members.rs","family")]:
             with (src/source).open("a") as f:
                 f.write(Path("oracle/"+extra+".rs").read_text())
         tap("members.rs","let touched = live.visited.borrow().len();",
@@ -34,6 +34,8 @@ def harvest(run,work,crate,reference):
     due=['var tree: Arena[CdDue]=arena_new(0)','if not cd_deadlines(edit tree:, rows: 3): return false']
     for i,row in enumerate(traces):
         op,*x=row.split()
+        if op=='sends':
+            case(f'sends_{i}', 'return cd_queue_case(mode: {}, n: {}, accepted: {}, active: {}, waiting: {}, released: {}, cancelled: {}, writers: {}, after: {})'.format(*x))
         if op=='member':
             case(f"member_{i}",'return cd_member_case(size: {}, fail_it: {}, eager: {}, expected: {}, writes: {})'.format(*x))
         if op=='refresh':
@@ -45,7 +47,7 @@ def harvest(run,work,crate,reference):
             j,at,k,index,a,t,d=re.findall(r'\d+',row)
             due.extend([f'if not cd_set_due(edit tree:, index: {j}, key: CdDue(at: {at}, tag: {k}, id: {index})): return false',
                         f'let b{i}=cd_first(tree)',f'if b{i}.at!={a} or b{i}.tag!={t} or b{i}.id!={d}: return false'])
-    assert len(out)==13 and len(due)==29
+    assert len(out)==28 and len(due)==29
     case("deadlines","\n\t".join(due+["return true"]))
     for op,names in [("order",["a","b","c"]),("reload",["count","first","second","queued"])]:
         row,=[r for r in traces if r.startswith(op+" ")]
@@ -55,7 +57,14 @@ def harvest(run,work,crate,reference):
     from json import loads
     states,releases,cancels=map(loads,re.findall(r'\[.*?\]',ledger))
     case('tickets','return cd_ledger_case(forged: {}, target: {}, spent: {}, count: {}, sequence: {}, states: {}, releases: {}, cancels: {})'.format(*ledger.split()[1:6],*map(modules.literal,[states,releases,cancels])))
+    steps=["var rows: Arena[CdIdentity]=arena_new(0)","var order: Arena[CdPosition]=arena_new(0)"]
+    for row in traces:
+        if not row.startswith("family "): continue
+        keys,ids=map(loads,re.findall(r'\[.*?\]',row))
+        steps.append('if not cd_family_case(edit rows:, edit order:, keys: {}, ids: {}, size: {}, calls: {}, pending: {}, stale: {}): return false'.format(modules.literal(keys),modules.literal(ids),*row.split()[1:5]))
+    assert len(steps)==7
+    case('family',"\n\t".join(steps+["return true"]))
     page_trace.generate(traces,case)
     modules.generate(traces,case)
     modules.printed(traces,case)
-    return Path("oracle/tickets.lsrk").read_text()+"\n"+Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
+    return Path("oracle/family.lsrk").read_text()+"\n"+Path("oracle/queue.lsrk").read_text()+"\n"+Path("oracle/tickets.lsrk").read_text()+"\n"+Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)

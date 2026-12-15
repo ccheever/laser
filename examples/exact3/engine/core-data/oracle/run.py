@@ -42,7 +42,11 @@ def build():
     approved=proof["lean_approved_sites"]
     run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
     owner=scratch/"owner.lsrk"
-    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("owner.lsrk").read_text())
+    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("charges.lsrk").read_text()+Path("owner.lsrk").read_text())
+    own=json.loads(run(laser,"verify",owner,"--lean","--json"))
+    assert own["ok"] and own["lean_certify_ok"]
+    report["owner"]=dict(source_sha256=digest(owner.read_text()),approved=own["lean_approved_sites"],
+                         residual=own["lean_total_sites"]-own["lean_approved_sites"])
     run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
     os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
     run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
@@ -67,9 +71,10 @@ def check():
     assert verdict["ok"] and verdict["passed"]==(raw+vectors).count("pub fn test_")>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     refused=[]
-    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+    for line in reversed(Path("oracle/mutations.tsv").read_text().splitlines()):
         old,new=line.split("\t")
         assert old in raw,old
+        print("Rejecting",old,"=>",new,flush=True)
         mutant=scratch/"mutant.lsrk"
         mutant.write_text(raw.replace(old,new,1)+vectors)
         output=run(laser,"test",mutant,"--json",reject=True)
@@ -89,6 +94,7 @@ def check():
     commands.clear()
     counts,calls=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
     report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,complete=False)
+    report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bench():
@@ -97,6 +103,18 @@ def bench():
     samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_clocks")
     print(samples)
     Path("oracle/bench.csv").write_text(samples)
+    generated=Path(os.environ["CD_OWNER"]).read_text()
+    measured=scratch/"measured.rs"
+    measured.write_text(generated.replace("impl Session {","impl Session { pub fn owner_bytes(&self)->usize {self.layout.size()}"))
+    os.environ["CD_MEASURE_OWNER"]=str(measured)
+    example("tree","core_tree")
+    try:
+        run("cargo","rustc","--release",*cargo,"--example","core_tree","--","-L",scratch,"-l","static=owner",cwd=work)
+        samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_tree")
+        print(samples)
+        Path("oracle/tree.csv").write_text(samples)
+    finally:
+        (examples/"core_tree.rs").unlink(missing_ok=True)
 
 raw="".join(Path(path).read_text()+"\n" for path in Path("order").read_text().split())
 portable=raw

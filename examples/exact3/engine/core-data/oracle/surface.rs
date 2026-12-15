@@ -106,3 +106,32 @@ fn surfaces() {
         println!("pub fn test_cd_types_{i}() -> bool:\n{init}\treturn cd_stand_in_fits(types: types.as_slice(), fields: {view}, root: {})=={} and cd_same_type(types: types.as_slice(), fields: {view}, a: {}, b: {})=={}",ty.0,exact_core_data::stand_in_fits(p,ty),a.0,ty.0,exact_core_data::same_type(p,a,ty));
     }
 }
+
+fn selectors(){
+    let mut b=PlanBuilder::default();
+    let s=b.primitive(TypeKind::String);
+    let n=b.primitive(TypeKind::Number);
+    let ty=b.record("Value",&[("x",n)]);
+    let arg=b.constant(&Value::str("host"));
+    b.source("exactSurface",&[s],ty);
+    b.resource("screen","exactSurface",&[arg],ty,None);
+    let p=b.plan();
+    let (types,fields,mut names)=tables(p);
+    let r=&p.resources[0];
+    let code=p.code(p.arg(r.args.iter().next().unwrap()).expr);
+    let index=u32::from_le_bytes(code[1..5].try_into().unwrap()) as usize;
+    let selectors=[names.len() as u32,r.each.len,r.args.len,0,code.len() as u32,r.ty.0];
+    names.extend(12u32.to_le_bytes());
+    names.extend(b"exactSurface");
+    let mut strings=vec![0u32;index+1];
+    strings[index]=names.len() as u32;
+    names.extend(4u32.to_le_bytes());
+    names.extend(b"host");
+    let init=array("types",&types)+&array("fields",&fields)+&array("selectors",&selectors)+&array("strings",&strings);
+    for (i,(name,text)) in [("host","{}"),("host",r#"{"x":false}"#),("other",r#"{"x":false}"#),("other","[]")].into_iter().enumerate(){
+        let read=host::plan_reads_surface(p,name);
+        let valid=host::validate_surface_record(p,name,text);
+        let args=format!("names: {}, code: {}, name: b\"{name}\"",kbytes(&names),kbytes(code));
+        println!("pub fn test_cd_selector_{i}() -> bool:\n{init}\tvar dst: FixedArray[u8, 32]=fixed_new()\n\tif cd_plan_reads_surface(selectors: selectors.as_slice(), strings: strings.as_slice(), {args})!={read}: return false\n\treturn cd_validate_surface_record(selectors: selectors.as_slice(), strings: strings.as_slice(), types: types.as_slice(), fields: fields.as_slice(), {args}, text: {}, edit scratch: dst.as_mut_slice())=={valid}",kbytes(text.as_bytes()));
+    }
+}

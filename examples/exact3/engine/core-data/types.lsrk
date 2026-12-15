@@ -136,3 +136,56 @@ record CdRefused:
 	target: u64
 	sequence: u64
 	cause: u64
+
+record CdCharge:
+	region: u32
+	bytes: u64
+
+record CdMutation:
+	mode: u32
+	active: u32
+	waiting: u32
+	follow: bool
+	deferred: bool
+	armed: u32
+	at: u64
+	concluded: u64
+	failure: u64
+
+record CdPending:
+	index: u32
+	seq: u64
+	source: u32
+	work: u64
+	failure: u64
+	record_id: u64
+	ticket: u64
+	state: u32
+	http: bool
+
+record CdIdentity:
+	key: u64
+	value: u64
+	ticket: u64
+	args: u64
+	positions: u32
+	first: u32
+	last: u32
+	failure: u32
+	status: u32
+	occupied: bool
+
+record CdPosition:
+	id: u32
+	next: u32
+
+record CdSpan:
+	at: u32
+	len: u32
+
+record CdEntry:
+	name: u32
+	key: CdSpan
+	value: CdSpan
+	etag: CdSpan
+	modified: CdSpan

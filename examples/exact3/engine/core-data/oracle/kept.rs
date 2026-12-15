@@ -112,3 +112,39 @@ fn images() {
         println!("pub fn test_cd_typed_image_{i}() -> bool:\n{init}\tvar rows: FixedArray[u32, 5]=fixed_new()\n\tif not cd_has_kept_declared(resources.as_slice()): return false\n\treturn cd_decode_for_account(s: {}, account: b\"\", scoped: false, types: types.as_slice(), fields: fields.as_slice(), resources: resources.as_slice(), names: {}, edit rows: rows.as_mut_slice())=={count}",kbytes(&wire),kbytes(&names));
     }
 }
+
+fn sorted_store(){
+    use exact_core_data::kept::*;
+    let mut b=PlanBuilder::default();
+    let ty=b.primitive(TypeKind::Number);
+    let source=b.source("get",&[],ty);
+    b.fetch(source,"GET","/data","",&[],&[],"","","");
+    for name in ["z","a"]{
+        let r=b.resource(name,"get",&[],ty,None);
+        b.set_resource_keep(r);
+    }
+    let p=b.plan();
+    let mut image=KeptImage::default();
+    let mut names=vec![];
+    let mut resources=vec![];
+    let mut lines=String::new();
+    for (i,name) in ["z","a"].iter().enumerate(){
+        resources.extend([names.len() as u32,ty.0,5,0]);
+        names.extend(1u32.to_le_bytes());
+        names.extend(name.as_bytes());
+        let key=[i as u8;32];
+        let value=Value::Number(i as f64);
+        for _ in 0..2 {
+            let changed=image.record(p,i,key,value.clone());
+            lines+=&format!("\tif cd_store_record(edit entries:, edit bytes:, names:, resources: resources.as_slice(), index: {i}, account: false, key: {}, value: {}, etag: b\"\", modified: b\"\")!={changed}: return false\n",kbytes(&key),kbytes(&value.to_bytes()));
+        }
+    }
+    for tag in [" a ","a","other"] {
+        let changed=image.update_validators(p,0,[0;32],&[("etag".into(),tag.into())]);
+        lines+=&format!("\tif cd_update_validators(edit entries:, edit bytes:, names:, name: 0, key: {}, etag: b\"{tag}\", modified: b\"\")!={changed}: return false\n",kbytes(&[0;32]));
+    }
+    let wire=image.encode();
+    let removed=image.remove_resource(p,1);
+    let final_wire=image.encode();
+    println!("pub fn test_cd_store() -> bool:\n\tvar entries: Arena[CdEntry]=arena_new(0)\n\tvar bytes: Arena[u8]=arena_new(0)\n\tvar dst: FixedArray[u8, 256]=fixed_new()\n\tvar after: FixedArray[u8, 256]=fixed_new()\n\tlet names={}\n{}{}\tif cd_store_encode(entries:, bytes:, names:, account: b\"\", edit dst: dst.as_mut_slice())!={}: return false\n\tif not dst.as_slice().eq_at(0, {}): return false\n\tif cd_remove_resource(edit entries:, names:, name: 5)!={removed}: return false\n\tif cd_store_encode(entries:, bytes:, names:, account: b\"\", edit dst: after.as_mut_slice())!={}: return false\n\treturn after.as_slice().eq_at(0, {})",kbytes(&names),array("resources",&resources),lines,wire.len(),kbytes(&wire),final_wire.len(),kbytes(&final_wire));
+}
