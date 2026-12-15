@@ -62,5 +62,5 @@ the generated ABI. They do no K recovery work. The adapter replaces public
 bodies in a scratch copy. The seeded build also substitutes read_seeded,
 unpack_log and both private range predicates. The reference test files stay
 unchanged for integration. K negative controls are generated only for tests.
-The oracle outside adapter has 771 lines and the adapter has 329 lines,
+The oracle outside adapter has 785 lines and the adapter has 329 lines,
 excluding generated bindings and vectors. None counts toward the port.

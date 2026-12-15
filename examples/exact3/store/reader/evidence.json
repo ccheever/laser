@@ -9,7 +9,7 @@
       "command": "bash oracle/harvest.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 46 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 4.99s",
+        "test result: ok. 46 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.92s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]
     },
@@ -65,7 +65,7 @@
       "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/chain.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/chain.lsrk: 48/48 passed (Native -O3 == ASan/UBSan == Pilot) in 60632.29 ms"
+        "3-arm parity test $LANE_ROOT/scratch/reader-proof/chain.lsrk: 48/48 passed (Native -O3 == ASan/UBSan == Pilot) in 68549.63 ms"
       ]
     },
     {
@@ -79,7 +79,7 @@
       "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/images.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/images.lsrk: 32/32 passed (Native -O3 == ASan/UBSan == Pilot) in 20483.54 ms"
+        "3-arm parity test $LANE_ROOT/scratch/reader-proof/images.lsrk: 34/34 passed (Native -O3 == ASan/UBSan == Pilot) in 30770.67 ms"
       ]
     },
     {
@@ -93,7 +93,7 @@
       "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/subset.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/subset.lsrk: 9/9 passed (Native -O3 == ASan/UBSan == Pilot) in 15026.95 ms"
+        "3-arm parity test $LANE_ROOT/scratch/reader-proof/subset.lsrk: 10/10 passed (Native -O3 == ASan/UBSan == Pilot) in 14700.68 ms"
       ]
     },
     {
@@ -104,7 +104,8 @@
         "mutation refused if seen[j]==g: return SR_MANIFEST",
         "mutation refused place.fresh or f.session==place.session",
         "mutation refused foreign=SR_NATIVE",
-        "mutation refused progress[0]<attempts"
+        "mutation refused progress[0]<attempts",
+        "mutation refused if not under and version!=0:"
       ]
     },
     {
@@ -173,8 +174,8 @@
       "command": "bash oracle/adapter/run.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 4.59s",
-        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.62s",
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.69s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.68s",
         "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
@@ -199,9 +200,9 @@
       "command": "bash oracle/adapter/run.sh seeded",
       "exit": 0,
       "counts": [
-        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 6.44s",
-        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 5.55s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.40s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.44s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]

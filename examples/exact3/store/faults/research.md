@@ -114,3 +114,11 @@ The raw columns are Rust nanoseconds, K nanoseconds and checksum.
 This workload measures small sorted sets. It says little about large disk
 or visitor workloads. Replaying the full request stream on each file call
 made the reader dependent much slower in the integrated run.
+
+A separate untimed probe wrapped malloc, calloc, realloc and free at link
+time. One pass through widths 2 to 8 measured 28 allocation requests with
+488 peak live bytes for Rust and seven requests with 112 peak live bytes
+for the K adapter. Both checksums were 14281984103092240027. The adapter
+copies each result to a vector. K uses a 104-word local array and a
+104-word caller buffer. The counts exclude stack, allocator overhead and
+process RSS.

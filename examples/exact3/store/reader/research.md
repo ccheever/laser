@@ -21,13 +21,26 @@ evidence and does not establish a single-pin universal parity result.
 The native corpus uses the original private chain builders and part and
 value cases. It includes damaged log sessions, equal heads, reordered
 heads, unsupported sizes, missing files, empty live segments, named store
-kinds and moving reads. All 48 chain, 14 part and 32 image comparisons passed.
+kinds and moving reads. All 48 chain, 14 part and 34 image comparisons passed.
 The moving harness compares the count of calls as well as status and bytes.
-A nine-case subset and three part-table mutations detect changes to session,
-head, store kind, retry, ordering, overlap and value size. Five additional
-mutations cover numbered recovery. Selector parity includes 4,224 native
+Five mutations on a ten-case subset exercise session, head, store kind,
+retry and error precedence. Three part-table mutations cover ordering,
+overlap and value size. Five more cover numbered recovery. Selector parity includes 4,224 native
 cases. The K selector smoke test also ran on Wasm. Full arena builds cannot
 link freestanding Wasm with this pin.
+
+A duplicate head paired with a foreign version uncovered a difference
+between ordinary and synced recovery. The original pair passed only 1/2.
+
+```
+  FAIL test_sr_image_34: pilot=Ok(0) arm1=`test_sr_image_34 0 0` arm2=`test_sr_image_34 0 0`
+```
+
+For a full-length slots image, synced recovery now checks the head before
+the partition and version. Ordinary reads still check the version first.
+The final evidence uses the compact run with the affected stages rebuilt
+and rerun after this correction. Hourly and bulk sweeps exercise the
+separate numbered reader, which did not change.
 
 The public adapter passed 42 reader tests, 347 web unit tests and three
 integration tests. The two hourly reader searches and 100 ignored web
@@ -77,7 +90,13 @@ were 100000. Raw Rust and K nanoseconds follow.
 ```
 
 This small read took roughly 2.3 times as long through the K ABI. The K
-call copies input, allocates and serializes a store. No tuning campaign ran.
+call copies input into its arena and serializes a store. No tuning campaign ran.
+
+A separate untimed allocation probe wrapped malloc, calloc, realloc and
+free at link time. One reservation read after input construction had zero
+observed heap requests on either path. Both returned reservation 2. The
+184-byte file fits the K arena's 1,024-byte inline buffer. The K caller
+supplies 36 output bytes. Stack space and process RSS are excluded.
 
 The final test-only build approved 831/1549 Lean sites and left 718 runtime
 checks. It also routed the private chain decoder and range validation
