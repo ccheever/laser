@@ -21,4 +21,10 @@ for (const row of fs.readFileSync('patch/oracle/traces.tsv','utf8').trim().split
   if (w.laser_gd_patch_trace(p,p+8) || view.getUint32(p+8,true)!==1) throw Error(row)
   count++
 }
-console.log(count)
+let guards = 0
+for (const name of Object.keys(w).filter(name => name.startsWith('laser_test_gd_patch_'))) {
+  view.setUint8(p, 0)
+  if (w[name](p) || view.getUint8(p) !== 1) throw Error(name)
+  guards++
+}
+console.log(count, guards)

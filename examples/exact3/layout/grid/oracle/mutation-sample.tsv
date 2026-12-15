@@ -175,3 +175,27 @@ patch/env.lsrk	96	1	phase==3 and a[13]==0	true	refused	2	if phase==3 and a[13]==
 patch/env.lsrk	102	1	==	!=	refused	2	if phase==1 or phase==2 or phase==3 or phase==4 or phase==7: return 8
 patch/env.lsrk	102	1	==	!=	refused	2	if phase==1 or phase==2 or phase==3 or phase==4 or phase==7: return 8
 patch/env.lsrk	109	1	recording==0 or reused!=0	false	refused	2	if recording==0 or reused!=0: return 0
+patch/columns.lsrk	54	1	s[9]<0	false	refused	3	if s[9]<0: s[9]=0
+patch/columns.lsrk	59	1	and	or	refused	4	if s[17]!=0 or (a[33]==0 and a[34]==0 and a[35]==2147483647):
+patch/columns.lsrk	124	1	s[2]<s[24]	false	refused	3	while s[2]<s[24]:
+patch/columns.lsrk	176	1	!=	==	refused	5	if sum!=a[0] or s[27]==0: return 0
+patch/columns.lsrk	186	1	op==5	true	refused	4	else if op==5:
+patch/columns.lsrk	187	1	a[0]>s[31]	true	refused	4	if a[0]>s[31]: return 0
+patch/columns.lsrk	190	1	==	!=	refused	4	if op==6:
+patch/columns.lsrk	191	1	a[10]==0	false	refused	4	if a[10]==0: return 0
+patch/rows.lsrk	40	1	!=	==	refused	4	if next.row_start!=first.row_start: break
+patch/rows.lsrk	83	1	s[147]==0	false	refused	3	if s[147]==0:
+patch/rows.lsrk	100	1	>=	>	refused	3	if h<0 or h>=2147483647: return 0
+patch/rows.lsrk	121	1	s[148]!=GD_PATCH_UNKNOWN and (a[0]!=s[148] or a[2]!=s[149])	false	refused	3	if s[148]!=GD_PATCH_UNKNOWN and (a[0]!=s[148] or a[2]!=s[149]): return 0
+patch/rows.lsrk	126	1	==	!=	refused	3	if gd_patch_height(a)==GD_PATCH_UNKNOWN: return 0
+patch/rows.lsrk	129	1	op==15	true	refused	4	if op==15:
+patch/rows.lsrk	145	1	>	>=	SURVIVED	3	if a[0]>s[153]: s[153]=a[0]
+patch/rows.lsrk	149	1	<	<=	refused	3	if s[30]+1<s[3]: return gd_patch_request(op: 18,index: s[30]+1,edit s:)
+patch/step.lsrk	23	1	as_i64(c.row_start)==s[158] and c.row_end==c.row_start+1 and not gd_patch_dirty(i: j,s:)	false	refused	3	if as_i64(c.row_start)==s[158] and c.row_end==c.row_start+1 and not gd_patch_dirty(i: j,s:):
+patch/step.lsrk	62	1	a[2]!=0 or a[0]<0 or a[0]>1 or a[1]<0 or a[1]>1	false	refused	3	if a[2]!=0 or a[0]<0 or a[0]>1 or a[1]<0 or a[1]>1: return 0
+patch/step.lsrk	73	1	!=	==	refused	4	if s[150]!=0: return gd_patch_request(op: 24,index: s[159],edit s:)
+patch/step.lsrk	84	1	s[150]!=0	false	refused	4	if s[150]!=0: return gd_patch_request(op: 16,index: s[40],edit s:)
+patch/step.lsrk	84	1	s[150]!=0	true	refused	3	if s[150]!=0: return gd_patch_request(op: 16,index: s[40],edit s:)
+patch/step.lsrk	89	1	!=	==	refused	3	if s[155]!=0 and (s[147]==0 or s[147]==s[25]):
+patch/step.lsrk	120	1	<	<=	refused	3	if cells[2+c]<0 or cells[2+c]>s[3]: return false
+patch/step.lsrk	136	1	>	>=	refused	3	if s[3]<4 or s[3]>4096 or s[4]<1 or s[4]>32 or s[24]<1 or s[24]>8: return 0

@@ -145,8 +145,9 @@ def main():
     prod=source()
     src.write_text(prod+'\n'+helper)
     wasm=work/'patch.wasm'
-    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm)
-    count=int(run('node',oracle/'wasm.js',wasm))
+    run(laser,'build',src,'--target=wasm32','--lean','--release','--wasm-ld-arg=-zstack-size=262144','-o',wasm)
+    count,guards=map(int,run('node',oracle/'wasm.js',wasm).split())
+    assert guards==helper.count('pub fn test_gd_patch_')
     assert count==len(rows)+len(tests["7"])
     evidence["trace_coverage"]["sha256"]=hashlib.sha256((oracle/"traces.tsv").read_bytes()).hexdigest()
     rejected=[]
@@ -158,7 +159,7 @@ def main():
         raw=run(laser,'test',src,'--json',reject=True)
         assert json.loads(raw)['failed']>0,row
         rejected.append(row)
-    evidence['rung2']=dict(vectors=len(rows),tests=res['passed'],arms=res['arms'],wasm=count,
+    evidence['rung2']=dict(vectors=len(rows),tests=res['passed'],arms=res['arms'],wasm=count,wasm_guards=guards,
         rejected=rejected,vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     evidence['rung3']='See ../evidence.json for the combined overlay'
     (group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
