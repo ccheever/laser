@@ -13,20 +13,33 @@ from pathlib import Path
 schema = Path('shared.lsrk')
 freeze = '2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c'
 
+# First published group/path columns. Staffing changes leave them intact.
+assignments = 'd84f2a9e7df909232e454522de3334e764fcdbace8de2f6ed3a70b2bda896409'
+
 def inventory(rust=None):
     groups = []
     files = []
+    published = 'group\tpaths\n'
     with open('GROUPS.tsv') as f:
         for row in csv.DictReader(f, delimiter='\t'):
             name = row['group']
+            published += name + '\t' + row['paths'] + '\n'
             assert re.fullmatch(r'[a-z0-9_]+', name) and name not in groups
             assert set(row['needs'].split(',')) <= set(groups) | {'-'}, name
             assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open','staffed')
             groups.append(name)
             files.extend(row['paths'].split(','))
+    assert hashlib.sha256(published.encode()).hexdigest() == assignments, 'published grid assignment changed'
     assert len(files) == len(set(files)) == 22
     with open('coverage.csv') as f:
-        assert sorted(files)==sorted(row['rust_path'] for row in csv.DictReader(f))
+        coverage = list(csv.DictReader(f))
+    assert sorted(files)==sorted(row['rust_path'] for row in coverage)
+    for row in coverage:
+        for path in row['k_paths'].split():
+            assert Path(path).is_file(), path
+        if rust:
+            source = rust/row['rust_path']
+            assert int(row['rust_lines'])==source.read_bytes().count(b'\n'), source
     # oracle and vendor are shared build inputs, not solver groups.
     extra = sorted(d.name for d in Path('.').iterdir()
                    if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
@@ -116,6 +129,20 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
+def track_vectors(path):
+    # f785e2012 landed additional Rust inputs before its vector refresh.
+    # Keep every original answer in order and compare the augmented stream
+    # byte for byte against a fresh harvest in the ordinary group check.
+    if hashlib.sha256(path.read_bytes()).hexdigest() != 'cd0db79f7574977225bd8da7253fef6de597a1bb1eb4889c1da2a7c6d5bc37d6':
+        return
+    rows=path.read_text().splitlines()
+    for line in Path('oracle/extra-tracks.tsv').read_text().splitlines():
+        index, row=line.split('\t')
+        rows.insert(int(index), row)
+    raw=('\n'.join(rows)+'\n').encode()
+    assert hashlib.sha256(raw).hexdigest() == '51560488eae3bc2c540b86d032a5f57a52de29c32e43178c917ac35db0fdf982'
+    path.write_bytes(raw)
+
 def group_directory(group, work):
     # Stage each writer's sources and imports without changing its checkout.
     if group.name not in ('tracks','sizing'):
@@ -136,6 +163,8 @@ def group_directory(group, work):
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
+    if group.name=='tracks':
+        track_vectors(stage/'tracks/oracle/vectors.tsv')
     if group.name=='tracks' and sys.platform=='darwin' and '-Clto=' not in script:
         # The shipping release rlibs contain thin bitcode on macOS.
         flags='"-Cpanic=abort","-Adead_code"'
@@ -168,7 +197,7 @@ def checks(groups,work,details=None):
                 if directory!=group:
                     (artifact,)=target.glob('*/evidence.json')
                 data=json.loads(artifact.read_text())
-                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
+                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','owner_traces','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
                 info['command']='cd '+str(group)+' && bash ./check.sh'
                 info['staged']=directory!=group
                 details[str(group)]=info

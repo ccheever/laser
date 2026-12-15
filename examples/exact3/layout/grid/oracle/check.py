@@ -198,11 +198,15 @@ def provider_checks():
     return counts
 
 def main():
+    if sys.argv[1:] == ["audit"]:
+        import audit
+        audit.validate(rust, source())
+        return
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers]")
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers|audit]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups
