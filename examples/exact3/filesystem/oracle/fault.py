@@ -41,6 +41,6 @@ with tempfile.TemporaryDirectory() as d:
     source = out / "trial.lsrk"
     code = subprocess.check_output(["python3", "oracle/join.py", "oracle/replay.lsrk"], text=True)
     source.write_text(code.replace("\nfn fs_replay(", "\npub fn fs_replay("))
-    subprocess.run([os.environ["LASER"], "build", source, "--release", "--emit-abi", out], check=True)
+    subprocess.run([os.environ["LASER"], "build", source, "--dev", "--emit-abi", out], check=True)
     subprocess.run(["clang", "-shared", "-fPIC", "-ffp-contract=off", "-I", out, out / "trial.c", "oracle/response.c", "-o", out / "test.so"], check=True)
     check(c.CDLL(str(out / "test.so")), code)

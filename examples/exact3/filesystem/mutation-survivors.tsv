@@ -1,2 +1,4 @@
 file	line	was	became	reason
 directory.lsrk	179	<	<=	fs_relative excludes empty paths and trailing separators. The final component returns inside the loop and all errors terminate it, so i never equals end at the loop header.
+guard.lsrk	15	0	1	The initial final-component offset is overwritten at each slash. The only use after the loop requires exactly three slashes.
+guard.lsrk	20	parts>4	false	Extra components still fail the final parts!=4 test. A path span cannot reach u32::MAX slashes because its length is stored with a header and NUL.
