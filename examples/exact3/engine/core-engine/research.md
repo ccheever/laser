@@ -787,3 +787,12 @@ queued viewport, stalling, suspension, scope and the requested operation.
 The first 307 existing answers are preserved when filtering out these
 additional rows. ce_lifecycle_drain and ce_lifecycle_recount now control
 the count requests. A late scoped reply feeds the next progress check.
+
+## Sampled channel comparison
+
+The generator has four sites in the seeded run. Three faults failed.
+Replacing <= with < in the transfer cut survived. Enumerating all
+256 channel bytes under binary32 rounding places the cut strictly
+between consecutive samples 10 and 11. The actual words are recorded
+in mutation-survivors.tsv. The K table and original Rust transfer also
+agree at all 256 points.

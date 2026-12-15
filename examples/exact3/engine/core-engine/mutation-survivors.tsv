@@ -7,3 +7,4 @@ paint/inset.lsrk	36	>	>=	At equality the difference is zero. Division by the pos
 paint/inset.lsrk	59	>	>=	None of the 16777216 binary32 RGB luminances equals the high threshold. See oracle/threshold.rs.
 engine/lifecycle.lsrk	48	left==0	false	Once left is zero every remaining subtraction is zero. The bounded scan leaves every word and the return value unchanged.
 engine/lifecycle.lsrk	58	<	<=	At equal pending counts ce_life_remove receives zero and succeeds without changing any word.
+oracle/srgb/channel.lsrk	11	<=	<	For all 256 inputs the binary32 threshold 0x3d25aee6 lies strictly between the samples at 10 (0x3d20a0a1) and 11 (0x3d30b0b1). Equality cannot occur.
