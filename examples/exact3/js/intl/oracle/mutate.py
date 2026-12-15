@@ -13,5 +13,8 @@ def source():
     return code
 
 if __name__ == '__main__':
-    result = subprocess.run([os.environ['INTL_PILOT']], input=source(), text=True)
+    code = source()
+    if sys.argv[1:] == ['--vendor']:
+        code += '\n' + Path('oracle/vendor-tests.lsrk').read_text()
+    result = subprocess.run([os.environ['INTL_PILOT']], input=code, text=True)
     sys.exit(result.returncode)

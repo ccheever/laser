@@ -61,11 +61,10 @@ fn ce_life_reconcile(edit q: Slice[u32], pending: u32) -> bool:
 	return true
 
 @export_abi
-fn ce_lifecycle_post_viewport(edit q: Slice[u32], valid: bool, pending, width, height, font: u32) -> u32:
+fn ce_lifecycle_post_viewport(edit q: Slice[u32], pending, width, height, font: u32) -> u32:
 	facets no_gc, fuel
-	if not ce_life_valid(q): return 9
-	if not valid: return 5
-	if q[2]==16: return 4
+	let status=ce_lifecycle_admit_viewport(q:,width:,height:,font:)
+	if status!=0: return status
 	if not ce_life_reconcile(edit q:,pending:): return 9
 	let at=4+4*q[2]
 	q[at]=width
@@ -125,3 +124,14 @@ fn ce_lifecycle_spend(edit wakes: Slice[u64], owner: u64, scheduled, accepted, c
 fn ce_lifecycle_consumed(wakes: Slice[u64], owner: u64, present, owner_gone: bool) -> bool:
 	facets no_gc, fuel
 	return present and owner_gone and ce_stack_get(rows:wakes,id:owner)==1
+
+// Validate before reading the wrapped engine's pending event count.
+// Positive finite binary32 words sort in unsigned magnitude order.
+// BodyFont::at keeps even positive fractions below one layout unit.
+@export_abi
+fn ce_lifecycle_admit_viewport(q: Slice[u32], width, height, font: u32) -> u32:
+	if not ce_life_valid(q): return 9
+	if not ce_windows_point(width) or not ce_windows_point(height): return 5
+	if font==0 or font>0x4a4ccccc: return 5
+	if q[2]==16: return 4
+	return 0

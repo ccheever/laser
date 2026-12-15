@@ -32,11 +32,44 @@ fn evaluate(c: &CompiledMessage, locale: &str, value: Option<&str>, limit: usize
         },
         limit,
     );
-    for (name, v) in calls.into_inner() {
+    // Ask Rust which arm it chose without implementing its selection rules.
+    // Unique literal patterns make that decision observable even on a refusal
+    // inside the real pattern or when multiple arms render identically.
+    let mut probe = c.clone();
+    let pattern = match (&mut probe, c) {
+        (CompiledMessage::Simple(s), _) => Some(s.as_str()),
+        (
+            CompiledMessage::Match { variants, .. },
+            CompiledMessage::Match {
+                variants: original, ..
+            },
+        ) => {
+            for (i, arm) in variants.iter_mut().enumerate() {
+                arm.pattern = i.to_string();
+            }
+            let (name, reply) = calls.borrow()[0].clone();
+            vector(26, &x, &[&[2][..], name.as_bytes()].concat());
+            probe
+                .evaluate(locale, |_| reply, usize::MAX)
+                .map(|i| original[i.parse::<usize>().unwrap()].pattern.as_str())
+        }
+        _ => unreachable!(),
+    };
+    let mut selection = vec![pattern.is_some() as u8];
+    if let Some(raw) = pattern {
+        selection.extend(raw.as_bytes());
+    }
+    if matches!(c, CompiledMessage::Simple(_)) {
+        vector(26, &x, &selection);
+    }
+    for (i, (name, v)) in calls.into_inner().into_iter().enumerate() {
         vector(16, &x, &[&[2][..], name.as_bytes()].concat());
         x.push(v.is_some() as u8);
         if let Some(v) = v {
             string(&mut x, v)
+        }
+        if i == 0 && matches!(c, CompiledMessage::Match { .. }) {
+            vector(26, &x, &selection);
         }
     }
     let mut y = vec![answer.is_some() as u8];

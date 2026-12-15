@@ -96,3 +96,8 @@ handoff	done==2 and status==1	done==2 and status==0
 handoff	installed==stage	installed!=stage
 handoff	targets<active	targets>active
 handoff	done==2 and not attempt	done==2 and attempt
+trust	if tg[7]<r[8]	if tg[7]<=r[8]
+trust	if mode!=0 and trust_future	if mode==0 and trust_future
+trust	if verdict==1:	if verdict==0:
+collection	if done<2: return done+1	if done<=2: return done+1
+collection	state[1]>src.len/32	state[1]>=src.len/32

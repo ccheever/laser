@@ -88,3 +88,24 @@ pub fn test_la_txn_commit() -> bool:
 	b=la_budget_new(1)
 	if la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: true, edit budget: b)!=10: return false
 	return h[id-1]==0 and not t.active and not t.ending and table.count==1 and not la_simple_tree_contains(m: m.as_slice(), key: old.node)
+
+// Only the integrated owner may consume an observation-bearing journal.
+// Refuse without popping the held entry or marking the cursor finished.
+pub fn test_la_txn_restore_guard() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let key=LaNodeKey(index: 0, generation: 1)
+	let _=la_txn_push(edit t:, edit log: log.as_mut_slice(), tag: LA_TXN_OBS, key:, parent: la_tree_none(), epoch: 0)
+	var b=la_budget_new(1)
+	var table=LaCalcTable(count: 0, compare: false)
+	if la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: true, edit budget: b)!=11: return false
+	if t.undo!=1 or t.end.done or not t.active: return false
+	// The owner has taken the observation. Close the now-empty turn.
+	t.undo=0
+	b=la_budget_new(1)
+	if la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: true, edit budget: b)!=10: return false
+	return t.end.done and not t.active

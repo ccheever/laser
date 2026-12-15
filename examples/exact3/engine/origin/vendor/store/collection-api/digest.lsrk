@@ -1,0 +1,128 @@
+// Round constants from std/sha256.lsr, little endian.
+const CA_SHA: Slice[u8] = b"\x98\x2f\x8a\x42\x91\x44\x37\x71\xcf\xfb\xc0\xb5\xa5\xdb\xb5\xe9\x5b\xc2\x56\x39\xf1\x11\xf1\x59\xa4\x82\x3f\x92\xd5\x5e\x1c\xab\x98\xaa\x07\xd8\x01\x5b\x83\x12\xbe\x85\x31\x24\xc3\x7d\x0c\x55\x74\x5d\xbe\x72\xfe\xb1\xde\x80\xa7\x06\xdc\x9b\x74\xf1\x9b\xc1\xc1\x69\x9b\xe4\x86\x47\xbe\xef\xc6\x9d\xc1\x0f\xcc\xa1\x0c\x24\x6f\x2c\xe9\x2d\xaa\x84\x74\x4a\xdc\xa9\xb0\x5c\xda\x88\xf9\x76\x52\x51\x3e\x98\x6d\xc6\x31\xa8\xc8\x27\x03\xb0\xc7\x7f\x59\xbf\xf3\x0b\xe0\xc6\x47\x91\xa7\xd5\x51\x63\xca\x06\x67\x29\x29\x14\x85\x0a\xb7\x27\x38\x21\x1b\x2e\xfc\x6d\x2c\x4d\x13\x0d\x38\x53\x54\x73\x0a\x65\xbb\x0a\x6a\x76\x2e\xc9\xc2\x81\x85\x2c\x72\x92\xa1\xe8\xbf\xa2\x4b\x66\x1a\xa8\x70\x8b\x4b\xc2\xa3\x51\x6c\xc7\x19\xe8\x92\xd1\x24\x06\x99\xd6\x85\x35\x0e\xf4\x70\xa0\x6a\x10\x16\xc1\xa4\x19\x08\x6c\x37\x1e\x4c\x77\x48\x27\xb5\xbc\xb0\x34\xb3\x0c\x1c\x39\x4a\xaa\xd8\x4e\x4f\xca\x9c\x5b\xf3\x6f\x2e\x68\xee\x82\x8f\x74\x6f\x63\xa5\x78\x14\x78\xc8\x84\x08\x02\xc7\x8c\xfa\xff\xbe\x90\xeb\x6c\x50\xa4\xf7\xa3\xf9\xbe\xf2\x78\x71\xc6"
+
+fn ca_rot(x, n: u32) -> u32:
+	return (x>>n)|(x<<(32-n))
+
+fn ca_start() -> FixedArray[u32, 8]:
+	var v: FixedArray[u32, 8]=fixed_new()
+	v[0]=0x6a09e667
+	v[1]=0xbb67ae85
+	v[2]=0x3c6ef372
+	v[3]=0xa54ff53a
+	v[4]=0x510e527f
+	v[5]=0x9b05688c
+	v[6]=0x1f83d9ab
+	v[7]=0x5be0cd19
+	return v
+
+fn ca_block(edit v: FixedArray[u32, 8], edit w: FixedArray[u32, 64]) -> bool:
+	var a=v[0]
+	var b=v[1]
+	var c=v[2]
+	var d=v[3]
+	var e=v[4]
+	var f=v[5]
+	var g=v[6]
+	var z=v[7]
+	for i in 0..<64:
+		if i>=16:
+			let x=w[i-15]
+			let y=w[i-2]
+			let small=ca_rot(x:, n: 7)^ca_rot(x:, n: 18)^(x>>3)
+			let large=ca_rot(x: y, n: 17)^ca_rot(x: y, n: 19)^(y>>10)
+			w[i]=w[i-16]+%small+%w[i-7]+%large
+		let s=ca_rot(x: e, n: 6)^ca_rot(x: e, n: 11)^ca_rot(x: e, n: 25)
+		let t=ca_rot(x: a, n: 2)^ca_rot(x: a, n: 13)^ca_rot(x: a, n: 22)
+		let k=CA_SHA.read_u32_le(i*4)
+		let left=z+%s+%((e&f)^(~e&g))+%k+%w[i]
+		let right=t+%((a&b)^(a&c)^(b&c))
+		z=g
+		g=f
+		f=e
+		e=d+%left
+		d=c
+		c=b
+		b=a
+		a=left+%right
+	v[0]=v[0]+%a
+	v[1]=v[1]+%b
+	v[2]=v[2]+%c
+	v[3]=v[3]+%d
+	v[4]=v[4]+%e
+	v[5]=v[5]+%f
+	v[6]=v[6]+%g
+	v[7]=v[7]+%z
+	return true
+
+fn ca_feed(edit v: FixedArray[u32, 8], edit w: FixedArray[u32, 64], at: u64, byte: u8) -> bool:
+	let i=as_u32(at)&63
+	let j=i>>2
+	w[j]=(w[j]<<8)|as_u32(byte)
+	if i==63: return ca_block(edit v:, edit w:)
+	return true
+
+fn ca_finish_hash(edit v: FixedArray[u32, 8], edit w: FixedArray[u32, 64], n: u64) -> u32:
+	let start=ca_feed(edit v:, edit w:, at: n, byte: 128)
+	let pad=(119-(as_u32(n)&63))&63
+	for i in 0..<pad:
+		let zero=ca_feed(edit v:, edit w:, at: n+1+as_u64(i), byte: 0)
+	for i in 0..<8:
+		let count: u32=56-i*8
+		let ok=ca_feed(edit v:, edit w:, at: n+1+as_u64(pad+i), byte: as_u8((n*as_u64(8))>>count))
+	return v[0]
+
+// A single part can use the whole input slice. Only length framing is
+// synthesized, so an aggregate of parts does not need a second buffer.
+@export_abi
+fn ca_digest_id(s: Slice[u8], lengths: Slice[u32]) -> u64:
+	var v=ca_start()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var pos: u32=0
+	var n: u64=0
+	for i in 0..<lengths.len:
+		let size=lengths[i]
+		if size>s.len-pos: return 0x200000000
+		let tail=s.tail(pos)
+		if not ca_utf8(tail.take(size)): return 0x600000000
+		for j in 0..<4:
+			let ok=ca_feed(edit v:, edit w:, at: n, byte: as_u8(size>>(24-j*8)))
+			n=n+1
+		for j in 0..<size:
+			let ok=ca_feed(edit v:, edit w:, at: n, byte: s[pos+j])
+			n=n+1
+		pos+=size
+	if pos!=s.len: return 0x200000000
+	return as_u64(ca_finish_hash(edit v:, edit w:, n:))
+
+fn ca_collection_id(app, name: Slice[u8]) -> u64:
+	if not ca_utf8(app) or not ca_utf8(name): return 0x600000000
+	var v=ca_start()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var n: u64=0
+	for i in 0..<2:
+		var len=app.len
+		if i==1: len=name.len
+		for j in 0..<4:
+			let ok=ca_feed(edit v:, edit w:, at: n, byte: as_u8(len>>(24-j*8)))
+			n=n+1
+		for j in 0..<len:
+			var byte: u8=0
+			if i==0:
+				byte=app[j]
+			else:
+				byte=name[j]
+			let ok=ca_feed(edit v:, edit w:, at: n, byte:)
+			n=n+1
+	return as_u64(ca_finish_hash(edit v:, edit w:, n:))
+
+pub fn test_ca_parts_digest_as_a_collection_id() -> bool:
+	var lengths: FixedArray[u32, 2]=fixed_new()
+	lengths[0]=15
+	lengths[1]=5
+	let id=ca_collection_id(app: b"dev.exact.notes", name: b"notes")
+	if ca_digest_id(s: b"dev.exact.notesnotes", lengths: lengths.as_slice())!=id: return false
+	lengths[0]=14
+	lengths[1]=6
+	if ca_digest_id(s: b"dev.exact.notesnotes", lengths: lengths.as_slice())==id: return false
+	return ca_collection_id(app: b"origin.\xe4\xbe\x8b", name: b"notes")==0x8ce5e37b

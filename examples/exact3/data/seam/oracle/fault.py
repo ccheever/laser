@@ -13,7 +13,7 @@ def focus(key):
     modules = Path("order").read_text().split() + Path("order-native").read_text().split()
     assert key in modules
     decls, roots = {}, set()
-    for module in modules + ["oracle/tests","oracle/native","oracle/guards","oracle/native_guards"]:
+    for module in modules + ["oracle/tests","oracle/native","oracle/guards","oracle/native_guards","oracle/audit_guards"]:
         src = Path(module+".lsrk").read_text()
         for p in re.split(r"(?m)(?=^(?:pub )?(?:fn|record|sum|const) )", src):
             m = re.match(r"(?:pub )?(?:fn|record|sum|const) (\w+)", p)
@@ -42,6 +42,16 @@ def focus(key):
     guards=[n+"()" for n in sorted(hits) if n.startswith("seam_guard_")]
     needed=close(names("\n".join(cases+guards))|roots)
     code="\n".join(v for n,v in decls.items() if n in needed)
+    if key=="lib":
+        # In separate tests, force each Plan failure independently. Leave
+        # all original calls and their stock vector comparisons in place.
+        for name in ("plan_untyped_json", "plan_value_release"):
+            signature=decls[name].splitlines()[0]
+            fail=name+"_failed"
+            source=decls["seam_lib_untyped"].replace(name+"(",fail+"(").replace("seam_lib_untyped","probe_"+fail)
+            code+="\n"+signature.replace(name, fail)+"\n\tfacets no_gc, fuel\n\treturn false\n"
+            code+="\n"+source
+            guards.append(r'probe_'+fail+r'(data: b"\x04\x00\x00\x00",edit output: buf.as_mut_slice())==SEAM_NONE')
     return code+render(guards+cases),len(cases),len(guards)
 
 if __name__=="__main__":

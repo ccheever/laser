@@ -1,0 +1,12 @@
+file	line	was	became	reason
+interim.lsrk	75	<	<=	The sole equality cases are parent zero and diff equal to child. Each implies the other under wrapping subtraction. Changing only one comparison leaves the other strict comparison false.
+interim.lsrk	76	>	>=	Including parent zero leaves diff equal to child so the strict diff comparison is false.
+interim.lsrk	76	>	>=	Wrapping subtraction can equal child only for parent zero so the positive parent condition remains false.
+canonical.lsrk	80	>=	>	The root and every pushed child have already been checked below n. The cursor update only writes the high half of a stack word and preserves the checked ID.
+interim.lsrk	91	map.len>0	true	On an empty loan la_scene_lookup has zero probe iterations and returns LA_SCENE_NONE. No slot is read or written and the previous ID stays absent. Confirmed on the zero-map publication replay.
+receipt.lsrk	249	false	true	When popping a priority the other visit has ID LA_SCENE_NONE. The old flag only selects the side of a present other visit.
+receipt.lsrk	258	>	>=	On equality both child counts already equal len. Assigning the same length has no effect.
+receipt.lsrk	308	==	!=	A paired frame has equal parent scene keys by construction. Disabling the node fast path delegates to la_scene_advance for the same charged visit, preserving chunk skips and identity comparisons.
+receipt.lsrk	308	==	!=	The second test is the index part of the same key. Both nodes were matched before pushing this frame, so the fast path only avoids the general visit.
+receipt.lsrk	308	i<as_u32(arow) and i<as_u32(brow) and rows[la]==rows[rb] and (rows[la+1]>>32)==(rows[rb+1]>>32)	false	Disabling the entire shortcut leaves la_scene_advance to perform the identical single visit or shared-chunk advance.
+receipt.lsrk	312	edges[pa]==edges[pb] and edges[pa+1]==edges[pb+1]	false	The normal match sees the same ID, parent key, ordinal and offset with no patches. It emits nothing and spends one visit just like the shortcut.

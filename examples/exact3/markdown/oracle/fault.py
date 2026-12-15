@@ -10,7 +10,7 @@ from corpus import count_vectors
 
 def guards():
     out="\n".join(Path(p).read_text() for p in (
-        "reader_test.lsrk","video_test.lsrk","oracle/negative.lsrk","oracle/vendor_test.lsrk"))
+        "reader_test.lsrk","video_test.lsrk","oracle/negative.lsrk","oracle/vendor_test.lsrk","oracle/guards.lsrk"))
     names=re.findall(r"^pub fn (test_md_\w+)\(\) -> bool:",out,re.M)
     if len(names)<15:
         raise ValueError("missing refusal checks")

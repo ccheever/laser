@@ -1,0 +1,31 @@
+// A delayed run wakes at its start. After that, only stepped easings
+// sleep between changes. The last wake cannot exceed the run's end.
+@export_abi
+fn motion_schedule_run(now,start: f64, pending: bool, count: u32, duration,end: f64) -> f64:
+	if pending: return now
+	if now<start: return start
+	if count==0 or duration<=0.0: return now
+	let steps=u32_to_f64(count)
+	let step=motion_anim_floor((now-start)/duration*steps)+1.0
+	return motion_anim_min(a: start+step/steps*duration, b: end)
+
+// 0 skips the play, 1 wakes immediately, 2 requests the track deadline.
+@export_abi
+fn motion_schedule_request(culled,lowered,held,pending: bool, end: f64) -> u32:
+	if (culled and not motion_finite(end)) or lowered or held: return 0
+	if pending: return 1
+	return 2
+
+@export_abi
+fn motion_schedule_play(now,start,local: f64) -> f64:
+	return motion_frame_max(x: start+local, y: now)
+
+@export_abi
+fn motion_engine_next_change(now: f64, waiting: bool, wakes: Slice[f64]) -> MotionNumber:
+	if waiting: return motion_result(now)
+	if wakes.len==0: return motion_no_number()
+	var next=wakes[0]
+	let n=wakes.len
+	for i in 1..<n:
+		next=motion_anim_min(a: next, b: wakes[i])
+	return motion_result(next)

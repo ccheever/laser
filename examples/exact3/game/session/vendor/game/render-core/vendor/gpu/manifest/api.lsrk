@@ -39,6 +39,7 @@ pub fn gm_call(op, cfg: u32, s: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if op==16 or op==17: return gm_pair(s:, limits: op==17, edit dst:)
 	if op==19 or op==20: return gm_pack(s:, requests: op==19, edit dst:)
 	if op==21: return gm_functions(s:, p: 0, n: s.len, check: false, name: 0, msl: 0, stage: 0, edit dst:)
+	if op>=31 and op<=33: return gm_convert(mode: op, root: cfg, s:, edit dst:)
 	if op==30: return gm_bool(edit dst:, value: gm_source(s:))
 	if op>=24 and op<=29:
 		let k=(op-24)/2

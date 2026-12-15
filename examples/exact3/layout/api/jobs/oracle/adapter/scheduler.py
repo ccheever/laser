@@ -9,11 +9,13 @@ def span(s,start,end,body):
 def install(text):
     s=text
     s=span(s,'finished!(self, "start", "batch of writes", "layout");','        let mut work = self.state.work();','''finished!(self, "start", "batch of writes", "layout");
-        let serial=jobs_k::ffi::la_jobs_enter(self.state.serial,self.state.current.is_some()).unwrap();
-        if serial==0 {return Err(LayoutRefusal::Busy)}
+        let mut serial=[0];
+        let status=jobs_k::ffi::la_jobs_enter(self.state.serial,self.state.current.is_some(),&mut serial).unwrap();
+        if status==1 {return Err(LayoutRefusal::Busy)}
         let mut left=self.writes.len();
         let applied=self.apply_writes(&mut left);
-        self.state.serial=serial;
+        if status==2 {panic!("job counter exhausted")}
+        self.state.serial=serial[0];
 ''')
     s=s.replace("parent.provisional.max(f_prov)", "merge_revision(parent.provisional,f_prov)")
     s=s.replace("parent.provisional.max(provisional)", "merge_revision(parent.provisional,provisional)")
@@ -22,17 +24,15 @@ def install(text):
         (slot!=3).then_some(slot as usize)
     """)
     s=s.replace("self.frame_pool[slot].len() < MAX_POOLED_FRAMES",
-                "jobs_k::ffi::la_jobs_can_pool(solver as u32,self.frame_pool[slot].len() as u32).unwrap()")
+                "jobs_k::ffi::la_jobs_can_pool(solver as u32,crate::job::job_count(self.frame_pool[slot].len())).unwrap()")
     s=s.replace("self.state.cancellations.saturating_add(1)","jobs_k::ffi::la_jobs_cancelled(self.state.cancellations).unwrap()")
     s=span(s,"let protected = self.state.cancellations","        self.cancel();",'''let w=self.state.current.as_ref();
         if jobs_k::ffi::la_jobs_hold(w.is_some(),w.is_some_and(|w|w.batch.is_some()),
-            w.is_some_and(|w|w.posting.is_some()),w.map_or(0,|w|w.requested.try_into().unwrap()),
-            w.map_or(0,|w|w.received.try_into().unwrap()),self.state.cancellations).unwrap(){
+            w.is_some_and(|w|w.posting.is_some()),w.map_or(0,|w|crate::job::job_count(w.requested)),
+            w.map_or(0,|w|crate::job::job_count(w.received)),self.state.cancellations).unwrap(){
             return WriteDisposition::Queued;
         }
 ''')
-    s=s.replace("WRITES_A_CALL.min(*batch)","jobs_k::ffi::la_jobs_batch((*batch).try_into().unwrap()).unwrap() as usize")
-    s=s.replace("removed.len().saturating_sub(WRITES_A_CALL)","removed.len()-jobs_k::ffi::la_jobs_batch(removed.len().try_into().unwrap()).unwrap() as usize")
     s=span(s,"if q.solver == Solver::Block","        let caller = work",'''if jobs_k::ffi::la_jobs_route(q.solver as u32,
             q.solver==Solver::Block && self.tree.style(q.node).establishes_columns(),
             work.stack.last().is_some_and(|f|f.node==q.node)).unwrap()==Solver::Columns as u32 {
@@ -71,8 +71,17 @@ def install(text):
     s=s.replace("if w.received < w.requested {","if action==5 {")
     s=span(s,"if self.state.reclaim_next\n","                self.drain_releases(RELEASE_PER_CHARGE);","if action==7 {\n")
     s=s.replace("if let Some(kind) = self.state.current.as_mut().unwrap().root_cold.take() {","if action==8 { let kind=self.state.current.as_mut().unwrap().root_cold.take().unwrap();")
+    s=s.replace('let edits = self.tree.mutations().expect("patched trees accept writes");',"""
+            let edits=self.tree.mutations();
+            if jobs_k::ffi::la_jobs_mutability(edits.is_some(),true).unwrap()==1 {panic!("patched trees accept writes")}
+            let edits=edits.unwrap();""")
+    s=s.replace("match (answer, input) {","""if jobs_k::ffi::la_jobs_answer_route(matches!(answer,FrameAnswer::Layout(_)),matches!(input,CacheInput::Box(..)),false).unwrap()==0 {panic!("solver answered a different question")}
+        match (answer, input) {""")
+    s=s.replace("let Some(Ok(FrameAnswer::Layout(root))) = w.answer.take() else {","""let answer=w.answer.take();
+                    if !jobs_k::ffi::la_jobs_root_answer(matches!(answer,Some(Ok(_))),matches!(answer,Some(Ok(FrameAnswer::Layout(_))))).unwrap(){unreachable!("root must answer a layout question")}
+                    let Some(Ok(FrameAnswer::Layout(root))) = answer else {""")
     s=method(s,"apply_writes",body="""
-        let mut state=[(*batch).try_into().unwrap(),self.applying.into(),0,0];
+        let mut state=[crate::job::job_count(*batch),self.applying.into(),0,0];
         let mut action=0;
         let mut reply=0;
         loop {
@@ -80,9 +89,13 @@ def install(text):
             *batch=state[0] as usize;
             self.applying=state[1]!=0;
             reply=match action {
-                1=>{self.tree.mutations().expect("queued writes require a mutable tree").begin_turn();0},
+                1=>{
+                    let edits=self.tree.mutations();
+                    if jobs_k::ffi::la_jobs_mutability(edits.is_some(),false).unwrap()==2 {panic!("queued writes require a mutable tree")}
+                    edits.unwrap().begin_turn();0
+                },
                 2=>match self.writes.pop_front(){Some(edit)=>{edit(&mut self.tree);1},None=>0},
-                3=>self.tree.mutations().map_or(0,|e|e.removed_nodes().len().try_into().unwrap()),
+                3=>self.tree.mutations().map_or(0,|e|crate::job::job_count(e.removed_nodes().len())),
                 4=>{
                     let edits=self.tree.mutations().unwrap();
                     for node in edits.removed_nodes().drain(state[3] as usize..){

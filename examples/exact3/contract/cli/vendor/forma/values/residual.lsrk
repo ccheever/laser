@@ -1,0 +1,324 @@
+// Each node stores a byte extent, tag, binary64 scalar and a payload.
+// Tag 0 is a sum. Tags 1..4 are base, min, max and clamp terms.
+// Base payloads are UTF-8. Other payloads consist of complete child nodes.
+const FORMA_ATOMS: u32=256
+const FORMA_ONE: u64=0x3ff0000000000000
+
+fn forma_rhead(edit dst: Slice[u8], pos,size,tag: u32, bits: u64) -> u32:
+	var p=forma_write(edit dst:, pos:, v: size)
+	p=forma_write(edit dst:, pos: p, v: tag)
+	p=forma_write(edit dst:, pos: p, v: as_u32(bits))
+	return forma_write(edit dst:, pos: p, v: as_u32(bits>>32))
+
+fn forma_rsame(data: Slice[u8], a,b: u32, atom: bool) -> bool:
+	facets no_gc, fuel
+	let size=data.read_u32_le(a)
+	if size!=data.read_u32_le(b): return false
+	var i: u32=0
+	while i<size:
+		let tag=data.read_u32_le(a+i+4)
+		if tag!=data.read_u32_le(b+i+4) or data.read_u32_le(a+i)!=data.read_u32_le(b+i): return false
+		if i!=0 or not atom:
+			if f64_from_bits(data.read_u64_le(a+i+8))!=f64_from_bits(data.read_u64_le(b+i+8)): return false
+		if tag==1:
+			let end=i+data.read_u32_le(a+i)
+			if forma_compare_bytes(s: data, a: a+i+16, b: a+end, c: b+i+16, d: b+end)!=1: return false
+			i=end
+		else: i+=16
+	return true
+
+fn forma_rpick(a,b: f64, max: bool) -> f64:
+	if a!=a: return b
+	if max and b>a: return b
+	if not max and b<a: return b
+	return a
+
+// The work array keeps the first position and latest coefficient of each
+// live term. Cancellation removes the position as well as the coefficient.
+fn forma_rcombine(data: Slice[u8], op: u32, factor: f64, edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let first=data.read_u32_le(0)
+	var n: u32=0
+	var i: u32=16
+	var px=f64_from_bits(data.read_u64_le(8))
+	while i<data.len:
+		if i==first:
+			px=px+(factor*f64_from_bits(data.read_u64_le(i+8)))
+			i+=16
+			continue
+		let step=data.read_u32_le(i)
+		var v=f64_from_bits(data.read_u64_le(i+8))
+		var at=n
+		if op==4 and i>first:
+			v=v*factor
+			for j in 0..<n:
+				if forma_rsame(data:, a: as_u32(work[j*2]), b: i, atom: true):
+					at=j
+					v=f64_from_bits(work[j*2+1])+v
+					break
+		else if op==5: v=v*factor
+		else if op==6: v=v/factor
+		if at==n:
+			work[n*2]=as_u64(i)
+			n+=1
+		work[at*2+1]=f64_to_bits(v)
+		if op!=4 or i>first:
+			var keep: u32=0
+			for j in 0..<n:
+				if f64_from_bits(work[j*2+1])!=0.0:
+					work[keep*2]=work[j*2]
+					work[keep*2+1]=work[j*2+1]
+					keep+=1
+			n=keep
+		i+=step
+	if op==5: px=px*factor
+	if op==6: px=px/factor
+	var p=forma_rhead(edit dst:, pos: 0, size: 0, tag: 0, bits: f64_to_bits(px))
+	for j in 0..<n:
+		let start=as_u32(work[j*2])
+		let size=data.read_u32_le(start)
+		p=forma_rhead(edit dst:, pos: p, size:, tag: data.read_u32_le(start+4), bits: work[j*2+1])
+		p=forma_add(edit dst:, pos: p, s: data.tail(start+16).take(size-16))
+	if p!=FORMA_SHORT:
+		let h=forma_write(edit dst:, pos: 0, v: p)
+	return p
+
+fn forma_rselect(data: Slice[u8], tag: u32, edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var found=false
+	var value: f64=0.0
+	var n: u32=0
+	var i: u32=0
+	while i<data.len:
+		let size=data.read_u32_le(i)
+		if tag!=4 and size==16:
+			let x=f64_from_bits(data.read_u64_le(i+8))
+			if found: value=forma_rpick(a: value, b: x, max: tag==3)
+			else: value=x
+			found=true
+		else:
+			var seen=false
+			if tag!=4:
+				for j in 0..<n:
+					if forma_rsame(data:, a: i, b: as_u32(work[j]), atom: false): seen=true
+			if not seen:
+				work[n]=as_u64(i)
+				n+=1
+		i+=size
+	if tag==4 and n!=3: return FORMA_SHORT
+	if n==0 and found: return forma_rhead(edit dst:, pos: 0, size: 16, tag: 0, bits: f64_to_bits(value))
+	if n==1 and not found:
+		let start=as_u32(work[0])
+		return forma_add(edit dst:, pos: 0, s: data.tail(start).take(data.read_u32_le(start)))
+	var p: u32=32
+	for j in 0..<n:
+		let start=as_u32(work[j])
+		p=forma_add(edit dst:, pos: p, s: data.tail(start).take(data.read_u32_le(start)))
+	if found: p=forma_rhead(edit dst:, pos: p, size: 16, tag: 0, bits: f64_to_bits(value))
+	if p==FORMA_SHORT: return p
+	let r=forma_rhead(edit dst:, pos: 0, size: p, tag: 0, bits: 0)
+	let h=forma_rhead(edit dst:, pos: r, size: p-16, tag:, bits: FORMA_ONE)
+	if h==FORMA_SHORT: return h
+	return p
+
+// Validate all extents before using unchecked structural facts. Work has
+// three u64 cells per possible node. No fixed recursion depth is assumed.
+fn forma_rvalidate(data: Slice[u8], edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var d: u32=0
+	var i: u32=0
+	var roots: u32=0
+	while true:
+		while d!=0 and as_u32(work[(d-1)*3])==i:
+			d-=1
+			if work[d*3+1]==4 and work[d*3+2]!=3: return FORMA_SHORT
+		if i==data.len:
+			if d!=0: return FORMA_SHORT
+			return roots
+		if data.len-i<16: return FORMA_SHORT
+		let size=data.read_u32_le(i)
+		let tag=data.read_u32_le(i+4)
+		if size<16 or size>data.len-i or tag>4: return FORMA_SHORT
+		if (tag==0)!=(d%2==0): return FORMA_SHORT
+		if d!=0:
+			if i+size>as_u32(work[(d-1)*3]): return FORMA_SHORT
+			work[(d-1)*3+2]+=1
+		else: roots+=1
+		if tag==1:
+			if base_validate(data.tail(i+16).take(size-16))!=as_u64(size-16): return FORMA_SHORT
+			i+=size
+		else:
+			work[d*3]=as_u64(i+size)
+			work[d*3+1]=as_u64(tag)
+			work[d*3+2]=0
+			d+=1
+			i+=16
+	return FORMA_SHORT
+
+fn forma_rnum(edit dst: Slice[u8], pos: u32, x: f64) -> u32:
+	if pos>dst.len: return FORMA_SHORT
+	let n=forma_number(bits: f64_to_bits(x), edit dst: dst.tail_mut(pos))
+	if n==FORMA_SHORT: return n
+	return pos+n
+
+fn forma_rsimple(data: Slice[u8]) -> bool:
+	return data.len>=32 and data.read_u32_le(16)==data.len-16 and data.read_u64_le(24)==FORMA_ONE and f64_from_bits(data.read_u64_le(8))==0.0
+
+fn forma_rsummary(data: Slice[u8], op: u32, edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var count: u32=0
+	var finite: u32=1
+	var n: u32=0
+	var p: u32=0
+	while i<data.len:
+		let tag=data.read_u32_le(i+4)
+		let bits=data.read_u64_le(i+8)
+		if (bits&0x7ff0000000000000)==0x7ff0000000000000: finite=0
+		if tag!=0: count+=1
+		if tag==1:
+			let end=i+data.read_u32_le(i)
+			if op==12:
+				var seen=false
+				for j in 0..<n:
+					let start=as_u32(work[j])
+					if forma_compare_bytes(s: data, a: start+16, b: start+data.read_u32_le(start), c: i+16, d: end)==1: seen=true
+				if not seen:
+					work[n]=as_u64(i)
+					n+=1
+					p=forma_write(edit dst:, pos: p, v: i)
+			i=end
+		else: i+=16
+	if op==10: return forma_write(edit dst:, pos: 0, v: count)
+	if op==11: return forma_write(edit dst:, pos: 0, v: finite)
+	return p
+
+fn forma_rreduce(a,b: f64, max: bool) -> f64:
+	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
+	return forma_rpick(a:, b:, max:)
+
+// A single iterative postorder walk serves CSS and evaluation. For a
+// callback, stop at the first unread base, publishing its byte position.
+// On resumption consume the old answers without repeating their effects.
+fn forma_rwalk(data: Slice[u8], render: bool, answers: Slice[u64], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var d: u32=0
+	var i: u32=0
+	var used: u32=0
+	let calc=not forma_rsimple(data)
+	if render and calc: p=forma_add(edit dst:, pos: p, s: b"calc(")
+	while true:
+		if p==FORMA_SHORT: return p
+		if d==0 or i<as_u32(work[(d-1)*4+1]):
+			let tag=data.read_u32_le(i+4)
+			let end=i+data.read_u32_le(i)
+			let bits=data.read_u64_le(i+8)
+			if render and d!=0 and i!=as_u32(work[(d-1)*4])+16:
+				if tag==0: p=forma_add(edit dst:, pos: p, s: b", ")
+				else if f64_from_bits(bits)<0.0: p=forma_add(edit dst:, pos: p, s: b" - ")
+				else: p=forma_add(edit dst:, pos: p, s: b" + ")
+			work[d*4]=as_u64(i)
+			work[d*4+1]=as_u64(end)
+			work[d*4+2]=0
+			if tag==1:
+				if render:
+					p=forma_add(edit dst:, pos: p, s: data.tail(i+16).take(end-i-16))
+				else:
+					if used==answers.len:
+						let h=forma_write(edit dst:, pos: 0, v: 2)
+						return forma_write(edit dst:, pos: h, v: i)
+					work[d*4+2]=answers[used]
+					used+=1
+				i=end
+			else:
+				if tag==2:
+					work[d*4+2]=0x7ff0000000000000
+					if render: p=forma_add(edit dst:, pos: p, s: b"min(")
+				else if tag==3:
+					work[d*4+2]=0xfff0000000000000
+					if render: p=forma_add(edit dst:, pos: p, s: b"max(")
+				else if tag==4 and render: p=forma_add(edit dst:, pos: p, s: b"clamp(")
+				i+=16
+			d+=1
+			continue
+		d-=1
+		let start=as_u32(work[d*4])
+		let tag=data.read_u32_le(start+4)
+		let bits=data.read_u64_le(start+8)
+		let scalar=f64_from_bits(bits)
+		var value=f64_from_bits(work[d*4+2])
+		if tag==0:
+			value=value+scalar
+			if render:
+				if start+16==i:
+					p=forma_rnum(edit dst:, pos: p, x: scalar)
+					p=forma_add(edit dst:, pos: p, s: b"px")
+				else if scalar>0.0 or scalar<0.0:
+					if scalar<0.0: p=forma_add(edit dst:, pos: p, s: b" - ")
+					else: p=forma_add(edit dst:, pos: p, s: b" + ")
+					p=forma_rnum(edit dst:, pos: p, x: f64_from_bits(bits&0x7fffffffffffffff))
+					p=forma_add(edit dst:, pos: p, s: b"px")
+			if d==0:
+				if render:
+					if calc: p=forma_add(edit dst:, pos: p, s: b")")
+					return p
+				if value!=value: value=0.0
+				if (f64_to_bits(value)&0x7fffffffffffffff)==0x7ff0000000000000:
+					return forma_write(edit dst:, pos: 0, v: 1)
+				return forma_motion_result(edit dst:, bits: f64_to_bits(value))
+			let parent=as_u32(work[(d-1)*4])
+			let kind=data.read_u32_le(parent+4)
+			let acc=f64_from_bits(work[(d-1)*4+2])
+			if kind==4:
+				if start==parent+16: work[(d-1)*4+2]=f64_to_bits(value)
+				else if i==as_u32(work[(d-1)*4+1]):
+					let mid=f64_from_bits(work[(d-1)*4+3])
+					let take=forma_rreduce(a: mid, b: value, max: false)
+					work[(d-1)*4+2]=f64_to_bits(forma_rreduce(a: take, b: acc, max: true))
+				else: work[(d-1)*4+3]=f64_to_bits(value)
+			else: work[(d-1)*4+2]=f64_to_bits(forma_rreduce(a: acc, b: value, max: kind==3))
+		else:
+			let parent=as_u32(work[(d-1)*4])
+			if render:
+				if tag!=1: p=forma_add(edit dst:, pos: p, s: b")")
+				var scale=scalar
+				if start!=parent+16: scale=f64_from_bits(bits&0x7fffffffffffffff)
+				if scale!=1.0:
+					p=forma_add(edit dst:, pos: p, s: b" * ")
+					p=forma_rnum(edit dst:, pos: p, x: scale)
+			let prev=f64_from_bits(work[(d-1)*4+2])
+			work[(d-1)*4+2]=f64_to_bits(prev+(scalar*value))
+	return FORMA_SHORT
+
+// Operations 0..3 construct and inspect simple values. 4 adds, 5 scales,
+// 6 divides, 7..9 pick min, max and clamp. 10..14 inspect or evaluate.
+// FORMA_SHORT denotes a short loan, while one less rejects a bad packet.
+@export_abi
+pub fn forma_residual(op: u32, data: Slice[u8], scalar: u64, answers: Slice[u64], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+	let bad: u32=0xfffffffe
+	if op==0:
+		if base_validate(data)!=as_u64(data.len) or data.len>0xffffffdd: return bad
+		let a=forma_rhead(edit dst:, pos: 0, size: data.len+32, tag: 0, bits: 0)
+		let b=forma_rhead(edit dst:, pos: a, size: data.len+16, tag: 1, bits: FORMA_ONE)
+		return forma_add(edit dst:, pos: b, s: data)
+	if op==1: return forma_rhead(edit dst:, pos: 0, size: 16, tag: 0, bits: scalar)
+	if work.len<(data.len/16)*4: return FORMA_SHORT
+	let roots=forma_rvalidate(data:, edit work:)
+	if roots==FORMA_SHORT or op>14: return bad
+	if op>=7 and op<=9:
+		if op==9 and roots!=3: return bad
+		return forma_rselect(data:, tag: op-5, edit work:, edit dst:)
+	if op==4:
+		if roots!=2: return bad
+	else if roots!=1: return bad
+	if op==2:
+		if data.len==16: return forma_motion_result(edit dst:, bits: data.read_u64_le(8))
+		return forma_write(edit dst:, pos: 0, v: 1)
+	if op==3:
+		if forma_rsimple(data) and data.read_u32_le(20)==1: return forma_write(edit dst:, pos: 0, v: 1)
+		return forma_write(edit dst:, pos: 0, v: 0)
+	if op<=6: return forma_rcombine(data:, op:, factor: f64_from_bits(scalar), edit work:, edit dst:)
+	if op<=12: return forma_rsummary(data:, op:, edit work:, edit dst:)
+	if op==14 and scalar!=0: return forma_write(edit dst:, pos: 0, v: 1)
+	return forma_rwalk(data:, render: op==13, answers:, edit work:, edit dst:)

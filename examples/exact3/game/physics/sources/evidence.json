@@ -1,0 +1,98 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER verify ps.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build ps.lsrk --release --lean --emit-abi abi --static-lib libps.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build ps.lsrk --release --lean --target=wasm32 -o ps.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js oracle/windows.bin",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-game-physics-2d -p exact-game-physics-3d --test source_ground -- --include-ignored --test-threads=2",
+      "exit": 0,
+      "passed": 64,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-game-physics-2d -p exact-game-physics-3d --lib -- harvest::boundaries sources::mutations:: --test-threads=2",
+      "exit": 0,
+      "passed": 6,
+      "ignored": 0
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_384",
+        "test_ps_batch_448",
+        "test_ps_batch_512"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_256",
+        "test_ps_batch_320",
+        "test_ps_batch_384"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_320",
+        "test_ps_batch_384",
+        "test_ps_batch_448"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_256",
+        "test_ps_batch_320",
+        "test_ps_batch_384"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_256",
+        "test_ps_batch_320",
+        "test_ps_batch_384"
+      ]
+    }
+  ],
+  "window_vectors": 905,
+  "k_sha256": "543bc18e9195f0de0a687651a7895d4ff29bed7feba56c2b25595366da57780a",
+  "vectors_sha256": "facb9e411145c5079ef869b42a0c2ae8c90ce4ff0783b25643a83fa5f8d4a792",
+  "lean": {
+    "approved": 90,
+    "residual": 27
+  },
+  "three_arm_tests": 15,
+  "wasm_rows": 905,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}
