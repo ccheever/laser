@@ -53,7 +53,9 @@ faults the runner compiles a mutated Wasm module and checks that Node
 names the expected failed test. A build failure or unrelated trap does
 not count. The positive replays always have to pass.
 
-The runner first tries stock Wasm. On the specific LaserArena error
+The runner first tries stock Wasm. This passes on 91ed8193.
+The test heap and boundary probe below apply only to older builds
+that lack LaserArena. On the specific LaserArena error
 it retains `$BASE_WORK/vector/wasm-error`, records the first diagnostic
 in evidence.json and adds a test header. [arena_cc.py](oracle/arena_cc.py)
 forwards the original flags to LASER_WASM_CC or clang from PATH with
