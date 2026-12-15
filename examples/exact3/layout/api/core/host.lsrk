@@ -1,0 +1,45 @@
+fn la_leaf_metrics_fixed(size: LaUnitPair) -> LaLeafMetrics:
+	facets no_gc
+	let inline_sizes=LaMinMaxSizes(min_content: size.first, max_content: size.first)
+	let block_sizes=LaMinMaxSizes(min_content: size.second, max_content: size.second)
+	return LaLeafMetrics(size:, has_natural_size: true, inline_sizes:, block_sizes:, has_ratio: false, ratio: 0.0, baseline: LaOptionalUnit(present: false, raw: 0))
+
+fn la_host_valid_axis(size: i32, limits: LaMinMaxSizes, known: LaOptionalUnit) -> bool:
+	facets no_gc
+	if known.present and known.raw!=size: return false
+	return size>=0 and limits.min_content>=0 and limits.min_content<=limits.max_content
+
+fn la_leaf_metrics_valid(metrics: LaLeafMetrics, first, second: LaOptionalUnit) -> bool:
+	facets no_gc
+	if metrics.has_ratio:
+		if not (metrics.ratio>0.0) or f64_to_bits(metrics.ratio)>=0x7ff0000000000000: return false
+	if not la_host_valid_axis(size: metrics.size.first, limits: metrics.inline_sizes, known: first): return false
+	return la_host_valid_axis(size: metrics.size.second, limits: metrics.block_sizes, known: second)
+
+fn la_host_block_measure(edit source: LaHostSource, axes: LaIndexPair) -> LaHostResult:
+	facets no_gc
+	certify no_alloc
+	source.reads=source.reads+1
+	let none=LaOptionalUnit(present: false, raw: 0)
+	let empty=LaHostBlock(axes:, extent: LaUnitPair(first: 0, second: 0))
+	if not source.ok: return LaHostResult(ok: false, failure: source.failure, block: empty)
+	let metrics=source.metrics
+	if not la_leaf_metrics_valid(metrics:, first: none, second: none):
+		return LaHostResult(ok: false, failure: LA_LEAF_FAILURE_INVALID_REPLY, block: empty)
+	let block=LaHostBlock(axes:, extent: metrics.size)
+	return LaHostResult(ok: true, failure: 0, block:)
+
+fn la_host_used_axis(axis: u32, extent, origin, size, margin: i32) -> i32:
+	facets no_gc
+	if axis==LA_HOST_AXIS_DEFINITE: return extent
+	let edge=la_unit_add(a: la_unit_add(a: origin, b: size), b: margin)
+	if edge<0: return 0
+	if axis==LA_HOST_AXIS_MAXIMUM and edge>extent: return extent
+	return edge
+
+fn la_host_block_used(block: LaHostBlock, rect: LaLayoutRect, end_margin: LaUnitPair) -> LaUnitPair:
+	facets no_gc
+	certify no_alloc
+	let first=la_host_used_axis(axis: block.axes.first, extent: block.extent.first, origin: rect.x, size: rect.width, margin: end_margin.first)
+	let second=la_host_used_axis(axis: block.axes.second, extent: block.extent.second, origin: rect.y, size: rect.height, margin: end_margin.second)
+	return LaUnitPair(first:, second:)
