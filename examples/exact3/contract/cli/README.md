@@ -23,7 +23,7 @@ agent manifests, their platform projections, grant readers and grant diagnostics
 budgets, directory walks, import resolution and package manifest reading. Other
 production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
-uses only committed K sources, including [base snapshot 006](vendor/base/).
+uses only committed K sources, including [base snapshot 007](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.
 
 | K entry | Input and state | Result |
@@ -125,7 +125,7 @@ The table counts harness source lines separately from ported code.
 | Directory | Oracle | Adapter |
 |---|---:|---:|
 | Root and render | 1,718 | 231 |
-| Paths | 4,379 | 1,691 |
+| Paths | 4,379 | 1,698 |
 | Agent | 2,160 | 792 |
 | Grants | 2,438 | 512 |
 | Shared | 309 | 0 |
