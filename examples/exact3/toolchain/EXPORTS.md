@@ -186,3 +186,14 @@ xtc_component_id. Use positive row IDs for values. Zero means absent.
 Do not reorder the borrowed table while IDs remain live. The index
 does not determine lexicographic serialization order. Run
 `./shared/parts/check.sh` for both targets.
+
+## shared/floor/xtc_floor.lsrk
+
+Import XtcOriginFloor from types.lsrk. Use `xtc_floor_new()` to
+initialize an empty result and `xtc_floor_recover(edit row, head,
+now, prior, time_floor, present, live)` after authenticating the
+inputs. A missing sequence contributes no increment. A live sequence
+of zero advances to one. On overflow the call returns false without
+changing the previous row. `xtc_floor_read(row, edit state)` requires
+three words and writes the next timestamp sequence, prior floor and
+effective time in that order. Run `./shared/floor/check.sh`.

@@ -21,7 +21,7 @@
  ["timestamp sequence overflow","timestamp counter overflow"],
  ["if head<=prior:","if head<prior:"],
  ["next=prior+1","next=prior"],
- ["state[1]=prev","state[1]=0"],
+ ["row.prior_timestamp_seq_floor=prev","row.prior_timestamp_seq_floor=0"],
  ["if time_floor>now:","if time_floor<now:"],
  ["text: b\".trust-active.","text: b\".trust-current."],
  ["text: b\".trust-prev-targets.","text: b\".trust-prev-target."],

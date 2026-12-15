@@ -546,3 +546,20 @@ effective archive pins.
 
 In src/catalog.rs use the map to resolve part pins within a release
 page. Retain the page and its value rows for the duration of lookup.
+
+## Origin floor state
+
+Import XtcOriginFloor from types.lsrk and xtc_floor_new,
+xtc_floor_recover and xtc_floor_read from shared/floor/xtc_floor.lsrk.
+
+### origin
+
+These operations now replace the next-sequence and effective-time
+calculation in src/trust_publish_origin.rs. Pass authenticated floors
+and distinguish a missing timestamp from a live sequence of zero.
+
+### signing
+
+Use the returned row in src/trust_publish.rs to supply the timestamp
+sequence and effective clock to metadata construction. Propagate
+the overflow refusal before producing signed bytes.

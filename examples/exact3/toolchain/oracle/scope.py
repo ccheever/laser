@@ -75,7 +75,7 @@ def check_shared(group, data):
     import json
     suites = {'archive': ('parts',),
               'transport': ('commit', 'deadline', 'origin', 'archive'),
-              'origin': ('prepared', 'sync'),
+              'origin': ('prepared', 'sync', 'floor'),
               'publish': ('paths', 'checkpoint')}
     root = group.parent
     for name in suites.get(group.name, ()):

@@ -1932,3 +1932,17 @@ seven input bytes, so a u32 byte loan can never produce the reserved
 0xffffffff row index. I removed a redundant length guard. The final
 six sampled edits to each file were refused. The joined native build
 reported 6,283 approved and 3,006 residual checks. Wasm replay passed.
+
+### OriginFloorState
+
+The three fields in XtcOriginFloor now carry the result through a
+checked edit. The recovered state changes only on success. The
+published reader enforces a three-word output. The prior equal-time
+assignment survivor was equivalent, and its original site moved.
+Preflight and the mutation runner now resolve targets across the
+entry source and listed sibling files. The same seven pinned cases
+caught edits 17 through 23, including the relocated computations.
+The 1,528 fixed comparisons, three-arm and Wasm probe, three invalid
+loan sizes and six sampled edits per changed module all passed.
+Joined native reported 6,282 approved checks and 3,006 residuals.
+Joined Wasm replay passed.

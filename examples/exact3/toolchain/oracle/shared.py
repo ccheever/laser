@@ -17,7 +17,7 @@ root = Path.cwd()
 suite = sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'lease'
 folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
-if suite in ('checkpoint','prepared','commit','origin','archive'):
+if suite in ('checkpoint','prepared','commit','origin','archive','floor'):
     sources.append(root/'types.lsrk')
 if suite=='paths':
     sources.append(root/'publish/record_path.lsrk')
@@ -40,6 +40,7 @@ def run(*args):
 
 
 invalid = {
+    'floor': [[0], [2], [4]],
     'parts': ([[op, n, 1, 1] for op in range(4) for n in (11, 13)] +
               [[op, 12, i, 1] for op in (1, 2, 3) for i in (0, 12)] + [[2, 12, 1, 0]]),
     'archive': [[0, 0, 1], [0, 1, 0], [1, 0, 1], [1, 1, 0]],

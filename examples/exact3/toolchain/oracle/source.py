@@ -57,6 +57,7 @@ def assemble(root, work, selected=None):
         shutil.copyfile(root/'shared/deadline/xtc_deadline.lsrk',work/'xtc_deadline.lsrk')
         shutil.copyfile(root/'shared/commit/xtc_commit.lsrk',work/'xtc_commit.lsrk')
     if 'origin' in graph:
+        shutil.copyfile(root/'shared/floor/xtc_floor.lsrk',work/'xtc_floor.lsrk')
         shutil.copyfile(root/'shared/sync/xtc_sync.lsrk',work/'xtc_sync.lsrk')
         shutil.copyfile(root/'shared/prepared/xtc_prepared.lsrk',work/'xtc_prepared.lsrk')
     if 'publish' in graph:
@@ -94,7 +95,7 @@ def assemble(root, work, selected=None):
             for line in f.read_text().splitlines():
                 if line.startswith('from "'):
                     name=line.split('"')[1]
-                    if name not in ('policy.lsrk','types.lsrk','lease.lsrk','paths.lsrk','xtc_checkpoint.lsrk','xtc_prepared.lsrk','xtc_commit.lsrk','xtc_sync.lsrk','xtc_deadline.lsrk','xtc_origin.lsrk','xtc_archive.lsrk','xtc_parts.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk','catalog_history.lsrk') and not (root/'vendor/base'/name).is_file():
+                    if name not in ('policy.lsrk','types.lsrk','lease.lsrk','paths.lsrk','xtc_checkpoint.lsrk','xtc_prepared.lsrk','xtc_commit.lsrk','xtc_sync.lsrk','xtc_deadline.lsrk','xtc_origin.lsrk','xtc_archive.lsrk','xtc_floor.lsrk','xtc_parts.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk','catalog_history.lsrk') and not (root/'vendor/base'/name).is_file():
                         raise ValueError(f"{group} must stage the dependency {name} in its join.order")
                     for symbol in line.split(' import ')[1].split(','):
                         if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())

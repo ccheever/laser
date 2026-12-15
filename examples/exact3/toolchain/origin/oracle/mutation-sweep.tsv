@@ -1,10 +1,10 @@
 file	line	class	was	became	result	seconds	source
-origin/floor.lsrk	20	1	or	and	refused	4	if current.len!=2 or digest.len!=32 or reason.len<64: return 255
-origin/floor.lsrk	21	1	!=	==	refused	3	if current[0]>2 or (hash.len!=32 and hash.len!=0): return 255
-origin/floor.lsrk	22	1	not timestamp and (current[0]==1 or hash.len==0)	false	refused	3	if not timestamp and (current[0]==1 or hash.len==0): return 255
-origin/floor.lsrk	26	1	==	!=	refused	4	if seq==current[1]:
-origin/floor.lsrk	50	1	>	>=	refused	3	if present and (live or prior>0):
-origin/floor.lsrk	58	1	>	>=	SURVIVED	4	if time_floor>now: state[2]=time_floor
+origin/floor.lsrk	22	1	!=	==	refused	3	if current.len!=2 or digest.len!=32 or reason.len<64: return 255
+origin/floor.lsrk	23	1	or	and	refused	3	if current[0]>2 or (hash.len!=32 and hash.len!=0): return 255
+origin/floor.lsrk	25	1	and	or	refused	3	if timestamp and seq==0 and hash.len==0: return 0
+origin/floor.lsrk	25	1	==	!=	refused	3	if timestamp and seq==0 and hash.len==0: return 0
+origin/floor.lsrk	29	1	==	!=	refused	3	if hash.len==0: return 0
+origin/floor.lsrk	51	1	not xtc_floor_recover(edit row:,head:,now:,prior:,time_floor:,present:,live:)	false	refused	0	if not xtc_floor_recover(edit row:,head:,now:,prior:,time_floor:,present:,live:):
 origin/labels.lsrk	4	1	kind>2 or dst.len<48	false	refused	3	if kind>2 or dst.len<48: return 0
 origin/labels.lsrk	4	1	kind>2 or dst.len<48	true	refused	3	if kind>2 or dst.len<48: return 0
 origin/labels.lsrk	4	1	>	>=	refused	3	if kind>2 or dst.len<48: return 0
