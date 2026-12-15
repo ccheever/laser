@@ -240,6 +240,8 @@ if bench:
 else:
     replay(source)
     integrated()
+    from core_cases import cases
+    info["core_cases"]=cases(here,tree,work,cfg,run)
     print(info["rungs"],flush=True)
     if pin.exists():
         assert run("cat",pin).stdout.strip()==info["compiler_pin"], "compiler changed during build"
