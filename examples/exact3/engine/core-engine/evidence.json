@@ -29,12 +29,12 @@
           "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
         ],
         "native64": {
-          "approved": 9284,
-          "residual": 8134
+          "approved": 9671,
+          "residual": 8242
         },
         "wasm32": {
-          "approved": 9284,
-          "residual": 8134
+          "approved": 9671,
+          "residual": 8242
         }
       },
       "paint": {
@@ -628,16 +628,16 @@
   ],
   "coverage": {
     "0": {
-      "files": 90,
-      "lines": 48571
+      "files": 85,
+      "lines": 46580
     },
     "1": {
       "files": 0,
       "lines": 0
     },
     "2": {
-      "files": 26,
-      "lines": 12829
+      "files": 31,
+      "lines": 14820
     },
     "3": {
       "files": 0,
@@ -689,6 +689,13 @@
       "snapshot/support/key_quote.lsrk",
       "snapshot/support/programs.lsrk",
       "snapshot/support/fields.lsrk",
+      "viewport/support/api.lsrk",
+      "viewport/support/copy.lsrk",
+      "viewport/vendor/api/viewport.lsrk",
+      "viewport/vendor/core/types.lsrk",
+      "viewport/vendor/core/fonts/range.lsrk",
+      "viewport/vendor/core/geometry/env.lsrk",
+      "viewport/vendor/core/geometry/driver.lsrk",
       "fields/oracle/join.py (shared providers)",
       "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
       "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
@@ -747,6 +754,9 @@
       "snapshot/builder.lsrk",
       "snapshot/harness.lsrk",
       "snapshot/snapshot.lsrk",
+      "viewport/sample.lsrk",
+      "viewport/resize.lsrk",
+      "viewport/owner.lsrk",
       "engine/product.lsrk",
       "engine/lib.lsrk",
       "engine/lifecycle.lsrk",
@@ -773,17 +783,17 @@
       "consumers": 2,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 3/3 CAS hits, 92.22 ms, elided=6, emitted=0, cache=327304 KiB, LEAN 6/6)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 478.80 ms, elided=6, emitted=0, cache=343750 KiB, LEAN 6/6)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 90.43 ms, elided=6, emitted=0, cache=327304 KiB, LEAN 6/6)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6da2ab98cc89.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=4, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 194.60 ms, elided=6, emitted=0, cache=343750 KiB, LEAN 6/6)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6da2ab98cc89.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=4, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 35403 bytes, 675.10 ms, elided=6, emitted=0, LEAN 6/6)\n  wasm: app.wasm",
+        "output": "built app (wasm32 freestanding, -O3, 35403 bytes, 939.82 ms, elided=6, emitted=0, LEAN 6/6)\n  wasm: app.wasm",
         "tests": 68
       }
     },
@@ -800,7 +810,7 @@
       ],
       "passed": 1
     },
-    "sha256": "25dd91c0bc6432a10cdeba440f094006e33892bc2ce56002e8a53d7a5567a766",
+    "sha256": "1672735b5f8418d1c5b4ea71bbfa19a94000c78455cdbdc7a48d461a8895649e",
     "threshold": {
       "command": "rustc -O oracle/threshold.rs && ./threshold srgb.bin",
       "colours": 16777216,
@@ -820,7 +830,8 @@
     "windows",
     "fields",
     "native",
-    "snapshot"
+    "snapshot",
+    "viewport"
   ],
-  "snapshot_sha256": "b0a9543109f1447f3a79003308ae0ed74e9392198402217b145ab51b3accda19"
+  "snapshot_sha256": "8927636681e949d803e95634f5c86ea5553b6bef295b2e6d32bce9aa2f9f413b"
 }

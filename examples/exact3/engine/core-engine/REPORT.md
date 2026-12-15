@@ -810,13 +810,13 @@ The 111-input row pair run passed the 258 tests per native arm and
 Wasm and refused 139 changes. Joined execution matched the 551 rows
 and passed the worker (41) and library (90 with four ignored). Stock
 and integrated contract tests stopped at E0063. This joined run exited
-1, as recorded in evidence.json. Regenerating the external fixture
+1, with the stock error. Regenerating the external fixture
 in the scratch overlay yielded 327 passes and six ignored. The live
 indexed and unindexed comparison in the scroll and full-list swap
 case passed there. The row-pair benchmark was ignored. The later
 121-input build including viewport at 4c72576e7 returned 9,671
-approvals and 8,242 residuals per target. The integration step for
-that build is still pending.
+approvals and 8,242 residuals per target. The integration results for
+that build follow below.
 
 ## Viewport sample provider
 
@@ -877,3 +877,15 @@ and the revisions are above. The d1a55a319 sample is underway.
 The repository npm run check passed 22 tests and checked 1,889
 references across 39,662 files without errors at 49a000de2 plus
 lead changes through d81bce923.
+
+## Joined check at 4c72576e7
+
+The 121-input graph with viewport passed the same 258 tests per
+arm and Wasm and rejected 139 mutations. All 551 observations matched
+and 41 worker tests plus 90 library tests passed with four ignored.
+Both contract builds stopped at E0063. The regenerated fixture gave
+327 passes with six ignored. The joined check exited 1. The root
+evidence.json records this run, before ce_product used ce_sample.
+Individual group checks are separate. At 1d6071480 the state check
+also reached E0063. The new measurement and session samples at
+d1a55a319 each rejected 40 of 40 with zero timeouts.
