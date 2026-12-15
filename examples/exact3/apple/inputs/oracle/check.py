@@ -1,0 +1,93 @@
+import csv, json, os, platform, re, subprocess, sys, tempfile
+from pathlib import Path
+import arm, linked
+
+env=os.environ
+root=Path(env['TMPDIR']).resolve()
+laser=env['LASER']
+mode=sys.argv[1] if len(sys.argv)>1 else 'full'
+stage='1'
+commands={}
+
+def run(*args, cwd=None):
+    cmd=list(map(str,args))
+    label=' '.join(cmd).replace(laser,'$LASER').replace(str(root),'$BUILD')
+    label=label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
+    commands.setdefault(stage,[]).append(label)
+    print(label, flush=True)
+    p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if p.returncode:
+        print(p.stdout[-4000:],p.stderr[-4000:])
+        p.check_returncode()
+    return p.stdout
+
+def source():
+    return ''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
+
+def build():
+    program=root/'inputs.lsrk'
+    program.write_text(source())
+    proof=json.loads(run(laser,'verify',program,'--lean','--json'))
+    assert proof['ok'] and proof['lean_certify_ok']
+    print(run(laser,'build',program,'--release','--lean','--emit-abi',root/'abi',
+              '--static-lib',root/'libinputs.a').splitlines()[0],flush=True)
+    data={key:proof[key] for key in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
+    data['residual']=data['lean_total_sites']-data['lean_approved_sites']
+    return data
+
+def replay(work):
+    program=work/'cases.lsrk'
+    tests=arm.replay()
+    program.write_text(source()+tests)
+    result=run(laser,'test',program)
+    print(result,flush=True)
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+    assert passed==total==tests.count('pub fn test_') and passed>0
+    if mode=='replay': return
+    wasm=work/'cases.wasm'
+    run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
+    count=int(run('node','oracle/wasm.js',wasm).split()[0])
+    assert count==passed
+    return dict(three_arm=passed,wasm=count)
+
+def seeds():
+    results={}
+    for name in Path('order').read_text().splitlines():
+        if name.startswith('vendor/'): continue
+        path=root/(name+'.tsv')
+        print(run('kmutate',name,'--root','.','--run','./check.sh replay',
+                  '--max','4','--seed','1','--out',path),flush=True)
+        rows=list(csv.DictReader(path.open(),delimiter='\t'))
+        results[name]=dict(tried=len(rows),refused=sum(r['result']=='refused' for r in rows))
+        assert rows and all(r['result']=='refused' for r in rows),rows
+    return results
+
+def main():
+    global stage
+    if mode=='replay':
+        with tempfile.TemporaryDirectory(dir=root) as d:
+            return replay(Path(d))
+    proof=build()
+    if mode=='build': return
+    tree=Path(env['RUST_TREE']).resolve()
+    arm.prepare(tree,root)
+    if mode=='bench':
+        run('rustc','--edition=2021','-O','--cfg','bench',root/'arm.rs','-L',root,'-l','static=inputs','-o',root/'bench')
+        print('calls rust_ns k_ns digest')
+        print(run(root/'bench'))
+        return
+    stage='2'
+    run('rustc','--edition=2021','-O',root/'arm.rs','-o',root/'arm')
+    answers=run(root/'arm')
+    assert answers==Path('oracle/arm.tsv').read_text()
+    diff=dict(isolated_rust=len(answers.splitlines()),**replay(root))
+    evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
+                  host=platform.platform(),rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
+    diff['mutations']=seeds()
+    if mode=='full': diff['linked_rust']=linked.compare(run,tree,root)
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    Path('evidence.json').write_bytes((root/'evidence.json').read_bytes())
+    print('Evidence written',flush=True)
+
+if __name__=='__main__':
+    main()

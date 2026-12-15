@@ -75,3 +75,10 @@ K_PIN. Run ./check.sh for evidence or ./check.sh bench for paired
 deadline samples. Benchmark the same deadline mix in optimized builds,
 alternating order, checking the whole output, and report raw times and
 memory without a parity claim.
+
+Use ./check.sh build to verify and compile K without Rust and ./check.sh
+local for the isolated comparison, wasm32 and mutations. Only the full
+run asks Cargo for the linked library. The first slice uses 245 lines of
+oracle scaffolding including the portable wasm runner from engine/worker,
+50 vector rows and no adapter. The build joins the frozen engine API types
+because EaDeadline contains floating fields.
