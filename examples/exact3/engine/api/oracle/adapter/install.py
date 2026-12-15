@@ -124,6 +124,36 @@ lib=splice(lib,'pub fn map_firing<G>', """
 (api/'lib.rs').write_text(lib)
 
 view = (stock/'viewport.rs').read_text()
+# Native FFI runs only at runtime. Drop const on the seven methods in this
+# integration overlay so every invocation goes to the generated library.
+view=view.replace('pub const fn ', 'pub fn ')
+view=splice(view,'pub fn new(', """
+    let mut w=[0;55];
+    w[39..43].copy_from_slice(&[x,y,width,height].map(f32::to_bits));
+    ea_project(0,w).fold.segments[0]
+""")
+view=splice(view,'pub fn continuous(', 'ea_default_sample(true).fold')
+view=splice(view,'pub fn none(', 'ea_default_sample(true).regions')
+view=splice(view,'pub fn some(', """
+    let mut w=[0;55];
+    for (slot,n) in w[15..35].iter_mut().zip(edges.into_iter().flatten()){*slot=n.to_bits()}
+    ea_project(1,w).regions
+""")
+view=splice(view,'pub fn from_viewport(', """
+    let mut w=[0;55];
+    w[7..10].copy_from_slice(&[viewport.width,viewport.height,viewport.font].map(f32::to_bits));
+    ea_project(2,w)
+""")
+view=splice(view,'pub fn viewport(', """
+    let s=ea_project(3,ea_words(*self));
+    Viewport{width:s.width,height:s.height,font:s.font}
+""")
+view=splice(view,'pub fn layout_env(', """
+    let s=ea_project(4,ea_words(*self));
+    let SafeAreaInsets{top,right,bottom,left}=s.safe_area;
+    LayoutEnv{safe_area:[top,right,bottom,left],viewport:[s.width,s.height],
+        keyboard_height:s.keyboard_height,fold:s.fold,regions:s.regions}
+""")
 view += (Path(__file__).parent/'viewport.rs').read_text()
 for part,ty in enumerate(['ViewportSample','ViewportFold','LayoutRegions']):
     val=['*self','ViewportSample{fold:*self,..Default::default()}','ViewportSample{regions:*self,..Default::default()}'][part]

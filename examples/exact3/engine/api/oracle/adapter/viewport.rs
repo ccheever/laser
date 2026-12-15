@@ -33,6 +33,16 @@ fn ea_error(code:u32)->Result<(),&'static str> {
 fn ea_default_sample(empty:bool) -> ViewportSample {
     let mut w=[0u32;55];
     assert!(ea_k::ea_view_default(empty,&mut w).unwrap());
+    ea_unpack(w)
+}
+
+fn ea_project(op:u32,w:[u32;55])->ViewportSample {
+    let mut dst=[0;55];
+    assert!(ea_k::ea_view_project(op,&w,&mut dst).unwrap());
+    ea_unpack(dst)
+}
+
+fn ea_unpack(w:[u32;55])->ViewportSample {
     let f=|i:usize| f32::from_bits(w[i]);
     let edge=|i:usize| [f(i),f(i+1),f(i+2),f(i+3)];
     let [top,right,bottom,left]=edge(10);
