@@ -41,7 +41,7 @@ build stages the sibling imports and runs 13 consumer tests.
 
 Scaffolding is excluded from implementation counts. The four Rust
 drivers have 2,713 lines and the adapter Rust files 1,452. The two
-adapter Python scripts have 344 lines, the other Python scripts 696.
+adapter Python scripts have 354 lines, the other Python scripts 696.
 The K replay has 1,116 lines, five reproducers 44, the shell scripts 26
 and the Wasm runner 13. There are 780 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
@@ -72,7 +72,10 @@ sign of zero.
 * `python3 -B oracle/adapter/supplement.py` uses the preserved overlay
   for a focused CLI comparison and the direct explore-engine dependent.
   It retains both results under CARGO_TARGET_DIR/cl_params/supplement.json
-  and exits nonzero on failure. With --session the same driver runs
+  and exits nonzero on failure. With --collections the driver runs the
+  same focus and the full exact-engine-origin and exact-partition-writer
+  suites, saving receipts to collections.json beside supplement.json.
+  With --session the same driver runs
   the additional exact-session dependent and writes session.json.
   For this lane on macOS, use a short absolute spelling for sockets.
   From the group directory after the full check, with an unused alias,

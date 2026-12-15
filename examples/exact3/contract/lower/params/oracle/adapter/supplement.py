@@ -21,6 +21,12 @@ filters=['forma_base_expression','forma_base_scale','forma_base_shadow',
 tests={'focus':['contract','--test','it','--',*[x+'::' for x in filters]],
        'explore':['exact-explore-engine','--no-fail-fast']}
 output_file='supplement.json'
+if sys.argv[1:]==['--collections']:
+    env['CARGO_NET_OFFLINE']='true'
+    tests={'focus':tests['focus'],
+           'origin':['exact-engine-origin','--no-fail-fast'],
+           'writer':['exact-partition-writer','--no-fail-fast']}
+    output_file='collections.json'
 if sys.argv[1:]==['--session']:
     env['CARGO_NET_OFFLINE']='true'
     with (work/'session-prebuild.log').open('w') as stream:
@@ -42,10 +48,14 @@ for label,args in tests.items():
     with log.open('w') as f:
         proc=subprocess.run(cmd,cwd=overlay,env=dict(env,CL_PARAMS_TRACE=str(trace)),stdout=f,stderr=subprocess.STDOUT)
     output=log.read_text()
-    results=re.findall(r'(?m)^test \S+ \.\.\. (ok|FAILED|ignored)',output)
+    results=re.findall(r'(?m)^test .+? \.\.\. (ok|FAILED|ignored)',output)
+    if proc.returncode==0:
+        summaries=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
+        totals=[sum(map(int,col)) for col in zip(*summaries)]
+        assert results and totals==[results.count(k) for k in ['ok','FAILED','ignored']], label
     result[label]=dict(command=' '.join(cmd),exit=proc.returncode,
                        counts=Counter(results),
-                       failed=re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',output),
+                       failed=re.findall(r'(?m)^test (.+?) \.\.\. FAILED$',output),
                        traced_processes=Counter(trace.read_text().splitlines()) if trace.exists() else {})
     print(label,proc.returncode,Counter(results),flush=True)
     (work/output_file).write_text(json.dumps(result,indent=2)+'\n')
