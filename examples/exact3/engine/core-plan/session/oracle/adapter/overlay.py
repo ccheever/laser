@@ -246,6 +246,7 @@ def install(root):
     install_guard(directory / "settlement.rs")
     install_urls(state, directory)
     install_answers(directory)
+    install_effects(directory / "settlement.rs")
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
     install_settings(directory)
@@ -1106,4 +1107,43 @@ def install_answers(directory):
                     }
                 }
             }
+""")
+
+
+def install_effects(path):
+    replace(path, "            let timer_updates = if const { SELECT & crate::TIMERS", "                timers::gate_step", """            let tasks = port::native::ffi::cp_session_prepare(
+                SELECT, DATA, state.timers.len() as u64, questions.len() as u64, mutation_changes.is_some(),
+            ).unwrap();
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K prepare {SELECT} {} {} {} {} {tasks}", DATA as u8,
+                    state.timers.len(), questions.len(), mutation_changes.is_some() as u8);
+            }
+            let timer_updates = if tasks & 1 != 0 {
+""")
+    replace(path, "            let work = if !DATA || (questions", "                None", """            let work = if tasks & 2 == 0 {
+""")
+    replace(path, "            let needs_pane_styles =", "                if let Some(geom) = state.split_geometry", """            let styles = |overwritten| port::native::ffi::cp_session_styles(
+                self.plan.route_splits.len() as u64, staged_router.is_some(), demands.len() as u64,
+                state.split_saved_styles.modal_bounds.len() as u64,
+                state.split_saved_styles.saved.len() as u64, overwritten,
+            ).unwrap();
+            let first = styles(0);
+            let lookup = (first == 2).then(|| state.split_saved_styles.any_saved_pane_overwritten(turn));
+            let decision = lookup.map_or(first, |value| styles(1 + u32::from(value)));
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K styles {} {} {} {} {} {} {} {decision}",
+                    self.plan.route_splits.len(), staged_router.is_some() as u8, demands.len(),
+                    state.split_saved_styles.modal_bounds.len(), state.split_saved_styles.saved.len(),
+                    lookup.unwrap_or(false) as u8, lookup.is_some() as u8);
+            }
+            if decision == 1 {
+""")
+    replace(path, "            let effects = (!commands.is_empty()", "            .then(||", """            let effects = port::native::ffi::cp_session_effects(
+                commands.len() as u64, timer_updates.len() as u64, live_times.is_some(),
+            ).unwrap();
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K effects {} {} {} {}", commands.len(),timer_updates.len(),
+                    live_times.is_some() as u8, effects as u8);
+            }
+            let effects = effects
 """)

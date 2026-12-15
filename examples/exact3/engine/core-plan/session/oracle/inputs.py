@@ -11,6 +11,52 @@ def fixtures(rust, work):
     # Keep both pending-failure filters and the live position in their
     # original order. Integer tokens stand in for the borrowed payloads.
     original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    # Retain short circuiting and count the query into the real turn.
+    # The independent oracle uses a Cell in place of that callback.
+    timer = original.split("let timer_updates = if ",1)[1].split("\n            {",1)[0]
+    timer = timer.replace("const { SELECT & crate::TIMERS != 0 }","(select & exact_core_plan::TIMERS != 0)")
+    work_gate = original.split("let work = if ",1)[1].split(" {\n",1)[0].replace("DATA", "data")
+    styles = original.split("let needs_pane_styles = ",1)[1].split(";",1)[0].replace("self.plan.","plan.")
+    effects = original.split("let effects = ",1)[1].split(".then(",1)[0].strip()
+    (work / "effects_reference.rs").write_text("""
+struct State {
+    timers: Vec<()>,
+    split_saved_styles: Styles,
+}
+struct Styles {
+    modal_bounds: Vec<()>,
+    saved: Vec<()>,
+    overwritten: bool,
+}
+impl Styles {
+    fn any_saved_pane_overwritten(&self, turn:&std::cell::Cell<u64>) -> bool {
+        turn.set(turn.get()+1);
+        self.overwritten
+    }
+}
+struct SplitPlan { route_splits: Vec<()> }
+fn reference(select:u32, data:bool, input:&[u64]) -> (u64,u64,u64,u64) {
+    let count = |n:usize| vec![();input[n] as usize];
+    let flag = |n:usize| (input[n]!=0).then_some(());
+    let state = State { timers:count(0), split_saved_styles:Styles {
+        modal_bounds: count(6), saved: count(7), overwritten: input[8]!=0,
+    }};
+    let questions=count(1);
+    let mutation_changes=flag(2);
+    let plan=SplitPlan { route_splits:count(3) };
+    let staged_router=flag(4);
+    let demands=count(5);
+    let commands=count(9);
+    let timer_updates=count(10);
+    let live_times=flag(11);
+    let turn=&std::cell::Cell::new(0);
+    let gate="""+timer+""";
+    let skip="""+work_gate+""";
+    let apply="""+styles+""";
+    let allocate="""+effects+""";
+    (gate as u64+2*(!skip) as u64, turn.get(), apply as u64, allocate as u64)
+}
+""")
     filters = original.split("                let owed = data\n")[1:]
     assert len(filters)==2
     resources, members = [block[:block.index("});")+3].replace(".pending_failures()", "")
@@ -475,7 +521,7 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

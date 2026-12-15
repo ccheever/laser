@@ -161,6 +161,7 @@ include!("forward_cases.rs");
 include!("changes.rs");
 include!("urls.rs");
 include!("answers.rs");
+include!("effects.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -172,6 +173,7 @@ fn main() {
     changed_slots();
     window_commands();
     reply_order::cases();
+    effect_cases::cases();
     named_root_turns();
     timer_views();
     inherited_timers();

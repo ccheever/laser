@@ -1215,3 +1215,20 @@ inputs. The resulting callbacks included 4,009,160 ordinary
 failures, 250,802 live deliveries, 536,558 pages and 1,601,197
 members. The mounted check also requires the three live replies
 and three pages in the original resource scenarios.
+
+## Preparing effects
+
+The saved pane predicate can inspect every saved style and read
+the live layout. A test receiver counts this query separately from
+the final decision. In particular a split skips the query and asks
+for styles even without a staged router. With no splits, no demands
+and no staged router, Rust asks about overwrites even if the saved
+maps are empty. K preserves this order.
+
+The 104 exhaustive cases come from the original expressions. The
+seed da7a55c014fc generator compares a million combinations for
+each predicate, including counts beyond 32 bits. It found 250,558
+timer requests, 374,867 book preparations, 125,093 overwrite
+queries, 828,164 style requests and 874,337 effect batches. The
+mounted check maps each call back to the original truth table.
+Rust still prepares the selected payloads and applies the styles.

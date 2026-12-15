@@ -20,8 +20,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 4635,
-        "lean_residual": 2834
+        "lean_approved": 4668,
+        "lean_residual": 2835
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
@@ -34,8 +34,8 @@
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 4635,
-        "lean_residual": 2834
+        "lean_approved": 4668,
+        "lean_residual": 2835
       }
     ],
     "2": [
@@ -84,6 +84,15 @@
         "command": "./generate",
         "cwd": "$BUILD",
         "exit": 0,
+        "preparations": 1000000,
+        "preparation_counts": [
+          250558,
+          374867,
+          125093,
+          828164,
+          874337
+        ],
+        "effects_seed": "da7a55c014fc",
         "answers": 1000000,
         "paginated": 429443,
         "answer_calls": [
@@ -166,28 +175,28 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "traces": 246,
-        "operations": 7509,
+        "traces": 249,
+        "operations": 7613,
         "private": 57,
         "provider_tests": [
           "test_loc_policy"
         ],
-        "passed": 304,
-        "tests": 304
+        "passed": 307,
+        "tests": 307
       },
       {
-        "command": "node wasm.js trace.wasm --suite trace.lsrk 304",
+        "command": "node wasm.js trace.wasm --suite trace.lsrk 307",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "operations": 7509,
-        "traces": 246,
+        "operations": 7613,
+        "traces": 249,
         "private": 57,
         "provider_tests": [
           "test_loc_policy"
         ],
-        "passed": 304,
-        "tests": 304
+        "passed": 307,
+        "tests": 307
       },
       {
         "command": "node wasm.js portable.wasm test_cp_portable",

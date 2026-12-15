@@ -199,6 +199,22 @@ def adapted_session(work, dest, env, records):
         if observed != wanted_answers:
             raise RuntimeError(f"{case} answer order {observed} != {wanted_answers}")
         item[case + "_answers"] = len(observed)
+    # Map lengths onto their populated/empty cases from the original predicates.
+    for case, n, results in [("prepare_work", "prepare", 1), ("prepare_panes", "styles", 2),
+                             ("prepare_effects", "effects", 1)]:
+        def key(args):
+            if case == "prepare_work":
+                args[0] &= 1 << 18
+            return tuple(int(bool(v)) for v in args)
+        table = {key(list(map(int, row[4].split(",")))): list(map(int,row[6].split(",")))
+                 for row in (line.split("\t") for line in expected.splitlines()) if row[0] == case}
+        calls = [list(map(int, call.split())) for call in re.findall(rf"^K {n} ([0-9 ]+)$", log, re.M)]
+        if not calls:
+            raise RuntimeError(f"no mounted {case}")
+        for call in calls:
+            if table.get(key(call[:-results])) != call[-results:]:
+                raise RuntimeError(f"unexpected {case} {call}")
+        item[case] = len(calls)
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()

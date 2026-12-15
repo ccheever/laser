@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,751 and 2,517 production K lines respectively. All twenty
+and session, 1,751 and 2,539 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -50,13 +50,13 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 38/38 native and wasm32 | 2,368 operations in 33 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 304/304 native and wasm32 | 7,509 operations in 246 traces, 57 private tests and one provider test |
+| Session owner | 307/307 native and wasm32 | 7,613 operations in 249 traces, 57 private tests and one provider test |
 | Session portable subset | Node passed | 229 launch and modal cases |
-| Native session adapter | 7,509/7,509 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 7,613/7,613 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 99 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
-Lean certified 665/1,330 sites on the index trace, 4,635/7,469 on the
+Lean certified 665/1,330 sites on the index trace, 4,668/7,503 on the
 session trace and 7,508/14,688 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -636,3 +636,10 @@ generation exhaustion before validating duplicate keys. The fix
 preserves the error order, anchor and work count. The rerun passed
 38/38 on native and wasm32 over 2,368 operations. All four seeded
 faults were caught.
+
+The op 102 replay passed 307/307 on both targets and matched a
+million preparations including the saved pane query count. Mounted
+execution matched all 7,613 operations. It consulted K 271 times
+before settlement and 269 times each for saved styles and effects.
+The unchanged component tests passed 2/2 and the million-row test
+passed 1/1 with end edits still at 47,140 and 67,392 bytes.

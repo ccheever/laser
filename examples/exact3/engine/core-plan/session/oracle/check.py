@@ -68,8 +68,12 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    counts = [gates, books, probes, styles, effects]
+    if preparations != 1_000_000 or not all(0 < n < preparations for n in counts):
+        raise ValueError("incomplete effect staging")
+    evidence["rungs"]["2"][-1].update(preparations=preparations, preparation_counts=counts, effects_seed="da7a55c014fc")
     if answers != 1_000_000 or min(paginated, owed, delivered, paged, members) <= 0:
         raise ValueError("incomplete resource and member ordering")
     evidence["rungs"]["2"][-1].update(answers=answers, paginated=paginated, answer_calls=[owed, delivered, paged, members], answer_seed="da7a55c014fb")

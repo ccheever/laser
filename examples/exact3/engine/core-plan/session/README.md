@@ -771,3 +771,12 @@ member callbacks. The high word selects ordinary failure (1),
 live delivery (2), page (3) or member (4). The low word gives the
 position of the loan. The return value is the number of requests
 or u32::MAX on a malformed loan or insufficient space.
+
+Ops 100 to 102 select the tasks for a pending settlement. Before
+the callback, cp_session_prepare returns bit zero for timers and
+bit one for the data book. After dialog validation, cp_session_styles
+returns 2 when the caller must inspect the turn for an overwritten
+pane. Repeat the query with 1 for an unchanged pane or 2 for an
+overwrite. Result 1 requests column styles, subject to geometry.
+Result 0 skips the update. cp_session_effects selects whether to
+save the commands, timer updates and live clock in Prepared.

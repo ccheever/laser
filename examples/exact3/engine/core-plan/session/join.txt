@@ -26,5 +26,6 @@ viewport.lsrk
 mount.lsrk
 window.lsrk
 url.lsrk
+effects.lsrk
 dispatch.lsrk
 owner.lsrk

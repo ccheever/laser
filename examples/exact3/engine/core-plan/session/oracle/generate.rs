@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_effects();
     differential_answers();
     differential_urls();
     differential_writes();
@@ -892,4 +893,40 @@ fn differential_answers() {
     }
     print!("1000000 {pages} ");
     for n in commands { print!("{n} "); }
+}
+
+fn differential_effects() {
+    mod gates {
+        include!("effects_reference.rs");
+        pub fn want(select:u32,data:bool,input:&[u64]) -> (u64,u64,u64,u64) {
+            reference(select,data,input)
+        }
+    }
+    let mut rng=Seed(0xda7a55c014fc);
+    let mut totals=[0;5];
+    for trial in 0..1_000_000 {
+        let select=rng.next() as u32;
+        let data=rng.next()&1==1;
+        let mut a=[0;12];
+        for v in &mut a {
+            *v=match rng.next()%6 {
+                0=>1,1=>u32::MAX as u64+1,2=>u64::MAX,_=>0,
+            };
+        }
+        let want=gates::want(select,data,&a);
+        let tasks=ffi::cp_session_prepare(select,data,a[0],a[1],a[2]!=0).unwrap();
+        let style=|query| ffi::cp_session_styles(a[3],a[4]!=0,a[5],a[6],a[7],query).unwrap();
+        let first=style(0);
+        let choice=if first==2 {style(1+u32::from(a[8]!=0))} else {first};
+        let effects=ffi::cp_session_effects(a[9],a[10],a[11]!=0).unwrap();
+        let got=(u64::from(tasks),u64::from(first==2),u64::from(choice),u64::from(effects));
+        assert_eq!(got,want,"prepare {trial} {select} {data} {a:?}");
+        totals[0]+=tasks&1;
+        totals[1]+=tasks>>1;
+        totals[2]+=u32::from(first==2);
+        totals[3]+=choice;
+        totals[4]+=u32::from(effects);
+    }
+    print!("1000000 ");
+    for total in totals {print!("{total} ");}
 }

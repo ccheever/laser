@@ -651,3 +651,16 @@ EDITS.update({
     'answers_live': ('(live and targets.len==0)', '(live and targets.len==1)'),
     'answers_capacity': ('if targets.len>requests.len', 'if targets.len>=requests.len'),
 })
+
+EDITS.update({
+    'effects_timer': ('(selection&CP_LINKS_TIMERS)!=0', '(selection&CP_LINKS_TIMERS)==0'),
+    'effects_data': ('if data and (questions!=0 or mutations)', 'if data or (questions!=0 or mutations)'),
+    'effects_mutation': ('questions!=0 or mutations', 'questions!=0 and mutations'),
+    'effects_split': ('if splits!=0: return 1', 'if splits==0: return 1'),
+    'effects_lazy': ('if not staged and demands==0:', 'if not staged or demands==0:'),
+    'effects_lookup': ('if overwritten!=2: return 0', 'if overwritten==2: return 0'),
+    'effects_save': ('if bounds!=0 or saved!=0:', 'if bounds!=0 and saved!=0:'),
+    'effects_live': ('commands!=0 or updates!=0 or live', 'commands!=0 or updates!=0'),
+    'effects_update': ('commands!=0 or updates!=0 or live', 'commands!=0 or live'),
+    'effects_command': ('commands!=0 or updates!=0 or live', 'updates!=0 or live'),
+})
