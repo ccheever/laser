@@ -1,4 +1,4 @@
-"""Rerun each archive and target case from the same Cargo build, one call log per case."""
+"""Rerun each archive, target and origin case from the same Cargo build, one call log per case."""
 import hashlib,re,subprocess
 from audit import audit
 
@@ -6,21 +6,25 @@ def collect(work,base,env,text,required,fingerprint):
     folder=work/'case-logs'
     folder.mkdir(exist_ok=True)
     results={}
-    for suite,number in [('archive',31),('targets',8)]:
+    for suite,number in [('archive',31),('targets',8),('trust_recovery_edges',8),('trust_publish_origin_tests',2)]:
         pattern=r'(?m)^ +Running tests/'+suite+r'\.rs \(([^\n]+)\)\s*$'
+        unit=suite=='trust_publish_origin_tests'
+        if unit:pattern=r'(?m)^ +Running unittests src/lib\.rs \(([^\n]+)\)\s*$'
         found=re.findall(pattern,text)
         if len(found)!=1:raise ValueError('expected one test executable for '+suite)
         binary=base/found[0]
-        src=base/'tests'/(suite+'.rs')
+        src=base/('src' if unit else 'tests')/(suite+'.rs')
         suite_env=dict(env)
         for key in ['XTC_CALLS','XTC_STORAGE_CALLS','XTC_FETCH_SYMBOLS','XTC_COMPRESS_CALLS']:
             suite_env.pop(key,None)
         listed=subprocess.run([binary,'--list'],cwd=base,env=suite_env,check=True,text=True,capture_output=True)
         tests=re.findall(r'^([a-zA-Z0-9_]+): test$',listed.stdout,re.M)
+        if unit:
+            tests=re.findall(r'^(trust_publish_origin::tests::[a-zA-Z0-9_]+): test$',listed.stdout,re.M)
         assert len(tests)==number==src.read_text().count('#[test]'),(suite,tests)
         counts={}
         for test in tests:
-            path=folder/(suite+'-'+test)
+            path=folder/(suite+'-'+test.replace('::','-'))
             path.write_bytes(b'')
             suite_env['XTC_SYMBOLS']=str(path)
             cmd=[binary,'--exact',test,'--test-threads=1']
@@ -30,6 +34,10 @@ def collect(work,base,env,text,required,fingerprint):
             if result.returncode or 'test result: ok. 1 passed; 0 failed;' not in output:
                 raise RuntimeError(f'{suite} {test} failed\n'+output[-800:])
             counts[test]=audit(path,required,fingerprint)['symbols']
+        if suite.startswith('trust_'):
+            for test,calls in counts.items():
+                if not any(k.startswith('xtc_origin_') for k in calls):
+                    raise ValueError('no K origin operation for '+test)
         results[suite]=dict(source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
             command='test-binary --exact <case> --test-threads=1',passed=len(counts),calls=counts,
             unreached_cases=sorted(k for k,v in counts.items() if not v))

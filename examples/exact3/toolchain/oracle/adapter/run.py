@@ -36,6 +36,9 @@ install_signing(base,replace)
 sys.path.insert(0,str(here.parent.parent/'archive/oracle'))
 from archive_overlay import install_archive
 install_archive(base,replace)
+sys.path.insert(0,str(here.parent.parent/'origin/oracle'))
+from origin_overlay import install_origin
+install_origin(base,replace)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
 from skip import probe

@@ -1,0 +1,76 @@
+fn xtc_test_merge(ts: bool,before,old: u64,digest: Slice[u8],seq: u64,hash: Slice[u8],after,new_seq: u64,result,reason: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,2]=fixed_new()
+	var buf: FixedArray[u8,33]=fixed_new()
+	var text: FixedArray[u8,65]=fixed_new()
+	buf[32]=196
+	text[reason.len]=197
+	for i in 0..<digest.len:
+		buf[i]=digest[i]
+	state[0]=before
+	state[1]=old
+	let n=xtc_origin_merge(timestamp: ts,seq:,hash:,edit current: state.as_mut_slice(),edit digest: buf.as_mut_slice().take_mut(32),edit reason: text.as_mut_slice().take_mut(64))
+	if n!=reason.len or text[n]!=197 or not text.as_slice().eq_at(0,reason): return false
+	if state[0]!=after or state[1]!=new_seq: return false
+	return buf[32]==196 and buf.as_slice().eq_at(0,result)
+
+fn xtc_test_marker(kind: u32,v: u64,text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,49]=fixed_new()
+	dst[text.len]=173
+	let n=xtc_origin_marker(kind:,version: v,edit dst: dst.as_mut_slice().take_mut(48))
+	return text.len==n and dst[n]==173 and dst.as_slice().eq_at(0,text)
+
+fn xtc_test_clock(head,now,prior,floor: u64,present,live: bool,a,b,c: u64,reason: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,3]=fixed_new()
+	state[0]=72
+	state[1]=73
+	state[2]=74
+	var dst: FixedArray[u8,33]=fixed_new()
+	dst[reason.len]=205
+	let n=xtc_origin_clock(head:,now:,prior:,time_floor: floor,present:,live:,edit state: state.as_mut_slice(),edit reason: dst.as_mut_slice().take_mut(32))
+	if n!=reason.len or dst[n]!=205 or not dst.as_slice().eq_at(0,reason): return false
+	return state[0]==a and state[1]==b and state[2]==c
+
+fn xtc_test_stage(flags,cut: u32,trace: Slice[u8],held,tag: u64) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,5]=fixed_new()
+	var op=xtc_origin_stage(action: 0,flags:,edit job: job.as_mut_slice(),ticket: 0,ok: true)
+	for i in 0..<trace.len:
+		if op!=as_u32(trace[i]) or job[0]!=as_u64(op) or job[1]!=as_u64(i+1): return false
+		let ok=op!=cut
+		op=xtc_origin_stage(action: 1,flags:,edit job: job.as_mut_slice(),ticket: as_u64(i+1),ok:)
+	return op==0 and job[0]==0 and job[2]==tag and job[4]==held
+
+pub fn test_xtc_origin_private() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,5]=fixed_new()
+	var state: FixedArray[u64,2]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var digest: FixedArray[u8,32]=fixed_new()
+	if xtc_origin_marker(kind: 3,version: 1,edit dst: text.as_mut_slice())!=0: return false
+	if xtc_origin_marker(kind: 2,version: 0,edit dst: text.as_mut_slice().take_mut(47))!=0: return false
+	var wide: FixedArray[u64,3]=fixed_new()
+	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: wide.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
+	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice().take_mut(31),edit reason: text.as_mut_slice())!=255: return false
+	if xtc_origin_merge(timestamp: true,seq: 0,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(63))!=255: return false
+	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: job.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
+	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: state.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
+	if xtc_origin_clock(head: 1,now: 1,prior: 0,time_floor: 1,present: true,live: true,edit state: wide.as_mut_slice(),edit reason: text.as_mut_slice().take_mut(31))!=255: return false
+	if xtc_origin_stage(action: 0,flags: 8,edit job: job.as_mut_slice(),ticket: 0,ok: true)!=255: return false
+	if xtc_origin_stage(action: 0,flags: 0,edit job: job.as_mut_slice().take_mut(4),ticket: 0,ok: true)!=255: return false
+	if xtc_origin_merge(timestamp: false,seq: 2,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
+	if xtc_origin_merge(timestamp: true,seq: 1,hash: b"x",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
+	state[0]=3
+	if xtc_origin_merge(timestamp: true,seq: 1,hash: b"",edit current: state.as_mut_slice(),edit digest: digest.as_mut_slice(),edit reason: text.as_mut_slice())!=255: return false
+	if xtc_origin_stage(action: 0,flags: 8,edit job: job.as_mut_slice(),ticket: 0,ok: true)!=255: return false
+	if xtc_origin_stage(action: 0,flags: 1,edit job: job.as_mut_slice(),ticket: 0,ok: true)!=3: return false
+	if xtc_origin_stage(action: 0,flags: 1,edit job: job.as_mut_slice(),ticket: 0,ok: true)!=255: return false
+	if xtc_origin_stage(action: 1,flags: 1,edit job: job.as_mut_slice(),ticket: 0,ok: true)!=255: return false
+	if xtc_origin_stage(action: 1,flags: 2,edit job: job.as_mut_slice(),ticket: 1,ok: true)!=255: return false
+	if xtc_origin_stage(action: 3,flags: 1,edit job: job.as_mut_slice(),ticket: 1,ok: true)!=255: return false
+	if xtc_origin_stage(action: 1,flags: 1,edit job: job.as_mut_slice(),ticket: 1,ok: true)!=4: return false
+	if xtc_origin_stage(action: 2,flags: 1,edit job: job.as_mut_slice(),ticket: 2,ok: true)!=0: return false
+	if job[2]!=99 or job[4]!=3: return false
+	return xtc_origin_stage(action: 1,flags: 1,edit job: job.as_mut_slice(),ticket: 2,ok: true)==255

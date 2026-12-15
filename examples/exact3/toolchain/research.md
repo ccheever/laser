@@ -1065,3 +1065,43 @@ suite reached K in 30 of 31 cases. The Linux archive hash remained
 unchanged. The stock CLI mismatch and the same three audit gaps are
 unresolved. The separate combined rerun of the earlier sources at
 17:59 UTC again passed 96 crate tests and failed the CLI fixture.
+
+### Origin stage and sequence handling
+
+The first origin group comparison covers ordered stage preparation,
+versioned witness names and sequence and time floors. The two merge
+operations differ when a timestamp digest is absent, an equal
+sequence acquires a digest, or a nonzero sequence has no current
+value. At equal sequence two different digests leave the previous
+value unchanged and produce a conflict message. A missing trust
+directory and a live floor have different zero-sequence behavior.
+
+The stage oracle injects failure into each of seven operations and
+also tests success for all eight combinations of initial conditions.
+It calls the original method with recording file objects and compares
+each request, retained descriptor and stage names, and the first
+failure. It makes no assertion about real power loss. K owns the
+operation order, resource mask and terminal status. The Rust adapter
+retains descriptors and paths, performs the actual I/O and still
+owns operations after staging.
+
+On 91ed8193 the standalone gate approved 202 sites with 150 residual
+checks. All 682 observations and the private suite passed in three
+builds and Wasm. The generators ran one million comparisons apiece
+for targets, timestamps, the clock calculation, names and staging.
+A sample missed malformed buffer sizes. After adding isolated
+short and oversized inputs the sample refused 17 of 18 edits. At
+equal times writing the same u64 twice makes no observable change.
+Targeted edit 16 initially caused a bounds trap. Testing a too-large
+result array before a too-small one made the wrong decision visible
+without trapping. The new run refused all 48 edits by assertion.
+
+The joined build approved 5,297 sites and kept 2,536 checks. All
+96 crate tests passed with 76,906 calls to 89 of 92 bindings, with
+the same three uncalled entries. There were 1,906 stage calls, 853
+merges, 2,387 marker names and 36 time calculations. Replaying the
+two origin unit cases separately made 17,445 calls, including 1,366
+stage calls in the interruption matrix. Eight separate recovery
+runs made 4,312 calls. Neither count is added to the main suite.
+Post-exposure recovery remains in Rust. Rotation can now exercise
+the partial staging and floor paths.

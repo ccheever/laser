@@ -144,3 +144,14 @@ The archive writer now accepts a size query and a bounded output
 loan. The eight targets cases all reached K in individual runs. The
 hourly Python retention case in archive.rs logged no calls. Keep
 that suite open. There are no changes to the shared type file.
+
+### Origin and rotation
+
+The 17:51 UTC merge to 513a16a27 contained the compiler crates and
+the earlier archive slice. No other group or type request appeared.
+All 88 vendored K files match, including the upstream filesystem
+changes. The lead took origin in b9c10e9eb. Both original origin unit
+tests and all eight recovery tests reached K for staging, merging
+and marker names. Rotation is now ready to use the Unix overlay and
+observe these calls. Keep the remaining Rust exposure, rollback and
+destructor logic visible in any coverage claim.

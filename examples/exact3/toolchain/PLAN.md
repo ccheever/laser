@@ -210,3 +210,14 @@ The live map and its physical storage stay with the caller. The K
 writer uses base_quote and base_digits and a private policy bridge
 to the original toolchain API component names. No shared row or
 vendor source was changed for this operation.
+
+### Origin operations available to rotation and publish
+
+Use xtc_origin_merge for authenticated targets and timestamp rows,
+xtc_origin_clock for advancing the timestamp and wall-clock floors
+and xtc_origin_marker to render witness names. xtc_origin_stage
+orders open, lock, stage creation and the two directory syncs.
+Use the bit assignments in origin/README.md. The current adapter
+still performs exposure, recovery and cleanup. The rotation tests
+can drive the real staging and floor operations and retain their
+own crash and retry observations. Shared declarations are unchanged.
