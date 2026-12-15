@@ -68,7 +68,9 @@ n=parity('requests.log')
 traces=json.loads(read('traces.json'))
 guards=read(root/'oracle/guards.lsrk').count('pub fn test_cs_view_')
 tight=read('tight.lsrk').count('pub fn test_cs_view_')
-assert n==traces['requests']+guards+tight and tight>0
+short=read('short.lsrk').count('pub fn test_cs_view_')
+assert short==traces['short_loans']>0
+assert n==traces['requests']+short+guards+tight and tight>0
 wasm=read('wasm-test.log').splitlines()
 assert int(wasm[0].split()[0])==lines('extents.txt')
 assert int(wasm[1].split()[0])==traces['requests']
@@ -93,7 +95,7 @@ rungs={
         additional_raw=len(zlib.decompress((root/'oracle/edges.zlib').read_bytes()).splitlines()),
         rust_without_result=json.loads(read('limits.json')),
         three_arm_checks=n+parity('parity.log'),wasm=wasm,graph_wasm=read('graph-test.log').splitlines(),frames=traces,
-        boundaries=tight,guard_tests=guards,generated=generated,
+        boundaries=tight,short_loans=short,guard_tests=guards,generated=generated,
         base_snapshot=base_snapshot,scale=scale,scale_defects_refused=scale_defects,mutations_rejected=len(mutations)+1+len(sites)+2,extent_mutations=1,audit_mutations=2,former_survivors_refused=refused,equivalent_survivors=equivalent,
         operation_mutations=len(sites),kmutate=mutations),
     3:dict(commands=['python3 oracle/adapter/install.py',
@@ -103,7 +105,7 @@ rungs={
 evidence=dict(crate='contract-syntax',group='view',
     compiler_pin=read('compiler-pin'),exact3_pin=read('exact3-pin'),
     host=platform.platform(), rustc=read('rustc'),rungs=rungs,
-    sha256={k:digest(k) for k in ('joined.lsrk','graph.lsrk','syntax_fields.lsrk','generated.log','tight.lsrk','extents.txt','inputs.bin','stock.out',
+    sha256={k:digest(k) for k in ('joined.lsrk','graph.lsrk','syntax_fields.lsrk','generated.log','tight.lsrk','short.lsrk','extents.txt','inputs.bin','stock.out',
         'cases.bin','expected.out','exits.txt','calls.bin')})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
