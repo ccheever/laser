@@ -27,14 +27,16 @@ and the six border inputs ran through K in the joined archive.
 ## Checks
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 59-file joined archive had 1,989
-  approved and 939 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 60-file joined archive had 2,011
+  approved and 958 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 1,513 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 576 with 399 residual in the
-  library and 34,886 with 2,771 residual in the Wasm tests. All 67 adapter
-  bypasses were rejected. Four role queries agreed on a million generated
+* Selection passed 1,574 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 844 with 825 residual in the
+  library and 37,272 with 3,197 residual in the Wasm tests. All 68 adapter
+  bypasses were rejected. The new inputs include 115 parent cases,
+  181 viewport and SDUI cases, 149 wake and feedback cases and 61
+  UIKit refusal inputs with both drawing modes. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
   changes. The other three encode the same fixed
