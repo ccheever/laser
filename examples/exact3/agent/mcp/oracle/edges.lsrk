@@ -98,3 +98,12 @@ pub fn test_mcp_history() -> bool:
 	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 0)!=4: return false
 	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 127)!=3: return false
 	return mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 128)==0
+
+pub fn test_mcp_absent_and_short() -> bool:
+	if mcp_is(s: b" \"\"", p: 0, word: b""): return false
+	if mcp_width(s: b" 1", p: 0)!=4: return false
+	if mcp_uint(s: b" true", p: 1)!=0: return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if mcp_quote(edit dst: dst.as_mut_slice(), at: 4, text: b"")!=4: return false
+	if mcp_quote(edit dst: dst.as_mut_slice(), at: 0, text: b"ab")!=3: return false
+	return mcp_quote(edit dst: dst.as_mut_slice(), at: 0, text: b"")==2

@@ -1,2 +1,4 @@
 file	line	was	became	reason
 describe.lsrk	31	<	<=	Registration rejects duplicate parameter names. Each key is visited once per pass and differs from every earlier best, so equality cannot occur.
+wire.lsrk	56	or	and	Offset zero has width zero in mcp_end. Comparing it with any present token still returns false since even an empty JSON string has two bytes. Both absent offsets still take the guard.
+wire.lsrk	178	<	<=	base_quote returns negative on failure and at least two on success for the enclosing quotes. Zero is unreachable.
