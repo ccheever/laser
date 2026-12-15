@@ -108,6 +108,7 @@ not free the rest of a source file.
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | reload.rs |
 | PropertyRequest | property_request.lsrk | tui_property_request | reload.rs |
 | CapturedLogs | captured_logs.lsrk | tui_captured_logs | reload.rs |
+| KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | reload.rs |
 
 ### surface
 
@@ -134,6 +135,7 @@ not free the rest of a source file.
 | RootFrame | root_frame.lsrk | tui_root_frame | kernel_override.rs |
 | KernelMetricsRegistry | kernel_metrics_registry.lsrk | tui_kernel_metrics_registry | kernel_override.rs |
 | WakeCallback | wake_callback.lsrk | tui_wake_callback | kernel_override.rs |
+| KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | kernel_override.rs |
 
 ### build
 
@@ -169,3 +171,4 @@ not free the rest of a source file.
 | ReloadStatus | reload_status.lsrk | tui_reload_status | dev_driver.rs |
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | dev_driver.rs |
 | ReloadSocket | reload_socket.lsrk | tui_reload_socket | dev_driver.rs, bin/exact_tui_stub.rs |
+| KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | dev_driver.rs |

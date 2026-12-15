@@ -62,3 +62,4 @@ The VM or platform supplies the actual completion.
 | property_request.lsrk | TuiPropertyRequestRow | tui_property_request_create, tui_property_request_find, tui_property_request_edit, tui_property_request_request | Get, Put, Coerce, Intern |
 | captured_logs.lsrk | TuiCapturedLogsRow | tui_captured_logs_create, tui_captured_logs_find, tui_captured_logs_edit | stderr, text, ordinal |
 | reload_socket.lsrk | TuiReloadSocketRow | tui_reload_socket_create, tui_reload_socket_find, tui_reload_socket_edit | fd, closed, read_buffer, write_queue, cursor |
+| kernel_metrics_entry.lsrk | TuiKernelMetricsEntryRow | tui_kernel_metrics_entry_create, tui_kernel_metrics_entry_find, tui_kernel_metrics_entry_edit | name, is_vm, generation, last_us, last_error |
