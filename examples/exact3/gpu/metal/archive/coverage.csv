@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/archive.rs,557,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/archive.rs,557,src,partial,2,gm_archive.lsrk,K owns archive encoding and validation plus locked publication and discard order. Rust owns descriptor collection and staging. Contiguous ABI lengths are u32.
 gpu/metal/src/archive_tests.rs,823,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/examples/bake_matched_manifest.rs,31,example,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/examples/matched_manifest.rs,25,example,untouched,0,,Original Rust fixture or implementation.
