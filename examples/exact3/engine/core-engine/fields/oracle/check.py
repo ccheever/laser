@@ -33,7 +33,7 @@ def run(*cmd, cwd=None, reject=False):
 
 
 def unicode_tables():
-    for key,source in [('md','integration/unicode.lsrk'),('base',join.text+'.lsrk')]:
+    for key,source in [('md','vendor/markdown/unicode.lsrk'),('base',join.text+'.lsrk')]:
         binary=scratch/(key+'_unicode')
         run('rustc','--edition=2021','-O','oracle/'+key+'_unicode.rs','-o',binary)
         output=run(binary)
@@ -194,7 +194,7 @@ seeds={
                ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b'),
                ('pool.eq_at(at,target)','not pool.eq_at(at,target)')],
     'controls':[('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
-    'effects':[('if c<r: spacing=c','if c>r: spacing=c'),
+    'effects':[('x>10000.0: return 10000.0','x>1000.0: return 1000.0'),('if c<=r: spacing=c','if c>r: spacing=c'),
                ('entry[5]|(entry[6]<<1)','entry[6]|(entry[5]<<1)')],
     'projection':[('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
     'markdown':[('return as_i64(used)','return as_i64(used)+1')],
