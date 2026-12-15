@@ -1,68 +1,143 @@
-# Projection experiments
+# Contract projection in Laser K
 
-The first slice uses the original private q helper verbatim, names
-harvested from tests_decl.rs, ASCII controls, Unicode and a seeded
-sequence. All 46 exact-size and one-short checks matched across three
-arms. The shared UTF-8 validator adds 104 Lean sites to the writer's 37.
-This is helper coverage only. The response escape mode needs separate
-vectors. The Rust crate build and integrated timing are pending.
+| Type | Status | Systems | Author | Date |
+|---|---|---|---|---|
+| Research | Draft | Exact3, contract CLI | Codex | 2026-12-15 |
 
-The JSON writer now consumes CliStoreRow loans with the frozen syntax
-tags and checks arity before indexing. It uses an explicit K arena of
-pending visits. A field layout chooses spelling, optional omission,
-nesting and formatting. Base snapshot 006 supplies binary64 display.
-The Rust adapter still spells property Expr debug strings. Tests that
-hit the driver will not establish ownership of that arm.
+This group contributes to [the parallel port study](../../../../../llp/0042-parallel-exact3-port.research.md).
+The experiment asks whether a K reader can replace the mounted-use
+resolver and produce both driver JSON formats from a borrowed syntax
+store. Keep shipping Rust. The differential results support the three
+source rows. The full integration suite fails and both primary timings
+regress.
 
-Resolution indexes uses by the definition arm. It emits a flat view per
-mount and borrows code and name ranges from the input. K uses a caller
-stack in place of recursion. Constant evaluation reuses exact-core-eval's
-instruction reader, lowering, value encoding, decimal and expression
-operations. The join selects ce_frame and CE_WORDS from the unchanged
-vendored lib. The local scope charges calls and selects caller prefixes.
-Lean approved 1,323 of 2,369 sites in this joined build. Value and use
-order still need an independent oracle.
+## Ownership and ergonomics
 
-## First matched runs
+K owns the order of mounted uses, the caller and declaration arm walk,
+the alias and constructor stack, constant evaluation, selection of test
+IDs, output byte order and all string and number formatting. Each call
+has a single publication point. K chooses the logical allocation within
+the loans. The caller grows backing on request. The adapter converts
+plan and syntax representations, lends source locations and reboxes
+published values. A Rust iterator over the packed output is eager about
+resolution. Rust's original iterator builds its index lazily and keeps
+it across calls. Measure that difference on repeated enumerations.
 
-[observed] The original 41 declaration tests enter the compiler's tests
-function 173 times. The parser rejected 114 before there was a writer
-input. All 59 successes went to both K writers. The native harness
-compared 35 plans, including a changed second caller. The evaluator
-uses instruction tags internally. Publishing those as plan bytes
-would have exchanged unit and absence, and misidentified lists and
-records. The final K walk now converts tags only in the returned range.
-The adapter reconstructs host objects after publication.
+The CLI schema provides CliUseFrame, CliEnclosingArm and CliStoreRow
+through native record imports. A shared type is declared once. The
+private evaluator saves a nested CeFrame and lends its arena to the
+walk. The [join](oracle/join.py) keeps those helpers in one module.
+The two variable-size view types use slice arguments and a flat
+recording at the host boundary. The site ID returned by K selects
+the path and spans from the existing source map.
 
-[observed] In [the baseline](oracle/baseline.txt) the median paired
-K/Rust ratios were 4.60 on login and 1.79 on Badge. Rust allocator
-requests were 11,772 vs 2,646 bytes, and 7,176 vs 3,042 bytes respectively.
-K has separate stack storage. The quote helper had no separate baseline.
-The first comparison includes packing before calling K and repeated work
-after short destination loans. The second includes marshalling a whole
-plan for a tiny number of reads. Both are losses. Keep shipping Rust.
+The following dependencies are unchanged copies.
 
-[inferred] A single pass over the input can reserve most byte and row
-space by counting fields. Test the cost of reservation independently.
-A K syntax producer could avoid repacking the entire tree. Neither
-experiment needs a new language feature. No change to K proposed.
-The lane brief precludes independent review. Astra, Fable and Neon
-remain open.
+* [Base snapshot 006](vendor/base) supplies scalar decoding, validation
+  and decimal display. The local JSON string writer has separate driver
+  and response escape conventions. A test regenerates the [loader
+  Unicode table](vendor/loader/unicode.lsrk) with the pinned rustc.
+* [The syntax schema](vendor/syntax/shared.lsrk) fixes tag and field
+  order for the writer. [The CLI schema](../shared.lsrk) fixes the
+  store envelope. The adapter maps variants field by field. The K
+  layouts choose all labels, omission, quoting and formatting.
+* [The core evaluator](vendor/core_eval) supplies bytecode decoding,
+  lowering, expression operations, decimal helpers and value traversal.
+  The join takes ce_frame and CE_WORDS from lib and CE_CALLBACK_WORDS
+  from callback. The local scope denies state and service reads,
+  permits only ToString calls, slices frames and charges derive budgets.
+  No platform transcendental function is required.
 
-## Expression formatting
+## Correctness
 
-[observed] The K formatter now takes the full expression tree, including
-all 24 expression tags, embedded type rows, operators, patterns and spans.
-The private expression ID does not appear in Rust's Span Debug output.
-The explicit visit stack survives nested syntax. A two-layer escape writer
-uses the unchanged loader Unicode transition table and base 006 scalar
-reader. The check regenerates the transition table with pinned rustc.
-The three-arm replay passed 157 checks including nested patterns and
-exponent boundaries. Wasm passed 1,486 ABI calls on the same vectors.
-The login and Badge benchmarks do not measure expression Debug directly.
-The schema led to regular field layouts. No syntax change proposed.
+[The vectors](oracle) capture all 41 declaration tests, including
+173 parser calls. Of those, 59 yield declarations for both writers.
+114 are rejected before projection. Their diagnostic IDs and messages
+remain Rust observations. The [syntax assignment](../../syntax/GROUPS.tsv)
+leaves the step parser open. The test file therefore stays partial.
+The authored cases cover the 47 step tags and all 24 expression tags,
+nested patterns, property forms, numeric exponent boundaries, signed
+history and response escaping.
 
-[observed] Building the replay helper itself with Lean refused
-cli_projection_json_case and cli_projection_plan_case at the cutpoint
-check. The production module passed both native and wasm Lean. The
-Wasm check calls the production ABI directly with the oracle records.
+[The three-arm replay](evidence.json) passes 208 tests, including
+46 quote cases, 75 JSON pairs, 74 compiled or synthetic plans, 11
+alias cases and two dependency checks. Native optimized, forced-check
+sanitizers and Pilot agree. Both production builds have 1,430 of 2,518
+sites approved by Lean. The other 1,088 sites retain runtime checks.
+Large fixed arrays in the test-only replay helper failed a separate
+Lean cutpoint experiment. The wasm runner invokes the certified
+production ABI directly. It checks 3,134 calls, including misshapen
+records, exact and short buffers, invalid text and wrong use IDs.
+
+A million deterministic native comparisons cover both writers, both
+quote modes and bytecode. These include 124,944 malformed UTF-8 inputs
+and 351,948 unknown literal results. The [supplementary run](oracle/bench.json)
+compares 20 cases around the 320 alias hops, 64 levels and 65,536
+derive charges for settled and unsettled bodies. It runs outside the
+Pilot vector reader. Numeric NaNs in the generated stream compare by
+class. Other values compare byte for byte.
+
+The first mutation sample exposed weak checks for aliases, locals,
+names with a single colon and insufficient output space. The added
+vectors and direct calls refuse those changes. Ten mutations per local
+implementation file with seed 1 give 78 refusals and two equivalent
+[survivors](mutation-survivors.tsv). All 16 individual zero-result
+bypasses break a wasm assertion. This is a sample. It cannot establish
+coverage of every possible fault or every dependency branch.
+
+Two errors in early trials concerned the boundary between representations.
+Opcode tags for Unit, None, List and Record differ from plan data tags.
+K rewrites only the published value range. The plan data loader would
+also reject IEEE infinities after a valid division. The adapter now
+reconstructs the evaluator result without applying the data loader's
+admission policy. The division case stays in the vectors.
+
+## Timing and memory
+
+The named comparisons use the login declaration and two Badge mounts.
+Both baselines call the shipping Rust functions, with the same optimized
+library and inputs as the oracle. Cargo release disables LTO on both
+sides for standalone linking. K uses release O3. Each paired sample
+times 512 owned outputs and drops after two warmups. Reverse the order
+of the Rust controls around K on alternating samples. The interval is
+the observed central 16 of 20 paired ratios. It describes spread on a
+shared host and gives no statistical confidence bound.
+
+[The first samples](oracle/baseline.txt) gave median integrated K/Rust
+of 4.60 for login and 1.79 for Badge. The writer adapter now estimates
+its first destination from the input store. Requested bytes for login
+fell from 11,772 to 11,239. The timing change includes machine noise and
+other port revisions. [The repeat](oracle/bench.json) separates reuse
+of already packed inputs from conversion on each call.
+
+| Workload | K/Rust median | Middle 80% | Rust control median | Requested bytes Rust / K |
+|---|---:|---:|---:|---:|
+| Login, integrated | 2.940 | 2.618–3.300 | 0.997 | 2,646 / 11,239 |
+| Badge, integrated | 1.593 | 1.567–1.667 | 0.989 | 3,042 / 7,176 |
+| Login, prepared | 1.785 | 1.587–1.992 | 1.006 | 2,646 / 1,331 |
+| Badge, prepared | 1.098 | 0.923–1.223 | 0.957 | 2,706 / 5,254 |
+
+The meter counts Rust allocator requests including reallocations.
+K's inline arena storage (1,024 bytes per live arena), any C allocation
+and peak resident memory are outside this counter. The prepared runs
+exclude packing. The Badge run also reuses Rust's initialized index.
+Neither comparison establishes parity. A separate profiling pass
+should examine input copying, the cost of reconstructing each view,
+per-binding scratch and repeated dispatch in the byte writer. An
+upstream K store could avoid conversion. Test those ideas with the
+same outputs, checks and lifetimes before changing the implementation.
+
+## Language assessment
+
+A bounded array served the constructor stack. Flat record imports
+removed schema duplication. An arena reused across nodes avoided an
+ownership error for loop-local allocation. Naming the editable tail
+explicitly kept mutable borrows clear. The numeric layout bytecode
+is harder to review than a Rust enum match. A library of typed field
+layouts and validated shared rows is worth testing before a language
+change. The present measurements do not isolate a compiler cost.
+No language change or sub-RFC recommended in this pass.
+
+This is the author's assessment. The lane brief prohibits independent
+review and remote commands. Astra 6.3, Fable and Neon seats remain open.
+No adoption or independent review is claimed.
