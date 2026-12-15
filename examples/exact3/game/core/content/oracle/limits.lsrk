@@ -135,6 +135,7 @@ pub fn test_gc_content_private_transport() -> bool:
 	if decoded[0]!=998 or decoded[1]!=529 or decoded[2]!=4294967336 or decoded[3]!=4294967341: return false
 	if bytes[40]!=255 or bytes[45]!=75: return false
 	let probes=gc_look_rows_work(comparisons: 7, decodes: 9, probes: 2, decode: false)
+	if probes.comparisons!=9 or probes.decodes!=9: return false
 	let read=gc_look_rows_work(comparisons: probes.comparisons, decodes: probes.decodes, probes: 0, decode: true)
 	return read.comparisons==9 and read.decodes==10
 
