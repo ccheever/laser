@@ -75,3 +75,33 @@ pub fn test_cp_paint_baked_admission() -> bool:
 	if not cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: keys.as_slice()): return false
 	keys[0]=9
 	return not cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: keys.as_slice())
+
+fn cp_paint_check_mounted(index,written: u32, guarded,present: bool, a,b: u32) -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,14]=fixed_new()
+	row[0]=52
+	row[1]=written
+	row[2]=4097
+	row[3]=1
+	row[4]=2
+	row[5]=index+4
+	if index<2: row[2]=4097+32
+	if index==3:
+		row[3]=0
+		row[10]=1024
+	if index==4: row[3]=10
+	var table: FixedArray[u32,8]=fixed_new()
+	if guarded:
+		if cp_baked_prepare_guarded(rows: row.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	else:
+		if cp_baked_prepare(rows: row.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if (table[1]!=0)!=present: return false
+	for j in 0..<2:
+		var expected=a
+		if j==1: expected=b
+		let typed=cp_baked_get(table: table.as_slice(), prop: 52, written: j, kind: 2, lo: index+4, hi: 0, clears: false)
+		let clear=cp_baked_get(table: table.as_slice(), prop: 52, written: j, kind: 2, lo: index+4, hi: 0, clears: true)
+		if expected==0 and (typed!=0xffffffff or clear!=0xffffffff): return false
+		if expected==1 and (typed!=0xffffffff or clear!=1): return false
+		if expected>1 and (typed!=as_u64(expected) or clear!=0xffffffff): return false
+	return true

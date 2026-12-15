@@ -33,7 +33,11 @@ def install(dest, abi):
 type Apply=[u32;6];''')
     s=replace(s,"fn background(out:", "enum Op {",adapter("scalar"))
     s=replace(s,"struct Scalar {","enum Source {","struct Scalar(Apply);")
-    s=replace(s,"            Declaration::Paint(op) => {","            Declaration::Palette(p)", "            Declaration::Paint(op)=>Some(Self::Scalar(Scalar(op.apply))),")
+    s=replace(s,"            Declaration::Paint(op) => {","            Declaration::Palette(p)", """            Declaration::Paint(op) => {
+                let [f, t, x, y, mask, code] = op.apply;
+                crate::paint_ffi::cp_paint_valid_op(&[8,f,t,x,y,mask,code],0)
+                    .unwrap().then_some(Self::Scalar(Scalar(op.apply)))
+            }""")
     s=replace(s,"            Declaration::PlaceholderColour(pair) => Some(Self::Scalar", "            _ => None,", "            Declaration::PlaceholderColour([a,b])=>Some(Self::Scalar(Scalar([45,2,a,b,0,32]))),")
     call="(op.apply)(&mut out, op.value, op.index, Basis { size, row })"
     assert s.count(call)==2
@@ -41,7 +45,7 @@ type Apply=[u32;6];''')
     path=src/"baked.rs"
     path.write_text(replace(path.read_text(),"pub fn scalar_clear(","/// The table entry",adapter("baked")))
     # Share the Rust field marshalling between the harness and the adapter.
-    codec=Path("oracle/lists.rs").read_text()
+    codec=Path("oracle/lists.rs").read_text().replace("pub(super) ", "")
     word=codec[codec.index("fn word("):codec.index("fn shadows(")]
     layers=codec[codec.index("fn shadows("):codec.index("fn easing(")]
     layers=layers.replace("shadows(s: &ShadowList)","pack_shadows(layers: &[ShadowLayer])").replace("s.layers()","layers")
