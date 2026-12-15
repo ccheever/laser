@@ -18,7 +18,7 @@ impl Exchange {
         self.info.clone()
     }
     pub fn failure(&self) -> Option<Reply> {
-        (self.life.get() == Verdict::Ended).then(|| Reply::Failed {
+        (loader_life(self.life.get() as u32).unwrap() == 2).then(|| Reply::Failed {
             kind: exact_engine_api::FailureKind::Refused,
             message: "loader closed: start a new loader before issuing work".into(),
         })
@@ -26,11 +26,12 @@ impl Exchange {
     pub(crate) fn identity(&self) -> u64 {
         Rc::as_ptr(&self.life) as u64
     }
+    #[cfg(test)]
     pub(crate) fn same(&self, x: &Self) -> bool {
         Rc::ptr_eq(&self.life, &x.life)
     }
     pub(crate) fn live(&self) -> bool {
-        self.life.get() == Verdict::Queued
+        loader_life(self.life.get() as u32).unwrap() == 1
     }
 }
 struct Packet {
@@ -377,77 +378,58 @@ impl<C: Clone + std::fmt::Debug> State<C> {
         already: &mut usize,
     ) -> Vec<(Exchange, Verdict)> {
         let mut outputs = vec![];
-        if self.g[3] != 0 {
-            return outputs;
-        }
         let seed = self.mutation();
-        loader_begin(
-            &mut self.q,
-            *already as u64,
-            *already != 0 && e.completions_held(),
-        )
-        .unwrap();
-        let mut r = [0];
+        let mut drive = [0, *already as u64, 0, 0, 0];
+        let mut cancelled = vec![];
+        let mut work = vec![];
+        let mut event = false;
         loop {
-            let cancelled = e.take_cancelled();
-            for &ticket in &cancelled {
-                self.cancel(t, ticket);
-            }
-            let held = self.q[0] != self.q[1] && e.completions_held();
-            let mut progress = false;
-            loop {
-                let op = loader_ready(&self.g, &mut self.q, held, seed, &mut r).unwrap();
-                let p = r[0] as u32;
-                match op {
-                    0 => break,
-                    1 if held => continue,
-                    2 => {
-                        self.remember(p, false);
-                        outputs.push((self.packets[&p].token.clone(), Verdict::Suspended));
-                        continue;
-                    }
-                    3 => outputs.push(self.deliver(e, p)),
-                    4 => {}
-                    _ => {}
+            let command = loader_dispatch(&self.g, &mut self.q, seed, event, &mut drive).unwrap();
+            let slot = drive[4] as u32;
+            match command {
+                0 => {
+                    *already = drive[1] as usize;
+                    break;
                 }
-                progress = true;
-                break;
-            }
-            if seed == 7 && progress {
-                continue;
-            }
-            let work = e.take_work();
-            let more = loader_pump(
-                &mut self.q,
-                !cancelled.is_empty(),
-                !work.is_empty(),
-                progress,
-                *already as u64,
-                &mut r,
-            )
-            .unwrap();
-            if !more {
-                *already = r[0] as usize;
-                break;
-            }
-            for w in work {
-                self.ask(
-                    t,
-                    E::info(&w.capability),
-                    w.capability,
-                    Work {
-                        capability: (),
-                        target: w.target,
-                        method: w.method,
-                        url: w.url,
-                        headers: w.headers,
-                        body: w.body,
-                        forced: w.forced,
-                        cacheable: w.cacheable,
-                    },
-                    now,
-                    &cancelled,
-                );
+                1 | 3 => event = e.completions_held(),
+                2 => {
+                    cancelled = e.take_cancelled();
+                    for &ticket in &cancelled {
+                        self.cancel(t, ticket);
+                    }
+                    event = !cancelled.is_empty();
+                }
+                4 => {
+                    self.remember(slot, false);
+                    outputs.push((self.packets[&slot].token.clone(), Verdict::Suspended));
+                }
+                5 => outputs.push(self.deliver(e, slot)),
+                6 => {
+                    work = e.take_work();
+                    event = !work.is_empty();
+                }
+                7 => {
+                    for w in work.drain(..) {
+                        self.ask(
+                            t,
+                            E::info(&w.capability),
+                            w.capability,
+                            Work {
+                                capability: (),
+                                target: w.target,
+                                method: w.method,
+                                url: w.url,
+                                headers: w.headers,
+                                body: w.body,
+                                forced: w.forced,
+                                cacheable: w.cacheable,
+                            },
+                            now,
+                            &cancelled,
+                        );
+                    }
+                }
+                _ => unreachable!(),
             }
         }
         #[cfg(test)]

@@ -12,5 +12,6 @@ types.lsrk
 headers.lsrk
 url.lsrk
 cache.lsrk
+payload.lsrk
 core.lsrk
 plan.lsrk

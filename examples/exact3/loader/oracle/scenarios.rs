@@ -63,6 +63,7 @@ fn main() {
     plan_vector();
     history();
     traffic();
+    leases();
     let data: toml::Value = toml::from_str(include_str!("../cases.toml")).unwrap();
     for (i, c) in data["case"].as_array().unwrap().iter().enumerate() {
         println!("pub fn test_loader_faults_{i}() -> bool:\n\tfacets no_gc, fuel");
@@ -367,4 +368,42 @@ fn plan_vector() {
         m.flags,
         m.pre_url_rows.len()
     );
+}
+fn leases() {
+    let mut random = 1247u32;
+    let mut next = || {
+        random = random.wrapping_mul(1664525).wrapping_add(1013904223);
+        random >> 24
+    };
+    for i in 0..24 {
+        let mut transport = Faults::default();
+        let mut e = Stub::default();
+        let mut l = Loader::new(1024);
+        let mut cancel = vec![];
+        let mut forced = vec![];
+        for j in 0..2 + i % 7 {
+            let force = i > 0 && next() % 4 == 0;
+            e.ask("GET", force);
+            forced.push(force as u8);
+            cancel.push((j + 1) as u8);
+            if i > 0 {
+                cancel.swap(j, next() as usize % (j + 1));
+            }
+        }
+        l.pump(&mut e, &mut transport, 0);
+        let sent = transport
+            .take_started()
+            .into_iter()
+            .map(|w| w.capability.info().ticket as u8)
+            .collect::<Vec<_>>();
+        let mut aborts = vec![];
+        for ticket in &cancel {
+            e.cancel_ticket(*ticket as u64);
+            l.pump(&mut e, &mut transport, 0);
+            let tokens = transport.take_aborted();
+            assert!(tokens.len() <= 1);
+            aborts.push(tokens.first().map_or(0, |t| t.info().ticket as u8));
+        }
+        println!("pub fn test_loader_leases_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn loader_leases(forced: {}, cancel: {}, expected: {}, started: {})\n",lit(&forced),lit(&cancel),lit(&aborts),lit(&sent));
+    }
 }

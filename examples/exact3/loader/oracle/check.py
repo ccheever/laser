@@ -32,7 +32,7 @@ def replay(name, tests, mutations):
     path=d/f"{name}_tests.lsrk"
     path.write_text(base+"\n"+tests)
     out=run(laser,"test",path,"--target=native64","--json")
-    print(out[:280])
+    print(name,out[:280])
     (d/f"{name}.json").write_text(out)
     wasm=d/f"{name}_tests.wasm"
     run(laser,"build",path,"--release","--lean","--target=wasm32","-o",wasm)
@@ -42,7 +42,7 @@ def replay(name, tests, mutations):
         bad=d/"mutation.lsrk"
         bad.write_text(base.replace(old,new)+"\n"+tests)
         result=run(laser,"test",bad,"--target=native64","--json",refuse=True)
-        print(result[:220])
+        print("Rejected",old,result[:220])
         assert json.loads(result)["failed"] > 0,result[:500]
     return dict(arms=json.loads(out)["arms"]+["wasm32"],tests=json.loads(out)["passed"],generated=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=mutations)
 lib=library("loader",Path("modules").read_text().split())
@@ -60,7 +60,7 @@ tests=Path("oracle/round.lsrk").read_text()+run(d/"vectors")
 scenarios=run("python3","oracle/stock.py")
 launch,body=scenarios.split("// MAIN\n")
 launch=Path("oracle/expected.lsrk").read_text()+launch.split("// LAUNCH\n")[1]
-tests+=Path("oracle/traffic.lsrk").read_text()+body+Path("oracle/history.lsrk").read_text()
+tests+=Path("oracle/leases.lsrk").read_text()+Path("oracle/traffic.lsrk").read_text()+body+Path("oracle/history.lsrk").read_text()
 (d/"vectors.lsrk").write_text(tests)
 ev={"exact3":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "laser":os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
@@ -90,9 +90,13 @@ ev["rung2"]={
         ("dst[16]=as_u8(count)","dst[16]=0"),
         ("read_u64_le(0)","read_u64_le(1)"),
         ("base_sha256(s: data",'base_sha256(s: b""'),
+        ("if g[p+10]!=0 or g[p+7]!=0: return 1","if g[p+10]>1 or g[p+7]!=0: return 1"),
+        ("value: payload, width: 4","value: payload-1, width: 4"),
+        ("if stage<=1 or stage==7","if stage<=1"),
+        ("records[dst+3]=records[src+3]-bytes","records[dst+3]=records[src+3]"),
         ("if c[2]==c[1]: c[4]=6","if c[2]>c[1]: c[4]=6")]),
     "launch":replay("launch",launch.expandtabs(2),[
-        ("or c==95 or c==126","or c==95 or c==47"),
+        ("(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==126","(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==47"),
         ("if nodes[gate]!=1 or nodes[gate+1]!=1","if true")])}
 def integration(which):
     w=d/which

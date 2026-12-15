@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loader/src/cache.rs,758,src,partial,2,cache.lsrk headers.lsrk url.lsrk,Key directives LRU generation and invalidation. Adapter retains payloads
+loader/src/cache.rs,758,src,partial,2,cache.lsrk headers.lsrk url.lsrk payload.lsrk,Key directives LRU generation invalidation and packed reply loans
 loader/src/cases_tests.rs,162,test,untouched,0,,Interface only
 loader/src/core.rs,827,src,partial,2,core.lsrk,Flight and waiter state. Adapter dispatches callbacks and holds opaque values
-loader/src/exls.rs,663,src,partial,2,digest.lsrk exls.lsrk common.lsrk,Wire codec admission and digest. Plan selection at dependency boundary
+loader/src/exls.rs,663,src,partial,2,digest.lsrk exls.lsrk common.lsrk plan.lsrk,Wire codec admission and digest. Plan selection at dependency boundary
 loader/src/faults.rs,199,src,partial,2,faults.lsrk,Selection timing and queue ownership. Rust carries opaque actions and renders failures
 loader/src/launch.rs,473,src,partial,1,launch.lsrk top.lsrk plan.lsrk,K routing and request bytes. Plan derivation remains external
 loader/src/lib.rs,95,src,partial,2,core.lsrk,Loader initialization and commands. Rust trait boundary
-loader/src/loaded.rs,307,src,partial,2,loaded.lsrk,Clock history and drive. Rust callback and payload bindings
+loader/src/loaded.rs,307,src,partial,2,loaded.lsrk,Clock history refusal payloads and drive. Host supplies Engine callbacks
 loader/src/rfc1240_tests.rs,1355,test,untouched,0,,Interface only
 loader/src/sim_tests.rs,436,test,untouched,0,,Interface only
 loader/src/tests.rs,1186,test,untouched,0,,Interface only
