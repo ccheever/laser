@@ -53,6 +53,17 @@ def summarize(e):
     assert r['captured_tests']['ok'] and r['captured_tests']['passed']==r['harvest']['distinct']
     e['rung3']=integration.results()
     e['rung3']['linkage']=linkage()
+    # The separate stored stock retry covers the earlier failure set. It
+    # is a comparison, never a waiver of a failure on the current run.
+    stock_path=Path('oracle/stock-results.json')
+    stock=json.loads(stock_path.read_text())
+    integrated=e['rung3']
+    diagnostics=integrated['diagnostics']['adapter-full-web']
+    integrated['stock_retry_comparison']=dict(
+        reference=str(stock_path),sha256=sha256(stock_path.read_bytes()).hexdigest(),
+        same_failed_tests=stock['failed_by_target']==integrated['web']['failed_by_target'],
+        same_diagnostics=sorted(stock['assertions'])==sorted(diagnostics),
+        diagnostics=len(diagnostics),stock_passed=stock['passed_tests'])
     assert all(n in e['rung3']['adapter'] for n in ['hooks','submit','form','exchange'])
     e['rung3']['commands']=['python3 -B oracle/suites.py stock','python3 -B oracle/integration.py']
     e['rung3']['adapter_command']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'

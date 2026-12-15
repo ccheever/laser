@@ -54,7 +54,11 @@
       "elapsed_ms": 8595.348
     },
     "wasm": {
-      "calls": 5705
+      "calls": 5705,
+      "inputs": [
+        "oracle/vectors.tsv",
+        "oracle/observed.tsv"
+      ]
     },
     "generated": [
       "generated audit=false checks=5000000",
@@ -121,8 +125,113 @@
       "failures": [],
       "elapsed_ms": 17338.503
     },
+    "vectors_sha256": "fe421a7731408a406af74daa776cd33b4bbd268d2c33b5fddf3dbc66ac46330d",
     "generated_checks": 14122880,
     "cases_per_arm": 3215,
+    "kmutate": {
+      "command": "python3 -B oracle/mutate.py 6",
+      "seed": 1172,
+      "tried": 54,
+      "survivors": [
+        {
+          "file": "emission.lsrk",
+          "line": "165",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "4",
+          "source": "if tag==0: return web_hooks_owned(s: b\"if(node!==cursor)parent.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;\", audit: false, edit dst:)"
+        }
+      ],
+      "files": [
+        "cold.lsrk",
+        "emission.lsrk",
+        "hooks.lsrk",
+        "plan.lsrk",
+        "project.lsrk",
+        "publication.lsrk",
+        "restore.lsrk",
+        "rows.lsrk",
+        "shared.lsrk"
+      ],
+      "per_file": {
+        "cold.lsrk": {
+          "tried": 6,
+          "survived": [],
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "91e85913177b1246e0384def75796a463fd08fbb86879820cdd871db8a71bcb5",
+          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        },
+        "emission.lsrk": {
+          "tried": 6,
+          "survived": [
+            {
+              "file": "emission.lsrk",
+              "line": "165",
+              "class": "1",
+              "was": "false",
+              "became": "true",
+              "result": "SURVIVED",
+              "seconds": "4",
+              "source": "if tag==0: return web_hooks_owned(s: b\"if(node!==cursor)parent.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;\", audit: false, edit dst:)"
+            }
+          ],
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "81ed7e42e3218864ab320a6e8d2725e8d07e3f8a72fd799d862e1d0b6d164c12",
+          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        },
+        "hooks.lsrk": {
+          "inputs": "deecb241ab90294fbc3a5ce56032adfc53f759856ee94c27eaf43f465729dcb2",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "ec1502f7f00119bd9e0623a71f9ced4b04754fdb6db3dd6d93dd53eee6e1c10e",
+          "tried": 6,
+          "survived": []
+        },
+        "plan.lsrk": {
+          "tried": 6,
+          "survived": [],
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "8ccdabacdbdc3adc5df4b23d2021d29e63a5757681c93998c507d409d9bee2ef",
+          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        },
+        "project.lsrk": {
+          "inputs": "589b697d9addbe476e4997f56634e1af4488fbeb1e7595e290357e380cdc20ea",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "8c7f2c6a3fe7291e62cb892392536ac61c8b07892163334a5136dde5f641204a",
+          "tried": 6,
+          "survived": []
+        },
+        "publication.lsrk": {
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "f6ca57a6f7bcaa043e182fbeba6b0fcc6789ff2416d506698851e91c9d00d2c0",
+          "tried": 6,
+          "survived": [],
+          "inputs": "589b697d9addbe476e4997f56634e1af4488fbeb1e7595e290357e380cdc20ea"
+        },
+        "restore.lsrk": {
+          "tried": 6,
+          "survived": [],
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "984778b0b7b3b8fb703b1c08816abfd3e41d690502c95a448eecbfe281eebb63",
+          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        },
+        "rows.lsrk": {
+          "tried": 6,
+          "survived": [],
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "7464b12ed7951827be7e1bc7fe1779d949b15dd4ef37155e59feb8a0ae4507c1",
+          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        },
+        "shared.lsrk": {
+          "tried": 6,
+          "survived": [],
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sha256": "2c64ad4b7dc38b6de3aa71fdff88936fcff21ea452c24af1e8105036ab14d10e",
+          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        }
+      }
+    },
     "combined": {
       "identical_vendor_declarations": 0,
       "sources": [
@@ -206,102 +315,664 @@
         "bytes": 543220
       }
     },
-    "kmutate": {
-      "command": "python3 -B oracle/mutate.py 6",
-      "seed": 1172,
-      "tried": 54,
-      "survivors": [
-        {
-          "file": "emission.lsrk",
-          "line": "165",
-          "class": "1",
-          "was": "false",
-          "became": "true",
-          "result": "SURVIVED",
-          "seconds": "4",
-          "source": "if tag==0: return web_hooks_owned(s: b\"if(node!==cursor)parent.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;\", audit: false, edit dst:)"
-        }
-      ],
-      "per_file": {
-        "cold.lsrk": {
-          "tried": 6,
-          "survived": [],
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "91e85913177b1246e0384def75796a463fd08fbb86879820cdd871db8a71bcb5",
-          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+    "harvest": {
+      "command": "python3 -B oracle/capture.py",
+      "calls": 7415,
+      "distinct": 2657,
+      "sha256": "ac70faf9c2a797b34e4b9c13015dde0ef7c53ee653891dc6579ce33d6b3e65fc",
+      "runs": {
+        "hooks": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib control::tests:: -- --include-ignored",
+          "exit": 0,
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0
         },
-        "emission.lsrk": {
-          "tried": 6,
-          "survived": [
-            {
-              "file": "emission.lsrk",
-              "line": "165",
-              "class": "1",
-              "was": "false",
-              "became": "true",
-              "result": "SURVIVED",
-              "seconds": "4",
-              "source": "if tag==0: return web_hooks_owned(s: b\"if(node!==cursor)parent.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;\", audit: false, edit dst:)"
-            }
-          ],
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "81ed7e42e3218864ab320a6e8d2725e8d07e3f8a72fd799d862e1d0b6d164c12",
-          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        "submit": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-submit",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
         },
-        "hooks.lsrk": {
-          "inputs": "deecb241ab90294fbc3a5ce56032adfc53f759856ee94c27eaf43f465729dcb2",
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "ec1502f7f00119bd9e0623a71f9ced4b04754fdb6db3dd6d93dd53eee6e1c10e",
-          "tried": 6,
-          "survived": []
+        "form": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test form -- --include-ignored --skip form_uses_the_runner_answers_in_chromium",
+          "exit": 101,
+          "passed": 5,
+          "failed": 2,
+          "ignored": 0,
+          "failures": [
+            "test form_cases_for_chrome ... FAILED",
+            "test standalone_form_and_static_items_keep_their_script_bounds ... FAILED",
+            "error: test failed, to rerun pass `-p exact-static-web --test form`",
+            "error: 1 target failed:"
+          ]
         },
-        "plan.lsrk": {
-          "tried": 6,
-          "survived": [],
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "8ccdabacdbdc3adc5df4b23d2021d29e63a5757681c93998c507d409d9bee2ef",
-          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
-        },
-        "project.lsrk": {
-          "inputs": "589b697d9addbe476e4997f56634e1af4488fbeb1e7595e290357e380cdc20ea",
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "8c7f2c6a3fe7291e62cb892392536ac61c8b07892163334a5136dde5f641204a",
-          "tried": 6,
-          "survived": []
-        },
-        "publication.lsrk": {
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "f6ca57a6f7bcaa043e182fbeba6b0fcc6789ff2416d506698851e91c9d00d2c0",
-          "tried": 6,
-          "survived": [],
-          "inputs": "589b697d9addbe476e4997f56634e1af4488fbeb1e7595e290357e380cdc20ea"
-        },
-        "restore.lsrk": {
-          "tried": 6,
-          "survived": [],
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "984778b0b7b3b8fb703b1c08816abfd3e41d690502c95a448eecbfe281eebb63",
-          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
-        },
-        "rows.lsrk": {
-          "tried": 6,
-          "survived": [],
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "7464b12ed7951827be7e1bc7fe1779d949b15dd4ef37155e59feb8a0ae4507c1",
-          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
-        },
-        "shared.lsrk": {
-          "tried": 6,
-          "survived": [],
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-          "sha256": "2c64ad4b7dc38b6de3aa71fdff88936fcff21ea452c24af1e8105036ab14d10e",
-          "inputs": "56288bc6e6a4884595d02adb88b58e356a2966fa7184927874f0ce4f785f3d73"
+        "exchange": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_differential -- --ignored --nocapture",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
         }
       }
     }
   },
   "rung3": {
+    "probe": {
+      "command": "offline runner <form test binary> --exact --ignored route_loading_publication",
+      "cases": [
+        {
+          "retain_focus": false,
+          "exit": 0,
+          "bytes": 19278,
+          "sha256": "6c267fb31c89229744be802b303f035277c33c45f37542ec9fae525144c17f5e"
+        },
+        {
+          "retain_focus": true,
+          "exit": 0,
+          "bytes": 19700,
+          "sha256": "0118ebe33293d54958140a9713cedc24fd1ac92d6c8974fbda3b3e700c88f722"
+        }
+      ],
+      "plan_scans": 2,
+      "focus": 2
+    },
+    "probe_trace": {
+      "calls": {
+        "web_hooks_row_kind": 24,
+        "web_hooks_readonly": 28,
+        "web_hooks_project": 2,
+        "web_hooks_ordered": 2,
+        "web_hooks_early": 2,
+        "web_hooks_writer": 14,
+        "web_control_emit": 15,
+        "web_hooks_actions": 8,
+        "web_hooks_parts": 22,
+        "web_hooks_action": 2,
+        "web_hooks_row_batch": 8,
+        "web_hooks_defaults": 4,
+        "web_hooks_literal": 6,
+        "web_hooks_runtime": 8,
+        "web_hooks_patch": 14,
+        "web_hooks_retain_focus": 2,
+        "web_hooks_dispatch": 2
+      },
+      "test_threads": 1
+    },
+    "browser": {
+      "command": "offline runner <form test binary> --exact --ignored form_uses_the_runner_answers_in_chromium",
+      "exit": 101,
+      "calls": 49,
+      "output": [
+        "standalone form ships 9664 bytes, above 8,909",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s",
+        "error: the form publications did not build within their byte bar",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 1.19s"
+      ]
+    },
+    "stock": {
+      "hooks": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib control::tests:: -- --include-ignored",
+        "exit": 0,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      "submit": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-submit",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "form": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test form -- --include-ignored --skip form_uses_the_runner_answers_in_chromium",
+        "exit": 101,
+        "passed": 5,
+        "failed": 2,
+        "ignored": 0,
+        "failures": [
+          "test form_cases_for_chrome ... FAILED",
+          "test standalone_form_and_static_items_keep_their_script_bounds ... FAILED",
+          "error: test failed, to rerun pass `-p exact-static-web --test form`",
+          "error: 1 target failed:"
+        ]
+      },
+      "exchange": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_differential -- --ignored --nocapture",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "fixtures": 172,
+      "refused": 2
+    },
+    "adapter": {
+      "hooks": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib control::tests:: -- --include-ignored",
+        "exit": 0,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      "submit": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-submit",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "form": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test form -- --include-ignored --skip form_uses_the_runner_answers_in_chromium",
+        "exit": 101,
+        "passed": 5,
+        "failed": 2,
+        "ignored": 0,
+        "failures": [
+          "test form_cases_for_chrome ... FAILED",
+          "test standalone_form_and_static_items_keep_their_script_bounds ... FAILED",
+          "error: test failed, to rerun pass `-p exact-static-web --test form`",
+          "error: 1 target failed:"
+        ]
+      },
+      "exchange": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_differential -- --ignored --nocapture",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "fixtures": 172,
+      "refused": 2
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "exit": 101,
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "failures": [
+        "test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED",
+        "test declared_split::declared_split_byte_record ... FAILED",
+        "test keyboard::seeded_keyboard_hostless_comparison ... FAILED",
+        "error: Failed to start server. Is port 0 in use?",
+        "test reference_server_refuses_the_seeded_root_fallback ... FAILED",
+        "test routes_publication_awaits_named_lowering ... FAILED",
+        "test tabs::routes_tabs_script_cost ... FAILED",
+        "error: test failed, to rerun pass `-p exact-web-routes-check --test routes`",
+        "error: 1 target failed:"
+      ]
+    },
+    "dependent_stock": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "exit": 101,
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "failures": [
+        "test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED",
+        "test declared_split::declared_split_byte_record ... FAILED",
+        "test keyboard::seeded_keyboard_hostless_comparison ... FAILED",
+        "error: Failed to start server. Is port 0 in use?",
+        "test reference_server_refuses_the_seeded_root_fallback ... FAILED",
+        "test routes_publication_awaits_named_lowering ... FAILED",
+        "test tabs::routes_tabs_script_cost ... FAILED",
+        "error: test failed, to rerun pass `-p exact-web-routes-check --test routes`",
+        "error: 1 target failed:"
+      ]
+    },
+    "web": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "exit": 101,
+      "passed": 1038,
+      "failed": 46,
+      "ignored": 250,
+      "failures": [
+        "error: test failed, to rerun pass `-p exact-static-web --test authored_data`",
+        "error: browser_fixture exited before readiness: 101",
+        "error: expect(received).toBe(expected)",
+        "error: could not compile `exact-static-web` (lib) due to 2 previous errors",
+        "error: {\"reason\":\"compiler-artifact\",\"package_id\":\"registry+https://github.com/rust-lang/crates.io-index#proc-macro2@1.0.107\",\"manifest_path\":\"$HOME/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107/Cargo.toml\",\"target\":{\"kind\":[\"custom-build\"],\"crate_types\":[\"bin\"],\"name\":\"build-script-build\",\"src_path\":\"$HOME/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107/build.rs\",\"edition\":\"2021\",\"doc\":false,\"doctest\":false,\"test\":false},\"profile\":{\"opt_level\":\"3\",\"debuginfo\":0,\"debug_assertions\":true,\"overflow_checks\":true,\"test\":false},\"features\":[\"default\",\"proc-macro\"],\"filenames\":[\"$HOME/k-port/lanes/web-g-hooks/scratch/target/debug/build/proc-macro2/5926a3f9599fd392/out/build_script_build\"],\"executable\":null,\"fresh\":true}",
+        "error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`",
+        "error: Failed to start server. Is port 0 in use?",
+        "error: Failed to start server. Is port 0 in use?",
+        "error: test failed, to rerun pass `-p exact-static-web --test cold-entries`",
+        "error: test failed, to rerun pass `-p exact-static-web --test delivery`",
+        "error: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`",
+        "error: test failed, to rerun pass `-p exact-static-web --test dimensions`",
+        "error: test failed, to rerun pass `-p exact-static-web --test draft`",
+        "error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`",
+        "error: test failed, to rerun pass `-p exact-static-web --test events`",
+        "error: test failed, to rerun pass `-p exact-static-web --test feed`",
+        "error: test failed, to rerun pass `-p exact-static-web --test form`",
+        "error: test failed, to rerun pass `-p exact-static-web --test list_decl`",
+        "error: Expected \";\" but found \"{\"",
+        "error: Expected \";\" but found \":\"",
+        "error: Expected \"}\" but found \";\"",
+        "error: Unexpected }",
+        "error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`",
+        "error: test failed, to rerun pass `-p exact-static-web --test mode_pins`",
+        "error: test failed, to rerun pass `-p exact-static-web --test omitted`",
+        "error: test failed, to rerun pass `-p exact-static-web --test paint_edits`",
+        "error: test failed, to rerun pass `-p exact-static-web --test products`",
+        "error: unpublished module regions/PaW2xa8_VQ2o9DAGB0EIJ2-RzrXsH0ItCfuLw-CM0qo.js",
+        "error: test failed, to rerun pass `-p exact-static-web --test refusals`",
+        "error: test failed, to rerun pass `-p exact-static-web --test root-static`",
+        "error: test failed, to rerun pass `-p exact-static-web --test route_requests`",
+        "error: test failed, to rerun pass `-p exact-static-web --test scope_publications`",
+        "error: test failed, to rerun pass `-p exact-static-web --test token_edits`",
+        "error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`",
+        "error: test failed, to rerun pass `-p exact-static-web --test viewport`",
+        "error: 24 targets failed:"
+      ],
+      "nested_reports": 2,
+      "targets": 88,
+      "failed_by_target": {
+        "authored_data": [
+          "snapshot_constant_data_preserves_delivery"
+        ],
+        "browser_fixture": [
+          "counter_closure_ratchet",
+          "seeded_active_browser_steps",
+          "seeded_client_hangup_keeps_the_next_request_alive",
+          "seeded_idle_client_does_not_block_server_shutdown",
+          "seeded_text_geometry"
+        ],
+        "cold-entries": [
+          "cold_entries_match_full_publications_in_chromium",
+          "cold_entry_browser_subset"
+        ],
+        "delivery": [
+          "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite"
+        ],
+        "delivery-cold-scroll": [
+          "cold_scroll_publications"
+        ],
+        "dimensions": [
+          "plain_lengths_match_the_complete_prior_publications",
+          "regressions::unwritten_child_lengths_keep_their_publications"
+        ],
+        "draft": [
+          "draft_is_emitted_before_publication"
+        ],
+        "duo_lab_publication": [
+          "a_literal_popover_fits_its_byte_ceiling"
+        ],
+        "events": [
+          "events_unchanged_pages_keep_all_main_artifacts"
+        ],
+        "feed": [
+          "feed_closure_and_handwritten_bytes",
+          "seeded_feed_hostless_forced_refresh"
+        ],
+        "form": [
+          "standalone_form_and_static_items_keep_their_script_bounds"
+        ],
+        "list_decl": [
+          "control_publication_matches_main_bytes",
+          "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+          "static_long_list_emits_declarations_and_zero_script"
+        ],
+        "llp1184_regressions": [
+          "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors"
+        ],
+        "mode_pins": [
+          "changing_modes_refuse_incompatible_binding_shapes_by_name",
+          "inherited_rows_awaiting_live_pin_projection_are_named",
+          "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+          "repairs::total_pin_publications",
+          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+          "static_mode_pins_fold_to_the_engines_css_without_release_script",
+          "window::window_mode_script_bytes"
+        ],
+        "omitted": [
+          "release_publications_keep_every_byte",
+          "release_recorder_changes_only_selected_rows"
+        ],
+        "paint_edits": [
+          "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation"
+        ],
+        "products": [
+          "products_documents_are_snapshots_without_script",
+          "seeded_products_zero_ceiling"
+        ],
+        "refusals": [
+          "refused_reply_and_failure_settle_their_work",
+          "refused_turns_hostless_product",
+          "release_refuses_navigation_with_a_windowed_row_without_a_site",
+          "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+          "seeded_short_resource_recovery_leaves_the_reply_pending"
+        ],
+        "root-static": [
+          "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+        ],
+        "route_requests": [
+          "publish_route_requests"
+        ],
+        "scope_publications": [
+          "cold_and_prunes_only_route_invariant_guards",
+          "scalar_cold_counter_selects_its_fixed_helper"
+        ],
+        "token_edits": [
+          "resident_publications_select_optional_paint_helpers"
+        ],
+        "turn-correctness": [
+          "covered_members_fixture_publishes"
+        ],
+        "viewport": [
+          "viewport_bytes_and_seeded_growth"
+        ]
+      }
+    },
+    "assigned_trace": {
+      "calls": {
+        "web_hooks_row_kind": 28226,
+        "web_hooks_readonly": 30567,
+        "web_hooks_project": 699,
+        "web_hooks_writer": 4184,
+        "web_control_emit": 5853,
+        "web_hooks_ordered": 509,
+        "web_hooks_early": 394,
+        "web_hooks_actions": 1922,
+        "web_hooks_retain_focus": 529,
+        "web_hooks_parts": 7047,
+        "web_hooks_action": 487,
+        "web_hooks_row_batch": 1724,
+        "web_hooks_defaults": 1270,
+        "web_hooks_literal": 1886,
+        "web_hooks_runtime": 1919,
+        "web_hooks_patch": 4266,
+        "web_hooks_dispatch": 481,
+        "web_hooks_payload": 28,
+        "web_hooks_remove": 174,
+        "web_hooks_error": 2,
+        "web_hooks_restores": 5,
+        "web_hooks_owned": 1
+      },
+      "test_threads": 21
+    },
+    "full_trace": {
+      "calls": {
+        "web_hooks_row_kind": 640544,
+        "web_hooks_readonly": 649332,
+        "web_hooks_project": 19383,
+        "web_hooks_ordered": 10377,
+        "web_hooks_writer": 78093,
+        "web_control_emit": 72528,
+        "web_hooks_actions": 41175,
+        "web_hooks_parts": 144223,
+        "web_hooks_action": 10487,
+        "web_hooks_early": 7821,
+        "web_hooks_row_batch": 15833,
+        "web_hooks_defaults": 21478,
+        "web_hooks_literal": 28156,
+        "web_hooks_runtime": 34860,
+        "web_hooks_patch": 90579,
+        "web_hooks_retain_focus": 13515,
+        "web_hooks_dispatch": 11261,
+        "web_hooks_payload": 485,
+        "web_hooks_remove": 584,
+        "web_hooks_error": 22,
+        "web_hooks_restores": 116,
+        "web_hooks_owned": 5
+      },
+      "test_threads": 750
+    },
+    "outputs": {
+      "stock": 927,
+      "adapter": 927,
+      "differences": 0,
+      "examples": [],
+      "digest": "eb975589f4c9ae08ca66c8e22b51b66e47c6f2328eb88088379e0a1ff6e13953"
+    },
+    "diagnostics": {
+      "stock-form": [
+        "form_cases_for_chrome web/tests/form.rs:240:13 standalone form ships 9664 bytes, above 8,909",
+        "standalone_form_and_static_items_keep_their_script_bounds web/tests/form.rs:364:5 standalone form ships 9664 bytes, above 8,909"
+      ],
+      "adapter-form": [
+        "form_cases_for_chrome web/tests/form.rs:240:13 standalone form ships 9664 bytes, above 8,909",
+        "standalone_form_and_static_items_keep_their_script_bounds web/tests/form.rs:364:5 standalone form ships 9664 bytes, above 8,909"
+      ],
+      "adapter-full-web": [
+        "snapshot_constant_data_preserves_delivery web/tests/authored_data.rs:1145:5 assertion `left == right` failed",
+        "counter_closure_ratchet web/tests/browser_fixture.rs:827:9 counter.brotli = 495",
+        "seeded_client_hangup_keeps_the_next_request_alive web/tests/browser_fixture.rs:593:56 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }",
+        "seeded_idle_client_does_not_block_server_shutdown web/tests/browser_fixture.rs:545:56 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }",
+        "seeded_active_browser_steps web/tests/browser_fixture.rs:873:5 bun test v1.4.2 (744846f84)",
+        "std_site web/tests/browser_fixture.rs:288:56 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }",
+        "seeded_text_geometry web/tests/browser_fixture.rs:790:9 assertion `left == right` failed: bun test v1.4.2 (744846f84)",
+        "cold_entry_browser_subset web/tests/cold-entries.rs:89:10 The comparison must start its resource server before building",
+        "cold_entries_match_full_publications_in_chromium web/tests/cold-entries.rs:89:10 The comparison must start its resource server before building",
+        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite web/tests/delivery.rs:360:53 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }",
+        "cold_scroll_publications web/tests/delivery-cold-scroll.rs:28:5 assertion `left == right` failed",
+        "plain_lengths_match_the_complete_prior_publications web/tests/dimensions.rs:907:5 assertion `left == right` failed: plain-length publication paths and SHA-256 digests",
+        "regressions::unwritten_child_lengths_keep_their_publications web/tests/dimensions/regressions.rs:27:5 assertion `left == right` failed: complete child-length publications",
+        "draft_is_emitted_before_publication web/tests/draft.rs:42:13 draft.raw = 7138: growth needs a recorded exception",
+        "a_literal_popover_fits_its_byte_ceiling web/tests/duo_lab_publication.rs:329:9 development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086",
+        "events_unchanged_pages_keep_all_main_artifacts web/tests/events.rs:317:5 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes web/tests/feed.rs:69:5 feed.raw = 17901: growth needs a recorded exception",
+        "seeded_feed_hostless_forced_refresh web/tests/feed.rs:313:5 feed hostless batches: [1]",
+        "standalone_form_and_static_items_keep_their_script_bounds web/tests/form.rs:364:5 standalone form ships 9664 bytes, above 8,909",
+        "control_publication_matches_main_bytes web/tests/list_decl.rs:521:5 assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic web/tests/list_decl.rs:112:73 called `Result::unwrap()` on an `Err` value: \"expected 1 occurrence of style:\\\"color:unset;\\\"+\\\"height:36px;\\\", got 0\"",
+        "static_long_list_emits_declarations_and_zero_script web/tests/list_decl.rs:159:5 assertion `left == right` failed",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors web/tests/llp1184_regressions.rs:25:5 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;",
+        "inherited_rows_awaiting_live_pin_projection_are_named web/tests/mode_pins.rs:1190:69 called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style.caret_color\\\": 1}\"",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name web/tests/mode_pins.rs:749:5 0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transpar",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms web/tests/mode_pins.rs:1000:5 selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b",
+        "repairs::total_pin_publications web/tests/mode-pins/repairs.rs:108:5 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check web/tests/mode_pins.rs:111:40 called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\"",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script web/tests/mode_pins.rs:90:40 called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\"",
+        "window::window_mode_script_bytes web/tests/mode-pins/window.rs:120:5 window-mode script exceeds its Brotli allowance: [(\"static\", false, \"document\", 279, 271), (\"controls\", false, \"script\", 526, 524), (\"changing-pin\", false, \"document\", 513, 505)]",
+        "release_publications_keep_every_byte web/tests/omitted.rs:228:5 list tracked inputs for apps/chronobounce",
+        "release_recorder_changes_only_selected_rows web/tests/omitted.rs:228:5 list tracked inputs for apps/web-fixture",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation web/tests/paint_edits/accepted.rs:207:5 assertion `left == right` failed",
+        "products_documents_are_snapshots_without_script web/tests/products.rs:152:9 products.brotli = 300",
+        "seeded_products_zero_ceiling web/tests/products.rs:152:9 products.brotli = 300",
+        "refused_reply_and_failure_settle_their_work web/tests/support/refusals.rs:799:85 resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 },",
+        "refused_turns_hostless_product web/tests/support/refusals.rs:799:85 resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some(\"",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site web/tests/refusals.rs:189:28 missing windowed list refusal: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"property navigationKey needs its structural projection\", range: Some(Range { file: \"app/app.co",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case web/tests/refusals.rs:71:5 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()",
+        "seeded_short_resource_recovery_leaves_the_reply_pending web/tests/support/refusals.rs:799:85 resource-both-refused: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 15, col: 35, end_col: 37, sou",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes web/tests/root-static.rs:251:13 index.html.brotli=3055/3054",
+        "publish_route_requests web/tests/route_requests.rs:292:5 [scratch] index.html raw: 52523 exceeds 51231",
+        "cold_and_prunes_only_route_invariant_guards web/tests/scope_publications.rs:103:5 assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { file: \"app.contrac",
+        "scalar_cold_counter_selects_its_fixed_helper web/tests/scope_publications.rs:103:5 assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { file: \"app.contra",
+        "resident_publications_select_optional_paint_helpers web/tests/token_edits.rs:463:9 assertion `left == right` failed: text: resident edit helper",
+        "covered_members_fixture_publishes web/tests/turn-correctness.rs:674:5 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B",
+        "viewport_bytes_and_seeded_growth web/tests/viewport.rs:223:5 pointer_style: measured bytes exceed their row"
+      ],
+      "stock-full-dependent": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason web/tests/routes/awaited.rs:12:85 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
+        "declared_split::declared_split_byte_record web/tests/routes/declared_split.rs:92:5 paired split byte delta differs in [\"release\"]",
+        "keyboard::seeded_keyboard_hostless_comparison web/tests/routes/keyboard.rs:193:13 seed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"",
+        "reference_server_refuses_the_seeded_root_fallback web/tests/routes/check.rs:551:5 assertion failed: std::process::Command::new(\"bun\").args([\"test\",",
+        "routes_publication_awaits_named_lowering web/tests/routes/awaited.rs:12:85 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
+        "tabs::routes_tabs_script_cost web/tests/routes/tabs.rs:415:5 assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
+      ],
+      "adapter-full-dependent": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason web/tests/routes/awaited.rs:12:85 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
+        "declared_split::declared_split_byte_record web/tests/routes/declared_split.rs:92:5 paired split byte delta differs in [\"release\"]",
+        "keyboard::seeded_keyboard_hostless_comparison web/tests/routes/keyboard.rs:193:13 seed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"",
+        "reference_server_refuses_the_seeded_root_fallback web/tests/routes/check.rs:551:5 assertion failed: std::process::Command::new(\"bun\").args([\"test\",",
+        "routes_publication_awaits_named_lowering web/tests/routes/awaited.rs:12:85 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
+        "tabs::routes_tabs_script_cost web/tests/routes/tabs.rs:415:5 assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
+      ]
+    },
+    "same_dependent_failures": true,
+    "same_dependent_assertions": true,
+    "publications": {
+      "stock": {
+        "accepted": 342,
+        "total": 344
+      },
+      "adapter": {
+        "accepted": 342,
+        "total": 344
+      }
+    },
+    "same_form_failures": true,
+    "unseen_at_cargo_boundary": [
+      "web_control_hooks",
+      "web_hooks_activate",
+      "web_hooks_events_word",
+      "web_hooks_gestures",
+      "web_hooks_initial",
+      "web_hooks_row_flags",
+      "web_hooks_rows",
+      "web_hooks_slider",
+      "web_hooks_type"
+    ],
+    "component_trace": {
+      "calls": {
+        "web_hooks_actions": 1,
+        "web_hooks_ordered": 1,
+        "web_hooks_parts": 1,
+        "web_hooks_owned": 1,
+        "web_hooks_payload": 1,
+        "web_hooks_remove": 1,
+        "web_hooks_defaults": 1,
+        "web_hooks_literal": 1,
+        "web_hooks_runtime": 1,
+        "web_hooks_error": 1,
+        "web_hooks_early": 1,
+        "web_hooks_dispatch": 1,
+        "web_hooks_restores": 1,
+        "web_hooks_row_kind": 1,
+        "web_hooks_readonly": 1,
+        "web_hooks_retain_focus": 1,
+        "web_control_hooks": 1,
+        "web_control_emit": 1,
+        "web_hooks_initial": 1,
+        "web_hooks_type": 1,
+        "web_hooks_slider": 1,
+        "web_hooks_events_word": 1,
+        "web_hooks_gestures": 1,
+        "web_hooks_activate": 1,
+        "web_hooks_writer": 1,
+        "web_hooks_row_flags": 1,
+        "web_hooks_rows": 1,
+        "web_hooks_project": 1,
+        "web_hooks_action": 1,
+        "web_hooks_patch": 1,
+        "web_hooks_row_batch": 1
+      },
+      "test_threads": 1
+    },
+    "unseen": [],
+    "trace_omissions_detected": 31,
+    "probe_ok": true,
+    "downstream_form": {
+      "stock": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test hooks_form_inputs -- downstream_form_",
+        "exit": 101,
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "test downstream_form_retained ... FAILED",
+          "error: test failed, to rerun pass `-p exact-static-web --test hooks_form_inputs`",
+          "error: 1 target failed:"
+        ],
+        "panics": [
+          "web/tests/form.rs:205:60:"
+        ]
+      },
+      "adapter": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test hooks_form_inputs -- downstream_form_",
+        "exit": 101,
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "test downstream_form_retained ... FAILED",
+          "error: test failed, to rerun pass `-p exact-static-web --test hooks_form_inputs`",
+          "error: 1 target failed:"
+        ],
+        "panics": [
+          "web/tests/form.rs:205:60:"
+        ]
+      },
+      "pages": 16,
+      "changed": [],
+      "calls": 1227,
+      "sha256": "14d9fa2846db591bdbf1846fd85df7bfc9498f7c307cc4e6893728633dda3253",
+      "ok": false
+    },
+    "generated_exchange": {
+      "tests": {
+        "stock-traces": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_differential -- --ignored --nocapture",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        "stock-rebuild": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_differential -- --ignored --nocapture",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        "adapter-traces": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_differential -- --ignored --nocapture",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        "adapter-rebuild": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test control_differential -- --ignored --nocapture",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "generated_traces": 160,
+      "runner_frames": 1012,
+      "rebuilds": 397,
+      "refusals": 5,
+      "files": 2068,
+      "differences": [],
+      "calls": 120451,
+      "digest": "92f14c3278f41757da32e19826aa8543bc45cf2e836ca8dbac928419d78fcb17",
+      "ok": true
+    },
     "ok": false,
-    "status": "Fresh integrated check in progress. Previous baseline in a3354cd578."
+    "linkage": {
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "object_sha256": [
+        "620460355df8fbe949180b2612f48b1a84c5c6eeaff53f8427f8a8154927d4dd",
+        "360cacb8de6595f2605c8e9fb3beed438c263e449af66db05cba9e336a0ed5e2"
+      ],
+      "bindings_match_excluding_comments": true,
+      "checked_against": "e0fe4289e0bf47121796daa064f45f73301a9649af9b9f2186696ead82184e76"
+    },
+    "stock_retry_comparison": {
+      "reference": "oracle/stock-results.json",
+      "sha256": "9897b093658556050f76c4387eab6da96793a8b6b72819ee1316d70fdbaaa804",
+      "same_failed_tests": true,
+      "same_diagnostics": true,
+      "diagnostics": 47,
+      "stock_passed": [
+        "every_mechanism_and_pair_publishes"
+      ]
+    },
+    "commands": [
+      "python3 -B oracle/suites.py stock",
+      "python3 -B oracle/integration.py"
+    ],
+    "adapter_command": "rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib",
+    "fixture_command": "node oracle/fixtures.mjs <scratch>/fixtures.json",
+    "history": [
+      "First adapter build of web/tests/events.rs failed with E0432 unresolved import crate::hook_ffi. Retried with module-local extern crate.",
+      "The first owner adapter build missed facts::retires used by drops_controls (E0599). Restored that sibling provider and stopped probes after incomplete builds.",
+      "Range probe setup failed without app.json, then with manifest-required /app. Retried with the upstream fixture manifest."
+    ]
   }
 }

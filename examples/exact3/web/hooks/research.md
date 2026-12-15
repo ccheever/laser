@@ -377,3 +377,14 @@ rebuild branches. Actual hourly Chromium events and browser frame
 comparisons remain unavailable. The browser owns its observations.
 The independent form and generated exchange results appear in
 evidence.json outside the original fixture count.
+
+## Final integrated result
+
+[observed] The updated run completed 88 web targets with 1,038 passes,
+46 failures and 250 ignored tests. The intermittent mechanism matrix
+passed. The complete failure set and all 47 captured panic diagnostics
+match the earlier retry of failing cases on stock Rust. The dependent
+had 85 passes, six failures and 21 ignored on each path with matching
+assertions. Rung 3 remains refused. The two npm attempts timed out at
+60.01 seconds during ref-check. The four individual commands passed,
+including 22 cap tests and 2,233 references across 328 LLP documents.
