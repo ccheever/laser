@@ -112,7 +112,7 @@ def main():
         contract+=f.read_text()+"\n"
     (dest/"cs.lsrk").write_text(contract+Path("debug.lsrk").read_text())
     source='from "number.lsrk" import base_digits, base_integer\nfrom "text.lsrk" import base_compare, base_validate\nfrom "cs.lsrk" import cs_failure_line, ses_debug_word, ses_debug_byte\nfrom "json.lsrk" import base_unquote\nfrom "pull.lsrk" import base_pull\n'
-    source+="\n".join(Path(f).read_text() for f in ("failure.lsrk","faults.lsrk","body.lsrk","wire.lsrk"))
+    source+="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().splitlines())
     impl=dest/"session.lsrk"
     impl.write_text(source)
     if mode=="replay":

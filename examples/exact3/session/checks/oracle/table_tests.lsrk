@@ -118,3 +118,10 @@ pub fn test_ses_release() -> bool:
 	if ses_fault_drain(edit t: t.as_mut_slice())!=as_u64(a): return false
 	if ses_fault_drain(edit t: t.as_mut_slice())!=as_u64(b)+4294967296: return false
 	return ses_fault_drain(edit t: t.as_mut_slice())==0
+
+pub fn test_ses_fault_word_storage() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if ses_fault_word(op: 9, name: b"\xff", kind: 0, bounded: false, times: 0, edit dst: dst.as_mut_slice())!=SES_NONE: return false
+	if ses_fault_word(op: 9, name: b"/", kind: 0, bounded: false, times: 0, edit dst: dst.as_mut_slice().take_mut(12))!=SES_NONE: return false
+	if ses_fault_word(op: 9, name: b"/", kind: 0, bounded: false, times: 0, edit dst: dst.as_mut_slice().take_mut(15))!=SES_NONE: return false
+	return ses_fault_word(op: 9, name: b"/", kind: 0, bounded: false, times: 0, edit dst: dst.as_mut_slice())==16

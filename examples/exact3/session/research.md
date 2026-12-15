@@ -74,7 +74,7 @@ the actual Rust reply and contract step for each failure kind.
 The frozen corpus contains 152 reply and step vectors, eight law
 vectors, five stateful traces, 77 parse vectors and 31 request
 comparisons. The instrumented counters themselves are cfg(test)
-and can only be read by the integrated tests. The K suite adds eight
+and can only be read by the integrated tests. The K suite adds ten
 checks for internal limits, ordering, malformed tags, releases,
 retries, signed zero and stale completions.
 
@@ -97,10 +97,19 @@ normal integration uses the generated bindings unchanged.
 I sampled four faults per local implementation file with kmutate,
 one worker and the default seed, using `./check.sh replay` from the
 copied checks directory. The [20 outcomes](checks/oracle/mutations.tsv)
-include 18 refusals and [two equivalent changes](checks/mutation-survivors.tsv).
-The latter concern an impossible zero cursor after a nonempty prefix
-and the unexpected-byte path for a quote that always starts a string.
+include 19 refusals and [one equivalent change](checks/mutation-survivors.tsv).
+The cursor returned after appending a nonempty prefix at zero is either
+the prefix length or -1. Changing its negative test to include zero
+has no effect. The first debug sample exposed a missing private test.
+A quote always starts a JSON string, so the parser never reported
+it as an unexpected byte. An explicit short and exact loan for the
+byte formatter now detects that change. I reran the same sample.
 This is a sample. No exhaustive mutation claim follows from it.
+The single-file invocation from checks uses the following form.
+
+```sh
+kmutate body.lsrk --root . --run './check.sh replay' --max 4 --jobs 1 --out "$TMPDIR/body.tsv"
+```
 
 ## Regressions and cost
 

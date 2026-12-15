@@ -78,6 +78,6 @@ loans, status conventions and release protocol. The group has 680 lines
 of local K. Scaffolding consists of 932 lines of Rust harnesses including
 67 for the benchmark and 46 for the shared typed projection, 472 lines
 of Rust adapter fragments, 469 lines of Python in the group and 74 in
-the lead index, 182 lines of K replay helpers and 15 lines of Node.
+the lead index, 197 lines of K replay helpers and 15 lines of Node.
 These counts exclude generated code, vendored code and the vectors.
 See [research](research.md) for the ownership limits and failed tests.
