@@ -10,7 +10,8 @@ fn gr_request(rows: Slice[u32],count: u32,t: Slice[u8],f: u32,target,op: Slice[u
 	facets no_gc, fuel
 	var tmp: FixedArray[u8,2048]=fixed_new()
 	if f<=2:
-		let v=gr_origin_of(s: target,edit dst: tmp.as_mut_slice())
+		var scratch: FixedArray[u8,2048]=fixed_new()
+		let v=gr_origin_of(s: target,edit dst: tmp.as_mut_slice(),edit scratch: scratch.as_mut_slice())
 		if v==0: return false
 		return gr_permits(rows:,count:,t:,f:,scheme: as_u32(v>>48),port: as_u32(v>>32)&65535,method: gr_method(op),name: tmp.as_slice().take(as_u32(v)),op:)
 	if gr_path_family(f):

@@ -1,53 +1,325 @@
 // The same public consumer runs once against each crate.
 use exact_js_intl_catalogue::*;
 fn main() {
-    let raw=std::fs::read(std::env::var("INTL_ASSET").unwrap()).unwrap();
-    let mut c=IntlCatalogue::from_postcard(&raw).unwrap();
-    println!("{} {}",c.provider().marker_count(),c.provider().unique_payload_count());
-    for tag in ["en-US","pt-PT","de-DE","es","ar-u-nu-arab","hi-IN-u-nu-deva","tr","ru","zh-TW","fr","pl","ja-JP"] {
-        for style in [NumberStyle::Decimal,NumberStyle::Percent] {
-            for x in [0.5,1234567.8912,-0.005,-12.345,f64::NAN,f64::NEG_INFINITY] {
-                println!("number {tag} {x} {:?}",c.format_number(tag,&NumberOptions{style:style.clone(),..Default::default()},x).unwrap());
+    let raw = std::fs::read(std::env::var("INTL_ASSET").unwrap()).unwrap();
+    let mut c = IntlCatalogue::from_postcard(&raw).unwrap();
+    println!(
+        "{} {}",
+        c.provider().marker_count(),
+        c.provider().unique_payload_count()
+    );
+    for tag in [
+        "en-US",
+        "pt-PT",
+        "de-DE",
+        "es",
+        "ar-u-nu-arab",
+        "hi-IN-u-nu-deva",
+        "tr",
+        "ru",
+        "zh-TW",
+        "fr",
+        "pl",
+        "ja-JP",
+    ] {
+        for style in [NumberStyle::Decimal, NumberStyle::Percent] {
+            for x in [
+                0.5,
+                1234567.8912,
+                -0.005,
+                -12.345,
+                f64::NAN,
+                f64::NEG_INFINITY,
+            ] {
+                println!(
+                    "number {tag} {x} {:?}",
+                    c.format_number(
+                        tag,
+                        &NumberOptions {
+                            style: style.clone(),
+                            ..Default::default()
+                        },
+                        x
+                    )
+                    .unwrap()
+                );
             }
         }
-        for kind in [PluralKind::Cardinal,PluralKind::Ordinal] {
-            for x in [1.,0.,2.,3.,11.,101.,-2.4,f64::NAN] {
-                println!("plural {tag} {kind:?} {x} {}",c.select_plural(tag,kind,x).unwrap());
+        for kind in [PluralKind::Cardinal, PluralKind::Ordinal] {
+            for x in [1., 0., 2., 3., 11., 101., -2.4, f64::NAN] {
+                println!(
+                    "plural {tag} {kind:?} {x} {}",
+                    c.select_plural(tag, kind, x).unwrap()
+                );
             }
         }
-        for kind in [ListKind::Conjunction,ListKind::Disjunction,ListKind::Unit] {
-            for width in [ListWidth::Long,ListWidth::Short,ListWidth::Narrow] {
-                for items in [&["x","isla"][..],&["y","z","oso"]] {
-                    println!("list {tag} {kind:?} {width:?} {:?}", c.format_list(tag,kind,width,items).unwrap());
+        for kind in [ListKind::Conjunction, ListKind::Disjunction, ListKind::Unit] {
+            for width in [ListWidth::Long, ListWidth::Short, ListWidth::Narrow] {
+                for items in [&["x", "isla"][..], &["y", "z", "oso"]] {
+                    println!(
+                        "list {tag} {kind:?} {width:?} {:?}",
+                        c.format_list(tag, kind, width, items).unwrap()
+                    );
                 }
             }
         }
-        for unit in [RelativeUnit::Second,RelativeUnit::Minute,RelativeUnit::Hour,RelativeUnit::Day,RelativeUnit::Week,RelativeUnit::Month,RelativeUnit::Quarter,RelativeUnit::Year] {
-            for width in [RelativeWidth::Long,RelativeWidth::Short,RelativeWidth::Narrow] {
-                for x in [-1.,0.,1.,2.5] {
-                    println!("relative {tag} {unit:?} {width:?} {x} {:?}",c.format_relative_time(tag,unit,width,RelativeNumeric::Auto,x).unwrap());
+        for unit in [
+            RelativeUnit::Second,
+            RelativeUnit::Minute,
+            RelativeUnit::Hour,
+            RelativeUnit::Day,
+            RelativeUnit::Week,
+            RelativeUnit::Month,
+            RelativeUnit::Quarter,
+            RelativeUnit::Year,
+        ] {
+            for width in [
+                RelativeWidth::Long,
+                RelativeWidth::Short,
+                RelativeWidth::Narrow,
+            ] {
+                for x in [-1., 0., 1., 2.5] {
+                    println!(
+                        "relative {tag} {unit:?} {width:?} {x} {:?}",
+                        c.format_relative_time(tag, unit, width, RelativeNumeric::Auto, x)
+                            .unwrap()
+                    );
                 }
             }
         }
-        println!("case {tag} {:?} {:?}",c.to_locale_upper_case(tag,"i Straße").unwrap(),c.to_locale_lower_case(tag,"I İ ΣΟΣ").unwrap());
-        println!("counts {tag} {} {:?}",c.formatter_builds(),c.cache_len());
+        println!(
+            "case {tag} {:?} {:?}",
+            c.to_locale_upper_case(tag, "i Straße").unwrap(),
+            c.to_locale_lower_case(tag, "I İ ΣΟΣ").unwrap()
+        );
+        println!("counts {tag} {} {:?}", c.formatter_builds(), c.cache_len());
     }
-    for tag in ["en-US","de","fr","ja"] {
-        for notation in [NumberNotation::Standard,NumberNotation::CompactShort,NumberNotation::CompactLong] {
-            for style in [NumberStyle::Decimal,NumberStyle::Percent,NumberStyle::Currency{code:"usd".into(),display:CurrencyDisplay::Symbol},NumberStyle::Currency{code:"JPY".into(),display:CurrencyDisplay::Code},NumberStyle::Currency{code:"EUR".into(),display:CurrencyDisplay::NarrowSymbol}] {
-                for x in [0.5,0.825,1234.56,12300.,9274743.,-1200.,f64::NAN,f64::NEG_INFINITY] {
-                    println!("notation {tag} {notation:?} {style:?} {x} {:?}",c.format_number(tag,&NumberOptions{style:style.clone(),notation,..Default::default()},x).unwrap());
+    for tag in ["en-US", "de", "fr", "ja"] {
+        for notation in [
+            NumberNotation::Standard,
+            NumberNotation::CompactShort,
+            NumberNotation::CompactLong,
+        ] {
+            for style in [
+                NumberStyle::Decimal,
+                NumberStyle::Percent,
+                NumberStyle::Currency {
+                    code: "usd".into(),
+                    display: CurrencyDisplay::Symbol,
+                },
+                NumberStyle::Currency {
+                    code: "JPY".into(),
+                    display: CurrencyDisplay::Code,
+                },
+                NumberStyle::Currency {
+                    code: "EUR".into(),
+                    display: CurrencyDisplay::NarrowSymbol,
+                },
+            ] {
+                for x in [
+                    0.5,
+                    0.825,
+                    1234.56,
+                    12300.,
+                    9274743.,
+                    -1200.,
+                    f64::NAN,
+                    f64::NEG_INFINITY,
+                ] {
+                    println!(
+                        "notation {tag} {notation:?} {style:?} {x} {:?}",
+                        c.format_number(
+                            tag,
+                            &NumberOptions {
+                                style: style.clone(),
+                                notation,
+                                ..Default::default()
+                            },
+                            x
+                        )
+                        .unwrap()
+                    );
                 }
             }
         }
     }
     for i in 0..100 {
-        for tag in [format!("en-US-x-v{i}"),format!("en-{i:03}")] {
-            c.validate_number_options(&tag,&Default::default()).unwrap();
-            println!("step {tag} {} {:?}",c.formatter_builds(),c.cache_len());
+        for tag in [format!("en-US-x-v{i}"), format!("en-{i:03}")] {
+            c.validate_number_options(&tag, &Default::default())
+                .unwrap();
+            println!("step {tag} {} {:?}", c.formatter_builds(), c.cache_len());
         }
     }
-    for tag in ["bad locale!!!","en-US","en-u-nu-arab","en-X-a","en_US","fr-CA","not-a-locale","en-u-ca-gregory"] {
-        println!("valid {tag} {}",c.validate_locale(tag).is_ok());
+    for tag in [
+        "bad locale!!!",
+        "en-US",
+        "en-u-nu-arab",
+        "en-X-a",
+        "en_US",
+        "fr-CA",
+        "not-a-locale",
+        "en-u-ca-gregory",
+    ] {
+        println!("valid {tag} {:?}", c.validate_locale(tag));
+    }
+
+    use StyleLength::*;
+    for tag in [
+        "en-US",
+        "fr",
+        "de",
+        "ja",
+        "ar",
+        "es",
+        "zh",
+        "hi",
+        "ru",
+        "pl",
+        "en-u-nu-arab",
+    ] {
+        for (d, t, z) in [
+            (Some(Full), None, None),
+            (Some(Medium), None, None),
+            (Some(Short), None, None),
+            (Some(Long), Some(Medium), None),
+            (None, Some(Short), None),
+            (None, Some(Medium), Some("UTC")),
+            (Some(Medium), Some(Short), Some("America/Los_Angeles")),
+            (Some(Medium), Some(Short), Some("Asia/Kolkata")),
+            (Some(Short), Some(Long), Some("Europe/Berlin")),
+            (Some(Full), Some(Full), Some("America/New_York")),
+            (Some(Medium), None, Some("Asia/Tokyo")),
+            (None, None, None),
+        ] {
+            let opts = DateTimeOptions {
+                date_style: d,
+                time_style: t,
+                time_zone: z.map(String::from),
+            };
+            for ts in [
+                -1,
+                0,
+                1583020799123,
+                1710064799999,
+                1710064800000,
+                1730624400000,
+                4102444800000,
+            ] {
+                println!(
+                    "date {tag} {d:?} {t:?} {z:?} {ts} {:?}",
+                    c.format_datetime(tag, &opts, ts)
+                );
+            }
+        }
+        println!(
+            "date builds {tag} {} {:?}",
+            c.formatter_builds(),
+            c.cache_len()
+        );
+    }
+    for z in ["UTC", "utc", "Bogus", "Etc/GMT+5", "America/Denver", ""] {
+        let opts = DateTimeOptions {
+            time_zone: Some(z.into()),
+            ..Default::default()
+        };
+        println!(
+            "zone {z} {:?} {:?}",
+            c.validate_datetime_options("en", &opts),
+            c.format_datetime("en", &opts, i64::MAX)
+        );
+    }
+
+    for tag in [
+        "en-u-hc-h23",
+        "en-u-hc-h11",
+        "fr-u-hc-h12",
+        "en-u-nu-arab-hc-h23",
+        "en-u-ca-gregory-nu-arab",
+        "en-u-ca-iso8601",
+        "en-u-ca-buddhist",
+        "fa",
+        "th-TH",
+        "en-u-ca-chinese",
+    ] {
+        let options = DateTimeOptions {
+            date_style: Some(Medium),
+            time_style: Some(Medium),
+            time_zone: None,
+        };
+        let valid = c.validate_datetime_options(tag, &options).is_ok();
+        println!(
+            "options {tag} {valid} {:?} {}",
+            c.format_datetime(tag, &options, 0).ok(),
+            c.formatter_builds()
+        );
+    }
+    for code in ["usd", "123", "U00", "abcd", "€", "xx", "ABC"] {
+        let options = NumberOptions {
+            style: NumberStyle::Currency {
+                code: code.to_string(),
+                display: CurrencyDisplay::Code,
+            },
+            ..Default::default()
+        };
+        println!("iso {code} {:?}", c.validate_number_options("en", &options));
+    }
+    for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        println!(
+            "nonfinite {:?}",
+            c.format_relative_time(
+                "en",
+                RelativeUnit::Day,
+                RelativeWidth::Long,
+                RelativeNumeric::Auto,
+                v
+            )
+        );
+    }
+    for tag in ["en", "el", "lt", "hy", "az", "tr"] {
+        for text in [
+            "Iİ iı i\u{307} I\u{328}\u{307}",
+            "I\u{301} J\u{300} Į\u{308} ÌÍĨ",
+            "ևßﬃ 𐐀𐐷",
+            "Μάιος ή Ή και άυλος ῳ",
+            "ΑΣ ΟΣΟ Α'Σ α\u{301}ι Ι\u{308}",
+        ] {
+            println!(
+                "special {tag} {text} {:?} {:?}",
+                c.to_locale_upper_case(tag, text),
+                c.to_locale_lower_case(tag, text)
+            );
+        }
+    }
+    let mut tag = String::from("en");
+    for n in 0..70 {
+        tag.push_str(&format!("-aaaa{n:03}"));
+    }
+    println!(
+        "long-key {:?} {:?}",
+        c.validate_locale(&tag),
+        c.validate_number_options(&tag, &Default::default())
+    );
+    for tag in ["en-u-ca-chinese", "en-u-ca-buddhist"] {
+        println!(
+            "missing {:?}",
+            c.validate_datetime_options(tag, &DateTimeOptions::default())
+        );
+    }
+    let mut broken = raw.clone();
+    let zero = b"\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019";
+    let i = broken.windows(zero.len()).position(|w| w == zero).unwrap();
+    broken[i] = 255;
+    let mut bad = IntlCatalogue::from_postcard(&broken).unwrap();
+    println!(
+        "digits {:?}",
+        bad.validate_number_options("en", &NumberOptions::default())
+    );
+    for start in (0..0x110000).step_by(1024) {
+        let s: String = (start..start + 1024).filter_map(char::from_u32).collect();
+        println!(
+            "scalars {start} {:?} {:?}",
+            c.to_locale_upper_case("en", &s).unwrap().as_bytes(),
+            c.to_locale_lower_case("en", &s).unwrap().as_bytes()
+        );
     }
 }

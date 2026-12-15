@@ -1,0 +1,90 @@
+// A synchronous exchange. Keep the same publication and scratch until done.
+// Grow means preserve scratch and retry the same reply, without rereading.
+// On refusal or a trap discard the entire private allocation.
+const LA_V_DONE: u32=0
+const LA_V_FRAGMENT: u32=1
+const LA_V_ROOT: u32=2
+const LA_V_NODE: u32=3
+const LA_V_PAINT: u32=4
+const LA_V_ACCEPTED: u32=5
+const LA_V_STICKY: u32=6
+const LA_V_INSETS: u32=7
+const LA_V_MARGINS: u32=8
+const LA_V_PUBLISHED_CHILDREN: u32=9
+const LA_V_SPACE: u32=10
+const LA_V_INLINE: u32=11
+const LA_V_ANONYMOUS: u32=12
+const LA_V_TABLE: u32=13
+const LA_V_NESTED: u32=14
+const LA_V_COLUMNS: u32=15
+const LA_V_LENGTH: u32=16
+const LA_V_GROW: u32=17
+const LA_V_INVALID: u32=18
+const LA_V_LIMIT: u32=19
+const LA_V_HEADER: u32=289
+
+// Words 0..7 are allocation cursor, action, two arguments, revision,
+// accepted fragment and stack. 8..10 are result head, tail and count.
+// 11 counts unmatched pieces. 12..13 form the outer group. 14..17
+// identify the accepted node and epoch. 18..31 hold a pending reply.
+// 257 hash chains start at word 32. Address zero is always a null link.
+fn la_views_bucket(index,generation: u32) -> u32:
+	return 32+(((index*%2654435761)^generation)%257)
+
+fn la_views_request(edit a: Slice[u32], action,x,y: u32) -> u32:
+	a[1]=action
+	a[2]=x
+	a[3]=y
+	return action
+
+fn la_views_publish(edit a: Slice[u32], row: u32) -> bool:
+	let last=a[9]
+	if last==0: a[8]=row
+	else: a[last]=row
+	a[row]=0
+	a[9]=row
+	a[10]=a[10]+1
+	return true
+
+fn la_views_current(s: Slice[u32]) -> bool:
+	return s[4]!=0 and s[2]==s[5] and s[3]==s[6]
+
+fn la_views_begin(edit a: Slice[u32], revision: u64, root: LaOptionalId, sticky: bool, viewport: LaLayoutSize, origin: LaLayoutPoint) -> u32:
+	facets fuel
+	if not root.present:
+		if a.len>=11:
+			a[1]=LA_V_SPACE
+			a[8]=0
+			a[9]=0
+			a[10]=0
+		return LA_V_SPACE
+	if a.len<308: return LA_V_GROW
+	for i in 0..<308:
+		a[i]=0
+	a[4]=as_u32(revision)
+	a[5]=as_u32(revision>>32)
+	a[6]=root.id
+	let p=LA_V_HEADER
+	a[7]=p
+	a[p+1]=root.id
+	if sticky:
+		a[0]=p+19
+		a[p+2]=as_u32(origin.x)
+		a[p+3]=as_u32(origin.y)
+		a[p+9]=as_u32(viewport.width)
+		a[p+10]=as_u32(viewport.height)
+		a[p+13]=as_u32(viewport.width)
+		a[p+14]=as_u32(viewport.height)
+		return la_views_request(edit a:, action: LA_V_ACCEPTED, x: root.id, y: 0)
+	a[0]=p+8
+	a[p+4]=as_u32(LU_MIN)
+	a[p+5]=as_u32(LU_MIN)
+	a[p+6]=as_u32(LU_MAX)
+	a[p+7]=as_u32(LU_MAX)
+	return la_views_request(edit a:, action: LA_V_FRAGMENT, x: root.id, y: 0)
+
+fn la_views_room(a: Slice[u32], fixed,count,stride: u32) -> u32:
+	let needed=as_u64(a[0])+as_u64(fixed)+(as_u64(count)*%as_u64(stride))
+	if needed>4294967295: return LA_V_LIMIT
+	if needed>as_u64(a.len): return LA_V_GROW
+	return LA_V_DONE

@@ -1,0 +1,25 @@
+const gp_MIB: u32=1048576
+const gp_HANDLE_STRIDE: u32=69
+const gp_BLUR_GROUP_BASE: u32=5
+
+@export_abi
+pub fn gp_handle(base,offset: u32) -> u64:
+	if offset>4294967295-base: return 4294967296
+	return as_u64(base+offset)
+
+@export_abi
+pub fn gp_blur_group(slot,tile: u32,vertical: bool) -> u32:
+	var index=gp_BLUR_GROUP_BASE+slot*32+tile*2
+	if vertical: index+=1
+	return index
+
+@export_abi
+pub fn gp_blur_offset(slot,tile: u32,vertical: bool) -> u64:
+	let group=gp_blur_group(slot:,tile:,vertical:)
+	return as_u64(group-gp_BLUR_GROUP_BASE)*256
+
+@export_abi
+pub fn gp_pipeline(i: u32) -> u32:
+	// Copy, Lighter and the second floored pass share additive blending.
+	if i==5 or i==13: return 2
+	return i

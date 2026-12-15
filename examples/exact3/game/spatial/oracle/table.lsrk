@@ -1,0 +1,75 @@
+fn game_space_cell_trace(data: Slice[u8]) -> u32:
+	facets no_gc
+	var slots: FixedArray[u64, 256]=fixed_new()
+	var old: FixedArray[u64, 256]=fixed_new()
+	var free: FixedArray[u32, 40]=fixed_new()
+	var keys: FixedArray[u32, 120]=fixed_new()
+	var layers: FixedArray[u32, 40]=fixed_new()
+	var dense: FixedArray[u64, 96]=fixed_new()
+	var order: FixedArray[u32, 40]=fixed_new()
+	let zero=SpaceGridKey(x: 0, y: 0, z: 0)
+	var window=SpaceCellSpan(lo: zero, hi: zero, ok: 0)
+	var laid: u32=0
+	var held: u32=0
+	var count: u32=0
+	var words: u32=0
+	for i in 0..<80:
+		let a=i*40
+		let x=data.read_u32_le(a+4)
+		let key=SpaceGridKey(x: as_i32(x), y: 0, z: 0)
+		var stale=false
+		if data.read_u32_le(a)!=0:
+			let size=game_space_table_size(words:, live: held-count)
+			if size!=0:
+				let n=words
+				for j in 0..<n:
+					old[j]=slots[j]
+				words=size*2
+				if not game_space_rehash(old: old.as_slice().take(n), edit slots: slots.as_mut_slice().take_mut(words)): return 1
+			var last: u32=0xffffffff
+			if count>0: last=free[count-1]
+			let add=game_space_table_open(edit slots: slots.as_mut_slice().take_mut(words), key:, held:, free: last, window:)
+			if not add.made: return 2
+			if add.reuse: count-=1
+			else: held+=1
+			stale=add.stale
+			keys[add.place*3]=x
+			layers[add.place]=data.read_u32_le(a+8)
+			if not stale and not game_space_dense_set(edit dense: dense.as_mut_slice(), at: as_u32(add.dense), place: add.place, mask: layers[add.place], omit: 0): return 3
+		else:
+			let removed=game_space_table_remove(edit slots: slots.as_mut_slice().take_mut(words), edit dense: dense.as_mut_slice(), window:, key:, forget: false)
+			if removed==0xffffffff: return 4
+			layers[removed]=0
+			free[count]=removed
+			count+=1
+		if words!=2*data.read_u32_le(a+12) or held-count!=data.read_u32_le(a+36): return 100+i
+		if game_space_table_get(slots: slots.as_slice().take(words), key:)!=data.read_u32_le(a+16): return 200+i
+		let lo=SpaceGridKey(x: as_i32(data.read_u32_le(a+20)), y: 0, z: 0)
+		let hi=SpaceGridKey(x: as_i32(data.read_u32_le(a+24)), y: 0, z: 0)
+		let plan=game_space_layout(bounds: SpaceCellSpan(lo:, hi:, ok: 1), held: as_u64(held-count), laid: as_u64(laid), stale:, probe: false, remember: false, revived: false, unmasked: false)
+		if plan.count!=as_u64(data.read_u32_le(a+28)): return 300+i
+		if plan.action==2:
+			window=plan.window
+			laid=as_u32(plan.count)
+			let n=laid
+			for j in 0..<n:
+				dense[j]=0xffffffff
+			let active=held
+			for j in 0..<active:
+				if layers[j]==0: continue
+				let pos=game_space_window_at(key: game_space_which_key(keys: keys.as_slice(), i: j), window:)
+				if not game_space_dense_set(edit dense: dense.as_mut_slice(), at: as_u32(pos), place: j, mask: layers[j], omit: plan.omit): return 400+i
+		if game_space_tile(window:, key:)!=as_u64(data.read_u32_le(a+32)): return 500+i
+	if not game_space_tables_match(slots: slots.as_slice(), dense: dense.as_slice().take(laid), live: held, rebuilt: true, stale: false): return 6
+	if not game_space_key_order(keys: keys.as_slice(), edit order: order.as_mut_slice()): return 7
+	var start: u32=0
+	let span=SpaceCellSpan(lo: SpaceGridKey(x: -30, y: 0, z: 0), hi: SpaceGridKey(x: 29, y: 0, z: 0), ok: 1)
+	for i in 0..<40:
+		let r=game_space_rows(dense: dense.as_slice(), window:, span:, start:)
+		let a=3200+i*12
+		if not r.found or as_u32(r.key.x)!=data.read_u32_le(a) or as_u32(r.slot)!=data.read_u32_le(a+4) or as_u32(r.slot>>32)!=data.read_u32_le(a+8): return 600+i
+		if keys[order[i]*3]!=data.read_u32_le(3684+i*4): return 700+i
+		start=r.next
+	let end=game_space_rows(dense: dense.as_slice(), window:, span:, start:)
+	if end.found or end.next!=data.read_u32_le(3680): return 8
+	return 0

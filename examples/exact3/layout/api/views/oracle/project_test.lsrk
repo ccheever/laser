@@ -1,0 +1,48 @@
+@export_abi
+fn la_views_projection_test(data: Slice[u8], edit a: Slice[u32]) -> u32:
+	facets fuel
+	let sticky=data.read_u32_le(0)
+	let status=data.read_u32_le(4)
+	let detail=data.read_u32_le(8)
+	let count=data.read_u32_le(12)
+	let end=20+4*data.read_u32_le(16)
+	var pos: u32=20
+	var action: u32=0
+	while pos<end:
+		if data.read_u32_le(pos)!=action: return pos
+		let n=data.read_u32_le(pos+4)
+		pos+=8
+		if action!=0:
+			if a[2]!=data.read_u32_le(pos) or a[3]!=data.read_u32_le(pos+4): return pos
+			pos+=8
+		if action==7:
+			if a[18]!=data.read_u32_le(pos) or a[19]!=data.read_u32_le(pos+4): return pos
+			pos+=8
+		if action==8:
+			if a[20]!=data.read_u32_le(pos): return pos
+			pos+=4
+		var reply: FixedArray[u32, 520]=fixed_new()
+		for j in 0..<n:
+			reply[j]=data.read_u32_le(pos)
+			pos+=4
+		let full=reply.as_slice()
+		let s=full.take(n)
+		action=la_views_step(edit a:, revision: 0x100000003, action:, s:)
+	if pos!=end or action!=status: return pos
+	if action==LA_V_LENGTH and a[2]!=detail: return 1
+	if a[10]!=count: return 2
+	var p=a[8]
+	var width: u32=11
+	var skip: u32=4
+	if sticky!=0:
+		width=31
+		skip=2
+	let words=width
+	for i in 0..<count:
+		if p==0: return 3
+		for j in 0..<words:
+			if a[p+skip+j]!=data.read_u32_le(pos): return pos
+			pos+=4
+		p=a[p]
+	if p!=0 or pos!=data.len: return 4
+	return 0

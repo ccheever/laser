@@ -244,6 +244,7 @@ impl TraceMethod for Interpolation {
     }
 }
 fn extra() {
+    audit_edges();
     use MixSpace::*;
     let spaces = [
         Srgb,
@@ -359,4 +360,89 @@ fn extra() {
         parse(&format!("color(srgb {} {} {})", v[0], v[1], v[2]));
         a.trace_css();
     }
+}
+
+fn audit_edges() {
+    use MixSpace::*;
+    fn wide(s: &str) -> Wide {
+        match parse(s).unwrap() {
+            Parsed::Legacy(_, w) | Parsed::Wide(w) => w,
+            _ => unreachable!(),
+        }
+    }
+    parse_profiled("color(--Brand 1 2 3 4 / 50%)");
+    parse_profiled("color(--Brand 1 2 3 4 5)");
+    parse("rgb(1 2 3 / 1e999)");
+    parse("#12345");
+    mix(
+        &wide("hsl(none none 51.87 / 0)"),
+        &wide("color(display-p3-linear 0.698 0.379 0.717 / 0)"),
+        0.5,
+        Interpolation {
+            space: Hsl,
+            hue: HueMethod::Longer,
+        },
+    );
+    mix(
+        &wide("color(srgb 0.3454 0.3055 0.0679 / 0.835)"),
+        &Wide::new(Space::Hsl, [120.26, -0.736, 99.92], 0.00588),
+        1.,
+        Interpolation {
+            space: Oklch,
+            hue: HueMethod::Increasing,
+        },
+    );
+    let (y, x) = (854269.0070512583, 1129124.4951496865);
+    Row::new(26).f(y).f(x).f(libm::atan2(y, x)).emit();
+    // The first output of the three successive matrix products is exactly 2^-9.
+    let v = 0.003690175621794435_f64;
+    for x in [v.next_down(), v, v.next_up(), -v] {
+        ProphotoRgb.trace_from_linear_srgb([x, 0., 0.]);
+    }
+    for s in ["oklch(0.5 -0 -0)", "lch(0 -0 -0)", "oklch(0 -1 -0)"] {
+        parse(s);
+    }
+    for a in [0., -0., f64::NAN] {
+        for b in [0., -0., f64::NAN] {
+            for c in [0., -0., f64::NAN] {
+                Hsl.trace_from_linear_srgb([a, b, c]);
+                Hwb.trace_from_linear_srgb([a, b, c]);
+            }
+        }
+    }
+    // Preserve input and output payloads here. K's floating bitcast canonicalizes
+    // NaNs, so the native and wasm runners inspect these rows at the ABI too.
+    let raw = |op: u32, v: [f64; 3], answer: [f64; 3]| {
+        let mut r = Row::new(27);
+        r.u(op);
+        for x in v.into_iter().chain(answer) {
+            r.0.extend(x.to_bits().to_le_bytes());
+        }
+        r.emit();
+    };
+    for bits in [
+        0x7ff8000000000001u64,
+        0xfff8abcd12345678,
+        0x7ff0000000000002,
+        0xfff0000000000003,
+    ] {
+        let n = std::hint::black_box(f64::from_bits(bits));
+        raw(
+            0,
+            [n, 0., 0.],
+            [
+                exact_color::srgb_to_linear(n),
+                exact_color::linear_to_srgb(n),
+                libm::cbrt(n),
+            ],
+        );
+        for i in 0..3 {
+            let mut v = [0.125, 0.25, 0.5];
+            v[i] = n;
+            raw(1, v, Hsl.from_linear_srgb(v));
+            raw(2, v, Srgb.to_linear_srgb(v));
+        }
+    }
+    let hsl = std::hint::black_box([1.0000000000000002e-300, f64::NAN, 4503599627370496.0]);
+    raw(1, hsl, Hsl.from_linear_srgb(hsl));
 }

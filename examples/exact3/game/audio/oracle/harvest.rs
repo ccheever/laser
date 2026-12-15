@@ -44,9 +44,9 @@ impl Mixer {
         Self(
             id,
             match fault {
-                Some(f) => reference::Mixer::seeded(rate, a, f),
-                None if plain => reference::Mixer::plain(rate, a),
-                _ => reference::Mixer::new(rate, a),
+                Some(f) => reference::Mixer::seeded(rate, &a.0, f),
+                None if plain => reference::Mixer::plain(rate, &a.0),
+                _ => reference::Mixer::new(rate, &a.0),
             },
         )
     }
@@ -117,5 +117,99 @@ impl Mixer {
             out.late
         ));
         r
+    }
+}
+
+// Cases that stop at the host boundary need observations too. A decode
+// records the exact wire bytes including malformed tails. Successful
+// banks use their canonical encoding so private storage does not leak.
+use exact_game_core::{data::DecodeError, Entity, Looks, Outbound, Read, Revision};
+pub fn decode(bytes: &[u8]) -> Result<Batch, DecodeError> {
+    let r = reference::decode(bytes);
+    log(format_args!("decode {bytes:?} {r:?}"));
+    r
+}
+pub fn decode_seeded(bytes: &[u8], seed: Fault) -> Result<Batch, DecodeError> {
+    let r = reference::decode_seeded(bytes, seed);
+    log(format_args!("decode {seed:?} {bytes:?} {r:?}"));
+    r
+}
+pub fn decode_into(bytes: &[u8], batch: &mut Batch) -> Result<(), DecodeError> {
+    let r = reference::decode_into(bytes, batch);
+    log(format_args!("decode_into {bytes:?} {r:?} {batch:?}"));
+    r
+}
+#[derive(Clone, Default)]
+pub struct Audio(reference::Audio);
+impl Audio {
+    pub fn new() -> Self {
+        Self(reference::Audio::new())
+    }
+    pub fn bus(self, n: &str) -> Self {
+        Self(self.0.bus(n))
+    }
+    pub fn sound(self, n: &str, s: Source) -> Self {
+        Self(self.0.sound(n, s))
+    }
+    pub fn filter(self, n: &str, f: Filter) -> Self {
+        Self(self.0.filter(n, f))
+    }
+    pub fn distance(self, n: &str, d: Distance) -> Self {
+        Self(self.0.distance(n, d))
+    }
+    pub fn sound_name(&self, id: SoundId) -> Option<&str> {
+        self.0.sound_name(id)
+    }
+    pub fn buses(&self) -> impl Iterator<Item = (BusId, &str)> {
+        self.0.buses()
+    }
+    pub fn sounds(&self) -> impl Iterator<Item = (SoundId, &str)> {
+        self.0.sounds()
+    }
+    pub fn encode(&self) -> Vec<u8> {
+        self.0.encode()
+    }
+    fn observed(bytes: &[u8], r: Result<reference::Audio, Refused>) -> Result<Self, Refused> {
+        match &r {
+            Ok(a) => log(format_args!("bank {bytes:?} {:?}", a.encode())),
+            Err(e) => log(format_args!("bank {bytes:?} {} {e}", e.code())),
+        };
+        r.map(Self)
+    }
+    pub fn decode(bytes: &[u8]) -> Result<Self, Refused> {
+        Self::observed(bytes, reference::Audio::decode(bytes))
+    }
+    pub fn decode_plain(bytes: &[u8]) -> Result<Self, Refused> {
+        Self::observed(bytes, reference::Audio::decode_plain(bytes))
+    }
+    pub fn decode_seeded(bytes: &[u8], f: Fault) -> Result<Self, Refused> {
+        Self::observed(bytes, reference::Audio::decode_seeded(bytes, f))
+    }
+}
+pub struct Commands;
+impl Commands {
+    pub fn from_delivery<'a>(d: impl IntoIterator<Item = &'a Outbound>) -> Vec<AudioCommand> {
+        let result = reference::Commands::from_delivery(d);
+        log(format_args!("delivery {result:?}"));
+        result
+    }
+    pub fn from_looks(l: &Looks, s: u64, r: &Read) -> Vec<AudioCommand> {
+        let result = reference::Commands::from_looks(l, s, r);
+        log(format_args!("looks {s} {result:?}"));
+        result
+    }
+    pub fn from_poses(l: &Looks, s: Revision, r: &Read, p: &[Entity]) -> Vec<AudioCommand> {
+        let result = reference::Commands::from_poses(l, s, r, p);
+        log(format_args!("poses {s:?} {p:?} {result:?}"));
+        result
+    }
+    pub fn seeded(
+        a: (&Looks, u64, &Read),
+        b: (Revision, &[Entity]),
+        f: Option<Fault>,
+    ) -> (Vec<AudioCommand>, [u64; 2]) {
+        let result = reference::Commands::seeded(a, b, f);
+        log(format_args!("changes {f:?} {result:?}"));
+        result
     }
 }

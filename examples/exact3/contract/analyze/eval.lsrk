@@ -1,0 +1,138 @@
+// Iterative evaluator. Each live syntax row stores its return link,
+// next operand, and result. Function bodies are guarded against reentry.
+fn ca_lookup(x: Slice[u8], c,i: u32, w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let local=ca_bound(x:, i:, stop: 1, mode: 0)
+	if local!=0: return w[local+21]
+	let slot=ca_slot(x:, c:, key: i)
+	if slot!=0: return w[slot+21]
+	let def=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+	if def!=0: return w[def+21]
+	return 1
+
+fn ca_operands(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let t=ca_tag(x:, i:)
+	let a=ca_child(x:, i:)
+	if t==CA_TERNARY or (t==CA_EXPR and ca_is(x:, a: i, s: b"match")): return ca_next(x:, i: a)
+	if t==CA_LOCAL or t==CA_LIST or t==CA_NAMED or t==CA_TYPED or t==CA_NEG or (t>=CA_ADD and t<=CA_MOD): return a
+	if t==CA_INVOKE:
+		if ca_find(x:, root: 1, tag: CA_FUNCTION, key: i)!=0: return a
+		let n=ca_count(x:, root: i, tag: 0)
+		if n==1 and ca_in(x:, i:, names: b"floor|round|ceil|length"): return a
+		if n==2 and ca_in(x:, i:, names: b"min|max"): return a
+	return 0
+
+fn ca_apply(x: Slice[u8], c,i: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let t=ca_tag(x:, i:)
+	let a=ca_child(x:, i:)
+	let b=ca_next(x:, i: a)
+	if t==CA_NUMBER:
+		if ca_in(x:, i:, names: b"NaN|inf|-inf"): return 1
+		return ca_literal_value(edit w:, item: i)
+	if t==CA_BOOL or t==CA_STR or (t==CA_EXPR and ca_in(x:, i:, names: b"Some|None")): return ca_literal_value(edit w:, item: ca_lit(x:, i:))
+	if t==CA_IDENT: return ca_lookup(x:, c:, i:, w:)
+	if t==CA_TYPED: return ca_typed(x:, edit w:, v: w[a], ty: i)
+	if t==CA_NAMED: return w[a]
+	if t==CA_LOCAL: return w[b]
+	if t==CA_TERNARY or (t==CA_EXPR and ca_is(x:, a: i, s: b"match")): return ca_join_value(x:, edit w:, left: w[b], right: w[ca_next(x:, i: b)])
+	if t==CA_NEG: return ca_negate(x:, edit w:, v: w[a])
+	if t==CA_LIST:
+		var j=a
+		var v: u32=0
+		while j!=0:
+			v=ca_join_value(x:, edit w:, left: v, right: w[j])
+			j=ca_next(x:, i: j)
+		return ca_list_value(edit w:, v:)
+	if t==CA_UNARY or t==CA_BINARY or t==CA_EQ or t==CA_AND or t==CA_OR: return ca_booleans(edit w:)
+	if t>=CA_ADD and t<=CA_MOD:
+		if w[a]==0 or w[b]==0: return 0
+		if (t==CA_ADD or t==CA_SUB) and ca_class(x:, w:, v: w[a])==2 and ca_tag(x:, i: b)==CA_NUMBER and ca_is(x:, a: b, s: b"1"): return 2
+	if t==CA_INVOKE:
+		if a==0 and ca_is(x:, a: i, s: b"performanceNow"): return 3
+		if a!=0 and b==0 and ca_in(x:, i:, names: b"floor|round|ceil|length"):
+			let k=ca_class(x:, w:, v: w[a])
+			if k==0: return 0
+			if ca_is(x:, a: i, s: b"length"):
+				if k==4 or k==5: return 2
+			else if k==2 or k==3:
+				return 2
+		if b!=0 and ca_next(x:, i: b)==0 and ca_in(x:, i:, names: b"min|max"):
+			if w[a]==0 or w[b]==0: return 0
+			if ca_class(x:, w:, v: w[a])==2 and ca_class(x:, w:, v: w[b])==2: return 2
+	return 1
+
+fn ca_function_args(x: Slice[u8], call,def: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var a=ca_child(x:, i: call)
+	var p=ca_child(x:, i: def)
+	while p!=0 and ca_tag(x:, i: p)==CA_PARAM:
+		w[p+21]=1
+		if a!=0:
+			w[p+21]=w[a]
+			a=ca_next(x:, i: a)
+		p=ca_next(x:, i: p)
+	return p
+
+fn ca_eval(x: Slice[u8], c,root: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var depth: u32=0
+	var steps: u32=4096
+	var i=root
+	if i==0: return 1
+	w[i+2]=0
+	var enter=true
+	while i!=0:
+		if enter:
+			if depth>=128 or steps==0:
+				w[i]=1
+				let up=w[i+2]
+				if ca_tag(x:, i: ca_parent(x:, i:))==CA_SCOPE: w[ca_parent(x:, i:)]=1
+				if up==0: return 1
+				i=up
+				enter=false
+				continue
+			steps-=1
+			depth+=1
+			w[i+1]=ca_operands(x:, i:)
+			w[i+3]=0
+			enter=false
+		let next=w[i+1]
+		if next!=0:
+			w[i+1]=ca_next(x:, i: next)
+			var j=next
+			if ca_tag(x:, i: j)==CA_SCOPE:
+				j=ca_child(x:, i: next)
+				while j!=0 and ca_tag(x:, i: j)==CA_BIND:
+					w[j+21]=1
+					if ca_tag(x:, i:)==CA_LOCAL: w[j+21]=w[ca_child(x:, i:)]
+					j=ca_next(x:, i: j)
+			if j!=0:
+				w[j+2]=i
+				i=j
+				enter=true
+			continue
+		var def: u32=0
+		if ca_tag(x:, i:)==CA_INVOKE: def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: i)
+		if def!=0:
+			if w[i+3]!=0:
+				w[i]=w[w[i+3]]
+				w[def+4]=0
+			else if w[def+4]!=0:
+				w[i]=1
+			else:
+				let body=ca_function_args(x:, call: i, def:, edit w:)
+				if body==0: return 1
+				w[def+4]=1
+				w[i+3]=body
+				w[body+2]=i
+				i=body
+				enter=true
+				continue
+		else:
+			w[i]=ca_apply(x:, c:, i:, edit w:)
+		if ca_tag(x:, i: ca_parent(x:, i:))==CA_SCOPE: w[ca_parent(x:, i:)]=w[i]
+		depth-=1
+		i=w[i+2]
+	return w[root]

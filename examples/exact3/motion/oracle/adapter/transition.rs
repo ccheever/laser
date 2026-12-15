@@ -15,7 +15,7 @@ impl TransitionProperty {
             Self::BorderColor => 30,
         }
     }
-    fn decode(code: u32) -> Self {
+    pub(crate) fn decode(code: u32) -> Self {
         match code {
             29 => Self::All,
             30 => Self::BorderColor,

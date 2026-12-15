@@ -1,0 +1,188 @@
+// spans[0..6] are geometry boundaries. The remaining sections start at
+// 6 nodes, 7 joints, 8 clips, 9 bindings, 10 weights, 11 curves, 12 keys,
+// 13 text. The last boundary is the exclusive end.
+fn ga_name(b: Slice[u8], names, p: u32) -> bool:
+	let at=b.read_u32_le(p)
+	let n=b.read_u32_le(p+4)
+	if at>b.len-names or n>b.len-names-at: return false
+	let text=b.tail(names+at)
+	return gd_utf8(text.take(n))
+
+fn ga_quaternion(b: Slice[u8], p: u32) -> bool:
+	let norm=ga_norm(b:, p:, n: 4)
+	let low: f32=0.9998
+	let high: f32=1.0002
+	return norm>=low and norm<=high
+
+fn ga_same_matrix(b: Slice[u8], a, c: u32) -> bool:
+	for j in 0..<12:
+		if ga_float(b:, p: a+j*4)!=ga_float(b:, p: c+j*4): return false
+	return true
+
+fn ga_joints(b: Slice[u8], nodes, joints, text: u32) -> u32:
+	facets no_gc, fuel
+	let n=b.read_u32_le(12)
+	let m=b.read_u32_le(16)
+	for i in 0..<n:
+		let p=nodes+i*56
+		if not ga_name(b:, names: text, p: p+8): return 824
+		let parent=b.read_u32_le(p)
+		if parent!=GA_NONE and parent>=i: return 831
+		if not ga_finite(b:, p: p+16, n: 10) or not ga_quaternion(b:, p: p+28): return 824
+	for i in 0..<m:
+		let p=joints+i*56
+		let node=b.read_u32_le(p)
+		let expected=b.read_u32_le(p+4)
+		if node>=n or (expected!=GA_NONE and expected>=i): return 831
+		if i>0 and b.read_u32_le(p-56)>node: return 831
+		for j in 0..<i:
+			let prev=joints+j*56
+			if b.read_u32_le(prev)==node and ga_same_matrix(b:, a: p+8, c: prev+8): return 831
+		if not ga_finite(b:, p: p+8, n: 12): return 824
+		var parent=b.read_u32_le(nodes+node*56)
+		var found=GA_NONE
+		while parent!=GA_NONE:
+			for j in 0..<i:
+				if b.read_u32_le(joints+j*56)==parent:
+					found=j
+					break
+			if found!=GA_NONE: break
+			parent=b.read_u32_le(nodes+parent*56)
+		if expected!=found: return 834
+	return 0
+
+fn ga_weights(b: Slice[u8], parts, bindings, weights: u32) -> u32:
+	let count=b.read_u32_le(56)
+	let joints=b.read_u32_le(16)
+	var next: u32=0
+	for i in 0..<count:
+		let p=bindings+i*8
+		if b.read_u32_le(p)>=b.read_u32_le(12): return 834
+		let at=b.read_u32_le(p+4)
+		if at!=GA_NONE:
+			if at!=next or joints==0: return 834
+			next+=b.read_u32_le(parts+i*48+4)
+	if next!=b.read_u32_le(24): return 827
+	for i in 0..<next:
+		let p=weights+i*20
+		for j in 0..<4:
+			if as_u32(b[p+j])>=joints: return 834
+		var total: f32=0.0
+		for j in 0..<4:
+			let x=ga_float(b:, p: p+4+j*4)
+			if not (x>=GA_ZERO and x<=GA_ONE): return 824
+			total=total+x
+		let one: f32=1.0
+		let epsilon: f32=0.0001
+		let delta=total-one
+		if delta>epsilon or delta< -epsilon: return 824
+	return 0
+
+fn ga_keys(b: Slice[u8], first, n, track, length: u32) -> u32:
+	var last: u32=0
+	for i in 0..<n:
+		let p=first+i*56
+		let tick=b.read_u32_le(p)
+		if (i>0 and tick<=last) or tick>length: return 831
+		last=tick
+		let interp=b.read_u32_le(p+4)
+		if interp>2 or not ga_finite(b:, p: p+8, n: 12): return 824
+		for j in 0..<12:
+			if (track!=1 and j%4==3) or (interp<2 and j>=4):
+				if ga_float(b:, p: p+8+j*4)!=GA_ZERO: return 824
+		if track==1 and not ga_quaternion(b:, p: p+8): return 824
+	return 0
+
+fn ga_clips(b: Slice[u8], clips, curves, keys, names: u32) -> u32:
+	let count=b.read_u32_le(20)
+	let tracks=b.read_u32_le(12)*3
+	let total=b.read_u32_le(28)
+	var next: u32=0
+	for i in 0..<count:
+		let p=clips+i*24
+		if not ga_name(b:, names:, p:): return 824
+		let start=b.read_u32_le(p)
+		let n=b.read_u32_le(p+4)
+		let name=b.tail(names+start)
+		let id=ga_long(b:, p: p+8)
+		let length=b.read_u32_le(p+16)
+		if n==0 or ga_hash(name.take(n))!=id or length==0 or length>65535 or b.read_u32_le(p+20)!=0: return 824
+		for j in 0..<i:
+			if ga_long(b:, p: clips+j*24+8)==id: return 831
+		for t in 0..<tracks:
+			let desc=curves+(i*tracks+t)*8
+			if b.read_u32_le(desc)!=next: return 831
+			let size=b.read_u32_le(desc+4)
+			if size>total-next: return 827
+			let err=ga_keys(b:, first: keys+next*56, n: size, track: t%3, length:)
+			if err!=0: return err
+			next+=size
+	if next!=total: return 827
+	return 0
+
+@export_abi
+pub fn ga_animation(b: Slice[u8], edit spans: Slice[u32]) -> u32:
+	if b.len<40: return 820
+	if b[5]==1:
+		let code=ga_model(b:, edit spans:)
+		for i in 7..<15:
+			spans[i]=b.len
+		return code
+	if not b.eq_at(0,b"EXAR"): return 821
+	if b[4]!=5: return 822
+	if b[5]!=2: return 823
+	if b[6]!=0 or b[7]!=0 or b.read_u32_le(36)!=0: return 824
+	let geo=b.read_u32_le(8)
+	let nodes=b.read_u32_le(12)
+	let joints=b.read_u32_le(16)
+	let clips=b.read_u32_le(20)
+	if nodes==0 or nodes>65535 or joints>256 or clips>65535: return 838
+	if geo>b.len-40: return 827
+	let inner=b.tail(40)
+	let err=ga_model(b: inner.take(geo), edit spans:)
+	if err!=0: return err
+	if nodes!=b.read_u32_le(64): return 827
+	for i in 0..<7:
+		spans[i]+=40
+	var pos=40+as_u64(geo)
+	pos+=as_u64(nodes)*56
+	spans[7]=as_u32(pos)
+	pos+=as_u64(joints)*56
+	spans[8]=as_u32(pos)
+	pos+=as_u64(clips)*24
+	spans[9]=as_u32(pos)
+	pos+=as_u64(b.read_u32_le(56))*8
+	spans[10]=as_u32(pos)
+	pos+=as_u64(b.read_u32_le(24))*20
+	spans[11]=as_u32(pos)
+	pos+=as_u64(clips)*as_u64(nodes)*24
+	spans[12]=as_u32(pos)
+	pos+=as_u64(b.read_u32_le(28))*56
+	spans[13]=as_u32(pos)
+	pos+=as_u64(b.read_u32_le(32))
+	if pos!=as_u64(b.len) or pos>GA_MAX: return 827
+	spans[14]=b.len
+	let e=ga_joints(b:, nodes: spans[6], joints: spans[7], text: spans[13])
+	if e!=0: return e
+	let w=ga_weights(b:, parts: spans[2], bindings: spans[9], weights: spans[10])
+	if w!=0: return w
+	return ga_clips(b:, clips: spans[8], curves: spans[11], keys: spans[12], names: spans[13])
+
+@export_abi
+pub fn ga_curve(b: Slice[u8], node, track, bytes: u32, edit ends: Slice[u32]) -> bool:
+	if track>2 or node>=b.len/24: return false
+	let p=node*24+track*8
+	let first=b.read_u32_le(p)
+	let count=b.read_u32_le(p+4)
+	if first>bytes/56 or count>bytes/56-first: return false
+	ends[0]=first*56
+	ends[1]=(first+count)*56
+	return true
+
+@export_abi
+pub fn ga_view(spans: Slice[u32], size: u32, edit pairs: Slice[u32]) -> u32:
+	for i in 0..<14:
+		if spans[i]>spans[i+1] or spans[i+1]>size: return 827
+		pairs[i*2]=spans[i]
+		pairs[i*2+1]=spans[i+1]
+	return 0

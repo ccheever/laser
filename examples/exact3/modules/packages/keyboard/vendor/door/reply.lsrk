@@ -1,0 +1,85 @@
+// A term is either a request or reply field (1 or 2), or a literal
+// value row (0). Missing fields fail closed even for inequality.
+fn door_term(r: Arena[DoorRow], kind,key,args,reply: u64) -> u32:
+	facets no_gc, fuel
+	if kind==0: return as_u32(key)
+	if kind==1: return door_find(r:,t: 73,a: args,b: key)
+	let value=r.at(as_u32(reply))
+	if value.c!=7: return 0
+	return door_find(r:,t: 73,a: reply,b: key)
+
+fn door_equal(r: Arena[DoorRow], a,b: u32) -> bool:
+	facets no_gc, fuel
+	var stack: Arena[DoorRow]=arena_new(0)
+	let root=door_put(edit r: stack,v: door_row(t: 0,a: as_u64(a),b: as_u64(b)))
+	while stack.len!=0:
+		let top=stack.len-1
+		let pair=stack.at(top)
+		stack.pop()
+		let left=r.at(as_u32(pair.a))
+		let right=r.at(as_u32(pair.b))
+		if left.c!=right.c or left.e!=right.e: return false
+		if left.c==4:
+			if f64_from_bits(left.f)!=f64_from_bits(right.f): return false
+		else:
+			if left.d!=right.d: return false
+		if left.c<6: continue
+		for i in 1..<r.len:
+			let child=r.at(i)
+			if child.t==73 and child.a==pair.a:
+				let other=door_find(r:,t: 73,a: pair.b,b: child.b)
+				if other==0: return false
+				let next=door_put(edit r: stack,v: door_row(t: 0,a: as_u64(i),b: as_u64(other)))
+	return true
+
+fn door_predicate(r: Arena[DoorRow], pred: DoorRow, args,reply: u64) -> bool:
+	facets no_gc, fuel
+	let l=door_term(r:,kind: pred.e,key: pred.f,args:,reply:)
+	let h=door_term(r:,kind: pred.g,key: pred.h,args:,reply:)
+	if l==0 or h==0: return false
+	if pred.d<=1: return door_equal(r:,a: l,b: h)==(pred.d==0)
+	let left=r.at(l)
+	let right=r.at(h)
+	if left.c<2 or left.c>4 or right.c<2 or right.c>4: return false
+	if ((left.f>>52)&2047)==2047 or ((right.f>>52)&2047)==2047: return false
+	let a=f64_from_bits(left.f)
+	let b=f64_from_bits(right.f)
+	if pred.d==2: return a<b
+	if pred.d==3: return a<=b
+	if pred.d==4: return a>b
+	return a>=b
+
+// Invalid type leaves the call retryable. A relational refusal consumes
+// it, wakes successors and never advances the mutation epoch.
+fn door_resolve(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let reset=door_clear(edit r:,t: 59)
+	let req=x[0]
+	if door_first(r:,t: 114,a: req)!=0: return 1
+	let p=door_first(r:,t: 92,a: req)
+	if door_first(r:,t: 58,a: req)!=0:
+		if p!=0: r[p].t=0
+		return 2
+	if p==0: return 1
+	let call=r.at(p)
+	if call.d==0: return 3
+	var failed: u64=0
+	if x[2]!=0:
+		let schema=r.at(as_u32(call.b))
+		let invalid=door_validate(edit r:,ty: schema.f,value: x[2],field: x[3])
+		if invalid!=0: return 100+invalid
+		for i in 1..<r.len:
+			let pred=r.at(i)
+			if pred.t!=112 or pred.a!=call.g or pred.b!=call.h: continue
+			if pred.d>=8: continue
+			if not door_predicate(r:,pred:,args: call.c,reply: x[2]):
+				failed=pred.c
+				break
+	r[p].t=114
+	let woken=door_wake(edit r:,lease: call.d,mutated: x[1]!=0 and failed==0)
+	if failed!=0:
+		r[0]=door_row(t: 0,a: failed,b: 0)
+		let refused=door_event(edit r:,kind: 2,id: req,pkg: call.g,name: call.h,detail: failed)
+		return 4
+	let done=door_event(edit r:,kind: 3,id: req,pkg: call.g,name: call.h,detail: 0)
+	return 0

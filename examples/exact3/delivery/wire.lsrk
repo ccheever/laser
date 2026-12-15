@@ -39,3 +39,13 @@ fn del_decimal(edit dst: Slice[u8], pos: u32, v: u64) -> u32:
     dst[pos+k-j-1]=48+as_u8(x%10)
     x=x/10
   return pos+k
+
+fn del_json_hash(edit dst: Slice[u8],p: u32,digests: Slice[u8],slot: u32) -> u32:
+  facets no_gc, fuel
+  if p>dst.len or dst.len-p<64: return 0xffffffff
+  let digits: Slice[u8]=b"0123456789abcdef"
+  for i in 0..<32:
+    let b=as_u32(digests[slot*32+i])
+    dst[p+i*2]=digits[b>>4]
+    dst[p+i*2+1]=digits[b&15]
+  return p+64

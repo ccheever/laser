@@ -1,0 +1,33 @@
+// Canonical encodings are supplied one initialized row at a time.
+fn gs_fold_word(state, word: u64) -> u64:
+	let x=(state^word)*%0xff51afd7ed558ccd
+	return x^(x>>29)
+
+@export_abi
+pub fn gs_row_hash(index: u32, encoding: Slice[u8], fold: bool) -> u64:
+	if fold:
+		var h=gs_fold_word(state: 0x9e3779b97f4a7c15, word: as_u64(index))
+		var at: u32=0
+		while at<encoding.len:
+			var word: u64=0
+			for j in 0..<8:
+				if at>=encoding.len: break
+				word=word|(as_u64(encoding[at])<<(j*8))
+				at+=1
+			h=gs_fold_word(state: h, word:)
+		return h
+	let start=gd_word(v: gd_hasher(), word: as_u64(index), rounds: 1)
+	let state=gd_hash_raw(v: start, data: encoding, rounds: 1)
+	return gd_finish(v: state, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gs_column_page_hash(value: u64, page: u32, number: bool) -> u64:
+	if value!=0 and number: return value+%as_u64(page)+%1
+	return value
+
+@export_abi
+pub fn gs_column_root(component, total: u64) -> u64:
+	if total==0: return 0
+	let first=gd_word(v: gd_hasher(), word: component, rounds: 1)
+	let state=gd_word(v: first, word: total, rounds: 1)
+	return gd_finish(v: state, rounds: 1, final_rounds: 3)

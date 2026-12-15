@@ -1,0 +1,29 @@
+pub fn test_la_lengths_retry() -> bool:
+	var words: FixedArray[u32, 21]=fixed_new()
+	var program: FixedArray[u32, 16]=fixed_new()
+	let p=la_authored_percentage_from_basis_points(2500)
+	let term=LaCalcExpression(px: 1.0, fraction: 0.0, percent: p)
+	program[0]=258
+	let _=la_lengths_write_expr(edit data: program.as_mut_slice(), at: 9, expr: term)
+	var table=LaCalcTable(count: 1, compare: false)
+	words[0]=111
+	words[7]=222
+	let refused=la_calc_table_insert_length(edit table:, edit rows: words.as_mut_slice().take_mut(14), program: program.as_slice())
+	if refused.error!=LA_CALC_FULL or table.count!=1 or table.compare: return false
+	if words[0]!=111 or words[7]!=222: return false
+	let ok=la_calc_table_insert_length(edit table:, edit rows: words.as_mut_slice(), program: program.as_slice())
+	if ok.error!=0 or ok.id!=1 or table.count!=3 or not table.compare or words[0]!=111: return false
+	let answer=la_resolve_length(value: la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 1), basis: LaOptionalUnit(present: true, raw: 1024), table:, rows: words.as_slice())
+	return answer.ok and answer.value.present and answer.value.raw==320
+
+pub fn test_la_lengths_short_buffers() -> bool:
+	var empty: FixedArray[u32, 7]=fixed_new()
+	var target: FixedArray[u32, 1]=fixed_new()
+	var name: FixedArray[u8, 3]=fixed_new()
+	target[0]=17
+	let table=LaCalcTable(count: 0, compare: false)
+	let code=la_resolve_lengths(values: empty.as_slice(), table:, rows: empty.as_slice(), edit pairs: target.as_mut_slice())
+	if code!=LU_INVALID_BUFFER or target[0]!=17: return false
+	if la_size_keyword_name(keyword: 1, edit dst: name.as_mut_slice())!=0: return false
+	let v=la_resolve_length(value: la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 0), basis: LaOptionalUnit(present: false, raw: 0), table:, rows: empty.as_slice())
+	return not v.ok and v.diagnostic==LU_NAN_INPUT

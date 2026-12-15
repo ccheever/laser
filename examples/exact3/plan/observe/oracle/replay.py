@@ -36,10 +36,12 @@ def replay(lines):
             elif op=='schema':
                 t,f,q,b,h=args
                 emit('var buf: FixedArray[u8,2048]=fixed_new()')
-                emit('var memo: FixedArray[u8,1024]=fixed_new()')
+                emit('var memo: FixedArray[u8,4096]=fixed_new()')
                 emit(f'let n=obs_schema(types: {words("ty",t)}, fields: {words("fld",f)}, slots: {words("slots",q)}, names: {lit(b)}, edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())')
-                emit('if n!=1: return false')
-                check(h)
+                if h=='-': emit('return n==2')
+                else:
+                    emit('if n!=1: return false')
+                    check(h)
             elif op=='read':
                 t,obs,s,at,r,h=args
                 emit('var rows: FixedArray[u32,256]=fixed_new()')

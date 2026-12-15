@@ -1,0 +1,7 @@
+# Sampled terrain results
+
+K validates in Rust order and publishes only a complete topology. It uses binary64 for axis construction and binary32 for the collapse check. Every index derives from a bounded cell count. The saved mesh check ignores Y, checks the full triangle order and returns zero on rejection. Window endpoints use different strictness. The oracle compares ordered visits before sorting, including both sides of one ULP. The largest case runs through Wasm and the unmodified native tests. The three-arm suite covers its admission boundary and smaller complete grids.
+
+The physics 3D port is unavailable here. hf_zero and hf_registration are local counterparts for zero canonicalization and recipe selection. TriMesh3D::seal, its cluster builder, the registry and visitor belong to that dependency. Vendor/math holds the unchanged available K sources. Vertices cross as triples because a record cannot hold a slice. The adapter supplies and releases the backing vectors and converts to Vec3. The visit buffer currently reserves the whole cluster list, even for a small window. This extra storage is a regression. No saved mesh is published on seal failure.
+
+The initial replay reported 31/33 because the harness matched “origin” in the repair advice for collapse. Matching “origin outside” gives the intended distinct codes. See evidence.json for Lean and integration. In bench.json each sample constructs and seals 300 8×8 fields. The physics sealer dominates both arms. Peak RSS includes the runtime. These pairs establish a baseline only.

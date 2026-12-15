@@ -1,0 +1,121 @@
+// Inputs are the projection of one axis of style and GdBoxGeometry.
+// Request the gap even for an indefinite axis. It can fail independently.
+record GdRepeatAxis:
+	present: u32
+	fixed: u32
+	at: u32
+	tracks: u32
+	has_basis: u32
+	basis: i32
+	minimum: i32
+	maximum: i32
+
+record GdRepeatRequest:
+	status: u32
+	has_limit: u32
+	limit: i32
+	ceiling: u32
+	source: u32
+	index: u32
+
+const GD_REPEAT_MORE: u32=0
+const GD_REPEAT_DONE: u32=1
+const GD_REPEAT_UNSUPPORTED: u32=2
+const GD_REPEAT_LIMIT: u32=3
+const GD_REPEAT_INVALID: u32=4
+const GD_REPEAT_RESOLVE: u32=5
+
+@export_abi
+fn gd_repeat_plan_default() -> GdRepeatPlan:
+	return GdRepeatPlan(index: 0, explicit_size: 0, repeat_size: 0, expanded: 0)
+
+@export_abi
+fn gd_repeat_request(plan: GdRepeatPlan, axis: GdRepeatAxis, counting: bool) -> GdRepeatRequest:
+	var q=GdRepeatRequest(status: GD_REPEAT_UNSUPPORTED, has_limit: 0, limit: 0, ceiling: 0, source: 0, index: 0)
+	if axis.present==0:
+		if not counting: q.status=GD_REPEAT_DONE
+		return q
+	if axis.at>axis.fixed or axis.tracks==0: return q
+	q.status=GD_REPEAT_LIMIT
+	if axis.fixed>GD_MAX_GRID_TRACKS: return q
+	if axis.tracks>GD_MAX_GRID_TRACKS-axis.fixed: return q
+	q.status=GD_REPEAT_RESOLVE
+	if axis.has_basis!=0:
+		q.limit=axis.basis
+		q.ceiling=1
+	else if axis.maximum!=2147483647:
+		q.limit=axis.maximum
+		q.ceiling=1
+	else if axis.minimum!=0:
+		q.limit=axis.minimum
+	else:
+		return q
+	q.has_limit=1
+	if plan.index<axis.fixed:
+		q.source=1
+		q.index=plan.index
+	else if plan.index-axis.fixed<axis.tracks:
+		q.source=2
+		q.index=plan.index-axis.fixed
+	return q
+
+// The caller fulfills precisely q.source. Zero requests just the gap.
+// Never advance an index after a failed length or breadth resolution.
+@export_abi
+fn gd_repeat_plan_step(edit plan: GdRepeatPlan, axis: GdRepeatAxis, q: GdRepeatRequest, gap_raw: i32, pixels: i64, valid: bool) -> u32:
+	if q.status!=GD_REPEAT_RESOLVE: return q.status
+	if not valid: return GD_REPEAT_INVALID
+	if q.has_limit==0:
+		plan.expanded=axis.tracks
+		return GD_REPEAT_DONE
+	var gap=as_i64(gap_raw)
+	if gap<0: gap=0
+	if q.source==1:
+		plan.explicit_size=plan.explicit_size+pixels+gap
+	else if q.source==2:
+		var breadth=pixels
+		if breadth<64: breadth=64
+		plan.repeat_size=plan.repeat_size+breadth+gap
+	else:
+		let free=as_i64(q.limit)+gap-plan.explicit_size
+		let size=plan.repeat_size
+		var copies=free/size
+		if q.ceiling==0: copies=(free+size-1)/size
+		if copies<1: copies=1
+		if copies>as_i64((GD_MAX_GRID_TRACKS-axis.fixed)/axis.tracks): return GD_REPEAT_LIMIT
+		plan.expanded=as_u32(copies)*axis.tracks
+		return GD_REPEAT_DONE
+	plan.index=plan.index+1
+	return GD_REPEAT_MORE
+
+// The counting driver requests geometry only after confirming presence.
+// Continue by satisfying gd_repeat_request until the plan is complete.
+@export_abi
+fn gd_repeat_needs_geometry(axis, present: u32) -> bool:
+	return axis<2 and present!=0
+
+@export_abi
+fn gd_auto_repeat_count(plan: GdRepeatPlan, tracks: u32) -> u32:
+	return plan.expanded/tracks
+
+@export_abi
+fn gd_repeat_plan_count(plan: GdRepeatPlan, fixed: u32) -> u32:
+	return fixed+plan.expanded
+
+@export_abi
+fn gd_repeat_plan_fit_range(plan: GdRepeatPlan, fit: bool, at: u32) -> GdPair:
+	if not fit: return GdPair(first_tag: 0, first: 0, last_tag: 0, last: 0)
+	return GdPair(first_tag: 1, first: as_i64(at), last_tag: 1, last: as_i64(at)+as_i64(plan.expanded))
+
+@export_abi
+fn gd_repeat_plan_track(plan: GdRepeatPlan, index: i64, fixed: u32, present: bool, at, tracks: u32) -> GdTrackIndex:
+	let absent=GdTrackIndex(present: 0, repeated: 0, index: 0)
+	if index<0: return absent
+	var i=index
+	if present and i>=as_i64(at):
+		let offset=i-as_i64(at)
+		if offset<as_i64(plan.expanded):
+			return GdTrackIndex(present: 1, repeated: 1, index: as_u32(offset)%tracks)
+		i=i-as_i64(plan.expanded)
+	if i>=as_i64(fixed): return absent
+	return GdTrackIndex(present: 1, repeated: 0, index: as_u32(i))

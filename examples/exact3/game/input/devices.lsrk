@@ -120,6 +120,7 @@ pub fn gi_prompt(h: Slice[u32],p: u32,s: Slice[u8]) -> u32:
 
 @export_abi
 pub fn gi_label(h: Slice[u32],r: u32,edit d: Slice[u8]) -> u32:
+	if r<GI_HEADER or r>=h[1] or (r-GI_HEADER)%GI_ROW!=0: return GI_NONE
 	var at: u32=0
 	for j in 0..<4:
 		if j>0:

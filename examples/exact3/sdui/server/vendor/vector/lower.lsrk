@@ -1,0 +1,113 @@
+// The plan uses Unicode whitespace for aspect and trim, ASCII for
+// numeric lists. Each word is a byte range, start in the low half.
+fn vector_space(c: u32) -> bool:
+	return (c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+fn vector_range(s: Slice[u8],at: u32,whole: bool) -> u64:
+	facets no_gc, fuel
+	var start=s.len
+	var end=s.len
+	var p=at
+	while p<s.len:
+		let pair=base_scalar(s:,at: p)
+		let c=as_u32(pair)
+		if c==0xffffffff: return 0
+		if vector_space(c):
+			if not whole and start<s.len: break
+		else:
+			if start==s.len: start=p
+			end=as_u32(pair>>32)
+		p=as_u32(pair>>32)
+	return (as_u64(end)<<32)|as_u64(start)
+
+fn vector_axis(s: Slice[u8],at: u32) -> u32:
+	if s.eq_at(at,b"Min"): return 0
+	if s.eq_at(at,b"Mid"): return 1
+	if s.eq_at(at,b"Max"): return 2
+	return 3
+
+@export_abi
+fn vector_aspect(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not vector_utf8(s): return 255
+	let first=vector_range(s:,at: 0,whole: false)
+	let i=as_u32(first)
+	let j=as_u32(first>>32)
+	var code=0
+	if j-i==8 and s[i]==120 and s[i+4]==89:
+		let x=vector_axis(s:,at: i+1)
+		let y=vector_axis(s:,at: i+5)
+		if x==3 or y==3: return 255
+		code=1+x+3*y
+	else if j-i!=4 or not s.eq_at(i,b"none"): return 255
+	let second=vector_range(s:,at: j,whole: true)
+	let p=as_u32(second)
+	let n=as_u32(second>>32)-p
+	if n==0 or (n==4 and s.eq_at(p,b"meet")): return code
+	if n==5 and s.eq_at(p,b"slice"): return code+16
+	return 255
+
+fn vector_number(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var raw: FixedArray[u64,1]=fixed_new()
+	if base_float(s:,single: true,edit dst: raw.as_mut_slice())!=0: return 0xffffffff
+	let value=as_u32(raw[0])
+	if (value&0x7fffffff)>=0x7f800000: return 0xffffffff
+	return value
+
+@export_abi
+fn vector_length(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not vector_utf8(s): return 0xffffffff
+	let range=vector_range(s:,at: 0,whole: true)
+	let at=as_u32(range)
+	var end=as_u32(range>>32)
+	if end-at>=2 and s.eq_at(end-2,b"px"): end-=2
+	return vector_number(s.tail(at).take(end-at))
+
+fn vector_sep(b: u8) -> bool:
+	return b==44 or b==32 or b==9 or b==10 or b==12 or b==13
+
+@export_abi
+fn vector_lengths(s: Slice[u8],dash: bool,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not vector_utf8(s): return 255
+	if dash:
+		let span=vector_range(s:,at: 0,whole: true)
+		if as_u32(span>>32)-as_u32(span)==4 and s.eq_at(as_u32(span),b"none"): return 0
+	var at=0
+	var n=0
+	var solid=true
+	while at<s.len:
+		if vector_sep(s[at]):
+			at+=1
+			continue
+		let p=at
+		while at<s.len and not vector_sep(s[at]):
+			at+=1
+		var bits=0
+		if dash: bits=vector_length(s.tail(p).take(at-p))
+		else: bits=vector_number(s.tail(p).take(at-p))
+		if bits==0xffffffff: return 255
+		if dash:
+			if f32_from_bits(bits)<0.0: return 255
+			if f32_from_bits(bits)!=0.0: solid=false
+		else if n>=4 or (n>=2 and f32_from_bits(bits)<=0.0): return 255
+		if n<dst.len: dst[n]=bits
+		n+=1
+	if not dash:
+		if n!=4 or dst.len<4: return 255
+		return 4
+	if solid: return 0
+	if n>254 or n>dst.len: return 255
+	if n%2==0: return n
+	if n>127 or n*2>dst.len: return 255
+	for i in 0..<n:
+		dst[n+i]=dst[i]
+	return n*2
+
+@export_abi
+fn vector_numeric_length(v: f64) -> u32:
+	let value=f64_to_f32(v)
+	if not vector_finite(value): return 0xffffffff
+	return f32_to_bits(value)

@@ -3,53 +3,53 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
-  "sha256": "37580af382f14f97a6c092ab321dbca5182e0beb15febf17998bd9103c5d3056",
+  "sha256": "effb7a2172e924093861b86c860a4f53a9b9922a1b618eea2380fa7f8fe7e5e2",
   "rung1": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=native64 --json",
-      "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=wasm32 --json",
-      "$LASER build $LANE_ROOT/scratch/slice/slice.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/slice --static-lib $LANE_ROOT/scratch/slice/libslice.a"
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=native64 --json",
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=wasm32 --json",
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/slice --static-lib $CARGO_TARGET_DIR/exact3-proofs/slice/libslice.a"
     ],
     "native64": {
-      "approved": 405,
-      "residual": 302
+      "approved": 452,
+      "residual": 345
     },
     "wasm32": {
-      "approved": 405,
-      "residual": 302
+      "approved": 452,
+      "residual": 345
     }
   },
   "bench": {
     "commands": [
-      "cargo rustc --offline --locked --release -p exact-engine-slice --example lane_bench -- -Lnative=$LANE_ROOT/scratch/slice -lstatic=slice",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/lane_bench rust",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/lane_bench k",
-      "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/lane_bench paired"
+      "cargo rustc --offline --locked --release -p exact-engine-slice --example lane_bench -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/slice -lstatic=slice",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench rust",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench k",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench paired"
     ],
     "rust": {
-      "max_rss_bytes": 1982464,
+      "max_rss_bytes": 1966080,
       "samples": [
-        "378000"
+        "355542"
       ]
     },
     "k": {
-      "max_rss_bytes": 1998848,
+      "max_rss_bytes": 1982464,
       "samples": [
-        "2461208"
+        "2696250"
       ]
     },
     "paired": {
-      "max_rss_bytes": 1998848,
+      "max_rss_bytes": 1982464,
       "samples": [
-        "450875 2077875",
-        "386458 2075500",
-        "386583 2074042",
-        "386541 2086167",
-        "386583 2101750",
-        "386334 2100209",
-        "386500 2096792",
-        "386875 2093459",
-        "387042 2094375"
+        "322667 2672709",
+        "329416 2695167",
+        "321500 2691417",
+        "417000 2755875",
+        "418167 2515458",
+        "416709 2517291",
+        "416750 2549250",
+        "416708 2543750",
+        "416709 2545459"
       ]
     }
   }

@@ -67,6 +67,7 @@ def vectors():
     driver('harvest')
     b=run(2,'./harvest',binary=True)
     (work/'vectors.bin').write_bytes(b)
+    assert b==(oracle/'vectors.bin').read_bytes(), 'uncommitted vector changes'
     report['vectors_sha256']=hashlib.sha256(b).hexdigest()
     pos=0
     counts={}
@@ -89,6 +90,8 @@ def vectors():
 
 def build(name,source):
     path=work/(name+'.lsrk')
+    from silent import audit
+    report[name+"_audit"]=audit(source)
     path.write_text(source)
     run(1,laser,'verify',path,'--lean','--json')
     run(1,laser,'build',path,'--release','--lean','--emit-abi',name+'abi','--static-lib','lib'+name+'.a')
@@ -97,10 +100,16 @@ def main():
     assert len(sys.argv)==1 or sys.argv[1:]==['bench']
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
     source=(src/'hour.lsrk').read_text()
-    parts='../types ../entry ../reader ../writer ../debug ../pool vendor/base/002/text vendor/base/002/number hour common strings locales plural message audit surface api'.split()
+    parts='../types ../entry vendor/base/002/text ../reader ../writer ../debug ../pool vendor/base/002/number hour requests common strings locales plural message audit surface api'.split()
     if len(sys.argv)==1:
         source='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
     build('texts',source)
+    from adapter.decode import decode
+    run(1,laser,'verify',src/'requests.lsrk','--lean','--target=wasm32','--json')
+    run(1,laser,'build',src/'requests.lsrk','--lean','--release','--target=wasm32','-o','requests.wasm')
+    (work/'program.rs').write_text(decode(work/'requests.wasm'))
+    shutil.copy(oracle/'adapter/wasm.rs',work)
+    env['PLAN_WASM']=str(work/'wasm.rs')
     if sys.argv[1:]==['bench']:
         env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
         driver('bench','-L.','-lstatic=texts')
@@ -110,17 +119,31 @@ def main():
         joined='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
         build('costlib',joined)
         env['PLAN_BINDINGS']=str(work/'costlibabi/costlib.rs')
+        run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'adapter/constants.rs','-L.','-lstatic=costlib','-o','constants')
+        (work/'marker.rs').write_text(run(2,'./constants').strip().splitlines()[-1])
+        env['PLAN_MARKER']=str(work/'marker.rs')
         driver('cost','-L.','-lstatic=costlib')
         data=run(2,'./cost')
         print(data)
         (src/'cost.csv').write_text(data.split('Rust string capacity')[0])
         return
+    run(2,'node',oracle/'scalar.js')
+    report['scalar_cases']=(work/'scalar.bin').stat().st_size//48
+    assert report['scalar_cases']>=10000
+    run(1,sys.executable,src/'../oracle/records.py',work/'texts.lsrk')
+    imports=json.loads((work/'imports.json').read_text())
+    report['records']=dict(qualified=len(imports['supported']),used=imports['used'],refused=len(imports['rejected']))
+    run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
     tests=source+(oracle/'replay.lsrk').read_text()+'\n'.join(vectors())
+    from silent import audit
+    report['test_audit']=audit(tests)
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
     env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
     run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=texts','-o','native')
     print(run(2,'./native'))
+    run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=imported','-o','shared')
+    print(run(2,'./shared'))
     run(1,laser,'verify',src/'hour.lsrk','--lean','--target=wasm32','--json')
     run(1,laser,'build',src/'hour.lsrk','--lean','--release','--target=wasm32','-o','hour.wasm')
     print(run(2,'node',oracle/'wasm.js'))
@@ -132,7 +155,7 @@ def main():
         run(2,laser,'test',path,negative=True)
     from adapter.integrate import integrate
     integrate(run,work,rust,oracle,env)
-    report['files']={'plan/src/strings.rs':3,'plan/src/i18n.rs':3,'plan/src/surface_arguments.rs':2}
+    report['files']={'plan/src/strings.rs':3,'plan/src/i18n.rs':3,'plan/src/surface_arguments.rs':3}
     report['ok']=True
 
 try:
