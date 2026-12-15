@@ -1323,3 +1323,19 @@ binary_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
 The digest is for 91ed8193. Check both tools and the inherited
 revision before and after the shared run. The lead collector now
 validates binary_sha256 in addition to the other two spellings.
+
+## 19:11 UTC
+
+### Saves
+
+The 13:18 run passed the former save.rs:644 match site, 213
+three-arm replays, Core, Drift and 40 adapter skip probes.
+saves/check.sh line 91 then caught the inherited 9d7587d8
+compiler label against the installed 91ed8193 pin.
+
+```text
+compiler /dev/fd/63 differ: byte 2, line 1
+```
+
+Keep this comparison and the corrected restore arm. Rerun on a
+single compiler and checker pair. No shared type change needed.
