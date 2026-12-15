@@ -81,3 +81,5 @@ M7 commands	cmds.len<512	cmds.len<511
 M8 alignment	or pos%GT_ROW!=0: return 400	: return 400
 M9 entry sign	lo.y-1.0	lo.y+1.0
 M10 high byte	as_u32(cells[at+1])<<8	as_u32(cells[at+1])<<9
+minimum signed zero	k<2 and v<=old	k<2 and v<old
+maximum signed zero	k>=2 and v>=old	k>=2 and v>old
