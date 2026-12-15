@@ -413,3 +413,8 @@ arms and Wasm. The mutation runner then stopped on a nonunique target
 (q.comparisons increment in both search and checkpoint validation).
 Commuting the search increment distinguishes the sites. The new check
 queries the compiler checkout at the executable and records rustc output.
+
+The independent mutation run removed the early return in gr_release.
+A valid populated directory always has enough storage. The additional
+loan checks release a newly created empty directory and lend only one
+slot for two live handles. Both must preserve the caller's state.

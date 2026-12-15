@@ -85,3 +85,4 @@ walk	if nodes[parent+7]>1	if nodes[parent+7]>2
 atom	if word>=limit/2: word=word|(0-%limit)	if word>=limit/2: word=word
 variant	if printed: return 16	if printed: return 8
 fault	testing and selected==requested	testing or selected==requested
+slots	if size==0 or size>store.len/3: return next	if false: return next
