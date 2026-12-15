@@ -69,7 +69,7 @@ over a fixed mixed corpus and records paired checksums, timings and
 peak process RSS in [baseline.json](baseline.json).
 
 The group has 1,269 lines of implementation K excluding unchanged vendors.
-Scaffolding outside that total comprises 2,086 lines in the top level
+Scaffolding outside that total comprises 2,108 lines in the top level
 of oracle (Rust, K tests, Python and JavaScript, excluding vectors)
 and 715 lines in oracle/adapter including its installer. Generated
 bindings are build output.

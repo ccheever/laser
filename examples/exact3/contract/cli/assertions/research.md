@@ -346,3 +346,25 @@ was for regions.container. Other tests included distinct failures,
 such as an unrepresented border radius style alternative. These are
 observed symptoms and remain outside the three editable source modules.
 The stock failure prevents an integrated pass.
+
+## Final replay and mutation counts
+
+The Rust harvest reproduced 856 committed rows. The final joined
+replay passed 865/865 on optimized native, ASan/UBSan and Pilot.
+Stateful path vectors share a replay, and extra private tests exercise
+request ordering, invalid state and retry. Wasm passed all 856 rows.
+All 32 targeted edits failed a K test, including removal of two page
+guards. The initial malformed completion fixture returned too early
+because its item count was zero. One live item and two route rows let
+the UTF-8 and exhausted-cursor mutations reach their own branches.
+
+The independent kmutate runs used seed 1 and 40 edits for each of
+11 implementation files. They refused 437/440 with zero timeouts.
+The three survivors are [equivalent](mutation-survivors.tsv). Each new
+implementation refused all 40. The evidence combines the differential,
+source-specific audits, final replay and suites. The initial eight
+audits used the vector families current when they ran. Subsequent
+page, flow and turn audits exercised the new families. The recorded
+commands operated on the same implementation bytes and pins. The
+default check rebuilds and runs all phases on the final corpus and
+keeps both Cargo failures visible.
