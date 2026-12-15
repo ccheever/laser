@@ -50,11 +50,7 @@ fn effect(
             21 => {
                 assert!(stream.is_null());
                 *stream = libc::fdopendir(fd);
-                if stream.is_null() {
-                    -1
-                } else {
-                    0
-                }
+                if stream.is_null() { -1 } else { 0 }
             }
             12 => {
                 assert!(!stream.is_null());
@@ -65,11 +61,7 @@ fn effect(
                 *errno = 0;
                 let entry = libc::readdir(*stream);
                 if entry.is_null() {
-                    if *errno != 0 {
-                        -1
-                    } else {
-                        0
-                    }
+                    if *errno != 0 { -1 } else { 0 }
                 } else {
                     let name = CStr::from_ptr((*entry).d_name.as_ptr()).to_bytes();
                     bytes[a..a + b][..name.len()].copy_from_slice(name);
@@ -144,7 +136,11 @@ pub fn run(
         let row = effect(&mut stream, q, bytes, callback);
         if let Some(t) = trace.as_mut() {
             // Mark reads into the reusable inventory window for replay.
-            let tag = if q.op == 8 && q.c == 1 { 24 } else { q.op as u8 };
+            let tag = if q.op == 8 && q.c == 1 {
+                24
+            } else {
+                q.op as u8
+            };
             t.write_all(&[tag]).unwrap();
             for x in row {
                 t.write_all(&x.to_le_bytes()).unwrap();
@@ -155,12 +151,10 @@ pub fn run(
                     .unwrap();
             }
         }
-        log.extend_from_slice(&row);
-        if matches!(q.op, 8 | 12) {
-            let next = ffi::fs_pump(&q, row[0] as u32, row[1] as u32, bytes).expect("K pump");
-            if next.op != 0 {
-                pending = Some(next);
-            }
+        log.resize(log.len() + row.len(), 0);
+        let next = ffi::fs_complete(&q, &row, &mut log, bytes).expect("K completion");
+        if next.op != 0 {
+            pending = Some(next);
         }
     }
 }

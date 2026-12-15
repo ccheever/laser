@@ -512,3 +512,16 @@ label allocation is a fast exit. Removing it still propagates the
 same sticky allocation error. This was the sole survivor among
 29 seeded changes in this file. The adapter still transports lines
 and cannot pass one input or output wider than the u32 loan.
+
+### Directory completions
+
+[observed] The old shim saturated the entry limit in Rust, appended
+six words to the history and recognized which results should run
+the stream continuation. K now checks the history cursor and row
+length before an edit. It appends the completion and returns the
+next request. Rust supplies initialized physical storage, raw syscall
+results, opaque streams, owned File conversions and open-ended caller
+closures. The shared bound helper handles the u64 entry limit. The
+first completion sweep rejected all 14 edits. The NT implementation
+and its test suite still require a Windows host. PORTING.md leaves
+these platform files untouched.

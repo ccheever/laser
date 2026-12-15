@@ -19,3 +19,5 @@ shared/fs_directory
 directory_walk_tests
 terminal
 terminal_tests
+completion
+completion_tests
