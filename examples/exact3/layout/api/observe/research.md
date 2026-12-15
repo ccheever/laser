@@ -1,0 +1,22 @@
+# Observation study
+
+## Development entry checks
+
+[Observed] The development projection fits in eight bits. The Rust method in
+unfinished.rs runs unchanged over all 192 valid inputs in oracle/entry.rs.
+A separate harvest records the actual method's inputs and answers on the
+stock fixtures. The caller owns diagnostic strings and the debug assertion.
+The implementation keeps the release path free of guard calls.
+
+[Observed] Each pair in oracle/bench.csv classifies 384,000 jobs and sums
+the lengths of the selected messages, alternating order. No kernel allocates.
+The input storage counts cover the two projected arrays only. Rust reads
+a prebuilt reduced job and K reads prepacked flags via the native ABI.
+The samples include warmup and scheduling noise. The K boundary loses time
+in this microbenchmark. The different projections and omitted packing cost
+make this unsuitable for a shipping speed claim.
+
+[Observed] The scratch manifest and lockfile projection avoid resolving
+unrelated git dependencies. The original Rust tree has no layout-specific
+AGENTS.md. Production sources follow PLAN.md and the fixed-width rule in
+LLP 0041.004. No compiler, shared declaration or reference edit is needed.

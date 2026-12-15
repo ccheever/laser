@@ -28,3 +28,12 @@ and RUST_TREE set. `./check.sh build` needs no Rust tree. The planned benchmark
 is development entry classification across all flag combinations, alternating
 optimized Rust and K, reporting elapsed time per batch and memory without a
 performance gate.
+
+The check uses a scratch workspace with pinned versions and byte-for-byte
+test files. It builds a separate generated rlib for safe calls so the Rust
+crate retains its unsafe-code prohibition. Development assertions call K
+through the generated library. The pinned method is also compiled under
+oracle/entry.rs with minimal projections to reach every legal flag pattern.
+Use `OBS_API=$PWD/.. kmutate unfinished.lsrk --root . --run './check.sh replay'`
+from this directory to repeat the mutation sweep. The compiler and reference
+pins are read from KPORT. See research.md for measurement limits.
