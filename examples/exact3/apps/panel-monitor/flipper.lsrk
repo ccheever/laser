@@ -2,10 +2,16 @@
 @export_abi
 pub fn panel_encode(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if base_validate(s)!=as_u64(s.len): return -2
+	// An undersized loan still reports malformed input before capacity.
+	if as_u64(dst.len)<3*as_u64(s.len) and base_validate(s)!=as_u64(s.len): return -2
 	var p: u32=0
+	var checked: u32=0
 	for i in 0..<s.len:
 		let b=s[i]
+		if b>=128 and i>=checked:
+			let decoded=base_scalar(s:, at: i)
+			if as_u32(decoded)==0xffffffff: return -2
+			checked=as_u32(decoded>>32)
 		if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==46 or b==95 or b==126:
 			if p==dst.len: return -1
 			dst[p]=b

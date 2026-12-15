@@ -19,7 +19,7 @@ def cli_failure(exe,args):
     data['commands'].append([' '.join([Path(exe).name,*args]),p.returncode,'expected CLI refusal'])
     return json.loads(p.stderr.split('Error: ',1)[1])
 failures={9:['--frame']}
-if sys.platform!='linux': failures[10]=[]
+if sys.platform!="linux": failures[10]=[]
 messages={}
 for code,args in failures.items():
     msg=cli_failure(original_bin,args)
@@ -31,3 +31,9 @@ for code,args in failures.items():
 	let n=panel_cli_error(code: status, edit dst: b.as_mut_slice())
 	return status=={code} and base_compare(a: b.as_slice().take(n), b: {literal(msg.encode())})==0
 """
+# On Linux the no-display error is a captured macOS vector. Reuse it
+# without launching a live Wayland session or claiming a Linux observation.
+if sys.platform=='linux':
+    frozen=Path('oracle/vectors.txt').read_text()
+    vectors+=frozen[frozen.index('pub fn test_panel_cli_10()'):]
+    data['frozen_mac_cli']=1

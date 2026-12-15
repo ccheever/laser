@@ -36,5 +36,6 @@
   ["text: b\"panel.plan\"", "text: b\"panel.pLan\""],
   ["--frame needs", "--Frame needs"],
   ["rerun-if-changed", "rerun-if-changes"],
-  ["if step==7: return 8", "if step==7: return 9"]
+  ["if step==7: return 8", "if step==7: return 9"],
+  ["if b>=128 and i>=checked", "if b>=128 and i>checked"]
 ]
