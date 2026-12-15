@@ -2,6 +2,8 @@
 use exact_game_core::{Game, Identity, Input, Registration, Sim, Tick, World};
 use std::io::{BufWriter, Write};
 
+mod addresses;
+mod bench;
 mod k {
     include!(env!("GC_ABI"));
 }
@@ -46,6 +48,11 @@ fn growth(out: &mut impl Write) {
 }
 
 fn main() {
+    let args: Vec<_> = std::env::args().collect();
+    if args.len() == 3 {
+        return bench::measure(&args[1], &args[2]);
+    }
     let mut out = BufWriter::new(std::io::stdout().lock());
     growth(&mut out);
+    addresses::addresses(&mut out);
 }

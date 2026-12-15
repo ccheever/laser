@@ -4,7 +4,7 @@ game/core/examples/physics_baseline.rs,19,untouched,,,history
 game/core/src/around.rs,25,untouched,,,views
 game/core/src/authoring.rs,660,untouched,,,content
 game/core/src/authoring/command_value.rs,149,untouched,,,content
-game/core/src/chance.rs,52,partial,types.lsrk base/fnv.lsrk base/chance.lsrk,oracle/base/run.sh,base. Numeric keys and ordered fold. Rust still constructs entity and text keys.
+game/core/src/chance.rs,52,complete,types.lsrk base/fnv.lsrk base/utf8.lsrk base/chance.lsrk,base/chance_tests.lsrk oracle/base/run.sh,"base. All RollKey specializations, custom words, mix id, UTF-8 admission and ordered fold in K."
 game/core/src/checkpoints.rs,293,untouched,,,history
 game/core/src/content.rs,671,untouched,,,content
 game/core/src/deadlines.rs,368,untouched,,,motion
@@ -49,7 +49,7 @@ game/core/src/save/autosave.rs,863,untouched,,,archives
 game/core/src/save/autosave/assemble.rs,241,untouched,,,archives
 game/core/src/save/autosave/format.rs,498,untouched,,,archives
 game/core/src/save/frozen.rs,411,untouched,,,archives
-game/core/src/save/lz.rs,217,untouched,,,base
+game/core/src/save/lz.rs,217,partial,base/lz.lsrk,Lean compression join 36/75 only,base. Initial compressor. Oracle replay and decompression pending.
 game/core/src/save/migration.rs,915,untouched,,,saves
 game/core/src/scratch.rs,173,untouched,,,world
 game/core/src/sim.rs,869,untouched,,,history
