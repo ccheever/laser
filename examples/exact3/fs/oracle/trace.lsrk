@@ -207,3 +207,9 @@ fn efs_stream_case(size: u32,expected: Slice[u8]) -> bool:
 		event=efs_stream(edit state: state.as_mut_slice(),event:,err:,bytes: input.take(used),edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice())
 		if i<3 and (event!=1 or state[2]!=262144): return false
 	return event==2 and gr_eq(a: h.as_slice().take(state[2]),b: expected)
+
+pub fn test_efs_private_entropy() -> bool:
+	facets no_gc
+	if efs_entropy(complete: false,failed: false,length: 16)!=16: return false
+	if efs_entropy(complete: true,failed: true,length: 16)!=gr_NONE: return false
+	return efs_entropy(complete: true,failed: false,length: 16)==0

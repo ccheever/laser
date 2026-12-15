@@ -236,7 +236,11 @@ impl Staged {
                     }
                     2 => {
                         let mut random = [0; 16];
-                        getrandom::fill(&mut random).map_err(|e| error(9, e.to_string()))?;
+                        let n = efs_entropy(false, false, random.len() as u32).unwrap();
+                        let result = getrandom::fill(&mut random[..n as usize]);
+                        if efs_entropy(true, result.is_err(), n).unwrap() != 0 {
+                            return Err(error(9, result.unwrap_err().to_string()));
+                        }
                         let mut name = [0; 47];
                         let n = efs_temp(&random, staged, &mut name).unwrap();
                         self.temp = String::from_utf8(name[..n as usize].to_vec()).unwrap();

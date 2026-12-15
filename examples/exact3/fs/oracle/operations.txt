@@ -681,3 +681,51 @@ pub fn test_efs_take_8() -> bool:
 	for j in 0..<10:
 		let _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	return (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"\x2b")>=2)==false and efs_lock_count(slots.as_slice())==10
+pub fn test_efs_failure_0() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 1,family: 0,length: 10)
+	return (view>>32)==1 and as_u32(view)==3 and efs_detail(denied: true,length: 15)==4294967295
+pub fn test_efs_failure_1() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 2,family: 0,length: 10)
+	return (view>>32)==2 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_2() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 3,family: 0,length: 10)
+	return (view>>32)==3 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_3() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 4,family: 0,length: 10)
+	return (view>>32)==4 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_4() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 5,family: 0,length: 10)
+	return (view>>32)==5 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_5() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 6,family: 0,length: 10)
+	return (view>>32)==6 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_6() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 7,family: 0,length: 10)
+	return (view>>32)==7 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_7() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 8,family: 0,length: 10)
+	return (view>>32)==8 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_8() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 9,family: 0,length: 10)
+	return (view>>32)==9 and as_u32(view)==10 and efs_detail(denied: false,length: 10)==10
+pub fn test_efs_failure_9() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 10,family: 0,length: 10)
+	return (view>>32)==1 and as_u32(view)==4 and efs_detail(denied: true,length: 16)==4294967295
+pub fn test_efs_failure_10() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 11,family: 0,length: 10)
+	return (view>>32)==1 and as_u32(view)==6 and efs_detail(denied: true,length: 19)==4294967295
+pub fn test_efs_failure_11() -> bool:
+	facets no_gc
+	let view=efs_failure_view(status: 12,family: 0,length: 10)
+	return (view>>32)==9 and as_u32(view)==4294967295 and efs_detail(denied: false,length: 37)==37

@@ -51,15 +51,11 @@ fn code(e: &io::Error) -> u32 {
 }
 fn error(n: u32, msg: impl Into<String>) -> FsError {
     let m = msg.into();
-    match n {
+    let view = efs_failure_view(n, 0, m.len() as u32).unwrap();
+    let payload = view as u32;
+    match view >> 32 {
         1 => FsError::Denied {
-            capability: "fs.read",
-        },
-        10 => FsError::Denied {
-            capability: "fs.write",
-        },
-        11 => FsError::Denied {
-            capability: "sqlite.open",
+            capability: grants::CAPABILITIES[payload as usize],
         },
         2 => FsError::NotFound(m),
         3 => FsError::IsDirectory(m),
@@ -68,7 +64,7 @@ fn error(n: u32, msg: impl Into<String>) -> FsError {
         6 => FsError::OutsideRoot(m),
         7 => FsError::Unavailable(m),
         8 => FsError::InvalidArgument(m),
-        12 => FsError::Io(RESULT_LIMIT.into()),
+        9 if payload == u32::MAX => FsError::Io(RESULT_LIMIT.into()),
         _ => FsError::Io(m),
     }
 }
@@ -88,11 +84,13 @@ impl FsError {
     }
     pub fn message(&self) -> Option<&str> {
         use FsError::*;
-        match self {
-            Denied { .. } => None,
+        let msg = match self {
+            Denied { .. } => "",
             NotFound(m) | IsDirectory(m) | PermissionDenied(m) | Locked(m) | OutsideRoot(m)
-            | Unavailable(m) | InvalidArgument(m) | Io(m) => Some(m),
-        }
+            | Unavailable(m) | InvalidArgument(m) | Io(m) => m.as_str(),
+        };
+        let n = efs_detail(matches!(self, Denied { .. }), msg.len() as u32).unwrap();
+        msg.get(..n as usize)
     }
 }
 impl std::fmt::Display for FsError {

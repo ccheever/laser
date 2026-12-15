@@ -67,3 +67,6 @@ take	lock number	s.take(b).tail(a),is_signed: false,edit dst:)==0	s.take(b).tail
 lock	interrupted flock	code==4 or code==13	code==4
 stream	stream chunk	state[2]=262144	state[2]=65536
 stream	interrupted read	if err==13: return 1	if err==14: return 1
+failure	quota payload	efs_ErrorBody.Quota: return tag|as_u64(gr_NONE)	efs_ErrorBody.Quota: return tag|as_u64(0)
+failure	capability index	if status==11: id=6	if status==11: id=3
+denied	permission result	if allowed: return 0	if not allowed: return 0
