@@ -6,6 +6,12 @@ fn pt_table_fault(s: Slice[u8], at, err: u32) -> bool:
 
 pub fn test_pt_problem_extent() -> bool:
 	facets no_gc, fuel
+	var p=pt_state()
+	if pt_problem(edit p:, s: b"x", code: -4294967298)!=0 or p.err!=2 or p.at!=0: return false
+	if not pt_table_fault(s: b"x\r", at: 2, err: 8): return false
+	if not pt_table_fault(s: b"x\r\n", at: 2, err: 2): return false
+	if pt_array_limit(s: b"[[ [", at: 3): return false
+	if pt_array_limit(s: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[", at: 80): return false
 	if not pt_table_fault(s: b"=", at: 0, err: 2): return false
 	if not pt_table_fault(s: b"0", at: 0, err: 2): return false
 	if not pt_table_fault(s: b"", at: 0, err: 2): return false
