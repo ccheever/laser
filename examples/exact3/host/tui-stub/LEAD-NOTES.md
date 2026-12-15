@@ -72,7 +72,13 @@ reply. No root may escape a VM operation without a pin.
 
 ### build
 
-Use it for WireDiag in ipc.rs, import and export names in supervisor.rs
+In ipc.rs the receive path now uses build/payload.lsrk in place of
+the Rust ReloadBundle and KernelOverride checks and slices. It imports
+TuiArtifact and tui_artifact_create from shared/artifact.lsrk and
+TuiText and tui_text_copy from shared/text.lsrk. K returns the mask,
+lengths and bytes. Header serde still keeps ipc.rs partial.
+
+Use the text owner for WireDiag in ipc.rs, import and export names in supervisor.rs
 and embed names and options in bin/exact_tui_build.rs. The control
 codec and compiler still need separate owners.
 

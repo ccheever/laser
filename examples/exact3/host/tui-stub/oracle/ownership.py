@@ -12,7 +12,7 @@ def helpers(tmp, target, cargo, run):
     audit.start(tmp)
     expected=run(exe)
     cases,fixed=map(int,expected.split())
-    required={"tui_serve_name","tui_surface_mount","tui_policy_make","tui_policy_has",
+    required={"tui_build_payload","tui_serve_name","tui_surface_mount","tui_policy_make","tui_policy_has",
               "tui_helper_literal","tui_helper_view","tui_helper_next"}
     seen=audit.observe(tmp)
     assert cases>0 and fixed>0 and seen==required,seen^required
@@ -29,4 +29,4 @@ def helpers(tmp, target, cargo, run):
             assert p.returncode or p.stdout!=expected,(mode,name,"comparison accepted a replacement")
             controls.append(dict(command=f"{mode}={name} $CARGO_TARGET_DIR/debug/examples/helper_probe",
                                  exit=p.returncode))
-    return dict(observations=cases,fixed=fixed,generated=n,calls=sorted(seen),controls=controls)
+    return dict(observations=cases,fixed=fixed,generated=n,bundles=n,kernel_payloads=n,calls=sorted(seen),controls=controls)

@@ -25,6 +25,22 @@ The owner preserves bytes, including NUL. Consumers accepting untrusted
 text validate UTF-8 before publishing. See shared/text_test.lsrk for
 a sibling consumer and for bounded storage refusal.
 
+SecurityPolicy uses the same rows. Within one policy role 0 denotes a
+host and role 1 an origin. Duplicates are allowed. The serve consumer
+normalizes before insertion and comparison, and keeps its allow flag
+with the serialized table. Independent policies require separate arenas.
+
+## shared/artifact.lsrk
+
+TuiArtifact stores epoch u64, mask u32, plan u32 and ibc u32 in order.
+Pass the byte, text and artifact arenas together. The mask is at most 3.
+Bit 0 selects plan and bit 1 selects bytecode. An absent side has index
+0xffffffff. A present side can have zero bytes. Creation appends one
+version. Finding returns the newest version of the requested epoch, or
+0xffffffff. Editing checks slot and epoch, appends the chosen side and
+replaces that index in the current row. A failed operation can consume
+unpublished storage. Retain all three arenas until every reader retires.
+
 ## Data held across group calls
 
 The following modules are in shared/. Import the named record and

@@ -8,6 +8,7 @@ pin = os.environ["K_PIN"]
 evidence = dict(compiler=pin, rust=os.environ["EXACT3_PIN"], host=platform.platform(),
                 rustc=subprocess.check_output(["rustc","--version"],text=True).strip(), suites={})
 jobs = {"text":["shared/text.lsrk","shared/text_test.lsrk"],
+        "payload":["shared/text.lsrk","shared/artifact.lsrk","build/payload.lsrk","build/oracle/payload_test.lsrk"],
         "helpers":["shared/text.lsrk","vendor/base/text.lsrk","vendor/grants/text.lsrk",
                    "serve/serve.lsrk","serve/policy.lsrk","serve/effects.lsrk","serve/oracle/helper-tests.lsrk"]}
 
@@ -21,7 +22,7 @@ def project(name, files):
     parts=[]
     for f in files:
         path=Path(f)
-        if path.parent==Path("shared") and not f.endswith("_test.lsrk"):
+        if (path.parent==Path("shared") or f=="build/payload.lsrk") and not f.endswith("_test.lsrk"):
             continue
         lines=path.read_text().splitlines(keepends=True)
         for line in lines:

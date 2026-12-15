@@ -81,6 +81,7 @@ fn main() {
             adapted::extract(&origin),
             "{origin:?}"
         );
+        check_payload(i, next());
         count += 1;
     }
     println!("{} {}", a.len(), count);
