@@ -114,6 +114,23 @@ fn cs_walk_merge_pass(src: Slice[u32], from: u32, edit dst: Slice[u32], to, n, w
         i+=1
     start=end
 
+// Merge passes of doubling width over edges[lo..lo+n), n>1, alternating
+// with scratch. Stops after the pass whose runs cover all n entries;
+// returns true when the sorted entries are left in scratch.
+fn cs_walk_sort(lo, n: u32, rows: Slice[u32], cells: Slice[u64], edit edges: Slice[u32], edit scratch: Slice[u32]) -> bool:
+  facets fuel
+  var width: u32=1
+  var in_scratch=false
+  while true:
+    if in_scratch:
+      cs_walk_merge_pass(src: scratch, from: 0, edit dst: edges, to: lo, n:, width:, rows:, cells:)
+    else:
+      cs_walk_merge_pass(src: edges, from: lo, edit dst: scratch, to: 0, n:, width:, rows:, cells:)
+    in_scratch=not in_scratch
+    if width>=n-width: break
+    width=width*2
+  return in_scratch
+
 // Rebuild one map after its keys changed, as Rust's BTreeMap collect
 // does: a stable sort by key, then keep the last of each run of equal
 // keys. scratch holds at least the list length (checked by the caller).
@@ -132,16 +149,8 @@ fn cs_walk_rekey(list: u32, rows: Slice[u32], edit cells: Slice[u64], edit range
         let first=edges[ranges[pairs*2]]
         let key=as_u32(cells[cs_walk_start(id: first, rows:)])
         cells[slot]=cells[cs_walk_start(id: key, rows:)+3]
-  var width: u32=1
   var in_scratch=false
-  while width<n:
-    if in_scratch:
-      cs_walk_merge_pass(src: scratch, from: 0, edit dst: edges, to: lo, n:, width:, rows:, cells:)
-    else:
-      cs_walk_merge_pass(src: edges, from: lo, edit dst: scratch, to: 0, n:, width:, rows:, cells:)
-    in_scratch=not in_scratch
-    if width>=n-width: break
-    width=width*2
+  if n>1: in_scratch=cs_walk_sort(lo:, n:, rows:, cells:, edit edges:, edit scratch:)
   if in_scratch:
     for i in 0..<n:
       edges[lo+i]=scratch[i]
