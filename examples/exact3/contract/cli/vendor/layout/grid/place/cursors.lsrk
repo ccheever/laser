@@ -1,0 +1,103 @@
+// Coverage deltas keyed by axis and line. Other keys are the major row
+// of a sparse lock, or a dense span with an optional definite minor line.
+// Each key occupies one entry, including coverage that cancels to zero.
+const GD_COVER_I: u32=0
+const GD_COVER_B: u32=1
+const GD_CURSOR_LOCK: u32=2
+const GD_CURSOR_AUTO: u32=3
+const GD_CURSOR_FIXED: u32=4
+
+record GdCursorKey:
+	kind: u32
+	line: i64
+	i: i64
+	b: i64
+
+record GdCursorValue:
+	key: GdCursorKey
+	minor: i64
+	major: i64
+	next: u32
+
+fn gd_cursor_line(kind: u32, line: i64) -> GdCursorKey:
+	return GdCursorKey(kind:, line:, i: 0, b: 0)
+
+fn gd_minor(column: bool, i,b: i64) -> i64:
+	if column: return b
+	return i
+
+fn gd_minor_fixed(column: bool, item: GdItem) -> bool:
+	if column: return (item.definite&2)!=0
+	return (item.definite&1)!=0
+
+fn gd_dense_key(column: bool, item: GdItem) -> GdCursorKey:
+	var kind=GD_CURSOR_AUTO
+	var line: i64=0
+	if gd_minor_fixed(column:, item:):
+		kind=GD_CURSOR_FIXED
+		line=gd_minor(column:, i: item.definite_inline, b: item.definite_block)
+	return GdCursorKey(kind:, line:, i: item.span_inline, b: item.span_block)
+
+fn gd_cursor_hash(key: GdCursorKey) -> u32:
+	let x=gd_cell_hash(row: as_u32(key.line), group: key.kind)
+	return x^(as_u32(key.i)*%3266489917)^(as_u32(key.b)*%668265263)
+
+fn gd_cursor_find(table: Arena[u32], values: Arena[GdCursorValue], key: GdCursorKey) -> u32:
+	facets fuel
+	if table.len==0: return 0
+	var p=table.at(gd_cursor_hash(key)&(table.len-1))
+	while p!=0:
+		let value=values.at(p-1)
+		let k=value.key
+		if k.kind==key.kind and k.line==key.line and k.i==key.i and k.b==key.b: return p
+		p=value.next
+	return 0
+
+fn gd_cursor_grow(edit table: Arena[u32], edit values: Arena[GdCursorValue]) -> bool:
+	facets fuel
+	let old=table.len
+	if old>536870912: return false
+	var size=old*2
+	if old==0: size=8
+	for j in 0..<old:
+		table[j]=0
+	for j in old..<size:
+		if not table.push(0): return false
+	for j in 0..<values.len:
+		var v=values.at(j)
+		let bucket=gd_cursor_hash(v.key)&(size-1)
+		v.next=table.at(bucket)
+		values[j]=v
+		table[bucket]=j+1
+	return true
+
+fn gd_cursor_put(edit s: GdPlaceState, edit table: Arena[u32], edit values: Arena[GdCursorValue], key: GdCursorKey, minor,major: i64) -> bool:
+	facets fuel
+	let p=gd_cursor_find(table:, values:, key:)
+	if p!=0:
+		var v=values.at(p-1)
+		if key.kind<=GD_COVER_B:
+			v.minor+=minor
+		else if key.kind==GD_CURSOR_LOCK:
+			if minor>v.minor: v.minor=minor
+		else:
+			v.minor=minor
+			v.major=major
+		values[p-1]=v
+		return true
+	if table.len<=values.len:
+		if not gd_cursor_grow(edit table:, edit values:): return false
+	let bucket=gd_cursor_hash(key)&(table.len-1)
+	let v=GdCursorValue(key:, minor:, major:, next: table.at(bucket))
+	if not values.push(v): return false
+	table[bucket]=values.len
+	if key.kind>=GD_CURSOR_LOCK: s.cursors+=1
+	return true
+
+fn gd_place_cover(edit s: GdPlaceState, edit table: Arena[u32], edit values: Arena[GdCursorValue], axis: u32, start,span: i64) -> bool:
+	facets fuel
+	if (s.coverage&(1<<axis))==0: return true
+	let left=gd_cursor_line(kind: axis, line: start)
+	let right=gd_cursor_line(kind: axis, line: start+span)
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false
+	return gd_cursor_put(edit s:, edit table:, edit values:, key: right, minor: -1, major: 0)

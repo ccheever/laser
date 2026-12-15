@@ -1,0 +1,147 @@
+// Fixed-width transport for the Rust adapter. Raw f32 loans preserve NaN
+// payloads on passthrough. Matrices use four homogeneous columns.
+fn gc_pose_take3(src: Slice[f32]) -> GcPoseMathV3:
+	return GcPoseMathV3(x: src[0], y: src[1], z: src[2])
+
+fn gc_pose_unpack(src: Slice[f32]) -> GcPose:
+	let t=gc_pose_back(gc_pose_take3(src))
+	let q=GcQuat(x: src[3], y: src[4], z: src[5], w: src[6])
+	let s=gc_pose_back(gc_pose_take3(src.tail(7)))
+	return GcPose(translation: t, rotation: q, scale: s)
+
+fn gc_pose_pack(edit dst: Slice[f32], p: GcPose) -> bool:
+	let t=p.translation
+	let q=p.rotation
+	let s=p.scale
+	dst[0]=t.x
+	dst[1]=t.y
+	dst[2]=t.z
+	dst[3]=q.x
+	dst[4]=q.y
+	dst[5]=q.z
+	dst[6]=q.w
+	dst[7]=s.x
+	dst[8]=s.y
+	dst[9]=s.z
+	return true
+
+fn gc_pose_affine_read(src: Slice[f32]) -> GcPoseAffine:
+	let x=gc_pose_take3(src)
+	let y=gc_pose_take3(src.tail(4))
+	let z=gc_pose_take3(src.tail(8))
+	let t=gc_pose_take3(src.tail(12))
+	return GcPoseAffine(x:, y:, z:, t:)
+
+fn gc_pose_affine_columns(edit dst: Slice[f32], m: GcPoseAffine) -> bool:
+	let x=m.x
+	let y=m.y
+	let z=m.z
+	let t=m.t
+	dst[0]=x.x
+	dst[1]=x.y
+	dst[2]=x.z
+	dst[3]=0.0
+	dst[4]=y.x
+	dst[5]=y.y
+	dst[6]=y.z
+	dst[7]=0.0
+	dst[8]=z.x
+	dst[9]=z.y
+	dst[10]=z.z
+	dst[11]=0.0
+	dst[12]=t.x
+	dst[13]=t.y
+	dst[14]=t.z
+	dst[15]=1.0
+	return true
+
+@export_abi
+pub fn gc_pose_columns(src: Slice[f32], edit dst: Slice[f32]) -> bool:
+	requires src.len==16
+	requires dst.len==16
+	return gc_pose_affine_columns(edit dst:, m: gc_pose_affine_read(src))
+
+@export_abi
+pub fn gc_pose_admit(src: Slice[f32], pages, own, copy_raw, debug: bool, count: u64, edit dst: Slice[f32]) -> GcPoseCount:
+	requires src.len==10
+	requires dst.len==10
+	let row=GcWorldPose(pose: gc_pose_unpack(src))
+	let got=gc_world_admit_world_pose(row:, pages:, own:, copy_raw:, debug:, count:)
+	if not got.overflow:
+		let _=gc_pose_pack(edit dst:, p: got.pose)
+	return GcPoseCount(count: gc_world_pose_admissions(got.count), overflow: got.overflow)
+
+@export_abi
+pub fn gc_pose_is_finite(src: Slice[f32]) -> bool:
+	requires src.len==10
+	return gc_pose_finite(gc_pose_unpack(src))
+
+@export_abi
+pub fn gc_pose_matrix_finite(src: Slice[f32]) -> bool:
+	requires src.len==16
+	return gc_pose_affine_finite(gc_pose_affine_read(src))
+
+@export_abi
+pub fn gc_pose_invertible(src: Slice[f32], faults: u32) -> bool:
+	requires src.len==16
+	return gc_pose_affine_invertible(m: gc_pose_affine_read(src), faults:)
+
+@export_abi
+pub fn gc_pose_inverse(src: Slice[f32], faults: u32, edit dst: Slice[f32]) -> bool:
+	requires src.len==16
+	requires dst.len==16
+	let m=gc_pose_affine_inverse(m: gc_pose_affine_read(src), faults:)
+	return gc_pose_affine_columns(edit dst:, m:)
+
+@export_abi
+pub fn gc_pose_mul(a, b: Slice[f32], edit dst: Slice[f32]) -> bool:
+	requires a.len==16
+	requires b.len==16
+	requires dst.len==16
+	let m=gc_pose_affine_mul(m: gc_pose_affine_read(a), o: gc_pose_affine_read(b))
+	return gc_pose_affine_columns(edit dst:, m:)
+
+@export_abi
+pub fn gc_pose_nearest(src: Slice[f32], faults: u32, edit dst: Slice[f32]) -> bool:
+	facets fuel
+	requires src.len==16
+	requires dst.len==10
+	let p=gc_pose_affine_nearest(m: gc_pose_affine_read(src), faults:)
+	return gc_pose_pack(edit dst:, p:)
+
+fn gc_pose_load_frame(src: Slice[f32], has_matrix: bool) -> GcPoseFrame:
+	let pose=gc_pose_unpack(src)
+	if not has_matrix: return gc_pose_plain(pose)
+	return GcPoseFrame(pose:, has_matrix:, matrix: gc_pose_affine_read(src.tail(10)))
+
+fn gc_pose_save_frame(edit dst: Slice[f32], frame: GcPoseFrame) -> bool:
+	let _=gc_pose_pack(edit dst:, p: frame.pose)
+	if frame.has_matrix:
+		let _=gc_pose_affine_columns(edit dst: dst.tail_mut(10), m: frame.matrix)
+	return frame.has_matrix
+
+@export_abi
+pub fn gc_pose_affine(src: Slice[f32], has_matrix: bool, edit dst: Slice[f32]) -> bool:
+	requires src.len==26
+	requires dst.len==16
+	let frame=gc_pose_load_frame(src:, has_matrix:)
+	return gc_pose_affine_columns(edit dst:, m: gc_pose_frame_affine(frame))
+
+@export_abi
+pub fn gc_pose_child(src, local: Slice[f32], has_matrix, present, root: bool, faults: u32, edit dst: Slice[f32]) -> bool:
+	facets fuel
+	requires src.len==26
+	requires local.len==10
+	requires dst.len==26
+	let parent=gc_pose_load_frame(src:, has_matrix:)
+	let frame=gc_pose_frame_child(parent:, local: gc_pose_unpack(local), present:, root:, faults:)
+	return gc_pose_save_frame(edit dst:, frame:)
+
+@export_abi
+pub fn gc_pose_stored(request: u32, src: Slice[f32], present, has_matrix: bool, faults: u32, edit dst: Slice[f32]) -> bool:
+	requires src.len==26
+	requires request<=2
+	requires dst.len==26
+	let stored=gc_pose_load_frame(src:, has_matrix:)
+	let frame=gc_pose_frame_stored(request:, local: stored.pose, present:, stored:, faults:)
+	return gc_pose_save_frame(edit dst:, frame:)

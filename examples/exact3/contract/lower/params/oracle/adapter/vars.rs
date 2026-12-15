@@ -18,7 +18,7 @@ fn text(
     hole: bool,
     quote: &mut Option<char>,
 ) -> Result<Option<(String, Vec<String>)>, Why> {
-    if !tokens.names.is_empty() {
+    {
         let mut meta = [0; 6];
         let status = cl_ffi::cl_var_tokens_rewrite(
             text.as_bytes(),

@@ -60,10 +60,27 @@ def assemble():
             assert file.is_file() and file.resolve().is_relative_to(folder),file
         if files:
             group_paths[folder.name]=files
-    paths=[src/'vendor/base'/name for name in base]
+    # Resolve relative Plan entries in base.txt before matching the
+    # manifest copies supplied by the group lanes.
+    paths=[(src/'vendor/base'/name).resolve() for name in base]
     paths.extend(src/'vendor'/(name+'.lsrk') for name in deps)
+    paths=list(dict.fromkeys(paths))
+    shared={p.relative_to(src/'vendor'):p for p in paths}
     paths.append(src/'types.lsrk')
-    paths.extend(path for group in group_paths.values() for path in group)
+    for group,files in group_paths.items():
+        for path in files:
+            root=src/group/'vendor'
+            if path.is_relative_to(root):
+                key=path.relative_to(root)
+                if key==Path('plan/paths.lsrk'):
+                    key=Path('plan/semantics/paths.lsrk')
+                if key in shared:
+                    existing=shared[key]
+                    if joined(existing).rstrip('\n')!=joined(path).rstrip('\n'):
+                        raise ValueError(f'{path} differs from shared {existing}')
+                    continue
+                shared[key]=path
+            paths.append(path)
     assert len(set(map(Path.resolve,paths)))==len(paths)
     names={}
     bodies=[]

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+store.lsrk	7	1	>	>=	refused	6	if n>h.len-a:
+store.lsrk	18	1	<	<=	SURVIVED	6	if t.len<4 or h.len<80: return false
+store.lsrk	20	1	>	>=	SURVIVED	4	if n<80 or n>h.len or n>t.len/4: return false
+store.lsrk	20	1	or	and	refused	4	if n<80 or n>h.len or n>t.len/4: return false
+store.lsrk	20	1	n<80 or n>h.len or n>t.len/4	true	refused	6	if n<80 or n>h.len or n>t.len/4: return false
+store.lsrk	21	1	<	<=	refused	0	for i in 0..<n:
+store.lsrk	26	1	<	<=	refused	5	while i<h[63]:
+store.lsrk	26	1	i<h[63]	false	refused	4	while i<h[63]:
+store.lsrk	30	1	size>t.len-i or size>=n-a	true	refused	1	if size>t.len-i or size>=n-a: return false
+store.lsrk	33	1	<	<=	refused	1	for j in 0..<size:
+store.lsrk	41	1	!=	==	refused	4	if h[2]!=0: return 32
+store.lsrk	42	1	<	<=	refused	0	for i in 0..<n:
+store.lsrk	59	1	true	false	SURVIVED	3	if a==b: return true
+store.lsrk	60	1	false	true	refused	4	if h[a]!=h[b]: return false
+store.lsrk	60	1	!=	==	refused	2	if h[a]!=h[b]: return false
+store.lsrk	60	1	h[a]!=h[b]	false	SURVIVED	4	if h[a]!=h[b]: return false
+store.lsrk	63	1	h[a+1+i]!=h[b+1+i]	true	refused	4	if h[a+1+i]!=h[b+1+i]: return false
+store.lsrk	70	1	i>=h[b]	false	SURVIVED	6	if i>=h[b]: return false
+store.lsrk	70	1	>=	>	SURVIVED	5	if i>=h[b]: return false
+store.lsrk	70	1	false	true	SURVIVED	6	if i>=h[b]: return false
+store.lsrk	73	1	x!=y	true	SURVIVED	5	if x!=y: return x<y
+store.lsrk	73	1	x!=y	false	SURVIVED	1	if x!=y: return x<y
+store.lsrk	78	1	h[a]!=t.len	true	refused	5	if h[a]!=t.len: return false
+store.lsrk	78	1	h[a]!=t.len	false	refused	2	if h[a]!=t.len: return false
+store.lsrk	79	1	<	<=	refused	0	for i in 0..<t.len:
+store.lsrk	80	1	!=	==	refused	5	if h[a+1+i]!=as_u32(t[i]): return false
+store.lsrk	80	1	h[a+1+i]!=as_u32(t[i])	false	refused	4	if h[a+1+i]!=as_u32(t[i]): return false
+store.lsrk	86	1	!=	==	refused	7	if h[2]!=0: return 0
+store.lsrk	88	1	<	<=	refused	0	for i in 0..<t.len:
+store.lsrk	96	1	h[2]!=0	false	SURVIVED	5	if h[2]!=0: return 0
+store.lsrk	102	1	<	<=	refused	1	for i in 0..<limit86:
+store.lsrk	116	1	v>=10	false	refused	1	while v>=10:
+store.lsrk	123	1	n>0	false	refused	1	while n>0:
+store.lsrk	123	1	>	>=	refused	1	while n>0:
+store.lsrk	153	1	a!=0	false	refused	8	while a!=0:
+store.lsrk	160	1	or	and	SURVIVED	6	if pos>d.len or d.len-pos<4: return 4294967295
+store.lsrk	168	1	<	<=	SURVIVED	7	if i>d.len or d.len-i<h[a]: return 4294967295
+store.lsrk	168	1	i>d.len or d.len-i<h[a]	false	SURVIVED	2	if i>d.len or d.len-i<h[a]: return 4294967295
+store.lsrk	168	1	or	and	SURVIVED	2	if i>d.len or d.len-i<h[a]: return 4294967295
+store.lsrk	170	1	<	<=	refused	0	for j in 0..<limit145:

@@ -1,7 +1,7 @@
 # Render core group handoff
 
-The lead completed **schedule** and is porting **storage**. The eleven
-open groups can start against the frozen schema in commit 5e03c9cd.
+The lead owns schedule and storage and takes remaining open groups in
+dependency order, unless already staffed on merge. The schema froze in 5e03c9cd.
 Assign one writer per group. The lead owns all root files, types.lsrk,
 vendor/ and the original schedule oracle. Each new group writes only
 inside its own `<group>/` directory. Keep sources and sources.order there,
@@ -143,8 +143,7 @@ memory, failure and ownership evidence.
 [GROUPS.tsv](GROUPS.tsv) gives the same partition with full paths for
 dispatch. The needs column names in-crate integration dependencies.
 A ready group can start on the schema and its own oracle immediately.
-The 850-line schedule slice is complete and stays together. Storage is reserved for the lead. Open designates a
-coordinator seat, with assignments tracked by the coordinator. External
+The 850-line schedule slice is complete and stays together. Open groups are available to the lead one at a time under the latest steering. External
 providers appear in the wave table above.
 
 Paths below are relative to the indicated directory and omit the .rs

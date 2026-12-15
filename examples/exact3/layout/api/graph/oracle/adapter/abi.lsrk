@@ -182,3 +182,50 @@ pub fn la_graph_live(slots: Slice[u32], id: u32) -> bool:
 pub fn la_graph_hold_chunk(edit slots: Slice[u32], children: Slice[u32]) -> bool:
 	facets fuel
 	return la_fragment_arena_own(edit slots:, children:)
+
+@export_abi
+pub fn la_graph_new_cache(edit data: Slice[u64], key: u64) -> bool:
+	facets fuel
+	let node=LaNodeKey(index: as_u32(key), generation: as_u32(key>>32))
+	let arena=LaFragmentArena(session: 1, capacity: 0)
+	let cache=la_node_cache_new(arena:, node:, edit data:)
+	return not cache.observed.present
+
+@export_abi
+pub fn la_graph_observed(stored, query: u64, present: bool, op: u32) -> bool:
+	let node=LaNodeKey(index: as_u32(stored), generation: as_u32(stored>>32))
+	let key=LaNodeKey(index: as_u32(query), generation: as_u32(query>>32))
+	let before=LaOptionalId(present:, id: 0)
+	var cache=LaNodeCache(session: 1, node:, observed: before)
+	if not la_pages_observation(cache:, node: key).present: return false
+	if op==1: return la_pages_observation_mut(edit cache:, node: key, fresh: before)
+	if op==2: return la_pages_take_observation(edit cache:).present
+	return true
+
+@export_abi
+pub fn la_graph_init(edit slots: Slice[u32], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	let graph=la_fragment_arena_default(session: 1, edit slots:, edit fifo:)
+	return la_fragment_arena_release_queue(graph).session==graph.session
+
+// A text poll consumes at most one charge. Bind the arena before dispatch
+// and transfer a redundant offer only after a successful reply.
+@export_abi
+pub fn la_graph_poll_ready(session: u64, same: bool, fifo: Slice[u64]) -> bool:
+	let arena=LaFragmentArena(session:, capacity: 0)
+	if not same: return false
+	var lookup=LaGraphLookup(begun: false, session: 0, finished: false)
+	return la_graph_begin_poll(arena:, edit lookup:, fifo:)
+
+@export_abi
+pub fn la_graph_poll_done(session, answer, offer: u64, count: u32, edit fifo: Slice[u64]) -> u64:
+	let arena=LaFragmentArena(session:, capacity: 0)
+	var lookup=LaGraphLookup(begun: true, session:, finished: false)
+	let span=LaSpan(start: as_u32(offer), count:)
+	let reply=LaGraphResource(session:, id: la_graph_id(answer), span:)
+	let offered=LaOptionalSpan(present: (offer>>32)!=0, value: span)
+	return la_graph_optional(la_fragment_arena_poll_lines(arena:, edit lookup:, edit fifo:, reply:, offered:))
+
+@export_abi
+pub fn la_graph_retire_lines(edit fifo: Slice[u64], cursor: u64) -> bool:
+	return la_fragment_arena_release_lines(edit fifo:, steps: la_graph_id(cursor))

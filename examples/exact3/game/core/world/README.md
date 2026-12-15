@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 4,614 lines of oracle code include the Rust observers, K replay driver,
+Its 5,199 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -55,9 +55,20 @@ specializes CostGame and Panics. It advances epochs, applies the fault
 flag for repeated clears and checks retry after both kinds of failure.
 The proof comparison receives the three hash words from history and
 returns all type keys used at the first mismatch. A short key output
-reports the full count for retry. The simulation caller creates and
-steps the histories. The group check also records the real Rust scratch
-tests. Rust still executes arbitrary user callbacks in those traces.
+reports the full count for retry.
+
+The [proof driver](proof.lsrk) owns the tick budget, action order,
+three hashes and first divergent tick. Start with gc_proof_begin on six
+exclusive u64 words. Follow each returned request once, then pass its
+number to gc_proof_finish with the returned tick or hash. At the third
+hash, lend all current scratch metadata and one output key per registered
+type. A refused completion returns 16 and leaves the request pending.
+The mismatch action 12 reports state[2] and the first state[5] minus
+one keys. Complete both release requests before returning a mismatch
+(15) or success (0). The Rust adapter supplies the histories and runs
+the individual operations. During unwinding its scoped variables
+release the histories in reverse order. Scratch callbacks and typed
+destructors remain Rust.
 
 ## Resources and capability boundaries
 
@@ -282,3 +293,23 @@ widened base in a single u64 loan for the world's lifetime. The
 u32 addition. Results 4294967296 and 4294967297 distinguish a missing
 list from overflow or a malformed loan. Rust still supplies the type
 constants, registered names, payload operations and diagnostic text.
+
+## Owning rows in the fork test
+
+The [test specialization](owned.lsrk) owns up to three live snapshots
+of two 64-row string columns. Give gc_owned_new nine u32 words and
+one or more 1,024-byte pages. Keep both loans stable and exclusive.
+The replay gives four pages. Each row holds at most 15 bytes of UTF-8
+plus a presence and length tag. The fixture has no empty allocation
+identity check. Detaching a column clones every occupied row. Before
+dropping the last reference to a Loose page, the caller must take
+its rows. The last release of a Fragile page drops its remaining rows.
+
+The recorder observes the original owning-component law in miri.rs
+and a seed that appends one- and two-byte characters. The alias test
+compares pointer equality while both values live. No address enters
+the vectors. The K replay checks manual and automatic release counts
+against all initial, cloned and inserted rows. These counters are a
+private invariant. The Rust cases check actual values and sharing.
+The harness runs with ordinary rustc. It does not invoke Miri or
+implement the rest of the simulation, its allocator or its hash.

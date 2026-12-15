@@ -1,7 +1,8 @@
 # Contract syntax in Laser K
 
-This is the experimental interface at Exact3 fa6a2bcc. The [coverage
-table](coverage.csv) records actual implementation status, including tests.
+This is the experimental interface at Exact3 fa6a2bcc. The [lead
+table](coverage.csv) covers lex and cursor. See each other group's
+coverage.csv for its implementation and tests.
 The [plan](PLAN.md) assigns one writer per group. Entries below reserve
 names for the entire crate. An interface entry alone confers no coverage.
 ## Lead implementation
@@ -759,8 +760,8 @@ native ABI and runs the unmodified syntax and contract-validate suites
 in the scratch workspace. The adapter replaces the grammar, raw and
 logical lexer bodies. Rust still provides ABI conversion, lifetime
 bridging, downstream logic and the stock root span and Display
-implementations in that run. Replayed test rows attest that each
-case reached K for lexical work. Read their other assertions as checks
+implementations in that run. The lexical_replay_by_file counts record which
+cases reached K for lexical work independently of their owner’s test status. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
@@ -815,16 +816,25 @@ The [tree](tree/README.md), [members](members/README.md) and
 [walk](walk/README.md) implementations join before cursor. The first
 includes checked row construction, control queries, spelling and state
 attributes. The second contributes member payloads and queries. The
-third currently checks empty bindings. The root ledger uses full Rust
-paths and the original lead inventory's line counts. Group rows enter
-at the verified rung for this join. See each group's own evidence for
-its separate runs.
+third currently checks empty bindings. The root check reconciles each owner's rows with GROUPS.tsv.
+One writer owns each of the 93 paths. A missing group table contributes
+only untouched entries. Coverage in the printed scratch directory uses
+the original lead line counts, including the final empty split. A
+standalone build needs no Rust files. To reproduce just the inventory
+with RUST_TREE set, use the following commands from this directory.
+
+```bash
+src=$PWD
+work=$(mktemp -d "$CARGO_TARGET_DIR/ledger.XXXXXXXX")
+python3 -B oracle/join.py "$work"
+(cd "$work" && python3 -B "$src/oracle/evidence.py" --ledger)
+```
 
 Group scripts inherit distinct Cargo target directories below
 CARGO_TARGET_DIR/contract-syntax/groups. Keep them separate because
 the same package and test names capture different input formats.
 The join warns when a group's ledger mentions an implementation
-missing from its manifest and appends that file in ledger order.
+missing from its manifest and appends that file in assignment order.
 Only direct production files in that group's own directory qualify.
 
 The [sixth merge results](lead-evidence.json) record the repaired

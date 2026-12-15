@@ -466,3 +466,147 @@ rows. In a scratch simulation, keeping both identity ledgers produced
 `expected 110 coverage rows, found 114`. Retiring the four placeholders
 preserved the same order, 110 paths and 50,452 Rust lines. Substituting
 a probes path in the identity ledger failed the ownership check.
+
+## Missing stage versus refused lookup
+
+A new observer test failed against the adapter at names.rs line 945.
+For an armed publication with no stale file it printed
+`assertion left == right failed: stale false`, `left: Ok(())` and
+`right: Err(NotFound)`. An injected NotFound occurred before the real
+lookup. The shim translated both the observer failure and the negative
+lookup to ENOENT. K then requested creation in both cases.
+
+The adapter now supplies errno 2 only for a genuine negative lookup.
+It forwards a synthetic refusal as a failed effect and keeps the
+original error for the caller. The probe passed with a missing stage
+and a stale stage, including checks of the original bytes, event count,
+latch state and absence of a published destination. All 45 answers in
+core/oracle/lookup.txt matched a stock Rust observation. The native
+probe runs on a separate overlay after the unchanged suites. Its count
+is separate from the 1,065 integrated cases. Earlier evidence predates
+this additional test.
+
+## Cargo cache isolation
+
+A focused run immediately after the new observer probe showed 372
+filtered tests instead of 371. Listing the integration workspace
+revealed 391 cases including native::names::fh_core_metadata. The
+extra function was absent from the integration source. Both copies
+had used the same Cargo target directory. Rewriting the source and
+touching names.rs still left the extra name in the executable.
+
+With disjoint integration-target and lookup-target directories, the
+integration list had 390 cases before and after the 45-observation
+probe, with no extra test. Those names matched the stock suite after
+accounting for the single ` - should panic` annotation that appears
+in execution output and is absent from the list. The full check now
+also rejects any observer case in the default file-host suite.
+
+## Store API names at 57ddbe47c
+
+After refreshing the provider files, verification found
+`[LSR0114] invalid constant FH_SAVED. expression does not match the declared constant type`
+and the same error for FH_MAX_RECORD at core/request.lsrk lines 11 and
+12. Line 77 reported `` [LSR0102] unknown identifier `SA_BATCH` ``.
+The provider now uses Sapi, SAPI_ and sapi_. Each of the five constants
+used by core has the same type and value after the rename. Updating the
+callers and the targeted mutations restored the 14-source native build.
+All 67 vendored files match their providers.
+
+## Whole files and kernel identity bytes
+
+The K reader requests a read-only open, individual reads and a close.
+It owns the destination cursor, loan size, retry decision and EOF
+policy. The ordinary read probes for EOF even after a short transfer.
+The identity read stops after 16 bytes or refuses an early EOF.
+The adapter issues one kernel read per request, retains the byte loan
+and original error, and returns only a successful prefix. The kernel
+owns descriptors. Rust still stores path buffers and the completion log.
+The work counters keep one logical read regardless of retries.
+
+The observer supplied three-step Read schedules to Rust's read_to_end
+and read_exact, then EOF. The 1,024 schedules include interrupts, short
+results, missing files, permission and space failures. Their observations
+and the private boundary cases passed all three K builds. In the first
+decoder trial K reported `` [LSR0109] expected constructor field `a` ``
+followed by `[LSR0105]` on line 1778. FhIo arguments must appear in the
+record's declaration order even with labels.
+
+The real-file comparison first stopped at streams.rs line 54 with
+`Os { code: 92, kind: Uncategorized, message: "Illegal byte sequence" }`
+on creation of a name ending in 0xff. A second attempt at line 60
+reported `left: Some(2)`, `right: Some(92)` when opening that path.
+An unsuccessful create and an unsuccessful open can differ. The final
+check records the creation error separately and compares both the error
+kind and raw errno from each read against fs::read. It exercised 35
+reads and one live identity on this host, including directories, dangling
+links, missing paths, a non-directory ancestor, file lengths from 0 to
+65,535 bytes and 13 direct versus symlink pairs. On a filesystem that
+accepts both spellings the check requires 60 reads. The live identity
+check observes a 16-byte result and the tally, never equality between
+independent random draws.
+
+The byte loan uses u32 indexing. A whole file that fills 4,294,967,295
+bytes leaves no byte available for the EOF probe. K closes the file
+and reports status 8. The adapter returns FileTooLarge. Rust Vec can
+hold larger files on a 64-bit host. The host tests cover small files
+and the final boundary is tested directly with the K status helper.
+Replaying all preceding completions has quadratic work in the number
+of reads. Use this path only for the small metadata files read by name.
+
+The first independent sample refused 38 of 40 changes. At exactly
+16 bytes, returning zero and subtracting 16 from 16 are equivalent.
+A dropped loan-limit check exposed a missing boundary test. The new
+private status helper has assertions for both the last representable
+prefix and its predecessor. Fourteen targeted changes failed tests.
+The native join built with 15 sources, with 245 approved and 188
+residual sites and no counterexample. The preflight passed 39,059
+observations in 645 tests. All 18 focused Rust tests passed.
+The eleven admission pairs had median times of 1,821,791 ns for Rust
+and 2,272,250 ns for K. Both process peaks were 2,260,992 bytes.
+
+On the revised reader a second independent sample refused 39 of 40.
+Changing > to >= on a completed read's window still passed when the
+test had two spare bytes. The updated history now presents exactly
+4,096 bytes, consumes the full window and requires a growth request.
+The previously surviving change fails one test. The complete targeted
+set has 199 distinct changes, including this fifteenth reader mutation.
+
+## Metadata and read observers
+
+K requests the optional observer before issuing a no-follow metadata
+lookup. It computes the distinction between an absent name and a failed
+observer, including a NotFound refusal. For an observed read it chooses
+whether to arm the writer, preserve the first failure or install a stop.
+Rust still constructs the event payloads and holds the metadata object,
+the injected callback, path and error text.
+
+The stock observer supplied 25 metadata answers for a regular entry, a
+missing entry, a dangling symlink, a non-directory ancestor and a directory.
+Twenty observed reads combine pre-armed state, the ReadStops defect and
+five observer responses. All 45 agreed with the integrated probe.
+The 16-source native join verified with zero counterexamples, 257
+approved and 190 residual sites. All 647 K tests agreed on 39,104
+observations. The 11 targeted changes each failed a test. The
+independent sample refused 39 of 40 changes with no timeout. The
+surviving exhausted flag is consulted only for latch op 3, whereas
+a read failure uses op 2. See mutation-survivors.tsv.
+
+The admission workload had medians of 2,374,459 ns in Rust and
+7,282,042 ns in K. Repeating Rust after the K measurements produced
+a median of 1,834,458 ns. These eleven pairs on a shared machine
+do not establish a stable throughput ratio. Peak process sizes were
+2,244,608 and 2,260,992 bytes respectively.
+
+After adopting SAPI_ in this build, the eleven admission pairs gave
+medians of 1,828,375 ns for Rust and 2,863,250 ns for K. The Rust repeat
+was 1,840,833 ns. Peaks were 2,244,608 and 2,260,992 bytes. One K run
+took 22,778,375 ns. These figures measure the admission workload only.
+
+The 14-source root check at d45a2a5d3 passed 38,035 observations
+in 634 K tests on all three arms and rejected each of 184 targeted
+changes. Lean approved 223 sites with 181 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. This run began before the observer refusal fix. The separate lookup probe passed on the corrected adapter.

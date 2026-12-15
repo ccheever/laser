@@ -1,0 +1,4 @@
+fn ce_clear(edit a, b: Slice[u32]) -> unit:
+	a[0]=0
+	b[0]=0
+	return

@@ -1,8 +1,8 @@
 # Pose experiment
 
 This study covers the two pose source files and their three test files.
-The work is experimental. The [ledger](coverage.csv) uses the brief's
-Rust line counts. [Evidence](evidence.json) records the inputs, pins,
+The work is experimental. The [ledger](coverage.csv) uses wc -l on the
+five Rust files, giving 358 source and 1,984 test lines. [Evidence](evidence.json) records the inputs, pins,
 results and first mismatch for each mutation.
 
 ## Boundary and ownership
@@ -32,9 +32,10 @@ replaced and an ABI include appended to lib.rs. The overlay checks all
 other Rust files under game byte for byte. The original component macro
 returns a reference to a static list. The adapter generates those typed
 declarations from K's frozen classes after checking IDs, names and
-writers against the reference. ROOT is also constant. Admission,
-arithmetic, counters, read requests and field operations call K at run
-time. The adapter keeps the Rust wrapper layout, type-level traits,
+writers against the reference. ROOT is also constant. Every call to list() obtains the ID, column IDs, classes and writers
+from K and checks their correspondence with the static Rust backing.
+Admission, arithmetic, homogeneous column output, counters, read
+requests and field operations also call K at run time. The adapter keeps the Rust wrapper layout, type-level traits,
 Debug presentation and static shape plumbing the other crates require.
 
 ## Reuse and authoring
@@ -45,7 +46,7 @@ Laser a4758abd12261ecea44c75cc27b4e4bb972ae6e3. The math license is
 included. oracle/project.py walks the needed definitions and prefixes
 their private copies for the joined build. The check compares that
 result with math.lsrk and needs no Rust input to build production.
-The lead already supplies game/data's digest. No separate external
+The lead supplies game/data's text and digest files. No separate external
 math dependency or host numeric helper was needed.
 
 The compiler's shared integer records help other core groups. This
@@ -96,17 +97,32 @@ interpreting the trace counts.
 One early edit had a stale anchor (`('band', 0)`). Disabling the root
 branch also survived because the normal incoming root was identity.
 The final replay includes a translated incoming frame with the root flag,
-and the band edit targets its named constant. All 50 single-site edits
+and the band edit targets its named constant. All 54 single-site edits
 compiled and failed comparison against Rust on Wasm. A compiler failure
 or unrelated trap fails the mutation runner. This checks selected
 changes. It cannot establish exhaustive coverage of the float domain.
 
 ## Integration and limits
 
-Standalone Lean verification approved 380 of 429 sites per target,
-leaving 49 runtime checks. Production Wasm was 47,902 bytes. The lead's
-30-source join built for both targets with 1,028 of 1,660 approved and
-632 residual sites. This join tests compatibility with landed groups.
+Standalone Lean verification approved 417 of 480 sites per target,
+leaving 63 runtime checks. Production Wasm was 55,914 bytes.
+The new compiler diagnosed three calls to gd_utf8 in the standalone
+digest join with LSR0102. The silent scan had counted 14 false alarms
+in unused vendor bodies. A separate missing dependency in the shared
+digest surfaced when the full standalone file compiled. Adding the
+lead's UTF-8 source before the digest fixes the join. Valid list IDs
+and two malformed byte strings now exercise gd_variant_fingerprint.
+All float arithmetic uses typed locals, including the tolerance constants.
+
+Development counters return GcPoseCount with an overflow bit. The
+adapter maps overflow to the Rust addition panic before publication.
+A raw debug read, own row or uncharged pass-through still succeeds at
+u64::MAX. A missing required pose reports whether the entity is live.
+A missing optional local is allowed. The private checks also distinguish
+short input, short output, bad kinds, invalid widths and reader progress.
+Only a single 40-byte field crosses the Rust codec boundary. The reader
+retains any trailing bytes. The low fault word selects the participating
+HierFault bits, independent of lengths and counts.
 The Rust suites below exercise the pose substitution in isolation.
 
 The first integrated suite ended with `558 passed; 1 failed; 17 ignored`
@@ -133,9 +149,10 @@ the oracle after timing. Rust uses release game/math and rustc -O
 with one codegen unit and overflow checks. K uses the native release
 library including its ABI call. Both use the same Rust harness binary.
 
-Median elapsed time was 18,773,293 ns for Rust and 25,225,703 ns for K
-per 505,000 admissions. The median of paired K/Rust ratios was 1.398.
+Median elapsed time was 80,360,471 ns for Rust and 136,969,700 ns for K
+per 505,000 admissions. The median of paired K/Rust ratios was 1.525.
 GNU time reported a median process peak of 1,536 KiB on each side.
-The peak includes the harness. The operation has no retained allocation.
-Load on the shared machine varied and the ratio includes call overhead.
-This small workload gives no estimate of frame or whole-game cost.
+An earlier wait4 measurement inherited the Python launcher's 10,752 KiB
+high-water mark. The runner now invokes time via PATH and converts macOS
+byte counts to KiB. Load on the shared machine varied considerably.
+This figure includes the ABI call, and only measures the pose operation.

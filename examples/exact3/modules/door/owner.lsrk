@@ -15,7 +15,7 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	r[0]=door_row(t: 0,a: 0,b: 0)
 	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
 	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
-	if op>=30 and op<=37: return door_stream(edit r:,op:,x:)
+	if op>=30 and op<=38: return door_stream(edit r:,op:,x:)
 	if op>=40 and op<=46: return door_view(edit r:,op:,x:)
 	if op>=47 and op<=49: return door_snapshot(edit r:,op:,x:)
 	if op==5: return door_field(v: r.at(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1]))),col: x[2])

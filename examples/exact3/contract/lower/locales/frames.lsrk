@@ -1,0 +1,213 @@
+const CL_LOCALES_FRAME_ONLY: Slice[u8]=b"partition\x00zoom\x00currententrychange\x00navigatesuccess\x00navigateerror\x00newwindow\x00download\x00capture\x00userpromptopened\x00apple.allowsBackForwardNavigationGestures\x00apple.allowsMagnification\x00apple.inactiveSchedulingPolicy"
+
+fn cl_locales_escape(x: u32) -> bool:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=CL_LOCALES_ESCAPE.len/4
+  while lo<hi:
+    let m=lo+(hi-lo)/2
+    if CL_LOCALES_ESCAPE.read_u32_le(m*4)<=x:
+      lo=m+1
+    else:
+      hi=m
+  return lo%2!=0
+
+// Rust Debug for strings, including non-printing and combining characters.
+fn cl_locales_quoted(edit dst: Slice[u8], site: u32, id, before, s, after: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p=cl_put(edit dst:, pos: 0, part: id)
+  p=cl_put(edit dst:, pos: p, part: b"\x00")
+  p=cl_put(edit dst:, pos: p, part: before)
+  p=cl_put(edit dst:, pos: p, part: b"\x22")
+  var i: u32=0
+  while i<s.len:
+    let next=base_scalar(s:, at: i)
+    let x=as_u32(next)
+    let j=as_u32(next>>32)
+    if x==0:
+      p=cl_put(edit dst:, pos: p, part: b"\x5c0")
+    else if x==9:
+      p=cl_put(edit dst:, pos: p, part: b"\x5ct")
+    else if x==10:
+      p=cl_put(edit dst:, pos: p, part: b"\x5cn")
+    else if x==13:
+      p=cl_put(edit dst:, pos: p, part: b"\x5cr")
+    else if x==34 or x==92:
+      p=cl_put(edit dst:, pos: p, part: b"\x5c")
+      p=cl_put(edit dst:, pos: p, part: s.tail(i).take(1))
+    else if cl_locales_escape(x):
+      p=cl_put(edit dst:, pos: p, part: b"\x5cu{")
+      if p==CL_NONE: return CL_LOCALES_FULL
+      let end=base_padded(x: as_u64(x), hex: true, upper: false, width: 0, at: p, edit dst:)
+      if end<0: return CL_LOCALES_FULL
+      p=cl_put(edit dst:, pos: as_u32(end), part: b"}")
+    else:
+      p=cl_put(edit dst:, pos: p, part: s.tail(i).take(j-i))
+    i=j
+  p=cl_put(edit dst:, pos: p, part: b"\x22")
+  p=cl_put(edit dst:, pos: p, part: after)
+  if p==CL_NONE: return CL_LOCALES_FULL
+  return (as_u64(site)<<32)|as_u64(p)
+
+fn cl_locales_prefix(s, prefix: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len<prefix.len: return false
+  for i in 0..<prefix.len:
+    var c=as_u32(s[i])
+    if c>=65 and c<=90: c+=32
+    if c!=as_u32(prefix[i]): return false
+  return true
+
+@export_abi
+pub fn cl_frames_web_page(src: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(src): return false
+  if src.len==11 and cl_locales_prefix(s: src, prefix: b"about:blank"): return true
+  if src.len>7 and cl_locales_prefix(s: src, prefix: b"http://"): return true
+  if src.len>8 and cl_locales_prefix(s: src, prefix: b"https://"): return true
+  return src.len>=2 and src.eq_at(0,b"//")
+
+@export_abi
+pub fn cl_frames_check(tag, positional, attrs: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag): return CL_LOCALES_BAD
+  let frame=cl_locales_is(s: tag, word: b"iframe")
+  var policy=false
+  var partition=false
+  var sandbox: u32=0
+  var message: u32=0
+  var src: u32=CL_NONE
+  var start: u32=0
+  var site: u32=0
+  var pos: u32=0
+  while pos<attrs.len:
+    let r=cl_locales_row(data: attrs, pos:)
+    if r.kind==CL_NONE: return CL_LOCALES_BAD
+    let name=attrs.tail(r.name).take(r.value-r.name)
+    site+=1
+    if not frame:
+      if cl_locales_word(s: name, words: CL_LOCALES_FRAME_ONLY):
+        return cl_locales_error(edit dst:, site:, id: b"lower-attr-tag", a: b"`", b: name, c: b"` belongs to `iframe`, not `", d: tag, e: b"`")
+    else:
+      if not policy and cl_locales_is(s: name, word: b"apple.inactiveSchedulingPolicy"):
+        policy=true
+        let v=attrs.tail(r.value).take(r.end-r.value)
+        if r.kind==1 and not cl_locales_word(s: v, words: b"suspend\x00throttle\x00none"):
+          return cl_locales_quoted(edit dst:, site:, id: b"lower-attr-value", before: b"`apple.inactiveSchedulingPolicy` is `WKPreferences.InactiveSchedulingPolicy`'s: \x22suspend\x22, \x22throttle\x22 or \x22none\x22, not ", s: v, after: b"")
+      if cl_locales_is(s: name, word: b"partition"): partition=true
+      if sandbox==0 and cl_locales_is(s: name, word: b"sandbox"): sandbox=site
+      if message==0 and cl_locales_is(s: name, word: b"message"): message=site
+      if src==CL_NONE and cl_locales_is(s: name, word: b"src"):
+        src=site
+        start=pos
+    pos=r.end
+  if not partition: return 0
+  if sandbox!=0:
+    return cl_locales_reason(edit dst:, site: sandbox, id: b"lower-iframe-partition-sandbox", msg: b"an `iframe` with a `partition` takes no `sandbox`: its guest is a top-level page, which WebKit cannot sandbox; drop one of the two")
+  if message!=0:
+    return cl_locales_reason(edit dst:, site: message, id: b"lower-iframe-partition-message", msg: b"an `iframe` with a `partition` has no `message`: a partitioned guest has no way to the app that a browser tab lacks")
+  if src!=CL_NONE: return cl_locales_source(data: attrs, pos: start, site: src, edit dst:)
+  if positional.len==0: return 0
+  return cl_locales_source(data: positional, pos: 0, site: 0, edit dst:)
+
+fn cl_locales_source(data: Slice[u8], pos, site: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let r=cl_locales_row(data:, pos:)
+  if r.kind==CL_NONE: return CL_LOCALES_BAD
+  if r.kind!=1: return 0
+  let s=data.tail(r.value).take(r.end-r.value)
+  if cl_frames_web_page(s): return 0
+  return cl_locales_quoted(edit dst:, site: site|0x80000000, id: b"lower-iframe-partition-src", before: b"an `iframe` with a `partition` shows web pages: ", s:, after: b" is not an http, https or about:blank URL (a bundled or `app:/` page is the app's own; frame it without `partition`)")
+
+@export_abi
+pub fn cl_frames_is_frame_command(name: Slice[u8], argc: u32) -> bool:
+  facets no_gc, fuel
+  if argc!=0 and cl_locales_is(s: name, word: b"reload"): return true
+  return cl_locales_word(s: name, words: b"navigate\x00traverseHistory\x00stopLoading\x00captureScreenshot\x00openDevTools")
+
+fn cl_locales_app_file(path: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if path.len<5 or not path.eq_at(0,b"app:/"): return false
+  var start: u32=5
+  for i in 5..<path.len:
+    if path[i]==47:
+      let part=path.tail(start).take(i-start)
+      if start==5:
+        if not cl_locales_word(s: part, words: b"data\x00cache\x00tmp"): return false
+      else:
+        if cl_locales_word(s: part, words: b"\x00.\x00.."): return false
+      start=i+1
+  return start!=5 and not cl_locales_word(s: path.tail(start), words: b"\x00.\x00..")
+
+// Rust pops nodes in reverse order and overwrites duplicate IDs.
+// In source preorder the first match wins. A later unknown still cancels it.
+// Each node carries a kind (0 ordinary, 3 opaque, 4 element) and attribute count.
+fn cl_locales_frame_id(view, id: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var found: u32=0
+  var pos: u32=0
+  while pos<view.len:
+    let node=cl_locales_row(data: view, pos:)
+    if node.kind==3: return 3
+    if node.kind!=4 and node.kind!=0: return CL_NONE
+    let frame=node.kind==4 and cl_locales_is(s: view.tail(node.name).take(node.value-node.name), word: b"iframe")
+    if view.len-node.end<4: return CL_NONE
+    let count=view.read_u32_le(node.end)
+    pos=node.end+4
+    var state: u32=1
+    var target: u32=0
+    for j in 0..<count:
+      let a=cl_locales_row(data: view, pos:)
+      if a.kind==CL_NONE: return CL_NONE
+      pos=a.end
+      if frame:
+        let name=view.tail(a.name).take(a.value-a.name)
+        if cl_locales_is(s: name, word: b"partition"): state=2
+        if cl_locales_is(s: name, word: b"id"):
+          target=3
+          if a.kind==1:
+            target=0
+            if cl_locales_is(s: view.tail(a.value).take(pos-a.value), word: id): target=1
+    if target==3: return 3
+    if found==0 and target==1: found=state
+  return found
+
+@export_abi
+pub fn cl_frames_check_command(view, name, args: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_LOCALES_BAD
+  let post=cl_locales_is(s: name, word: b"postMessage")
+  if args.len==0 or (not post and not cl_frames_is_frame_command(name:, argc: 1)): return 0
+  var r=cl_locales_row(data: args, pos: 0)
+  if r.kind==CL_NONE: return CL_LOCALES_BAD
+  var site: u32=1
+  if post or cl_locales_is(s: name, word: b"captureScreenshot"):
+    if r.end<args.len:
+      let second=cl_locales_row(data: args, pos: r.end)
+      if second.kind==CL_NONE: return CL_LOCALES_BAD
+      if post:
+        r=second
+        site=2
+      else:
+        let path=args.tail(second.value).take(second.end-second.value)
+        if second.kind==1 and not cl_locales_app_file(path):
+          return cl_locales_quoted(edit dst:, site: 0x80000002, id: b"lower-frame-capture-path", before: b"`captureScreenshot` writes the app's own files: an `app:/data/\xe2\x80\xa6`, `app:/cache/\xe2\x80\xa6` or `app:/tmp/\xe2\x80\xa6` path, not ", s: path, after: b"")
+    else:
+      if post: return 0
+  if r.kind!=1: return 0
+  let id=args.tail(r.value).take(r.end-r.value)
+  let state=cl_locales_frame_id(view:, id:)
+  if state==CL_NONE: return CL_LOCALES_BAD
+  if post:
+    if state!=2: return 0
+    return cl_locales_error(edit dst:, site: site|0x80000000, id: b"lower-iframe-partition-message", a: b"`postMessage` to \x22", b: id, c: b"\x22: that `iframe` has a `partition`, and a partitioned guest has no message bridge", d: b"", e: b"")
+  if state!=0: return 0
+  var p=cl_put(edit dst:, pos: 0, part: b"lower-frame-command\x00`")
+  p=cl_put(edit dst:, pos: p, part: name)
+  p=cl_put(edit dst:, pos: p, part: b"(\x22")
+  p=cl_put(edit dst:, pos: p, part: id)
+  p=cl_put(edit dst:, pos: p, part: b"\x22, \xe2\x80\xa6)` names no iframe: nothing in the view is an `iframe` with `id=\x22")
+  p=cl_put(edit dst:, pos: p, part: id)
+  p=cl_put(edit dst:, pos: p, part: b"\x22`")
+  if p==CL_NONE: return CL_LOCALES_FULL
+  return (as_u64(site|0x80000000)<<32)|as_u64(p)

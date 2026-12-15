@@ -3,6 +3,7 @@ from join import read
 import re
 
 edits = [
+    ("publication","if total==0: return 0","if total==0: return 1"),
     ('font_axes','low>high','low>=high'),
     ('font_axes','if pairs.len<4','if pairs.len<3'),
     ('font_axes','size<=s.len-start','size<s.len-start'),
@@ -17,6 +18,7 @@ edits = [
     ('fonts','if overlaps: continue','if not overlaps: continue'),
     ('families','b"-apple-system"','b"Xapple-system"'),
     ('targets','if svg!=0 and not svg_eq(s: name,t: b"watchos")','if svg!=0'),
+    ('roles','c==46 or c==95','c==46'),
     ('icons','b"icon|"','b"icon!"'),
 ]
 

@@ -55,10 +55,14 @@ pub fn ss_push_record(edit ring: Slice[u64],id,seq,handle: u64,edit release: Sli
 
 @export_abi
 pub fn ss_push_publish_delta(frame: Slice[u8],id,seq,active,latest: u64,attached,ready: bool) -> bool:
-	if attached or not ready or active!=id or latest>=seq: return false
 	var tape: FixedArray[u64,196]=fixed_new()
+	return ss_push_accept(frame:,id:,seq:,active:,latest:,attached:,ready:,edit tape: tape.as_mut_slice())
+
+@export_abi
+pub fn ss_push_accept(frame: Slice[u8],id,seq,active,latest: u64,attached,ready: bool,edit tape: Slice[u64]) -> bool:
+	if tape.len<196 or attached or not ready or active!=id or latest>=seq: return false
 	var q=sw_budget(false)
-	let result=sw_decode(src: frame,sandbox: false,edit q:,edit t: tape.as_mut_slice())
+	let result=sw_decode(src: frame,sandbox: false,edit q:,edit t: tape)
 	return result.err==0 and tape[0]==3 and tape[1]==id and tape[2]==seq
 
 // An attempted send with no room, or a disconnected receiver, retires
@@ -128,3 +132,99 @@ pub fn ss_push_checkpoint(id,latest: u64,s: Slice[u8],live: Slice[u64],edit dst:
 			if c.err!=0: return 5
 		if seq<latest: seq+=1
 	return as_u64(c.p)<<32
+
+// A push transaction owns the lock from the directory lookup through
+// publication. Commands are attach, publish skeleton, diff, publish raw,
+// snapshot, subscribe, ping, count, epoch. Host completions carry only
+// resource handles or an opaque entropy sample. State stores stage, op,
+// epoch, salt, and queue capacity. Channel tags 0..3 denote missing,
+// listening without a skeleton, raw, and attached respectively.
+@export_abi
+pub fn ss_push_start(op: u32,edit tx: Slice[u64]) -> u32:
+	if op>8 or tx.len<5: return 0
+	tx[0]=1
+	tx[1]=as_u64(op)
+	tx[4]=as_u64(SS_MAX_SUBSCRIBER_QUEUE)
+	return 1
+
+@export_abi
+pub fn ss_push_locked(edit tx: Slice[u64],kind: u32,base,old,id: u64) -> u32:
+	if tx.len<5 or tx[0]!=1 or kind>3: return 0
+	let op=tx[1]
+	tx[0]=0
+	tx[2]=old
+	if kind==0: tx[2]=base
+	if op<=1:
+		tx[4]=3-op
+		if kind>=2:
+			tx[0]=2
+			tx[3]=old^id
+			return 2
+		tx[2]=ss_push_hub_with_epoch(base)
+		return 3
+	if op==2:
+		if kind==0: return 4
+		if kind!=3: return 5
+		tx[0]=6
+		return 6
+	if op==3:
+		if kind==2: return 7
+		return 8
+	if op==4:
+		if kind==3: return 9
+		return 8
+	if op==5:
+		if kind<2: return 10
+		if kind==2: return 11
+		return 12
+	if op==6 and kind!=0: return 13
+	if op==7 and kind!=0: return 14
+	if op==8: return 15
+	return 8
+
+@export_abi
+pub fn ss_push_complete(edit tx: Slice[u64],payload: u64) -> u32:
+	if tx.len<5: return 0
+	let stage=tx[0]
+	tx[0]=0
+	if stage==2:
+		tx[2]=ss_push_epoch(base: 0,previous: tx[2],candidate: payload,replace: true)
+		return 3
+	if stage==6:
+		if payload==0: return 8
+		return 16
+	return 0
+
+@export_abi
+pub fn ss_push_error(request: u32,channel: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if request!=4 and request!=5: return 0
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"push channel '")
+	let _=sw_text(edit b: dst,edit c:,t: channel)
+	var split: u32=0
+	if request==4:
+		let _=sw_text(edit b: dst,edit c:,t: b"' is not initialized")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"call PushHub::attach_session before update_session")
+	else:
+		let _=sw_text(edit b: dst,edit c:,t: b"' has no attached ScreenSession")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"call PushHub::attach_session to manage slot state via ScreenSession")
+	if c.err!=0: return 0
+	return sw_span(p: split,n: c.p)
+
+@export_abi
+pub fn ss_push_frame(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var c=sw_io()
+	let _=sw_stream_frame(edit b: dst,edit c:,src: s,s: sw_span(p: 0,n: s.len))
+	if c.err!=0: return 0
+	return c.p
+
+@export_abi
+pub fn ss_push_reset(id,seq: u64,edit ring: Slice[u64]) -> bool:
+	if ring.len<132: return false
+	ring[0]=0
+	ring[1]=0
+	ring[2]=seq
+	ring[3]=id
+	return true
