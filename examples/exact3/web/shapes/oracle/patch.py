@@ -249,6 +249,8 @@ def rows(src,capture):
 def shapes(src,capture):
     path=src/'shapes.rs'
     s=path.read_text()
+    from column import column
+    s=column(s,capture)
     def hooks(body):
         pre="""let mut fields=vec![runtime.as_str()];
         for &(a,b) in rows {fields.extend([a,b]);}
@@ -332,6 +334,33 @@ def shapes(src,capture):
 def views(src,capture):
     path=src/'shapes.rs'
     s=path.read_text()
+    if capture:
+        s+='\n'+Path('oracle/shape-cases.rs').read_text()
+    else:
+        s=section(s,'let prefix = template.as_ref()', '\n    }',lambda _: """let data=crate::shapes_bridge::emit(2,&[self.bodies.len() as u32,template.is_some() as u32],&[value]);
+            let (name,decl)=data[1..].split_once('\\n').unwrap();
+            if data.starts_with('T'){template.unwrap().push_str(decl);}
+            self.bodies.push(decl.into());
+            name.into()""")
+        i=s.index('self.bodies',s.index('pub fn declare_named('))
+        s=s[:i]+"""let decl=crate::shapes_bridge::emit(3,&[],&[name,params,body]);
+        self.bodies.push(decl);"""+s[s.index('\n    }',i):]
+        s=section(s,'if !self.retained {','\n    }',lambda _: """let data=crate::shapes_bridge::emit(4,&[1+self.retained as u32],&[]);
+        if data.starts_with('D'){
+            self.bodies.push(crate::tokens::retained(true));
+            self.retained=true;
+        }
+        static NAME:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+        NAME.get_or_init(||data[1..].to_owned()).as_str()""")
+        s=s.replace('std::mem::take(self).bodies.concat()',"""let batch=std::mem::take(self);
+        crate::shapes_bridge::emit(4,&[0],&batch.bodies.iter().map(String::as_str).collect::<Vec<_>>())""")
+        s=section(s,'let mut bodies = self.bodies.borrow_mut();','\n    }',lambda _: """let mut bodies=self.bodies.borrow_mut();
+        let key=(action,body);
+        let old=bodies.get(&key).copied();
+        let next=bodies.len();
+        let data=crate::shapes_bridge::emit(5,&[next as u32,old.is_some() as u32,old.unwrap_or(0) as u32],&[]);
+        if data.starts_with('I'){bodies.insert(key,data[6..].parse().unwrap());}
+        data[1..].into()""")
     def env(body):
         pre="""let values=scope.values(plan);
         let fields=values.iter().map(String::as_str).collect::<Vec<_>>();
