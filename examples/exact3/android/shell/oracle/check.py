@@ -148,6 +148,25 @@ def verify_coverage():
         assert (row['kind']=='test')==test and (not test or row['status']!='complete'),path
     return sum(row['kind']=='test' for row in rows)
 
+def metal_toolchain():
+    if sys.platform != 'darwin':
+        return 'not a Darwin build'
+    def available():
+        return subprocess.run(['xcrun','--find','metal'],stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL).returncode==0
+    if available():
+        return 'selected developer tools'
+    # Command Line Tools alone cannot build the game dependent. Preserve
+    # any explicit selection and never change the machine's xcode-select.
+    if not env.get('DEVELOPER_DIR'):
+        apps=subprocess.run(['mdfind',"kMDItemCFBundleIdentifier == 'com.apple.dt.Xcode'"],
+                            stdout=subprocess.PIPE,text=True)
+        for app in sorted(apps.stdout.splitlines()):
+            env['DEVELOPER_DIR']=str(Path(app)/'Contents/Developer')
+            if available():
+                return 'Xcode discovered for this process'
+    raise RuntimeError('Set DEVELOPER_DIR to Xcode with a working xcrun --find metal')
+
 def main():
     if mode=='replay':
         print(test())
@@ -169,6 +188,7 @@ def main():
         if mode=='public':
             return
     if mode in ('check','audit','integrate'):
+        metal=metal_toolchain()
         audio=configure(work)
     if mode=='integrate':
         print(integrate(work,run))
@@ -234,7 +254,7 @@ def main():
     print('Directed faults refused',refused,flush=True)
     sample = sampled(modules,work,run,True)
     mixed = integrate(work,run)
-    evidence = dict(audio_link=audio,public_contract=probes,generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
+    evidence = dict(metal=metal,audio_link=audio,public_contract=probes,generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
     print({k:v for k,v in evidence.items() if k!='commands'})

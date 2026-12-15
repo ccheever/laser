@@ -60,7 +60,11 @@ uses Python 3, Node, kmutate, the native linker and locked offline Cargo.
 Linux also needs pkg-config and the ALSA runtime. When the system lacks
 alsa.pc, the driver resolves the installed library and supplies local
 link metadata in scratch.
-On Darwin, native builds use the Apple linker. A successful run prints
+The Darwin dependent needs Xcode and Metal. Verify `xcrun --find metal`
+or set DEVELOPER_DIR to Xcode's Contents/Developer directory. When
+only Command Line Tools are selected and DEVELOPER_DIR is unset,
+the driver looks up installed Xcode apps for the current process.
+A successful run prints
 the path of its evidence.json under CARGO_TARGET_DIR/ash-tmp. Review
 the result before copying it into the checkout.
 
@@ -82,7 +86,9 @@ rejects a stock-only run as a bypass, and checks the required binding
 list separately from the build-time constant generator. A separate
 public probe calls Insets::union through the actual adapter, compares
 the result with Rust and requires a successful ash_union return.
-A second binding complements the K result to check that union uses it.
+A second build alters completed K results for union, launch offset,
+sign, wall time, nanoseconds and registration to test their use.
+It checks both the timestamp and the two distinct overflow panic texts.
 The clock probe compares signed Debug output, wall times and equality
 with Rust, including offsets outside the i64 range.
 The additional Darwin thermal run enables the

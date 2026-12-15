@@ -6,6 +6,41 @@ The [gate record](evidence.json) identifies the compiler, Rust toolchain,
 host, replay results and runtime calls. The coordinator owns the next
 independent review.
 
+## Round 3
+
+### G1. A completed call could be discarded
+
+I reproduced A4 and A5 in scratch. Both passed the earlier public probe.
+The [changed bindings](oracle/public.rs) now alter the low word and
+sign independently, change wall time, change the timestamp output and
+swap the two overflow codes. They also complement registration replies.
+The test uses the actual adapters and checks the effects on their
+outputs. The original unaltered comparisons still run.
+
+With the seeded adapters, `./check.sh integrate` now fails on A5 with
+“wall_at discarded the changed K result” and on A4 with “start discarded
+the changed K offset”. Returning Rust's own timestamp or registration
+code after calling K also fails. The probe is required in public,
+integrate and full checks. The registration probe exercises the step
+function. Live JVM registration is checked separately by Cargo.
+
+### G2. A panic compared equal to any other panic
+
+B4 passed the earlier public check. The probe now compares the caught
+panic payload with pinned Rust text and tests exact fits, adjacent
+overflow, extreme operands and multiply-before-add precedence.
+Reversing the two panic messages fails integration at one second plus
+u64::MAX nanoseconds. The expected message says “attempt to add with
+overflow” and the faulty adapter says “attempt to multiply with overflow”.
+
+### H1. Metal compiler selection
+
+The gate checks for the Metal compiler before the Darwin integration
+build. It respects DEVELOPER_DIR. When the default tools lack Metal,
+it tries installed Xcode developer directories locally and checks the
+result with xcrun. A missing tool still fails the check. No global
+developer selection changes.
+
 ## Round 2
 
 ### N1. LaunchClock exposed its internal representation
