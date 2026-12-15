@@ -7,6 +7,7 @@ modules,functions={
   'lex':([],['st_lex_vectors','test_st_short_lex','test_st_lex_boundaries']),
   'grammar':(['grammar'],['st_grammar_vectors','test_st_grammar_limits','test_st_span','test_st_equal_windows']),
   'near':(['near'],['st_near_vectors','test_st_near_boundary']),
+  'edits':(['grammar','edit'],['st_paths','test_path_short','st_edits','st_reasons','test_st_edit_protocol','test_st_tuning']),
   'paths':(['grammar','edit'],['st_paths','test_path_short','test_st_equal_windows'])
 }[family]
 unit='\n'.join(Path(m+'.lsrk').read_text() for m in common+modules)
@@ -16,10 +17,11 @@ for path in ['oracle/replay.lsrk','oracle/transport.lsrk']:
             unit+='\n'+match[0]
             functions.remove(match[1])
 assert not functions,functions
-data=bytes.fromhex(Path('oracle/'+family+'.hex').read_text())
-literal=''.join('\\x%02x'%b for b in data)
-entry='st_paths' if family=='paths' else 'st_'+family+'_vectors'
-unit+=f'\npub fn test_sample() -> u32:\n\tfacets no_gc, fuel\n\treturn {entry}(b"{literal}")\n'
+for suite in (['paths','edits','reasons'] if family=='edits' else [family]):
+    data=bytes.fromhex(Path('oracle/'+suite+'.hex').read_text())
+    literal=''.join('\\x%02x'%b for b in data)
+    entry='st_'+suite+('' if suite in ('paths','edits','reasons') else '_vectors')
+    unit+=f'\npub fn test_sample_{suite}() -> u32:\n\tfacets no_gc, fuel\n\treturn {entry}(b"{literal}")\n'
 env=dict(os.environ)
 if sys.platform=='darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
 with tempfile.TemporaryDirectory(dir=env['CARGO_TARGET_DIR']) as work:

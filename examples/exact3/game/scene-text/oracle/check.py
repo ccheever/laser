@@ -143,7 +143,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['exact','cycles','shapes','edits','grammar','transport','near','numbers']:
+    for name in ['reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -164,7 +164,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -186,6 +186,8 @@ mutants=[
     ('shapes', 'if paths[i]>ST_TYPE_PATH', 'if paths[i]>=ST_TYPE_PATH'),
     ('shapes', 'if tag==5: d+=1', 'if tag==6: d+=1'),
     ('shapes', 'v: tag)\n\tif base_hex', 'v: 0)\n\tif base_hex'),
+    ('reasons','if why==5: return st_emit(edit dst:, edit n:, s: b"variant")','if why==9: return st_emit(edit dst:, edit n:, s: b"variant")'),
+    ('edits', 'next==3 and job[1]>=files','next==3 and job[1]>files'),
     ('edits', 'if not bare: sep=2', 'if bare: sep=2'),
     ('edits', 'if tag==17: return 4', 'if tag==17: return 6'),
     ('grammar', 'depth>ST_ENTITY_NESTING', 'depth>=ST_ENTITY_NESTING'),
@@ -204,7 +206,7 @@ mutants=[
     ('transport', 'if s.len/2>dst.len: return -3', 'if s.len/2>=dst.len: return -3'),
     ('transport', 'if failed or last>6', 'if failed and last>6'),
     ('near', 'winner[i]=candidate[i]', 'winner[i]=0'),
-    ('near', 'state[2]<cost' , 'state[2]>cost'),
+    ('near', 'state[2]<cost', 'state[2]>cost'),
     ('near', 'next>ST_ROWS_HELD', 'next>=ST_ROWS_HELD'),
     ('numbers', 'carry!=0', 'carry==0'),
     ('numbers', 'not point and not exp', 'not point or not exp'),
@@ -214,7 +216,7 @@ mutants=[
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
 for family,before,after in mutants:
-    tests=re.sub(r'(?m)^pub fn test_(paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
+    tests=re.sub(r'(?m)^pub fn test_(reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
     mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))

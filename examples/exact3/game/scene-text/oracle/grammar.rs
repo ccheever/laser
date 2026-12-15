@@ -137,6 +137,7 @@ pub fn edits() {
     for text in [
         "table of X\n  a {b: 1, c: [2, 3], d: (1,2), e: Some(2), f: {b: 4}, g: {}}\n",
         "looks of X\n  a {f: {b: \"ü\"}, b: 4}\n",
+        "table of Y\n  a 1\ntable of X\n  a 2\n",
         "table of X\n  a {}\n",
         "scene s\ntable of X\n  z 1\ntable of X\n  a 2",
     ] {

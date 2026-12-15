@@ -302,3 +302,80 @@ pub fn test_st_grammar_limits() -> bool:
 		ends[i]=6
 	if st_parse(tags: b"\x01\x01\x03\x04\x03\x05\x06", pool: b"scenex", ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return false
 	return rows[0]==18 and (rows[8]&255)>=100
+
+fn st_reasons(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let why=as_u32(data[at])
+		let path=data.tail(at+5).take(data.read_u32_le(at+1))
+		at+=5+path.len
+		for j in 0..<2:
+			let size=data.read_u32_le(at)
+			at+=4
+			if st_refusal(why:, code: j==0, path:, diagnostics: b"", edit dst: buf.as_mut_slice().take_mut(size))!=as_i64(size): return at
+			if not data.eq_at(at,buf.as_slice().take(size)): return at
+			if st_refusal(why:, code: j==0, path:, diagnostics: b"", edit dst: buf.as_mut_slice().take_mut(size-1))!= -1: return at
+			at+=size
+	return 0
+
+pub fn test_st_edit_protocol() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32,2]=fixed_new()
+	if st_edit_next(edit job: job.as_mut_slice(), mode: 0, files: 0, completion: 0)!=2: return false
+	if st_edit_next(edit job: job.as_mut_slice(), mode: 0, files: 0, completion: 0)!=10: return false
+	for mode in 0..<3:
+		for why in 0..<8:
+			job[0]=0
+			var step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 0)
+			if mode!=0:
+				if step!=1: return false
+				step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: as_u32(why==1))
+				if why==1:
+					if step!=9: return false
+					continue
+			if step!=2: return false
+			step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: as_u32(why==0))
+			if why==0:
+				if step!=8: return false
+				continue
+			if step!=3 or job[1]!=0: return false
+			if st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 1)!=3 or job[1]!=1: return false
+			if why>=2 and why<=6:
+				if st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: why)!=8+why: return false
+				continue
+			step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 0)
+			if mode!=0:
+				if step!=4: return false
+				step=st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 0)
+			if mode==2:
+				if step!=5: return false
+				if st_edit_next(edit job: job.as_mut_slice(), mode:, files: 2, completion: 1)!=15: return false
+			else if step!=0: return false
+	return true
+
+pub fn test_st_tuning() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,23]=fixed_new()
+	var cursor: FixedArray[u32,3]=fixed_new()
+	rows[3]=3
+	rows[8]=8
+	rows[13]=10
+	rows[17]=18
+	if st_tuning(rows: rows.as_slice(), headers: false, edit cursor: cursor.as_mut_slice())!=3 or cursor[2]!=8 or cursor[0]!=18: return false
+	if st_tuning(rows: rows.as_slice(), headers: false, edit cursor: cursor.as_mut_slice())!=0: return false
+	var ends: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	ends[0]=12884901889
+	ends[1]=5
+	ends[2]=12884901894
+	ends[3]=10
+	if st_ambiguity(text: b"Xa::XXb::X", fields: ends.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	ends[2]=17179869190
+	if st_ambiguity(text: b"Xa::XYb::Y", fields: ends.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if st_ambiguity(text: b"Xa::XXb::X", fields: ends.as_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if st_ambiguity(text: b"Xa::XXb::X", fields: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	cursor[0]=5
+	if st_edit_next(edit job: cursor.as_mut_slice().take_mut(2), mode: 2, files: 2, completion: 0)!=0: return false
+	return true

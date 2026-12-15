@@ -261,3 +261,29 @@ pub(crate) fn place(tokens: Vec<Token>, path: &str, seeds: Seeds, out: &mut [u32
     )
     .unwrap()
 }
+
+pub(crate) fn tuning(
+    tokens: Vec<Token>,
+    headers: bool,
+    mut send: impl FnMut(u32, String, Option<(String, Value)>),
+) {
+    let mut t = Tree::read(tokens, false, Seeds::default()).unwrap();
+    let mut cursor = [0; 3];
+    loop {
+        let tag = st_k::st_tuning(&t.rows, headers, &mut cursor).unwrap();
+        if tag == 0 {
+            break;
+        }
+        let h = cursor[1] as usize;
+        let ty = t.text(t.rows[h + 1], t.rows[h + 2]).to_owned();
+        let row = if headers {
+            None
+        } else {
+            let at = cursor[2] as usize;
+            let name = t.text(t.rows[at + 1], t.rows[at + 2]).to_owned();
+            t.at = at + 5;
+            Some((name, t.value()))
+        };
+        send(tag, ty, row);
+    }
+}
