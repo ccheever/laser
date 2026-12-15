@@ -50,10 +50,7 @@ fn ga_replay_facts(b: Slice[u8]) -> bool:
 	var ids: FixedArray[u64,2]=fixed_new()
 	var order: FixedArray[u32,2]=fixed_new()
 	var sorted: FixedArray[u64,12]=fixed_new()
-	for i in 0..<n:
-		let rest=b.tail(5+25*i)
-		if ga_decode(kind: 7, b: rest.take(25), edit values: rows.as_mut_slice().tail_mut(6*i))!=0: return false
-		ids[i]=rows[i*6]
+	if not ga_read_rows(b:, n:, edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
 	if not ga_facts_sort(handles: ids.as_slice().take(n), edit order: order.as_mut_slice().take_mut(n)): return false
 	if not ga_sorted(rows: rows.as_slice().take(n*6), order: order.as_slice().take(n), edit dst: sorted.as_mut_slice().take_mut(n*6)): return false
 	let data=sorted.as_slice().take(n*6)
@@ -176,3 +173,10 @@ fn ga_replay_cursor(b: Slice[u8]) -> bool:
 	if code!=0 and progress[1]!=plan[1]: return false
 	if code==0 and ga_data_size(kind:, words: plan[2])!=plan[0]: return false
 	return progress[0]==plan[0]
+
+fn ga_read_rows(b: Slice[u8], n: u32, edit rows: Slice[u64], edit ids: Slice[u64]) -> bool:
+	for i in 0..<n:
+		let rest=b.tail(5+25*i)
+		if ga_decode(kind: 7, b: rest.take(25), edit values: rows.tail_mut(6*i))!=0: return false
+		ids[i]=rows[i*6]
+	return true
