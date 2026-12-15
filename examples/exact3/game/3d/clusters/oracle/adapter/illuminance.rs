@@ -36,7 +36,7 @@ impl Spot {
         };
         assert!(k::g3_spot_illuminance(
             &lamp(self.lamp),
-            &angle,
+            angle,
             &rays(offset, axis, normal),
             &mut lux
         )

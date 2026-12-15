@@ -23,6 +23,6 @@ fn check_lights() {
         inner: s.inner.to_bits(),
         outer: s.outer.to_bits(),
     };
-    assert!(k::g3_spot_illuminance(&value, &a, &v, &mut out).unwrap());
+    assert!(k::g3_spot_illuminance(&value, a, &v, &mut out).unwrap());
     assert_eq!(out, s.illuminance(offset, axis, normal).map(f32::to_bits));
 }

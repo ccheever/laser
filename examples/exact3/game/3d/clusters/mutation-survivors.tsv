@@ -1,0 +1,4 @@
+file	line	was	became	reason
+illuminance.lsrk	11	<	<=	At t equal to either signed zero the cubic returns positive zero just like the clamp.
+illuminance.lsrk	12	>	>=	At t equal to one the cubic evaluates exactly to 1*1*(3-2) and the clamp returns one.
+illuminance.lsrk	48	>	>=	The changed branch assigns floor2 to a value already bitwise equal to the positive floor2.

@@ -106,6 +106,10 @@ fn main() {
             documented.illuminance(d, Vec3::X, -Vec3::X);
         }
     }
+    // Exact range must return positive zero without evaluating colour.
+    Lamp::new([-1.0, 0.0, 1.], 1., 1.).illuminance(Vec3::X, -Vec3::X);
+    documented.lamp.illuminance(Vec3::X, Vec3::Y);
+    documented.lamp.illuminance(Vec3::X, -Vec3::Y);
     let mut seed = 0x6182cbf1u32;
     let mut pick = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

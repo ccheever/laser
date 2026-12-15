@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_lux_0 laser_test_g3_lux_20 laser_test_g3_lux_40 laser_test_g3_lux_60 laser_test_g3_lux_80 laser_test_g3_lux_100 laser_test_g3_lux_120 laser_test_g3_lux_140",
       "exit": 0
     },
     {
@@ -142,14 +142,14 @@
     "2": {
       "test": {
         "ok": true,
-        "passed": 7,
+        "passed": 8,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "wasm": 7
+        "wasm": 8
       },
       "mutations_refused": 10
     }
@@ -165,6 +165,6 @@
     ]
   },
   "vectors": {
-    "illuminance": 138
+    "illuminance": 141
   }
 }
