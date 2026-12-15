@@ -38,6 +38,8 @@ if not build_only:
     for key in ("compiler","exact3"):
         if not re.fullmatch(r"[0-9a-f]{40}",result[key]):raise ValueError(key)
 def save():
+    if result['complete'] and hashlib.sha256(binary.read_bytes()).hexdigest()!=result['compiler_sha256']:
+        raise SystemExit("Laser changed during this run. Repeat with a stable compiler.")
     target=D/"build.json" if build_only else D/"evidence.json"
     target.write_text(json.dumps(result,indent=2)+'\n')
 
