@@ -109,3 +109,12 @@ host	if status==1: return 3	if status==1: return 6
 host	if written==9: return 2	if written==8: return 2
 host	if optional: return 3	if optional: return 4
 host	if done==1 and not present: return 4	if done==1 and not present: return 2
+startup	if n==32: return 33	if n==31: return 33
+startup	if dup: continue	if not dup: continue
+assets	if op==3 and status==1: return 7	if op!=3 and status==1: return 7
+assets	if (done==5 or done==7) and status==2: next=11	if false: next=11
+assets	if at>=dst.len: return 0	if at>dst.len: return 0
+transfer	if job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32	if false
+transfer	if status!=0 or n!=0	if false
+transfer	if op>DEL_PROBE or length!=job[1]	if op>DEL_PROBE and length!=job[1]
+transfer	if status==4: return DEL_CANCEL	if false: return DEL_CANCEL

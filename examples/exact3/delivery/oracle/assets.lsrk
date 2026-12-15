@@ -97,3 +97,17 @@ pub fn test_del_asset_windows() -> bool:
   pos[0]=4294967296
   if del_asset_chunk(edit pos: pos.as_mut_slice(),src: b"xyz",edit dst: dst.as_mut_slice())!=2: return false
   return pos[0]==4294967298 and dst[0]==120 and dst[1]==121
+
+@export_abi
+pub fn test_del_short_snapshot() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,2]=fixed_new()
+  for i in 5..<8:
+    j[0]=i
+    var expected: u32=11
+    if i==6: expected=9
+    if del_reserve(edit j: j.as_mut_slice(),done: i,status: 2)!=expected: return false
+  if del_snapshot(op: 3,status: 1,length: 2,actual: 2)!=7: return false
+  if del_snapshot(op: 3,status: 0,length: 2,actual: 2)!=4: return false
+  var dst: FixedArray[u8,2]=fixed_new()
+  return del_digits(edit dst: dst.as_mut_slice(),pos: 0,value: 100,width: 1)==0

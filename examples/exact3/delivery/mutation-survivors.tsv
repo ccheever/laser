@@ -1,0 +1,3 @@
+file	line	was	became	equivalence
+assets.lsrk	227	>=	>	At position equal to length the subtraction yields zero and both clamps leave zero unchanged.
+assets.lsrk	230	>	>=	Assigning 16777216 to a value already equal to 16777216 leaves it unchanged.
