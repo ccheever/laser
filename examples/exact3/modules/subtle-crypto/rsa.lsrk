@@ -1,0 +1,101 @@
+// DER positive INTEGER, canonical sign byte and shortest length only.
+// Return high word = content start, low word = exclusive end.
+fn sc_der(s: Slice[u8],at: u32,tag: u8) -> u64:
+  facets no_gc, fuel
+  if at>s.len or s.len-at<2 or s[at]!=tag: return 0
+  var p=at+2
+  var n=as_u32(s[at+1])
+  if n==129:
+    if p>=s.len or s[p]<128: return 0
+    n=as_u32(s[p])
+    p+=1
+  else if n==130:
+    if s.len-p<2 or s[p]==0: return 0
+    n=as_u32(s[p])*256+as_u32(s[p+1])
+    p+=2
+  else if n>=128:
+    return 0
+  if n==0 or n>s.len-p: return 0
+  let end=p+n
+  if tag==2:
+    if s[p]>=128: return 0
+    if s[p]==0:
+      if n<2 or s[p+1]<128: return 0
+      p+=1
+  return (as_u64(p)<<32)|as_u64(end)
+
+fn sc_v15(em,digest: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if em[0]!=0 or em[1]!=1: return false
+  let sep=em.len-52
+  for i in 2..<sep:
+    if em[i]!=255: return false
+  if not em.eq_at(sep,b"\x00\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00\x04\x20"): return false
+  return sc_same(a: em.tail(em.len-32),b: digest)
+
+fn sc_pss(em,digest: Slice[u8],first: u8) -> bool:
+  facets no_gc, fuel
+  if em[em.len-1]!=188: return false
+  var top=as_u32(first)
+  var unused: u32=1
+  while top<128:
+    top=top<<1
+    unused+=1
+  var skip: u32=0
+  if unused==8:
+    if em[0]!=0: return false
+    skip=1
+    unused=0
+  let mask=as_u8(as_u32(255)>>unused)
+  if (em[skip]&mask)!=em[skip]: return false
+  let size=em.len-33-skip
+  let h=em.tail(em.len-33).take(32)
+  var db: FixedArray[u8,1024]=fixed_new()
+  var block: FixedArray[u8,32]=fixed_new()
+  var ctr: FixedArray[u8,4]=fixed_new()
+  for i in 0..<size:
+    if (i&31)==0:
+      ctr[3]=as_u8(i>>5)
+      let _=sc_digest(hash: 256,prefix: h,head: b"",data: ctr.as_slice(),tail: b"",edit dst: block.as_mut_slice())
+    db[i]=em[skip+i]^block[i&31]
+  db[0]=db[0]&mask
+  let sep=size-33
+  for i in 0..<sep:
+    if db[i]!=0: return false
+  if db[sep]!=1: return false
+  let _=sc_digest(hash: 256,prefix: b"\x00\x00\x00\x00\x00\x00\x00\x00",head: digest,data: db.as_slice().tail(sep+1).take(32),tail: b"",edit dst: block.as_mut_slice())
+  return sc_same(a: block.as_slice(),b: h)
+
+@export_abi
+pub fn sc_rsa(pss: bool,key,msg,sig: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let seq=sc_der(s: key,at: 0,tag: 48)
+  if seq==0 or as_u32(seq)!=key.len: return false
+  let m=sc_der(s: key,at: as_u32(seq>>32),tag: 2)
+  if m==0: return false
+  let e=sc_der(s: key,at: as_u32(m),tag: 2)
+  if as_u32(e)!=key.len: return false
+  let start=as_u32(m>>32)
+  let modulus=key.tail(start).take(as_u32(m)-start)
+  let exp=key.tail(as_u32(e>>32))
+  if modulus.len<256 or modulus.len>1024 or sig.len!=modulus.len or exp.len>5: return false
+  if (modulus[modulus.len-1]&1)==0: return false
+  var exponent: u64=0
+  for i in 0..<exp.len:
+    exponent=(exponent<<8)|as_u64(exp[i])
+  if exponent<3 or exponent>8589934591 or (exponent&1)==0: return false
+  let n=(modulus.len+3)/4
+  var words: FixedArray[u32,2560]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n:,modulus:)
+  let _=sc_load(edit w:,n:,d: n*8,s: sig)
+  if sc_ge(w:,n:,a: n*8,b: 0) or sc_zero(w:,n:,a: n*8): return false
+  let _=sc_mont(edit w:,n:,d: n*8,a: n*8,b: n*4)
+  let _=sc_power(edit w:,n:,d: n*9,a: n*8,exponent: exp)
+  let _=sc_mont(edit w:,n:,d: n*9,a: n*9,b: n*2)
+  var em: FixedArray[u8,1024]=fixed_new()
+  let _=sc_store(w:,a: n*9,edit dst: em.as_mut_slice().take_mut(sig.len))
+  var digest: FixedArray[u8,32]=fixed_new()
+  let _=gr_sha256(s: msg,edit dst: digest.as_mut_slice())
+  if pss: return sc_pss(em: em.as_slice().take(sig.len),digest: digest.as_slice(),first: modulus[0])
+  return sc_v15(em: em.as_slice().take(sig.len),digest: digest.as_slice())

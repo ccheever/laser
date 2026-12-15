@@ -11,7 +11,8 @@ import shutil
 import struct
 import subprocess
 import sys
-from fixtures import fixture
+from fixtures import fixture, declarations
+import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
 rust = lane / "rust"
@@ -22,7 +23,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math"]
+entries = ["velocity","word","easing","math","spring","uikit","path"]
 color = ["vendor/color/"+f for f in ("common","math","trig")]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
@@ -92,10 +93,18 @@ def suites(folder, env=None):
 def vectors(entry, lib):
     fixture(d, entry)
     src=shutil.copy(oracle/(entry+".rs"),d)
-    call("rustc","--edition=2021",src,"--extern","stock="+str(lib/"libexact_motion.rlib"),
+    extras=[]
+    if entry in ["spring","uikit"]:
+        libm, = (lib/"deps").glob("liblibm-*.rlib")
+        extras=["--extern","libm="+str(libm)]
+    call("rustc","--edition=2021",src,*extras,"--extern","stock="+str(lib/"libexact_motion.rlib"),
          "-L","dependency="+str(lib/"deps"),"-o",d/("harvest_"+entry))
     raw = call(d/("harvest_"+entry))
-    assert raw and raw==(oracle/(entry+".txt")).read_text(), "vector drift in "+entry
+    packed=oracle/(entry+".bin.gz")
+    if packed.exists():
+        assert raw and bytes.fromhex(raw)==gzip.decompress(packed.read_bytes()), "vector drift in "+entry
+    else:
+        assert raw and raw==(oracle/(entry+".txt")).read_text(), "vector drift in "+entry
     stage["vectors"][entry]=len(raw.splitlines())
     data = "".join("\\x%02x"%b for b in bytes.fromhex(raw))
     return 'const MOTION_'+entry.upper()+'_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/(entry+".lsrk")).read_text()
@@ -160,7 +169,7 @@ def replay(body):
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for entry, label, before, after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        deps = {"velocity":[], "word":num, "math":color, "easing":num+["velocity","word"]}[entry]
+        deps = {"velocity":[], "word":num, "math":color, "easing":num+["velocity","word"], "spring":num+color+entries[:4], "uikit":num+color+entries[:5], "path":num+["velocity"]}[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
@@ -228,6 +237,18 @@ def main():
         dest=base/"motion/src"/(entry+".rs")
         original=dest.read_text()
         impl=(adapt/dest.name).read_text()
+        if entry=="path":
+            decl=declarations(original,["PathCommand"])
+            decl+=original[original.index("/// A path's data"):original.index("impl PathValue")]
+            impl=impl.replace("// DECLARATIONS",decl)
+        if entry=="uikit":
+            decl = declarations(original,["Branch","Resolved","UikitError"],
+                                ["EPSILON","MIN_DURATION","MAX_END","MIN_RATIO"])
+            impl=impl.replace("// DECLARATIONS",decl)
+        if entry=="spring":
+            decl = declarations(original,["SpringConfig","SpringError","SpringSample","Keyframe"],
+                                ["REST_THRESHOLD","MAX_DURATION","SAMPLE_RATE"])
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="easing":
             decl = original[original.index("/// Where"):original.index("impl StepPosition")]
             decl += original[original.index("///",original.index("\n}",original.index("impl StepPosition"))):original.index("impl std::fmt::Display")]

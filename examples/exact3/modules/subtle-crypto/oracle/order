@@ -9,3 +9,6 @@ ed.lsrk
 bigint.lsrk
 point.lsrk
 p256.lsrk
+rsa.lsrk
+vendor/base/text.lsrk
+error.lsrk

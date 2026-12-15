@@ -1,0 +1,24 @@
+fn st_case(s,r,h,code,dt: u32) -> bool:
+	if st_limits_new(speed: s,rate: r,hz: h)!=code: return false
+	if code!=0: return true
+	return st_limits_dt(h)==dt
+
+fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
+	var a: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	a[6]=0x3f800000
+	for i in 0..<3: a[7+i]=bytes.read_u32_le(i*4)
+	a[10]=0xbf800000
+	a[11]=0x40000000
+	if op==2 or op==4: a[13]=0x40800000
+	a[14]=0x40800000
+	a[15]=7
+	a[16]=0x40800000
+	a[17]=0x40000000
+	a[18]=10
+	a[19]=p
+	a[21]=op
+	if st_direct(a: a.as_slice(),r0: 0x10462587,r1: 0xffffffffffffffff,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<7:
+		if dst[i]!=bytes.read_u32_le(12+i*4): return false
+	return true

@@ -1,0 +1,8 @@
+record sv_Counts:
+	held: u32
+	failed: u32
+	unknown: u32
+
+record sv_Writer:
+	n: u64
+	escape: bool

@@ -28,8 +28,8 @@ A trap discards unpublished work with unknown charge. See LLP 0041.
 Limits are sorted NUL-terminated path and decimal pairs. Operation 4 accepts
 NUL-separated retired paths and queries, and emits failures, checked limits
 and owner answers separated by byte 1. Byte 1 means no owner in the final
-section. The batch interface reserves those two bytes in file names. The Rust
-adapter keeps the original request for later owner queries and reruns the K
+section. Inside a path, bytes 0, 1 and 2 become byte 2 followed by the corresponding
+ASCII digit. The Rust adapter keeps the original request for later owner queries and reruns the K
 batch. It marshals an existing toml::Table to text for the single-row call.
 K parses text itself. See research.md for remaining TOML differences.
 
@@ -50,6 +50,6 @@ failures at this pin. `bash check.sh loop` reruns the additional exact-loop
 experiment after a normal build. It is a separate, long-running investigation.
 The bench command prints one paired source-count workload.
 
-The 727 lines in check.sh and oracle's top-level files and the 148 lines
+The 809 lines in check.sh and oracle's top-level files and the 154 lines
 in oracle/adapter are scaffolding. None count toward coverage. The original
 six Rust tests also have K versions from before the replay rule changed.

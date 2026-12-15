@@ -136,3 +136,24 @@ The owner's native build rejects the standalone --target=native64 flag
 with `--target requires standalone check, verify, build or native test`.
 Using the default native target works. The standalone release builds
 and three-arm tests continue to give explicit targets.
+
+## First four-writer join
+
+At 310118ca all four slices and their group checks pass on the lead
+host. Testing the whole frozen declaration set refines the earlier
+single PlanText probe. 48 of 131 records qualify after changing
+visibility in a scratch projection. The other 83 include noninteger
+fields. A native values/page.lsrk client can import PlanPage directly.
+The combined native build imported 25 names. With base text snapshot
+002, both native builds approved 295/391 sites. Shared record parameters
+and results still require a join. BLOCKERS.md gives minimal probes and
+diagnostics. The compiler also accepts an unused private helper next
+to a public record, though no build here relies on that.
+
+Replaced the local UTF-8 implementation with snapshot 002 base_validate
+over a checked subslice. The original boundary and overlong mutations
+now target the vendored code in scratch. The Unicode debug boundaries
+are separate from case conversion in the snapshot. Group launchers
+target their authors' environments. Run their unchanged checks in
+isolated copies, substituting only this lane's shell setup and supplying
+the reader's newly vendored dependency to older join recipes.

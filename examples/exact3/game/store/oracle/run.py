@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 from base.harvest import prepare
+from owners import check_owner
 from adapter.integrate import integrated
 
 lane = Path(os.environ['LANE_ROOT'])
@@ -67,7 +68,7 @@ def generate(csv_text):
 
 def verify(src, target):
     raw = run(laser, 'verify', src, '--target='+target, '--lean', '--json')
-    (work / (target + '.json')).write_text(raw)
+    (work / (src.stem + '-' + target + '.json')).write_text(raw)
     proof = json.loads(raw)
     assert proof['ok'] and proof['lean_certify_ok']
     a, n = proof['lean_approved_sites'], proof['lean_total_sites']
@@ -118,6 +119,8 @@ def check(bench):
         return
     report['source_sha256'] = digest(production)
     phase = 'oracle'
+    os.environ['PAGE_VECTORS'] = str(work/'page.csv')
+    os.environ['HOLD_VECTORS'] = str(work/'holds.csv')
     prepare(lane, work)
     raw = run('cargo', 'run', *cargo, '--quiet', '--bin', 'store-vectors')
     (work/'vectors.csv').write_text(raw)
@@ -149,6 +152,9 @@ def check(bench):
     run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', wasm)
     report['wasm_tests'] = int(run('node', 'oracle/wasm.js', wasm))
     assert report['wasm_tests'] == len(tests)
+    for phase in ('page', 'holds'):
+        report[phase] = check_owner(phase, work, run, verify, digest)
+        print(phase, report[phase], flush=True)
     phase = 'rung3'
     report['rung3'] = integrated(lane, work, run)
     print(report['rung3'])

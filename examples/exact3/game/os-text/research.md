@@ -1,0 +1,1 @@
+The first slice compares EXOG length admission with the painter bitmap returned by Rust. Prefixes and a trailing byte catch a relaxed length check. It says nothing about pixel copying or the other packet yet.

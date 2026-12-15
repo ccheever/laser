@@ -1,0 +1,119 @@
+record LuResult:
+	raw: i32
+	diagnostic: u32
+
+record LuWide:
+	hi: u64
+	lo: u64
+
+record LuSpan:
+	origin: i64
+	extent: i64
+	valid: u32
+
+record LuSize:
+	width: i32
+	height: i32
+
+record LuPoint:
+	x: i32
+	y: i32
+
+record LuRect:
+	x: i32
+	y: i32
+	width: i32
+	height: i32
+
+record LuSides:
+	top: i32
+	right: i32
+	bottom: i32
+	left: i32
+
+sum LuAvailability:
+	Definite
+	MinContent
+	MaxContent
+
+record LuAvailable:
+	kind: LuAvailability
+	raw: i32
+
+record LuConversionSite:
+	site: u32
+	source: u32
+	rounding: u32
+
+record LuFactor:
+	value: u64
+	clamped: bool
+
+record LuDivision:
+	quotient: LuWide
+	inexact: bool
+
+record LuSpace:
+	amount: LuWide
+	negative: bool
+	scaled: bool
+
+record LuFlex:
+	base: i32
+	lower: i32
+	upper: i32
+	grow: f32
+	shrink: f32
+
+record LuText:
+	lo: u32
+	hi: u32
+
+record LuAuditSite:
+	file: LuText
+	item: LuText
+	kind: u32
+	line: u32
+
+record LuToken:
+	text: LuText
+	line: u32
+
+record LuModule:
+	file: LuText
+	name: LuText
+
+record LuExpr:
+	kind: LuText
+	op: LuText
+	floating: bool
+	start: u32
+	stop: u32
+	file: LuText
+	line: u32
+
+record LuGroup:
+	file: LuText
+	item: LuText
+	at: u32
+
+record LuEntry:
+	file: LuText
+	class_id: u32
+	reason: LuText
+
+record LuRefusal:
+	file: LuText
+	item: LuText
+	observed: u32
+	listed: u32
+	reason: u32
+
+record LuAuditResult:
+	status: u32
+	length: u32
+	sites: u32
+	refusals: u32
+
+record LuStored:
+	width: f32

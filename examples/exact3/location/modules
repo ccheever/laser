@@ -6,6 +6,8 @@ maps
 model
 index
 values
+input
+hooks
 codec
 prefix
 grouped
@@ -20,5 +22,6 @@ identity
 owners
 study
 api
+interface
 cases
 tests

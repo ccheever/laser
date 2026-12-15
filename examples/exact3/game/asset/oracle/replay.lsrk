@@ -1,0 +1,9 @@
+fn ga_expect(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn ga_replay_chain(b: Slice[u8]) -> bool:
+	let enc=as_u32(b[0])
+	let side=b.read_u32_le(3)
+	if ga_block(enc)!=as_u32(b[1]) or ga_unit(enc)!=as_u32(b[2]): return false
+	if ga_level_bytes(enc:, side:)!=ga_expect(b:, i: 7): return false
+	return ga_chain_bytes(enc:, side:)==ga_expect(b:, i: 15)

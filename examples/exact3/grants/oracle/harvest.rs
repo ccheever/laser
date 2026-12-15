@@ -2,7 +2,9 @@
 // separate, unmodified dependency. Translate only types from the test copy.
 use crate::{policy::*, FetchTarget, Grant, GrantSet, Operation};
 use exact_grants as r;
-use serde_json::{json, Value};
+use serde_json::json;
+#[cfg(test)]
+use serde_json::Value;
 use std::io::Write;
 
 fn emit(tag: &str, a: &[u8], b: &[u8], num: u32, expected: &[u8]) {
@@ -370,12 +372,23 @@ pub fn graph(p: &AppGrantPolicy, g: &ModuleGraphInput) {
         .map(|s| rp::AppGrantPolicy::parse_json(s).unwrap())
         .unwrap_or_else(rp::AppGrantPolicy::empty);
     if src.is_none() {
-        assert!(p.limits.contains_key("unrecognized"));
-        policy
+        assert!(p.app.is_empty() && p.packages.is_empty() && !p.limits.is_empty());
+        policy.limits = p
             .limits
-            .insert("unrecognized".into(), Default::default());
+            .iter()
+            .map(|(k, b)| (k.clone(), budget(b)))
+            .collect();
     }
-    let src = src.unwrap_or_else(|| "manual:unrecognized".into());
+    let src=src.unwrap_or_else(|| {
+        let mut limits=BTreeMap::new();
+        for (k,b) in &policy.limits {
+            let mut spec = json!({"maxCalls":b.max_calls,"maxRequestBytes":b.max_request_bytes,
+                "maxResponseBytes":b.max_response_bytes,"maxBytesOut":b.max_bytes_out,"maxConcurrent":b.max_concurrent});
+            spec.as_object_mut().unwrap().retain(|_,v| !v.is_null());
+            limits.insert(k,spec);
+        }
+        format!("manual:{}",json!({"version":p.version,"limits":limits}))
+    });
     let graph = rp::ModuleGraphInput {
         packages: g.packages.clone(),
         edges: g.edges.clone(),
@@ -558,8 +571,45 @@ fn fixtures_and_seed() {
         "http://[::ffff:1.2.3.4]",
         "https://münchen.de",
         "http://127.1",
+        "https://%65Xample.com",
+        "https://%c3%a9xample.com",
+        "https://Ａ.example",
+        "https://example。test",
+        "custom://example.com:8080",
+        "https:example.test",
+        "http:/example.test/",
+        "https://xn--.test",
+        "https://xn--a.test",
+        "https://xn--bcher-kva.example",
     ] {
         origin(s);
+    }
+    for bad in [
+        "",
+        "{",
+        "[",
+        "{\"version\":1,}",
+        "[1,]",
+        "[] x",
+        "{bad:1}",
+        "{\"key\" 2}",
+        "[1 2]",
+        "{\"x\":1 \"y\":2}",
+        "{\"x\":}",
+        "{\"a\":",
+        "{\n  \"version\":1,\n}",
+    ] {
+        policy(bad);
+    }
+    for bad in [
+        r#"{"version":1e999}"#,
+        r#"{"version":truX}"#,
+        r#"{"version":falsX}"#,
+        r#"{"version":nulX}"#,
+        r#"{"version":1e-999}"#,
+        r#"{"version":0e999}"#,
+    ] {
+        policy(bad);
     }
     let mut seed = 3650401u32;
     for i in 0..64 {
@@ -586,4 +636,54 @@ fn fixtures_and_seed() {
             r#"{{"version":1,"limits":{{"net.fetch":{{"maxCalls":{seed}}}}}}}"#
         ));
     }
+    // A small graph exercises both directions of grant, edge, entitlement,
+    // integrity and global changes and the ordering of simultaneous refusals.
+    let mut g = ModuleGraphInput::default();
+    g.packages.insert("sdk".into(), "s".into());
+    g.packages.insert("helper".into(), "h".into());
+    g.edges.insert("app".into(), ["sdk".into()].into());
+    g.edges.insert("sdk".into(), ["helper".into()].into());
+    let empty = AppGrantPolicy::parse_json(r#"{"version":1}"#)
+        .unwrap()
+        .resolve(&g)
+        .unwrap();
+    let doc = r#"{"version":1,"app":[{"cap":"fs.read","path":"/a"},{"cap":"device.camera","target":"photo"}],"packages":{"sdk":{"injectGlobals":["WebSocket"],"grants":[{"cap":"fs.read","path":"/a/b"}]}}}"#;
+    let rich = AppGrantPolicy::parse_json(doc).unwrap();
+    let resolved = rich.resolve(&g).unwrap();
+    let _ = diff_resolved(&empty, &resolved);
+    let _ = diff_resolved(&resolved, &empty);
+    let _ = diff_resolved(&resolved, &resolved);
+    let _ = validate_ota_ceiling(&StoreCeiling::default(), &resolved);
+    let record = ApprovedDeployRecord::from_artifacts(b"abc", &empty);
+    let _ = record.verify_module_load(b"abc", &resolved);
+    g.packages.clear();
+    assert!(rich.resolve(&g).is_err());
+    for v in [
+        "18446744073709551615",
+        "18446744073709551616",
+        "-1",
+        "1.25",
+        "null",
+    ] {
+        policy(&format!(
+            r#"{{"version":1,"limits":{{"net.fetch":{{"maxCalls":{v}}}}}}}"#
+        ));
+    }
+}
+
+pub fn projection(s: &GrantSet, f: u32) {
+    let reference = set(s);
+    let result = match f {
+        5 => reference.readable_env(),
+        7 => reference.kept_secrets(),
+        8 => reference.kv_scopes(),
+        _ => unreachable!(),
+    };
+    emit(
+        "projection",
+        labels(&reference).as_bytes(),
+        b"",
+        f,
+        result.join("\n").as_bytes(),
+    );
 }
