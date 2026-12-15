@@ -1,0 +1,13 @@
+pub fn test_gp_bad_passes() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,11]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	src[0]=3
+	if gp_passes(src: src.as_slice(),slot: 0,edit pipelines: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=4294967295: return false
+	src[0]=2
+	src[1]=16
+	if gp_passes(src: src.as_slice(),slot: 0,edit pipelines: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=4294967295: return false
+	src[0]=1
+	if gp_passes(src: src.as_slice(),slot: 0,edit pipelines: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=4294967295: return false
+	return bits[0]==0

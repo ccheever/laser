@@ -23,7 +23,8 @@ fn run(k: bool) -> (u128, u64) {
             let at = if k {
                 k::cs_state_of(s.as_bytes()).unwrap()
             } else {
-                contract_syntax::state::state_of(s).map_or(u32::MAX, |(a, _)| a.len() as u32 + 1)
+                contract_syntax::state::state_of(s)
+                    .map_or(u32::MAX, |(a, _)| u32::try_from(a.len()).unwrap() + 1)
             };
             sum += black_box(at) as u64;
         }

@@ -1,0 +1,43 @@
+// KH_NO is sticky. The caller publishes only a successful final count.
+fn kh_le(edit dst: Slice[u8], pos, v: u32) -> u32:
+	if pos>dst.len or dst.len-pos<4: return KH_NO
+	for i in 0..<4:
+		dst[pos+i]=as_u8(v>>(i*8))
+	return pos+4
+
+fn kh_copy(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let next=kh_le(edit dst:,pos:,v:s.len)
+	return gr_put(edit dst:,p:next,s:)
+
+fn kh_quote(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len: return KH_NO
+	let n=base_quote(s:,edit dst:dst.tail_mut(pos))
+	if n<0: return KH_NO
+	return pos+as_u32(n)
+
+fn kh_quoted(p: Slice[u8], a: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	return kh_quote(edit dst:,pos:,s:p.tail(a+4).take(p.read_u32_le(a)))
+
+fn kh_child(p: Slice[u8], a, i: u32) -> u32:
+	return p.read_u32_le(a+8+i*4)
+
+fn kh_offset(bits: u64) -> u32:
+	let exponent=as_u32((bits>>52)&2047)
+	if (bits>>63)!=0 or exponent<1023: return 0
+	if exponent>=1055: return KH_NO
+	let shift: u32=1075-exponent
+	return as_u32(((bits&0xfffffffffffff)|0x10000000000000)>>shift)
+
+fn kh_number(j: Slice[u32], d: Slice[u8], i: u32) -> u64:
+	facets no_gc, fuel
+	if j[i]!=4: return 0x7ff0000000000000
+	let s=d.tail(j[i+6]).take(j[i+7])
+	let value=base_read_decimal(s:,single:false)
+	if value.status!=0: return 0x7ff0000000000000
+	return value.bits
+
+fn kh_bad_float(bits: u64) -> bool:
+	return (bits&0x7ff0000000000000)==0x7ff0000000000000

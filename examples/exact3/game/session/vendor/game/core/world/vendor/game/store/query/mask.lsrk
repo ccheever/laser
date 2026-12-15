@@ -1,0 +1,64 @@
+// The caller lends one (primary, fallback) pair per required term and
+// per filter. A bit in supplied means a real presence word was read.
+@export_abi
+pub fn gs_query_matching(pairs: Slice[u64], supplied, excluded: u32, drop_high, inspect: bool, edit work: Slice[u64]) -> u64:
+	requires pairs.len<=20
+	requires pairs.len%2==0
+	requires work.len==2
+	var bits: u64=18446744073709551615
+	var words: u64=0
+	let count=pairs.len/2
+	for i in 0..<count:
+		let p=i*2
+		var has: u64=0
+		if ((supplied>>p)&1)!=0:
+			has=pairs[p]
+			words+=1
+		if ((supplied>>(p+1))&1)!=0:
+			has=has|pairs[p+1]
+			words+=1
+		if ((excluded>>i)&1)!=0: has=~has
+		bits=bits&has
+	if drop_high: bits=bits&9223372036854775807
+	work[0]=words
+	var rows: u64=0
+	if inspect:
+		var found: u64=0
+		for row in 0..<64:
+			let bit=as_u64(1)<<row
+			if (bits&bit)!=0: found=found|bit
+			rows+=1
+		bits=found
+	else:
+		var rest=bits
+		while rest!=0:
+			rest=rest&(rest-1)
+			rows+=1
+	work[1]=rows
+	return bits
+
+@export_abi
+pub fn gs_query_covers(own, fallback: Slice[u64]) -> bool:
+	if own.len!=fallback.len: return false
+	var missing: u64=0
+	for i in 0..<own.len:
+		missing=missing|(fallback[i]&(~own[i]))
+	return missing==0
+
+fn gs_query_mix(x: u64) -> u64:
+	return (x^(x>>31))*%13787848793156543929
+
+// The walk compares page keys first, then complemented row keys.
+@export_abi
+pub fn gs_query_compare(seed: u64, shift, a, b: u32) -> u32:
+	requires shift<32
+	let salt=gs_query_mix(seed+%1)
+	let left=gs_query_mix(salt^as_u64(a>>shift))
+	let right=gs_query_mix(salt^as_u64(b>>shift))
+	if left<right: return 0
+	if left>right: return 2
+	let x=gs_query_mix(salt^as_u64(~a))
+	let y=gs_query_mix(salt^as_u64(~b))
+	if x<y: return 0
+	if x>y: return 2
+	return 1

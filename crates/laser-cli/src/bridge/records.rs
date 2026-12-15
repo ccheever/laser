@@ -60,6 +60,7 @@ impl Shape {
     pub fn layout(&self) -> RecordDef {
         let (fields, size, align) = solve_record_layout(&self.fields, &[], LayoutKind::Default);
         RecordDef {
+            defining_mod: None,
             ownership: OwnershipKind::Copy,
             id: RecordId(0),
             name: self.name.clone(),
@@ -135,6 +136,8 @@ impl Wire {
                     iface.records.insert(
                         s.name.clone(),
                         ExportedRecord {
+                            defining_mod: iface.name.clone(),
+                            offsets: layout.fields.iter().map(|f| f.offset).collect(),
                             name: s.name.clone(),
                             layout_kind: layout.layout_kind,
                             export_abi: false,

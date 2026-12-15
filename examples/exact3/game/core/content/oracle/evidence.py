@@ -9,10 +9,20 @@ import re
 group = Path(os.environ["GROUP"])
 receipt=json.loads(Path("differential.json").read_text())
 assert Path('vectors').read_bytes()==Path('adapter-vectors').read_bytes()
+receipt['rung2']['wasm_calls']=int(Path('wasm.count').read_text())
+assert receipt['rung2']['wasm_calls']==108
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
-receipt["rung2"]["isolated_bounds_mutations"]=2
+receipt["rung2"]["isolated_bounds_mutations"]=sum(
+    f"FAIL test_gc_content_private_{name}_bounds" in Path(f"bounds{i}.log").read_text()
+    for i,name in enumerate(["row","bake"],1))
+assert receipt["rung2"]["isolated_bounds_mutations"]==2
+receipt["rung2"]["additional_commands"]=[
+    "node oracle/wasm.mjs",
+    "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
+    "laser test bounds0.lsrk, bounds1.lsrk and bounds2.lsrk"]
+
 totals={}
 for package in ['exact-game-core','exact-game-scene']:
     log=Path(package+'.log').read_text()
@@ -24,7 +34,7 @@ core=Path("exact-game-core.log").read_text()
 calls={}
 for line in Path("content.calls").read_text().splitlines():
     case, _, entry = line.rpartition(" ")
-    calls[case.split("::")[-1]]=entry
+    calls[case]=entry
 tests={}
 trace={}
 for row in csv.DictReader((group/'coverage.csv').open()):
@@ -35,11 +45,19 @@ for row in csv.DictReader((group/'coverage.csv').open()):
         continue
     cases=re.findall(r'#\[test\]\s*(?:#\[[^\n]+\]\s*)*fn (\w+)\(',source.read_text())
     assert cases
+    module=source.stem
+    prefix="" if module=="content" else module+"::"
+    qualified=[]
     for name in cases:
-        assert re.search(r'^test (?:\w+::)*'+name+r'(?: - should panic)? \.\.\. ok$',core,re.M), name
+        found=re.findall(r'^test ('+prefix+r'(?:\w+::)*'+name+r')(?: - should panic)? \.\.\. ok$',core,re.M)
+        assert len(found)==1, (name,found)
+        qualified+=found
     tests[path]=len(cases)
-    trace[path]={"reached_k":sum(name in calls for name in cases),
-                 "no_observed_call":[name for name in cases if name not in calls]}
+    missed=[name for name in qualified if name not in calls]
+    trace[path]={"reached_k":len(cases)-len(missed),"no_observed_call":missed,
+                 "first_call":{name:calls[name] for name in qualified if name in calls}}
+    if row["status"]=="replayed":
+        assert not missed, missed
 receipt["rung3"]={
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
     "packages":totals,"assigned_tests":tests,"runtime_trace":trace,
@@ -48,4 +66,4 @@ receipt["rung3"]={
 receipt['sha256']={name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('vectors','content.lsrk')}
 assert receipt['compiler']==Path('compiler-pin').read_text().strip()
 (group/"evidence.json").write_text(json.dumps(receipt,indent=2)+'\n')
-print(receipt['rung3'])
+print(totals, {p:v['reached_k'] for p,v in trace.items()})

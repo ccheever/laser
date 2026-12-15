@@ -63,8 +63,7 @@ document. The Rust boundary projects only the relevant subtree and retains
 borrowed strings. Its packing cost is outside the splitter baseline. After
 the control slice there were 424 vectors and 21 parity tests. Eight faults
 were refused. The original suites passed again. The type-only files have
-no handwritten Rust methods. Their current evidence is weaker than that
-for controls. Runtime row checks need targeted fixtures.
+no handwritten Rust methods. The final transfer fixtures below supply their runtime evidence.
 
 ## Collection and vNext metadata
 
@@ -121,30 +120,48 @@ and answer presence, without retaining the whole syntax tree. The
 other queries use the linked reference, including constructed and
 seeded inputs. The 723 generated checks include 38 packed batches for
 1,191 extent cases. This yields 1,876 cases in 31 replay functions plus
-15 private tests. The counts describe projected inputs and fixtures.
+30 private tests. The counts describe projected inputs and fixtures.
 They do not measure every parser call or branch. The integrated run
 exercises all original test bodies, including the dependent's single
 allowlist regression. Downstream coverage beyond that test is unknown.
 
-On the lex and tree join Lean approved 989 of 1,691 sites. The 702
+On the lex and tree join Lean approved 990 of 1,692 sites. The 702
 residual checks remain. Native optimized, forced-check ASan/UBSan and
-Pilot agreed on all 46 tests. The freestanding build passed the same
-46 through Node and four direct state calls. In the larger join with
+Pilot agreed on all 61 tests. The freestanding build passed the same
+61 through Node and four direct state calls. In the larger join with
 members, walk and cursor, 42 production files built on both targets
-with 1,826 of 3,120 sites approved. No other group's coverage is claimed.
+with 1,827 of 3,121 sites approved. No other group's coverage is claimed.
 
 ## Mutation sampling and misses
 
-All 37 retained seeds must produce an actual test failure. Separately,
-[the sampled sweeps](oracle/sweep.tsv) used kmutate with 40 faults each
-on state and spelling and 10 each on the other executable files. The
-schema ROM supplied no eligible faults. Earlier sweeps exposed missed
+All 48 retained seeds must produce an actual test failure. Separately,
+[the sampled sweeps](oracle/sweep.tsv) used kmutate with 40 faults on
+each executable file. The schema ROM supplied no eligible faults. Earlier sweeps exposed missed
 refusals for bad field lengths, one-past-end action lists, trailing
 transfer words, stale metadata and insufficient output. Additional
-private tests reject these faults. The last samples rejected 147 of 150.
-The three [survivors](mutation-survivors.tsv) are equivalent under the
+private tests reject these faults. The last samples rejected 356 of 360.
+The four [survivors](mutation-survivors.tsv) are equivalent under the
 input contract. This is a sample, and the targeted runs retain only the
 relevant vector groups and private tests. The default replay is unfiltered.
+For each sampled fault, trial.py locates the changed declaration in the
+copy and retains the transitive callers and their dependencies. It runs
+the whole suite on the unmodified copy and on unexpected slicing errors.
+
+The first pass accepted three changes in vNext, three in merge,
+eight in control expressions, seven in storage and nine in the AST.
+The additions cover empty keys, out-of-bounds spans, short map and
+attribute buffers, stale and out-of-order row references, empty arms,
+guard precedence and both sides of each scalar width. During this audit
+an invalid control loan could select the ordinary input fallback. K now
+reserves that fallback for valid data. An oversized cell read also needed
+an explicit check before conversion. Boundary tests exercise both cases.
+The repeated samples used the same line numbers and substitutions. The
+last store survivor changes the guard so it refuses the largest u32.
+That value is already the absence sentinel returned on refusal.
+
+The transfer fixtures first produced LSR0105 (take returned an immutable
+slice) and LSR0108 (a positional call needed argument labels). The tests
+now use take_mut on an editable view and name the columns explicitly.
 
 ## Authoring friction
 
@@ -159,11 +176,31 @@ also raised `AssertionError` at `assert all(x>0 and x%16==0 for x in
 batches)`. Some fixture bytes are printable. It now decodes the literal
 before counting words. The final runs use the same tests and checks.
 
+## Clean checkout and integration audit
+
+The harness resolves the stock library and its dependencies from Cargo
+compiler-artifact messages. Previously it also looked under release/deps,
+which is absent on the pinned toolchain. Each run has a fresh workspace.
+The build records the environment pins, compiler digest, rustc output,
+source hashes and actual line counts. The group check leaves the tracked
+snapshot alone. I compared the bytes of every group file before and after
+running a git archive with fresh caches on macOS arm64. Linux x86-64 was
+unavailable here. The launcher uses the same code on both.
+
+The marker in the scratch Rust ABI runs only after a successful native
+return. The original suites covered 36 of 66 exported tree functions.
+Separate tests call the Rust adapter on the remainder. A missing export
+fails the check. Every one of the 93 production K functions is reachable
+from the replay suite. That call graph check alone cannot show that every
+branch ran. Rust const contexts, iterator consumption and host-owned
+storage are detailed in README.md. No floating-point arithmetic, source
+Unicode tables or platform math occur in these ten files.
+
 ## Timing and storage
 
 [The paired baseline](oracle/baseline.csv) used 200,000 state_of calls
 per sample, alternating order for ten pairs. Median Rust elapsed time
-was 0.658 ms per batch and K took 20.020 ms. K was slower in every
+was 1.433 ms per batch and K took 11.504 ms. K was slower in every
 pair. Every batch produced checksum 429496730380000. This workload
 includes the ABI and K's explicit UTF-8 validation. Both routines use
 borrowed bytes with zero heap allocation by inspection. This says

@@ -1,0 +1,18 @@
+fn ast_table_matches(scope, i, tag: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let v=ast_constant(scope:, i:, edit dst: buf.as_mut_slice())
+	if as_u32(v)!=name.len or as_u32(v>>32)!=tag: return false
+	return base_compare(a: buf.as_slice().take(name.len), b: name)==0
+
+@export_abi
+pub fn test_ast_table_limits() -> bool:
+	facets fuel
+	var digest: FixedArray[u8, 64]=fixed_new()
+	if ast_constant(scope: 4,i: 0,edit dst: digest.as_mut_slice())!=64: return false
+	if ast_constant(scope: 4,i: 0,edit dst: digest.as_mut_slice().take_mut(63))!=0: return false
+	if ast_constant(scope: 5,i: 0,edit dst: digest.as_mut_slice())!=0: return false
+	if ast_constant(scope: 4,i: 1,edit dst: digest.as_mut_slice())!=0: return false
+	if ast_constant(scope: 0,i: 0,edit dst: digest.as_mut_slice().take_mut(7))==0: return false
+	if ast_constant(scope: 0,i: 0,edit dst: digest.as_mut_slice().take_mut(6))!=0: return false
+	return ast_impact(scope: 4, key: b"name")==0

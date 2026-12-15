@@ -7,7 +7,7 @@ def pose_math():
     root=Path(__file__).resolve().parents[1]/'vendor/game/math'
     bodies={}
     constants=[]
-    for name in ('shader_fns','shaders/definitions','scalar','mix','vector'):
+    for name in ('shader_fns','shaders/definitions','scalar','mix','vector','turn'):
         source=(root/(name+'.lsrk')).read_text()
         constants.extend(re.findall(r'^const GM_.*$',source,re.M))
         for match in re.finditer(r'^(?:pub )?fn (gm_\w+)\([^\n]*\n(?:\t[^\n]*\n)+',source,re.M):
@@ -20,7 +20,7 @@ def pose_math():
         required.add(fn)
         for call in re.findall(r'\b(gm_\w+)\(',bodies[fn]):
             visit(call)
-    for entry in ('gm_admitted','gm_pose_lerp'):
+    for entry in ('gm_admitted','gm_pose_lerp','gm_floor','gm_tan','gm_q_rotate','gm_v3_dot','gm_lerp'):
         visit(entry)
     declarations=(root/'types.lsrk').read_text()
     return '\n'.join([declarations,*constants,*(v for k,v in bodies.items() if k in required)])+'\n'
@@ -37,3 +37,20 @@ def index_data():
     types=(root/'types.lsrk').read_text()
     index=(root/'index.lsrk').read_text().split('@export_abi\npub fn gd_walk')[0]
     return none+'\n'+types+'\n'+index+'\n'
+
+
+def receipts(standalone=False):
+    """Borrow only the UTF-8 and wire operations called by the renderer."""
+    vendor=Path(__file__).resolve().parents[1]/'vendor'
+    data=vendor/'game/data'
+    text=(data/'text.lsrk').read_text()
+    none=re.search(r'^const GD_NONE:.*$',text,re.M)[0]
+    source='\n'.join([(vendor/'base/text.lsrk').read_text(),text,(data/'codec.lsrk').read_text(),(data/'refusal.lsrk').read_text()])
+    return ('\n'+none+'\n' if standalone else '\n')+functions(source,[
+        'base_scalar','base_validate','gd_utf8','gd_copy','gd_width','gd_canonical32',
+        'gd_canonical64','gd_put','gd_len','gd_refusal','gd_argument'])
+
+
+def functions(source,names):
+    pieces={m[1]:m[0] for m in re.finditer(r'^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)+',source,re.M)}
+    return '\n'.join(pieces[n] for n in names)+'\n'

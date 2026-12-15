@@ -1,0 +1,70 @@
+fn ca_valid(r: CaRange) -> bool:
+	return r.lowest>=1 and r.lowest<=r.written
+
+fn ca_reads(r: CaRange, v: u32) -> bool:
+	return ca_valid(r) and v>=r.lowest and v<=r.written
+
+// Staged recovery carries both written versions, already held by the caller.
+@export_abi
+fn ca_rollback(low, prior, floor, next: u32) -> u32:
+	let previous=CaRange(lowest: low, written: prior)
+	if not ca_valid(previous) or not ca_valid(CaRange(lowest: floor, written: next)): return 1
+	if not ca_reads(r: previous, v: next): return 2
+	return 0
+
+fn ca_sole(d: CaDurability) -> bool:
+	return d.local
+
+fn ca_sourced(d: CaDurability) -> bool:
+	return not d.local
+
+// DuplicateField is schema error 103. The first repeated or zero number
+// wins even when a lower number occurs later in the declaration.
+fn ca_permanent(edit h: Slice[u64], id, fields: u32) -> bool:
+	let n=as_u32(h[fields])
+	for i in 0..<n:
+		let f=as_u32(h[fields+1+i])
+		let number=as_u32(h[f])
+		var duplicate=number==0
+		for j in 0..<i:
+			let g=as_u32(h[fields+1+j])
+			if h[g]==h[f]: duplicate=true
+		if duplicate:
+			let err=ca_error(edit h:, code: 103, a: id, b: number, c: 0)
+			return false
+	return true
+
+fn ca_mix(hash: u64, x, bytes: u32) -> u64:
+	var v=hash
+	for i in 0..<bytes:
+		v=(v^as_u64((x>>(8*i))&255))*%1099511628211
+	return v
+
+fn ca_shape_digest(edit h: Slice[u64], id, fields: u32) -> u64:
+	if not ca_permanent(edit h:, id:, fields:): return 0
+	var hash=ca_mix(hash: 0xcbf29ce484222325, x: id, bytes: 4)
+	let n=as_u32(h[fields])
+	var previous: u64=0
+	for i in 0..<n:
+		var selected: u32=0
+		for j in 0..<n:
+			let p=as_u32(h[fields+1+j])
+			if h[p]>previous and (selected==0 or h[p]<h[selected]): selected=p
+		previous=h[selected]
+		hash=ca_mix(hash:, x: as_u32(previous), bytes: 4)
+		hash=ca_mix(hash:, x: as_u32(h[selected+1]), bytes: 1)
+		hash=ca_mix(hash:, x: as_u32(h[selected+2]), bytes: 1)
+	return hash
+
+@export_abi
+fn ca_digest_fields(id: u32, spec: Slice[u32], edit h: Slice[u64]) -> u64:
+	if not ca_init(edit h:) or spec.len%4!=0: return 0
+	let n=spec.len/4
+	let fields=ca_vec(edit h:, n:)
+	if fields==0: return 0
+	for i in 0..<n:
+		let p=ca_alloc(edit h:, n: 4)
+		if p==0: return 0
+		for j in 0..<4: h[p+j]=as_u64(spec[i*4+j])
+		h[fields+1+i]=as_u64(p)
+	return ca_shape_digest(edit h:, id:, fields:)
