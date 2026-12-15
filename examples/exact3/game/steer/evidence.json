@@ -128,16 +128,16 @@
       "exit": 0
     }
   ],
-  "source_sha256": "60a2591389f1e3c3cac1a3a6c21587aff0e623f408378b9831fc9833c82677f7",
+  "source_sha256": "2d89e66d3f2a74f93b9027e6eda32cef61641e98fcc6dd99ae49822a40a92d91",
   "native64": {
-    "lean_approved_sites": 682,
-    "lean_total_sites": 751,
-    "residual": 69
+    "lean_approved_sites": 723,
+    "lean_total_sites": 822,
+    "residual": 99
   },
   "wasm32": {
-    "lean_approved_sites": 682,
-    "lean_total_sites": 751,
-    "residual": 69
+    "lean_approved_sites": 723,
+    "lean_total_sites": 822,
+    "residual": 99
   },
   "vectors": 145,
   "three_arm_passed": 145,

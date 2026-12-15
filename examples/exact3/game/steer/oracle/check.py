@@ -28,7 +28,7 @@ def rust(source,link=False):
     run(*cmd,cwd=game)
 run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-math','-p','exact-game-data','-p','exact-game-spatial',cwd=game)
 expand=s/'expand.lsrk'
-expand.write_text('\n'.join(Path('vendor/game',n).read_text() for n in ['data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
+expand.write_text('\n'.join(Path('vendor/game',n).read_text() for n in ['../base/002/text.lsrk','data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
 run(laser,'build',expand,'--lean','--release','--target=wasm32','-o',s/'expand.wasm',cwd=s)
 run('node','oracle/expand.mjs')
 body='\n'.join((s/p if p=='definitions.lsrk' else Path(p)).read_text() for p in Path('modules').read_text().split())
