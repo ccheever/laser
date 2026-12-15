@@ -18,7 +18,7 @@ laser=env['LASER']
 evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform())
 commands=[]
 def run(tag, cmd, cwd=work, fail=False):
-    if '::abi_guard' in cmd:
+    if '--exact' in cmd:
         if 'oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS' not in commands:commands.append('oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS')
     else: commands.append(' '.join(str(x).replace(laser,'laser').replace(str(work),'.').replace(str(here),'oracle') for x in cmd))
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -105,17 +105,30 @@ mod authored {
             del env['CD_BYPASS']
         evidence['bypass_refusals']=ops
         for key in ('CD_INPUT','CD_PROBE'):env.pop(key)
+        # Lookup is now internal in the K navigation visitor. Exercise
+        # the parent helper against its unmodified Rust equivalent too.
+        fixture=['--exact','warnings::capture::passes']
+        commands.append('warnings::capture::passes --exact with and without CD_BYPASS=17')
+        env['CD_TRACE']=str(work/'passes.trace')
+        Path(env['CD_TRACE']).unlink(missing_ok=True)
+        assert '1 passed' in run('lookup',[binary,*fixture],ref)
+        assert 17 in Path(env.pop('CD_TRACE')).read_bytes()
+        env['CD_BYPASS']='17'
+        assert '1 failed' in run('lookup-bypass',[binary,*fixture],ref,fail=True)
+        del env['CD_BYPASS']
+        evidence['lookup_bypass']='detected by comparison with warnings.rs'
     return raw
 
 def digest(b):return hashlib.sha256(b).hexdigest()
 def join_group(path):
     return '\n'.join(join.joined(path/name).expandtabs(2) for name in (path/'sources.txt').read_text().split())
-def library():
+def library(combined=False):
     newest=sorted((lower.parents[1]/'base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
     for name in ['fields','text','checksum','radix','cursor','number']:
         f=lower/'vendor/base'/(name+'.lsrk')
         assert f.read_bytes()==(newest/f.name).read_bytes(),f
     print('base',newest.name,flush=True)
+    evidence['base']=newest.name
     shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
     layout=lower/'warnings_layout'
     paths=[lower/'vendor/num'/(n+'.lsrk') for n in ('records','decimal','lib','writer','utf8','digits','text')]
@@ -123,6 +136,23 @@ def library():
     body=[join.library(syntax=True),*(join.joined(p).expandtabs(2) for p in paths),
           join_group(lower/'tags'),join_group(lower/'params'),*(join.joined(layout/name) for name in (layout/'sources.txt').read_text().split() if '/' not in name),
           join_group(group)]
+    if combined:
+        # Keep one copy of each vendor module, with the parent colour
+        # snapshot before the earlier content snapshot. These visitors
+        # need additional math, schema and syntax modules.
+        seen={str(p.relative_to(p.parents[1])) for p in paths if p.parent.name=='num'}
+        seen.update('color/'+p.name for p in (group/'vendor/color').glob('*.lsrk'))
+        seen.update('contract/syntax/'+s+'.lsrk' for s in join.syntax_parts+['tree/spelling'])
+        for name in ['warnings_content','warnings_navigation']:
+            directory=lower/name
+            for rel in (directory/'sources.txt').read_text().split():
+                if rel.startswith('vendor/'):
+                    if rel[7:] in seen:continue
+                    seen.add(rel[7:])
+                text=join.joined(directory/rel).expandtabs(2)
+                if name=='warnings_content' and not rel.startswith('vendor/'):
+                    text=re.sub(r'(?m)^(?<!@export_abi\n)pub fn cl_warnings_', '@export_abi\npub fn cl_warnings_',text)
+                body.append(text)
     return join.import_records('\n'.join(body))
 
 def literal(s):return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
@@ -141,7 +171,7 @@ def suite(raw):
     return t
 
 vectors=here/'vectors.tsv'
-source=library()
+source=library(mode in ('integration','check','combined'))
 (work/'diagnostics.lsrk').write_text(source)
 build=[laser,'build','diagnostics.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libdiagnostics.a']
 if mode=='faults':
@@ -155,7 +185,7 @@ if mode!='sample':
     print(log[-300:],flush=True)
     a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     evidence['rung1']=dict(approved=a,residual=n-a)
-if mode=='build':sys.exit()
+if mode in ('build','combined'):sys.exit()
 if mode=='bench':
     import bench
     bench.benchmark(work,run,stage);sys.exit()
@@ -176,7 +206,9 @@ passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert passed==total>0 and '3-arm parity' in log
 print(log[-300:],flush=True)
 if mode=='sample':sys.exit()
-names=re.findall(r'pub fn (test_cl_\w+)',tests)
+names=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',source+'\n'+tests)
+assert len(names)==total
+evidence['vendored_tests']=[name for name in names if not name.startswith('test_cl_diagnostics_')]
 (work/'wasm.lsrk').write_text(source+'\n'+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
 wasm=[laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',*[item for name in names for item in ('--wasm-export','laser_'+name)]]
 wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',run('wasm',wasm)).groups())
@@ -187,6 +219,18 @@ import faults
 commands.append('laser test faults.lsrk --pilot-fuel 200000000')
 refused=faults.refuse(work,laser,source,raw,suite)
 evidence['rung3']=integrate.integration(work,run,stage)
+# Keep a pinned kmutate sweep for unchanged sources, per COMPILER.md.
+# The separate mutate target regenerates it from a fresh set of trials.
+import csv
+with (here/'kmutate.tsv').open() as f:
+    sweep=list(csv.DictReader(f,delimiter='\t'))
+for row in sweep:
+    path=group/row['file']
+    assert path.read_text().splitlines()[int(row['line'])-1].strip()==row['source'].strip(),row
+    assert row['result']=='refused'
+assert {r['file'] for r in sweep}=={p.name for p in group.glob('*.lsrk')}
+evidence['sweep']=dict(command='./check.sh mutate',recorded=Counter(row['compiler'] for row in sweep),
+                       refused=len(sweep),sha256=digest((here/'kmutate.tsv').read_bytes()))
 evidence.update(rust=run('rustc',['rustc','--version']).strip(),compiler_sha256=digest(Path(laser).read_bytes()),
     source=digest(source.encode()),types=digest((work/'types.lsrk').read_bytes()),vectors=digest(raw.encode()),commands=commands)
 evidence['rung2']=dict(tests=total,wasm=total,vectors=Counter(l.split('\t')[0] for l in raw.splitlines()),refused=refused)

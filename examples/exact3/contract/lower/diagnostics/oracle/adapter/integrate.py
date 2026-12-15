@@ -26,6 +26,35 @@ def link(work,ref,src):
     lock.write_text(s[:i]+'\n "cd-ffi",'+s[i:]+'\n[[package]]\nname = "cd-ffi"\nversion = "'+version+'"\n')
     os.environ["CD_LIB"]=str(work)
 
+def visitors(src,lower):
+    """Reuse official sibling installers against one generated cd_ffi crate."""
+    import runpy
+    w=src/'warnings'
+    root=src.parent
+    work=Path(os.environ['CD_LIB'])
+    # Content installs a separate static binding for its standalone run.
+    # Route it to the common generated binding, keeping all stock tests.
+    files=[root/'Cargo.toml',root.parents[1]/'Cargo.lock']
+    manifests=[f.read_bytes() for f in files]
+    shutil.copyfile(work/'abi/diagnostics.rs',work/'abi/content.rs')
+    runpy.run_path(str(lower/'warnings_content/oracle/install.py'))['install'](root,work)
+    for path,text in zip(files,manifests):path.write_bytes(text)
+    shutil.rmtree(root/'wc_ffi')
+    api=w/'wc/mod.rs'
+    api.write_text(api.read_text().replace('wc_ffi as api','cd_ffi as api'))
+    # Only the sibling's additional reachability test is standalone.
+    path=src/'warnings.rs'
+    path.write_text(path.read_text().replace('#[cfg(test)] mod wc_reach;',''))
+    # Layout and navigation both call their own bridge "forward".
+    nav=runpy.run_path(str(lower/'warnings_navigation/oracle/adapter/install.py'))
+    nav['install'](src)
+    for name in nav['bodies']:
+        file=w/(name+'.rs')
+        file.write_text(file.read_text().replace('forward::','nav_forward::'))
+    path.write_text(path.read_text().replace('mod project; mod forward;', 'mod project; mod nav_forward;'))
+    file=w/'forward.rs'
+    (w/'nav_forward.rs').write_text(file.read_text().replace('wn_ffi::','cd_ffi::'))
+
 def install(src, test=False):
     import runpy
     w=src/'warnings'
@@ -41,9 +70,8 @@ def install(src, test=False):
         front=orig[:orig.index('/// What V11')]
         cap=re.search(r'const CL_MAX_WARNINGS: u32=(\d+)',(here.parents[1]/'clock.lsrk').read_text())[1]
         front=re.sub(r'pub const MAX_WARNINGS: usize = \d+;',f'pub const MAX_WARNINGS: usize = {cap};',front)
-        boxes=re.search(r'fn cl_wl_box.*?b"([^"]+)"',(layout.parents[1]/'access.lsrk').read_text(),re.S)[1]
-        front+='const BOXES:&[&str]=&'+json.dumps(boxes.split('|'))+';\n'
         path.write_text(front+(here/'warnings.rs').read_text()+orig[orig.index('#[cfg(test)]'):])
+        visitors(src,lower)
         for file in ['projection','view','checked','drag','forward']:
             text=(layout/(file+'.rs')).read_text().replace('wl_ffi::','cd_ffi::')
             if file=='forward':text=text.split('#[cfg(test)]')[0]
@@ -75,6 +103,11 @@ def integration(work,run,stage):
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
         assert passed and not failed and trace.stat().st_size>0
+        ops=set(trace.read_bytes())
+        if name=='contract-lower':
+            assert (passed,ignored)==(205,3) and {2,8,16,18,21,22,23,24,25}<=ops
+            assert 'Running tests/authoring_diagnostics.rs' in log
+        else:assert passed==25 and {8,12,14,24}<=ops
         results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,calls=Counter(trace.read_bytes()))
         print(name,results[name],flush=True)
     del os.environ['CD_TRACE']

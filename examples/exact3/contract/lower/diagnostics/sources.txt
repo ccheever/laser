@@ -1,5 +1,5 @@
 vendor/color/types.lsrk
-vendor/color/platform_x86_64.lsrk
+vendor/color/platform.lsrk
 vendor/color/common.lsrk
 vendor/color/named.lsrk
 vendor/color/syntax.lsrk

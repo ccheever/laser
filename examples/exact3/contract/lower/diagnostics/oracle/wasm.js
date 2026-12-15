@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict")
 const bytes = require("node:fs").readFileSync("wasm.wasm")
 const w = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
-const names = Object.keys(w).filter(x=>x.startsWith("laser_test_cl_diagnostics_"))
+const names = Object.keys(w).filter(x=>x.startsWith("laser_test_"))
 assert.equal(names.length, Number(process.argv[2]))
 for (const name of names) {
   const pos = w.memory.buffer.byteLength - 8

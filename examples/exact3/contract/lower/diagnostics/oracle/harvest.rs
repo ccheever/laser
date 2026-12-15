@@ -303,3 +303,31 @@ fn arm_budget() {
         "component App:\n  view:\n    text \"x\"\ncomponent Spare:\n  derive choice = \"bad\"\n  view:\n    for choice in [3] key=choice:\n      column border=choice\n",
     );
 }
+
+#[test]
+fn imports_and_elided_arms() {
+    file(
+        "use dismiss as pick from \"@exact/keyboard\"\ncomponent App\n  view\n    column pick=3 mystery=1\n",
+    );
+    for arms in [
+        "flag ? shade : \"bad\"",
+        "flag ? \"bad\" : shade",
+        "flag ? shade : shade",
+    ] {
+        file(&format!(
+            "component App\n  view\n    text \"root\"\ncomponent Spare\n  props\n    shade: string\n  view\n    column border={arms}\n"
+        ));
+    }
+}
+
+#[test]
+fn gap_overlap() {
+    for s in ["gap:2;row-gap:1", "column-gap:5;gap:4", "gap:2;column:3"] {
+        let a = attr("style", Some(s), 0);
+        record(
+            2,
+            &attribute("view", &a, None),
+            &response(&unknown_attr("view", &a)),
+        );
+    }
+}

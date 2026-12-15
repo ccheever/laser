@@ -26,3 +26,11 @@ fn cl_diagnostics_batch(data: Slice[u8]) -> u32:
     if not cl_diagnostics_case(op:, d: body.take(size), want: body.tail(size).take(len)): return id
     i+=16+size+len
   return 0
+
+// A CSS relationship can survive even if the style provider no longer
+// returns overlapping storage rows for the two names.
+pub fn test_cl_diagnostics_gap_family() -> bool:
+  facets no_gc, fuel
+  if not cl_diagnostics_family(a: b"gap", b: b"row-gap"): return false
+  if not cl_diagnostics_family(a: b"gap", b: b"column-gap"): return false
+  return not cl_diagnostics_family(a: b"gap", b: b"column")

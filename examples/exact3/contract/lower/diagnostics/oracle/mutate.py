@@ -12,6 +12,7 @@ def key(row):
 with (src/'mutation-survivors.tsv').open() as report:
     equivalents={key(row) for row in csv.DictReader(report,delimiter='\t') if row['reason'].strip()}
 survivors=[]
+all_trials=[]
 for f in sys.argv[1:] or sorted(p.stem for p in src.glob('*.lsrk')):
     assert f in {p.stem for p in src.glob('*.lsrk')}
     os.environ['CD_TRIAL']='trial_'+f
@@ -26,8 +27,16 @@ for f in sys.argv[1:] or sorted(p.stem for p in src.glob('*.lsrk')):
     with path.open() as report:
         trials=list(csv.DictReader(report,delimiter='\t'))
     assert trials
+    all_trials.extend(trials)
     for trial in trials:
         if trial['result']=='refused':continue
         if trial['result']=='SURVIVED' and key(trial) in equivalents:continue
         survivors.append(f+':'+trial['line'])
 if survivors:sys.exit('Survivors: '+', '.join(survivors))
+
+if not sys.argv[1:]:
+    with (src/'oracle/kmutate.tsv').open('w') as f:
+        cols=['compiler','seed','file','line','class','was','became','result','source']
+        writer=csv.DictWriter(f,fieldnames=cols,delimiter='\t',lineterminator='\n',extrasaction='ignore')
+        writer.writeheader()
+        for row in all_trials:writer.writerow(dict(row,compiler=os.environ['K_PIN'],seed=seed))

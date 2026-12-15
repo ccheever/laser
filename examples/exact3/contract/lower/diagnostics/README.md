@@ -1,8 +1,7 @@
 # Contract authoring diagnostics
 
 This group owns the parent warning pass and the element lint pass. The
-[lowering plan](../PLAN.md) fixes the common storage and join. This is the
-interface map. See [coverage.csv](coverage.csv) for implemented scope.
+[lowering plan](../PLAN.md) fixes the common storage and join. See [coverage.csv](coverage.csv) for implemented scope.
 
 | Rust item | K operation | State and publication |
 |---|---|---|
@@ -30,8 +29,81 @@ The caller owns the published list independently of plan success. No
 borrow survives return. Service rows supplied by other groups are credited
 to their producers. The Rust oracle and integration adapter earn no coverage.
 
-Run `./check.sh` with the compiler and cache environment from PORTING.md
-and RUST_TREE pointing at the pinned workspace. Use `./check.sh bench` for
-a paired baseline of repair generation on the same authored names and
-values. Compare complete results, alternate measurement order and keep
-raw times and process peak memory. Timing alone cannot establish parity.
+## Ownership and the host boundary
+
+The ten production K modules contain 1,738 lines, excluding the vendored
+colour parser. The host supplies ordered borrowed syntax and declarations,
+spans, checked identities, and answers from sibling passes. The host can
+reconstruct a Rust expression for a requested check from K's postfix
+instructions. It carries service results between calls, including a separate
+platform list. The compiled caller needs the same lifetime and order. The
+adapter owns that transport, the Rust objects required by those services
+and conversion back to the public Vec. K selects the work and publication
+order, owns the private stacks, seen sets, bit masks, colour ranges and
+rendering buffers, and chooses when a service result stops a sequence.
+
+The combined run installs the K visitors from warnings_layout,
+warnings_navigation and warnings_content. It also installs tags and calls
+the K parameter spelling and foundation helpers. The parent's metadata
+request remains available to navigation. The old private box and child
+access helpers are subsumed by the K visitors' element and list access.
+A clock entry with no known caller is distinct from an inlined action.
+A template's literal parts are distinct from the theme token words in a
+string. Both distinctions affect diagnostics.
+
+The integration boundary still uses Rust for parsing, checking, expansion,
+analysis, and modules outside this assignment. These include native views,
+SVG coercion, formatting and shorthand validation, state parts, dataset,
+theme declarations and tokens, symbols, menu and swipe rows, controls,
+anatomy and style hosts. The adapter does not replace those components.
+The two private hint helpers return owned strings in the adapter so no
+pointer to a K reply is kept alive.
+
+## Wire format
+
+Call `cl_diagnostics(op, d, edit dst)` with disjoint byte slices. Lengths
+and indices are little-endian u32. A reply is a byte count. On 0xffffffff
+discard the buffer and retry with more space. On 0xfffffffe reject the
+projection. The framing checks cover extents, parents and UTF-8. Tree
+kinds, arity and semantic indices are private to the typed producer.
+
+| Op | Input | Reply |
+|---|---|---|
+| 1, 7 | First string length followed by both strings | Event refusal or migration text |
+| 2 | Tag, attribute and target lengths, flags, three strings and remaining literal bytes | ID, NUL and refusal text |
+| 3–6 | One spelling | Unknown tag refusal or optional CSS, fragmentation or React Native repair |
+| 8 | Authored attribute rows | First conflict occurrence, ID, NUL and message |
+| 9–12 | File and valued attributes | Lint service requests for the four public modes |
+| 13–15 | Literal spans and candidate diagnostics, or empty root | Ordered error indices or merge refusal |
+| 16 | Prior warnings, actions, bindings and view | Clock diagnostics |
+| 17–19 | Attribute list, node list, or Back name | Last occurrence and literal flag, metadata prefix length, or repair |
+| 20–21 | Expanded view | Warning service requests |
+| 22–23 | Diagnostic rows | Stable ranked prefix or distinct indices |
+| 24 | Empty root | Name-refusal request |
+| 25–26 | Styles, declarations and view, or one colour spelling | Site diagnostics or one boolean byte |
+| 27 | Last service and status | Next request or zero |
+
+Trees use the layout group's 48-byte preorder rows. The root is row zero.
+Each row has kind, exclusive subtree end, parent, byte offset and length,
+four span coordinates, occurrence, and two kind-specific words. Requests
+are triples of service code, occurrence and argument. Clock and colour
+outputs use a 28-byte header with inclusive byte size, diagnostic code,
+coordinates and occurrence, followed by message bytes. See
+[the projections](oracle/adapter/rows.rs) and [the service dispatcher](oracle/adapter/schedule.rs).
+
+## Verification
+
+Run `./check.sh` with the environment from PORTING.md, including
+`RUST_TREE` pointing to the pinned workspace. It stages private Cargo
+copies, rebuilds with Lean, compares a fresh harvest to [the vectors](oracle/vectors.tsv),
+checks skipped calls, runs three-build and Wasm replay, refuses seeded
+faults and runs the unmodified lowerer and evaluation suites. The
+[receipts](evidence.json) record the actual pins, commands and counts.
+
+Use `./check.sh k` for K-only replay, `./check.sh record` to refresh
+vectors intentionally, `./check.sh mutate` to regenerate the separate
+kmutate sweep, and `./check.sh bench` to repeat the paired baseline.
+The differential harness, tests and benchmark total 1,443 lines. The
+adapter and its staging script total 1,248 lines. Both counts exclude
+generated bindings, sibling scaffolding, logs and data files. No
+scaffolding counts toward port coverage.

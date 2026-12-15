@@ -1,5 +1,5 @@
 use super::*;
-use crate::diagnostics_rows::{Tree, call};
+use crate::diagnostics_rows::call;
 #[test]
 fn priority() {
     let f = contract_syntax::parse(include!("clock_case.rs")).unwrap();
@@ -333,6 +333,7 @@ fn literals() {
 #[test]
 fn headers() {
     for body in [
+        "text \"inside\"\n      button \"sibling\" id=\"back\"",
         "header\n          button \"back\" id=\"back\"",
         "text \"x\"\n        header\n          button \"back\" id=\"back\"",
         "button \"back\" id=\"back\" display=\"none\"",
@@ -354,6 +355,25 @@ fn headers() {
             ),
             warnings(&c),
             "{body}"
+        );
+    }
+}
+
+#[test]
+fn view_shadowing() {
+    let t = Tokens {
+        one: vec![],
+        design: true,
+    };
+    for body in [
+        "match status:\n      Ready(ink):\n        text \"bound\" color=ink\n      Paused:\n        text \"other\" color=ink",
+        "match option:\n      some(ink):\n        text \"bound\" color=ink\n      none:\n        text \"other\" color=ink",
+        "for ink in [1] key=ink:\n      text \"bound\" color=ink",
+        "for x, ink in [1] key=x:\n      text \"bound\" color=ink",
+    ] {
+        colour_case(
+            &format!("component App:\n  derive ink = \"red\"\n  view:\n    {body}\n"),
+            &t,
         );
     }
 }
