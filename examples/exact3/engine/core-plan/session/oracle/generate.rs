@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_forward();
     differential_parent();
     differential_other();
     differential_pages();
@@ -671,4 +672,70 @@ fn differential_parent() {
         if expected { enabled+=1; }
     }
     println!("1000000 {enabled}");
+}
+
+include!("forward.rs");
+
+fn differential_forward() {
+    use exact_plan::{ActionsId, ActionsRange, ArgsRange, SlotsRange, ComponentDefsId,
+        ComponentDefFramesRow, ComponentUseFramesRow, ComponentUseActionsRow,
+        ComponentUseActionsRange, ComponentUsesId};
+    let mut rng = Seed(0xda7a55c014f8);
+    let mut p = Plan::default();
+    let mut counts = [0; 6];
+    for trial in 0..1_000_000 {
+        p.component_def_frames.clear();
+        p.component_use_frames.clear();
+        p.component_use_actions.clear();
+        for n in 0..rng.next()%6 {
+            let begin = if rng.next()%4 == 0 { u32::MAX-5 } else { n as u32*4 };
+            p.component_def_frames.push(ComponentDefFramesRow {
+                def:ComponentDefsId(n as u32),
+                slots:SlotsRange { start:rng.next() as u32, len:0 },
+                action_props:ActionsRange { start:begin, len:(rng.next()%5) as u32 },
+            });
+        }
+        for n in 0..rng.next()%6 {
+            let start = p.component_use_actions.len() as u32;
+            let len = (rng.next()%5) as u32;
+            for _ in 0..len {
+                p.component_use_actions.push(ComponentUseActionsRow {
+                    target: ActionsId(rng.next() as u32),
+                    curried: ArgsRange { start:rng.next() as u16 as u32, len:rng.next() as u16 as u32 }
+                });
+            }
+            p.component_use_frames.push(ComponentUseFramesRow {
+                use_id:ComponentUsesId(n as u32), slot_arm: None,
+                action_args:ComponentUseActionsRange { start, len },
+            });
+        }
+        let (bytes, defs, uses) = frame_bytes(&p);
+        let id = ActionsId(if rng.next()%4 == 0 {u32::MAX-(rng.next()%7) as u32} else {(rng.next()%16) as u32});
+        let depth = rng.next()%19;
+        let key = match rng.next()%10 {0=>0,1=>u64::MAX,_=>1+rng.next()%5};
+        let prop = p.component_action_prop(id);
+        let def = if rng.next()%2 == 0 { prop.map_or(0,|(d,_)|d.0) } else { (rng.next()%5) as u32 };
+        let mut msg = [defs, uses, id.0.into(), depth, key, def.into()];
+        let got = ffi::cp_session_forward(&bytes,&mut msg).unwrap();
+        let kind = match prop {
+            None => 0,
+            Some(_) if depth >= 16 => 4,
+            Some(_) if key == 0 => 1,
+            Some(_) if key == u64::MAX => 5,
+            Some((d,_)) if d.0 != def => 2,
+            Some((_,k)) => {
+                let frame = p.use_frame(ComponentUsesId((key-1) as u32));
+                if let Some(n) = frame.and_then(|f| f.action_args.iter().nth(k as usize)) {
+                    let row = p.component_use_action(n);
+                    assert_eq!(msg[2..5],[u64::from(row.target.0),row.curried.start.into(),row.curried.len.into()]);
+                    3
+                } else { 5 }
+            }
+        };
+        assert_eq!(got, [0,0,0,0,3,9][kind], "frame {trial}");
+        if got == 0 { assert_eq!(msg[0], kind as u64); }
+        if kind == 2 || kind == 3 { assert_eq!(msg[1], depth+1); }
+        counts[kind] += 1;
+    }
+    for n in counts { print!("{n} "); }
 }

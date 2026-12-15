@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,388 production K lines respectively. All twenty
+and session, 1,741 and 2,443 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -528,3 +528,13 @@ Through op 94 the session replay passed 291/291 on each target.
 The 238 traces covered 6,293 operations alongside 53 private tests.
 Lean certified 3,017 of 4,397 sites. The marked action fixture
 checked ten pending slots and a duplicate through refusal and retry.
+
+Recompiling mounted regions against the current archive restored
+AppKit. All 6,275 op 93 operations matched the mounted adapter.
+All ten viewport mutations failed their unchanged replay.
+
+Through op 95, both targets passed 294/294 tests with 6,319
+operations and 54 private checks. Lean certified 3,115 of 4,526
+sites. Framed action resolution matched a million comparisons,
+including 24,210 bindings and 105,255 depth or lookup errors.
+The full suite running concurrently is the op 93 adapter.

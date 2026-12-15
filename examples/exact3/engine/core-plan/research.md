@@ -1357,3 +1357,12 @@ generated assertion are in session/research.md.
 The snapshot for a marked action now uses the same K pending
 slot enumeration as the scalar fast path. The harness includes a
 refused turn, retry, commit and read after commit. See session/research.md.
+
+## Framed calls and AppKit dependency rebuild
+
+Refreshing the unchanged mounted regions source in the disposable
+tree fixed the E0463 failure under the reused AppKit wrapper. The
+op 93 portable and AppKit outputs together matched 6,275 operations.
+The next session adds the original K plan readers and framed call
+resolution. The session research log records the six outcomes and
+remaining Context and argument responsibilities.

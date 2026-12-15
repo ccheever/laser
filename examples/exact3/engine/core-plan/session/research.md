@@ -1121,3 +1121,25 @@ nine and rejects the first invocation. The second sees the same
 two chunks. After commit the third sees no pending overrides and
 reads the committed values. The test checks all three callbacks.
 Rust still owns Value cloning, hook invocation and publication.
+
+## Framed component actions
+
+The adapter packs three frame tables once per invocation. K borrows
+them using plan_rows_lent and the original typed row readers.
+The first lookup checks for a placeholder before asking the host
+for a caller. The second selects the next action and identifies the
+argument range to prepend. K counts mismatched frames against the
+same limit. The enclosing Context, argument evaluation and collection
+of values remain in Rust. Repacking tables and allocating a temporary
+table directory per lookup are costs of the present projection.
+
+The original core-link card fixture selected beta. A variant binds
+a prefix and selected bound:beta. The generator on seed da7a55c014f8
+matched 799,319 concrete actions, 17,125 caller requests, 54,091
+skipped frames, 24,210 bindings, 31,607 depth failures and 73,648
+unknown actions. The private test covers the second property and
+truncated table spans. The numeric pack_tail seed now names the
+key expression because the plan wire reader has the same shift.
+
+Native and wasm32 passed all 294 tests, 240 traces with 6,319
+operations and 54 private tests. Lean certified 3,115 of 4,526 sites.

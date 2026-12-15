@@ -11,7 +11,7 @@ EDITS = {
 }
 
 EDITS.update({
-    "pack_tail": ("<<(j*8)", "<<(j*7)"),
+    "pack_tail": ("as_u64(key[offset+j])<<(j*8)", "as_u64(key[offset+j])<<(j*7)"),
     "modal_order": ("if i<n:\n\t\tlet erased", "if i>n:\n\t\tlet erased"),
     "prepend": ("if at<size:", "if at>size:"),
     "overload": ("mode==2 and as_u32(rows.at(start))", "mode==1 and as_u32(rows.at(start))"),
@@ -606,4 +606,15 @@ EDITS.update({
     'marked_strict': ('if strict: return 8', 'if not strict: return 8'),
     'marked_skip': ('if as_u64(row.id)>=limit:', 'if as_u64(row.id)>limit:'),
     'marked_end': ('if at==roots.len: msg[0]=0xffffffffffffffff', 'if at!=roots.len: msg[0]=0xffffffffffffffff'),
+})
+
+EDITS.update({
+    'forward_depth': ('if depth>=16: return 3','if depth>16: return 3'),
+    'forward_missing': ('if use_key==0xffffffffffffffff: return 9','if use_key==0xffffffffffffffff: return 8'),
+    'forward_skip': ('if as_u32(prop)!=as_u32(msg[5]):','if as_u32(prop)==as_u32(msg[5]):'),
+    'forward_offset': ('use_id: as_u32(use_key-1)','use_id: as_u32(use_key)'),
+    'forward_nth': ('let k=as_u32(prop>>32)','let k=as_u32(prop>>33)'),
+    'forward_range': ('frame.action_args.start+k>=targets.rows','frame.action_args.start+k+1>=targets.rows'),
+    'forward_target': ('msg[2]=as_u64(target.target)','msg[2]=as_u64(target.curried.start)'),
+    'forward_prefix': ('msg[4]=as_u64(target.curried.len)','msg[4]=as_u64(target.curried.start)'),
 })

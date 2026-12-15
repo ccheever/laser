@@ -19,6 +19,7 @@ def install(root):
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
     shutil.copyfile(Path(__file__).with_name("window.rs"), directory / "window.rs")
     replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
+    install_forward(state, directory)
     replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
     replace(state, "    core: CoreSession,", "\n", "    core: CoreSession,\n    port: port::Port,")
     for name, body in [
@@ -978,3 +979,38 @@ def install_boot_order(path):
 """
     path.write_text(source[:start]+begin+execute+finish+source[middle:final]
                     +"        evaluate_roots!(&ordered[cut..]);"+source[end:])
+
+
+def install_forward(state, directory):
+    shutil.copyfile(Path(__file__).with_name("forward.rs"), directory / "forward.rs")
+    replace(state, "mod port;", "\n", "mod port;\nmod forward;")
+    replace(state, "        // Resolve framed component action-prop", "                let code = self.plan.code(self.plan.arg(arg_id).expr);", """        let (tables, defs, uses) = forward::frame_bytes(&self.plan);
+        let mut depth = 0;
+        loop {
+            let mut msg = [defs, uses, u64::from(action.0), depth, 0, 0];
+            match port::forward(&tables, &mut msg) {
+                0 if msg[0] == 0 => break,
+                0 if msg[0] == 1 => (),
+                3 => return Err(ActionError::Event(EventError::Argument(Trap::CallDepth { pc: 0 }))),
+                code => panic!("component action lookup {code}"),
+            }
+            let enclosing = snapshot.context.enclosing_component_use();
+            let (use_key, def) = enclosing.as_ref().map_or((u64::MAX, 0), |(id, _)| {
+                let row = self.plan.component_use(exact_plan::ComponentUsesId(*id));
+                (u64::from(*id) + 1, u64::from(row.def.0))
+            });
+            msg = [defs, uses, u64::from(action.0), depth, use_key, def];
+            match port::forward(&tables, &mut msg) {
+                0 => (),
+                9 => return Err(ActionError::UnknownAction(action)),
+                code => panic!("component action binding {code}"),
+            }
+            snapshot.context = enclosing.unwrap().1;
+            depth = msg[1];
+            if msg[0] == 2 { continue; }
+            assert_eq!(msg[0], 3);
+            let curried = exact_plan::ArgsRange { start: msg[3] as u32, len: msg[4] as u32 };
+            let mut combined = Vec::with_capacity(curried.len as usize + args.len());
+            for arg_id in curried.iter() {
+""")
+    replace(state, "            action = ua.target;", "\n", "            action = ActionsId(msg[2] as u32);")

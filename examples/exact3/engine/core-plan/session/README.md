@@ -737,3 +737,13 @@ next cursor or u64::MAX, the number of records and up to eight
 pairs of slot id and loan position packed high and low. Pending
 values live in the host until settlement. The marked hook skips
 out-of-range slots. The scalar projection refuses the same input.
+
+Op 95 calls cp_session_forward with the plan's def frames, use
+frames and action bindings in consecutive wire spans. The first
+two words bound the spans. The remaining words carry the action,
+depth, one-based use and definition. Zero requests a context and
+u64::MAX denotes an absent context. K returns 0 for a concrete
+action, 1 for a caller request, 2 to walk out another level and
+3 for a binding with a target and range of curried arguments.
+An error status of 3 denotes the depth limit and 9 an unknown
+action. The caller evaluates the range in the enclosing scope.

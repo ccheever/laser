@@ -1215,3 +1215,32 @@ pub fn test_cp_overrides() -> bool:
 	msg[0]=0
 	msg[2]=2
 	return cp_session_overrides(roots:, edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_forward_bounds() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,6]=fixed_new()
+	let data=b"\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\xff\xff\xff\xff\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00"
+	msg[0]=20
+	msg[1]=36
+	msg[2]=2
+	msg[3]=11
+	msg[4]=8
+	msg[5]=5
+	if cp_session_forward(data:, edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=3 or msg[1]!=12 or msg[2]!=8 or msg[3]!=4 or msg[4]!=3: return false
+	msg[0]=20
+	msg[1]=36
+	msg[2]=2
+	msg[3]=11
+	msg[4]=8
+	if cp_session_forward(data: data.take(48), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=20
+	if cp_session_forward(data: data.take(59), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=35
+	if cp_session_forward(data:, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=19
+	msg[1]=36
+	if cp_session_forward(data:, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=20
+	msg[4]=0x100000001
+	return cp_session_forward(data:, edit msg: msg.as_mut_slice())==8

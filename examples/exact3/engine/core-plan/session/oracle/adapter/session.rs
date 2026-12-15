@@ -1452,3 +1452,11 @@ impl Port {
         }));
     }
 }
+
+pub(super) fn forward(data: &[u8], msg: &mut [u64; 6]) -> u32 {
+    let status = native::ffi::cp_session_forward(data, msg).unwrap();
+    if msg[0] == 3 && std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K forward {} {} {} {}", msg[1], msg[2], msg[3], msg[4]);
+    }
+    status
+}

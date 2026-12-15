@@ -156,6 +156,13 @@ def adapted_session(work, dest, env, records):
     if len(chunks) != 5 or chunks != wanted_chunks:
         raise RuntimeError(f"marked pending slots differ {chunks}")
     item.update(marked_chunks=len(chunks))
+    resolved = re.findall(r"^K forward (\d+) (\d+) (\d+) (\d+)$", log, re.M)
+    bindings = [tuple(row.split("\t")[6].split(",")[1:]) for row in expected.splitlines()
+                if row.startswith("forward_") and row.split("\t")[6].startswith("3,")
+                and row.split("\t")[4].split(",")[4] == "2"]
+    if len(bindings) != 2 or bindings != resolved:
+        raise RuntimeError(f"framed action targets {resolved} differ from {bindings}")
+    item.update(frame_targets=resolved)
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()

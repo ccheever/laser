@@ -156,9 +156,10 @@ def joined(landed):
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
     if "session" in landed:
-        from session.oracle.source import region_declarations, data_declarations
+        from session.oracle.source import region_declarations, data_declarations, frame_declarations
         fragments.extend(region_declarations())
         fragments.extend(data_declarations())
+        fragments.extend(frame_declarations())
         fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))
     if "clocks" in landed:
         for rel in ("base/libm/integral", "base/libm/remainder",

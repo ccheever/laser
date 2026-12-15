@@ -7,6 +7,9 @@ import shutil
 
 def fixtures(rust, work):
     src = rust / "engine/core-plan"
+    link = (rust / "engine/core-link/tests/components.rs").read_text()
+    framed = link.split("fn slice_b_framed_components_execute_natively_and_match_inline_parity()", 1)[1]
+    (work / "forward.contract").write_text(framed.split('let app_src = r#"', 1)[1].split('"#;', 1)[0])
     clock = (src / "tests/state.rs").read_text().split("fn the_clock_limit_holds_with_and_without_state()",1)[1]
     declared, = re.findall(r'("component App(?:\\.|[^"\\])*")', clock)
     (work / "state.contract").write_text(json.loads(declared))
@@ -414,9 +417,10 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "number_pages.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)
 

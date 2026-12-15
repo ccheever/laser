@@ -68,8 +68,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (*forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if len(forward) != 6 or min(forward) == 0 or sum(forward) != 1_000_000:
+        raise ValueError("incomplete frame comparison")
+    evidence["rungs"]["2"][-1].update(frame_outcomes=forward, frame_seed="da7a55c014f8")
     if parents != 1_000_000 or not 0 < windowed < parents:
         raise ValueError("incomplete window parent comparison")
     evidence["rungs"]["2"][-1].update(parent_cases=parents, windowed=windowed, parent_seed="da7a55c014f7")

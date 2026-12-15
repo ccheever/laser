@@ -145,6 +145,7 @@ fn cp_session_abi_trace(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Sli
 	else if op==88: answer=cp_test_resize(data: key, args:, edit msg:)
 	else if op==89: answer=cp_session_graph(edit msg:)
 	else if op==90: msg[0]=as_u64(cp_session_initializer(second: msg[0]!=0, owned: msg[1]!=0, late: msg[2]!=0, slot: as_u32(msg[3]), router: msg[4]))
+	else if op==95: answer=cp_session_forward(data: key, edit msg:)
 	else if op==93: msg[0]=as_u64(cp_session_parent(selection: as_u32(msg[0]), node: as_u32(msg[1]), pool: key, bindings: args))
 	else if op==92: msg[0]=as_u64(cp_test_compare(data: key, split: as_u32(msg[0])))
 	else if op==91: answer=cp_test_partition(pool: key, rows: args, edit msg:)

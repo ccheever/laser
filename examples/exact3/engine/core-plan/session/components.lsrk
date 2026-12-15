@@ -42,3 +42,58 @@ fn cp_session_chain(address: Slice[u8], defs: Slice[u64], edit msg: Slice[u64]) 
 		if i>=chain.len-offset: break
 		msg[i+1]=as_u64(chain.at(offset+i))
 	return 0
+
+// Resolve one enclosing component before evaluating arguments. The
+// three table loans are adjacent, using the provider's wire layouts.
+// Words 0..5 carry their first two ends, action, depth, use and
+// definition. A use of 0 requests the outer frame. A missing caller
+// is encoded by u64::MAX. Otherwise the use is one-based.
+pub fn cp_session_forward(data: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<6 or msg[0]>msg[1] or msg[1]>as_u64(data.len) or msg[2]>0xffffffff: return 8
+	let first=as_u32(msg[0])
+	let second=as_u32(msg[1])
+	let action=as_u32(msg[2])
+	let depth=msg[3]
+	let use_key=msg[4]
+	if data.len==0:
+		msg[0]=0
+		return 0
+	var defs=plan_rows_new(PLAN_LAYOUT_COMPONENT_DEF_FRAMES)
+	var uses=plan_rows_new(PLAN_LAYOUT_COMPONENT_USE_FRAMES)
+	var targets=plan_rows_new(PLAN_LAYOUT_COMPONENT_USE_ACTIONS)
+	if not plan_rows_lent(edit t: defs, data:, span: PlanBytes(offset: 0, len: first), layout: PLAN_LAYOUT_COMPONENT_DEF_FRAMES): return 8
+	if not plan_rows_lent(edit t: uses, data:, span: PlanBytes(offset: first, len: second-first), layout: PLAN_LAYOUT_COMPONENT_USE_FRAMES): return 8
+	if not plan_rows_lent(edit t: targets, data:, span: PlanBytes(offset: second, len: data.len-second), layout: PLAN_LAYOUT_COMPONENT_USE_ACTIONS): return 8
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	for i in 0..<PLAN_TABLE_COMPONENT_USE_FRAMES+1:
+		if i==PLAN_TABLE_COMPONENT_USE_FRAMES:
+			if not tables.push(uses): return 6
+		else:
+			if not tables.push(defs): return 6
+	let prop=plan_component_action_prop(tables:, cells:, data:, action:)
+	msg[0]=0
+	if prop==0xffffffffffffffff: return 0
+	if depth>=16: return 3
+	if use_key==0:
+		msg[0]=1
+		return 0
+	if use_key==0xffffffffffffffff: return 9
+	if use_key>0x100000000 or msg[5]>0xffffffff: return 8
+	msg[1]=depth+1
+	if as_u32(prop)!=as_u32(msg[5]):
+		msg[0]=2
+		return 0
+	let index=plan_use_frame(tables:, cells:, data:, use_id: as_u32(use_key-1))
+	if index==PLAN_NONE: return 9
+	let frame=plan_component_use_frames_read(t: uses, cells:, data:, id: index)
+	let k=as_u32(prop>>32)
+	if k>=frame.action_args.len: return 9
+	if k>0xffffffff-frame.action_args.start or frame.action_args.start+k>=targets.rows: return 8
+	let target=plan_component_use_actions_read(t: targets, cells:, data:, id: frame.action_args.start+k)
+	msg[0]=3
+	msg[2]=as_u64(target.target)
+	msg[3]=as_u64(target.curried.start)
+	msg[4]=as_u64(target.curried.len)
+	return 0

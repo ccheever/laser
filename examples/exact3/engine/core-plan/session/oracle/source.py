@@ -82,6 +82,25 @@ def region_declarations():
         yield str(Path("vendor") / path), block
 
 
+def frame_declarations():
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor/plan"
+    for module, names in [
+        ("types", "PlanBytes PlanRange PlanTable PlanComponentDefFramesRow PlanComponentUseFramesRow PlanComponentUseActionsRow"),
+        ("schema/wire", "plan_schema_wire_size plan_rows_new plan_rows_lent plan_schema_little plan_schema_wire_row"),
+        ("schema/rows", "plan_rows_fits plan_rows_get"),
+        ("generated/typed", "PLAN_TABLE_COMPONENT_DEF_FRAMES PLAN_LAYOUT_COMPONENT_DEF_FRAMES "
+                            "PLAN_TABLE_COMPONENT_USE_FRAMES PLAN_LAYOUT_COMPONENT_USE_FRAMES "
+                            "PLAN_LAYOUT_COMPONENT_USE_ACTIONS plan_component_def_frames_read "
+                            "plan_component_use_frames_read plan_component_use_actions_read"),
+        ("semantics/components", "plan_component_action_prop plan_use_frame"),
+    ]:
+        source = (vendor / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|record|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            yield "vendor/plan/" + module + ".lsrk", block
+
+
 def data_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
@@ -138,6 +157,7 @@ def implementation():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
     chunks.extend(runner_declarations())
+    chunks.extend(code for _, code in frame_declarations())
     chunks.extend(code for _, code in data_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())
