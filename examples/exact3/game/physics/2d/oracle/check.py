@@ -193,6 +193,10 @@ def main():
     print("Comparing",len(rows),"Rust vectors",flush=True)
     from collections import Counter
     e["operations"]=dict(Counter(v[0] for v in rows))
+    from audit import compare
+    run('clang','-O3','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
+    compare(code,rows,s)
+    e['rejected_bypasses']=compare(code,rows,s,bypass=True)
     e["three_arm"]=replay(code,rows)["passed"]
     print("Three arms passed",flush=True)
     run(laser,'build','suite.lsrk','--release','--target=wasm32','--lean','-o','suite.wasm')
