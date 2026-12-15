@@ -10,7 +10,7 @@ engine/api/tests/completions/borrowing.rs,248,test,untouched,0,,Rust source or c
 engine/api/tests/completions/clock.rs,546,test,replayed,3,engine.lsrk oracle/replay.lsrk,12 cases with receiver and clock callback inputs. Rust implements scheduling
 engine/api/tests/completions/dialogs.rs,389,test,replayed,3,engine.lsrk oracle/replay.lsrk,11 cases with command and presentation acknowledgements. CoreEngine publishes
 engine/api/tests/completions/enum_names.rs,38,test,untouched,0,,Rust source or compile probe. No runtime K input
-engine/api/tests/completions/events.rs,372,test,partial,2,oracle/replay.lsrk,8 cases reach K identity and capture paths. Event handling and composition remain CoreEngine
+engine/api/tests/completions/events.rs,372,test,replayed,3,engine.lsrk oracle/replay.lsrk,8 cases with posted events and capture inputs. CoreEngine executes handlers
 engine/api/tests/completions/harness.rs,188,test,untouched,0,,Contract compilation and CoreEngine fixture setup. No independent test case
 engine/api/tests/completions/image_scene.rs,463,test,partial,2,images.lsrk oracle/replay.lsrk,Scope and batch replay. Scene publisher and target resolution remain Rust
 engine/api/tests/completions/images.rs,452,test,partial,2,oracle/replay.lsrk,6 cases reach K image and identity paths. Companion target and publication remain Rust
