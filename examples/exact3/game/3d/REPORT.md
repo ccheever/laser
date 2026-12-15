@@ -5,13 +5,13 @@ The lead also owns the active clusters group (22 files, 3,386 lines).
 The frozen layout and 13-way assignment cover 142 files. The two
 implemented groups have 13 files and 2,963 of 37,373 physical Rust
 lines. The root ledger holds values. The sun ledger holds the other
-seven paths. The cluster ledger records two more files in progress.
+seven paths. The cluster ledger records one completed source and two in progress.
 Each Rust file appears in one assignment.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| No evidence in this lane | 127 | 33,945 | 33 sources, 86 tests and eight examples in other groups |
-| 1 only | 0 | 0 | |
+| No evidence in this lane | 126 | 33,523 | 32 sources, 86 tests and eight examples in other groups |
+| 1 only | 1 | 422 | Partial lamp registration and validation |
 | 2 only | 1 | 406 | Current part of clusters.rs |
 | 3, integrated | 14 | 3,022 | Seven complete source files (1,414), seven replayed test files (1,608) |
 | 4 | 0 | 0 | Reserved for the coordinator |
@@ -121,17 +121,37 @@ The first native spotlight call failed with `expected G3Spot, found
 The corrected release run passed 232 3D and five sky tests. The combined
 gate now passes for this addition. The first 301 stock rows cover
 illuminance, projection, light packing and cell ranking. The larger
-31-batch replay also checks 14 frames and one stable distance sort.
+32-batch standalone replay passed 15 frames, refusal cases and one
+stable distance sort. It rejected all 32 directed K mutations.
 Every frame compares binding, offset, length, every data word and all
 seven work counts. A directed grid fault that inserts a weak candidate
-at slot 14 escaped the original ranking fixture. Additional checks for
-weak late arrivals and split-only changes are in progress. The integrated
-gate has not yet credited the grid.
+at slot 14 escaped the original ranking fixture. The weak late
+arrival now fails the mutation. Split-only updates and 10 refusal cases
+exercise the preflight. Two further frames cover a camera translation
+and exactly 15 candidates. The refreshed grid sweep refused 39 of 40
+edits. The equivalent edit visits an empty old box. The projection
+and illuminance sweeps each refused 37 of 40, with six equivalent
+cases in clusters/mutation-survivors.tsv.
+
+The separate integration with the grid adapter passed release and all
+41 development cluster tests. Of these, 38 entered the grid, one
+reached K values only and two ran their own arithmetic. Independent
+Rust replay matched 3,524 frames, 403 selections, 75,130 ordered
+writes and 66,728,720 bytes. The joined check with this new adapter
+is in progress. The ledger conservatively holds grid credit at rung
+2 pending that receipt.
+
+Lamp validation matches 126 stock batches on Wasm. The integrated
+probe will also run the original hook tests and both ignored cluster
+cases in isolation. The first batch harness needed an explicit iterator
+lifetime (E0700). A short writable slice needed take_mut (LSR0105).
+The separate native fault probe rejected early returns in all 87
+current lead bindings.
 
 ## Remaining work
 
-Ten ready groups remain open. The lead is connecting the grid to the
-renderer and porting lamp admission and per-view storage. Their path lists, owners,
+Ten ready groups remain open. The lead is porting retained lamp rows,
+per-view state and frame orchestration. The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate

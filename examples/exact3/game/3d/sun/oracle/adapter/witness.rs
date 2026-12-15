@@ -21,7 +21,7 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
-    if test.starts_with("cluster") {
+    if test.starts_with("cluster") || test.starts_with("lamps::tests::") {
         if let Some(path) = std::env::var_os("G3_CLUSTER_ENTRIES") {
             std::fs::OpenOptions::new()
                 .create(true)

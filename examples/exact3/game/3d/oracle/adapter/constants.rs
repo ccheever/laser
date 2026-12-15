@@ -46,6 +46,12 @@ fn main() {
         let name = file.file_name().unwrap().to_str().unwrap();
         fs::write(path.join("kept").join(format!("{name}.txt")), buf).unwrap();
     }
+    for (i, name) in ["exact-game-3d::exact_game_3d::lamps", "Lamp", "Spot"]
+        .iter()
+        .enumerate()
+    {
+        println!("lamp {} {name}", k::g3_lamp_list(i as u32).unwrap());
+    }
     for i in 0..=k::g3_list_count().unwrap() {
         let mut buf = [0u8; 32];
         let n = k::g3_list_name(i, &mut buf).unwrap() as usize;

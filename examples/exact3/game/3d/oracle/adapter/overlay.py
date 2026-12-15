@@ -182,8 +182,11 @@ path = "lib.rs"
     run('./sun_constants')
     for name in ('cascade.rs','shadow_quality.rs'):
         shutil.copy(addition/name,src)
-    from clusters.oracle.adapter.overlay import install
+    from clusters.oracle.adapter.overlay import install,admission
     local=install(src)
+    lamp_list=registry([('look',key,name) for kind,key,name in entries if kind=='lamp'])
+    admission(src,lamp_list.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_lamp_list('))
+    local.append('lamps.rs')
     for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
@@ -212,8 +215,9 @@ def integrate(run,work,tree):
         cwd=game,merged=True)
     del os.environ['G3_TEST_TRACE'],os.environ['G3_FIT_TRACE']
     entries=witnesses(debug,trace)
-    from clusters.oracle.adapter.overlay import scenes
+    from clusters.oracle.adapter.overlay import scenes,extras
     cluster_tests=scenes(run,work,game)
+    cluster_tests["extra"]=extras(run,work,game)
     counts={}
     for line in output.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
