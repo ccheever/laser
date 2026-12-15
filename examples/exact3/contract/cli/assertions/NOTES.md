@@ -22,6 +22,11 @@ ASTs or a typed partial graph. For PureAssertScope the shared query
 and memo operations suffice. Execution still requires a K plan and
 evaluator supporting nested requests and typed results.
 
+The route consumer uses the same shared scope and memo via vnext.
+Its missing provider is an executable plan for the selected attributes
+with the checked types, VM traps and final route table checks. The
+published diagnostics suffice for all three consumers.
+
 The exported functions here are
 scalar queries, synchronous writers and request cursors over borrowed
 evaluator and syntax data. They can run independently. The whole-plan passes in PLAN.md still

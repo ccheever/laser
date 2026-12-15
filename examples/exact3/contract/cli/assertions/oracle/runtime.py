@@ -6,7 +6,7 @@ import os, re, shutil
 CASES = {
     'pages': ('tests/it/main.rs',
               'static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch',
-              ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic','cli_page_list','cli_page_lease']),
+              ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic','cli_report','cli_constant','cli_page_list','cli_page_lease']),
     'cache': ('tests/it/main.rs',
               'static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why',
               ['cli_constant','cli_pages_step','cli_why_step']),
@@ -17,7 +17,7 @@ CASES = {
     'turns': ('tests/vnext/main.rs','llp1223_002::llp1223_pure_component_state_asserts',
               ['cli_turn_step','cli_turn_error','cli_turn_binding','cli_format_snapshot','cli_report']),
     'assertions': ('tests/vnext/main.rs','llp1223_002::llp1223_canonical_core_eval_asserts',
-                   ['cli_assert_step']),
+                   ['cli_assert_step','cli_constant','cli_report']),
     'preview': ('tests/vnext/main.rs','compile_assert_holes_previews_capabilities',
                 ['cli_previews_json','cli_why_blast','cli_why_select','cli_why_refs']),
     'query': ('tests/vnext/main.rs','llp1223_003::llp1223_multifile_why_and_verified_previews',
@@ -34,6 +34,21 @@ def link_source(work,bindings):
         # A skipped call cannot create a post-call record.
         assert 'unsafe { laser_'+name+'(' in body
         assert 'LaserError::from_status(st)?;' in body
+        # Corrupt only the public ID after a successful operation.
+        # Keep the original value addressable to avoid a bounds failure.
+        if name=='cli_report':
+            body+='''
+    if out_ret && kind<2 && std::env::var("CLI_CHANGE_ID").ok().as_deref()==Some(if kind==0 {"turns"}else{"assertions"}) {
+        let offset=if kind==0 {1}else{6*message as usize+1};
+        dst[offset]=if dst[offset]==1 {2}else{1};
+        eprintln!("changed diagnostic ID");
+    }'''
+        if name=='cli_pages_diagnostic':
+            body+='''
+    if out_ret>7 && std::env::var("CLI_CHANGE_ID").ok().as_deref()==Some("pages") {
+        dst[7]=b'X';
+        eprintln!("changed diagnostic ID");
+    }'''
         return header+'''
     if std::env::var("CLI_OMIT_BINDING").as_deref()==Ok("NAME") {
         eprintln!("omitted NAME");
@@ -68,6 +83,7 @@ def controls(work,env,report,run,results):
     # Cargo printed the exact test binaries it ran. Reuse those same
     # binaries and the package's working directory, including on macOS.
     tested={}
+    altered=[]
     cases=CASES.copy()
     # Enumerate the unmodified file. Cases that never call this group
     # are still run and reported, but never counted as K replays.
@@ -106,6 +122,11 @@ def controls(work,env,report,run,results):
             report['failed_steps'].append('missing stock or adapted pass '+case)
         for name in hit:
             tested.setdefault(name,args)
+        if label in ('assertions','turns','pages'):
+            directory=fresh(work,'change_id_'+label)
+            run(3,'change_id_'+label,args,tree/'contract/cli',
+                env=dict(env,CLI_CHANGE_ID=label,CLI_RETURN_DIR=str(directory)))
+            if report['rungs']['3'][-1]['refused']: altered.append(label)
     for name,args in sorted(tested.items()):
         directory=fresh(work,'omit_'+name)
         run(3,'omit_'+name,args,tree/'contract/cli',
@@ -114,7 +135,7 @@ def controls(work,env,report,run,results):
         entry['omitted']=name
         if name in observed(directory):
             report['failed_steps'].append('unexpected return '+name)
-    report['suite_control_counts']=dict(assigned=len(assigned),assigned_with_k=len(reached),
+    report['suite_control_counts']=dict(changed_ids=sorted(altered),assigned=len(assigned),assigned_with_k=len(reached),
         assigned_without_k=sorted(set(assigned)-set(reached)),observed=len(actual),omissions=len(tested),
         outside_focused_tests=sorted(set(actual)-set(tested)))
 

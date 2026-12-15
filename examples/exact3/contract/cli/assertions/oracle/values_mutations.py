@@ -75,3 +75,4 @@ mutations += [
     ('overlay_held','held[3]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: raw)','held[3]=CLI_ABSENT'),
     ('related_path','files[i+1]=related.at(i).file','files[i+1]=error.file'),
 ]
+mutations += [('route_report','if kind==2: phase=2','if kind==2: phase=1')]

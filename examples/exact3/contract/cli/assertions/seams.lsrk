@@ -94,25 +94,26 @@ pub fn cli_report(kind, code, span, message, limit: u32, edit dst: Slice[u32]) -
 	facets no_gc, fuel
 	if span==CLI_ABSENT or message==CLI_ABSENT: return false
 	var id=code
-	if kind>1: return false
+	if kind>2: return false
+	if kind==0 and (code==0 or code>11): return false
+	if kind==2 and code==CLI_ABSENT: return false
 	if kind==1 and (code==0 or code>3): return false
 	if kind==0:
 		id=4
 		if code==1: id=3
 		if code==3 or code==5 or code==7 or code==8: id=2
-	var rows: Arena[CliCompileError]=arena_new(0)
-	let batch=cli_diagnostics(rows,limit)
+	// One invocation lends the next suffix. Existing rows stay sealed
+	// and earlier message, id and span leases remain live.
+	var phase: u32=1
+	if kind==2: phase=2
 	var first: u32=0
-	if kind!=0:
-		first=message
-		if first>=dst.len/6: return false
-		for i in 0..<first:
-			let at=i*6
-			let old=CliCompileError(pass: dst[at],id: dst[at+1],message: dst[at+2],span: dst[at+3],file: dst[at+4],related: dst[at+5])
-			if not cli_diagnostic_push(edit rows:,batch:,row: old): return false
-	let row=cli_diagnostic(phase: 1,id:,message:,span:,file: CLI_ABSENT,related: 0)
+	if kind!=0: first=message
+	if first>=limit or first>=dst.len/6: return false
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,limit-first)
+	let row=cli_diagnostic(phase:,id:,message:,span:,file: CLI_ABSENT,related: 0)
 	if not cli_diagnostic_push(edit rows:,batch:,row:): return false
-	return cli_diagnostic_write(rows:,batch:,index: first,edit dst: dst.tail_mut(6*first))
+	return cli_diagnostic_write(rows:,batch:,index: 0,edit dst: dst.tail_mut(6*first))
 
 // Memo IDs index a separate K payload bank. A scope starts with its
 // own empty loan. Only a successful completion publishes a new ID.

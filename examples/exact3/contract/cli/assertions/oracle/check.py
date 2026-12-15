@@ -47,6 +47,10 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
         skipped=name[len('skip_'):]
         ok=p.returncode!=0 and 'early return '+skipped+'\n' in s and 'panicked at' in s
         entry['refused']=ok
+    if name.startswith('change_id_'):
+        ok=(p.returncode!=0 and 'changed diagnostic ID' in s and 'test result: FAILED.' in s
+            and 'running 1 test' in s and 'index out of bounds' not in s)
+        entry['refused']=ok
     if name.startswith('replace_cli_'):
         ok=p.returncode!=0 and 'changed answer '+name[8:]+'\n' in s and 'panicked at' in s
         entry['refused']=ok
@@ -285,6 +289,20 @@ def wasm(source):
         report['rungs']['2'][-1]['passed']=int(count.split()[0])
     if report['rungs']['2'][-1].get('passed')!=report['vectors']:
         report['failed_steps'].append('missing wasm vectors')
+
+    # The lead's Wasm runner reloads views after an arena grows memory.
+    cases=(work/'seams_test.lsrk').read_text()
+    tests=re.findall(r'^pub fn (test_cli_\w+)\(\) -> bool:',cases,re.M)
+    assert tests
+    (work/'shared_checks.lsrk').write_text((work/'seams.lsrk').read_text()+'\n'+cases)
+    flags=[arg for name in tests for arg in ('--wasm-export','laser_'+name)]
+    (work/'shared_checks.wasm').unlink(missing_ok=True)
+    run(1,'shared_wasm',[laser,'build','shared_checks.lsrk','--target=wasm32','--release','--lean',
+        *flags,'-o','shared_checks.wasm'])
+    result=run(2,'shared_cases',['node',root.parent/'shared/oracle/wasm.js','shared_checks.wasm',*tests])
+    report['rungs']['2'][-1].update(passed=len(result.splitlines()),total=len(tests))
+    if result.splitlines()!=tests:
+        report['failed_steps'].append('missing shared Wasm checks')
 
 try:
     main()

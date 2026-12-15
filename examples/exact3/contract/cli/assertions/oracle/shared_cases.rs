@@ -71,8 +71,11 @@ fn shared_cases(i:usize,r:u64,span:Span) {
     assert_eq!(paths.paths[files[0] as usize],*expected.file.unwrap());
     let related=if files[1]==4 {"elsewhere".into()}else{paths.paths[files[1] as usize].clone()};
     assert_eq!(Some(related),expected.related[0].file);
+    let mut pages=[0;12];
     let mut headers=[0;12];
     for j in 0..2u32 {
+        assert!(k::cli_report(2,j,j+5,j,2,&mut pages).unwrap());
+        assert_eq!(&pages[j as usize*6..][..6],&[2,j,j,j+5,absent,0]);
         assert!(k::cli_report(1,1+j,j+7,j,2,&mut headers).unwrap());
         assert_eq!(&headers[j as usize*6..][..6],&[1,1+j,j,j+7,absent,0]);
     }
