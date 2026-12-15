@@ -15,6 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     flags = []
     if browser:
         body += abi_test(Path('oracle/wasm.jsonl').read_text().splitlines())
+        body += Path('oracle/private.lsrk').read_text()
         flags = ['--cfg', 'browser_trace']
     src.write_text(body)
     subprocess.run([os.environ['LASER'], 'build', src, '--dev' if browser else '--release',
