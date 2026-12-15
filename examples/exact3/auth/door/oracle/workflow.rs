@@ -22,6 +22,7 @@ fn observe(step: &str, h: &Host<'_>) {
 }
 pub fn cases() {
     let world = World::new();
+    parking();
     opener(&world);
     leases(&world);
     let mut h = world.launch();
@@ -82,4 +83,24 @@ fn leases(world: &World) {
         };
         println!("lease\t{wait}\t{revision}\t{mode}\t{count}\t{result}");
     }
+}
+
+fn parking() {
+    use exact_engine_api::{Reply, Verdict};
+    let world = World::new();
+    let mut host = world.launch();
+    host.settle();
+    host.hold=true;
+    host.press("sign-in");
+    let work=host.held.pop().unwrap();
+    host.door.dispatch(&work, |_|()).unwrap();
+    let c=work.capability();
+    let reply=||Reply::Response{status:401,headers:vec![],body:vec![]};
+    let first=host.door.deliver(c,reply());
+    let steps=host.door.take_refresh();
+    let duplicate=host.door.deliver(c,reply());
+    host.door.cancel(c);
+    let stale=host.door.deliver(c,reply());
+    println!("parking\t{}\t{}\t{}\t{}\t{}",first==Verdict::Queued,steps.len(),
+        duplicate==Verdict::StaleGeneration,stale==Verdict::StaleGeneration,host.door.take_refresh().len());
 }

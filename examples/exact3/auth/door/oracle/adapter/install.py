@@ -70,7 +70,6 @@ path = "lib.rs"
     from . import bridges
     bridges.shared(door/'src')
     bridges.sign_in(door/'src')
-    bridges.refresh(door/'src')
     from . import door as driver
     driver.install(door/'src')
     from . import tickets

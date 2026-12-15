@@ -34,26 +34,3 @@ def install(d):
         ad_bindings::ad_awaiting((self.id>>64) as u64,self.id as u64,a[2],a[3],
             (ticket.door>>64) as u64,ticket.door as u64,ticket.generation,ticket.attempt,
             self.generation(),a[1]==2,exchanging).unwrap().then_some(a[4])''')
-
-    r=d/'refresh.rs'
-    replace(r,'out: Option<(RefreshTicket, Weak<()>)>,','out: Option<Weak<()>>,')
-    replace(r,'attempts: u64,','flight: [u64;6],')
-    change(r,'        let out = self.refresh.out.as_ref()', '        self.follow();','''
-        let words=|t:&RefreshTicket|[t.attempt,(t.door>>64) as u64,t.door as u64,t.revision,t.turn];
-        if !ad_bindings::ad_claim(&mut self.refresh.flight,&words(ticket),&words(&done.ticket)).unwrap() {
-            return Verdict::StaleGeneration;
-        }''')
-    replace(r,'self.out = None;', '''assert!(ad_bindings::ad_finish(&mut self.flight).unwrap());
-        self.out = None;''')
-    replace(r,'self.refresh.out = None;', '''assert!(ad_bindings::ad_finish(&mut self.refresh.flight).unwrap());
-        self.refresh.out = None;''')
-    replace(r,'is_some_and(|(_,a)|a.strong_count()>0)','is_some_and(|a|a.strong_count()>0)')
-    replace(r,'if !alive {self.refresh.out=None;}','''if !alive {
-            self.refresh.out=None;
-            assert!(ad_bindings::ad_finish(&mut self.refresh.flight).unwrap());
-        }''')
-    replace(r,'self.refresh.attempts += 1;', '''let attempt=ad_bindings::ad_issue(&mut self.refresh.flight,(self.id>>64) as u64,
-            self.id as u64,refresh.revision(),turn).unwrap();
-        assert_ne!(attempt,0);''')
-    replace(r,'attempt: self.refresh.attempts,','attempt,')
-    replace(r,'Some((ticket.clone(), Arc::downgrade(&alive)))','Some(Arc::downgrade(&alive))')

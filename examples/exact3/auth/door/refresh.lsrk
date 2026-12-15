@@ -105,3 +105,43 @@ pub fn ad_finish(edit flight: Slice[u64]) -> bool:
 	for i in 1..<6:
 		flight[i]=0
 	return true
+
+// Drive the outstanding worker and its delayed completion. A completion
+// arriving under contention keeps its ticket claimed. Only a later pump
+// may resume it. The lease can change while following the store.
+// 1 follow, 2 hold, 3 land, 4 pump, 5 accept, 6 delay, 0 idle.
+@export_abi
+pub fn ad_landing(last: u32, held, present, busy: bool) -> u32:
+	if last==0:
+		if not held or (present and not busy): return 1
+	if last==1:
+		if held and (not present or busy): return 0
+		if busy: return 2
+		return 3
+	if last==2: return 6
+	if last==3 and not held: return 4
+	if last==4: return 5
+	return 0
+
+// Cancellation requires the issuing door and a resend slot. The host
+// performs the atomic update, then returns the old byte. Only an actual
+// parked request can require a scan. Compare identities, never payloads.
+@export_abi
+pub fn ad_unpark(last: u32, owned, present: bool, was: u8, same: bool) -> u32:
+	if last==0 and owned and present: return 1
+	if last==1 and was==AD_PARKED: return 2
+	if last==2 and not same: return 3
+	return 0
+
+// Request admission lazily. A missed admission cannot consume a retry.
+// Event 0 checks refresh availability, 1 decides after the engine call,
+// 2 asks about a parked slot and 3 routes a failed slot after spending.
+@export_abi
+pub fn ad_retry_step(event: u32, was: u8, available, accepted, retryable: bool) -> u32:
+	if event==0 and available: return 1
+	if event==1 and accepted: return 2
+	if event==2 and was==AD_PARKED and available: return 1
+	if event==3 and was==AD_PARKED:
+		if retryable: return 3
+		return 4
+	return 0

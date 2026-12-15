@@ -6,6 +6,22 @@ def replay(vectors):
     slots=''
     for i,line in enumerate(vectors.splitlines()):
         kind,*args=line.split('\t')
+        if kind=='parking':
+            first,steps,duplicate,cancelled,remaining=args
+            tests.append(f'''pub fn test_ad_park_{i}() -> bool:
+	var flight: FixedArray[u64, 6]=fixed_new()
+	let ask=ad_intercept(retry: false, was: 0, status: 401)
+	let park=ask==2 and ad_can_park(was: 0, retry: false)
+	if park!={first}: return false
+	let issue=ad_advance_refresh(parked: park, busy: false, alive: false, joined: false, available: true, refresh_turn: 2, turn: 2)
+	if issue!=2 or ad_issue(edit flight: flight.as_mut_slice(), hi: 1, lo: 2, revision: 3, turn: 2)!={steps}: return false
+	if (ad_intercept(retry: false, was: 1, status: 401)==1)!={duplicate}: return false
+	let was=ad_cancel(1)
+	if (ad_intercept(retry: false, was:, status: 401)==1)!={cancelled}: return false
+	let keep=ad_unpark(last: 2, owned: true, present: true, was: 1, same: true)==3
+	return ad_advance_refresh(parked: keep, busy: false, alive: true, joined: false, available: true, refresh_turn: 2, turn: 2)=={remaining}
+''')
+            continue
         if kind=='product':
             session,epoch,calls,ok=args
             tests.append(f"""pub fn test_ad_product_{i}() -> bool:

@@ -540,3 +540,42 @@ pub fn test_ad_header_flags() -> bool:
 pub fn test_ad_unknown_failure_tag() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	return ad_scrubbed(kind: 5, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ad_landing_resume() -> bool:
+	for i in 0..<8:
+		let held=(i&1)!=0
+		let present=(i&2)!=0
+		let busy=(i&4)!=0
+		let start=ad_landing(last: 0, held:, present:, busy:)
+		if (start==1)!=(i==0 or i==2 or i==3 or i==4 or i==6): return false
+		let next=ad_landing(last: 1, held:, present:, busy:)
+		if (next==0)!=(i==1 or i==5 or i==7): return false
+		if (next==2)!=(i==4 or i==6): return false
+		if (next==3)!=(i==0 or i==2 or i==3): return false
+	if ad_landing(last: 2, held: false, present: false, busy: true)!=6: return false
+	if ad_landing(last: 3, held: false, present: false, busy: true)!=4: return false
+	if ad_landing(last: 4, held: false, present: false, busy: true)!=5: return false
+	if ad_landing(last: 5, held: false, present: false, busy: true)!=0: return false
+	if ad_landing(last: 6, held: false, present: false, busy: true)!=0: return false
+	return ad_landing(last: 3, held: true, present: true, busy: false)==0
+
+pub fn test_ad_unpark_actions() -> bool:
+	if ad_unpark(last: 0, owned: false, present: true, was: 1, same: false)!=0: return false
+	if ad_unpark(last: 0, owned: true, present: false, was: 1, same: false)!=0: return false
+	if ad_unpark(last: 0, owned: true, present: true, was: 1, same: false)!=1: return false
+	if ad_unpark(last: 1, owned: true, present: true, was: 1, same: false)!=2: return false
+	if ad_unpark(last: 1, owned: true, present: true, was: 5, same: false)!=0: return false
+	if ad_unpark(last: 2, owned: true, present: true, was: 1, same: false)!=3: return false
+	return ad_unpark(last: 2, owned: true, present: true, was: 1, same: true)==0
+
+pub fn test_ad_retry_actions() -> bool:
+	for i in 0..<5:
+		let yes=ad_retry_step(event: i, was: 1, available: true, accepted: true, retryable: true)
+		let no=ad_retry_step(event: i, was: 1, available: false, accepted: false, retryable: false)
+		let stale=ad_retry_step(event: i, was: 5, available: true, accepted: true, retryable: true)
+		if i==0 and (yes!=1 or no!=0 or stale!=1): return false
+		if i==1 and (yes!=2 or no!=0 or stale!=2): return false
+		if i==2 and (yes!=1 or no!=0 or stale!=0): return false
+		if i==3 and (yes!=3 or no!=4 or stale!=0): return false
+		if i==4 and (yes!=0 or no!=0 or stale!=0): return false
+	return true
