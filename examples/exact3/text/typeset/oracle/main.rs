@@ -57,7 +57,17 @@ fn bench() {
         println!("us {r} {k} {}", run(false));
     }
 }
+mod audit;
 fn main() {
+    let mut cases = 0;
+    audit::cases(|v, f, t| {
+        assert_eq!(
+            stock::law(v, f, t, Direction::Ltr),
+            port::law(v, f, t, Direction::Ltr)
+        );
+        cases += 1;
+    });
+    println!("{cases} audit records matched");
     cancellation();
     use port::Typesetter as _;
     use stock::Typesetter as _;
