@@ -7,3 +7,4 @@ paths.lsrk	13	1	<	<=	For the final dot the very next guard unconditionally reset
 bytes.lsrk	9	1	pos<0	false	The following web_images_put rejects the same negative position. Decimal conversion touches local storage only.
 bytes.lsrk	11	1	false	true	Zero extension of a u32 always yields a nonnegative signed 64-bit integer.
 flow.lsrk	101	1	result.head==WEB_IMAGES_FAILED	false	After the fixed-size arena cannot append, every subsequent append under the same byte limit fails too. The unpublished result remains WEB_IMAGES_FAILED.
+walk.lsrk	234	1	<	<=	The enclosing inequality has already excluded equality.
