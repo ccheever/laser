@@ -71,7 +71,9 @@ def tests():
                 stdout,stderr=stdout[:3],stdout[3:]
             lines.append(f'\tif lo_process_test_run(input: {literal(inp)}, stdout: {literal(stdout)}, stderr: {literal(stderr)}, expected: {literal(msg)}, stop_at: {stop}, expire_at: {expire}, refused: {err}, code: {code or 0}, timed: {int(timeout)}, success: {int(ok)}, observed: {str(seen is not None).lower()})!=0: return {i+1}')
             continue
-        if kind=='busy':
+        if kind=='pid':
+            expr=f'lo_process_pid({literal(s)})'
+        elif kind=='busy':
             lines.append(f'\tif not lo_process_test_busy(data: {literal(s)}, expected: {literal(v[0])}): return {i+1}')
             continue
         elif kind=='saturate':
@@ -88,7 +90,7 @@ def tests():
         '\n'.join(lines[i:i+24])+'\n\treturn 0\n' for i in range(0,len(lines),24))
 
 def exercise(src,fail=False):
-    (d/'replay.lsrk').write_text(src+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+Path('oracle/run_tests.lsrk').read_text()+'\n'+tests())
+    (d/'replay.lsrk').write_text(src+'\n'+Path('oracle/lease_tests.lsrk').read_text()+'\n'+Path('oracle/run_tests.lsrk').read_text()+'\n'+Path('oracle/reap_tests.lsrk').read_text()+'\n'+tests())
     cmd=[laser,'test','replay.lsrk','--json']
     result=json.loads(run(cmd,d,fail))
     if fail:
@@ -174,6 +176,7 @@ def main():
     evidence['rung1']=build()
     replay=exercise(source)
     faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('src: b"\\xef\\xbf\\xbd"','src: b"\\xef\\xbf\\xbc"')]
+    faults.extend([('pid>2147483647','pid>=2147483647'),('r[1]<s[20]','r[1]<=s[20]')])
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1

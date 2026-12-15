@@ -1,0 +1,175 @@
+fn lo_process_trim(src: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var begin=src.len
+	var end=src.len
+	var i: u32=0
+	while i<src.len:
+		let c=base_scalar(s: src, at: i)
+		if as_u32(c)==4294967295: return 0
+		if not base_whitespace(as_u32(c)):
+			if begin==src.len: begin=i
+			end=as_u32(c>>32)
+		i=as_u32(c>>32)
+	return (as_u64(begin)<<32)|as_u64(end-begin)
+
+@export_abi
+pub fn lo_process_pid(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pid: u64=0
+	for i in 0..<name.len:
+		let c=name[i]
+		if i==0 and c==43: continue
+		if c<48 or c>57: return 0
+		pid=(pid*10)+as_u64(c-48)
+		if pid>2147483647: return 0
+	return as_u32(pid)
+
+// Unknown (0), mismatch (1), match (2). Unknown keeps the original
+// behavior for a recorded group whose leader has gone away.
+@export_abi
+pub fn lo_process_identity(ps, token, started: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let span=lo_process_trim(ps)
+	if as_u32(span)==0: return 0
+	let line=ps.tail(as_u32(span>>32)).take(as_u32(span))
+	if not lo_process_prefix(s: line, key: started): return 1
+	if base_find(s: line, needle: token, start: 0)<0: return 1
+	return 2
+
+fn lo_process_record(ps, meta: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var end=meta.len
+	if base_validate(meta)!=as_u64(meta.len): end=0
+	var tab=end
+	for i in 0..<end:
+		if meta[i]==10:
+			end=i
+			break
+		if meta[i]==9 and tab==meta.len: tab=i
+	var cut: u32=0
+	var skip: u32=0
+	if tab<end:
+		cut=tab
+		skip=tab+1
+	let t=lo_process_trim(meta.take(cut))
+	let a=lo_process_trim(meta.tail(skip).take(end-skip))
+	return lo_process_identity(ps:, token: meta.tail(as_u32(t>>32)).take(as_u32(t)), started: meta.tail(skip+as_u32(a>>32)).take(as_u32(a)))
+
+fn lo_process_set32(edit b: Slice[u8], at, x: u32) -> unit:
+	for i in 0..<4: b[at+i]=as_u8(x>>(i*8))
+
+fn lo_process_reap_error(edit s: Slice[u64], code: u64) -> u32:
+	lo_process_error(edit s:, code:)
+	return lo_process_done(edit s:)
+
+// Directory records are length-prefixed names. Snapshot metadata in
+// directory order behind the list before starting the shared deadline.
+fn lo_process_next_name(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=as_u32(s[21])
+	var i=as_u32(s[22])
+	while i<end:
+		if end-i<4: return lo_process_reap_error(edit s:, code: 60)
+		let n=b.read_u32_le(i)
+		i+=4
+		if n>end-i: return lo_process_reap_error(edit s:, code: 60)
+		let pid=lo_process_pid(b.tail(i).take(n))
+		if pid!=0:
+			let row=as_u32(s[23])
+			if b.len-row<12: return lo_process_reap_error(edit s:, code: 61)
+			lo_process_set32(edit b:, at: row, x: pid)
+			lo_process_set32(edit b:, at: row+4, x: i-4)
+			s[22]=as_u64(i+n)
+			let op=lo_process_request(edit s:, op: 3, stage: 61, slot: 0)
+			s[7]=as_u64(i)
+			s[8]=as_u64(n)
+			s[9]=as_u64(row+12)
+			s[10]=as_u64(b.len)-s[9]
+			return op
+		i+=n
+	if s[21]==s[23]: return lo_process_done(edit s:)
+	return lo_process_request(edit s:, op: 16, stage: 62, slot: 0)
+
+fn lo_process_group_request(edit s: Slice[u64], b: Slice[u8], op, stage: u32) -> u32:
+	let row=as_u32(s[24])
+	let pos=b.read_u32_le(row+4)
+	let request=lo_process_request(edit s:, op:, stage:, slot: 1)
+	s[5]=as_u64(b.read_u32_le(row))
+	s[7]=as_u64(pos+4)
+	s[8]=as_u64(b.read_u32_le(pos))
+	if stage==64:
+		s[9]=s[23]
+		s[10]=as_u64(b.len)-s[9]
+	return request
+
+fn lo_process_next_group(edit s: Slice[u64], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var row=as_u32(s[24])
+	while row<as_u32(s[23]):
+		if b.read_u32_le(row)!=0:
+			s[24]=as_u64(row)
+			return lo_process_group_request(edit s:, b:, op: 15, stage: 63)
+		row+=12+b.read_u32_le(row+8)
+	if s[25]==0: return lo_process_done(edit s:)
+	return lo_process_request(edit s:, op: 16, stage: 68, slot: 0)
+
+fn lo_process_timeout(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let offset=as_u32(s[23])
+	if as_u64(b.len-offset)<(s[25]*12)+160: return lo_process_reap_error(edit s:, code: 61)
+	var pos=lo_process_put(edit dst: b, at: offset, src: b"cleanup-failed: process groups [")
+	var row=as_u32(s[21])
+	var comma=false
+	while row<offset:
+		let pid=b.read_u32_le(row)
+		if pid!=0:
+			if comma: pos=lo_process_put(edit dst: b, at: pos, src: b", ")
+			pos=lo_process_dec(edit dst: b, at: pos, value: as_u64(pid))
+			comma=true
+		row+=12+b.read_u32_le(row+8)
+	pos=lo_process_put(edit dst: b, at: pos, src: b"] remained alive after ")
+	let seconds=s[26]
+	pos=lo_process_dec(edit dst: b, at: pos, value: seconds)
+	pos=lo_process_put(edit dst: b, at: pos, src: b"s; reservation cannot be reused")
+	s[9]=as_u64(offset)
+	s[12]=as_u64(pos-offset)
+	return lo_process_reap_error(edit s:, code: 68)
+
+fn lo_process_reap(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let stage=s[4]
+	if (stage==60 or stage==61 or stage==64) and r[5]>s[10]: return lo_process_reap_error(edit s:, code: 61)
+	if stage==60:
+		if r[2]!=0: return lo_process_done(edit s:)
+		s[21]=r[5]
+		s[23]=r[5]
+		return lo_process_next_name(edit s:, edit b:)
+	if stage==61:
+		var n=as_u32(r[5])
+		if r[2]!=0: n=0
+		lo_process_set32(edit b:, at: as_u32(s[23])+8, x: n)
+		s[23]+=12+as_u64(n)
+		return lo_process_next_name(edit s:, edit b:)
+	if stage==62 or stage==69:
+		s[24]=s[21]
+		s[25]=0
+		return lo_process_next_group(edit s:, b:)
+	let row=as_u32(s[24])
+	if stage==63:
+		if r[2]!=0: return lo_process_group_request(edit s:, b:, op: 9, stage: 67)
+		return lo_process_group_request(edit s:, b:, op: 36, stage: 64)
+	if stage==64:
+		let n=b.read_u32_le(row+8)
+		let identity=lo_process_record(ps: b.tail(as_u32(s[9])).take(as_u32(r[5])), meta: b.tail(row+12).take(n))
+		if r[2]==0 and identity==1: return lo_process_group_request(edit s:, b:, op: 9, stage: 67)
+		s[25]+=1
+		return lo_process_request(edit s:, op: 16, stage: 65, slot: 0)
+	if stage==65 and r[1]<s[20]: return lo_process_group_request(edit s:, b:, op: 15, stage: 66)
+	if stage==68:
+		if r[1]>=s[20]: return lo_process_timeout(edit s:, edit b:)
+		let op=lo_process_request(edit s:, op: 33, stage: 69, slot: 0)
+		s[6]=5
+		return op
+	if stage==67: lo_process_set32(edit b:, at: row, x: 0)
+	s[24]+=12+as_u64(b.read_u32_le(row+8))
+	return lo_process_next_group(edit s:, b:)

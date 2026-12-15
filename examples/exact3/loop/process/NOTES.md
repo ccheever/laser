@@ -38,3 +38,13 @@ sleep milliseconds, rewind and subscribe. Flags 106/110/118 query expiry,
 Words 20–25 hold merge, stop and ownership, 26–29 timeout, code, CPU and
 elapsed ms, 30 raw length, 31 command ownership, 32 lossy flag and 33 success.
 The adapter invokes lo_process_lossy for lossy output after wait.
+
+Operation 3 receives limit seconds and fractional nanos. The driver lists
+the private group directory once at flag 60, with each name preceded by a
+little-endian u32 length. Flag 61 reads one selected file. K snapshots all
+metadata and requests start time at 62. Probe 63 uses signal zero. Operation
+36 at flag 64 requests wide ps for the PGID in offset. Flags 65 and 68
+return elapsed nanoseconds, 66 requests group termination, 67 unlinks and
+69 sleeps. The adapter only runs with private test directories. A missing
+leader retains the original's unknown-identity branch. Never supply an
+untrusted directory. The deadline refusal starts at word 9's offset.

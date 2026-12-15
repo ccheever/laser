@@ -34,3 +34,13 @@ requests initialized growth and closing each resource. Signal registration,
 watch setup, Rust command handles, the panic guard, OS errors and the conversion
 of output fields into the Rust Output remain in the host. Cancellation is
 cooperative between replies. There is no claim for a host crash.
+
+## Reaper
+
+[observed] The same unmodified test now passes via operation 3 in a private
+temporary directory. Test-only completions check both kinds of mismatch,
+no leader, group disappearance and timeout text. A stale leader never reaches
+a nonzero signal. The fixed scratch allowance in the test driver bounds
+the directory snapshot. A large read refuses reuse. Missing leader behavior
+relies on trusted records as in the original. Failure in the wide ps test
+still reproduces through the K identity predicate.

@@ -24,4 +24,10 @@ def install(dest,d):
     body=replace(body,'tail','log[k::ffi::lo_process_tail(log.as_bytes(),limit as u64).unwrap() as usize..].to_owned()')
     body=body.replace('log.starts_with("budget-exceeded")','k::ffi::lo_process_reason(log.as_bytes()).unwrap()==2')
     body=replace(body,'run_observed_with_utf8',Path('oracle/adapter/run.rs').read_text())
+    body=replace(body,'reap_child_groups_for',Path('oracle/adapter/reap.rs').read_text())
+    body=replace(body,'leader_matches',r"""
+    let out=run_ps(&["-ww","-o","lstart=,args=","-p",&pgid.to_string()])?;
+    match k::ffi::lo_process_identity(&out.stdout,token.as_bytes(),lstart.as_bytes()).unwrap() {
+        0=>None,1=>Some(false),2=>Some(true),_=>unreachable!(),
+    }""")
     p.write_text(body)

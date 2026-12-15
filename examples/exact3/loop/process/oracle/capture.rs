@@ -82,6 +82,9 @@ fn lo_process_vectors() {
     for bytes in [b"a\xffx".as_slice(),b"\xe2\x82",b"\xf0\x80\x80\x80",b"\x80\xe2\x82x",b"ok", "你好".as_bytes()] {
         rows.push(json!(["lossy","",bytes,String::from_utf8_lossy(bytes)]));
     }
+    for name in ["", "0", "42", "1234", "2147483647","2147483648","-1","+1","01"," 42","42 ", "42x", "é"] {
+        rows.push(json!(["pid",name,name.parse::<i32>().ok().filter(|n|*n>0).unwrap_or(0)]));
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),
         serde_json::to_string_pretty(&rows).unwrap()).unwrap();
 }

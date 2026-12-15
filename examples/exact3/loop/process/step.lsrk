@@ -14,6 +14,15 @@ pub fn lo_process_step(action: u32, operation: u32, input: Slice[u8], edit state
 			state[32]=input.read_u64_le(8)
 			state[31]=1
 			return lo_process_request(edit s: state, op: 35, stage: 100, slot: 1)
+		if operation==3:
+			if input.len!=16 or input.read_u64_le(8)>=1000000000: return lo_process_reap_error(edit s: state, code: 60)
+			let sec=input.read_u64_le(0)
+			state[26]=sec
+			state[20]=0xffffffffffffffff
+			if sec<=18446744073: state[20]=lo_process_add(a: sec*1000000000, b: input.read_u64_le(8))
+			let list=lo_process_request(edit s: state, op: 7, stage: 60, slot: 0)
+			state[10]=as_u64(bytes.len)
+			return list
 		if operation==4: return lo_process_lease_start(input:, edit s: state, edit b: bytes)
 		lo_process_error(edit s: state, code: 1)
 		return lo_process_done(edit s: state)
@@ -25,5 +34,6 @@ pub fn lo_process_step(action: u32, operation: u32, input: Slice[u8], edit state
 		if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
 	if action==2: state[17]=1
 	if operation==1 or operation==2: return lo_process_run(edit s: state, b: bytes, r: reply)
+	if operation==3: return lo_process_reap(edit s: state, edit b: bytes, r: reply)
 	if state[4]==54: return lo_process_contended(edit s: state, edit b: bytes, r: reply)
 	return lo_process_lease(edit s: state, edit b: bytes, r: reply, input:)
