@@ -11,10 +11,20 @@ def prepare(src,tree,oracle,abi):
     installed=tree/"contract/types/src"
     shutil.copy(oracle/"generated.rs",src)
     shutil.copy(oracle/"ho_input.rs",src)
+    shutil.copy(oracle/"view.rs",src)
+    shutil.copy(oracle/"generated_probe.rs",src)
     for name in ['holes.rs', 'vnext.rs']:
         body=(installed/name).read_text()
+        if name=="vnext.rs":
+            body=body.replace("resolve_action_ty","other_resolve_action_ty").replace("crate::holes::","crate::other_holes::")
+        else:
+            body=body.replace("crate::vnext::requests","crate::other_vnext::requests")
+            body=body.replace("(&s, x)| (s, x.clone())","(&s, x)| (s, HoleInfo::from(x.clone()))")
+            body=body.replace("sink.holes.insert(site, info);","sink.holes.insert(site, info.into());")
         (src/("other_"+name)).parent.mkdir(parents=True,exist_ok=True)
         (src/("other_"+name)).write_text(body)
+    for name in ["holes","other_holes"]:
+        with (src/(name+".rs")).open("a") as f:f.write('\ninclude!("generated_probe.rs");\n')
     entries=re.findall(r"(?m)^pub fn (ct_holes_\w+)\(",abi)
     assert 0<len(entries)<64
     hooks=['pub(crate) mod k {','pub use holes_ffi::ffi::LaserError;',

@@ -163,3 +163,59 @@ pub(crate) fn suppression(
     }
     t
 }
+
+pub(crate) fn query<'s>(names: impl IntoIterator<Item = &'s str>, last: bool) -> Tape {
+    let mut t = Tape::default();
+    t.p.push(last as u32);
+    for s in names {
+        let pair = t.word(s);
+        t.p.extend(pair)
+    }
+    t
+}
+pub(crate) fn access<'a>(
+    c: &contract_syntax::Component,
+    r: &'a contract_syntax::ResourceDecl,
+) -> (Tape, Vec<(&'a str, contract_syntax::Span)>) {
+    let mut t = Tape::default();
+    t.p.extend([3, 1, 0, 0, 0]);
+    let name = |t: &mut Tape, key: &str| {
+        let pair = t.word(key);
+        t.p.extend(pair)
+    };
+    for st in &c.states {
+        name(&mut t, &st.name)
+    }
+    t.p[2] = t.p.len() as u32;
+    for (d, x) in contract_syntax::inline::resolved_derives(c).unwrap_or_default() {
+        name(&mut t, &d.name);
+        let j = t.p.len();
+        t.p.push(0);
+        for node in x.walk() {
+            if let Expr::Ident(id, ..) = node {
+                name(&mut t, id)
+            }
+        }
+        t.p[j] = t.p.len() as u32;
+    }
+    t.p[3] = t.p.len() as u32;
+    for key in r.request_reads() {
+        name(&mut t, &key)
+    }
+    t.p[4] = t.p.len() as u32;
+    let mut ids = vec![];
+    for e in r
+        .args
+        .iter()
+        .chain(&r.gate)
+        .chain(r.pages.iter().map(|q| &q.next))
+    {
+        for x in e.walk() {
+            if let Expr::Ident(id, sp) = x {
+                name(&mut t, id);
+                ids.push((id.as_str(), *sp))
+            }
+        }
+    }
+    (t, ids)
+}

@@ -7,3 +7,10 @@ suppress.lsrk
 attr.lsrk
 expect.lsrk
 call.lsrk
+bind.lsrk
+site.lsrk
+plan.lsrk
+review.lsrk
+action.lsrk
+lookup.lsrk
+resource.lsrk

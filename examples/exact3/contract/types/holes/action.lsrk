@@ -1,0 +1,30 @@
+// A typed action must match every expected parameter. Erased actions
+// defer checking. Commands require exact arity, whereas view handlers
+// use the event's range and the implicit payload.
+@export_abi
+pub fn ct_holes_action(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let op=p[0]
+	let n=p[1]
+	let m=p[2]
+	if op==0:
+		if p[3]==11:
+			if m==0xffffffff: return 0
+			if n==m:
+				var ok=true
+				for i in 0..<n:
+					if p[4+i]==0: ok=false
+				if ok: return 0
+		return ct_ag_msg(code: 7,fmt: b"prop `$a` expects `$b`, given `$c`",a:,b:,c:,d:,edit dst:)
+	var one: FixedArray[u8,10]=fixed_new()
+	var two: FixedArray[u8,10]=fixed_new()
+	let x=ct_ag_decimal(n:,pos: 0,edit dst: one.as_mut_slice())
+	let y=ct_ag_decimal(n: m,pos: 0,edit dst: two.as_mut_slice())
+	if op==1:
+		if p[3]!=0: return 0
+		return ct_ag_msg(code: 7,fmt: b"`$a` is declared `$b`, but `$c=` calls it with $d explicit argument(s)",a:,b:,c:,d: two.as_slice().take(y),edit dst:)
+	if op==2:
+		if p[3]!=0: return 0
+		return ct_ag_msg(code: 7,fmt: b"argument $d of `$a` expects `$b`, given `$c`",a:,b:,c:,d: one.as_slice().take(x),edit dst:)
+	if n==m: return 0
+	if op==3: return ct_ag_msg(code: 7,fmt: b"`$a` is declared `$b`, but called with $d argument(s)",a:,b:,c:,d: two.as_slice().take(y),edit dst:)
+	return ct_ag_msg(code: 8,fmt: b"action `$a.$b` expects $c argument(s), got $d",a:,b:,c: one.as_slice().take(x),d: two.as_slice().take(y),edit dst:)

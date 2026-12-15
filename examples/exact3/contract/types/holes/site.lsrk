@@ -1,0 +1,41 @@
+// Metadata for a syntactic obligation. An explicit resolution may
+// be unknown. Inferring from a neighboring slot requires a known type.
+@export_abi
+pub fn ct_holes_site(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let op=p[0]
+	var resolved: u32=0
+	var known: u32=0
+	if p[1]!=0:
+		resolved=10
+		if p[2]!=12: known=10
+	if op==0: return ct_ag_msg(code: known,fmt: b"state $a",a:,b:,c:,d:,edit dst:)
+	if op==1: return ct_ag_msg(code: known,fmt: b"derive $a",a:,b:,c:,d:,edit dst:)
+	if op==2: return ct_ag_msg(code: 10,fmt: b"resource $a next",a:,b:,c:,d:,edit dst:)
+	if op==3: return ct_ag_msg(code: known,fmt: b"resource $a",a:,b:,c:,d:,edit dst:)
+	if op==4: return ct_ag_msg(code: 2,fmt: b"resource $a gate",a:,b:,c:,d:,edit dst:)
+	if op==5: return ct_ag_msg(code: 2,fmt: b"action $a requires",a:,b:,c:,d:,edit dst:)
+	if op==6: return ct_ag_msg(code: 0,fmt: b"let $a",a:,b:,c:,d:,edit dst:)
+	if op==7: return ct_ag_msg(code: known,fmt: b"assign $a",a:,b:,c:,d:,edit dst:)
+	if op==8: return ct_ag_msg(code: known,fmt: b"send $a",a:,b:,c:,d:,edit dst:)
+	if op==9: return ct_ag_msg(code: 2,fmt: b"if condition",a:,b:,c:,d:,edit dst:)
+	if op==10: return ct_ag_msg(code: 6,fmt: b"match subject",a:,b:,c:,d:,edit dst:)
+	if op==11: return ct_ag_msg(code: 3,fmt: b"$a content",a:,b:,c:,d:,edit dst:)
+	if op==12: return ct_ag_msg(code: known,fmt: b"$a.$b",a:,b:,c:,d:,edit dst:)
+	if op==13: return ct_ag_msg(code: 2,fmt: b"when condition",a:,b:,c:,d:,edit dst:)
+	if op==14: return ct_ag_msg(code: 5,fmt: b"for list",a:,b:,c:,d:,edit dst:)
+	if op==15: return ct_ag_msg(code: 4,fmt: b"for key",a:,b:,c:,d:,edit dst:)
+	if op==16: return ct_ag_msg(code: 0,fmt: b"match subject",a:,b:,c:,d:,edit dst:)
+	if op==17: return ct_ag_msg(code: 7,fmt: b"with style $a",a:,b:,c:,d:,edit dst:)
+	if op==18: return ct_ag_msg(code: 0,fmt: b"section $a",a:,b:,c:,d:,edit dst:)
+	if op==19: return ct_ag_msg(code: 2,fmt: b"section when",a:,b:,c:,d:,edit dst:)
+	if op==20: return ct_ag_msg(code: resolved,fmt: b"fn $a",a:,b:,c:,d:,edit dst:)
+	if op==21: return ct_ag_msg(code: resolved,fmt: b"$a.$b arg",a:,b:,c:,d:,edit dst:)
+	if op==22: return ct_ag_msg(code: resolved,fmt: b"$a.$b",a:,b:,c:,d:,edit dst:)
+	if op==23: return ct_ag_msg(code: known,fmt: b"prop default $a.$b",a:,b:,c:,d:,edit dst:)
+	if op==24: return ct_ag_msg(code: known,fmt: b"assert $a.$b",a:,b:,c:,d:,edit dst:)
+	if op==25: return ct_ag_msg(code: 0,fmt: b"preview option $a",a:,b:,c:,d:,edit dst:)
+	if op==26: return ct_ag_msg(code: 0,fmt: b"preview provide $a",a:,b:,c:,d:,edit dst:)
+	if op==27: return ct_ag_msg(code: 2,fmt: b"assert",a:,b:,c:,d:,edit dst:)
+	if op==28: return ct_ag_msg(code: 9,fmt: b"view node",a:,b:,c:,d:,edit dst:)
+	if op==29: return ct_ag_msg(code: 8,fmt: b"$a.$b",a:,b:,c:,d:,edit dst:)
+	return ct_ag_msg(code: resolved,fmt: b"state $a",a:,b:,c:,d:,edit dst:)

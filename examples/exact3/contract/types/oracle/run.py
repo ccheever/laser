@@ -393,6 +393,7 @@ def integrated_bench(joined=False,only=None):
             else:summarize("joined-"+mode,out,64)
 
     joined_probe("facts",lib,args)
+    joined_probe("holes",lib,args)
 
 def joined_probe(group,lib,args):
     name=group+"_probe"
@@ -424,6 +425,6 @@ if __name__=="__main__":
     elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
-    elif sys.argv[1:]==["bench-joined","facts"]: integrated_bench(True,"facts")
+    elif sys.argv[1:] in (["bench-joined","facts"],["bench-joined","holes"]): integrated_bench(True,sys.argv[2])
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [bench|bench-joined [facts]|build]")
+    else: raise SystemExit("usage: ./check.sh [bench|bench-joined [facts|holes]|build]")

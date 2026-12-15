@@ -530,3 +530,13 @@ single immutable slice would avoid repeating the format call.
 `var out: FixedArray[u8,8]=fixed_new()` produced LSR0002. The
 test now uses `buffer`. A diagnostic that names `out` as reserved
 would distinguish this from a missing binding name.
+
+### Visit order with dynamic counts
+
+Adding `for kind in 1..<last` and a nested `for j in 0..<p[kind]`
+to the phase switch made both native and Wasm report
+`ct_holes_plan (function 55) ... Lean cutpoint check failed`.
+In `holes/plan.lsrk` the same visit schedule proves after factoring
+out `ct_ho_walk` and assigning `let count=p[kind]` before that
+inner loop. I want to write the direct bound and see which loop and
+value need a witness when the compiler cannot prove it.

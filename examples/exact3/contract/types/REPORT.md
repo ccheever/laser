@@ -7,8 +7,8 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 4 | 3,369 |
-| 1 | 1 | 1,440 |
+| 0 | 3 | 2,343 |
+| 1 | 2 | 2,466 |
 | 2 | 0 | 0 |
 | 3 | 62 | 21,914 |
 | 4 | 0 | 0 |
@@ -1352,3 +1352,34 @@ agrees on 2,111 vectors, including 738 attributes, 300 call arguments
 and 133 expression expectations. The initial audit accepted an
 exact two-underscore name and a missing last-run clamp. Added that
 name and a five-row workspace probe. These need mutation replay.
+
+## Typed holes and vNext in progress
+
+The author and expansion walk, name and binding requests, resource
+restrictions, verification phases, typed actions and expression
+expectations build on pin 335a4d45. Native verification approved 337
+sites and kept 332 checks. The first integrated harness stopped at
+`missing documentation` on six public items. Added docs and compared
+2,317 observations. A metadata probe needed `--crate-type=lib` after
+E0601 and a match range needed whitespace before `=>`. A scratch
+comparison without LTO failed with `ld: multiple errors: could not
+parse bitcode object file`. Using the reference flags fixed it.
+The first extended fixture used `boxed` before its declaration
+(E0425). It now constructs the callback body at the use.
+
+Before moving file and component visits into the K plan, the two
+Rust applications matched 2,795 observations. One million generated
+comparisons reached all 16 exports per iteration. The final check
+also tests inserted byte values, invalid UTF-8 and deep nesting.
+The earlier `__`, incomplete merge and empty suppression mutations
+all failed with the new probes. The first action and call audit let
+six further edits through. A second parameter, an accepted argument,
+an unknown field, a bounded list and nested map receivers rejected
+all six on replay. The first visit plan failed native verification
+and a Wasm fault build with `ct_holes_plan ... Lean cutpoint check
+failed`. The split loop builds again on both targets.
+
+The joined root run from 631bb77b0 passed the unmodified and
+adapted type (78), analyzer (2) and lowering (205, three ignored)
+suites. It also rejected 41 lead binding suppressions. The isolated
+group reruns are pending.
