@@ -4,7 +4,7 @@ from pathlib import Path
 import runpy
 
 src = Path(__file__).resolve().parents[1]
-lower = Path(os.environ.get("CL_LOWER", src.parent))
+lower = Path(os.environ.get("CL_LOWER", src.parent)).resolve()
 foundation = runpy.run_path(str(lower/'oracle/join.py'))
 order = [Path(p).stem for p in (src/'sources.txt').read_text().splitlines()]
 
