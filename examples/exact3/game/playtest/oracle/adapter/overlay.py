@@ -21,7 +21,7 @@ def overlay(src):
         PointerPhase::Down=>0, PointerPhase::Move=>1, PointerPhase::Up=>2, PointerPhase::Cancel=>3
     };
     let point=[x_px,y_px];
-    let mut events=crate::gestures::plan(kind,Player(0),view,point,point,0,0,false,view_size_px,scale,Tick(0),0)?;
+    let (_,mut events)=crate::gestures::plan(kind,Player(0),view,point,point,0,0,false,view_size_px,scale,Tick(0),0)?;
     let InputKind::Pointer(ptr)=events.pop().unwrap().kind else {unreachable!()};
     Ok(ptr)
 }
@@ -259,4 +259,29 @@ def overlay(src):
         let checkpoints=spans[..n as usize].iter().map(|&x|{
             String::from_utf8(self.directory[x as u32 as usize..(x>>32) as usize].to_vec()).unwrap()
         }).collect();''')
+    f.write_text(code)
+    f=src/'session/input.rs'
+    code=f.read_text()
+    for function,args in [
+        ('press_leased','0,player,gid,&[action.into()],&[],[0.;2],0,None'),
+        ('release_leased','1,player,gid,&[action.into()],&[],[0.;2],0,None'),
+        ('tap_leased','4,player,gid,&[action.into()],&[],[0.;2],hold_ticks,None'),
+        ('axis_leased','5,player,gid,&[name.into()],&[],value,0,None'),
+        ('message_leased','6,player,gid,&[topic.into()],&[],[0.;2],0,Some(payload)')]:
+        start=code.index('        let gid',code.index('    pub fn '+function+'('))
+        end=code.index('\n    }',start)
+        code=code[:start]+'        let gid=self.authorize_gesture(player,gesture_id)?;\n        self.scheduled('+args+')'+code[end:]
+    code=splice(code,'        let at = self.sim.tick();\n        let events: Vec<InputEvent>', '        Ok(actions.len())', '''        self.scheduled(2,player,gid.as_deref(),&actions,&[],[0.;2],0,None)?;''')
+    code=splice(code,'        let mut events = Vec::with_capacity(pointers.len()', '        Ok(ResetInputOutcome', '''        let retired_gesture=self.active_gesture(player).map(str::to_owned);
+        self.scheduled(3,player,None,&actions,&pointers,[0.;2],0,None)?;''')
+    code=code.replace('        let at = self.sim.tick();\n        let pointers:', '        let pointers:')
+    code=splice(code,'        let Some(info) = crate::actionability::resolve_owner_actionability', '    /// Enqueues a deterministic linear', '''        let point=crate::gestures::target(&snap,target)?;
+        self.longpress_leased(player,view,point,hold_ticks,true,snap.view_size_px,snap.view_scale,gid.as_deref())?;
+        Ok(point)
+    }''')
+    code=code.replace('if hold_ticks == 0 || hold_ticks > self.max_step_budget {','if !pt::pt_budget(hold_ticks,self.max_step_budget).unwrap() {')
+    code=splice(code,'    pub fn set_args(', '\n}',(here/'schedule.rs').read_text()+'''
+    pub fn set_args(&mut self,args:&G::Args)->Result<(),PlaytestError>{
+        self.scheduled(7,Player(0),None,&[],&[],[0.;2],0,Some(data::encode(args)))
+    }''')
     f.write_text(code)

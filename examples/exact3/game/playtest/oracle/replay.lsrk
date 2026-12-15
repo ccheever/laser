@@ -451,3 +451,24 @@ fn pt_check_directory(v: Slice[u8]) -> bool:
 			if not pt_equal(a: id.take(v.read_u32_le(p)),b: got.take(as_u32(info[3]-info[2]))): return false
 			p=pt_after(s: v,p:)
 	return p==v.len
+
+fn pt_check_schedule(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u64,32]=fixed_new()
+	let code=pt_schedule(kind: v.read_u32_le(0),player: 2,at: 1,hold: v.read_u64_le(4),limit: PT_DEFAULT_MAX_STEP_BUDGET,x: v.read_u32_le(12),y: 0x3f800000,pointers: 2,actions: v.read_u32_le(16),edit dst: dst.as_mut_slice())
+	if code!=as_u32(v[20]): return false
+	if code!=0: return true
+	let words=(v.len-21)/8
+	if as_u64(words)!=dst[0]*4: return false
+	for i in 0..<words:
+		if dst[2+i]!=v.read_u64_le(21+8*i): return false
+	return true
+
+fn pt_check_dispatch(v: Slice[u8]) -> bool:
+	return pt_dispatch(domain: as_u32(v[0]),key: v.tail(2))==as_u32(v[1])
+
+fn pt_check_mask(v: Slice[u8]) -> bool:
+	let mask=v.read_u32_le(0)
+	if pt_destructive(mask)!=(v[4]!=0): return false
+	if pt_contains(mask:,part: 2)!=(v[5]!=0): return false
+	if pt_union(a: mask,b: 32)!=v.read_u32_le(6): return false
+	return ((pt_channels(mask)&128)!=0)==(v[10]!=0)

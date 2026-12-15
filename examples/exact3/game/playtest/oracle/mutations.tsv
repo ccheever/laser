@@ -111,3 +111,14 @@ directory	if cmp!=2:	if cmp==2:
 directory	info[1]=s.read_u64_le(at)	info[1]=0
 directory	if a.len<b.len: return 0	if a.len<b.len: return 2
 directory	let _=pt_put(edit dst:,p: tick,x: as_u32(clock))	let _=pt_put(edit dst:,p: tick,x: 0)
+schedule	if i==1: tick=pt_add(a: at,b: hold)	if i==1: tick=at
+schedule	if kind==3 and i>=pointers	if kind==3 and i>pointers
+schedule	if kind==7: dst[p+3]=0	if kind==6: dst[p+3]=0
+schedule	if kind==5 and (not pt_finite	if kind==6 and (not pt_finite
+schedule	return request>0 and request<=limit	return request>0 and request<limit
+dispatch	if domain==0: return pt_word	if domain==7: return pt_word
+dispatch	if domain==1: return pt_word	if domain==7: return pt_word
+dispatch	if domain==3: return pt_word	if domain==7: return pt_word
+mask	return (mask&44)!=0	return (mask&40)!=0
+mask	if (mask&6)!=0: requests=	if (mask&2)!=0: requests=
+mask	return (mask&part)==part	return (mask&part)!=part

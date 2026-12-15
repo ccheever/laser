@@ -102,3 +102,86 @@ pub fn directory(){
         emit("directory",&row);
     }
 }
+pub fn schedules(){
+    use exact_game_core::InputKind;
+    for kind in 0u32..8{
+        for (hold,x) in [(0u64,0f32),(1,1.),(6000,f32::INFINITY),(6001,f32::NAN),(5,-1.)]{
+            let mut s=new_session();
+            let p=Player(2);
+            if kind==2||kind==3{
+                for name in ["z","a"]{s.press(p,name).unwrap();}
+                for i in [3,0]{s.pointer(p,ViewId(i),PointerPhase::Down,1.,2.,[20,20],1.).unwrap();}
+            }
+            s.step(1).unwrap();
+            let before:RecordedDrive=exact_game_data::decode(&s.export_drive_bytes().unwrap()).unwrap();
+            let mut row=kind.to_le_bytes().to_vec();
+            row.extend(hold.to_le_bytes());row.extend(x.to_le_bytes());
+            row.extend((s.observe(ObserveMask::STATE,&LookFilter::default(),ViewId(0)).held_actions.len() as u32).to_le_bytes());
+            let r=match kind{
+                0=>s.press(p,"a"),
+                1=>s.release(p,"a"),
+                2=>s.release_all(p).map(|_|()),
+                3=>s.reset_input(p).map(|_|()),
+                4=>s.tap(p,"a",hold),
+                5=>s.axis(p,"a",[x,1.]),
+                6=>s.message(p,"a",vec![42]),
+                _=>s.set_args(&TestArgs::default())
+            };
+            match r{
+                Ok(())=>{
+                    row.push(0);
+                    let drive:RecordedDrive=exact_game_data::decode(&s.export_drive_bytes().unwrap()).unwrap();
+                    for entry in drive.inputs.into_iter().skip(before.inputs.len()){
+                        let e=entry.event;
+                        let (tag,index)=match e.kind{
+                            InputKind::Pressed(_)=>(0u64,0u64),
+                            InputKind::Released(name)=>(1,(name=="z") as u64),
+                            InputKind::Pointer(ptr)=>{assert_eq!(ptr.phase,PointerPhase::Cancel);(3,(ptr.view==3) as u64)}
+                            InputKind::Axis(..)=>(5,0),
+                            InputKind::Message(_)=>(6,0),
+                            InputKind::Arguments(_)=>(7,0),
+                            _=>unreachable!()
+                        };
+                        for v in [tag,e.at.0,index,e.player.0 as u64]{row.extend(v.to_le_bytes());}
+                    }
+                }
+                Err(PlaytestError::BudgetExceeded{..})=>row.push(1),
+                Err(PlaytestError::NonFiniteInput(_))=>row.push(2),
+                Err(e)=>panic!("{e}")
+            }
+            crate::emit("schedule",&row);
+        }
+    }
+}
+pub fn dispatch(){
+    let handlers=include_str!(concat!(env!("PLAYTEST"),"/src/json.rs"));
+    let fields=include_str!(concat!(env!("PLAYTEST"),"/src/json/parse.rs"));
+    for (domain,(file,start)) in [(handlers,"match op {"),(handlers,"match kind {"),(fields,"match item.as_str(\"mask[]\")? {"),(fields,"match s {"),(fields,"match req(to, \"cmp\")?.as_str(\"cmp\")? {")].into_iter().enumerate(){
+        let text=file.split_once(start).unwrap().1;
+        let mut n=0u8;
+        for line in text.lines(){
+            if line.len()-line.trim_start().len()!=[8,8,12,8,12][domain]{continue;}
+            let line=line.trim();
+            if line.starts_with("other =>")||line.starts_with("_ =>"){break;}
+            if !line.starts_with('"') || !line.contains("\" =>"){continue;}
+            let key=line.split('"').nth(1).unwrap();
+            n+=1;
+            let mut row=vec![domain as u8,n];
+            row.extend(key.as_bytes());
+            crate::emit("dispatch",&row);
+        }
+        assert_eq!(n,[13,13,7,4,6][domain]);
+        crate::emit("dispatch",&[domain as u8,0,b'_']);
+    }
+    for mask in [0u32,1,2,4,8,16,32,64,127,128,u32::MAX]{
+        let m=ObserveMask(mask);
+        let mut s=new_session();
+        let obs=s.observe(m,&LookFilter::default(),ViewId(0));
+        let mut row=mask.to_le_bytes().to_vec();
+        row.push(m.is_destructive() as u8);
+        row.push(m.contains(ObserveMask::FACTS) as u8);
+        row.extend(m.union(ObserveMask::AUDIO).0.to_le_bytes());
+        row.push((obs.facts.is_some()||obs.facts_delta.is_some()) as u8);
+        crate::emit("mask",&row);
+    }
+}

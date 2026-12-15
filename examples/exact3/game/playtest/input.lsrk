@@ -154,3 +154,43 @@ pub fn pt_active(s: Slice[u8], tag: u8, player: u32, edit dst: Slice[u32]) -> u3
 			n+=1
 		p=pt_row_end(s:,p:)
 	return n
+
+// Press, release, release all, reset, tap, axis, message, arguments.
+// Header words publish event count and lease operation. Each event
+// references a player, tick and ordinal in the immutable operand rows.
+@export_abi
+pub fn pt_schedule(kind,player: u32, at,hold,limit: u64, x,y,pointers,actions: u32, edit dst: Slice[u64]) -> u32:
+	if dst.len<2 or kind>7: return 9
+	var count: u64=1
+	var commit: u64=0
+	if kind<4: commit=as_u64(kind+1)
+	if kind==2: count=as_u64(actions)
+	if kind==3: count=as_u64(actions)+as_u64(pointers)
+	if kind==4:
+		if not pt_budget(request: hold,limit:): return 1
+		count=2
+	if kind==5 and (not pt_finite(f32_from_bits(x)) or not pt_finite(f32_from_bits(y))): return 2
+	if kind==7: commit=8
+	dst[0]=count
+	dst[1]=commit
+	if count>as_u64((dst.len-2)/4): return 8
+	let n=as_u32(count)
+	for i in 0..<n:
+		let p=2+4*i
+		var event=kind
+		var index=i
+		var tick=at
+		if kind==2: event=1
+		if kind==3 and i>=pointers:
+			index=i-pointers
+			event=1
+		if kind==4:
+			event=i
+			index=0
+			if i==1: tick=pt_add(a: at,b: hold)
+		dst[p]=as_u64(event)
+		dst[p+1]=tick
+		dst[p+2]=as_u64(index)
+		dst[p+3]=as_u64(player)
+		if kind==7: dst[p+3]=0
+	return 0

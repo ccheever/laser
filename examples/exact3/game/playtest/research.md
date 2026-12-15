@@ -160,3 +160,16 @@ Its grammar accepts leading zeros and bare decimal points in numbers
 and has its own error offsets. Keep the playtest grammar and quote
 policy, with base 002 numeric and text routines. The compiler pin
 remains dc92ac9b. The joined modules still share f32 and bool fields.
+
+## Action scheduling
+
+K specifies tick, player, action or pointer reference and lease change
+for each message, argument, axis, press, release, tap and cancel batch.
+The Rust adapter moves the caller's payload into the requested concrete
+event. A timed plan returns the post-admission lease operation. The
+original session records 40 schedule vectors on the wire. The initial
+name harvester stopped at an inner wildcard (11 names instead of 13).
+Filtering by match-arm indentation includes all 43 known labels and
+five unknowns. The 11 additional masks compare against both the public
+const methods and actual observed facts. Five focused tests and both
+integrated suites passed.
