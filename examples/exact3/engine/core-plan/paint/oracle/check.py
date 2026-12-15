@@ -3,6 +3,11 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
+# A clean checkout may only have the shared compiler and reference pins.
+if not os.environ.get("CARGO_TARGET_DIR"):
+    os.environ["CARGO_TARGET_DIR"]=tempfile.mkdtemp(prefix="cp_paint_target_")
+os.environ.setdefault("CARGO_BUILD_JOBS","2")
+os.environ.setdefault("LASER_CACHE_DIR",str(Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"laser-cache"))
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix="cp_paint_", dir=target))
@@ -15,12 +20,12 @@ pin = Path(os.getenv("KPORT","."))/"compiler-pin"
 def commit(tree):
     return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
 
-report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN") or commit(os.environ["RUST_TREE"]),
+rust = Path(os.environ.get("RUST_TREE",os.environ.get("EXACT3_BASE","."))).resolve()
+report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN") or (commit(rust) if mode!="replay" else None),
               laser_pin=os.getenv("K_PIN") or os.getenv("LASER_PIN") or (pin.read_text().strip() if pin.exists() else commit(Path(laser).resolve().parent)),
               laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
               rungs={"1":[],"2":[],"3":[]})
-rust = Path(os.environ.get("RUST_TREE",os.environ.get("EXACT3_BASE","."))).resolve()
 
 def run(rung,*cmd,cwd=work,refuse=False,**info):
     args=list(map(str,cmd))
@@ -29,6 +34,9 @@ def run(rung,*cmd,cwd=work,refuse=False,**info):
     for path,name in [(work,"BUILD"),(root,"PAINT"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(rust,"RUST_TREE")]:
         label=label.replace(str(path),"$"+name)
     rec=dict(command=label,exit=r.returncode,**info)
+    if args[0]=="./harvest":
+        rec["vectors"]=len(r.stdout.splitlines())
+        if not rec["vectors"]: raise ValueError("empty Rust harvester output")
     if args[0]=="node":
         rec["passed"]=int(re.search(r"(\d+) wasm tests passed",r.stdout)[1]) if not r.returncode else 0
     report["rungs"][str(rung)].append(rec)
