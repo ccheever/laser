@@ -13,7 +13,7 @@ game/scene-text/src/lib.rs,405,src,partial,3,lib.lsrk types.lsrk,K renders diagn
 game/scene-text/src/main.rs,10,src,untouched,0,,Native process boundary only. Collects std::env arguments and returns ExitCode from command.
 game/scene-text/src/near.rs,151,src,partial,0,near.lsrk,"K owns credit, row charges, candidate requests, winner storage, UTF-8 distance and suggestions. Rust lends the state and services iterator requests."
 game/scene-text/src/parse.rs,588,src,complete,3,parse.lsrk grammar.lsrk,"K parses parts and single values with recovery, spans and diagnostics. Adapter materializes Rust AST and fault IDs."
-game/scene-text/src/resident.rs,365,src,partial,3,resident.lsrk,"K requests session reads and writes, validates frames, decodes inline descriptions, quotes and decides cache use. Rust retains values, dispatch and I/O."
+game/scene-text/src/resident.rs,365,src,partial,3,resident.lsrk,"K requests session reads and writes, validates frames, decodes inline descriptions, routes operations and renders replies. Rust retains values, diagnostic lists, edit replies and I/O."
 game/scene-text/src/scene.rs,1163,src,partial,3,scene.lsrk,K detects cycles with visit accounting and emits postorder and chain text. K charges expansion, include depth and retained paths. Rust resolves names and checks rows.
 game/scene-text/src/shape_tests.rs,369,test,replayed,3,desc.lsrk grammar.lsrk value.lsrk,3 of 3 cases traced to K.
 game/scene-text/src/value.rs,906,src,partial,3,value.lsrk vendor/base/number.lsrk,"K decodes srgb8 colours and owns digits, decimal grammar, exact tick multiplication, binary32 and binary64 rounding. Rust walks shapes, constructs diagnostics and emits values."

@@ -325,3 +325,20 @@ pub fn test_st_bake_credit() -> u32:
 	if st_bake_charge(amount: 0xfffffffffffffff6, ceiling: 9, unchecked: true, edit total: total.as_mut_slice())!=0 or total[0]!=0xffffffffffffffff: return 3
 	if st_bake_charge(amount: 1, ceiling: 9, unchecked: true, edit total: total.as_mut_slice())!=1 or total[0]!=0xffffffffffffffff: return 4
 	return 0
+
+pub fn test_st_responses() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if st_verb(b"check")!=0 or st_verb(b"inspect")!=1 or st_verb(b"bake")!=2 or st_verb(b"describe")!=3: return 1
+	if st_verb(b"command")!=4 or st_verb(b"edit")!=5 or st_verb(b"rewrite")!=6 or st_verb(b"splice")!=7: return 2
+	if st_verb(b"checked")!=8 or st_verb(b"")!=8 or st_verb(b"EDIT")!=8: return 3
+	let check=b"{\"ok\":true,\"description\":\"0x00000000000000af\",\"diagnostics\":[]}"
+	let n=st_response(kind: 0, ok: true, digest: 175, a: b"", b: b"", diagnostics: b"[]", edit dst: dst.as_mut_slice().take_mut(check.len))
+	if n!=as_i64(check.len) or not dst.as_slice().eq_at(0,check): return 4
+	let refusal=b"{\"ok\":false,\"refused\":\"a\",\"message\":\"\\\"\",\"diagnostics\":[1]}"
+	let m=st_response(kind: 9, ok: false, digest: 0, a: b"a", b: b"\"", diagnostics: b"[1]", edit dst: dst.as_mut_slice())
+	if m!=as_i64(refusal.len) or not dst.as_slice().eq_at(0,refusal): return 5
+	if st_response(kind: 9, ok: false, digest: 0, a: b"a", b: b"\"", diagnostics: b"[1]", edit dst: dst.as_mut_slice().take_mut(refusal.len-1))!=-1: return 6
+	if st_response(kind: 2, ok: false, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-3: return 7
+	if st_response(kind: 8, ok: true, digest: 0, a: b"", b: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!=-2: return 8
+	return 0

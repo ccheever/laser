@@ -68,6 +68,11 @@ def integrate(here, out, root, run, env, timings=False):
     replace('scene','                refused = true;', '                let message = format!(', 'hold')
     replace('scene','            self.infos[i].held = self.hold(i);', '    /// The chain of includes', 'held')
     replace('scene','fn chain(names:',None)
+    replace('resident','pub(crate) fn no(', 'fn diagnostics(', 'response')
+    replace('resident','    let digest = format!', '        if let Some(message) = crate::edit::ambiguous_blocks','routing')
+    replace('resident','    match op {','        _ => no(', 'checked')
+    resident=src/'resident.rs'
+    resident.write_text(resident.read_text().replace('op == "command"','verb==4').replace('op == "edit"','verb==5').replace('op == "rewrite"','verb==6').replace('op == "splice"','verb==7'))
     replace('resident','    let line = std::str::from_utf8(header)', 'pub(crate) fn opt')
     replace('resident','    let mut held = None;', 'fn answer(', 'session')
     replace('resident','    let supplied = path.strip_prefix', '    let bytes = match supplied', 'inline')
