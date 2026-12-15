@@ -887,3 +887,13 @@ and left the state untouched. Native replay through the generated
 bindings reproduced all 115 traces, including the initialized row,
 cell, range, kind, edge, byte and side table prefixes. The two
 control cases only check the head and reserved depth in this test.
+
+## Joining statement match arms
+
+The combined parser now calls the expression pattern reader, uses
+the view case terminator and records option binders in the same
+header call. Twelve original match_capture refusals supply expected
+text, spans, consumed token counts and retained names. Each short
+message attempt used one byte less than the diagnostic, checked the
+unchanged published prefixes and retried. The 11-test suite passed
+under native, sanitized and Pilot execution.

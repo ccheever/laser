@@ -294,3 +294,49 @@ pub fn cs_p_action_line(tokens: Slice[u32], text: Slice[u8], aliases: Slice[u32]
   state[22]=p.names
   state[23]=head.status
   return done
+
+// A successful request keeps the option binder or replaces the pending
+// pattern token with its checked MatchPattern row. The parent holds the
+// case span while the child parses the body. An allocation failure leaves
+// both cursor and published prefixes ready for another attempt.
+fn cs_p_case_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, slots: Slice[u32], head: u32, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit maps: Slice[u32], edit logs: u32, edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  let full=CsResult(status: CS_EX_FULL, value: p.pos)
+  var work=x
+  var q=p
+  var count=logs
+  var arm=cs_p_match_logged(edit p: q, tokens:, text:, multi:, slots:, head:, edit side: maps, edit logs: count)
+  if arm.status==CS_STACK_FULL: return full
+  if arm.status==CS_M_PATTERN:
+    let at=cs_ex_token_span(tokens:, i: arm.value)
+    let pattern=cs_p_parse_match_pattern(edit p: q, tokens:, text:, edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, arm: at)
+    if pattern.status==CS_EX_FULL: return full
+    if pattern.status!=0:
+      p=q
+      x=work
+      return CsResult(status: CS_ACTION_EXPR_ERROR, value: pattern.status)
+    arm.value=pattern.value
+  let header=cs_p_match_header(edit p: q, tokens:, text:, arm:)
+  if header.status!=0:
+    work.size=cs_p_match_message(p: q, tokens:, text:, head:, r: header, edit dst: msg)
+    if work.size==CS_NONE: return full
+    work.error=cs_ex_token_span(tokens:, i: header.value)
+    arm=header
+  else:
+    var start: u32=0
+    var end: u32=0
+    if header.value!=CS_NONE:
+      let ident=cs_token_at(tokens:, idx: header.value)
+      start=ident.text.start
+      end=ident.text.end
+    var f: FixedArray[u32, 32]=fixed_new()
+    var scratch: FixedArray[u32, 1]=fixed_new()
+    let finish=cs_p_case_end(edit p: q, tokens:, text:, edit f: f.as_mut_slice(), edit rows: scratch.as_mut_slice(), keys: slots.take(0), names: text.tail(start).take(end-start), context: b"statements", edit dst: msg, edit events:)
+    if finish.status==CS_TEXT_FULL: return full
+    if finish.status!=0:
+      work.size=f[3]
+      work.error=cs_ex_token_span(tokens:, i: finish.value)
+      arm=finish
+  p=q
+  x=work
+  logs=count
+  return arm

@@ -27,5 +27,11 @@ seeds=[
     ("verb_bind","head.status>=CS_ST_SEND and head.status<=CS_ST_RETRY","head.status>=CS_ST_SEND and head.status<CS_ST_RETRY","joint_resources"),
     ("send_bind_error","if send or (head.status","if false or (head.status","joint_call_errors"),
     ("command_colon","return cs_ex_fail(edit x:, code: 112, at: cs_ex_token_span(tokens:, i: p.pos), n:)\n    if ask.status","return cs_ex_fail(edit x:, code: 113, at: cs_ex_token_span(tokens:, i: p.pos), n:)\n    if ask.status","joint_call_errors"),
+    ("case_resume","arm.value=pattern.value","arm.value=CS_NONE","joint_enum"),
+    ("case_name","multi:, slots:, head:, edit side: maps","multi:, slots:, head: p.pos, edit side: maps","joint_option"),
+    ("case_refusal","work.error=cs_ex_token_span(tokens:, i: header.value)","work.error=cs_ex_token_span(tokens:, i: head)","joint_case_errors"),
+    ("case_rewind","if work.size==CS_NONE: return full","if work.size==CS_NONE:\n      p=q\n      return full","joint_case_errors"),
+    ("case_line","work.size=f[3]\n      work.error","work.size=f[3]+1\n      work.error","joint_case_errors"),
+    ("case_maps","maps, edit logs: count)\n  if arm.status","maps, edit logs: count)\n  count=0\n  if arm.status","joint_case_errors"),
 ]
 run(tests,seeds)

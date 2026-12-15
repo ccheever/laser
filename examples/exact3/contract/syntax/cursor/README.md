@@ -455,3 +455,16 @@ CS_NONE, 8 the current statement depth, 9 the expression log length,
 expression work. Words 16 through 20 give row, cell, range, edge and
 byte counts. Words 21 through 23 give map record count, name count
 and head tag. Keep the two effect logs separate through publication.
+
+## Opening an action match arm
+
+Use cs_p_case_open after block_next. Pass the original match
+keyword ID as head, the arm slots and the expression owner's tree.
+Retain the entry token's span. Success returns CS_M_SOME with the
+binder token, CS_M_NONE or CS_M_PATTERN with the completed pattern
+row. The view owner checks the case terminator in statement mode.
+Parse the body and pass the request, pattern row if present, body
+list and saved span to cs_p_arm_row. Use an isolated map for a
+disabled arm. An incomplete closing parenthesis still publishes a
+successfully parsed binder. A short loan leaves the entry position,
+tree lengths and map count unchanged.
