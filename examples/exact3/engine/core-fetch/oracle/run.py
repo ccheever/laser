@@ -10,7 +10,7 @@ def run(*args, cwd=None):
 def build(release=False):
     mode = ['--release'] if release else []
     output = run('cargo','build','--offline','--locked','-p','exact-core-fetch','--message-format=json',*mode,cwd=tree)
-    return {row['target']['name']:row['filenames'][0] for row in map(json.loads,output.splitlines()) if row['reason']=='compiler-artifact'}
+    return {((row['target']['name']) if row['target']['name']=='exact_core_fetch' else row['filenames'][0]):row['filenames'][0] for row in map(json.loads,output.splitlines()) if row['reason']=='compiler-artifact'}
 def rust(file,libs,*extra):
     exe=work/Path(file).stem
     run('rustc','--edition=2021',str(Path(file).resolve()),'-o',exe,*['-Ldependency='+str(Path(p).parent) for p in libs.values()], '--extern','exact_core_fetch='+libs['exact_core_fetch'],*extra,cwd=tree)
@@ -30,6 +30,11 @@ tests,n=urls()
 source=Path('url.lsrk').read_text()
 lib=work/'fetch.lsrk'
 lib.write_text(source)
+if 'bench' in sys.argv:
+    run(laser,'build',lib,'--lean','--release','--emit-abi',work/'abi','--static-lib',work/'libfetch.a')
+    env['BINDINGS']=str(work/'abi/fetch.rs')
+    print(rust('oracle/bench.rs',build(True),'-Cpanic=abort','-O','-L',str(work),'-lstatic=fetch'),end='')
+    sys.exit()
 suite=work/'cases.lsrk'
 suite.write_text(source+tests)
 lean=run(laser,'verify',lib,'--lean')
