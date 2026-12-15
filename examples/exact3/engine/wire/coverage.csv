@@ -1,0 +1,5 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+engine/wire/build.rs,594,untouched,,,Interface specified
+engine/wire/src/budget.rs,299,untouched,,,Interface specified
+engine/wire/src/lib.rs,11,untouched,,,Interface specified
+engine/wire/tests/actor_v2.rs,202,untouched,,,Interface specified
