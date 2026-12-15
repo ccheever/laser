@@ -115,10 +115,50 @@ def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
     if name not in ("checks","sources","editing"):
-        out=Path(env["CARGO_TARGET_DIR"])/"groups"/name
+        # These writers use the parent of the group target as the
+        # socket directory. Keep it as short as the lead Cargo target.
+        out=Path(env["CARGO_TARGET_DIR"]).resolve()/("ses_"+name)
         out.mkdir(exist_ok=True,parents=True)
         env["CARGO_TARGET_DIR"]=str(out)
     return env
+
+
+def execute(name,group,library,build):
+    path=group/"evidence.json"
+    implementations=build["groups"]
+    prev=path.stat().st_mtime_ns if path.exists() else None
+    env=group_env(name)
+    if name in ("archive","waits"):
+        # Share an unmodified stock control with the same browser
+        # dependency as the lead. Only the scratch tree gets a link.
+        browser=runpy.run_path("checks/oracle/adapter/browser.py")
+        tree=Path(env["RUST_TREE"])
+        if browser["cached"](tree):
+            control=library/"stock"
+            if not control.exists():
+                shutil.copytree(tree,control,symlinks=True,
+                    ignore=shutil.ignore_patterns(".git","target"))
+                browser["browser"](control)
+            env["RUST_TREE"]=str(control)
+    if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","editing")):
+        env["SES_JOINED"]=str(library)
+    print("Checking",name,flush=True)
+    status=subprocess.call([str((group/"check.sh").resolve())],env=env)
+    if path.stat().st_mtime_ns==prev:
+        raise RuntimeError("no new group evidence")
+    return status
+
+
+def observe(name,row,group):
+    path=group/"evidence.json"
+    stats=read_group(name,row,group)
+    if group!=Path(name):
+        published=Path(name,"evidence.json")
+        if not published.exists() or path.read_bytes()!=published.read_bytes():
+            stats["reproduced_sha256"]=stats.pop("sha256")
+            if published.exists():
+                stats["sha256"]=hashlib.sha256(published.read_bytes()).hexdigest()
+    return stats
 
 
 def check(rows,mode,library):
@@ -166,37 +206,10 @@ def check(rows,mode,library):
                 print(name,entry["pending"],flush=True)
                 continue
             group=prepare(name,library) if mode=="all" else Path(name)
-            path=group/"evidence.json"
             if mode=="all":
-                prev=path.stat().st_mtime_ns if path.exists() else None
-                env=group_env(name)
-                if name in ("archive","waits"):
-                    # Share an unmodified stock control with the same browser
-                    # dependency as the lead. Only the scratch tree gets a link.
-                    browser=runpy.run_path("checks/oracle/adapter/browser.py")
-                    tree=Path(env["RUST_TREE"])
-                    if browser["cached"](tree):
-                        control=library/"stock"
-                        if not control.exists():
-                            shutil.copytree(tree,control,symlinks=True,
-                                ignore=shutil.ignore_patterns(".git","target"))
-                            browser["browser"](control)
-                        env["RUST_TREE"]=str(control)
-                if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","editing")):
-                    env["SES_JOINED"]=str(library)
-                print("Checking",name,flush=True)
-                status=subprocess.call([str((group/"check.sh").resolve())],env=env)
-                entry["exit"]=status
-                ok=ok and not status
-                if path.stat().st_mtime_ns==prev:
-                    raise RuntimeError("no new group evidence")
-            stats=read_group(name,row,group)
-            if group!=Path(name):
-                published=Path(name,"evidence.json")
-                if not published.exists() or path.read_bytes()!=published.read_bytes():
-                    stats["reproduced_sha256"]=stats.pop("sha256")
-                    if published.exists():
-                        stats["sha256"]=hashlib.sha256(published.read_bytes()).hexdigest()
+                entry["exit"]=execute(name,group,library,build)
+                ok=ok and not entry["exit"]
+            stats=observe(name,row,group)
             if mode=="--collect":
                 earlier=previous.get("groups",{}).get(name,{})
                 prior=previous.get("lead",{}) if name=="checks" else earlier.get("evidence",{})

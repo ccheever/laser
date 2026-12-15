@@ -12,6 +12,13 @@ brief excludes installing the missing playwright-core module. The waits
 writer identified a cached 1.65.2 copy. Subsequent scratch runs link it
 when the cached manifest matches the pinned development dependency.
 
+Archive initially inherited a second, longer temporary path from the
+group runner. The stock run reported 215 session failures and 14 host
+engine failures. Both included `path must be shorter than SUN_LEN`.
+The group target now sits directly below the resolved Cargo root.
+The original diagnostic came from close_tests.rs at 82 and the
+host-engine reader_sequences_tests.rs at 29. No test was filtered.
+
 ### Session and verifier failures at the pin
 
 The K run has exactly the same top-level failures as the control.
