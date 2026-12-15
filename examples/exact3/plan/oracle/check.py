@@ -162,6 +162,14 @@ def combined():
                 assert r['evidence'][pin]==evidence[pin],(g,pin)
     return results
 
+def fixtures():
+    run(0,'python3',oracle/'format_inputs.py',output='format-inputs.log')
+    rows=json.loads((work/'format-inputs/report.json').read_text())
+    for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900)]:
+        counts=rows[name]['counts']
+        assert counts['accepted']==accepted and counts['refused']==refused, (name,counts)
+    evidence['fixture_harvest']=rows
+
 def main():
     results=combined()
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
@@ -229,10 +237,14 @@ def main():
 
 if sys.argv[1:] == ['bench']:
     bench()
+elif sys.argv[1:] == ['fixtures']:
+    run(0,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
+    fixtures()
+    print(evidence['fixture_harvest'])
 elif len(sys.argv) == 1:
     try:
         main()
     finally:
         receipt.write_text(json.dumps(evidence,indent=2)+'\n')
 else:
-    raise SystemExit('usage: ./check.sh [bench]')
+    raise SystemExit('usage: ./check.sh [bench|build|fixtures]')

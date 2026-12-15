@@ -868,3 +868,23 @@ files with the stock build and verifies that the crate and dependent
 suites pass. Its standalone check records differential evidence.
 The root gate supplies the integrated evidence. The checked-in schema,
 code, values and texts launchers keep their own test counts.
+
+## Decoder inputs for the next groups
+
+Run `./check.sh fixtures` from this directory. The command builds the
+pinned release oracle, then runs the ordinary assertions from query,
+list_maxima and format with calls to Plan::decode and its variants
+recorded in scratch. The three invalid check_code ranges are included.
+The full gate also runs the unmodified stock and adapter suites.
+Use the report.json in format-inputs/ to check counts and digests.
+
+Each per-test .bin concatenates records until EOF. Read one mode byte,
+a little-endian u128, then three byte strings each preceded by a
+little-endian u32 length. Modes 0, 1, 2 and 3 select owned, static,
+admitted and terminal decoding. The u128 is the admitted table mask.
+Mode 4 checks code on a plan with the offset and length in bits 0 to
+31 and 32 to 63. The strings are original input, canonical re-encoding
+on successful decode and the Rust Debug error on refusal. A successful
+code check has empty output and error. An empty file means the test
+made no captured calls. The link inspection is a separate ignored test.
+The harvest gives no test-file credit until all cases run against K.

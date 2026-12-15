@@ -108,3 +108,14 @@ and import builds pass with 2,380 of 3,408 sites approved. Of the 48
 importable records, 30 are referenced in this join. Include scalar.lsrk
 and the PLAN_NONE and PLAN_INLINE_CAP definitions when isolating
 values/page.lsrk.
+
+### Fixtures for format, codec and semantics
+
+Run the root `./check.sh fixtures` to produce per-test files under
+format-inputs/ in the printed directory. The lead captured 1,932
+decode calls from tests/format.rs, eight from tests/list_maxima.rs
+and twelve calls including three code range checks from tests/query.rs.
+See the root README for the record layout. All five query and both
+ordinary list tests supply calls. Thirteen format tests exercise other
+interfaces and the ignored link inspection needs an unstripped binary.
+No test file is yet claimed as replayed.
