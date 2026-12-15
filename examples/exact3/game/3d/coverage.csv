@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/encode.rs,121,src,untouched,0,,Interface only
+game/3d/src/finishes.rs,53,src,untouched,0,,Interface only
+game/3d/src/finishes_tests.rs,30,test,untouched,0,,Interface only
+game/3d/src/lib.rs,536,src,untouched,0,,Interface only
+game/3d/src/text.rs,72,src,untouched,0,,Interface only
+game/3d/src/text/tests.rs,8,test,untouched,0,,Interface only
