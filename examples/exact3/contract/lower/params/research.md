@@ -36,3 +36,23 @@ The direct rustc link on Apple Silicon produced "Not an int attribute"
 with LLVM 23 bitcode and the system LLVM 21 reader. Using the workspace's
 thin LTO in rustc resolved it. The initial locked build lacked the pinned
 ibex3 checkout. The single Cargo fetch populated a lane-local cache.
+
+## Scale and numeric projections
+
+The base name order and the 45 cells come from kernel/tables/schema.json
+and its metric bindings. The projection uses exact tenths and excludes the
+terminal from CSS row alternatives. A declaration hides its base entry.
+The local kernel scale subset is in scale.lsrk. The six num sources are
+unchanged copies from examples/exact3/num for decimal input and shortest
+binary32 rendering. K also handles missing and malformed ranges, inclusive
+endpoints and raw numeric attributes. The pinned Rust functions produced
+318 vectors in this pass. All 46 replay tests passed on all three engines
+and in Wasm. Eighteen seeded faults were refused. The earlier extractor
+included text from an adjacent comment and character literal. Removing
+those before collecting string literals fixed the inputs.
+
+The paired rerun in baseline.txt on Apple Silicon has 2,048 KiB peak
+process RSS. The shared machine produced large swings in both directions.
+The earlier 1,536 KiB measurement used the previous Linux environment.
+The 25 exact-core-eval tests ran without entering these functions. Reading
+its absent trace raised FileNotFoundError, so that suite earns no credit.

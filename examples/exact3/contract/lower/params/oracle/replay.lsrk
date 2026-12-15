@@ -89,3 +89,40 @@ fn cl_params_test_collision(data, value, want: Slice[u8]) -> bool:
   let n=cl_params_collisions(ids: data, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
   if n==CL_NONE or not cl_params_test_words(words: rows.as_slice(), count: n*4, want:): return false
   return dst.as_slice().eq_at(0, value)
+
+fn cl_params_test_size(index: u32, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let n=cl_scale_sizes(index:, edit dst: dst.as_mut_slice())
+  return n==value.len and dst.as_slice().eq_at(0, value)
+
+fn cl_params_test_scale(s, data, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let n=cl_scale_values(text: s, declared: data, edit dst: dst.as_mut_slice())
+  return n==value.len and dst.as_slice().eq_at(0, value)
+
+fn cl_params_test_px(bits: u32, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let n=cl_scale_px(bits:, edit dst: dst.as_mut_slice())
+  return n==value.len and dst.as_slice().eq_at(0, value)
+
+fn cl_params_test_u64(s: Slice[u8], i: u32) -> u64:
+  return (as_u64(s.read_u32_le(i+4))<<32)|as_u64(s.read_u32_le(i))
+
+fn cl_params_test_range(present: bool, s: Slice[u8], status: u32, want, why: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  var v: FixedArray[u64,3]=fixed_new()
+  let r=cl_params_range(present:, text: s, edit values: v.as_mut_slice(), edit why: dst.as_mut_slice())
+  if r!=status: return false
+  if r==3: return true
+  if r==1: return v[2]==as_u64(why.len) and dst.as_slice().eq_at(0, why)
+  return v[0]==cl_params_test_u64(s: want, i: 0) and v[1]==cl_params_test_u64(s: want, i: 8)
+
+fn cl_params_test_number(tag: u32, bits, s: Slice[u8], status: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u64,1]=fixed_new()
+  let r=cl_params_number(tag:, bits: cl_params_test_u64(s: bits, i: 0), text: s, edit result: v.as_mut_slice())
+  return r==status and v[0]==cl_params_test_u64(s: want, i: 0)

@@ -15,3 +15,27 @@ fn found(
         .collect();
     (values, cl_ffi::quote(hits[0]))
 }
+fn written(
+    text: &str,
+    at: At,
+    named: &dyn Fn(&str) -> Option<String>,
+    bad: &mut Vec<String>,
+) -> String {
+    let flags = cl_ffi::flags(at.glued, at.quote);
+    let found = found(text, at.glued, at.quote).0;
+    let names: Vec<_> = found
+        .iter()
+        .filter_map(|(_, _, n)| Some((n, named(n)?)))
+        .collect();
+    let table = cl_ffi::pairs(names.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    let mut dst = vec![0; text.len() + table.len()];
+    let mut hits = vec![0; 1 + found.len() * 2];
+    let code =
+        cl_ffi::cl_params_rewrite(text.as_bytes(), &table, flags, &mut dst, &mut hits).unwrap();
+    bad.extend(
+        hits[1..1 + 2 * (code >> 32) as usize]
+            .chunks_exact(2)
+            .map(|p| text[p[0] as usize..p[1] as usize].to_string()),
+    );
+    cl_ffi::string(dst, code as u32)
+}

@@ -1,5 +1,12 @@
+vendor/num/records.lsrk
+vendor/num/decimal.lsrk
+vendor/num/writer.lsrk
+vendor/num/lib.lsrk
+vendor/num/digits.lsrk
+vendor/num/text.lsrk
 params.lsrk
 text.lsrk
 rewrite.lsrk
 motion.lsrk
 var_tokens.lsrk
+scale.lsrk

@@ -25,7 +25,7 @@ def rust(name,*flags):
     deps=['-L',f'dependency={target}/release/deps']
     for d in sorted(target.glob("release/build/*/*/out")):
         deps.extend(["-L",f"dependency={d}"])
-    for crate in ['contract_lower','contract_syntax','exact_kernel_style']:
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_num']:
         deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
     run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin','-C','embed-bitcode=yes','-C','codegen-units=1',name+'.rs',*deps,*flags,'-o',name)
 
@@ -36,7 +36,8 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
+        labels={'size':'_index value','scale':'s data value','px':'_bits value',
+                'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
         cases[tag].append('  if not cl_params_test_'+tag+'('+args+'): return false\n')
@@ -64,7 +65,7 @@ if __name__=='__main__':
         sys.exit()
     assert mode in [[],['bench'],['harvest']]
     run('cargo','cargo','build','--offline','--locked','--release','-p','contract-lower',
-        '-p','contract-syntax','-p','exact-kernel-style',cwd=tree)
+        '-p','contract-syntax','-p','exact-kernel-style','-p','exact-num',cwd=tree)
     from private import prepare
     prepare(tree,work)
     rust('vectors')
@@ -77,6 +78,7 @@ if __name__=='__main__':
         laser=(Path(env['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in env else run('pin','git','-C',Path(laser).parent,'rev-parse','HEAD').strip(),
         exact3=env.get('EXACT3_PIN') or run('pin','git','-C',tree,'rev-parse','HEAD').strip(),
         source_sha256=digest(source),vectors_sha256=digest(raw))
+    evidence['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     rust_commands=cmds
     cmds=[]
     lean=run('lean',laser,'verify','params.lsrk','--lean')
@@ -106,11 +108,17 @@ if __name__=='__main__':
         ('if text[i-1]==35 or','if text[i-1]==36 or'),
         ('part: names.tail(p.value).take(p.end-p.value))','part: b"wrong")'),
         ('if not dot or','if dot or'),
-        ('b"animationDelay"', 'b"animationLater"') if 'b"animationDelay"' in source else ('b"-timing-function"', 'b"-timed-function"'),
+        ('b"-timing-function"', 'b"-timed-function"'),
         ('if hole and next==s.len:', 'if hole and next!=s.len:'),
         ('if call.kind>1 or call.next!=s.len:', 'if call.kind>0 or call.next!=s.len:'),
         ('if call.kind<2 and cl_var_tokens_host_property', 'if call.kind>2 and cl_var_tokens_host_property'),
         ('b"exact-keyboard-inset-bottom"', 'b"exact-keyboard-inset-top"'),
+        ('if row==8: return 99990','if row==8: return 99980'),
+        ('if entry.end!=0: return 0','if entry.end==0: return 0'),
+        ('part: b"px")\n','part: b"pt")\n'),
+        ('pos: formatted.end, part: b"px"', 'pos: formatted.end, part: b"pt"'),
+        ('f64_from_bits(lo.bits)<=','f64_from_bits(lo.bits)<'),
+        ('result[0]=value.bits','result[0]=value.bits^1'),
     ])
     for i,(before,after) in enumerate(mutations):
         assert before in source
@@ -122,4 +130,7 @@ if __name__=='__main__':
         *[v for fn in exports for v in ['--wasm-export','laser_'+fn]])
     print(run('node','node',oracle/'wasm.js',str(total)))
     evidence['rung2']=dict(commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations),wasm_tests=total)
+    cmds=[]
+    print(run('integration','python3','-B',oracle/'adapter/run.py'),flush=True)
+    evidence['rung3']=dict(commands=cmds,**json.loads((work/'integration.json').read_text()))
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

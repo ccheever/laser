@@ -30,6 +30,7 @@ replace('params','names')
 replace('params/rewrite','word')
 replace('motion','motion')
 replace('var_tokens','vars')
+replace('scale','scale')
 (work/'forward.rs').write_text((work/'abi/params.rs').read_text()+'\n'+(adapter/'abi.rs').read_text())
 ffi=work/'libcl_ffi.rlib'
 subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
@@ -38,7 +39,7 @@ subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 suites={}
-for name in ['contract-lower','exact-core-eval']:
+for name in ['contract-lower','contract']:
     cmd=['cargo','test','--offline','--locked','-p',name]
     log=work/(name+'.log')
     trace=work/(name+'.trace')

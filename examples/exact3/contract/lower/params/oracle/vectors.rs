@@ -7,6 +7,8 @@ fn names(id:&str, p:&str) {
 }
 fn main() {
     indices();
+    scaling::run();
+    numbers();
     word::run();
     vars::run();
     timing::run();
@@ -178,4 +180,48 @@ fn indices() {
 }
 fn words(rows:&[u32])->String {
     rows.iter().flat_map(|v|v.to_le_bytes()).map(|b|format!("{b:02x}")).collect()
+}
+
+mod scaling {
+    use super::{hex,pairs};
+    include!("scale.rs");
+    pub fn run() {
+        let mut cx=LowerCx{scale_declared:vec![]};
+        for (i,(key,n)) in sizes().enumerate() {
+            println!("size\t{i}\t{}",hex(&format!("{key}={n}")));
+        }
+        println!("size\t9\t");
+        for a in scale::names().chain(["","other","Space.md","space.md.foo","calc(space.md - 12px)","  space.md\u{a0}"]) {
+            for given in [vec![],vec!["other","space.md"],vec![a]] {
+                let table=pairs(&given.iter().map(|&s|(s,"")).collect::<Vec<_>>());
+                declare(&mut cx,given.iter().map(|s|s.to_string()).collect());
+                println!("scale\t{}\t{table}\t{}",hex(a),hex(&values(&cx,a).unwrap_or_default().join("|")));
+            }
+        }
+        for n in [0.0,-0.0,1.0,-2.0,5.6,1.25,f32::MIN_POSITIVE,f32::MAX,f32::INFINITY,f32::NAN,f32::from_bits(1)] {
+            println!("px\t{}\t{}",n.to_bits(),hex(&px(n)));
+        }
+    }
+}
+
+fn numbers() {
+    use contract_syntax::params::{ParamAttr,ParamValue};
+    let bits=|x:u64|words(&[x as u32,(x>>32) as u32]);
+    for s in [None,Some(""),Some("0..40"),Some(" \u{2003}-2 .. 1.5 "),Some("2..1"),Some("1..1"),Some("0.1..0.2"),Some("NaN..4"),Some("-inf..infinity"),Some("1.."),Some("..1"),Some("0...5"),Some("7..8..9"),Some("2e33..3e33")] {
+        let mut p=token("app.contract#App","radius").param;
+        if let Some(s)=s {p.attrs.push(ParamAttr{name:"range".into(),value:ParamValue::Str(s.into()),span:Default::default()});}
+        let (status,want,why)=match params::range(&p) {
+            None=>(3,String::new(),String::new()),
+            Some(Err(e))=>(1,String::new(),hex(&e)),
+            Some(Ok((a,b)))=>(0,bits(a.to_bits())+&bits(b.to_bits()),String::new())
+        };
+        println!("range\t{}\t{}\t{status}\t{want}\t{why}",s.is_some(),hex(s.unwrap_or("")))
+    }
+    let mut vs:Vec<_>=["","0","  -0 ","1.5","-1e+8","NaN","inf","∞"," 1px","0x34","-.5","3."].iter().map(|&s|ParamValue::Str(s.into())).collect();
+    vs.extend([1.0,-0.0,f64::from_bits(0x7ff8000000000001)].map(ParamValue::Number));
+    for v in vs {
+        let (tag,n,s)=match &v {ParamValue::Number(n)=>(0,n.to_bits(),""),ParamValue::Str(s)=>(1,0,s.as_str())};
+        let result=params::number(&v);
+        println!("number\t{tag}\t{}\t{}\t{}\t{}",bits(n),hex(s),result.is_none() as u32,bits(result.unwrap_or_default().to_bits()));
+    }
 }

@@ -10,6 +10,7 @@ def prepare(tree,work):
         return '\n'.join(re.search(r'(?ms)^(?:pub(?:\(crate\))? )?(?:fn|enum) '+item+r'\b.*?^}',text)[0] for item in items)
     def inputs(name):
         text=read(name).split('#[cfg(test)]')[-1]
+        text=re.sub(r'(?m)^\s*//.*$', '', text)
         text=text.replace("""'"'""","'q'")
         return re.findall(r'"(?:[^"\\]|\\.)*"',text)
     def emit(name,code):
@@ -22,3 +23,6 @@ def prepare(tree,work):
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
     emit('vars',items('var_tokens','Why','Found','call_name','host_property','reads_owner','calls','close','text')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('var_tokens'))+'];')
+    emit('scale', '''use exact_kernel_style::style::{scale,metrics::Column};
+    struct LowerCx { scale_declared: Vec<String> }
+    '''+items('scale','declare','values','px','sizes'))
