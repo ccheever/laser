@@ -192,7 +192,8 @@ def build_schema():
     log=run(2,'schema_cargo',['cargo','rustc','--offline','--locked','--message-format=json',
         '-p','exact-module-schema','--lib','--','-L','dependency='+str(directory),
         '--extern','schema_k='+str(directory/'libschema_k.rlib'),'-C','metadata=cli_local_adapter'],
-        cwd=directory/'schema-tree',CARGO_TARGET_DIR=str(directory/'target'),CARGO_PROFILE_DEV_DEBUG='0')
+        cwd=directory/'schema-tree',CARGO_TARGET_DIR=str(directory/'target'),CARGO_PROFILE_DEV_DEBUG='0',
+        RUSTFLAGS='-Cmetadata=cli_local_graph')
     args=runpy.run_path(str(helper))['arguments'](directory,log)
     (work/'schema.args').write_text('\n'.join(args)+'\n')
     return args

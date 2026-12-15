@@ -43,6 +43,7 @@ def install():
     if 'paths' in groups:
         paths = runpy.run_path(str(path_adapter / 'install.py'))
         artifacts = work.parent / 'cli-paths'
+        runpy.run_path(str(path_adapter.parent/'directory.py'))['stage'](work, artifacts/'abi')
         (work / 'abi').mkdir(exist_ok=True)
         shutil.copyfile(artifacts/'libkfilesystem.a',work/'libkfilesystem.a')
         shutil.copyfile(artifacts/'schema.args',work/'schema.args')
@@ -70,6 +71,10 @@ def install():
     args = ['rustc', '--edition=2024', '--crate-name', 'cli_k', '--crate-type', 'rlib',
             '-O', str(work / 'link.rs'), '-L', 'native='+str(work),
             '-o', str(work / 'libcli_k.rlib')]
+    if 'paths' in groups:
+        # Link the filesystem adapter against the stock test graph's libc.
+        libc, = (tree/'target/debug').rglob('liblibc-*.rlib')
+        args += ['--extern', 'libc='+str(libc)]
     for module in libraries:
         args += ['-l', 'static='+module]
     subprocess.run(args, cwd=tree, check=True)

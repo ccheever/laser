@@ -8,7 +8,6 @@ modules = ('root','workspace_policy','read','walk','exports','package','missing'
 
 def install(tree, source, digest, artifacts):
     dest = tree/'contract/cli/src'
-    runpy.run_path(str(here.parent/'directory.py'))['stage'](dest,artifacts/'abi')
     for name in ('root.rs','workspace_policy.rs','resolve.rs'):
         original = (source/'contract/cli/src'/name).read_text()
         assert (dest/name).read_text()==original
@@ -22,8 +21,7 @@ def install(tree, source, digest, artifacts):
             assert '#[cfg(test)]' not in original
             code = (here/name).read_text()
             if name=='workspace_policy.rs':
-                code=code.replace('use exact_filesystem::Directory;', '''#[path = "cli_fs/mod.rs"]
-pub(crate) mod cli_fs;
+                code=code.replace('use exact_filesystem::Directory;', '''pub(crate) use cli_k::cli_fs;
 use self::cli_fs as exact_filesystem;
 use self::cli_fs::Directory;''')
         (dest/name).write_text('// '+digest+'\n'+code)

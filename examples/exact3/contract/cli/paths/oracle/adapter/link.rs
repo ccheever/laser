@@ -25,3 +25,4 @@ pub use package::cli_package;
 #[path = "abi/missing.rs"]
 mod missing;
 pub use missing::cli_missing;
+pub mod cli_fs;
