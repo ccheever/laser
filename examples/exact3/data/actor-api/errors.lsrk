@@ -1,0 +1,33 @@
+// A borrowed static field keeps its original lifetime at the ABI.
+// K exports the field span, the charged value and its independent limit.
+pub fn actor_budget_error(edit dst: Slice[u64], field: Slice[u8], value,limit: u64) -> u32:
+	facets no_gc, fuel
+	if dst.len<3: return 99
+	if not wire_valid(s: field, start: 0, n: field.len): return 98
+	dst[0]=as_u64(field.len)
+	dst[1]=value
+	dst[2]=limit
+	return 0
+
+// Events 1..11 belong to strict transitions and 30..36 to the door.
+pub fn actor_transition(edit dst: Slice[u8], code: u32) -> u32:
+	facets no_gc, fuel
+	if code==1: return actor_text(edit dst:, start: 0, text: b"preconnect requires AcceptedIntent")
+	if code==2: return actor_text(edit dst:, start: 0, text: b"commit ok requires AcceptedIntent")
+	if code==3: return actor_text(edit dst:, start: 0, text: b"definite refusal requires AcceptedIntent")
+	if code==4: return actor_text(edit dst:, start: 0, text: b"indeterminate failure requires AcceptedIntent")
+	if code==5: return actor_text(edit dst:, start: 0, text: b"external attempt requires strict store commit first")
+	if code==6: return actor_text(edit dst:, start: 0, text: b"lost ack requires ExternalAuthorized")
+	if code==7: return actor_text(edit dst:, start: 0, text: b"settled requires ExternalAuthorized")
+	if code==8: return actor_text(edit dst:, start: 0, text: b"reconcile_store_committed requires UnknownStoreCommit")
+	if code==9: return actor_text(edit dst:, start: 0, text: b"reconcile_settled requires UnknownExternalAttempt")
+	if code==10: return actor_text(edit dst:, start: 0, text: b"reconcile_retry_committed requires UnknownExternalAttempt")
+	if code==11: return actor_text(edit dst:, start: 0, text: b"reconcile_reverted requires an Unknown state")
+	if code==30: return actor_text(edit dst:, start: 0, text: b"retired owner cannot revive")
+	if code==31: return actor_text(edit dst:, start: 0, text: b"use resume_stream to deliver queued frames in order")
+	if code==32: return actor_text(edit dst:, start: 0, text: b"reissue_grant stream_id must match existing stream")
+	if code==33: return actor_text(edit dst:, start: 0, text: b"cannot reissue grant while queued frames remain unresumed")
+	if code==34: return actor_text(edit dst:, start: 0, text: b"reissued grant must carry fresh grant_id and correlation")
+	if code==35: return actor_text(edit dst:, start: 0, text: b"resume_stream target must be Active or HiddenKept")
+	if code==36: return actor_text(edit dst:, start: 0, text: b"queued frames must be resumed before active delivery")
+	return 0

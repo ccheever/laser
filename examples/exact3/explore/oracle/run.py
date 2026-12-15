@@ -73,6 +73,7 @@ def main():
         return
     if actor:
         sys.path.insert(0,str(root/'oracle'))
+        os.environ["CARGO_MANIFEST_DIR"]=str(rust/"data/actor-api")
         import inputs
         inputs.prepare(work,rust)
     else:
