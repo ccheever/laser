@@ -522,7 +522,7 @@ stock clock loop with controlled gap samples. Its claim remains at
 the differential rung.
 
 The current benchmark covers 500,000 scratch charges. Excluding round
-zero, median times were 469,458 ns for Rust and 772,541 ns for K.
+zero, median times were 848,000 ns for Rust and 1,158,208 ns for K.
 All paired checksums agreed. Peak RSS of the combined child was
 2,015,232 bytes. The driver uses the child resource counters, converting
 Linux KiB to bytes. These measurements are from macOS arm64.
@@ -542,3 +542,32 @@ The aa1a78cb3 merge refreshed the game/core snapshot. All 250 game
 sources and three base files match their source snapshots. The runtime
 manifest still uses game/core page registration. The additional files
 do not supply the missing tier-specific transactions or map keys.
+
+### Verified default gate
+
+Two independent archives of 4e2e3db63 produced identical runtime
+source digests, decoder outcomes, vector counts, architecture hashes,
+mutation verdicts and bypass exit codes on macOS arm64. The default
+gate exited zero and preserved all 30,253 archived entries checked by
+the inventory. The checker can also start with no prior receipts.
+
+The runtime join approved 1,087 of 1,704 Lean sites on each target.
+The full manifest plus its tests approved 2,062 of 2,972. All 2,599
+vectors, 25 private checks and three manifest tests passed the native
+arms and Wasm. Both production-tier traces agreed with Rust at all
+1,200 post-step hashes. The Wasm comparisons use the K vectors.
+The full production simulation runs on the host.
+
+The [audit](oracle/audit.json) evaluated all 26 local modules at seed
+one with a maximum of 40 faults each. The shared types file had no
+candidates. Of 951 faults, 932 were refused and 19 matched documented
+equivalences. No mutant timed out. The 107 targeted changes were all
+refused. This is a sample of the possible faults.
+
+All 171 separately bypassed runtime entries caused failures. The
+static call graph from those entries includes every local K function
+except the filter constant and the separately replayed shape-source
+constructor. Reachability alone cannot establish that every branch
+executed. The [per-test log](oracle/observed.json) records direct
+returns. The row ledger separately records which operations and tests
+have integrated coverage.
