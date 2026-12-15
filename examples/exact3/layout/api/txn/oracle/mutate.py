@@ -14,6 +14,7 @@ def focus(replay,file):
     assert len(decl)==len(matches)
     def selected(name):
         if not name.startswith("test_la_txn_"): return False
+        if "_control_" in name: return file=="control.lsrk"
         if "_review_" in name: return file=="publication.lsrk"
         if "_undo_" in name: return file=="undo.lsrk"
         if "_common_" in name: return file=="common.lsrk"

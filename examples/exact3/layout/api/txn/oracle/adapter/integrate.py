@@ -91,6 +91,8 @@ def overlay():
                                 cache.store_intrinsic""")
     s=s.replace("if !w.stack.is_empty() {","if flags&32!=0 {")
     assert s.count("la_txn_finish_frame")==2 and "if action==2" in s
+    from control import controls, frame_events
+    s=frame_events(controls(s,src))
     path.write_text(s+"\nmod obs_wire;\n")
     path=src/"incremental/revalidate.rs"
     s=path.read_text()
