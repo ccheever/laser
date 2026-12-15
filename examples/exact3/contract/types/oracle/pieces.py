@@ -79,6 +79,8 @@ def source(path):
         return select([(SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"])])+"\n"+path.read_text()
     if path==Path("routes/table.lsrk"):return route()+path.read_text()
     s=path.read_text()
+    if path==Path("patterns/placement.lsrk"):
+        return select([(ACCOUNT[1][0],["PLAN_RUNNER_OWNED_SOURCES","plan_is_account_source","plan_runner_owned_source","plan_host_owned_source"])])+"\n"+s
     if path==Path("calls/names.lsrk"):
         return select([(SYNTAX/"members/idioms.lsrk",["CS_NOW_REFUSED"])])+"\n"+s
     if path==Path("routes/calls.lsrk"):

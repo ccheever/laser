@@ -75,7 +75,7 @@ def join():
     return core.join()+'\n'+'\n'.join(Path(f).read_text() for f in Path('SOURCES').read_text().split())+'\n'
 
 def generate():
-    flags=core.rust()+['-Cembed-bitcode=yes','-Clto=thin']
+    flags=core.rust()
     command('rustc',*flags,ROOT/'oracle/make.rs','-o',OUT/'make',cwd=RUST)
     command(OUT/'make')
     data=(OUT/'cases').read_bytes()
@@ -149,7 +149,7 @@ def main(e):
     from bench import bench
 
     files=[*core.SOURCES,*map(Path,Path('SOURCES').read_text().split())]
-    snapshots=API.parents[1]/'base/snapshot'
+    snapshots=Path(os.environ.get('BASE_SNAPSHOTS',API.parents[1]/'base/snapshot'))
     table=(API/'vendor/base/table.lsrk').read_bytes()
     if snapshots.is_dir():
         versions={p.parent.name:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -192,8 +192,8 @@ def main(e):
     assert result['ok'] and result['passed'] and not result['failed']
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     e['rung2']=r=dict(commands=[
-        'cargo build --offline --locked --release -p exact-layout --message-format=json',
-        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/make.rs --extern exact_layout=<rlib> -o make',
+        'CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p exact-layout --message-format=json',
+        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make',
         './make','laser test replay.lsrk --json','node oracle/check.mjs',
         'laser build tests.lsrk --target=wasm32 --release --lean -o tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
         'node oracle/wasm.mjs','laser test changed.lsrk --json per control and executable mutation'],
@@ -223,8 +223,8 @@ def main(e):
     audit_result=dict(sha256=hashlib.sha256(audit).hexdigest(),bytes=len(audit))
     e['rung3']={'suites':suites,'release_edges':edges,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
         'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists',
-                    'CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms',
-                    'rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/flags.rs --extern exact_layout=<rlib>',
+                    'CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms',
+                    'rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 oracle/flags.rs --extern exact_layout=<rlib>',
                     'cargo tree --offline --locked -p exact-layout-grid',
                     'relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding']}
     assert e['rung3']['suites'][0]['passed']==trace['passed']

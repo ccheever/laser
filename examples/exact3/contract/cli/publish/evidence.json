@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
@@ -12,22 +12,28 @@
         "exit": 0
       },
       {
+        "name": "check_join",
+        "command": "$LASER check publisher.lsrk",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
         "name": "native",
         "command": "$LASER build publisher.lsrk --release --lean --emit-abi abi --static-lib libpublisher.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1033,
-        "total": 1556,
-        "residual": 523
+        "approved": 1347,
+        "total": 2003,
+        "residual": 656
       },
       {
         "name": "wasm_build",
         "command": "$LASER build wasm_cases.lsrk --release --lean --target=wasm32 $EXPORTED_TESTS -o publisher.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "exported_tests": 276,
-        "approved": 1757,
-        "residual": 548
+        "exported_tests": 290,
+        "approved": 2508,
+        "residual": 686
       },
       {
         "name": "agent_faces",
@@ -56,6 +62,45 @@
         "exit": 0
       },
       {
+        "name": "replay",
+        "command": "$LASER test tests.lsrk",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 290,
+        "tests": 290
+      },
+      {
+        "name": "reverse_time",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 262,
+        "tests": 290,
+        "refused": true
+      },
+      {
+        "name": "sweep_build",
+        "command": "cargo rustc --offline --locked -p contract --example sweep -- -C opt-level=3 -L native=$WORK -l static=publisher",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "sweep",
+        "command": "$CARGO_TARGET_DIR/debug/examples/sweep",
+        "cwd": "$WORK",
+        "exit": 0,
+        "seed": "3f17a29d",
+        "counts": {
+          "arguments": 1000000,
+          "keys": 1000000,
+          "slots": 1000000,
+          "mtime": 1000000,
+          "argument_rows": 1000000,
+          "key_rows": 1000000
+        },
+        "output": "sweep [1000000, 1000000, 1000000, 1000000, 1000000, 1000000] valid 335047 refused 664953 key_maps 136759 invalid_utf8 165668"
+      },
+      {
         "name": "generated_build",
         "command": "cargo rustc --offline --locked -p contract --example generated -- -C opt-level=3 -L native=$WORK -l static=publisher",
         "cwd": "$WORK/tree",
@@ -72,32 +117,23 @@
           "face": 1000000,
           "substitute": 1000000,
           "journal": 1000000,
-          "owned": 1000000
+          "owned": 1000000,
+          "decode": 1000000,
+          "lock_index": 1000000,
+          "surface_plan": 1000000,
+          "manifest_steps": 1000000
         },
         "refused_or_skipped": {
           "catalog": 636518,
           "face": 770744,
           "substitute": 301322,
           "journal": 90910,
-          "owned": 645960
+          "owned": 645960,
+          "decode": 459476,
+          "lock_index": 602880,
+          "surface_plan": 571285,
+          "manifest_steps": 491795
         }
-      },
-      {
-        "name": "replay",
-        "command": "$LASER test tests.lsrk",
-        "cwd": "$WORK",
-        "exit": 0,
-        "passed": 276,
-        "tests": 276
-      },
-      {
-        "name": "reverse_time",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 248,
-        "tests": 276,
-        "refused": true
       },
       {
         "name": "bypass_build",
@@ -123,6 +159,9 @@
           "cli_surface_arguments",
           "cli_surface_keys",
           "cli_surface_shape",
+          "cli_surface_read",
+          "cli_surface_resource",
+          "cli_surface_plan",
           "cli_publish_plan",
           "cli_publish_plan_output",
           "cli_publish_slot_valid",
@@ -132,70 +171,92 @@
           "cli_publish_journal",
           "cli_publish_cleanup",
           "cli_publish_id",
+          "cli_publish_lock_index",
+          "cli_publish_recovery",
+          "cli_publish_decode",
           "cli_from_manifest",
           "cli_reach_navigation",
           "cli_reach_extension",
           "cli_reach_catalog",
           "cli_reach_face",
           "cli_reach_substitute",
+          "cli_reach_next",
+          "cli_reach_catalog_error",
+          "cli_reach_doors",
+          "cli_reach_error",
           "cli_surface_scan"
         ],
-        "tested": 23
+        "tested": 33
       },
       {
         "name": "wasm_run",
         "command": "node $GROUP/oracle/wasm.js publisher.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 276
-      },
-      {
-        "name": "sweep_build",
-        "command": "cargo rustc --offline --locked -p contract --example sweep -- -C opt-level=3 -L native=$WORK -l static=publisher",
-        "cwd": "$WORK/tree",
-        "exit": 0
-      },
-      {
-        "name": "sweep",
-        "command": "$CARGO_TARGET_DIR/debug/examples/sweep",
-        "cwd": "$WORK",
-        "exit": 0,
-        "seed": "3f17a29d",
-        "counts": {
-          "arguments": 1000000,
-          "keys": 1000000,
-          "slots": 1000000,
-          "mtime": 1000000
-        },
-        "output": "sweep [1000000, 1000000, 1000000, 1000000] valid 335047 refused 664953 key_maps 136759 invalid_utf8 165668"
+        "passed": 290
       },
       {
         "name": "audit_json_view",
         "command": "kmutate json_view.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/json_view.tsv",
-        "exit": 1,
-        "cwd": "$GROUP",
-        "seeded": 40,
-        "refused": 39,
-        "survivors": [
-          {
-            "line": "16",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "source": "if c==92 and i<s.len:",
-            "equivalent": "The comparison differs only for a trailing backslash inside an unterminated string. Such input never reaches the canonical reader. On the short malformed test both paths leave the loop and return the document length."
-          }
-        ],
-        "output": "kmutate: json_view.lsrk: 252 possible faults, trying 40; unchanged copy passed in 8 s\nkmutate: json_view.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED json_view.lsrk:16  `<` -> `<=`   if c==92 and i<s.len:\n"
-      },
-      {
-        "name": "audit_surface",
-        "command": "kmutate surface.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/surface.tsv",
         "exit": 0,
         "cwd": "$GROUP",
         "seeded": 40,
         "refused": 40,
         "survivors": []
+      },
+      {
+        "name": "reference_observations",
+        "command": "cargo test --offline --locked -p contract --lib -- --exact publish_entry_observations",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "audit_surface",
+        "command": "kmutate surface.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/surface.tsv",
+        "exit": 1,
+        "cwd": "$GROUP",
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "line": "29",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "source": "if ns!=sub: return ns>sub",
+            "equivalent": "This return is guarded by ns!=sub. With unequal nanoseconds strict and inclusive comparison have the same truth value."
+          },
+          {
+            "line": "55",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "source": "while i<doc.len and doc[i]!=93:",
+            "equivalent": "The canonical object passed base_accept at line 44 and the array opener was checked at line 51. Each admitted item ends before the required closing bracket. The loop stops at that bracket or returns early on a bad item. Its index cannot equal the document length."
+          }
+        ]
+      },
+      {
+        "name": "adapter_observations",
+        "command": "cargo test --offline --locked -p contract --lib -- --exact publish_entry_observations",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "skip_each_adapter",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "SKIP_ENTRY=$entry <lib test> --exact publish_entry_observations",
+        "refused": [
+          "publish_plan",
+          "publish_plan_output",
+          "arguments",
+          "keys",
+          "newer_rust",
+          "newer_rust_than",
+          "shape",
+          "from_manifest"
+        ],
+        "tested": 8
       },
       {
         "name": "audit_publication",
@@ -207,39 +268,22 @@
         "survivors": [
           {
             "line": "254",
-            "was": "false",
-            "became": "true",
+            "was": "n!=32",
+            "became": "false",
             "result": "SURVIVED",
             "source": "if n!=32: return false",
-            "equivalent": "base_sha256 with a 32-byte destination and fixed SHA-256 selector always returns 32. The short-loan check at line 251 precedes this call."
+            "equivalent": "The fixed SHA-256 selector and internal 32-byte digest array guarantee a return value of 32. The user loan is checked separately at line 251."
           }
         ]
       },
       {
         "name": "audit_reach",
         "command": "kmutate reach.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/reach.tsv",
-        "exit": 1,
+        "exit": 0,
         "cwd": "$GROUP",
         "seeded": 40,
-        "refused": 38,
-        "survivors": [
-          {
-            "line": "91",
-            "was": "params<sig.len and sig[params]==91",
-            "became": "true",
-            "result": "SURVIVED",
-            "source": "if params<sig.len and sig[params]==91: i+=1",
-            "equivalent": "The plan's tool_signature always emits a parameters array. For an absent array the extra increment still fails the following i<sig.len test."
-          },
-          {
-            "line": "109",
-            "was": "j<sig.len",
-            "became": "true",
-            "result": "SURVIVED",
-            "source": "if j<sig.len: j+=1",
-            "equivalent": "The plan's signature always emits a parameters array. For a missing field j starts at the end and the extra increment cannot admit a parameter."
-          }
-        ]
+        "refused": 40,
+        "survivors": []
       },
       {
         "name": "audit_scan",
@@ -257,14 +301,14 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
         "cwd": "$WORK/tree",
-        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "remaining": [
           {
             "command": "it --test-threads=1 --exact <remaining names>",
             "exit": -6,
             "attempted": 2,
             "aborted": "stack_depth::deep_whens_fit_a_small_stack",
-            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (198453077) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (199600235) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
           },
           {
             "command": "it --test-threads=1 --exact <remaining names>",
@@ -462,14 +506,14 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
         "cwd": "$WORK/tree",
-        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "remaining": [
           {
             "command": "it --test-threads=1 --exact <remaining names>",
             "exit": -6,
             "attempted": 2,
             "aborted": "stack_depth::deep_whens_fit_a_small_stack",
-            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (198614365) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (199746505) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
           },
           {
             "command": "it --test-threads=1 --exact <remaining names>",
@@ -656,16 +700,11 @@
     "stock_suite",
     "adapter_suite"
   ],
+  "compiler_inputs": 30,
+  "vectors": 259,
+  "joined_declarations": 404,
   "integration_delta": {
     "stock_only": [],
     "adapter_only": []
-  },
-  "vectors": 258,
-  "compiler_inputs": 30,
-  "verification_notes": [
-    "Stages recorded in multiple runs on the same host and pins. The first integration resume failed on libtest should-panic annotations. Both Cargo suites ran again with the corrected parser.",
-    "The first publication audit accepted the invalid-UTF-8 guard mutation. The final publication audit, native replay and Wasm replay include the added refusal test.",
-    "The initial scan audit exposed a stale sequence in the short-reply case. The final scan audit and replays use a matching sequence to isolate the length guard.",
-    "The generated early-return controls cover the Rust FFI bindings. The full adapters retain Rust work."
-  ]
+  }
 }

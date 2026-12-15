@@ -1,0 +1,30 @@
+// The first output word selects the catalog. Zero means no Strings
+// (English), UINT_MAX a missing base table. Only cli_grant_warning can
+// request a lookup that makes the latter an error. Tables are one-based.
+fn cli_catalog(present: bool, base, data: Slice[u8], locales: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not present: return 0
+	let n=locales.len/2
+	for i in 0..<n:
+		if locales[i*2+1]==base.len and data.eq_at(locales[i*2],base): return i+1
+	return 4294967295
+
+// The remaining words are kind, span or line, and module or file.
+// The child-process diagnostic precedes all device and module uses.
+@export_abi
+pub fn cli_grant_schedule(present: bool, base, data: Slice[u8], locales, state, uses: Slice[u32], edit output: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if state.len<9 or locales.len%2!=0 or uses.len%3!=0: return -2
+	if output.len==0: return -1
+	output[0]=cli_catalog(present:, base:, data:, locales:)
+	var p: u32=1
+	if state[6]!=0:
+		if output.len<4: return -1
+		output[1]=state[6]
+		output[2]=state[8]
+		output[3]=state[7]
+		p=4
+	if uses.len>output.len-p: return -1
+	for i in 0..<uses.len:
+		output[p+i]=uses[i]
+	return as_i64(p+uses.len)

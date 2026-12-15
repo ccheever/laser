@@ -1,0 +1,157 @@
+from "types.lsrk" import G3Progress
+
+// Lower bound on a table of borrowed Owner values. The first call passes
+// empty row words. Further calls lend only the requested owner and key.
+// Prefix order is optional view, owner kind, then index/generation for an
+// entity or namespace/index for an instance. Instance keys compare by bytes.
+@export_abi
+pub fn g3_animation_seek(lo, hi: u32, wanted: Slice[u32], key: Slice[u8], row: Slice[u32], text: Slice[u8]) -> G3Progress:
+	facets fuel
+	if lo>hi or wanted.len!=5 or (row.len!=0 and row.len!=5): return g3_anim_refuse(1)
+	var left=lo
+	var right=hi
+	if lo<hi and row.len!=0:
+		let mid=lo+(hi-lo)/2
+		var cmp: i32=0
+		for i in 0..<5:
+			if row[i]<wanted[i]:
+				cmp= -1
+				break
+			if row[i]>wanted[i]:
+				cmp=1
+				break
+		if cmp==0: cmp=base_compare(a: text, b: key)
+		if cmp==0: return G3Progress(status: 0, detail: 2, completed: as_u64(mid), remaining: 0)
+		if cmp<0: left=mid+1
+		else: right=mid
+	if left==right: return G3Progress(status: 0, detail: 3, completed: as_u64(left), remaining: 0)
+	let next=left+(right-left)/2
+	return G3Progress(status: 0, detail: 1, completed: as_u64(next), remaining: (as_u64(left)<<32)|as_u64(right))
+
+// detail 0 absent/kept, 1 remove, 2 issue, 3 rebind, 4 waiting.
+// completed is the slot (or a model rest row on overflow), remaining is
+// the new free-list length. The pool itself is a K-managed stack.
+@export_abi
+pub fn g3_animation_slot(current, previous, model, live, capacity, count: u32, edit free: Slice[u32]) -> G3Progress:
+	if live>capacity or count>live or count>free.len: return g3_anim_refuse(1)
+	if current!=0xffffffff:
+		if current>=live: return g3_anim_refuse(1)
+		if model==0xffffffff:
+			if count==free.len or count==live: return g3_anim_refuse(2)
+			free[count]=current
+			return G3Progress(status: 0, detail: 1, completed: as_u64(current), remaining: as_u64(count)+1)
+		var action: u32=0
+		if previous!=model: action=3
+		return G3Progress(status: 0, detail: action, completed: as_u64(current), remaining: as_u64(count))
+	if model==0xffffffff: return G3Progress(status: 0, detail: 0, completed: 0xffffffff, remaining: as_u64(count))
+	if count!=0:
+		let slot=free[count-1]
+		if slot>=live: return g3_anim_refuse(1)
+		return G3Progress(status: 0, detail: 2, completed: as_u64(slot), remaining: as_u64(count-1))
+	if live<capacity: return G3Progress(status: 0, detail: 2, completed: as_u64(live), remaining: 0)
+	if model>=0xffffffff-capacity: return g3_anim_refuse(2)
+	return G3Progress(status: 0, detail: 4, completed: as_u64(capacity)+as_u64(model), remaining: 0)
+
+@export_abi
+pub fn g3_animation_sync(previous, next: u32, ready, had_stand, has_stand: bool, shape: u32, casts, own, modifiers, has_row, unready_fault: bool) -> G3Progress:
+	return g3_models_sync(previous:, next:, ready:, had_stand:, has_stand:, shape:, casts:, own:, overrides: modifiers or has_row, unready_fault:)
+
+@export_abi
+pub fn g3_animation_changed(had: bool, old_sort, sort: u64, same_payload: bool, old_index, old_word, index, word: u32) -> bool:
+	return not had or old_sort!=sort or not same_payload or old_index!=index or old_word!=word
+
+// Whether to stage an animation component insert, replace or removal.
+@export_abi
+pub fn g3_animation_playback(had, has: bool) -> u32:
+	if had:
+		if has: return 2
+		return 3
+	if has: return 1
+	return 0
+
+// Sorted active slots and sorted (scope, count) rows have independent
+// capacities. A view ID is widened by one so zero can name global activity.
+fn g3_animation_lower(rows: Slice[u64], n, stride: u32, key: u64) -> u32:
+	facets fuel
+	var left: u32=0
+	var right=n
+	while left<right:
+		let i=left+(right-left)/2
+		if rows[i*stride]<key: left=i+1
+		else: right=i
+	return left
+
+@export_abi
+pub fn g3_animation_active(slot: u32, scope: u64, wanted: bool, n, groups: u32, edit playing: Slice[u64], edit deadlines: Slice[u64]) -> G3Progress:
+	facets fuel
+	if n>playing.len or groups>deadlines.len/2: return g3_anim_refuse(1)
+	let at=g3_animation_lower(rows: playing, n:, stride: 1, key: as_u64(slot))
+	let have=at<n and playing[at]==as_u64(slot)
+	if have==wanted: return G3Progress(status: 0, detail: 0, completed: as_u64(n), remaining: as_u64(groups))
+	let p=g3_animation_lower(rows: deadlines, n: groups, stride: 2, key: scope)
+	let known=p<groups and deadlines[p*2]==scope
+	var g=groups
+	if wanted:
+		if n==playing.len or (not known and groups==deadlines.len/2): return g3_anim_refuse(2)
+		if known:
+			if deadlines[p*2+1]>=0xffffffff: return g3_anim_refuse(2)
+			deadlines[p*2+1]+=1
+		else:
+			for i in 0..<((g-p)*2): deadlines[g*2+1-i]=deadlines[g*2-1-i]
+			deadlines[p*2]=scope
+			deadlines[p*2+1]=1
+			g+=1
+		for i in 0..<(n-at): playing[n-i]=playing[n-i-1]
+		playing[at]=as_u64(slot)
+		return G3Progress(status: 0, detail: 1, completed: as_u64(n)+1, remaining: as_u64(g))
+	if not known or deadlines[p*2+1]==0: return g3_anim_refuse(1)
+	if deadlines[p*2+1]==1:
+		g-=1
+		for i in (p*2)..<(g*2): deadlines[i]=deadlines[i+2]
+	else: deadlines[p*2+1]-=1
+	for i in at..<(n-1): playing[i]=playing[i+1]
+	return G3Progress(status: 0, detail: 2, completed: as_u64(n-1), remaining: as_u64(g))
+
+@export_abi
+pub fn g3_animation_until(view: u32, dirty: bool, deadlines: Slice[u64]) -> bool:
+	facets fuel
+	if dirty: return true
+	let n=deadlines.len/2
+	if n==0: return false
+	if deadlines[0]==0: return true
+	let key=as_u64(view)+1
+	let p=g3_animation_lower(rows: deadlines, n:, stride: 2, key:)
+	return p<n and deadlines[p*2]==key
+
+// The waiting list is ordered by the same key as the slot registry.
+// 1 inserts, 2 updates, 3 removes, 4 retries the first pending owner.
+@export_abi
+pub fn g3_animation_wait(op, slot, capacity: u32, present, available, pending: bool) -> u32:
+	if op==1:
+		if slot<capacity: return 0
+		if present: return 2
+		return 1
+	if op==2 and present: return 3
+	if op==3 and available and pending: return 4
+	return 0
+
+@export_abi
+pub fn g3_animation_registration(capacity, models, rows, weights: u32) -> G3Progress:
+	let count=as_u64(capacity)+as_u64(models)
+	if rows==0 or count>134217728/48/as_u64(rows) or weights>134217728: return g3_anim_refuse(2)
+	var n=weights
+	if n<20: n=20
+	return G3Progress(status: 0, detail: 0x000d000c, completed: count*as_u64(rows)*48, remaining: as_u64(n))
+
+@export_abi
+pub fn g3_animation_pipeline(vertex: Slice[u8], ready, mapped: bool) -> u32:
+	var action: u32=0
+	if vertex.len==12 and vertex.eq_at(0,b"model_vertex"): action=1
+	if ready and mapped: action=action|2
+	return action
+
+@export_abi
+pub fn g3_animation_locate(key: u64, view_ids: Slice[u64]) -> u32:
+	for i in 0..<view_ids.len:
+		if view_ids[i]==key: return i
+	return view_ids.len

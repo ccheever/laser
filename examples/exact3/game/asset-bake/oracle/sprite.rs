@@ -91,3 +91,28 @@ pub fn harvest(){
         }
     }
 }
+
+pub fn binding(){
+    use exact_game_asset::record::{Cut,Rect,Sampling,write_picture};
+    let png=crate::encode::rgba_png(4,2,&[0;32]);
+    let mut sheet=read(SHEET.as_bytes(),&png,Seeds::default()).unwrap();
+    let mut names=Vec::new();
+    let mut offsets=vec![0u32];
+    let mut rects=Vec::new();
+    for f in &sheet.frames{
+        names.extend(f.name.as_bytes());
+        offsets.push(names.len()as u32);
+        rects.push(Rect{name:exact_game_core::data::fnv1a(f.name.as_bytes()),x:0,y:0,w:1,h:1,pivot:[0,0]});
+    }
+    rects.reverse();
+    let picture=|rs:&[Rect]|write_picture([4,2],Sampling::Nearest,0,Cut::Rects(rs),&[255;32]);
+    for src in [picture(&rects),picture(&rects[..2]),vec![]]{
+        let (code,data)=match sheet.bind_cells(&src){
+            Ok(())=>(0,sheet.frames.iter().map(|f|f.cell).collect::<Vec<_>>()),
+            Err(e) if e=="invalid baked picture"=>(1,vec![]),
+            Err(e) if e.contains("missing baked rectangle")=>(2,vec![e.split_whitespace().nth(1).unwrap().parse().unwrap()]),
+            Err(e)=>panic!("{e}"),
+        };
+        println!("bind {} {} {} {code} {}",hex(&src),hex(&names),words(&offsets),words(&data));
+    }
+}

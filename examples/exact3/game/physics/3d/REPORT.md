@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 13 | 4,944 |
+| 1, partial source | 17 | 7,956 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 10 | 2,522 |
-| 0, remaining and unclaimed | 76 | 24,292 |
+| 1, replayed test files | 18 | 5,865 |
+| 0, remaining and unclaimed | 64 | 17,937 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -62,7 +62,7 @@ statuses and assertion text matched after removing thread IDs.
    5143, expected 5544. Byte 882 is 2 versus 0.
 3. Whole-crate K ownership needs the mesh, geometry, bodies,
    broad, terrain, packs, search, drift, solver, commit and step
-   groups. The 301 vendored K files include ten physics-sources files.
+   groups. The 304 vendored K files include ten physics-sources files.
    Neither rotation nor mesh uses a provider stand-in.
 
 For both assertions the pin's compact_save on the original fixture
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
-packs are partial. Terrain is in progress. Five groups remain open. No additional group directory was present at
+packs are partial. Terrain, search, drift and solver are partial. Two groups remain open. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -198,5 +198,93 @@ That snapshot predates the ordinary mesh sweep and terrain additions.
 The 96 tilted capsule rows brought the WebAssembly and three-arm
 totals to 765. The new rows rejected the surviving interval edit in
 a development build and all eight edits of retry discovery were
-detected. The native replay of this extension is pending. The normal
+detected. Native replay also passed all 765 cases and caught all 13 bypasses. The normal
 group check still builds each mutation independently.
+
+## Update 5 and search
+
+The merged crates match 91ed8193. The nine-group join approved 3,529
+sites and retained 1,411 checks on each target. The import probe passed
+five tests over 40 shared records. The earlier root runs numbered 8
+through 10 were interrupted at the compiler change. In run 9 a convex
+mutation failed Lean during the change. Rebuilding that exact mutation
+on 91ed8193 approved 1,171 sites and retained 1,757. Its Wasm run failed
+at axis result 867 as intended. The fresh root run is still pending.
+
+For groups with older full mutation evidence, verification.json records
+the new compiler's verification separately. Geometry now has 1,695
+three-arm and Wasm cases on the current compiler, with 2,293 approved
+and 889 residual sites. The historical independent run covers 1,276
+cases. The new traversal probes include an off-face capsule moving
+towards an exposed edge. See geometry/mutation-survivors.tsv for two
+extra visits that the result comparisons could not distinguish.
+
+Terrain passed six unit cases, 46 integration cases, and four hulls
+tests with one ignored on the object produced by update 4. Its Cargo
+driver ran after the pin changed. I excluded that mixed run's JSON
+from update 5 evidence. The new terrain verifier approved 3,146 and
+retained 1,363 sites. The bodies, broad and terrain verifications
+agree on 590, 349 and 765 vectors respectively across the three
+arms and Wasm.
+
+Search now covers 1,228 vectors. Both targets approved 3,342 and
+retained 1,378 sites. The first native bypass run failed its row count
+because the fixture changed during compilation. Repeating on one
+snapshot matched 712 rows and rejected nine bypasses. With directional
+grants enabled, 1,032 rows matched and all 11 bypasses were detected.
+The last extension checks support probe counts and zero elapsed time.
+It caught both remaining changes in the development mutation run.
+The complete 43-edit independent run is pending.
+
+The initial projected unit run passed 51 and failed six with
+NotPresent because SWEEP_CASES was unset. On the same projected
+binary the rerun passed all 57 with seeds 0 through 7. Separate runs
+passed all six product families with the ranges in families.csv
+(47,215 draws). The hulls suite passed four with one ignored.
+Both projected and unchanged sweep suites passed 39 and failed one.
+The ignored the_pinned_swept_trace_shows_every_event at sweep.rs:296
+got 16307371035968687395 and expected 9729907823132185094 in each.
+The harness retains this failure. The sweep-family tests keep rung 0
+until the remaining generated families run through K.
+
+The full 1,228 search cases matched the native projection with 11
+bypasses detected, including 366 changed grants and 330 changed
+reserves. The Cargo rerun passed all 57 unit tests with SWEEP_CASES
+set, then separately exercised the six full generated families. Both
+sweep runs reproduced the same one trace failure. The ten-group
+join approved 3,725 sites with 1,426 residual checks per target.
+
+## Drift
+
+All 480 impact and scheduler cases passed three-arm and WebAssembly
+replay. Each target approved 3,616 sites with 1,390 residual checks.
+The development run detected 30 edits. The initial Rust bridge failed
+E0308 on references to the velocity, inertia and endpoint values.
+After fixing the calls to match the generated ABI, all seven spin
+and clamp tests passed. The event loop and path staging retain the
+host's Ground and physics/core callbacks as detailed in BLOCKERS.md.
+
+All 480 native drift vectors matched. The six bypasses changed
+181, 134, 129, 240, 162 and 240 rows respectively. The projected
+sweep tests reproduced the one stock failure with 39 passes. The
+dependent hulls tests passed four with one ignored. The eleven-group
+join approved 3,771 sites with 1,427 residual checks per target.
+
+## Solver schedules
+
+The row-order observer ran 256 cases on all three arms and Wasm.
+Both targets verified 710 approved and 172 residual sites. The
+initial replay hit a Lean cutpoint limit with all loops in one test.
+Splitting input, order and group checks resolved it. The first
+combined Rust adapter failed E0592 on duplicate header and input
+methods. I stopped the redundant Cargo run waiting for the package
+cache, renamed the packed helpers and restarted the projection.
+
+A later test build caught three unrenamed calls in the packed
+checker (E0624). The projection now renames both the definitions and
+the checker calls. The first 256 native schedules matched the oracle
+before a bypass of wide_bytes exposed an underflow in its observer.
+The fixture now sets the budget using the pinned storage constants.
+The first development run caught 26 of 27 edits. To test equality
+at the counting budget I added 16 cases. All 272 passed Wasm and
+the three arms with unchanged production verification totals.

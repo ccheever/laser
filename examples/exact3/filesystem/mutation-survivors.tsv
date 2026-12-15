@@ -1,0 +1,2 @@
+file	line	was	became	reason
+directory.lsrk	179	<	<=	fs_relative excludes empty paths and trailing separators. The final component returns inside the loop and all errors terminate it, so i never equals end at the loop header.

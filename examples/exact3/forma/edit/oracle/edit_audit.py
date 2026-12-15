@@ -40,8 +40,16 @@ def validate(rows):
             assert row["result"] in ("refused", "SURVIVED"), row
         counts[file] = Counter(r["result"] for r in cases)
     survived = Counter(key(r) for r in rows if r["result"] == "SURVIVED")
-    reasons = Counter(key(r) for r in read(group / "mutation-survivors.tsv") if r["reason"].strip())
-    assert survived == reasons, (survived - reasons, reasons - survived)
+    explained = read(group / "mutation-survivors.tsv")
+    reasons = Counter(key(r) for r in explained if r["reason"].strip())
+    # Every survivor of this run has a reason. kmutate's sample moves when
+    # the replay changes, so a reason may cover a survivor of an earlier
+    # sample; it must still name a line that holds what it mutated.
+    assert not survived - reasons, survived - reasons
+    assert max(reasons.values(), default=1) == 1, reasons
+    for r in explained:
+        lines = Path(r["file"]).read_text().splitlines()
+        assert r["was"] in lines[int(r["line"]) - 1], r
     return counts
 
 

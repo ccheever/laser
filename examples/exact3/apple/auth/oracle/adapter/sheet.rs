@@ -14,18 +14,27 @@ pub enum SheetEnd {
     Failed = 2,
 }
 pub fn answer(end: SheetEnd, callback: &str) -> Result<String, AuthError> {
+    // A cancellation still takes precedence over an unusable callback.
+    let callback = if u32::try_from(callback.len()).is_ok() {
+        callback
+    } else {
+        ""
+    };
     let mut buf = vec![0; callback.len()];
     match ffi::aa_answer(end as u32, callback.as_bytes(), &mut buf).unwrap() {
         -1 => Err(AuthError::AccessDenied),
         -2 => Err(AuthError::AuthorizationRefused),
         n => {
-            assert_eq!(n, buf.len() as i64);
+            assert_eq!(n, i64::try_from(buf.len()).unwrap());
             Ok(String::from_utf8(buf).unwrap())
         }
     }
 }
-fn sheet(cb: &[u8], url: &[u8], null: bool, dst: &mut [u8]) -> i64 {
-    let size = ffi::aa_workspace(cb.len() as u64, url.len() as u64).unwrap() as usize;
+fn workspace(callback: usize, url: usize) -> Option<usize> {
+    let bytes = ffi::aa_workspace(callback.try_into().ok()?, url.try_into().ok()?).unwrap();
+    usize::try_from(bytes).ok().filter(|&n| n != 0)
+}
+fn sheet(cb: &[u8], url: &[u8], null: bool, dst: &mut [u8], size: usize) -> i64 {
     ffi::aa_sheet(
         cb,
         url,
@@ -38,8 +47,9 @@ fn sheet(cb: &[u8], url: &[u8], null: bool, dst: &mut [u8]) -> i64 {
     .unwrap()
 }
 pub fn sheet_scheme(callback: &str, url: &str) -> Result<String, Refusal> {
+    let size = workspace(callback.len(), url.len()).ok_or(Refusal::Space)?;
     let mut dst = vec![0; callback.len()];
-    match sheet(callback.as_bytes(), url.as_bytes(), false, &mut dst) {
+    match sheet(callback.as_bytes(), url.as_bytes(), false, &mut dst, size) {
         -1 => Err(Refusal::Callback),
         -2 => Err(Refusal::Url),
         -3 => Err(Refusal::Redirect),
@@ -68,13 +78,28 @@ pub unsafe extern "C" fn exact_apple_auth_sheet_scheme(
             unsafe { std::slice::from_raw_parts(p, n) }
         }
     }
+    // Refuse unrepresentable spans before forming slices or allocating.
+    let callback_len = if callback.is_null() { 0 } else { callback_len };
+    let url_len = if url.is_null() { 0 } else { url_len };
+    let Some(size) = workspace(callback_len, url_len) else {
+        return Refusal::Space as isize;
+    };
     let cb = unsafe { bytes(callback, callback_len) };
     let url = unsafe { bytes(url, url_len) };
     // Preserve the original C contract even if the client reuses its input.
     let mut tmp = vec![0; cap.min(cb.len())];
-    let n = sheet(cb, url, out.is_null(), &mut tmp);
+    let n = sheet(cb, url, out.is_null(), &mut tmp, size);
+    let Ok(result) = isize::try_from(n) else {
+        return Refusal::Space as isize;
+    };
     if n > 0 {
-        unsafe { std::ptr::copy_nonoverlapping(tmp.as_ptr(), out, n as usize) }
+        let Ok(count) = usize::try_from(n) else {
+            return Refusal::Space as isize;
+        };
+        if count > tmp.len() || out.is_null() {
+            return Refusal::Space as isize;
+        }
+        unsafe { std::ptr::copy_nonoverlapping(tmp.as_ptr(), out, count) }
     }
-    n as isize
+    result
 }

@@ -1,0 +1,32 @@
+{
+  "previous": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1",
+    "status": 101,
+    "suites": 1,
+    "passed": 423,
+    "failed": 2,
+    "ignored": 43,
+    "filtered": 0,
+    "failures": [
+      "test build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic ... FAILED",
+      "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+    ],
+    "summary": "\n    build::resident::tests::resident_preflight_admits_canvas_with_explicit_no_material_and_refuses_active_or_dynamic\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 2 failed; 43 ignored; 0 measured; 0 filtered out; finished in 352.59s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+    "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
+  },
+  "reason": "A reused exact-engine-carrier dependency contained the other scratch tree’s CARGO_MANIFEST_DIR, causing a duplicate exact-canvas package. Rebuilt the dependency with identical source and repeated the full library command.",
+  "repeat": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1",
+    "status": 101,
+    "suites": 1,
+    "passed": 424,
+    "failed": 1,
+    "ignored": 43,
+    "filtered": 0,
+    "failures": [
+      "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+    ],
+    "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 253.78s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+    "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
+  }
+}

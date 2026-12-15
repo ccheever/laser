@@ -579,3 +579,85 @@ The 15-file sample refused 250 mutations and recorded ten documented
 equivalents with no timeouts. The five targeted changes failed 20, 1,
 1, 1 and 26 cases respectively. The release checks kept 0, 2 and 11
 leaf symbols and no unrelated symbols.
+
+## Third independent audit and compiler update 5
+
+[observed] At 513a16a27 the toolchain selected 91ed8193. The snapshot
+from update 4 stopped at `AssertionError: compiler pin changed`. Both
+new targets approve 7,378 of 12,912 sites, leaving 5,534 residual.
+Comparing the function, expression and site kind of the residuals in
+the 15 production files gives 307 on each target, down from 308. New
+sites are the two calls into the chain helpers and the checked debit.
+The old debit and loop subtraction disappeared. The other two removed
+sites were widened additions for retirement capacity and receipt space.
+The adapter calls the debit only for a present ancestor. Such an entry
+counts the chain that is about to leave, so its count must be positive.
+
+[observed] The reviewer's N2 accepted all 30 reachable tests before
+the new vector. Repeating a layout ID in a warmed job gave one node,
+one short circuit and an empty receipt list in Rust, both with and
+without the patch. Only the former case recorded a new live patch.
+Linking the mutated K and repeating the private comparison changed
+exactly the last field of `TXN inside true 1 1 0 true` to false.
+The first Rust fixture failed E0308 because the cache stores boxed
+observations. Supplying the actual Box fixed that mismatch.
+
+[observed] The first replacement of the driver's answer with 255
+made the reviewer's range check panic at `(1..=8).contains(...)`.
+The fallback still printed the original dimensions and exited zero
+when PRINT became DROP. The new probe rejected the fallback because
+the output did not change. The intact driver reached
+the release loop and exited without printing. The remaining command
+trials and successful slice edits are recorded by binding name in
+the second overlay. Four initially had no witness. A direct release
+poll, escalation of an unobserved child and the work and serial of
+the warmup solve exposed those results. A single changed completion
+allows the next drain to make progress.
+
+[observed] Root lookup now gets an input-ordered projection, eight
+bytes per root plus the Rust Vec header, allocated once per review.
+The K scan compares both index and generation and returns the first
+match. It remains linear per query. The chain protocol needs no copy
+of the stored keys. K issues a batch and its completion bit, then
+debits the counts lent by the live map. A 65-element test leaves one
+entry at count one, then none. The following commit evicts the patch.
+Rust still owns the live map and typed chain, root payloads and job
+providers. The tree group's style and undo rows and the jobs group's
+job and cold rows still report these host-owned operations.
+
+[observed] The first batch expression mixed shift and comparison
+without parentheses (LSR0010). The new root fixture omitted the labels
+on adjacent u32 parameters (LSR0108). The unchanged focused replay
+stopped before seeding. After both fixes the sample exposed a hold
+phase mutation and an answer release mutation. The new tests vary each
+guard independently. Repeating those samples refused 6 of 6 changes
+in each of holds and revalidate. The eviction branch shifted the
+equivalent append comparison from undo line 80 to 81.
+
+[observed] The optional oracle/lookup.rs diagnostic compared 65,536
+root searches with Rust iterator position, including 39,238 matches
+and 26,298 misses, duplicate keys, maximal words and single-field
+differences. It also checked 65,536 batch lengths and positive count
+debits. All agreed. The full replay entry diagnostic reached all
+143 group functions. Entry alone says nothing about unvisited branches.
+
+[observed] On the named queue workload the nine alternating pairs in
+oracle/bench-update5.csv had medians of 2.057 ms for Rust and 4.047 ms
+through K. Both used 32,768 bytes of reserved heap backing and hashed
+to 7451887681914881024 every time. The samples overlap under concurrent
+build load. This is a storage and queue baseline only. The measurements
+do not establish integrated parity.
+
+[observed] The complete gate in a clean git archive of b906242d1 ran
+from 10:21:19 to 10:29:41 Pacific on 2026-12-15. All 714 files under
+layout/api kept their hashes and modification times. The compiler
+and checker hashes matched the recorded binaries. A separate build
+without a Rust tree supplied produced the same production bytes.
+Both Rust overlays passed 115 layout tests, 65 grid tests and five
+paired outputs. The second compared 44 private rows and three panic
+messages, rejected all 60 skipped entries and detected 96 successful
+result substitutions. Of these, 66 failed an invocation, 25 changed a
+private observation and five changed example output. The lead's
+joined replay now passes with the matching compiler pin. The two
+shared text refreshes are still outstanding. This run used macOS
+arm64. No Linux result is claimed.

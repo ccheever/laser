@@ -27,3 +27,43 @@ The group imports the lead's types unchanged. See PLAN.md for integration order 
 
 Run ./check.sh with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
 LASER_CACHE_DIR and CARGO_TARGET_DIR set. The oracle and adapter are scaffolding.
+
+### Inbound messages
+
+`web_world_send` takes the original argument count and up to five byte
+strings, followed by a compact serde JSON object mapping surface names to
+their inbound topic declarations. The declarations are immutable bridge
+values. Type rows use five u32s each, in order of kind, element or u32::MAX,
+first field, field count and list maximum or zero. Kind uses the exact-plan
+table order. Field type IDs and name end offsets have one entry per field.
+The output, diagnostic and decoded literal scratch slices are disjoint.
+A successful length selects command bytes. A result at most -10 selects
+`-10-result` diagnostic bytes. -1 requests more space, -2 rejects text and
+-3 rejects table layout. The projection stack dies with the call.
+
+`oracle/harvest.rs` links exact-static-web and imports the private message
+compiler verbatim. Its Plan contains the real exact-plan rows and a delivery
+map. The harness also reads the original template selector, quote and URL
+origin functions. No Rust source is needed for `./check.sh k`.
+
+### Bridge and providers
+
+`web_world_bridge` decodes bridge files in input order and writes a compact
+inbound map. Name offsets are exclusive ends. `web_world_request` takes a
+zeroed request and a borrowed directory handle. Index zero requests the
+manifest. One-based file indices refer to the pinned declaration. Action
+3 means perform the read. Action 0 reuses bridge.json. Action 5 refuses a
+duplicate (detail zero) or bad relative name (detail index). The owner
+assigns a fresh serial for each attempted read and retains the exact
+request until `web_world_complete`. That call clears the serial only after
+a matching completion or cancellation. Only the owner can retry or commit.
+`web_world_bundle_emit` returns a URL and optional readiness marker pair
+plus an ordered index table. The Rust adapter still owns the platform
+directory, map transfer and diagnostic envelope.
+
+`web_modules_grants` preserves grant order and duplicates. Its two flags
+indicate clipboard.write and the presence of local loaders. The caller
+provides schema capability names and expression bytes. The host performs
+esbuild work and the Rust site still supplies graph and import metadata.
+`web_modules_local_schema` emits an event parameter array. Surface rows
+use the same type index and return a bounded-list demand bit after success.
