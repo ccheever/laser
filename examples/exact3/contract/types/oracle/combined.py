@@ -107,20 +107,20 @@ def generated(ctx,tree,lib):
     work=ctx.work
     src=work/"generated"
     shutil.copytree(tree/"contract/types/src",src)
-    for module in ["url","literals","frame"]:
+    for module in ["url","literals","frame","sink"]:
         shutil.copy(ctx.src/(module+".rs"),src/("stock_"+module+".rs"))
     (src/"generated").mkdir()
     shutil.copy(ctx.src/"surface_arguments.rs",src/"generated/stock_surface.rs")
     shutil.copy(ctx.root/"oracle/generated.rs",src)
     with (src/"lib.rs").open("a") as f:
-        f.write("\nmod stock_url; mod stock_literals; mod stock_frame; mod generated; fn main(){generated::run()}\n")
+        f.write("\nmod stock_url; mod stock_literals; mod stock_frame; mod stock_sink; mod generated; fn main(){generated::run()}\n")
     flags=[a for x in ctx.REFERENCE[1:] for a in ("--extern",ctx.external(x.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),
             *flags,*extern(lib),"-o",work/"generate",cwd=ctx.rust)
     count,invalid=map(int,ctx.run("./generate").split())
     assert count>=1_000_000 and invalid>0
     info.update(per_entry=count,invalid_utf8=invalid,generator=ctx.sha(ctx.root/"oracle/generated.rs"))
-    print("Generated URLs, literals, surface arguments and frame bindings",count,invalid)
+    print("Generated URLs, literals, surface arguments, frame bindings and diagnostic stores",count,invalid)
 
 def check(ctx):
     info=ctx.step("combined")

@@ -232,8 +232,11 @@ a UTF-8 pool and a ten-word candidate. Each row contains ID offset
 and length, message offset and length, a CtSpan and the payload ID.
 K controls admission, duplicate suppression, order and the count.
 ct_sink_keep and ct_sink_keep_unit also accept successful results.
-The driver retains payloads. In the overlay it packs current errors
-before each operation because other passes mutate the list directly.
+The K store keeps the accepted prefix across calls. A split returns
+the removed suffix before the next edit. The holder publishes a
+read-only Rust view on demand and discards it after edits. Hole
+sites use the ordered directory in [the sink API](EXPORTS.md#diagnostic-sink).
+A lookup for a fallback runs before its payload is created.
 
 Surface words start with row count and used bytes, initially zero.
 Each eight-word row contains instance, the four span coordinates,
@@ -405,9 +408,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 2204 |
-| Rust adapter including 37 lines for constant extraction | 1664 |
+| Rust harvesters | 2293 |
+| Rust adapter including 37 lines for constant extraction | 1863 |
 | Rust benchmarks and allocator meter | 796 |
-| Python runners | 1840 |
-| K replay helpers and private state tests | 923 |
+| Python runners | 1857 |
+| K replay helpers and private state tests | 967 |
 | Shell entry and Node Wasm runners | 23 + 158 |

@@ -1,10 +1,9 @@
 # Contract types integration
 
 **Eleven groups have complete ownership claims.** The lead and
-driver are open. All 67 rows ran through K at rung 3. Of those, 59
-are complete, five are replayed tests and three are partial
-(frame, sink and the driver). The joined
-application passed the type, analyzer and lower suites. Keep shipping
+driver are open. All 67 rows ran through K at rung 3. Of those, 60
+are complete, five are replayed tests and two are partial
+(sink and the driver). The joined application passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
@@ -1641,3 +1640,41 @@ test on all three arms and Wasm. The diagnostics scratch copy first
 reported `FileNotFoundError: vendor/num/decimal.lsrk`. Copying the
 complete vendor inputs restored the diagnostics tests, which
 passed under all three arms and on Wasm.
+
+## Frame and consumer verification
+
+The [frame run](oracle/frame-joined.json) at `482d99ca8e` passed
+on both targets with 8,194 sites approved and 7,321 retained. The
+million-case comparison includes initial and edited bindings and a
+retained clone. All 44 suppressed calls and two substituted types
+were detected. The joined application passed 78 types, two analyzer
+and 205 lower tests with three ignored. The 29 scope cases and three
+page cases are included. Frame ownership is complete at rung 3.
+
+The surface sweep refused all 40 changes. The first frame sweep
+refused 37 of 40. Two remaining conditions follow from the earlier
+capacity and length checks. A new test isolates a malformed frame
+header from a malformed payload. The five downstream files now
+refuse [all 200 seeded changes](oracle/shared-mutations.json),
+including the weaker shape precondition. No change timed out in
+those five final sweeps.
+
+The offline repository gate at `4900e63137` reported `caps tests:
+spawnSync node ETIMEDOUT`, `issues: spawnSync node ETIMEDOUT`,
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`4 check(s) failed in 60.10s`. Its budget check finished. A separate
+sink build produced LSR0203 for omitted direct imports of
+`CtRefusalRow` and `CtHoleEntry`. The concatenated replay did
+not expose that error. Both imports have been restored.
+
+After restoring both direct record imports, the standalone sink
+built five modules at O3. Lean approved 182 of 302 sites. Both
+projection tests passed on each native arm and Wasm, as did the
+136 diagnostic and surface vectors.
+
+The driver benchmark found a median paired slowdown of 159.75%
+per branch and 5.25% per full component check. The K adapter used
+34 allocations and 3,564 bytes per branch against 15 and 992 in
+Rust. See [research.md](research.md) for both allocation results,
+paired intervals and the observed warmup and sampling procedure.
+Keep shipping Rust.

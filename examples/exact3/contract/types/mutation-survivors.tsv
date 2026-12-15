@@ -1,5 +1,6 @@
 file	line	was	became	reason
-lead/frame.lsrk	162	growing	true	Rebuilding an intact prepared index after appending within capacity inserts the same names in the same order into the same width. The result is identical but costs a full rebuild.
+lead/frame.lsrk	142	width>w.len-f.slots	false	ct_frame_valid requires cap <= (w.len - 5) / 6 and slots = 5 + 4 * cap. The index width of 2 * cap therefore fits in the remaining words.
+lead/frame.lsrk	199	<	<=	Exactly four remaining bytes leave zero payload bytes. The next test requires a positive length at most zero, so this offset always fails.
 lead/frames.lsrk	14	true	false	Both callers use the four written words and discard the returned flag. The write precedes the return.
 lead/frames.lsrk	70	<	<=	Exactly five remaining words fail the next check too. A frame needs at least eleven words and ct_frame_space returns either zero or at least eleven.
 lead/frames.lsrk	70	>	>=	When p equals the loan length the second clause already rejects zero remaining words.

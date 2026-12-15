@@ -47,6 +47,9 @@ def main(module):
     s=Path("shared.lsrk").read_text()+"\n"
     if name in ("diagnostics","frame","records"):
         s+=Path("shared/type_rows.lsrk").read_text()+"\n"
+    if name=="diagnostics":
+        for provider in ("refusals","hole_store"):
+            s+=Path("shared",provider+".lsrk").read_text()+"\n"
     s+=replay.test_code({m:Path("lead" if m=="frame" else "vendor/base",m+".lsrk").read_text() for m in ["text",*extra]},"")
     s+=replay.test_code(replay.codes(modules),tests)
     p=run.work/"mutated.lsrk"

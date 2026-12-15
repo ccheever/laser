@@ -403,7 +403,7 @@ files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| lead | 2 | 109 | Move frame edits and the diagnostic stores to K |
+| lead | 1 | 59 | Verify diagnostic and hole storage |
 | driver | 1 | 1,497 | Finish inference, declaration stores and checked file publication |
 
 The driver needs syntax expansion and hygiene and the remaining Plan

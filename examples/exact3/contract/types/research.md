@@ -1210,3 +1210,42 @@ lookup costs against today's checked IDs. A design that admits a
 stale reference or requires allocating each ID separately fails.
 No reviewer was contacted under the lane brief. Astra 6.3, Fable
 and Neon remain open.
+
+## Driver scope on 335a4d45
+
+Run `cd driver && ./check.sh bench`. The adapted crate replaces
+scope and stack operations and keeps the stock frame. The driver
+run excludes the new lead frame and sink. The shipping implementation
+also serves as equivalent Rust here. Both implementations construct
+the same branch, share the component frame, record an outer and
+inner write, enter an action, push an each and an empty region,
+read the row and prop, miss a lookup, pop and release the branch.
+The harness compares seven observations on 1,024 inputs before
+timing. The second workload checks a parsed component with 32
+state slots and 16 actions.
+
+[Paired samples](driver/oracle/bench-driver.txt) rotate Rust, Rust
+control and the K adapter. Each arm runs 1,024 branches or 64
+checks. After three warmup rounds the runner bootstraps the 21
+paired ratios 10,000 times. The interval covers the median paired
+change. Separate allocation counts include requested bytes for
+the whole call. They do not measure peak residency.
+
+| Workload | Rust ns | K ns | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Branch | 255.29 | 673.01 | +159.75% | +142.83% to +169.87% | 15 / 992 | 34 / 3,564 |
+| Component check | 46,642.58 | 49,163.41 | +5.25% | +4.53% to +6.63% | 1,732 / 166,300 | 1,764 / 167,452 |
+
+The duplicate Rust arm shifted −0.06% (−0.48% to +0.40%) on
+branches and −0.47% (−4.44% to +0.15%) on checks. The host
+interrupted some individual rounds. Both paired estimates still
+favor Rust. Keep Rust for both workloads.
+
+The adapter builds fresh frame and write vectors for a lookup.
+Measure what remains after using the lexical directory directly
+and reusing an initialized scratch prefix. An isolated speedup
+must also survive a full check, including edit and drop costs.
+Use the same generated branch comparisons and refusal tests.
+The sub-RFC on borrowed result views above addresses the cost of
+holding these values across scope calls. No design panel met under
+the lane's no-reviewer rule.

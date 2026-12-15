@@ -530,3 +530,19 @@ All five shared publications now have joined results. Read
 revisions. The shared consumer test uses only these K modules and
 one generation. Its 13 waiting consumer paths still belong to
 contract/lower and contract/cli.
+
+### lead sink
+
+Use `ct_refusal_edit`, `ct_refusal_cut` and `ct_refusal_retain`
+from shared/refusals.lsrk for the mutable error prefix. Use
+`ct_hole_find` and `ct_hole_edit` from shared/hole_store.lsrk
+for the typed hole directory. Both serve `sink.rs` (59). The
+private Rust API borrows projections and translates final results.
+
+### driver diagnostics
+
+Keep both loans and their backing pools alive until `lib.rs`
+publishes ordered refusals and holes. A typed-hole fallback uses
+the first live entry. Direct route refusals retain duplicates.
+The driver still owes its inference walk, source signatures and
+published types for `lib.rs` (1,497).

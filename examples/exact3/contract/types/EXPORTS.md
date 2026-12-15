@@ -203,3 +203,37 @@ with an ordered field. Both stores use the same entity name ID and
 different carriers. The test checks the conversion direction and
 ends the lease. Run `laser test shared/test_handoff.lsrk --json`
 or use `./check.sh joined` for native and Wasm.
+
+## Diagnostic sink
+
+Vendor [shared/refusals.lsrk](shared/refusals.lsrk) and
+[shared/hole_store.lsrk](shared/hole_store.lsrk). Neither needs
+another file. Each loan starts with a zero count. The file owner
+retains the text and descriptor pools until publication. All
+offsets, lengths and fields below are u32.
+
+* `CtRefusalRow` has ten words in order, `id_at, id_len,
+  message_at, message_len, line, col, end_col, source_id,
+  expression, identifier`. Text ranges use byte offsets. The last
+  two words are caller handles. `ct_refusal_create` reads a
+  ten-word candidate. `ct_refusal_edit` replaces a live position
+  or appends at the count. Reserve ten words per row.
+  `ct_refusal_find` reads a physical row. `ct_refusal_cut` returns
+  the number of rows removed. Publish the removed suffix before
+  resuming writes. `ct_refusal_retain` takes one byte per live
+  row, zero for removal and one to keep. It preserves order.
+* `CtHoleEntry` stores `line, col, end_col, source_id, first,
+  bindings, candidates`. Reserve seven words per site.
+  `ct_hole_create` copies a four-word span and the three payload
+  fields. `first` is a word offset into offset-length pairs for
+  context, expected type, two strings per binding and one per
+  candidate. `ct_hole_find` returns the lower bound in span order.
+  Check it against the count and compare the site read by
+  `ct_hole_read` before treating it as a hit. `ct_hole_edit`
+  inserts or replaces. Status 0 means success, 2 means grow the
+  loan and 3 means malformed input.
+
+[lead/sink.lsrk](lead/sink.lsrk) adds diagnostic admission and
+typed-hole checks to these two loans. Stage it with
+[shared.lsrk](shared.lsrk) and [text.lsrk](vendor/base/text.lsrk).
+Use `ct_sink_hole_present` before producing a lazy fallback.

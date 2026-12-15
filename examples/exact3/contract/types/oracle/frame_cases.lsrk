@@ -196,6 +196,7 @@ pub fn test_ct_frame_type_loan() -> bool:
 	if ct_frame_binding(w: w.as_slice(), text:, index: 0, edit meta: meta.as_mut_slice(), edit rows: small.as_mut_slice())!=4294967294: return false
 	w[8]=16
 	if ct_frame_binding(w: w.as_slice(), text:, index: 0, edit meta: meta.as_mut_slice(), edit rows: rows.as_mut_slice())!=4294967295: return false
+	w[8]=10
 	w[1]=2
 	if ct_frame_retype(edit w: w.as_mut_slice(), text:, index: 0, at: 5)!=3: return false
 	return ct_frame_binding(w: w.as_slice(), text:, index: 0, edit meta: meta.as_mut_slice(), edit rows: rows.as_mut_slice())==4294967295
