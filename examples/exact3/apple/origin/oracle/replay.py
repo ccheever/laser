@@ -37,4 +37,28 @@ def case(kind,a):
             event='3' if i and e=='2' else e
             lines.append(f'if ao_attempt(edit state: s.as_mut_slice(), event: {event})!={e} or s[0]!={e}: return false')
         return '\n\t'.join(lines+['return true'])
+    if kind=='read':
+        n=0 if a[0]=='-' else len(a[0])//2
+        return f'let result=ao_read({octets(a[0])})\n\treturn result=={a[1]} and (result=={n})=={a[2]}'
+    if kind=='scheme':
+        pred=f'ao_scheme({octets(a[0])})=={a[1]}'
+        if a[1]=='false':
+            assert a[0]==a[2]
+            return 'return '+pred
+        size=0 if a[2]=='-' else len(a[2])//2
+        return f'''var words: FixedArray[u32,1024]=fixed_new()
+\tvar dst: FixedArray[u8,128]=fixed_new()
+\tlet n=ea_location_of(raw: {octets(a[0])}, edit arena: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+\treturn {pred} and n=={size} and dst.as_slice().eq_at(0,{octets(a[2])})'''
+    if kind=='route': return f'return (ao_route(tag: {a[0]}, timed: true, waiting: {a[1]})==1)=={a[2]}'
+    if kind=='deadline':
+        return f'''let base=ao_base(zero: f64_from_bits({a[0]}), offset: f64_from_bits({a[1]}))
+\tlet at=ao_deadline(base:, due: f64_from_bits({a[2]}))
+\tlet tol=ao_leeway(deadline: at, now: f64_from_bits({a[4]}), tolerance: f64_from_bits({a[3]}))
+\treturn f64_to_bits(at)=={a[5]} and f64_to_bits(tol)=={a[6]}'''
+    if kind=='scroll':
+        return f'''var header: FixedArray[u64,10]=fixed_new()
+\tvar dst: FixedArray[u8,64]=fixed_new()
+\tlet status=ea_scroll(session: 5, generation: 7, revision: 4, node: 8, node_generation: 10, offset: {a[0]}, maximum: {a[1]}, completed: {a[2]}, edit value: dst.as_mut_slice(), edit header: header.as_mut_slice())
+\treturn status==0 and header[6]=={a[3]} and header[7]=={a[4]} and header[9]=={len(a[5])//2} and dst.as_slice().eq_at(0,{octets(a[5])})'''
     raise ValueError(kind)

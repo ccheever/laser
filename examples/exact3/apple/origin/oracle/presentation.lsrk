@@ -1,0 +1,65 @@
+pub fn test_ao_drain() -> bool:
+	var s: FixedArray[u32,2]=fixed_new()
+	if ao_drain(edit state: s.as_mut_slice(), waiting: false, success: true)!=3: return false
+	s[0]=0
+	if ao_drain(edit state: s.as_mut_slice(), waiting: true, success: true)!=1: return false
+	if ao_drain(edit state: s.as_mut_slice(), waiting: true, success: false)!=2: return false
+	if ao_drain(edit state: s.as_mut_slice(), waiting: true, success: false)!=1: return false
+	if ao_drain(edit state: s.as_mut_slice(), waiting: true, success: true)!=1: return false
+	if ao_drain(edit state: s.as_mut_slice(), waiting: false, success: false)!=5: return false
+	s[0]=0
+	s[1]=0
+	if ao_drain(edit state: s.as_mut_slice(), waiting: true, success: false)!=1: return false
+	return ao_drain(edit state: s.as_mut_slice(), waiting: false, success: true)==4
+
+pub fn test_ao_arrive() -> bool:
+	if ao_arrive(wake: true, advanced: false, clocked: true, posted: false)!=0: return false
+	if ao_arrive(wake: false, advanced: false, clocked: false, posted: false)!=1: return false
+	if ao_arrive(wake: false, advanced: true, clocked: false, posted: true)!=2: return false
+	if ao_arrive(wake: false, advanced: true, clocked: true, posted: false)!=3: return false
+	return ao_arrive(wake: true, advanced: true, clocked: true, posted: true)==4
+
+pub fn test_ao_routing() -> bool:
+	for tag in 1..<6:
+		if ao_route(tag:, timed: false, waiting: false)!=0: return false
+		if ao_route(tag:, timed: true, waiting: true)!=1: return false
+		var expected: u32=1
+		if tag==3 or tag==4: expected=2
+		if ao_route(tag:, timed: true, waiting: false)!=expected: return false
+	if ao_elapsed(now: 1.0, zero: 2.0)!=0.0: return false
+	if ao_elapsed(now: 4.0, zero: 2.0)!=2.0: return false
+	if f64_to_bits(ao_elapsed(now: -0.0, zero: 0.0))!=0: return false
+	if ao_leeway(deadline: 0.0, now: 2.0, tolerance: 1.0)!=1.0: return false
+	if ao_leeway(deadline: 0.0, now: 0.0, tolerance: 1.0)!=1.0: return false
+	if not ao_due(due: 2.0, cutoff: 2.0): return false
+	if ao_due(due: 2.0, cutoff: 1.0): return false
+	return ao_due(due: 2.0, cutoff: 3.0)
+
+pub fn test_ao_verdict() -> bool:
+	for v in 0..<22:
+		if ao_verdict(family: 0, value: v)!=(v==0): return false
+		if ao_verdict(family: 1, value: v)!=(v==1): return false
+		if ao_verdict(family: 2, value: v)!=(v==0 or v==2): return false
+		if ao_verdict(family: 3, value: v)!=(v==0 or v==2 or v==4): return false
+	if ao_session(op: 0, stage: 0, available: true)!=0: return false
+	if ao_session(op: 1, stage: 0, available: false)!=1: return false
+	if ao_session(op: 1, stage: 1, available: true)!=2: return false
+	if ao_session(op: 2, stage: 1, available: true)!=3: return false
+	if ao_session(op: 4, stage: 0, available: false)!=0: return false
+	if ao_session(op: 4, stage: 0, available: true)!=1: return false
+	if ao_session(op: 3, stage: 1, available: true)!=0: return false
+	return ao_session(op: 1, stage: 2, available: true)==0
+
+pub fn test_ao_optional() -> bool:
+	if not ao_native(39) or ao_native(40): return false
+	if ao_dialog(0)!=0 or ao_dialog(1)!=1 or ao_dialog(2)!=2: return false
+	if ao_images(count: 0, records: false, arena: false, length: 1)!=0: return false
+	if ao_images(count: 1, records: false, arena: true, length: 1)!=2: return false
+	if ao_images(count: 1, records: true, arena: false, length: 1)!=2: return false
+	if ao_images(count: 1, records: true, arena: false, length: 0)!=1: return false
+	if ao_images(count: 1, records: true, arena: true, length: 1)!=1: return false
+	if ao_image(arena: b"a", start: 2, count: 0): return false
+	if ao_image(arena: b"a", start: 1, count: 1): return false
+	if ao_image(arena: b"a\xff", start: 1, count: 1): return false
+	if not ao_image(arena: b"ab", start: 1, count: 1): return false
+	return ao_image(arena: b"a", start: 1, count: 0)

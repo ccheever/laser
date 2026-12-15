@@ -4,8 +4,23 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
+      "command": "$LASER build $TMPDIR/queue.lsrk --owner AoQueue --release --lean --emit-abi $TMPDIR/qabi --static-lib $TMPDIR/libqueue.a --json",
+      "rung": 1,
+      "exit": 0
+    },
+    {
       "command": "$LASER build $TMPDIR/ao.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libao.a --json",
       "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 owner.rs -Lnative=. -lstatic=queue -o owner",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/owner",
+      "rung": 2,
       "exit": 0
     },
     {
@@ -44,7 +59,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite -Lnative=$TMPDIR -lstatic=ao [Cargo artifacts]",
+      "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite -Lnative=$TMPDIR -lstatic=ao -lstatic=queue [Cargo artifacts]",
       "rung": 0,
       "exit": 0
     },
@@ -54,13 +69,18 @@
       "exit": 0
     }
   ],
-  "lean": {
-    "approved": 37,
-    "residual": 30
+  "queue_lean": {
+    "approved": 10,
+    "residual": 20
   },
+  "lean": {
+    "approved": 451,
+    "residual": 267
+  },
+  "native_owner_rows": 1000,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 116,
-  "tests": 123,
+  "vectors": 166,
+  "tests": 175,
   "arms": [
     "native-o3",
     "native-asan-ubsan",

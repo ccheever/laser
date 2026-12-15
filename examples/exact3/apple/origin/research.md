@@ -65,3 +65,17 @@ data, a rejection and an unwind. Directory itself is a stateless carrier.
 Rust still owns the native store, pointer boxes, CString storage and Drop.
 The transfer frame duplicates a Rust discriminant, a four-byte logical
 overhead before padding. A single dispatch now crosses the ABI.
+
+## Presentation
+
+[observed] Queue storage now survives across calls in a generated owner.
+One row carries four u64 words and six u32 words plus payload bytes.
+Two arenas let allocation fail before publication. The short-loan test
+preserves the front item. The native driver transfers 1,000 rows, checks
+isolation of a second owner and tests destruction and reuse. The portable
+helper also runs with a one-byte row budget. A late refusal saves the
+first error and does not cancel the tail. The Rust adapter continues
+to allocate transient Vec and String carriers on both sides of the
+queue, copy event bytes and render diagnostics. That is extra traffic.
+The native owner and the portable helper use the same push/pop bodies.
+No timing comparison establishes a queue win.

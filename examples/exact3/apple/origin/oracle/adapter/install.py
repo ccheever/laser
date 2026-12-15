@@ -34,6 +34,8 @@ def install(out,work):
     path.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/clock.rs').read_text())
     product(src)
     attempt(src)
+    from . import view
+    view.install(src,work)
 
 def product(src):
     p=src/'lib.rs'

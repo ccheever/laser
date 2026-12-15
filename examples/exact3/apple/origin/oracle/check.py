@@ -1,4 +1,5 @@
 """Build K independently, query the pinned Rust bodies and compare their answers."""
+import providers, fifo
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -43,12 +44,25 @@ def source():
         Path('lib.lsrk').read_text(),
         Path('collection.lsrk').read_text(),
         section('base/text','pub fn base_scalar','// Case data'),
+        providers.presentation(),
+        Path('location.lsrk').read_text(),
+        Path('types.lsrk').read_text(),
+        Path('queue.lsrk').read_text(),
+        Path('presentation.lsrk').read_text(),
         Path('attempt.lsrk').read_text(),
         Path('directory.lsrk').read_text(),
         Path('clock.lsrk').read_text()
     ])
 
 def build(src):
+    file=work/'queue.lsrk'
+    file.write_text('\n'.join(Path(f+'.lsrk').read_text() for f in ('types','queue','owner')))
+    if (work/'qabi').exists(): shutil.rmtree(work/'qabi')
+    q=json.loads(run([laser,'build',file,'--owner','AoQueue','--release','--lean','--emit-abi',work/'qabi',
+                      '--static-lib',work/'libqueue.a','--json'],rung=1))
+    assert q['verification_mode']=='lean4'
+    a=q['lean_ir']['approved']
+    report['queue_lean']=dict(approved=a,residual=q['lean_ir']['total']-a)
     file=work/'ao.lsrk'
     file.write_text(src)
     abi=work/'abi'
@@ -58,7 +72,7 @@ def build(src):
     assert b['verification_mode']=='lean4'
     report['lean']=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
 
-def replay(rows):
+def replay(rows,private=True):
     tests=[]
     for i,line in enumerate(rows):
         kind,*a=line.split()
@@ -69,7 +83,8 @@ def replay(rows):
             tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\t'+generator.case(kind,a)+'\n')
             continue
         tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\treturn {expr}\n')
-    return '\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()
+    if not private: return '\n'.join(tests)
+    return '\n'.join(tests)+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
 
 def test(src,negative=False):
     file=work/'ao_tests.lsrk'
@@ -113,7 +128,7 @@ def overlay(tree,features,additions,adapt=False):
     if adapt:
         from adapter.install import install
         install(out,work)
-        args+=['-Lnative='+str(work),'-lstatic=ao']
+        args+=['-Lnative='+str(work),'-lstatic=ao','-lstatic=queue']
     for feature in features: args+=['--cfg',f'feature="{feature}"']
     for name in re.findall(r'^([\w-]+) = [\{"\d]',(crate/'Cargo.toml').read_text(),re.M):
         name=name.replace('-','_')
@@ -123,7 +138,7 @@ def overlay(tree,features,additions,adapt=False):
     return work/'suite'
 
 def harvest(tree):
-    exe=overlay(tree,[],{'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
+    exe=overlay(tree,[],{'presentation.rs':Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
     log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows
@@ -134,11 +149,17 @@ def harvest(tree):
 
 def main():
     src=source()
+    if mode in ('view','url'):
+        import focus
+        return focus.focused(mode,src,replay,test)
+    if mode=="fifo": return test(fifo.source())
     if mode=='replay':
         test(src+replay(Path('oracle/vectors.txt').read_text().splitlines()))
         return
     build(src)
     if mode=='build': return
+    report["native_owner_rows"]=fifo.owner(work,run)
+    if mode=='owner': return
     tree=Path(os.environ['RUST_TREE']).resolve()
     report['rustc']=run(['rustc','--version']).strip()
     if mode=="bench":

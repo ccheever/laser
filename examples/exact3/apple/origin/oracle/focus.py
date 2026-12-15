@@ -1,0 +1,21 @@
+"""Fast mutation entry points use the same committed vectors as full replay."""
+from pathlib import Path
+
+def focused(which,source,replay,test):
+    rows=Path('oracle/vectors.txt').read_text().splitlines()
+    if which=='view':
+        src=source[source.index('pub fn base_scalar'):source.index('// A request owns')]
+        src+=Path('vendor/engine/api/model.lsrk').read_text()
+        src+=Path('presentation.lsrk').read_text()
+        src+=replay([r for r in rows if r.startswith(('deadline ','route '))],False)
+        test(src+Path('oracle/presentation.lsrk').read_text())
+    elif which=='url':
+        src=source[source.index('pub fn base_scalar'):source.index('// A request owns')]
+        src+=Path('location.lsrk').read_text()
+        tests=[]
+        for row in rows:
+            if row.startswith('scheme '):
+                from replay import octets
+                _,raw,want,_=row.split()
+                tests.append(f'pub fn test_ao_url_{len(tests)}() -> bool:\n\treturn ao_scheme({octets(raw)})=={want}\n')
+        test(src+replay([r for r in rows if r.startswith('read ')],False)+'\n'.join(tests))
