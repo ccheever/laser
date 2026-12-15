@@ -41,6 +41,23 @@ def revision(key,folder,path):
     if result.returncode==0: return result.stdout.strip()
     raise SystemExit(f'Set {key} to the commit used for this build')
 e=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform(),commands=[])
+# A standalone copy retains the published digests. In a checkout also
+# compare every borrowed base file directly with the snapshot bytes.
+def check_base():
+    published=here.parent.parent/'base/snapshot'
+    expected={'vendor/base/checksum.lsrk': '74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1'}
+    result={}
+    for rel,digest in expected.items():
+        path=Path(rel)
+        data=path.read_bytes()
+        editions=['006']
+        if published.is_dir():
+            editions=[d.name for d in sorted(published.iterdir()) if (d/path.name).is_file() and (d/path.name).read_bytes()==data]
+        assert editions and hashlib.sha256(data).hexdigest()==digest, (path,'unrecognized base snapshot',editions)
+        print(path,'matches base snapshot',','.join(editions))
+        result[rel]=editions
+    return result
+e['base_snapshots']=check_base()
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
@@ -143,6 +160,19 @@ if sys.argv[1:]==['bench']:
     print(samples)
     (s/'bench.txt').write_text(samples)
     sys.exit()
+rust('generated',True)
+generated=run(s/'generated')
+print(generated,flush=True)
+lines=generated.splitlines()
+tag,*values=lines[0].split()
+assert tag=='generated' and int(values[0])>=1_000_000
+e['differential']={fn:dict(inputs=int(values[0])) for fn in ['idp_encode_id','idp_decode_id','idp_build_id_readback_frame']}
+e['scan_256x256']=[]
+for sample in lines[1:]:
+    tag,n,owners,r_ns,k_ns=sample.split()
+    assert tag=='scale'
+    e['scan_256x256'].append(dict(ids=int(n),owners=int(owners),rust_ns=int(r_ns),k_ns=int(k_ns)))
+assert any(r['ids']==r['owners']==1000 for r in e['scan_256x256'])
 stock=['cargo','test','--offline','--locked','-p','exact-game-'+name]
 if name=='audio-player': stock+=['--features','music']
 result=run(*stock,cwd=game)

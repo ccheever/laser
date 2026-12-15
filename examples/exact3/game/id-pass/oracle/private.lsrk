@@ -372,3 +372,40 @@ fn audit_merged_bins() -> bool:
 	bins[8]=9
 	if idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: true)!=3: return false
 	return keys.at(as_u32(bins.at(1)))==97 and keys.at(as_u32(bins.at(7)))==98 and bins.at(13)==3
+
+fn audit_scan_terminal() -> bool:
+	if idp_readback(present: false, rgba: true)!=1 or idp_readback(present: true, rgba: false)!=2: return false
+	if idp_readback(present: true, rgba: true)!=0 or idp_edge(x: -2.0, limit: 5, ceil: true)!=0: return false
+	var op=IdpAudit(request: 3, index: 0, found: 0, extent: 0)
+	op=idp_audit(state: op, seen: 0, rejected: 1, matched: false, extent: 0)
+	if op.request!=6 or op.index!=1: return false
+	op=IdpAudit(request: 1, index: 0, found: 0, extent: 0)
+	op=idp_audit(state: op, seen: 1, rejected: 1, matched: true, extent: 1)
+	if op.request!=4 or op.extent!=1: return false
+	var rows: FixedArray[u32, 4]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	var index: FixedArray[u32, 768]=fixed_new()
+	let n=idp_index(edit index: index.as_mut_slice(), previous: 0, id: 1, slot: 0)
+	var bins: FixedArray[u64, 7]=fixed_new()
+	let area=IdpRegion(x: 0, y: 0, w: 1, h: 1)
+	let code=idp_scan(rgba: b"\x01\x00\x00\xff\x01\x00\x00\xff", mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area:)
+	if code!=0 or n!=768 or bins.at(5)!=1: return false
+	if not idp_swap(edit bins: bins.as_mut_slice(), a: 0, b: 0): return false
+	return idp_sift(rows: rows.as_slice(), keys: b"", edit bins: bins.as_mut_slice(), root: 0, size: 1, by_count: false)
+
+fn audit_cross_threshold() -> bool:
+	let a=IdpScreen(valid: true, x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	var b=a
+	var c=a
+	b.x=1.0
+	c.y=idp_epsilon
+	let mask=IdpMask(w: 0, h: 0, cutoff: 0)
+	var z: FixedArray[f32, 1]=fixed_new()
+	var px: FixedArray[u8, 4]=fixed_new()
+	if not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: px.as_mut_slice()): return false
+	c.y=f32_from_bits(f32_to_bits(idp_epsilon)-1)
+	if idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: px.as_mut_slice()): return false
+	b.x=f32_from_bits(0x7f7fffff)
+	c.y=2.0
+	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: px.as_mut_slice())
