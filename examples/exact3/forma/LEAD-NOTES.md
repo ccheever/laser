@@ -169,3 +169,15 @@ The merge at c20287c560 brought the writer's change to read both
 temporary common runner change in 763fc86729 so every Cargo command
 and probe uses that same path. This resolves the path mismatch seen
 during the combined check after exchange.
+
+## contract/lower
+
+Use [EXPORTS.md](EXPORTS.md) for the exact sibling names and layouts.
+`shared/folding.lsrk` retains a result for every design and override.
+Use the probe row as the second key. Zero is the initial check.
+`motion.rs` can enumerate tuple-zero timings in order, `var_tokens.rs`
+can read ordinary kind words, and `params.rs` can read each tuple's
+unrounded scalar, icon membership and ordered diagnostics for each
+probe. Source locations stay with the original rows. Finish every probe
+before reading it. A short loan is retryable. Consumer adoption and
+the policy for independent and grouped range probes belong to lower.

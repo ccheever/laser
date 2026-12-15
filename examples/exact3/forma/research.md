@@ -849,3 +849,15 @@ return short even with no groups. The first theme-wide sample after
 adoption rejected 1,345 changes with 38 explained equivalents. Both
 samples used compiler 335a4d45. The root base comparison found all
 vendored inputs byte-identical to snapshot 007.
+
+### Folding result publication
+
+`shared/folding.lsrk` moves result ownership into a loan that survives
+more than one override. A failed probe rewinds tentative writes, then
+publishes the complete diagnostic stream under the same key. Exact
+numeric payloads avoid recovering a value from CSS. The two test
+functions are separate K consumers. Early mutations found exact-fit
+and null-handle gaps, including an empty last string. The capacity
+mutation at 24 bytes cannot fit either required length word.
+This gives lower a result store. It does not establish that lower
+has removed its Rust calls. No foreign rows are counted here.

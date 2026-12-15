@@ -12,13 +12,31 @@
   "rung1": {},
   "rung2": {
     "commands": [
-      "$LASER test shared/test_origins.lsrk --json",
-      "$LASER build shared/test_origins.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_origins.wasm --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_folding.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_folding.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_origins.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_origins.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_origins.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_origins.wasm",
       "python3 oracle/group_audit.py shared recorded"
     ],
     "shared": {
       "modules": {
+        "shared/folding.lsrk": {
+          "sha256": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+          "passed": 2,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_folds_admission",
+            "laser_test_forma_folds_failures"
+          ],
+          "approved": 51,
+          "residual": 68
+        },
         "shared/origins.lsrk": {
           "sha256": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
           "passed": 4,
@@ -39,10 +57,10 @@
       },
       "audit": {
         "command": "./shared/check.sh audit",
-        "seeded": 40,
-        "refused": 36,
-        "equivalent": 4,
-        "table_sha256": "665344ac56a6d0e5f9db85f0b55d427862bb90ea789935264751584983326cbf"
+        "seeded": 80,
+        "refused": 75,
+        "equivalent": 5,
+        "table_sha256": "6c5be44be2bfddb05c6753b9bd89d0bdfd932588df34c7fc31fab57a17c73553"
       }
     }
   },

@@ -1,4 +1,44 @@
 file	line	class	was	became	result	source
+shared/folding.lsrk	19	1	<	<=	refused	if p==0 or dst.len-p<4 or text.len>dst.len-p-4: return 0
+shared/folding.lsrk	32	1	!=	==	refused	if book.active!=0 or dst.len-book.end<20: return 0
+shared/folding.lsrk	32	1	book.active!=0 or dst.len-book.end<20	true	refused	if book.active!=0 or dst.len-book.end<20: return 0
+shared/folding.lsrk	32	1	<	<=	refused	if book.active!=0 or dst.len-book.end<20: return 0
+shared/folding.lsrk	47	1	<	<=	SURVIVED	if book.active==0 or book.errors!=0 or kind>8 or dst.len-p<24: return false
+shared/folding.lsrk	48	1	false	true	refused	if tuple>=dst.read_u32_le(book.active+12): return false
+shared/folding.lsrk	48	1	tuple>=dst.read_u32_le(book.active+12)	false	refused	if tuple>=dst.read_u32_le(book.active+12): return false
+shared/folding.lsrk	51	1	end==0	true	refused	if end==0: return false
+shared/folding.lsrk	64	1	or	and	refused	if book.active==0 or book.errors!=0 or present>7 or dst.len-p<12: return false
+shared/folding.lsrk	64	1	!=	==	refused	if book.active==0 or book.errors!=0 or present>7 or dst.len-p<12: return false
+shared/folding.lsrk	69	1	==	!=	refused	if end==0: return false
+shared/folding.lsrk	69	1	end==0	false	refused	if end==0: return false
+shared/folding.lsrk	69	1	false	true	refused	if end==0: return false
+shared/folding.lsrk	80	1	==	!=	refused	if book.active==0: return false
+shared/folding.lsrk	82	1	book.errors==0	false	refused	if book.errors==0: p=book.active+20
+shared/folding.lsrk	82	1	==	!=	refused	if book.errors==0: p=book.active+20
+shared/folding.lsrk	83	1	as_u64(dst.len-p)<20+as_u64(id.len)+as_u64(message.len)	false	refused	if as_u64(dst.len-p)<20+as_u64(id.len)+as_u64(message.len): return false
+shared/folding.lsrk	83	1	<	<=	refused	if as_u64(dst.len-p)<20+as_u64(id.len)+as_u64(message.len): return false
+shared/folding.lsrk	96	1	h==0	false	refused	if h==0: return 0
+shared/folding.lsrk	108	1	<=	<	refused	requires book.end<=data.len
+shared/folding.lsrk	111	1	data.read_u32_le(p+4)==design and data.read_u32_le(p+8)==probe	true	refused	if data.read_u32_le(p+4)==design and data.read_u32_le(p+8)==probe: return p
+shared/folding.lsrk	111	1	==	!=	refused	if data.read_u32_le(p+4)==design and data.read_u32_le(p+8)==probe: return p
+shared/folding.lsrk	118	1	h==0 or i>=data.read_u32_le(h+16)	true	refused	if h==0 or i>=data.read_u32_le(h+16): return 0
+shared/folding.lsrk	118	1	==	!=	refused	if h==0 or i>=data.read_u32_le(h+16): return 0
+shared/folding.lsrk	118	1	>=	>	refused	if h==0 or i>=data.read_u32_le(h+16): return 0
+shared/folding.lsrk	120	1	<	<=	refused	for j in 0..<i:
+shared/folding.lsrk	126	1	h==0 or data.read_u32_le(h+16)!=0	false	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	126	1	!=	==	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	126	1	==	!=	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	126	1	h==0 or data.read_u32_le(h+16)!=0	true	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	130	1	and	or	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	130	1	icon==is_icon and (icon or tuple==data.read_u32_le(p+8))	false	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	130	1	==	!=	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	130	1	or	and	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	133	1	and	or	refused	if data.read_u32_le(field)==name.len and data.eq_at(field+4,name): return p
+shared/folding.lsrk	141	1	h==0 or data.read_u32_le(h+16)!=0	false	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	141	1	==	!=	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	false	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+shared/folding.lsrk	146	1	and	or	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	true	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
 shared/origins.lsrk	11	1	<=	<	refused	requires at+4<=dst.len
 shared/origins.lsrk	24	1	<=	<	refused	requires book.start+4+4*book.used<=data.len
 shared/origins.lsrk	25	1	>=	>	refused	if i>=book.used: return 0

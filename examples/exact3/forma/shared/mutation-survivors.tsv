@@ -3,3 +3,4 @@ shared/origins.lsrk	31	>	>=	A start at the end leaves zero bytes for the four by
 shared/origins.lsrk	41	<	<=	The last four bytes could hold the presence flag but no length word for the mandatory reason. The following read returns zero.
 shared/origins.lsrk	76	<	<=	Twelve free bytes accommodate a header and zero links only. The required name needs at least a four byte length word so the next guard rejects it too.
 shared/origins.lsrk	76	>	>=	When the links fit exactly there are fewer than four bytes free for the name. Its length word never fits.
+shared/folding.lsrk	47	<	<=	With exactly 24 free bytes the fixed fields alone fit. Neither required string can fit even its length word. The first copy returns zero without writing.
