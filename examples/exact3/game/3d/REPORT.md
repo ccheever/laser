@@ -2,17 +2,36 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility, models and animation. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry and visibility have evidence on
-every row. Five open groups have no landed work here. Animation was reserved at 09:01. The models group has
-joined evidence through arrival and development evidence for rigid sync.
+Values, sun, clusters, effects, geometry, visibility and models have
+evidence on every row. Five open groups have no landed work here.
+Animation was reserved at 09:01.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 73 | 20,783 | 15 sources, 53 tests and five examples |
+| Awaiting evidence | 65 | 17,833 | 15 sources, 45 tests and five examples |
 | 1 only | 1 | 736 | Partial animate.rs reservation and dirty-list code |
-| 2 only | 6 | 546 | Three animation sources, cluster slack and two model examples |
-| 3, integrated | 62 | 15,308 | 22 sources (7,064), 39 test files (8,205) and one example (39). Includes partial models.rs. |
+| 2 only | 5 | 531 | Three animation sources, cluster slack and the model setup example |
+| 3, integrated | 71 | 18,273 | 22 sources (7,064), 47 test files (11,155) and two examples (54). |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Joined run through rigid sync
+
+At 09:21 compiler 9d7587d8 passed the seven-group check. The archive
+in models/oracle/receipts/sync-joined.json records 3,358 approvals
+and 2,262 residual checks per target, 237 passing tests, 31 ignored and
+257 refused early returns. Its matching models receipt records all 224
+directed refusals. The 43 development cases include three without a
+direct 3D entry. Separate live clients drove their compressed inputs,
+colour refusal and reserved part partition. All eight additional clients
+recorded K entries. The original corpus case used three locally baked
+models. The allocation census exercised its handshake only. The browser
+exporter matched both frames. The setup example remains at rung 2.
+
+Compiler 91ed8193 arrived during this run. The old totals above are
+historical. A whole rerun started at 09:22. The upload comparison added
+two boundary cases and the new sweep refused 39 of 40 edits. The last
+edit requires an impossible byte length, documented in the survivor log.
+The earlier palette sweep refused 22 of 23, with one equivalent edit.
 
 ## Joined run through model arrival
 

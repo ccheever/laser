@@ -412,3 +412,11 @@ and data providers both use private gd_ names. The joined build qualifies
 only the colliding device names in the generated output. No vendor
 source is edited. Motion and drawing have independent owners under
 the frozen plan.
+
+The indexed clip provider imports its own five K files under
+`game/clips/indexed/vendor/clips`. Its search cursor uses u32. Joining
+it to the current top-level clips cursor gave LSR0105 on the first and
+next operations, which take u64 there. The 3D snapshot includes the
+indexed provider's exact dependency graph unchanged. Clip search,
+interpolation and blend therefore use the same definitions as that
+provider. There is no local conversion or replacement cursor.
