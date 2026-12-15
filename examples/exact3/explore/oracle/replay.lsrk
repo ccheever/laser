@@ -430,3 +430,15 @@ pub fn test_law_foreign_reply() -> bool:
 	m[132]=0
 	m[141]=13
 	return ex_before(m: m.as_slice(), before: 0, after: 128, r: 260, cmd: 290)==315
+
+// A repeated ticket can fool lookup by ID alone. Require the spent
+// row itself to be marked consumed in its original position.
+pub fn test_spent_position() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 300]=fixed_new()
+	let init=ex_pair(edit m: m.as_mut_slice())
+	m[24]=2
+	m[152]=2
+	m[39]=1
+	m[167]=1
+	return ex_refused(m: m.as_slice(), before: 0, after: 128, r: 260, spent: 42, verdict: 15)==722
