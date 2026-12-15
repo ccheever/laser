@@ -79,3 +79,9 @@ site width are checked against the generator by round-trip replay.
 The runtime oracle compiles the original generated codecs with their
 original struct declarations and read_sites. Its private field inputs
 include every byte truncation of one instance of each form.
+
+K-only misuse tests in oracle/loans.lsrk reject owned descriptors in
+a borrowed field, off-end ranges, operation 4, missing arena rows and
+a 256-byte order. They exercise success at 255 bytes and rollback
+with a nonempty prefix. The gate mutates each of the loan, operation,
+page, text prefix, order and declaration rollback decisions separately.

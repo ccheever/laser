@@ -44,7 +44,29 @@ def run(rung,*args,refusal=None):
             receipt.update(approved=r['lean_approved_sites'],sites=r['lean_total_sites'],residual=len(r['lean_residuals']))
     return p.stdout
 
+def loans():
+    parts=['vendor/base/text','types','reader','writer','envelopes/fields','envelopes/oracle/loans']
+    code='\n'.join((src.parent/(name+'.lsrk')).read_text() for name in parts)
+    (work/'loans.lsrk').write_text(code)
+    run(2,laser,'test','loans.lsrk','--target=native64','--json')
+    assert proof['rungs']['2'][-1]['passed']==3
+    for name,old,new,test in [
+        ('owned','if not text.lent or text.offset','if text.offset','loans'),
+        ('site_tag','as_u32(site.operation)>=PLAN_ENV_OPERATIONS','as_u32(site.operation)>PLAN_ENV_OPERATIONS','loans'),
+        ('page_restore','text: item.query_param): return plan_writer_rollback(edit dst:, mark:)',
+                        'text: item.query_param): return false','loans'),
+        ('prefix','while texts.len>start:', 'while texts.len>start+1:', 'prefix'),
+        ('order_size','if order.len>255 or', 'if order.len>=255 or', 'decl_bounds'),
+        ('write_restore','item:): return true\n\treturn plan_writer_rollback(edit dst:, mark:)',
+                         'item:): return true\n\treturn false','decl_bounds'),
+    ]:
+        assert code.count(old)==1, name
+        path=name+'.lsrk'
+        (work/path).write_text(code.replace(old,new))
+        run(2,laser,'test',path,'--target=native64',refusal=test)
+
 def main():
+    loans()
     run(2,'python3',src/'oracle/harvest.py')
     stream=(work/'cases.json').read_bytes()
     rows=json.loads(stream)
@@ -109,7 +131,8 @@ def main():
     proof['files']={'plan/build/account_origin.rs':2,'plan/build/collection.rs':2}
     proof['ok']=True
 
-try:
-    main()
-finally:
-    (src/'evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+if __name__=='__main__':
+    try:
+        main()
+    finally:
+        (src/'evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
