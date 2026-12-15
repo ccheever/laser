@@ -14,3 +14,7 @@ buffer3	j!=i and other.t	j==0 and other.t
 buffer7	if v.c!=6: return 13	if v.c!=7: return 13
 calls0	ctx.b>=s.b	ctx.b>s.b
 calls3	r[p].d=id	r[p].d=0
+predicate	if pred.d==2: return a<b	if pred.d==2: return a<=b
+lifecycle	root.d==0	root.d==1
+path2	dst[prefix.len]==47	dst[prefix.len]!=47
+url3	return number==port	return number!=port

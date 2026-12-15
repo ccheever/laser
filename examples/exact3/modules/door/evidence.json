@@ -14,14 +14,20 @@
     "approved": 0,
     "residual": 0,
     "store": {
-      "approved": 680,
-      "residual": 410
+      "approved": 697,
+      "residual": 420
     }
   },
   "rung2": {
     "commands": [
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
+      "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
+      "node /home/ccheever/k-port/lanes/modules-door/laser/examples/exact3/modules/door/oracle/wasm.js portable.wasm",
       "$LASER test $WORK/replay.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
@@ -39,29 +45,64 @@
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json"
     ],
+    "wasm_passed": 23,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 34,
+    "passed": 54,
     "refused": {
-      "interactive": 1,
-      "handles": 1,
-      "saturate": 1,
-      "lossless": 1,
-      "overflow": 1,
-      "tolerant": 1,
-      "view": 1,
-      "snapshot": 1,
-      "coordinator": 1,
-      "leases": 1,
-      "epochs": 1,
-      "buffer1": 1,
-      "buffer3": 1,
-      "buffer7": 1,
-      "calls0": 1,
-      "calls3": 1
-    }
+      "interactive origin<=1": 1,
+      "handles h.e!=2": 1,
+      "saturate s.d=18446744073709551615": 1,
+      "lossless n==0 or x[1]==1": 1,
+      "overflow r[1].g=2": 1,
+      "tolerant s.f-s.e+1": 1,
+      "view v.c>x[1]": 1,
+      "snapshot let staged=v.d": 1,
+      "coordinator policy.b==3": 1,
+      "leases outer.f+=1": 1,
+      "epochs res.b+=1": 1,
+      "buffer1 buffer.c>ty.b": 1,
+      "buffer3 j!=i and other.t": 1,
+      "buffer7 if v.c!=6: return 13": 1,
+      "calls0 ctx.b>=s.b": 1,
+      "calls3 r[p].d=id": 1,
+      "predicate if pred.d==2: return a<b": 1,
+      "lifecycle root.d==0": 1,
+      "path2 dst[prefix.len]==47": 1,
+      "url3 return number==port": 1
+    },
+    "observations": 1115
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-module-door -p exact-module-doubles"
+    ],
+    "door": 15,
+    "doubles": 4,
+    "ignored": 0,
+    "passed": [
+      "bytes::tests::seeded_descriptor_accepting_validation_is_refused",
+      "bytes::tests::a_typed_buffer_is_admitted_on_the_length_of_the_buffer",
+      "bytes::tests::a_byte_length_object_is_refused_as_a_json_argument_or_reply",
+      "tests::non_reentrant_suspension_detects_stale_lease_after_intervening_mutation",
+      "tests::door_enforces_path_url_scopes_activation_foreground_sync_main_and_ranges",
+      "tests::cancelling_a_granted_waiter_before_it_runs_releases_its_lease",
+      "tests::cancelling_a_granted_waiter_returns_the_successor_it_wakes",
+      "tests::four_way_reentrant_dispatch_stale_lease_and_lease_free_cancellation",
+      "tests::three_stream_contracts_honor_idle_zero_ticks_e11_e12_and_gap_retention",
+      "tests::prewarm_deferral_stale_callback_cross_binding_handles_and_two_session_isolation",
+      "tests::seeded_double_cannot_widen_declared_support_and_real_refuses_fallback",
+      "tests::retiring_a_stale_queued_call_leaves_the_lease_queue",
+      "tests::retiring_a_stale_generation_call_releases_its_lease",
+      "tests::seeded_non_user_origins_cannot_open_interactive_auth_even_with_spoofed_flags",
+      "tests::two_gate_view_commands_honor_commit_mount_retire_and_closed_replay",
+      "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence",
+      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+      "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+    ]
   }
 }

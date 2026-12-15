@@ -9,9 +9,11 @@ rust = Path(os.environ['RUST_TREE']).resolve()
 work = target.parent / 'door-check'
 work.mkdir(exist_ok=True)
 tree = work / 'exact'
+# Workspaces live under the supplied Cargo output, never in the reference.
 if tree.exists():
     shutil.rmtree(tree)
 shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git'))
+(tree/'modules/door/src/lib.rs').touch()
 crate = tree / 'modules/door'
 examples = crate / 'examples'
 examples.mkdir(exist_ok=True)
@@ -81,9 +83,18 @@ Path('oracle/vectors.txt').write_text(raw)
 tests = {}
 cases = {}
 for line in raw.splitlines():
-    if line.startswith('origin '):
+    if line.startswith(('path ', 'url ')):
+        name,ok,raw_input = line.split(' ',2)
+        key = name+str(sum(n.startswith(name) for n in tests))
+        literal = ''.join(f'\\x{x:02x}' for x in raw_input.encode())
+        if name=='path':
+            call = f'door_path(prefix: b"app:/allowed",raw: b"{literal}",edit dst: dst.as_mut_slice())'
+        else:
+            call = f'door_origin(raw: b"{literal}",scheme: b"https",host: b"api.example",port: 443)'
+        tests[key] = f'@export_abi\npub fn test_{key}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\treturn {call}=={ok}\n'
+    elif line.startswith('origin '):
         name,x,result = line.split()
-        tests[name+x] = f'pub fn test_{name}_{x}() -> bool:\n\tfacets no_gc\n\treturn door_interactive({x})=={result}\n'
+        tests[name+x] = f'@export_abi\npub fn test_{name}_{x}() -> bool:\n\tfacets no_gc\n\treturn door_interactive({x})=={result}\n'
     elif line.startswith('case '):
         case = line.split()[1]
         cases[case] = bytearray()
@@ -91,6 +102,12 @@ for line in raw.splitlines():
         op,expected,values = line.split(' ',2)
         args = json.loads(values)
         cases[case] += struct.pack('<BB'+'Q'*(len(args)+1),int(op),len(args),*args,int(expected))
+portable = '\n'.join(Path(f'{name}.lsrk').read_text() for name in ['vendor/grants/text','vendor/grants/sha256','vendor/grants/paths','scope','lib'])
+wasm = work/'portable.lsrk'
+wasm.write_text(portable+'\n'+'\n'.join(tests.values()))
+run(laser,'build',wasm,'--release','--lean','--target=wasm32','-o','portable.wasm')
+stage['wasm_passed'] = int(run('node',root/'oracle/wasm.js','portable.wasm'))
+assert stage['wasm_passed']==len(tests)
 for name,data in cases.items():
     literal = ''.join(f'\\x{x:02x}' for x in data)
     tests[name] = f'pub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn door_replay(b"{literal}")\n'
@@ -101,11 +118,21 @@ v = json.loads(run(laser,'test',test,'--json'))
 assert v['ok'] and v['passed']==len(tests)>0
 assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 stage.update(arms=v['arms'],passed=v['passed'],refused={})
+stage['observations'] = sum(not line.startswith('case ') for line in raw.splitlines())
+print('replayed',v['passed'],'cases',flush=True)
 for line in Path('oracle/mutations').read_text().splitlines():
     name,old,new = line.split('\t')
     assert old in body,old
     mutant = work/'mutant.lsrk'
     mutant.write_text(body.replace(old,new,1)+'\n'+'\n'.join([tests[name]] if name in tests else tests.values()))
-    stage['refused'][name] = run(laser,'test',mutant,'--json',mutation=True)
+    stage['refused'][name+' '+old] = run(laser,'test',mutant,'--json',mutation=True)
 print(v['passed'],'tests,',len(stage['refused']),'mutations refused',flush=True)
+stage = report['rung3'] = dict(commands=[])
+import integrate
+integrate.install(work,rust,crate,root)
+log=cargo('test','-p','exact-module-doubles')
+results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
+assert results[:2]==[('15','0'),('4','0')],log
+stage.update(door=15,doubles=4,ignored=0,passed=re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
+print('integration',results[:2],flush=True)
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

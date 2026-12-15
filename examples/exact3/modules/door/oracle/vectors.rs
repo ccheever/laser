@@ -3,6 +3,9 @@ include!("lease.rs");
 include!("origins.rs");
 
 fn main() {
+    scope_cases();
+    predicates();
+    lifecycle();
     buffers();
     calls();
     leases();

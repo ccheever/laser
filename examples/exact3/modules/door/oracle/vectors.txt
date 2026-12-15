@@ -1,3 +1,79 @@
+path true app:/allowed
+path true app:/allowed/note.txt
+path false app:/allowed2/secret.txt
+path true app:/allowed//file
+path false app:/allowed/../x
+path false relative
+path true app:/allowed/é
+url true https://api.example/v1
+url false https://evil.example/v1
+url true https://api.example:443
+url false https://api.example:444
+url true HTTPS://API.example?query
+url false https://api.example:65536
+url true https://api.example:+443
+url false https://api.example:
+url false https:///path
+url false bad
+url false https://api.example:44a
+case predicate
+80 1 [1, 1, 0, 1]
+81 2 [1]
+83 3 [1, 2, 3, 0, 1]
+84 4 [1, 3]
+85 0 [1, 2, 2, 1, 1]
+89 6 [1, 3]
+87 7 [4]
+88 8 [6, 4]
+82 9 [1, 5, 3, 8, 0, 10]
+71 10 [1]
+71 11 [2, 1, 100, 3]
+72 12 [9, 6, 11]
+73 13 [0, 0, 7]
+73 14 [13, 6, 3, 10, 0, 4621819117588971520]
+94 15 [9, 11]
+73 16 [0, 0, 3, 10, 0, 4621819117588971520]
+112 17 [1, 5, 22, 2, 1, 6, 0, 16]
+73 18 [0, 0, 1, 1]
+91 1 [1, 5, 13, 1, 0, 0, 1]
+91 3 [1, 5, 13, 1, 0, 0, 1]
+113 4 [1, 1, 18, 8]
+0 22 [0, 0]
+1 1 [59]
+5 2 [59, 0, 1]
+5 2 [59, 0, 2]
+111 1 [2, 2]
+113 1 [1]
+113 0 [2]
+1 0 [92]
+case lifecycle
+80 1 [1, 1, 0, 1]
+81 2 [1]
+83 3 [1, 2, 3, 0, 1]
+84 4 [1, 3]
+85 0 [1, 2, 2, 1, 1]
+89 6 [1, 3]
+87 7 [4]
+88 8 [6, 4]
+82 9 [1, 5, 3, 0, 0, 10]
+71 10 [5, 16]
+98 11 [1, 7, 1, 0]
+98 12 [1, 8, 1, 1]
+97 98 [1, 7]
+99 0 [1, 7]
+97 99 [1, 8]
+99 1 [1, 8]
+100 1 []
+99 1 [1, 7]
+101 1 [9]
+103 1 []
+102 1 [1]
+102 0 [1]
+103 0 []
+108 1 [1]
+0 1 [1, 4]
+91 10 [1, 5]
+1 6 [96]
 case buffer0
 80 1 [1, 1, 0, 1]
 81 2 [1]

@@ -8,6 +8,10 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==2: return as_u64(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1])))
 	if op==3: return as_u64(door_find(r:,t: as_u32(x[0]),a: x[1],b: x[2]))
 	if op==4: return as_u64(door_first(r:,t: as_u32(x[0]),a: x[1]))
+	if op==6:
+		let p=door_find(r:,t: 6,a: x[0],b: x[1])
+		if p!=0: return as_u64(p)
+		return as_u64(door_put(edit r:,v: door_row(t: 6,a: x[0],b: x[1])))
 	r[0]=door_row(t: 0,a: 0,b: 0)
 	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
 	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
@@ -34,3 +38,7 @@ owner DoorStore:
 	fn name(data: Slice[u8]) -> u64:
 		facets no_gc, fuel
 		return door_name(edit text:,data:)
+
+	fn edge(operation,key: u64) -> u64:
+		facets no_gc, fuel
+		return door_edge(edit r: rows,text:,operation:,key:)
