@@ -218,3 +218,27 @@ values twice and serializes the forest again before enumeration. A future
 typed reader must match the Value visitor, including last-key wins,
 field order and exact errors. Returning just the first offending token
 would lose information. Keep the source file partial.
+
+[observed] The reader rejected 23 of 24 automatic changes. The remaining
+one sets the request length to its existing value at 65,536 bytes. The
+selector rejected 23 of 24. A sibling array following findings exposed
+the last change, which kept extending the selected range after its
+closing bracket. The original and changed programs were both rerun.
+See [raw samples](oracle/kmutate.tsv) and [retests](oracle/retested.tsv).
+
+[observed] The [handler measurements](oracle/handler.json) cover
+read, decode, scheduling, application and envelope construction through
+the same run function as the CLI. A missing or malformed input takes
+the refusal path. The clock excludes fixture creation and final state
+assertions. This comparison still decodes selected fields with serde.
+The control runs Rust a second time. Intervals resample the 15 paired
+changes 10,000 times. Memory is the largest process RSS for each arm.
+
+| Work | Rust / K ms | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 2 reads at 16 MiB | 34.134 / 39.285 | +7.66 [−9.01, +21.84] | +7.84 [−30.61, +16.84] | 62,128,128 / 62,111,744 / 62,078,976 |
+| 32 malformed inputs | 9.202 / 18.922 | +22.86 [−8.18, +141.41] | −31.41 [−51.57, +6.98] | 7,831,552 / 8,404,992 / 7,831,552 |
+| 4 applications | 209.790 / 186.505 | −10.05 [−20.36, +17.72] | +12.17 [−29.46, +39.85] | 7,962,624 / 8,585,216 / 7,962,624 |
+
+[inferred] All three intervals include regressions. Differences between
+the two Rust runs alone span large changes. Keep Rust for each case.

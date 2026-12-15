@@ -433,6 +433,8 @@ schedule('[{"fixes":[{"action":{"kind":"edit","files":[]}}]}]',-2)
 grouping(word32(1),6,-2)
 
 const inputLines=fs.readFileSync(new URL('record-cases.jsonl',import.meta.url),'utf8').trim().split('\n')
+// Closing a subsequent unrelated array must not extend the findings span.
+inputLines.push(JSON.stringify([Array.from(Buffer.from('{"findings":[],"after":[3]}')),[0,12,14,0,0,0,0,0]]))
 for(const line of inputLines){
     const [s,result]=JSON.parse(line)
     function select(b,t){

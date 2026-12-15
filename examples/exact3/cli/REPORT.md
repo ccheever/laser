@@ -91,6 +91,10 @@ individual groups include the previously recorded runs.
   text, findings, next steps, artifacts and final bytes matched. All
   90 replay cases passed on three builds. The fix Wasm suite made
   11,214 calls. All 17 directed reader faults were rejected.
+  Of 48 automatic faults, 46 were caught immediately and one more
+  with an unrelated array after findings. The other preserves the
+  requested length. The handler timings in fix/research.md leave
+  parity unresolved on all three workloads.
   Diagnostic field validation and producer value conversion still use
   Rust. See fix/input-comparison.json and fix/input-faults.json.
 * The schedule matched 20 runs and 40 paths. Its 50 distinct vectors
@@ -113,6 +117,11 @@ individual groups include the previously recorded runs.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
+  After Update 5 the two full reruns both reached reference validation,
+  then reported “LLP references and metadata: spawnSync python3 ETIMEDOUT”
+  and “Gate exceeded its 60-second budget.” Running the same reference
+  checker alone passed 310 documents and 2,089 references in 47,056 files
+  with zero errors or unchecked items. The full gate remains unresolved.
 * The integrated command ./check.sh exits 1. It retains the evidence
   and fails if either Cargo suite fails. See evidence.json for pins,
   actual commands and outcomes. Full Cargo logs are in the lane's

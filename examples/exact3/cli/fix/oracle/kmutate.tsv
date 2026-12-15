@@ -135,3 +135,51 @@ fix/schedule.lsrk	138	1	w[at+2]==i	false	refused	11	if w[at+2]==i:
 fix/schedule.lsrk	138	1	w[at+2]==i	true	refused	5	if w[at+2]==i:
 fix/schedule.lsrk	160	1	not dg_describe(edit w: writer, edit dst: detail.as_mut_slice(), level: w[i*6+1]+1)	false	refused	4	if not dg_describe(edit w: writer, edit dst: detail.as_mut_slice(), level: w[i*6+1]+1): return -2
 fix/schedule.lsrk	162	1	p>dst.len	true	refused	8	if p>dst.len: return -1
+fix/read.lsrk	7	1	<	<=	refused	5	if state.len<5: return -1
+fix/read.lsrk	10	1	op>4 or reply>3 or used>16777217	true	refused	8	if op>4 or reply>3 or used>16777217: return -2
+fix/read.lsrk	10	1	>	>=	refused	6	if op>4 or reply>3 or used>16777217: return -2
+fix/read.lsrk	10	1	or	and	refused	5	if op>4 or reply>3 or used>16777217: return -2
+fix/read.lsrk	10	1	>	>=	refused	5	if op>4 or reply>3 or used>16777217: return -2
+fix/read.lsrk	11	1	and	or	refused	6	if op!=3 and count!=0: return -2
+fix/read.lsrk	11	1	!=	==	refused	8	if op!=3 and count!=0: return -2
+fix/read.lsrk	11	1	!=	==	refused	6	if op!=3 and count!=0: return -2
+fix/read.lsrk	12	1	reply!=0 and count!=0	false	refused	6	if reply!=0 and count!=0: return -2
+fix/read.lsrk	14	1	or	and	refused	5	if reply!=0 or used!=0: return -2
+fix/read.lsrk	16	1	==	!=	refused	6	if path.len==1 and path[0]==45: state[0]=2
+fix/read.lsrk	19	1	op==4	true	refused	5	if op==4:
+fix/read.lsrk	19	1	==	!=	refused	6	if op==4:
+fix/read.lsrk	22	1	==	!=	refused	9	if op==3 and count>state[2]: return -2
+fix/read.lsrk	22	1	>	>=	refused	6	if op==3 and count>state[2]: return -2
+fix/read.lsrk	23	1	op==3 and reply==3	false	refused	5	if op==3 and reply==3: return 3
+fix/read.lsrk	23	1	==	!=	refused	5	if op==3 and reply==3: return 3
+fix/read.lsrk	26	1	reply!=0 or end>16777216 or (op==3 and count==0)	true	refused	6	if reply!=0 or end>16777216 or (op==3 and count==0):
+fix/read.lsrk	26	1	>	>=	refused	13	if reply!=0 or end>16777216 or (op==3 and count==0):
+fix/read.lsrk	30	1	==	!=	refused	14	if op==3 and state[4]==1:
+fix/read.lsrk	30	1	==	!=	refused	6	if op==3 and state[4]==1:
+fix/read.lsrk	30	1	op==3 and state[4]==1	false	refused	6	if op==3 and state[4]==1:
+fix/read.lsrk	37	1	>	>=	SURVIVED	6	if remain>65536: state[2]=65536
+fix/read.lsrk	37	1	remain>65536	true	refused	6	if remain>65536: state[2]=65536
+fix/records.lsrk	21	1	length<0	false	refused	9	if length<0: return false
+fix/records.lsrk	66	1	root==0	false	refused	5	if root==0:
+fix/records.lsrk	76	1	key==4	true	refused	5	if key==4: return -1
+fix/records.lsrk	78	1	==	!=	refused	5	if findings and tag==2 and ((root==1 and depth==0) or (root==3 and depth==1)):
+fix/records.lsrk	78	1	==	!=	refused	6	if findings and tag==2 and ((root==1 and depth==0) or (root==3 and depth==1)):
+fix/records.lsrk	79	1	false	true	SURVIVED	5	findings=false
+fix/records.lsrk	82	1	==	!=	refused	6	if tag==2 and depth==2:
+fix/records.lsrk	82	1	==	!=	refused	6	if tag==2 and depth==2:
+fix/records.lsrk	89	1	key==1	false	refused	5	if key==1:
+fix/records.lsrk	94	1	key==2	false	refused	5	else if key==2:
+fix/records.lsrk	98	1	prior==2 and receipt and key==3	false	refused	5	else if prior==2 and receipt and key==3:
+fix/records.lsrk	103	1	argv	true	refused	8	if argv: result[3]=at
+fix/records.lsrk	105	1	!=	==	refused	5	if root!=1 and root!=3: result[0]=2
+fix/records.lsrk	105	1	and	or	refused	5	if root!=1 and root!=3: result[0]=2
+fix/records.lsrk	114	1	tag==17	true	refused	6	if tag==17: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing an object")
+fix/records.lsrk	116	1	==	!=	refused	5	if tag==19: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing a value")
+fix/records.lsrk	120	1	==	!=	refused	8	if tag==23: xcli_p_b(edit d:, edit p:, s: b"expected ident")
+fix/records.lsrk	121	1	tag==24	false	refused	5	if tag==24: xcli_p_b(edit d:, edit p:, s: b"expected value")
+fix/records.lsrk	122	1	tag==25	false	refused	5	if tag==25: xcli_p_b(edit d:, edit p:, s: b"invalid escape")
+fix/records.lsrk	128	1	tag==31	true	refused	6	if tag==31: xcli_p_b(edit d:, edit p:, s: b"lone leading surrogate in hex escape")
+fix/records.lsrk	140	1	tag==0 or (tag>4 and tag<16) or tag>35	false	refused	7	if tag==0 or (tag>4 and tag<16) or tag>35: return -2
+fix/records.lsrk	143	1	tag==4	true	refused	5	if tag==4: locate=1
+fix/records.lsrk	163	1	tag==2	true	refused	5	else if tag==2: xcli_p_b(edit d: dst, edit p:, s: b" is neither an envelope nor an array")
+fix/records.lsrk	182	1	p>dst.len	true	refused	10	if p>dst.len: return -1

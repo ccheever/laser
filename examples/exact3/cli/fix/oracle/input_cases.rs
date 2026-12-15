@@ -46,7 +46,74 @@ fn invoke(bytes: Option<&[u8]>, dry: bool) -> Value {
     fs::remove_dir_all(cwd).unwrap();
     result
 }
+fn measure(task: &str) {
+    let root = Path::new("order-fixture");
+    fs::create_dir(root).unwrap();
+    symlink("a", root.join("via")).unwrap();
+    let mut data = serde_json::from_str::<Value>(include_str!("schedule.json")).unwrap();
+    let roots = data[0].as_array_mut().unwrap().pop().unwrap()[0].take();
+    let mut body =
+        serde_json::to_vec(&json!({"findings":roots,"receipt":{"argv":["exact","check"]}}))
+            .unwrap();
+    let count = match task {
+        "limit" => {
+            body.clear();
+            body.extend(b"[]");
+            body.resize(16 * 1024 * 1024, b' ');
+            2
+        }
+        "bad-input" => {
+            body.push(b'!');
+            32
+        }
+        "handler" => 4,
+        _ => unreachable!(),
+    };
+    fs::write(root.join("records"), &body).unwrap();
+    let r = Request {
+        verb: "fix",
+        host: None,
+        target: Some("records".into()),
+        argv: ["exact", "fix", "records"].map(str::to_owned).to_vec(),
+        flags: [("dry-run", false)].into(),
+        args: Default::default(),
+        cwd: root.to_owned(),
+    };
+    let mut elapsed = 0;
+    for _ in 0..count {
+        for name in ["a", "b"] {
+            fs::write(root.join(name), b"abc").unwrap()
+        }
+        let start = std::time::Instant::now();
+        let v = std::hint::black_box(fix::run(&r));
+        elapsed += start.elapsed().as_nanos();
+        if task == "bad-input" {
+            assert_eq!(v.findings[0].id, "fix.records-malformed");
+            assert!(v.result.is_null());
+        }
+        let applied = task == "handler";
+        assert_eq!(
+            fs::read(root.join("a")).unwrap(),
+            if applied { b"FbH" } else { b"abc" }
+        );
+        assert_eq!(
+            fs::read(root.join("b")).unwrap(),
+            if applied { b"aGc" } else { b"abc" }
+        );
+        assert_eq!(fs::read_dir(root).unwrap().count(), 4);
+        if task == "limit" {
+            assert!(v.findings.is_empty());
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+    println!("{elapsed} {count}");
+}
+
 fn main() {
+    if let Some(task) = std::env::args().nth(1) {
+        return measure(&task);
+    }
+
     let mut rows = vec![invoke(None, false)];
     for line in include_str!("record-cases.jsonl").lines() {
         let (bytes, _): (Vec<u8>, Value) = serde_json::from_str(line).unwrap();
