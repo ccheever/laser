@@ -40,3 +40,16 @@ pub fn test_intl_base_utf8() -> bool:
 	if base_validate(s: b"\xf5\x80\x80\x80")!=4294967296: return false
 	if base_validate(s: b"x\xf0\x90\x80")!=1: return false
 	return base_validate(s: b"x\xf0\x90\x80z")==12884901889
+
+// 10^23 is halfway between two adjacent binary64 values. The even
+// significand includes this endpoint in its round-trip interval.
+@export_abi
+pub fn test_intl_base_midpoint() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 660]=fixed_new()
+	if intl_scaled(bits: 0x44b52d02c7e14af5, scale: 0, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())!=23: return false
+	if not dst.as_slice().eq_at(0, b"99999999999999970000000"): return false
+	if intl_scaled(bits: 0x44b52d02c7e14af6, scale: 0, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())!=24: return false
+	if not dst.as_slice().eq_at(0, b"100000000000000000000000"): return false
+	if intl_scaled(bits: 0x44b52d02c7e14af7, scale: 0, minimum: 256, maximum: 256, edit dst: dst.as_mut_slice())!=24: return false
+	return dst.as_slice().eq_at(0, b"100000000000000010000000")
