@@ -5,6 +5,17 @@ env["CARGO_NET_OFFLINE"]="true"
 root=Path.cwd()
 work=Path(env["CARGO_TARGET_DIR"]).resolve()/"ios-check"
 work.mkdir(exist_ok=True,parents=True)
+# Apple uses HOME directly for its prebuilt host lock, staging and cache.
+# Keep that and temporary files private. Retain the configured toolchain
+# and populated, offline package cache when relocating the test home.
+home=work/"home"
+home.mkdir(exist_ok=True)
+env.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
+env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
+env["HOME"]=str(home)
+env.setdefault("TMPDIR",str(work))
+for key in ("CLANG_MODULE_CACHE_PATH","SWIFT_MODULE_CACHE_PATH","XDG_CACHE_HOME"):
+    env.setdefault(key,str(home/key))
 laser=env["LASER"]
 src=work/"ios.lsrk"
 mode=sys.argv[1:] or ["check"]

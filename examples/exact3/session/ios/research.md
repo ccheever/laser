@@ -293,3 +293,32 @@ provider inventory includes stage, lease, identity and build JSON. They
 belong to the host's registry and stage API. The Apple simulator command
 is a separate API with read_dir ordering and different record and error
 requirements. The joined sources still match the tested bytes.
+
+## Integration failures on the new compiler
+
+The first mixed test run returned exit 101, with 73 passed, 2 failed,
+87 ignored and the one filtered case. The launch refusal replica counts
+as one additional test. The canvas binary includes a second copy of the
+pool tests, so these are test executions. The failures were as follows.
+
+* resident_tests::replacement_compile_refusal_leaves_no_output at
+  resident_tests.rs:690 reported
+  `prebuilt host c8997814551c97c888b815326177425a7eb828cfffecd118b0f28415a2bb4914 rebuild unavailable; wait for its builder`.
+  The direct preview was still compiling the release static archive. I
+  stopped its parent test (exit 143). Despite the private target and
+  temporary paths, the Apple builder uses HOME for its separate cache,
+  so the preview created a lock in ~/.cache/exact3/ios-development.
+  The test was interrupted before host publication. No external cleanup
+  was attempted. The check now assigns a private HOME and cache paths
+  before starting Cargo, preserving the offline toolchain and dependencies.
+* a_refused_publication_or_fixture_leaves_both_journeys_observable
+  printed `Error: Internal("seed anchor \"  action save\\n\" matched 0 times")`.
+  The Apple products helper expects a line ending directly after save.
+  In the reference, apps/navigation-forms/app.contract:77 has a colon
+  after save. Keep the original test, seed helper and fixture intact.
+  The runner restores the stock crate in scratch to compare this failure.
+
+The repository whitespace check on the whole delta reported
+`examples/exact3/session/ios/vendor/session/carriers/startup.lsrk:137: new blank line at EOF.`
+The vendor must match the provider. git diff --check excluding vendor
+passed.
