@@ -182,15 +182,35 @@ and that the linked dependent actually reached the open and mapping calls.
 It reports a failure even when stock and K fail identically. Rung 3 requires
 a passing dependent. The session package is the only direct dependent.
 
+### Checking the native link
+
+The first run after switching to the shared origin helpers reached the
+Rust linker and failed. The current archive exported both symbols.
+Cargo's cached build script still named the earlier scratch directory.
+
+```text
+rust-lld: error: undefined symbol: laser_eod_compare_next
+rust-lld: error: undefined symbol: laser_eo_for_admitted_plan
+```
+
+The earlier join contained the previous development sources plus unused
+declarations. Its successful tests did not prove the archive path. Cleaning
+only this package's build outputs restored the intended link. The adapter's
+build script now tracks EOD_ABI and its own file. The check reads the
+build-script-executed messages for both test builds, checks the directory,
+records the archive hash and requires no such link on the stock run. A
+negative test using a substituted directory was refused.
+
 ### Results through K
 
-[Evidence](evidence.json) records the two Lean builds with 138 approved
-and 54 residual sites each, 58 passing cases per Laser arm and 58 on
-Wasm. The replay refused all 23 targeted faults and all 154 generated
+[Evidence](evidence.json) records the two Lean builds with 144 approved
+and 54 residual sites each, 59 passing cases per Laser arm and 59 on
+Wasm. The replay refused all 25 targeted faults and all 154 generated
 faults. The unmodified crate suite passed five cases. Its direct origin
 case bypasses the development API by design. The linked Rust capture
-matched all 59 rows and reached 12 K exports. Eight were observed in the
+matched all 59 rows and reached 13 K exports, including the shared origin link
+selector. Nine were observed in the
 dependent, including open, inner mapping, comparison and trace transitions.
 Each of the five correct-answer bypasses still matched every row, yet
 lost the corresponding native call and was detected. After restoring
-the adapter, the same 12 calls and 59 answers were observed again.
+the adapter, the same 13 calls and 59 answers were observed again.

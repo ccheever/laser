@@ -66,16 +66,18 @@ The following scaffolding earns no port coverage.
 | Scaffolding | Lines |
 | --- | ---: |
 | Rust capture and seeded comparison | 292 + 60 |
-| Adapter, slice loans and link script | 267 + 16 + 7 |
+| Adapter, slice loans and link script | 267 + 16 + 9 |
 | K protocol tests | 120 |
-| Python check and integration drivers | 264 + 114 |
+| Python check and integration drivers | 264 + 133 |
 | Python adapter fault injection | 44 |
 | Shell and Node launchers | 4 + 13 |
 | Rust and Python benchmark | 46 + 41 |
 | Captured TSV and targeted edits | 59 + 25 |
 
 The driver derives the Rust request constants from the K declarations and
-uses compiler-generated FFI wrappers. It records which wrappers completed
+uses compiler-generated FFI wrappers. The driver checks the library path
+reported by Cargo and records the archive hash before testing.
+It records which wrappers completed
 after native calls. As a negative control, [bypass.py](oracle/bypass.py)
 supplies the correct next request in Rust for each public entry in turn.
 The oracle must still match and the corresponding native call must disappear.
