@@ -54,6 +54,7 @@ for group in ('locales','values'):
     path=adapter.parents[1]/group/'oracle/adapter/install.py'
     runpy.run_path(str(path))['install'](lower)
 group_projections.sources(lower)
+collection_modules=group_projections.collections(lower)
 group_projections.termination(lower)
 group_projections.transforms(lower)
 group_projections.assets(lower,overlay,work)
@@ -121,6 +122,8 @@ def suite(name, args, *, binary=None):
     env["CL_VALUES_TRACE"]=str(values_trace)
     term=work/(name+".termination")
     env["TERM_TRACE"]=str(term)
+    collection_trace=work/(name+".collections")
+    env["CL_COLLECTION_TRACE"]=str(collection_trace)
     layout=work/(name+".layout")
     env["WL_TRACE"]=str(layout)
     calls=work/(name+".calls")
@@ -151,6 +154,7 @@ def suite(name, args, *, binary=None):
     reached=trace.read_text() if trace.exists() else None
     markers=sorted(f.read_text() for f in work.glob(name+".trace.*"))
     values_calls=sorted(set(values_trace.read_text().splitlines())) if values_trace.exists() else []
+    collection_ops=sorted(set(collection_trace.read_text().splitlines())) if collection_trace.exists() else []
     layout_ops=sorted(set(layout.read_bytes())) if layout.exists() else []
     bindings_called=sorted(p.name for p in calls.iterdir())
     locale_modules=sorted(p.name for p in locales.iterdir())
@@ -169,7 +173,9 @@ def suite(name, args, *, binary=None):
     print("K calls",markers,flush=True)
     print("Values calls",values_calls,flush=True)
     if name in ("dependent","integrated"):
-        entries={"cl_declare_shapes","cl_capture_sites_is_mapped","cl_selection_program"}
+        if missing:={"bound","encode","flow","select","write"}.difference(collection_ops):
+            sys.exit(f"{name} did not reach collections {sorted(missing)}")
+        entries={"cl_origin_encode","cl_declare_origin","cl_col_finalize","cl_declare_shapes","cl_capture_sites_is_mapped","cl_selection_program"}
         entries.update({"cl_declare_module_sources","cl_declared_sources","cl_resource_args",
                         "cl_root_names_first","cl_root_names_slots","cl_sources_check",
                         "cl_sources_index","cl_sources_slot","cl_sources_untyped","cl_tools"})
@@ -207,7 +213,7 @@ def suite(name, args, *, binary=None):
             sys.exit(f"{name} did not reach K calls {sorted(missing)}")
     command=" ".join(cmd) if binary is None else " ".join([*compile_probes,"&&","$TEST_BINARY",*cmd[1:]])
     return dict(command=command,passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers,values_calls=values_calls,
-                locale_modules=locale_modules,bindings_called=bindings_called,layout_ops=layout_ops,termination_pass=analyzed)
+                locale_modules=locale_modules,bindings_called=bindings_called,layout_ops=layout_ops,collection_ops=collection_ops,termination_pass=analyzed)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
@@ -227,6 +233,7 @@ with (lower/"lib.rs").open("a") as lib:
     for group in ("tags","styles"):
         lib.write("\n"+(adapter.parents[1]/group/"oracle/adapter/probe.rs").read_text())
     lib.write((adapter/"media_probe.inc").read_text())
+group_projections.collection_probes(lower,collection_modules)
 with (lower/"warnings/forward.rs").open("a") as forward:
     forward.write(layout_probe)
 # All probes are in the same library. Compile it once, then run each
@@ -243,6 +250,19 @@ binaries=[a["executable"] for a in artifacts if a["reason"]=="compiler-artifact"
           and a["target"]["name"]=="contract_lower" and a.get("executable") and a["profile"]["test"]]
 assert len(binaries)==1, binaries
 binary=binaries[0]
+# Require the copied work tests to match every original stock test by
+# name, including the account work submodule from contract/tests.
+listing=subprocess.check_output([binary,"--list"],cwd=lower.parent,env=env,text=True)
+work_cases=set(re.findall(r"^test origin::work::(.+) \.\.\. ok$", (work/"integrated.log").read_text(),re.M))
+copied=set(re.findall(r"^origin::work_abi::(.+): test$",listing,re.M))
+edges=set(re.findall(r"^origin::abi_edges::(.+): test$",listing,re.M))
+assert work_cases==copied and len(copied)==8 and len(edges)==4, (work_cases,copied,edges)
+for module,cases in [("work_abi",copied),("abi_edges",edges)]:
+    for i,test in enumerate(sorted(cases)):
+        key=f"collection_{module}_{i}"
+        checks[key]=suite(key,f"origin::{module}::{test}",binary=binary)
+        assert checks[key] and any(entry.startswith(("cl_col_","cl_origin_","cl_check_collection"))
+                                   for entry in checks[key]["bindings_called"])
 checks["probe"]=suite("probe","lower_adapter_spelling_probe",binary=binary)
 assert checks["probe"] and "spelling" in checks["probe"]["tag_traces"]
 checks["decorations"]=suite("decorations","lower_adapter_decorations_probe",binary=binary)

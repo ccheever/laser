@@ -119,3 +119,36 @@ def assets(lower,overlay,work):
         if test:
             body+=original[test.start():]
         path.write_text(body)
+
+
+def collections(lower):
+    here=root/'collections/oracle/adapter'
+    path=lower/'collection.rs'
+    original=path.read_text()
+    a=original.index('/// Refuse publication')
+    b=original.index('fn is_virtual_list',a)
+    path.write_text(original[:a]+(here/'port.rs').read_text()+'\n'+original[b:])
+    runpy.run_path(str(here/'install.py'))['install'](lower)
+    origin=(here/'origin.rs').read_text()
+    probes=''
+    for module in ('abi_edges','work_abi'):
+        marker='#[cfg(test)]\nmod '+module+';\n'
+        assert origin.count(marker)==1
+        origin=origin.replace(marker,'')
+        probes+=marker
+    assert '#[cfg(test)]\nmod work;' in origin
+    (lower/'origin.rs').write_text(origin)
+    shutil.copyfile(here/'actions.rs',lower/'origin/actions.rs')
+    return probes
+
+
+def collection_probes(lower,probes):
+    here=root/'collections/oracle/adapter'
+    w=lower/'origin'
+    original=(w/'work.rs').read_text()
+    tests=re.findall(r'(?ms)^#\[test\]\nfn .*?^\}',original)
+    assert tests and len(tests)==original.count('#[test]')
+    (w/'work_abi.rs').write_text((here/'work.rs').read_text()+'\n'+'\n'.join(tests)+'\n')
+    shutil.copyfile(here/'edges.rs',w/'abi_edges.rs')
+    with (lower/'origin.rs').open('a') as f:
+        f.write('\n'+probes)
