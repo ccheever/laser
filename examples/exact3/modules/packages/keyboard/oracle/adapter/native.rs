@@ -94,7 +94,7 @@ pub struct KeyboardNativeHost<E: KeyboardEdge = RealKeyboardEdge> {
     edge: E,
     host: [u64; 2],
     history: Vec<Json>,
-    queued: Slots<()>,
+    queued: Vec<u64>,
     resumed: Slots<Reply>,
 }
 impl KeyboardNativeHost<RealKeyboardEdge> {
@@ -110,7 +110,7 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
             edge,
             host,
             history: vec![],
-            queued: Slots::new(),
+            queued: vec![0],
             resumed: Slots::new(),
         }
     }
@@ -164,7 +164,8 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
         )?;
         let id = ctx.request_id;
         if k::kb_native(&mut self.host, 3, 0, matches!(ad, Admission::Queued(_))).unwrap() == 2 {
-            self.queued.put(id, ());
+            self.queued.resize(self.queued[0] as usize + 2, 0);
+            assert_ne!(k::kb_queue(&mut self.queued, id, true).unwrap(), 0);
             return Ok(HostReply::Pending { request_id: id });
         }
         let (r, w) = self.complete(d, c, id);
@@ -199,23 +200,25 @@ impl<E: KeyboardEdge> KeyboardNativeHost<E> {
         &mut self,
         d: &mut ModuleDoor,
         c: &mut HostCoordinatorRegistry,
-        mut w: Wake,
+        w: Wake,
     ) -> Vec<(u64, Reply)> {
         let mut replies = vec![];
-        let mut cursor = 0;
-        while let Some(&(id, _)) = w.get(cursor) {
-            cursor += 1;
-            if self.queued.take(id).is_some() {
-                let (v, more) = self.complete(d, c, id);
-                w.extend(more);
-                replies.push((id, v))
-            }
+        let mut cursor = [0];
+        let mut ids: Vec<_> = w.into_iter().map(|(id, _)| id).collect();
+        while let Some(index) = k::kb_wake(&mut self.queued, &ids, &mut cursor)
+            .unwrap()
+            .checked_sub(1)
+        {
+            let id = ids[index as usize];
+            let (v, more) = self.complete(d, c, id);
+            ids.extend(more.into_iter().map(|(id, _)| id));
+            replies.push((id, v));
         }
         replies
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
         if k::kb_native(&mut self.host, 5, 0, false).unwrap() == 6 {
-            self.queued = Slots::new();
+            self.queued = vec![0];
             self.resumed = Slots::new();
             self.edge.destroy();
             d.destroy(c);

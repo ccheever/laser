@@ -51,7 +51,7 @@ fn m(h: u32, d: u32) -> KeyboardMetrics {
 }
 fn streams() {
     let mut seed = 1172u32;
-    for h in [0, 120, 312, 280, 340, 300, 4096, u32::MAX]
+    for h in [0, 10, 120, 312, 280, 340, 300, 4096, u32::MAX]
         .into_iter()
         .chain((0..12).map(|_| {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

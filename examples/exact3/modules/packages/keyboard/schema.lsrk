@@ -17,7 +17,6 @@ pub fn kb_schema(edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn kb_text(tag: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if tag==0: return kb_copy(src: b"",edit dst:)
 	if tag==1: return kb_copy(src: b"SESSION_DESTROYED",edit dst:)
 	if tag==2: return kb_copy(src: b"dismiss",edit dst:)
 	if tag==3: return kb_copy(src: b"keyboard dismiss failed",edit dst:)

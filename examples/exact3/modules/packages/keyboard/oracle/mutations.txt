@@ -12,3 +12,4 @@ if flag: return 2 => if flag: return 1
 if flag: return 3 => if flag: return 4
 ids[i]=ids[n] => ids[i]=id
 end>=ids.len => end>ids.len
+if slot!=0: return pos+1 => if slot==0: return pos+1

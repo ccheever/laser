@@ -1,0 +1,2 @@
+file	line	was	became	source	reason
+schema.lsrk	72	<	<=	if n<0: return 0	base_quote returns a negative error or a JSON string length of at least two bytes including the quotes. It cannot return zero.
