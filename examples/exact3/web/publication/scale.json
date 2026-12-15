@@ -1,0 +1,9 @@
+{
+  "region_combinations": 393216,
+  "generated_modules": 1000000,
+  "generated_embed_usage": 1000000,
+  "generated_summaries": 1000000,
+  "command": "python3 -B oracle/scale.py",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

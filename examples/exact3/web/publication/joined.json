@@ -1,0 +1,14 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "groups": [
+    "embed",
+    "sanitize",
+    "history",
+    "pages",
+    "publication"
+  ],
+  "sources": 42,
+  "modules": 11,
+  "joined_sha256": "adcc06805e7ae6d8c4cfe2ff9897812e861595fbb4c206c6875d05d4fd973b4a",
+  "ok": true
+}

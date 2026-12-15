@@ -36,13 +36,17 @@ install('build_entry.rs',s.replace('use std::collections::BTreeMap;', ''))
 lib=work/'libpublication.rlib'
 subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','publication',
                 work/'publication.rs','-L',work,'-lstatic=publication','-O','-o',lib],check=True)
+os.environ['NODE_OPTIONS']='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'
 os.environ.update(RUSTC_WORKSPACE_WRAPPER=str(here/'compiler.py'),PUBLICATION_LIB=str(lib),
                   CARGO_NET_OFFLINE='true',RUST_TEST_THREADS='2')
 # A rebuilt archive must invalidate Cargo's scratch publisher even if the
 # forwarding code stayed byte-identical.
 (tree/'web/src/embed_build.rs').touch()
-for package,flags in [('exact-static-web',['--lib','--test','caltrain-home','--test','multi_window_1212','--test','llp1184_web_p2']),('exact-session-web',['--lib','--tests'])]:
+for package,flags in [('exact-static-web',['--lib','--test','caltrain-home','--test','multi_window_1212','--test','llp1184_web_p2']),('exact-web-routes-check',[])]:
     cmd=['cargo','test','--locked','--offline','-p',package,*flags,'--no-fail-fast']
     print(' '.join(cmd),flush=True)
-    status=subprocess.run(cmd,cwd=tree)
+    log=work/(package+'.log')
+    with log.open('w') as stream:
+        status=subprocess.run(cmd,cwd=tree,stdout=stream,stderr=subprocess.STDOUT)
+    print(log.read_text(),flush=True)
     if status.returncode: sys.exit(status.returncode)

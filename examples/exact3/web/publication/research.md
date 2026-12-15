@@ -18,7 +18,7 @@ now covers zero, one and eight bytes and multiple closing tags. It exercises
 both styles of IIFE and adjacent replacements. Two alternating byte arenas
 preserve Rust replacement order. The fragment path uses the sibling CSS
 writer on the complete scope. The 72 helper cases and one misuse test ran
-alongside 94 tag cases on three arms. The crate linkage is still pending.
+alongside 94 tag cases on three arms. The first run tested just these helpers.
 A tag uses constant stack space, the fragment owns one raw stylesheet
 and the script path can hold two whole copies plus an inlined shape. The
 prior tag timing in baseline.json is noisy and its process maximum includes
@@ -49,7 +49,8 @@ inputs. The policy oracle takes the pinned Rust expressions, replacing
 calls to sibling owners with supplied booleans. This isolates selection
 from the correctness of those producers. The private K tests include stale
 generations, duplicate output completion, quota refusal for the summary,
-loss of the wasm digest on output error and a failed full retry. The
+loss of the wasm digest on output error and rejection of a second
+literal attempt after fallback. The
 snapshot 006 base supplies text, JSON, decimal and hash helpers. Plan's
 unchanged private debug table supplies Rust string escapes. The haptic
 literal remains local until the events producer is available.
@@ -80,3 +81,38 @@ these decisions. A shared incremental digest state would be a library
 change. No distinct K language change is proposed. The experiment relies
 on fixed widths, checked reads and explicit edit loans. Independent seats
 for Astra 6.3, Fable and Neon remain open under the lane's reviewer ban.
+
+## Differential and ownership limits
+
+[observed] The optimized binding matched all 393,216 combinations of 17
+region predicates and three cold policies. The producer predicates were
+supplied. One million generated cases each compared module bytes, tag
+usage and ordered summaries. The generator has a fixed deployment key,
+one accepted element spelling or none, and three findings per summary.
+It uses the actual private bundle body, Rust string debugging and a
+BTreeMap for independent ordering. These native comparisons supplement
+the smaller three-arm replay. Calling a published Rust entry also exercises
+the native compiler and the filesystem. The isolated K model consumes
+the outcomes of those calls. It cannot check their implementation.
+
+[observed] A first mutation pass accepted a fragment validation change
+from or to and. Testing malformed bytes in each field caught it. A change
+from present to false in the entry policy survived a reduced harness.
+Including the linked entry vectors caught it. With these fixes the sample
+refused 88 of 90 changes without a timeout. Both remaining changes add
+a zero test to a result which can never be zero. See mutations.json and
+mutation-survivors.tsv. The sample leaves many possible changes untried.
+
+[observed] The lead assembler and laser check accepted the 42-source
+publication closure. Including routing as well duplicates the routing
+exports carried by history. Joining all landed groups first encounters
+a duplicate NumWidth in edits and modes. See NOTES.md. A whole-crate
+link also requires settlement, page and document projection and output
+publication. Without those producers the Rust path continues to own
+the draft tables, effects, releases and final receipt.
+
+[inferred] The summary scans all findings once per distinct ID, trading
+quadratic worst-case work for no allocation. Long, diverse diagnostics
+and large asset frames could regress. Measure both and compare streaming
+input hashes before deciding whether to change the representation.
+The mixed adapter cannot establish whole-application parity.

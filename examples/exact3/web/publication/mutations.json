@@ -1,0 +1,66 @@
+{
+  "admission": {
+    "seeded": 4,
+    "results": {
+      "refused": 4
+    },
+    "command": "LIMIT=4 oracle/mutations.sh admission"
+  },
+  "bundle": {
+    "seeded": 10,
+    "results": {
+      "SURVIVED": 2,
+      "refused": 8
+    },
+    "command": "LIMIT=10 oracle/mutations.sh bundle"
+  },
+  "diagnostics": {
+    "seeded": 4,
+    "results": {
+      "refused": 4
+    },
+    "command": "LIMIT=4 oracle/mutations.sh diagnostics"
+  },
+  "entry": {
+    "seeded": 4,
+    "results": {
+      "refused": 4
+    },
+    "command": "LIMIT=4 oracle/mutations.sh entry"
+  },
+  "fragment": {
+    "seeded": 10,
+    "results": {
+      "refused": 10
+    },
+    "command": "LIMIT=10 oracle/mutations.sh fragment"
+  },
+  "identity": {
+    "seeded": 4,
+    "results": {
+      "refused": 4
+    },
+    "command": "LIMIT=4 oracle/mutations.sh identity"
+  },
+  "preparation": {
+    "seeded": 4,
+    "results": {
+      "refused": 4
+    },
+    "command": "LIMIT=4 oracle/mutations.sh preparation"
+  },
+  "script": {
+    "seeded": 10,
+    "results": {
+      "refused": 10
+    },
+    "command": "LIMIT=10 oracle/mutations.sh script"
+  },
+  "tag": {
+    "seeded": 40,
+    "results": {
+      "refused": 40
+    },
+    "command": "LIMIT=40 oracle/mutations.sh tag"
+  }
+}

@@ -45,8 +45,80 @@ The local names below describe the remaining private boundaries.
 |---|---|---|
 | unwrap_script, unwrap_shape_json, sanitize_embed_body | web_publication_unwrap, web_publication_shape, web_publication_script | Temporary UTF-8 windows and two private arenas, released on every return |
 | prepare_for, prepare_inner | web_publication_finish, web_publication_regions | Publication decides retry and region policy from sibling facts |
-| build_cached, build_for_checked | web_publication_open, web_publication_publish | One session generation lends the cache, publication commits or drops it |
+| build_cached, build_for_checked | web_build_dev, web_publication_finish, web_publication_publish, web_publication_close | One session generation lends the cache, publication commits or drops it |
 | compile_publication, compile_publication_warned | web_publication_layout_warning | Compiler supplies source spans, publication filters and formats warnings |
 | ResolveInput, Compiled | WebRequest, WebCompletion and plan and source map handles | Session owns lookups and compiled data |
 
 This is the interface plan. A name in the table does not imply integrated coverage.
+
+## Running and interpreting the checks
+
+* Run `./check.sh` for the pinned oracle, Lean verification, native release
+  archive, wasm build and execution, three-arm replay, seeded faults and
+  partial integration. The same command also checks the direct dependency
+  join (joined.json) and the native scale comparisons (scale.json).
+  `RUST_TREE` points at the unmodified Rust checkout.
+  Cargo uses the lockfile and offline mode. The integration run uses a
+  private copy under the supplied target directory. Start with an empty
+  target directory when changing Rust revisions.
+* `./check.sh k` verifies and replays the committed vectors without Rust
+  source. `./check.sh bench` measures the optimized tag and script helpers.
+  The raw samples and paired quartiles are in baseline.json.
+* Run `LIMIT=40 oracle/mutations.sh tag`, then
+  `oracle/mutations.sh fragment script bundle` and
+  `LIMIT=4 oracle/mutations.sh entry admission diagnostics preparation identity`.
+  kmutate reports the two equivalent changes in mutation-survivors.tsv
+  as survivors. Compare the actual survivors to that list.
+* The web join uses the paths in order, the original types.lsrk, the
+  lead's embed module and the history, pages and sanitize groups. History brings routing_bytes. The
+  isolated stage keeps the history byte helpers and route window writer
+  together and drops imports belonging exclusively to other history files.
+  The private Unicode escape predicate is the plan owner's unmodified
+  implementation. The check regenerates its table with the pinned rustc.
+
+## Scope of the implementation
+
+The build entry functions create a private WebPublication attempt. They
+do not run a compiler or renderer. The caller must resolve input handles,
+lend an exclusive session and retain its options, recording and manifest
+policy for the attempt. A taken cache belongs to the attempt until close.
+The publication owner chooses full retry, check completion, refusal or
+output. A caller may only cancel before output. Output owns the irreversible
+rename. Zero from finish rejects a stale or malformed transition. One
+requests full retry, two requests output, three completes a check and four
+returns refusal. The caller holds the actual table storage. The model
+clears descriptors, it does not free Rust objects.
+
+The byte writers return a signed byte count. A negative result publishes
+nothing. The JS module builder gets name and pattern spans from the
+history layout and delegates the deployment key to web_window_hash.
+The three small module vectors additionally isolate assembly using a
+supplied key. The deployment key is exercised by the integration adapter.
+The haptic payload is the pinned install text for this call.
+
+The identity writer consumes ordered alternating name and blob ends,
+sibling asset frames, optional wasm digest, encoded plan and delivery
+bytes. Its 96 bytes are the raw 32-byte router key followed by the
+64-byte lowercase input hash. A receiver must reject negative results
+before consulting any of those bytes. This API requires one u32-sized
+contiguous loan. Integrated Rust retains its streaming digest.
+
+The adapter forwards embed validation, policy and byte assembly, fragment
+rendering, fallback selection, document cover decisions and error summaries.
+It still uses Rust for compilation, boot, projection, page and asset maps,
+recording, output, envelope construction, warning attachment and actual
+session storage. The integration fixtures exercise that mixed path.
+The standalone Rust bodies remain the authority. The K tests for private
+state include stale completion and cache restoration. Rust test counts
+in evidence.json describe which suites ran, independently of coverage.csv.
+
+## Scaffolding
+
+The oracle and check script contain 1308 lines of source. The adapter
+directory contains 171 lines, including the Rust forwarding code,
+compiler wrapper, private module comparison and installation script.
+These totals exclude data vectors, generated bindings and vendored code.
+Neither total counts as K coverage. The linked suites run the library,
+Caltrain, LLP 1184, multi-window and the routes dependent. Their original
+ignore attributes remain in effect. The shared Node preload redirects the
+LLP 1184 temporary directory into the requested scratch directory.
