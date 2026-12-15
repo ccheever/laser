@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/api/examples/common/mod.rs,43,example,complete,3,common.lsrk,K fixed fragment and factory plus request driver. Adapter supplies typed jobs and output.
-layout/api/examples/no_leaf.rs,8,example,complete,2,products.lsrk,Tree and default root plus fixed driver. Host prints output.
-layout/api/examples/seeded_leaf_storage.rs,22,example,complete,2,products.lsrk,Independent source lookup and removal including argc 8 and 9. Host supplies argc and prints.
-layout/api/examples/with_leaf.rs,18,example,complete,2,products.lsrk,Registers a measured leaf and runs the K sizing frame and release owner.
+layout/api/examples/no_leaf.rs,8,example,complete,3,products.lsrk common.lsrk,K orders default root and fixed registry then drives the job. Original link test and adapted output pass.
+layout/api/examples/seeded_leaf_storage.rs,22,example,complete,3,products.lsrk common.lsrk,K owns seed table and lookup for argc 8 and 9. Typed measurement and printing use the host.
+layout/api/examples/with_leaf.rs,18,example,complete,3,products.lsrk common.lsrk,K requests registration and posts metrics before running the measured job.
 layout/api/src/incremental.rs,1224,src,partial,3,incremental.lsrk fields.lsrk retirement.lsrk holds.lsrk isolated.lsrk snapshot.lsrk,Adapter bypasses insertion classification and style targets and isolated frame decisions. Rust job owns cache effects and journal payloads there.
 layout/api/src/incremental/revalidate.rs,448,src,partial,3,revalidate.lsrk validate.lsrk,Adapter bypasses heap and root change and boundary predicates. K observation compare and updates. Rust retains frame stack and publication.
-layout/api/src/incremental/rollback.rs,622,src,partial,3,rollback.lsrk restore.lsrk holds.lsrk snapshot.lsrk,Adapter bypasses charge and ordering including wide credit. Rust executes generic undo effects.
-layout/api/tests/paid_by_use.rs,74,test,replayed,2,products.lsrk oracle/products.py,Three K binaries with analogous symbol checks. Original Rust nm assertions still use Cargo products.
+layout/api/src/incremental/rollback.rs,622,src,complete,3,rollback.lsrk restore.lsrk undo.lsrk,K drives end credit and typed undo programs including patch and release cursors. Adapter moves the producer payloads. Five embedded Rust tests stay unchanged.
+layout/api/tests/paid_by_use.rs,74,test,replayed,3,products.lsrk oracle/products.py,Original nm assertions run with K-driven Cargo examples. Independent K binaries also checked.
 layout/api/tests/style_forms.rs,354,test,replayed,2,oracle/style.py,All seven cases through K lengths and admission. Job and Send plus Sync surface remains Rust.

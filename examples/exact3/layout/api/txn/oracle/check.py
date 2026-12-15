@@ -65,7 +65,7 @@ jobs_exports=(API/"jobs/oracle/adapter/exports.lsrk").read_text()
 code="\n".join([joined(paths),style.probes(),jobs_exports])
 import products
 from root_cases import root_cases
-test_sources=["oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
+test_sources=["oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
               "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk","oracle/snapshot.lsrk"]
 replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
 from audit_source import inspect_sources
@@ -147,7 +147,8 @@ e["rung2"]["targeted"]=[
     reject(replay,"seed","cursor.records=32","cursor.records=31"),
     reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
-e["rung3"]={"suites":integrate(),"scope":"K owns queue and frame decisions, style targets, end scheduling, job dispatch priority and observation effects. Rust owns typed payloads, caches, solver implementations and tree effects in the integrated runs."}
+suites,adapted=integrate()
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K owns queue and frame decisions, style targets, end scheduling, job dispatch priority and observation effects. Rust owns typed payloads, caches, solver implementations and tree effects in the integrated runs."}
 status=audit.wait()
 mutations=json.loads((work/"mutation.json").read_text())
 e["rung2"]["audit"]={"command":"kmutate <each SOURCES file> --root . --seed 1 --max 6 --jobs 2 --run 'python3 -B oracle/mutate.py'",
