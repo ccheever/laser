@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/save/autosave.rs,862,src,partial,2,names.lsrk,Prefix admission only
-game/core/src/save/autosave/assemble.rs,240,src,partial,2,names.lsrk,No valid slot only
-game/core/src/save/autosave/format.rs,497,src,untouched,0,,archives
+game/core/src/save/autosave/assemble.rs,240,src,partial,2,names.lsrk assemble.lsrk,Selection and stream reconstruction. Native host supplies ordered reads
+game/core/src/save/autosave/format.rs,497,src,partial,2,format.lsrk,Root and span validation and live byte index. Writer integration pending
 game/core/src/save/frozen.rs,410,src,untouched,0,,archives
 game/core/tests/autosave_019.rs,656,test,untouched,0,,archives
 game/core/tests/frozen_snapshot_018.rs,269,test,untouched,0,,archives

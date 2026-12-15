@@ -40,7 +40,11 @@ rustc "${flags[@]}" "$AR_DIR/oracle/prefix.rs" -o prefix
 ./prefix > prefix.lsrk
 cmp prefix.lsrk "$AR_DIR/oracle/prefix.lsrk"
 node "$AR_DIR/oracle/wasm.mjs" | tee wasm.log
-cat archive.lsrk prefix.lsrk > replay.lsrk
+source "$AR_DIR/oracle/record.sh"
+python3 "$AR_DIR/oracle/vectors.py"
+cmp vectors.tsv "$AR_DIR/oracle/vectors.tsv"
+cmp small.lsrk "$AR_DIR/oracle/small.lsrk"
+cat archive.lsrk prefix.lsrk small.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
 "$LASER" test replay.lsrk | tee replay.log
 python3 "$AR_DIR/oracle/mutate.py" | tee mutations.log
 python3 "$AR_DIR/oracle/evidence.py"

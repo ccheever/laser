@@ -20,3 +20,16 @@ finished script runs mutation checks before writing evidence.
 for the combined process. This first host comparison is inconclusive.
 Rust also formats two names and accesses an empty FaultStore on success.
 K received the empty mask directly. Revisit with full store transport.
+
+## Root validation and assembly
+
+[observed] The reference assembly calls in the six original fixtures
+produced 32 traces. The reader adapter matched every get including the
+one-shot refusal, and every result byte, including 64,000 entities.
+oracle/vectors.tsv pins trace order and contents per case. oracle/small.lsrk
+keeps the complete fallback example for the three builds. Large tapes run
+through native ABI, outside the Pilot fuel limit. Snapshot-sized backing
+vectors still belong to the adapter. K indexes roots with byte offsets,
+counts live bytes per attempt, merges runs and emits canonical sections.
+The K join uses base/data.join and the existing LZ4 and SipHash providers.
+The SSA loan boundary for patching a length required a separate helper.

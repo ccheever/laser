@@ -7,18 +7,20 @@
   "rung1": {
     "command": "laser verify archive.lsrk --lean --target=T --json and laser build --lean --release",
     "native64": {
-      "approved": 285,
-      "residual": 167
+      "approved": 459,
+      "residual": 308
     },
     "wasm32": {
-      "approved": 285,
-      "residual": 167
+      "approved": 459,
+      "residual": 308
     }
   },
   "differential": {
     "command": "cargo build --offline --locked + rustc oracle/prefix.rs + laser test replay.lsrk",
-    "passed": 1,
-    "mutations": 2,
+    "passed": 3,
+    "recorded": 32,
+    "wasm": 177,
+    "mutations": 4,
     "prefixes": 177
   }
 }

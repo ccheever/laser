@@ -24,3 +24,36 @@ pub fn gc_archives_select(valid: u32, a, b: u64) -> u32:
 	if valid==1: return 0
 	if valid==2 or b>=a: return 1
 	return 0
+
+@export_abi
+pub fn gc_archives_name(prefix: Slice[u8], slot: u32, attempt: u64, edit dst: Slice[u8]) -> u32:
+	if gc_archives_prefix(prefix)!=0: return 0
+	var extra: u32=4
+	if slot>1: extra=19
+	if dst.len<prefix.len+extra: return 0
+	let n=gd_copy(edit dst:, at: 0, src: prefix)
+	if slot==0: return gd_copy(edit dst:, at: n, src: b"-r-a")
+	if slot==1: return gd_copy(edit dst:, at: n, src: b"-r-b")
+	let p=gd_copy(edit dst:, at: n, src: b"-d-")
+	let suffix=dst.tail_mut(p)
+	return p+gd_hex16(edit dst: suffix, n: attempt)
+
+record GcArchivesAttempt:
+	found: u32
+	value: u64
+
+@export_abi
+pub fn gc_archives_attempt(prefix, name: Slice[u8]) -> GcArchivesAttempt:
+	let none=GcArchivesAttempt(found: 0, value: 0)
+	if prefix.len>name.len or name.len-prefix.len!=19: return none
+	if not name.eq_at(0, prefix) or not name.eq_at(prefix.len, b"-d-"): return none
+	var value: u64=0
+	let start=prefix.len+3
+	for i in start..<name.len:
+		let c=name[i]
+		var digit: u8=0
+		if c>=48 and c<=57: digit=c-48
+		else if c>=97 and c<=102: digit=c-87
+		else: return none
+		value=(value<<4)|as_u64(digit)
+	return GcArchivesAttempt(found: 1, value:)
