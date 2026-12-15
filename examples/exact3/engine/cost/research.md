@@ -4,19 +4,21 @@
 
 The four source files have differential evidence for the K portions.
 The five test files stay at rung 0. Each contains a path that fails
-before the virtualized case reaches an engine. No rung 3 claim follows
+before the virtualized case reaches an engine. The dependent passed 35 tests with 17 ignored and zero failures. No rung 3 claim follows
 from running the dependent alone. See [evidence](evidence.json) for
 the commands, source digests, counts and panic excerpts.
 
-The reference at fa6a2bcc reports 13 passed, four failed and eight
-ignored in release. The failures start at wide_tests.rs line 144.
+The reference at fa6a2bcc and the native adapter each report 13 passed,
+four failed and eight ignored in release. All 88 native records match. The failures start at wide_tests.rs line 144.
 The test expects a line ending in column before the nested loop.
 The Rows fixture ends that line with a colon. A second literal in
 row_refusal_plan omits the colon after height=32. Neither source nor
 test was edited. Six ignored cases hit the same first assertion when
 selected separately. The seeded quadratic command deliberately trips a
 law. Positioned press also exceeded 1.25 on the unmodified engine.
-Instruction ratios vary with the machine and instrument.
+The reference failed at 1.279052 for the middle row. The adapter
+failed at 1.272531 for the first. Instruction ratios vary with the
+machine and instrument. Neither clears the law.
 
 ## Evidence and omissions
 
@@ -44,7 +46,7 @@ all side types, clock rollback in the kernel, physical page aging,
 failed mlock or arbitrary concurrent allocator histories. A mutation
 counts only on an executed failing test. Each mutant builds the tested
 functions and their transitive dependencies without ABI annotations.
-These checks sample boundaries. They do not establish exhaustive parity.
+The final suite refused all 92 mutations. These checks sample boundaries. They do not establish exhaustive parity.
 
 The first three-arm trace had three mismatches. The observer conflated
 row-1 and refresh. Separate opcodes fixed the observation. Two initial
@@ -127,7 +129,11 @@ tests, retains public declarations and the test engine constructor,
 and replaces all four source modules in scratch. The dependent also
 includes resident.rs by path. A relink initially reused an older Cargo
 search path and missed three newly added row symbols. The build script
-now tracks the library directory and archive.
+now tracks the library directory and archive. Cargo still treated
+the previous build script itself as fresh. I retired the generated
+script and the four scratch build directories that referred to it.
+The observer checks the exact archive directory Cargo reports for the
+adapter. It also refuses a reference linked against the K archive.
 
 ## Upper median baseline
 

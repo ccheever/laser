@@ -2,23 +2,302 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_sources_sha256": {
+    "engine/cost/Cargo.toml": "086203d7b97a5d3a8e5bfa0385354250ac9abfb0dbdc9c5ff9d873bdf0c6648a",
+    "engine/cost/README.md": "8adff3f15ab7199110499826e8245391262481cce3fb4c7b79fb02e8f839ca74",
+    "engine/cost/fixtures/rows.contract": "cb4b621e3fd6784f7282692e61927e42c5ef456143a5156a2a2efcc82d705395",
+    "engine/cost/src/counter.rs": "7e938a4c622b5c71a21465ca50cde27e50bc3273154b048c696e40d575961c9a",
+    "engine/cost/src/lib.rs": "ce110bb0e295693096ff85926ff27be9ca7962146344396afaf301c460e1ed4c",
+    "engine/cost/src/resident.rs": "bd35243e0e99881a987bd3fe0a11da75ed49fd1e4a76a5b8681f178cdc780360",
+    "engine/cost/src/rows.contract": "999d984cc33930e011887dd785bb9f4d2bd15faa3d16f9c55b58794fa4786fcc",
+    "engine/cost/src/rows.rs": "980e9be7084a001a2c2ae7aa96fd331902712e6eae59222fae2e32491f44c99c",
+    "engine/cost/src/tests.rs": "5a3c077fb2209b5e451de21f72e1671f70717320eaff5e883a77a1874a185bcb",
+    "engine/cost/src/turn_tests.rs": "22cfd72b52d1e221b466ad5a25949942d70f3e0f4499bf7ea96c639e09a4c382",
+    "engine/cost/src/wide_tests.rs": "8e831c3ca43cf237d5217a9c0dad79519efa0e0c86a9547d158ef75f60a0ed3c",
+    "engine/cost/src/window_state_tests.rs": "8224ef1d9e6d7296303e7af09580c5e9b76037de7d18eea9b436c455eb1cc3fe",
+    "engine/cost/src/window_tests.rs": "2c3619e80f3f41dcd2d66c2c738d51ab36d6361a7ee92fc62cd4aad525ffa620"
+  },
+  "joined_k_sha256": "a3a8838f1ce7687ae39ce128b3aaaa17d840d617523b680e92e286b420be4003",
   "rungs": {
     "1": {
       "commands": [
-        "laser build cost.lsrk --lean --release --emit-abi abi"
+        "laser build cost.lsrk --lean --release --emit-abi abi",
+        "laser verify cost.lsrk --lean",
+        "laser build cost.lsrk --target=wasm32 --lean --release -o cost.wasm"
       ],
-      "approved": 292,
-      "residual": 196,
-      "wasm_replays": 14
+      "native": {
+        "approved": 726,
+        "total": 1156,
+        "residual": 430
+      },
+      "wasm": {
+        "approved": 726,
+        "total": 1156,
+        "residual": 430
+      },
+      "wasm_bytes": 144530
     },
     "2": {
       "commands": [
-        "cargo run --offline --locked -p exact-engine-cost --example ec_vectors",
+        "python3 oracle/host.py",
+        "python3 oracle/replay.py",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm",
+        "node oracle/wasm.js test.wasm",
         "laser test replay.lsrk",
-        "laser test mutant.lsrk"
+        "python3 oracle/mutate.py",
+        "python3 oracle/workspace.py",
+        "cargo test --offline --locked --release --no-fail-fast --message-format=json-render-diagnostics -p exact-engine-cost -- --test-threads=1",
+        "python3 oracle/observe.py reference",
+        "source oracle/adapter/stage.sh",
+        "cargo test --offline --locked --release --no-fail-fast --message-format=json-render-diagnostics -p exact-engine-cost -- --test-threads=1",
+        "python3 oracle/observe.py adapter",
+        "cmp oracle/vectors.jsonl reference.jsonl",
+        "cmp oracle/vectors.jsonl adapter.jsonl",
+        "cmp oracle/host.jsonl host.jsonl"
       ],
-      "three_arm_tests": 14,
-      "mutants_rejected": 1
+      "vectors": {
+        "median": 12,
+        "calibration": 13,
+        "ceiling": 5,
+        "law": 22,
+        "font": 9,
+        "summary": 5,
+        "same": 3,
+        "plan": 1,
+        "drive": 18,
+        "counter": 1,
+        "pool": 10
+      },
+      "native_adapter_records": 88,
+      "deterministic_host_records": 11,
+      "replay_scope": "K request and result fields, private state and refusals. Full engine traces compared via native ABI only.",
+      "native_O3": 121,
+      "ASan_UBSan": 121,
+      "Pilot": 121,
+      "wasm": 121,
+      "mutants_refused": 92,
+      "witnesses": [
+        "refused 0 test_ec_trial 'size*3+p'",
+        "refused 1 test_ec_trial 'b\"row-\"'",
+        "refused 2 test_ec_trial 'b\"positions.10\"'",
+        "refused 3 test_ec_median_4 'while end>mid:'",
+        "refused 4 test_ec_median_0 'xs[child+1]>xs[child]'",
+        "refused 5 test_ec_counter_0 'b-a, ns:'",
+        "refused 6 test_ec_counter_0 'dst[2]=after-before'",
+        "refused 7 test_ec_bracket 'or step==2'",
+        "refused 8 test_ec_record 'not supported'",
+        "refused 9 test_ec_record 'not success'",
+        "refused 10 test_ec_record 'instructions==0'",
+        "refused 11 test_ec_record 'if b<a or'",
+        "refused 12 test_ec_pool 'if n<=16'",
+        "refused 13 test_ec_pool_9 'block>=EC_WITNESSED'",
+        "refused 14 test_ec_pool 'pools[46]=0'",
+        "refused 15 test_ec_pool 'alignment>EC_PAGE'",
+        "refused 16 test_ec_pool 'block>EC_SLAB/4'",
+        "refused 17 test_ec_pool 'at=(pools[44]+mask)'",
+        "refused 18 test_ec_pool 'if value!=0:'",
+        "refused 19 test_ec_pool 'pools[c]=value\\n\\t\\treturn 5'",
+        "refused 20 test_ec_pool 'pools[c]=value\\n\\t\\treturn 0'",
+        "refused 21 test_ec_pool 'state[1]+=1'",
+        "refused 22 test_ec_pool 'requested<size'",
+        "refused 23 test_ec_pool 'alignment<=EC_PAGE and'",
+        "refused 24 test_ec_pool 'wired and present'",
+        "refused 25 test_ec_law_29 'ratio<=0.0'",
+        "refused 26 test_ec_law_34 'old<=bound'",
+        "refused 27 test_ec_law_35 'ratio<=bound*'",
+        "refused 28 test_ec_law_36 'ratio>old*'",
+        "refused 29 test_ec_law_32 'if ratio>bound:'",
+        "refused 30 test_ec_law_18 '0.05\\n'",
+        "refused 31 test_ec_law_28 'not ec_finite(old)'",
+        "refused 32 test_ec_law_27 'not ec_finite(ratio)'",
+        "refused 33 test_ec_ceiling_40 'count>limit'",
+        "refused 34 test_ec_calibration_43 'low==0 or'",
+        "refused 35 test_ec_calibration_45 '>0.02'",
+        "refused 36 test_ec_calibration_48 'empty>25000'",
+        "refused 37 test_ec_calibration_45 'empty*%20>low'",
+        "refused 38 test_ec_same_67 'not frames or'",
+        "refused 39 test_ec_font_52 'factor: f32=0.8'",
+        "refused 40 test_ec_font_55 'f64(trunc+1)'",
+        "refused 41 test_ec_font_54 'u32_to_f64(text.len)'",
+        "refused 42 test_ec_styled 'offer==2: w='",
+        "refused 43 test_ec_summary_61 'dst[column*3+2]=minimum'",
+        "refused 44 test_ec_summary_61 'value.ns+%pairs'",
+        "refused 45 test_ec_report_shape 'read_names'",
+        "refused 46 test_ec_body_1 'mode==1 and i==0'",
+        "refused 47 test_ec_body_2 'mode==2 or'",
+        "refused 48 test_ec_capacity 'b\"State:\"'",
+        "refused 49 test_ec_capacity 'blocked-publication'",
+        "refused 50 test_ec_drive_76 'Spm.vMjg.vRx.'",
+        "refused 51 test_ec_drive_71 'spmigbz'",
+        "refused 52 test_ec_drive_72 'if turn==4: pos='",
+        "refused 53 test_ec_drive_85 'oglzfphigz'",
+        "refused 54 test_ec_drive_77 'if blocked: return 2'",
+        "refused 55 test_ec_drive_70 'totals[0]+=bytes'",
+        "refused 56 test_ec_drive_70 'totals[2]+=1'",
+        "refused 57 test_ec_drive_86 'b\"Note 1x 0\"'",
+        "refused 58 test_ec_plan_69 '0x53d84c4c883593c1'",
+        "refused 59 test_ec_plan_69 'id)<<24'",
+        "refused 60 test_ec_layout 'tag==2 or tag>3'",
+        "refused 61 test_ec_layout 'if tag==2'",
+        "refused 62 test_ec_layout 'if slots.len/2<rows.len'",
+        "refused 63 test_ec_refusal 'completed<64'",
+        "refused 64 test_ec_refusal 'if probe: return 3'",
+        "refused 65 test_ec_refusal 'count!=1 or'",
+        "refused 66 test_ec_refusal 'stage==2: return code==EA_IDLE'",
+        "refused 67 test_ec_refusal 'totals[1]+=as_u64(writes)'",
+        "refused 68 test_ec_refusal 'if changed!=expected'",
+        "refused 69 test_ec_positioned 'return n/2+1'",
+        "refused 70 test_ec_positioned 'costs[2*i]<minima'",
+        "refused 71 test_ec_positioned 'presses[index+3]'",
+        "refused 72 test_ec_requests 'if step==1: return 0'",
+        "refused 73 test_ec_requests 'b\"apk0cf\"'",
+        "refused 74 test_ec_requests 'b\"apcf\"'",
+        "refused 75 test_ec_requests 'if address==0: return 0'",
+        "refused 76 test_ec_requests 'if step==2: return 4'",
+        "refused 77 test_ec_requests 'if prefix==0xffffffffffffffff'",
+        "refused 78 test_ec_boundaries 'if dst.len<3: return 4'",
+        "refused 79 test_ec_boundaries 'pools.len<47'",
+        "refused 80 test_ec_boundaries 'reply.len<2'",
+        "refused 81 test_ec_boundaries 'if op!=0: return 6'",
+        "refused 82 test_ec_boundaries 'if c>=44: return false'",
+        "refused 83 test_ec_boundaries 'if totals.len<2'",
+        "refused 84 test_ec_boundaries 'or offer>2'",
+        "refused 85 test_ec_boundaries 'or kind>5'",
+        "refused 86 test_ec_boundaries 'if code==0: return 0'",
+        "refused 87 test_ec_report_61 'x: first.bytes'",
+        "refused 88 test_ec_report_61 'wall_ns_min'",
+        "refused 89 test_ec_report_61 'x: pubs[i]'",
+        "refused 90 test_ec_layout 'rows[i]&0xffffffff'",
+        "refused 91 test_ec_layout 'if status==2: count'"
+      ]
+    },
+    "3": {
+      "passed": false,
+      "ordinary_failed_cases_equal": true,
+      "runs": {
+        "reference": {
+          "command": "cargo test --offline --locked --release --no-fail-fast --message-format=json-render-diagnostics -p exact-engine-cost -- --test-threads=1",
+          "exit": 101,
+          "counts": {
+            "passed": 13,
+            "failed": 4,
+            "ignored": 8,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "failures": [
+            "tests::seeded_blocking_acceptance",
+            "tests::turn_tests::the_forward_cursor_keeps_one_record_in_each_workload",
+            "tests::wide_tests::widened_shapes",
+            "tests::wide_tests::window_tests::a_host_scroll_exchanges_one_row_with_one_or_two_spacers"
+          ],
+          "output": [
+            "thread 'tests::seeded_blocking_acceptance' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::turn_tests::the_forward_cursor_keeps_one_record_in_each_workload' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::widened_shapes' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::a_host_scroll_exchanges_one_row_with_one_or_two_spacers' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1"
+          ]
+        },
+        "adapter": {
+          "command": "cargo test --offline --locked --release --no-fail-fast --message-format=json-render-diagnostics -p exact-engine-cost -- --test-threads=1",
+          "exit": 101,
+          "counts": {
+            "passed": 13,
+            "failed": 4,
+            "ignored": 8,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "failures": [
+            "tests::seeded_blocking_acceptance",
+            "tests::turn_tests::the_forward_cursor_keeps_one_record_in_each_workload",
+            "tests::wide_tests::widened_shapes",
+            "tests::wide_tests::window_tests::a_host_scroll_exchanges_one_row_with_one_or_two_spacers"
+          ],
+          "output": [
+            "thread 'tests::seeded_blocking_acceptance' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::turn_tests::the_forward_cursor_keeps_one_record_in_each_workload' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::widened_shapes' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::a_host_scroll_exchanges_one_row_with_one_or_two_spacers' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1"
+          ]
+        },
+        "reference-ignored": {
+          "command": "cargo test --offline --locked --release -p exact-engine-cost --lib -- --ignored --test-threads=1",
+          "exit": 101,
+          "counts": {
+            "passed": 0,
+            "failed": 8,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 17
+          },
+          "failures": [
+            "rows::row_publication_phases",
+            "tests::seeded_quadratic_acceptance_fails",
+            "tests::turn_tests::five_turn_workloads_keep_one_record_and_encode_no_json",
+            "tests::wide_tests::window_tests::seeded_entered_pairs_fail_the_marginal_law",
+            "tests::wide_tests::window_tests::seeded_final_work_poll_fails_the_work_law",
+            "tests::wide_tests::window_tests::seeded_window_walk_fails_the_input_law",
+            "tests::wide_tests::window_tests::state::seeded_state_slot_serialization_fails_the_input_law",
+            "tests::wide_tests::window_tests::window_move"
+          ],
+          "output": [
+            "thread 'rows::row_publication_phases' panicked at engine/cost/src/rows.rs:73:54:\nrows.core.1.press-middle.10-10000: ratio 1.2790519762994075 exceeds law 1.25; fix the engine\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+            "thread 'tests::seeded_quadratic_acceptance_fails' panicked at engine/cost/src/tests.rs:488:50:\ncalled `Result::unwrap()` on an `Err` value: \"ratio 99.8502434821258 exceeds law 1.25; fix the engine\"",
+            "thread 'tests::turn_tests::five_turn_workloads_keep_one_record_and_encode_no_json' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::seeded_entered_pairs_fail_the_marginal_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::seeded_final_work_poll_fails_the_work_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::seeded_window_walk_fails_the_input_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::state::seeded_state_slot_serialization_fails_the_input_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::window_move' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1"
+          ]
+        },
+        "adapter-ignored": {
+          "command": "cargo test --offline --locked --release -p exact-engine-cost --lib -- --ignored --test-threads=1",
+          "exit": 101,
+          "counts": {
+            "passed": 0,
+            "failed": 8,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 17
+          },
+          "failures": [
+            "rows::row_publication_phases",
+            "tests::seeded_quadratic_acceptance_fails",
+            "tests::turn_tests::five_turn_workloads_keep_one_record_and_encode_no_json",
+            "tests::wide_tests::window_tests::seeded_entered_pairs_fail_the_marginal_law",
+            "tests::wide_tests::window_tests::seeded_final_work_poll_fails_the_work_law",
+            "tests::wide_tests::window_tests::seeded_window_walk_fails_the_input_law",
+            "tests::wide_tests::window_tests::state::seeded_state_slot_serialization_fails_the_input_law",
+            "tests::wide_tests::window_tests::window_move"
+          ],
+          "output": [
+            "thread 'rows::row_publication_phases' panicked at engine/cost/src/rows.rs:78:54:\nrows.core.1.press-first.10-10000: ratio 1.2725306507387615 exceeds law 1.25; fix the engine\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+            "thread 'tests::seeded_quadratic_acceptance_fails' panicked at engine/cost/src/tests.rs:488:50:\ncalled `Result::unwrap()` on an `Err` value: \"ratio 99.85243717520662 exceeds law 1.25; fix the engine\"",
+            "thread 'tests::turn_tests::five_turn_workloads_keep_one_record_and_encode_no_json' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::seeded_entered_pairs_fail_the_marginal_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::seeded_final_work_poll_fails_the_work_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::seeded_window_walk_fails_the_input_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::state::seeded_state_slot_serialization_fails_the_input_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
+            "thread 'tests::wide_tests::window_tests::window_move' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1"
+          ]
+        },
+        "dependent": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=1",
+          "exit": 0,
+          "counts": {
+            "passed": 35,
+            "failed": 0,
+            "ignored": 17,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "failures": [],
+          "output": []
+        }
+      }
     }
   }
 }
