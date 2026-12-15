@@ -1,0 +1,6 @@
+// Stage the driver's compilation module beside this consumer when available.
+// Import alone checks whether the production entry is published.
+from "driver.lsrk" import cli_compile
+
+pub fn test_cli_proof_driver_import() -> bool:
+	return true

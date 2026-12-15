@@ -2,4 +2,4 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/lean.rs,1313,src,partial,2,literal.lsrk types.lsrk jobs.lsrk expressions.lsrk walk.lsrk declarations.lsrk enums.lsrk shapes.lsrk program.lsrk entry.lsrk io.lsrk store.lsrk render.lsrk,K owns checked row layout and span lookup plus history and diagnostics. Rust calls std::fs and canonicalize plus compiler passes and Checked queries including Shapes and Stdlib.
 contract/cli/src/lean/components.rs,277,src,partial,2,components.lsrk program.lsrk entry.lsrk,Component traversal and preorder tags. Rust supplies projection and checked prop facts.
 contract/cli/src/lean/sharing.rs,33,src,partial,2,sharing.lsrk entry.lsrk,Ordered names and expression framing. Rust supplies expanded sharing rows.
-contract/cli/tests/it/shared_derives.rs,327,test,untouched,0,,Twelve source inputs exercised by emitter. Compilation and runner assertions require other lanes.
+contract/cli/tests/it/shared_derives.rs,327,test,untouched,0,,All source inputs reach K emission. Unmodified assertions use Rust contract::compile and compile_path plus Runner::boot. The driver group has no cli_compile yet.

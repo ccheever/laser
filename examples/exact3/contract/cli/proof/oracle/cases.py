@@ -32,7 +32,9 @@ fn main(){
     run(2,'derive_inputs',['./derive',tree/'contract/corpus/derive-form/depth.contract'])
     for stem in ['forward','reverse','indirect','direct','depth-true','depth-false']:
         result.append(inputs/(stem+'.contract'))
-    assert len(result)==12
+    derive_inputs=[f.name for f in result]
+    assert all(f.is_file() for f in result) and len(set(derive_inputs))==len(result)
+    assert set(inputs.glob('*.contract'))==set(f for f in result if f.parent==inputs)
     for path,marker,stem in [
             (it.parent/'declarative_routing_1209.rs','let src = r#"','modal'),
             (tree/'session/verify/tests/id_and_enum.rs','let eligible_src = r#"','choice'),
@@ -78,4 +80,4 @@ component Child
                  'timers/wait-frame','options/match-view','options/match-stmt','options/match-expr',
                  'records/length-field','localized/texts','localized-formats/formats']:
         result.append(tree/'semantics/corpus'/(item+'.contract'))
-    return result
+    return result,derive_inputs

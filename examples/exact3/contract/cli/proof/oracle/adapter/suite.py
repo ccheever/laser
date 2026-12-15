@@ -69,6 +69,15 @@ def results(work,stage):
         aborted=data.count('fatal runtime error: stack overflow, aborting'),
         errors=re.findall('^error: test failed, to rerun pass (.*)$',data,re.M))
 
+def derive_results(tree,log):
+    import re
+    source=(tree/'contract/cli/tests/it/shared_derives.rs').read_text()
+    names=set(re.findall(r'#\[test\]\s+fn (\w+)\(',source))
+    assert names
+    seen=dict(re.findall(r'^test shared_derives::(\w+) \.\.\. (ok|FAILED|ignored)$',log.read_text(),re.M))
+    return dict(expected=len(names),passed=sum(r=='ok' for r in seen.values()),
+                cases=seen,missing=sorted(names-seen.keys()),extra=sorted(seen.keys()-names))
+
 def integrated(work,tree):
     import json,re
     temp=work.parent.parent/'proof-fixtures'
@@ -90,6 +99,7 @@ def integrated(work,tree):
         with (work/(label+'.log')).open('wb') as log:
             res=subprocess.run(focused,env=options,cwd=dest,stdout=log,stderr=subprocess.STDOUT)
         info['focused']=dict(results(work,label),code=res.returncode,command=' '.join(focused))
+        info['shared_derives']=derive_results(tree,work/(label+'.log'))
         info['public']=public(dest,work,env,paths,stage)
         print(stage,info['passed'],info['failed'],info['public'],flush=True)
         info['hits']=probe(dest,work,env,stage)

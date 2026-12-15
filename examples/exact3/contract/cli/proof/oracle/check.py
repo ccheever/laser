@@ -102,20 +102,21 @@ def main():
     for folder in ('inputs','cases'):
         if (work/folder).exists(): shutil.rmtree(work/folder)
         (work/folder).mkdir()
-    items=cases(tree,work,run)
+    items,derive_inputs=cases(tree,work,run)
     os.environ['SAVE']='1'
     results=run(2,'checked',['./compare',*items])
     assert results.strip()==f'{4*len(items)} comparisons, 0 mismatches, 0 upstream errors',results[-600:]
-    commands[-1].update(inputs=len(items),passed=len(items)*4,shared_derives_inputs=12)
+    commands[-1].update(inputs=len(items),passed=len(items)*4,shared_derives_inputs=len(derive_inputs),shared_derives_sources=derive_inputs)
     negatives=run(2,'negative',['./compare','--negative'])
     del os.environ['SAVE']
-    assert len(negatives.splitlines())==8
-    commands[-1].update(passed=8)
+    n_refusals=len(negatives.splitlines())
+    assert n_refusals and n_refusals==len(list((work/'cases').glob('refusal*.4.in')))
+    commands[-1].update(passed=n_refusals)
     target=root/'oracle/checked.tsv'
     data=packed(work)
     if record: target.write_text(data)
     answers=unpack(work,target.read_text())
-    assert unpack(work,data)==answers and len(answers)==4*len(items)+8
+    assert unpack(work,data)==answers and len(answers)==4*len(items)+n_refusals
     tests=vectors(root)+checked(work,sorted(answers))
     (work/'replay.lsrk').write_text(source+tests)
     run(2,'replay',[laser,'test','replay.lsrk','--pilot-fuel','200000000','--json'])
@@ -151,6 +152,7 @@ def main():
             commands.append(dict(rung=3,name=name,**{k:v for k,v in report.items() if k in
                 ('command','code','passed','failed','ignored','aborted','count','ok')}))
             if report['code']: evidence['failed_steps'].append(name)
+        if result['shared_derives']['missing'] or result['shared_derives']['extra']: evidence['failed_steps'].append(stage+'_shared_derives_inventory')
         if result['public']['count']!=summary['expected_public']: evidence['failed_steps'].append(stage+'_public_count')
     if summary['public_differences']: evidence['failed_steps'].append('public_differences')
     evidence['rungs']['3']=not evidence['failed_steps']
