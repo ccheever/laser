@@ -1,0 +1,147 @@
+// Lookup returns the declaration ordinal or CL_NONE. The ordinal selects
+// both the target and its provenance in the immutable table.
+@export_abi
+pub fn cl_style_names_lookup(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if not cl_text(name): return CL_NONE
+  var h: u32=2166136261
+  for i in 0..<name.len:
+    h=(h^as_u32(name[i]))*%16777619
+  let slots=CL_STYLE_INDEX
+  let offsets=CL_STYLE_OFFSET
+  let table=CL_STYLE_NAMES_STYLE_NAMES
+  var bucket=h&511
+  for probe in 0..<512:
+    let stored=slots.read_u16_le(bucket*2)
+    if stored==0: return CL_NONE
+    let pos=offsets.read_u16_le((stored-1)*2)
+    if as_u32(table[pos])==name.len:
+      let start=pos+4+as_u32(table[pos+3])
+      var same=true
+      for j in 0..<name.len:
+        if table[start+j]!=name[j]:
+          same=false
+          break
+      if same: return stored-1
+    bucket=(bucket+1)&511
+  return CL_NONE
+
+@export_abi
+pub fn cl_style_entry(ordinal: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let offsets=CL_STYLE_OFFSET
+  let table=CL_STYLE_NAMES_STYLE_NAMES
+  if ordinal>=offsets.len/2: return CL_NONE
+  let pos=offsets.read_u16_le(ordinal*2)
+  let n=4+as_u32(table[pos])+as_u32(table[pos+1])+as_u32(table[pos+3])
+  let bytes=table.tail(pos)
+  return cl_put(edit dst:, pos: 0, part: bytes.take(n))
+
+@export_abi
+pub fn cl_rename_entry(ordinal: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let offsets=CL_RENAME_OFFSET
+  let table=CL_STYLE_NAMES_RENAMED_TOKENS
+  if ordinal>=offsets.len/2: return CL_NONE
+  let pos=offsets.read_u16_le(ordinal*2)
+  let n=2+as_u32(table[pos])+as_u32(table[pos+1])
+  let bytes=table.tail(pos)
+  return cl_put(edit dst:, pos: 0, part: bytes.take(n))
+
+fn cl_style_has(rows: Slice[u8], id: u8) -> bool:
+  facets no_gc, fuel
+  for i in 0..<rows.len:
+    if rows[i]==id: return true
+  return false
+
+@export_abi
+pub fn cl_press_refusal(rows: Slice[u8], n: f64, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let scale=cl_style_has(rows:, id: CL_STYLE_PRESS_SCALE) and n<=0.0
+  let opacity=cl_style_has(rows:, id: CL_STYLE_PRESS_OPACITY) and not (n>=0.0 and n<=1.0)
+  if not scale and not opacity: return 0
+  let a=cl_put(edit dst:, pos: 0, part: b"`")
+  let b=cl_put(edit dst:, pos: a, part: name)
+  if scale:
+    return cl_put(edit dst:, pos: b, part: b"` takes a positive scale (0.97 is a button's, 1 is none)")
+  return cl_put(edit dst:, pos: b, part: b"` takes a share of the node's own opacity, from 0 to 1 (0.65 is iOS's dim, 1 is none)")
+
+fn cl_style_author_name(id: u8) -> bool:
+  facets no_gc
+  if id==CL_STYLE_GRID_TEMPLATE_COLUMNS or id==CL_STYLE_GRID_TEMPLATE_ROWS: return true
+  if id==CL_STYLE_GRID_COLUMN or id==CL_STYLE_GRID_ROW: return true
+  if id==CL_STYLE_FONT_FAMILY or id==CL_STYLE_ANIMATION: return true
+  if id==CL_STYLE_ANIMATION_TIMELINE or id==CL_STYLE_TIMELINE_SCOPE: return true
+  if id==CL_STYLE_DRAG_TIMELINE or id==CL_STYLE_SCROLL_TIMELINE_NAME: return true
+  return id==CL_STYLE_VIEW_TIMELINE_NAME
+
+fn cl_style_applies(i: u32, rows: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if i==14: return cl_style_has(rows:, id: CL_STYLE_CORNER_SHAPE)
+  if i==17: return cl_style_has(rows:, id: CL_STYLE_TEXT_DECORATION_LINE)
+  if i==18: return cl_style_has(rows:, id: CL_STYLE_ANIMATION_TIMELINE)
+  if i==15 or i==16:
+    for j in 0..<rows.len:
+      if cl_style_author_name(rows[j]): return false
+    return true
+  return cl_style_has(rows:, id: CL_STYLE_TRANSITION) or cl_style_has(rows:, id: CL_STYLE_LAYOUT_TRANSITION)
+
+fn cl_style_word(c: u8) -> bool:
+  facets no_gc
+  if c==35 or c==45 or c==95: return true
+  return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn cl_style_lower(c: u8) -> u8:
+  facets no_gc
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn cl_style_url(s: Slice[u8], at: u32) -> bool:
+  facets no_gc
+  if s.len-at<4: return false
+  return cl_style_lower(s[at])==117 and cl_style_lower(s[at+1])==114 and cl_style_lower(s[at+2])==108 and s[at+3]==40
+
+// Treat each url(...) as one space. Skip through the first closing
+// parenthesis even when the argument itself contains another open one.
+fn cl_style_matches(s, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var at: u32=0
+  while at<s.len:
+    if cl_style_url(s:, at:):
+      at+=4
+      while at<s.len and s[at]!=41:
+        at+=1
+      if at<s.len: at+=1
+      continue
+    if word.len>s.len-at: return false
+    var same=true
+    for j in 0..<word.len:
+      if cl_style_lower(s[at+j])!=word[j]:
+        same=false
+        break
+    if same:
+      let end=at+word.len
+      let left=at==0 or not cl_style_word(s[at-1])
+      if left and (word[word.len-1]==40 or end==s.len or not cl_style_word(s[end]) or cl_style_url(s:, at: end)):
+        return true
+      at=end
+    else:
+      at+=1
+  return false
+
+@export_abi
+pub fn cl_style_names_renamed_token(value, rows: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if not cl_text(value): return CL_NONE
+  let offsets=CL_RENAME_OFFSET
+  let table=CL_STYLE_NAMES_RENAMED_TOKENS
+  let count=offsets.len/2
+  for i in 0..<count:
+    if cl_style_applies(i:, rows:):
+      let pos=offsets.read_u16_le(i*2)
+      let pair=table.tail(pos+2)
+      if cl_style_matches(s: value, word: pair.take(as_u32(table[pos]))): return i
+  return CL_NONE
