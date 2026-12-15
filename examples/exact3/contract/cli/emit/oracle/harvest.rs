@@ -215,7 +215,7 @@ fn audit_inputs() {
     emit(&p, 6).unwrap_err();
     typescript(&p).unwrap();
     typescript_exporting(&p, Some(&["accent".into(), "label".into()]), &[]).unwrap();
-    let p = compile("component App\n  mutation outcome as number\n  action run\n    send outcome = write(0.25, true)\n  view\n    text \"hi\"\n").unwrap();
+    let p = compile("type ResultRow = {\n  value: number,\n}\ncomponent App\n  mutation outcome as shape ResultRow\n  action run\n    send outcome = write(0.25, true)\n  view\n    text \"hi\"\n").unwrap();
     let text = typescript(&p).unwrap();
     assert!(text.contains("export type MutationSource = \"write\";"));
 }
