@@ -93,3 +93,21 @@ expensive. Keep the paired text timing as the lane baseline. No speed
 evidence for the VM loop. Prefer moving the whole loop before tuning.
 The absence of a native record parameter across K files does not justify
 a language change for three counters.
+
+## Actor clock and engine policy
+
+[observed] Four execution modes replay schedule, cancel, advance and
+shutdown, including the 50/25 ms pair from conformance_1209, overdue
+periods and signed saturation. The adapter maps labels to stable slots.
+K requests another slot without spending an ID on refusal. A slot costs
+24 bytes plus a Rust label. A due row costs 32 bytes. The scratch buffer
+reserves space for every live timer. Insertion sorting is quadratic for
+reverse-order bursts. The CPU cost of this representation is unresolved.
+Hoisting the slots.len/3 bound unblocked Lean without changing the range.
+
+[observed] Two artifacts from ibc_fuzz check the final offset even after
+one extra byte. Full header verification still runs in ibex-bc. K also
+owns the two distinct message escape policies, timeout precedence and
+stack/fuel limits. Formatting measures and fills in two calls. This is
+a cost risk for frequent errors. See the paired text experiment above
+for the only benchmark so far. No new language feature recommended.

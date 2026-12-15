@@ -1,0 +1,10 @@
+actor	if period>1:	if period>25:
+actor	if at>now: continue	if at>=now: continue
+actor	state[4]=1	state[4]=0
+actor	if epoch!=state[5]	if epoch==state[5]
+lib	if timeout==0:	if timeout==1:
+lib	if n<8: return 8	if n<8: return 7
+lib	if timed: return 1	if timed: return 2
+lib	if (flags&4)!=0:	if (flags&16)!=0:
+lib	(reply and c==0)	(reply and c==1)
+actor	if id==0 or state.len!=6:	if id==1 or state.len!=6:

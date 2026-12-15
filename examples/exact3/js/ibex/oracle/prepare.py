@@ -31,8 +31,6 @@ def harvest():
         print("#[cfg(test)] mod harvest;", file=f)
 
 
-if __name__ == "__main__":
-    harvest()
 
 
 def adapt(abi):
@@ -44,6 +42,7 @@ def adapt(abi):
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
     replace_bodies('wire')
+    engine()
 
 
 def replace_bodies(stem):
@@ -59,3 +58,48 @@ def replace_bodies(stem):
         body = fn[0].split('{',1)[1]
         code = code[:opening+1]+body+code[old.end():]
     path.write_text(code)
+
+
+def extra_harvest(names):
+    for name in names:
+        extra = Path('oracle',name+'.rs').read_text()
+        if name == 'lib':
+            inputs = (src.parent/'tests/ibc_fuzz.rs').read_text()
+            extra += 'use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};\n'
+            extra += inputs[inputs.index('fn function(name_str'):inputs.index('/// Each artifact loads')]
+        with (src/(name+'.rs')).open("a") as f:
+            print('#[cfg(test)] mod harvest {',extra,'}',file=f)
+
+
+def change(stem, edits):
+    path = src/(stem+'.rs')
+    code = path.read_text()
+    for old,new in edits:
+        assert old in code,old
+        code = code.replace(old,new)
+    path.write_text(code)
+
+
+def engine():
+    replace_bodies('actor')
+    replace_bodies('lib')
+    change('lib',[('(self.config.max_stack_bytes / 256).clamp(8, 4_096)',
+                   'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
+    with (src/'lib.rs').open('a') as f:
+        print(Path("oracle/adapter/message.rs").read_text(),file=f)
+    change('actor', [('''    now_ms: i64,
+    next_timer_id: u64,
+    timers: BTreeMap<u64, ScheduledTimer>,''','''    clock: [u64; 6],
+    slots: Vec<u64>,
+    labels: Vec<Option<String>>,'''),
+                     ('''            now_ms: 0,
+            next_timer_id: 1,
+            timers: BTreeMap::new(),''','''            clock: [0,1,0,match mode {
+                ExecutionMode::StatefulActor=>0, ExecutionMode::DrivenVerify=>1,
+                ExecutionMode::StatelessCall=>2, ExecutionMode::BuildBake=>3
+            },0,account_partition_epoch],
+            slots: Vec::new(),
+            labels: Vec::new(),'''),
+                     ('if self.state != ActorState::Running {',
+                      'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),
+                     ('if epoch != self.account_partition_epoch {','if gate==2 {')])

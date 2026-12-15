@@ -9,14 +9,14 @@
       "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=wasm32 --json",
       "$LASER build $LANE_ROOT/scratch/ibx.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/native --static-lib $LANE_ROOT/scratch/native/libibx.a"
     ],
-    "sha256": "a566cda44749ec329472c9cb7180e5d054ca5b346c95a8ceed88ed5edef82185",
+    "sha256": "79052fccf2fc1f7e100e0c4a2e003c70960fc3b2945370d2c03daead7fc887e8",
     "native64": {
-      "approved": 89,
-      "residual": 82
+      "approved": 132,
+      "residual": 177
     },
     "wasm32": {
-      "approved": 89,
-      "residual": 82
+      "approved": 132,
+      "residual": 177
     }
   },
   "rung2": {
@@ -37,11 +37,27 @@
       "$LASER test $LANE_ROOT/scratch/wiremut2.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/wiremut3.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/wiremut4.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/wiremut5.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/wiremut5.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actor.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/actor.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/actor.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/actor.wasm",
+      "$LASER test $LANE_ROOT/scratch/actormut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actormut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actormut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actormut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/actormut4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/lib.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/lib.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/lib.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/lib.wasm",
+      "$LASER test $LANE_ROOT/scratch/libmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/libmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/libmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/libmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/libmut4.lsrk --json"
     ],
     "writer_inputs": 149,
     "writer_limits": 447,
-    "rust_tests": 7,
+    "rust_tests": 9,
     "vectors_sha256": "ce14b859bae7aa629fb430b32fe061cc240e9aad42b8cb76af6b5037e8b72dcb",
     "text": {
       "arms": [
@@ -104,6 +120,70 @@
         [
           "48+as_u8(v%10)",
           "49+as_u8(v%10)"
+        ]
+      ]
+    },
+    "actor": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 4,
+      "wasm_passed": 4,
+      "replay_sha256": "3c3ae2ebda32fcf2e8c7381b135e8778219b08289e9171523e27d2a7a23315fa",
+      "rejected": [
+        [
+          "if period>1:",
+          "if period>25:"
+        ],
+        [
+          "if at>now: continue",
+          "if at>=now: continue"
+        ],
+        [
+          "state[4]=1",
+          "state[4]=0"
+        ],
+        [
+          "if epoch!=state[5]",
+          "if epoch==state[5]"
+        ],
+        [
+          "if id==0 or state.len!=6:",
+          "if id==1 or state.len!=6:"
+        ]
+      ]
+    },
+    "lib": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 5,
+      "wasm_passed": 5,
+      "replay_sha256": "d750cd529f7243fd7e5767851b0b9718e234e7d4c6a2b14a56e9f126d071505e",
+      "rejected": [
+        [
+          "if timeout==0:",
+          "if timeout==1:"
+        ],
+        [
+          "if n<8: return 8",
+          "if n<8: return 7"
+        ],
+        [
+          "if timed: return 1",
+          "if timed: return 2"
+        ],
+        [
+          "if (flags&4)!=0:",
+          "if (flags&16)!=0:"
+        ],
+        [
+          "(reply and c==0)",
+          "(reply and c==1)"
         ]
       ]
     }

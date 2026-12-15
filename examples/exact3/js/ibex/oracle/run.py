@@ -94,11 +94,16 @@ def strings(body):
     path = work/"cases"
     if sys.argv[1:] != ["replay"]:
         prepare.harvest()
+        prepare.extra_harvest(extra)
+        for name in extra:
+            os.environ['IBX_'+name.upper()]=str(work/(name+'_cases.lsrk'))
         path.unlink(missing_ok=True)
         os.environ["IBX_WIRE"] = str(work/"wire_cases.lsrk")
         os.environ["IBX_CASES"] = str(path)
         log = run(*cargo, "--all-features", "--lib", "harvest::", "--", "--test-threads=1", cwd=overlay)
-        assert "7 passed" in log
+        assert f"{7+len(extra)} passed" in log
+        for name in extra:
+            shutil.copy(work/(name+"_cases.lsrk"),"oracle/"+name+"_cases.txt")
         shutil.copy(work/"wire_cases.lsrk","oracle/wire_cases.txt")
         Path("oracle/writer.bin").write_bytes(path.read_bytes())
     else:
@@ -106,7 +111,7 @@ def strings(body):
     data = path.read_bytes()
     inputs = [s.replace("    ", "\t") for s in cases.vectors(data)]
     assert len(inputs) == 149
-    phase.update(writer_inputs=len(inputs), writer_limits=3*len(inputs), rust_tests=0 if sys.argv[1:] == ["replay"] else 7,
+    phase.update(writer_inputs=len(inputs), writer_limits=3*len(inputs), rust_tests=0 if sys.argv[1:] == ["replay"] else 7+len(extra),
                  vectors_sha256=sha(data))
     helper = Path("oracle/replay.lsrk").read_text()
     small = helper + ''.join(inputs[:12]+inputs[74:81]+inputs[83:85])
@@ -136,6 +141,10 @@ def integration():
 
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
+core=combined
+extra=["actor","lib"]
+components = {name:Path(name+".lsrk").read_text() for name in extra}
+combined += ''.join(components.values())
 build(combined)
 if sys.argv[1:]==["bench"]:
     bench()
@@ -143,13 +152,17 @@ else:
     phase = report["rung2"] = dict(commands=[])
     strings(body)
     wire_cases = Path("oracle/wire_cases.txt").read_text()
-    replay("wire", combined, wire_cases, [
+    replay("wire", core, wire_cases, [
         ("if d==64:", "if d==63:",wire_cases),
         ("==2047: return 3","==2046: return 3",wire_cases),
         ("count>67108864","count>=67108864",wire_cases),
         ("if target>limit: return limit","if target>limit: return target",wire_cases),
         ("state[0]&1023","state[0]&511",wire_cases),
         ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases)])
+    for name in extra:
+        vs=Path("oracle/"+name+"_cases.txt").read_text()
+        changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
+        replay(name,core+components[name],vs,[(a,b,vs) for key,a,b in changes if key==name])
     phase = report["rung3"] = dict(commands=[])
     if not sys.argv[1:]:
         integration()
