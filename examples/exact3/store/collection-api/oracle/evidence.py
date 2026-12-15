@@ -13,13 +13,13 @@ def one(key,p):
     return int(re.search(key,get(p))[1])
 
 root=Path(os.environ['RUST_TREE'])
-# The supplied inventory counts the final empty segment after a newline.
-pinned={str(p.relative_to(root)):len(p.read_bytes().split(b'\n'))
+# Match wc -l, including files without a final newline.
+pinned={str(p.relative_to(root)):p.read_bytes().count(b'\n')
         for p in (root/'store/collection-api').rglob('*.rs')}
 with open('coverage.csv') as table:
     coverage=list(csv.DictReader(table))
 assert coverage and len(coverage)==len(pinned)
-assert all(r['rung']=='3' for r in coverage)
+assert all(r['status']=='replayed' for r in coverage if r['kind']=='test')
 for path in Path('../..').rglob('coverage.csv'):
     if path.resolve()==Path('coverage.csv').resolve():continue
     with path.open() as table:
@@ -138,4 +138,4 @@ evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
       generated={name:views for name in ['Plan.convert','Plan.convert_flat','Vec<Option<Value>>::read','Option<Value>::read']},
       dependent='exact-collection',
       api_passed=api,dependent_passed=dep,ignored=ignored)})
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -2,7 +2,7 @@
 import csv, fcntl, gzip, hashlib, json, os, subprocess, sys
 from pathlib import Path
 
-RUN='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; python3 oracle/audit.py'
+RUN='if [ -n "${CA_SHELL_ENV:-}" ]; then . "$CA_SHELL_ENV" || exit 1; fi; python3 oracle/audit.py'
 
 def check_copy():
     out=Path(os.environ['S'])/'audit'
