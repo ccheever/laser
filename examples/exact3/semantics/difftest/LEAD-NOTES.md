@@ -211,3 +211,4 @@ Import `shared/strings.lsrk` for `main.rs`, `quick.rs`. Use push and next for ar
 * For `main.rs`, `quick.rs`, replace `compare::Outcome` with `DtOutcome` via `shared/outcomes.lsrk`. Use `dt_outcome_row_` with add, find, set. Pair a case and verdict with optional observation lists.
 * For `main.rs`, `quick.rs`, replace `compare::Verdict` with `DtVerdict` via `shared/outcomes.lsrk`. Use `dt_verdict_row_` with add, find, set. Preserve the six comparison alternatives and separate raw and projected Lean output.
 * For `main.rs`, replace `verify::Options` with `DtOptions` via `shared/receipts.lsrk`. Use `dt_verify_options_` with add, find, set. Retain optional proof text and explicit walk seed separately from their absence.
+* For `main.rs`, replace `main::run_expansion_fn` with `DtCommandJob` via `shared/jobs.lsrk`. Use `dt_expansion_job_` with start, finish. Issue the expansion request with its chosen batch and reject script errors.

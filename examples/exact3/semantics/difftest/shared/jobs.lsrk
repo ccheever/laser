@@ -32,3 +32,42 @@ pub fn dt_memo_finish(edit state: DtMemo, success: bool, result: u32) -> bool:
 		state.phase=3
 		state.cache=0
 	return true
+
+// Store the request until the selected job completes. IDs point to the
+// input case list and the interned job label. Only Lean builds first.
+pub record DtCommandJob:
+	tag: u32
+	cases: u32
+	label: u32
+	batch: u64
+	strict: u32
+	build_first: u32
+	script_errors: u32
+	expectation_errors: u32
+
+sum DtCommandKind:
+	Expansion
+	Lean
+	Lowering
+
+fn dt_job_scripts(script_errors: u32, expectation_errors: u32) -> bool:
+	return script_errors==0
+
+fn dt_job_corpus(script_errors: u32, expectation_errors: u32) -> bool:
+	return script_errors==0 and expectation_errors==0
+
+fn dt_job_checked(job: DtCommandJob, passed: bool, accept: fn(script_errors: u32, expectation_errors: u32) -> bool) -> bool:
+	return passed and accept(script_errors: job.script_errors, expectation_errors: job.expectation_errors)
+
+fn dt_job_dispatch(job: DtCommandJob, passed: bool, kind: DtCommandKind) -> bool:
+	match kind:
+		DtCommandKind.Expansion: return dt_job_checked(job:, passed:, accept: dt_job_scripts)
+		DtCommandKind.Lean: return dt_job_checked(job:, passed:, accept: dt_job_corpus)
+		DtCommandKind.Lowering: return dt_job_checked(job:, passed:, accept: dt_job_scripts)
+
+pub fn dt_expansion_job_finish(job: DtCommandJob, passed: bool) -> bool:
+	if job.tag!=0: return false
+	return dt_job_dispatch(job:, passed:, kind: DtCommandKind.Expansion)
+
+pub fn dt_expansion_job_start(cases: u32, label: u32, batch: u64, errors: u32) -> DtCommandJob:
+	return DtCommandJob(tag: 0, cases:, label:, batch: batch, strict: 0, build_first: 0, script_errors: errors, expectation_errors: 0)

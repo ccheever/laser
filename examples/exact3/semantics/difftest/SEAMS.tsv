@@ -77,7 +77,7 @@ types::Role	payload	semantics/difftest/src/types.rs	679	published
 types::walk_expr.visitor	callback	semantics/difftest/src/types.rs	679	published
 property::ObsVal	payload	semantics/difftest/src/property.rs	672	published
 arith::Case	payload	semantics/difftest/src/arith.rs	608	published
-main::run_expansion_fn	callback	semantics/difftest/src/main.rs	564	open
+main::run_expansion_fn	callback	semantics/difftest/src/main.rs	564	published
 main::run_lean_fn	callback	semantics/difftest/src/main.rs	564	open
 main::run_lowering_fn	callback	semantics/difftest/src/main.rs	564	open
 expansion::Outcome	payload	semantics/difftest/src/expansion.rs	530	open
