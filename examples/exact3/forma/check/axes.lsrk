@@ -1,0 +1,177 @@
+const FORMA_TUPLES: u32=64
+
+// The location is the offset of a line word, with the column next.
+fn forma_diag(s: Slice[u8],loc: u32,edit dst: Slice[u8],pos: u32,id,a,b,c,d,e: Slice[u8]) -> u32:
+	let p=forma_diag_open(edit dst:,pos:,line: s.read_u32_le(loc),col: s.read_u32_le(loc+4),id:)
+	let q=forma_write(edit dst:,pos: p,v: a.len+b.len+c.len+d.len+e.len)
+	let r=forma_add(edit dst:,pos: q,s: a)
+	let t=forma_add(edit dst:,pos: r,s: b)
+	let u=forma_add(edit dst:,pos: t,s: c)
+	let v=forma_add(edit dst:,pos: u,s: d)
+	return forma_add(edit dst:,pos: v,s: e)
+
+fn forma_check_count(edit dst: Slice[u8],pos: u32,n: u64) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let m=as_u32(base_digits(bits: n,is_signed: false,edit dst: digits.as_mut_slice()))
+	return forma_add(edit dst:,pos:,s: digits.as_slice().take(m))
+
+fn forma_diag_close(edit dst: Slice[u8],size,pos: u32) -> u32:
+	if pos==FORMA_SHORT: return pos
+	let done=forma_write(edit dst:,pos: size,v: pos-size-4)
+	return pos
+
+fn forma_many_tuples(s: Slice[u8],tuples: u64,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let first=forma_entry(s:,field: 4,i: 0)
+	let size=forma_diag_open(edit dst:,pos:,line: s.read_u32_le(first+4),col: s.read_u32_le(first+8),id: b"forma-tuples")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"the axes ")
+	let axes=forma_count(s:,field: 4)
+	for i in 0..<axes:
+		let axis=forma_entry(s:,field: 4,i:)
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b" \xc3\x97 ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)))
+		p=forma_add(edit dst:,pos: p,s: b" (")
+		p=forma_check_count(edit dst:,pos: p,n: as_u64(forma_count(s:,field: axis+16)))
+		p=forma_add(edit dst:,pos: p,s: b")")
+	p=forma_add(edit dst:,pos: p,s: b" make ")
+	p=forma_check_count(edit dst:,pos: p,n: tuples)
+	p=forma_add(edit dst:,pos: p,s: b" tuples; a design has at most 64")
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+// Resolve from the end so duplicates keep the last definition and
+// still produce all diagnostics in declaration order.
+fn forma_axis_id(s,key: Slice[u8],limit: u32) -> u32:
+	facets no_gc, fuel
+	var i=limit
+	while i>0:
+		i-=1
+		let axis=forma_entry(s:,field: 4,i:)
+		if forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: key): return i
+	return FORMA_SHORT
+
+fn forma_axis_value(s,key: Slice[u8],axis: u32) -> u32:
+	facets no_gc, fuel
+	var i=forma_count(s:,field: axis+16)
+	while i>0:
+		i-=1
+		let field=s.read_u32_le(axis+16)+4+4*i
+		if forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: key): return i
+	return FORMA_SHORT
+
+// Return the tuple count (or no table) above the diagnostic byte count.
+@export_abi
+pub fn forma_axes(s: Slice[u8],edit table: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let axes=forma_count(s:,field: 4)
+	var product: u64=1
+	var p: u32=0
+	for i in 0..<axes:
+		let axis=forma_entry(s:,field: 4,i:)
+		let key=s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis))
+		if plan_semantics_words(s: key,words: b"scheme contrast color-scheme",fold: false)<3:
+			p=forma_diag(s:,loc: axis+4,edit dst:,pos: p,id: b"forma-axis-host",a: b"`",b: key,c: b"` is the host's trait, not an app axis: a token varies by it through `light-dark()` or a role (D5)",d: b"",e: b"")
+		let n=forma_count(s:,field: axis+16)
+		let cells=n*2+1
+		if table.len<3*cells: return as_u64(FORMA_SHORT)
+		let cap=3*cells
+		for j in 0..<cap:
+			table[j]=0
+		for j in 0..<n:
+			let field=s.read_u32_le(axis+16)+4+j*4
+			let v=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+			let hit=forma_param_insert(s:,edit tab: table,base: 0,count: cells,off: s.read_u32_le(field)+4,size: v.len,id: j+1)
+			if table[hit+2]!=j+1:
+				p=forma_diag(s:,loc: axis+4,edit dst:,pos: p,id: b"forma-duplicate",a: b"`",b: key,c: b"` lists `",d: v,e: b"` twice")
+		if forma_axis_id(s:,key:,limit: i)!=FORMA_SHORT:
+			p=forma_diag(s:,loc: axis+4,edit dst:,pos: p,id: b"forma-duplicate",a: b"a second axis `",b: key,c: b"`",d: b"",e: b"")
+		if n!=0 and product>0xffffffffffffffff/as_u64(n): product=0xffffffffffffffff
+		else: product=product*as_u64(n)
+	if product>as_u64(FORMA_TUPLES):
+		p=forma_many_tuples(s:,tuples: product,edit dst:,pos: p)
+		return 0xffffffff00000000|as_u64(p)
+	let tuples=as_u32(product)
+	if table.len<tuples*axes: return as_u64(FORMA_SHORT)
+	for i in 0..<tuples:
+		var j=axes
+		var rest=i
+		while j>0:
+			j-=1
+			let r=forma_count(s:,field: forma_entry(s:,field: 4,i: j)+16)
+			table[i*axes+j]=rest%r
+			rest=rest/r
+	return (product<<32)|as_u64(p)
+
+fn forma_when_check(s: Slice[u8],w: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var seen: u32=0
+	let axes=forma_count(s:,field: 4)
+	let n=forma_count(s:,field: w+20)
+	for j in 0..<n:
+		let cond=forma_entry(s:,field: w+20,i: j)
+		let name=s.tail(s.read_u32_le(cond)+4).take(forma_count(s:,field: cond))
+		let value=s.tail(s.read_u32_le(cond+4)+4).take(forma_count(s:,field: cond+4))
+		let a=forma_axis_id(s:,key: name,limit: axes)
+		if a==FORMA_SHORT:
+			p=forma_diag(s:,loc: w+12,edit dst:,pos: p,id: b"forma-unknown-axis",a: b"`",b: name,c: b"` is no declared axis",d: b"",e: b"")
+		else if forma_axis_value(s:,key: value,axis: forma_entry(s:,field: 4,i: a))==FORMA_SHORT:
+			p=forma_diag(s:,loc: w+12,edit dst:,pos: p,id: b"forma-unknown-axis",a: b"`",b: value,c: b"` is not a value of `",d: name,e: b"`")
+		else if (seen&(1<<a))!=0:
+			p=forma_diag(s:,loc: w+12,edit dst:,pos: p,id: b"forma-syntax",a: b"`",b: name,c: b"` twice in one `when`",d: b"",e: b"")
+		else: seen=seen|(1<<a)
+	return p
+
+fn forma_when_under(s: Slice[u8],w: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: w+20)
+	let axes=forma_count(s:,field: 4)
+	for i in 0..<n:
+		let cond=forma_entry(s:,field: w+20,i:)
+		let a=forma_axis_id(s:,key: s.tail(s.read_u32_le(cond)+4).take(forma_count(s:,field: cond)),limit: axes)
+		if a!=FORMA_SHORT and s.read_u32_le(forma_entry(s:,field: 4,i: a)+12)!=0: return true
+	return false
+
+fn forma_holds(s: Slice[u8],digits: Slice[u32],w,tuple: u32,base: bool) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: w+20)
+	let axes=forma_count(s:,field: 4)
+	for i in 0..<n:
+		let cond=forma_entry(s:,field: w+20,i:)
+		let a=forma_axis_id(s:,key: s.tail(s.read_u32_le(cond)+4).take(forma_count(s:,field: cond)),limit: axes)
+		if a==FORMA_SHORT: return false
+		let axis=forma_entry(s:,field: 4,i: a)
+		if base and s.read_u32_le(axis+12)!=0: return false
+		let v=forma_axis_value(s:,key: s.tail(s.read_u32_le(cond+4)+4).take(forma_count(s:,field: cond+4)),axis:)
+		if v!=digits[tuple*axes+a]: return false
+	return true
+
+fn forma_tie(s: Slice[u8],first,w: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let count=as_u32(base_digits(bits: as_u64(s.read_u32_le(first+12)),is_signed: false,edit dst: digits.as_mut_slice()))
+	return forma_diag(s:,loc: w+12,edit dst:,pos:,id: b"forma-when-ambiguous",a: b"this `when` and the one on line ",b: digits.as_slice().take(count),c: b" both hold and name as many axes",d: b"",e: b"")
+
+// Return a one-based when index. Ties matter only at maximal specificity.
+fn forma_select(s: Slice[u8],digits: Slice[u32],row,tuple: u32,base: bool,edit dst: Slice[u8],pos: u32) -> u64:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: row+28)
+	var best: u32=0
+	var most: u32=0
+	var tied: u64=0
+	var p=pos
+	for i in 0..<n:
+		let w=forma_entry(s:,field: row+28,i:)
+		let count=forma_count(s:,field: w+20)
+		if count<most or not forma_holds(s:,digits:,w:,tuple:,base:): continue
+		if best==0 or count>most:
+			best=i+1
+			most=count
+			tied=0
+		else:
+			tied=tied|(as_u64(1)<<i)
+	if tied!=0:
+		let first=forma_entry(s:,field: row+28,i: best-1)
+		for i in 0..<n:
+			if (tied&(as_u64(1)<<i))==0: continue
+			p=forma_tie(s:,first:,w: forma_entry(s:,field: row+28,i:),edit dst:,pos: p)
+	return (as_u64(best)<<32)|as_u64(p)

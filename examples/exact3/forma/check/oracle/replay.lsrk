@@ -1,0 +1,132 @@
+fn forma_replay_cache(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var state: FixedArray[u32,9]=fixed_new()
+	var at: FixedArray[u32,4]=fixed_new()
+	var len: FixedArray[u32,4]=fixed_new()
+	var id: FixedArray[u32,4]=fixed_new()
+	var calls: u32=0
+	var p: u32=0
+	var i: u32=0
+	while i<s.len:
+		let trace=as_u32(s[i])
+		let n=s.read_u32_le(i+1)
+		i+=5
+		let key=s.tail(i).take(n)
+		let a=s.tail(at[0]).take(len[0])
+		let b=s.tail(at[1]).take(len[1])
+		let c=s.tail(at[2]).take(len[2])
+		let d=s.tail(at[3]).take(len[3])
+		var j=forma_cached(key:,a:,b:,c:,d:,trace:,op: 0,edit state: state.as_mut_slice())
+		if j==4:
+			calls+=1
+			j=forma_cached(key:,a:,b:,c:,d:,trace:,op: 1,edit state: state.as_mut_slice())
+			if j>=4: return FORMA_SHORT
+			at[j]=i
+			len[j]=n
+			id[j]=calls
+		if j>=4: return FORMA_SHORT
+		p=forma_write(edit dst:,pos: p,v: id[j])
+		i+=n
+	return p
+
+fn forma_check_guards(op: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var state: FixedArray[u32,2]=fixed_new()
+	if op==1:
+		for i in 0..<s.len:
+			dst[i]=as_u8(forma_depth(op: as_u32(s[i]),token: 0,edit state: state.as_mut_slice()))
+		return s.len
+	if op==2:
+		var other: FixedArray[u32,1]=fixed_new()
+		dst[0]=as_u8(forma_trace(op: 0,saved: 0,edit state: state.as_mut_slice()))
+		let a=forma_trace(op: 1,saved: 0,edit state: state.as_mut_slice())
+		dst[1]=as_u8(forma_trace(op: 0,saved: 0,edit state: state.as_mut_slice()))
+		let b=forma_trace(op: 1,saved: 0,edit state: state.as_mut_slice())
+		dst[2]=as_u8(forma_trace(op: 0,saved: 0,edit state: state.as_mut_slice()))
+		let inner=forma_trace(op: 2,saved: b,edit state: state.as_mut_slice())
+		dst[3]=as_u8(forma_trace(op: 0,saved: 0,edit state: state.as_mut_slice()))
+		dst[4]=as_u8(forma_trace(op: 0,saved: 0,edit state: other.as_mut_slice()))
+		let outer=forma_trace(op: 2,saved: a,edit state: state.as_mut_slice())
+		dst[5]=as_u8(forma_trace(op: 0,saved: 0,edit state: state.as_mut_slice()))
+		return 6
+	for i in 0..<515:
+		dst[i]=as_u8(forma_depth(op: 2,token: i+1000,edit state: state.as_mut_slice()))
+	let p=forma_write(edit dst:,pos: 515,v: state[0])
+	if state[1]==0: return FORMA_SHORT
+	let q=forma_write(edit dst:,pos: p,v: state[1]-1)
+	var message: FixedArray[u8,256]=fixed_new()
+	let n=forma_too_deep(edit dst: message.as_mut_slice())
+	return forma_add(edit dst:,pos: q,s: message.as_slice().take(n))
+
+fn forma_check_replay(data: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let op=data.read_u32_le(i)
+		let n=data.read_u32_le(i+4)
+		i+=8
+		let s=data.tail(i).take(n)
+		i+=n
+		let m=data.read_u32_le(i)
+		let x=data.tail(i+4).take(m)
+		i+=4+m
+		let size=data.read_u32_le(i)
+		i+=4
+		var actual: u32=0
+		if op==0: actual=forma_preflight(s:,edit dst: dst.as_mut_slice())
+		else if op==5: actual=forma_replay_axes(s:,edit dst: dst.as_mut_slice())
+		else if op==3: actual=forma_replay_cache(s:,edit dst: dst.as_mut_slice())
+		else: actual=forma_check_guards(op:,s:,edit dst: dst.as_mut_slice())
+		if actual!=size: return false
+		for j in 0..<size:
+			if data[i+j]!=dst[j]: return false
+		i+=size
+	return true
+
+@export_abi
+pub fn test_forma_check_loans() -> bool:
+	var empty: FixedArray[u32,1]=fixed_new()
+	if forma_trace(op: 0,saved: 0,edit state: empty.as_mut_slice().take_mut(0))!=FORMA_SHORT: return false
+	var small: FixedArray[u32,8]=fixed_new()
+	var slots: FixedArray[u32,9]=fixed_new()
+	if forma_cached(key: b"",a: b"",b: b"",c: b"",d: b"",trace: 0,op: 0,edit state: small.as_mut_slice())!=FORMA_SHORT: return false
+	slots[0]=5
+	if forma_cached(key: b"",a: b"",b: b"",c: b"",d: b"",trace: 0,op: 0,edit state: slots.as_mut_slice())!=FORMA_SHORT: return false
+	slots[0]=4
+	if forma_cached(key: b"",a: b"",b: b"",c: b"",d: b"",trace: 0,op: 2,edit state: slots.as_mut_slice())!=5: return false
+	var depth: FixedArray[u32,1]=fixed_new()
+	if forma_depth(op: 2,token: 0,edit state: depth.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_depth(op: 0,token: 0,edit state: depth.as_mut_slice())!=1: return false
+	return depth[0]==0
+
+fn forma_replay_axes(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var table: FixedArray[u32,2048]=fixed_new()
+	var diag: FixedArray[u8,4096]=fixed_new()
+	let result=forma_axes(s:,edit table: table.as_mut_slice(),edit dst: diag.as_mut_slice())
+	let tuples=as_u32(result>>32)
+	var n=as_u32(result)
+	var p=forma_write(edit dst:,pos: 0,v: tuples)
+	if tuples!=FORMA_SHORT:
+		let count=tuples*forma_count(s:,field: 4)
+		var index: u32=0
+		while index<count:
+			p=forma_write(edit dst:,pos: p,v: table[index])
+			index+=1
+		let tokens=forma_count(s:,field: 12)
+		var i: u32=0
+		while i<tokens:
+			let row=forma_entry(s:,field: 12,i:)
+			let whens=forma_count(s:,field: row+28)
+			var j: u32=0
+			while j<whens:
+				n=forma_when_check(s:,w: forma_entry(s:,field: row+28,i: j),edit dst: diag.as_mut_slice(),pos: n)
+				j+=1
+			j=0
+			while j<tuples:
+				let all=forma_select(s:,digits: table.as_slice(),row:,tuple: j,base: false,edit dst: diag.as_mut_slice(),pos: n)
+				p=forma_write(edit dst:,pos: p,v: as_u32(all>>32))
+				let base=forma_select(s:,digits: table.as_slice(),row:,tuple: j,base: true,edit dst: diag.as_mut_slice(),pos: as_u32(all))
+				n=as_u32(base)
+				p=forma_write(edit dst:,pos: p,v: as_u32(base>>32))
+				j+=1
+			i+=1
+	if n==FORMA_SHORT: return n
+	return forma_add(edit dst:,pos: p,s: diag.as_slice().take(n))

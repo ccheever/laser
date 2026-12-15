@@ -1,0 +1,3 @@
+file	line	was	became	reason
+check/bounds.lsrk	40	false	true	Input to base_digits is a zero-extended u32. Its sign bit is always clear as a 64-bit integer, so signed and unsigned formatting agree.
+check/cache.lsrk	49	<	<=	The extra iteration copies state[end+1] over state[end] immediately before state[end] is replaced with the selected slot. end is 1 through 4, the loan has 9 or more words, and the temporary copy is never observed.

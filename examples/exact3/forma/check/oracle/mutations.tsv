@@ -1,0 +1,35 @@
+bounds	guard_limit	state[0]>=FORMA_REFERENCE_DEPTH	state[0]>FORMA_REFERENCE_DEPTH
+bounds	guard_drop	state[0]-=1	state[0]-=0
+bounds	first_deep	state[1]==0	state[1]!=0
+bounds	guard_message	512 deep	511 deep
+bounds	size_limit	n<=FORMA_VALUE_BYTES	n<FORMA_VALUE_BYTES
+bounds	nesting_limit	depth<=FORMA_VALUE_DEPTH	depth<FORMA_VALUE_DEPTH
+bounds	axis_limit	axes>FORMA_AXES	axes>=FORMA_AXES+2
+bounds	when_count	n>FORMA_WHENS	n>FORMA_WHENS+1
+bounds	when_position	w+16),id: b"forma-whens"	w+12),id: b"forma-whens"
+bounds	when_params	forma_bound_whens(s:,field: 20	forma_bound_whens(s:,field: 16
+bounds	metadata_equals	field: pair)+1	field: pair)+0
+bounds	kind_limit	group!=1 and	false and
+bounds	upper_range	field: limits+4	field: limits
+bounds	axis_values	let n=forma_count(s:,field: a+16)	let n=0*forma_count(s:,field: a+16)
+bounds	export_limit	forma_count(s:,field: 28)	forma_count(s:,field: 28)*0
+cache	restore	state[0]=saved	state[0]=1
+cache	trace_entry	op==1: state[0]=1	op==1: state[0]=0
+cache	trace_key	state[5+id]==trace	state[5+id]!=trace
+cache	cache_miss	if i==n: return 4	if i==n: return 0
+cache	test_bypass	if op==2: return 5	if op==2: return 4
+cache	lru_hit	start=i+1	start=end
+cache	cache_limit	n>4: return	n>3: return
+cache	victim	slot=state[1]	slot=state[2]
+axes	host_axis	color-scheme	colour-scheme
+axes	axis_collision	table[hit+2]!=j+1	table[hit+2]==j+1
+axes	axis_order	rest%r	rest/r
+axes	axes_dup	limit: i)!=FORMA_SHORT	limit: i)==FORMA_SHORT
+axes	tuple_ceiling	product>as_u64(FORMA_TUPLES)	product>=as_u64(FORMA_TUPLES)
+axes	over_product	product=0xffffffffffffffff	product=0xfffffffffffffffe
+axes	unknown_mode	if a==FORMA_SHORT: return false	if a==FORMA_SHORT: return true
+axes	duplicate_test	(seen&(1<<a))!=0	(seen&(1<<a))==0
+axes	when_dark	if base and	if not base and
+axes	tie_level	count>most:	count>=most:
+axes	mask_reset	most=count	most=count+1
+axes	tie_line	s.read_u32_le(first+12)	s.read_u32_le(first+16)

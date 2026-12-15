@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/bound.rs,181,src,untouched,0,,check
-forma/src/check.rs,1019,src,untouched,0,,check
+forma/src/bound.rs,181,src,complete,2,bounds.lsrk,Preflight and reference depth guards. Thread storage loaned by the host.
+forma/src/check.rs,1019,src,partial,2,axes.lsrk,Tuple selection and axis validation only.
 forma/src/check/fold_tokens.rs,461,src,untouched,0,,check
 forma/src/check/influence_tests.rs,132,test,untouched,0,,check
 forma/src/check/inherit.rs,49,src,untouched,0,,check
 forma/src/check/pairs.rs,76,src,untouched,0,,check
 forma/src/check/scope.rs,102,src,untouched,0,,check
-forma/src/checked.rs,46,src,untouched,0,,check
-forma/src/trace.rs,66,src,untouched,0,,check
+forma/src/checked.rs,46,src,complete,2,cache.lsrk,Full design plus vocabulary and trace key. K owns eviction and promotion.
+forma/src/trace.rs,66,src,complete,2,cache.lsrk,Save and restore recording across thread-local calls.
 forma/tests/inherited.rs,65,test,untouched,0,,check
 forma/tests/it/limits.rs,602,test,untouched,0,,check
 forma/tests/it/limits_counts.rs,378,test,untouched,0,,check
