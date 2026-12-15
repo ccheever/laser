@@ -479,3 +479,55 @@ function-entry ledger also matched the earlier diagnostic run.
 The combined build in the d60235e72 archive used the same production
 inputs and produced a Wasm module with no imports. See REPORT.md for
 the native and Wasm counts. Only Linux x86-64 was available here.
+
+## Independent reviews and Update 5
+
+The Darwin review ran with 91ed8193 while our previous evidence still
+named 2f0700f0. After the merge I refreshed the pin and checked the
+tree's actual snapshot dependencies. The text module retained the
+path requested by the lead. The contents now match 006. Linking the
+new Unicode comparison against the archived 2f0700f0 tree reproduced
+the old error.
+
+```
+assertion `left == right` failed: U+0277 upper=true
+  left: [201, 183]
+ right: [234, 159, 157]
+```
+
+The two wrong-answer witnesses were committed before changing the
+bitmap. The empty insert and the pending-row projection returned 1
+and 2 respectively on native-o3, native-asan-ubsan and Pilot. The
+private planner comparison included clear inserts at word boundaries.
+
+```
+seed 0x9b709385 case 8 [9007199254872064, 1125899906842624, 74766790694912, 1073743872] op 0 index 256 to 17 marked false want false got true
+assertion `left == right` failed
+  left: [11909, 0, 0]
+ right: [0, 0, 0]
+```
+
+For the public transaction, calls 1 to 13 of the parameter sweep
+took three polls in Rust and four with the old adapter. Case 14 took
+four in both. Cases 15 to 20 took four in Rust and five in the old
+adapter. After the sparse bitmap fix, all 20 traces matched, as did
+66,869 insertions, 66,579 removals and 66,552 rotations. This comparison
+checks whether there is work. Separate shift and transaction cases
+exercise the resulting word edits.
+
+The new allocator test initially failed with return 2 on all arms.
+Reusing a two-word payload consumed the only fourteen-word block.
+Splitting the free range, coalescing both neighbours on final drop
+and extending a free tail on growth fixed the example. No live payload
+moves. The dense order loan shares the group and movement functions
+with the standalone representation. The old 56-word row is never
+allocated per physical tree slot for integrated order operations.
+
+The new per-method expectation distinguishes the entry for a field
+projection from one for key validation. Restoring each unmodified Rust
+method separately in two temporary copies produced these failures.
+
+```
+missing K entry for children
+missing K entry for hints
+```

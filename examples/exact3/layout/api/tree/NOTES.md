@@ -94,3 +94,19 @@ of the subscribed journal. An append must compare that length to the
 current loan before indexing it. The scratch report for this group
 is layout-tree/evidence.json under CARGO_TARGET_DIR. For a combined
 check the lead can still collect a fresh file in its disposable copy.
+
+## For the lead — audit follow-up
+
+The existing vendor/base/002/text.lsrk path now contains the bytes of
+snapshot 006. Keep it at that path for the leaf and graph consumers.
+The root build at 57a646087 reported text/vendor/base/text.lsrk still
+matching 001 and 002. That separate copy belongs to the text group.
+The tree check validates its own text file, the parent table and the
+lengths math files against BASE_SNAPSHOTS or the published snapshots
+in a full checkout. The full parent join uses the text group's copy.
+
+The packed row width stays at 56. The order adapter now lends one
+ordinal and one permutation word per sibling. A new child adds one
+entry. Physical slot numbers are translated back only for changed
+ordinals. The bitmap loan stays separate. The heap retains the two
+header words and keeps free blocks in address order for coalescing.
