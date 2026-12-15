@@ -20,7 +20,7 @@ def integrated(run,tree,dest,report,stock=False):
         counts[package]["cases_failed"]=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",p.stdout,re.M))
         counts[package]["fault_cases"]=re.findall(r"^test (.*test_faults.*) \.\.\. ok$",p.stdout,re.M)
         counts[package]["driver_cases"]=re.findall(r"^test (test_driver::tests::.*?) \.\.\. ok$",p.stdout,re.M)
-        print(package,counts[package],flush=True)
+        print(package,"including nested summaries",counts[package],flush=True)
         if p.returncode or not values:
             failures=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",p.stdout,re.S)
             detail=("\n".join(failures) or p.stderr[-3500:])

@@ -16,7 +16,7 @@ pub fn first(x: Pair) -> u64:
 ";
 
 #[test]
-fn only_public_integer_data_crosses_a_direct_native_edge() {
+fn only_public_numeric_data_crosses_a_direct_native_edge() {
     let t = Trial::new("schema");
     let root = t.0.join("app.lsrk");
     t.write("fields.lsrk", RECORD);
@@ -40,8 +40,6 @@ fn only_public_integer_data_crosses_a_direct_native_edge() {
     };
     for ty in [
         "bool",
-        "f32",
-        "f64",
         "usize",
         "Pair",
         "Slice[u8]",

@@ -1,0 +1,182 @@
+from "values.lsrk" import cli_put, cli_compare, cli_value, cli_finish_value
+from "faces.lsrk" import cli_name_value
+from "schema.lsrk" import cli_bool, cli_schema
+
+const CLI_NO_PARENT_ROUTE: u32=4294967295
+
+// The first n slots hold row indices, the next n hold keys, and
+// the last n are merge scratch. Preserve the first row for tied keys.
+fn cli_name_le(plan: Slice[u32], text: Slice[u8], x, y: u32) -> bool:
+	facets no_gc, fuel
+	let a=plan[0]+x*2
+	let b=plan[0]+y*2
+	return cli_compare(a: text.tail(plan[a]).take(plan[a+1]-plan[a]), b: text.tail(plan[b]).take(plan[b+1]-plan[b]))<=0
+
+fn cli_limit(x, n: u32) -> u32:
+	if x<n: return x
+	return n
+
+fn cli_names(records: bool, plan: Slice[u32], text: Slice[u8], queries: Slice[u32], edit work: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n=queries.len
+	if records: n=(plan[2]-plan[1])/5
+	if work.len/3<n: return -1
+	var count: u32=0
+	for i in 0..<n:
+		var name: u32=0
+		if records:
+			let row=plan[1]+i*5
+			if plan[row]!=6: continue
+			name=plan[row+4]
+			let p=plan[0]+2*name
+			if plan[p]==plan[p+1]: continue
+		else:
+			name=queries[i]
+		work[count]=i
+		work[n+i]=name
+		count+=1
+	var step: u32=1
+	while step<count:
+		var first: u32=0
+		while first<count:
+			let mid=cli_limit(x: first+step, n: count)
+			let end=cli_limit(x: mid+step, n: count)
+			var a=first
+			var b=mid
+			for i in first..<end:
+				if b==end or (a<mid and cli_name_le(plan:, text:, x: work[n+work[a]], y: work[n+work[b]])):
+					work[n*2+i]=work[a]
+					a+=1
+				else:
+					work[n*2+i]=work[b]
+					b+=1
+			first=end
+		for i in 0..<count:
+			work[i]=work[n*2+i]
+		step=step*2
+	var unique: u32=0
+	for i in 0..<count:
+		let index=work[i]
+		if unique>0 and cli_name_le(plan:, text:, x: work[n+index], y: work[n+work[unique-1]]): continue
+		work[unique]=index
+		unique+=1
+	return as_i64(unique)
+
+fn cli_url(pattern: Slice[u8], plan: Slice[u32], text: Slice[u8], queries, ids: Slice[u32], edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var at: u32=0
+	while at<pattern.len:
+		if pattern[at]==47:
+			pos=cli_put(pos:, s: b"/", edit dst: tmp)
+			at+=1
+			continue
+		var end=at+1
+		while end<pattern.len and pattern[end]!=47:
+			end+=1
+		if pattern[at]==58:
+			pos=cli_put(pos:, s: b"{", edit dst: tmp)
+			pos=cli_put(pos:, s: pattern.tail(at+1).take(end-at-1), edit dst: tmp)
+			pos=cli_put(pos:, s: b"}", edit dst: tmp)
+		else:
+			pos=cli_put(pos:, s: pattern.tail(at).take(end-at), edit dst: tmp)
+		at=end
+	if ids.len>0:
+		pos=cli_put(pos:, s: b"{?", edit dst: tmp)
+		for j in 0..<ids.len:
+			if j!=0: pos=cli_put(pos:, s: b",", edit dst: tmp)
+			let k=plan[0]+2*queries[ids[j]]
+			pos=cli_put(pos:, s: text.tail(plan[k]).take(plan[k+1]-plan[k]), edit dst: tmp)
+		pos=cli_put(pos:, s: b"}", edit dst: tmp)
+	if pos>tmp.len: return -1
+	return as_i64(pos)
+
+fn cli_policy_label(activate: bool, mode: u32, edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if activate:
+		if mode==0: return cli_value(tag: 6, key: b"", s: b"inferred", edit used:, edit rows:, edit buf:)
+		if mode==1: return cli_value(tag: 6, key: b"", s: b"idle", edit used:, edit rows:, edit buf:)
+		if mode==2: return cli_value(tag: 6, key: b"", s: b"never", edit used:, edit rows:, edit buf:)
+		return cli_value(tag: 6, key: b"", s: b"interaction", edit used:, edit rows:, edit buf:)
+	if mode==0: return cli_value(tag: 6, key: b"", s: b"client", edit used:, edit rows:, edit buf:)
+	if mode==1: return cli_value(tag: 6, key: b"", s: b"build", edit used:, edit rows:, edit buf:)
+	if mode==2: return cli_value(tag: 6, key: b"", s: b"cached", edit used:, edit rows:, edit buf:)
+	return cli_value(tag: 6, key: b"", s: b"request", edit used:, edit rows:, edit buf:)
+
+fn cli_routes(plan: Slice[u32], text: Slice[u8], routes, queries, ids: Slice[u32], edit tmp: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let list=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let nr=routes.len/7
+	for i in 0..<nr:
+		let at=i*7
+		if routes[at+4]!=0: continue
+		let item=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+		let name=cli_name_value(plan:, text:, id: routes[at], key: b"", edit used:, edit rows:, edit buf:)
+		let k=plan[0]+2*routes[at+1]
+		let pattern=text.tail(plan[k]).take(plan[k+1]-plan[k])
+		let raw=cli_value(tag: 6, key: b"", s: pattern, edit used:, edit rows:, edit buf:)
+		let size=cli_url(pattern:, plan:, text:, queries:, ids:, edit tmp:)
+		if size<0: return size
+		let url=cli_value(tag: 6, key: b"", s: tmp.take(as_u32(size)), edit used:, edit rows:, edit buf:)
+		let args=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+		var pos: u32=0
+		while pos<pattern.len:
+			var end=pos
+			while end<pattern.len and pattern[end]!=47:
+				end+=1
+			if pattern[pos]==58:
+				let arg=cli_value(tag: 6, key: b"", s: pattern.tail(pos+1).take(end-pos-1), edit used:, edit rows:, edit buf:)
+			if end==pattern.len: break
+			pos=end+1
+		if not cli_finish_value(at: args, used:, edit rows:): return -1
+		if routes[at+2]==CLI_NO_PARENT_ROUTE:
+			let empty=cli_value(tag: 0, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+		else:
+			let parent=cli_name_value(plan:, text:, id: routes[routes[at+2]*7], key: b"", edit used:, edit rows:, edit buf:)
+		let tab=cli_bool(key: b"", yes: routes[at+3]!=0, edit used:, edit rows:, edit buf:)
+		let render=cli_policy_label(activate: false, mode: routes[at+5], edit used:, edit rows:, edit buf:)
+		let activate=cli_policy_label(activate: true, mode: routes[at+6], edit used:, edit rows:, edit buf:)
+		if not cli_finish_value(at: item, used:, edit rows:): return -1
+	if not cli_finish_value(at: list, used:, edit rows:): return -1
+	return 0
+
+// Start a K-owned AgentManifest tuple. used[3] holds the open tools
+// array. used[4] is the next tool ordinal. The last call closes both.
+@export_abi
+pub fn cli_manifest_start(plan: Slice[u32], text, app: Slice[u8], routes, queries, maxima: Slice[u32], edit work: Slice[u32], edit frames: Slice[u32], edit tmp: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2
+	for i in 0..<5:
+		used[i]=0
+	let n=cli_names(records: false, plan:, text:, queries:, edit work:)
+	if n<0: return n
+	let root=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let version=cli_value(tag: 3, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	if used[2]!=0: return -1
+	rows[version+3]=1
+	rows[version+4]=0
+	let app_id=cli_value(tag: 6, key: b"", s: app, edit used:, edit rows:, edit buf:)
+	let blank=cli_value(tag: 6, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let status=cli_routes(plan:, text:, routes:, queries:, ids: work.take(as_u32(n)), edit tmp:, edit used:, edit rows:, edit buf:)
+	if status<0: return status
+	let params=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let nq=as_u32(n)
+	for i in 0..<nq:
+		let q=cli_name_value(plan:, text:, id: queries[work[i]], key: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: params, used:, edit rows:): return -1
+	let count=cli_names(records: true, plan:, text:, queries:, edit work:)
+	if count<0: return count
+	let shapes=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let ns=as_u32(count)
+	for i in 0..<ns:
+		let ty=work[i]
+		let shape=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+		let name=cli_name_value(plan:, text:, id: plan[plan[1]+5*ty+4], key: b"", edit used:, edit rows:, edit buf:)
+		let schema=cli_schema(plan:, text:, maxima:, ty:, key: b"", face: plan.take(0), data: b"", meta: 0, edit frames:, edit used:, edit rows:, edit buf:)
+		if schema<0: return schema
+		if not cli_finish_value(at: shape, used:, edit rows:): return -1
+	if not cli_finish_value(at: shapes, used:, edit rows:): return -1
+	let tools=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	if used[2]!=0: return -1
+	used[3]=tools
+	return as_i64((plan[7]-plan[6])/11)

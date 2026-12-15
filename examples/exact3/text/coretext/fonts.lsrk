@@ -174,3 +174,85 @@ pub fn ct_metrics(values: Slice[u64], edit dst: Slice[u32]) -> bool:
 	dst[5]=dst[1]^0x80000000
 	dst[6]=dst[0]
 	return true
+
+// Sorted keys and stable payload ordinals. The host retains the objects
+// in insertion order. Slot zero denotes absence. A lookup never allocates.
+fn ct_lower(rows: Slice[u64], a, b, c: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let i=mid*4
+		if rows[i]<a or (rows[i]==a and (rows[i+1]<b or (rows[i+1]==b and rows[i+2]<c))): lo=mid+1
+		else: hi=mid
+	return lo*4
+
+@export_abi
+pub fn ct_find_slot(rows: Slice[u64], a, b, c: u64) -> u32:
+	facets fuel
+	if rows.len%4!=0: return 0
+	let i=ct_lower(rows:, a:, b:, c:)
+	if i==rows.len or rows[i]!=a or rows[i+1]!=b or rows[i+2]!=c: return 0
+	return as_u32(rows[i+3])
+
+// Low word is one-based payload ordinal. High word 1 appends a new
+// payload, 2 clears the directory first. The extra four slots are a
+// capacity loan and are not part of the previous directory.
+@export_abi
+pub fn ct_reserve(edit rows: Slice[u64], a, b, c: u64, scalar: bool) -> u64:
+	facets fuel
+	if rows.len<4 or rows.len%4!=0: return 0
+	var n=rows.len-4
+	var action: u64=0x100000000
+	if scalar and n>=8192:
+		action=0x200000000
+		n=0
+	let i=ct_lower(rows: rows.take(n), a:, b:, c:)
+	if i<n and rows[i]==a and rows[i+1]==b and rows[i+2]==c: return rows[i+3]
+	var j=n
+	while j>i:
+		j=j-1
+		rows[j+4]=rows[j]
+	rows[i]=a
+	rows[i+1]=b
+	rows[i+2]=c
+	let slot=as_u64(n/4+1)
+	rows[i+3]=slot
+	return action|slot
+
+@export_abi
+pub fn ct_size_request(id, emphasized, count: u32) -> u32:
+	if id==0: return 0
+	if id==emphasized: return 1
+	if id>=count: return 0
+	return 2
+
+@export_abi
+pub fn ct_register(name: Slice[u8], names: Slice[u8], ends: Slice[u32]) -> u32:
+	facets fuel
+	var p: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<p or end>names.len: return 0xffffffff
+		if end-p==name.len and names.eq_at(p,name): return i
+		p=end
+	return ends.len
+
+@export_abi
+pub fn ct_named(name, supplied: Slice[u8]) -> bool:
+	facets fuel
+	return base_compare(a: name, b: supplied)==0
+
+@export_abi
+pub fn ct_family_possible(name: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<name.len:
+		if ct_norm(name[i])!=0: return true
+	return false
+
+@export_abi
+pub fn ct_learn(exact, present, agrees: bool) -> u32:
+	if not present: return 1
+	if exact or agrees: return 0
+	return 2

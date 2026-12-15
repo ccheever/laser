@@ -27,10 +27,26 @@ fn plan_sites_trace(n: u32, edit r: PlanReader, data: Slice[u8]) -> bool:
 		rows[at.start]=item
 		if plan_write_sites_equal(a:, b:, edit work:, rows:): return false
 	if not plan_sites_observe(s: b, work:, edit r:, data:): return false
-	if plan_write_sites_access(sites: a, edit work:).len!=n: return false
+	let iter=plan_write_sites_iter(sites: a, edit work:, rows:)
+	if iter.front!=0 or iter.back!=n: return false
 	if not plan_sites_observe(s: b, work:, edit r:, data:): return false
 	if plan_write_sites_access(sites: b, edit work:).len!=n: return false
-	return plan_sites_observe(s: a, work:, edit r:, data:)
+	if not plan_sites_observe(s: a, work:, edit r:, data:): return false
+	var edited=plan_write_sites_clone(sites: a, edit work:, edit rows:)
+	var candidate: Arena[PlanWriteSite]=arena_new(0)
+	if not plan_write_sites_edit(sites: edited, edit work:, rows:, edit candidate:): return false
+	let extra=PlanWriteSite(action: n, statement_offset: 7, operation: 2, argument: PlanCode(offset: 2*n, len: 3), result: PLAN_NONE, pending: PLAN_NONE)
+	if not candidate.push(extra): return false
+	if not plan_write_sites_publish(edit sites: edited, edit rows:, edit candidate:): return false
+	if candidate.len!=0 or not plan_sites_observe(s: edited, work:, edit r:, data:): return false
+	let part=plan_write_sites_access(sites: edited, edit work:)
+	if part.len!=n+1 or rows.at(part.start+n).action!=n: return false
+	if not plan_sites_observe(s: a, work:, edit r:, data:): return false
+	if not plan_write_sites_edit(sites: edited, edit work:, rows:, edit candidate:): return false
+	candidate.clear()
+	if not plan_write_sites_publish(edit sites: edited, edit rows:, edit candidate:): return false
+	if not plan_sites_observe(s: edited, work:, edit r:, data:): return false
+	return plan_write_sites_len(a)==n
 
 pub fn test_plan_collection_sites() -> bool:
 	facets no_gc, fuel

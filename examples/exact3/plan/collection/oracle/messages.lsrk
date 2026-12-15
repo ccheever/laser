@@ -1,0 +1,41 @@
+fn plan_messages_case(edit r: PlanReader, data: Slice[u8], name, resource: PlanText, index: u32) -> bool:
+	facets no_gc, fuel
+	let expected=plan_env_take(edit r:, data:)
+	if plan_sticky_failed(r): return false
+	var e=plan_collection_status(name:, reason: index)
+	if index==22:
+		var why=e.refusal
+		why.source=resource
+		e.refusal=why
+	if index==23:
+		var op=plan_error(tag: PLAN_UNKNOWN_ENUM, x: 247, y: 0)
+		op.table=PLAN_ENV_SITES_TABLE
+		op.field=2
+		e=plan_collection_result(tag: 2, name:, reason: index, error: op)
+	if index==25: e.tag=3
+	if index==26: e=plan_collection_format(plan_error(tag: PLAN_TRUNCATED, x: 18446744073709551615, y: 394))
+	if index==27:
+		let err=plan_error(tag: PLAN_FORMAT_DIGEST_MISMATCH, x: 179321045789, y: 18446744073709551615)
+		e=plan_collection_result(tag: 2, name:, reason: PLAN_REFUSE_DECLARATION, error: err)
+	var message: Arena[u8]=arena_new(0)
+	if not message.push(77): return false
+	if not plan_collection_error_display(e:, source: data, resource: data, a: b"", b: b"", c: b"", edit dst: message): return false
+	if message.len!=expected.len+1 or message.at(0)!=77: return false
+	for i in 0..<expected.len:
+		if message.at(i+1)!=data[expected.offset+i]: return false
+	e=plan_collection_status(name:, reason: PLAN_NONE)
+	if plan_collection_error_display(e:, source: data, resource: data, a: b"", b: b"", c: b"", edit dst: message): return false
+	return message.len==expected.len+1
+
+pub fn test_plan_collection_messages() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_MESSAGES_TRACE
+	var r=plan_sticky_new(plan_reader_new())
+	let resource=plan_env_take(edit r:, data:)
+	let count=plan_reader_u32(edit r:, data:)
+	if count!=6: return false
+	for i in 0..<count:
+		let name=plan_env_take(edit r:, data:)
+		for j in 1..<28:
+			if not plan_messages_case(edit r:, data:, name:, resource:, index: j): return false
+	return not plan_sticky_failed(r) and plan_reader_is_empty(r:, data:)

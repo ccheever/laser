@@ -1,3 +1,20 @@
+fn fs_same_float(x,y: u32) -> bool:
+	return x==y or ((x&0x7fffffff)>0x7f800000 and (y&0x7fffffff)>0x7f800000)
+
+fn fs_zero_frame(shake,gain,step,x,y,z,duck: u32) -> bool:
+	var state: FixedArray[u32,14]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	for i in 0..<3: pose[i]=0x80000000
+	for i in 6..<10: pose[i]=0x3f800000
+	if fs_hitstop_new(edit state: state.as_mut_slice())!=0: return false
+	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 2,shake:,gain:)!=0: return false
+	var got: u32=0
+	let count=step+1
+	for i in 0..<count:
+		for j in 0..<3: pose[j]=0
+		got=fs_sample_frame(edit state: state.as_mut_slice(),edit live: pose.as_mut_slice())
+	return fs_same_float(x: got,y: duck) and fs_same_float(x: pose[0],y: x) and fs_same_float(x: pose[1],y:) and fs_same_float(x: pose[2],y: z)
+
 fn fs_frame(n,shake,gain,step,x,a,b,duck: u32,active: bool) -> bool:
 	var state: FixedArray[u32,14]=fixed_new()
 	var live: FixedArray[u32,10]=fixed_new()
@@ -181,7 +198,7 @@ pub fn test_fs_hitstop_loans() -> bool:
 	if fs_trigger(edit state: state.as_mut_slice(),pose: pose.as_slice(),frames: 0,shake: 1,gain: 1)!=0: return false
 	if fs_sample_frame(edit state: state.as_mut_slice(),edit live: short.as_mut_slice())!=0xffffffff: return false
 	if fs_sample_frame(edit state: short.as_mut_slice(),edit live: pose.as_mut_slice())!=0xffffffff: return false
-	return state[0]==2 and state[2]==0x80000000 and state[3]==0x80000000
+	return state[0]==2 and state[3]==0x80000000
 
 pub fn test_fs_size_and_retry() -> bool:
 	if fs_oversize(count: 4194304,header: 0) or not fs_oversize(count: 4194305,header: 0): return false

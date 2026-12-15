@@ -80,6 +80,7 @@ pub enum TokenKind {
     Ident,
     IntLit,
     FloatLit,
+    InvalidNumber,
     ByteLit,
     ByteStrLit,
     StrLit,
@@ -256,7 +257,20 @@ pub fn lex(src: &str) -> Vec<Token> {
                 });
             }
             b'0'..=b'9' => {
-                let kind = scan_number(bytes, &mut i);
+                let mut kind = scan_number(bytes, &mut i);
+                // @ref LLP 0043.010#decision-for-this-trial — do not turn
+                // 1e-9 into an integer followed by the statement e-9.
+                if bytes.get(i).is_some_and(u8::is_ascii_alphabetic) {
+                    kind = TokenKind::InvalidNumber;
+                    if matches!(bytes[i], b'e' | b'E')
+                        && matches!(bytes.get(i + 1), Some(b'+' | b'-'))
+                    {
+                        i += 2;
+                    }
+                    while i < len && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                        i += 1;
+                    }
+                }
                 out.push(Token {
                     kind,
                     span: Span::new(start as u32, i as u32),
@@ -311,6 +325,8 @@ fn scan_quoted(bytes: &[u8], i: &mut usize, quote: u8) -> bool {
     }
     false
 }
+
+pub(crate) const NUMBER_SUFFIX: &str = "a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements";
 
 fn scan_number(bytes: &[u8], i: &mut usize) -> TokenKind {
     let len = bytes.len();

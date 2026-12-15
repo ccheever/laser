@@ -6,7 +6,7 @@ game/asset-bake/src/aseprite/timing.rs,210,src,untouched,0,,
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
 game/asset-bake/src/bake.rs,1261,src,untouched,0,,
 game/asset-bake/src/compress.rs,924,src,partial,0,blocks.lsrk compress.lsrk,Block fitting and KTX2 written. Verification pending.
-game/asset-bake/src/disk.rs,266,src,untouched,0,,
+game/asset-bake/src/disk.rs,266,src,partial,0,disk.lsrk,Publication and memo bytes. Walk still Rust. Nine focused replays.
 game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk,WAV statistics. Model and PNG facts still Rust.
 game/asset-bake/src/gltf.rs,578,src,untouched,0,,
 game/asset-bake/src/gltf_accessor.rs,249,src,partial,2,gltf_accessor.lsrk,GLB chunk admission. Validation and reads in accessor.lsrk await full evidence.

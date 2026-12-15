@@ -121,6 +121,9 @@ fn gc_pose_mid(a, b: GcPoseMathV3) -> GcPoseMathV3:
 	let half: f32=0.5
 	return gc_pose_math_v3_scale(a: gc_pose_math_v3_add(a:, b:), k: half)
 
+fn gc_pose_polar_done(p: GcPoseAffine, x, y, z: GcPoseMathV3) -> bool:
+	return gc_pose_math_v3_eq(a: x, b: p.x) and gc_pose_math_v3_eq(a: y, b: p.y) and gc_pose_math_v3_eq(a: z, b: p.z) and gc_pose_math_v3_eq(a: p.t, b: p.t)
+
 fn gc_pose_affine_polar(m: GcPoseAffine) -> GcPoseMathQuat:
 	facets fuel
 	var p=m
@@ -129,7 +132,7 @@ fn gc_pose_affine_polar(m: GcPoseAffine) -> GcPoseMathQuat:
 		let x=gc_pose_mid(a: p.x, b: c.x)
 		let y=gc_pose_mid(a: p.y, b: c.y)
 		let z=gc_pose_mid(a: p.z, b: c.z)
-		if gc_pose_math_v3_eq(a: x, b: p.x) and gc_pose_math_v3_eq(a: y, b: p.y) and gc_pose_math_v3_eq(a: z, b: p.z) and gc_pose_math_v3_eq(a: p.t, b: p.t): break
+		if gc_pose_polar_done(p:, x:, y:, z:): break
 		p=GcPoseAffine(x:, y:, z:, t: m.t)
 	return gc_pose_math_columns(x: p.x, y: p.y, z: p.z)
 
@@ -163,12 +166,15 @@ fn gc_pose_basis(i, a, b: u32, ua, ub, uk: GcPoseMathV3) -> GcPoseMathV3:
 	if i==b: return ub
 	return uk
 
+fn gc_pose_no_axis(size: f32) -> bool:
+	let zero: f32=0.0
+	return size!=size or size==zero
+
 fn gc_pose_affine_squared(m: GcPoseAffine) -> GcPoseMathQuat:
 	let a=gc_pose_longest(m:, skip: 3)
 	let va=gc_pose_at(m:, i: a)
 	let size=gc_pose_math_v3_length(va)
-	let zero: f32=0.0
-	if size!=size or size==zero: return gc_pose_math_identity()
+	if gc_pose_no_axis(size): return gc_pose_math_identity()
 	let ua=gc_pose_math_v3_div(a: va, k: size)
 	let rest=GcPoseAffine(x: gc_pose_orthogonal(u: ua, v: m.x), y: gc_pose_orthogonal(u: ua, v: m.y), z: gc_pose_orthogonal(u: ua, v: m.z), t: m.t)
 	let b=gc_pose_longest(m: rest, skip: a)
