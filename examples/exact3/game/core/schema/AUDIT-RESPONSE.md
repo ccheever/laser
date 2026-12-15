@@ -6,6 +6,27 @@ and Rust versions, measured counts and input hashes in [evidence.json](evidence.
 The [reproduction instructions](README.md#reproduction) also cover the
 separate Rust-free build and the independent mutation sample.
 
+## Review of 549c1a092f
+
+### H1. Use one reader layout throughout the private replay
+
+I reproduced LSR0106 at line 3102 and the three LSR0104 errors at
+3275, 3308 and 3319. The live wire and view helpers expected an
+absolute cursor absent from Delivery's GDReader. The replay now reads
+[fixed inputs](oracle/vendor/README.md) from the last compatible
+evidence revision, verifies each SHA-256, and takes the Base helpers
+from snapshot 007. The current prelude already supplies scalar and
+digits. Older integration revisions obtain them from the snapshot.
+No private test reads the live Game Data or Content lanes.
+
+With only this fixture repair overlaid on 549c1a092f and the live
+Game Data directory removed, the three-arm replay passed 199/199.
+The full current check also runs without that directory. The reviewer
+found no differing Rust result. R3 is the already recorded equivalent
+saturation change in [rows.lsrk](mutation-survivors.tsv). The private
+saturation test covers the limit and its two neighbors. A distinguishing
+count fails the page budget before the ratio test can observe it.
+
 ## Review of 513a16a27
 
 The second reviewer confirmed the six rows. The earlier cases remain

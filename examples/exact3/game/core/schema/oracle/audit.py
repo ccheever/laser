@@ -1,3 +1,4 @@
+from hashlib import sha256
 """Run the transitive test set for one implementation in a kmutate copy."""
 import os
 from pathlib import Path
@@ -33,24 +34,28 @@ def join(core, root):
 
 
 def fixtures(root):
-    vendor = Path(os.environ.get('SCHEMA_CORE',root.parent)).parent/'data'
-    # Game data's view renderer uses scalar decoding and shortest decimal
-    # formatting. Take these definitions straight from the published base.
-    base = max(p for p in (vendor.parents[1]/'base/snapshot').iterdir() if p.name.isdigit())
+    core = Path(os.environ.get('SCHEMA_CORE',root.parent))
+    pinned = root/'oracle/vendor'
+    for entry in (pinned/'sha256.txt').read_text().splitlines():
+        expected, path = entry.split()
+        if sha256((pinned/path).read_bytes()).hexdigest() != expected:
+            raise ValueError(f'changed private replay input {path}')
+    vendor = pinned/'game/data'
+    base = core.parents[1]/'base/snapshot/007'
     number = (base/'number.lsrk').read_text()
     text = (base/'text.lsrk').read_text()
     private = (base/'fields.lsrk').read_text().split('pub record BaseJsonStep:')[0]
     private += number[number.index('fn base_format_width('):number.index('fn base_exact(')]
-    private += number[number.index('@export_abi\npub fn base_digits('):number.index('fn base_render(')]
-    private += text[text.index('@export_abi\npub fn base_scalar('):].split('\n\n')[0]+'\n'
+    # The refreshed lead prelude supplies both exports. Older integrations
+    # (including the audit checkout) still need them from the same snapshot.
+    prelude = join(core,root)
+    for source, name, end in [(number,'digits','fn base_render('),(text,'scalar','\n\n')]:
+        start = '@export_abi\npub fn base_'+name+'('
+        if 'fn base_'+name+'(' not in prelude:
+            private += source[source.index(start):].split(end,1)[0].rstrip()+'\n'
     private += 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','escape','view'])
-    # Use content's own encoder and digest in the private declaration replay.
-    content = Path(os.environ.get('SCHEMA_CORE',root.parent))/'content'
-    raw = (content/'content.lsrk').read_text()
-    private += raw[raw.index('pub fn gc_content_hash('):raw.index('const GC_CONTENT_LIMIT')]
-    raw = (content/'authoring.lsrk').read_text()
-    private += raw[raw.index('pub fn gc_authoring_description_digest('):raw.index('record GcContentListingResult:')]
+    private += (pinned/'description.lsrk').read_text()
     return private + (root/'oracle/private.lsrk').read_text()
 
 

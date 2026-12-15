@@ -173,6 +173,11 @@ invalid transport or an undersized table. A short table reports required
 and available row counts. Reuse scratch after a refusal. Retain all
 immutable loans together until final release. No slice escapes a K call.
 
+The [private dependency manifest](oracle/vendor/README.md) pairs the
+replay with Delivery's reader layout. It uses no live sources from
+Game Data or Content. The runner verifies the fixture hashes and
+reads Base helpers from published snapshot 007.
+
 ## Reproduction
 
 Run in this directory with the environment from PORTING.md, including
