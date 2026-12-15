@@ -1,34 +1,19 @@
-use crate::*;
+use crate::{transport::Raw, *};
 
-fn accepted<T: Record>(v: &T, d: &Descriptor) -> Result<(), Invalid> {
+fn accepted<T: Record + Raw>(v: &T, d: &Descriptor) -> Result<(), Invalid> {
     let spec = d.ca_spec();
-    let mut packet = vec![1, T::TAG];
-    v.write(&mut packet)?;
-    let mut h = vec![0; spec.len() * 3 + packet.len() / 4 + 512];
+    let mut h = vec![0; 8];
+    let root = v.lower(&mut h) as u32;
+    let top = h.len();
+    h.resize(top + spec.len() * 3 + 128, 0);
     loop {
         let code =
-            ca_boundary::ffi::ca_record_status(&spec, &packet, T::TAG as u32, &mut h).unwrap();
-        if code == 13 {
-            h.resize(h.len() * 2, 0);
-            continue;
+            ca_boundary::ffi::ca_typed_status(&spec, top as u32, T::TAG as u32, root, &mut h)
+                .unwrap();
+        if code != 13 {
+            return crate::status(code);
         }
-        if code == 0 {
-            return Ok(());
-        }
-        return Err([
-            Invalid::Version,
-            Invalid::Length,
-            Invalid::Tag,
-            Invalid::Trailing,
-            Invalid::Number,
-            Invalid::Text,
-            Invalid::Source,
-            Invalid::Collection,
-            Invalid::Shape,
-            Invalid::Projection,
-            Invalid::Span,
-            Invalid::Page,
-        ][code as usize - 1]);
+        h.resize(h.len() * 2, 0);
     }
 }
 macro_rules! port {

@@ -31,6 +31,20 @@ mod ports_client {
         println!("{:?}", COLLECTION.position(&row(2, "A\0β", -42)));
         println!("{:?}", SCHEMA.bound(8, 9).map(|c| c.id));
         println!("{:?}", order_component(&Value::Text("x\0y".into())));
+        let nan = Demand {
+            collection: 9,
+            prefix: vec![Value::Boolean(true)],
+            anchor: Anchor::Start,
+            before: 1,
+            after: 1,
+            velocity_rows_per_second: f64::NAN,
+        };
+        println!("{:?} {:?}", nan.validate(&SCHEMA), encode(&SCHEMA, &nan));
+        let bad = Delta {
+            collection: 10,
+            edit: DeltaEdit::Remove(vec![Value::Number(f64::NAN)]),
+        };
+        println!("{:?}", bad.validate(&SCHEMA));
         cases();
     }
 }

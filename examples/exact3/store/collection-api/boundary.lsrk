@@ -41,3 +41,14 @@ fn ca_debug_scalar(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if dst.len<n: return 0
 	for i in 0..<n: dst[i]=ca_byte(h:, p:, i:)
 	return n
+
+// Inputs here are typed objects, not packets. Schema and projection failures
+// must precede encoding failures. In particular a Demand can carry a NaN.
+@export_abi
+fn ca_typed_status(spec: Slice[u32], top, tag, root: u32, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:) or top<8 or top>h.len: return CA_FULL
+	h[0]=as_u64(top)
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return as_u32(h[1])
+	let ok=ca_valid_record(edit h:, d:, tag:, p: root)
+	return as_u32(h[1])

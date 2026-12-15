@@ -75,6 +75,9 @@ lib.write_text(lib.read_text().split('fn require(')[0]+(here/'lib.rs').read_text
 replace_between(evolution,'impl DurabilityClass {','/// Directional','')
 replace_between(evolution,'    pub const fn is_valid','/// Persisted-state','}')
 
+shutil.copyfile(here/'transport.rs',p/'transport.rs')
+with lib.open('a') as f:f.write('\nmod transport;\n')
+
 # Instrument the generated ABI only in the scratch adapter. A selected
 # entry returns a neutral result without touching K or the output lease.
 import re,json

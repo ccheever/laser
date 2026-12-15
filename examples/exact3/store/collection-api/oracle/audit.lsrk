@@ -96,3 +96,17 @@ pub fn test_ca_format_endpoints() -> bool:
 	if ca_format_query(low: 2, written: 3, version: 4, read: true): return false
 	if ca_format_query(low: 2, written: 3, version: 1, read: true): return false
 	return ca_format_query(low: 2, written: 3, version: 0, read: false) and not ca_format_query(low: 2, written: 1, version: 0, read: false)
+
+pub fn test_ca_typed_unknown_before_nonfinite() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	var spec: FixedArray[u32, 2]=fixed_new()
+	let h=words.as_mut_slice()
+	h[8]=10
+	h[9]=10
+	h[10]=1
+	h[11]=12
+	h[12]=1
+	h[13]=14
+	h[14]=3
+	h[15]=0x7ff8000000000000
+	return ca_typed_status(spec: spec.as_slice(), top: 16, tag: 2, root: 8, edit h:)==CA_COLLECTION

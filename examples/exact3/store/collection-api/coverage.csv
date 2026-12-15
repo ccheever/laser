@@ -13,7 +13,7 @@ store/collection-api/src/records.rs,335,src,complete,2,records.lsrk remedy.lsrk 
 store/collection-api/src/schema.rs,160,src,complete,3,schema.lsrk messages.lsrk boundary.lsrk,Ownership validation and diagnostic formatting bypass both original Rust bodies
 store/collection-api/src/source.rs,470,src,complete,2,source.lsrk forward.lsrk,"Counted and forward views, visits and refusal rewind. The Rust allocator meter is host specific"
 store/collection-api/src/source/number.rs,226,src,complete,3,number.lsrk,"Decimal grammar, exact integer acceptance and rounded numeric conversion through K"
-store/collection-api/src/validate.rs,114,src,complete,3,validate.lsrk boundary.lsrk,All ten validators use K in the adapter. Rust Wire transports typed inputs
+store/collection-api/src/validate.rs,114,src,complete,3,validate.lsrk boundary.lsrk,All ten validators use K on typed input. Raw transport preserves nonfinite values and error precedence
 store/collection-api/src/wire.rs,215,src,complete,2,wire.lsrk records.lsrk validate.lsrk,"Structural and checked packets with UTF-8, numeric and trailing byte failures"
 store/collection-api/tests/origin.rs,376,test,replayed,2,oracle/origin.lsrk oracle/traces.py,Uninterrupted histories including the 1440-case Rust driver
 store/collection-api/tests/origin/edges.rs,362,test,replayed,2,oracle/origin.lsrk oracle/limit.py bulk.lsrk,4 MiB refusal replayed with grouped reads and a larger stack
