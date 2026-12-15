@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build.rs,937,build,complete,3,schema/generate.lsrk schema/codec.lsrk schema/validate.lsrk schema/descriptors.lsrk schema/constants.lsrk schema/typed.lsrk schema/emit.lsrk schema/vocab.lsrk schema/rust.lsrk schema/runtime.lsrk,K parses and emits the schema group. Other groups own companion generators.
+plan/build.rs,937,build,partial,2,schema/generate.lsrk schema/codec.lsrk schema/validate.lsrk schema/descriptors.lsrk schema/constants.lsrk schema/typed.lsrk schema/emit.lsrk schema/vocab.lsrk schema/rust.lsrk schema/runtime.lsrk,K reads and generates from bytes. The Rust build bridge deserializes declarations and dispatches companion generators.
 plan/build/account_origin.rs,44,src,complete,3,envelopes/account.lsrk envelopes/codec.lsrk envelopes/digest.lsrk envelopes/generate.lsrk,Generates frame order policy digest and AccountPartition read/write fields in K.
-plan/build/check_code.rs,82,src,complete,3,code/generate.lsrk code/layout.lsrk code/decode.lsrk code/check_code.lsrk,compiled descriptor dispatch and runtime validator
+plan/build/check_code.rs,82,src,complete,3,code/generate.lsrk code/layout.lsrk code/decode.lsrk code/check_code.lsrk,complete for the pinned schema only - K compiles descriptors and validates at runtime with fixed opcode and adapter table mappings
 plan/build/codec.rs,906,src,partial,2,codec/generate.lsrk codec/layout.lsrk codec/tables.lsrk codec/header.lsrk codec/read.lsrk codec/validate.lsrk codec/write.lsrk codec/structure.lsrk codec/owned.lsrk,K owns decode and re-encoding for borrowed and owned plans. Integration and duplicate string ranking remain.
 plan/build/collection.rs,336,src,complete,3,envelopes/json.lsrk envelopes/digest.lsrk envelopes/codec.lsrk envelopes/collection.lsrk envelopes/body.lsrk envelopes/generate.lsrk,Generates collection and paging digests operations fields and body projections. Native build job.
-plan/build/digest.rs,75,src,complete,3,schema/digest.lsrk schema/cursor.lsrk schema/json.lsrk schema/hash.lsrk,Base snapshot 002 supplies canonical JSON and SHA-256.
-plan/build/rows.rs,139,src,complete,3,schema/wire.lsrk schema/rows.lsrk schema/typed.lsrk schema/rust.lsrk,Hosted K owns cells. Adapter exposes Rust Vec loans and formatting.
-plan/src/asm.rs,299,src,complete,3,code/asm.lsrk code/patch.lsrk code/owner.lsrk,assembler session with forward patch resolution
+plan/build/digest.rs,75,src,partial,2,schema/digest.lsrk schema/cursor.lsrk schema/json.lsrk schema/hash.lsrk,K selects and hashes. Rust serializes Value and constructs the single-table input envelope at integration.
+plan/build/rows.rs,139,src,partial,2,schema/wire.lsrk schema/rows.lsrk schema/typed.lsrk schema/rust.lsrk,K arena storage and edits run at rung 2. Rust owns Vec<R> and mutable loans at integration. K checks bounds and decodes borrowed rows and steps cursors.
+plan/src/asm.rs,299,src,complete,3,code/asm.lsrk code/patch.lsrk code/owner.lsrk,K session resolves labels and refuses invalid operations - Rust adapter panic messages and Asm Debug output differ
 plan/src/builder.rs,1488,src,untouched,0,,builder group
 plan/src/bytecode.rs,398,src,complete,3,code/bytecode.lsrk code/decode.lsrk code/page.lsrk code/unsettled.lsrk code/number.lsrk code/vendor/base/number.lsrk,raw bits and instruction walks with runtime JS helpers
 plan/src/bytes.rs,284,src,complete,3,types.lsrk reader.lsrk writer.lsrk,Reader and Sticky on both targets. Owned string reads and Writer on native.
@@ -17,23 +17,23 @@ plan/src/collection/paging.rs,178,src,untouched,0,,account group
 plan/src/collection/write_sites.rs,110,src,untouched,0,,collection group
 plan/src/components.rs,245,src,complete,3,semantics/components.lsrk,Runtime typed lookups and framed DAG validation in native K
 plan/src/entry.rs,13,src,complete,3,entry.lsrk,ASCII implies valid UTF-8. 10521 matched per target.
-plan/src/i18n.rs,674,src,complete,3,texts/requests.lsrk texts/plural.lsrk texts/message.lsrk texts/audit.lsrk texts/api.lsrk,sorted catalog projections and ordered variant export
+plan/src/i18n.rs,674,src,complete,3,texts/requests.lsrk texts/plural.lsrk texts/message.lsrk texts/strings.lsrk texts/audit.lsrk texts/api.lsrk,ordered variants and K selection with resumable interpolation
 plan/src/launch_set.rs,735,src,untouched,0,,launch group
 plan/src/lib.rs,1500,src,partial,3,types.lsrk semantics/paths.lsrk semantics/sources.lsrk semantics/topology.lsrk semantics/base.lsrk semantics/validate.lsrk semantics/lookups.lsrk semantics/edits.lsrk semantics/design.lsrk semantics/diagnostics.lsrk,Native K validation and queries including owner_region plus edits and diagnostics. Excludes codec calls in redecode and with_design and Rust carrier publication
-plan/src/mismatch.rs,86,src,complete,3,values/shape.lsrk values/mismatch.lsrk values/format.lsrk values/bridge.lsrk,first path and reason over plan projections via K
-plan/src/page.rs,224,src,complete,3,values/page.lsrk values/fields.lsrk values/scalar.lsrk values/page_debug.lsrk,wire fields and debug via K
+plan/src/mismatch.rs,86,src,complete,3,values/shape.lsrk values/mismatch.lsrk values/format.lsrk values/bridge.lsrk,Native K computes first path and reason from Rust Plan projections and list maxima
+plan/src/page.rs,224,src,complete,3,values/page.lsrk values/fields.lsrk values/scalar.lsrk values/page_debug.lsrk,Native K handles wire fields and debug. Page and scalar operations also tested on wasm32
 plan/src/pool.rs,248,src,complete,3,types.lsrk reader.lsrk writer.lsrk debug.lsrk pool.lsrk,Native K lent and owned strings. Cache identity uses session keys. Includes the four embedded tests.
-plan/src/shared.rs,345,src,complete,3,values/slots.lsrk values/shared.lsrk values/text.lsrk values/encode.lsrk values/format.lsrk values/projections.lsrk values/bridge.lsrk,K store owns shared roots and holds. Rust mirrors supply lifetime-bound views
-plan/src/strings.rs,325,src,complete,3,texts/hour.lsrk texts/common.lsrk texts/strings.lsrk texts/locales.lsrk texts/api.lsrk,projected locale tables and callback replies
+plan/src/shared.rs,345,src,complete,3,values/slots.lsrk values/shared.lsrk values/text.lsrk values/encode.lsrk values/format.lsrk values/projections.lsrk values/bridge.lsrk,Native K store owns shared roots and holds. Rust mirrors supply lifetime-bound views
+plan/src/strings.rs,325,src,complete,3,texts/hour.lsrk texts/common.lsrk texts/strings.lsrk texts/locales.lsrk texts/api.lsrk,pinned locale search and K callback cursor with one final render
 plan/src/surface_arguments.rs,295,src,complete,3,texts/requests.lsrk texts/surface.lsrk texts/api.lsrk,K Wasm requests for const and runtime constructors plus a borrowed slot index
 plan/src/units.rs,67,src,untouched,0,,account group
 plan/src/unsettled.rs,239,src,complete,3,code/unsettled.lsrk,frame request cursor and alias resolution
-plan/src/value.rs,1033,src,complete,3,values/scalar.lsrk values/text.lsrk values/value.lsrk values/variants.lsrk values/encode.lsrk values/shape.lsrk values/format.lsrk values/bridge.lsrk,K constructors projections codec identity equality shape and rendering. Rust enum is an ABI mirror
+plan/src/value.rs,1033,src,complete,3,values/scalar.lsrk values/text.lsrk values/value.lsrk values/variants.lsrk values/encode.lsrk values/shape.lsrk values/format.lsrk values/bridge.lsrk,Native K constructors projections codec identity equality shape and rendering. Rust supplies enum views and Plan metadata
 plan/tests/collection.rs,1495,test,untouched,0,,collection_tests group
 plan/tests/collection/projected_order.rs,140,test,untouched,0,,collection_tests group
 plan/tests/collection_add_id.rs,315,test,untouched,0,,collection_tests group
 plan/tests/collection_allocation.rs,201,test,untouched,0,,collection_tests group
-plan/tests/digest.rs,117,test,replayed,3,schema/oracle/harvest.rs schema/oracle/digest_test.lsrk schema/oracle/metadata_test.lsrk,All five unchanged cases and three-arm replay.
+plan/tests/digest.rs,117,test,replayed,2,schema/oracle/harvest.rs schema/oracle/digest_test.lsrk schema/oracle/metadata_test.lsrk,All five cases replayed against K. Unchanged Cargo suite also runs through the mixed adapter.
 plan/tests/format.rs,1498,test,untouched,0,,Format group. Reader count and text vectors alone do not replay this file.
 plan/tests/launch_set.rs,1337,test,untouched,0,,launch group
 plan/tests/list_maxima.rs,105,test,untouched,0,,format group

@@ -416,3 +416,18 @@ the consumer. Use the recipe in PLAN.md. The shared source is unchanged.
 Please regenerate the compiler identity from the current environment.
 The lead check now uses a separate cache for the schema launcher,
 keyed by its source, so a change of exported symbols takes effect.
+
+## Join at 9a723f226
+
+### schema
+
+The new combined object addresses the duplicate definitions. Retesting
+on Linux. The aggregate follows the audit response and records three
+partial sources at rung 2 and digest.rs replayed at rung 2. Schema
+is open with working interfaces. No change to ownership or paths.
+
+### texts
+
+The lead now opens evidence.json under the scratch directory printed
+on the first line. No write to the group checkout is required.
+No new shared type requests in this merge.

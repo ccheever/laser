@@ -112,8 +112,9 @@ def checks(work,names=None):
         record = dict(command='bash '+group+'/check.sh',exit=test.returncode)
         assert before==pin.read_text().strip() and digest==hashlib.sha256(binary.read_bytes()).hexdigest(),group
         record.update(compiler_pin=before, compiler_sha256=digest, rustc=os.environ['PLAN_TOOLCHAIN'])
-        if group=='semantics' and not test.returncode:
-            receipt=Path(test.stdout.strip().splitlines()[-1]).resolve()
+        if group in ('semantics','texts') and not test.returncode:
+            lines=test.stdout.strip().splitlines()
+            receipt=(Path(lines[0])/'evidence.json' if group=='texts' else Path(lines[-1])).resolve()
             assert receipt.name=='evidence.json' and receipt.is_relative_to(Path(env['TMPDIR']).resolve())
             assert receipt.is_file()
         if receipt.is_file():
