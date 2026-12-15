@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/archive_inputs.lsrk`. In the per-package collection in `Inputs::load_from`, call `at_archive_inputs_new` with the digest handle and sorted root and watch ranges. Call `at_archive_inputs_scope` with `paths.len()` and the listing pair’s slot. Use `at_archive_inputs_publish` before inserting the package’s slot. In `verify_archive` run the git listing comparison only for a present listing. The package map determines identity even when two digests match.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_kind.lsrk`. Map `None` to MAX and intern `dev` once per job. Use `at_cargo_kind_new` and `at_cargo_kind_append` for `dep_kinds`, `at_cargo_kind_used` when framing individual edges in `locked_packages` and `at_cargo_kinds_used` when scheduling dependencies for `Inputs::load_from`. Empty and dev-only ranges schedule nothing.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_dependency.lsrk`. In `cargo_metadata` replace `Vec<Dependency>` with `at_cargo_dependency_new` and `at_cargo_dependency_append` against the kind arena length. Borrow a node’s range when collecting edges in `locked_packages`. `at_cargo_dependency_find` checks both name and package ID. Keep all aliases and all kinds in the graph traversal.

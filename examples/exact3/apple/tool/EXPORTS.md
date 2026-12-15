@@ -182,3 +182,7 @@ result, including after a successful rename.
 ## Cargo dependency kinds
 
 `shared/cargo_kind.lsrk` exports `AtCargoKind(kind, target)`, `at_cargo_kind_new`, `at_cargo_kind_append`, `at_cargo_kind_find` by exact optional pair, `at_cargo_kind_used` and `at_cargo_kinds_used`. Missing kind is eligible. The empty string and absence remain distinct in pair lookup.
+
+## Archive verification inputs
+
+`shared/archive_inputs.lsrk` exports `AtArchiveInputs(hash, roots, watch, listing)`, `at_archive_inputs_new`, `at_archive_inputs_scope`, `at_archive_inputs_publish` and `at_archive_inputs_find` by hash. Empty path selections clear the listing. Empty scoped names can still belong to a present listing. Invalid ranges and unknown listing slots cannot be published.
