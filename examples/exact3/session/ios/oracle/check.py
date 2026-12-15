@@ -23,7 +23,8 @@ def run(*args,fail=True,cwd=root):
     return p
 def build():
     global phase
-    src.write_text("".join(p.read_text()+"\n" for p in sorted(root.glob("*.lsrk"))))
+    from source import joined
+    src.write_text(joined(True))
     report["sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
     for t in ["native64","wasm32"]:
         v=json.loads(run(laser,"verify",src,"--lean","--target="+t,"--json").stdout)
@@ -68,13 +69,20 @@ def main():
     if mode==["capture"]: frozen.write_text(data)
     assert data==frozen.read_text(),"Rust oracle changed"
     body=src.read_text()
+    private=Path("oracle/private.lsrk").read_text()
+    data+=private
     p=test(body,data)
     if p.returncode: raise RuntimeError(p.stdout+p.stderr)
     v=json.loads(p.stdout)
     assert v["ok"] and v["passed"]==data.count("pub fn test_")>0
     assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    report[phase].update(vectors=v["passed"],arms=v["arms"],rejected=[])
-    for before,after in [(">=600000",">600000")]:
+    report[phase].update(vectors=v["passed"]-private.count("pub fn test_"),private=private.count("pub fn test_"),arms=v["arms"],rejected=[])
+    wasm=work/"suite.wasm"
+    run(laser,"build",work/"suite.lsrk","--target=wasm32","--release","--lean","-o",wasm)
+    count=int(run("node","oracle/wasm.js",wasm).stdout.split()[-1])
+    assert count==v["passed"]
+    report[phase]["wasm"]=count
+    for before,after in [(">=600000",">600000"),("if released: return 0","if released: return 1")]:
         assert body.count(before)==1
         m=test(body.replace(before,after),data)
         assert m.returncode and json.loads(m.stdout)["failed"]>0

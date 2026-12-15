@@ -17,3 +17,22 @@ Peak RSS includes the driver and loader. Neither predicate allocates.
 There is no integrated performance or parity claim. The preliminary
 full release dependency build was stopped to reuse a development graph
 for tests. This benchmark uses rustc -O and Laser --release.
+
+## Pool operation protocol
+
+The K scan assigns a rank to a reusable row. The least rank wins with
+stable ties. A reap invalidates that scan. K orders cleanup, boot and
+release through next-operation codes, including release before the idle
+sweep. A released claim therefore cannot write over a subsequent holder.
+The driver still retains the row objects and lease handles, performs JSON
+and registry operations, and projects device observations. It still owns
+the inventory loop, paths and errors. The private protocol tests check
+state transitions and the authority to touch a borrowed slot.
+
+The original K examples motivated checking ownership before writes and
+keeping release state until its completion. No example body was copied.
+The joined build includes only reachable vendor declarations from unchanged
+files. This avoids compiling the Unicode casing table for a UTF-8 check.
+The pool uses base snapshot 006. Host and engine API declarations are
+available for the listener and replay. The session root has no carrier port,
+and Apple tool has no resident simulator implementation here.

@@ -1,0 +1,82 @@
+// Validate the private action protocol without issuing any OS calls.
+pub fn test_ios_release() -> bool:
+	facets fuel
+	for j in 0..<2:
+		let disposable=j==1
+		var action: u32=0
+		if ios_release(prev: 0, released: true, disposable:)!=0: return false
+		if disposable:
+			action=ios_release(prev: 0, released: false, disposable:)
+			if action!=1: return false
+		else:
+			action=ios_release(prev: 0, released: false, disposable:)
+			if action!=2: return false
+			action=ios_release(prev: action, released: false, disposable:)
+			if action!=3: return false
+		action=ios_release(prev: action, released: false, disposable:)
+		if action!=4: return false
+		action=ios_release(prev: action, released: true, disposable:)
+		if action!=5: return false
+		if ios_release(prev: action, released: true, disposable:)!=0: return false
+	return true
+
+fn ios_clean_trace(primary, alternate, found, saved, exists: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var step: u32=0
+	for i in 0..<expected.len:
+		step=ios_clean(prev: step, primary:, alternate:, found:, saved:, exists:)
+		if step!=as_u32(expected[i]): return false
+	return step==0
+
+pub fn test_ios_clean() -> bool:
+	facets fuel
+	if not ios_clean_trace(primary: true, alternate: true, found: true, saved: true, exists: true, expected: b"\x01\x02\x03\x04\x05\x06\x0b\x0c\x0d\x0e\x0f\x10\x15\x16\x17\x00"): return false
+	if not ios_clean_trace(primary: true, alternate: false, found: false, saved: false, exists: false, expected: b"\x01\x06\x15\x16\x17\x00"): return false
+	if not ios_clean_trace(primary: false, alternate: true, found: false, saved: true, exists: false, expected: b"\x0b\x0e\x10\x00"): return false
+	if not ios_clean_trace(primary: false, alternate: false, found: false, saved: false, exists: false, expected: b"\x00"): return false
+	return ios_clean_trace(primary: true, alternate: false, found: false, saved: true, exists: true, expected: b"\x01\x04\x05\x06\x15\x16\x17\x00")
+
+pub fn test_ios_pool_choices() -> bool:
+	facets fuel
+	if ios_wait(foreign: true, seconds: 0, nanos: 10000000)!=10000000: return false
+	if ios_wait(foreign: true, seconds: 1, nanos: 1)!=1000000000: return false
+	if ios_wait(foreign: false, seconds: 1, nanos: 1)!=0: return false
+	if ios_wait(foreign: true, seconds: 0, nanos: 0)!=0: return false
+	for m in 0..<32:
+		let idle=as_u64(m&1)
+		let booted=(m&2)==0
+		let runtime=(m&4)==0
+		let available=(m&8)==0
+		let disposable=(m&16)!=0
+		let r=ios_rank(idle:, now: 3, runtime:, model: true, available:, disposable:, booted:)
+		if m>=4 and r!=4: return false
+		if m<4 and r!=(m^1): return false
+	if ios_rank(idle: 3, now: 600003, runtime: true, model: true, available: true, disposable: false, booted: true)!=4: return false
+	if ios_rank(idle: 3, now: 4, runtime: true, model: false, available: true, disposable: false, booted: true)!=4: return false
+	if ios_reap(live: true, claimed: false, idle: 3, now: 600002): return false
+	if not ios_reap(live: true, claimed: false, idle: 3, now: 600003): return false
+	if ios_reap(live: false, claimed: true, idle: 3, now: 600003): return false
+	if not ios_reap(live: false, claimed: false, idle: 0, now: 1): return false
+	if ios_reserve(changed: true, free: true, disposable: false, fresh: false, busy: true, foreign: true, rows: 2)!=1: return false
+	if ios_reserve(changed: false, free: true, disposable: false, fresh: false, busy: true, foreign: true, rows: 2)!=2: return false
+	if ios_reserve(changed: false, free: true, disposable: true, fresh: false, busy: false, foreign: false, rows: 1)!=3: return false
+	if ios_reserve(changed: false, free: true, disposable: true, fresh: false, busy: false, foreign: false, rows: 2)!=4: return false
+	if ios_reserve(changed: false, free: true, disposable: false, fresh: true, busy: false, foreign: false, rows: 2)!=4: return false
+	if ios_reserve(changed: false, free: false, disposable: false, fresh: false, busy: false, foreign: false, rows: 2)!=5: return false
+	if ios_reserve(changed: false, free: false, disposable: false, fresh: true, busy: false, foreign: false, rows: 2)!=6: return false
+	if ios_reserve(changed: false, free: false, disposable: false, fresh: false, busy: true, foreign: true, rows: 2)!=6: return false
+	return ios_reserve(changed: false, free: false, disposable: false, fresh: false, busy: true, foreign: false, rows: 2)==7
+
+pub fn test_ios_boot_failure() -> bool:
+	if ios_boot_failure(created: true, retried: true, retryable: true)!=1: return false
+	if ios_boot_failure(created: true, retried: false, retryable: false)!=1: return false
+	if ios_boot_failure(created: false, retried: false, retryable: false)!=0: return false
+	return ios_boot_failure(created: false, retried: false, retryable: true)==2
+
+pub fn test_ios_bundle_slots() -> bool:
+	if ios_install(borrowed: true, primary: false, alternate: true, known: false)!=3: return false
+	if ios_install(borrowed: true, primary: true, alternate: false, known: false)!=4: return false
+	if ios_install(borrowed: true, primary: true, alternate: true, known: false)!=2: return false
+	if ios_install(borrowed: false, primary: true, alternate: true, known: false)!=2: return false
+	if ios_install(borrowed: false, primary: true, alternate: true, known: true)!=0: return false
+	return ios_install(borrowed: false, primary: true, alternate: false, known: false)==1
