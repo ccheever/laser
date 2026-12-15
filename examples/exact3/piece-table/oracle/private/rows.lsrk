@@ -14,6 +14,7 @@ pub fn test_pt_growth_tail() -> bool:
 	if not pt_init(edit t: t.as_mut_slice()): return false
 	if not pt_growth(t: t.as_slice(), b: b"", a: 16, z: 32, exact: true): return false
 	t[35]=48
+	t[54]=32
 	if pt_growth(t: t.as_slice(), b: b"", a: 16, z: 32, exact: true): return false
 	t[24]=1
 	t[26]=2
