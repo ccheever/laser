@@ -157,7 +157,7 @@ fn ea_region_words(w: Slice[u32]) -> EaLayoutRegions:
 @export_abi
 pub fn ea_sample_status(w: Slice[u32], part: u32) -> u32:
 	facets no_gc
-	if w.len!=55: return 12
+	if not ea_view_words_valid(w) or part>2: return 12
 	let fold=ea_fold_words(w)
 	if part==1: return ea_validate_fold(fold)
 	let regions=ea_region_words(w)
@@ -168,7 +168,7 @@ pub fn ea_sample_status(w: Slice[u32], part: u32) -> u32:
 @export_abi
 pub fn ea_lookup_segment(w: Slice[u32], x, y: u8, edit dst: Slice[u32]) -> bool:
 	facets no_gc
-	if w.len!=55 or dst.len!=4: return false
+	if not ea_view_words_valid(w) or dst.len!=4: return false
 	var r=ea_zero_rect()
 	if not ea_segment(f: ea_fold_words(w), x:, y:, edit rect: r): return false
 	dst[0]=f32_to_bits(r.x)
@@ -200,6 +200,10 @@ pub fn ea_view_default(empty: bool, edit w: Slice[u32]) -> bool:
 	let s=ea_sample(ea_default_viewport())
 	var env=ea_layout_env(s)
 	if empty: env=ea_default_env()
+	return ea_write_view(env:, font: s.font, preferences: s.preferences, edit w:)
+
+fn ea_write_view(env: EaLayoutEnv, font: f32, preferences: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc
 	let f=env.fold
 	let r=env.regions
 	w[0]=as_u32(f.posture)
@@ -210,10 +214,10 @@ pub fn ea_view_default(empty: bool, edit w: Slice[u32]) -> bool:
 	if r.present: w[4]=1
 	w[5]=0
 	if f.separating: w[5]=1
-	w[6]=s.preferences
+	w[6]=preferences
 	w[7]=f32_to_bits(env.width)
 	w[8]=f32_to_bits(env.height)
-	w[9]=f32_to_bits(s.font)
+	w[9]=f32_to_bits(font)
 	let edge=ea_put_edge(edit w:, at: 10, e: env.safe_area)
 	w[14]=f32_to_bits(env.keyboard_height)
 	let a=ea_put_edge(edit w:, at: 15, e: r.a)
@@ -230,3 +234,29 @@ pub fn ea_view_default(empty: bool, edit w: Slice[u32]) -> bool:
 	let rc=ea_put_rect(edit w:, at: 47, r: f.c)
 	let rd=ea_put_rect(edit w:, at: 51, r: f.d)
 	return true
+
+fn ea_view_words_valid(w: Slice[u32]) -> bool:
+	facets no_gc
+	if w.len!=55: return false
+	return w[0]<=255 and w[1]<=255 and w[2]<=255 and w[3]<=255
+
+// Runtime projections for the native overlay. Keep inactive region values
+// in a layout copy, even though validation ignores them.
+@export_abi
+pub fn ea_view_project(op: u32, w: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if not ea_view_words_valid(w) or dst.len!=55: return false
+	if op==0:
+		let r=ea_rect_words(w:, i: 39)
+		let rect=ea_put_rect(edit w: dst, at: 39, r:)
+		return true
+	let v=EaViewport(width: f32_from_bits(w[7]), height: f32_from_bits(w[8]), font: f32_from_bits(w[9]))
+	var s=ea_sample(v)
+	if op==1:
+		s.regions=ea_regions(a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
+	else if op==3 or op==4:
+		let regions=EaLayoutRegions(present: w[4]!=0, a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
+		s=EaViewportSample(width: v.width, height: v.height, font: v.font, safe_area: ea_edge_words(w:, i: 10), regions:, keyboard_height: f32_from_bits(w[14]), fold: ea_fold_words(w), preferences: w[6])
+		if op==3: s=ea_sample(ea_viewport(s))
+	else if op!=2: return false
+	return ea_write_view(env: ea_layout_env(s), font: s.font, preferences: s.preferences, edit w: dst)

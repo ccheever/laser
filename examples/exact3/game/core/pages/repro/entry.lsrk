@@ -1,0 +1,3 @@
+record Entry[K, V]:
+	key: K
+	value: V

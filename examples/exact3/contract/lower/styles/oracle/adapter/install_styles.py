@@ -19,7 +19,9 @@ def replace(text, signature, body):
 
 def install_styles(lower, tag_data):
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
+    shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
     with (lower/'lib.rs').open('a') as file:
+        file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_style_k;\n')
     for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
         path = lower/(module+'.rs')
@@ -53,6 +55,7 @@ def shorthand_bridge(text, tag_data):
     # ordered wire IDs on each call. No lookup by input key is done here.
     text=replace(text,'fn template_words(', '    crate::lower_style_k::template_words(parts, span)')
     text=replace(text,'fn sides(', '    crate::lower_style_k::sides(name, value)')
+    text=replace(text,"fn computed_list<'e>(", "    crate::lower_style_k::computed_list(name, value, body)")
     choices=[]
     while tag_data:
         family,k=tag_data[:2]

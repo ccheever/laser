@@ -1,5 +1,6 @@
 fn lb_vertical_check(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not lb_vertical_invalid(): return false
 	var input: FixedArray[u32,512]=fixed_new()
 	var result: FixedArray[u32,256]=fixed_new()
 	var pos: u32=0
@@ -23,3 +24,26 @@ fn lb_vertical_check(data: Slice[u8]) -> bool:
 			if result[j]!=data.read_u32_le(pos): return false
 			pos+=4
 	return true
+
+// Per-placement counts must agree with both loans and the total.
+// An error can never publish a length in word zero.
+fn lb_vertical_invalid() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,56]=fixed_new()
+	var dst: FixedArray[u32,30]=fixed_new()
+	row[0]=1
+	row[1]=LA_WRITING_MODE_VERTICAL_RL
+	row[6]=1
+	row[25]=0x40000000
+	dst[0]=765
+	if lb_finalize_vertical_flow(data: row.as_slice().take(26),edit dst: dst.as_mut_slice())!=1: return false
+	row[1]=LA_WRITING_MODE_HORIZONTAL_TB
+	row[7]=1
+	row[25]=0
+	if lb_finalize_vertical_flow(data: row.as_slice().take(38),edit dst: dst.as_mut_slice())!=1: return false
+	row[1]=LA_WRITING_MODE_VERTICAL_RL
+	row[6]=2
+	row[25]=2
+	dst[5]=765
+	if lb_finalize_vertical_flow(data: row.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==765 and dst[5]==765

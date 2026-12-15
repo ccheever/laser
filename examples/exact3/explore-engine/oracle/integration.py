@@ -64,7 +64,7 @@ def record(work,rust,stock,adapter):
     return int(bool(stock['exit'] or adapter['exit'] or not same or not dependent))
 
 if __name__=='__main__':
-    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_verified'
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_sessions'
     rust=Path(os.environ['RUST_TREE']).resolve()
     if 'suites' in sys.argv:
         os.environ.update(K_DIR=str(work),K_BINDINGS=str(work/'ee.rs'))

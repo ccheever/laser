@@ -44,3 +44,12 @@ owner TeFlowOwner:
 	fn read_edges(start: u32, edit dst: Slice[u32]) -> bool:
 		facets no_gc, fuel
 		return te_flow_read_edges(edges:, j:, start:, edit dst:)
+
+	fn properties() -> i64:
+		facets no_gc, fuel
+		if j.phase!=10: return -1
+		return as_i64(te_flow_properties(rows:, j:))
+
+	fn project(start: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		return te_flow_project(rows:, j:, start:, edit dst:)

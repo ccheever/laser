@@ -8,11 +8,16 @@
   "combined": {
     "command": "./check.sh",
     "report": "vendor/link.json",
-    "sha256": "a4b010e3e61876d9ac15fa6c782a5a3b38fa52875c2762423c5b025768b9e53b",
-    "checks": {},
+    "sha256": "60a493903598e4398ff1b99f9085d29e7899cc8f73f25fe083533a6969e536a3",
+    "checks": {
+      "item": {
+        "command": "item/check.sh",
+        "status": 0
+      }
+    },
     "targets": {
-      "native64": 2149,
-      "wasm32": 2119
+      "native64": 2779,
+      "wasm32": 2748
     },
     "schema": 1,
     "projections": 2
@@ -51,17 +56,17 @@
       }
     },
     "geometry_library": {
-      "sha256": "1d551fbb838f697d5d5f0bf9ef01f237d180b4d649d61d892c9597ac1453bf32",
+      "sha256": "45be906c7eb8d77635697a7082bfdb7f08a5de851b78900142a7fe4fb4aa9fbe",
       "targets": {
         "native64": {
-          "approved": 686,
-          "total": 916,
-          "residual": 230
+          "approved": 760,
+          "total": 995,
+          "residual": 235
         },
         "wasm32": {
-          "approved": 686,
-          "total": 916,
-          "residual": 230
+          "approved": 760,
+          "total": 995,
+          "residual": 235
         }
       }
     }
@@ -564,8 +569,8 @@
           "and basis.present:\n\t\toffer="
         ],
         [
-          "word>=rows.len/7: return invalid",
-          "word>=rows.len/7: return none"
+          "diagnostic: LA_LENGTHS_BAD_ID, present: false",
+          "diagnostic: LU_NAN_INPUT, present: false"
         ],
         [
           "if (word&0x7fffffff)>=0x7f800000: return invalid",

@@ -1,0 +1,11 @@
+// Test inputs are bounded by the probe's accepted workload sizes.
+@export_abi
+pub fn col_probe_id(index,width,i,rows: u64) -> u64:
+	if rows==0: return 18446744073709551615
+	return ((index*%width+%i)*%7919)%rows
+
+@export_abi
+pub fn col_probe_token(cursor: u64,edit dst: Slice[u8]) -> u32:
+	if cursor==0 or dst.len<8: return 0
+	let ok=col_be64(edit dst:,at: 0,value: cursor)
+	return 8

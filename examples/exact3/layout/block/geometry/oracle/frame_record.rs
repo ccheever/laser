@@ -89,6 +89,13 @@ fn lb_extra_frame(){
             else {child.padding[1]=LengthValue::Px(f32::NAN);}
         }
         let n=tree.insert((i%19==11).then_some(root),child);
+        // Make the block percentage observable through the child's auto inline size.
+        let probe=if i<6 {
+            let mut ratio=BoxStyle{display:Display::Block,..Default::default()};
+            ratio.size[1]=LengthValue::Percent(0.5);
+            ratio.aspect_ratio=Some(AspectRatio::new(2.,1.));
+            Some(tree.insert(None,ratio))
+        }else{None};
         let kind=if i%3==0 {QuestionKind::Measure(sp.clone())}else{QuestionKind::Layout(sp.clone())};
         let key=arena.intern_space(&ConstraintSpace::default(),&SubtreeDeps::default());
         let ctx=StepContext{prior:None,tree:&tree,arena:&arena,node:root,key:Some((key,Epoch(22))),
@@ -96,6 +103,12 @@ fn lb_extra_frame(){
         let mut budget=Budget::new(i as u32%3);
         if i%13==0 {budget.spent=u32::MAX;}
         let _=try_answer_empty_block(&kind,&ctx,&mut budget);
+        if i==13 {
+            // A fixed block offer need not prove a definite height.
+            let mut offered=sp.clone();
+            offered.fixed[1]=Some((u(345),Definite(false)));
+            let _=try_answer_empty_block(&QuestionKind::Layout(offered),&ctx,&mut budget);
+        }
         let mut f=crate::MeasuredBlockFrame::new(&kind);
         f.metrics=Metrics::column_content(u(1152));
         f.float_run=[u(next() as i32%500),u(next() as i32%350)];
@@ -104,5 +117,17 @@ fn lb_extra_frame(){
         let _=f.record_intrinsic_child(&ctx,n,v);
         let _=f.record_intrinsic_float(&ctx,n,v);
         f.clear_float_run(clear[i%6],s.writing.direction);
+        if let Some(probe)=probe {
+            f.space=ConstraintSpace::default();
+            f.space.percent_basis[1]=Some(u(2048));
+            f.space.fragmentainer=match i%3 {
+                0=>None,
+                1=>Some(Fragmentainer{available_block:u(770),break_rules:BreakRules::COLUMN_CONTENT}),
+                _=>Some(Fragmentainer{available_block:u(770),break_rules:BreakRules::COLUMN}),
+            };
+            f.metrics.size[1]=Some(u(864));
+            f.metrics.definite[1]=i<3;
+            let _=f.intrinsic_child_contribution(&ctx,probe,v);
+        }
     }
 }

@@ -76,22 +76,6 @@ fn sa_commit(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
 	n=sa_line(s:, obj: v, fmt: b"refused at the door: {verdict}; nothing ran", edit dst:, at: n)
 	return n
 
-fn sa_mount(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
-	facets no_gc, fuel
-	var n=at
-	n=sa_line(s:, obj: obj, fmt: b"site {site}\x20", edit dst:, at: n)
-	n=sa_put(edit dst:, at: n, text: b"[")
-	var p=sa_first(s:, p: sa_field(s:, obj: obj, name: b"keys"))
-	while p<s.len:
-		n=sa_text(s:, p: p, edit dst:, at: n)
-		p=sa_next_item(s:, p:)
-		if p<s.len:
-			n=sa_put(edit dst:, at: n, text: b",\x20")
-	n=sa_put(edit dst:, at: n, text: b"]")
-	if sa_some(s:, p: sa_field(s:, obj: obj, name: b"use_id")):
-		n=sa_line(s:, obj: obj, fmt: b" use {use_id}", edit dst:, at: n)
-	return n
-
 fn sa_cited(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
 	facets no_gc, fuel
 	var n=at
@@ -99,7 +83,7 @@ fn sa_cited(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
 	n=sa_input(s:, obj: sa_field(s:, obj: obj, name: b"input"), edit dst:, at: n)
 	return n
 
-fn sa_recorded(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
+fn sa_recorded(s: Slice[u8], obj: u32, edit row: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
 	facets no_gc, fuel
 	var n=at
 	let cause=sa_field(s:, obj: obj, name: b"input")
@@ -151,7 +135,7 @@ fn sa_recorded(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
 				else:
 					n=sa_put(edit dst:, at: n, text: b"\n  unmounted\x20")
 				while p<s.len:
-					n=sa_mount(s:, obj: p, edit dst:, at: n)
+					n=sa_mount(s:, obj: p, edit row:, edit dst:, at: n)
 					p=sa_next_item(s:, p:)
 					if p<s.len:
 						n=sa_put(edit dst:, at: n, text: b";\x20")
@@ -189,12 +173,12 @@ fn sa_stated(s: Slice[u8], obj: u32, indent: Slice[u8], edit dst: Slice[u8], at:
 	n=sa_line(s:, obj: obj, fmt: b"  declared at {declared}\n", edit dst:, at: n)
 	return n
 
-fn sa_why(s: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
+fn sa_why(s: Slice[u8], root: u32, edit row: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let k=sa_first(s:, p: root)
 	let obj=sa_value(s:, key: k)
 	var n: u32=0
-	if sa_is(s:, pos: k, word: b"build"): return sa_build(s:, obj:, edit dst:, at: 0)
+	if sa_is(s:, pos: k, word: b"build"): return sa_build(s:, obj:, edit row:, edit dst:)
 	if sa_is(s:, pos: k, word: b"state"): return sa_stated(s:, obj:, indent: b"", edit dst:, at: 0)
 	if sa_is(s:, pos: k, word: b"provenance_expired"):
 		n=sa_line(s:, obj: obj, fmt: b"request {ticket}", edit dst:, at: n)
@@ -237,7 +221,7 @@ fn sa_why(s: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
 			n=sa_line(s:, obj: obj, fmt: b"{subject} (", edit dst:, at: n)
 		else:
 			n=sa_line(s:, obj: obj, fmt: b"node {subject} (node {node},\x20", edit dst:, at: n)
-		n=sa_mount(s:, obj: sa_field(s:, obj: obj, name: b"mount"), edit dst:, at: n)
+		n=sa_mount(s:, obj: sa_field(s:, obj: obj, name: b"mount"), edit row:, edit dst:, at: n)
 		n=sa_line(s:, obj: obj, fmt: b")\n  declared at {declared}\n", edit dst:, at: n)
 		let by=sa_field(s:, obj: obj, name: b"mounted")
 		let turn=sa_field(s:, obj: by, name: b"turn")
@@ -281,7 +265,7 @@ fn sa_why(s: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
 	return SA_FAIL
 
 @export_abi
-pub fn sa_display(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn sa_render(kind: u32, s: Slice[u8], edit row: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if not base_accept(s): return -2
 	let obj=base_space(s:, start: 0)
@@ -295,10 +279,10 @@ pub fn sa_display(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if kind==3:
 		n=sa_commit(s:, obj: obj, edit dst:, at: n)
 	if kind==4:
-		n=sa_recorded(s:, obj: obj, edit dst:, at: n)
+		n=sa_recorded(s:, obj: obj, edit row:, edit dst:, at: n)
 	if kind==5:
 		n=sa_cited(s:, obj: obj, edit dst:, at: n)
-	if kind==6: n=sa_why(s:, root: obj, edit dst:)
+	if kind==6: n=sa_why(s:, root: obj, edit row:, edit dst:)
 	if kind>6: return -2
 	if n==SA_FAIL: return -1
 	return as_i64(n)
