@@ -555,4 +555,34 @@ fn scaling() {
         }
         println!("sort\t{n}\t{}\t{}", rust.as_nanos(), laser.as_nanos());
     }
+
+    // Stable ties across pages, equal keys on different unknown tables,
+    // and all eight bytes varying on random keys.
+    for n in [1, 2, 3, 31, 257, 1_000, 10_000, 100_000] {
+        let mut state = 0x6d5a3b91981eu64;
+        let mut rows = Vec::new();
+        for i in 0..n {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let (table, key) = if i % 4 == 0 {
+                (u32::MAX - (i % 7), 5)
+            } else {
+                (ord[(state >> 32) as usize % ord.len()], state)
+            };
+            rows.push(exact_scene::Removal::new(key, table));
+        }
+        let (mut t, mut k): (Vec<_>,Vec<_>) = rows.iter().map(|r| (r.table, r.key)).unzip();
+        let (mut paged_t, mut paged_k) = (t.clone(), k.clone());
+        let start = Instant::now();
+        helpers::sort_removals(&mut rows);
+        let rust = start.elapsed();
+        let start = Instant::now();
+        assert_eq!(k::ce_sort_removals(&ord, &mut t, &mut k).unwrap(), 0);
+        let laser = start.elapsed();
+        super::fields_sort(&ord, &mut paged_t, &mut paged_k, if n<32 {1} else {137});
+        for (i,r) in rows.iter().enumerate() {
+            assert_eq!((t[i], k[i]), (r.table, r.key));
+            assert_eq!((paged_t[i], paged_k[i]), (r.table, r.key));
+        }
+        println!("random_sort\t{n}\t{}\t{}", rust.as_nanos(), laser.as_nanos());
+    }
 }

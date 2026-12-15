@@ -125,7 +125,7 @@ def bodies(code):
 
 def delegated(body):
     if re.match(r'return\b',body): return False
-    return bool(re.search(r'fields_bindings::\w+|\b(?:ce_site_\w+|fields_carried|fields_apply)\(',body))
+    return bool(re.search(r'fields_bindings::\w+|\b(?:ce_site_\w+|fields_carried|fields_apply|fields_sort)\(',body))
 
 
 def coverage(root,source):

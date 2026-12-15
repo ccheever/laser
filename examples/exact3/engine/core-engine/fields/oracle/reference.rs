@@ -14,6 +14,7 @@ mod k {
     include!(env!("CE_BINDINGS"));
 }
 include!("adapter/video.rs");
+include!("adapter/sort.rs");
 mod original {
     include!(env!("CE_ORIGINAL"));
     pub fn flags(s: &dyn super::Set, bundled: bool) -> u32 {

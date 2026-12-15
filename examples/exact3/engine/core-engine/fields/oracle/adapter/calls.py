@@ -8,6 +8,7 @@ def body(code, name, replacement):
 
 
 def publication(code):
+    from pathlib import Path
     code=keyed(accounting(code))
     code=body(code,'header_flags', '''
     let declaration=site.declaration;
@@ -23,10 +24,11 @@ def publication(code):
     let mut order=Order(Vec::new());
     exact_scene::each_side(&mut order);
     let (mut tables,mut keys):(Vec<_>,Vec<_>)=removals.iter().map(|r|(r.table,r.key)).unzip();
-    assert_eq!(fields_bindings::ce_sort_removals(&order.0,&mut tables,&mut keys).unwrap(),0);
+    fields_sort(&order.0,&mut tables,&mut keys,1048576);
     for ((r,t),k) in removals.iter_mut().zip(tables).zip(keys) {
         *r=exact_scene::Removal::new(k,t);
     }''')
+    code+='\n'+Path('oracle/adapter/sort.rs').read_text()
     split='''
     use exact_core::scene_delta::columns::Value;
     let held=row.properties.carried();
