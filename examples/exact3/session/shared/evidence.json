@@ -2,6 +2,7 @@
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "inputs": {
     "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
+    "app_startup.lsrk": "4496bf5b462b34eb85d187593cb1440cb1af33b6504f413b7b0afcb042434333",
     "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
     "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
     "candidate.lsrk": "eb2e54e99f158c8696f63b6739aa9ba302ca72686d01143b88bef40973ed722a",
@@ -67,20 +68,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 23,
+  "passed": 24,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "b723d161d1b254f757d0f5e7fadbedd4d9128f1e00c6b2d4ad58308a0f3071c1",
+  "consumer": "2d725b7a421431e7f7a1a457832caf10f2b58f7abbd03707fe9cc6560340119d",
   "native64": {
-    "approved": 106,
+    "approved": 108,
     "residual": 21
   },
   "wasm32": {
-    "approved": 106,
+    "approved": 108,
     "residual": 21
   },
-  "wasm": 23
+  "wasm": 24
 }

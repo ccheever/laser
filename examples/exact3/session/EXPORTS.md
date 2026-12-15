@@ -221,3 +221,11 @@ ses_launch_new retains a successful builder result. ses_launch_start
 chooses a fresh executable (1) or registered command factory (2).
 It rejects overlapping and repeated generations. ses_launch_finish
 clears the pending request for the matching generation only.
+
+## Startup dispatch
+
+Import SesCarriers from `types.lsrk` and
+SesStartupChoice(kind, operation, verifier, consumed) from
+`shared/app_startup.lsrk`. ses_startup_choice retains a final process
+or module choice. ses_startup_take dispatches once. Missing module
+registration takes precedence over a missing collection link.

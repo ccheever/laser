@@ -491,3 +491,11 @@ ses_launch_start and ses_launch_finish from shared/starts.lsrk.
 On a start request from ses_carrier_ask, dispatch one fresh command
 for the issued epoch. Complete the matching epoch before passing
 the outcome to ses_carrier_started. Do not retry the same epoch.
+
+## carriers
+
+For AppStartup in carried.rs import SesStartupChoice,
+ses_startup_choice and ses_startup_take from shared/app_startup.lsrk.
+Pass the final result of ses_carrier_select, or 2 for the fixed process
+selector. Consume the selected operation with its verifier before
+entering the ordinary or collection startup. Only deliver ready once.
