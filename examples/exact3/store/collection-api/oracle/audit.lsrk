@@ -260,3 +260,64 @@ pub fn test_ca_summary_membership_checks_later_slots() -> bool:
 	if not ca_contains_summary(h:, held: 8, sum: 19): return false
 	h[20]=8
 	return not ca_contains_summary(h:, held: 8, sum: 19)
+
+pub fn test_ca_cursor_stops_at_other_end() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	let v=a.as_mut_slice()
+	v[3]=1
+	if ca_cursor(reverse: false, width: 1, edit a: v)!=1: return false
+	if ca_cursor(reverse: true, width: 1, edit a: v)!=0: return false
+	v[0]=1
+	return ca_cursor(reverse: false, width: 1, edit a: v)==0
+
+pub fn test_ca_bad_edit_releases_its_stage() -> bool:
+	var words: FixedArray[u64, 64]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	var o=ca_origin()
+	o.c=ca_alloc(edit h:, n: 8)
+	o.blocked=0
+	o.stored=true
+	var rows=ca_map(bytes: true)
+	var positions=ca_map(bytes: true)
+	var data: FixedArray[u8, 33]=fixed_new()
+	data[32]=1
+	let result=ca_edit(edit h:, edit o:, edit rows:, edit positions:, s: data.as_slice())
+	return result==313 and h[0]==16 and h[3]==as_u64(CA_LENGTH) and o.seq==0
+
+pub fn test_ca_projection_slot_and_absent_field() -> bool:
+	var a: FixedArray[u32, 14]=fixed_new()
+	a[0]=1
+	a[6]=1
+	a[7]=7
+	a[8]=1
+	var words: FixedArray[u64, 64]=fixed_new()
+	let h=words.as_mut_slice()
+	if ca_projection(op: 5, a: 7, b: 0, top: 8, spec: a.as_slice(), edit h:)!=0 or h[1]!=0: return false
+	let missing=ca_projection(op: 5, a: 1, b: 0, top: 8, spec: a.as_slice(), edit h:)
+	return missing==0 and h[1]==as_u64(CA_PROJECTION)
+
+pub fn test_ca_session_bad_shape_after_staging() -> bool:
+	var words: FixedArray[u64, 68]=fixed_new()
+	let h=words.as_mut_slice()
+	var a: FixedArray[u32, 2]=fixed_new()
+	h[7]=44
+	h[10]=36
+	h[12]=1
+	h[51]=52
+	h[52]=1
+	h[53]=54
+	h[55]=57
+	h[57]=1
+	let status=ca_session(op: 3, top: 60, a: 44, b: 0, limit: 0, spec: a.as_slice(), app: b"", name: b"", edit h:)
+	if status!=313 or h[3]!=as_u64(CA_SHAPE) or h[0]!=44: return false
+	return ca_session(op: 3, top: 66, a: 44, b: 0, limit: 0, spec: a.as_slice(), app: b"", name: b"", edit h:)==CA_FULL
+
+pub fn test_ca_storage_empty_schema() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	var a: FixedArray[u32, 2]=fixed_new()
+	let h=words.as_mut_slice()
+	if ca_storage(op: 1, top: 19, spec: a.as_slice(), args: a.as_slice(), edit h:)!=1 or h[1]!=0: return false
+	a[0]=1
+	let bad=ca_storage(op: 1, top: 19, spec: a.as_slice(), args: a.as_slice(), edit h:)
+	return bad==0 and h[1]==as_u64(CA_LENGTH)
