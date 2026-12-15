@@ -292,21 +292,27 @@ fn tables(pairs: &mut Pairs) {
         ]);
         let reference = stock::canonical_url(p, None);
         rejected += usize::from(reference.is_err());
-        pairs.pair("table_validate", i, reference, || {
+        pairs.pair("table_validate", (i, p), reference, || {
             candidate::canonical_url(p, None)
         });
         pairs.pair(
             "table_url",
-            (i, raw),
+            (i, raw, p),
             stock::canonical_url(p, Some(raw)),
             || candidate::canonical_url(p, Some(raw)),
         );
-        pairs.pair("table_web", (i, raw), stock::web_entry_url(p, raw), || {
-            candidate::web_entry_url(p, raw)
-        });
-        pairs.pair("table_patterns", i, stock::check_open_patterns(p), || {
-            candidate::check_open_patterns(p)
-        });
+        pairs.pair(
+            "table_web",
+            (i, raw, p),
+            stock::web_entry_url(p, raw),
+            || candidate::web_entry_url(p, raw),
+        );
+        pairs.pair(
+            "table_patterns",
+            (i, p),
+            stock::check_open_patterns(p),
+            || candidate::check_open_patterns(p),
+        );
         macro_rules! metadata {
             ($r:ident) => {
                 $r::Routes::new(p).map(|r| {
@@ -322,7 +328,9 @@ fn tables(pairs: &mut Pairs) {
                 })
             };
         }
-        pairs.pair("table_new", i, metadata!(stock), || metadata!(candidate));
+        pairs.pair("table_new", (i, p), metadata!(stock), || {
+            metadata!(candidate)
+        });
     }
     assert!(rejected > 0 && rejected < 1_000_000);
     eprintln!("table validation refusals {rejected}");
