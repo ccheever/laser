@@ -250,6 +250,8 @@ if mode=='bench':
     sys.exit()
 replay(results)
 if mode=='check':
+    from extrema import compare
+    evidence["extrema"]=compare(run,work,crate)
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
     from adapter.trace import audit as audit_trace
