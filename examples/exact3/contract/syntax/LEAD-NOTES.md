@@ -166,3 +166,7 @@ ParamAttr before ParamValue. The first constructor for ParamValue is
 emitted on line 44, after the fallback on line 41. Keep the existing
 schema order and both explicit ParamValue cases. Rerun ./check.sh and
 commit the evidence. The members integration remains unverified here.
+
+Tested the proposed ParamValue sample by changing only ParamAttr's
+value in a scratch copy of layouts.rs. The existing members vector
+driver then passed rustc --emit=metadata with the same Cargo artifacts.
