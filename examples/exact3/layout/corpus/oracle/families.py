@@ -37,7 +37,7 @@ def native_cases(group,plan,trees,custom):
     body=''
     if trees:
         bridge=Path('generator/oracle/adapter.rs').read_text().split('pub fn generate(')[0]
-        body='mod lc_generator {'+bridge.replace('lc_gen as k,','').replace('fn read(row:', 'pub(crate) fn read(row:')+'}\n'
+        body='mod lc_generator {'+bridge.replace('fn unpack(key:', 'pub(crate) fn unpack(key:').replace('lc_gen as k,','').replace('fn read(row:', 'pub(crate) fn read(row:')+'}\n'
     result=compare(group,plan,custom,body)
     for i in range(len(trees)):
         fault='tree_'+str(i)

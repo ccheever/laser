@@ -86,17 +86,21 @@ def probes(group,plan,custom,native_run=False):
         s=transform(group,old,plans,not native_run,native_run)
         s=custom(module,s,not native_run,native_run)
         body=''
-        for f in functions.split():
+        for label in functions.split():
+            f=label.rstrip('?')
+            arguments=('false','true') if label.endswith('?') else ('',)
             if native_run:
                 at=old.index('fn '+f+'(')
                 end=old.index('\n}',at)+2
                 s+='\n'+old[at:end].replace('fn '+f+'(', 'fn reference_'+f+'(',1)+'\n'
-                body+=f'''let expected=reference_{f}();
-                let actual={f}();
-                assert!(expected==actual,"matrix mismatch {module}::{f}");
-                count+=actual.len();\n'''
-            else:
-                body+=f'let _={f}();\n'
+            for arg in arguments:
+                if native_run:
+                    body+=f"""let expected=reference_{f}({arg});
+                    let actual={f}({arg});
+                    assert!(expected==actual,"matrix mismatch {module}::{f}");
+                    count+=actual.len();\n"""
+                else:
+                    body+=f'let _={f}({arg});\n'
         s+='\npub(super) fn lc_diff()->usize {let mut count=0usize;\n'+body+'count}\n'
         calls.append('count+='+module+'::lc_diff();')
         if native_run:
@@ -110,6 +114,11 @@ def probes(group,plan,custom,native_run=False):
             s=re.sub(r'#\[test\]\s+(?:#\[should_panic\(expected = "([^"]+)"\)\]\s+)?fn (\w+)\(',expose,s)
         mods[path]=lambda _,code=s:code
     mods['controls/mod.rs']='pub fn lc_diff()->usize {let mut count=0;\n'+'\n'.join(calls)+'\ncount}\n'+'pub fn lc_offline(){\n'+'\n'.join(tests)+'\n}\n'
+    if group=='flex' and native_run:
+        # The temporary equality assertion compares Control field by field.
+        top=mods['controls/mod.rs']
+        mods['controls/mod.rs']=lambda s:s.replace('#[derive(Clone, Debug)]\npub struct Control',
+            '#[derive(Clone, Debug, PartialEq)]\npub struct Control')+'\n'+top
     return mods,tests
 
 

@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken twelve groups in dependency order. Four remain open.
+The lead has taken thirteen groups in dependency order. Three remain open.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -9,20 +9,32 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 28 | 6,397 |
+| 0 | 16 | 4,119 |
 | 1 | 0 | 0 |
-| 2 | 74 | 23,545 |
+| 2 | 86 | 25,823 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 56 partial (19,420 lines), 1 replayed (287 lines), 28 untouched (6,397 lines).
+Coverage by status includes 17 complete (3,838 lines), 68 partial (21,698 lines), 1 replayed (287 lines), 16 untouched (4,119 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Flex and drawn paragraphs
+
+The 7,153 recorded rows yield 843 passing checks on each K build and
+Wasm. Native comparisons cover 6,198 templates and 20 offline tests.
+All 43 sweep omissions, three tree omissions and three draw omissions
+were detected. All seven separate faults and all terminal-bound mutations
+were refused. Paragraph generation matched 492,973 successful results,
+289,724 underflows, 132,524 unclosed stacks and 84,779 invalid modes.
+The stored comparison covers 29,125 paragraphs and 19,408 flex draws.
+The ignored solver-removal tests have a separate command in
+[flex/research.md](flex/research.md).
 
 ### Grid
 
