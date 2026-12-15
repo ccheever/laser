@@ -533,3 +533,10 @@ pull and number bytes. That writer has the refresh request. The
 published audit spreadsheet associates those files with earlier
 versions that had identical contents. The local check compares newest
 first. See LEAD-NOTES.md for the request to repeat that group's check.
+
+The separate 005 origin workload with seed 1245 passed both ignored
+tests. The additional spelling probe passed. See the trace markers
+in join_bindings, including both token selection and binding publication
+from the default suites. This gives 208 lower and 179 origin passes
+for the adapter slices. The 006 rebuild approved 10,302 of 17,486
+sites on 190 inputs. Its aggregate check is a separate run.
