@@ -122,3 +122,14 @@ same suffix. The three callers now require nonempty progress
 on a successful request. Repeating the example one binding
 at a time rejected all 34 skips. The control produced all
 3,478 stock records. No timeout counted as a failed test.
+
+[observed] The rerun rejected 242 binding skips and then failed
+with two uncalled forwards, ks_viewport_parse and
+ks_viewport_unit_all. The storage harvest now reaches them
+inside ks_len_parse. The individual binding calls had dropped
+out. The length example now also calls the viewport module
+directly through a private test access function and compares
+its unit and bits with relative parsing for every fixed unit
+case. Both paths run on the stock and integrated sides. The
+focused retry rejected all four viewport skips and all 34
+lengths skips. The reference vector bytes are unchanged.
