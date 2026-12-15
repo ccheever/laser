@@ -25,3 +25,12 @@ and write ranges to observers. Pose storage owns packed 40-byte endpoints,
 slot allocation, generation rotation and settlement. The frame borrows
 immutable byte views. K state uses local row indices and never caches
 a host address. Physical allocation is supplied by the enclosing owner.
+
+Use a fresh dirty loan when rc_dirty_mark returns u32::MAX. Retry with
+an additional slot. Use rc_mirror_required before reserve or a write.
+A negative result refuses arithmetic overflow or a loan over u32::MAX
+bytes. rc_mirror_prepare returns an inverted range on refusal. The
+set and commit paths return −1 for an invalid range and −2 when the
+dirty log needs space. The frame owner grows storage and K publishes
+the visible prefix. Use rc_mirror_drain before upload, then either
+retry the same prefix or clear the cursor with rc_mirror_uploaded.
