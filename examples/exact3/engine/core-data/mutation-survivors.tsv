@@ -1,3 +1,4 @@
 file	line	was	became	reason
 due.lsrk	8	<	<=	Equal ids reach this comparison only after equal time and tag, so both records have identical fields.
 due.lsrk	36	old.at==best.at and old.tag==best.tag and old.id==best.id	false	Recomputing unchanged ancestors up to the root writes each parent's existing minimum. Only the early exit is lost.
+sweeps.lsrk	9	offset<boundary+failures.len+mutations*2	false	Only mutation cells reach this guard. They never alias a derive in a valid plan. A full derive scan returns the same absent producer.
