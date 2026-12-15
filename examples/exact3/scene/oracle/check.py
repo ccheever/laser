@@ -21,8 +21,8 @@ if sys.argv[1:] not in ([],["bench"],["build"]):
 bench = sys.argv[1:]==["bench"]
 build = sys.argv[1:]==["build"]
 results = {
-    "compiler_pin": env.get("COMPILER_PIN","378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
-    "exact3_pin": env.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+    "compiler_pin": env.get("K_PIN") or env["LASER_PIN"],
+    "exact3_pin": env["EXACT3_PIN"],
     "host": platform.platform(),
     "compiler_sha256": hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "rungs": {str(n): [] for n in range(1,4)},
@@ -59,6 +59,7 @@ def harvest():
     results["vectors"]={}
     for name in join.vectors:
         data=Path(name+".bin").read_bytes()
+        assert data==(src/"oracle/vectors"/(name+".bin")).read_bytes(),name
         results["vectors"][name]={**counts(name,data),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
     join.assemble()
     save()

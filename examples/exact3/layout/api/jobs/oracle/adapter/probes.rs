@@ -1,0 +1,257 @@
+// Appended only to disposable job/cold.rs after the stock suites finish.
+// Run the same edge cases in a fresh reference mirror and in the adapter.
+#[cfg(test)]
+mod jobs_audit {
+    use super::*;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    struct Frame;
+    impl SolverFrame for Frame {
+        fn step(&mut self, _: &mut StepContext<'_>, _: &mut Budget) -> FrameStep {
+            FrameStep::Continue
+        }
+        fn allows_cold_inline_dispatch(&self) -> bool {
+            true
+        }
+        fn prepare_for_pool(&mut self) -> bool {
+            true
+        }
+    }
+
+    fn sample() -> (LayoutJob, NodeKey) {
+        let mut tree = SimpleTree::default();
+        let node = tree.insert(None, Default::default());
+        (
+            LayoutJob::new(3, 4, tree, SolverRegistry::new(|_, _| Ok(Box::new(Frame)))),
+            node,
+        )
+    }
+
+    #[test]
+    fn credit_and_exhaustion() {
+        let c = LayoutCheckpoints::default();
+        let mut b = Budget::new(4);
+        let mut future = std::pin::pin!(async {
+            c.charge().await;
+            c.charge().await;
+        });
+        assert!(c.poll(future.as_mut(), &mut b).is_pending());
+        assert_eq!((b.remaining, b.spent), (3, 1));
+        assert!(c.poll(future.as_mut(), &mut b).is_ready());
+        assert_eq!((b.remaining, b.spent), (2, 2));
+        let err = catch_unwind(AssertUnwindSafe(|| {
+            c.run_to_completion(std::pin::pin!(c.charge()), &mut Budget::new(0))
+        }))
+        .unwrap_err();
+        assert_eq!(
+            err.downcast_ref::<&str>().copied(),
+            Some("checkpointed operation exhausted budget")
+        );
+    }
+
+    #[test]
+    fn busy_before_exhaustion_and_writes_before_panic() {
+        let (mut j, n) = sample();
+        j.state.serial = u64::MAX;
+        j.state.current = Some(Box::default());
+        j.writes.push_back(Box::new(|_| {}));
+        assert!(matches!(
+            j.start(n, Default::default(), Solver::Block),
+            Err(LayoutRefusal::Busy)
+        ));
+        assert_eq!(j.queued_writes(), 1);
+        j.state.current = None;
+        let err = catch_unwind(AssertUnwindSafe(|| {
+            j.start(n, Default::default(), Solver::Block)
+        }))
+        .unwrap_err();
+        let message = err
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| err.downcast_ref::<&str>().copied());
+        assert_eq!(message, Some("job counter exhausted"));
+        assert_eq!(j.queued_writes(), 0);
+        assert_eq!(j.state.serial, u64::MAX);
+    }
+
+    #[test]
+    fn deferred_turn_and_shaper() {
+        let (mut j, n) = sample();
+        for _ in 0..65 {
+            j.writes.push_back(Box::new(|_| {}));
+        }
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        assert_eq!(j.queued_writes(), 1);
+        assert!(matches!(j.step(&mut Budget::new(3)), Poll::Yielded));
+        assert_eq!(j.queued_writes(), 0);
+        let mut w = j.state.current.take().unwrap();
+        assert!(!j.shape_sync(&mut w, vec![]));
+        j.set_shaper(Some(Box::new(DeterministicShaper::default())));
+        let input = ShapeInput {
+            paragraph: "ab".into(),
+            target: 0..2,
+            context: 0..2,
+            font: FontId(4),
+            features: FeatureSetId(0),
+            level: BidiLevel(0),
+            script: Script(0),
+            lang: Lang(0),
+            metric_revision: 1,
+        };
+        let mut invalid = input.clone();
+        invalid.target = 0..3;
+        assert!(j.shape_sync(&mut w, vec![(n, input.clone()), (n, invalid)]));
+        let frame = w.stack.last().unwrap();
+        assert!(frame.shaping[0].is_ok());
+        assert!(matches!(frame.shaping[1], Err(ShapeFailure::InvalidReply)));
+        j.set_shaper(None);
+        let mut lookup = LineIntern::of(vec![LineRecord::default()]);
+        let id = j
+            .arena()
+            .poll_lines(&mut lookup, &mut Budget::new(u32::MAX))
+            .unwrap();
+        assert_eq!(j.with_lines(id, |lines| lines.len()), 1);
+        j.arena().release_lines(id);
+        j.start_post(&mut w, vec![(n, input.clone())]);
+        assert_eq!(j.post(&mut w).unwrap().requests.len(), 1);
+        j.start_post(&mut w, vec![(n, input.clone())]);
+        let duplicate = catch_unwind(AssertUnwindSafe(|| j.post(&mut w)))
+            .err()
+            .unwrap();
+        let message = duplicate
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| duplicate.downcast_ref::<&str>().copied());
+        assert_eq!(
+            message,
+            Some("assertion failed: tables.pending.insert(job_id, self.tickets).is_none()")
+        );
+        w.next_run = u32::MAX;
+        j.start_post(&mut w, vec![(n, input)]);
+        let err = catch_unwind(AssertUnwindSafe(|| j.post(&mut w)))
+            .err()
+            .unwrap();
+        let message = err
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| err.downcast_ref::<&str>().copied());
+        assert_eq!(message, Some("job run index exhausted"));
+        assert_eq!(w.next_run, u32::MAX);
+    }
+
+    #[test]
+    fn cold_attempt_and_bookmark() {
+        let (mut j, n) = sample();
+        let mut work = Work::default();
+        let id = j.state.arena.insert(Fragment {
+            node: n,
+            ..Default::default()
+        });
+        j.state.bookmarks.keep(&j.state.arena, n, id, 1);
+        let mut cold = ColdContext::new(
+            &mut j.state.leaf_memos,
+            None,
+            &mut work.cold_declined,
+            &mut work.frame_pool,
+            &mut work.builtin_solvers,
+            &j.registry,
+            None,
+            None,
+            false,
+            Some(&j.state.bookmarks),
+            Some(&mut work.cold_obs),
+        );
+        assert!(cold.bookmark_dirty(n, id).is_some());
+        assert!(cold.bookmark_overlays(n, FragmentId(id.0 + 1)).is_none());
+        assert_eq!(cold.alloc_serial(), 1);
+        let ctx = StepContext {
+            prior: None,
+            tree: &j.tree,
+            arena: &j.state.arena,
+            node: n,
+            key: None,
+            child: None,
+            child_proof: None,
+            provisional: None,
+            shaping: &[],
+            inline_cache: None,
+        };
+        assert!(
+            cold.try_answer(
+                Solver::Block,
+                &QuestionKind::Layout(Default::default()),
+                &ctx,
+                None,
+                &mut Budget::new(2)
+            )
+            .is_none()
+        );
+        assert!(cold.is_declined(n));
+        assert_eq!(cold.obs_mark(), (0, 0));
+        j.state.bookmarks.clear(&j.state.arena);
+        j.state.arena.release(id);
+    }
+
+    #[test]
+    fn seed_and_drain() {
+        let (mut j, parent) = sample();
+        let child = j.tree.insert(
+            Some(parent),
+            BoxStyle {
+                display: Display::Block,
+                ..Default::default()
+            },
+        );
+        let space = j.state.arena.intern_space(
+            &ConstraintSpace {
+                env: EnvRevision(8),
+                ..Default::default()
+            },
+            &SubtreeDeps::default(),
+        );
+        assert_ne!(space, SpaceId::default());
+        let epoch = j.tree.epoch(child);
+        let id = j.state.arena.insert(Fragment {
+            node: child,
+            key: (space, epoch),
+            ..Default::default()
+        });
+        let root = j.state.arena.insert(Fragment {
+            node: parent,
+            children: vec![PlacedChild {
+                fragment: id,
+                offset: Default::default(),
+            }]
+            .into(),
+            ..Default::default()
+        });
+        j.seed_caches_along_dirty_path(root, true, &mut Vec::new());
+        assert!(
+            j.state
+                .caches
+                .get(&child)
+                .unwrap()
+                .lookup(Solver::Block, CacheKind::Layout, (space, epoch))
+                .is_some()
+        );
+        let mut work = Work::default();
+        work.cold_obs.last_serial = 2;
+        work.cold_obs.pass_serial = 2;
+        work.cold_obs.records.push(ColdObs {
+            parent,
+            parent_solver: Solver::Block,
+            parent_run: 2,
+            child,
+            child_solver: Solver::Block,
+            child_run: Some(1),
+            fragment: id,
+            space,
+            ineligible: false,
+            measure_unconstrained_block: false,
+            intrinsic_sizes: None,
+        });
+        assert_eq!(j.drain_cold_observations(&mut work, CacheKind::Layout), 2);
+        assert_eq!(work.cold_obs.drained_questions, 1);
+        j.state.arena.release(root);
+    }
+}

@@ -104,7 +104,25 @@ def state(data):
         tag,*args=line.split('\t')
         if tag=='metric':
             sample,scale,result,platform=args
-            lines=[f'if ce_state_scaled_metric(bits: {sample}, scale: {scale})!={result}: return false']
+            call=f'ce_state_scaled_metric(bits: {sample}, scale: {scale})'
+            if int(result)==0x7fc00000:
+                lines=[f'let actual=f32_from_bits({call})','if actual==actual: return false']
+            else:
+                lines=[f'if {call}!={result}: return false']
+        elif tag=='sibling':
+            box,rooted,origin,epoch,primary,scheme,pending,pts,pref,font,images,dark,button,env,prefs,vp,inset=json.loads(args[0])
+            lines=['var w: FixedArray[u64, 17]=fixed_new()', 'var h: FixedArray[u64, 10]=fixed_new()',
+                   'var r: FixedArray[u64, 12]=fixed_new()',f'w[1]={box}','w[2]=1','w[4]=1',
+                   'w[8]=0xffffffffffffffff','w[10]=2','w[11]=1','w[14]=1','w[15]=1',
+                   'h[6]=1','h[7]=1','h[8]=1',
+                   'if ce_state_window_copy(sibling: true, edit row: w.as_mut_slice())!=0: return false',
+                   'if ce_state_host_copy(sibling: true, edit row: h.as_mut_slice())!=0: return false',
+                   f'if w[2]!={rooted} or w[4]!={origin} or w[8]!={epoch} or w[9]!={primary} or w[10]!={scheme} or w[11]!={pending} or w[14]!={pts}: return false',
+                   f'if h[6]!={images} or h[7]!={dark}: return false',
+                   f'if ce_state_setting(boxed: w[1]!=0, preferences: 19, font: 0x41ac0000, body: 0x41800000, setting: 0)!={pref}: return false',
+                   f'if ce_state_setting(boxed: w[1]!=0, preferences: 19, font: 0x41ac0000, body: 0x41800000, setting: 1)!={font}: return false',
+                   'if ce_state_session(host: h.as_slice(), window: w.as_slice(), preferences: 19, session: 81, edit dst: r.as_mut_slice())!=0: return false',
+                   f'if r[8]!={button} or r[6]!={env} or r[7]!={prefs} or r[4]!={vp} or r[5]*3!={inset}: return false']
         elif tag=='forget':
             old,n,before,kept,nxt,result=map(int,args)
             lines=[f'if ce_forget(forgotten: {old}, before: {before}, count: {n})!={result}: return false',
@@ -129,6 +147,15 @@ def clock_arm(data):
            'let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)']
     for line in data.rstrip('\n').split('\n'):
         tag,*args=line.split('\t')
+        if tag=='commit':
+            old,new,last,now,floor=args
+            seq=['var q: FixedArray[u64, 211]=fixed_new()',
+                 f'let last=ce_state_max_arrival(old: {int(old)^0xffffffffffffffff}, ingress: {int(new)^0xffffffffffffffff})',
+                 f'if ~last!={last}: return false',
+                 f'if f64_to_bits(ce_state_floor(now: f64_from_bits({now}), last:, q: q.as_slice()))!={floor}: return false']
+            tests+=test('commit_'+str(count),seq)
+            count+=1
+            continue
         if tag=='mode':
             clock,shown,mode,refused=args
             lines.append(f'if ce_state_mode(clock: {clock}, shown: {shown})!={mode} or ce_refuses_raw_clock(mode: {mode}, selected: false, live: false, clock: true)!={refused}: return false')
@@ -164,3 +191,4 @@ def clock_arm(data):
 
 faults['clock_arm']=[('return serial+1','return serial+2'),('key=src[p]-%base','key=src[p]+%base'),('deadline<=f64_from_bits','deadline<f64_from_bits'),('if live or halted:','if live and halted:')]
 faults['clock_arm'] += [('row[1]=row[0]', 'row[1]=row[0]+1'), ('slots[2]=released', 'slots[2]=0')]
+faults['state'] += [('w.in_flight=0','w.in_flight=1'), ('if tag>11:', 'if tag>=11:'), ('if op==1: answer=handle', 'if op==1: answer=0'), ('if modal or not parent:', 'if modal and not parent:')]

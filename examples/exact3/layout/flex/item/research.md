@@ -32,3 +32,12 @@ track count before the loop preserves its value and passes verification.
 Another was signed shifts. The ABI now splits the two's-complement margin
 sum through u64. Neither change needs a language extension. The lane
 prohibits external review. The three design seats remain open.
+
+The initial dependency fixtures set a percentage read together with an
+available block read. A changed disjunction survived. The last observer
+test isolates each source of a block dependency under both definite
+and indefinite block constraints. The group gate regenerates the rows
+from the unmodified test inputs and seven added probes. The adapter runs
+only the original suites. For a probe with a nonexistent frame answer
+the contract requires a precondition trap. The Wasm caller explicitly
+checks the error code on short buffers and bad answer tags.

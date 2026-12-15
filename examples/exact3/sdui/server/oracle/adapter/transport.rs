@@ -35,3 +35,196 @@ fn negotiation(
         (flags & 64 != 0).then_some(v[2]),
     )
 }
+
+fn listeners() -> (TcpListener, TcpListener, u16, u16, String) {
+    let mut args = std::env::args().skip(1);
+    let mut state = [0; 6];
+    let mut bind = vec![0; 9];
+    let mut app = None;
+    let mut sandbox = None;
+    let mut step = route::ss_boot(0, 0, &[], &mut state, &mut bind).unwrap();
+    loop {
+        step = match step {
+            1 => match args.next() {
+                Some(arg) => {
+                    bind.resize(bind.len().max(arg.len()), 0);
+                    route::ss_boot(1, 0, arg.as_bytes(), &mut state, &mut bind).unwrap()
+                }
+                None => route::ss_boot(2, 0, &[], &mut state, &mut bind).unwrap(),
+            },
+            2 | 3 => {
+                let addr = std::str::from_utf8(&bind[..state[5] as usize]).unwrap();
+                let port = state[if step == 2 { 1 } else { 3 }];
+                let listener = TcpListener::bind(format!("{addr}:{port}"));
+                let local = listener.as_ref().ok().and_then(|l| l.local_addr().ok());
+                let request = route::ss_boot(
+                    if local.is_some() { 3 } else { 4 },
+                    local.map_or(0, |a| a.port() as u32),
+                    &[],
+                    &mut state,
+                    &mut bind,
+                )
+                .unwrap();
+                if step == 2 {
+                    app = Some(listener.expect("bind main SDUI demo listener"))
+                } else {
+                    sandbox = Some(listener.expect("bind cross-origin sandbox listener"))
+                }
+                request
+            }
+            4 => {
+                bind.truncate(state[5] as usize);
+                return (
+                    app.unwrap(),
+                    sandbox.unwrap(),
+                    state[2] as u16,
+                    state[4] as u16,
+                    String::from_utf8(bind).unwrap(),
+                );
+            }
+            5 => panic!("--port requires a number"),
+            6 => panic!("--bind requires an IP address"),
+            7 => panic!("valid port"),
+            _ => panic!("listener startup failed"),
+        }
+    }
+}
+fn serve(listener: TcpListener, mut dispatch: impl FnMut(TcpStream)) {
+    let mut step = route::ss_listener_step(0).unwrap();
+    while step == 1 {
+        let incoming = listener.accept();
+        step = route::ss_listener_step(if incoming.is_ok() { 1 } else { 2 }).unwrap();
+        if step == 2 {
+            dispatch(incoming.unwrap().0);
+            step = route::ss_listener_step(0).unwrap();
+        }
+    }
+}
+fn rewrite(source: &str, host: &str, port: u16, policy: bool) -> String {
+    let mut b = vec![0; source.len() + 32];
+    loop {
+        let n = route::ss_rewrite(
+            source.as_bytes(),
+            host.as_bytes(),
+            port.into(),
+            policy,
+            &mut b,
+        )
+        .unwrap();
+        if n != u32::MAX {
+            b.truncate(n as usize);
+            return String::from_utf8(b).unwrap();
+        }
+        b.resize(b.len() * 2, 0);
+    }
+}
+
+fn stage_site(
+    app_dir: &Path,
+    display_host: &str,
+    actual_port: u16,
+) -> (
+    tempfile::TempDir,
+    BTreeMap<String, Vec<u8>>,
+    BTreeMap<String, String>,
+) {
+    let mut built = None;
+    let mut staged_app = PathBuf::new();
+    let mut out_dir = PathBuf::new();
+    let mut contract = String::new();
+    let mut files = BTreeMap::new();
+    let mut css = Vec::new();
+    let mut js = Vec::new();
+    let mut policies = BTreeMap::new();
+    let mut cmd = route::ss_stage(0, true).unwrap();
+    loop {
+        let result = match cmd {
+            1 => tempfile::tempdir().map(|tmp| {
+                staged_app = tmp.path().join("app");
+                out_dir = tmp.path().join("site");
+                built = Some(tmp);
+            }),
+            2 => std::fs::create_dir_all(&staged_app),
+            3 => std::fs::read_to_string(app_dir.join("app.contract")).map(|s| {
+                contract = rewrite(&s, display_host, actual_port, false);
+            }),
+            4 => std::fs::write(staged_app.join("app.contract"), &contract),
+            5 => std::fs::copy(app_dir.join("app.json"), staged_app.join("app.json")).map(|_| ()),
+            6 => {
+                let env = exact_static_web::build(&Build {
+                    app: staged_app.clone(),
+                    out: out_dir.clone(),
+                    development: false,
+                    fragment: None,
+                });
+                if env.exit_code == 0 {
+                    Ok(())
+                } else {
+                    Err(std::io::Error::other(format!(
+                        "failed to build apps/sdui-demo: {:?}",
+                        env.findings
+                    )))
+                }
+            }
+            7 => {
+                collect_files(&out_dir, &out_dir, &mut files);
+                Ok(())
+            }
+            8 => std::fs::read(app_dir.join("web/demo.css")).map(|data| css = data),
+            9 => std::fs::read(app_dir.join("web/demo-client.mjs")).map(|data| js = data),
+            10 => {
+                let integrity = format!("sha256-{}", sha256_b64(&js));
+                files.insert("demo.css".into(), std::mem::take(&mut css));
+                files.insert("demo-client.mjs".into(), std::mem::take(&mut js));
+                policy_table(&mut files, &integrity, &mut policies)
+            }
+            11 => return (built.unwrap(), files, policies),
+            _ => unreachable!(),
+        };
+        let next = route::ss_stage(cmd, result.is_ok()).unwrap();
+        if next == 0 {
+            panic!("site stage {cmd} failed: {:?}", result.err());
+        }
+        cmd = next;
+    }
+}
+
+fn policy_table(
+    files: &mut BTreeMap<String, Vec<u8>>,
+    sri: &str,
+    policies: &mut BTreeMap<String, String>,
+) -> std::io::Result<()> {
+    let invalid = || std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid sdui-csp.json");
+    let source = files.get("sdui-csp.json").ok_or_else(invalid)?;
+    let n = source.len();
+    let mut pool = vec![0; n];
+    let mut pairs = vec![0; n];
+    let r = host_ffi::ss_site_policies(
+        source,
+        &mut vec![0; n],
+        &mut vec![0; n * 8 + 64],
+        &mut pool,
+        &mut vec![0; n * 3 + 3],
+        &mut pairs,
+    )
+    .unwrap();
+    if r as u32 != 0 {
+        return Err(invalid());
+    }
+    let get = |v: u64| {
+        let i = v as u32 as usize;
+        std::str::from_utf8(&pool[i..i + (v >> 32) as usize]).unwrap()
+    };
+    for pair in pairs[..(r >> 32) as usize].chunks_exact(2) {
+        let name = get(pair[0]);
+        if pair[1] != u64::MAX {
+            policies.insert(name.to_owned(), get(pair[1]).to_owned());
+        }
+        if let Some(bytes) = files.get_mut(name) {
+            if let Ok(html) = std::str::from_utf8(bytes) {
+                *bytes = inject_demo_assets(html, sri).into_bytes();
+            }
+        }
+    }
+    Ok(())
+}

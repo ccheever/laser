@@ -46,7 +46,6 @@ impl<T: Clone> LatestValueStream<T> {
 struct Payloads<T> {
     k: Store,
     items: BTreeMap<u64, T>,
-    next: u64,
     error: Option<DoorError>,
 }
 impl<T: Clone> Payloads<T> {
@@ -56,17 +55,15 @@ impl<T: Clone> Payloads<T> {
         Self {
             k,
             items: BTreeMap::new(),
-            next: 0,
             error: None,
         }
     }
     fn push(&mut self, value: T) -> u64 {
-        self.next += 1;
-        let result = self.k.call(31, &[self.next]);
+        let result = self.k.call(31, &[]);
         self.items.remove(&self.k.answer(0));
         match self.k.get(1, 6) {
             0 => {
-                self.items.insert(self.next, value);
+                self.items.insert(self.k.answer(2), value);
             }
             2 => {
                 self.error = Some(DoorError::OverflowError {
@@ -102,20 +99,17 @@ impl<T: Clone> Payloads<T> {
             Err(StreamRefusal::DoorSuspended) => 1,
             Err(StreamRefusal::CommitRefused(_)) => 2,
         };
-        let tokens: Vec<_> = (0..n)
-            .filter_map(|i| (self.k.call(33, &[n as u64, i as u64]) == 1).then(|| self.k.answer(0)))
-            .collect();
         let cause = match &result {
             Err(StreamRefusal::CommitRefused(s)) => self.k.name(s),
             _ => 0,
         };
         let used = self.k.call(34, &[n as u64, status, cause]);
-        if used != 0 {
-            for id in tokens {
-                self.items.remove(&id);
-            }
+        let drops = self.k.answer(0);
+        let refused = self.k.answer(1) != 0;
+        for i in 0..drops {
+            self.items.remove(&self.k.call(38, &[i]));
         }
-        if status == 2 {
+        if refused {
             let error = DoorError::CommitRefused {
                 cause: self.k.text(self.k.get(1, 7)),
             };

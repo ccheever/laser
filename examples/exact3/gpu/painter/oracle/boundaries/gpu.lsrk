@@ -1,0 +1,15 @@
+pub fn test_gp_batch_features() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,9]=fixed_new()
+	var value: FixedArray[u32,4]=fixed_new()
+	rows[0]=14
+	rows[1]=1
+	rows[5]=1
+	rows[6]=13
+	if gp_features(rows.as_slice())!=6: return false
+	rows[6]=14
+	if gp_features(rows.as_slice())!=7: return false
+	rows[0]=255
+	if gp_sample_ink(tag: 2,src: rows.as_slice().take(4),edit dst: value.as_mut_slice())!=0 or value[0]!=0x3f800000: return false
+	if gp_sample_ink(tag: 1,src: rows.as_slice(),edit dst: value.as_mut_slice())!=1: return false
+	return gp_transparent(tag: 0,alpha: 0x80000000) and not gp_transparent(tag: 1,alpha: 0) and gp_transparent(tag: 2,alpha: 0)

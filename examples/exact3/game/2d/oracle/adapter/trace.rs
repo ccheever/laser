@@ -2,9 +2,14 @@
 // Write one file per thread so parallel test binaries never interleave.
 fn g2_visit(index: u32, name: &str, words: &[u32]) {
     use std::io::Write;
-    thread_local! {static VISITS:std::cell::Cell<u128>=const{std::cell::Cell::new(0)};}
-    let bit = 1u128 << index;
-    let seen = VISITS.with(|s| s.replace(s.get() | bit));
+    thread_local! {static VISITS:std::cell::Cell<[u128;2]>=const{std::cell::Cell::new([0;2])};}
+    let word = (index / 128) as usize;
+    let bit = 1u128 << (index % 128);
+    let seen = VISITS.with(|s| {
+        let mut words = s.get();
+        words[word] |= bit;
+        s.replace(words)[word]
+    });
     if seen & bit != 0 {
         return;
     }

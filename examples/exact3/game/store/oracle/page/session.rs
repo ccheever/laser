@@ -23,10 +23,11 @@ fn main() {
         for _ in 0..init[2] {
             let step: Vec<u32> = suite.next().unwrap().split(',').skip(1).map(|x| x.parse().unwrap()).collect();
             let (mut copied, mut allocated) = (0, 0);
+            if step[0] == 0 { assert!(s.gs_retain_table(0, &live).unwrap()); }
+            if step[0] == 3 { assert!(s.gs_retain_table(0, &held).unwrap()); }
             for p in 0..pages {
                 let retire = match step[0] {
                     0 => {
-                        assert!(s.gs_retain(0, live[p]).unwrap());
                         std::mem::replace(&mut held[p], live[p])
                     }
                     1 if s.gs_shared(0, live[p]).unwrap() => {
@@ -37,7 +38,6 @@ fn main() {
                     }
                     2 => std::mem::replace(&mut held[p], NONE),
                     3 if held[p] != NONE => {
-                        assert!(s.gs_retain(0, held[p]).unwrap());
                         let slot = std::mem::replace(&mut live[p], held[p]);
                         std::mem::replace(&mut prior[p], slot)
                     }
@@ -59,6 +59,13 @@ fn main() {
     for i in 0..1025 {
         assert_eq!(s.gs_alloc(0).unwrap(), 1 << 32 | i);
     }
+    assert!(s.gs_retain(0, 0).unwrap());
+    assert!(s.gs_shared(0, 0).unwrap());
+    assert_eq!(s.gs_release(0, 0).unwrap(), 1);
+    assert!(s.gs_retain_table(0, &[]).unwrap());
+    assert!(!s.gs_retain_table(0, &[0, NONE, 1024, 0, 1025]).unwrap());
+    assert!(!s.gs_shared(0, 0).unwrap());
+    assert!(!s.gs_shared(0, 1024).unwrap());
     for i in 0..1025 {
         assert_eq!(s.gs_release(0, i).unwrap(), 2);
         assert_eq!(s.gs_finish(0, i).unwrap(), if i < 1024 { 1 } else { 2 });

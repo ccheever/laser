@@ -43,7 +43,7 @@ body("ast","expression_id","""let (tag,fields)=self.tree_site_();
     NonZeroU32::new(tree_ffi::cs_expr_expression_id(tag,s.expression.map_or(0,NonZeroU32::get)).unwrap())""")
 body("ast","mark_expression","""let (tag,_,s)=self.tree_site_mut();
     let mut data=crate::tree_ast::fields(*s);
-    assert!(tree_ffi::cs_expr_mark_expression(tag,id.get(),&mut data).unwrap());
+    if !tree_ffi::cs_expr_mark_expression(tag,id.get(),&mut data).unwrap() { unreachable!("the parser emits authored expressions"); }
     *s=crate::tree_ast::span(data);""")
 body("ast","rename_resource","""let mut s=self.clone();
     if tree_ffi::cs_stmt_rename_resource(self.tree_site_().0).unwrap(){
@@ -54,9 +54,9 @@ body("ast","rename_resource","""let mut s=self.clone();
 body("ast","expression(","""let site=expr.site();
     let entries:Vec<_>=self.expressions.0.iter().collect();
     let sources:Vec<_>=entries.iter().map(|(id,_)|**id).collect();
-    let sizes:Vec<_>=entries.iter().map(|(_,v)|v.len() as u32).collect();
+    let sizes:Vec<_>=entries.iter().map(|(_,v)|u32::try_from(v.len()).unwrap()).collect();
     let i=tree_ffi::cs_name_spans_expression(&sources,&sizes,site.source_id,expr.expression_id().map_or(0,NonZeroU32::get)).unwrap();
-    entries.get((i>>32) as usize)?.1.get(i as u32 as usize).copied()""")
+    entries.get((i>>32) as usize)?.1.get((i & u64::from(u32::MAX)) as usize).copied()""")
 body("ast","name(","""let keys=self.names.keys().flat_map(|s|[s.line,s.col,s.end_col,s.source_id]).collect::<Vec<_>>();
     let i=tree_ffi::cs_name_spans_name(&keys,&crate::tree_ast::fields(span)).unwrap();
     if i==u32::MAX {span} else {*self.names.values().nth(i as usize).unwrap()}""")
@@ -101,10 +101,10 @@ body("ast","authored_attributes","""let mut tags=vec![];
             Node::Element{attrs,..}|Node::WithStyle{attrs,..}|Node::Section{attrs,..}|Node::Use{args:attrs,..}=>attrs.as_slice(),
             _=>&[],
         };
-        counts.push(attrs.len() as u32);
+        counts.push(u32::try_from(attrs.len()).unwrap());
         rows.push(attrs);
     }
-    let mut out=vec![0;counts.iter().sum::<u32>() as usize*2];
+    let mut out=vec![0;counts.iter().try_fold(0u32, |n, &x| n.checked_add(x)).unwrap() as usize*2];
     let n=tree_ffi::cs_file_authored_attributes(&tags,&counts,&mut out).unwrap();
     (0..n as usize).map(move |i|AuthoredAttribute{attribute:&rows[out[2*i] as usize][out[2*i+1] as usize],ranges:&self.names})""")
 body("ast","unknown_component_message","crate::tree_ast::message(name,self.components.iter().map(|c|&c.name),None)")

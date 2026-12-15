@@ -1,0 +1,80 @@
+// The input is a validated body. Keep number payloads as bits even in tests
+// containing exceptional values. CE_BAD is outside the plan code pool.
+const CP_BC_NONE: u32=4294967295
+
+fn cp_bytecode_step(code: Slice[u8], pc: u32, edit ins: CpInstruction) -> u32:
+	var a: FixedArray[u64, 4]=fixed_new()
+	let next=ce_instruction(s: code, pc:, edit args: a.as_mut_slice())
+	if next==CE_BAD: return next
+	let op=as_u8(a[0])
+	var sid=CP_BC_NONE
+	var call=CP_BC_NONE
+	if op==2 or op==35: sid=as_u32(a[1])
+	if op==41: sid=as_u32(a[2])
+	if op==33:
+		if a[1]>=63: return CE_BAD
+		call=as_u32(a[1])
+	ins=CpInstruction(op:, operand: a[1], second: a[2], third: a[3], string_id: sid, function_id: call)
+	return next
+
+fn cp_bytecode_empty() -> CpInstruction:
+	return CpInstruction(op: 0, operand: 0, second: 0, third: 0, string_id: CP_BC_NONE, function_id: CP_BC_NONE)
+
+// Status 1 requests more output. Resume from the committed PC in dst[0].
+// dst[1] counts this batch, followed by six words per instruction.
+@export_abi
+pub fn cp_scan_walk(code: Slice[u8], start: u32, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<2 or start>code.len: return 2
+	var pc=start
+	var pos: u32=2
+	dst[0]=as_u64(pc)
+	dst[1]=0
+	var ins=cp_bytecode_empty()
+	while pc<code.len:
+		if dst.len-pos<6: return 1
+		let next=cp_bytecode_step(code:, pc:, edit ins:)
+		if next==CE_BAD: return 2
+		dst[pos]=as_u64(ins.op)
+		dst[pos+1]=ins.operand
+		dst[pos+2]=ins.second
+		dst[pos+3]=ins.third
+		dst[pos+4]=as_u64(ins.string_id)
+		dst[pos+5]=as_u64(ins.function_id)
+		pc=next
+		pos+=6
+		dst[0]=as_u64(pc)
+		dst[1]+=1
+	return 0
+
+// 0 success, 1 shape, 2 offending opcode, 3 malformed or short output.
+// Even a failed shape charges all instructions and reports the last bad op.
+@export_abi
+pub fn cp_literal(code: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<3: return 3
+	var pc: u32=0
+	var n: u32=0
+	var bad=CP_BC_NONE
+	var ins=cp_bytecode_empty()
+	var v=CpLiteral(tag: 3, payload: 0)
+	while pc<code.len:
+		pc=cp_bytecode_step(code:, pc:, edit ins:)
+		if pc==CE_BAD: return 3
+		n+=1
+		if ins.op==0: v=CpLiteral(tag: 1, payload: ins.operand)
+		if ins.op==1:
+			v=CpLiteral(tag: 0, payload: 0)
+			if ins.operand!=0: v.payload=1
+		if ins.op==2: v=CpLiteral(tag: 2, payload: ins.operand)
+		if ins.op>2 and ins.op!=40: bad=as_u32(ins.op)
+	dst[0]=as_u64(n)
+	dst[1]=0
+	dst[2]=0
+	if n==2 and ins.op==40 and v.tag!=3:
+		dst[1]=as_u64(v.tag)
+		dst[2]=v.payload
+		return 0
+	if bad==CP_BC_NONE: return 1
+	dst[1]=as_u64(bad)
+	return 2

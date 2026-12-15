@@ -9,6 +9,7 @@ import tempfile
 from replay import parts, src
 
 parser = argparse.ArgumentParser()
+parser.add_argument('--verify', action='store_true')
 parser.add_argument('--jobs', type=int, default=2)
 parser.add_argument('--run', default='python3 texts/oracle/mutant.py')
 parser.add_argument('files', nargs='*')
@@ -30,3 +31,7 @@ for file in args.files or sorted(p.name for p in src.glob('*.lsrk')):
     assert len(rows)==40 and all(r['result'] in ('refused','SURVIVED') for r in rows)
     if proc.returncode and not any(r['result']=='SURVIVED' for r in rows):
         proc.check_returncode()
+
+if args.verify:
+    from campaign import verify
+    print(verify(out))

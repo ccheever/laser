@@ -79,3 +79,30 @@ EDITS.update({
     "derive_stack": ("if frame.sp!=1: return 12", "if frame.sp==0: return 12"),
     "root_bound": ("if arg>=as_u64(roots.len): return 8", "if arg>=as_u64(roots.len): return 12"),
 })
+
+EDITS.update({
+    "lines_collision": ("and text.eq_at(prior,line)", "and true"),
+    "lines_order": ("chosen.push(i)", "chosen.push(0)"),
+    "lines_utf8": ("if base_validate(text.tail(start).take(width))!=as_u64(width)", "if false"),
+    "lines_tail": ("if start!=text.len: return 8", "if false: return 8"),
+    "lines_space": ("if n>ids.len:", "if n>=ids.len:"),
+    "lines_credit": ("if msg[0]==0:\n\t\treturn 7", "if false:\n\t\treturn 7"),
+    "lines_suffix": ("s.modal_end=s.modal_end+width", "s.modal_end=width"),
+    "lines_rollback": ("at: s.journal_end, width:): return 6", "at: s.journal_end, width:): return 0"),
+})
+
+EDITS.update({
+    "frames_order": ("base_compare(a: before, b: id)>=0", "base_compare(a: before, b: id)>0"),
+    "frames_utf8": ("if base_validate(id)!=as_u64(width):", "if false:"),
+    "frames_tail": ("if first!=keys.len: return 8", "if false: return 8"),
+    "frames_size": ("args.len%5!=0", "args.len%5==0"),
+    "frames_grow": ("at: old, width: end-old): return 6", "at: old, width: end-old): return 0"),
+    "frames_shrink": ("let word=rows.at(old+i)", "let word=rows.at(end+i)"),
+    "frames_coordinates": ("msg[i]=rows.at(coords+i)", "msg[i]=rows.at(coords)"),
+    "frames_missing": ("if s.frame_end==0: return 0", "if s.frame_end==0: return 8"),
+    "frames_key": ("if n<key.len: return -1", "if n<key.len: return 0"),
+    "frames_argument": ("if msg[1]==0: return 15", "if msg[1]==0: return 16"),
+    "frames_capability": ("if msg[0]>1: return 16", "if msg[0]>1: return 15"),
+})
+
+EDITS["queue_offset_limit"] = ("if offset<as_u64(width):", "if true:")

@@ -1,7 +1,10 @@
+vendor/base/fields.lsrk
 vendor/base/number.lsrk
 vendor/base/text.lsrk
+vendor/base/codec.lsrk
 vendor/intl/blob.lsrk
 vendor/intl/fallback.lsrk
+vendor/intl/locale.lsrk
 vendor/intl/load.lsrk
 vendor/intl-pack/tags.lsrk
 types.lsrk

@@ -1,0 +1,4 @@
+file	line	was	became	reason
+math.lsrk	64	>	>=	At at == dst.len a zero width already refuses. Every positive width exceeds dst.len - at == 0 on the next line. Both paths return GC_POSE_DATA_NONE before the first write.
+math.lsrk	179	<=	<	Equality is impossible. Near 1 + 1e-5 every f32 square differs from 1 by an integer multiple of 2^-23. Subtraction is exact here. The f32 band 0x3727c5ac lies strictly between 83 and 84 such steps.
+math.lsrk	283	gc_pose_math_keeps_root(p:)	false	Skipping this fast path composes with identity. Its guard guarantees finite translation and scale and a unit-band quaternion with no negative zeros. The unit test returns that quaternion unchanged. Multiplication by identity preserves those bits and scale. The final addition of the zero translation normalizes both signs of translation zero in both paths.
