@@ -240,3 +240,11 @@ caller loan rather than a native Arena. Its reclamation result specifies
 the pending chunk count. The adapter holds its contiguous backing vector
 to the end of those steps, so its physical release timing differs from
 Rust's individually allocated chunks.
+
+## Pages development
+
+The first native directory replay ran 1,740,718 operations over 1,614
+tables, including three orders of removal on the 65,536-page test.
+This pass checks the handles, iteration order, lazy insertion and live
+counts. Retirement is still a reset in this initial replay. The full
+directory is excluded from the PageKey and NodeMarks rung 3 claim.
