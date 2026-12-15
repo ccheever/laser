@@ -19,7 +19,7 @@ edits = [
 ]
 with tempfile.TemporaryDirectory(dir=os.environ['LANE_ROOT']+'/scratch') as tmp:
     path=Path(tmp)/'mut.lsrk'
-    src=Path(os.environ["S"]+"/suite.lsrk").read_text()
+    src=Path(os.environ["S"]+"/private.lsrk").read_text()
     for before, after in edits:
         assert src.count(before)==1,before
         path.write_text(src.replace(before,after))
@@ -27,3 +27,4 @@ with tempfile.TemporaryDirectory(dir=os.environ['LANE_ROOT']+'/scratch') as tmp:
         msg=p.stdout+p.stderr
         print(before, p.returncode, msg[:350],flush=True)
         assert p.returncode and "FAIL test_gd_" in msg,msg
+        print("refused",repr(before),flush=True)
