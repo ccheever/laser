@@ -158,7 +158,12 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"op_length":("if op.len<6: return 1","if false: return 1"),
+edits={"shadow_tag":("if tag>1: return CP_PAINT_MISSING","if false: return CP_PAINT_MISSING"),
+       "copy_end":("if at>dst.len: return 2","if at>=dst.len: return 2"),
+       "copy_after_end":("if at>dst.len: return 2","if false: return 2"),
+       "bad_shadow":("if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return false","if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return true"),
+       "bad_shadow_eq":("if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return false","if false: return false"),
+       "op_length":("if op.len<6: return 1","if false: return 1"),
        "code_32":("if code>=32 or field>32","if code>32 or field>32"),
        "side_4":("or tag>10 or side>=4","or tag>10 or side>4"),
        "tint_role":("if tag==7: present=3","if false: present=3"),

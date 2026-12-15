@@ -44,3 +44,16 @@ pub fn test_cp_paint_lists() -> bool:
 	if cp_shadow_list_new(data: b"\x00\x00\x00\x00!", edit dst: tiny.as_mut_slice(), at: 0)!=1: return false
 	if tiny[0]!=42: return false
 	return cp_anim_list_new(data: b"\x00\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 0)==0
+
+@export_abi
+pub fn test_cp_paint_shadow_refusals() -> bool:
+	var layer: FixedArray[u8,26]=fixed_new()
+	layer[0]=1
+	layer[20]=2
+	if cp_shadow_list_layers(layer.as_slice())!=CP_PAINT_MISSING: return false
+	if cp_shadow_list_equal(a: layer.as_slice(), b: layer.as_slice()): return false
+	if cp_shadow_list_equal(a: layer.as_slice(), b: b""): return false
+	layer[20]=0
+	if cp_shadow_list_layers(layer.as_slice())!=1: return false
+	if cp_paint_copy(src: b"", edit dst: layer.as_mut_slice(), at: 26)!=0: return false
+	return cp_paint_copy(src: b"", edit dst: layer.as_mut_slice(), at: 27)==2
