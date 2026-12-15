@@ -168,3 +168,15 @@ borrows a state by one-based id. CeEvaluation holds one pending call.
 CeQueuedInput.order carries arrival (0), worker (1), untimed (2) or
 replay (3). Only a worker has a worker_ms value, the original f64 bits.
 Both ce_ring_post and ce_ring_append reject out-of-range tags.
+
+## shared/conditional.lsrk
+
+CeConditionalMap holds a CeKeptStore from types.lsrk and the length of
+the live prefix in an Arena[CeConditional]. A row holds the u64 ticket,
+resource index and four u64 words of the 32-byte image key, in order.
+
+| Calls | Contract |
+| --- | --- |
+| ce_conditional_new | Bind a nonzero row table to a clean image. |
+| ce_conditional_find, ce_conditional_put | Find a one-based position or zero. Insert in ticket order or replace an existing value. A failed insertion does not commit a new row. |
+| ce_conditional_take | Remove once, copying the entire matched entry. A miss leaves the output and table unchanged. Unused capacity is reused. |

@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 7ed7c602af
+## Coverage by highest rung at 549c1a092f
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -1499,3 +1499,16 @@ The evaluator still supplies steps, values, traps and actual execution.
 PostedOrder in lib.rs uses the existing K ring. The renewed check
 compared all four order variants across 1,088 transfers. It rejected
 all five adapter omissions. This is the same 1,374-line engine row.
+
+### Kept resource conditions
+
+The new table in shared/conditional.lsrk retains a full u64 ticket,
+resource index and all 32 key bytes through reissue or cancellation.
+The original sweep rejected 38 of 40. An isolated invalid constructor
+and a refused write to a detached store now reject all 40. A detached
+image cannot publish a conditional request. The lane still needs the
+kept-image and session owners to integrate the table. The affected
+lib.rs row holds 1,374 lines.
+The 140-input check passed with 11,264 approved and 6,860 residual
+sites on each target. All 29 sibling tests passed on three arms and
+Wasm, including reissue, full-width keys, removal and capacity reuse.

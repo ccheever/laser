@@ -13,12 +13,12 @@
           "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
         ],
         "native64": {
-          "approved": 11252,
-          "residual": 6848
+          "approved": 11264,
+          "residual": 6860
         },
         "wasm32": {
-          "approved": 11252,
-          "residual": 6848
+          "approved": 11264,
+          "residual": 6860
         }
       }
     }
@@ -421,6 +421,7 @@
       "shared/views.lsrk",
       "shared/projection_store.lsrk",
       "shared/evaluation.lsrk",
+      "shared/conditional.lsrk",
       "paint/catalogue.lsrk",
       "paint/decimal.lsrk",
       "paint/build_errors.lsrk",
@@ -512,17 +513,17 @@
       "borrowed_arenas": 68,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 3/3 CAS hits, 278.75 ms, elided=74, emitted=0, cache=735427 KiB, LEAN 74/74)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 290.42 ms, elided=74, emitted=0, cache=751743 KiB, LEAN 74/74)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 975.78 ms, elided=74, emitted=0, cache=735427 KiB, LEAN 74/74)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=9e762f5ba3ea.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=72, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 483.30 ms, elided=74, emitted=0, cache=751743 KiB, LEAN 74/74)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=9e762f5ba3ea.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=72, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 80014 bytes, 4529.65 ms, elided=74, emitted=0, LEAN 74/74)\n  wasm: app.wasm",
+        "output": "built app (wasm32 freestanding, -O3, 80014 bytes, 2426.91 ms, elided=74, emitted=0, LEAN 74/74)\n  wasm: app.wasm",
         "tests": 68
       }
     },
@@ -539,7 +540,7 @@
       ],
       "passed": 1
     },
-    "sha256": "129bc73413c69767521a8a6ea14e4e3a08617c476986fa9790f67a46d2559a21",
+    "sha256": "150ba5e9232dad5986cda65687897f9e56b8e4629a646a44aba5ceab187d7b88",
     "shared": {
       "clock_source": {
         "tests": 3,
@@ -553,6 +554,18 @@
         "wasm32": "49/50",
         "wasm_tests": 3,
         "completed": 950
+      },
+      "conditional": {
+        "tests": 1,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "c0955525d4402d74ae50b801d965da11e17219f80fc790805971b906ac711696",
+        "native64": "21/33",
+        "wasm32": "21/33",
+        "wasm_tests": 1
       },
       "evaluation": {
         "tests": 4,
@@ -678,5 +691,5 @@
       "platform_changes": 0
     }
   },
-  "snapshot_sha256": "c9befa6fe93bc353ba6a60b81f0d7edc0230dcec1eb00c4ebc48031b0f33f741"
+  "snapshot_sha256": "999b0d4317d726ae67b6e9041b340631129857a88c97a366e9eaaa2f816de079"
 }

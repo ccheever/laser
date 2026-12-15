@@ -21,6 +21,12 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+For the two KeptStore constructors in src/lib.rs use ce_conditional_new
+from shared/conditional.lsrk with an empty Arena[CeConditional]. Keep
+the map with the selected image until release. This supplies the pending
+ticket table for the 1,374-line engine row. The image is still external.
+
+
 For PostedOrder in src/lib.rs retain order and worker_ms directly
 in CeQueuedInput and use shared/posted.lsrk. The queue adapter moves
 the tag at ingress and reconstructs the enum on removal. The smoke
@@ -651,3 +657,15 @@ Pass the owner and drawing to ce_hook_drawing. The target resolves the
 same underlying engine as the core hooks. In apply_posted_viewport call
 resize_viewport_posted on action one, then committed_inputs on action
 two only. Return the resize verdict on action zero. See oracle/adapter/hooks.py.
+
+## data
+
+In src/data.rs import CeConditional, CeConditionalMap,
+ce_conditional_put and ce_conditional_take from shared/conditional.lsrk.
+Use the store installed at both keep-image constructors in src/lib.rs.
+In released_http put the full ticket, resource index and four little
+endian key words after attaching the first conditional headers. In
+cancelled_work remove each cancelled ticket once. At HTTP completion
+use ce_conditional_take before resolving a 304. Preserve the previous
+value if the lookup misses. Treat a failed growth as a refusal before
+publication. A ticket of zero and a zero key are both valid.
