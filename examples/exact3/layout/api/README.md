@@ -94,8 +94,17 @@ la_session_transfer hands the receiver two words per answer, fragment
 then space. The receiver owns those references. Action zero means the
 transfer is complete. No second transfer or cancellation can succeed.
 
-This join expects the frame provider and canonical summary projections
-from the caller. Intrinsic answers, root installation, the bookmark store
+[projection.lsrk](projection.lsrk) prepares the comparison inputs.
+la_session_style projects the four style words. la_session_store_flow
+fills 17 words per placement. la_session_summary reads a live graph
+fragment and its placements, returning the exact size of the compact
+summary. It returns zero on missing data and leaves short output alone.
+The 26 fixed words and variable placement records exclude inactive
+payloads. The joined replay reconstructs physical storage from 205
+recorded Rust observation pairs and checks each word and comparison.
+
+The caller supplies a frame provider and lends the two compact summaries
+to la_session_box. Intrinsic answers, root installation, the bookmark store
 and a complete session driver are outside this slice. Its private tests
 cover reference ownership, refusal and retry. These tests add no new
 Rust coverage row.
@@ -1188,8 +1197,8 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 34 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1176 |
-| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, session.mjs | 723 |
+| oracle/*.py excluding bench.py | 1240 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 804 |
 | oracle/adapter sources | 1140 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1310 |

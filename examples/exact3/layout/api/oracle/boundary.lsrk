@@ -133,3 +133,56 @@ fn test_la_session_empty_refusal() -> u32:
 	if not la_session_cancel(edit q:, edit answers: answers.as_mut_slice(), refusal: 7): return 3
 	if q.action!=LA_TXN_REFUSE or q.refusal!=7 or q.answered!=0: return 4
 	return 0
+
+// An omitted optional field must not leak an older payload, a missing
+// placement is not an empty placement, and a sizing probe writes nothing.
+fn test_la_session_projection() -> u32:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var dst: FixedArray[u64, 50]=fixed_new()
+	var flows: FixedArray[u64, 51]=fixed_new()
+	let id=la_graph_allocate(edit slots: slots.as_mut_slice())
+	let n=LaNodeKey(index: 13, generation: 17)
+	let p=LaLayoutPoint(x: -2, y: 22)
+	let w=LaWriting(mode: 1, direction: 1)
+	let rect=LaStaticPositionRect(size: LaLayoutSize(width: 81, height: 79), align: LaIndexPair(first: 2, second: 3))
+	let cb=LaPositioningContainer(padding_box: LaLayoutRect(x: 6, y: 5, width: 4, height: 3), writing: w)
+	var o=LaOutOfFlow(node: n, static_position: p, static_writing: w, has_static_rect: true, static_rect: rect, has_containing_block: true, containing_block: cb)
+	if la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 3): return 1
+	if not la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 1): return 2
+	if not la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 2): return 3
+	o.has_static_rect=false
+	o.has_containing_block=false
+	if not la_session_store_flow(o:, edit flows: flows.as_mut_slice(), index: 2): return 4
+	rows[23]=0x100000002
+	rows[21]=999
+	rows[22]=777
+	rows[25]=555
+	dst[0]=99
+	if la_session_summary(slots: slots.as_slice(), rows: rows.as_slice(), flows: flows.as_slice().take(50), id:, edit dst: dst.as_mut_slice())!=0: return 5
+	if la_session_summary(slots: slots.as_slice(), rows: rows.as_slice(), flows: flows.as_slice(), id:, edit dst: dst.as_mut_slice().take_mut(49))!=50: return 6
+	if dst[0]!=99: return 7
+	if la_session_summary(slots: slots.as_slice(), rows: rows.as_slice(), flows: flows.as_slice(), id:, edit dst: dst.as_mut_slice())!=50: return 8
+	if dst[21]!=0 or dst[22]!=0 or dst[25]!=0: return 9
+	if dst[26]!=0x110000000d or dst[27]!=0xfffffffe or dst[28]!=22: return 10
+	if dst[31]!=1 or dst[32]!=81 or dst[33]!=79 or dst[34]!=2 or dst[35]!=3: return 11
+	if dst[36]!=1 or dst[37]!=6 or dst[38]!=5 or dst[39]!=4 or dst[40]!=3 or dst[41]!=1 or dst[42]!=1: return 12
+	if dst[43]!=dst[26] or dst[48]!=0 or dst[49]!=0: return 13
+	return 0
+
+fn test_la_session_style() -> u32:
+	facets fuel
+	var s=la_box_style_default()
+	s.display=LA_DISPLAY_BLOCK
+	var sizing=s.leaf_sizing
+	sizing.tag=LA_LEAF_SIZING_BUTTON
+	s.leaf_sizing=sizing
+	s.overflow=LaIndexPair(first: 2, second: 3)
+	s.writing=LaWriting(mode: 4, direction: 1)
+	var dst: FixedArray[u64, 4]=fixed_new()
+	if la_session_style(style: s, edit dst: dst.as_mut_slice().take_mut(3)): return 1
+	if not la_session_style(style: s, edit dst: dst.as_mut_slice()): return 2
+	if dst[0]!=la_graph_pair(hi: LA_LEAF_SIZING_BUTTON, lo: LA_DISPLAY_BLOCK): return 3
+	if dst[1]!=2 or dst[2]!=3 or dst[3]!=4: return 4
+	return 0
