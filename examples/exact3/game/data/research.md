@@ -80,3 +80,12 @@ K uses explicit frames, rewinds saved positions, and counts byte reads.
 The decode-to-skip fault reproduces eight reads at depth three and the
 1,001st refused read at depth 24. The explicit stacks are bounded.
 An unmodified Rust test remains responsible for tracking Rust allocations.
+
+[observed] Integrated subset. Generated bindings are a separate rlib
+to keep the original crate's unsafe ban in force. The first overlay
+failed at store with E0463 for exact_game_data. Adding the rlib
+dependency search path fixed transitive resolution. All source edits
+are in a scratch clone. The original const Sip code is private to
+variant_id for static tables. Only the runtime Sip, text functions,
+fixed string constructor, numeric field operations and clamps cross
+to K. The remaining Rust bodies are live. This is not crate-wide rung 3.

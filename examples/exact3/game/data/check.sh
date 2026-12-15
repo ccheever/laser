@@ -17,5 +17,6 @@ cat "$S/gd.lsrk" tests/*.lsrk > "$S/private.lsrk"
 cat "$S/private.lsrk" "$S/replay.lsrk" > "$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" --target=native64 | tee "$S/test.log"
 bash oracle/check.sh
+bash oracle/adapter/run.sh
 python3 oracle/mutate.py > "$S/mutants.log"
 grep -c '^refused' "$S/mutants.log"

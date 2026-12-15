@@ -23,7 +23,9 @@ report=dict(rust=pin('exact3-pin'),compiler=pin('compiler-pin'),host=platform.pl
                      vectors=vectors,count=sum(vectors.values()),vector_sha256=hashlib.sha256(read('vectors.txt').encode()).hexdigest(),
                      native_tests=count('test.log',r': (\d+)/\d+ passed'),differential=count('diff.log',r'test result: ok. (\d+) passed'),
                      mutants=read('mutants.log').count('refused ')),
-                '3':dict(commands=[],passed=0,complete=False),
+                '3':dict(commands=['bash oracle/adapter/run.sh','cargo test --offline --locked -p exact-game-data','cargo test --offline --locked -p exact-game-input'],
+                         data=count('exact-game-data.log',r'test result: ok. (\d+) passed'),dependent=count('exact-game-input.log',r'test result: ok. (\d+) passed'),
+                         scope='runtime Sip, text, Str constructor, numeric Reader/Writer and float clamps only',complete=False),
                 '4':dict(commands=[],passed=0)})
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report['rungs']['2']))
