@@ -1,18 +1,17 @@
         let Some(def) = self.components.defs.get(&(name.to_owned(), context)) else {
             return component_error(1,name,"",span);
         };
-        let mut ids=BTreeMap::new();
-        let mut intern=|key:&str|{
-            let next=ids.len() as u32;
-            *ids.entry(key.to_owned()).or_insert(next)
-        };
-        let mut props=Vec::new();
         let component=def.component;
+        let mut book=Occurrences::default();
+        for p in &component.props {book.add(p.name.as_bytes());}
+        for a in args {book.add(a.name.as_bytes());}
+        let (ids,_)=book.resolve(false);
+        let (keys,names)=ids.split_at(component.props.len());
+        let mut props=Vec::new();
         let id=def.id;
-        for (i,prop) in component.props.iter().enumerate(){
-            props.extend([intern(&prop.name),u32::from(def.props[i].is_some())+2*u32::from(def.action_props[i].is_some())]);
+        for (i,&key) in keys.iter().enumerate(){
+            props.extend([key,u32::from(def.props[i].is_some())+2*u32::from(def.action_props[i].is_some())]);
         }
-        let names:Vec<_>=args.iter().map(|a|intern(&a.name)).collect();
         let mut jobs=vec![0;4+component.props.len()*3];
         let n=cl_ffi::ffi::cl_components_use(&props,&names,!children.is_empty(),
             self.sites.as_ref().is_some_and(|s|s.capture_uses),&mut vec![0;props.len()/2],&mut jobs).unwrap() as usize;

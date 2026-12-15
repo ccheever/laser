@@ -4,3 +4,15 @@ graph.lsrk	80	not changed	false	All remaining layers repeat the same set after t
 admission.lsrk	100	<	<=	Every span used in this loop occurs in the first loop. Its value is 0 through 3 or CL_NONE. The initial 4 cannot remain.
 derives.lsrk	68	>	>=	When both integers are equal the extra assignment just writes the old maximum.
 regions.lsrk	9	0	1	The each branch assigns p = 4 and the other branch assigns p = 3 before its first read.
+directory.lsrk	13	>=	>	The only call passes the suffix starting at word two of a seven-word site. At least five words remain.
+directory.lsrk	51	<	<=	An equal name and context already returned the matching ordinal before this branch.
+directory.lsrk	96	<	<=	The range capacity guard proves ordinal strictly less than floor(4294967295/5) before the constructor runs.
+directory.lsrk	96	and	or	The bounds check before construction enforces both preconditions even if this contract is weakened.
+preparation.lsrk	41	n==CL_NONE	false	base_padded rejects the poisoned offset since at least one digit is required. It makes no writes.
+preparation.lsrk	42	false	true	Changing upper while hex is false cannot affect decimal digits. The hex change was independently refused.
+preparation.lsrk	43	a<0	false	The only negative return is -1 whose u32 conversion is the cl_put poison value. Subsequent appends make no writes.
+preparation.lsrk	43	<	<=	A successful decimal includes at least one digit. The return is either positive or -1.
+preparation.lsrk	47	n==CL_NONE	false	base_padded rejects the poisoned offset since at least one digit is required. It makes no writes.
+preparation.lsrk	48	false	true	Changing upper while hex is false cannot affect decimal digits. The hex change was independently refused.
+preparation.lsrk	49	b<0	false	The only negative return is -1 whose u32 conversion is the same CL_NONE returned explicitly.
+preparation.lsrk	49	<	<=	A successful decimal includes at least one digit. The return is either positive or -1.

@@ -1,8 +1,9 @@
 fn expr_reads<'a>(value: &'a Expr, names: &mut BTreeSet<&'a str>, bound: &mut Vec<&'a str>) {
-    let mut ids = BTreeMap::new();
+    let mut book = Occurrences::default();
+    let mut loans = Vec::new();
     let mut intern = |s: &'a str| {
-        let next = ids.len() as u32;
-        *ids.entry(s).or_insert(next)
+        loans.push(s);
+        book.add(s.as_bytes())
     };
     let mut refs = Vec::new();
     let mut scopes = Vec::new();
@@ -19,14 +20,19 @@ fn expr_reads<'a>(value: &'a Expr, names: &mut BTreeSet<&'a str>, bound: &mut Ve
             stack.push((child, inner));
         }
     }
-    let mut mask = vec![0; ids.len()];
+    let (ids, reps) = book.resolve(false);
+    for key in refs.iter_mut().step_by(3).chain(&mut scopes) {
+        *key = ids[*key as usize];
+    }
+    let mut mask = vec![0; reps.len()];
     assert_eq!(
         cl_ffi::ffi::cl_components_view_reads(&refs, &scopes, &mut mask).unwrap(),
         0
     );
     names.extend(
-        ids.into_iter()
-            .filter(|(_, i)| mask[*i as usize] != 0)
-            .map(|(s, _)| s),
+        reps.into_iter()
+            .zip(mask)
+            .filter(|(_, m)| *m != 0)
+            .map(|(i, _)| loans[i as usize]),
     );
 }

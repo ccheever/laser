@@ -185,3 +185,40 @@ The repository gate passed all 22 budget regressions, issue formatting
 and LLP metadata checks. Integration and differential runs used the
 pinned source checkout only as read-only input to the scratch staging
 driver. No Rust build step generates production K.
+
+## Update 6, components.rs
+
+After merging, the unchanged full check on 335a4d45 reproduced all
+633 vectors and 113 test cases on all four targets. The old 12 source
+sweeps remain pinned to 335a4d45. Their inputs and test bodies are
+unchanged. New modules have their own raw reports. The byte generator
+uses seed cb391deb, with original ContextKey and project_types::key
+extracted verbatim, ordered collections and independent reference
+encodings for the new boundaries. Its first million cases passed.
+This is coverage of byte interfaces, not of arbitrary checked files.
+
+The first integration failed with E0609 in class.rs after I removed
+Compiled.defs. Giving the generated rows a view iterator exposed E0277
+on &&String in that consumer. Its iter method now lends views with an
+owned key. The styles adapter uses the separate borrowed IntoIterator
+interface. The next overlay passed 205 default lower tests, all three
+width tests, 25 dependent tests and binding bypasses. An early generator
+import found the parent's generate.py and raised ModuleNotFoundError
+for adapter.rom. The group uses component_gen.py now.
+
+Pilot rejected as_mut_slice on a local FixedArray of imported rows,
+even after joining the declarations locally. The checked library keeps
+the original imported types. The K tests cover bounds and construction.
+The directory mutation run additionally builds the Rust ABI, calls the
+exported K tests and checks actual writes and untouched rows on errors.
+This caught a surviving skip of the publication guard. The catalog
+tests include a partial last merge run of five elements. The initial
+catalog sweep did not exercise that shape.
+
+A second sweep caught the unbounded loop seeded by replacing lo<n
+with lo<=n after the final pair, timed out at 40 seconds. Pair
+enumeration now uses the exact ceiling count computed by subtraction
+and two divisions. A separate trace assertion failed on cl_sharing_region.
+The old trace directory combined exact-core-eval and the later
+operand_limits tests. The dependent run alone records cl_sharing_nodes.
+Width now has its own trace and must demonstrate cl_sharing_region.

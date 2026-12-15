@@ -11,16 +11,19 @@ def install(lower):
     p=lower/'components.rs'
     code=replace(p.read_text(),'    pub(crate) fn def_name','\n}',(here/'name.rs').read_text())
     code=replace(code,'    let mut use_counts =','    if keep.is_empty()', (here/'admit.rs').read_text())
-    code=replace(code,'            let mut by_ctx:', '        }\n        if allow_frames', (here/'select.rs').read_text())
+    code=replace(code,'        let mut contexts = use_contexts(', '        }\n        if allow_frames', (here/'group.rs').read_text()+(here/'select.rs').read_text())
     code=replace(code,'fn display_only(', 'fn expr_reads', (here/'display.rs').read_text())
     code=code.replace('fn component_reads(component: &Component) -> (BTreeSet<&str>, Vec<usize>)','fn initial_reads(component:&Component)->BTreeSet<&str>')
     code=replace(code,'    let order = derive_order(', '\n}', '    names')
     code=replace(code,'fn derive_depth(', '/// Whether an element', '')
     code=replace(code,'/// Whether an element', 'pub(crate) struct Prepared', (here.parent/'contexts.rs').read_text()+(here/'contexts.rs').read_text())
-    code=replace(code,"fn derive_order<","impl<'a> Lowerer", (here.parent/'derives.rs').read_text()+(here/'derives.rs').read_text())
+    code=replace(code,"fn derive_order<","impl<'a> Lowerer", (here/'occurrences.rs').read_text()+(here/'raw_derives.rs').read_text()+(here/'derives.rs').read_text())
     from .calls import install_calls, transforms, install_regions, install_policy
     code=transforms(install_calls(install_policy(code,replace),replace))
-    p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+(here.parent/'inputs.rs').read_text())
+    from .preparation import admission
+    from .directory import install_directory
+    code=install_directory(code,replace)
+    p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+admission(replace))
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
     code=replace(code,'pub(crate) fn prune_nested_dag','/// Resolve an action',(here/'graph.rs').read_text())
@@ -78,7 +81,8 @@ def integrate(work,run,stage):
     install(lower)
     os.environ.update(CL_COMPONENTS_LIB=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
         RUST_TEST_THREADS='2',CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L','dependency='+str(work),'--extern','cl_ffi='+str(work/'libcl_ffi.rlib')]))
-    results={}
+    from component_gen import generate
+    results={'generated':generate(work,run)}
     for pkg in ('contract-lower','exact-core-eval'):
         trace=work/('trace_'+pkg)
         if trace.exists(): shutil.rmtree(trace)
@@ -91,12 +95,20 @@ def integrate(work,run,stage):
         reached=sorted(p.name for p in trace.iterdir())
         print(pkg,passed,ignored,reached,flush=True)
         assert passed>0 and not failed and reached
+        required=(here/(pkg+'.trace')).read_text().split()
+        assert set(required)<=set(reached),set(required)-set(reached)
         results[pkg]=dict(command=' '.join(cmd),passed=passed,ignored=ignored,reached=reached)
-    cmd=['cargo','test','--offline','--locked','-p','contract-lower','--test','operand_limits','--','--ignored','--test-threads=1']
+    trace=work/'trace_width'
+    if trace.exists(): shutil.rmtree(trace)
+    trace.mkdir()
+    os.environ['CL_TRACE']=str(trace)
+    cmd=['cargo','test','--offline','--locked','-p','contract-lower','--test' ,'operand_limits','--','--ignored','--test-threads=1']
     log=run(cmd,'width',overlay)
     count=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
     assert count==results['contract-lower']['ignored']
-    results['width']=dict(command=' '.join(cmd),passed=count)
+    reached=sorted(p.name for p in trace.iterdir())
+    assert 'cl_sharing_region' in reached
+    results['width']=dict(command=' '.join(cmd),passed=count,reached=reached)
     results['bypasses_rejected']=bypasses(work,run)
     return results
 

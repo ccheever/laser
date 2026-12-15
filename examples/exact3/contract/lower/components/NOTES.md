@@ -24,3 +24,13 @@ reserved component definition, including its scope, slot and action
 names and their borrowed type rows. The Rust adapter still holds that
 set across visits. No K store of the corresponding live builder handles
 is available here.
+
+### Update 6
+
+The compiled directory now imports ClCompiledDef and ClRange from the
+frozen file. Keep the fields as published. The group installer retains
+a read-only component-view iterator for class.rs and the styles overlay.
+A mapping handle is absent during in_declaration. Its payload must stay
+in the same entry generation as the builder. The syntax producer still
+needs to expose the body_instances of each successful selective pass
+and the ordered diagnostics of a failed one. See repro/components.lsrk.

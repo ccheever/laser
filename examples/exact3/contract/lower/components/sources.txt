@@ -10,3 +10,6 @@ contexts.lsrk
 calls.lsrk
 regions.lsrk
 policy.lsrk
+catalog.lsrk
+directory.lsrk
+preparation.lsrk

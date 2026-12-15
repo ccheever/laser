@@ -1,8 +1,14 @@
 fn derive_plan<'a>(c: &'a Component, reads: &mut BTreeSet<&'a str>) -> (Vec<usize>, usize) {
     let (names, flags, defs, refs, binds) = derive_rows(c, reads);
+    let mut sorted = vec![0; refs.len()];
+    assert_eq!(
+        cl_ffi::ffi::cl_components_ordered(&defs, &refs, &mut vec![0; refs.len() / 3], &mut sorted)
+            .unwrap(),
+        0
+    );
     let mut result = vec![0; 2 + names.len() + c.derives.len()];
     let status =
-        cl_ffi::ffi::cl_components_derives(&flags, &defs, &refs, &binds, &mut result).unwrap();
+        cl_ffi::ffi::cl_components_derives(&flags, &defs, &sorted, &binds, &mut result).unwrap();
     assert_eq!(status, 0);
     let (mask, order) = result[2..].split_at(names.len());
     reads.extend(

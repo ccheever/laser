@@ -102,6 +102,9 @@ def tests(raw):
     if 'view' in checks: text+='\n'+(root/'view.lsrk').read_text()
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
+    if 'name' in checks and 'admit' in checks:
+        for name in ('catalog','directory','preparation'):
+            text+='\n'+(root/(name+'.lsrk')).read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
             text+=f'\npub fn test_cl_components_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'

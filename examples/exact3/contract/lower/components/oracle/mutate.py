@@ -3,6 +3,17 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('groups','let j=ids.len-i-1','let j=i','prepare_groups',''),
+    ('mark','if i>=root','if i>root','prepare_groups',''),
+    ('parameter','x: most','x: index','prepare_param',''),
+    ('catalog','if not lexical:', 'if lexical:', 'catalog_table',''),
+    ('writes','dst[n]=v','dst[n]=0','catalog_indices',''),
+    ('ordered','let p=(start+order[j])*3','let p=j*3','catalog_edges',''),
+    ('link','index[key]=i+1','index[key]=i','catalog_indices',''),
+    ('lookup','return mid+1','return mid','directory_find',''),
+    ('mapping','handles[id]=insert','handles[id]=0','directory_loans',''),
+    ('member','if mode==0','if mode==1','directory_names',''),
+    ('bounds','if pos!=end','if pos==end','directory_rows',''),
     ('def_name','key>=2','key>2','name_0','name'),
     ('derives','let d=most+1','let d=most+2','derive_0','derive'),
     ('contexts','(state&12)==4','(state&12)!=4','context_0','context'),

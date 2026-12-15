@@ -158,22 +158,41 @@ retained bits by occurrence. Status 3 requests another expansion.
 Status 1 falls back to inline. On zero, project the checked types and
 publish the prepared generation only if that projection succeeds.
 
+## Compiled declarations and site grouping
+
+The caller lends spellings as a byte pool with exclusive ends.
+cl_components_catalog assigns IDs and representatives by lexical or
+first occurrence order. cl_components_groups builds stable offsets,
+cl_components_mark propagates body membership across aliases and
+cl_components_link resolves declaration and state ordinals with explicit
+first or last duplicate policy. cl_components_ordered keeps binder
+ranges attached to sorted derive references. cl_components_writes
+merges direct and transitive writes. cl_components_member and
+cl_components_parameter own member spelling and parameter diagnostics.
+
+cl_components_publish checks all five payload lengths before editing
+the imported ClCompiledDef and ClRange arrays. cl_components_lookup
+searches the sorted site and definition keys with the four Span
+coordinates in Rust order. cl_components_mapping removes and restores
+the one-based loan for a declaration. Rust holds each live scope for
+the enclosing builder and converts the selected ranges for that call.
+
 ## Reproduction and remaining ownership
 
 Run `bash check.sh` for the recorded sweep audit, fresh harvest, native
 and Wasm builds, parity, isolated faults, Cargo suites and bypass probes.
 Set RUST_TREE to the root containing contract/lower. The lane environment
 supplies the default. Run `bash check.sh bench` for the paired samples.
-Run `bash check.sh sweep` separately to regenerate all 12 kmutate reports
+Run `bash check.sh sweep` separately to regenerate all kmutate reports
 in the scratch lower_components directory. The checked-in tables are
 under oracle/mutations. Compare with mutation-survivors.tsv before
 replacing any. Use a separate CARGO_TARGET_DIR for concurrent runs.
 
 | Area | Implemented in K | Still supplied by the Rust overlay |
 |---|---|---|
-| Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, interned occurrence rows, expansion, template and retained-site maps |
+| Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, expansion, template and retained-site maps |
 | Frame helpers | Closed view rules, prop and style reads, type reindexing, family requests and projection refusal | Traversal of syntax and statements, checked type equality, effect facts, class expansion, font usage and generation storage |
-| Component emission | Capture kinds, body jobs, binding order, slot rows, errors | Definition and active mapping stores, action writes, argument and code providers, builder, sites and declaration restoration |
+| Component emission | Capture kinds, body jobs, binding order, slot rows, errors | Live name tables, argument and code providers, builder, sites and declaration restoration |
 | Shared expressions | Bucket construction, lookup order, cache and depth state, scope comparison, node and region jobs, fold and key choices | Syntax and scope equality services, active arm and route tables, code and type handles, Plan, SVG child selection and branch hoisting |
 
 The interface names for mapping and SVG describe entry integration.

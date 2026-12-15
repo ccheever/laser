@@ -5,10 +5,30 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
-    if name in ('names','projection','frames','contexts','calls','regions'):
+    if name in ('names','projection','frames','contexts','calls','regions','catalog','directory','preparation'):
         base=['fields','text','checksum','radix','cursor']
         prefix='\n'.join(join.joined(parent/'vendor/base'/(f+'.lsrk')).expandtabs(2) for f in base)
         prefix+='\n'+join.joined(parent/'foundation/bytes.lsrk')
+    if name in ('catalog','directory','preparation'):
+        prefix+='\n'+join.joined(parent/'types.lsrk')
+        path=group/'fault.lsrk'
+        path.write_text(prefix+'\n'+join.joined(group/(name+'.lsrk'))+'\n'+(root/(name+'.lsrk')).read_text())
+        if name in ('catalog','directory'):
+            # Local fixed arrays cannot be loaned as imported record
+            # slices. Run the same K cases plus real writes via the ABI.
+            import re
+            source=path.read_text()
+            cases=re.findall(r'pub fn (test_cl_components_\w+)\(',source)
+            path.write_text(source.replace('pub fn test_','@export_abi\npub fn test_'))
+            status=subprocess.call([os.environ['LASER'],'build',path,'--release','--lean','--static-lib','libfault.a','--emit-abi','abi'],cwd=group)
+            if status: return status
+            tests=''.join('assert!(ffi::'+case+'().unwrap());' for case in cases)
+            typed=(root/'typed.rs').read_text() if name=='directory' else 'fn check_publication(){}'
+            (group/'typed.rs').write_text('include!("abi/fault.rs");\n'+typed+'fn main(){check_publication();'+tests+'}')
+            status=subprocess.call(['rustc','--edition=2021','typed.rs','-L','.','-lstatic=fault'],cwd=group)
+            if status:return status
+            return subprocess.call(['./typed'],cwd=group)
+        return subprocess.call([os.environ['LASER'],'test',path],cwd=group)
     if name=='policy':
         from mutate import function
         prefix+='\n'+function((group/'derives.lsrk').read_text(),'cl_components_free')

@@ -1,13 +1,41 @@
+use cl_ffi::ffi;
+include!("../typed.rs");
 // These calls check the generated binding path independently of which
 // helpers a particular dependent exercises. A skipped call leaves no trace.
 use cl_ffi::ffi::*;
 fn main(){
+    check_publication();
     let mut d=[0;16];
     let mut t=[0;9];
     let mut m=[0;3];
     let mut name=[0;10];
     assert_eq!(cl_components_def_name(b"x",3,&mut name).unwrap(),10);
     assert_eq!(&name,b"x$pop$a11y");
+    assert_eq!(cl_components_catalog(b"za",&[1,2],true,&mut d).unwrap(),2);
+    assert_eq!(&d[..4],&[1,0,1,0]);
+    assert_eq!(cl_components_writes(&[4,5,4],&mut d).unwrap(),2);
+    assert_eq!(&d[..2],&[4,5]);
+    assert_eq!(cl_components_ordered(&[1,2],&[3,0,0,2,0,0],&mut t,&mut d).unwrap(),0);
+    assert_eq!(&d[..6],&[2,0,0,3,0,0]);
+    assert_eq!(cl_components_link(&[0,0],1,true,&mut t,&mut d).unwrap(),0);
+    assert_eq!(d[0],1);
+    assert_eq!(cl_components_lookup(b"a",&[],&[0,1,0],b"a",&[0;4]).unwrap(),1);
+    assert_eq!(cl_components_mapping(&mut d,0,0).unwrap(),1);
+    assert_eq!(cl_components_member(b"x",b"y",0,0,&mut name).unwrap(),4);
+    let mut rows=[ClCompiledDef::default()];
+    let mut ranges=[ClRange::default();5];
+    assert_eq!(cl_components_publish(&[3,4,5,6,2,1],&[1;5],1,6,0,&mut rows,&mut ranges).unwrap(),0);
+    assert_eq!(rows[0].id,3);
+    assert_eq!(ranges[4].start,5);
+    d.fill(0);
+    t.fill(0);
+    assert_eq!(cl_components_groups(&[0,1],&mut m,&mut t).unwrap(),0);
+    assert_eq!(m,[0,1,2]);
+    assert_eq!(cl_components_mark(&[0,1],0,&mut m).unwrap(),0);
+    assert_eq!(m,[1,1,0]);
+    assert!(cl_components_parameter(b"x",b"a",4,3,&mut [0;80]).unwrap()>0);
+    m.fill(0);
+    t.fill(0);
     let vertices=[1,1,3,1];
     assert_eq!(cl_components_counts(&vertices,&[1],&mut d).unwrap(),0);
     assert_eq!(d[1],1);
