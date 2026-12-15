@@ -40,7 +40,7 @@ def extra(name):
 def library(name):
     if name=="audit" or name in m.FAMILIES: return m.read(*m.GEOM)
     if name in m.ENGINE: return m.engine.source()
-    if name=='copies': return m.copies.source()
+    if name in ('copies','refusal'): return m.copies.source()
     if name=='glyph': return m.read('vendor/base/006/text','glyph')
     return m.driver.source()+m.read('list')
 

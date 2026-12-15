@@ -142,7 +142,7 @@ def install(src,replace):
            '                _ if route&8!=0 => push(shape,ink,op as u32),')
     splice(file,'                    match blur_samples(path, *sigma, width, height)', '                    let blurred =', '''                    let n=blur_samples(path,*sigma,width,height).unwrap_or(u64::MAX);
                     if gp_engine::gp_admit(4,0,OVERLAY,false,false,sigma.to_bits(),n,&mut blur_left).unwrap()!=0{
-                        refused=Some(format!("a list's shadow blurs exceed the painter's {BLUR_SAMPLES} samples; draw smaller blurs"));
+                        refused=Some(crate::destination::refusal(3,0));
                         break;
                     }''')
     file.write_text(file.read_text().replace('if !sigma.is_finite() || *sigma < 0.0 {',

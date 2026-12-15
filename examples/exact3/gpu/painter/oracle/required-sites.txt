@@ -88,6 +88,7 @@ gp_raster_key glyph.rs:726:13
 gp_raster_key glyph.rs:770:21
 gp_reads_destination destination.rs:49:1
 gp_rebind gpu.rs:890:17
+gp_refusal destination.rs:207:13
 gp_region encode.rs:352:17
 gp_request gpu.rs:259:21
 gp_reset gpu.rs:918:17

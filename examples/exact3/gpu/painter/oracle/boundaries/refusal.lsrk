@@ -1,0 +1,33 @@
+pub fn test_gp_refusal() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,192]=fixed_new()
+	let budget=b"a list's destination reads exceed the painter's budget of 4096 copies, 256 pass breaks and 4194304 copied pixels; fix: draw fewer or smaller operators that read the destination"
+	if gp_refusal(code: 4,op: 0,edit dst: text.as_mut_slice())!=budget.len or not text.as_slice().eq_at(0,budget): return false
+	let shadow=b"a list's shadow blurs exceed the painter's 2097152 samples; draw smaller blurs"
+	if gp_refusal(code: 3,op: 0,edit dst: text.as_mut_slice())!=shadow.len or not text.as_slice().eq_at(0,shadow): return false
+	let full=b"Multiply under a fractional clip with a 64-pixel tile past one submission; simplify the clip or the shape"
+	if gp_refusal(code: 5,op: 12,edit dst: text.as_mut_slice().tail_mut(193-full.len))!=full.len: return false
+	if not text.as_slice().eq_at(0,shadow): return false
+	if gp_refusal(code: 5,op: 12,edit dst: text.as_mut_slice().tail_mut(192-full.len))!=full.len: return false
+	if not text.as_slice().eq_at(192-full.len,full): return false
+	if gp_refusal(code: 5,op: 7,edit dst: text.as_mut_slice())!=0: return false
+	if gp_refusal(code: 5,op: 26,edit dst: text.as_mut_slice())!=0: return false
+	if gp_refusal(code: 5,op: 8,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"SourceIn "): return false
+	if gp_refusal(code: 5,op: 9,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"SourceOut "): return false
+	if gp_refusal(code: 5,op: 10,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"DestinationIn "): return false
+	if gp_refusal(code: 5,op: 11,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"DestinationAtop "): return false
+	if gp_refusal(code: 5,op: 12,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Multiply "): return false
+	if gp_refusal(code: 5,op: 13,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Overlay "): return false
+	if gp_refusal(code: 5,op: 14,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Darken "): return false
+	if gp_refusal(code: 5,op: 15,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Lighten "): return false
+	if gp_refusal(code: 5,op: 16,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"ColorDodge "): return false
+	if gp_refusal(code: 5,op: 17,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"ColorBurn "): return false
+	if gp_refusal(code: 5,op: 18,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"HardLight "): return false
+	if gp_refusal(code: 5,op: 19,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"SoftLight "): return false
+	if gp_refusal(code: 5,op: 20,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Difference "): return false
+	if gp_refusal(code: 5,op: 21,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Exclusion "): return false
+	if gp_refusal(code: 5,op: 22,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Hue "): return false
+	if gp_refusal(code: 5,op: 23,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Saturation "): return false
+	if gp_refusal(code: 5,op: 24,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Color "): return false
+	if gp_refusal(code: 5,op: 25,edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"Luminosity "): return false
+	return gp_refusal(code: 6,op: 8,edit dst: text.as_mut_slice())==0

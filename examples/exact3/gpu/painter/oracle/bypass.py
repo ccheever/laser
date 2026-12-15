@@ -27,7 +27,7 @@ def verify(s,r,run,e):
         lib=work/('lib'+name+'.rlib')
         run('rustc','--edition=2021','--crate-type=rlib','--crate-name='+name,unit,'-L',s,'-lstatic='+archive,'-o',lib)
         links.extend(['--extern',name+'='+str(lib)])
-    expected=set('gp_find gp_place gp_cache_budget gp_cache_count gp_bank_room gp_pack_cache gp_staging gp_enqueue gp_dequeue gp_forget gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_exgl_error gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
+    expected=set('gp_refusal gp_find gp_place gp_cache_budget gp_cache_count gp_bank_room gp_pack_cache gp_staging gp_enqueue gp_dequeue gp_forget gp_blur_samples gp_box_pass gp_map_point gp_device_points gp_raster gp_lookup_step gp_lookup_byte gp_row_at gp_save gp_restore gp_push_clip gp_stroke gp_gaussian_weights gp_exgl_error gp_decode_exgl gp_encode_exgl_v3 gp_unbounded gp_reads_destination gp_vertex_layout gp_append gp_visit gp_default_style gp_take gp_matrix gp_fits gp_cached gp_glyph_mask gp_sample gp_dimension gp_uniform gp_blur_group gp_blur_offset gp_close_copies gp_entry'.split())
     restored={'gp_blur_samples','gp_box_pass','gp_raster','gp_lookup_step','gp_lookup_byte','gp_row_at','gp_save','gp_restore','gp_push_clip','gp_stroke','gp_gaussian_weights','gp_uniform'}
     # Run the identical assertions on an independent, stock Rust source copy.
     stock=work/'stock'
@@ -39,7 +39,13 @@ def verify(s,r,run,e):
         '-o',work/'stock_probe')
     def cache_rows(output):
         return [line for line in output.splitlines() if line.startswith('atlas ')]
-    reference=cache_rows(run(work/'stock_probe'))
+    def refusal_rows(output):
+        return [line for line in output.splitlines() if line.startswith('refusal ')]
+    stock_output=run(work/'stock_probe')
+    messages=refusal_rows(stock_output)
+    assert len(set(messages))==20
+    e['refusal_comparisons']=len(messages)
+    reference=cache_rows(stock_output)
     assert len(reference)==512
     e['cache_comparisons']=len(reference)
     def sites(output):
@@ -65,6 +71,7 @@ def verify(s,r,run,e):
             '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
             *links,'-o',exe)
         output=run(exe)
+        assert refusal_rows(output)==messages,('Refusal mismatch',variant)
         assert cache_rows(output)==reference,('Atlas mismatch',variant)
         found=sites(output)
         calls={item.split()[0] for item in found}

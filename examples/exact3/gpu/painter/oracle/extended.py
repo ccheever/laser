@@ -18,6 +18,8 @@ def check(s,r,target,run,test,e,laser,math_deps):
         portable[name]=totals[name]
     e['boundary_wasm']=portable
     for index,(name,before,after) in enumerate([
+                              ('refusal','4096 copies','4095 copies'),
+                              ('refusal','prefix: b"Multiply"','prefix: b"Overlay"'),
                               ('color','alpha|0x00400000','0x7fc00000'),
                               ('journal','i+=t.assemble','i+=0'),
                               ('journal','slab[at+6]=c.dy','slab[at+6]=c.dx'),
