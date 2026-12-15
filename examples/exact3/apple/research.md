@@ -177,3 +177,53 @@ scene dependencies and the distinction between a projection and a full
 scene store. The root harness projects group directories into scratch
 before invoking their check scripts so it cannot overwrite another
 writer's evidence in the source tree.
+
+## Group work after the staffing change
+
+The lead claimed each remaining group in dependency order. The merged
+gestures inventory now belongs to a separate writer. The earlier local
+motion experiment at 46a6f9f4b used the provider's unchanged 76 source
+files and its own transport to run the Apple gesture profile. Both runs
+passed 46 library tests, including two expected panics. Counting only
+names immediately followed by the normal success marker missed those
+two cases. The historical evidence includes them. The current ledgers
+and checks exclude the superseded implementation.
+
+The six other groups use a shared driver. Its fixed fixtures retain raw
+bits on the ABI and compare the result of a query, including refusal
+status. The oracle takes source expressions from the pinned workspace.
+Where a complete Rust type depends on an engine, a feature build or a
+host callback, a small projection supplies the value that the host would
+lend. These standalone projections do not establish ownership of the
+producer of that value. See each group's research file for the exact
+boundary and the Rust code that remains.
+
+The direct drivers checked 1,450 additional fixtures on each of native
+O3, ASan/UBSan, Pilot and Node Wasm. The six release builds reported 288
+approved and 142 residual Lean sites. A seed changes one decision at a
+time and must produce a false assertion. A separate runtime challenge
+removes each generated ABI entry in turn. All 43 seeds and 38 bypasses
+were detected. The Wasm mutation sample rejected 72 of 72 edits after
+adding unsupported probe sizes to the session corpus. The production
+URL operation takes a growable scratch loan. The fixture's 32 and 2,048
+word capacities are only used to exercise refusal and successful output.
+
+The generated comparisons use deterministic inputs. Each named operation
+sees one million samples. The same trial can check several operations.
+
+| Group | What is compared |
+| --- | --- |
+| Calls | Local package prefix and whole-line source membership, including CRLF and a final bare CR |
+| Contracts | Ordered exclusion index for members and perturbed Swift filenames |
+| Canvas | Validation and refusal over raw binary64 operands, and byte offsets and optional hyphens in line-break segments |
+| Window | Full title, body, URL and picture streams plus optional and required UTF-8 reads |
+| Session | Scheme choice and every normalized byte, UTF-8 admission, preference scope and every key byte |
+
+The Plan validator changed while the window check was queued. The
+provider comparison detected it before compilation. The revision at
+a020b0dc7 restores byte identity. The location join keeps source files
+unchanged on disk and converts leading spaces to tabs in scratch to meet
+the compiler's one-indent-style rule. The local Canvas test once called
+a Python helper named base as if it were a list of provider symbols.
+The harness now checks the metadata type. Neither failure was classified
+as a successful differential run.
