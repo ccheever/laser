@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead, algebra and events passed rung 3.**
-All three groups together passed the type, analyzer and lower suites. Keep shipping
+**Lead, algebra, events and routes passed rung 3.**
+The first three groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 37 | 21,026 |
+| 0 | 36 | 19,610 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 30 | 5,697 |
+| 3 | 31 | 7,113 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -112,7 +112,7 @@ suppressions changed the replay. The joined library passed 78 type,
 two analyzer and 205 lower tests with the same three ignored cases
 as shipping Rust. See [root evidence](evidence.json).
 
-### Routes in progress
+### Three-file routes group
 
 The route pages module passed 230 Rust comparisons, 39 tests per
 arm including Wasm, six directed faults, two binding suppressions,
@@ -121,8 +121,21 @@ With the table and guards, the next run matched 1,151 observations
 and 195 tests per arm including Wasm. It rejected 22 directed changes
 and six skipped exports. All 80 integration tests passed again.
 The next replay passed 1,715 observations and 291 tests per arm.
-See routes/evidence.json and routes/research.md. The scratch overlay
-now replaces all three route files. Full declaration replay is in progress.
+The [complete replacement](routes/evidence.json) matches 2,540
+Rust observations, 436 tests per arm including Wasm, and rejects
+all 72 directed changes and 14 suppressed exports. The generator
+matched a million cases per operation. All 78 type and both analyzer
+tests passed. Native verification approved 1,747 sites and retained
+1,225. Wasm with tests approved 4,526 and retained 1,246.
+
+Two additional private checks for the detent site and exact output
+capacity brought the total to 438 per arm. The additional standalone
+run matched all 2,540 vectors and 438 tests including Wasm. Across
+the eleven files 437 of 440 independent faults failed and three were
+equivalent. See routes/research.md. In an archive with no Rust tree
+configured, the joined four-group native and Wasm builds succeeded
+with clean caches. The direct Wasm replay matched 1,609 algebra,
+2,782 events and 2,540 route observations.
 
 ### Follow-up at compiler update 3
 
@@ -364,3 +377,9 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   length alongside the short output tests. Replaying all three faults
   through the K tests failed, including both greater-than comparisons
   on line 99. See routes/oracle/mutation-audit.tsv for final counts.
+* A parallel audit on the earlier probe set finished later. It
+  reported nine table survivors at lines 13, 63, 75, 80, 99 and 113.
+  The strengthened ABI rerun used the identical 40 faults, including
+  both width checks and the disjunction at line 99. Six of the nine
+  failed there and the remaining three failed with the exact-size
+  probes above. Neither run had a timeout.

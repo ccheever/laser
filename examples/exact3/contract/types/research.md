@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. Lead, algebra and events have integrated evidence
-for 28 files in one library and two more separately. Ten groups remain. The sections follow the work
+Keep shipping Rust. The first four groups cover 31 files at rung 3.
+Nine groups remain. The sections follow the work
 in time order. See [the latest paired measurements](#syntax-measurements),
 [mutation results](#final-mutation-audit) and [REPORT.md](REPORT.md)
 for the current results and limits.

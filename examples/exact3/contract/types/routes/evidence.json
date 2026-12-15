@@ -5,12 +5,20 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "commands": [],
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
+    "vendor/num/vendor/base/006/text.lsrk": "006",
+    "vendor/route/vendor/base/text.lsrk": "006"
+  },
   "inputs": {
     "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
     "../algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
     "../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-    "../vendor/base/number.lsrk": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
+    "../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "pages.lsrk": "5e6a0ec08f079af71d74ec0222effbb5e873b543586afc56a8c40d9b5bf546cf",
     "table.lsrk": "37c6d623e2de02cba50192f556d3b517d8b10dded70f935446a2a004497cbd26",
     "guards.lsrk": "99b748109bfa6e1e0193484dbda151980814b7782eb9a186403d5a3bdc8c8e3a",
@@ -20,8 +28,8 @@
     "location.lsrk": "9636fdb0d894e836b991eaa41963f075f359f18bb179333c2bdf179194c830bc",
     "policy.lsrk": "1fb144f0d89f4c9c472740845ad4ea39c2d7786852c194ccfb7e08b6cf42c749",
     "split.lsrk": "f2bafc9490b49c9f09575437808c8a15c39abe20326213d1bdc8698821b9c1f6",
-    "graph.lsrk": "9b177cacaeb6c45ebd91f37140a3ff5a5eb072225020c9a70df90cb7fb181574",
-    "declare.lsrk": "d2c9e997a2c343cdac2c394a7965aeeb80c49750214ea36359b82f2fe1bcd515",
+    "graph.lsrk": "2fb65db18d75cfb09be28e2afd71ec34f268a416b9c8f0f9e6d72cb261ada64a",
+    "declare.lsrk": "9b3ff01853ff2dfe01dbe3880ec9c7c119aa515e85266113fcab11cb651f6317",
     "../vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
     "../vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
     "../vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
@@ -190,8 +198,8 @@
       "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o mutant.wasm)",
       "(cd $WORK && node ./oracle/wasm.js $WORK/mutant.wasm)"
     ],
-    "vectors": 2484,
-    "tests": 422,
+    "vectors": 2540,
+    "tests": 436,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -271,7 +279,7 @@
       "reserved",
       "records"
     ],
-    "sha256": "202336e1502dcb668dfcdc1e0316a423d072fc35a066855ed54ad39faadd3245"
+    "sha256": "1ce04f7b9e3e8d1c607c6877e979c1eed9f23beeeb7528fb0d60edde23908402"
   },
   "target": {
     "commands": [
@@ -281,9 +289,9 @@
     ]
   },
   "wasm": {
-    "approved": 4421,
-    "residual": 1243,
-    "passed": 422
+    "approved": 4526,
+    "residual": 1246,
+    "passed": 436
   },
   "rung1": {
     "commands": [
@@ -318,7 +326,7 @@
       "CT_SUPPRESS=ct_routes_declare ./after",
       "CT_SUPPRESS=ct_routes_record ./after"
     ],
-    "observations": 2484,
+    "observations": 2540,
     "mismatches": [
       {
         "export": "ct_routes_is_external_pages_call",

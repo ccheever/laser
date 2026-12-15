@@ -364,7 +364,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| routes | 3 | 1,760 | Route registration, queries, guards and pages |
 | collections | 4 | 2,094 | Collection bindings and both origin suites |
 | data | 1 | 1,446 | Static data checking |
 | checks | 8 | 2,220 | Expression acceptance and specialized checks |
