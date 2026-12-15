@@ -6,7 +6,7 @@ import subprocess
 from run import LASER, OUT, build, run
 
 def fixtures():
-    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication","shaping"))
+    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication","shaping","cold"))
 
 
 def private_names():
@@ -17,7 +17,7 @@ def private_names():
         intrinsic intrinsic_escalate commit_snapshot rollback_snapshot
         batch_capacity install_mixed compact_journal work_identity work_bookmark
         work_no_keep work_child work_refusal overlay_swap overlay_limits wide_range index_retry
-        invalid_batch tree_restore tree_discard commit_root multiple_roots
+        cold_drain cold_serial invalid_batch tree_restore tree_discard commit_root multiple_roots
         rollback_root cancel_root shape_reply shape_queue shape_epoch shape_retirement shape_late
         """.split()
     assert len(set(names))==len(names)==source.count("fn test_")
@@ -26,6 +26,19 @@ def private_names():
 
 
 SEEDS=[
+    ("cold serial wrap", "serial=la_obs_next(serial)", "serial=serial+%1"),
+    ("cold pass serial", "serial=c.pass_serial\n\t\t\tc.last_serial=0", "serial=0\n\t\t\tc.last_serial=0"),
+    ("cold job generation", "job.generation!=d.generation", "job.generation==d.generation"),
+    ("cold cache room", "(p-4)/5>=rows.len/LA_GRAPH_WORDS", "(p-4)/5>rows.len/LA_GRAPH_WORDS"),
+    ("cold cache advance", "d.after=1", "d.after=2"),
+    ("cold question order", "la_session_cold_poll(d:, job:, c:, staged:)!=action", "false"),
+    ("cold observation save", "prior.journal=la_txn_should_save", "prior.journal=false and la_txn_should_save"),
+    ("cold graph edge", "a[p+1]!=0xffffffffffffffff", "a[p+1]!=0xfffffffffffffffe"),
+    ("cold space hold", "edit breaks:, space: as_u32(op))", "edit breaks:, space: 0xffffffff)"),
+    ("cold record advance", "d.index=d.index+1", "d.index=d.index"),
+    ("cold mark transfer", "d.moved=d.moved+1", "d.moved=d.moved"),
+    ("cold clear marks", "c.bookmarks=0\n\t\td.done=true", "c.bookmarks=1\n\t\td.done=true"),
+    ("cold measured leaf", "if leaf and c.leaves!=0xffffffff", "if not leaf and c.leaves!=0xffffffff"),
     ("shape pending leak","bindings[take.id-1]=0","bindings[take.id-1]=id"),
     ("shape ticket reuse","ticket.run_index<s.next","ticket.run_index>s.next"),
     ("shape stale delivery","if take.present: return 2","if true: return 2"),

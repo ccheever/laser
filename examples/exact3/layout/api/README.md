@@ -196,6 +196,35 @@ Rust provider still owns recursive solver calls, typed shaping data,
 the live directory and the loans that let one callback borrow the tree,
 graph, cache and journal together. No additional Rust row is claimed.
 
+## Draining cold solver records
+
+[cold.lsrk](cold.lsrk) drains one staged result from jobs. The provider
+keeps the active job and a single mutable cursor. Call
+la_session_cold_begin once per result and keep the original eight-word
+records and three-word bookmark rows intact through la_session_cold_end.
+When the last serial is zero, a layout result takes the next nonzero
+serial. Measurement keeps zero. Neither drains the staged vectors.
+
+| la_session_cold_poll | Caller action |
+|---|---|
+| 0 | Restore the correct job and complete loans. |
+| 1 | Pass the matching child, graph and node cache to la_session_cold_cache. |
+| 2 | Supply the normalized intrinsic input to la_session_cold_observe. |
+| 3 | Lend the interned measure offer to the same operation. Release the temporary hold after success. |
+| 4 | Record the layout with its original space and optional child run. |
+| 5 | Transfer the next bookmark through la_session_cold_mark. Retire a displaced index before reuse. |
+| 6 | Call la_session_cold_end and return the result serial. |
+
+Use the same session serial, transaction, graph, tree projection and
+observation directory throughout. The provider supplies the parent
+epoch, display, position, previous answers and measured leaf status.
+The session determines whether the journal needs a save. On refusal
+retry the same action. A completed save belongs to the transaction
+even when the subsequent graph reservation fails. The next attempt
+uses that entry. A failed reservation publishes no row or counters.
+The provider still owns recursive solver access and the normalized
+offers. The transaction remains responsible for commit or rollback.
+
 ## Tree field journal
 
 [journal.lsrk](journal.lsrk) ties a transaction field entry to a
@@ -1458,8 +1487,8 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1630 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 1892 |
+| oracle/*.py excluding bench.py | 1643 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 1993 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 1650 |

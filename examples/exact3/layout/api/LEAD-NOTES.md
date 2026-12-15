@@ -688,3 +688,13 @@ and a separate copy of the four math files also failed in base_cbrt.
 At 17:20 UTC the identical math source passed both Lean checks.
 Keep the vendored sources unchanged. The parent is rerunning the
 gate with the new pin.
+
+### Jobs, observe and txn
+
+The new cold.lsrk drives la_cold_drain_action through the graph cache,
+the observation draft, the journal and the session bookmark index.
+Supply the normalized input for action 2 and the temporarily retained
+measure space for action 3. Preserve a successful journal save on a
+short graph loan. A retry reuses it. The provider still owns the
+actual solver borrows and live tree projections. No extra shared
+record or cache is required.
