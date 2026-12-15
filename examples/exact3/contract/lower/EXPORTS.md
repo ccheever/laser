@@ -441,3 +441,25 @@ per row in ClDiagnostic order. Keep the split between ordinary and fatal
 rows and pass the batch to cl_merge_refusals for stable selection.
 [Tests](shared/messages_test.lsrk) include invalid UTF-8, repeated
 coordinates and both short buffers.
+
+## Measures and font stacks
+
+Stage [font_store.lsrk](shared/font_store.lsrk) with types.lsrk.
+Import ClDeclaredFont from types. Use fresh ClMeasure and u32 arenas
+on every design bind, including an empty one for no design. Give
+cl_measures_add an interned name, the Forma tag, inheritance and
+the CSS IDs in tuple order. At bind include the default first.
+Inherited, color, duration and easing entries are excluded. Rows
+store first-seen values at first through first + count exclusive.
+cl_measures_find takes the interned trimmed name.
+
+Keep a separate ClFontStack arena and packed u32 face arena per
+generation. cl_font_store_add takes the original name handle, key,
+Plan stack ID, cache and declared flags and pairs of upper weight
+and italic bit. Intern the ASCII-folded member or the exact raw
+list for key. Seed generic members before declarations, then admit
+installed members and cache lists. Use cl_font_store_find in that
+namespace. The absent font.faces marks nondeclarations. Only pass
+declared rows to cl_font_store_face for type token checks. Styles
+0, 1 and 2 mean normal, italic and unknown. Each append rolls back
+on failure. See the [consumer](shared/font_store_test.lsrk).

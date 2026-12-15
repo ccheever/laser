@@ -1379,3 +1379,36 @@ separate. Attach the selected place as origin at emission.
 
 For vocab.rs pass the selected stable ID and message separately.
 Use cl_messages_write once before foundation ranks the batch.
+
+## Measures and font stacks
+
+Stage [shared/font_store.lsrk](shared/font_store.lsrk) with types.lsrk.
+Import ClDeclaredFont from types and the [services](EXPORTS.md#measures-and-font-stacks)
+below from font_store.
+
+### assets
+
+Use ClFontStack and cl_font_store_add for the generic, declared and
+installed members and literal list cache in fonts.rs. The latter uses
+exact IDs. Member lookup via cl_font_store_find uses ASCII-folded IDs.
+Keep the original name for diagnostics and use upper weight after
+joining pinned ranges. The Plan owner still supplies the stack ID.
+
+### components
+
+Use cl_measures_find for the trimmed token in components_frames.rs.
+After resolving a literal member, use cl_font_store_find and test for
+a present font.faces. A cached list alone gives no declared face.
+
+### design and design_rows
+
+Allocate ClMeasure rows with cl_measures_add during scan preparation
+and bind. Keep the generation, declared ClFontStack arena, packed
+faces and file observations alive with the retained scan. For rows
+use cl_measures_find and cl_font_store_find to query that snapshot.
+
+### styles
+
+For type_tokens.rs use cl_font_store_face on the declared member
+after resolving a written style or the first known style. Unknown
+style accepts either, and bold needs an upper weight of at least 600.

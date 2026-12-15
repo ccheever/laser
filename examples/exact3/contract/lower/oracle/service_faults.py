@@ -15,12 +15,12 @@ def check_faults(root, name):
                       'classes': ('classes', 3), 'expansion': ('expansion', 3),
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
                       'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
-                      'messages': ('messages', 1)}[name]
+                      'messages': ('messages', 1), 'font_store': ('font_store', 7)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
-                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text'):
+                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -28,7 +28,12 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='messages':
+        if service=='font_store':
+            changes=[('or not values.push(value)', 'or (name==41 and i==1) or not values.push(value)'),
+                     ('if not rows.push(ClMeasure(', 'if name==42 or not rows.push(ClMeasure('),
+                     ('or not faces.push(', 'or (name==41 and i==1) or not faces.push('),
+                     ('if not stacks.push(', 'if name==42 or not stacks.push(')]
+        elif service=='messages':
             changes=[('if not data.push(text[i]):', 'if text[i]==42 or not data.push(text[i]):'),
                      ('if rows.push(ClMessage(', 'if origin!=42 and rows.push(ClMessage('),
                      ('let start=data.len', 'var start=data.len\n  if origin==43: start=4294967293\n  if origin==44: start=4294967290')]
