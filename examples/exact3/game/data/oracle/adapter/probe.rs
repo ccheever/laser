@@ -15,7 +15,65 @@ static ALTS: [Alt; 1] = [Alt {
     retired: &[12],
     planned: true,
 }];
+struct Tagged;
+impl Data for Tagged {
+    fn encode(&self, w: &mut Writer) {
+        w.u32(5);
+        w.u8(42);
+    }
+    fn decode(r: &mut Reader) -> Result<Self, DecodeError> {
+        step_variant(r, u64::MAX, &ALTS)?;
+        Ok(Self)
+    }
+    fn shape() -> Shape {
+        Shape::Enum(Enum {
+            id: u64::MAX,
+            name: "Tagged",
+            variants: variants(&ALTS),
+        })
+    }
+}
 fn main() {
+    let typed = migrate::<Tagged, Tagged>(Some);
+    println!(
+        "ids {} {:?} {} {} {}",
+        typed.source(),
+        typed.destination(),
+        record_id(&Tagged::shape()),
+        record_id(&Shape::Option(Box::new(Tagged::shape()))),
+        record_id(&Shape::U8)
+    );
+    let mut out = Writer::new();
+    println!(
+        "enum {:?} {:?}",
+        typed.rewrite(&mut Reader::new(&[5, 0, 0, 0, 42]), &mut out),
+        out.as_bytes()
+    );
+    for retired in [false, true] {
+        let mut saved = Wire::default();
+        saved
+            .record_fields(
+                1,
+                &[WireField {
+                    tag: 7,
+                    skip: retired.then_some(Shape::U8),
+                }],
+            )
+            .unwrap();
+        let mut input = Reader::evolving(&[1], &saved);
+        println!(
+            "retired {retired} {:?} {}",
+            step(&mut input, 1, &SLOTS),
+            input.position()
+        );
+    }
+    let mut wrong = Reader::new(&[8, 0, 0, 0, 0]);
+    println!(
+        "unknown {:?} {}",
+        step_variant(&mut wrong, 9, &ALTS),
+        wrong.position()
+    );
+
     println!(
         "{:?}",
         (
@@ -107,12 +165,34 @@ fn main() {
     let mut output = Writer::new();
     e.encode(&mut output);
     println!("{e:?} {:?}", output.as_bytes());
+    // A saved variant field that the current variant retired: its plan is
+    // filed under variant_id(9, 5), and a wrong id leaves no plan there.
+    let mut old_variants = variants(&ALTS);
+    old_variants[0].fields.push(Field {
+        tag: 12,
+        name: "gone",
+        shape: Shape::U16,
+        default: None,
+    });
+    old_variants[0].retired = Retired::default();
+    let old_enum = Shape::Enum(Enum {
+        id: 9,
+        name: "E",
+        variants: old_variants,
+    });
+    let mut evolved = Wire::default();
+    println!(
+        "variant plan {:?} {:?} {:?}",
+        old_enum.evolved(&e, 9, &mut evolved),
+        Reader::evolving(&[], &evolved).saved_fields(variant_id(9, 5)),
+        Reader::evolving(&[], &evolved).saved_fields(variant_id(9, 5) ^ 1)
+    );
     let mut load = LoadReport::default();
     println!("{:?}", LoadReport::field_bytes(&rec, &[33]));
     load.record(4, true, false, false);
     load.field(4, 7, true, false, false);
-    load.defaults(4, &rec, &rec, &rec);
-    load.removed_fields(4, &rec.fields);
+    println!("added {}", load.defaults(4, &rec, &rec, &rec));
+    println!("removed {}", load.removed_fields(4, &rec.fields));
     println!("{:?}", load);
     for step in [
         migrate::<u8, u16>(|x| Some(u16::from(x) + 1)),

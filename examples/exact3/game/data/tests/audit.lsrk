@@ -4,7 +4,7 @@
 pub fn test_gd_required_active() -> bool:
 	var saved: FixedArray[u64, 2]=fixed_new()
 	var declared: FixedArray[u64, 1]=fixed_new()
-	var offsets: FixedArray[u32, 1]=fixed_new()
+	var offsets: FixedArray[u64, 1]=fixed_new()
 	declared[0]=7
 	saved[0]=4294967303
 	saved[1]=7
@@ -13,7 +13,7 @@ pub fn test_gd_required_active() -> bool:
 	let skip=gd_slot_next(ty: 1, saved: old.take(1), declared: now, edit offsets: offsets.as_mut_slice(), index: 0, pos: 0)
 	if skip.written!=2 or skip.reads!=0 or skip.code!=0: return false
 	let missing=gd_slot_next(ty: 1, saved: old.take(1), declared: now, edit offsets: offsets.as_mut_slice(), index: 1, pos: 1)
-	if missing.code!=4 or missing.tag!=7 or missing.ty!=1 or missing.pos!=1: return false
+	if missing.code!=4 or missing.tag!=7 or missing.ty!=1 or missing.absolute!=1: return false
 	let both=gd_slot_next(ty: 1, saved: old, declared: now, edit offsets: offsets.as_mut_slice(), index: 2, pos: 2)
 	return both.code==0 and both.written==0 and gd_select(rows: old, tag: 7, active: true)==1
 
@@ -49,3 +49,20 @@ pub fn test_gd_default_prefix() -> bool:
 			if r.code!=0 or r.written!=1 or dst.at(0)!=42: return false
 	var empty=gd_reader()
 	return gd_default(edit r: empty, edit dst: dst.as_mut_slice(), defaults: b"\x00\x00\x00\x00", index: 0, ty: 1, tag: 7) and empty.written==0
+
+@export_abi
+pub fn test_gd_absolute_positions() -> bool:
+	let end: u64=4294967304
+	let missing: u64=18446744073709551615
+	if gd_advance(limit: end, pos: 4294967295, size: 1)!=4294967296: return false
+	if gd_advance(limit: end, pos: 4294967296, size: 8)!=end: return false
+	if gd_advance(limit: end, pos: 4294967296, size: 9)!=missing: return false
+	if gd_advance(limit: end, pos: end, size: missing)!=missing: return false
+	if gd_advance(limit: end, pos: end+1, size: 0)!=missing: return false
+	if gd_advance(limit: end, pos: end, size: 0)!=end: return false
+	let at=gd_cursor_read(ty: 1, tag: 7, offset: 4294967295, pos: end, fault: 0, required: true)
+	if at.absolute!=4294967295 or at.written!=1 or at.code!=0: return false
+	let absent=gd_cursor_read(ty: 1, tag: 7, offset: missing, pos: end, fault: 0, required: true)
+	if absent.code!=4 or absent.absolute!=end: return false
+	if gd_cursor_end(pos: end, end: missing, fault: 0)!=end: return false
+	return gd_cursor_end(pos: 0, end:, fault: 0)==end and gd_cursor_end(pos: 0, end:, fault: 2)==0

@@ -126,14 +126,14 @@ impl<'a> Nodes<'a> {
         }
     }
 }
-fn complete(r: &mut Reader, mut result: gd_ffi::GDReader) -> Done {
-    result.at += crate::codec::index(r.position());
+fn complete(r: &mut Reader, result: gd_ffi::GDReader) -> Done {
+    let start = r.position();
     r.take(result.pos as usize)?;
     #[cfg(debug_assertions)]
     {
         r.steps += result.steps;
     }
-    crate::codec::status(result)
+    crate::codec::status_at(result, start)
 }
 
 pub(crate) fn record_nodes(record: &Record) -> Vec<u64> {

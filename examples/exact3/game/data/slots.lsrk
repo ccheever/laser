@@ -56,15 +56,20 @@ fn gd_plan_needed(old, now: Slice[u64], p, q: u32) -> bool:
 		b=as_u32(now[b+4])
 	return false
 
+// Wire decoding uses relative offsets. Translate its missing value
+// only at the boundary with the host cursor's full byte positions.
 fn gd_seek(edit r: GDReader, ty: u64, tag, offset: u32, required: bool) -> bool:
-	if offset==GD_NONE:
-		if required and r.fault!=4: return gd_schema_error(edit r:, code: 4, ty:, tag:)
-		return false
-	if r.fault!=3: r.pos=offset
-	return true
+	var target=as_u64(offset)
+	if offset==GD_NONE: target=18446744073709551615
+	let next=gd_cursor_read(ty:, tag:, offset: target, pos: as_u64(r.pos), fault: r.fault, required:)
+	if next.code!=0: return gd_schema_error(edit r:, code: next.code, ty:, tag:)
+	r.pos=as_u32(next.absolute)
+	return offset!=GD_NONE
 
 fn gd_cursor_finish(edit r: GDReader, end: u32) -> bool:
-	if r.fault!=2 and end!=GD_NONE: r.pos=end
+	if end!=GD_NONE:
+		let next=gd_cursor_end(pos: as_u64(r.pos), end: as_u64(end), fault: r.fault)
+		r.pos=as_u32(next)
 	return true
 
 fn gd_default(edit r: GDReader, edit dst: Slice[u8], defaults: Slice[u8], index: u32, ty: u64, tag: u32) -> bool:
@@ -229,9 +234,9 @@ fn gd_select(rows: Slice[u64], tag: u32, active: bool) -> u32:
 	return GD_NONE
 
 @export_abi
-pub fn gd_slot_next(ty: u64, saved, declared: Slice[u64], edit offsets: Slice[u32], index, pos: u32) -> GDReader:
+pub fn gd_slot_next(ty: u64, saved, declared: Slice[u64], edit offsets: Slice[u64], index: u32, pos: u64) -> GDReader:
 	var r=gd_reader()
-	r.pos=pos
+	r.absolute=pos
 	if index<saved.len:
 		let item=saved[index]
 		if (item>>32)!=0:
@@ -262,25 +267,27 @@ pub fn gd_slot_next(ty: u64, saved, declared: Slice[u64], edit offsets: Slice[u3
 // 1 read, 2 decode canonical default, 3 use raw default. The caller
 // supplies a view of the same input at the returned absolute position.
 @export_abi
-pub fn gd_cursor_read(ty: u64, tag, offset, pos, fault: u32, required: bool) -> GDReader:
+pub fn gd_cursor_read(ty: u64, tag: u32, offset, pos: u64, fault: u32, required: bool) -> GDReader:
 	var r=gd_reader()
-	r.pos=pos
+	r.absolute=pos
 	r.fault=fault
-	let found=gd_seek(edit r:, ty:, tag:, offset:, required:)
-	if r.code!=0: return r
+	if offset==18446744073709551615:
+		if required and r.fault!=4:
+			let bad=gd_schema_error(edit r:, code: 4, ty:, tag:)
+			return r
+		r.written=1
+		if not required:
+			r.written=2
+			if fault==5: r.written=3
+		return r
+	if r.fault!=3: r.absolute=offset
 	r.written=1
-	if not found and not required:
-		r.written=2
-		if fault==5: r.written=3
 	return r
 
 @export_abi
-pub fn gd_cursor_end(pos, end, fault: u32) -> u32:
-	var r=gd_reader()
-	r.pos=pos
-	r.fault=fault
-	let finished=gd_cursor_finish(edit r:, end:)
-	return r.pos
+pub fn gd_cursor_end(pos, end: u64, fault: u32) -> u64:
+	if fault!=2 and end!=18446744073709551615: return end
+	return pos
 
 @export_abi
 pub fn gd_alt(ty: u64, tag: u32, variants: Slice[u64]) -> GDReader:
