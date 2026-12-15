@@ -31,16 +31,28 @@ def build(name):
 def test(name):
     info = load(name)
     assert info['ok'] and info['failed']==0
+    assert info['fuel_exhausted']==0
     assert info['arms']==['native-o3','native-asan-ubsan','pilot']
     return info['passed']
 
 counts = load('counts')
+gate = load('gate')
+assert set(gate['calls']) == set(gate['early_returns_refused'])
+assert min(gate['calls'].values())>0 and len(gate['return_rust_missing'])==4
+grammar = load('grammar')
+assert grammar['cases_per_entry']>=1_000_000
+grammar['entries']=['json::parse','json::reply','from_json_text','reply_from_json_text',
+    'reply_from_json_slice','reply_reusing','declared::project','declared::array_index',
+    'declared::pointer','SlabView::open','decode_rows','from_json','project_json','json::decode',
+    'declared::graphql_error','json::encode','to_json','Json::as_f64','Json::text']
+scaling = read('scaling.log').splitlines()
+assert len(scaling)==6
 expected = {int(key): n for key, n in counts['total'].items()}
 for path in ('diff.log','san.log'):
     assert ast.literal_eval(read(path)) == expected
 omitted = {key: n-counts['pilot'][key] for key,n in counts['total'].items()
            if n!=counts['pilot'][key]}
-assert omitted=={'2':2,'7':800}
+assert omitted=={} and counts['wide_count']==2 and counts['long_count']==800
 assert counts['elements']==2949 and counts['widest_bytes']==38164
 assert (d/'shapes.lsrk').read_text().count('fn test_jv_batch_')>=400
 assert read('value.lsrk')==read('adapter-build/value.lsrk')
@@ -84,16 +96,20 @@ assert len(set(names))==32
 verify = load('verify')
 assert verify['ok'] and verify['certify_ok'] and verify['verification_mode']=='lean4'
 assert (d/'vectors').read_bytes()==(d/'adapter-vectors').read_bytes()
-wasm_error = next(x for x in read('wasm.log').splitlines() if 'LaserArena' in x)
-groups = {g:test(g) for g in ('tests','writer','reader','shapes')}
+wasm = load('wasm-results')
+assert wasm['vectors'] == sum(expected.values())
+assert load('wasm')['ok']
+index_checks = int(read('index.log').split()[0])
+groups = {g:test(g) for g in ('tests','writer','reader','shapes','trace')}
 evidence = dict(
     crate='exact-js-value', **load('provenance'),
     host=dict(system=platform.platform(), machine=platform.machine(), name=platform.node()),
-    entry='./check.sh',
+    entry='./check.sh', release_lto=os.environ['CARGO_PROFILE_RELEASE_LTO'],
     silent_result_scan='python3 oracle/audit.py value.lsrk oracle/abi.lsrk',
     base_snapshot=(d/'snapshot').read_text().strip(),
     coverage_lines={kind:sum(int(r['rust_lines']) for r in rows if r['kind']==kind)
                     for kind in ('src','test')},
+    snapshot_check='python3 oracle/snapshot.py',
     unicode_regeneration='rustc --edition 2024 -O oracle/unicode.rs followed by byte comparison',
     sample_sha256=hashlib.sha256(gzip.decompress(Path('oracle/vectors.gz').read_bytes())).hexdigest(),
     module_sha256=hashlib.sha256((d/'value.lsrk').read_bytes()).hexdigest(),
@@ -111,7 +127,9 @@ evidence = dict(
         '2':dict(commands=['cargo test --offline --locked --release -p exact-js-value',
                            'python3 oracle/cases.py', 'bash oracle/link.sh harvest', 'run_harvest vectors',
                            'python3 oracle/sample.py', 'python3 oracle/replay.py',
-                           'laser test {check,writer,reader,shapes}.lsrk --target=native64 --json (each module)',
+                           'laser test {check,writer,reader}.lsrk --target=native64 --json (each module)',
+                           'laser test shapes.lsrk --target=native64 --pilot-fuel 200000000 --json',
+                           'laser test trace.lsrk --target=native64 --pilot-fuel 4000000000 --json',
                            'python3 oracle/mutate.py', 'bash oracle/link.sh value', 'run_value vectors',
                            'bash oracle/sanitize.sh'],
                  rust_cases=sum(oracle), cases=names,
@@ -121,17 +139,20 @@ evidence = dict(
                  three_arm_tests=groups, tests_passed=sum(groups.values()), failed=0,
                  arms=load('tests')['arms'], missing_pilot_by_opcode=omitted,
                  mutations_refused=len(mutations), mutations=[r['label'] for r in mutations],
-                 complete_groups=['declared sources','plans','text decode and ordinary replies','slabs'],
-                 bounded_three_arm=dict(wide_object_chunks=400,members_per_chunk=250,
+                 complete_groups=['declared sources','plans','text decode and ordinary replies','slabs','wide objects','cache trace'],
+                 pilot_fuel={name:load(name)['pilot_fuel'] for name in groups},
+                 wide_objects=counts['wide_count'], ordered_cache_calls=counts['long_count'],
+                 additional_three_arm=dict(wide_object_chunks=400,members_per_chunk=250,
                     distinct_window_rows=counts['elements'], widest_window_bytes=counts['widest_bytes'],
-                    widest_window_decodes=2, short_cache_calls=counts['pilot']['7']),
-                 gaps=['Two 50000-member objects are whole only on native',
-                       'The ordered 800-call random sequence runs whole only on native']),
+                    widest_window_decodes=2, short_cache_calls=counts['pilot']['7']-counts['long_count']),
+                 gaps=[]),
         '3':dict(commands=['bash oracle/adapter/test.sh','bash oracle/adapter/build.sh',
                            'bash oracle/link.sh adapter','cmp vectors adapter-vectors','python3 oracle/refusals.py',
+                           'python3 oracle/adapter/gate.py run','bash oracle/link.sh grammar','run_grammar 1000000',
                            'cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch',
                            'bash oracle/adapter/ibex.sh',
                            'cargo test --offline --locked -p exact-js-ibex --test ota_fuzz_and_profiles ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 -- --exact'],
+                 grammar=grammar, adapter_gate=gate, scaling_samples=scaling,
                  panic_and_precedence_cases=len(refusals), crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
                  dependent_passed=sum(adapter[:2]), failed=0,
                  additional_dependent='exact-js-ibex', ibex_slab_parity_passed=sum(ibex),
@@ -145,8 +166,9 @@ evidence = dict(
     },
     wasm32=dict(commands=['laser build index.lsrk --target=wasm32 --release --lean -o index.wasm',
                           'node oracle/wasm.js index.wasm',
-                          'laser build value.lsrk --target=wasm32 --release --lean -o value.wasm'],
-                index_passed=4,full_build=False,diagnostic=wasm_error)
+                          'laser build value.lsrk --target=wasm32 --release --lean -o value.wasm --json',
+                          'node oracle/wasm-full.js value.wasm vectors'],
+                index_passed=index_checks,full_build=True,**wasm)
 )
 (d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('Recorded',sum(groups.values()),'three-arm tests and',sum(expected.values()),'vectors')
