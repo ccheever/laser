@@ -67,3 +67,75 @@ fn pc_wide_anchor(a, b, c: GMPose, translating: bool, n: PcPoint, pos: GMV3, ori
 	if f32_to_bits(r.x)!=f32_to_bits(ori.x) or f32_to_bits(r.y)!=f32_to_bits(ori.y): return false
 	if f32_to_bits(r.z)!=f32_to_bits(ori.z) or f32_to_bits(r.w)!=f32_to_bits(ori.w): return false
 	return pc_wide_vec(a: pc_anchor_position(anchor:, pose: c), b: pos)
+
+fn pc_pair_test(a, b: u64, valid: bool, low, high: u64) -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let ok=pc_pair_new(a:, b:, edit keys: pair.as_mut_slice())
+	return ok==valid and pair[0]==low and pair[1]==high
+
+fn pc_bins_test(m: u32, n: u64, expected: u32) -> bool:
+	return pc_pair_bins(max_index: m, n:)==expected
+
+fn pc_pairs_test(src, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var data: FixedArray[u32, 12000]=fixed_new()
+	var tmp: FixedArray[u32, 12000]=fixed_new()
+	let n=src.len/4
+	for i in 0..<n: data[i]=src.read_u32_le(i*4)
+	let count=pc_sort_unique_pairs(edit data: data.as_mut_slice(), edit tmp: tmp.as_mut_slice(), n: n/4)
+	if count!=expected.len/16: return false
+	let m=expected.len/4
+	for i in 0..<m:
+		if data[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn pc_indices_test(keys, src, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var k: FixedArray[u32, 1000]=fixed_new()
+	var s: FixedArray[u32, 1000]=fixed_new()
+	var counts: FixedArray[u32, 37]=fixed_new()
+	var dst: FixedArray[u32, 1000]=fixed_new()
+	let n=keys.len/4
+	let m=src.len/4
+	for i in 0..<n: k[i]=keys.read_u32_le(i*4)
+	for i in 0..<m: s[i]=src.read_u32_le(i*4)
+	let input=s.as_slice()
+	let order=input.take(m)
+	if not pc_counting_sort_indices(keys: k.as_slice(), src: order, edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<n:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn pc_impact_test(src: Slice[u8], n: u32, valid: bool, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var xs: FixedArray[u32, 96]=fixed_new()
+	var tmp: FixedArray[u32, 96]=fixed_new()
+	var ys: FixedArray[u32, 96]=fixed_new()
+	let count=src.len/48
+	let words=src.len/4
+	for i in 0..<words: xs[i]=src.read_u32_le(i*4)
+	let read=pc_impacts(src: xs.as_slice(), count:, decoding: true, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if (read==count)!=valid: return false
+	let result=pc_impacts(src: xs.as_slice(), count:, decoding: false, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if result!=n: return false
+	let m=expected.len/4
+	for i in 0..<m:
+		if ys[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn pc_contacts_test(a, b, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var x: FixedArray[u64, 4]=fixed_new()
+	var y: FixedArray[u64, 4]=fixed_new()
+	var result: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<4:
+		x[i]=pc_entity_key(index: a.read_u32_le(i*8), generation: a.read_u32_le(i*8+4))
+		y[i]=pc_entity_key(index: b.read_u32_le(i*8), generation: b.read_u32_le(i*8+4))
+	let n=pc_contacts(before: x.as_slice(), after: y.as_slice(), edit events: result.as_mut_slice())
+	if n!=expected.len/20: return false
+	for i in 0..<n:
+		let j=i*20
+		if result[i*3]!=pc_entity_key(index: expected.read_u32_le(j), generation: expected.read_u32_le(j+4)): return false
+		if result[i*3+1]!=pc_entity_key(index: expected.read_u32_le(j+8), generation: expected.read_u32_le(j+12)): return false
+		if result[i*3+2]!=as_u64(expected.read_u32_le(j+16)): return false
+	return true

@@ -43,6 +43,8 @@ p.write_text(code[:lo]+"""
             _=>unreachable!(),
         }
 """+code[hi:])
+from adapter.rows import overlay as overlay_rows
+overlay_rows(src)
 for f in (ws/"game/physics").rglob("*.rs"):
     if "tests" in f.parts or f.name.endswith("_tests.rs"):
         assert f.read_bytes()==(original/f.relative_to(ws)).read_bytes()

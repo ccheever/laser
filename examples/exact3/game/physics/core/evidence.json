@@ -44,13 +44,53 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build suite.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
       "command": "node /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/wasm.mjs",
       "exit": 0,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
@@ -234,20 +274,20 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "e79d382905e956fb827350109a9006d0123465068424cd66aa3fc70a950d8926",
+  "source_sha256": "d1c72853bf4550e81aeb53c21ea2ba2cb6f1dadb85da6c7c6b3262a562d2ceb1",
   "native64": {
-    "lean_total_sites": 422,
-    "lean_approved_sites": 308,
-    "residual": 114
+    "lean_total_sites": 507,
+    "lean_approved_sites": 335,
+    "residual": 172
   },
   "wasm32": {
-    "lean_total_sites": 422,
-    "lean_approved_sites": 308,
-    "residual": 114
+    "lean_total_sites": 507,
+    "lean_approved_sites": 335,
+    "residual": 172
   },
-  "vectors": 1243,
-  "three_arm_passed": 1243,
-  "wasm_passed": 1243,
+  "vectors": 1279,
+  "three_arm_passed": 1279,
+  "wasm_passed": 1279,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -452,6 +492,54 @@
       "axis.offset-pc_point_dot",
       "wide_axis",
       8
+    ],
+    [
+      "if a==b: return false",
+      "if a!=b: return false",
+      "pair_test",
+      4
+    ],
+    [
+      "max_index>=16384",
+      "max_index>16384",
+      "bins_test",
+      1
+    ],
+    [
+      "dst[pos]=i",
+      "dst[pos]=j",
+      "indices_test",
+      1
+    ],
+    [
+      "if not same:",
+      "if same:",
+      "pairs_test",
+      6
+    ],
+    [
+      "time<=one",
+      "time<one",
+      "impact_test",
+      4
+    ],
+    [
+      "if duplicate:",
+      "if not duplicate:",
+      "impact_test",
+      5
+    ],
+    [
+      "if not earlier: return",
+      "if earlier: return",
+      "impact_test",
+      1
+    ],
+    [
+      "events[at+%2]=1",
+      "events[at+%2]=0",
+      "contacts_test",
+      2
     ]
   ],
   "integration": {

@@ -84,3 +84,18 @@ identity and nonidentity frames, underflow, coarse grids and signed
 lower bounds. The first dot-product mutation accidentally changed a
 vendored expression instead. Restricting the search to the crate body
 rejected the intended change. The native traces still match.
+
+## Pairs and impacts
+
+The stock sort tests supply the seeded generators, the sparse and dense
+sizes and the overflow key. The K merge is stable over the complete
+lexicographic key. It uses an additional linear buffer and skips the
+Rust density optimization. The separate counting pass preserves equal
+keys. The adapter projects keys before sorting, so it cannot reproduce
+side effects of arbitrary key callbacks. Canonical impact validation
+precedes sorting, including negative zero checks on decode. The order
+test distinguishes 16777216 from 16777218 after coalescing. Contact
+reconciliation consumes ordered snapshots in full. The Rust PagedMap
+skips shared pages and thus retains a cost advantage. These paths
+increase allocation and do not establish cost parity. The 36 additional
+vectors and eight mutations passed, including 3,000 pairs in Pilot.
