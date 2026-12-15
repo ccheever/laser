@@ -46,7 +46,10 @@ pub fn cases() -> String {
     std::panic::set_hook(Box::new(|_| {}));
     let a = FragmentArena::default();
     let b = FragmentArena::default();
-    let v = PlacedChild { fragment: a.insert(Fragment::default()), ..v };
+    let v = PlacedChild {
+        fragment: a.insert(Fragment::default()),
+        ..v
+    };
     assert_eq!(v.fragment, b.insert(Fragment::default()));
     let children = ChildList::from(vec![v]);
     let mut held = ChildList::default();
@@ -87,4 +90,15 @@ pub fn cases() -> String {
     });
     std::panic::set_hook(hook);
     out
+}
+
+mod churn;
+fn main() {
+    if std::env::args().nth(1).as_deref() == Some("churn") {
+        for n in [100_000, 200_000, 400_000, 800_000, 1_000_000] {
+            churn::measure(n);
+        }
+    } else {
+        print!("{}", cases());
+    }
 }

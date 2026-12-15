@@ -73,4 +73,26 @@ def adapt(ws,command,core):
     counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',debug)
     assert counts and all(int(p)>0 and int(f)==int(i)==0 for p,f,i in counts)
     results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
-    return results+[dict(command=' '.join(cmd),passed=sum(int(p) for p,_,_ in counts),failed=0,ignored=0)],refused
+    return results+[dict(command=' '.join(cmd),passed=sum(int(p) for p,_,_ in counts),failed=0,ignored=0)],refused,compare_edges(ws,command,core,work,env)
+
+def compare_edges(ws,command,core,work,adapted_env):
+    # A separate release build lets the comparison inspect panic payloads.
+    # The main eight streams retain the workspace's panic=abort setting.
+    runs={}
+    expected=(HERE.parent/'flags.txt').read_text()
+    for arm,src,settings in [('rust',ws.RUST,os.environ),('k',work,adapted_env)]:
+        env={**settings,'CARGO_PROFILE_RELEASE_PANIC':'unwind'}
+        args=[x for x in core.rust(src,env=env) if x!='-Cpanic=abort']
+        binary=ws.OUT/('edges-'+arm)
+        command('rustc',*args,'-Cpanic=unwind','-Cembed-bitcode=yes','-Clto=thin',
+                f'-Ldependency={ws.OUT}',HERE.parent/'flags.rs','-o',binary,cwd=src)
+        actual=command(binary)
+        (ws.OUT/(arm+'.edge')).write_text(actual)
+        assert actual==expected, ('formatter or unwind mismatch',arm)
+        rows=command(binary,'churn')
+        print(arm,'items, live references, digest, break us, total us\n'+rows)
+        runs[arm]=[line.split() for line in rows.splitlines()]
+    assert [r[:3] for r in runs['rust']]==[r[:3] for r in runs['k']]
+    assert [int(r[0]) for r in runs['k']]==[100000,200000,400000,800000,1000000]
+    return dict(flags_sha256=hashlib.sha256(expected.encode()).hexdigest(),
+                churn_columns=['items_per_kind','live_refs','digest','break_us','total_us'],churn=runs)

@@ -149,6 +149,12 @@ def main(e):
     from bench import bench
 
     files=[*core.SOURCES,*map(Path,Path('SOURCES').read_text().split())]
+    snapshots=API.parents[1]/'base/snapshot'
+    table=(API/'vendor/base/table.lsrk').read_bytes()
+    copies=sorted(p for p in snapshots.glob('[0-9]*/table.lsrk'))
+    matches=[p.parent.name for p in copies if p.read_bytes()==table]
+    assert matches and matches[-1]==copies[-1].parent.name, ('stale shared table',matches)
+    e['base_table']=dict(matches=matches,sha256=hashlib.sha256(table).hexdigest())
     e['production_symbols']=names(files)
     e['production_sha256']=hashlib.sha256(join().encode()).hexdigest()
     src=join()+''.join(Path('oracle',f+'.lsrk').read_text() for f in ['probe','lane_abi','child_abi'])
@@ -206,10 +212,12 @@ def main(e):
     assert r['wasm_normalization']==r['traces']['cases']['count']
     r['rejected']=mutate.reject(LASER,OUT,replay.read_text())
     r['mutations_rejected']=len(r['rejected'])
-    suites,skipped=adapt(ws,command,core)
+    suites,skipped,edges=adapt(ws,command,core)
     audit_result=dict(sha256=hashlib.sha256(audit).hexdigest(),bytes=len(audit))
-    e['rung3']={'suites':suites,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
+    e['rung3']={'suites':suites,'release_edges':edges,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
         'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists',
+                    'CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms',
+                    'rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/flags.rs --extern exact_layout=<rlib>',
                     'cargo tree --offline --locked -p exact-layout-grid',
                     'relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding']}
     assert e['rung3']['suites'][0]['passed']==trace['passed']
@@ -220,7 +228,10 @@ def main(e):
 
 def compiler_commit():
     pin=os.environ.get("K_PIN") or os.environ["LASER_PIN"]
-    core.check_pin({"compiler_pin":pin})
+    assert os.environ.get('LASER_PIN',pin)==pin
+    if 'KPORT' in os.environ:
+        assert pin==core.PIN.read_text().strip()
+    assert pin==Path('oracle/compiler-pin').read_text().strip(), 'rerun with the recorded compiler pin'
     assert re.fullmatch('[a-f0-9]{40}',pin), pin
     return pin
 
