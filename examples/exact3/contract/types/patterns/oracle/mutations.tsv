@@ -1,0 +1,41 @@
+each-unknown	if tag==12: return 0	if tag==11: return 0
+each-page	p[2]!=0: return 0x100000000	p[2]==0: return 0x100000000
+each-list	p[3]!=0: return 0x200000000	p[3]==0: return 0x200000000
+answer-page	p[2]!=0 or p[3]!=0	p[2]!=0 and p[3]!=0
+answer-bounded	tag==8 or tag==9	tag==8 or tag==10
+arg-page	p[2]!=0: return 0x400000000	p[2]==0: return 0x400000000
+arg-list	p[3]!=0: return 0x500000000	p[3]==0: return 0x500000000
+list-required	not ct_pa_list(tag:)	ct_pa_list(tag:)
+complete	p[2]==0:\n\t\t\treturn ct_ag_msg(code: 7	p[2]!=0:\n\t\t\treturn ct_ag_msg(code: 7
+key-id	tag==0 or tag==1	tag==0 or tag==2
+key-bool	tag>=3 and tag<=5	tag>=3 and tag<5
+key-unsolved	ct_pa_scalar(tag:) or tag==12	ct_pa_scalar(tag:) or tag==11
+key-explicit	a key must be	a key should be
+key-implicit	no two elements share	no three elements share
+when	if tag==5: return 0	if tag==6: return 0
+child-state	root's state	child's state
+persist-child-count	0..<p[1]: n=ct_ca_selector	0..<0: n=ct_ca_selector
+absent-component	if p[2]==0: return ct_ag_result	if p[2]!=0: return ct_ag_result
+root-owner	if p[at+2]==0: continue	if p[at+2]!=0: continue
+persist-name	if not ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1]))	if ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1]))
+persist-index	k: p[1]+i,edit dst:	k: p[1],edit dst:
+slot-count	if j<p[5]:	if j<=p[5]:
+first-root	k: j,edit dst:)\n\t\t\tbreak	k: j,edit dst:)\n\t\t\tif j==0: break
+option	t==7 or ct_pa_list	t==6 or ct_pa_list
+inner-action	wraps and inside==11	wraps and inside==10
+action	t==11 or (wraps	t==10 or (wraps
+complete-persist	inside)) or p[3]==0	inside)) or p[3]!=0
+record	if t==10:\n\t\treturn ct_ag_msg(code: 2	if t==9:\n\t\treturn ct_ag_msg(code: 2
+list-record	and inside==10	and inside==9
+unit	if t==6: return ct_ag_msg(code: 2	if t==4: return ct_ag_msg(code: 2
+nested	persist its parts	persist some parts
+placement	if p[0]==0: return 0\n\tfor i in 0..<p[1]:	if p[0]!=0: return 0\n\tfor i in 0..<p[1]:
+resource-key	if not ct_ag_eq(a: key,b: b):	if ct_ag_eq(a: key,b: b):
+host-owned	if not plan_host_owned_source	if plan_host_owned_source
+viewport	a: source,b: b"exactViewport"	a: source,b: b"exactViewporT"
+page	a: source,b: b"exactPage"	a: source,b: b"exactPagE"
+fact-args	device and p[at+4]==0	device and p[at+4]!=0
+fact-placeholder	and p[at+5]==0	and p[at+5]!=0
+fact-each	and p[at+6]==0	and p[at+6]!=0
+fact-pages	and p[at+7]==0	and p[at+7]!=0
+lift-marker	key.take(ct_ca_shown(key:))	key.take(key.len)

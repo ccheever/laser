@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 18 | 11,884 |
+| 0 | 15 | 11,599 |
 | 1 | 0 | 0 |
-| 2 | 0 | 0 |
+| 2 | 3 | 285 |
 | 3 | 49 | 14,839 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -883,3 +883,18 @@ retained checks. Patterns is the only group claimed by the lead.
 
 The compiler update 5 [isolated measurements](measurements-update5.md)
 now include all seven preceding groups. No workload establishes parity.
+
+The initial resource replay failed 4 of 280 tests on native,
+sanitizers and Pilot. Wasm reported “each vector 157 ... 53 !== 205”.
+Four nested-option expressions fail during inference. The recorder
+had attributed their inference diagnostics to a subsequent bool check
+that was never called. Retain those inputs and errors in the whole
+adapter comparison. Record a direct gate vector only for successful
+inference. The new 1,671 observations pass on Wasm and all 279 tests
+pass on each native and interpreter arm. Initial overlay passed 78
+crate and 2 dependent tests.
+
+The first directed duplicate-state edit replaced break with
+continue. Lean rejected fault22_ct_pa_settings at its loop
+cutpoints (308/682 certified in that batch). Exercise the same
+duplicate selection by ending the search only at index zero.
