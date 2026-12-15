@@ -97,7 +97,9 @@ fn fx_solver(display: u32) -> u32:
 
 // The group owner supplies a buffer selected by nodes. A positive return
 // requests a larger loan, with the cursor unchanged. MAX rejects malformed
-// state. Consumed slots are reclaimed before requesting more space.
+// state. Move a suffix in place only after consuming at least half of
+// the storage. Alternating pops and pushes then stay amortized constant
+// time up to the last representable buffer.
 const FX_ORDER_INVALID: u32=0xffffffff
 
 @export_abi
@@ -122,7 +124,7 @@ fn fx_source_push_back(edit s: FxSourceOrder, edit rows: Slice[u64], node: u64, 
 	let n=rows.len
 	if s.head>n or s.length>n-s.head: return FX_ORDER_INVALID
 	let live=s.length
-	if live==n:
+	if s.head+live==n and (live==n or (live>n/2 and n<0x7fffffff)):
 		if n>=0x7fffffff: return FX_ORDER_INVALID
 		var need: u32=8
 		if n>=4: need=n*2
@@ -134,6 +136,17 @@ fn fx_source_push_back(edit s: FxSourceOrder, edit rows: Slice[u64], node: u64, 
 	rows[s.head+live]=node
 	s.length=live+1
 	return 0
+
+// A failed loan leaves the cursor and both buffers untouched. After a
+// successful transfer return the old storage to the frame, then retry.
+@export_abi
+fn fx_source_relocate(edit s: FxSourceOrder, rows: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if dst.len<=rows.len or s.head>rows.len or s.length>rows.len-s.head: return false
+	for i in 0..<s.length: dst[i]=rows[s.head+i]
+	s.head=0
+	return true
 
 @export_abi
 fn fx_source_pop_front(edit s: FxSourceOrder, rows: Slice[u64], edit dst: Slice[u64]) -> u32:

@@ -49,11 +49,11 @@
         "core/metrics.lsrk",
         "core/style.lsrk"
       ],
-      "sha256": "32ff0961ee7a9dd886b6d3ec29ff3abb10dc3a79bb485f6326a466f9d559d0bc",
-      "symbols": 907,
-      "approved": 1300,
-      "total": 2010,
-      "residual": 710
+      "sha256": "3586a6df471ac355f18dcc83a8f7f03dffef2bccc69dadd5d8934407f67d2579",
+      "symbols": 908,
+      "approved": 1301,
+      "total": 2016,
+      "residual": 715
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -90,11 +90,11 @@
         "core/metrics.lsrk",
         "core/style.lsrk"
       ],
-      "sha256": "b2e54d190c92f5cb12bb245d0bfad7abe9e2e7fdb6cb84f24fff9f2edb19c264",
-      "symbols": 877,
-      "approved": 1169,
-      "total": 1844,
-      "residual": 675
+      "sha256": "48af18125c3e6462e2616597cfd0c71b6204b185fd01629f19442b37d6f2f552",
+      "symbols": 878,
+      "approved": 1170,
+      "total": 1850,
+      "residual": 680
     }
   },
   "imports": {

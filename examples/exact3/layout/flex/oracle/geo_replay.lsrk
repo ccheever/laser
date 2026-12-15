@@ -105,7 +105,30 @@ fn fx_geo_guards() -> bool:
 	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=FX_ORDER_INVALID: return false
 	s=fx_source_order(0)
 	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice().tail_mut(1))!=FX_ORDER_INVALID: return false
+	if not fx_relocate_guards(): return false
 	return fx_sizing_guards()
+
+fn fx_relocate_guards() -> bool:
+	facets fuel
+	var s=FxSourceOrder(nodes: 9, head: 1, length: 3)
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	a[1]=101
+	a[2]=103
+	a[3]=105
+	b[0]=701
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 107, hint: 8)!=8: return false
+	if fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice().tail_mut(4)): return false
+	if s.head!=1 or s.length!=3 or a[1]!=101 or b[0]!=701: return false
+	s.head=2
+	if fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	s.head=5
+	if fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	s.head=1
+	if not fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	if s.head!=0 or s.length!=3 or s.nodes!=9: return false
+	if fx_source_push_back(edit s:, edit rows: b.as_mut_slice(), node: 107, hint: 8)!=0: return false
+	return s.length==4 and b[0]==101 and b[1]==103 and b[2]==105 and b[3]==107
 
 fn fx_sizing_guards() -> bool:
 	facets fuel

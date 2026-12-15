@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from schema import probe
+from schema import probe, projections
 from workspace import LASER, OUT, run
 
 
@@ -109,6 +109,7 @@ def link(checks):
     data = dict(assignments=groups, targets={}, imports=probe())
     if checks:
         data["checks"] = check_groups(groups)
+        data["projections"] = projections()
     errors = []
     for target in ("native64", "wasm32"):
         try:

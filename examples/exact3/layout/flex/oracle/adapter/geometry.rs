@@ -256,15 +256,17 @@ pub(crate) fn solver(s: &BoxStyle) -> Solver {
 // The allocation belongs to the enclosing Rust frame until its K port lands.
 pub(crate) struct SourceOrder {
     state: k::FxSourceOrder,
-    inline: [u64; 4],
-    heap: Option<Vec<u64>>,
+    backing: Backing,
+}
+enum Backing {
+    Inline([u64; 4]),
+    Heap(Vec<u64>),
 }
 impl Default for SourceOrder {
     fn default() -> Self {
         Self {
             state: k::fx_source_order(0).unwrap(),
-            inline: [0; 4],
-            heap: None,
+            backing: Backing::Inline([0; 4]),
         }
     }
 }
@@ -278,7 +280,10 @@ impl SourceOrder {
     pub(crate) fn push_back(&mut self, node: NodeKey, hint: usize) {
         let key = u64::from(node.index) | (u64::from(node.generation) << 32);
         loop {
-            let rows = self.heap.as_deref_mut().unwrap_or(&mut self.inline);
+            let rows: &mut [u64] = match &mut self.backing {
+                Backing::Inline(v) => v,
+                Backing::Heap(v) => v,
+            };
             let result =
                 k::fx_source_push_back(&mut self.state, rows, key, hint.try_into().unwrap())
                     .unwrap();
@@ -287,15 +292,18 @@ impl SourceOrder {
                 u32::MAX => panic!("invalid source order"),
                 n => {
                     let mut extended = vec![0; n as usize];
-                    extended[..rows.len()].copy_from_slice(rows);
-                    self.heap = Some(extended);
+                    assert!(k::fx_source_relocate(&mut self.state, rows, &mut extended).unwrap());
+                    self.backing = Backing::Heap(extended);
                 }
             }
         }
     }
     pub(crate) fn pop_front(&mut self) -> Option<NodeKey> {
         let mut dst = [0];
-        let rows = self.heap.as_deref().unwrap_or(&self.inline);
+        let rows: &[u64] = match &self.backing {
+            Backing::Inline(v) => v,
+            Backing::Heap(v) => v,
+        };
         match k::fx_source_pop_front(&mut self.state, rows, &mut dst).unwrap() {
             0 => None,
             1 => Some(NodeKey {

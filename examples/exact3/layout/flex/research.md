@@ -33,11 +33,12 @@ scanning and some fragment storage and release operations. The updated
 API schema appends three records. Flex shared.lsrk remains unchanged.
 Missing services include length resolution, tree traversal, child lists,
 full graph bindings, jobs, views, leaf layout, observation, transactions
-and positioned block layout. Core uses raw unit values and no stand-ins.
+and positioned block layout. Alignment and distribution use raw unit
+values. Geometry needs the local resolver described below.
 
 [observed] The [combined build](vendor/link.json) checks definition
-collisions and compiler acceptance only. Native compiled 857 symbols.
-Wasm compiled 827 after omitting unit/distribution.lsrk, block/bands/tree.lsrk
+collisions and compiler acceptance only. Native compiled 908 symbols.
+Wasm compiled 878 after omitting unit/distribution.lsrk, block/bands/tree.lsrk
 and block/bands/index.lsrk. The broad Wasm attempt with the unrelated
 unit allocator failed at LaserArena, matching compiler report 09. The
 freestanding runtime lacks arena support. The flex group calls none of
@@ -106,7 +107,7 @@ pays the shared budget, releases drafts and publishes the tree. No
 full-frame K cancellation claim follows from a line replay.
 
 [observed] The block schema and band helpers joined the unchanged vendor
-snapshot. No stand-ins were necessary. The pinned compiler imports
+snapshot. Distribution required no stand-in. The pinned compiler imports
 FxTarget, FxResolution, FxProgress and FxShares from the frozen sibling
 schema in the native distribution build. This removes a source join
 and duplicates no declarations. Calls that return or edit records across
@@ -329,3 +330,33 @@ the K side pays for a projected style, repeated row conversions and
 foreign calls. A direct K caller can prepare one geometry view per
 style and reuse the words through a phase. Measure that path separately.
 No new language feature is justified by these measurements.
+
+
+## Queue cost and integration rerun
+
+[observed] Alternating a pop with a push at the buffer limit moved the
+live suffix every time. Now K moves in place once at least half of the
+buffer can be reclaimed. Otherwise it asks for a larger loan up to the
+width limit. K transfers only the live keys and resets its cursor before
+a retry. At the width limit any existing slack remains usable. The frame
+supplies and releases the allocations. Sharing the inline and heap
+representations in a Rust enum reduced the adapter from 72 to 56 bytes.
+The K cursor and Rust queue remain 12 and 40 bytes respectively.
+
+[observed] In the [second set of pairs](oracle/queue-samples.csv), the
+linked queue still took 95,146 ns versus 31,896 ns per batch, +198.37%
+[193.61, 293.60]. This input promotes and drains, so it does not measure
+the worst case of sustained reuse. Cross-axis lookup changed +192.45%
+[191.14, 196.67] and construction plus placement +312.42% [289.28,
+348.14]. The [integrated example](oracle/queue-edges.csv) took 19.45 vs
+17.09 ms, +15.10% [7.72, 27.86]. The duplicate changed +4.09% [−5.04,
+12.87]. Median peak RSS was 4,096,000 bytes for linked and 4,145,152
+for stock. The shared machine was also compiling the dependent suite.
+These runs provide no evidence of parity. Keep shipping Rust.
+
+[observed] The schema test alone could not exercise API records with
+nested fields. A second [K caller](oracle/projections.lsrk) builds the
+real types from the vendor schema, then checks the short-buffer paths,
+TRBL order, fixed and available bases, authored percentage bits,
+alignment and the frame slots. Nested assignment required a local copy
+and writeback. No duplicated type declaration or host call is needed.
