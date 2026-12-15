@@ -1,0 +1,39 @@
+fn te_replay_graphemes(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 8192]=fixed_new()
+	let dst: MutSlice[u32]=slots.as_mut_slice()
+	var p: u32=0
+	for j in 0..<count:
+		let n=data.read_u32_le(p)
+		let expected=data.read_u32_le(p+4)
+		p+=8
+		let tail=data.tail(p)
+		let text=tail.take(n)
+		p+=n
+		let written=te_grapheme_boundaries(text:, edit dst:)
+		if written!=as_i64(expected): return false
+		for i in 0..<expected:
+			if dst[i]!=data.read_u32_le(p): return false
+			p+=4
+		var state=te_grapheme_new()
+		var at: u32=0
+		while at<n:
+			let decoded=base_scalar(s: text, at:)
+			let split=te_grapheme_advance(edit state:, cp: as_u32(decoded))
+			if te_flag(split)!=data[p]: return false
+			p+=1
+			at=as_u32(decoded>>32)
+	return p==data.len
+
+@export_abi
+fn test_te_grapheme_refusal() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32, 2]=fixed_new()
+	let dst: MutSlice[u32]=buf.as_mut_slice()
+	dst[0]=77
+	if te_grapheme_boundaries(text: b"x\xf4\x90\x80\x80", edit dst:)!=-1: return false
+	if dst[0]!=77: return false
+	if te_grapheme_boundaries(text: b"ab", edit dst:)!=-2: return false
+	if te_grapheme_boundaries(text: b"abc", edit dst:)!=-2: return false
+	if te_grapheme_boundaries(text: b"a", edit dst:)!=2: return false
+	return dst[0]==0 and dst[1]==1

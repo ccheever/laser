@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "crate": "exact-text",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "cargo build --release --offline --locked -p exact-text -p exact-text-tables",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release/deps --extern exact_text=$TMPDIR/target/release/libexact_text.rlib $ENGINE/oracle/record.rs -o record",
+    "./record",
+    "$LASER test replay.lsrk --target=native64 --json",
+    "$LASER test ascii_crlf.lsrk --target=native64 --json",
+    "$LASER test regional.lsrk --target=native64 --json",
+    "$LASER test linker.lsrk --target=native64 --json",
+    "$LASER test hangul.lsrk --target=native64 --json",
+    "$LASER test zwj.lsrk --target=native64 --json",
+    "$LASER test invalid.lsrk --target=native64 --json",
+    "$LASER test capacity.lsrk --target=native64 --json",
+    "$LASER verify engine.lsrk --target=native64 --lean --json",
+    "$LASER build engine.lsrk --lean --target=native64 --release --emit-abi native",
+    "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+    "$LASER build engine.lsrk --lean --target=wasm32 --release -o engine.wasm"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 135,
+        "residual": 105
+      },
+      "wasm32": {
+        "approved": 135,
+        "residual": 105
+      }
+    },
+    "2": {
+      "passed_per_arm": 2,
+      "vectors": 397,
+      "mutations_refused": {
+        "ascii_crlf": 1,
+        "regional": 1,
+        "linker": 1,
+        "hangul": 1,
+        "zwj": 1,
+        "invalid": 2,
+        "capacity": 1
+      },
+      "sha256": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768"
+    }
+  }
+}
