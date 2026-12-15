@@ -6,13 +6,27 @@ root = Path.cwd()
 laser = os.environ['LASER']
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 from audit import audit
+# Check the actual published snapshots, including transitive imports.
+refresh = root.parents[1]/'base/refresh.py'
+fresh = subprocess.check_output([sys.executable,'-B',refresh,'vendor/base'],text=True)
+print(fresh.replace(str(root)+'/',''),end='',flush=True)
+
+def joined(paths):
+    parts=[]
+    for p in paths:
+        src=re.sub(r'(?m)^from .* import .*','',p.read_text())
+        parts.append(re.sub(r'(?m)^pub record ', 'record ',src))
+    return '\n'.join(parts)
+
 if sys.argv[1:] not in ([], ['bench'], ['k-only']):
     sys.exit('usage: ./check.sh [bench|k-only]')
 bench = sys.argv[1:] == ['bench']
 k_only = sys.argv[1:] == ['k-only']
 work = target.parent / ('door-k-only' if k_only else 'door-check')
 work.mkdir(parents=True,exist_ok=True)
-report = {}
+report = dict(base_snapshot=fresh.split(' files match ')[1].split(',')[0],
+              base_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                           for p in sorted(Path('vendor/base').glob('*.lsrk'))})
 stage = report['rung1'] = dict(commands=[])
 if not k_only:
     rust = Path(os.environ['RUST_TREE']).resolve()
@@ -98,7 +112,7 @@ proof = json.loads(run(laser,'verify',lib,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 stage.update(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
 run(laser,'build',lib,'--lean','--release','--target=wasm32','-o','origin.wasm')
-core = '\n'.join(Path(f'{name}.lsrk').read_text() for name in Path('order').read_text().split())
+core = joined(Path(f'{name}.lsrk') for name in Path('order').read_text().split())
 store = work / 'store.lsrk'
 store.write_text(core)
 run(laser,'build',store,'--release','--lean','--owner','DoorStore','--emit-abi',work,'--static-lib',work/'libstore.a')
@@ -108,7 +122,7 @@ stage['store'] = dict(approved=proof['lean_approved_sites'],residual=proof['lean
 schema_root=Path('vendor/modules/schema')
 paths=[Path(p) if p.startswith('vendor/') else schema_root/p for p in (schema_root/'order').read_text().split()]
 dependency=work/'dependency.lsrk'
-dependency.write_text('\n'.join(re.sub(r'(?m)^from .* import .*','',p.read_text()).expandtabs(2) for p in paths)+'\n'+Path('schema_bridge.lsrk').read_text().expandtabs(2))
+dependency.write_text(joined(paths).expandtabs(2)+'\n'+Path('schema_bridge.lsrk').read_text().expandtabs(2))
 run(laser,'build',dependency,'--symbol-prefix','doorms','--lean','--release','--emit-abi',work,'--static-lib',work/'libdependency.a')
 proof = json.loads(run(laser,'verify',dependency,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
@@ -160,15 +174,15 @@ else:
                          +Path('oracle/generated.rs').read_text())
     cargo('rustc','--release','--example','generated','--','-Lnative='+str(work),'-lstatic=store','-lstatic=dependency')
     counts=list(map(int,run(target/'release/examples/generated').split()))
-    assert len(counts)==4 and min(counts)>=1_000_000 and counts[3]==0x110000-0x800,counts
-    stage['generated']=dict(zip(('paths','urls','invalid_utf8','debug_scalars'),counts))
+    assert len(counts)==5 and min(counts)>=1_000_000 and counts[3]==counts[4]==0x110000-0x800,counts
+    stage['generated']=dict(zip(('paths','urls','invalid_utf8','debug_scalars','case_scalars'),counts))
     print('generated',stage['generated'],flush=True)
     generated.unlink()
     raw = cargo('run','-q','--example','vectors')
     compare('vectors.txt',raw)
 from testdata import vectors
 tests,cases = vectors(raw)
-portable = '\n'.join(Path(f'{name}.lsrk').read_text() for name in ['vendor/base/text','vendor/grants/text','vendor/grants/sha256','vendor/grants/paths','scope','lib','vendor/base/number','messages'])
+portable = core.split('record DoorRow:')[0]+'\n'+Path('lib.lsrk').read_text()
 wasm = work/'portable.lsrk'
 wasm.write_text(portable+'\n'+'\n'.join(tests.values()))
 stage['audit']=audit(wasm.read_text())
