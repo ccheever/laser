@@ -103,7 +103,7 @@ fn cc_floor(x,d: cv_Wide) -> cv_Wide:
 		return cv_neg(cv_add(l: q, r: cv_small(1)))
 	return cv_floor(x:, divisor: d)
 
-fn cc_bounds(edit h: Slice[u32],st,name: u32) -> u32:
+fn cc_infer(edit h: Slice[u32],st,name: u32) -> u32:
 	facets no_gc, fuel
 	let d=cc_find(h:, rows: h[st], name:)
 	if d==0: return 0
@@ -126,7 +126,6 @@ fn cc_bounds(edit h: Slice[u32],st,name: u32) -> u32:
 				let b=cc_floor(x: rhs, d: c)
 				if hi==0 or cv_less(l: b, r: cc_w(h:, a: hi)): hi=cc_save(edit h:, x: b)
 		it=h[it+1]
-	if lo==0 or hi==0: return 0
 	return cc_pair(edit h:, a: lo, b: hi)
 
 fn cc_range(edit h: Slice[u32],a,b: cv_Wide) -> u32:
@@ -140,8 +139,8 @@ fn cc_span(edit h: Slice[u32],v: u32,st: u32) -> u32:
 	var hi=lo
 	var p=h[v+2]
 	while p!=0 and h[2]==0:
-		let iv=cc_bounds(edit h:, st:, name: h[p])
-		if iv==0: return 0
+		let iv=cc_infer(edit h:, st:, name: h[p])
+		if iv==0 or h[iv]==0 or h[iv+1]==0: return 0
 		let coeff=cc_w(h:, a: h[p+1])
 		let a=cv_times(l: cc_w(h:, a: h[iv]), r: coeff)
 		let b=cv_times(l: cc_w(h:, a: h[iv+1]), r: coeff)

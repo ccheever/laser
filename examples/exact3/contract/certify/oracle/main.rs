@@ -78,6 +78,7 @@ fn case(src: &str, limit: usize, cached: bool) {
     }
 }
 fn main() {
+    extra();
     for s in [
         include_str!("fixture0.txt"),
         include_str!("fixture1.txt"),
@@ -144,5 +145,134 @@ fn main() {
     }
     for allowed in ["only writes x", "writes none"] {
         case(&format!("component A\n  state x = 0\n  action go\n    x = 1\n  after \"go\" \"frame\"\n    {allowed}\n  view\n    text \"a\"\n"),50000,false);
+    }
+}
+
+#[path = "../src/farkas.rs"]
+mod reference;
+use contract_certify_validator::LinearIneq;
+fn wide(t: &mut Tape, n: i128) -> u32 {
+    t.row(&[
+        n as u32,
+        (n >> 32) as u32,
+        (n >> 64) as u32,
+        (n >> 96) as u32,
+    ])
+}
+fn linear(rows: Vec<LinearIneq>, mut left: usize) {
+    let mut t = Tape::new(4);
+    let mut ids = vec![];
+    for iq in &rows {
+        let mut terms = vec![];
+        for (v, c) in &iq.terms {
+            let pair = [t.text(v), wide(&mut t, *c)];
+            terms.push(t.row(&pair));
+        }
+        let row = [t.list(terms), wide(&mut t, iq.rhs)];
+        ids.push(t.row(&row));
+    }
+    t.cells[65] = t.list(ids);
+    t.cells[66] = t.text("x");
+    t.cells[73] = left as u32;
+    t.cells[74] = ((left as u64) >> 32) as u32;
+    let weights = reference::solve_farkas(&rows, &mut left);
+    let bounds = reference::infer_bounds(&rows, "x");
+    let mut d = (left as u64).to_le_bytes().to_vec();
+    for b in [bounds.0, bounds.1] {
+        word(&mut d, b.is_some() as usize);
+        if let Some(x) = b {
+            d.extend(x.to_le_bytes());
+        }
+    }
+    for (i, w) in weights.unwrap_or_default() {
+        word(&mut d, i);
+        d.extend(w.to_le_bytes());
+    }
+    record(t.finish(), d);
+}
+fn extra() {
+    let iq = |terms: &[(&str, i128)], rhs| LinearIneq {
+        terms: terms.iter().map(|(s, c)| (s.to_string(), *c)).collect(),
+        rhs,
+    };
+    linear(vec![], 0);
+    linear(vec![iq(&[("x", 0), ("y", 1), ("y", -1)], -1)], 1);
+    linear(vec![iq(&[("x", 2)], -1), iq(&[("x", 3)], -7)], 2);
+    linear(vec![iq(&[("x", -3)], -8), iq(&[("x", -2)], 3)], 2);
+    for left in [0, 1, 2, 3, usize::MAX] {
+        linear(vec![iq(&[("x", 6)], -7), iq(&[("x", -9)], 8)], left);
+    }
+    linear(
+        vec![
+            iq(&[("x", 1)], i128::MAX),
+            iq(&[("x", -2)], 0),
+            iq(&[("x", 1)], -2),
+        ],
+        5,
+    );
+    linear(
+        vec![iq(&[("x", 1 << 88)], -9), iq(&[("x", -(1 << 83))], 0)],
+        3,
+    );
+    linear(
+        vec![
+            iq(&[("y", 2), ("x", 2)], -1),
+            iq(&[("x", -1)], 0),
+            iq(&[("y", -1)], 0),
+        ],
+        9,
+    );
+    for count in [127, 128] {
+        let mut rows = vec![iq(&[("z", 1)], 0); count - 1];
+        rows.extend([
+            iq(&[("y", -1)], 0),
+            iq(&[("x", 1), ("y", 1)], -1),
+            iq(&[("x", -1)], 0),
+        ]);
+        linear(rows, 500);
+    }
+    for op in [
+        "x + 1",
+        "x - 1",
+        "x * 0",
+        "x * -2",
+        "1 + x",
+        "x + x",
+        "x * 9007199254740991",
+    ] {
+        case(
+            &include_str!("fixture2.txt").replace("3 * x", op),
+            50000,
+            false,
+        );
+    }
+    for param in ["p: number", "capture_p: number", "p: bool", "p: string"] {
+        let name = param.split(':').next().unwrap();
+        case(&format!("component A\n  state x = 0\n  action go({param})\n    x = {name}\n  after \"go\" \"typed\"\n    expect x >= 0\n  view\n    text \"a\"\n"),50000,false);
+    }
+    case("component A\n  state s = \"hey\"\n  action go\n    s = s\n  after \"go\" \"symbol\"\n    expect s == old(s)\n  view\n    text \"a\"\n",50000,false);
+    case("component A\n  state x = 0\n  action help\n    requires x < 10\n    x = 2\n  action go\n    if x < 10\n      help()\n  view\n    button press=help\n      text \"a\"\n",50000,false);
+    case(
+        &include_str!("fixture0.txt")
+            .replace("n >= 10 && n <= 100", "n >= 10")
+            .replace("    requires n <= 100", ""),
+        50000,
+        false,
+    );
+    let f = contract_syntax::parse(include_str!("fixture2.txt")).unwrap();
+    let e = contract_syntax::inline::expand(&f).unwrap();
+    let c = &f.components[0];
+    for kind in [
+        PropertyKind::After("nowhere".to_string()),
+        PropertyKind::NeverRefuses,
+        PropertyKind::Clock,
+    ] {
+        let mut p = c.properties[0].clone();
+        p.kind = kind;
+        let caps = Default::default();
+        record(
+            request(&e, c, &p, &caps, 50000, 0),
+            answer(certify_property(&f, &e, c, &p, &caps)),
+        );
     }
 }

@@ -216,3 +216,56 @@ fn cc_solve(edit h: Slice[u32],ineqs: u32) -> u32:
 			pos=h[pos+1]
 		rows=cc_reverse(edit h:, x: rest)
 	return 0
+
+// Normalize the raw LinearIneq interface. Branch states already produce
+// canonical rows. Bounds consult only the original singleton inequalities.
+fn cc_inequalities(edit h: Slice[u32],st,inputs: u32) -> u32:
+	facets no_gc, fuel
+	var rows: u32=0
+	let n=h[inputs]
+	for i in 0..<n:
+		let iq=cc_item(h:, a: inputs, i:)
+		let xs=h[iq]
+		let size=h[xs]
+		var terms: u32=0
+		for j in 0..<size:
+			let pair=cc_item(h:, a: xs, i: j)
+			let term=cc_term(edit h:, key: h[pair], x: cc_w(h:, a: h[pair+1]))
+			terms=cc_combine(edit h:, l: terms, r: term, lm: cv_small(1), rm: cv_small(1), weights: false)
+			if terms==4294967295 or h[2]!=0: return 0
+		let row=cc_triple(edit h:, a: h[iq+1], b: terms, c: 0)
+		if size==1 and terms!=0: h[st+1]=cc_pair(edit h:, a: row, b: h[st+1])
+		rows=cc_pair(edit h:, a: row, b: rows)
+	return rows
+
+fn cc_limbs(h: Slice[u32],edit d: Slice[u8],pos,a: u32) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	for i in 0..<4:
+		n=cc_word(edit d:, pos: n, x: h[a+i])
+	return n
+
+fn cc_linear(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let st=cc_alloc(edit h:, n: 8)
+	let name=h[66]
+	let domain=cc_domain(edit h:, st:, name:, finite: 1, integral: 1, bounds: 0)
+	let rows=cc_inequalities(edit h:, st:, inputs: h[65])
+	let bounds=cc_infer(edit h:, st:, name:)
+	h[5]=h[73]
+	h[6]=h[74]
+	var weights=cc_solve(edit h:, ineqs: rows)
+	if h[2]!=0: return 4294967295
+	var n=cc_word(edit d:, pos: 0, x: h[5])
+	n=cc_word(edit d:, pos: n, x: h[6])
+	for i in 0..<2:
+		let a=h[bounds+i]
+		if a!=0:
+			n=cc_word(edit d:, pos: n, x: 1)
+			n=cc_limbs(h:, edit d:, pos: n, a:)
+		else: n=cc_word(edit d:, pos: n, x: 0)
+	while weights!=0:
+		n=cc_word(edit d:, pos: n, x: h[weights])
+		n=cc_limbs(h:, edit d:, pos: n, a: h[weights+1])
+		weights=h[weights+2]
+	return n
