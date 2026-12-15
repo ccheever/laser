@@ -185,3 +185,22 @@ resident set of 2,304 KiB. This includes both implementations, runtime
 and benchmark driver, so it cannot apportion memory to either path.
 The earlier and later medians differ even on the Rust side. Measurements
 on this shared runner do not establish a stable speed ratio.
+
+## Final integration
+
+[observed] The lead scope reached rung 2. See [the report](REPORT.md)
+and [raw results](evidence.json). On each platform the production join
+had 298 approved sites and 179 residual checks, and the build visitor had
+364 approved sites and 259 residual checks. These are separate joins
+with shared prerequisites. All 154 tests passed on each of four execution
+paths. The sibling probe passed separately on three. All 81 mutations
+were rejected by value tests. Surviving untested behavior could still
+include deeper ancestry, extreme storage sizes and platform-specific
+configuration combinations.
+
+[observed] The final bridge passed 41 worker tests and 89 engine library
+tests with four ignored. The stock and adapted full-check blocker remains
+E0063. The diagnostic with regenerated external input passed 326 tests,
+six ignored. Its total includes library cases. It does not show that the
+other 19 groups run in K. The combined check returned 1 and recorded
+the two Cargo exit codes of 101. See [blockers](BLOCKERS.md).
