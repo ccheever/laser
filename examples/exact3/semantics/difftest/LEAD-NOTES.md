@@ -185,6 +185,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `finding::Predicate` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_finding_predicate_` with add, find, set. Distinguish property and refusal identities and retain optional action.
 * For `verify.rs`, replace `shrink::runner.predicate` with `DtPredicate (v1)` via `shared/visitors.lsrk`. Use `dt_holds_` with test. Match a property and line exactly, or match the refusal class with an optional action.
 * For `verify.rs`, replace `verify::Found` with `DtFound` via `shared/receipts.lsrk`. Use `dt_found_row_` with add, find, set. Attach observations and predicate to the located script, preserving store-only findings.
+* For `verify.rs`, replace `verify::Located` with `DtLocated` via `shared/receipts.lsrk`. Use `dt_located_row_` with add, find, set. Retain path and span pairs for each delivered step.
 
 ### commands
 

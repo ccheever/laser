@@ -181,3 +181,28 @@ pub fn dt_found_row_set(edit rows: Arena[DtFound], id: u32, value: DtFound) -> b
 	if value.store_only>1: return false
 	rows[id]=value
 	return true
+
+// verify::Located. Retain path and span pairs for each delivered step.
+pub record DtLocated:
+	scripted: u32
+	steps: u32
+
+pub fn dt_located_row_find(rows: Arena[DtLocated], scripted: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.scripted==scripted: return i
+	return 0xffffffff
+
+pub fn dt_located_row_add(edit rows: Arena[DtLocated], value: DtLocated, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_located_row_set(edit rows: Arena[DtLocated], id: u32, value: DtLocated) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

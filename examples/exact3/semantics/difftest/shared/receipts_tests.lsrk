@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtOptions
-from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set, DtReceiptDelivery, dt_receipt_delivery_add, dt_receipt_delivery_find, dt_receipt_delivery_set, DtIdentity, dt_receipt_identity_add, dt_receipt_identity_find, dt_receipt_identity_set, DtReceipt, dt_receipt_row_add, dt_receipt_row_find, dt_receipt_row_set, DtReceiptSemantics, dt_receipt_semantics_add, dt_receipt_semantics_find, dt_receipt_semantics_set, DtFound, dt_found_row_add, dt_found_row_find, dt_found_row_set
+from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set, DtReceiptDelivery, dt_receipt_delivery_add, dt_receipt_delivery_find, dt_receipt_delivery_set, DtIdentity, dt_receipt_identity_add, dt_receipt_identity_find, dt_receipt_identity_set, DtReceipt, dt_receipt_row_add, dt_receipt_row_find, dt_receipt_row_set, DtReceiptSemantics, dt_receipt_semantics_add, dt_receipt_semantics_find, dt_receipt_semantics_set, DtFound, dt_found_row_add, dt_found_row_find, dt_found_row_set, DtLocated, dt_located_row_add, dt_located_row_find, dt_located_row_set
 
 pub fn test_dt_verify_options_rows() -> u32:
 	facets no_gc, fuel
@@ -141,4 +141,24 @@ pub fn test_dt_found_row_rows() -> u32:
 	bad0.store_only=2
 	if dt_found_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
 	if dt_found_row_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_located_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtLocated]=arena_new(0)
+	let item=DtLocated(scripted: 5, steps: 6)
+	if dt_located_row_find(rows:, scripted: item.scripted, start: 0)!=0xffffffff: return 1
+	if dt_located_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_located_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.scripted=103
+	if dt_located_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_located_row_find(rows:, scripted: item.scripted, start: 1)!=0xffffffff: return 5
+	if dt_located_row_find(rows:, scripted: other.scripted, start: 0)!=1: return 6
+	if dt_located_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_located_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_located_row_find(rows:, scripted: item.scripted, start: 1)!=1: return 9
+	if dt_located_row_find(rows:, scripted: item.scripted, start: 0)!=0: return 10
+	if rows.at(1).steps!=item.steps: return 11
+
 	return 0

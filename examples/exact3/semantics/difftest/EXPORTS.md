@@ -102,3 +102,4 @@ beside each source shows exact call labels and imports.
 | `compare::Prepared` | [outcomes](shared/outcomes.lsrk) | `DtPrepared` | `dt_prepared_row_` | add, find, set | Keep runner lines beside component metadata and the associated Lean job. |
 | `shrink::runner.predicate` | [visitors](shared/visitors.lsrk) | `DtPredicate (v1)` | `dt_holds_` | test | Match a property and line exactly, or match the refusal class with an optional action. |
 | `verify::Found` | [receipts](shared/receipts.lsrk) | `DtFound` | `dt_found_row_` | add, find, set | Attach observations and predicate to the located script, preserving store-only findings. |
+| `verify::Located` | [receipts](shared/receipts.lsrk) | `DtLocated` | `dt_located_row_` | add, find, set | Retain path and span pairs for each delivered step. |
