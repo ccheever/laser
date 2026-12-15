@@ -1,0 +1,27 @@
+kmutate: symbols.lsrk: 585 possible faults, trying 585; unchanged copy passed in 4 s
+kmutate: symbols.lsrk: 585 seeded, 560 refused, 0 timed out, 25 SURVIVED
+  SURVIVED symbols.lsrk:9  `<=` -> `<`   if c>=65 and c<=90: c+=32
+  SURVIVED symbols.lsrk:9  `65` -> `64`   if c>=65 and c<=90: c+=32
+  SURVIVED symbols.lsrk:9  `90` -> `91`   if c>=65 and c<=90: c+=32
+  SURVIVED symbols.lsrk:9  `90` -> `89`   if c>=65 and c<=90: c+=32
+  SURVIVED symbols.lsrk:23  `<` -> `<=`   while pos<s.len:
+  SURVIVED symbols.lsrk:31  `stop==s.len` -> `false`   if stop==s.len: break
+  SURVIVED symbols.lsrk:54  `<` -> `<=`   while pos<s.len:
+  SURVIVED symbols.lsrk:62  `>=` -> `>`   if slot>=28: return false
+  SURVIVED symbols.lsrk:62  `slot>=28` -> `false`   if slot>=28: return false
+  SURVIVED symbols.lsrk:62  `28` -> `29`   if slot>=28: return false
+  SURVIVED symbols.lsrk:66  `stop==s.len` -> `false`   if stop==s.len: break
+  SURVIVED symbols.lsrk:79  `<` -> `<=`   while pos<s.len:
+  SURVIVED symbols.lsrk:99  `stop==s.len` -> `false`   if stop==s.len: break
+  SURVIVED symbols.lsrk:151  `28` -> `29`   return 28
+  SURVIVED symbols.lsrk:183  `<` -> `<=`   if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+  SURVIVED symbols.lsrk:184  `<` -> `<=`   return n<m
+  SURVIVED symbols.lsrk:205  `<` -> `<=`   while pos<s.len:
+  SURVIVED symbols.lsrk:214  `stop==s.len` -> `false`   if stop==s.len: break
+  SURVIVED symbols.lsrk:216  `2` -> `1`   var i=n/2
+  SURVIVED symbols.lsrk:219  `2` -> `3`   if not at_sink(s:,root: i,n:,edit spans:): return -2
+  SURVIVED symbols.lsrk:219  `2` -> `1`   if not at_sink(s:,root: i,n:,edit spans:): return -2
+  SURVIVED symbols.lsrk:221  `>` -> `>=`   while i>1:
+  SURVIVED symbols.lsrk:221  `1` -> `0`   while i>1:
+  SURVIVED symbols.lsrk:226  `2` -> `3`   if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+  SURVIVED symbols.lsrk:226  `2` -> `1`   if not at_sink(s:,root: 0,n: i,edit spans:): return -2

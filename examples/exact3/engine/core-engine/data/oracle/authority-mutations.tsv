@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+authority.lsrk	6	1	words.len<4	true	refused	1	if words.len<4: return 1
+authority.lsrk	6	1	words.len<4	false	refused	1	if words.len<4: return 1
+authority.lsrk	6	1	<	<=	refused	1	if words.len<4: return 1
+authority.lsrk	6	3	1	0	refused	1	if words.len<4: return 1
+authority.lsrk	8	3	1	2	refused	1	words[1]=session
+authority.lsrk	15	1	words.len!=4	false	refused	1	if words.len!=4: return 2
+authority.lsrk	15	1	!=	==	refused	1	if words.len!=4: return 2
+authority.lsrk	15	1	words.len!=4	true	refused	1	if words.len!=4: return 2
+authority.lsrk	15	3	4	5	refused	1	if words.len!=4: return 2
+authority.lsrk	16	1	ticket.len<1	false	refused	1	if ticket.len<1: return 1
+authority.lsrk	16	1	ticket.len<1	true	refused	1	if ticket.len<1: return 1
+authority.lsrk	16	1	<	<=	refused	1	if ticket.len<1: return 1
+authority.lsrk	16	3	1	0	refused	1	if ticket.len<1: return 1
+authority.lsrk	17	3	0	1	refused	1	ticket[0]=words[0]
+authority.lsrk	18	3	0	1	refused	1	return 0
+authority.lsrk	24	1	!=	==	refused	1	if current!=supplied: return EA_WRONG_SESSION
+authority.lsrk	24	1	current!=supplied	false	refused	1	if current!=supplied: return EA_WRONG_SESSION
+authority.lsrk	24	1	current!=supplied	true	refused	1	if current!=supplied: return EA_WRONG_SESSION
+authority.lsrk	25	1	not data	false	refused	1	if not data: return 11
+authority.lsrk	25	1	not data	true	refused	1	if not data: return 11
+authority.lsrk	25	1	not	(removed)	refused	1	if not data: return 11
+authority.lsrk	26	1	or	and	refused	1	if not session or not epoch: return EA_STALE_GENERATION
+authority.lsrk	26	1	not	(removed)	refused	1	if not session or not epoch: return EA_STALE_GENERATION
+authority.lsrk	26	1	not session or not epoch	true	refused	1	if not session or not epoch: return EA_STALE_GENERATION
+authority.lsrk	26	1	not session or not epoch	false	refused	1	if not session or not epoch: return EA_STALE_GENERATION
+authority.lsrk	26	1	not	(removed)	refused	1	if not session or not epoch: return EA_STALE_GENERATION
+authority.lsrk	27	1	not checked	false	refused	1	if not checked: return 70
+authority.lsrk	27	1	not checked	true	refused	1	if not checked: return 70
+authority.lsrk	27	1	not	(removed)	refused	1	if not checked: return 70
+authority.lsrk	28	1	!=	==	refused	1	if construction!=EA_ACCEPTED: return construction
+authority.lsrk	28	1	construction!=EA_ACCEPTED	true	refused	1	if construction!=EA_ACCEPTED: return construction
+authority.lsrk	28	1	construction!=EA_ACCEPTED	false	refused	1	if construction!=EA_ACCEPTED: return construction
+authority.lsrk	35	1	and	or	refused	1	return not forced and store and resource and not current and declared
+authority.lsrk	35	1	not	(removed)	refused	1	return not forced and store and resource and not current and declared
+authority.lsrk	35	1	and	or	refused	1	return not forced and store and resource and not current and declared
+authority.lsrk	35	1	and	or	refused	1	return not forced and store and resource and not current and declared
+authority.lsrk	35	1	not	(removed)	refused	1	return not forced and store and resource and not current and declared
+authority.lsrk	35	1	and	or	refused	1	return not forced and store and resource and not current and declared
+authority.lsrk	39	1	and	or	refused	1	return data and session
+authority.lsrk	43	1	and	or	refused	1	return data and session

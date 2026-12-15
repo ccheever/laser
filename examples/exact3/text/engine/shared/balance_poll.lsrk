@@ -1,0 +1,54 @@
+pub record TeMeasurePair:
+	left: u32
+	right: u32
+	pending: u32
+
+pub record TeSelectedEnd:
+	point: u32
+
+sum TeMeasureMode:
+	Idle
+	Resume
+	Invalid
+
+fn te_measure_mode(pending: u32) -> TeMeasureMode:
+	if pending==0: return TeMeasureMode.Idle
+	if pending==1: return TeMeasureMode.Resume
+	return TeMeasureMode.Invalid
+
+fn te_unforced(distance: u32) -> bool:
+	return distance==0
+
+fn te_measure_accept(distance: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(distance)
+
+// 0 refuses a mismatched continuation. 1 requests paint. 2 means infinity.
+pub fn te_pair_begin(edit pair: TeMeasurePair, left, right, before, after: u32) -> u32:
+	requires before<=after
+	if left>=right: return 0
+	let mode=te_measure_mode(pair.pending)
+	match mode:
+		TeMeasureMode.Idle:
+			if not te_measure_accept(after-before, te_unforced): return 2
+			pair.left=left
+			pair.right=right
+			pair.pending=1
+			return 1
+		TeMeasureMode.Resume:
+			if left!=pair.left or right!=pair.right or before!=after: return 0
+			return 1
+		TeMeasureMode.Invalid: return 0
+
+pub fn te_pair_ready(edit pair: TeMeasurePair, left, right: u32) -> bool:
+	if pair.pending!=1 or pair.left!=left or pair.right!=right: return false
+	pair.pending=0
+	return true
+
+pub fn te_choice_push(edit rows: Arena[TeSelectedEnd], point, limit: u32) -> bool:
+	if point==0 or point>limit: return false
+	if rows.len>0 and rows.at(rows.len-1).point>=point: return false
+	return rows.push(TeSelectedEnd(point:))
+
+pub fn te_choice_valid(rows: Arena[TeSelectedEnd], greedy, limit: u32) -> bool:
+	if rows.len==0 or rows.len!=greedy: return false
+	return rows.at(rows.len-1).point==limit

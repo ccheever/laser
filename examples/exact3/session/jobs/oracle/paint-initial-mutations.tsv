@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+jobs/paint_requests.lsrk	11	1	before!=0 or request>2	true	refused	4	if before!=0 or request>2: return 0
+jobs/paint_requests.lsrk	26	1	or	and	refused	4	if code==0xffffffff or code==10 or code==13: return false
+jobs/paint_requests.lsrk	26	1	==	!=	refused	4	if code==0xffffffff or code==10 or code==13: return false
+jobs/paint_requests.lsrk	26	1	or	and	refused	4	if code==0xffffffff or code==10 or code==13: return false
+jobs/paint_requests.lsrk	38	1	not	(removed)	refused	4	if guard or not valid: return 0
+jobs/paint_requests.lsrk	40	1	not ses_paint_value(value)	false	refused	3	if not ses_paint_value(value): return 0
+jobs/paint_requests.lsrk	41	1	not cached or not live or row.len<7 or row[0]!=3	false	refused	4	if not cached or not live or row.len<7 or row[0]!=3: return 3
+jobs/paint_requests.lsrk	41	1	<	<=	refused	4	if not cached or not live or row.len<7 or row[0]!=3: return 3
+jobs/paint_requests.lsrk	42	1	or	and	SURVIVED	4	if row[1]!=host.len or bytes.len<host.len or not bytes.eq_at(0,host): return 3
+jobs/paint_requests.lsrk	53	1	==	!=	refused	4	var same=row[0]==kind and row[1]==host.len and row[2]==key.len and row[3]==property.len
+jobs/paint_requests.lsrk	55	1	==	!=	refused	4	same=row[4]==line and row[5]==col and row[6]==end
+jobs/paint_requests.lsrk	57	1	and	or	refused	4	same=bytes.eq_at(0,host) and bytes.eq_at(host.len,key) and bytes.eq_at(host.len+key.len,property)

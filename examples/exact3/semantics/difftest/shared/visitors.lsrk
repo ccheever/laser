@@ -1,0 +1,168 @@
+from "shared.lsrk" import DtPredicate
+
+// The public tag persists in the shrink request. The operation itself
+// stays local. Log each candidate observation once, including failures.
+pub record DtSeen:
+	tag: u32
+	used: u32
+
+sum DtSeenAction:
+	Ignore
+	Observe
+
+fn dt_seen_ignore(id: u32, at: u32, edit log: Slice[u32]) -> u32:
+	return at
+
+fn dt_seen_observe(id: u32, at: u32, edit log: Slice[u32]) -> u32:
+	if at>=log.len: return 0xffffffff
+	log[at]=id
+	return at+1
+
+fn dt_seen_call(id: u32, at: u32, edit log: Slice[u32], visit: fn(id: u32, at: u32, edit log: Slice[u32]) -> u32) -> u32:
+	return visit(id:, at:, edit log:)
+
+fn dt_seen_dispatch(choice: DtSeenAction, id: u32, at: u32, edit log: Slice[u32]) -> u32:
+	match choice:
+		DtSeenAction.Ignore: return dt_seen_call(id:, at:, edit log:, visit: dt_seen_ignore)
+		DtSeenAction.Observe: return dt_seen_call(id:, at:, edit log:, visit: dt_seen_observe)
+
+pub fn dt_seen_apply(edit state: DtSeen, id: u32, edit log: Slice[u32]) -> bool:
+	requires state.used<=log.len
+	if state.tag>1: return false
+	var choice=DtSeenAction.Ignore
+	if state.tag==1: choice=DtSeenAction.Observe
+	let next=dt_seen_dispatch(choice:, id:, at: state.used, edit log:)
+	if next==0xffffffff: return false
+	state.used=next
+	return true
+
+pub record DtCommitTrace:
+	active: u32
+	used: u32
+
+pub fn dt_trace_start() -> DtCommitTrace:
+	return DtCommitTrace(active: 1, used: 0)
+
+fn dt_trace_write(line: u32, at: u32, edit log: Slice[u32]) -> bool:
+	if at>=log.len: return false
+	log[at]=line
+	return true
+
+fn dt_trace_record(edit state: DtCommitTrace, line: u32, edit log: Slice[u32], emit: fn(line: u32, at: u32, edit log: Slice[u32]) -> bool) -> bool:
+	if state.active==0: return true
+	if not emit(line:, at: state.used, edit log:): return false
+	state.used+=1
+	return true
+
+pub fn dt_trace_emit(edit state: DtCommitTrace, line: u32, edit log: Slice[u32]) -> bool:
+	requires state.used<=log.len and state.active<=1
+	return dt_trace_record(edit state:, line:, edit log:, emit: dt_trace_write)
+
+pub fn dt_trace_finish(edit state: DtCommitTrace) -> u32:
+	requires state.active<=1
+	let n=state.used
+	state.active=0
+	state.used=0
+	return n
+
+// Take candidate identities already extracted from the steps. A property
+// is exact. A refusal with no requested action matches the whole class.
+sum DtPredicateKind:
+	Property
+	Refusal
+
+fn dt_hold_exact(expected: u32, actual: u32) -> bool:
+	return expected==actual
+
+fn dt_hold_action(expected: u32, actual: u32) -> bool:
+	return expected==0xffffffff or expected==actual
+
+fn dt_hold_any(target: DtPredicate, rows: Arena[DtPredicate], accept: fn(expected: u32, actual: u32) -> bool) -> bool:
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.tag==target.tag and row.first==target.first:
+			if accept(expected: target.second, actual: row.second): return true
+	return false
+
+fn dt_hold_kind(target: DtPredicate, rows: Arena[DtPredicate], kind: DtPredicateKind) -> bool:
+	match kind:
+		DtPredicateKind.Property: return dt_hold_any(target:, rows:, accept: dt_hold_exact)
+		DtPredicateKind.Refusal: return dt_hold_any(target:, rows:, accept: dt_hold_action)
+
+pub fn dt_holds_test(target: DtPredicate, rows: Arena[DtPredicate]) -> bool:
+	requires target.tag<=1
+	if target.tag==0: return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Property)
+	return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Refusal)
+
+pub record DtListItem:
+	tag: u32
+	env: u32
+	ty: u32
+	depth: u32
+	pinned: u32
+	index: u32
+
+sum DtItemBody:
+	Leaf
+	Expr
+
+fn dt_list_leaf(depth: u32) -> u32:
+	return 0
+
+fn dt_list_expr(depth: u32) -> u32:
+	return depth
+
+fn dt_list_request(edit item: DtListItem, choose: fn(u32) -> u32) -> bool:
+	item.depth=choose(item.depth)
+	if item.index!=0: item.pinned=1
+	item.index+=1
+	return true
+
+fn dt_list_dispatch(edit item: DtListItem, kind: DtItemBody) -> bool:
+	match kind:
+		DtItemBody.Leaf: return dt_list_request(edit item:, choose: dt_list_leaf)
+		DtItemBody.Expr: return dt_list_request(edit item:, choose: dt_list_expr)
+
+pub fn dt_list_item_next(edit item: DtListItem, count: u32) -> bool:
+	requires item.pinned<=1 and count<=3
+	if item.index>=count: return false
+	if item.tag==0: return dt_list_dispatch(edit item:, kind: DtItemBody.Leaf)
+	if item.tag==1: return dt_list_dispatch(edit item:, kind: DtItemBody.Expr)
+	return false
+
+// Feed the dt_types_applies results in original depth-first order.
+// The first pass counts sites. The second stops at the selected site.
+pub record DtVisitSite:
+	phase: u32
+	seen: u32
+	target: u32
+	found: u32
+
+sum DtVisitorPhase:
+	Count
+	Select
+
+fn dt_site_count(index: u32, target: u32) -> bool:
+	return false
+
+fn dt_site_select(index: u32, target: u32) -> bool:
+	return index==target
+
+fn dt_site_visit(edit state: DtVisitSite, node: u32, stop: fn(index: u32, target: u32) -> bool) -> bool:
+	if stop(index: state.seen, target: state.target):
+		state.found=node
+		return true
+	state.seen+=1
+	return false
+
+fn dt_site_dispatch(edit state: DtVisitSite, node: u32, phase: DtVisitorPhase) -> bool:
+	match phase:
+		DtVisitorPhase.Count: return dt_site_visit(edit state:, node:, stop: dt_site_count)
+		DtVisitorPhase.Select: return dt_site_visit(edit state:, node:, stop: dt_site_select)
+
+pub fn dt_visit_site_step(edit state: DtVisitSite, node: u32, applies: bool) -> bool:
+	requires state.phase<=1 and state.seen<0xffffffff and node<0xffffffff
+	if state.found!=0xffffffff: return true
+	if not applies: return false
+	if state.phase==0: return dt_site_dispatch(edit state:, node:, phase: DtVisitorPhase.Count)
+	return dt_site_dispatch(edit state:, node:, phase: DtVisitorPhase.Select)

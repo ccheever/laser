@@ -50,13 +50,20 @@ def registrar(s):
         '!k::rc_pipeline_target(pipeline.role==Role::Color,pipeline.linear,matches!(target, crate::PassTarget::Linear(..))).unwrap()')
 
 def time(s):
-    s=splice(s,'    *source =','\n}', '''    let mut out=vec![0;source.len()+17];
+    return '''use crate::Registrar;
+#[cfg(not(exact_baked_shaders))]
+pub(crate) fn splice_time(source: &mut String) {
+    let mut out=vec![0;source.len()+17];
     let n=k::rc_splice_time(source.as_bytes(),&mut out).unwrap() as usize;
-    assert!(n<=out.len());
     out.truncate(n);
-    *source=String::from_utf8(out).unwrap();''')
-    return splice(s,'                globals[..','                gpu.globals','''                assert!(k::rc_displayed_tick(tick.0,phase.to_bits(),base,&mut globals).unwrap());
-''')
+    *source=String::from_utf8(out).unwrap();
+}
+impl Registrar<'_> {
+    pub fn displayed_tick(&mut self) {
+        assert!(k::rc_registration_set(&mut self.registered.header,0,true).unwrap());
+    }
+}
+'''
 
 def adding(s):
     s=s.replace("(&'a mut Renderer);","(&'a mut Renderer,k::RcAdding);")

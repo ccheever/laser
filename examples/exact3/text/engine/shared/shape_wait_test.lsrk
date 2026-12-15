@@ -1,0 +1,19 @@
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+
+@export_abi
+fn test_te_wait_reply() -> bool:
+	var job=te_wait_new(ticket: 4, action: 0)
+	if te_wait_reply(edit job:, ticket: 5, reply: 1): return false
+	if te_wait_reply(edit job:, ticket: 4, reply: 0xffffffff): return false
+	if not te_wait_reply(edit job:, ticket: 4, reply: 0xfffffffe): return false
+	if job.phase!=1 or job.reply!=0xfffffffe: return false
+	if te_wait_reply(edit job:, ticket: 4, reply: 2) or te_wait_cancel(edit job:): return false
+	job=te_wait_new(ticket: 0, action: 1)
+	if not te_wait_reply(edit job:, ticket: 0, reply: 0): return false
+	if job.phase!=2 or job.reply!=0: return false
+	job=te_wait_new(ticket: 1, action: 1)
+	if not te_wait_cancel(edit job:): return false
+	if te_wait_reply(edit job:, ticket: 1, reply: 1) or te_wait_cancel(edit job:): return false
+	if job.phase!=3 or job.reply!=0xffffffff: return false
+	job=TeShapeWait(ticket: 9, action: 2, reply: 0xffffffff, phase: 0)
+	return not te_wait_reply(edit job:, ticket: 9, reply: 2)

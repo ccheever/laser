@@ -1,0 +1,27 @@
+// Move the leaf group's memo across the job's slot boundary. Keep
+// both natural and constrained measurements in the same page.
+pub fn test_la_saved_leaf_memo() -> bool:
+	var pages: Arena[LaMemoCell]=arena_new(0)
+	if not la_memo_reserve(edit rows: pages): return false
+	var slot=LaLeafCache(present: false, value: la_leaf_memo_empty(epoch: 0, env: 0), dirty: false)
+	var known=LaBasis(first: la_leaf_none(), second: la_leaf_none())
+	var metrics=la_leaf_metrics_fixed(LaUnitPair(first: 33, second: 45))
+	metrics.baseline=la_leaf_some(43)
+	if not la_leaf_memo_record(edit slot:, epoch: 5, env: 6, known:, m: metrics): return false
+	known.first=la_leaf_some(22)
+	known.second=la_leaf_some(39)
+	metrics=la_leaf_metrics_fixed(LaUnitPair(first: 22, second: 57))
+	metrics.baseline=la_leaf_some(49)
+	if not la_leaf_memo_record(edit slot:, epoch: 5, env: 6, known:, m: metrics): return false
+	let v=slot.value
+	var cell=LaMemoCell(node: 7, epoch: v.epoch, env: v.env, minimum: v.min_w, maximum: v.max_w, natural: LaMemoHeight(height: v.nat_h, baseline: v.nat_baseline, cap: v.nat_block_cap), width: v.last_w, last: LaMemoHeight(height: v.last_h, baseline: v.last_baseline, cap: v.last_block_cap), live: 1)
+	if la_memo_exchange(edit rows: pages, slot: 0, node: 7, take: false, edit cell:)!=1: return false
+	if not la_memo_find(rows: pages, slot: 0, node: 7, epoch: 5, env: 6, edit cell:): return false
+	let value=LaLeafMemo(epoch: cell.epoch, env: cell.env, min_w: cell.minimum, max_w: cell.maximum, nat_h: cell.natural.height, nat_baseline: cell.natural.baseline, nat_block_cap: cell.natural.cap, last_w: cell.width, last_h: cell.last.height, last_baseline: cell.last.baseline, last_block_cap: cell.last.cap)
+	let restored=LaLeafCache(present: cell.live==1, value:, dirty: false)
+	let hit=la_leaf_memo_lookup(slot: restored, epoch: 5, env: 6, known:, reuse: false, direct: false)
+	if not hit.found or hit.metrics.size.first!=22 or hit.metrics.block_sizes.max_content!=57 or hit.metrics.baseline.raw!=39: return false
+	known.first=la_leaf_none()
+	known.second=la_leaf_none()
+	let natural=la_leaf_memo_lookup(slot: restored, epoch: 5, env: 6, known:, reuse: false, direct: false)
+	return natural.found and natural.metrics.size.first==33 and natural.metrics.size.second==45 and natural.metrics.baseline.raw==43

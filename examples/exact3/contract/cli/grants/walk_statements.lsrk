@@ -1,0 +1,30 @@
+// The syntax serializer numbers roots first, then the children of each
+// statement in row order. ends[i] is the exclusive end of i's children.
+// Empty bodies repeat the previous end. The visit order belongs to K.
+@export_abi
+pub fn cli_grant_walk(roots: u32, ends: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if roots>ends.len or (roots==0 and ends.len!=0): return -2
+	if ends.len>order.len: return -1
+	var stack: Arena[u32]=arena_new(0)
+	var next=roots
+	for i in 0..<ends.len:
+		if i>=next or ends[i]<next or ends[i]>ends.len: return -2
+		next=ends[i]
+		var item: u32=0
+		if i<roots: item=roots-1-i
+		if not stack.push(item): return -3
+	var depth=roots
+	for i in 0..<ends.len:
+		if depth==0: return -2
+		depth-=1
+		let at=stack.at(depth)
+		order[i]=at
+		var start=roots
+		if at>0: start=ends[at-1]
+		var end=ends[at]
+		while end>start:
+			end-=1
+			stack[depth]=end
+			depth+=1
+	return as_i64(ends.len)

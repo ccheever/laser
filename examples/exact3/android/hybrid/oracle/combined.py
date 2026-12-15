@@ -163,7 +163,7 @@ def group_copy(group):
     for path in ROOT.iterdir():
         if path.is_file():
             shutil.copy2(path, parent / path.name)
-        elif path.name in (*groups(), "vendor", "oracle"):
+        elif path.name in (*groups(), "vendor", "oracle", "shared"):
             shutil.copytree(path, parent / path.name)
     return parent / group
 
@@ -242,6 +242,14 @@ def main():
                               native=evidence["native"], faults=len(evidence["faults"]))
     if failures:
         raise SystemExit("\n".join(failures))
+    cmd = ["bash", "./shared/check.sh"]
+    if mode == "audit":
+        cmd.append("audit")
+    subprocess.run(cmd, cwd=ROOT, check=True)
+    shared_report = json.loads((WORK/"shared/check/evidence.json").read_text())
+    assert shared_report["compiler"] == os.environ["K_PIN"]
+    assert shared_report["exact3"] == os.environ["EXACT3_PIN"]
+    info["seams"] = shared_report
     path = ROOT / "evidence.json"
     data = json.loads(path.read_text())
     data["combined"] = info

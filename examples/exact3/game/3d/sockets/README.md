@@ -24,3 +24,12 @@ seven socket test modules, including their ignored cases, and a client
 of the three actual light frames. The shader is assembled into a
 private buffer before publication. Failed capacity checks publish no
 shader or partial stream.
+
+## Shared palette loans
+
+Both the motion and draw paths read active slots with g3_playing_find.
+The palette owner lends its [index](../shared/playing_slots.lsrk)
+and live rows for the duration of the query. The same session lends
+its [work record](../shared/animation_work.lsrk) for candidates,
+visits, resolutions, compositions and writes. At the end of the frame
+g3_motion_retained replaces the two live sizes and the queue gauge.

@@ -1,0 +1,4 @@
+// UIKit must report an observed face difference for this seeded colour.
+pub fn test_repro_buttons() -> bool:
+	facets fuel
+	return not at_devices_diagnostic(s: b"[]", seed: b"button-ignores-colour", diagnostic: b"button-face:")

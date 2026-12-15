@@ -7,11 +7,33 @@ fn sr_align(at: u32) -> u32:
 	if at>4294963200: return SR_NONE
 	return ((at+4095)/4096)*4096
 
+// Release the copies of probes no row refers to, so memory stays linear in
+// the log however many boundaries claim a record.
+fn sr_drop(edit b: Arena[u8], to: u32) -> bool:
+	facets no_gc, fuel
+	while b.len>to:
+		if not b.pop(): return false
+	return true
+
+// The bytes a record of `size` from `at` spans in the file, with the eight
+// zero bytes that begin each later unit.
+fn sr_span(at, size: u32) -> u64:
+	facets no_gc
+	let first=4096-at%4096
+	if size<=first: return as_u64(size)
+	return as_u64(size)+as_u64((size-first+4087)/4088)*8
+
 // Keep the original file immutable. Even the length words may straddle a unit.
 fn sr_record(edit b: Arena[u8], base, at, limit: u32, edit r: srRecord) -> u32:
 	facets no_gc, fuel
 	if at>limit or limit-at<32: return 0
 	let start=b.len
+	let status=sr_probe(edit b: b, base: base, at: at, limit: limit, start: start, edit r: r)
+	if status!=1 and not sr_drop(edit b: b, to: start): return SR_SPACE
+	return status
+
+fn sr_probe(edit b: Arena[u8], base, at, limit, start: u32, edit r: srRecord) -> u32:
+	facets no_gc, fuel
 	var need: u32=8
 	var cursor=at
 	var pad=true
@@ -30,6 +52,7 @@ fn sr_record(edit b: Arena[u8], base, at, limit: u32, edit r: srRecord) -> u32:
 			let length=sr32(b: b, p: start)
 			if sr32(b: b, p: start+4)!=~length or length>limit-at-32: return 0
 			need=length+32
+			if sr_span(at: at, size: need)>as_u64(limit-at): return 0
 	let finish=b.len
 	if not sr_sealed(b: b, p: start, end: finish): return 0
 	r=srRecord(num: sr64(b: b, p: start+8),flushed: sr64(b: b, p: start+16),before: sr32(b: b, p: start+24),sum: sr32(b: b, p: finish-4),body: start+28,size: need-32,end: cursor,padding: pad)
@@ -59,12 +82,14 @@ fn sr_log(edit b: Arena[u8], f: srFile, reserved, frozen: bool, edit rows: Arena
 		var chosen=false
 		var link=false
 		if boundary!=pos:
+			let mark=b.len
 			let a=sr_record(edit b: b, base: base, at: boundary, limit: f.size, edit r: r)
 			if a==SR_SPACE: return a
 			if a==1:
 				let follows=last!=SR_MAX and r.num==last+%1
 				link=follows or r.before==prev
 				chosen=follows and r.before==prev and r.flushed>=last
+				if not chosen and not sr_drop(edit b: b, to: mark): return SR_SPACE
 		if not chosen:
 			let d=sr_record(edit b: b, base: base, at: pos, limit: f.size, edit r: r)
 			if d==SR_SPACE: return d
@@ -86,8 +111,10 @@ fn sr_log(edit b: Arena[u8], f: srFile, reserved, frozen: bool, edit rows: Arena
 	var witness=sr_align(pos)
 	while witness<f.size:
 		var probe=sr_empty()
+		let mark=b.len
 		let ok=sr_record(edit b: b, base: base, at: witness, limit: f.size, edit r: probe)
 		if ok==SR_SPACE: return ok
+		if not sr_drop(edit b: b, to: mark): return SR_SPACE
 		if ok==1 and probe.padding and probe.flushed<probe.num and probe.flushed>last: return SR_LOST
 		if f.size-witness<=4096: break
 		witness+=4096

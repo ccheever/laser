@@ -1,0 +1,100 @@
+fn forma_tlabel(s: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p=pos
+	while i<s.len:
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b" ")
+		let size=s.read_u32_le(i)
+		p=forma_add(edit dst:,pos: p,s: s.tail(i+4).take(size))
+		i+=4+size
+	return p
+
+fn forma_toptions(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var mask: u32=0
+	var i=forma_face_next(s:,start: 0)
+	for step in 0..<s.len+1:
+		if i>=s.len: break
+		i=forma_skip(s:,start: i,stop: s.len)
+		let end=forma_face_next(s:,start: i)
+		let word=s.tail(i).take(end-i)
+		if forma_equal(a: word,b: b"default"): mask=mask|1
+		if forma_equal(a: word,b: b"inline"): mask=mask|2
+		i=end
+	return mask
+
+fn forma_tctx(s: Slice[u8],tag: u32,edit dst: Slice[u8]) -> u32:
+	let h=forma_write(edit dst:,pos: 0,v: tag)
+	let begin=forma_write(edit dst:,pos: h,v: 0)
+	let end=forma_tlabel(s:,pos: begin,edit dst:)
+	return forma_diag_close(edit dst:,size: h,pos: end)
+
+fn forma_trule(s,rule: Slice[u8],after: u32,tail: bool,edit dst: Slice[u8]) -> u32:
+	if not tail: return forma_write(edit dst:,pos: 0,v: 0)
+	if after==s.len:
+		let p=forma_tctx(s:,tag: 2,edit dst:)
+		return forma_write(edit dst:,pos: p,v: forma_toptions(s: rule))
+	let start=forma_tctx(s:,tag: 4,edit dst:)
+	let p=forma_add(edit dst:,pos: start,s: b"inside `")
+	let q=forma_tlabel(s: s.tail(after),pos: p,edit dst:)
+	return forma_add(edit dst:,pos: q,s: b"` within `@theme`, which Tailwind refuses")
+
+// Tag 3 requests selector expansion with only the non-at-rule
+// entries. Each index borrows one string from the caller's context.
+@export_abi
+pub fn forma_theme_context(s,custom: Slice[u8],tail: bool,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var first=s.len
+	var variant=false
+	var dark=false
+	while i<s.len:
+		let n=s.read_u32_le(i)
+		let v=s.tail(i+4).take(n)
+		if forma_xprefix(s: v,w: b"@theme"): return forma_trule(s:,rule: v,after: i+4+n,tail:,edit dst:)
+		if forma_xprefix(s: v,w: b"@"):
+			let size=forma_tcompact(s: v,quote: false,lower: true,edit dst: tmp)
+			if size==FORMA_SHORT: return size
+			let cond=tmp.take(size)
+			if forma_equal(a: cond,b: b"@media(prefers-color-scheme:dark)"): dark=true
+			else if tail and forma_equal(a: cond,b: b"@variantdark"):
+				variant=true
+				dark=true
+			else if first==s.len and not forma_xprefix(s: v,w: b"@layer"): first=i
+		i+=4+n
+	if variant and custom.len!=0:
+		let start=forma_tctx(s:,tag: 1,edit dst:)
+		let p=forma_add(edit dst:,pos: start,s: b"`@variant dark` is `")
+		let q=forma_add(edit dst:,pos: p,s: custom)
+		return forma_add(edit dst:,pos: q,s: b"` here (`@custom-variant`), not a theme block")
+	if first!=s.len:
+		let start=forma_tctx(s:,tag: 1,edit dst:)
+		let p=forma_add(edit dst:,pos: start,s: b"inside `")
+		let q=forma_add(edit dst:,pos: p,s: s.tail(first+4).take(s.read_u32_le(first)))
+		return forma_add(edit dst:,pos: q,s: b"`, which no theme block is")
+	let start=forma_tctx(s:,tag: 3,edit dst:)
+	var side: u32=0
+	if dark: side=1
+	var p=forma_write(edit dst:,pos: start,v: side)
+	var j: u32=0
+	i=0
+	while i<s.len:
+		let n=s.read_u32_le(i)
+		if n==0 or s[i+4]!=64: p=forma_write(edit dst:,pos: p,v: j)
+		j+=1
+		i+=4+n
+	return p
+
+@export_abi
+pub fn forma_theme_deep(why,name: Slice[u8],line: u32,edit dst: Slice[u8]) -> u32:
+	let a=forma_string(edit dst:,pos: 0,s: b"(not read)")
+	let b=forma_string(edit dst:,pos: a,s: name)
+	let c=forma_write(edit dst:,pos: b,v: 0)
+	let d=forma_write(edit dst:,pos: c,v: 0)
+	var p=forma_write(edit dst:,pos: d,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"not read: ")
+	p=forma_add(edit dst:,pos: p,s: why)
+	p=forma_add(edit dst:,pos: p,s: b" (line ")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(line))
+	p=forma_add(edit dst:,pos: p,s: b")")
+	return forma_diag_close(edit dst:,size: d,pos: p)

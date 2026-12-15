@@ -1,0 +1,38 @@
+from "types.lsrk" import XtcOrigin
+
+// The location and deadline IDs refer to loans held by the same job.
+// A zero kind is idle, 1 is a held directory and 2 is a URL.
+pub fn xtc_origin_new() -> XtcOrigin:
+	return XtcOrigin(kind: 0,location: 0,deadline: 0,policy: 0)
+
+pub fn xtc_origin_bind(edit row: XtcOrigin, remote: bool, location: u32, deadline: u64, policy: u32) -> bool:
+	requires location>0 and policy<4
+	facets no_gc, fuel
+	if row.kind!=0 or deadline==0: return false
+	row.kind=1
+	if remote: row.kind=2
+	row.location=location
+	row.deadline=deadline
+	row.policy=policy
+	return true
+
+pub fn xtc_origin_route_op(row: XtcOrigin, object: u32) -> u32:
+	facets no_gc, fuel
+	if row.location==0 or row.deadline==0: return 255
+	var local: u32=0
+	if object==0: local=1
+	else if object==3 or object==4: local=2
+	else if object==5: local=3
+	else if object==6: local=4
+	else: return 255
+	if row.kind==1: return local
+	if row.kind!=2: return 255
+	if local==2: return 6
+	return 5
+
+pub fn xtc_origin_release(edit row: XtcOrigin, location: u32, deadline: u64) -> bool:
+	requires location>0
+	facets no_gc, fuel
+	if row.kind==0 or row.location!=location or row.deadline!=deadline: return false
+	row=xtc_origin_new()
+	return true

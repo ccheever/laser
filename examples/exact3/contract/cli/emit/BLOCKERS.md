@@ -115,4 +115,4 @@ for border_radius_top_left. None of the failures is an assigned case.
 Both arms kept all original assertions. These are Rust test failures
 outside the emitter. There is no missing K syntax to reproduce here.
 See [the paired suite logs](oracle/suite-output.txt.gz). Separate from
-the correctness gate, all three integrated timings regress against Rust.
+the correctness gate, all three integrated median times exceed Rust. The intervals for Post and TypeScript are inconclusive.

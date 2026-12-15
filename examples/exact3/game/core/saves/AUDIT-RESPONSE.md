@@ -122,7 +122,16 @@ The declaration file gave no candidates. No run timed out. The fast
 mutation runner uses Pilot. The clean control also runs on native,
 sanitized native and Pilot through `./check.sh`.
 
-## Reproduction
+## Update 6 follow-up
+
+The archived rerun below is the original response on Update 5. The
+[current report](REPORT.md) covers the new compiler and K ownership.
+K now binds capability payloads, checks computed initialisers, moves
+migrated payloads in stable order and encodes adoption descriptions.
+The adapter no longer caches labels. Five additional probes alter
+successful K results and check the effect on public Rust calls.
+
+## Reproduction on Update 5
 
 On Linux x86-64, I extracted `git archive df76d39244` and ran
 `env -u CARGO_TARGET_DIR -u LASER_CACHE_DIR ./check.sh` from the saves

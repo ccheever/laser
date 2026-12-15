@@ -25,3 +25,21 @@ def replay(i,name,data,want,literal):
 	let n=at_packages_select(selected: {bit(m&4)}, canvas: {bit(m&1)}, resident: {bit(m&2)}, edit dst: dst.as_mut_slice())
 	return n=={len(want)} and dst.as_slice().eq_at(0,{literal(want)})
 """
+    if name=="graph":
+        buf=f"\tvar b: FixedArray[u8,{len(want)+1}]=fixed_new()\n"
+        if m==2:
+            call=f"at_packages_link(s: {literal(data[1:])}, edit dst: b.as_mut_slice())"
+        else:
+            size=int.from_bytes(data[1:5],"little")
+            buf+="\tvar off: FixedArray[u32,1]=fixed_new()\n"
+            call=f"at_packages_sdk_select(store: {literal(data[5+size:])}, path: {literal(data[5:5+size])}, edit dst: b.as_mut_slice(), edit duplicate: off.as_mut_slice())"
+            if m==1:
+                pos=data[5+size:].index(b"/b/Map.framework")-4
+                return body+buf+f"\treturn {call}== -1 and off[0]=={pos} and b[0]==0\n"
+        return body+buf+f"\treturn {call}=={len(want)} and b.as_slice().eq_at(0,{literal(want)})\n"
+    if name=="manifest":
+        body+="\tvar b: FixedArray[u8,1024]=fixed_new()\n"
+        call=f"at_packages_sdk_build(s: {literal(data[1:])}, edit dst: b.as_mut_slice())"
+        if want.startswith(b"invalid"):return body+f"\treturn {call}== -1\n"
+        if want.startswith(b"unsupported"):return body+f"\treturn {call}== -2\n"
+        return body+f"\treturn {call}=={len(want)} and b.as_slice().eq_at(0,{literal(want)})\n"

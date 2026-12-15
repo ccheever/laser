@@ -1,0 +1,73 @@
+// Names in error messages are raw except where Rust prints a string
+// literal. Use the same Unicode escape table as the record shape key.
+fn ab_sprite_rect_text(s: Slice[u32], pos: u32, edit dst: Slice[u8]) -> u32:
+	var p=ab_text(edit dst:, pos:, s:b"rectangle (")
+	for i in 0..<4:
+		if i!=0: p=ab_text(edit dst:, pos:p, s:b", ")
+		p=ab_decimal(edit dst:, pos:p, value:s[i+8])
+	p=ab_text(edit dst:, pos:p, s:b") outside ")
+	p=ab_decimal(edit dst:, pos:p, value:s[12])
+	p=ab_text(edit dst:, pos:p, s:b" by ")
+	return ab_decimal(edit dst:, pos:p, value:s[13])
+
+fn ab_sprite_tag_text(code: u32, name: Slice[u8], s: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var p=ab_text(edit dst:, pos:0, s:b"tag ")
+	if code==26:
+		p=ab_text(edit dst:, pos:p, s:name)
+		return ab_text(edit dst:, pos:p, s:b": invalid direction")
+	p=ab_quote(s:name, edit dst:, start:p)
+	if code==22: return ab_text(edit dst:, pos:p, s:b" from: expected a bounded unsigned integer")
+	if code==23: return ab_text(edit dst:, pos:p, s:b" to: expected a bounded unsigned integer")
+	if code==25: return ab_text(edit dst:, pos:p, s:b" direction: expected text")
+	p=ab_text(edit dst:, pos:p, s:b": invalid name or frame range ")
+	p=ab_decimal(edit dst:, pos:p, value:s[5])
+	p=ab_text(edit dst:, pos:p, s:b"..")
+	return ab_decimal(edit dst:, pos:p, value:s[6])
+
+@export_abi
+pub fn ab_sprite_text(code: u32, name: Slice[u8], s: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if s.len<14 or code==0 or code>28: return 0
+	let size=192+as_u64(name.len)*10
+	if size>as_u64(dst.len): return size
+	return as_u64(ab_sprite_reason(code:, name:, s:, edit dst:))
+
+fn ab_sprite_reason(code: u32, name: Slice[u8], s: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if code==27: return ab_text(edit dst:, pos:0, s:b"invalid baked picture")
+	if code==18:
+		var p=ab_text(edit dst:, pos:0, s:b"slice ")
+		p=ab_text(edit dst:, pos:p, s:name)
+		p=ab_text(edit dst:, pos:p, s:b": invalid or duplicate frame ")
+		return ab_decimal(edit dst:, pos:p, value:s[5])
+	if code==19:
+		let p=ab_text(edit dst:, pos:0, s:b"duplicate slice ")
+		return ab_text(edit dst:, pos:p, s:name)
+	if code>=22 and code<=26: return ab_sprite_tag_text(code:, name:, s:, edit dst:)
+	var pos: u32=0
+	if s[7]==1 or code==20 or code==21 or code==28:
+		pos=ab_text(edit dst:, pos:, s:b"frame ")
+		pos=ab_decimal(edit dst:, pos:, value:s[3])
+		if code==20: return ab_text(edit dst:, pos:, s:b" filename: expected text")
+		if code==21:
+			pos=ab_text(edit dst:, pos:, s:b": empty or duplicate filename ")
+			return ab_quote(s:name, edit dst:, start:pos)
+		pos=ab_text(edit dst:, pos:, s:b" (")
+		pos=ab_text(edit dst:, pos:, s:name)
+		pos=ab_text(edit dst:, pos:, s:b"): ")
+		if code==28: return ab_text(edit dst:, pos:, s:b"missing baked rectangle")
+	if code==1: return ab_text(edit dst:, pos:, s:b"expected an array")
+	if code==2: return ab_text(edit dst:, pos:, s:b"invalid frame count")
+	if code==3: return ab_text(edit dst:, pos:, s:b"exported sheet size differs from the PNG")
+	if code>=4 and code<=7:
+		let fields=b"whxy"
+		dst[pos]=fields[code-4]
+		return ab_text(edit dst:, pos:pos+1, s:b": expected a bounded unsigned integer")
+	if code==8: return ab_sprite_rect_text(s:, pos:, edit dst:)
+	if code==9: return ab_text(edit dst:, pos:, s:b"expected a signed pixel coordinate")
+	if code==10: return ab_text(edit dst:, pos:, s:b"pixel coordinate exceeds i32")
+	if code==11: return ab_text(edit dst:, pos:, s:b"expected a boolean")
+	if code==12: return ab_text(edit dst:, pos:, s:b"export the sheet without rotated cels")
+	if code==13: return ab_text(edit dst:, pos:, s:b"duration: expected a bounded unsigned integer")
+	if code==14: return ab_text(edit dst:, pos:, s:b"zero duration")
+	if code==15: return ab_text(edit dst:, pos:, s:b"trimmed width or height differs from its atlas rectangle")
+	if code==16: return ab_text(edit dst:, pos:, s:b"expected text")
+	return ab_text(edit dst:, pos:, s:b"expected a bounded unsigned integer")

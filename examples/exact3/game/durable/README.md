@@ -1,6 +1,8 @@
 # Whole-blob fault store in K
 
-A Store trait object becomes a direct call to the chosen K store functions.
+[Store v1](EXPORTS.md) publishes the K session used for archive roots
+and blobs. Its [manifest](shared/join) lists the files to vendor.
+A Store trait object becomes a K provider slot with one request in flight.
 The implementation here is the hostless fault model. The native K owner allocates
 packed sorted rows. The portable code also accepts an exclusive byte loan. K owns
 stop scheduling, commit, reads and recovery. Hosts implementing real
@@ -37,7 +39,7 @@ native-window binary. The hosted sources and tests remain unchanged.
 ## Using the K interface
 
 Join **types.lsrk**, **bytes.lsrk**, **name.lsrk**, **store.lsrk**,
-**refusal.lsrk** and **storage.lsrk**. This Store is the game blob
+**refusal.lsrk**, **shared/session.lsrk** and **storage.lsrk**. This Store is the game blob
 interface. It has no dependency on the byte-store contract in
 **../../store/api/store.lsrk**. gdur_plan checks the native reservation
 before narrowing. One store has at most 4,294,967,295 packed bytes
@@ -68,6 +70,9 @@ macOS if the default SDK is incompatible with lld.
 Each seeded mutation has a 60-second deadline. A timeout fails the
 check. Direct Laser calls have 180 seconds and each reference or integration
 stage has 600 seconds, including its child processes.
+When game/core is present the full check joins its archive cursors and
+fixtures with the Store v1 manifest. The archive test or its explicit
+skip is recorded under `rungs.2.archive_session`.
 The full check also reharvests Rust, compares both frozen vectors and
 their K encoding, rejects mutations, compares native and Wasm outputs
 and runs Cargo integration. Results go to
@@ -76,8 +81,8 @@ records the last measured run. `./check.sh bench` adds three alternating
 pairs after a warmup. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 270 local lines and 441 shared lines
-in store/api/oracle. The adapter has 327 local lines and 192
+The differential harness has 325 local lines and 444 shared lines
+in store/api/oracle. The adapter has 325 local lines and 192
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

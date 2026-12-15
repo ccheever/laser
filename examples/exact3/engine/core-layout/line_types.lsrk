@@ -1,0 +1,6 @@
+// Ordered by the full SlotId. LinesId(0) is a live handle.
+pub record ClLineEntry:
+	slot: u32
+	generation: u32
+	line: u32
+

@@ -5,11 +5,8 @@ pub(crate) fn releases(plan: &Plan) -> bool {
 
 fn shape(plan: &Plan) -> Checked {
     use crate::{projection::props, windows_k as k};
-    let mut names = BTreeMap::new();
-    let mut id = |s: &str| {
-        let next = names.len() as u32 + 1;
-        *names.entry(s.to_owned()).or_insert(next)
-    };
+    let mut names = Words::default();
+    let mut id = |s: &str| names.push(s);
     let mut rows = vec![0; plan.nodes.len() * 6];
     for (site, node) in plan.nodes.iter().enumerate() {
         let at = site * 6;
@@ -38,9 +35,15 @@ fn shape(plan: &Plan) -> Checked {
         ]);
     }
     let mut table = vec![0; plan.nodes.len() * 2];
-    let status = k::web_height_drag_read(&rows, false, &mut table).unwrap();
+    let (_, ranks) = names.ordered();
+    let status = k::web_height_resolve(&mut rows, &ranks, &mut table).unwrap();
+    let mut requests = vec![0; plan.nodes.len()];
+    let n = k::web_height_schedule(&table, &mut requests).unwrap();
     k::observed("height");
     let mut drags = HeightDrags::default();
+    drags
+        .targets
+        .resize(n.try_into().unwrap(), Default::default());
     for (site, entry) in table.chunks_exact(2).enumerate() {
         if status > 1 && status >> 32 == site as i64 {
             let text = k::bytes("drag_error", |dst| {
@@ -48,22 +51,34 @@ fn shape(plan: &Plan) -> Checked {
             });
             return Err((NodesId(site as u32), text));
         }
-        if entry[1] == 0 {
+        if requests[site] == 0 {
             continue;
         }
         let target = NodesId(entry[1] - 1);
-        if let std::collections::btree_map::Entry::Vacant(slot) = drags.targets.entry(target.0) {
+        {
+            let first = drags.spans.len() as u32;
             let node = plan.node(target);
             let choices = match crate::mode::style(plan, &node, StyleId::Transition) {
                 None => vec![Transitions::default()],
                 Some(binding) => transition_choices(plan, target, &binding)?,
             };
             validate(plan, target, &choices)?;
-            slot.insert(choices);
+            for choice in &choices {
+                drags.append(choice);
+            }
+            assert!(k::web_height_target(
+                &mut drags.targets,
+                requests[site],
+                target.0,
+                first,
+                drags.spans.len() as u32
+            )
+            .unwrap());
+            k::observed("target");
         }
     }
     assert!(status == 0 || status == 1);
-    drags.table=table;
+    drags.table = table;
     Ok(drags)
 }
 

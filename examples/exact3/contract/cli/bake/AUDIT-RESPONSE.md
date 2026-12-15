@@ -1,5 +1,9 @@
 # Bake audit response
 
+This response records the campaign on 91ed8193. See [the current
+report](REPORT.md) for the subsequent compiler run and [the per-file
+table](oracle/mutation-files.tsv) for changes to the mutation results.
+
 The independent audit confirmed four complete source files at rung 2.
 Three partial sources still depend on Rust for live evaluation, style
 publication and the layout job. Three Rust test files have incomplete

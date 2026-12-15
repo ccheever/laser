@@ -187,6 +187,8 @@ pub fn test_wire_tags() -> bool:
   if CA_FORM!=113: return false
   if CA_EVENT!=114: return false
   if CA_LISTKEY!=115: return false
+  if CA_SHAPE!=116: return false
+  if CA_FIELD!=117: return false
   return true
 
 pub fn test_negated_literals() -> bool:

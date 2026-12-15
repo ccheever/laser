@@ -1,0 +1,55 @@
+// The strut at index 0 doubles as the root of a digital search tree.
+// Children are stable arena indices. Each edge consumes one key bit.
+pub record TeGroupEntry:
+	box_id: u32
+	parent: u32
+	anchor: u32
+	down: f64
+	zero: u32
+	one: u32
+
+pub fn te_group_root(edit groups: Arena[TeGroupEntry]) -> bool:
+	if groups.len!=0: return false
+	return groups.push(TeGroupEntry(box_id: 0xffffffff, parent: 0, anchor: 0, down: 0.0, zero: 0xffffffff, one: 0xffffffff))
+
+pub fn te_group_for(groups: Arena[TeGroupEntry], box_id: u32) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var key=box_id
+	while i<groups.len:
+		let row=groups.at(i)
+		if i>0 and row.box_id==box_id: return i
+		i=row.zero
+		if (key&1)!=0: i=row.one
+		key=key>>1
+	return groups.len
+
+pub fn te_group_open(edit groups: Arena[TeGroupEntry], box_id, parent: u32, anchored: bool) -> bool:
+	facets no_gc, fuel
+	if parent>=groups.len or box_id==0xffffffff: return false
+	var anchor=groups.at(parent).anchor
+	if anchored: anchor=groups.len
+	var i: u32=0
+	var key=box_id
+	while i<groups.len:
+		var row=groups.at(i)
+		if row.box_id==box_id: return false
+		var child=row.zero
+		if (key&1)!=0: child=row.one
+		if child==0xffffffff:
+			let slot=groups.len
+			if not groups.push(TeGroupEntry(box_id:, parent:, anchor:, down: 0.0, zero: 0xffffffff, one: 0xffffffff)): return false
+			if (key&1)==0: row.zero=slot
+			else: row.one=slot
+			groups[i]=row
+			return true
+		i=child
+		key=key>>1
+	return false
+
+pub fn te_group_shift(edit groups: Arena[TeGroupEntry], index: u32, down: f64) -> bool:
+	requires index<groups.len
+	var entry=groups.at(index)
+	entry.down=down
+	groups[index]=entry
+	return true

@@ -24,7 +24,7 @@ publish the candidate and release the old capture.
 | Sim::inspect, inspect_capsule | inspect, parse, input | K selects sections and validates input policy via Events. The public inspector consumes K error details directly. Typed loads still materialize Pending through Rust. |
 | Sim::hash, hash_uncached | digest | K folds roots, pending bytes, held moves and capabilities in canonical order. Store and resources still provide cached or uncached roots. |
 | Sim::save, save_uncompressed, save_retained | write | Within the single-slice limit K stages all sections, tags, packing, omissions and capability frames. The game encodes typed values. Delivery owns the block codec. |
-| Sim::load, load_with, load_calls | parse, classes, input, rate, slot, restore, name, check_digest | K admits the frame and requests detached restore operations in order. Rust invokes game-specific hooks, reconstructs the world, checks links, settles queued values and rebuilds. |
+| Sim::load, load_with, load_calls | parse, classes, input, rate, slot, restore, bind, content_digest | K admits the frame, binds named capabilities to payloads, applies the computed-content exemption and requests detached restore operations in order. Rust invokes game-specific hooks, reconstructs the world, checks links, settles queued values and rebuilds. |
 | Sim::load_seeded, load_hier_seeded | same admission steps | World and Tree still supply the Rust fault providers. |
 | assemble_autosave, compact_save | gc_assemble_autosave and gc_compact_save reserved by Archives | No local implementation of Archive functions. |
 | AutosaveDelta, AutosaveError, AutosaveStats, AutosaveTracker, FrozenSnapshot, BackgroundSaver, SaverStatus | Archives group reexports | Archives owns durable roots, queue and pins. |
@@ -32,10 +32,10 @@ publish the candidate and release the old capture.
 | Registration::accepts_identity, continued_identities, continuation_target | accepts, target and ordered paths | Registration retains path storage and exposes the Rust iterator. |
 | Registration::migration_seeded | prepare fault selector | Rust retains registration and fault injection for typed steps. |
 | Sim::identity_acceptance, accepts_identity | accepts | Rust exposes the optional function and forwards registered queries. |
-| Sim::load_migration_work, load_reported, load_reported_with | plan, prepare, rewrite, change, field, nested, removed, defaulted, write | K selects steps and resource slots, computes stable entry order with Data gd_sort, accumulates counts and writes the new frame. Rust supplies typed transforms, shape evolution, column rewrite, recursive traversal and construction. |
+| Sim::load_migration_work, load_reported, load_reported_with | plan, prepare, rewrite, change, field, nested, removed, defaulted, arrange, write | K selects steps and resource slots, orders and frames the actual payloads with Data gd_sort, accumulates counts and writes the new frame. Rust supplies typed transforms, shape evolution, column rewrite, recursive traversal and construction. |
 | AdoptRefusal (reason, saved_identity, identity_changed), Display | step, adopt, refusal | K selects the borrowed error or formats identity rejection and sets both identity flags. Display writes the selected reason verbatim. |
-| AdoptOutcome (Continued, Restored, Restarted), as_str, refusal, report | outcome, label, payload | K selects the result tag and payload loan. Each as_str call runs label. The adapter interns its output for the static reference. Const callers remain unsupported. |
-| Sim::adopt_save | step, adopt, outcome | K orders inspect, register, load, describe and selects the terminal result. The Rust driver encodes the typed description and lends canonical Data fields and report rows and holds the candidate until K accepts or refuses. |
+| AdoptOutcome (Continued, Restored, Restarted), as_str, refusal, report | outcome, label, payload | K selects the result tag and payload loan. Each as_str call runs label. Rust maps the returned bytes to a static string without retaining a cache. Const callers remain unsupported. |
+| Sim::adopt_save | step, adopt, outcome, description | K orders inspect, register, load, describe and selects the terminal result. K constructs Data nodes and encodes the saved and current descriptions. Rust lends declaration and report rows and holds the candidate until K accepts or refuses. |
 | LoadWork (order, removed, scan_order, scan_removed) | parse, removed | K performs and counts comparisons, including both seeded scans. Test cells store counts. |
 
 The adapter checks host counts through `gc_saves_fits` before conversion
@@ -75,7 +75,8 @@ installation described by the Rust tree's packageManager pin.
 - `./check.sh` additionally runs the unmodified core and Drift tests
   against the static library in a scratch copy, compares adoption traces,
   checks the release build, tests an early return at each used ABI entry,
-  changes successful K header results and verifies their effect, and writes
+  changes K header fields, payload bindings, digest policy, migration status,
+  description bytes and labels and verifies their effects, and writes
   `evidence.json` in the printed results directory. The [committed
   receipt](evidence.json) is compared on every full run. Portable inputs,
   pins, Lean counts, vector results and adapter controls must agree.
@@ -98,11 +99,23 @@ installation described by the Rust tree's packageManager pin.
   separately from the full three-arm comparison.
 - `./check.sh bench` prints raw paired identity-reader times and peak RSS.
 
+[Update 6](research.md) added three K sources. The
+[Update 6 sample](mutation-update6.tsv) covers those three with compiler
+335a4d45. The [earlier sample](mutation-audit.tsv) covers the unchanged
+sources on 91ed8193. To sweep one source with the existing three-arm
+runner from the group directory, set SAVES_CORE to the absolute path
+of its parent and run, for example,
+
+```bash
+export SAVES_CORE="$(cd .. && pwd -P)" PYTHONDONTWRITEBYTECODE=1
+kmutate arrange.lsrk --root . --run 'bash oracle/mutant.sh arrange'
+```
+
 The [group plan](../PLAN.md) determines the production order. The shared
 base, reader, Events, Tree index and History Data wire helpers precede
-[join](join). The group has 977 K lines including the two Data
+[join](join). The group has 1,135 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 2,640 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 1,248 lines. Neither count
+vendored Data lines. The oracle has 2,970 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 1,356 lines. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.

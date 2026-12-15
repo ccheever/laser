@@ -52,10 +52,18 @@ def route(raw,base):
         let tag=route::ss_static_type(rel.as_bytes(),&mut mime).unwrap();
         let ct=std::str::from_utf8(&mime[..tag as u32 as usize]).unwrap();
         if let Some(base_csp) = ctx.csp_policies.get(rel) {
-            let csp=if tag>>32==1{rewrite(base_csp,&sandbox_origin,0,true)}else{base_csp.clone()};
+            let base_csp=std::str::from_utf8(base_csp).unwrap();
+            let csp=if tag>>32==1{rewrite(base_csp,&sandbox_origin,0,true)}else{base_csp.to_owned()};
 """+raw[raw.index("            write_response(",i):]
     for listener in ("sandbox_listener","app_listener"):
         start=raw.index("for incoming in "+listener+".incoming().flatten() {")
         end=raw.index("}",start)
         raw=raw[:start]+raw[start:end].replace("for incoming in "+listener+".incoming().flatten() {","serve("+listener+",|incoming|{")+"});"+raw[end+1:]
+    raw=raw.replace("site_files: BTreeMap<String, Vec<u8>>","site_files: SiteTable").replace("csp_policies: BTreeMap<String, String>","csp_policies: SiteTable")
+    raw=raw.replace("out: &mut BTreeMap<String, Vec<u8>>","out: &mut SiteTable")
+    i=raw.index('                .replace(',raw.index("fn collect_files("))
+    raw=raw[:i]+""";
+            out.insert(&rel, &std::fs::read(&path).expect("read built asset"));
+"""+raw[raw.index("        }",i):]
+    raw=raw.replace('.get("404.html")\n        .map(Vec::as_slice)', '.get("404.html")')
     return raw

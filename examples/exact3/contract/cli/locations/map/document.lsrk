@@ -1,0 +1,218 @@
+// The native boundary lends only scalar columns. Text windows share
+// data. docs holds path, text, digest and optional home (four pairs).
+// An instance holds parent, call span (source, line, col, end_col) and
+// component name. Nodes begin with the five walk fields, a span and
+// extent, part/library/reason, then first binding, base and look counts.
+fn cli_loc_field(data: Slice[u8],first,size: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if first>data.len or size>data.len-first: return -2
+	return cli_loc_string(p:,bytes: data.tail(first).take(size),edit dst:)
+
+fn cli_loc_optional(data: Slice[u8],first,size: u32,key: Slice[u8],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if first==CLI_LOC_NONE: return p
+	let at=cli_loc_raw(p:,bytes: key,edit dst:)
+	return cli_loc_field(data:,first:,size:,p: at,edit dst:)
+
+fn cli_loc_path_fields(data: Slice[u8],first,size,line,col,right: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if p<0: return p
+	if first>data.len or size>data.len-first: return -2
+	let n=cli_loc_at_file(file: data.tail(first).take(size),line:,col:,end: right,edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	return p+n
+
+fn cli_loc_at_span(data: Slice[u8],docs,span: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if span.len<4 or span[0]>=docs.len/8: return -2
+	let j=span[0]*8
+	return cli_loc_path_fields(data:,first: docs[j],size: docs[j+1],line: span[1],col: span[2],right: span[3],p:,edit dst:)
+
+fn cli_loc_extent(data: Slice[u8],docs,span: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if span.len<6: return -2
+	let a=cli_loc_raw(p:,bytes: b"{",edit dst:)
+	let b=cli_loc_at_span(data:,docs:,span:,p: a,edit dst:)
+	let c=cli_loc_number(p: b,key: b",\"end_line\":",value: span[4],edit dst:)
+	return cli_loc_number(p: c,key: b",\"extent_col\":",value: span[5],edit dst:)
+
+fn cli_loc_step(data: Slice[u8],docs,inst: Slice[u32],call,owner,slot: u32) -> CliLocStep:
+	facets no_gc, fuel
+	let at=call*7
+	let i=inst[at+1]*8
+	let j=owner*7
+	return CliLocStep(file: docs[i],size: docs[i+1],line: inst[at+2],col: inst[at+3],right: inst[at+4],name: inst[j+5],width: inst[j+6],slot:)
+
+fn cli_loc_emit_step(data: Slice[u8],step: CliLocStep,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=cli_loc_raw(p:,bytes: b"{",edit dst:)
+	let b=cli_loc_path_fields(data:,first: step.file,size: step.size,line: step.line,col: step.col,right: step.right,p: a,edit dst:)
+	let c=cli_loc_raw(p: b,bytes: b",\"component\":",edit dst:)
+	let d=cli_loc_field(data:,first: step.name,size: step.width,p: c,edit dst:)
+	if step.slot!=0: return cli_loc_raw(p: d,bytes: b",\"slot\":true}",edit dst:)
+	return cli_loc_raw(p: d,bytes: b"}",edit dst:)
+
+fn cli_loc_node_head(data: Slice[u8],docs,inst,node: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if node[0]>=inst.len/7: return -2
+	let offset=node[0]*7
+	let a=cli_loc_extent(data:,docs:,span: node.tail(5),p:,edit dst:)
+	let b=cli_loc_raw(p: a,bytes: b",\"component\":",edit dst:)
+	let c=cli_loc_field(data:,first: inst[offset+5],size: inst[offset+6],p: b,edit dst:)
+	let d=cli_loc_optional(data:,first: node[11],size: node[12],key: b",\"part\":",p: c,edit dst:)
+	let e=cli_loc_optional(data:,first: node[13],size: node[14],key: b",\"library\":",p: d,edit dst:)
+	var pos=cli_loc_raw(p: e,bytes: b",\"chain\":[",edit dst:)
+	var call=node[0]
+	var first=true
+	while pos>=0:
+		let parent=inst[call*7]
+		let source=inst[call*7+1]
+		if parent==CLI_LOC_NONE or source==CLI_LOC_NONE: break
+		if parent>=call or source>=docs.len/8: return -2
+		if not first: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		first=false
+		let step=cli_loc_step(data:,docs:,inst:,call:,owner: parent,slot: 0)
+		pos=cli_loc_emit_step(data:,step:,p: pos,edit dst:)
+		call=parent
+	return cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+
+fn cli_loc_documents(data: Slice[u8],docs: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=cli_loc_raw(p:,bytes: b"],\"sources\":[",edit dst:)
+	let count=docs.len/8
+	for i in 0..<count:
+		let at=8*i
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"{\"file\":",edit dst:)
+		pos=cli_loc_field(data:,first: docs[at],size: docs[at+1],p: pos,edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b",\"sha256\":",edit dst:)
+		pos=cli_loc_field(data:,first: docs[at+4],size: docs[at+5],p: pos,edit dst:)
+		pos=cli_loc_optional(data:,first: docs[at+6],size: docs[at+7],key: b",\"home\":",p: pos,edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"}",edit dst:)
+		if pos<0: return pos
+	return cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+
+fn cli_loc_emit_walks(data: Slice[u8],steps: Arena[CliLocStep],walks: Arena[CliLocSequence],edges: Arena[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if walks.len==0: return p
+	var pos=cli_loc_raw(p:,bytes: b",\"walk_steps\":[",edit dst:)
+	for i in 0..<steps.len:
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_emit_step(data:,step: steps.at(i),p: pos,edit dst:)
+		if pos<0: return pos
+	pos=cli_loc_raw(p: pos,bytes: b"],\"walks\":[",edit dst:)
+	for i in 0..<walks.len:
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"[",edit dst:)
+		let w=walks.at(i)
+		for j in 0..<w.count:
+			if j!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+			pos=cli_loc_number(p: pos,key: b"",value: edges.at(w.first+j),edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+		if pos<0: return pos
+	return cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+
+fn cli_loc_uses(data: Slice[u8],docs,uses: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if uses.len==0: return p
+	if uses.len%6!=0: return -2
+	var pos=cli_loc_raw(p:,bytes: b",\"component_uses\":[",edit dst:)
+	let count=uses.len/6
+	for i in 0..<count:
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_extent(data:,docs:,span: uses.tail(i*6),p: pos,edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"}",edit dst:)
+		if pos<0: return pos
+	return cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+
+
+// Obtain the private columns for the existing site walker. Convert
+// coordinates to interned span IDs here, not in the host.
+fn cli_loc_prepare_walk(inst,nodes: Slice[u32],edit instances: Slice[u32],edit slim: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var spans: Arena[CliLocSpan]=arena_new(0)
+	let ni=inst.len/7
+	for i in 0..<ni:
+		let j=7*i
+		var id=CLI_LOC_NONE
+		if inst[j+1]!=CLI_LOC_NONE:
+			let s=CliLocSpan(source: inst[j+1],line: inst[j+2],col: inst[j+3],right: inst[j+4])
+			id=cli_loc_span_id(value: s,edit spans:)
+			if id==CLI_LOC_NONE: return false
+		instances[i*3]=inst[j]
+		instances[i*3+1]=id
+		instances[i*3+2]=0
+	let nn=nodes.len/20
+	for i in 0..<nn:
+		for j in 0..<5:
+			slim[5*i+j]=nodes[20*i+j]
+	return true
+
+fn cli_loc_intern_walk(data: Slice[u8],docs,inst: Slice[u32],edit ids: Slice[u32],edit steps: Arena[CliLocStep]) -> i64:
+	facets no_gc, fuel
+	let n=ids.len/3
+	for i in 0..<n:
+		let call=ids[3*i]
+		let owner=ids[3*i+1]
+		if call>=inst.len/7 or owner>=inst.len/7 or inst[call*7+1]>=docs.len/8: return -2
+		let s=cli_loc_step(data:,docs:,inst:,call:,owner:,slot: ids[3*i+2])
+		let index=cli_loc_step_id(data:,value: s,edit steps:)
+		if index==CLI_LOC_NONE: return -2
+		ids[i]=index
+	return as_i64(n)
+
+fn cli_loc_walk_fields(data: Slice[u8],docs,inst,instances,slim,hosts,copies: Slice[u32],site: u32,edit seen: Slice[u8],edit work: Slice[u32],edit steps: Arena[CliLocStep],edit walks: Arena[CliLocSequence],edit edges: Arena[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=cli_loc_steps(inst: instances,copies:,nodes: slim,hosts:,site:,edit seen:,edit steps: work)
+	if n==-4: return p
+	if n<0: return -2
+	let m=cli_loc_intern_walk(data:,docs:,inst:,edit ids: work.take_mut(as_u32(n)*3),edit steps:)
+	if m<0: return m
+	let index=cli_loc_walk_id(ids: work.take(as_u32(m)),edit walks:,edit edges:)
+	if index==CLI_LOC_NONE: return -3
+	return cli_loc_number(p:,key: b",\"walk\":",value: index,edit dst:)
+
+fn cli_loc_header(plan: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var hex: FixedArray[u8,64]=fixed_new()
+	let n=cli_plan_digest(plan:,edit dst: hex.as_mut_slice())
+	if n!=64: return -2
+	let a=cli_loc_raw(p: 0,bytes: b"{\"digest\":",edit dst:)
+	let b=cli_loc_string(p: a,bytes: hex.as_slice(),edit dst:)
+	return cli_loc_raw(p: b,bytes: b",\"nodes\":[",edit dst:)
+
+@export_abi
+pub fn cli_source_map_json(plan,data: Slice[u8],docs,inst,nodes,hosts,origins,children,bindings,decls,counts,uses: Slice[u32],edit pairs: Slice[u32],edit compact: Slice[u32],edit ranks: Slice[u32],edit pending: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if docs.len%8!=0 or inst.len%7!=0 or nodes.len%20!=0: return -2
+	if origins.len%14!=0 or bindings.len%4!=0: return -2
+	let count=inst.len/7
+	if pairs.len!=3*count or compact.len!=5*(nodes.len/20) or ranks.len!=count or pending.len!=3*count: return -2
+	if not cli_loc_prepare_walk(inst:,nodes:,edit instances: pairs,edit slim: compact): return -3
+	if cli_loc_copies(inst: pairs,edit copies: ranks)<0: return -2
+	var seen: Arena[u8]=arena_new(0)
+	for i in 0..<count+1:
+		if not seen.push(0): return -3
+	let history=seen.as_mut_slice()
+	var steps: Arena[CliLocStep]=arena_new(0)
+	var walks: Arena[CliLocSequence]=arena_new(0)
+	var edges: Arena[u32]=arena_new(0)
+	var p=cli_loc_header(plan:,edit dst:)
+	let size=nodes.len/20
+	for i in 0..<size:
+		if p<0: return p
+		let node=nodes.tail(20*i).take(20)
+		if i!=0: p=cli_loc_raw(p:,bytes: b",",edit dst:)
+		p=cli_loc_node_head(data:,docs:,inst:,node:,p:,edit dst:)
+		if p<0: return p
+		p=cli_loc_walk_fields(data:,docs:,inst:,instances: pairs,slim: compact,hosts:,copies: ranks,site: i,edit seen: history,edit work: pending,edit steps:,edit walks:,edit edges:,p:,edit dst:)
+		if p<0: return p
+		p=cli_loc_bindings(data:,docs:,node:,origins:,children:,bindings:,p:,edit dst:)
+	if p<0: return p
+	p=cli_loc_documents(data:,docs:,p:,edit dst:)
+	p=cli_loc_emit_walks(data:,steps:,walks:,edges:,p:,edit dst:)
+	if p<0: return p
+	let n=cli_source_map_declarations_json(data:,rows: decls,counts:,public_names: false,edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p=cli_loc_uses(data:,docs:,uses:,p: p+n,edit dst:)
+	return cli_loc_raw(p:,bytes: b"}",edit dst:)
