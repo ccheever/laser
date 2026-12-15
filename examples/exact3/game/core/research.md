@@ -1255,3 +1255,18 @@ depends on Store.
 They include a wrong error offset, a wrong ordinal, stale access
 and failing to clear a pending row on cancellation. The generated
 stream supplies the same Rust registrations as the recorded tape.
+
+[observed] The unmodified crate refused a nested scratch borrow
+for three different generic type names. After each caught panic
+the original value remained usable. Its next loan in the same edit
+retained both writes. The K refusal preserved all 609 framed bytes
+on Wasm. Five tests passed on three arms, including the short
+buffer and exact capacity cases. The earlier mismatch trace still
+matched 1,767 bytes and every Unicode scalar. A mutation selector
+first matched its own expected string. Selecting the production
+expression gave 20 semantic failures from 20 edits.
+
+[observed] The current World standalone adapter passed 28 controls
+with one ignored. Each of 45 skipped calls failed a control,
+including gc_scratch_busy. The native join approved 910 of 1,724
+checks with 814 residual. The full World receipt is still pending.

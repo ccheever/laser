@@ -359,7 +359,12 @@ scalar_count = int(re.fullmatch(r'Matched (\d+) Unicode scalars', Path('diagnost
 assert scalar_count == 0x110000 - 0x800
 message_edits = [line.split()[1] for line in Path('diagnostics/mutations.log').read_text().splitlines()
                  if line.startswith('rejected ')]
-assert len(set(message_edits)) == len(message_edits) == 14
+assert len(set(message_edits)) == len(message_edits) == 20
+busy = Path('diagnostics/busy.txt').read_bytes()
+assert busy == (root/'oracle/diagnostics/busy.txt').read_bytes()
+assert len(busy.splitlines()) == 3
+busy_size = Path('diagnostics/busy.bin').stat().st_size
+assert f'Wasm matched {busy_size} nested scratch bytes' in Path('diagnostics/wasm.log').read_text()
 order_tests = re.search(r'(\d+)/(\d+) passed', Path('order/tests.log').read_text())
 assert order_tests and order_tests[1] == order_tests[2] == '36'
 order_edits = [line.split()[1] for line in Path('order/mutations.log').read_text().splitlines()
@@ -537,6 +542,7 @@ bypasses = json.loads(Path('bypass/refused.json').read_text())
 assert bypasses and all(v for v in bypasses.values())
 assert {'gc_world_construct', 'gc_world_constructed'} <= bypasses.keys()
 assert digest('bypass/factories.txt') == digest('construct/factories.txt')
+assert bypasses['gc_scratch_busy'] == 'nested_scratch'
 assert bypasses['gc_world_missing'] == 'required_components'
 assert 'gc_world_emission' in bypasses and 'gc_resource_reason' in bypasses
 assert 'gc_scratch_text' in bypasses and 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
@@ -551,7 +557,7 @@ evidence = {
         '3': {'files': ['game/core/src/world.rs', 'game/core/tests/boundary.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs',
                         'game/core/src/resources.rs', 'game/core/src/scratch.rs', 'game/core/tests/scratch.rs',
                         'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'missing component diagnostics on the native host, factory order and keys, unpublished prefix and construction failure, tick projections, ordered capability search and boundary hooks, typed resource guard admission and release, saved game column lookup before typed staging, listed resource slots, sealed and paged bindings, resource hash source, cache decisions, digest and byte charges, retained identity comparison and presence labels, capture seals, ordered restore writes, first write and detach decisions, stamp publication and delayed release, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof history scheduling, first mismatch, release order and key order',
+              'scope': 'missing component diagnostics on the native host, factory order and keys, unpublished prefix and construction failure, tick projections, ordered capability search and boundary hooks, typed resource guard admission and release, saved game column lookup before typed staging, listed resource slots, sealed and paged bindings, resource hash source, cache decisions, digest and byte charges, retained identity comparison and presence labels, capture seals, ordered restore writes, first write and detach decisions, stamp publication and delayed release, scratch metadata sizing, recursive borrow diagnostics, epochs, ticket admission and release, clear policy, proof history scheduling, first mismatch, release order and key order',
               'host': 'typed probes and downcasts, hook bodies, RefCell backing, registered typed storage and row decoders, paged hash callbacks, encoding, cache cells, reference counts, pinning, clone, destruction and store clock, typed payloads, opaque type tokens, callback code, counter sink, unwinding and execution of the requested simulation operations',
               'adapter_bypasses_refused': bypasses,
               'public_replays': {'resources': 6, 'capabilities': 4, 'differences': 1},
@@ -636,13 +642,15 @@ evidence = {
                                       'diagnostic': rendered, 'sha256': digest('attribution/fault.bin'),
                                       'ignored_test': 'a_failed_proof_names_only_scratch_whose_reset_changes_the_hash',
                                       'explicit_rust_failures': 1, 'assertion_expected': [leak_name]},
-              'scratch_diagnostics': {'scalars': scalar_count, 'trace_bytes': message_size,
+              'scratch_diagnostics': {'nested': len(busy.splitlines()), 'nested_bytes': busy_size,
+                                      'nested_sha256': digest('diagnostics/busy.bin'),
+                                      'scalars': scalar_count, 'trace_bytes': message_size,
                                       'mutations': len(message_edits)},
               'scratch_type_requests': sum(t['events'].get('take', 0) for t in loans.values()),
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + 1 + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + 2 * drift_rows + 150 + 1 + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + fixed_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + 8 + callback_events + guard_events + 2 + 4 + 2 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(ordinary_small.values()) + ordinary_small['shown_per_form'] + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(busy.splitlines()) + len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + 1 + len(missing) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + 2 * drift_rows + 150 + 1 + 12 + 2 + 2 + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + fixed_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + 8 + callback_events + guard_events + 2 + 4 + 2 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(ordinary_small.values()) + ordinary_small['shown_per_form'] + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),

@@ -44,6 +44,9 @@ if 'scratch_diagnostics' in proof['2']:
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' scratch_text.lsrk vendor/game/data/escape.lsrk',
         notes.replace('scheduling and comparison', 'scheduling, comparison and mismatch formatting'))
+if 'gc_scratch_busy' in proof['3'].get('adapter_bypasses_refused', {}):
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths, notes.replace('mismatch formatting', 'mismatch and nested loan formatting'))
 if proof['2'].get('transform_operations') == 360:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' transform.lsrk',

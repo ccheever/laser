@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 14,292 lines of oracle code include the Rust observers, K replay driver,
+Its 14,422 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -832,3 +832,16 @@ exercises cancellation, out-of-order writes, duplicate refusal,
 slot reuse and publication beside Transform. The [generated check](oracle/fixed_rows/generated.rs)
 compares all three scalar types to the unmodified crate. Rust still
 owns the generic live adapter and arbitrary game codecs.
+
+### Recursive scratch loans
+
+A recursive request leaves the original loan intact. The native
+adapter passes the displayed type name to gc_scratch_busy. The
+formatter needs 57 bytes plus the name and writes nothing on a
+short loan. These names are literal. The mismatch list above uses
+Rust Debug escapes. Release Wasm retains the E0460 refusal channel.
+[The observer](oracle/diagnostics/recursive.rs) catches a second
+request for each of three types, continues using the original
+buffer and checks that the next loan sees both writes. The
+[adapter control](../oracle/adapter/bypass.rs) compares each panic
+with the byte string obtained from the unmodified crate.
