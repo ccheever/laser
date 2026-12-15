@@ -52,3 +52,9 @@ Use volume_blank and volume_register for Volume::blank and the session table. Pa
 [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) exports `LeaseState`, `lease_start`, `lease_advance`, `lease_find`.
 
 Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file.
+
+### Names.failed and stopped
+
+[`shared/failure_text.lsrk`](shared/failure_text.lsrk) exports `FailureText`, `failure_empty`, `failure_save`, `failure_reset`.
+
+Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error.
