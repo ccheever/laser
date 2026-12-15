@@ -523,3 +523,11 @@ ses_notice_bind and ses_notice_take from shared/module_notice.lsrk.
 Use the cell selected by ses_carrier_put while holding the inbox lock.
 Discard the payload reference on cancellation or reset. Queue admission
 and wake coalescing stay in channel.lsrk and wake.lsrk.
+
+## carriers
+
+For CarrierStarts in carried.rs use SesStartCounter, ses_counter_new,
+ses_counter_commit and ses_counter_read from shared/start_counter.lsrk.
+Store a single cell per observer shared by all clones. Serialize updates
+under the host lock. Commit on a successful process start only.
+Use narrow on wasm32. The channel lifetime count is separate.

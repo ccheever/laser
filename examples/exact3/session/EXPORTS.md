@@ -254,3 +254,11 @@ ses_notice_bind to retain the host payload. ses_notice_take consumes
 it once, returning 1 for an answer, 2 for a write failure or 3 for
 termination. An epoch mismatch preserves the record. Answers also
 require their transport key.
+
+## Start counts
+
+Import SesStartCounter(enabled, narrow, value) from
+`shared/start_counter.lsrk`. ses_counter_new creates a shared observer
+for a 32-bit or 64-bit target. ses_counter_commit increments only on
+successful start and wraps at the selected width. ses_counter_read
+requires counting to be enabled.
