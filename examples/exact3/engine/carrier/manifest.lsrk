@@ -64,7 +64,9 @@ fn ec_toml_quoted(s: Slice[u8], encoding: u32, newline: bool, edit dst: Slice[u8
 fn ec_toml_string(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
 	facets fuel
 	if base_validate(s)!=as_u64(s.len): return STYLE_BAD
-	var subset=true
+	// toml_writer writes a string of [A-Za-z0-9-_./ :] raw between double
+	// quotes. Basic encoding below writes the same bytes, so K has no
+	// separate case for it.
 	var singles: u32=0
 	var doubles: u32=0
 	var run_single: u32=0
@@ -74,7 +76,6 @@ fn ec_toml_string(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
 	var newline=false
 	for i in 0..<s.len:
 		let b=s[i]
-		if not ec_bare(b) and b!=46 and b!=47 and b!=32 and b!=58: subset=false
 		if b==39:
 			run_single+=1
 			if run_single>singles: singles=run_single
@@ -88,10 +89,6 @@ fn ec_toml_string(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
 		if b==92: escape=true
 		else if b==10: newline=true
 		else if b!=9 and (b<=31 or b==127): codes=true
-	if subset:
-		let p=style_write(edit dst:, p: pos, s: b"\"")
-		let q=style_write(edit dst:, p:, s:)
-		return style_write(edit dst:, p: q, s: b"\"")
 	var encoding: u32=0
 	if not codes and not escape and doubles==0 and not newline: encoding=0
 	else if not codes and singles==0 and not newline: encoding=1

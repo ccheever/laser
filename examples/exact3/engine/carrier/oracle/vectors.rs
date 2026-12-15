@@ -164,6 +164,11 @@ git = 'u'"#,
         "patch.crates-io=1",
         "[patch.crates-io]\n[patch.crates-io]",
         "[patch.crates-io]\nx={version='1',path='lib'}\ny={git='repo'}\n[profile]\n",
+        r#"[patch.crates-io]
+a0 = "\u001A\u000B"
+"a\\b" = "a\"\"b'"
+"q\"\u0001" = "x"
+z9 = { path = "a\"\"b'" }"#,
     ]
     .iter()
     .enumerate()

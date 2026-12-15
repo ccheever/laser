@@ -185,6 +185,8 @@ pub fn test_ec_patch_text_5() -> bool:
 	return ec_cargo_test(s: b"[patch.crates-io]\x0a[patch.crates-io]", mode: 2, expected: b"", error: STYLE_BAD)
 pub fn test_ec_patch_text_6() -> bool:
 	return ec_cargo_test(s: b"[patch.crates-io]\x0ax={version='1',path='lib'}\x0ay={git='repo'}\x0a[profile]\x0a", mode: 2, expected: b"[patch.crates-io.x]\x0apath = \x22/t/lib\x22\x0aversion = \x221\x22\x0a\x0a[patch.crates-io.y]\x0agit = \x22repo\x22\x0a", error: 0)
+pub fn test_ec_patch_text_7() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0aa0 = \x22\x5cu001A\x5cu000B\x22\x0a\x22a\x5c\x5cb\x22 = \x22a\x5c\x22\x5c\x22b'\x22\x0a\x22q\x5c\x22\x5cu0001\x22 = \x22x\x22\x0az9 = { path = \x22a\x5c\x22\x5c\x22b'\x22 }", mode: 2, expected: b"[patch.crates-io]\x0aa0 = \x22\x5cu001A\x5cu000B\x22\x0a'a\x5cb' = \x22\x22\x22a\x22\x22b'\x22\x22\x22\x0a\x22q\x5c\x22\x5cu0001\x22 = \x22x\x22\x0a\x0a[patch.crates-io.z9]\x0apath = \x22\x22\x22/t/a\x22\x22b'\x22\x22\x22\x0a", error: 0)
 pub fn test_ec_answer_0() -> bool:
 	return ec_answer(list: true, completion: 1)==0
 pub fn test_ec_answer_1() -> bool:
