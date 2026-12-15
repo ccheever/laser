@@ -11,7 +11,7 @@ mkdir -p "$d"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
 export PATH="$d:$PATH"
 ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld/wasm-ld" "$d/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
-cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk unicode.lsrk diagnostic.lsrk project.lsrk tree.lsrk rows.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
+cat types.lsrk codec.lsrk index.lsrk decimal.lsrk store.lsrk number.lsrk parse.lsrk json.lsrk plan.lsrk shapes.lsrk decode.lsrk encode.lsrk declared.lsrk native.lsrk unicode.lsrk diagnostic.lsrk project.lsrk tree.lsrk rows.lsrk layout.lsrk slab.lsrk writer.lsrk boundary.lsrk oracle/{access,wire,replay}.lsrk > "$d/value.lsrk"
 python3 oracle/audit.py "$d/value.lsrk" oracle/adapter/transfer.lsrk
 build_native() {
     "$LASER" build "$d/value.lsrk" --target=native64 --release --lean --emit-abi "$d" --static-lib "$d/libjv.a" --json > "$d/native.json"

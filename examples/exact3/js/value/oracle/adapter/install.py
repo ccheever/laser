@@ -41,6 +41,13 @@ def replace(s, fn, expr, indent=''):
 lib = (here/'lib.rs').read_text()
 lib = replace(lib, 'from_json', 'transfer::native(j, shape, false)')
 lib = replace(lib, 'project_json', 'transfer::native(j, shape, true)')
+lib = (lib[:lib.index('impl PartialEq for RecordFields')] +
+       lib[lib.index('impl Deref'):lib.index('impl PartialEq for Shape')] +
+       Path('oracle/adapter/shapes.rs').read_text() +
+       '\nconst MAX_DEPTH: usize = 64;\n' +
+       lib[lib.index('impl Shape {'):lib.index('pub(crate) fn from_lean')] +
+       'pub(crate) use transfer::decode as from_lean;\n' +
+       lib[lib.index('fn describe('):])
 (here/'lib.rs').write_text(lib)
 json = (src/'json.rs').read_text()
 json = replace(json, 'reply', 'crate::transfer::tree(bytes, Some(shape))')

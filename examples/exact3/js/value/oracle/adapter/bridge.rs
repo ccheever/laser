@@ -72,32 +72,53 @@ pub fn from_text(text: &str, ty: &Shape) -> Result<Value, String> {
     assert!(s.is_empty());
     Ok(v)
 }
-pub fn shape(s: &Shape) -> Vec<u8> {
-    fn emit(s: &Shape, b: &mut Vec<u8>, count: &mut usize) -> usize {
-        match s {
-            Shape::Unit => b.push(0),
-            Shape::Bool => b.push(1),
-            Shape::Number => b.push(2),
-            Shape::String => b.push(3),
-            Shape::Option(v) | Shape::List(v) => {
-                let i = emit(v, b, count);
-                b.push(if matches!(s, Shape::Option(_)) { 8 } else { 4 });
+
+type Ids = std::collections::HashMap<(bool, usize), usize>;
+
+fn emit(s: &Shape, b: &mut Vec<u8>, ids: &mut Ids) -> usize {
+    let key = match s {
+        Shape::Record(f) => (true, f.as_ptr() as usize),
+        _ => (false, s as *const Shape as usize),
+    };
+    if let Some(id) = ids.get(&key) {
+        return *id;
+    }
+    match s {
+        Shape::Unit => b.push(0),
+        Shape::Bool => b.push(1),
+        Shape::Number => b.push(2),
+        Shape::String => b.push(3),
+        Shape::Option(v) | Shape::List(v) => {
+            let i = emit(v, b, ids);
+            b.push(if matches!(s, Shape::Option(_)) { 8 } else { 4 });
+            put(b, i);
+        }
+        Shape::Record(fields) => {
+            let kids: Vec<_> = fields.iter().map(|(_, v)| emit(v, b, ids)).collect();
+            b.push(5);
+            put(b, fields.len());
+            for ((k, _), i) in fields.iter().zip(kids) {
                 put(b, i);
-            }
-            Shape::Record(fields) => {
-                let kids: Vec<_> = fields.iter().map(|(_, v)| emit(v, b, count)).collect();
-                b.push(5);
-                put(b, fields.len());
-                for ((k, _), i) in fields.iter().zip(kids) {
-                    put(b, i);
-                    blob(b, k.as_bytes());
-                }
+                blob(b, k.as_bytes());
             }
         }
-        *count += 1;
-        *count - 1
     }
+
+    let id = ids.len();
+    ids.insert(key, id);
+    id
+}
+
+pub fn shape(s: &Shape) -> Vec<u8> {
     let mut b = vec![];
-    emit(s, &mut b, &mut 0);
+    emit(s, &mut b, &mut Ids::new());
     b
+}
+
+pub fn same_shape(a: &Shape, b: &Shape) -> bool {
+    let mut spec = vec![];
+    let mut ids = Ids::new();
+    let x = emit(a, &mut spec, &mut ids);
+    let y = emit(b, &mut spec, &mut ids);
+    k::jv_same_shape(&spec, x as u32, y as u32).unwrap() != 0
 }
