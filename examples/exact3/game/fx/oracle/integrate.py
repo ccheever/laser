@@ -70,6 +70,13 @@ def integrated(run,root,game,work,section):
         assert line.startswith(f'native {count} ') and line.endswith(f' us/frame {64*count} bytes/frame'),line
     assert run('python3',root/'oracle/example.py',examples)==values
     section['examples']=dict(reading=output,reading_wasm_host=values.splitlines())
+    # Exercise public constructors directly, including values outside table validation.
+    shutil.copy(root/'oracle/wide.rs',local/'fx/examples/fx_limits.rs')
+    args=['cargo','run','--offline','--locked','-p','exact-game-fx','--target-dir',work/'cargo','--example','fx_limits','--']
+    vectors=root/'oracle/vectors'
+    wide,regions=map(int,run(*args,vectors/'wide.bin',vectors/'regions.bin',cwd=local).split())
+    assert wide and regions
+    section['direct_boundaries']=dict(trail=wide,regions=regions)
     for name in ['lantern-field']:
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-'+name,'--target-dir',work/'cargo']
         log=run(*args,'--','--include-ignored',cwd=local)
