@@ -121,17 +121,35 @@ for missing watch roots additionally check the source path. Wrapper
 metadata such as diagnostic pass and related spans gets its separate
 coverage from the Rust suite. Successful plan internals and the runner
 are outside these vectors. The four orientation tests supplied their
-sources and manifest limits. The twelve control tests supplied 28 view
-and host projections, omitting the design sheets. The first two
-wakelock tests supplied six compilation sources. Their picker replays
-do not test role warnings, wake property lowering or wake holder
-semantics. The third case calls the test parser and JSON projector
-without calling any profile. Keep both test files partial.
+sources and manifest limits. The twelve control tests provided all
+28 fixture constructions. A scratch copy observes each app after its
+files have been written. The stock compiler supplies the warning IDs
+and messages independently of the K replay. The case view adds bool
+and none values, state initializers and ternary guards to the typed
+projection. The K replay evaluates each class branch separately, so a
+prominent button and an authored accent on opposite branches cannot
+produce a warning together. It groups reasons by host and control and
+uses Forma's ratio and the shared libm power code for the two schemes.
+
+The wakelock replay covers initial props by test ID, including the bound
+text element, all five compile errors, and both valid holder steps and
+six script refusals. The boot expectations come from the original Rust
+runner assertions. Rust remains the oracle for full app compilation and
+execution. The extra fixture functions implement only the syntax and
+combinations these tests need. In particular they do not exercise the
+complete design assignment language, runtime state changes or the full
+scenario grammar. Only the existing projection K writes scenario JSON.
+
+The script generator with seed 2429185 compared 1,000,000 named blocks
+against contract::tests, including 636,953 refusals. It varies step
+count, line numbers, whitespace and trailing tokens. Another 62,500
+invalid UTF-8 and 62,500 undersized output calls checked the loan limits.
 
 The native sweep uses seed 0x1133029 with one million iterations.
 It mixes a fixed vocabulary and generated strings in typed syntax
-objects. Six entries check complete results, including loaded-watch
-admission with an already matching root. Another 132,118 checks per
+objects. Eight entries check complete results, including loaded-watch
+admission with an already matching root, state qualifiers and arbitrary
+Unix path bytes. Another 132,118 checks per
 entry corrupt a text byte. These are generated trials.
 The count includes repeated programs. This sweep uses native K only.
 The three-arm corpus and Wasm replay are counted separately.
@@ -146,8 +164,14 @@ a wrong picker ID, a child named class, a neighboring style named hatch
 and a missing component.
 The watch protocol now checks request flags before compile, exact
 capacity, short backing, malformed paths and the last representable
-u32 result with no huge allocation. The automatic sample is five
-mutations per implementation file with seed one. Surviving equivalent
+u32 result with no huge allocation. Eleven callback traces come from
+the pinned driver with controlled app, source, graph and compiler
+callbacks. The watch protocol separately checks cancellation at each
+step. The guard for a child end now reserves a complete header before
+advancing. A changed deduplication loop timed out at 600 seconds. A
+reused buffer containing an old record now distinguishes the empty
+published prefix immediately. The automatic run uses the default 40
+mutations or all available edits if fewer, with seed one. Surviving equivalent
 changes and their arguments are in mutation-survivors.tsv. The separate
 targeted faults exercise positive and negative branches. Each requires
 a concrete witness with all three arms returning false. Neither sample

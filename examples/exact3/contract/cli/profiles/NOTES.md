@@ -14,7 +14,9 @@ It cannot be substituted for a CliStoreRow array. For a direct join we
 need a producer of the same view from the pinned syntax and manifest
 leases. The temporary source is oracle/adapter/view.rs. The watch driver
 expects completion identities followed by one status word for local ops
-21 through 25. K supplies the joined path bytes and the diagnostic origin. Capture mode, app flag and Web profile are request 25 words 4 to 6. Rust holds the path buffers, graph,
+21 through 25. K supplies the joined path bytes and the diagnostic
+origin. Capture mode, app flag and Web profile are request 25 words 4
+to 6. Rust holds the path buffers, graph,
 source map and plan. Include the paths group's cli_path_join and
 cli_policy_copy just once when assembling the compiler. Their group
 files are pinned in vendor/contract/cli/paths for independent checks.
@@ -24,12 +26,13 @@ the scratch tree using the document test named in the lane blockers.
 The 28 control apps now have a separate K replay of warning bytes,
 including the design rows, branch and line data. The role fixtures
 exercise only the controls, color syntax and host combinations in
-those tests. They do not replace the design_rows lower group. The positive wakelock script now runs through the projection snapshot
-in oracle/vendor/projection, independently of the group build. The fixture-specific replay in oracle/locks.lsrk uses the lower
+those tests. They do not replace the design_rows lower group.
+The positive wakelock script now runs through the projection snapshot
+in oracle/vendor/projection, independently of the group build.
+The fixture replay in oracle/locks.lsrk uses the lower
 group's spelling and property tables. It evaluates the initial binding,
 compares each test ID and prop with the original runner assertions, and
-reads the positive script and six refusals. This is fixture coverage,
-not a public syntax or runner implementation.
+reads the positive script and six refusals. These functions are limited to the fixture inputs.
 
 The final suite comparison found no new failures. All 27 assigned cases
 and all 19 dependent tests passed in both suites. Cargo still returned

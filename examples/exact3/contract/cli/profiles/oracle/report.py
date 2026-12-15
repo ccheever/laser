@@ -55,6 +55,18 @@ def compare():
     assert (work/'tree/contract/cli/src/profile_view.rs').read_bytes()==b''.join(
         (root/'oracle/adapter'/name).read_bytes() for name in ('view.rs','run.rs'))
 
+    rust=Path(os.environ['RUST_TREE']).resolve()
+    verified=[]
+    for name in ['control_roles','orientationlock','wakelock']:
+        path=Path('contract/cli/tests/it')/(name+'.rs')
+        assert (work/'tree'/path).read_bytes()==(rust/path).read_bytes()
+        verified.append(str(path))
+    for name in ['terminal','watch']:
+        path=Path('contract/cli/src')/(name+'.rs')
+        original=(rust/path).read_bytes()
+        assert (work/'tree'/path).read_bytes().endswith(original[original.index(b'#[cfg(test)]\nmod tests {'):])
+        verified.append(str(path)+'::tests')
+    report['unmodified_test_sources']=verified
     for mode in ['stock','adapter']:
         suite=read(mode)
         suites[mode]=suite
@@ -64,6 +76,8 @@ def compare():
             failures.append(mode)
         for scope in ['contract','dependent']:
             assert suite[scope]['passed']>0
+        if not all(all(v.values()) for k,v in suite.items() if k.startswith(('src/','tests/'))):
+            failures.append(mode+'_assigned')
         suite['assigned'] = {key:sum(values.values()) for key,values in suite.items()
                              if key.startswith(('src/','tests/'))}
     for scope in ['contract','dependent']:
