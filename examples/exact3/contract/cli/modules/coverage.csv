@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/module_events.rs,157,src,complete,2,events.lsrk walk.lsrk api.lsrk,K resolves scopes and removes attributes before binding handlers and inferring types.
 contract/cli/src/modules.rs,1146,src,complete,2,expand.lsrk calls.lsrk declarations.lsrk bounds.lsrk types.lsrk written.lsrk store.lsrk lists.lsrk texts.lsrk api.lsrk,K expands and checks projected syntax including ordered diagnostics.
-contract/cli/src/shape_schema.rs,268,src,complete,2,schema.lsrk json.lsrk rewrite.lsrk,K owns active shape paths and tool inputs and option rewriting.
+contract/cli/src/shape_schema.rs,268,src,complete,2,schema.lsrk json.lsrk rewrite.lsrk,K owns shape paths and tool inputs and publishes schema text and typed rows.
 contract/cli/tests/it/modules.rs,23,test,replayed,2,oracle/cases.rs oracle/replay.lsrk,Dotted input replayed with constructed module metadata. Formatting remains contract-syntax.
 contract/cli/tests/it/shape_cycles.rs,172,test,replayed,1,oracle/native.rs,All 40 parsed files through native K module pass. Type checker still Rust.

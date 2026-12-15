@@ -20,24 +20,25 @@ claimed for either Rust fixture.
 
 ## Checks
 
-* Release native Lean approved 1,942 of 2,472 sites with 530 residual.
-  Wasm including tests approved 2,223 of 2,784 with 561 residual.
-* 191 Rust vectors plus four private tests passed on optimized native,
-  ASan/UBSan, Pilot and Wasm. Native adapter checks passed for the 118
-  applicable vectors and all 40 shape-cycle inputs. All three runtime
-  bypass probes failed as expected. One million seeded native JSON
-  cases matched Rust, including 219,293 rejected inputs.
-* All 15 targeted K mutations and one kmutate sample per implementation
-  file were refused. One sample changed a range in api.lsrk and
-  failed to compile with `expected exclusive upper bound '..<'`.
-  The targeted dispatch, arity and UTF-8 faults all compiled and
-  failed tests. The sample does not establish exhaustive coverage.
-* The full run and supplemental harness reruns are in evidence.json.
-  The supplemental runs rechecked the harvest, added native adapter
-  assertions and four mutations, and repeated native, sanitized, Pilot
-  and Wasm replay after adding a truncated UTF-8 test.
-* The seven-pair written-type benchmark took a median 14.20 ms in Rust
-  and 26.60 ms via the K adapter per 10,000 calls. The retained output
+* Release native Lean approved 1,944 of 2,474 sites and kept 530
+  runtime checks. Wasm including tests approved 2,278 of 2,857
+  sites and kept 579 checks.
+* All 207 Rust vectors plus seven private tests passed on optimized
+  native, ASan/UBSan, Pilot and Wasm. Native adapter checks passed
+  for 134 applicable vectors and all 40 shape-cycle inputs. All
+  three runtime bypass probes failed as expected.
+* Each native generator compared a million inputs with Rust. JSON
+  rejected 219,293, UTF-8 rejected 76,943 and color parsing rejected
+  282,128. JSON and UTF-8 share the same inputs. Unicode debug
+  formatting matched Rust for all 1,112,064 scalar values.
+* The check recorded test failures for 17 targeted mutations and
+  one kmutate sample per implementation file. The API sample failed
+  the arity test. This is a sample of the possible faults.
+* The audit checked for duplicate names, compiled the joined K with
+  zero diagnostics and verified all vendored base files against
+  snapshot 006. The full run is recorded in evidence.json.
+* The seven-pair written-type benchmark took a median 8.25 ms in Rust
+  and 28.36 ms via the K adapter per 10,000 calls. The retained output
   sizes were 76 bytes of Rust string capacity and 2,176 bytes of K loans.
   This measures a small query and excludes peak allocation.
 
@@ -75,7 +76,7 @@ before this group can demonstrate rung 3. Rerun ./check.sh at that point.
 ## Repository gate
 
 The required npm run check passed the budgets, 22 cap tests, issue
-format and LLP reference checks. During the first run npm's automatic
+format and LLP reference checks. In the previous round npm's automatic
 update notifier made a GET request to the npm registry for npm metadata.
 That exceeded the brief's network allowance. No packages were installed.
-The final gate uses npm offline with the update notifier disabled.
+This round uses npm offline with the update notifier disabled.
