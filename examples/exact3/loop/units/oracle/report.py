@@ -37,7 +37,7 @@ def adapter(dest):
 
 def generator(dest):
     p=dest/'loop/src/units/budget.rs'
-    p.write_text(p.read_text()+'\n'+helper('data','sample','adapter','compare'))
+    p.write_text(p.read_text()+'\n'+helper('data','sample','adapter','compare','bench'))
 
 
 def load(paths):

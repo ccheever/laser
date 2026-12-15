@@ -29,7 +29,7 @@ function call(slices, scalars) {
     }
   }
   const [w, text, inputs, ...loans] = plan
-  api.laser_lo_units_report(w.p, text.p, inputs.p, ...scalars, ...loans.map(s => s.p), base)
+  assert.equal(api.laser_lo_units_report(w.p, text.p, inputs.p, ...scalars, ...loans.map(s => s.p), base), 0)
   const out = Buffer.from(api.memory.buffer)
   const read = s => s.kind === 'u8'
     ? out.subarray(s.p + 8, s.p + 8 + s.length)
@@ -53,6 +53,19 @@ function report(words, text, inputs, margin, wanted) {
   assert.fail('loans did not converge')
 }
 
+// A refused catalog names its word before any loan is checked, and package
+// input flags must match the packages one for one.
+const REFUSED = 0x4000000000000000n, STEP = 0x4000010000000000n
+function refusals(words, text, inputs, margin, wanted) {
+  const empty = kinds.map(k => [k, 0])
+  const huge = [0x10000n, ...words.slice(1)]
+  assert.equal(call([['u64', huge], ['u8', text], ['u8', inputs], ...empty], [BigInt(margin), wanted ? 1 : 0, 1]).status, REFUSED | 1n)
+  assert.equal(call([['u64', words], ['u8', text], ['u8', [...inputs, 0]], ...empty], [BigInt(margin), wanted ? 1 : 0, 1]).status, STEP)
+  if (inputs.length > 0) {
+    assert.equal(call([['u64', words], ['u8', text], ['u8', inputs.slice(1)], ...empty], [BigInt(margin), wanted ? 1 : 0, 1]).status, STEP)
+  }
+}
+
 let calls = 0, shorts = 0
 const lines = new Set()
 for (const file of process.argv.slice(3)) {
@@ -63,6 +76,7 @@ for (const line of [...lines].sort()) {
     JSON.parse(line, (k, v, ctx) => typeof v === 'number' ? BigInt(ctx.source) : v)
   const text = Buffer.from(textString, 'utf8')
   const { r, p, s, rounds } = report(words, text, inputs.map(Number), margin, wanted)
+  refusals(words, text, inputs.map(Number), margin, wanted)
   shorts += rounds
   const span = (bytes, word) => {
     const start = Number(word >> 32n)

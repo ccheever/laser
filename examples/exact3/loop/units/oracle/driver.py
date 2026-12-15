@@ -85,6 +85,9 @@ def driver(run,tree,work,path,mode):
         prices=run([binary,'pricebench'])
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
+        reports=run([binary,'reportbench'])
+        Path('oracle/report_bench.csv').write_text(reports)
+        print(reports,end='')
         return
     queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied,obs_decode,decode_deferred,obs_report=map(int,output.split())
     assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins,scoped,reviews,routes,covered_paths,chain_count,members,ranges,points,obs_settings,obs_projection,obs_limits,obs_definition,obs_selection,obs_declared,obs_timing,obs_workspaces,obs_warning_order,copied,obs_decode,obs_report)>=1_000_000

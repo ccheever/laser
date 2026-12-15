@@ -11,6 +11,9 @@ pub fn lo_compare(bench: bool) {
     if std::env::args().nth(1).as_deref() == Some("pricebench") {
         return budget::lo_price_bench();
     }
+    if std::env::args().nth(1).as_deref() == Some("reportbench") {
+        return budget::lo_report_bench();
+    }
     if bench {
         let jobs: Vec<_> = (0..128)
             .map(|i| {
