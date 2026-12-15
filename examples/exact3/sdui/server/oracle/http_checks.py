@@ -62,7 +62,7 @@ fn wire(diag: JsonlDiagnostic)->u32{
     saved=Path("oracle/http.txt")
     if record:saved.write_text(data)
     assert saved.read_text()==data
-    impl=Path("transport.lsrk").read_text()+"\n"+Path("messages.lsrk").read_text()+"\n"+Path("scope.lsrk").read_text()
+    impl=Path("transport.lsrk").read_text()+"\n"+Path("messages.lsrk").read_text()+"\n"+Path("scope.lsrk").read_text()+"\n"+Path("hub.lsrk").read_text()
     src=work/"transport.lsrk"
     src.write_text(impl)
     evidence["source_sha256"]=hashlib.sha256(impl.encode()).hexdigest()

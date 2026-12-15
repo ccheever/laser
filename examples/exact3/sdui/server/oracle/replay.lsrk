@@ -346,7 +346,10 @@ fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
 	var start: u32=0
 	var lines: u64=0
 	var errors: u32=0
-	for j in 0..<doc.len:
+	var pos: u32=0
+	while pos<doc.len:
+		let j=pos
+		pos+=1
 		if doc[j]!=10 and j+1!=doc.len: continue
 		var end=j
 		if doc[j]!=10: end+=1
@@ -362,30 +365,38 @@ fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
 			let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
 			if n!=fix or not sw_eq(b: trace,p: c.p,text: dst.as_slice().take(n)): return false
 			c.p+=n
-		var at: u32=0
-		for k in 0..<2:
-			if k>=frames:
-				if sizes[k]!=0: return false
-				continue
-			let count=sw_get(b: trace,edit c:,n: 4)
-			if count!=sizes[k] or not sw_eq(b: trace,p: c.p,text: dst.as_slice().tail(at).take(count)): return false
-			c.p+=count
-			at+=count
+		if not ss_trace_frames(sizes: sizes.as_slice(),frames:,trace:,dst: dst.as_slice(),edit c:): return false
 	if c.err!=0 or c.p!=trace.len: return false
 	var report: FixedArray[u64,1542]=fixed_new()
 	let status=ss_dry_run_widget(d: d.as_slice(),a: a.as_slice(),errors:,edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit result: report.as_mut_slice())
+	return ss_trace_preview(status:,errors:,report: report.as_slice(),pool: pool.as_slice(),preview:)
+
+fn ss_trace_frames(sizes: Slice[u32],frames: u32,trace,dst: Slice[u8],edit c: SwIO) -> bool:
+	var at: u32=0
+	for k in 0..<2:
+		if k>=frames:
+			if sizes[k]!=0: return false
+			continue
+		let count=sw_get(b: trace,edit c:,n: 4)
+		if count!=sizes[k] or not sw_eq(b: trace,p: c.p,text: dst.tail(at).take(count)): return false
+		c.p+=count
+		at+=count
+	return true
+
+fn ss_trace_preview(status,errors: u32,report: Slice[u64],pool,preview: Slice[u8]) -> bool:
 	var p=sw_io()
 	if (status==0)!=(sw_get(b: preview,edit c: p,n: 1)==1): return false
 	if report[0]!=sw_read(b: preview,edit c: p,n: 8): return false
 	for i in 1..<6:
 		if report[i]!=sw_read(b: preview,edit c: p,n: 4): return false
-	if status>1: errors+=1
-	if errors!=sw_get(b: preview,edit c: p,n: 4): return false
+	var total=errors
+	if status>1: total+=1
+	if total!=sw_get(b: preview,edit c: p,n: 4): return false
 	let count=as_u32(report[5])
 	for i in 0..<count:
 		let key=report[6+i]
 		if sw_len(key)!=sw_get(b: preview,edit c: p,n: 4): return false
-		if not sw_eq(b: preview,p: p.p,text: pool.as_slice().tail(as_u32(key)).take(sw_len(key))): return false
+		if not sw_eq(b: preview,p: p.p,text: pool.tail(as_u32(key)).take(sw_len(key))): return false
 		p.p+=sw_len(key)
 	return p.err==0 and p.p==preview.len
 

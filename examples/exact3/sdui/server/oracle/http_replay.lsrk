@@ -70,3 +70,60 @@ fn ss_same_scope(a,b: Slice[u64],n: u32) -> bool:
 	for j in 0..<n:
 		if a[j]!=b[j]: return false
 	return true
+
+fn ss_check_directory(keys,lengths,counts: Slice[u8],before,after: u32) -> bool:
+	var data: FixedArray[u8,128]=fixed_new()
+	var dir: FixedArray[u32,16]=fixed_new()
+	var seen: FixedArray[u32,16]=fixed_new()
+	dir[0]=1
+	dir[1]=1
+	if ss_channel_find(name: b"",keys: b"",dir: dir.as_slice())!=0: return false
+	dir[0]=0
+	dir[1]=0
+	var at: u32=0
+	for i in 0..<lengths.len:
+		let name=keys.tail(at).take(as_u32(lengths[i]))
+		let old=ss_channel_find(name:,keys: data.as_slice(),dir: dir.as_slice())
+		if i+1==lengths.len and seen[old]!=before: return false
+		let cap=dir[1]+2
+		if old==0 and ss_channel_enter(name:,edit keys: data.as_mut_slice(),edit dir: dir.as_mut_slice().take_mut(cap))!=0: return false
+		let r=ss_channel_enter(name:,edit keys: data.as_mut_slice(),edit dir: dir.as_mut_slice())
+		let id=as_u32(r)
+		if id==0 or (old==0)!=(r>4294967295): return false
+		seen[id]+=1
+		if i+1==lengths.len and seen[id]!=after: return false
+		at+=as_u32(lengths[i])
+	at=0
+	for i in 0..<lengths.len:
+		let name=keys.tail(at).take(as_u32(lengths[i]))
+		let id=ss_channel_find(name:,keys: data.as_slice(),dir: dir.as_slice())
+		if seen[id]!=as_u32(counts[i]): return false
+		at+=as_u32(lengths[i])
+	return true
+
+fn ss_check_fanout(n,dropped: u32,counts,got: Slice[u8]) -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,8]=fixed_new()
+	var queued: FixedArray[u8,8]=fixed_new()
+	for i in 0..<n:
+		if ss_listen(edit state: state.as_mut_slice(),capacity: i)!=0: return false
+		let slot=ss_listen(edit state: state.as_mut_slice(),capacity: n)
+		if slot!=i+1: return false
+		ids[i]=i
+	for j in 0..<counts.len:
+		var req=ss_fanout(edit state: state.as_mut_slice(),event: 0)
+		while as_u32(req)!=0:
+			let pos=as_u32(req)-1
+			let id=ids[pos]
+			var event: u32=1
+			if ((dropped>>id)&1)!=0:
+				event=3
+			else if queued[id]==32:
+				event=2
+			else:
+				queued[id]+=1
+			req=ss_fanout(edit state: state.as_mut_slice(),event:)
+			let dest=as_u32(req>>32)
+			if dest!=0: ids[dest-1]=id
+		if state[0]!=as_u32(counts[j]): return false
+	return ss_http_eq(a: queued.as_slice().take(n),b: got)

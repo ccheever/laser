@@ -32,3 +32,12 @@ scope	rows[start+1]-=1	rows[start+1]-=0	scope_8
 scope	span+as_u64(base)	span+0	scope_10
 scope	cursor[2]+=1	cursor[2]+=2	scope_0
 scope	kids.len>rows.len-start-prefix	kids.len>=rows.len-start-prefix	scope_1
+hub	return j+1	return j	directory_4
+hub	n==dir.len-2	n>dir.len-2	directory_2
+hub	keys[lo+j]=name[j]	keys[lo+j]=0	directory_2
+hub	dir[1]=n+1	dir[1]=n	directory_3
+hub	return 4294967297	return 1	directory_5
+hub	state[0]>=capacity	state[0]>capacity	fanout_2
+hub	if event==1	if event!=1	fanout_2
+hub	state[0]=state[2]	state[0]=0	fanout_3
+hub	state[2]=0	state[2]=1	fanout_4

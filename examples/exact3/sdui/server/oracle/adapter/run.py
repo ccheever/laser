@@ -48,7 +48,7 @@ d=(src/"diagnostics.rs").read_text()
 (src/"diagnostics.rs").write_text(d[:d.index("pub fn dry_run_widget")]+(base/"preview.rs").read_text()+(base/"messages.rs").read_text())
 (src/"jsonl.rs").write_text("use crate::diagnostics::{JsonlDiagnostic,diag_to_wire_error};\nuse exact_sdui_wire::WireError;\n"+ref("jsonl").split("#[derive(Clone)]")[0].split("const MAX_TABLE_COLS: usize = 8;")[1]+(base/"jsonl.rs").read_text())
 from push import push
-(src/"push.rs").write_text(push(ref("push"))+(base/"channel.rs").read_text())
+(src/"push.rs").write_text(push(ref("push"))+(base/"channel.rs").read_text()+(base/"hub.rs").read_text())
 raw=ref("template")
 raw=raw[:raw.index("pub struct NodeScope")]+(base/"scope.rs").read_text()+raw[raw.index("/// Top-level declarative"):]
 raw=raw.replace("roots: Vec<ScreenNode>","roots: Forest").replace("roots: Vec::new()","roots: Forest::default()").replace("roots: vec![root]","roots: {let mut f=Forest::default(); f.push(root); f}")
@@ -76,7 +76,7 @@ lib.parent.mkdir(parents=True,exist_ok=True)
 trace=abi/"calls"
 trace.write_text("")
 os.environ["SS_CALL_TRACE"]=str(trace)
-code=(abi/"server.rs").read_text()
+code=(abi/"server.rs").read_text()+"\npub mod routes {\n"+(http/"transport.rs").read_text()+"\n}\n"
 code=re.sub(r'(?m)^pub fn (ss_\w+)\(.*\{\s*$',lambda m:m[0]+f'\nss_log_call("{m[1]}");',code)
 code=code.replace("pub mod ffi {", """pub mod ffi {
 fn ss_log_call(f:&str) {
@@ -86,8 +86,7 @@ fn ss_log_call(f:&str) {
         std::fs::OpenOptions::new().append(true).open(path).unwrap().write_all(line.as_bytes()).unwrap();
     }
 }
-""",1)
-code+="\npub mod routes {\n"+(http/"transport.rs").read_text()+"\n}\n"
+""")
 (abi/"observed.rs").write_text(code)
 subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"observed.rs","-Lnative="+str(abi),"-lstatic=ss","-Lnative="+str(http),"-lstatic=transport","-o",lib],check=True)
 os.environ["RUSTDOCFLAGS"]="--extern ss_bindings="+str(lib)+" -Ldependency="+str(lib.parent)
