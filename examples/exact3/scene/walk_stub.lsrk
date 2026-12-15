@@ -13,21 +13,9 @@ fn scene_blank(value: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i: u32=0
 	while i<value.len:
-		let c=value[i]
-		i+=1
-		if scene_ascii_space(c) or c==11: continue
-		if c==194 and i<value.len and (value[i]==133 or value[i]==160):
-			i+=1
-			continue
-		if value.len-i<2: return false
-		let b=value[i]
-		let d=value[i+1]
-		i+=2
-		if c==225 and b==154 and d==128: continue
-		if c==226 and b==128 and ((d>=128 and d<=138) or d==168 or d==169 or d==175): continue
-		if c==226 and b==129 and d==159: continue
-		if c==227 and b==128 and d==128: continue
-		return false
+		let scalar=base_scalar(s: value, at: i)
+		if not base_whitespace(as_u32(scalar)): return false
+		i=as_u32(scalar>>32)
 	return true
 
 fn scene_equal_word(value: Slice[u8], start, stop: u32, words: Slice[u8], left, right: u32) -> bool:
