@@ -14,7 +14,7 @@ work = target / "ks-build"
 laser = shutil.which(os.environ["LASER"])
 assert laser, "LASER must be an executable"
 abi = work / "abi"
-base_text = "vendor/base/snapshot/005/text"
+base_text = "vendor/base/snapshot/006/text"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin=os.environ.get("EXACT3_PIN"),
@@ -218,7 +218,7 @@ def check():
     landed = prepare(work, groups_ran, not (standalone or bench or scope))
     errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source([base_text,"vendor/base/snapshot/005/libm/integral","vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore","vendor/base/snapshot/005/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
+    body = source([base_text,"vendor/base/snapshot/006/libm/integral","vendor/base/snapshot/006/radix","vendor/base/snapshot/006/ignore","vendor/base/snapshot/006/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
     for directory in writers.entries():
         provider=directory/"provider.py"
         if provider.exists():

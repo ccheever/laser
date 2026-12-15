@@ -874,3 +874,13 @@ after 7,000 warmup calls gave median stock 17,587,875 ns, control
 position-try parses, CSS writes and drops. The corresponding peak
 RSS medians were 2,310,144, 2,310,144 and 2,260,992 bytes. The paired
 median change was -27.00%. This does not measure the new groups.
+
+## Shapes integration
+
+[observed] The group at 98aeaf07e reproduced 1,183 shape results
+and ran the original corner tests through K. See shapes/research.md
+for the platform math discrepancy, proof failure, reruns and mutation
+inventory. Integration ref aa1a78cb3 introduced base 006. Refresh
+the entire copied snapshot together. Its JSON readers use
+base_hex4_strict so that a sign cannot enter an escape. Its six
+libm sources used by this build and the text table match 005.

@@ -540,7 +540,7 @@ input tables and packs style, keyword, number and color columns for
 `ks_generate`. `ks_build_space` specifies the host buffers. Temporary
 offsets live only during a build. The provider limits its retained tree to
 64 levels. For open structs, build_skip.lsrk uses the unmodified
-base 005 iterative skipper to discard unknown values before retry.
+base 006 iterative skipper to discard unknown values before retry.
 The pull reader in build_value.lsrk checks the retained scale and
 default values against the document depth budget before compacting
 containers whose contents the generator ignores. Malformed input produces a

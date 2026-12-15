@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 kernel/style/src/clip.rs,219,src,partial,3,shapes/clip.lsrk vendor/svg-parse,K owns grammar and serialization. Rust retains effects link and command vectors and accessors.
-kernel/style/src/corner.rs,325,src,partial,3,shapes/corner.lsrk shapes/outline.lsrk vendor/base/snapshot/005/libm,K owns parser and CSS and outline geometry. Rust retains Wasm link and static keyword metadata and path carrier.
+kernel/style/src/corner.rs,325,src,partial,3,shapes/corner.lsrk shapes/outline.lsrk vendor/base/snapshot/006/libm,K owns parser and CSS and outline geometry. Rust retains Wasm link and static keyword metadata and path carrier.
 kernel/style/src/corner/tests.rs,136,test,replayed,3,shapes/corner.lsrk shapes/outline.lsrk,All seven original tests run through the K corner and outline adapters.
 kernel/style/src/shape.rs,432,src,partial,3,shapes/shape.lsrk shapes/corner.lsrk,K owns CSS grammar and formatting and canonical expansion. Rust retains Arc storage and shape accessors.

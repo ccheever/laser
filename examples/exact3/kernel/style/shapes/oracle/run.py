@@ -18,7 +18,7 @@ def code():
     import re,runpy
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
-    base="vendor/base/snapshot/005/"
+    base="vendor/base/snapshot/006/"
     body=source([base+"text",base+"libm/integral","types","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["shapes/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
