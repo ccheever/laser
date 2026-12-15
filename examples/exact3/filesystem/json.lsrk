@@ -136,3 +136,50 @@ fn fs_parse(edit io: FsIo, edit b: Slice[u8], edit js: Arena[FsNode], p: u32) ->
 	for i in 0..<n:
 		if not src.push(b[p+4+i]): return fs_fail(edit io:, code: FS_FULL)
 	return fs_document(edit io:, edit b:, edit js:, s: src.as_slice())
+
+// Turn the pull reader's byte cursor into the line and byte column
+// reported by serde_json. The label is also used for process errors.
+fn fs_diagnostic(edit io: FsIo, edit b: Slice[u8], line: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let event=io.detail
+	let end=as_u32(io.limit)
+	io.err=0
+	var row: u32=1
+	var col: u32=0
+	for i in 0..<end:
+		if line[i]==10:
+			row+=1
+			col=0
+		else:
+			col+=1
+	let p=fs_label(edit io:, edit b:, code: event)
+	if io.err!=0: return false
+	io.a=p+4
+	io.b=fs_len(b:, p:)
+	io.c=row
+	io.d=col
+	io.err=FS_BAD
+	return true
+
+fn fs_label(edit io: FsIo, edit b: Slice[u8], code: u32) -> u32:
+	facets no_gc, fuel
+	if code==16: return fs_text(edit io:, edit b:, s: b"EOF while parsing a list")
+	if code==17: return fs_text(edit io:, edit b:, s: b"EOF while parsing an object")
+	if code==18: return fs_text(edit io:, edit b:, s: b"EOF while parsing a string")
+	if code==19: return fs_text(edit io:, edit b:, s: b"EOF while parsing a value")
+	if code==20: return fs_text(edit io:, edit b:, s: b"expected `:`")
+	if code==21: return fs_text(edit io:, edit b:, s: b"expected `,` or `]`")
+	if code==22: return fs_text(edit io:, edit b:, s: b"expected `,` or `}`")
+	if code==23: return fs_text(edit io:, edit b:, s: b"expected ident")
+	if code==24: return fs_text(edit io:, edit b:, s: b"expected value")
+	if code==25: return fs_text(edit io:, edit b:, s: b"invalid escape")
+	if code==26: return fs_text(edit io:, edit b:, s: b"invalid number")
+	if code==27: return fs_text(edit io:, edit b:, s: b"number out of range")
+	if code==28: return fs_text(edit io:, edit b:, s: b"invalid unicode code point")
+	if code==29: return fs_text(edit io:, edit b:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return fs_text(edit io:, edit b:, s: b"key must be a string")
+	if code==31: return fs_text(edit io:, edit b:, s: b"lone leading surrogate in hex escape")
+	if code==32: return fs_text(edit io:, edit b:, s: b"trailing comma")
+	if code==33: return fs_text(edit io:, edit b:, s: b"trailing characters")
+	if code==34: return fs_text(edit io:, edit b:, s: b"unexpected end of hex escape")
+	return fs_text(edit io:, edit b:, s: b"recursion limit exceeded")

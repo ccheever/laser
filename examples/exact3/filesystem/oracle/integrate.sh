@@ -1,6 +1,7 @@
 set -eu
 export API_RECORD="$TMPDIR/k-api.json"
 dst="$TMPDIR/overlay/filesystem"
+rm -f "$dst/examples/decoder.rs"
 src="$RUST_TREE/filesystem/src"
 cp oracle/adapter/{host,lib}.rs "$dst/src/"
 sed -n '/^#\[cfg(test)\]/,$p' "$src/directory.rs" >> "$dst/src/lib.rs"

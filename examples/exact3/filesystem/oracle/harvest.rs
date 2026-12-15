@@ -64,7 +64,10 @@ fn operate(root: &Directory, input: &Value, locked: Option<&Lock>) -> io::Result
         let mut name = [0i8; libc::PATH_MAX as usize];
         // SAFETY: F_GETPATH writes up to PATH_MAX bytes, including NUL.
         unsafe {
-            assert_eq!(libc::fcntl(root.0.as_raw_fd(), libc::F_GETPATH, name.as_mut_ptr()), 0);
+            assert_eq!(
+                libc::fcntl(root.0.as_raw_fd(), libc::F_GETPATH, name.as_mut_ptr()),
+                0
+            );
             std::path::PathBuf::from(std::ffi::CStr::from_ptr(name.as_ptr()).to_str().unwrap())
         }
     };

@@ -1,5 +1,5 @@
 set -eu
-bash oracle/join.sh
+bash oracle/join.sh oracle/decoder.lsrk
 "$LASER" build "$TMPDIR/fs.lsrk" --release --lean --target=native64 --emit-abi "$TMPDIR/build" "$@" > "$TMPDIR/build.log"
 head -3 "$TMPDIR/build.log"
 clang -std=c11 -O3 -ffp-contract=off -c "$TMPDIR/build/fs.c" -o "$TMPDIR/fs.o"

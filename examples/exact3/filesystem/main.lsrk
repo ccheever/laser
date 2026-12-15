@@ -70,6 +70,13 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 		lock=session.held
 		io.top=session.base
 	if eof:
+		if not active and not reads:
+			let message=fs_text(edit io:, edit b:, s: b"missing request")
+			if io.err==0:
+				io.err=10062
+				io.a=message+4
+				io.b=fs_len(b:, p: message)
+			return io
 		let released=fs_drop(edit io:, log:, lock:)
 		let closed=fs_close(edit io:, log:, fd: lock.root)
 		if io.err==0:
@@ -78,6 +85,8 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 		return io
 	var js: Arena[FsNode]=arena_new(0)
 	let input=fs_document(edit io:, edit b:, edit js:, s: line)
+	if io.err==FS_BAD:
+		let reported=fs_diagnostic(edit io:, edit b:, line:)
 	if io.err!=0: return io
 	let op=fs_str(b:, js:, obj: input, key: b"op")
 	let get=fs_eq(b:, p: op, s: b"get")
@@ -123,3 +132,7 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 			session.held=lock
 			session.base=base
 	return io
+
+
+pub fn fs_resident(arg: Slice[u8]) -> bool:
+	return arg.len==13 and arg.eq_at(0,b"--serve-reads")

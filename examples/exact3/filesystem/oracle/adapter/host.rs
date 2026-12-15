@@ -9,7 +9,12 @@ use std::io::{self, Write};
 
 pub type Callback<'a> = dyn FnMut(FsIo, &[u8]) -> io::Result<()> + 'a;
 
-fn effect(stream: &mut *mut libc::DIR, q: FsIo, bytes: &mut [u8], callback: &mut Callback<'_>) -> [u64; 6] {
+fn effect(
+    stream: &mut *mut libc::DIR,
+    q: FsIo,
+    bytes: &mut [u8],
+    callback: &mut Callback<'_>,
+) -> [u64; 6] {
     let (fd, a, b, c) = (q.fd as i32, q.a as usize, q.b as usize, q.c as usize);
     let mut row = [0; 6];
     let path = |i| CStr::from_bytes_until_nul(&bytes[i..]).unwrap().as_ptr();
@@ -45,7 +50,11 @@ fn effect(stream: &mut *mut libc::DIR, q: FsIo, bytes: &mut [u8], callback: &mut
             21 => {
                 assert!(stream.is_null());
                 *stream = libc::fdopendir(fd);
-                if stream.is_null() { -1 } else { 0 }
+                if stream.is_null() {
+                    -1
+                } else {
+                    0
+                }
             }
             12 => {
                 assert!(!stream.is_null());
@@ -56,7 +65,11 @@ fn effect(stream: &mut *mut libc::DIR, q: FsIo, bytes: &mut [u8], callback: &mut
                 *errno = 0;
                 let entry = libc::readdir(*stream);
                 if entry.is_null() {
-                    if *errno != 0 { -1 } else { 0 }
+                    if *errno != 0 {
+                        -1
+                    } else {
+                        0
+                    }
                 } else {
                     let name = CStr::from_ptr((*entry).d_name.as_ptr()).to_bytes();
                     bytes[a..a + b][..name.len()].copy_from_slice(name);
@@ -145,6 +158,25 @@ pub fn run(
     }
 }
 
+// Render the standard io::Error envelope. K chooses the label, error
+// category, line and column. No Rust JSON reader is linked here.
+struct JsonError(String, u32, u32);
+impl std::fmt::Debug for JsonError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Error({:?}, line: {}, column: {})",
+            self.0, self.1, self.2
+        )
+    }
+}
+impl std::fmt::Display for JsonError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} at line {} column {}", self.0, self.1, self.2)
+    }
+}
+impl std::error::Error for JsonError {}
+
 #[derive(Default)]
 pub struct Session {
     pub state: ffi::FsSession,
@@ -170,7 +202,16 @@ impl Session {
         );
         if q.err != 0 && q.b != 0 {
             let msg = &self.buf[q.a as usize..][..q.b as usize];
-            return Err(io::Error::other(String::from_utf8_lossy(msg).into_owned()));
+            let text = std::str::from_utf8(msg).unwrap().to_owned();
+            if q.err == 10002 {
+                let kind = if q.detail <= 19 {
+                    io::ErrorKind::UnexpectedEof
+                } else {
+                    io::ErrorKind::InvalidData
+                };
+                return Err(io::Error::new(kind, JsonError(text, q.c, q.d)));
+            }
+            return Err(io::Error::other(text));
         }
         if q.err != 0 {
             return Err(io::Error::other(format!("invalid request ({})", q.err)));
