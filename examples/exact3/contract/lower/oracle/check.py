@@ -28,14 +28,23 @@ def current_pin(name, fallback):
     return env[fallback]
 
 pins = dict(exact3=current_pin('exact3-pin','EXACT3_PIN'), laser=current_pin('compiler-pin','K_PIN'))
-compiler_sha = hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
-print('compiler', pins['laser'], compiler_sha, flush=True)
+def tools():
+    return tuple(hashlib.sha256(Path(shutil.which(exe)).read_bytes()).hexdigest()
+                 for exe in (laser, env['LASER_LEAN_CHECK']))
+
+compiler_sha, checker_sha = tools()
+print('compiler', pins['laser'], compiler_sha, 'checker', checker_sha, flush=True)
+
+def require_same_tools(step):
+    if (tools() != (compiler_sha, checker_sha) or
+            current_pin('compiler-pin', 'K_PIN') != pins['laser']):
+        sys.exit(f'compiler or Lean checker changed during {step}, rerun with the current pin')
+
 def run(*args, cwd=work, log='command', success=True):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     (work / (log + '.log')).write_text(p.stdout)
     if log.startswith('group_'):
-        if hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest() != compiler_sha:
-            sys.exit(f'compiler changed during {log}, rerun with the current pin')
+        require_same_tools(log)
     if success and p.returncode:
         print(p.stdout[-4000:])
         sys.exit(f'{log} failed ({p.returncode})')
@@ -44,6 +53,7 @@ def run(*args, cwd=work, log='command', success=True):
 if not bench:
     from groups import check
     combined = check(run,work,laser)
+    require_same_tools('joined build')
     failed_groups = '\n'.join(combined['failures'])
     if only_groups:
         sys.exit(failed_groups or 0)
@@ -182,8 +192,8 @@ print(run('node',oracle/'wasm.js',str(total),log='wasm_run').stdout,flush=True)
 print('Running unmodified Rust test suites through the K library',flush=True)
 print(run(sys.executable,oracle/'adapter/run.py',log='adapter').stdout,flush=True)
 integration=json.loads((work/'integration.json').read_text())
-assert hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest() == compiler_sha, 'compiler changed during check'
-ev = dict(pins=pins, compiler_sha256=compiler_sha, inventory=inventory, combined=combined, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
+require_same_tools('foundation and adapter')
+ev = dict(pins=pins, compiler_sha256=compiler_sha, checker_sha256=checker_sha, inventory=inventory, combined=combined, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),
           vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(commands=['laser verify lower.lsrk --lean',

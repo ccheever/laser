@@ -644,3 +644,17 @@ write and evaluates the body in Rust. On success each triple contains
 a slot id with the tag in the high word, a value and a write position.
 The mounted adapter has room for 256 roots, 512 parameters and
 declarations combined, and 256 stores. The graph settles the batch.
+
+## Evaluator read sources
+
+Op 83 checks where an evaluator slot read should land. A component
+slot needs its owning context. Other slots must be readable from the
+graph even if there is a direct write. A pending direct value takes
+precedence only in the absence of a staged change. The three success
+values refer to the owner, graph and pending loan respectively.
+The host supplies the borrowed values and records the graph read.
+
+Op 84 returns a two-bit request for an existing derive. Bit 0 waits
+on the reserved forward source for an alias to a later derive. Bit 1
+requests a projection from linked data. If the projection is missing,
+the callback reads the original slot. An absent derive returns 8.

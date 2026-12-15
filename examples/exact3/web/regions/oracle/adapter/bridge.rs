@@ -25,3 +25,31 @@ fn region_flags(plan:&Plan)->i32 {
     regions_k::web_regions_read(router_id(plan),&slots,&routes,!plan.resources.is_empty(),!plan.mutations.is_empty(),
         crate::commands::browser(plan),crate::window_mode::enabled(plan),false,false,false,false).unwrap()
 }
+
+fn string_pairs<K:AsRef<str>,V:AsRef<str>>(pairs:impl IntoIterator<Item=(K,V)>)->(Vec<u8>,Vec<u32>) {
+    let mut store=vec![];
+    let mut rows=vec![];
+    for (key,value) in pairs {
+        for field in [key.as_ref(),value.as_ref()] {
+            rows.extend([u32::try_from(store.len()).unwrap(),u32::try_from(field.len()).unwrap()]);
+            store.extend_from_slice(field.as_bytes());
+        }
+    }
+    (store,rows)
+}
+
+fn region_ancestry(plan:&Plan,guarded:bool)->(Vec<u32>,Vec<u32>){
+    let nodes=plan.nodes.iter().flat_map(|n|[n.parent.map_or(0,|p|p.0+1),n.arm.map_or(0,|a|a.0+1)]).collect();
+    let mut arms=vec![];
+    for (i,a) in plan.arms.iter().enumerate(){
+        let id=exact_plan::ArmsId(i as u32);
+        let region=plan.region(a.region);
+        let matches=if guarded {
+            !regions_k::web_regions_guard_test(&name_guards(plan).tags,a.region.0,2).unwrap()
+        } else {
+            plan.route_arm(a.region.0).is_none_or(|index|region.arms.iter().nth(index)==Some(id))
+        };
+        arms.extend([region.arm.map_or(0,|s|s.0+1),plan.baked_arm(id) as u32,matches as u32]);
+    }
+    (nodes,arms)
+}

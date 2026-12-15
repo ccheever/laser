@@ -1,0 +1,24 @@
+// A direct reference keeps every occurrence in declaration order
+// except names written by the node. It never collapses repeated class
+// keys or pairs shorthand rows with longhands.
+@export_abi
+pub fn cl_styles_class_single(own, declared: Slice[u8], edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  var row: u32=0
+  var kept: u32=0
+  while p<declared.len:
+    if declared.len-p<4: return CL_NONE
+    let size=declared.read_u32_le(p)
+    p+=4
+    if size>declared.len-p: return CL_NONE
+    let name=declared.tail(p).take(size)
+    let winner=cl_styles_class_find(names: own, key: name)
+    if winner==CL_NONE: return CL_NONE
+    if winner==0:
+      if kept>=plan.len: return CL_NONE
+      plan[kept]=row
+      kept+=1
+    row+=1
+    p+=size
+  return kept

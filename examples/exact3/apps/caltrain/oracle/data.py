@@ -1,7 +1,7 @@
 # Use the data lane's unchanged K implementation and its exact wire adapter.
 # Keep the compiler artifacts outside this checkout.
 folder=root/'vendor/apps/caltrain/data'
-units=['wire','math','schedule','widget','value','map','lib']
+units=(folder/'order').read_text().split()
 code=Path('vendor/base/text.lsrk').read_text()+'\n'+'\n'.join(
     (folder/(u+'.lsrk')).read_text() for u in units)
 (work/'integrated.lsrk').write_text(code+'\n'+Path('source.lsrk').read_text()+Path('lib.lsrk').read_text())
