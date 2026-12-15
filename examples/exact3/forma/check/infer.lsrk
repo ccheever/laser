@@ -17,7 +17,7 @@ fn forma_named_length(s,key: Slice[u8],tab: Slice[u32]) -> bool:
 	for i in 0..<n:
 		let field=head+4*i
 		if forma_key_eq(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: key,left: 1,right: 1): return true
-	return forma_known_base(s:,key:) and tab[forma_binding(s:,key:,tab:,mode: 0)+2]==0
+	return forma_known_base(s:,key:) and tab[forma_binding(s:,key:,tab:,mode: 0)+6]==0
 
 fn forma_infer_face(s,text: Slice[u8],tab: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -151,7 +151,7 @@ fn forma_measure_scan(s,items: Slice[u8],edit tab: Slice[u32],i,t: u32,edit dept
 fn forma_kind_walk(s,items: Slice[u8],root: u32,edit tab: Slice[u32],edit depth: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=root
-	var parent=FORMA_SHORT
+	var parent: u32=0
 	var kind: u32=0
 	var entering=true
 	while true:
@@ -178,7 +178,7 @@ fn forma_kind_walk(s,items: Slice[u8],root: u32,edit tab: Slice[u32],edit depth:
 			if tab[t+11]!=0 and kind!=1:
 				kind=forma_measure_scan(s:,items:,edit tab:,i:,t:,edit depth:)
 		if kind>=10:
-			parent=i
+			parent=i+1
 			i=kind-10
 			entering=true
 			continue
@@ -186,8 +186,8 @@ fn forma_kind_walk(s,items: Slice[u8],root: u32,edit tab: Slice[u32],edit depth:
 			tab[t+5]=kind+1
 			tab[t+6]=0
 			depth[0]=tab[t+9]
-		if parent==FORMA_SHORT: return kind
-		i=parent
+		if parent==0: return kind
+		i=parent-1
 		entering=false
 	return 0
 

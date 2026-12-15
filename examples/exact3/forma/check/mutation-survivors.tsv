@@ -2,3 +2,6 @@ file	line	was	became	reason
 check/bounds.lsrk	40	false	true	Input to base_digits is a zero-extended u32. Its sign bit is always clear as a 64-bit integer, so signed and unsigned formatting agree.
 check/cache.lsrk	49	<	<=	The extra iteration copies state[end+1] over state[end] immediately before state[end] is replaced with the selected slot. end is 1 through 4, the loan has 9 or more words, and the temporary copy is never observed.
 check/axes.lsrk	151	false	true	Line numbers are u32 extended to u64. No such input has the high bit set so printing them as signed 64-bit integers cannot change the digits.
+check/infer.lsrk	91	<	<=	The four-word lookup returns an index from 0 through 3 or PLAN_NONE (u32::MAX). Four cannot be returned.
+check/infer.lsrk	146	depth[0]==tab[t+9]+1	false	The outer closing marker is the last item of a single parsed expression. Falling through decrements the depth, then returns 2 at end of input. The caller restores the saved depth in either case.
+check/pairs.lsrk	79	<=	<	The last empty substring after a trailing delimiter is skipped by lo==hi. The preceding shape pass already diagnosed every empty list member.

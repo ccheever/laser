@@ -7,7 +7,7 @@ fn kind_rows(){
         row(7,&check_wire::design(d,&v),&x,&answer)
     };
     let mut d=Design::default();
-    for (i,txt) in ["0","1px","1rem","0em","2vw","3.0","#333","red","bad(","unknown","'text'","10px Inter","bold 10px/2 Inter","1s","1ms","linear","steps(4)","cubic-bezier(0,0,0,1)","round(1px)","calc(4)","max(1,min(0px, 3px))","calc(a + b)","calc(2 * HairLine)","space.md","HAIRLINE","x.0","calc(x.0 + x.1)","calc((x.1))","calc(max(0,calc(a + (x.1))))","clamp(0,1,2)","inset","INSET red","0 0 #fff","1px 3em blue","1px calc(2 * x.1) red","rgb(1 2 3)","2, 3","(1)","calc()","3 4","min(0%, 100%)"].into_iter().enumerate(){
+    for (i,txt) in ["0","1px","1rem","0em","2vw","3.0","#333","red","bad(","unknown","'text'","10px Inter","bold 10px/2 Inter","1s","1ms","linear","steps(4)","cubic-bezier(0,0,0,1)","round(1px)","calc(4)","max(1,min(0px, 3px))","calc(a + b)","calc(2 * HairLine)","space.md","HAIRLINE","x.0","calc(x.0 + x.1)","calc((x.1))","calc(max(0,calc(a + (x.1))))","clamp(0,1,2)","inset","INSET red","0 0 #fff","1px 3em blue","1px calc(2 * x.1) red","rgb(1 2 3)","2, 3","(1)","calc()","3 4","min(0%, 100%)","0 calc('hairline') red","0 calc(1 + 2) red"].into_iter().enumerate(){
         d.tokens.push(reg_token(i as u32+1,&format!("x.z{i}"),None,&txt.replace("x.","x.z")))
     }
     run(&d);
@@ -30,6 +30,9 @@ fn kind_rows(){
         let v=format!("{}t32{}", "calc(".repeat(last),")".repeat(last));
         d.tokens[31].value.value=v;
         d.tokens.push(reg_token(33,"t32",None,"1px"));
+        run(&d);
+        d.tokens[31].value.value=v_with_number(last);
         run(&d)
     }
+    fn v_with_number(n:usize)->String{format!("{}2 * t32{}", "calc(".repeat(n), ")".repeat(n))}
 }

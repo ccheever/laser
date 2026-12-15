@@ -1,5 +1,5 @@
 fn reg_vocab()->Vocab{
-    Vocab{roles:vec![("Canvas",true),("secondary-label",false),("LinkText",true),("fg",false)].into_iter().map(|(name,system)|Role{
+    Vocab{roles:vec![("Canvas",true),("secondary-label",false),("LinkText",true),("fg",false),("-exact-what",false)].into_iter().map(|(name,system)|Role{
         name:name.to_owned(),system,accent:false,fallback:["#fff".to_owned(),"#000".to_owned()]
     }).collect(),named_lengths:vec!["-exact-body".into(),"hairline".into()],bases:vec!["space.md".into()],..Vocab::default()}
 }

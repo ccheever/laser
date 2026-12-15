@@ -5,6 +5,8 @@ def prepare(c,stock):
 
 def instrument(c,dst,example):
     c.write(dst/'check_wire.rs',Path('check/oracle/design.rs').read_text())
+    folds=dst/'check/fold_tokens.rs'
+    c.write(folds,folds.read_text().replace('    fn note_bases(', '    pub(super) fn note_bases(').replace('    fn alias(', '    pub(super) fn alias('))
     f=dst/'check.rs'
     body=f.read_text()
     init=body[body.index("    // A base name the design"):body.index("    let tuples = c.axes();")]
@@ -14,6 +16,9 @@ def instrument(c,dst,example):
     probe+='pub(crate) fn registry_probe(design:&Design,vocab:&Vocab,keys:&[&str])->(Vec<u8>,Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/registryprobe.rs').read_text()
     probe+='\npub(crate) fn kind_probe(design:&Design,vocab:&Vocab)->(Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/kindprobe.rs').read_text()
     probe+='\npub(crate) fn pair_probe(design:&Design,vocab:&Vocab,values:&[Vec<Value>])->(Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/pairprobe.rs').read_text()
+    probe+='\npub(crate) fn scope_probe(design:&Design,vocab:&Vocab,traced:bool,events:&[(u32,u32,&str)])->(Vec<u8>,Vec<u8>){\n'+init+Path('check/oracle/scopeprobe.rs').read_text()
+    probe+='\npub(crate) fn walk_probe(design:&Design,vocab:&Vocab,op:u32,traced:bool)->(Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/walkprobe.rs').read_text()
+    probe+='\npub(crate) fn split_probe(design:&Design,vocab:&Vocab)->(Option<Folded>,Option<Folded>,Option<Folded>,Vec<Diagnostic>,Vec<Diagnostic>){\n'+init+Path('check/oracle/splitprobe.rs').read_text()
     c.write(f,body+'\n'+probe)
     example=example.replace('mod samples {','mod samples {\n'+Path('color/oracle/colorpack.rs').read_text())
     return example.replace('mod samples {','mod check_wire;\nmod samples {')

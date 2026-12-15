@@ -1,0 +1,144 @@
+// The first reply word is an action, followed by its argument.
+// 0 returns a memo handle, 1 requests a depth guard, 2 follows an
+// alias, 3 folds a kind, 4 folds a split colour, 5 skips a used line.
+fn forma_cycle(s: Slice[u8],g: Slice[u32],i,start: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 12,i:)
+	let size=forma_diag_open(edit dst:,pos: 0,line: s.read_u32_le(row+4),col: s.read_u32_le(row+8),id: b"forma-cycle")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"a cycle: ")
+	let n=g[4]-start+1
+	var j: u32=0
+	while j<n:
+		if j>0: p=forma_add(edit dst:,pos: p,s: b" \xe2\x86\x92 ")
+		if n>12 and j==6:
+			p=forma_add(edit dst:,pos: p,s: b"\xe2\x80\xa6")
+			j=n-6
+			continue
+		var v=row
+		if j+1<n: v=forma_entry(s:,field: 12,i: g[forma_frame(g:,level: start+j)])
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)))
+		j+=1
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+@export_abi
+pub fn forma_lookup(s: Slice[u8],g: Slice[u32],i,tuple: u32,edit reply: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let c=forma_cell(g:,i:,tuple:)
+	reply[0]=0
+	reply[1]=g[c]
+	if g[c]!=0: return 0
+	for j in 0..<g[4]:
+		if g[forma_frame(g:,level: j)]==i:
+			reply[1]=1
+			return forma_cycle(s:,g:,i:,start: j,edit dst:)
+	reply[0]=1
+	return 0
+
+fn forma_value_field(s: Slice[u8],row,chosen: u32) -> u32:
+	if chosen==0: return row+12
+	return forma_entry(s:,field: row+28,i: chosen-1)
+
+fn forma_alias(s,text: Slice[u8],tab: Slice[u32],kind: u32) -> u32:
+	if kind>2: return 0
+	let j=tab[forma_binding(s:,key: text,tab:,mode: 0)+2]
+	if j==0 or tab[forma_token_at(tab:,i: j-1)]!=kind: return 0
+	if kind==1 and forma_named_length(s:,key: text,tab:): return 0
+	var data: FixedArray[u8,4108]=fixed_new()
+	let n=forma_css(op: 0,s: text,x: b"",edit dst: data.as_mut_slice())
+	if n!=12+text.len: return 0
+	let items=data.as_slice()
+	if items.read_u64_le(0)!=0 or items.read_u32_le(8)!=text.len or not items.eq_at(12,text): return 0
+	return j
+
+fn forma_hidden_tuple(s: Slice[u8],digits: Slice[u32],w,tuples: u32) -> u32:
+	facets no_gc, fuel
+	for j in 0..<tuples:
+		if forma_holds(s:,digits:,w:,tuple: j,base: false): return j
+	return 0
+
+fn forma_over_depth(s: Slice[u8],row: u32,edit dst: Slice[u8]) -> u32:
+	return forma_diag(s:,loc: row+4,edit dst:,pos: 0,id: b"forma-reference-depth",a: FORMA_REFERENCE_MESSAGE,b: b"",c: b"",d: b"",e: b"")
+
+// mode 0 is a denied depth guard, mode 1 is a normal fold, mode 2
+// checks an unselected value. No frame is pushed on a short reply.
+@export_abi
+pub fn forma_begin(s: Slice[u8],tab,digits: Slice[u32],i,arg,mode: u32,edit g: Slice[u32],edit reply: Slice[u32],edit dst: Slice[u8]) -> u32:
+	let row=forma_entry(s:,field: 12,i:)
+	let v=forma_vertex(i)
+	if mode==0:
+		let c=forma_cell(g:,i:,tuple: arg)
+		g[c]=1
+		reply[0]=0
+		reply[1]=1
+		return forma_over_depth(s:,row:,edit dst:)
+	var tuple=arg
+	var chosen: u32=0
+	var p: u32=0
+	if mode==2:
+		chosen=arg
+		if forma_was_selected(g:,v:,chosen:):
+			reply[0]=5
+			return 0
+		tuple=0
+		if chosen!=0:
+			tuple=forma_hidden_tuple(s:,digits:,w: forma_value_field(s:,row:,chosen:),tuples: g[2])
+	else:
+		let pick=forma_select(s:,digits:,row:,tuple:,base: false,edit dst:,pos: 0)
+		chosen=as_u32(pick>>32)
+		p=as_u32(pick)
+	let kind=tab[forma_token_at(tab:,i:)]
+	var base=chosen
+	let field=forma_value_field(s:,row:,chosen:)
+	reply[0]=3
+	reply[1]=kind
+	reply[2]=tuple
+	reply[3]=field
+	var link: u32=0
+	if chosen!=0 and forma_when_under(s:,w: field):
+		let pick=forma_select(s:,digits:,row:,tuple:,base: true,edit dst:,pos: p)
+		base=as_u32(pick>>32)
+		p=as_u32(pick)
+		reply[0]=4
+		reply[4]=forma_value_field(s:,row:,chosen: base)
+	else if mode==1:
+		link=forma_alias(s:,text: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,kind:)
+	if p==FORMA_SHORT: return p
+	let top=forma_frame(g:,level: g[4])
+	g[top]=i
+	g[top+1]=tuple
+	g[top+2]=mode-1
+	g[4]+=1
+	if mode==1:
+		let x=forma_note_selection(edit g:,v:,chosen:)
+		let y=forma_note_selection(edit g:,v:,chosen: base)
+		if g[3]!=0:
+			let c=forma_cell(g:,i:,tuple:)
+			g[c+3]=base
+			g[c+4]=chosen
+	if link!=0:
+		if not forma_note(edit g:,category: 0,item: link-1):
+			g[4]-=1
+			return FORMA_SHORT
+		reply[0]=2
+		reply[1]=link-1
+	return p
+
+// All aliases of one completed operand share a typed handle. The
+// scratch loan of length names comes from the value's representation.
+@export_abi
+pub fn forma_unwind(s,bases: Slice[u8],level,handle: u32,edit g: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	while g[4]>level:
+		let top=forma_frame(g:,level: g[4]-1)
+		var p: u32=0
+		while p<bases.len:
+			let n=bases.read_u32_le(p)
+			let id=forma_base_id(s:,key: bases.tail(p+4).take(n))
+			if id!=0 and not forma_note(edit g:,category: 2,item: id-1): return FORMA_SHORT
+			p+=4+n
+		if g[top+2]==0:
+			let c=forma_cell(g:,i: g[top],tuple: g[top+1])
+			g[c]=handle
+		g[4]-=1
+	return handle

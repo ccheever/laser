@@ -3,7 +3,7 @@
 // carry both a token and a dial with the refusal bit independent.
 // Name mode 0 is exact, 1 ASCII-lowercase, 2 prefixed and lowercase.
 const FORMA_INDEX_START: u32=32
-const FORMA_BINDING: u32=6
+const FORMA_BINDING: u32=7
 const FORMA_DIAL_WORDS: u32=10
 const FORMA_TOKEN_WORDS: u32=12
 const FORMA_MOTION_AXIS: Slice[u8]=b"a duration or an easing is written into its `transition` or `animation` at build, so it has one value: no `when` (vary the row instead)"
@@ -91,7 +91,7 @@ pub fn forma_check_registry(s: Slice[u8],edit tab: Slice[u32]) -> u32:
 	let tokens=forma_count(s:,field: 12)
 	let dials=forma_count(s:,field: 8)
 	let icons=forma_count(s:,field: 16)
-	let cells=2*(tokens*2+dials+icons)+1
+	let cells=2*(tokens*3+dials+icons)+1
 	let dial=FORMA_INDEX_START+cells*FORMA_BINDING
 	let token=dial+dials*FORMA_DIAL_WORDS
 	let end=token+tokens*FORMA_TOKEN_WORDS
@@ -102,6 +102,11 @@ pub fn forma_check_registry(s: Slice[u8],edit tab: Slice[u32]) -> u32:
 	tab[1]=dial
 	tab[2]=token
 	tab[3]=end
+	// A written declaration shadows an unset named length even if
+	// its kind is later refused or its key normalizes to a role.
+	for i in 0..<tokens:
+		let idx=forma_bind(s:,field: forma_entry(s:,field: 12,i:),mode: 0,edit tab:)
+		tab[idx+6]=1
 	for i in 0..<icons:
 		let idx=forma_bind(s:,field: forma_entry(s:,field: 16,i:),mode: 0,edit tab:)
 		tab[idx+5]=1

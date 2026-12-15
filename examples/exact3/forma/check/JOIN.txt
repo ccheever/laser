@@ -5,3 +5,7 @@ names.lsrk
 dials.lsrk
 infer.lsrk
 pairs.lsrk
+graph.lsrk
+scope.lsrk
+walk.lsrk
+operand.lsrk

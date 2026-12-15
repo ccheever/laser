@@ -73,7 +73,7 @@ fn forma_check_replay(data: Slice[u8]) -> bool:
 		var actual: u32=0
 		if op==0: actual=forma_preflight(s:,edit dst: dst.as_mut_slice())
 		else if op==5: actual=forma_replay_axes(s:,edit dst: dst.as_mut_slice())
-		else if op==6 or op==7 or op==8: actual=forma_replay_registry(op:,s:,x:,edit dst: dst.as_mut_slice())
+		else if op>=6: actual=forma_replay_registry(op:,s:,x:,edit dst: dst.as_mut_slice())
 		else if op==3: actual=forma_replay_cache(s:,edit dst: dst.as_mut_slice())
 		else: actual=forma_check_guards(op:,s:,edit dst: dst.as_mut_slice())
 		if actual!=size: return false
@@ -99,7 +99,7 @@ pub fn test_forma_check_loans() -> bool:
 	return depth[0]==0
 
 fn forma_replay_axes(s: Slice[u8],edit dst: Slice[u8]) -> u32:
-	var table: FixedArray[u32,2048]=fixed_new()
+	var table: FixedArray[u32,4096]=fixed_new()
 	var diag: FixedArray[u8,4096]=fixed_new()
 	let result=forma_axes(s:,edit table: table.as_mut_slice(),edit dst: diag.as_mut_slice())
 	let tuples=as_u32(result>>32)
@@ -159,9 +159,12 @@ fn forma_probe_key(s,key: Slice[u8],tab: Slice[u32],edit dst: Slice[u8],pos: u32
 	return p
 
 fn forma_replay_registry(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
-	var table: FixedArray[u32,2048]=fixed_new()
+	var table: FixedArray[u32,4096]=fixed_new()
 	var diag: FixedArray[u8,4096]=fixed_new()
-	if forma_check_registry(s:,edit tab: table.as_mut_slice())==FORMA_SHORT: return FORMA_SHORT
+	let end=forma_check_registry(s:,edit tab: table.as_mut_slice())
+	if end==FORMA_SHORT: return FORMA_SHORT
+	if forma_check_registry(s:,edit tab: table.as_mut_slice().take_mut(end-1))!=FORMA_SHORT: return FORMA_SHORT
+	if forma_check_registry(s:,edit tab: table.as_mut_slice().take_mut(end))!=end: return FORMA_SHORT
 	let dials=forma_count(s:,field: 8)
 	var at: u32=0
 	var n: u32=0
@@ -178,6 +181,8 @@ fn forma_replay_registry(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	let extra=forma_declare(s:,edit tab: table.as_mut_slice(),edit dst: diag.as_mut_slice().tail_mut(n))
 	if extra==FORMA_SHORT: return extra
 	n+=extra
+	if op>=10: return forma_walk_sample(op:,s:,x: x.tail(at),edit tab: table.as_mut_slice(),edit err: diag.as_mut_slice(),edit dst:)
+	if op==9: return forma_scope_sample(s:,x: x.tail(at),tab: table.as_slice(),edit dst:)
 	if op==8: return forma_pair_replay(s:,x:,edit table: table.as_mut_slice(),edit diag: diag.as_mut_slice(),edit dst:)
 	if op==7: return forma_sample_kinds(s:,edit table: table.as_mut_slice(),edit diag: diag.as_mut_slice(),base: n,edit dst:)
 	return forma_registry_summary(s:,x:,start: at,tab: table.as_slice(),diag: diag.as_slice().take(n),edit dst:)
@@ -214,6 +219,10 @@ fn forma_kind_sample(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u
 	var items: FixedArray[u8,40960]=fixed_new()
 	let n=forma_kind_input(s:,edit tab:,edit tape: items.as_mut_slice())
 	if n==FORMA_SHORT: return as_u64(n)
+	let count=forma_count(s:,field: 12)
+	for i in 0..<count:
+		let t=forma_token_at(tab:,i:)
+		if tab[t+10]!=9 and tab[t+4]!=0: return as_u64(FORMA_SHORT)
 	return forma_check_kinds(s:,items: items.as_slice().take(n),edit tab:,edit dst:)
 
 fn forma_sample_kinds(s: Slice[u8],edit table: Slice[u32],edit diag: Slice[u8],base: u32,edit dst: Slice[u8]) -> u32:
@@ -248,9 +257,220 @@ fn forma_pair_replay(s,x: Slice[u8],edit table: Slice[u32],edit diag: Slice[u8],
 		n+=as_u32(value)
 		p=forma_write(edit dst:,pos: p,v: as_u32(value>>32))
 		at+=4+len
-		let pair=forma_pairs(s:,tab: table,i:,edit seen: seen.as_mut_slice(),edit dst: names.as_mut_slice(),edit err: diag.tail_mut(n))
+		let row=forma_entry(s:,field: 12,i:)
+		let shape=forma_pair_list(s:,row:)
+		let words=(as_u32(shape)*2+1)*3
+		if shape!=0 and table[forma_token_at(tab: table,i:)]==0:
+			let denied=forma_pairs(s:,tab: table,i:,edit seen: seen.as_mut_slice().take_mut(words-1),edit dst: names.as_mut_slice(),edit err: diag.tail_mut(n))
+			if as_u32(denied)!=FORMA_SHORT: return FORMA_SHORT
+		let pair=forma_pairs(s:,tab: table,i:,edit seen: seen.as_mut_slice().take_mut(words),edit dst: names.as_mut_slice(),edit err: diag.tail_mut(n))
 		if as_u32(pair)==FORMA_SHORT: return FORMA_SHORT
 		n+=as_u32(pair)
 		p=forma_string(edit dst:,pos: p,s: names.as_slice().take(as_u32(pair>>32)))
 		i+=1
 	return forma_add(edit dst:,pos: p,s: diag.take(n))
+fn forma_scope_sample(s,x: Slice[u8],tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var graph: FixedArray[u32,1024]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	let n=forma_count(s:,field: 12)
+	let d=forma_count(s:,field: 8)
+	let size=forma_graph_start(n:,d:,tuples: 3,traced: x.read_u32_le(0),edit g: graph.as_mut_slice())
+	if size>1024: return FORMA_SHORT
+	let top=graph[6]
+	var at: u32=4
+	var p: u32=0
+	while at<x.len:
+		let tuple=x.read_u32_le(at)
+		let mode=x.read_u32_le(at+4)
+		let k=x.read_u32_le(at+8)
+		let key=x.tail(at+12).take(k)
+		at+=12+k
+		graph[4]=0
+		if tuple<4:
+			graph[4]=1
+			graph[top+1]=tuple%3
+			graph[top+2]=tuple/3
+		var len=forma_scope(s:,key:,tab:,mode:,kind: 0,edit g: graph.as_mut_slice(),edit dst: buf.as_mut_slice())
+		if len==FORMA_SHORT: return len
+		let tag=buf.as_slice().read_u32_le(0)
+		if mode==3: p=forma_write(edit dst:,pos: p,v: 0)
+		else if tag==1 or tag==2:
+			var kind: u32=9
+			if tag==2:
+				let dial=tab[forma_dial_at(tab:,i: buf.as_slice().read_u32_le(4))]
+				if mode==0 and dial>=4: kind=dial-4
+			len=forma_scope(s:,key:,tab:,mode: 5,kind:,edit g: graph.as_mut_slice(),edit dst: buf.as_mut_slice())
+			if buf.as_slice().read_u32_le(0)==0: p=forma_write(edit dst:,pos: p,v: 1)
+			else: p=forma_add(edit dst:,pos: p,s: buf.as_slice().take(len))
+		else: p=forma_add(edit dst:,pos: p,s: buf.as_slice().take(len))
+	let bytes=forma_graph_view(g: graph.as_slice(),i: 0,edit dst: dst.tail_mut(p))
+	if bytes==FORMA_SHORT: return bytes
+	return p+bytes
+
+fn forma_walk_sample(op: u32,s,x: Slice[u8],edit tab: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var digits: FixedArray[u32,256]=fixed_new()
+	let axes=forma_axes(s:,edit table: digits.as_mut_slice(),edit dst: err)
+	let tuples=as_u32(axes>>32)
+	if as_u32(forma_kind_sample(s:,edit tab:,edit dst: err))==FORMA_SHORT: return FORMA_SHORT
+	if op==12: return forma_split_sample(s:,x:,edit dst:)
+	let n=forma_count(s:,field: 12)
+	var p: u32=0
+	var q: u32=0
+	if op==13: return forma_chain_sample(s:,tab:,digits: digits.as_slice(),tuples:,trace: x.read_u32_le(0),edit err:,edit dst:)
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var i: u32=0
+	while i<n:
+		let row=forma_entry(s:,field: 12,i:)
+		let kind=tab[forma_token_at(tab:,i:)]
+		i+=1
+		if op==10:
+			p=forma_write(edit dst:,pos: p,v: forma_alias(s:,text: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),tab:,kind:))
+			continue
+		let len=forma_ask_operand(s:,tab:,field: row+12,kind:,edit dst: buf.as_mut_slice())
+		let action=buf.as_slice().read_u32_le(0)
+		if action!=9:
+			p=forma_write(edit dst:,pos: p,v: action)
+			continue
+		let key=buf.as_slice().tail(12).take(len-12)
+		let id=tab[forma_binding(s:,key:,tab:,mode: 0)+3]
+		var actual: u32=9
+		if id!=0:
+			let tag=tab[forma_dial_at(tab:,i: id-1)]
+			if tag>=4: actual=tag-4
+		let ans=forma_inherit(s:,key:,field: row+12,kind:,actual:,edit dst: err.tail_mut(q))
+		p=forma_write(edit dst:,pos: p,v: as_u32(ans>>32))
+		if as_u32(ans)==FORMA_SHORT: return FORMA_SHORT
+		q+=as_u32(ans)
+	return forma_add(edit dst:,pos: p,s: err.take(q))
+
+fn forma_split_sample(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let row=forma_entry(s:,field: 12,i: 0)
+	let w=forma_entry(s:,field: row+28,i: 0)
+	let p=forma_split_check(s:,base: row+12,w:,edit dst:)
+	if p!=0: return p
+	let a=x.read_u32_le(0)
+	let b=x.read_u32_le(4+a)
+	if a==0 or b==0:
+		var field=w
+		if a==0: field=row+12
+		let at=8+a+b
+		let len=x.read_u32_le(at)
+		let id=x.tail(at+4).take(len)
+		let message=x.tail(at+8+len).take(x.read_u32_le(at+4+len))
+		return forma_operand_error(s:,id:,message:,field:,edit dst:)
+	return as_u32(forma_split_join(s:,light: x.tail(4).take(a),dark: x.tail(8+a).take(b),w:,edit dst:))
+
+fn forma_chain_next(s: Slice[u8],tab,digits: Slice[u32],i,tuple: u32,edit g: Slice[u32],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var reply: FixedArray[u32,5]=fixed_new()
+	var q: u32=0
+	var j=i
+	var handle: u32=0
+	while true:
+		let found=forma_lookup(s:,g:,i: j,tuple:,edit reply: reply.as_mut_slice(),edit dst: err.tail_mut(q))
+		if found==FORMA_SHORT: return as_u64(found)
+		q+=found
+		if reply[0]==0:
+			handle=reply[1]
+			break
+		let next=forma_begin(s:,tab:,digits:,i: j,arg: tuple,mode: 1,edit g:,edit reply: reply.as_mut_slice(),edit dst: err.tail_mut(q))
+		if next==FORMA_SHORT: return as_u64(next)
+		q+=next
+		if reply[0]==2:
+			j=reply[1]
+			continue
+		if reply[0]!=3 or reply[1]!=2: return as_u64(FORMA_SHORT)
+		handle=reply[3]+2
+		break
+	let result=forma_unwind(s:,bases: b"",level: 0,handle:,edit g:)
+	return (as_u64(result)<<32)|as_u64(q)
+
+fn forma_chain_sample(s: Slice[u8],tab,digits: Slice[u32],tuples,trace: u32,edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var graph: FixedArray[u32,4096]=fixed_new()
+	let n=forma_count(s:,field: 12)
+	let size=forma_graph_start(n:,d: 0,tuples:,traced: trace,edit g: graph.as_mut_slice())
+	if size>4096: return FORMA_SHORT
+	var p: u32=0
+	var q: u32=0
+	var i: u32=0
+	while i<n:
+		var j: u32=0
+		while j<tuples:
+			let ans=forma_chain_next(s:,tab:,digits:,i:,tuple: j,edit g: graph.as_mut_slice(),edit err: err.tail_mut(q))
+			if as_u32(ans)==FORMA_SHORT: return FORMA_SHORT
+			q+=as_u32(ans)
+			let handle=as_u32(ans>>32)
+			if handle==1: p=forma_write(edit dst:,pos: p,v: 0)
+			else:
+				let field=handle-2
+				p=forma_write(edit dst:,pos: p,v: 1)
+				p=forma_real(edit dst:,pos: p,x: f64_from_bits(forma_dial_number(text: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),kind: 2)))
+			j+=1
+		let hidden=forma_hidden_sample(s:,tab:,digits:,i:,edit g: graph.as_mut_slice(),edit err: err.tail_mut(q),edit dst: dst.tail_mut(p))
+		if as_u32(hidden)==FORMA_SHORT: return FORMA_SHORT
+		q+=as_u32(hidden)
+		p+=as_u32(hidden>>32)
+		let len=forma_graph_view(g: graph.as_slice(),i:,edit dst: dst.tail_mut(p))
+		if len==FORMA_SHORT: return len
+		p+=len
+		i+=1
+	return forma_add(edit dst:,pos: p,s: err.take(q))
+
+fn forma_hidden_sample(s: Slice[u8],tab,digits: Slice[u32],i: u32,edit g: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 12,i:)
+	let count=forma_count(s:,field: row+28)
+	var reply: FixedArray[u32,5]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var p: u32=0
+	var q: u32=0
+	var w: u32=0
+	while w<=count:
+		let step=forma_begin(s:,tab:,digits:,i:,arg: w,mode: 2,edit g:,edit reply: reply.as_mut_slice(),edit dst: err.tail_mut(q))
+		if step==FORMA_SHORT: return as_u64(step)
+		q+=step
+		w+=1
+		if reply[0]==5:
+			p=forma_write(edit dst:,pos: p,v: 1)
+			continue
+		if reply[0]!=3: return as_u64(FORMA_SHORT)
+		p=forma_write(edit dst:,pos: p,v: 0)
+		let field=reply[3]
+		let len=forma_scope(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,mode: 0,kind: 0,edit g:,edit dst: buf.as_mut_slice())
+		if buf.as_slice().read_u32_le(0)==1:
+			let j=buf.as_slice().read_u32_le(4)
+			let found=forma_lookup(s:,g:,i: j,tuple: reply[2],edit reply: reply.as_mut_slice(),edit dst: err.tail_mut(q))
+			if found==FORMA_SHORT: return as_u64(found)
+			q+=found
+		let done=forma_unwind(s:,bases: b"",level: 0,handle: 1,edit g:)
+	return (as_u64(p)<<32)|as_u64(q)
+
+@export_abi
+pub fn test_forma_graph_storage() -> bool:
+	var buf: FixedArray[u32,160]=fixed_new()
+	let n=forma_graph_start(n: 2,d: 1,tuples: 2,traced: 1,edit g: buf.as_mut_slice().take_mut(0))
+	if n!=94: return false
+	let m=forma_graph_start(n: 2,d: 1,tuples: 2,traced: 1,edit g: buf.as_mut_slice().take_mut(n))
+	if m!=n or buf[5]!=n: return false
+	let top=buf[6]
+	buf[4]=1
+	buf[top]=1
+	buf[top+1]=1
+	if forma_note(edit g: buf.as_mut_slice().take_mut(n+1),category: 0,item: 1): return false
+	if buf[5]!=m: return false
+	if forma_note(edit g: buf.as_mut_slice().take_mut(n+2),category: 0,item: 1): return false
+	if buf[5]!=m+2: return false
+	if not forma_note(edit g: buf.as_mut_slice().take_mut(n+4),category: 0,item: 1): return false
+	if buf[5]!=m+4: return false
+	let c=forma_cell(g: buf.as_slice(),i: 1,tuple: 1)
+	if buf[c+1]!=n+2: return false
+	if forma_unwind(s: b"",bases: b"",level: 0,handle: 8,edit g: buf.as_mut_slice())!=8: return false
+	if buf[c]!=8 or buf[4]!=0: return false
+	var err: FixedArray[u8,64]=fixed_new()
+	if forma_operand_error(s: b"",id: b"",message: b"lost",field: 0,edit dst: err.as_mut_slice())!=0: return false
+	if forma_inherit(s: b"",key: b"i",field: 0,kind: 1,actual: 10,edit dst: err.as_mut_slice())!=(as_u64(10)<<32): return false
+	var empty: FixedArray[u32,1]=fixed_new()
+	if forma_scope(s: b"",key: b"j",tab: empty.as_slice(),mode: 5,kind: 10,edit g: buf.as_mut_slice().take_mut(0),edit dst: err.as_mut_slice())!=12: return false
+	return err.as_slice().read_u32_le(0)==5 and err.as_slice().read_u64_le(4)==0

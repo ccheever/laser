@@ -84,3 +84,42 @@ pairs	pair_epsilon	x.alpha-y.alpha)<0.000000001	x.alpha-y.alpha)<=0.000000001
 pairs	pair_blue	u.z-v.z)<0.000000001	u.z-v.z)<1.0
 pairs	inherited_kind	if size==0:	if size==0 or size==60:
 pairs	first_color	kind: values.read_u32_le(0)	kind: values.read_u32_le(at)
+scope	slot_declared	if mode!=2:	if mode!=1:
+scope	scope_shadow	mode==3 or tab[slot+2]==0	mode==3 or tab[slot+2]!=0
+scope	computed_inherit	kind<9: return forma_scope_error	kind<1: return forma_scope_error
+scope	read_base	category: 2,item: base-1	category: 1,item: base-1
+scope	reserved_read	tab[slot+4]!=0 or	tab[slot+4]!=0 and
+scope	name_icon	if tab[slot+5]!=0:	if tab[slot+5]==0:
+scope	scope_role	forma_role_id(s:,key:,bare: false)	forma_role_id(s:,key:,bare: true)
+scope	note_token	category: 0,item: token-1	category: 1,item: token-1
+graph	edge_sort	sorted and g[p]>item	sorted and g[p]<item
+graph	edge_dedup	if g[p]==item: return true	if g[p]!=item: return true
+graph	dial_trace	if category==1: return true	if category==0: return true
+graph	hidden_trace	if g[3]==0 or g[top+2]!=0	if g[3]==0 and g[top+2]!=0
+graph	same_read	if g[i]!=g[j]: return false	if g[i]==g[j]: return false
+graph	first_read	let cell=forma_cell(g:,i:,tuple: j)	let cell=forma_cell(g:,i:,tuple: 0)
+graph	storage	g.len-n<2	g.len-n<=2
+graph	trace_union	if g[v]==0 and g[v+2]==0	if g[v]==0 or g[v+2]==0
+graph	default_selected	if chosen==0: g[v+6]=1	if chosen==0: g[v+6]=0
+walk	cycle_span	n>12 and j==6	n>=12 and j==6
+walk	alias_length	kind==1 and forma_named_length	kind==0 and forma_named_length
+walk	alias_limit	if kind>2: return 0	if kind>=2: return 0
+walk	alias_same	)]!=kind: return 0	)]==kind: return 0
+walk	alias_exact	if n!=12+text.len	if n==12+text.len
+walk	lookup_memo	reply[1]=g[c]	reply[1]=1
+walk	cycle_names	a cycle:	no cycle:
+walk	hidden_memo	if g[top+2]==0:	if g[top+2]!=0:
+walk	trace_chosen	g[c+4]=chosen	g[c+4]=0
+walk	hidden_skip	if forma_was_selected(g:,v:,chosen:):	if not forma_was_selected(g:,v:,chosen:):
+operand	inherit_kind	if actual==kind:	if actual!=kind:
+operand	inherit_failed	if actual==10:	if actual==11:
+operand	inherit_shape	if tab[4]!=0:	if tab[4]==0:
+operand	ignore_failed	if id.len==0: return 0	if id.len!=0: return 0
+operand	format_inherited	use it directly in a	use it only in a
+operand	split_lower	tag>=2 and tag<=5	tag>2 and tag<=5
+operand	split_upper	tag>=2 and tag<=5	tag>=2 and tag<5
+operand	split_math	b"round"	b"other"
+operand	split_keep	let keep=light.tail(4)	let keep=dark.tail(4)
+operand	split_side	value: dark,dark: true	value: dark,dark: false
+operand	split_role	if light.read_u32_le(0)>=3	if light.read_u32_le(0)>3
+operand	split_match	and not forma_half_same	and forma_half_same
