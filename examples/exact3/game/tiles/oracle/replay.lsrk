@@ -119,6 +119,7 @@ pub fn test_refused_query() -> bool:
 	let one: f32=1.0
 	let edge: f32=4194304.0
 	if gt_replay_query(op: 2,flags: 1,x: nan,y: zero,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=403: return false
+	if state[11]!=2: return false
 	if gt_replay_query(op: 6,flags: 2,x: one,y: one,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=1: return false
 	if gt_replay_query(op: 0,flags: 0,x: edge,y: zero,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=404: return false
 	if gt_replay_query(op: 6,flags: 0,x: zero,y: one-edge,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=404: return false
@@ -305,3 +306,26 @@ pub fn test_empty_and_flags() -> bool:
 	rows[2]=851969
 	if not gt_sprites(rows: rows.as_slice(),event: event.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice()): return false
 	return cmds[4]==12
+
+pub fn test_listed_storage() -> bool:
+	var words: FixedArray[i32,33]=fixed_new()
+	var hit: FixedArray[i32,11]=fixed_new()
+	hit[0]=6
+	hit[2]=1065353216
+	if gt_append(hit: hit.as_slice(),edit list: words.as_mut_slice().take_mut(10),used: 0)!=11: return false
+	if words[0]!=0 or gt_best(words.as_slice().take(0))!=GT_NONE: return false
+	if gt_append(hit: hit.as_slice(),edit list: words.as_mut_slice(),used: 0)!=0: return false
+	hit[0]=7
+	hit[2]=0
+	if gt_append(hit: hit.as_slice(),edit list: words.as_mut_slice(),used: 11)!=0: return false
+	if gt_best(words.as_slice().take(22))!=11: return false
+	hit[0]=2
+	if gt_append(hit: hit.as_slice(),edit list: words.as_mut_slice(),used: 22)!=0: return false
+	if gt_append(hit: hit.as_slice(),edit list: words.as_mut_slice(),used: 1)!= -1: return false
+	return gt_best(words.as_slice())==22 and words[22]==2
+
+pub fn test_rounding_edges() -> bool:
+	let one: f32=1.0
+	let small=f32_from_bits(0x33800000)
+	if f32_to_bits((one+small)-one)!=0: return false
+	return gt_floor(-0.2)== -1 and gt_ceil(-0.2)==0 and gt_ceil(0.2)==1 and gt_floor(0.2)==0

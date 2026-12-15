@@ -134,3 +134,24 @@ The registration test refuses Bun 1.3.14 against the 1.4.5 pin.
 retain the error output. No test was filtered. The automated survey
 and differential plus integration run were executed separately while
 the default driver was being assembled. The evidence includes both.
+
+## Compiler refresh and queries
+
+The previous join passed the updated unknown-name check. No duplicated
+declarations, variable eq_at needles, i64 slices, exported arenas or f32
+literal arithmetic appeared in it. The largest arrays were in tests.
+The wasm link now reserves a 1 MiB stack explicitly. The source join
+checks for duplicate declarations before verifying. The merged collision
+placement module required gd_copy and GD_NONE, diagnosed as LSR0102
+on the first refreshed join. I selected those unchanged definitions
+from the data dependency. The two f32 depth assignments now use a typed
+local and a half-ULP cancellation test guards float rounding.
+
+Queries use the base libm integral routines for floor and ceiling.
+A Rust harness linked to libm 0.2.16 compares both neighbouring doubles
+at eight cell boundaries. Both operations agreed with the Linux library
+on all 24 inputs each. K now requests contact list capacity and writes
+the eleven contact words, then reduces the list. The Rust sink only
+lends capacity and reconstructs the selected hit. K selects the precise
+pose, size or ray refusal before the engine formats it. The regenerated
+suite passed 106 cases on each execution path.

@@ -14,6 +14,8 @@ compiler_hash=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
 
 from seed import source
 src=source()
+from mutate import declarations
+declarations(src)  # Reject duplicate declarations even in build-only mode.
 (s/'tiles.lsrk').write_text(src)
 lean=json.loads(run(laser,'verify','tiles.lsrk','--lean','--json'))
 assert lean['ok'] and lean['lean_certify_ok']
@@ -27,7 +29,7 @@ def libraries(command):
         if not line.startswith('{'): continue
         a=json.loads(line)
         if a['reason']=='compiler-artifact': args+=['-L','dependency='+str(Path(a['filenames'][0]).parent)]
-        if a['reason']=='compiler-artifact' and a['target']['name'] in ['exact_game_tiles','exact_game_core','exact_game_collide','exact_game_render_core','exact_game_2d','exact_game_asset']:
+        if a['reason']=='compiler-artifact' and a['target']['name'] in ['libm','exact_game_tiles','exact_game_core','exact_game_collide','exact_game_render_core','exact_game_2d','exact_game_asset']:
             lib=Path(a['filenames'][0])
             args+=['-L',str(lib.parent), '--extern',a['target']['name']+'='+str(lib)]
     return args
@@ -52,7 +54,7 @@ print(run(laser,'test','suite.lsrk')[-300:])
 wasm=suite+'\n@export_abi\npub fn gt_run() -> u32:\n'
 for i,t in enumerate(tests,1): wasm+=f'\tif not {t}(): return {i}\n'
 (s/'wasm.lsrk').write_text(wasm+'\treturn 0\n')
-run(laser,'build','wasm.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
+run(laser,'build','wasm.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','suite.wasm')
 run('node',Path('oracle/wasm.mjs').resolve())
 if mode in ('harvest','replay'): sys.exit()
 from mutate import mutate
@@ -65,7 +67,8 @@ evidence=dict(exact3=pin('exact3','EXACT3_PIN'),compiler=pin('compiler','K_PIN')
     rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),rung1=dict(commands=['laser verify tiles.lsrk --lean --json','laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a'],
     functions=lean['total_fns'],approved=lean['lean_approved_sites'],residual=lean['lean_total_sites']-lean['lean_approved_sites']),
-    rung2=dict(commands=[' '.join(cargo),' '.join(debug),'rustc -O oracle/main.rs','rustc oracle/work.rs','./work','cargo run --quiet --offline --locked -p exact-game-tiles --example fixture','./oracle','laser test suite.lsrk','laser test fault.lsrk','laser build wasm.lsrk --release --lean --target=wasm32 -o suite.wasm','node oracle/wasm.mjs'],tests=tests,per_arm=len(tests),refused=killed,wasm=len(tests)))
+    rung2=dict(commands=[' '.join(cargo),' '.join(debug),'rustc -O oracle/main.rs','rustc oracle/work.rs','./work','cargo run --quiet --offline --locked -p exact-game-tiles --example fixture','./oracle','laser test suite.lsrk','laser test fault.lsrk','laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm','node oracle/wasm.mjs'],tests=tests,per_arm=len(tests),refused=killed,wasm=len(tests)))
+evidence["libm_platform"]={row[0]:dict(inputs=int(row[1]),different=int(row[2]),maximum_ulp=int(row[3])) for row in (line.split() for line in (s/"platform.txt").read_text().splitlines())}
 from survey import survey
 evidence['survey']=survey(s)
 from integrate import integrate

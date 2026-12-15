@@ -4,7 +4,7 @@ game/tiles/examples/picture_wait_wasm.rs,87,example,partial,2,examples.lsrk kept
 game/tiles/src/kept.rs,145,src,partial,1,kept.lsrk picture.lsrk,Wait policy and frame choice. Private checks plus native integration only. Host owns generic look and sprite backend
 game/tiles/src/lib.rs,232,src,partial,2,types.lsrk lib.lsrk text.lsrk,Chunk edits and text and rectangles. Host retains Rc storage and engine save map for metadata hash and pruning
 game/tiles/src/picture.rs,377,src,partial,2,picture.lsrk payload.lsrk,Dirty slots and sprite commands and payload bindings and grouping. Rust owns owner tokens and view dictionaries and GPU interface
-game/tiles/src/query.rs,334,src,partial,2,query.lsrk,Contacts and query continuation and source retention. Rust retains callbacks and debug list and error rendering
+game/tiles/src/query.rs,334,src,complete,2,query.lsrk,Cursor and retained source updates plus list growth and reduction. Host lends storage and services callbacks and diagnostics
 game/tiles/tests/allocations.rs,205,test,replayed,1,query.lsrk,4 native allocator checks
 game/tiles/tests/character.rs,75,test,replayed,1,query.lsrk,3 native character scenarios
 game/tiles/tests/common/mod.rs,235,test,replayed,1,lib.lsrk query.lsrk picture.lsrk,Shared scenario and contact_order via fixture
