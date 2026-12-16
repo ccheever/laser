@@ -33,29 +33,33 @@ KS_TIME_START and KS_TIME_END give the RangeEdge defaults. Range
 names number from one in declaration order. Zero means unnamed.
 ks_range_word writes their spellings. ks_timeline_finite checks
 both offsets. ks_animation_range_lengths tests for two plain lengths.
-ks_offset_along resolves a single offset. ks_range_name_offsets takes
+ks_offset_along resolves a single offset. ks_time_offsets takes
 the start, size, port and two insets as binary64 bits and writes two
 interval endpoints.
 
-For each edge in order, call ks_animation_range_request. A nonzero
-name requests a resolver call, even if repeated. Put the whole
-interval in the first two basis words and any named answers in
-the pair for their edge. Set the corresponding presence bits.
-ks_animation_range_place selects the basis, applies the offsets
-and clamps the end. This preserves observable resolver order.
+Ask ks_range_request for each edge in order. A nonzero name
+requests a resolver call, even if repeated. Pass the two answers
+to ks_time_place as pairs or empty slices for missing answers.
+K builds the basis and presence bits, then calls ks_range_replies
+to select intervals, apply offsets and clamp the end.
+
+For a view with known measurements use ks_time_measured. The
+shared ks_range_resolver consumes five words per requested call
+in the same order as ks_time_offsets. Each set availability bit
+marks a supplied measurement. The low and high nibbles of the
+return value identify the calls. An invalid request returns
+0xffffffff.
 
 The other getters are ks_animation_timeline_clock for a borrowed
 name span, ks_animation_timeline_name for a prefix check on stored
 text, ks_timeline_scope_scopes for membership and
 ks_timeline_reads_x for physical axis selection.
 
-The signs argument to range placement and named offsets supplies
-the four sign bits from the host binary64 min and max operations
-on opposite zeros. The low two bits describe min(+0,-0) and
-min(-0,+0) in that order. The next two describe max in that order.
-K applies this property only to opposite zeros. Use 3 for IEEE
-minimumNumber and maximumNumber. The adapter probes the host
-without a target-dependent build.
+The probe to these three functions carries four raw binary64
+results in order, min(+0,-0), min(-0,+0), max(+0,-0), max(-0,+0).
+The shared ks_range_opposite_zero rejects nonzero results and
+decodes the four signs. An empty probe selects IEEE minimumNumber
+and maximumNumber. K applies the signs only to opposite zeros.
 
 ## For the lead
 

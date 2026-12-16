@@ -28,3 +28,5 @@ staticName	first: 35,count: 13	first: 35,count: 12
 edgeTag	name: key-1,offset: i	name: key,offset: i
 invalidCss	mode<=3 and not num_utf8(text)	mode<=3 and num_utf8(text)
 unlinkedGetter	not linked and mode!=6	not linked and mode!=5
+replyEnd	present=present|2	present=present|1
+replyStart	basis[i+2]=start[i]	basis[i+2]=start[0]

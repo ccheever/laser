@@ -1,3 +1,4 @@
+from "api.lsrk" import ks_range_request, ks_range_replies, ks_range_resolver, ks_range_opposite_zero
 // A packed offset is the tag followed by a binary32 value. Tag 2
 // represents an absent inset. Range names are one-based, zero absent.
 const KS_TIME_INVALID: u64=0xffffffffffffffff
@@ -184,3 +185,37 @@ fn ks_animation_range_place(v,basis: Slice[u64],present,signs: u32,edit dst: Sli
 		dst[i]=ks_offset_along(v: offset,start: basis[at],end: basis[at+1])
 	dst[1]=f64_to_bits(ks_time_max(a: f64_from_bits(dst[1]),b: f64_from_bits(dst[0]),signs:))
 	return true
+
+// The host passes the four raw min/max results. Keep decoding and
+// validation with the interval arithmetic.
+pub fn ks_time_offsets(key: u32,probe,inputs: Slice[u64],edit dst: Slice[u64]) -> bool:
+	let signs=ks_range_opposite_zero(probe)
+	if signs>15: return false
+	return ks_range_name_offsets(key:,signs:,inputs:,edit dst:)
+
+fn ks_time_basis(whole,start,end: Slice[u64],edit basis: Slice[u64]) -> u32:
+	requires whole.len==2 and basis.len==6
+	requires (start.len==0 or start.len==2) and (end.len==0 or end.len==2)
+	var present: u32=0
+	for i in 0..<2:
+		basis[i]=whole[i]
+		if start.len==2: basis[i+2]=start[i]
+		if end.len==2: basis[i+4]=end[i]
+	if start.len==2: present=1
+	if end.len==2: present=present|2
+	return present
+
+pub fn ks_time_place(v,whole,start,end,probe: Slice[u64],edit dst: Slice[u64]) -> bool:
+	if whole.len!=2 or (start.len!=0 and start.len!=2) or (end.len!=0 and end.len!=2): return false
+	let signs=ks_range_opposite_zero(probe)
+	if signs>15: return false
+	var basis: FixedArray[u64,6]=fixed_new()
+	let present=ks_time_basis(whole:,start:,end:,edit basis: basis.as_mut_slice())
+	return ks_range_replies(v:,basis: basis.as_slice(),present:,signs:,edit dst:)
+
+// When view measurements are available the caller supplies both rows
+// together. No host callback or edge-by-edge dispatch is needed.
+pub fn ks_time_measured(v,whole,measurements: Slice[u64],available: u32,probe: Slice[u64],edit dst: Slice[u64]) -> u32:
+	let signs=ks_range_opposite_zero(probe)
+	if signs>15: return 0xffffffff
+	return ks_range_resolver(v:,whole:,measurements:,available:,signs:,edit dst:)
