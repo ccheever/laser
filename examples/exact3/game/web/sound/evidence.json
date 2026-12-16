@@ -281,25 +281,34 @@
     "width_checked_no": 7,
     "adapter_entries": 8,
     "correct_answer_bypasses_refused": 8,
+    "sampled": 8,
+    "sampled_refused": 8,
+    "rust_adapter": 17,
+    "rust_stock": 0,
+    "rust_portable": 0,
     "rust_passed": 17,
     "rust_ignored": 0
   },
   "tests": {
     "exact-game-web-sound": {
       "passed": 0,
-      "ignored": 0
+      "ignored": 0,
+      "group": "stock"
     },
     "game/web/sounding/tests/native.rs": {
       "passed": 4,
-      "ignored": 0
+      "ignored": 0,
+      "group": "adapter"
     },
     "game/web/sounding/tests/deliveries.rs": {
       "passed": 9,
-      "ignored": 0
+      "ignored": 0,
+      "group": "adapter"
     },
     "game/web/sounding/tests/alloc.rs": {
       "passed": 4,
-      "ignored": 0
+      "ignored": 0,
+      "group": "adapter"
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -321,5 +330,20 @@
     "oracle0/gwn_hold_5",
     "oracle0/gwn_rewind_6",
     "oracle0/gwn_confirm_7"
-  ]
+  ],
+  "sweep": {
+    "manifest": "oracle/mutation-inputs.json",
+    "fingerprint": "255496ca7f0dda0ed52b0f6c04c8496e5419bff339bef67d730211cc905ecbc7",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "tables": {
+      "sound": {
+        "table": "oracle/mutations.tsv",
+        "sha256": "d955e5ae95f7b6ff01a568b2bb3681e405deae536cea2733569b5ca6725e06d5",
+        "source_sha256": "22221eba6c5f8ea15e8655d8897046f7eec087335b1c7c36ae07f18cd72f2291",
+        "refused": 8,
+        "tried": 8
+      }
+    }
+  }
 }

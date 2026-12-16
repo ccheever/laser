@@ -14,6 +14,7 @@
     "game/web/sound/oracle/adapter/lib.rs": "129caa434b7861488402b3289ea23c842c6cd4010676ba7675d6937fb4792bec",
     "game/web/sound/oracle/bench.rs": "9055abc8d00828176fc3f36ae15b393c185e9b7847b69a08933dc282d0c09eb1",
     "game/web/sound/oracle/config.py": "d9a765fbe5573844259d85cb0a483682098e968f4693948a0a9f674d3d291eb8",
+    "game/web/sound/oracle/entries.txt": "0a5a091f1745709410714eafac2abfa0e0eeddab71a60e37307af82777698809",
     "game/web/sound/oracle/harvest.rs": "26c4c0dc83a414fdb09f0e1f15cd433c14c68ce2859fca2e21ee0af9b7a925a5",
     "game/web/sound/oracle/mutations.tsv": "d955e5ae95f7b6ff01a568b2bb3681e405deae536cea2733569b5ca6725e06d5",
     "game/web/sound/oracle/vectors.lsrk": "38e8d548acc5b5ea720905032edb272fd6894fb72481b684d1f8b03357c3ed5f",
@@ -22,10 +23,11 @@
     "game/web/sound/vendor/sound/encoder.lsrk": "def4e20d634af6ddd3d6f0ea2e1bfcd8354e448670605818bf289d89dd61cc8f",
     "game/web/sound/vendor/sound/stream.lsrk": "0ed035fee906a73975624f3d1de4bc7022f29165133183135b37c420b936d49c",
     "game/web/sound/vendor/web/session.lsrk": "a817e0e9abc83e4cefc6f37bf97ad73a380f7cfe26edb2c68d9058d743dbb497",
-    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/audit.py": "01b9987a8bb739b0fb9418e560cf2886cc0757de44e5f4b985bc3e6109a0f09a",
     "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/results.py": "f4c822379d5b36ffe8fbcc857d466f85eaa9b57d7a5a1dcae5fd3fc7c78d32e3",
     "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
     "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11"
   },
-  "fingerprint": "97e8005c3962b814868bb239ba96aaac804af30778748fce1ee06abecfdd00e3"
+  "fingerprint": "255496ca7f0dda0ed52b0f6c04c8496e5419bff339bef67d730211cc905ecbc7"
 }
