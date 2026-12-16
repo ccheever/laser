@@ -46,7 +46,9 @@ def assignments():
     return groups
 
 
-def production(group):
+def production(group, *, with_owners=False):
+    # Flat consumers compile exactly SOURCES. Only the module join
+    # stages the sibling dependencies required by the owner variants.
     # Local paths only. Explicit order supports nested directories.
     folder = Path(group)
     manifest = folder / "SOURCES"
@@ -58,13 +60,13 @@ def production(group):
                        if not {"oracle","tests","vendor","fixtures"} & set(p.parts)
                        and p.stem not in ("bench","test","tests") and not p.stem.startswith("test_")
                        and not p.stem.endswith("_tests"))
-    if group=="tree":
+    if with_owners and group=="tree":
         paths=[folder/"session.lsrk" if p.name=="portable.lsrk" else p for p in paths]
         if folder/"provider.lsrk" not in paths:
             paths.append(folder/"provider.lsrk")
-    if group=="observe" and folder/"saved.lsrk" not in paths:
+    if with_owners and group=="observe" and folder/"saved.lsrk" not in paths:
         paths.append(folder/"saved.lsrk")
-    if group=="txn":
+    if with_owners and group=="txn":
         owners=folder/"owners"
         for file in (owners/"SOURCES").read_text().split():
             if owners/file not in paths:
@@ -75,6 +77,31 @@ def production(group):
 
 
 IMPORT=re.compile(r'^from "(\w+\.lsrk)" import (.+)$',re.M)
+
+
+def _collect_names(path,text,declarations,calls):
+    src=re.sub(r"//[^\n]*","",text)
+    for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
+        if symbol in declarations:
+            raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
+        declarations[symbol]=path
+    calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+
+
+def _check_names(declarations,calls):
+    missing=sorted(calls-declarations.keys())
+    if missing:
+        raise ValueError(f"unresolved joined calls {missing}")
+    return len(declarations)
+
+
+def names(sources):
+    """Check a flat entry as used by graph, scene, jobs and lists."""
+    declarations={}
+    calls=set()
+    for path in sources:
+        _collect_names(path,read_source(path),declarations,calls)
+    return _check_names(declarations,calls)
 
 
 def link(sources,folder):
@@ -97,12 +124,7 @@ def link(sources,folder):
             imports.setdefault(file,set()).update(symbols.split(", "))
         if path!=sources[0]:
             parts.append(IMPORT.sub("",text))
-        src=re.sub(r"//[^\n]*","",text)
-        for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
-            if symbol in declarations:
-                raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
-            declarations[symbol]=path
-        calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+        _collect_names(path,text,declarations,calls)
     header=[]
     for file,symbols in imports.items():
         for symbol in symbols:
@@ -110,9 +132,7 @@ def link(sources,folder):
                 raise ValueError(f"{symbol} in both {file} and {declarations[symbol]}")
             declarations[symbol]=file
         header.append(f'from "{file}" import {", ".join(sorted(symbols))}')
-    missing=sorted(calls-declarations.keys())
-    if missing:
-        raise ValueError(f"unresolved joined calls {missing}")
+    _check_names(declarations,calls)
     folder.mkdir(parents=True,exist_ok=True)
     dependencies={}
     todo=list(imports.items())
@@ -247,7 +267,7 @@ def combined(evidence, check_groups=True, checkpoint=None):
     for group in groups:
         if group == "core":
             continue
-        files = production(group)
+        files = production(group, with_owners=True)
         sources.extend(files)
         command = Path(group) / "check.sh"
         if not (files or command.exists()):

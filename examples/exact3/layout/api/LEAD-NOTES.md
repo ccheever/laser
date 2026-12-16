@@ -1763,3 +1763,21 @@ The default text fixture matches stock Debug. The callback preserves
 all 56 fields in declaration order. The scalar writer still requires
 additional K definitions for arbitrary floats, dynamic nested properties,
 grid and length records. Keep state.rs partial in the meantime.
+
+### Independent loader and tree adapter
+
+The combined module loader initially removed names(), which broke
+imports by graph, scene and jobs. oracle/groups.py now exposes the
+original flat manifest and checker to those clients. The module join
+explicitly selects the typed owners. Both paths use the same symbol
+scan. The 124-file module entry, field sibling and eleven dependencies
+match the previously built files byte for byte.
+
+Tree's pin has advanced to 3214567e. The rerun on 66a5dbf4f8 passed
+170 K tests and 71 adapter bypass checks. In the integrated Rust tests,
+style::tests::whole_tree_state_detects_a_missing_refusing_child_bit_and_local_refusal
+failed after 47 passes. At layout/api/src/style/tests.rs line 492 the
+stock test sets LayoutRefusal::UnsupportedSpace. The generated
+style/state.rs line 82 enters unreachable! in the tag 9 adapter.
+tree/oracle/adapter/state.rs and tree/state.lsrk should include that
+refusal in their existing nested formatting dispatch.
