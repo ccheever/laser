@@ -52,9 +52,12 @@ edits with the private Rust functions and rejects skipped adapter calls.
 
 ## Component calls
 
-Each lookup borrows one graph generation. Rust projects parsed uses
-to triples of file rank, line and column. The caller retains the
-corresponding arguments and spans. K sorts a permutation of the row
+Each lookup borrows one graph generation. Rust lends the whole parsed
+node walk with file rank, line, column, kind and argument count.
+K selects uses, saves the spans and argument extents in SesCallSite,
+counts visits before deduplication and publishes ordinals into the
+original walk. Rust retains the borrowed nodes for lookup and invokes
+the requested callbacks. K sorts a permutation of the row
 numbers in place, breaking ties by insertion order. Binary lookup
 returns the last equal row plus one, or zero when absent. Release
 the permutation with the graph. The original component test contributes
@@ -120,3 +123,19 @@ its stdout in declaration_test.lsrk beside declaration.lsrk,
 oracle/declaration_bad.lsrk, oracle/attribute.py and the two providers
 above in scratch. Run
 `kmutate declaration.lsrk --root . --run "python3 attribute.py declaration" --jobs 1 --max 24`.
+
+## Header and instruction recognition
+
+The Contract lexer supplies token order, source spans and cooked text.
+K skips tokens before the selected head and finds the insertion point
+before a final colon or opening brace. The adapter retries a short
+scratch loan and maps an absent result to None. It never tokenizes.
+Plan's bytecode reader decodes a single instruction followed by Return
+and exact exhaustion, preserving float bits. The numeric predicate
+accepts a number or one unary minus applied directly to a number.
+
+Standalone builds check the copied Plan and Contract providers against
+their owners. The joined build shares the identical reader and lexer
+definitions with waits and checks. The large-stack replay embeds the
+arena providers in its test module. The production library and shared
+tests keep their imports.

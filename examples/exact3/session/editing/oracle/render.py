@@ -17,13 +17,35 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="single":
+            _,code,answer=row
+            expected=lit(b"".join(v.to_bytes(8,"little") for v in answer or []))
+            s+=f"""
+pub fn test_ses_edit_instruction_{i}() -> bool:
+	return ses_edit_instruction_case(code: {lit(code)},expected: {expected})
+"""
+            continue
+        if row[0]=="numeric":
+            _,tag,child,result=row
+            s+=f"""
+pub fn test_ses_edit_numeric_{i}() -> bool:
+	return ses_edit_numeric(tag: {tag},child: {child})=={b(result)}
+"""
+            continue
         if row[0]=="calls":
-            _,n,rows,queries=row
+            _,n,rows,queries,walk,origins=row
             def words(items):
                 return lit(b"".join(x.to_bytes(4,"little") for x in items))
             s+=f"""
 pub fn test_ses_edit_index_{i}() -> bool:
-	return ses_edit_calls_case(n: {n},rows: {words(rows)},queries: {words(queries)})
+	return ses_edit_calls_case(n: {n},rows: {words(rows)},queries: {words(queries)},walk: {words(walk)},origins: {words(origins)})
+"""
+            continue
+        if row[0]=="header":
+            _,text,line,col,end,source,last,point=row
+            s+=f"""
+pub fn test_ses_edit_header_{i}() -> bool:
+	return ses_edit_header_case(src: {lit(text)},line: {line},col: {col},end_col: {end},source_id: {source},last_line: {last})=={point}
 """
             continue
         if row[0]=="lines":

@@ -37,3 +37,12 @@ return ses_staged_size(path:,before:,after:)	return ses_staged_size(path:,before
 return image	return ses_staged_new()
 b"writer-"	b"reader-"
 b"edit:"	b"emit:"
+last[1]!=40	last[1]!=41
+or cursor[0]!=code.len	or cursor[0]>code.len
+tag==2 and child==1	tag==2
+if tag==0: continue	if tag==1: continue
+span: i+1,first: 0	span: i+2,first: 0
+origin[i*2+1]=site.count	origin[i*2+1]=site.count+1
+if end.line>=last_line	if end.line>last_line
+(c==58 or c==123)	(c==59 or c==123)
+(c==58 or c==123)	(c==58 or c==125)

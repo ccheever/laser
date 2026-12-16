@@ -13,7 +13,7 @@ def compare(run,tree,target,dest):
     examples=tree/"session/examples"
     body=writer((tree/"session/src/edit_stage.rs").read_text())
     (examples/"overlay.rs").write_text(body.replace("use ses_bindings as k;","use crate::ses_bindings as k;"))
-    lines=Path('oracle/adapter/lines.rs').read_text()
+    lines=Path('oracle/adapter/lines.rs').read_text()+Path('oracle/adapter/header.rs').read_text()
     (examples/'edit_projection.rs').write_text(lines)
     body+=lines
     calls=Path("oracle/adapter/calls.rs").read_text()

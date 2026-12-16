@@ -36,20 +36,27 @@ def transport_calls():
 
 def replay_source(dest):
     source=(dest/"session.lsrk").read_text()
-    header='from "abandoned.lsrk" import '
-    if header not in source:
-        return source
     # Keep the published imports for the library. Only the test module
     # needs a large stack, incompatible with a cross-file arena borrow.
     rows=source.splitlines(keepends=True)
-    assert sum(line.startswith(header) for line in rows)==1
-    pages=(dest/"abandoned.lsrk").read_text()
-    pages=pages.removeprefix('from "types.lsrk" import SesAbandoned\n')
-    assert "from " not in pages.split("pub record",1)[0].split("//",1)[0]
-    pages=pages.replace("pub fn ses_pages_", "fn ses_pages_")
-    imports=[line for line in rows if line.startswith("from ") and not line.startswith(header)]
-    assert any("SesAbandoned" in line for line in imports)
-    return "".join(imports)+pages+"\n"+"".join(line for line in rows if not line.startswith("from "))
+    imports=[line for line in rows if line.startswith("from ")]
+    providers=[]
+    staged=set()
+    for name in ("abandoned","calls","visit"):
+        header=f'from "{name}.lsrk" import '
+        if not any(line.startswith(header) for line in imports):
+            continue
+        imports=[line for line in imports if not line.startswith(header)]
+        lines=(dest/f"{name}.lsrk").read_text().splitlines(keepends=True)
+        for line in lines:
+            if line.startswith("from "):
+                assert line.split('"')[1] in staged or line in imports or (
+                    line=='from "types.lsrk" import SesAbandoned\n' and any("SesAbandoned" in row for row in imports)
+                ),line
+            else:
+                providers.append(line.removeprefix("pub ") if line.startswith("pub fn ses_") else line)
+        staged.add(name+".lsrk")
+    return "".join(imports+providers+[line for line in rows if not line.startswith("from ")])
 
 
 def cases(group):

@@ -10,17 +10,18 @@ def install(tree):
     path=tree/"session/src/edit_stage.rs"
     path.write_text(writer(path.read_text()))
     path=tree/"session/src/edit.rs"
-    path.write_text(ranges(path.read_text()))
+    edited=ranges(path.read_text())
+    path.write_text(edited[:edited.index("fn header_end(")]+Path("oracle/adapter/header.rs").read_text()+edited[edited.index("fn element_attrs("):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
-    path.write_text(src[:src.index("pub(super) struct Calls")]+Path("oracle/adapter/calls.rs").read_text()+src[src.index("fn numeric_argument"):])
+    path.write_text(src[:src.index("fn single_value(")]+Path("oracle/adapter/calls.rs").read_text()+src[src.index("#[cfg(test)]"):])
 
 
 def private(tree):
     text=(tree/"session/src/edit.rs").read_text()
     start=text.index("fn offset(")
     splice=text[text.index("    let after = format!(\"{}{replacement}"):].splitlines()[0]
-    return (text[start:text.index("fn header_end(",start)]
+    return (text[start:text.index("fn element_attrs(",start)]
             +"fn splice(text:&str,cut:Range<usize>,replacement:&str)->String{\n"+splice+"\n    after\n}\n")
 
 
@@ -50,4 +51,4 @@ def prepare_calls(tree):
     helpers+="    source\n}\n"
     (examples/"fixture.rs").write_text(helpers)
     (examples/"component.rs").write_text(Path("oracle/component.rs").read_text())
-    (examples/"stock_calls.rs").write_text(source[source.index("pub(super) struct Calls"):source.index("fn numeric_argument")])
+    (examples/"stock_calls.rs").write_text(source[source.index("fn single_value("):source.index("#[cfg(test)]")])
