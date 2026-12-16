@@ -9,7 +9,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from harvest import prepare, splice, api, root, stock, scratch, reference
 
 prepare()
-import challenge\nfrom guard import install_guard
+import challenge
+from guard import install_guard
 install_guard(scratch,api)
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
 bridge = root / 'engine/api/ea-k'

@@ -51,7 +51,7 @@ fn ea_origin(f:&mut std::fmt::Formatter<'_>, why:&OriginRefusal)->std::fmt::Resu
         InvalidWindow(reason)=>(13,0,*reason as u32,"",""),
         Store(reason)=>(14,0,*reason as u32,"","")
     };
-    let mut bytes=vec![0u8;160+app.len()+name.len()];
+    let mut bytes=vec![0u8;(160+app.len()+name.len()).min(u32::MAX as usize)];
     loop {
         let n=ea_k::ea_origin_detail(tag,index as u64,detail,app.as_bytes(),name.as_bytes(),&mut bytes).unwrap();
         if n == -1 {
