@@ -37,3 +37,20 @@ unpublished data and treat its cost as unknown.
 The timing workload is repeated conversion of the same three launch
 spans. Compare optimized elapsed nanoseconds in alternating order, verify
 a checksum and collect process peak RSS. No shipping performance claim.
+
+### Cache protocol
+
+gv_readings_cache takes a zeroed 16-word u64 loan per invocation. Words
+0 through 5 are generation, ticket, opcode, target, flag bits and mode.
+6 is the terminal reason. 7 selects make, reopen, read or write from zero.
+The caller sets the directory token in 3 for openat. 8 through 13 are
+reply generation, ticket, status (0 OK, 2 EEXIST, 1 other), descriptor
+or uid, st_mode and effective uid. 14 cancels after the pending effect.
+15 is the length of the single borrowed path at offset zero.
+
+3584 through 3589 request mkdir, open, fstat, relative read open, relative
+write open and close. 3590 is terminal. Return 1 requests an effect, 0
+transfers word 3, 2 refuses, 3 needs space and 4 rejects a stale call.
+gv_readings_message takes validated UTF-8. Reason 0 returns the directory
+name, 1 through 6 format errors, and 7 denotes cancellation. Discard the
+output on UINT32_MAX. The adapter lends the OS-rendered path and errno.

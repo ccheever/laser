@@ -1,0 +1,100 @@
+// Each call is synchronous. Descriptor tokens are local to this invocation.
+use rustix::fs::{Mode, OFlags};
+use std::{
+    fs::File,
+    os::fd::{AsRawFd, OwnedFd},
+    path::Path,
+};
+
+fn message(reason: u32, name: &str, error: &str) -> String {
+    let mut bytes = vec![0; name.len() + error.len() + 160];
+    let n = crate::k::gv_readings_message(reason, name.as_bytes(), error.as_bytes(), &mut bytes)
+        .unwrap();
+    assert!(n as usize <= bytes.len());
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
+
+pub fn directory(within: &Path, create: bool) -> Result<OwnedFd, String> {
+    let path = within.join(message(0, "", ""));
+    open(&path, None, if create { 0 } else { 1 })
+}
+pub fn saved(directory: &OwnedFd, name: &str, write: bool) -> Result<File, String> {
+    open(Path::new(name), Some(directory), if write { 3 } else { 2 }).map(File::from)
+}
+
+fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, String> {
+    let mut q = [0u64; 16];
+    q[0] = 1;
+    q[3] = parent.map_or(0, |p| p.as_raw_fd() as u64);
+    q[7] = kind;
+    q[15] = path.as_os_str().len() as u64;
+    let mut held: Option<OwnedFd> = None;
+    let mut error = String::new();
+    loop {
+        match crate::k::gv_readings_cache(&mut q).unwrap() {
+            0 => {
+                let fd = held.unwrap();
+                assert_eq!(q[3], fd.as_raw_fd() as u64);
+                return Ok(fd);
+            }
+            1 => (),
+            2 => {
+                assert!(held.is_none());
+                return Err(message(q[6] as u32, &path.display().to_string(), &error));
+            }
+            _ => panic!("invalid call"),
+        }
+        q[8] = q[0];
+        q[9] = q[1];
+        q[10] = 0;
+        let mut flags = OFlags::RDONLY;
+        for (bit, flag) in [
+            (1, OFlags::CREATE),
+            (2, OFlags::DIRECTORY),
+            (4, OFlags::NOFOLLOW),
+            (8, OFlags::CLOEXEC),
+            (16, OFlags::WRONLY),
+            (32, OFlags::TRUNC),
+        ] {
+            if q[4] & bit != 0 {
+                flags |= flag;
+            }
+        }
+        let mode = Mode::from_raw_mode(q[5] as _);
+        let effect = match q[2] {
+            3584 => rustix::fs::mkdir(path, mode),
+            3585 => rustix::fs::open(path, flags, mode).map(|fd| {
+                q[11] = fd.as_raw_fd() as u64;
+                held = Some(fd)
+            }),
+            3586 => {
+                let fd = held.as_ref().unwrap();
+                assert_eq!(q[3], fd.as_raw_fd() as u64);
+                rustix::fs::fstat(fd).map(|st| {
+                    q[11] = st.st_uid as u64;
+                    q[12] = st.st_mode as u64;
+                    q[13] = rustix::process::geteuid().as_raw() as u64;
+                })
+            }
+            3587 | 3588 => {
+                let dir = parent.unwrap();
+                assert_eq!(q[3], dir.as_raw_fd() as u64);
+                rustix::fs::openat(dir, path, flags, mode).map(|fd| {
+                    q[11] = fd.as_raw_fd() as u64;
+                    held = Some(fd)
+                })
+            }
+            3589 => {
+                assert_eq!(q[3], held.as_ref().unwrap().as_raw_fd() as u64);
+                drop(held.take());
+                Ok(())
+            }
+            _ => panic!("unknown request"),
+        };
+        if let Err(e) = effect {
+            error = e.to_string();
+            q[10] = if e == rustix::io::Errno::EXIST { 2 } else { 1 };
+        }
+    }
+}

@@ -16,10 +16,16 @@ if sys.version_info < (3, 10):
         return zip(a, b)
     group.zip = paired
 
-group.main()
 import judge
+import flow
 saved = Path("evidence.json")
-data = json.loads(saved.read_text())
+old = json.loads(saved.read_text()) if saved.exists() else {}
+group.main()
+data = json.loads(saved.read_text()) if group.mode!="test" else {}
+if old and group.mode!="test":
+    saved.write_text(json.dumps(old,indent=2)+"\n")
+data["cache"] = flow.cache(old.get("cache",{}))
 data["admission"] = judge.check()
 data["commands"] = group.commands
-saved.write_text(json.dumps(data,indent=2)+"\n")
+if group.mode!="test":
+    saved.write_text(json.dumps(data,indent=2)+"\n")

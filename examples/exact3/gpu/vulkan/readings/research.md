@@ -43,3 +43,15 @@ their half-microsecond medians are exact in the processor provider.
 Dividing the middle sum by three failed every replay. The capture names
 omit the test runner's appended " - should panic" label. The initial
 name-set check failed until that display suffix was removed.
+
+## Descriptor lifetime
+
+Two unchanged test bodies passed against the syscall adapter. The original
+module with a recording Unix boundary gave 27 distinct traces including
+failed stat, permission precedence and cleanup. The first capture encoded
+mkdir without its implied creation bit, failing 14 traces. Correcting the
+host encoding restored agreement. The first sweep refused 39/40 changes.
+A cancelled stat had the descriptor as its synthetic uid. Giving it a
+different uid and checking the released token killed the survivor.
+All 40 now fail. The Unix adapter uses synchronous local tokens. An
+asynchronous caller must keep the generation unique among live operations.
