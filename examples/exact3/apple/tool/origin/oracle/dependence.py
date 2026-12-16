@@ -14,7 +14,7 @@ def instrument(root,bridge):
         value={'bool':'!out_ret','i64':'0','u64':'u64::MAX','u32':'0'}[kind]
         value={
             'at_origin_command':'-9223372036854775807','at_origin_build':'4','at_origin_entitle':'5','at_origin_product_archive':'2',
-            'at_origin_select':'3','at_origin_select_in':'0','at_build_target_origin_archive':'10',
+            'at_origin_publish':'6','at_origin_select':'3','at_origin_select_in':'0','at_build_target_origin_archive':'10',
             'at_admit_ios_collection':'6','at_origin_unsupported':'1023',
         }.get(name,value)
         fault='if std::env::var("ORIGIN_CHANGE").as_deref()==Ok("'+name+'") { return Ok('+value+'); }\n    '

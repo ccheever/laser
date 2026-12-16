@@ -13,7 +13,8 @@ control=[
  ('account_origin','entitle','let identifier=id;','entitle','an_identifier_that_is_not_a_bundle_identifier_is_refused_before_the_entitlements'),
  ('origin','compile_for_build_in','','compile','a_collection_declaration_in_a_string_leaves_the_plan_ordinary'),
  ('origin','select_collection','','at_admit_ios_collection','another_origin_declaration_names_the_one_qualified_product'),
- ('origin','select','','select','a_resident_app_source_refuses_its_collection_before_publication'),
+ ('origin','select','','select','an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails'),
+ ('origin','select_with_account','assert!(account.is_none());','select','a_resident_app_source_refuses_its_collection_before_publication'),
  ('origin','window_refusal','','message','an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails'),
  ('origin','view_prefix','','view_prefix','an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive'),
  ('origin','collection_declaration_range','','range','an_origin_refusal_prints_the_compilers_byte_column_after_a_bom'),
@@ -46,7 +47,7 @@ def check(root,work,tree,env):
         module=(linked/'linked/apple/tool/src/build'/(unit+'.rs')).read_text()
         for mod,name,aliases,_,_ in control:
             if unit!=mod: continue
-            stock=body(original,name)
+            stock=body(original,'select' if name=='select_with_account' else name)
             if unit=='origin':
                 stock=re.sub(r'\brefusal\(','stock_refusal(',stock)
             offset=module.index('{',module.index('fn '+name+'('))+1

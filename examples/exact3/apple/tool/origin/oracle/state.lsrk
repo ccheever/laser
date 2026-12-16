@@ -2,10 +2,12 @@
 pub fn test_origin_publish() -> bool:
 	var c=AtOriginCollection(tag: 1, payload: 8)
 	var o=AtOrigin(envelope: 7, range: 6, collection: 5, account: 4)
-	if at_origin_publish(envelope: 1, location: 2, kind: 3, account: 9, edit collection: c, edit origin: o): return false
-	if at_origin_publish(envelope: 0xffffffff, location: 2, kind: 0, account: 9, edit collection: c, edit origin: o): return false
+	if at_origin_publish(envelope: 1, location: 2, kind: 3, account: 9, admission: 0, edit collection: c, edit origin: o)!=8: return false
+	if at_origin_publish(envelope: 0xffffffff, location: 2, kind: 0, account: 9, admission: 0, edit collection: c, edit origin: o)!=8: return false
+	if at_origin_publish(envelope: 1, location: 2, kind: 0, account: 9, admission: 6, edit collection: c, edit origin: o)!=6: return false
+	if at_origin_publish(envelope: 1, location: 2, kind: 3, account: 9, admission: 6, edit collection: c, edit origin: o)!=8: return false
 	if o.envelope!=7 or o.range!=6 or o.collection!=5 or o.account!=4 or c.tag!=1 or c.payload!=8: return false
-	if not at_origin_publish(envelope: 11, location: 12, kind: 2, account: 13, edit collection: c, edit origin: o): return false
+	if at_origin_publish(envelope: 11, location: 12, kind: 2, account: 13, admission: 0, edit collection: c, edit origin: o)!=0: return false
 	return o.envelope==11 and o.range==12 and o.collection==0 and o.account==13 and c.tag==2 and c.payload==0xffffffff
 
 pub fn test_origin_loan() -> bool:

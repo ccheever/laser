@@ -40,16 +40,7 @@ fn select_collection(source:&Path,target:Target<'_>,compiled:CompiledCollection,
     if decision==7{
         return Err(refusal(source,collection_declaration_range(&compiled.map),7,0,"",&account.unwrap_err()))
     }
-    let (pm,mut o)=Origin::select(source,target,compiled,collection_declaration_range)?;
-    if decision==6{return Err(o.window_refusal(source))}
-    // Stage the authenticated bytes in their own zero-or-one slot.
-    let staged=account.unwrap();
-    let mut c=k::AtOriginCollection{tag:u32::MAX,payload:u32::MAX};
-    let mut record=k::AtOrigin{envelope:u32::MAX,range:u32::MAX,collection:u32::MAX,account:u32::MAX};
-    assert!(k::at_origin_publish(0,o.range.as_ref().map_or(u32::MAX,|_|0),o.collection as u32,
-        staged.as_ref().map_or(u32::MAX,|_|0),&mut c,&mut record).unwrap());
-    o.account=staged.into_iter().nth(record.account as usize);
-    Ok((pm,o))
+    Origin::select_with_account(source,target,compiled,collection_declaration_range,account.unwrap(),decision)
 }
 
 impl Origin {
@@ -59,6 +50,11 @@ impl Origin {
     }
 
     pub(super) fn select(source:&Path,target:Target<'_>,compiled:CompiledCollection,locate:impl FnOnce(&SourceMap)->Option<Range>)->Result<((Plan,SourceMap),Self)>{
+        Self::select_with_account(source,target,compiled,locate,None,0)
+    }
+
+    fn select_with_account(source:&Path,target:Target<'_>,compiled:CompiledCollection,locate:impl FnOnce(&SourceMap)->Option<Range>,
+        account:Option<String>,admission:u32)->Result<((Plan,SourceMap),Self)>{
         let d=compiled.plan.declaration();
         let range=locate(&compiled.map);
         let tag=match target{Target::Standalone(..)=>0,Target::Resident=>1,Target::Core=>2};
@@ -69,15 +65,22 @@ impl Origin {
             code=k::at_origin_select(tag,auth,crate::selection::app_drawers_requested(compiled.plan.plan(),app,only)).unwrap();
         }
         if code!=0{return Err(refusal(source,range,code,auth,&d.name,""))}
-        let collection=OriginCollection::for_envelope(&compiled.envelope)
-            .map_err(|e|refusal(source,range.clone(),8,auth,"",&e.to_string()))?;
+        let collection=OriginCollection::for_envelope(&compiled.envelope);
+        let kind=collection.as_ref().map_or(u32::MAX,|c|*c as u32);
         let mut c=k::AtOriginCollection{tag:u32::MAX,payload:u32::MAX};
         let mut o=k::AtOrigin{envelope:u32::MAX,range:u32::MAX,collection:u32::MAX,account:u32::MAX};
-        assert!(k::at_origin_publish(0,range.as_ref().map_or(u32::MAX,|_|0),collection as u32,u32::MAX,&mut c,&mut o).unwrap());
+        let result=k::at_origin_publish(0,range.as_ref().map_or(u32::MAX,|_|0),kind,
+            account.as_ref().map_or(u32::MAX,|_|0),admission,&mut c,&mut o).unwrap();
+        match result {
+            0=>(),
+            8=>return Err(refusal(source,range,8,auth,"",&collection.err().unwrap().to_string())),
+            code=>return Err(refusal(source,range,code,auth,"","")),
+        }
+        let account=account.into_iter().nth(o.account as usize);
         let collection=[OriginCollection::Flat,OriginCollection::Projected,OriginCollection::Notebook][c.tag as usize];
         let envelope=[compiled.envelope].into_iter().nth(o.envelope as usize).unwrap();
         let range=range.into_iter().nth(o.range as usize);
-        Ok(((compiled.plan.plan().clone(),compiled.map),Self{envelope,range,collection,account:None}))
+        Ok(((compiled.plan.plan().clone(),compiled.map),Self{envelope,range,collection,account}))
     }
 
     pub(super) fn window_refusal(self,source:&Path)->Failure{

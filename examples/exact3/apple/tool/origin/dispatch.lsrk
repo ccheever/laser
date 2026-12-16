@@ -51,15 +51,18 @@ pub fn at_admit_ios_collection(account_failed, account, qualify: bool, selection
 	if qualify or account: return 0
 	return 6
 
-pub fn at_origin_publish(envelope, location, kind, account: u32, edit collection: AtOriginCollection, edit origin: AtOrigin) -> bool:
-	if kind>2 or envelope==0xffffffff: return false
+// A failed provider outranks the ordinary window refusal. Do not
+// publish a transient unqualified candidate or attach an account later.
+pub fn at_origin_publish(envelope, location, kind, account, admission: u32, edit collection: AtOriginCollection, edit origin: AtOrigin) -> u32:
+	if kind>2 or envelope==0xffffffff: return 8
+	if admission!=0: return admission
 	collection.tag=kind
 	collection.payload=0xffffffff
 	origin.envelope=envelope
 	origin.range=location
 	origin.collection=0
 	origin.account=account
-	return true
+	return 0
 
 @export_abi
 pub fn at_origin_view_prefix(account: bool, edit dst: Slice[u8]) -> i64:
