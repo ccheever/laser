@@ -79,37 +79,37 @@
     ],
     "owners/capture.lsrk": [
       {
-        "line": 21,
-        "was": "la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: false, edit mark:)!=1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 27,
-        "was": "true",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 41,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 101,
+        "line": 24,
         "was": "false",
         "became": "true",
         "result": "refused"
       },
       {
-        "line": 101,
-        "was": "<",
-        "became": "<=",
-        "result": "SURVIVED"
+        "line": 25,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
       },
       {
-        "line": 132,
+        "line": 44,
+        "was": "not la_patch_reserve(edit rows:)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 109,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 137,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 139,
         "was": "la_patch_publish(edit rows:, slot: 0, node:, fragment: previous, edit reply: reply.as_mut_slice())!=1",
         "became": "false",
         "result": "refused"
@@ -117,37 +117,37 @@
     ],
     "owners/nodes.lsrk": [
       {
-        "line": 61,
+        "line": 60,
         "was": "!=",
         "became": "==",
         "result": "refused"
       },
       {
-        "line": 63,
+        "line": 62,
         "was": "false",
         "became": "true",
         "result": "refused"
       },
       {
-        "line": 99,
+        "line": 98,
         "was": "saved.key.identity!=m[4] or saved.key.turn!=m[0]",
         "became": "false",
         "result": "refused"
       },
       {
-        "line": 110,
+        "line": 109,
         "was": "false",
         "became": "true",
         "result": "refused"
       },
       {
-        "line": 110,
+        "line": 109,
         "was": "restore and h[list+i]!=child",
         "became": "false",
         "result": "refused"
       },
       {
-        "line": 119,
+        "line": 118,
         "was": "journal.len!=1",
         "became": "false",
         "result": "refused"
@@ -155,26 +155,26 @@
     ],
     "owners/unwind.lsrk": [
       {
-        "line": 79,
-        "was": "not la_slot_take(edit m:, key:, undo_insert: true, edit saved: row)",
+        "line": 22,
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": 26,
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": 93,
+        "was": "false",
         "became": "true",
-        "result": "refused"
+        "result": "SURVIVED"
       },
       {
-        "line": 89,
-        "was": "not la_slot_writable(m:, key:)",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 102,
-        "was": ">",
-        "became": ">=",
-        "result": "refused"
-      },
-      {
-        "line": 109,
-        "was": "released.state>=2 and (released.source>=refs.len or refs[released.source]==0)",
+        "line": 116,
+        "was": "code!=0",
         "became": "false",
         "result": "refused"
       },
@@ -185,10 +185,10 @@
         "result": "refused"
       },
       {
-        "line": 133,
-        "was": ">",
-        "became": ">=",
-        "result": "SURVIVED"
+        "line": 131,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
       }
     ],
     "publication.lsrk": [
@@ -674,6 +674,234 @@
         "became": "true",
         "result": "refused"
       }
+    ],
+    "live/ancestors.lsrk": [
+      {
+        "line": 7,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 8,
+        "was": "image[0]>m[1] or image[1]>m[1]",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 19,
+        "was": "image[30]!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 26,
+        "was": "not la_ancestors_resume(edit owner:, job:, m:, edit saved: held, edit walk:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 33,
+        "was": "result==1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not la_ancestors_finish(edit owner:, job:, m:, walk:)",
+        "became": "true",
+        "result": "refused"
+      }
+    ],
+    "live/answers.lsrk": [
+      {
+        "line": 7,
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": 8,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 13,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 18,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 21,
+        "was": "false",
+        "became": "true",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 31,
+        "was": "keys.len!=1",
+        "became": "false",
+        "result": "refused"
+      }
+    ],
+    "live/calcs.lsrk": [
+      {
+        "line": 8,
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": 16,
+        "was": "false",
+        "became": "true",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 16,
+        "was": "la_calcs_linear(edit store:, edit rows: rows.take_mut(room*7), session: 0, value: program[0].literal, intern: false)!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 19,
+        "was": "result.error!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "not la_calcs_pop(edit store:, session: 0, checkpoint:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "not la_calcs_pop(edit store:, session: 0, checkpoint:)",
+        "became": "true",
+        "result": "refused"
+      }
+    ],
+    "live/journal.lsrk": [
+      {
+        "line": 10,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 11,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 17,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "not ok",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 46,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 46,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      }
+    ],
+    "live/stack.lsrk": [
+      {
+        "line": 7,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 7,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 8,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "op==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "op==0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 19,
+        "was": "not la_chunks_last(edit stack:, edit rows:, session: 0, pop: true, edit row:)",
+        "became": "true",
+        "result": "refused"
+      }
+    ],
+    "live/validation.lsrk": [
+      {
+        "line": 7,
+        "was": "remaining>0xffffffff-withheld",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 12,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 28,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not la_validation_close(edit f:, key:, edit t:, edit chunks:)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 38,
+        "was": "queued.len>=2",
+        "became": "true",
+        "result": "refused"
+      }
     ]
   },
   "inputs": {
@@ -686,15 +914,15 @@
       "oracle/owners/answers.lsrk": "ca332e613cdac2903c9b27c7d4c23c9bd265d70f21133d6e02defef91fc5b2f8"
     },
     "owners/capture.lsrk": {
-      "owners/capture.lsrk": "ef9c4baa629a474cc1300a42cae814fc0168fbc9051da324e94b16809f6b0da9",
-      "oracle/owners/capture.lsrk": "8802e292b0c96e0eabe96f2da5032c18a0f153865b793d6c4b15178990c5ae58"
+      "owners/capture.lsrk": "d9119ca53ef5afa3db64d66848c194bdce1d81fbc343c471dad0f92923ccdbc4",
+      "oracle/owners/capture.lsrk": "784fa0951c49b2c80a77114039c19f1e66ccc9b9b5e4be8664048959bfc50662"
     },
     "owners/nodes.lsrk": {
-      "owners/nodes.lsrk": "47b00a9b5cab51d94bbe7d868660e4b863d1c6d2c0849ac8da5775deaad0ae83",
-      "oracle/owners/nodes.lsrk": "40f26732572ca1058b5effb021a979ba92320169b9f49d8f4e1469768f435cbc"
+      "owners/nodes.lsrk": "62cdb67a553da0d8746ab6ab3e14afcca9c0b1b0a496b9d91e91dbd3dda8a8f6",
+      "oracle/owners/nodes.lsrk": "4480fb8b46c3be86b3b78390d1dc34c881884a2c05ad633aca3b806862dead48"
     },
     "owners/unwind.lsrk": {
-      "owners/unwind.lsrk": "658ffcde60c9afc5b7f132e2c62224ffa28343f38d6d7a0c9dec56f48ecca3c7",
+      "owners/unwind.lsrk": "5efe40b0bd352065b41e37f786e480b28644646e02902c89387719a80e4c59cf",
       "oracle/owners/unwind.lsrk": "54d6a694fdff1f74b1d0359b25564e47737ea142d5d9b861c7da30671de149ec"
     },
     "publication.lsrk": {
@@ -704,6 +932,31 @@
     "control.lsrk": {
       "control.lsrk": "6f5b59791c62da324fd5cf31b22c837304a9c0fa7326b780eb8173da7bf563f8",
       "oracle/control.lsrk": "cd5da2a5dd73567804a43e142f41353011c9cdb997b953d29d6bcbf652f10ffd"
+    },
+    "live/ancestors.lsrk": {
+      "live/ancestors.lsrk": "ec1d1d2b547f8a4ce4044cb7dd48f8889b438e2da291351fddb9728c6c8b356c",
+      "oracle/live/ancestors.lsrk": "238c8aa71ebc73d2dc3562196c1da721d649ffcd943eb6c0d045533172e10b63"
+    },
+    "live/answers.lsrk": {
+      "live/answers.lsrk": "02745743942af8bdb23f0ee813c541c7dfdd823ede03cf7a3547b751f07edecd",
+      "oracle/live/answers.lsrk": "26550cc08ee33cee4e2f47a94ef5365586f338a3f65eb6ee5b2df30fe31b0ab9"
+    },
+    "live/calcs.lsrk": {
+      "live/calcs.lsrk": "183d12bab526bc2763e306f1eec25d154bf311da8ff18c24d5513260efc923da",
+      "oracle/live/calcs.lsrk": "16c0465c5c2dc8d133c329354623593d20e0d1213a7ef7e4d970e0c5289111d9"
+    },
+    "live/journal.lsrk": {
+      "live/journal.lsrk": "57b89cd621d0bba24e36a65f657afddefb9b3b6be687fd3df218d54aa78a2e5b",
+      "oracle/live/journal.lsrk": "a5b82081f0565a7cef262e8f91851ff225c286c51f8cd88ef979df4364e487ab",
+      "oracle/owners/nodes.lsrk": "4480fb8b46c3be86b3b78390d1dc34c881884a2c05ad633aca3b806862dead48"
+    },
+    "live/stack.lsrk": {
+      "live/stack.lsrk": "f6e23db07027d90d57d7605eea4b9fd66a173354fac01d41c0035de8d1182c6a",
+      "oracle/live/stack.lsrk": "c48487da9464278a08e972b163ffd6138134be1289d7ce40a3c999136ea7305e"
+    },
+    "live/validation.lsrk": {
+      "live/validation.lsrk": "f6b1dbf85ed497bea6b21f62409aa1de53356463c4736701543c683a130d4ed4",
+      "oracle/live/validation.lsrk": "bd7bc6b3c98c4deffafd73b8e575a42a2cc6f6768924a5d3ba4d7f8bae3ab51a"
     }
   },
   "vendor_at_sweep": {

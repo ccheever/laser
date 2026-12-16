@@ -61,10 +61,10 @@ if os.environ.get("KMUTATE_ROOT"):
         original=Path(os.environ["TXN_ORIGINAL"])
         path=Path(os.environ["TXN_FILE"])
         replay=(out/"audit.lsrk").read_text()
-        before=loans.body((original/path).read_text())
+        before=loans.transaction_body((original/path).read_text())
         assert replay.count(before)==1,path
         try:
-            stages=list(focus(replay,before,loans.body(path.read_text())))
+            stages=list(focus(replay,before,loans.transaction_body(path.read_text())))
         except Exception:
             (out/"selection-error.txt").write_text(str(path))
             raise

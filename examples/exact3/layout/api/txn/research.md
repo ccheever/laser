@@ -886,3 +886,54 @@ percentage dependency. Giving the caller a new box in place of its
 suspended cursor now fails the final root proof comparison. The
 styled overlay passed 115 and 65 cases plus 100 mixed rounds, 92 skip
 faults, 141 substitutions and 94 pairs of controls.
+
+## Revalidation and integration at aa4e82d684
+
+The shared validation close consumes the two actual Patricia headers.
+The backed buffers persist through the checkpoint and K determines the
+retirement count. The continuation still belongs to the Rust future.
+The normal and exhaustive windows spend the original Budget. The
+extra cancellation input starts with 65 roots and 17 units. Dropping
+the suspended task after one, two and three polls leaves 16, 15 and
+14 units. The remaining dirty counts in stock Rust are 32, 0 and 0.
+The answered box and space IDs now live in LaHeldAnswer between calls.
+Intrinsic views supply sizes and the solver discriminant. The resumed
+planes select graph releases or published answers. The lead's separate
+shared test program passed 123 tests on three arms, 822 stock page
+operations, 39 calculation cases, 532 entry cases, nine CLI frames,
+23 tree cases and 39 rejected substitutions.
+
+The unmodified parent joined command could not find la_tree_bind_removed
+and la_tree_take_removed. Adding the missing journal in a scratch loader
+also exposed the fields.lsrk name reservation and unused ordered-view
+imports. See NOTES.md for the four join changes that passed laser check.
+No parent replay result is claimed. The transaction entry stages all
+required code locally. Its direct combined replay passed 186 cases,
+two isolated frame cases and 130 style cases on all three native test
+arms. Wasm passed the same 318 cases. The separate C instrumentation
+entered all 188 transaction functions. Qualifying the two old tree
+walker names in both the reach map and mutation selection preserves
+exact matching with the generated entry.
+
+At pin 3214567e both production targets approved 8,424 of 14,838
+sites, up from 8,028 of 14,232. The transaction gate tested six
+explicit replacements and observed 21, 1, 1, 1, 1 and 26 failing
+cases. Of 54 newly drawn faults, 51 failed. The three surviving
+faults have explicit justifications in mutation-survivors.tsv.
+The full sample across 26 files has 346 refusals and 14 equivalent
+changes. Thirteen unchanged flat files retain their earlier 91ed8193
+measurement. The other four retained files and nine fresh samples use
+3214567e. After recording the fresh samples a second audit reproduced
+the same 360 cases without drawing again.
+
+### Release benchmark
+
+oracle/journal-shared.csv contains nine alternating pairs on this
+shared Mac. The uninstrumented styled overlay and the stock crate both
+ran oracle/journal_bench.rs with cargo build --offline --locked --release.
+Each measured 32 turns of 2,048 field saves, removal and slot reuse,
+with 3,104 polls and 4,160 units each. Median stock time was 17.82 ms
+and median adapted time 143.30 ms. Median process peak RSS rose from
+5,177,344 to 13,369,344 bytes. This measures the whole overlay.
+The bridge rebuilds a bounded block on every transfer. Keeping the
+block arena in the same K session across calls would avoid that work.

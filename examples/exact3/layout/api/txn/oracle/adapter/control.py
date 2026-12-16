@@ -47,6 +47,8 @@ impl Bookmark {
                 panic!("patch snapshot refused");
             }
             (*f,saved.into_iter().map(|v| NodeKey{generation:(v>>32) as u32,index:v as u32}).collect())""")
+    s=s.replace("self.state.txn.calculations = self.tree.calc.expressions.len();",
+                "self.state.txn.calculations = self.tree.calc.txn_rows.len()/7;")
     s=method(s,"intern_calc",body="""
         finished!(self, "intern_calc", "turn", "batch of writes", "layout");
         fn row(e:&CalcExpression)->[u32;7] {

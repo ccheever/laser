@@ -12,6 +12,16 @@ def imports(text):
 def body(text):
     return re.sub(r'^from ".+?" import .+\n','',text,flags=re.M)
 
+def qualify_walkers(text):
+    # The flat tree and its callers use the original read-only restore
+    # loan. The added tree journal declares a different mutable loan.
+    for verb in ("restore","orphan"):
+        text=text.replace("la_simple_tree_"+verb+"_children(", "la_txn_old_"+verb+"_children(")
+    return text
+
+def transaction_body(text):
+    return qualify_walkers(body(text))
+
 def stage(work,shared,text):
     # Stage unmodified siblings, including transitive dependencies.
     todo=[file for file,_ in imports(text)]

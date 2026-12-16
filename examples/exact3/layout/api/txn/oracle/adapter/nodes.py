@@ -42,6 +42,12 @@ impl Ordinal {
         self.journal_leaves();
         let member=self.leaves.as_ref().is_some_and(|t|t.get(k).is_some());
         self.txn_row(k,member,false);
+        // A field save reserves the current depth. A removal has
+        // already pushed its source when it projects the directory.
+        let row=24+56*k.index as usize;
+        if self.directory[row+12]==2 {
+            self.directory[row+13]=self.leaves.as_ref().unwrap().txn_depth().into();
+        }
         let mut ticket=[txn_k::LaFieldSave::default()];
         let mut leaf=[txn_k::LaLeafSave::default()];
         let mut tickets=[txn_k::LaNodeTicket::default()];

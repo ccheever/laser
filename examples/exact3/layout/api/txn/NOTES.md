@@ -1,5 +1,30 @@
 ## For the lead
 
+### Parent join at aa4e82d684
+
+The unmodified parent command `../check.sh joined` stops at
+`unresolved joined calls ['la_tree_bind_removed', 'la_tree_take_removed']`.
+A disposable join with these changes passed `laser check` across
+16 modules. The production loader needs all four changes.
+
+* Add tree/journal.lsrk after the original tree implementation. In
+  the generated entry qualify the older orphan_children and
+  restore_children definitions in tree/undo.lsrk together with their
+  callers in txn/incremental.lsrk and txn/restore.lsrk. The older
+  restore takes read-only h. The journal restore takes edit h.
+* Reserve exchange.lsrk for generated record declarations and pass
+  module="exchange.lsrk" to consumer, as oracle/seams.py does.
+  shared/fields.lsrk is the handwritten field journal. Keeping the
+  original reservation fails the assertion at oracle/groups.py:121.
+* Join jobs/CONSUMERS for the actual ordered view. Without it
+  la_overlay_begin, la_overlay_next and LaOverlayCursor are unused.
+* After txn/owners/SOURCES include shared/<name>.lsrk for each name
+  in txn/live/SHARED, then txn/live/SOURCES. Keep the module imports
+  in those files. The transaction harness uses this ordering today.
+
+The scratch check tests compilation only. The parent loader and
+all producer and shared sources remain unchanged.
+
 ### src/incremental.rs
 
 The group join now consumes the lead's shared K modules through

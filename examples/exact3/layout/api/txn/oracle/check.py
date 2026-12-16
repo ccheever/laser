@@ -85,9 +85,7 @@ answer_replay=loans.join("",[answers,answer_tests])
 # unrelated private child-list constructor in the disposable flat join.
 code=code.replace("la_child_empty(", "la_txn_placed_empty(")
 consumers=[API/"jobs"/f for f in (API/"jobs/CONSUMERS").read_text().split()]
-# The tree journal supersedes both private child walkers in undo.
-for verb in ("restore","orphan"):
-    code=code.replace("la_simple_tree_"+verb+"_children(", "la_txn_old_"+verb+"_children(")
+code=loans.qualify_walkers(code)
 services=Path("live/SHARED").read_text().split()
 shared=[API/"shared"/(name+".lsrk") for name in services]
 fixtures=[API/"shared"/(name+"_tests.lsrk") for name in [*services,"calculations"]]
