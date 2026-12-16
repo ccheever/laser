@@ -178,6 +178,7 @@
     "navigation/vendor/route/project.lsrk",
     "navigation/wire.lsrk",
     "navigation/entries.lsrk",
+    "shared/visits_api.lsrk",
     "shared/nodes_api.lsrk",
     "shared/rows_api.lsrk",
     "shared/invokers_api.lsrk",
@@ -219,11 +220,11 @@
   ],
   "rung1": {
     "native": {
-      "approved": 4232,
+      "approved": 4238,
       "residual": 3228
     },
     "wasm32": {
-      "approved": 4232,
+      "approved": 4238,
       "residual": 3228
     }
   },
@@ -276,12 +277,26 @@
       "encode_entries_tail",
       "decode_entries_tail",
       "predictive_back_enabled",
-      "columns_disjoint_for_occlusion"
+      "columns_disjoint_for_occlusion",
+      "ah_popped_publish",
+      "ah_popped_view"
     ],
     "back_to_first_tab": {
       "passed": 12,
       "failed": 0,
       "ignored": 1
+    },
+    "popped_visits": {
+      "reference": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "adapter": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      }
     }
   },
   "rung2": {
@@ -444,6 +459,7 @@
     "node $ROOT/oracle/wasm.js $ROOT/oracle/vectors.txt",
     "cargo rustc --offline --locked --message-format=json --config profile.dev.package.exact-android.opt-level=3 -p exact-android --example compare -- -L $WORK -l static=fields",
     "$CARGO_TARGET_DIR/debug/examples/compare compare",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact (stock)",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=pack_traits",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib packed_traits_round_trip and AH_SKIP=unpack_traits",
@@ -460,6 +476,9 @@
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=decode_entries_tail",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=predictive_back_enabled",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion and AH_SKIP=columns_disjoint_for_occlusion",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact (control)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact with AH_SKIP=ah_popped_publish",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back ah_back_reveals_guarded_home -- --exact with AH_SKIP=ah_popped_view",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features back-to-first-tab --test predictive_back",
     "$LASER test replay.lsrk for each fault in oracle/mutations.py"
   ],
@@ -489,8 +508,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "effects/evidence.json",
-        "input_sha256": "4bf48950367d9216c7203b1cc90d68fb1b97b558df92908bbd91d1f05253a425",
-        "reused": true,
+        "input_sha256": "cffde8e95a5929e98b2dd3a1dadf50715425a12c75a1a672d009e340923dc01a",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 890,
@@ -532,8 +551,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
-        "input_sha256": "78cb66f57f78ba4f0e61035010098f7f60eff3762f3d8d96c58da3d95cc2d1ff",
-        "reused": true,
+        "input_sha256": "a5df2c8a4a123d9695827ba8129f3931e9ed8fa56334b57a77289e7a740da69c",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 241,
@@ -563,8 +582,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "motion/evidence.json",
-        "input_sha256": "5d2f6139fd11f730f7d2f5397929fb087933337cdf6e9a6286fb653305349aed",
-        "reused": true,
+        "input_sha256": "233c64357a0ee263af6911e233f61553f19acb8e53d74ef951682e2cf373787c",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 379,
@@ -597,8 +616,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
-        "input_sha256": "cdbefb3efdf71c1437387ca5b0087da5339df3aa77d779259bfa06815cbdcade",
-        "reused": true,
+        "input_sha256": "d1a2451e6c6b6865130415333e798c0451f26d86bc8a90d237c29b9467a208c1",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 521,
@@ -640,8 +659,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "media/evidence.json",
-        "input_sha256": "8c0fb48f781cb1e726cc8d1df8f3608a240aedec586bc81833fa63d09ce24e7c",
-        "reused": true,
+        "input_sha256": "76d312b7dcca08f70041b3698f17b223037f361b5f70b0802205fea185a1746b",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 1440,
@@ -683,8 +702,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "views/evidence.json",
-        "input_sha256": "5e4b505043fb260d77367ec6aa05655466e55c03a8555b542c4abc44eaf9513d",
-        "reused": true,
+        "input_sha256": "efa6c2402366317992cd338c8521b52b499a0c0fbfc538607bb7c125c8a7dc8d",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 304,
@@ -723,15 +742,15 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "navigation/evidence.json",
-        "input_sha256": "5cb948da75effd9ada75bfab6614f6704313c968f7f2d52185520fef985a55cd",
-        "reused": true,
+        "input_sha256": "6983c674e188ad126c9ebf42b2566996e0db5cc4046b008941fb0cfae9ffb1dc",
+        "reused": false,
         "rung1": {
           "native": {
-            "approved": 338,
+            "approved": 344,
             "residual": 272
           },
           "wasm32": {
-            "approved": 338,
+            "approved": 344,
             "residual": 272
           }
         },
@@ -751,8 +770,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "dialogs/evidence.json",
-        "input_sha256": "cc88fe7a8ebd9deade5c56e4b9153c27d0f6b0ca620a22fe9376decb98090ee9",
-        "reused": true,
+        "input_sha256": "5992a9c55eb4214135dbd9f1087dc4f9d5f71a8258c08f4637e655148b5799fb",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 450,
@@ -790,7 +809,7 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
-        "input_sha256": "4b9e15ed68aaf247bcaeadd38b453ac02d8977237a1e6ec9ca9145c36a68cba3",
+        "input_sha256": "85c8009126c489c038dade9ac34e834849f372db14ee31c7e063fcc0250fc5c7",
         "reused": false,
         "rung1": {
           "native": {
@@ -837,8 +856,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "flight/evidence.json",
-        "input_sha256": "9bcd772d40c80ca629692365b3af1d81254f2d32d689970f2c3b9e58bd7d74f4",
-        "reused": true,
+        "input_sha256": "0b168aac3eda6d946a0734b034f2f57bb665f4ce20c9a7337c621b9c348cc216",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 92,
@@ -867,8 +886,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "session/evidence.json",
-        "input_sha256": "a869049da834083097bb89c84a9eebb7aad87a6ac761e8be48f7d9d02f85a4c1",
-        "reused": true,
+        "input_sha256": "8dd8759211cc6280f604b546d35bcee719eafe1b8efc0c20edfdb05fc2be511c",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 100,
@@ -895,8 +914,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "window/evidence.json",
-        "input_sha256": "a83ef1250927db3999a72810c4df153e6a9d8c77aa4e94dcd49fe5566579b08b",
-        "reused": true,
+        "input_sha256": "0f106cd2b700c401ea8c92f4d11ecc6370d8391cb61c24b87b86a3f9b04bd6ef",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 129,
@@ -924,8 +943,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "jni/evidence.json",
-        "input_sha256": "dce7b0ed6321d9257ce765db868dd6e94782324f09385cbd5823141cec646827",
-        "reused": true,
+        "input_sha256": "190ab31708036cae68d8f7d8313da24ad77a7f734368efac34fb1cdef62a1e4d",
+        "reused": false,
         "rung1": {
           "native": {
             "approved": 106,

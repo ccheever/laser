@@ -2226,3 +2226,33 @@ passed in 37.49 seconds total with 4,578 approvals out of 7,916
 sites each. Both export sets matched all 445 Android bindings.
 This experiment tests coexistence only. It leaves the seven
 pending interfaces and the effects migration open.
+
+## Combined results with retained Back visits
+
+The 2026-12-16 run of `./check.sh incremental` on `b34c26f2a4`
+finished at 08:14:21 UTC. It ran all 14 groups without reusing any
+standalone results. The compiler checksum matched before and after
+the run. Relative to the [preceding group table](#combined-results-with-delta-projection)
+the two Back controls raised the lead bypass count from 15 to 17
+and the combined count from 361 to 363. The groups rejected all
+363 bypasses and 304 directed faults. The other group totals were
+unchanged at 191 three-way tests, 8,208 Wasm vectors and 39 million
+native comparisons. The archived mechanical samples account for
+2,692 refusals among 2,730 edits. The survivors have documented
+equivalences.
+
+The reference passed 47 tests. The joined suite again passed 179
+with 12 ignored and the alternate tabs passed 12 with one ignored.
+The additional guarded-home test passed separately on each side.
+Both targets approved six more sites in navigation and in the
+joined program. The number of runtime checks stayed unchanged.
+The [joined evidence](evidence.json) and [navigation evidence](navigation/evidence.json)
+give the per-target counts and commands.
+
+The shared checks passed for 31 imported records, four locally
+joined sums and 41 modules. They ran 132 cases per target and 41
+million native comparisons. The archived samples for the 76 shared
+files contain 4,312 refusals and 123 documented equivalences.
+The segmented queue checks passed 10,240 local-call batches and
+64 HTTP batches. The coverage audit matched all 74 paths, their
+39,733 lines and all 41 interface entries. No path changed rung.
