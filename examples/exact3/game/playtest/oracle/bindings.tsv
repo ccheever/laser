@@ -87,7 +87,6 @@ stdio.rs	idp_validate
 stdio.rs	pt_capsule
 stdio.rs	pt_compact64
 stdio.rs	pt_decode64
-stdio.rs	pt_detail
 stdio.rs	pt_frames
 stdio.rs	pt_held
 stdio.rs	pt_held
@@ -100,6 +99,7 @@ stdio.rs	pt_record
 stdio.rs	pt_reload
 stdio.rs	pt_replay
 stdio.rs	pt_replay
+stdio.rs	pt_report
 types.rs	pt_default_phase
 types.rs	pt_message
 types.rs	pt_name

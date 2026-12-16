@@ -119,10 +119,10 @@ def overlay(src):
         loop {
             let pending=inputs.peek().map(|x|x.enqueue.0);
             match pt::pt_record(step,target_tick,pending.is_some(),pending.unwrap_or_default(),advanced).unwrap(){
-                1=>sim.input(inputs.next().unwrap().event.clone()).map_err(|e|PlaytestError::InputRefused(format!("recording tick {step}: {e}")))?,
+                1=>sim.input(inputs.next().unwrap().event.clone()).map_err(|e|PlaytestError::InputRefused(diagnostic(6,&[step],&e.to_string(),"")))?,
                 2=>{sim.step(1);advanced=true;},
                 3=>{
-                    recorder.observe(&sim).map_err(|e|PlaytestError::InitFailed(format!("recorder observe failed: {:?}",e.refusal())))?;
+                    recorder.observe(&sim).map_err(|e|PlaytestError::InitFailed(diagnostic(7,&[],&format!("{:?}",e.refusal()),"")))?;
                     step+=1;
                     advanced=false;
                 }
@@ -144,12 +144,8 @@ def overlay(src):
         while pt::pt_replay(tick,end,replay.sim().tick().0,false).unwrap()==1 {''')
     code=code.replace('replay.sim().tick() == Tick(tick + 1)','pt::pt_replay(tick,end,replay.sim().tick().0,true).unwrap()==3')
     code=code.replace('        }\n        let (first_divergence_tick','            tick+=1;\n        }\n        let (first_divergence_tick')
-    code=splice(code,'            report.detail = Some(match (input, state)', '        }\n        Ok(report)', '''            report.detail=Some(match pt::pt_detail(input.is_some(),state.is_some(),input.as_ref().map_or(0,|x|x.len() as u64),state.as_ref().map_or(0,|x|x.len() as u64)).unwrap(){
-                1=>input.unwrap(),
-                2=>state.unwrap(),
-                3=>format!("{}. Saved {}",input.unwrap(),state.unwrap()),
-                _=>"Recorded prefixes differ".into()
-            });''')
+    code=splice(code,'            report.detail = Some(match (input, state)', '        }\n        Ok(report)', '''            let flags=input.is_some() as u64 | ((state.is_some() as u64)<<1);
+            report.detail=Some(diagnostic(0,&[flags],input.as_deref().unwrap_or_default(),state.as_deref().unwrap_or_default()));''')
     code=code.replace('if step_ticks > self.max_step_budget {','if pt::pt_held(step_ticks,self.max_step_budget,0,0,false).unwrap()==3 {')
     code=splice(code,'        let (mut sim, outcome, refusal, identity_changed) =', '        let candidate_save = sim.save();','''        let different=pt::pt_identity_changed(held_save,self.identity.logic,self.identity.content).unwrap();
         let (candidate,tag,why,changed)=match Sim::adopt_save::<G>(held_save,self.identity,None){
@@ -163,7 +159,7 @@ def overlay(src):
         let identity_changed=status&4!=0;
         let refusal=if status&16!=0{why}else{None};
         let mut sim=if status&8!=0{
-            Sim::load::<G>(&self.initial_save).map_err(|e|PlaytestError::InitFailed(format!("candidate restart failed: {e}")))?
+            Sim::load::<G>(&self.initial_save).map_err(|e|PlaytestError::InitFailed(diagnostic(15,&[],&e.to_string(),"")))?
         }else{candidate.unwrap()};
         let mut sent=0;
         loop{
@@ -250,11 +246,34 @@ def overlay(src):
     f.write_text(code)
     code=splice(stdio.read_text(),'        let buffer = rasterize_geometry_id(', '    /// Exports the current simulation', (here/'pick.rs').read_text())
     stdio.write_text(code.replace('use exact_game_id_pass::rasterize_geometry_id;',''))
-    code=splice(stdio.read_text(),'fn input_difference(', '    let describe =', (here/'search.rs').read_text())
+    code=splice(stdio.read_text(),'fn input_difference(', 'impl<G: Game', (here/'search.rs').read_text())
     code=splice(code,'        if let Some(diff) = first_divergence::<G>', '            report.matched = false;', '''        if let Some(diff)=search::<G>(&baseline,&candidate,self.identity)? {''')
     code=code.replace('crate::clock::field(&mut events,&exact_game_data::encode(e));','''let mut bytes=Vec::new();
             crate::wire::append(&mut bytes,false,crate::wire::event(e,None));
             crate::clock::field(&mut events,&bytes);''')
+    # Keep only the external error and event Debug/Display implementations.
+    code=splice(code,'                return Err(PlaytestError::InputRefused(format!(\n                    "{side}', '            }',
+                '                return Err(PlaytestError::InputRefused(diagnostic(9,&[],side,&detail)));')
+    code=splice(code,'            return Err(PlaytestError::InputRefused(format!(\n                "capsule identity', '        Ok(capsule)',
+                """            return Err(PlaytestError::InputRefused(diagnostic(11,&[header.identity.logic,header.identity.content,self.identity.logic,self.identity.content],"","")));
+        }
+        if status==2 {
+            return Err(PlaytestError::InputRefused(diagnostic(12,&[],"","")));
+        }""")
+    code=splice(code,'                    detail.push_str(&format!(', '                }',
+                '                    detail.push_str(&diagnostic(14,&[hash,emitted,replay.sim().emitted_digest()],"",""));')
+    for before,after in [
+        ('format!("export_capsule reload failed: {e}")','diagnostic(4,&[],&e.to_string(),"")'),
+        ('format!("recorder start failed: {:?}", e.refusal())','diagnostic(5,&[],&format!("{:?}",e.refusal()),"")'),
+        ('format!("recorder finish failed: {:?}", e.refusal())','diagnostic(8,&[],&format!("{:?}",e.refusal()),"")'),
+        ('format!("invalid capsule: {} {e}", e.code())','diagnostic(10,&[],e.code(),&e.to_string())'),
+        ('format!("{} {e}", e.code())','diagnostic(13,&[],e.code(),&e.to_string())'),
+        ('format!("{} {err}", err.code())','diagnostic(13,&[],err.code(),&err.to_string())'),
+        ('"world state diverged past Section::Identity".to_string()','diagnostic(16,&[],"","")'),
+        ('format!("diff load error: {e}")','diagnostic(17,&[],&e.to_string(),"")'),
+    ]:
+        assert before in code
+        code=code.replace(before,after)
     stdio.write_text(code.replace('first_divergence, Capsule','Capsule'))
     code=session.read_text().replace('last_observed_facts: Option<(Tick, OrderedMap<String, FactValue>)>', 'last_observed_facts: Vec<u8>')
     code=code.replace('last_observed_facts: None','last_observed_facts: Vec::new()').replace('self.last_observed_facts = None;', 'self.last_observed_facts.clear();')

@@ -196,3 +196,5 @@ wire	if v[9]==1:	if v[9]==0:
 wire	p=gd_put(edit dst:,at: p,kind: 9,bits: v[4])	p=gd_put(edit dst:,at: p,kind: 3,bits: v[4])
 contacts	p: 16,x: row.height	p: 16,x: row.width
 contacts	op==8 or op==9	op==8 and op==9
+reports	choice==3: return pt_report_text	choice==4: return pt_report_text
+reports	tag==18: return pt_report_text	tag==19: return pt_report_text

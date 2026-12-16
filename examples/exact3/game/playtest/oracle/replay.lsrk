@@ -1303,3 +1303,48 @@ pub fn test_pt_contacts_detail() -> bool:
 	if pt_point_detail(code: 4,x: 0x3f800000,y: 0x40000000,edit dst: d.as_mut_slice())!=40 or not d.as_slice().eq_at(0,b"pointer (1, 2) exceeds i32 1/64-pt range"): return false
 	if pt_point_detail(code: 5,x: 7,y: 9,edit dst: d.as_mut_slice())!=42 or not d.as_slice().eq_at(0,b"view_size [7, 9] exceeds u32 1/64-pt range"): return false
 	return true
+
+@export_abi
+pub fn test_pt_reports_0() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if pt_report(tag: 1,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=21 or not d.as_slice().eq_at(0,b"player 7 at tick 8 $#"): return false
+	if pt_report(tag: 2,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"absent"): return false
+	if pt_report(tag: 3,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=55 or not d.as_slice().eq_at(0,b"Input frame 7, event 8. Baseline $# against candidate B"): return false
+	if pt_report(tag: 4,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=32 or not d.as_slice().eq_at(0,b"export_capsule reload failed: $#"): return false
+	if pt_report(tag: 5,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=25 or not d.as_slice().eq_at(0,b"recorder start failed: $#"): return false
+	if pt_report(tag: 6,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=20 or not d.as_slice().eq_at(0,b"recording tick 7: $#"): return false
+	if pt_report(tag: 7,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=27 or not d.as_slice().eq_at(0,b"recorder observe failed: $#"): return false
+	if pt_report(tag: 8,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=26 or not d.as_slice().eq_at(0,b"recorder finish failed: $#"): return false
+	if pt_report(tag: 9,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=19 or not d.as_slice().eq_at(0,b"$# failed replay: B"): return false
+	if pt_report(tag: 10,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=21 or not d.as_slice().eq_at(0,b"invalid capsule: $# B"): return false
+	if pt_report(tag: 11,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=160 or not d.as_slice().eq_at(0,b"capsule identity Identity { logic: 7, content: 8 } does not match build identity Identity { logic: 9, content: 10 }; use verify_held_save for cross-build reload"): return false
+	if pt_report(tag: 12,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=81 or not d.as_slice().eq_at(0,b"recording ends in a panic. Use Replay::step_pending to replay the unfinished tick"): return false
+	if pt_report(tag: 13,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"$# B"): return false
+	if pt_report(tag: 14,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=97 or not d.as_slice().eq_at(0,b". Recorded hash 0x0000000000000007, emitted 0x0000000000000008. Replay emitted 0x0000000000000009"): return false
+	if pt_report(tag: 15,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=28 or not d.as_slice().eq_at(0,b"candidate restart failed: $#"): return false
+	if pt_report(tag: 16,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=43 or not d.as_slice().eq_at(0,b"world state diverged past Section::Identity"): return false
+	if pt_report(tag: 17,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=19 or not d.as_slice().eq_at(0,b"diff load error: $#"): return false
+	if pt_report(tag: 18,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=35 or not d.as_slice().eq_at(0,b"pixel (7, 8) outside id buffer 9x10"): return false
+	if pt_report(tag: 19,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"E0971 $#"): return false
+	if pt_report(tag: 20,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"E07 $#"): return false
+	if pt_report(tag: 22,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=21 or not d.as_slice().eq_at(0,b"invalid base64 length"): return false
+	if pt_report(tag: 23,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=24 or not d.as_slice().eq_at(0,b"invalid base64 character"): return false
+	if pt_report(tag: 24,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=22 or not d.as_slice().eq_at(0,b"invalid base64 padding"): return false
+	if pt_report(tag: 30,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=66 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidDimensions { width: 7, height: 8 }"): return false
+	if pt_report(tag: 31,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=31 or not d.as_slice().eq_at(0,b"geometry id-pass failed: ZeroId"): return false
+	if pt_report(tag: 32,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=38 or not d.as_slice().eq_at(0,b"geometry id-pass failed: IdOverflow(7)"): return false
+	if pt_report(tag: 33,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=88 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"triangle index count must be a multiple of 3\")"): return false
+	if pt_report(tag: 34,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=79 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"triangle index out of vertex bounds\")"): return false
+	if pt_report(tag: 35,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=77 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"vertex coordinates must be finite\")"): return false
+	if pt_report(tag: 36,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=77 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"MVP matrix entries must be finite\")"): return false
+	if pt_report(tag: 37,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=82 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"alpha mask dimensions must be positive\")"): return false
+	if pt_report(tag: 38,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=74 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"alpha mask dimensions overflow\")"): return false
+	if pt_report(tag: 39,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=75 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"alpha mask byte length mismatch\")"): return false
+	if pt_report(tag: 40,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=30 or not d.as_slice().eq_at(0,b"pick failed: UnregisteredId(7)"): return false
+	if pt_report(tag: 41,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=44 or not d.as_slice().eq_at(0,b"pick failed: TranslucentAttributed { id: 7 }"): return false
+	if pt_report(tag: 0,s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=24 or not d.as_slice().eq_at(0,b"Recorded prefixes differ"): return false
+	if pt_report(tag: 0,s: b"\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b"$#"): return false
+	if pt_report(tag: 0,s: b"\x02\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=1 or not d.as_slice().eq_at(0,b"B"): return false
+	if pt_report(tag: 0,s: b"\x03\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=11 or not d.as_slice().eq_at(0,b"$#. Saved B"): return false
+	if pt_report(tag: 2,s: b"12345678",edit dst: d.as_mut_slice().tail_mut(251))!=-1: return false
+	return pt_report(tag: 21,s: b"12345678",edit dst: d.as_mut_slice())== -2

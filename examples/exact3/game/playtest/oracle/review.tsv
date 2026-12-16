@@ -599,6 +599,46 @@ reply.lsrk	58	1	"not pt_fields(s:,fmt: b""]"",edit w"	true	refused	"if not pt_fi
 reply.lsrk	59	1	pt_byte_value(s:,edit w:)!=0	true	refused	if pt_byte_value(s:,edit w:)!=0:
 reply.lsrk	59	1	pt_byte_value(s:,edit w:)!=0	false	refused	if pt_byte_value(s:,edit w:)!=0:
 reply.lsrk	59	1	!=	==	refused	if pt_byte_value(s:,edit w:)!=0:
+reports.lsrk	5	1	true	false	refused	var w=PtWriter(p: 0,n: 0,ok: true)
+reports.lsrk	11	1	>=	>	refused	requires s.len>=8
+reports.lsrk	12	1	tag==0	false	refused	if tag==0:
+reports.lsrk	16	1	!=	==	refused	let choice=pt_detail(has_input: (s[0]&1)!=0,has_state: (s[0]&2)!=0,input_bytes: as_u64(n),state_bytes: as_u64(rest.read_u32_le(0)))
+reports.lsrk	18	1	choice==1	true	refused	"if choice==1: return pt_report_text(s: fields,pattern: b""^"",edit dst:)"
+reports.lsrk	19	1	choice==2	true	refused	"if choice==2: return pt_report_text(s: rest,pattern: b""^"",edit dst:)"
+reports.lsrk	21	1	==	!=	refused	"if tag==1: return pt_report_text(s:,pattern: b""player $ at tick $ ^"",edit dst:)"
+reports.lsrk	22	1	==	!=	refused	"if tag==2: return pt_report_text(s:,pattern: b""absent"",edit dst:)"
+reports.lsrk	23	1	==	!=	refused	"if tag==3: return pt_report_text(s:,pattern: b""Input frame $, event $. Baseline ^ against candidate ^"",edit dst:)"
+reports.lsrk	24	1	tag==4	false	refused	"if tag==4: return pt_report_text(s:,pattern: b""export_capsule reload failed: ^"",edit dst:)"
+reports.lsrk	24	1	==	!=	refused	"if tag==4: return pt_report_text(s:,pattern: b""export_capsule reload failed: ^"",edit dst:)"
+reports.lsrk	26	1	==	!=	refused	"if tag==6: return pt_report_text(s:,pattern: b""recording tick $: ^"",edit dst:)"
+reports.lsrk	27	1	==	!=	refused	"if tag==7: return pt_report_text(s:,pattern: b""recorder observe failed: ^"",edit dst:)"
+reports.lsrk	29	1	tag==9	false	refused	"if tag==9: return pt_report_text(s:,pattern: b""^ failed replay: ^"",edit dst:)"
+reports.lsrk	30	1	tag==10	false	refused	"if tag==10: return pt_report_text(s:,pattern: b""invalid capsule: ^ ^"",edit dst:)"
+reports.lsrk	31	1	==	!=	refused	"if tag==11: return pt_report_text(s:,pattern: b""capsule identity Identity { logic: $, content: $ } does not match build identity Identity { logic: $, content: $ }; use verify_held_save for cross-build reload"",edit dst:)"
+reports.lsrk	31	1	tag==11	true	refused	"if tag==11: return pt_report_text(s:,pattern: b""capsule identity Identity { logic: $, content: $ } does not match build identity Identity { logic: $, content: $ }; use verify_held_save for cross-build reload"",edit dst:)"
+reports.lsrk	33	1	==	!=	refused	"if tag==13: return pt_report_text(s:,pattern: b""^ ^"",edit dst:)"
+reports.lsrk	33	1	tag==13	true	refused	"if tag==13: return pt_report_text(s:,pattern: b""^ ^"",edit dst:)"
+reports.lsrk	34	1	tag==14	false	refused	"if tag==14: return pt_report_text(s:,pattern: b"". Recorded hash 0x@, emitted 0x@. Replay emitted 0x@"",edit dst:)"
+reports.lsrk	35	1	tag==15	true	refused	"if tag==15: return pt_report_text(s:,pattern: b""candidate restart failed: ^"",edit dst:)"
+reports.lsrk	36	1	tag==16	false	refused	"if tag==16: return pt_report_text(s:,pattern: b""world state diverged past Section::Identity"",edit dst:)"
+reports.lsrk	37	1	==	!=	refused	"if tag==17: return pt_report_text(s:,pattern: b""diff load error: ^"",edit dst:)"
+reports.lsrk	38	1	==	!=	refused	"if tag==18: return pt_report_text(s:,pattern: b""pixel ($, $) outside id buffer $x$"",edit dst:)"
+reports.lsrk	39	1	==	!=	refused	"if tag==19: return pt_report_text(s:,pattern: b""E0971 ^"",edit dst:)"
+reports.lsrk	39	1	tag==19	false	refused	"if tag==19: return pt_report_text(s:,pattern: b""E0971 ^"",edit dst:)"
+reports.lsrk	41	1	tag==22	false	refused	"if tag==22: return pt_report_text(s:,pattern: b""invalid base64 length"",edit dst:)"
+reports.lsrk	41	1	==	!=	refused	"if tag==22: return pt_report_text(s:,pattern: b""invalid base64 length"",edit dst:)"
+reports.lsrk	42	1	tag==23	true	refused	"if tag==23: return pt_report_text(s:,pattern: b""invalid base64 character"",edit dst:)"
+reports.lsrk	43	1	tag==24	false	refused	"if tag==24: return pt_report_text(s:,pattern: b""invalid base64 padding"",edit dst:)"
+reports.lsrk	45	1	tag==31	false	refused	"if tag==31: return pt_report_text(s:,pattern: b""geometry id-pass failed: ZeroId"",edit dst:)"
+reports.lsrk	46	1	tag==32	true	refused	"if tag==32: return pt_report_text(s:,pattern: b""geometry id-pass failed: IdOverflow($)"",edit dst:)"
+reports.lsrk	50	1	==	!=	refused	"if tag==36: return pt_report_text(s:,pattern: b""geometry id-pass failed: InvalidGeometry(\""MVP matrix entries must be finite\"")"",edit dst:)"
+reports.lsrk	50	1	tag==36	true	refused	"if tag==36: return pt_report_text(s:,pattern: b""geometry id-pass failed: InvalidGeometry(\""MVP matrix entries must be finite\"")"",edit dst:)"
+reports.lsrk	52	1	==	!=	refused	"if tag==38: return pt_report_text(s:,pattern: b""geometry id-pass failed: InvalidGeometry(\""alpha mask dimensions overflow\"")"",edit dst:)"
+reports.lsrk	53	1	tag==39	true	refused	"if tag==39: return pt_report_text(s:,pattern: b""geometry id-pass failed: InvalidGeometry(\""alpha mask byte length mismatch\"")"",edit dst:)"
+reports.lsrk	53	1	==	!=	refused	"if tag==39: return pt_report_text(s:,pattern: b""geometry id-pass failed: InvalidGeometry(\""alpha mask byte length mismatch\"")"",edit dst:)"
+reports.lsrk	55	1	tag==41	false	refused	"if tag==41: return pt_report_text(s:,pattern: b""pick failed: TranslucentAttributed { id: $ }"",edit dst:)"
+reports.lsrk	55	1	==	!=	refused	"if tag==41: return pt_report_text(s:,pattern: b""pick failed: TranslucentAttributed { id: $ }"",edit dst:)"
+reports.lsrk	55	1	tag==41	true	refused	"if tag==41: return pt_report_text(s:,pattern: b""pick failed: TranslucentAttributed { id: $ }"",edit dst:)"
 request.lsrk	12	1	n==slot	false	refused	if n==slot: return (as_u64(i-at)<<32)|as_u64(at)
 request.lsrk	31	1	dst[0]!=0	true	refused	if dst[0]!=0: return false
 request.lsrk	37	1	p==0	true	refused	if p==0:
