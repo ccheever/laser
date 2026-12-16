@@ -63,7 +63,11 @@ All twelve reviewer mutations are in [the directed cases](oracle/mutations.tsv).
 Both implementations use the new common vectors. The sampled sweeps use
 `kmutate --fast` with 40 faults and two jobs per file. The unchanged
 development and release Wasm joins must both pass before any fault counts.
-The [equivalence table](mutation-survivors.tsv) explains accepted changes.
+The fast stage refused 37 of 40 rows faults and all 40 order faults.
+The three survivors in rows.lsrk at lines 42, 81 and 256 are equivalent.
+The [equivalence table](mutation-survivors.tsv) explains these and
+retains the earlier reviewed order.lsrk line 48 equality for reference.
+No fault timed out.
 
 ## Additional sweep findings
 
