@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -13,7 +13,7 @@
       },
       "vendor/web/sanitize.lsrk": {
         "source": "../sanitize/sanitize.lsrk",
-        "sha256": "047763c87cd8825d69db5e910fb3112e94795e30e17ff93797f091e001694dba"
+        "sha256": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16"
       },
       "vendor/contract/shared.lsrk": {
         "source": "../sanitize/vendor/contract/shared.lsrk",
@@ -24,11 +24,11 @@
         "sha256": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
       }
     },
-    "snapshot": "006",
-    "source": "d8d5033ee37916b1d0658d4e5d5c76abbd3b854000ffe9dbe56475fe3d3aaf54",
+    "snapshot": "007",
+    "source": "d64c78a225eae4bed0f1f7f009f12219f66c638acb83763d797fa8fb60b08b7d",
     "wasm": {
-      "approved": 3155,
-      "residual": 1966
+      "approved": 3330,
+      "residual": 2049
     }
   },
   "wasm_audit": {
@@ -36,13 +36,43 @@
       "node oracle/wasm.mjs $TMPDIR/history.wasm",
       "./check.sh wasm-audit"
     ],
-    "vectors": 1491,
-    "abi_refusals": 1,
-    "refusal_digest": "d07f3769392e80942160b57327cc27ff01c2d91c0bab183ffb4b8dcfa65497ee",
-    "digest": "1e3d04c67a2a58784cff9f8e559f78340f42c3aa8dd35bb2c133a5a417dc002c",
-    "wasm": 1492,
-    "passed": 1526,
+    "vectors": 1900,
+    "abi_refusals": 5,
+    "refusal_digest": "b7007337a5745843d6687254d811c5acec9cf04cbda0800e719d4e15b85e6622",
+    "digest": "155fa0c653415881449ab318da7d6f90e76e120d903926f57748fbf4a718d276",
+    "wasm": 1905,
+    "passed": 7501,
     "refused": [
+      [
+        "instance_depths",
+        "for j in 0..<m[0]:",
+        "for j in 1..<m[0]:"
+      ],
+      [
+        "split_style",
+        "pw+%cw",
+        "pw+cw"
+      ],
+      [
+        "window_enabled",
+        "web_history_equal(a: value, b: b\"_exact_auto\") or ",
+        ""
+      ],
+      [
+        "window_enabled",
+        "web_history_equal(a: value, b: b\"_exact_new\") or ",
+        ""
+      ],
+      [
+        "window_enabled",
+        "if m[0]==1 and (m[1]==1 or link==1)",
+        "if (m[1]==1 or link==1)"
+      ],
+      [
+        "history_part",
+        "if m[4]==1 and found==0",
+        "if m[4]==0 and found==0"
+      ],
       [
         "settings_read",
         "m[k+1]>=15",
@@ -257,10 +287,106 @@
     "kmutate": {
       "command": "./check.sh wasm-audit",
       "seed": 7,
-      "files": 22,
-      "refused": 145,
-      "equivalent": 5,
-      "details": "mutation-wasm.tsv"
+      "files": 24,
+      "refused": 159,
+      "equivalent": 3,
+      "details": "mutation-wasm.tsv",
+      "provenance": "mutation-wasm.json",
+      "files_per_pin": {
+        "3214567e49a7c269f30b969994aa3e2fde1541a2": 24
+      }
+    },
+    "sweeps": {
+      "sweep-1/bytes": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 95,
+        "equivalent": 14,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/route_instance_plan": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 173,
+        "equivalent": 0,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/route_instances": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 101,
+        "equivalent": 2,
+        "timeout": 1,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/route_window": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 177,
+        "equivalent": 4,
+        "timeout": 2,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/script_parts": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 168,
+        "equivalent": 0,
+        "timeout": 2,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/settings_shape": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": false,
+        "refused": 40,
+        "equivalent": 0,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 286
+      },
+      "sweep-1/tab_keys": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 153,
+        "equivalent": 5,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/web_keep": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 123,
+        "equivalent": 3,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/wide": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 120,
+        "equivalent": 12,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      }
     }
   }
 }
