@@ -224,7 +224,6 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
             }
             break usize::try_from(n).unwrap();
         };
-        let checkpoint = used;
         loop {
             let size = cli_k::cli_append_tool(
                 &plan,
@@ -244,7 +243,6 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
                 assert!(size >= 0);
                 break;
             }
-            used = checkpoint;
             cap *= 2;
             rows.resize(cap, 0);
             buf.resize(cap, 0);

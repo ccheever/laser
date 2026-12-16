@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
-from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
+from mutations import audit
+from group_runner import (evidence, failures, finish, laser, oracle, repo,
                           run, rust, rustc, target, work)
 
 
@@ -122,7 +123,8 @@ def main():
     version=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
-    for path in [repo.parent/'shared.lsrk', repo.parent/'paths'/'workspace_policy.lsrk',
+    for path in [repo.parent/'shared.lsrk', repo.parent/'shared/manifest_tools.lsrk',
+                 repo.parent/'shared/tool_entry.lsrk', repo.parent/'paths'/'workspace_policy.lsrk',
                  repo.parent/'paths'/'exports.lsrk', *repo.glob('*.lsrk'), *(repo.parent/'vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path, work/path.name)
     run(1,'join_analysis',['python3',oracle/'scans.py'])

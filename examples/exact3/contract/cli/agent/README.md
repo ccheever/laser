@@ -39,8 +39,8 @@ dispatch numbers. For JSON entries the K kind is mode minus four.
 | ToolEntry::to_json | cli_to_json (9) | Value writer |
 
 Target handoff for this lane is a staged five-word tool append and a
-complete web tuple. The inherited adapter still holds the checkpoint
-and copies selected fields until those changes pass comparison.
+complete web tuple. K now stages the cursor and validates the typed row before committing it.
+The inherited adapter still copies selected web fields.
 
 ## Faces
 
@@ -73,8 +73,7 @@ separated digest body. projection.lsrk applies the platform policies
 and constructs web, Apple and Android entries. web.lsrk follows
 transitive references in the web subset. mcp.lsrk builds the five
 constant descriptors in typed fields and projects summary counts.
-The Rust caller retains a cursor checkpoint for short-loan retries
-and maps published IDs back into the original web record. This
+The Rust caller maps published IDs back into the original web record. This
 boundary keeps the manifest row partial. The reference and combined
 adapters passed all three original agent_manifest cases. The full
 contract suite has failures elsewhere.
