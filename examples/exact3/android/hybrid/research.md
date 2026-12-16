@@ -1688,3 +1688,56 @@ includes the original helper. In an independent installation the 78
 files and 34 declarations built on both targets with 5,789 approvals
 and 4,114 residual checks each. The two new modules provide the
 owner's timeline and clock rows. No Android declaration changed.
+
+## Combined results with motion
+
+The rerun used compiler `3214567e49` and rebuilt motion, the lead and
+the aggregate library. The other twelve groups matched their successful
+standalone inputs from the first pass. All 31 sibling records and
+four joined sum cases passed. The two targets each approved 3,791
+sites with 2,936 checks remaining in the aggregate. Motion approved
+379 with 370 remaining. No group lost approvals.
+
+The original capture passed 51 tests with one ignored and retained
+all 125 prior observations. Six additional records include empty
+and repeated updates. The replacement passed 50 with one ignored
+and rejected all 39 bypasses. The virtualized quiet band and gated
+canvas checks both ran. The handset journey remains ignored. The
+joined Rust suite passed 178 with twelve ignored and the alternate
+tab suite passed twelve with one ignored.
+
+A million reorder inputs produced 658,517 accepted frames. A second
+million turns compared the original tail writer with K. The harness
+checked all bytes, live IDs and cached styles after each turn. The
+sequence included 125,454 whole frames, 706,118 nonempty results and
+470,784 evictions of the seeded style. The native comparison uses
+the original writer even when the adapter is built separately.
+
+In the first membership sweep the style limit could be changed to
+the reorder limit. A test now supplies more reorder records than
+style candidates. Six projection edits initially survived because
+the tests lacked exact and adjacent output lengths. The new tests
+cover an idle offset array of length one, a short array of four for
+two nodes and a three-word hint. All 140 membership and 91 output
+mutations failed on the repeat. Four equivalent changes remain in
+the older motion files. The unchanged shared suite passed 117 tests
+on the three builds and wasm32 and 36 million native comparisons.
+Its archives contain 4,119 refusals and 116 equivalent edits.
+
+| Group | Three-arm tests | Wasm vectors | Native comparisons | Directed refusals | Mechanical refusals | Mechanical trials | Bypass refusals |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 13 | 385 | 4,000,000 | 12 | 158 | 160 | 32 |
+| text | 12 | 277 | 2,000,000 | 8 | 126 | 128 | 9 |
+| motion | 16 | 131 | 2,000,000 | 22 | 333 | 337 | 39 |
+| colours | 16 | 507 | 3,000,000 | 21 | 108 | 110 | 16 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 12 |
+| views | 9 | 236 | 2,000,000 | 12 | 93 | 96 | 7 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 18 | 340 | 3,000,000 | 23 | 243 | 246 | 42 |
+| delta | 16 | 2,579 | 2,000,000 | 20 | 129 | 130 | 24 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 165 | 6,889 | 34,000,000 | 239 | 2,354 | 2,386 | 251 |

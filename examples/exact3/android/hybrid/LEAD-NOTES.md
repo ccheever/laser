@@ -1026,3 +1026,20 @@ The parent runs effects/check.sh in a private copy and leaves the
 group receipt unchanged. All local requests in the shared index
 are available. Keep each adopted interface in the group release
 list and record new consumer requirements in NOTES.md.
+
+### Motion
+
+The combined run exercised registration, frame calls, pending commits
+and haptics in K. The session lends one node bank and one style
+directory. Keep both opaque. A whole publication rebuilds membership
+from the nonempty specs and clears cached styles. Patches honor
+individual empty updates before applying all tombstones. Flight's
+existing clear operations now reach the K owners.
+
+### JNI
+
+The motion group publishes `ah_gesture_axis`, `ah_gesture_action`,
+`ah_gesture_lift`, `ah_gesture_hint` and `ah_gesture_offsets` from
+`motion/outputs.lsrk`. Use the session's active handle. Preserve all
+64 bits of a node ID before converting to the requested array format.
+The haptics and commit operations still release once per drain.

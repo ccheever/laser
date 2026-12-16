@@ -10,14 +10,15 @@ files by Rust path.
 ## Verified scope
 
 All 14 groups passed the combined check on compiler `3214567e49`.
-Of 74 files, 36 reached rung 2. These include nine complete source
-files, 21 partial source files and six replayed test files. The
+Of 74 files, 36 reached rung 2. These include ten complete source
+files, 20 partial source files and six replayed test files. The
 remaining two platform bridges and 36 test files are at rung 0.
-The [results by group](research.md#combined-results-after-the-dialog-handoff)
+The [results by group](research.md#combined-results-with-motion)
 separate the portable comparisons from the Rust adapter tests.
 
 The complete sources cover fields, clipboard, navigation entries,
-JNI measurement, layout motion, symbols, video, vectors and dialogs.
+JNI measurement, gestures, layout motion, symbols, video, vectors and
+dialogs.
 The session, engine, snapshot and platform owners still supply parts
 of the other paths.
 There is no Cargo dependent to exercise this package at rung 3.
@@ -28,8 +29,10 @@ waiting on each local type. The [stable exports](EXPORTS.md) and
 state that other crates supply. The node bank replaces Rust live sets
 and the union index for video, vectors and transforms. The dialog
 controller also uses the node bank, frame store, ordered stack, row
-directory and invoker queue. Seven of the 41 published interfaces have
-an integrated consumer. The [shared index](shared/README.md) lists
+directory and invoker queue. Motion also uses the
+node bank, frame controller, registration controller, commit store
+and haptic queue. Eleven of the 41 shared interfaces have an
+integrated consumer. The [shared index](shared/README.md) lists
 the import for each operation.
 
 ## Public interface
@@ -466,7 +469,7 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,295 Python,
+script. Replay tests use 226 K lines. The parent driver uses 1,299 Python,
 95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
 generated bindings and the unchanged vendor files. None earn port
 credit. The four field implementation files total 222 K lines.

@@ -70,11 +70,18 @@
     "text/measure.lsrk",
     "text/cache.lsrk",
     "text/tier2_text.lsrk",
+    "shared/haptics_api.lsrk",
+    "shared/commits_api.lsrk",
+    "shared/binding_api.lsrk",
+    "shared/drive_api.lsrk",
     "shared/rows_api.lsrk",
     "motion/gestures.lsrk",
     "motion/layout_motion.lsrk",
     "motion/reorder.lsrk",
     "motion/tail.lsrk",
+    "shared/nodes_api.lsrk",
+    "motion/membership.lsrk",
+    "motion/outputs.lsrk",
     "colours/vendor/base/libm/single.lsrk",
     "colours/vendor/schema/types.lsrk",
     "colours/vendor/schema/common.lsrk",
@@ -170,12 +177,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3694,
-      "residual": 2869
+      "approved": 3791,
+      "residual": 2936
     },
     "wasm32": {
-      "approved": 3694,
-      "residual": 2869
+      "approved": 3791,
+      "residual": 2936
     }
   },
   "differential": {
@@ -440,8 +447,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "effects/evidence.json",
-        "input_sha256": "988748e85d2466f8fbc6fbd8b2bd7b5bc6cb2aa4d5676dd612bf26ebc4380c33",
-        "reused": false,
+        "input_sha256": "9a9d79dc068780eef406a6b770d87028b2a3fc77b100213a721e64a5ffe297f6",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 524,
@@ -478,8 +485,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
-        "input_sha256": "af38b5dc66e103ed73c918f1bbdd2edfa27fc98cd2b781e28d63bd94d18d1578",
-        "reused": false,
+        "input_sha256": "0352753e170a8610918cab0a487e32517cca099b1a14163089d87c214fe80185",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 204,
@@ -509,36 +516,42 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "motion/evidence.json",
-        "input_sha256": "594797c460de1b034a50efcd05f90453c29fe224de20283d07228fc42b120e11",
+        "input_sha256": "c70e345381c8cbbdca04ef6cb6ecc9b8b2c2d425f5d14efbee8f5ede80a986cc",
         "reused": false,
         "rung1": {
           "native": {
-            "approved": 190,
-            "residual": 229
+            "approved": 379,
+            "residual": 370
           },
           "wasm32": {
-            "approved": 190,
-            "residual": 229
+            "approved": 379,
+            "residual": 370
           }
         },
-        "bypasses": 14,
-        "vectors": 125,
-        "wasm": 125,
+        "bypasses": 39,
+        "vectors": 131,
+        "wasm": 131,
         "native": {
           "reorder": [
             1000000,
             658517,
             341483
+          ],
+          "membership": [
+            1000000,
+            125454,
+            706118,
+            470784
           ]
         },
-        "faults": 12
+        "faults": 22
       },
       "colours": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
-        "input_sha256": "fc4cf318c49fd8a981d5b3178863d1495e269af8ad2d9b60bf48f90491381f31",
-        "reused": false,
+        "input_sha256": "66a3be1ba4666acbfbbceffcad447ba40c469157e8cf9614b812eabc89b3ce6e",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 433,
@@ -573,8 +586,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "media/evidence.json",
-        "input_sha256": "f6ba73c6188f3dafef4bb1a6866598a6e9b26f62b4c9d52648d03f7324899345",
-        "reused": false,
+        "input_sha256": "8c0fb48f781cb1e726cc8d1df8f3608a240aedec586bc81833fa63d09ce24e7c",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 1440,
@@ -616,8 +629,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "views/evidence.json",
-        "input_sha256": "074ac5d3bd72f7e4b764bdd3a180cc90c7bedacb6b2abc064c50a83dd1486895",
-        "reused": false,
+        "input_sha256": "8bfd8e66cbd0455193f4d2c8019974472251428ed40779727351fdcd187acca8",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 240,
@@ -649,8 +662,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "navigation/evidence.json",
-        "input_sha256": "a39650bd23df6ce34a6c4d977e9ffa881bf54c6ac4a7f19d24961ee2be72e551",
-        "reused": false,
+        "input_sha256": "5cb948da75effd9ada75bfab6614f6704313c968f7f2d52185520fef985a55cd",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 338,
@@ -677,8 +690,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "dialogs/evidence.json",
-        "input_sha256": "6ac1d56bf2c468a26fee093cc0f3ed11d86eb60658aef26a05db0c8da3428651",
-        "reused": false,
+        "input_sha256": "cc88fe7a8ebd9deade5c56e4b9153c27d0f6b0ca620a22fe9376decb98090ee9",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 450,
@@ -716,8 +729,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
-        "input_sha256": "c6686c82ed67bfeea9587814c200e171391ed38eb1d6b7d33c5024bf47a8a4df",
-        "reused": false,
+        "input_sha256": "c5001393a210a95931c34ab42c343ab3a4974391e2e6808d4338c84d4921c374",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 253,
@@ -747,8 +760,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "flight/evidence.json",
-        "input_sha256": "67afbac88bb81be37dbd43f2877b315b9c4032f5579fdfe0885904a844d14741",
-        "reused": false,
+        "input_sha256": "9bcd772d40c80ca629692365b3af1d81254f2d32d689970f2c3b9e58bd7d74f4",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 92,
@@ -777,8 +790,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "session/evidence.json",
-        "input_sha256": "e4464fd285715ca588a3333838f81f98116d597ca8592976f72d8bcdaba81234",
-        "reused": false,
+        "input_sha256": "a869049da834083097bb89c84a9eebb7aad87a6ac761e8be48f7d9d02f85a4c1",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 100,
@@ -805,8 +818,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "window/evidence.json",
-        "input_sha256": "0413487dbc71f52d3f94f8d26f4874ba5920461101525a9a3c701e7ffaf6c6e5",
-        "reused": false,
+        "input_sha256": "a83ef1250927db3999a72810c4df153e6a9d8c77aa4e94dcd49fe5566579b08b",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 129,
@@ -834,8 +847,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "jni/evidence.json",
-        "input_sha256": "4c8c53c02e890d38b5eaf78f794f702ad6602672f6d6e2c7f7d6dd8f596e0cca",
-        "reused": false,
+        "input_sha256": "dce7b0ed6321d9257ce765db868dd6e94782324f09385cbd5823141cec646827",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 106,
