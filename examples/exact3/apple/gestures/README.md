@@ -97,8 +97,7 @@ use the same toolchain for the isolated cases and Cargo workspace.
   executable and runs the focused and full Cargo suites. It checks all
   23 C entry points with injected skips and verifies the scroll mask and
   drop limit by changing K answers after successful calls. It compares a
-  million generated
-  registration inputs and text splits. See evidence.json
+  million generated registration inputs and text splits. See evidence.json
   and suite.log in the pin-specific build directory. When the image suite
   fails, the check also runs the Cargo gesture consumer by itself, the
   full session and inputs suites, and the two Swift source checks on
@@ -111,14 +110,19 @@ use the same toolchain for the isolated cases and Cargo workspace.
 On clean build output the mutation sweep runs in full. A local matching
 sweep survives compiler updates. The check compares SHA-256 hashes of
 the K file, shared inputs, vectors, replay tests and TSV, and reports the
-original pin, seed and sample count. To force a file after a group build,
+original pin, seed and sample count. Each seeded copy runs all common
+tests and vectors, plus the section of oracle/boundary.lsrk for its
+implementation. The normal replay includes every section. This keeps
+new queue cases from invalidating an unchanged bridge sample.
+
+To force a file after a group build,
 set TMPDIR to the pin-specific output directory and run
 `python3 -B oracle/mutations.py store` (or another local file stem).
 
 The oracle directory is scaffolding. The adapter has 1,216 Rust lines.
-The rest has 560 Rust lines, 817 Python lines, 14 JavaScript lines and
-595 K test lines. The launcher has eight shell lines. There are 191
-recorded rows. The 740 local implementation lines exclude the unchanged
+The rest has 560 Rust lines, 832 Python lines, 14 JavaScript lines and
+668 K test lines. The launcher has eight shell lines. There are 191
+recorded rows. The 747 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types, the reproducer and generated bindings.
 
 
