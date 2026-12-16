@@ -140,6 +140,8 @@ def check_vendor():
 
 
 def harvest():
+    from sdk_traces import observe
+    requests = observe(S, run)
     tree = workspace("oracle")
     add_module(tree, "gm_oracle", "oracle/harvest.rs")
     add_module(tree, "gm_oracle_sampling", "oracle/sampling.rs")
@@ -172,7 +174,7 @@ def harvest():
         if mode in ("record","harvest"):
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
-    return dict(tests=int(re.search(r"test result: ok. (\d+) passed", result)[1]),
+    return dict(sdk_traces=requests, tests=int(re.search(r"test result: ok. (\d+) passed", result)[1]),
                 paged_passes=int(re.search(r"paged passes (\d+)", result)[1]),
                 counter_inputs=int(re.search(r"counter inputs (\d+)", result)[1]),
                 counter_valid=int(re.search(r"counter inputs \d+ valid (\d+)", result)[1]),
@@ -181,7 +183,7 @@ def harvest():
 
 def stage():
     files = Path("reports/join.txt").read_text().splitlines()
-    for path in [Path("shared.lsrk"), Path("vendor/base/006/libm/integral.lsrk"),
+    for path in [Path("shared.lsrk"), Path("vendor/base/007/libm/integral.lsrk"),
                  *(Path("reports", file) for file in files)]:
         shutil.copyfile(path, S / path.name)
     return files
@@ -207,12 +209,14 @@ def replay_source():
 def test(fault=False):
     output = run([laser, "test", S / "replay.lsrk", "--json"], "fault.log" if fault else "test.log",
                  expected_failure=fault)
+    from test_report import completed
     report = json.loads(output)
+    completed(report, S / "replay.lsrk", negative=fault)
     if fault:
         assert report["failed"] > 0
         return report["failed"]
     assert report["ok"] and report["passed"] > 0 and len(report["arms"]) == 3
-    print(report, file=sys.stderr)
+    print("reports",report["passed"],report["arms"],file=sys.stderr)
     return dict(tests=report["passed"], arms=report["arms"])
 
 

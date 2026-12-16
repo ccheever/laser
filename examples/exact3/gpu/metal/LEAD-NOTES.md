@@ -1,8 +1,10 @@
 # Metal group handoff
 
-All eleven published rows in GROUPS.tsv remain lead-owned. No separate
-group notes or blocker files were present. The lane blocker log and
-the eleven coverage tables are the starting inventory in [SEAMS.tsv](SEAMS.tsv).
+The lead is working on reports. The other ten groups are ready for
+assignment in [GROUPS.tsv](GROUPS.tsv). Their existing directories contain
+partial implementations. Preserve these and run the group check before
+using the combined driver. The original inventory in [SEAMS.tsv](SEAMS.tsv)
+comes from the blocker log and the eleven coverage tables.
 Line counts overlap. The order covers the original waiting population,
 including rows since freed. The window consumer was added to the two
 layer entries after the first resource-map inventory.
@@ -10,7 +12,7 @@ layer entries after the first resource-map inventory.
 ## Linking
 
 Use the exact files in [EXPORTS.md](EXPORTS.md) as siblings in scratch.
-Compiler 335a4d45 permits cross-file edits, borrowed arenas, typed numeric
+Compiler 3214567e permits cross-file edits, borrowed arenas, typed numeric
 rows and checked arguments. Import each named type from its definition,
 including nested records. The original 50 layouts in shared.lsrk stay
 fixed. Public additions live in shared/. Storage is always owned by a

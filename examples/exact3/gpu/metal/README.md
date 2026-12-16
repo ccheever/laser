@@ -126,7 +126,7 @@ duplicate names or paths, undeclared owners and out-of-order ranks.
 
 * `./check.sh build` builds the release libraries with Lean and no Rust
   sources. K directly imports the frozen integer records and the unchanged
-  base 006 integral and digest providers.
+  base 007 integral and digest providers.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.

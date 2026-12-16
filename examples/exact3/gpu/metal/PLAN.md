@@ -1,7 +1,7 @@
 # Metal ownership and lane interfaces
 
 [GROUPS.tsv](GROUPS.tsv) partitions 62 Rust files and 25,119 lines. The
-lead writes the crate root, reports/, native/, oracle/ and vendor/. Every open group
+lead writes the crate root, reports/, shared/, oracle/ and vendor/. Every open group
 has one writer under its named directory only, including its coverage.csv,
 oracle, checks, evidence and research. The root table covers reports. Native keeps its own table.
 A test row belongs to its listed group even if several groups feed it.
@@ -10,8 +10,9 @@ and runs the crate and exact-gpu-painter against the resulting library.
 
 ## Frozen schema
 
-[shared.lsrk](shared.lsrk) is the only declaration site for shared records
-and tagged sums. Stage it unchanged beside a consumer in scratch and use
+[shared.lsrk](shared.lsrk) holds the original frozen records and tagged sums.
+New public records live in [shared/](shared/) and have one declaration
+site per type as listed in [EXPORTS.md](EXPORTS.md). Stage it unchanged beside a consumer in scratch and use
 `from "shared.lsrk" import GmCalibration`. The cross-module check constructs each of the 50 frozen records, sends
 it by value through another module and verifies all 261 fields on return.
 It passed with 2f0700f0 on all three builds. Direct imports are the normal
