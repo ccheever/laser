@@ -12,6 +12,9 @@ def words(values, start=0):
     return " and ".join(f"buf[{i}]=={x}" for i,x in enumerate(values,start))
 
 def expression(kind,f):
+    if kind=="repeat_trace":
+        tag,mask,fail,expected=f
+        return f"cp_links_trace(kind: {tag}, mask: {mask}, fault: {fail})=={expected}"
     if kind=="source":
         i,ops,page,sched=f
         return f'cp_links_sources(preset: {i}, operations: {blob(map(int,ops))}, edit dst: buf.as_mut_slice())==0 and buf[3]=={page} and buf[10]=={sched}'
@@ -76,7 +79,7 @@ def expression(kind,f):
 def replay(data, group="all"):
     expressions=defaultdict(list)
     families={"links":{"source","dispatch","mask","route","held","textpair"},
-              "catalogue":{"kinds","line","remove"},
+              "dispatch":{"repeat_trace"},"catalogue":{"kinds","line","remove"},
               "regions":{"forest","selection","shape","border"},
               "columns":{"str_length","integral","publish","state","fixture0","fixture1","needs"}}
     for row in data.splitlines():

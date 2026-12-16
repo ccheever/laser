@@ -156,7 +156,7 @@ fn cp_links_clips(bound, lists: bool) -> CpClipUnit:
 		if lists: index=1
 	return CpClipUnit(horizontal_ports: index, axes: 0)
 
-fn cp_links_kept() -> CpKeptLinks:
+pub fn cp_links_kept() -> CpKeptLinks:
 	return CpKeptLinks(fns: 0, rows: 0, occurrences: 0, occurrence: 0)
 
 @export_abi

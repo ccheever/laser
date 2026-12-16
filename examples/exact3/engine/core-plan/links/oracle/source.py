@@ -14,9 +14,12 @@ def implementation(types,group="all"):
         body+=text[text.index("fn base_flags("):text.index("@export_abi\npub fn base_alphabetic(")]
         body+=text[text.index("@export_abi\npub fn base_whitespace("):text.index("@export_abi\npub fn base_control(")]
         body+=Path("vendor/base/libm/integral.lsrk").read_text()
+    if group in ("all","dispatch"):
+        shared=(types.parent/"shared/region_dispatch.lsrk").read_text()
+        body+="\n"+re.sub('^from .*\n','',shared,flags=re.M)
     for file in Path("join.txt").read_text().splitlines():
         if group!="all" and Path(file).stem!=group:
-            if not (group=="columns" and file.startswith("vendor/") or group in ("regions","columns") and file=="links.lsrk"):
+            if not (group=="columns" and file.startswith("vendor/") or group in ("regions","columns","dispatch") and file=="links.lsrk"):
                 continue
         fragment=Path(file).read_text()
         if file=="vendor/base/fields.lsrk":

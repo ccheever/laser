@@ -1,0 +1,29 @@
+from "types.lsrk" import CpProduct, CpKeptLinks
+from "links.lsrk" import cp_links_kept
+from "region_dispatch.lsrk" import cp_kept_target, cp_edge_missing, cp_repeated_step
+
+// Each operation has one standard provider. Preserve the dispatcher's
+// full word so the host can reject an unknown provider before any call.
+@export_abi
+pub fn cp_links_target(op: u32, forest: bool) -> u64:
+	facets no_gc
+	let links: CpKeptLinks=cp_links_kept()
+	return cp_kept_target(links:, render: 0, op:, forest:)
+
+// Each active product lends one edge table in complete u16 chunks.
+// Only a missing edge can request another loan (3).
+@export_abi
+pub fn cp_links_edge(selection, id, table: u32, linked, width, style, more: bool, edges: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let product=CpProduct(flex: 0, grid: 0, buttons: 0, bound_edges: 0)
+	let status=cp_edge_missing(product:, table:, selection:, id:, linked:, width:, style:, edges:)
+	if status==1 and more: return 3
+	return status
+
+// The Field discriminant is ordinary (0), semantic tag (1) or host
+// style (2). Only the last two need a special provider.
+@export_abi
+pub fn cp_links_repeated(selection, phase, kind: u32, descriptions, declared, paint, value, failed: bool) -> u32:
+	facets no_gc
+	if kind>2: return 0
+	return cp_repeated_step(selection:, phase:, semantic: kind==1, host_style: kind==2, descriptions:, declared:, paint:, value:, failed:)

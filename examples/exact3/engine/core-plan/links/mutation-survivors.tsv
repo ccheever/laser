@@ -1,3 +1,6 @@
 file	line	was	became	reason
 catalogue.lsrk	34	<	<=	The only changed input length is 5. No carried name is empty so prop. cannot match in either program.
 columns.lsrk	172	<=	<	Audit M15 only changes equal finite endpoints. Clamping gives a zero numerator and denominator. The saturated conversion of the resulting NaN returns the same zero as the guard.
+dispatch.lsrk	18	flex: 0	flex: 1	cp_edge_missing reads only bound_edges from the local product. No other operation sees this temporary flex flag.
+dispatch.lsrk	18	grid: 0	grid: 1	cp_edge_missing reads only bound_edges from the local product. No other operation sees this temporary grid flag.
+dispatch.lsrk	18	buttons: 0	buttons: 1	cp_edge_missing reads only bound_edges from the local product. No other operation sees this temporary buttons flag.

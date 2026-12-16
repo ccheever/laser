@@ -48,6 +48,26 @@ def overlay(tree,rust,abi,bindings):
         assert text.count(before)==1
         text=text.replace(before,after)
     (src/"links.rs").write_text(text+adapter("links"))
+    # Install only the two consumers of the links contracts. The Rust
+    # reference, tests and other build products remain untouched.
+    text=(original/"inspection.rs").read_text()
+    i=text.index("let edge_missing = SELECT & BOUND_STYLE")
+    end=text.index(";",i)+1
+    text=text[:i]+"""let edge = rule.style();
+                    let edge_missing = crate::links::edge_missing(
+                        SELECT, links.product, b.id,
+                        edge.is_some_and(|p| p.border_width_side().is_some()),
+                        edge.is_some_and(|p| p.border_style_side().is_some()),
+                    );"""+text[end:]
+    (src/"inspection.rs").write_text(text)
+    text=(original/"field.rs").read_text()
+    i=text.index("    let descriptions = descriptions.filter(")
+    end=text.index("\n}",i)+2
+    text=text[:i]+"""    move |field, turn, node, value| {
+        repeated_call::<SELECT>(plan, columns, paint, descriptions, field, turn, node, value)
+    }
+}"""+text[end:]+adapter("repeated")
+    (src/"field.rs").write_text(text)
     (src/"cp_port.rs").write_text(trace.bindings(abi))
     (src/"lib.rs").write_text((original/"lib.rs").read_text()+"\nmod cp_port;\n")
     build=(rust/rel/"build.rs").read_text()

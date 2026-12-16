@@ -1,0 +1,71 @@
+pub fn test_cp_links_targets() -> bool:
+	for op in 0..<4:
+		if cp_links_target(op:, forest: true)!=0: return false
+		let bad=cp_links_target(op:, forest: false)
+		if op==1:
+			if bad!=1: return false
+		else if bad!=2: return false
+	if cp_links_target(op: 4, forest: true)!=3: return false
+	return cp_links_target(op: 0xffffffff, forest: false)==3
+
+pub fn test_cp_links_edge_loans() -> bool:
+	let edges=b"\x00\x00\x02\x01\x02\x01\xff\xff"
+	for mask in 0..<32:
+		let selection=(mask&8)<<1
+		let width=(mask&1)!=0
+		let style=(mask&2)!=0
+		let linked=(mask&4)!=0
+		let more=(mask&16)!=0
+		var expected: u32=0
+		if mask%16>=13:
+			expected=1
+			if more: expected=3
+		if cp_links_edge(selection:, id: 513, table: 0, linked:, width:, style:, more:, edges:)!=expected: return false
+		if cp_links_edge(selection:, id: 258, table: 0, linked:, width:, style:, more:, edges:)!=0: return false
+	if cp_links_edge(selection: 16, id: 0, table: 0, linked: true, width: true, style: false, more: false, edges:)!=0: return false
+	if cp_links_edge(selection: 16, id: 65535, table: 0, linked: true, width: false, style: true, more: false, edges:)!=0: return false
+	if cp_links_edge(selection: 16, id: 65536, table: 0, linked: true, width: true, style: false, more: true, edges:)!=2: return false
+	if cp_links_edge(selection: 16, id: 0, table: 1, linked: true, width: true, style: false, more: true, edges:)!=2: return false
+	if cp_links_edge(selection: 16, id: 0, table: 0, linked: true, width: true, style: false, more: true, edges: b"x")!=2: return false
+	return cp_links_edge(selection: 16, id: 0, table: 0, linked: true, width: true, style: false, more: false, edges: b"")==1
+
+pub fn test_cp_links_repeat_steps() -> bool:
+	for kind in 0..<4:
+		for bits in 0..<64:
+			let selection=(bits&1)<<7
+			let descriptions=(bits&2)!=0
+			let declared=(bits&4)!=0
+			let paint=(bits&8)!=0
+			let value=(bits&16)!=0
+			let failed=(bits&32)!=0
+			for phase in 0..<7:
+				let result=cp_links_repeated(selection:, phase:, kind:, descriptions:, declared:, paint:, value:, failed:)
+				var want: u32=0
+				if kind<3 and phase<6:
+					if phase==0:
+						if not failed:
+							want=5
+							if kind==1 and bits%4==3: want=1
+							if kind==2: want=2
+					else if failed: want=8
+					else if phase==1: want=5
+					else if phase==2:
+						want=7
+						if (bits&12)==12:
+							want=4
+							if value: want=3
+					else: want=6
+				if result!=want: return false
+	return true
+
+// Decimal digits record the provider calls followed by the terminal
+// result. The stock trace uses the original closure with recording loans.
+fn cp_links_trace(kind, mask, fault: u32) -> u32:
+	var prior: u32=0
+	var trace: u32=0
+	for i in 0..<3:
+		let next=cp_links_repeated(selection: (mask&1)<<7, phase: prior, kind:, descriptions: (mask&2)!=0, declared: prior==2 and (mask&4)!=0, paint: (mask&8)!=0, value: (mask&16)!=0, failed: prior!=0 and prior==fault)
+		trace=trace*10+next
+		if next>=6: return trace
+		prior=next
+	return 0
