@@ -75,8 +75,8 @@ def layers(s):
 use crate::rc_native as k;
 
 ''')
-    s=s.replace('b.name == a.name','k::rc_assets_name(b.name.as_bytes(), a.name.as_bytes()).unwrap()')
-    s=s.replace('a.name == name','k::rc_assets_name(a.name.as_bytes(), name.as_bytes()).unwrap()')
+    s=s.replace('b.name == a.name','same_name(b.name,a.name)')
+    s=s.replace('a.name == name','same_name(a.name,name)')
     s=splice(s,'    if MIPS || gpu.layer_write.is_none()', '    for array in', '''    match k::rc_assets_hooks(gpu.layer_write.is_some(), MIPS).unwrap() {
         0 => (),
         1 => gpu.layer_write = Some(write_layers::<false>),
@@ -85,21 +85,10 @@ use crate::rc_native as k;
     }
 ''')
     s=splice(s,'            let (bw, _) =','/// Writes rows of', (adapter/'rebuild.rs').read_text())
-    s=s.replace('let [x, y, width, height] = write.rect;', 'let LayerWrite{x,y,width,height,..}=write;')
-    s=splice(s,'        let (bw, bh) = array.format','        let bytes = ByteRange',(adapter/'frame.rs').read_text())
-    s=s.replace('(room.saturating_sub(length), w.written + length as u64)', '(remaining,writer.written)')
-    s=splice(s,'        gpu.writes[done].row += rows;', '    if gpu.fault(RenderFault::LayerQueueShrinks)', '''        let used = gpu.writes.len().try_into().unwrap();
-        done = k::rc_assets_commit(&mut gpu.writes, used, done.try_into().unwrap(), write.row, next,
-                                   array.format.block_rows(height)).unwrap() as usize;
-        assert_ne!(done,u32::MAX as usize);
-        wrote=true;
-    }
-    let used = gpu.writes.len().try_into().unwrap();
-    let kept = k::rc_assets_drain(&mut gpu.writes, used, done.try_into().unwrap()).unwrap();
-    assert_ne!(kept, u32::MAX);
-    gpu.writes.truncate(kept as usize);
-''')
-    s=s.replace('renderer.epoch += u64::from(wrote);','renderer.epoch = k::rc_assets_epoch(renderer.epoch, wrote, gpu.fault(RenderFault::LayerEpochStill)).unwrap();')
+    s=splice(s,'    let mut wrote = false;', '    if gpu.fault(RenderFault::LayerQueueShrinks)', (adapter/'frame.rs').read_text())
+    s=s.replace('renderer.epoch += u64::from(wrote);','publish_epoch(&mut renderer.epoch, finish.epoch);')
+    s+=(adapter/'transfer.rs').read_text()
+    s=s.replace('pixels.len() != (a.length)(a)','pixels.len() != a.mip(a.levels).1')
     s=s.replace('a.format.row_bytes(w.rect[2]) > u64::from(bytes)','!k::rc_layer_bound(a.format as u32,w.width,bytes).unwrap()')
     s=s.replace('let [x, y, width, height] = w.rect;', 'let LayerWrite{x,y,width,height,..}=*w;')
     s=splice(s,'            .map(|a| a.format.bytes_per_block())','        if bytes < min_bound', '''            .fold(4, |n, a| k::rc_assets_minimum(n, a.format as u32).unwrap());
@@ -108,14 +97,15 @@ use crate::rc_native as k;
         if !k::rc_layer_accept(&head,a.format as u32,size[0],size[1],a.layers,a.levels,self.gpu.bound,rgba.len() as u64).unwrap(){refuse();}
         let binding=a.binding;
 ''')
-    s=splice(s,'        for (row, from) in rgba.chunks_exact','        #[cfg(debug_assertions)]', '''        assert!(k::rc_layers_write(&head,a.format as u32,size[0],mip_offset as u64,a.format.block_rows(height),false,false,rgba,pixels).unwrap());
+    s=splice(s,'        for (row, from) in rgba.chunks_exact','        #[cfg(debug_assertions)]', '''        transfer(&head,a.format,size[0],mip_offset,a.format.block_rows(height),false,false,rgba,pixels);
         let slot=head.slot;
 ''')
     s=s.replace('self.gpu.writes.push(write);\n        self.epoch += 1;', '''let queue = &mut self.gpu.writes;
         let used = queue.len().try_into().unwrap();
         queue.push(LayerWrite::default());
-        assert!(k::rc_assets_enqueue(queue,used,&head).unwrap());
-        self.epoch = k::rc_assets_epoch(self.epoch,true,false).unwrap();''')
+        let stored = k::rc_assets_store(queue,used,&head,self.epoch).unwrap();
+        assert_eq!(stored.count as usize,queue.len());
+        publish_epoch(&mut self.epoch, stored.epoch);''')
     return s.replace('self.gpu.external || !self.gpu.writes.is_empty()', 'k::rc_assets_pending(self.gpu.external,self.gpu.writes.len().try_into().unwrap()).unwrap()')
 
 def install(src):

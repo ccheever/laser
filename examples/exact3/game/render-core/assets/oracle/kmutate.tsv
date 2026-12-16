@@ -199,83 +199,83 @@ assets/sampler.lsrk	17	11	12	refused	-
 assets/sampler.lsrk	18	<<	>>	refused	-
 assets/sampler.lsrk	18	|	&	refused	-
 assets/sampler.lsrk	18	32	31	refused	-
-assets/layers.lsrk	5	blocks==0	true	refused	-
-assets/layers.lsrk	11	<=	<	refused	-
-assets/layers.lsrk	15	>=	>	refused	-
-assets/layers.lsrk	15	>=	>	refused	-
-assets/layers.lsrk	16	not	(removed)	refused	-
-assets/layers.lsrk	18	false	true	refused	-
-assets/layers.lsrk	18	!=	==	refused	-
-assets/layers.lsrk	18	!=	==	refused	-
-assets/layers.lsrk	18	w.x%b!=0 or w.y%b!=0	false	refused	-
-assets/layers.lsrk	19	w.width%b!=0 and w.x+w.width!=cols	true	refused	-
-assets/layers.lsrk	19	!=	==	refused	-
-assets/layers.lsrk	20	w.height%b!=0 and w.y+w.height!=rows	true	refused	-
+assets/layers.lsrk	5	whole	true	refused	-
+assets/layers.lsrk	13	<=	<	SURVIVED	A nonempty extent cannot fit when its origin equals the side. The last test already rejects every such request.
+assets/layers.lsrk	13	<=	<	refused	-
+assets/layers.lsrk	13	!=	==	refused	-
+assets/layers.lsrk	18	not rc_within(at: w.x,n: w.width,side: cols) or not rc_within(at: w.y,n: w.height,side: rows)	false	refused	-
+assets/layers.lsrk	20	!=	==	refused	-
+assets/layers.lsrk	20	!=	==	refused	-
 assets/layers.lsrk	20	false	true	refused	-
-assets/layers.lsrk	20	and	or	refused	-
-assets/layers.lsrk	22	and	or	refused	-
-assets/layers.lsrk	32	plan.len<8 or w.width==0	true	refused	-
-assets/layers.lsrk	32	<	<=	refused	-
-assets/layers.lsrk	32	plan.len<8 or w.width==0	false	refused	-
-assets/layers.lsrk	43	w.row<total	true	refused	-
-assets/layers.lsrk	43	<	<=	refused	-
-assets/layers.lsrk	45	<	<=	refused	-
-assets/layers.lsrk	52	length<room	false	refused	-
-assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
-assets/layers.lsrk	56	true	false	refused	-
-assets/layers.lsrk	67	or	and	refused	-
-assets/layers.lsrk	67	w.row>total or n>total-w.row	true	refused	-
-assets/layers.lsrk	67	w.row>total or n>total-w.row	false	refused	-
-assets/layers.lsrk	67	>	>=	refused	-
-assets/layers.lsrk	68	==	!=	refused	-
-assets/layers.lsrk	69	mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride	false	refused	-
-assets/layers.lsrk	69	>	>=	refused	-
-assets/layers.lsrk	71	x+pitch>stride	true	refused	-
-assets/layers.lsrk	74	first	false	refused	-
-assets/layers.lsrk	78	false	true	refused	-
-assets/layers.lsrk	82	>	>=	refused	-
-assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	false	refused	-
-assets/layers.lsrk	82	end>as_u64(src.len) or bytes>as_u64(dst.len)	true	refused	-
-assets/layers.lsrk	84	bytes>as_u64(src.len) or end>as_u64(dst.len)	false	refused	-
-assets/layers.lsrk	84	>	>=	refused	-
-assets/layers.lsrk	89	upload	true	refused	-
-assets/queue.lsrk	7	mips	true	refused	-
-assets/queue.lsrk	8	installed	true	refused	-
-assets/queue.lsrk	18	bytes>prior	false	refused	-
-assets/queue.lsrk	18	>	>=	SURVIVED	Choosing either operand on equality returns the same minimum budget.
-assets/queue.lsrk	25	!=	==	refused	-
-assets/queue.lsrk	25	false	true	refused	-
-assets/queue.lsrk	27	!=	==	refused	-
-assets/queue.lsrk	33	used>=rows.len or w.row!=0 or w.width==0 or w.height==0	true	refused	-
+assets/layers.lsrk	21	false	true	refused	-
+assets/layers.lsrk	21	w.width%b!=0 and w.x+w.width!=cols	true	refused	-
+assets/layers.lsrk	22	!=	==	refused	-
+assets/layers.lsrk	24	<=	<	refused	-
+assets/layers.lsrk	38	>	>=	refused	-
+assets/layers.lsrk	38	false	true	refused	-
+assets/layers.lsrk	40	not whole and n>room/pitch	false	refused	-
+assets/layers.lsrk	46	n<total-w.row	true	refused	-
+assets/layers.lsrk	53	length<room	true	refused	-
+assets/layers.lsrk	70	or	and	refused	-
+assets/layers.lsrk	70	>	>=	SURVIVED	The changed operand is mip_base. At the maximum u32 byte offset a nonempty row already extends beyond either binding loan.
+assets/layers.lsrk	72	x+pitch>stride	false	refused	-
+assets/layers.lsrk	72	>	>=	refused	-
+assets/layers.lsrk	75	first	true	refused	-
+assets/layers.lsrk	77	>	>=	SURVIVED	At row u32::MAX even a one-byte stride plus a positive pitch needs more than u32::MAX bytes. Both versions refuse before copying.
+assets/layers.lsrk	77	row>0xffffffff	true	refused	-
+assets/layers.lsrk	77	false	true	refused	-
+assets/layers.lsrk	79	>	>=	SURVIVED	A base of u32::MAX plus the validated positive pitch exceeds the largest possible retained slice.
+assets/layers.lsrk	83	>	>=	refused	-
+assets/layers.lsrk	87	<	<=	refused	-
+assets/layers.lsrk	90	upload	false	refused	-
+assets/layers.lsrk	113	or	and	refused	-
+assets/layers.lsrk	117	or	and	refused	-
+assets/layers.lsrk	118	mip_base>retained or x>retained-mip_base	true	refused	-
+assets/layers.lsrk	120	not first	true	refused	-
+assets/layers.lsrk	122	y>(retained-start)/stride	false	refused	-
+assets/layers.lsrk	125	first	true	refused	-
+assets/layers.lsrk	126	>	>=	refused	-
+assets/layers.lsrk	127	!=	==	refused	-
+assets/layers.lsrk	127	step!=0 and as_u64(n-prior-1)>(retained-base-pitch)/step	true	refused	-
+assets/layers.lsrk	131	amount>as_u64(fit)	false	refused	-
+assets/layers.lsrk	131	>	>=	SURVIVED	On equality amount already contains the fitted count. Assigning it again changes no range.
+assets/queue.lsrk	9	installed	true	refused	-
+assets/queue.lsrk	14	or	and	refused	-
+assets/queue.lsrk	28	!=	==	refused	-
+assets/queue.lsrk	29	true	false	refused	-
 assets/queue.lsrk	33	used>=rows.len or w.row!=0 or w.width==0 or w.height==0	false	refused	-
 assets/queue.lsrk	33	or	and	refused	-
+assets/queue.lsrk	42	limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0	true	refused	-
 assets/queue.lsrk	42	==	!=	refused	-
+assets/queue.lsrk	42	or	and	refused	-
 assets/queue.lsrk	42	>	>=	refused	-
-assets/queue.lsrk	42	or	and	refused	-
-assets/queue.lsrk	42	limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0	false	refused	-
-assets/queue.lsrk	42	==	!=	refused	-
-assets/queue.lsrk	42	or	and	refused	-
-assets/queue.lsrk	42	or	and	refused	-
-assets/queue.lsrk	45	>	>=	refused	-
 assets/queue.lsrk	45	needed>as_u64(limit)	true	refused	-
-assets/queue.lsrk	48	<	<=	refused	-
+assets/queue.lsrk	51	span>widest	true	refused	-
+assets/queue.lsrk	51	span>widest	false	refused	-
 assets/queue.lsrk	51	>	>=	SURVIVED	At an exact strip boundary the assignment stores the width already present.
-assets/queue.lsrk	60	writer.count==0xffffffff or size>0xffffffff-writer.length	true	refused	-
-assets/queue.lsrk	60	or	and	refused	-
-assets/queue.lsrk	60	writer.count==0xffffffff or size>0xffffffff-writer.length	false	refused	-
-assets/queue.lsrk	60	false	true	refused	-
-assets/queue.lsrk	61	as_u64(size)>0xffffffffffffffff-writer.written	true	refused	-
-assets/queue.lsrk	71	or	and	refused	-
-assets/queue.lsrk	71	>=	>	refused	-
-assets/queue.lsrk	71	used>rows.len or done>=used or rows[done].row!=prior	false	refused	-
-assets/queue.lsrk	72	or	and	refused	-
-assets/queue.lsrk	76	==	!=	refused	-
-assets/queue.lsrk	76	next==total	true	refused	-
-assets/queue.lsrk	82	>	>=	refused	-
-assets/queue.lsrk	82	used>rows.len or done>used	false	refused	-
-assets/queue.lsrk	84	done!=0	false	refused	-
-assets/queue.lsrk	84	done!=0	true	SURVIVED	At zero retired rows the loop copies each initialized row to itself under an exclusive loan. The live prefix and all fields are identical.
-assets/queue.lsrk	85	<	<=	refused	-
-assets/queue.lsrk	90	wrote and not still	true	refused	-
-assets/queue.lsrk	90	wrote and not still	false	refused	-
-assets/queue.lsrk	90	not	(removed)	refused	-
+assets/queue.lsrk	64	true	false	refused	-
+assets/queue.lsrk	70	next<=prior or next>total	true	refused	-
+assets/queue.lsrk	70	<=	<	refused	-
+assets/queue.lsrk	74	==	!=	refused	-
+assets/queue.lsrk	79	used>rows.len or done>used	false	refused	-
+assets/queue.lsrk	79	>	>=	refused	-
+assets/queue.lsrk	81	!=	==	refused	-
+assets/queue.lsrk	86	wrote and not still	true	refused	-
+assets/queue.lsrk	86	wrote and not still	false	refused	-
+assets/queue.lsrk	111	!=	==	refused	-
+assets/queue.lsrk	111	or	and	refused	-
+assets/queue.lsrk	113	not rc_layer_plan(w:,fmt:,room: job.room,whole:,edit plan: plan.as_mut_slice())	false	refused	-
+assets/queue.lsrk	114	==	!=	refused	-
+assets/queue.lsrk	114	plan[0]==0	true	refused	-
+assets/queue.lsrk	115	job.room==bound	false	refused	-
+assets/queue.lsrk	115	==	!=	refused	-
+assets/queue.lsrk	129	!=	==	refused	-
+assets/queue.lsrk	135	false	true	refused	-
+assets/queue.lsrk	135	>	>=	refused	-
+assets/queue.lsrk	138	n==0xffffffff	false	refused	-
+assets/queue.lsrk	138	n==0xffffffff	true	refused	-
+assets/queue.lsrk	154	job.kind!=0 or job.done>used	false	refused	-
+assets/queue.lsrk	154	or	and	refused	-
+assets/queue.lsrk	154	!=	==	refused	-
+assets/queue.lsrk	156	!=	==	refused	-
+assets/queue.lsrk	161	not rc_assets_enqueue(edit rows:,used:,w:)	true	refused	-

@@ -14,10 +14,10 @@ No change to types.lsrk is needed.
 The group manifest counts the empty terminal row. The assigned brief
 counts newlines. Please accept either convention after checking the pin.
 
-The updated assets/mutation-survivors.tsv contains six equivalent
+The updated assets/mutation-survivors.tsv contains eight equivalent
 edits. Merge those rows into the root survivor list on adoption.
-The live index uses gd_pack and gd_op supplied through storage/index.lsrk
-and the storage adapter's Index<T>. The lead's ordered RcReach rows
+The live index uses gd_pack and gd_op supplied through storage/index.lsrk.
+World membership now uses flat K tables. The lead's ordered RcReach rows
 are a checked control. Please preserve the AVL implementation or an
 equivalent bound for descending inserts in tests/unit/reaches.rs.
 The K adapter also needs the world and overlay scope sets, nested
@@ -32,3 +32,12 @@ ViewIds and slot geometry counts during track_view_geometry. The
 scope sink needs distinct world and view cases including 0xffffffff.
 The storage Mirror loan still admits only u32 bytes. Please provide
 windowed backing for byte runs across that boundary.
+
+The array length pointer in producer/registrar.rs is unused in the
+adapted build. Both registered kinds use the producer group's
+rc_mip_offset via Array::mip(levels). The plain kind always registers
+one RGBA8 level. Please remove the redundant pointer when converting
+the registration owner. Producer::layer must lend the actual mutable
+pixel backing. Gpu::texture_with_view and Writer::push still require
+the live handle and command owners. The layer group selects the mip
+command and returns the complete reservation before publication.

@@ -21,8 +21,8 @@ cases = {
     'world': ('assets_world','assets_world_limits','assets_world_reject','assets_world_space'),
     'geometry': ('layout','shape','asset_guard'),
     'sampler': ('sampler',),
-    'layers': ('layer','pixels','asset_limits'),
-    'queue': ('queue','assets_queue'),
+    'layers': ('layer','pixels','asset_limits','assets_windows'),
+    'queue': ('queue','assets_queue','assets_upload'),
 }
 
 
@@ -61,7 +61,7 @@ pub fn test_rc_{key}_{offset}() -> bool:
     if name=='cache':
         prefix += (assets/'geometry.lsrk').read_text()
     if name=='queue':
-        prefix += (assets/'layers.lsrk').read_text()
+        prefix += re.sub('^from .*','',(assets/'layers.lsrk').read_text(),flags=re.M)
     return prefix, '\n'.join(tests)
 
 

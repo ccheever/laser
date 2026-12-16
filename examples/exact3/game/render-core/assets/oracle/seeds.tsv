@@ -48,3 +48,6 @@ epoch	if wrote and not still	if wrote or not still
 world_slot	later.start=later.start-prior+now.len	later.start=later.start
 world_count	world.visits+=1	world.visits+=0
 world_edit	world.ops+=as_u64(event&3)	world.ops+=as_u64(event&1)
+window_base	let base=start+y*stride	let base=start
+upload_mode	if mips and w.mip!=0	if mips and w.mip==0
+upload_publish	job.room=job.remaining	job.room=job.room

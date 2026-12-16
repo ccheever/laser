@@ -38,16 +38,17 @@ Source the lane environment. Run ./check.sh for the proof and
 pins, command exits, counts and the test names. Keep the scratch logs
 separate from the committed receipts.
 
-* Native64 and wasm32 each verified 130 of 347 group sites in Lean.
-  The other 217 retain runtime checks. In the production join each
-  target had 2,310 approvals and 898 residuals out of 3,208 sites.
-* All 1,429 vectors ran through 30 tests. Three more tests compare
-  the lead's writer, mip and reach contracts. All 33 passed on
+* Native64 and wasm32 each verified 158 of 400 group sites in Lean.
+  The other 242 retain runtime checks. In the production join each
+  target had 2,404 approvals and 934 residuals out of 3,338 sites.
+* All 1,429 vectors ran through 32 tests. Three more tests compare
+  the lead's writer, mip and reach contracts. All 35 passed on
   native O3, ASan with UBSan, Pilot and Wasm.
 * The generated corpus checked one million cases each of index
   range lookup, packing and index planning, including 454,637 empty or
-  refused cases. All 50 directed faults failed as intended. Of 280
-  sampled edits across seven K files, 274 were refused and six have
+  refused cases. The harness also checked one million world operations,
+  one million layer transfers and one million name comparisons. All 53 directed faults failed as intended. Of 280
+  sampled edits across seven K files, 272 were refused and eight have
   equivalence arguments in mutation-survivors.tsv.
 * Stock and combined runs each passed 500 render-core and 236 game-2d
   tests with zero failures. Eight and two tests respectively were
@@ -55,15 +56,15 @@ separate from the committed receipts.
   geometry, four mesh transfer and seven mip cases. The paired work
   check passed both descending-insert tests in each implementation.
 * The suite trace reports 140 device opens with no device skips.
-  Bypassing each of the 31 exported asset calls independently
-  caused a failure. The suite witnessed 28, the sorted-vector
+  Bypassing each of the 30 exported asset calls independently
+  caused a failure. The suite witnessed 27, the sorted-vector
   control one and the Pool program two. These probes force an
   error return. A separate challenge changed successful results
-  one at a time and found a failing witness for all 31. Returning
+  one at a time and found a failing witness for all 30. Returning
   each unmodified Rust test outcome instead masked that failure
-  and was rejected. Stock substitution is at the observable test
-  boundary. It cannot prove that each field is read.
-  See scratch/geom-check.log and scratch/target/asset-join.u65_vgd2
+  and was rejected. A separate typed probe substituted the stock Rust
+  result at each of the 30 calls and caught all 30 substitutions.
+  See scratch/layers-postmerge.log and scratch/target/asset-join.y5pvimh2
   for the combined run.
 
 ## What still needs an owner
@@ -74,7 +75,7 @@ separate from the committed receipts.
   sets. The storage index alone cannot lend these. A retained slice
   in a K record fails LSR1001. Supply typed storage and scope loans.
 * K selects hooks, queue order, copy regions, upload work, progress
-  and retirement. Rust holds the default budget, dispatches the
+  and retirement. Rust dispatches the
   producer and publishes typed GPU commands. A public function
   parameter fails LSR0105. The registration table does not lend
   pixels. Supply callback and device owners before closing layers.

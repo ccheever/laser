@@ -28,15 +28,18 @@ RC_JOIN_CHECK=1 delegates integration to the lead.
 Each production unit has a 40-edit sweep. The check verifies the
 compiler, actual test bytes, fixture prefix, runner and per-file hashes.
 To sample again use `python3 -B oracle/sweep.py cache views world geometry sampler layers queue`.
-Review survivors and run `python3 -B oracle/receipts.py record` after
+The fast stage uses only the affected Wasm replay. Surviving edits
+reach the three native arms. Review survivors and run `python3 -B oracle/receipts.py record` after
 accounting for every one. The raw receipts live under oracle/sweeps.
 
-The Rust reference and queue driver total 410 lines. The Rust generator
-and world driver have 145 lines, the two timing programs 93. K replay and contract checks
-have 558 lines. The adapter includes 329 Rust lines and 125 Python
-lines. The Rust module extractor has 109 Python lines. Integration,
-contract, measurement and sweep drivers and observation checks add 530 Python lines. Counts
-exclude shared code, extracted source, generated bindings and vectors.
+The Rust reference and queue driver total 410 lines. The generator,
+world, layer and overflow drivers use 231 lines. The return probes
+use 126 and the timing programs 93. Replay and contract tests use
+640 K lines. The Rust adapter takes 388 lines plus 115 Python lines
+for its workspace transformation. The extractor has 111 Python lines.
+Integration, counters, return tests, timing and sweeps use 591 more
+Python lines. These counts exclude shared code, extracted source,
+generated bindings and vectors.
 
 ## Interface and publication
 
@@ -57,8 +60,8 @@ See BLOCKERS.md for cross-group requirements.
 | Renderer::single, record_view_geometry, tracks_view_geometry, track_view_geometry | rc_assets_tracking | Renderer owns the session, seats and optional tracking table. Initial mode is single. |
 | LayerWrite, LAYER_BYTES, LayerHooks, LAYERS, MIPS | RcLayerWrite, rc_assets_hooks, rc_assets_rebuild | GPU owns queue backing and actual function pointers. K selects the specialization and rebuild order. Default budget is 1 MiB. |
 | Renderer::layer_bound, layer_bound_now | rc_layer_bound, rc_assets_minimum | Publish credit only after the pending writes and all formats admit it. |
-| Renderer::write_layer, write_layer_mip | rc_assets_name, rc_layer_accept, rc_layers_write, rc_assets_enqueue, rc_assets_epoch | Producer lends current pixels. Queue a region only after a successful copy. |
-| Renderer::upload, prepare_upload, writing, layer_queue_capacity | rc_assets_pending, rc_layer_plan, rc_assets_reserve, rc_layers_write, rc_assets_commit, rc_assets_drain | GPU supplies handles and callbacks. K advances the pending prefix and epoch after emission. Capacity describes the actual backing. |
+| Renderer::write_layer, write_layer_mip | rc_assets_name, rc_layer_accept, rc_assets_window, rc_layers_write, rc_assets_store | Producer lends current pixels. Queue a region only after a successful copy. |
+| Renderer::upload, prepare_upload, writing, layer_queue_capacity | rc_assets_pending, rc_assets_begin, rc_assets_window, rc_layers_write, rc_assets_publish, rc_assets_close | GPU supplies handles and callbacks. K advances the pending prefix and epoch after emission. Capacity describes the actual backing. |
 | Registrar::sampler, sampler_address, sampler_anisotropic, comparison_sampler | rc_sampler kinds 0, 1, 2, 3 | Registrar appends the K-selected binding and descriptor after validation. |
 
 Use the group ledger's shared inventory counts for the production join.

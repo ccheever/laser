@@ -505,3 +505,85 @@ pub fn test_rc_assets_world_space() -> bool:
 	w.members=1
 	w.owners=0
 	return not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(0),forget: true,rebuild: false,keep: false)
+
+pub fn test_rc_assets_windows() -> bool:
+	var w=RcLayerWrite(slot: 0,array: 1,layer: 0,mip: 1,x: 1,y: 1,width: 2,height: 4,row: 1)
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var outside=w
+	outside.y=0
+	outside.row=0
+	if rc_layers_write(w: outside,fmt: 5,cols: 2,mip_base: 0,n: 1,upload: true,first: false,src: b"abcdef",edit dst: scratch.as_mut_slice()): return false
+	outside.y=0xffffffff
+	outside.row=1
+	if rc_layers_write(w: outside,fmt: 5,cols: 4,mip_base: 0,n: 1,upload: true,first: false,src: b"abcdef",edit dst: scratch.as_mut_slice()): return false
+	let a=rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 4294967296,n: 3,prior: 0,first: false,retained: 4294967372,packed: 24)
+	if a.base!=4294967332 or a.span!=40 or a.offset!=0 or a.bytes!=24 or a.rows!=3 or a.next!=3 or a.cols!=4: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 4294967296,n: 3,prior: 0,first: false,retained: 4294967371,packed: 24).rows!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 4294967296,n: 3,prior: 0,first: false,retained: 4294967372,packed: 23).rows!=0: return false
+	let repeat=rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 3,prior: 1,first: true,retained: 28,packed: 24)
+	if repeat.base!=20 or repeat.span!=8 or repeat.cols!=2 or repeat.offset!=8 or repeat.bytes!=16 or repeat.next!=3: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 3,prior: 3,first: false,retained: 76,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 4,prior: 0,first: false,retained: 96,packed: 32).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 2,mip_base: 0,n: 3,prior: 0,first: false,retained: 76,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 3,n: 3,prior: 0,first: false,retained: 2,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 3,n: 3,prior: 0,first: false,retained: 4,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 3,n: 3,prior: 0,first: false,retained: 10,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 1,prior: 0,first: false,retained: 43,packed: 8).next!=0: return false
+	w.row=5
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 1,prior: 0,first: false,retained: 200,packed: 8).next!=0: return false
+	w.row=0
+	w.x=0
+	w.y=0
+	w.width=0
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 1,prior: 0,first: false,retained: 8,packed: 8).next!=0: return false
+	w.width=0x40000000
+	if rc_assets_window(w:,fmt: 0,cols: 0x40000000,mip_base: 0,n: 1,prior: 0,first: false,retained: 4294967296,packed: 4294967296).next!=0: return false
+	w.width=0x20000000
+	let huge=rc_assets_window(w:,fmt: 0,cols: 0x20000000,mip_base: 0,n: 4,prior: 2,first: false,retained: 8589934592,packed: 8589934592)
+	if huge.base!=4294967296 or huge.offset!=4294967296 or huge.next!=3 or huge.span!=2147483648 or huge.bytes!=2147483648: return false
+	let repeats=rc_assets_window(w:,fmt: 0,cols: 0x20000000,mip_base: 0,n: 4,prior: 0,first: true,retained: 2147483648,packed: 8589934592)
+	if repeats.next!=1 or repeats.bytes!=2147483648: return false
+	w.width=1
+	let sparse=rc_assets_window(w:,fmt: 0,cols: 0x40000000,mip_base: 0,n: 2,prior: 0,first: false,retained: 4294967300,packed: 8)
+	return sparse.next==1 and sparse.span==4 and sparse.cols==1
+
+pub fn test_rc_assets_upload() -> bool:
+	var job=RcAssetsUpload(done: 0,room: 16,wrote: 0,pitch: 0,rows: 0,offset: 0,length: 0,top: 0,height: 0,remaining: 0,next: 0,total: 0,kind: 0,writer: RcWriter(commands: 0,count: 2,bytes: 0,length: 11,written: 9))
+	var rows: FixedArray[RcLayerWrite,1]=fixed_new()
+	var w=RcLayerWrite(slot: 2,array: 0,layer: 1,mip: 2,x: 0,y: 2,width: 2,height: 3,row: 0)
+	if rc_assets_store(edit rows: rows.as_mut_slice(),used: 1,w:,epoch: 1).count!=0xffffffff: return false
+	let stored=rc_assets_store(edit rows: rows.as_mut_slice(),used: 0,w:,epoch: 0xffffffffffffffff)
+	if stored.count!=1 or stored.epoch!=0: return false
+	if rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 0): return false
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 15,whole: false,mips: true)!=3: return false
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: true)!=1: return false
+	if job.kind!=2 or job.total!=3 or job.rows!=2 or job.offset!=11 or job.length!=16 or job.pitch!=8 or job.top!=2 or job.height!=2 or job.next!=2 or job.remaining!=0: return false
+	if job.writer.count!=3 or job.writer.length!=27 or job.writer.written!=25: return false
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: true)!=3: return false
+	if rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: false).count!=0xffffffff: return false
+	if rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 1): return false
+	if not rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 0): return false
+	if job.kind!=0 or job.done!=0 or job.room!=0 or job.wrote!=1 or rows[0].row!=2: return false
+	w.row=2
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: true)!=0: return false
+	let partial=rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: true)
+	if partial.count!=1 or partial.epoch!=1: return false
+	job.room=7
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 7,whole: false,mips: true)!=2: return false
+	job.room=8
+	w.mip=0
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 8,whole: false,mips: true)!=1: return false
+	if job.kind!=1 or job.top!=4 or job.height!=1: return false
+	if not rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 2): return false
+	let finish=rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: false)
+	if finish.count!=0 or finish.epoch!=2: return false
+	job.done=2
+	if rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: false).count!=0xffffffff: return false
+	job.kind=3
+	if rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 0): return false
+	job.kind=0
+	job.room=16
+	job.writer.count=0xffffffff
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: false)!=3: return false
+	w.width=0
+	return rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: false)==3

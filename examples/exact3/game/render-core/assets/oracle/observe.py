@@ -27,18 +27,17 @@ changes = {
     'rc_layer_widest':'0',
     'rc_layer_accept':'false',
     'rc_layer_bound':'false',
-    'rc_layer_plan':'false',
     'rc_layers_write':'false',
     'rc_assets_minimum':'u32::MAX',
+    'rc_assets_window':'Default::default()',
+    'rc_assets_begin':'3',
+    'rc_assets_publish':'false',
+    'rc_assets_close':'RcAssetsClose{ count:u32::MAX,epoch:0 }',
+    'rc_assets_store':'RcAssetsClose{ count:0,epoch:0 }',
     'rc_assets_name':'!out_ret',
     'rc_assets_pending':'!out_ret',
     'rc_assets_hooks':'3',
-    'rc_assets_enqueue':'false',
     'rc_assets_rebuild':'u64::MAX',
-    'rc_assets_reserve':'false',
-    'rc_assets_commit':'u32::MAX',
-    'rc_assets_drain':'u32::MAX',
-    'rc_assets_epoch':'u64::MAX',
 }
 
 def install(root):

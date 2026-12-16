@@ -243,3 +243,22 @@ not these shifts. The new combined prefixes each cover at most
 u32::MAX rows. They do not prove parity beyond that address space.
 Use paged backing before considering extreme cases. The renderer
 still owns seat enumeration, public scope publication and Mirror.
+
+## Layer transfers and frame publication
+
+K now returns the source and destination byte windows, step size
+and rows per loan. The host borrows those slices. This keeps a u64
+offset even though a slice length is a u32. The transfer driver
+compared a million copies and a million UTF-8 equalities. Epoch
+rollovers ran with both checked and wrapping arithmetic. Upload state
+is 80 bytes, a window 40 and the close result 16 on the native ABI.
+Each retained queue slot uses 36 bytes. The original 512-byte test
+fixture failed at byte 515 and was enlarged to 640. A missing driver
+argument gave E0061 and was corrected before recording the results.
+
+The adapter still has to call the producer and publish a typed
+command. The K return probes compare each decision to the original
+Rust observation and deliberately hide a bad K answer with that
+observation. The check caught every substitution. The first combined
+run was interrupted. A fresh combined run after merging the storage
+changes passed both suites and the controls for all 30 exports.

@@ -52,8 +52,8 @@ Static specialization cannot name a host-defined Producer. K selects
 a request, checks the supplied slice and fills it. The lead must supply
 registration and device command owners for the callbacks, typed
 handles and final command publication. See LEAD-NOTES.md under
-Producer subscriptions. The array length callback still belongs to
-the registration. Do not retain a loan across these calls.
+Producer subscriptions. The array length callback has since been replaced by the
+producer group’s K mip calculation. Do not retain a loan across these calls.
 
 ## Live scope tables
 
@@ -119,3 +119,21 @@ and an edit loan on the update path. An explicit immutable reborrow
 would avoid duplicating the search. Combining tight capacity checks
 and publication gave `Lean cutpoint check failed`. Moving the
 capacity traversal into rc_assets_room passed without relaxing checks.
+
+## Layers after Update 7
+
+The blocking capability for layers.rs (387 brief lines, 388 inventory
+lines) is a loan from the open Producer::layer implementation. See
+repro/host.lsrk for LSR0105 with an even simpler scalar signature.
+The producer can be supplied by a downstream application. A closed
+named operation cannot return that application's pixel slice. Keep
+the callback in the host until the producer registry supplies typed
+loans. The Gpu owner must still publish commands with its own handles.
+
+K now owns the upload state, choice of command, window offsets and
+lengths, queue retirement and epoch. It can request a subrange of a
+mip chain beyond 4 GiB. The public Writer offsets still require u32.
+The adapter reproduces Rust's profile-specific overflow behavior on
+an epoch wrap and retains the registration's actual function pointers.
+The dispatch decision for a mip upload is in K. The registration's
+old length field now gives a dead-code warning. It belongs to producer.

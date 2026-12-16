@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-layers.lsrk	5	1	blocks==0	true	refused	2	if blocks==0: blocks=1
-layers.lsrk	11	1	<=	<	refused	2	return n!=0 and at<=side and n<=side-at
-layers.lsrk	15	1	>=	>	refused	2	if w.layer>=layers or w.mip>=levels: return false
-layers.lsrk	15	1	>=	>	refused	2	if w.layer>=layers or w.mip>=levels: return false
-layers.lsrk	16	1	not	(removed)	refused	2	if not rc_within(at: w.x,n: w.width,side: cols) or not rc_within(at: w.y,n: w.height,side: rows): return false
-layers.lsrk	18	1	false	true	refused	4	if w.x%b!=0 or w.y%b!=0: return false
-layers.lsrk	18	1	!=	==	refused	1	if w.x%b!=0 or w.y%b!=0: return false
-layers.lsrk	18	1	!=	==	refused	2	if w.x%b!=0 or w.y%b!=0: return false
-layers.lsrk	18	1	w.x%b!=0 or w.y%b!=0	false	refused	3	if w.x%b!=0 or w.y%b!=0: return false
-layers.lsrk	19	1	w.width%b!=0 and w.x+w.width!=cols	true	refused	2	if w.width%b!=0 and w.x+w.width!=cols: return false
-layers.lsrk	19	1	!=	==	refused	3	if w.width%b!=0 and w.x+w.width!=cols: return false
-layers.lsrk	20	1	w.height%b!=0 and w.y+w.height!=rows	true	refused	2	if w.height%b!=0 and w.y+w.height!=rows: return false
-layers.lsrk	20	1	false	true	refused	3	if w.height%b!=0 and w.y+w.height!=rows: return false
-layers.lsrk	20	1	and	or	refused	2	if w.height%b!=0 and w.y+w.height!=rows: return false
-layers.lsrk	22	1	and	or	refused	2	return pitch<=as_u64(bound) and pitch*as_u64(gd_rows(fmt:,n: w.height))==bytes
-layers.lsrk	32	1	plan.len<8 or w.width==0	true	refused	2	if plan.len<8 or w.width==0: return false
-layers.lsrk	32	1	<	<=	refused	3	if plan.len<8 or w.width==0: return false
-layers.lsrk	32	1	plan.len<8 or w.width==0	false	refused	2	if plan.len<8 or w.width==0: return false
-layers.lsrk	43	1	w.row<total	true	refused	3	if w.row<total: y=w.row*b
-layers.lsrk	43	1	<	<=	refused	3	if w.row<total: y=w.row*b
-layers.lsrk	45	1	<	<=	refused	2	if n<total-w.row: h=n*b
-layers.lsrk	52	1	length<room	false	refused	2	if length<room: plan[5]=room-length
-layers.lsrk	52	1	<	<=	SURVIVED	2	if length<room: plan[5]=room-length
-layers.lsrk	56	1	true	false	refused	2	return true
-layers.lsrk	67	1	or	and	refused	2	if w.row>total or n>total-w.row: return false
-layers.lsrk	67	1	w.row>total or n>total-w.row	true	refused	2	if w.row>total or n>total-w.row: return false
-layers.lsrk	67	1	w.row>total or n>total-w.row	false	refused	2	if w.row>total or n>total-w.row: return false
-layers.lsrk	67	1	>	>=	refused	2	if w.row>total or n>total-w.row: return false
-layers.lsrk	68	1	==	!=	refused	1	if n==0: return true
-layers.lsrk	69	1	mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride	false	refused	2	if mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride: return false
-layers.lsrk	69	1	>	>=	refused	2	if mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride: return false
-layers.lsrk	71	1	x+pitch>stride	true	refused	1	if x+pitch>stride: return false
-layers.lsrk	74	1	first	false	refused	2	if first: step=0
-layers.lsrk	78	1	false	true	refused	2	if base>0xffffffff: return false
-layers.lsrk	82	1	>	>=	refused	3	if end>as_u64(src.len) or bytes>as_u64(dst.len): return false
-layers.lsrk	82	1	end>as_u64(src.len) or bytes>as_u64(dst.len)	false	refused	2	if end>as_u64(src.len) or bytes>as_u64(dst.len): return false
-layers.lsrk	82	1	end>as_u64(src.len) or bytes>as_u64(dst.len)	true	refused	2	if end>as_u64(src.len) or bytes>as_u64(dst.len): return false
-layers.lsrk	84	1	bytes>as_u64(src.len) or end>as_u64(dst.len)	false	refused	2	if bytes>as_u64(src.len) or end>as_u64(dst.len): return false
-layers.lsrk	84	1	>	>=	refused	2	if bytes>as_u64(src.len) or end>as_u64(dst.len): return false
-layers.lsrk	89	1	upload	true	refused	2	if upload:
+layers.lsrk	5	1	whole	true	refused	1	if whole: return 0xffffffff
+layers.lsrk	13	1	<=	<	SURVIVED	5	return n!=0 and at<=side and n<=side-at
+layers.lsrk	13	1	<=	<	refused	1	return n!=0 and at<=side and n<=side-at
+layers.lsrk	13	1	!=	==	refused	1	return n!=0 and at<=side and n<=side-at
+layers.lsrk	18	1	not rc_within(at: w.x,n: w.width,side: cols) or not rc_within(at: w.y,n: w.height,side: rows)	false	refused	2	if not rc_within(at: w.x,n: w.width,side: cols) or not rc_within(at: w.y,n: w.height,side: rows): return false
+layers.lsrk	20	1	!=	==	refused	1	if w.x%b!=0 or w.y%b!=0: return false
+layers.lsrk	20	1	!=	==	refused	1	if w.x%b!=0 or w.y%b!=0: return false
+layers.lsrk	20	1	false	true	refused	1	if w.x%b!=0 or w.y%b!=0: return false
+layers.lsrk	21	1	false	true	refused	1	if w.width%b!=0 and w.x+w.width!=cols: return false
+layers.lsrk	21	1	w.width%b!=0 and w.x+w.width!=cols	true	refused	1	if w.width%b!=0 and w.x+w.width!=cols: return false
+layers.lsrk	22	1	!=	==	refused	2	if w.height%b!=0 and w.y+w.height!=rows: return false
+layers.lsrk	24	1	<=	<	refused	1	return pitch<=as_u64(bound) and pitch*as_u64(gd_rows(fmt:,n: w.height))==bytes
+layers.lsrk	38	1	>	>=	refused	2	if w.row>total: return false
+layers.lsrk	38	1	false	true	refused	1	if w.row>total: return false
+layers.lsrk	40	1	not whole and n>room/pitch	false	refused	1	if not whole and n>room/pitch: n=room/pitch
+layers.lsrk	46	1	n<total-w.row	true	refused	2	if n<total-w.row: h=n*b
+layers.lsrk	53	1	length<room	true	refused	2	if length<room: plan[5]=room-length
+layers.lsrk	70	1	or	and	refused	2	if mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride: return false
+layers.lsrk	70	1	>	>=	SURVIVED	4	if mip_base>0xffffffff or stride>0xffffffff or pitch==0 or pitch>stride: return false
+layers.lsrk	72	1	x+pitch>stride	false	refused	1	if x+pitch>stride: return false
+layers.lsrk	72	1	>	>=	refused	1	if x+pitch>stride: return false
+layers.lsrk	75	1	first	true	refused	1	if first: step=0
+layers.lsrk	77	1	>	>=	SURVIVED	4	if row>0xffffffff: return false
+layers.lsrk	77	1	row>0xffffffff	true	refused	1	if row>0xffffffff: return false
+layers.lsrk	77	1	false	true	refused	1	if row>0xffffffff: return false
+layers.lsrk	79	1	>	>=	SURVIVED	4	if base>0xffffffff: return false
+layers.lsrk	83	1	>	>=	refused	1	if end>as_u64(src.len) or bytes>as_u64(dst.len): return false
+layers.lsrk	87	1	<	<=	refused	0	for r in 0..<n:
+layers.lsrk	90	1	upload	false	refused	2	if upload:
+layers.lsrk	113	1	or	and	refused	1	if prior>=n or w.row>total or n>total-w.row: return bad
+layers.lsrk	117	1	or	and	refused	1	if pitch==0 or pitch>0xffffffff or x+pitch>stride: return bad
+layers.lsrk	118	1	mip_base>retained or x>retained-mip_base	true	refused	1	if mip_base>retained or x>retained-mip_base: return bad
+layers.lsrk	120	1	not first	true	refused	1	if not first: y+=as_u64(w.row+prior)
+layers.lsrk	122	1	y>(retained-start)/stride	false	refused	1	if y>(retained-start)/stride: return bad
+layers.lsrk	125	1	first	true	refused	1	if first: step=0
+layers.lsrk	126	1	>	>=	refused	2	if pitch>retained-base: return bad
+layers.lsrk	127	1	!=	==	refused	1	if step!=0 and as_u64(n-prior-1)>(retained-base-pitch)/step: return bad
+layers.lsrk	127	1	step!=0 and as_u64(n-prior-1)>(retained-base-pitch)/step	true	refused	1	if step!=0 and as_u64(n-prior-1)>(retained-base-pitch)/step: return bad
+layers.lsrk	131	1	amount>as_u64(fit)	false	refused	1	if amount>as_u64(fit): amount=as_u64(fit)
+layers.lsrk	131	1	>	>=	SURVIVED	4	if amount>as_u64(fit): amount=as_u64(fit)

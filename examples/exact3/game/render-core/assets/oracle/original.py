@@ -107,3 +107,5 @@ fn recording(planned:&[Vec<Plan>])->Vec<(u32,u32)> {
     views=g[g.index('pub(crate) enum WorldUsers'):g.index('/// Wakes the views whose last frames drew a producer')]
     (work/'world.rs').write_text(keys+views)
     (work/'world_driver.rs').write_bytes((Path(__file__).parent/'world.rs').read_bytes())
+    for name,file in [('layer_driver','layer_driver'),('overflow','overflow'),('transfer','adapter/transfer')]:
+        (work/(name+'.rs')).write_bytes((Path(__file__).parent/(file+'.rs')).read_bytes())
