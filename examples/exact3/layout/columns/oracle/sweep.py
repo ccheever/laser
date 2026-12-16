@@ -13,8 +13,12 @@ out = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'columns-sweep'
 out.mkdir(parents=True, exist_ok=True)
 os.environ['TMPDIR'] = str(out)
 subprocess.run([sys.executable, '-B', 'oracle/probe.py', 'prepare', 'owner'], check=True)
-for path in args.files or sorted(Path('.').glob('*.lsrk')):
+sources = sorted(Path('.').glob('*.lsrk')) + sorted(Path('shared').glob('*.lsrk'))
+for path in args.files or sources:
     cmd = 'python3 -B oracle/probe.py'
+    if path.parent == Path('shared'):
+        consumer = 'frame' if path.stem == 'columns_frame' else 'factory'
+        cmd = 'python3 -B oracle/providers.py ' + consumer
     if path.name == 'owner.lsrk':
         cmd += ' owner'
     report = out/path.with_suffix('.tsv').name

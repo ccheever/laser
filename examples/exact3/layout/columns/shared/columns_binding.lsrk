@@ -1,0 +1,68 @@
+from "frames.lsrk" import LaFrameCall, LaFramePayload, LaChildResult
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_binding, la_factory_store, la_factory_answer
+from "columns_factory.lsrk" import lc_register_columns, lc_columns_factory, lc_fitted_button, lc_fit
+
+// The provider handle is caller assigned. The service is the caller's
+// index into resolved style and space loans. Slot zero is ordinary.
+pub fn lc_columns_register(edit providers: Arena[LaFactoryBinding], handle,service: u32) -> bool:
+	let target=la_factory_binding(operation: lc_register_columns(), service:)
+	return la_factory_store(edit providers:,handle:,target:)
+
+// One row per live question. Stage 0 asks for fit, 1 starts layout,
+// 2 probes intrinsic, 3 awaits the fit answer, 4 awaits block content,
+// 5 is cutting, 6 retires, 7 is closed, 8 cancels.
+pub record LcEntry:
+	node: u64
+	kind: u32
+	stage: u32
+	width: i32
+	fixed: bool
+	sequence: u64
+
+pub fn lc_columns_open(edit entries: Arena[LcEntry], edit call: LaFactoryCall, button,fixed,definite: bool, width: i32) -> bool:
+	if call.stage!=1 and call.stage!=2: return false
+	if call.target.operation!=lc_register_columns() or call.frame.solver!=lc_register_columns(): return false
+	let kind=call.frame.kind
+	var stage=lc_columns_factory(kind)
+	if button: stage=lc_fitted_button(kind:,fixed:,definite:)
+	let index=entries.len
+	if not entries.push(LcEntry(node: call.frame.node,kind:,stage:,width:,fixed:,sequence: 0)): return false
+	return la_factory_answer(edit call:,tag: 1,value: index)
+
+// Validate the continuation and the open ticket before calling a provider.
+// The job retains authority over the ticket through la_solver_return.
+pub fn lc_columns_current(entries: Arena[LcEntry], call: LaFrameCall) -> bool:
+	if call.remaining==0 or call.frame.solver!=lc_register_columns(): return false
+	let index=call.frame.continuation
+	if index>=entries.len: return false
+	let e=entries.at(index)
+	return call.sequence>e.sequence and e.node==call.frame.node and e.kind==call.frame.kind and e.stage<7
+
+// The job supplies normalized question handles. Fitting asks Columns
+// itself for intrinsic bounds. The assigned track then asks Block.
+pub fn lc_columns_request(edit entries: Arena[LcEntry], call: LaFrameCall, question: u32, edit reply: LaSolverReply) -> bool:
+	if not lc_columns_current(entries:,call:): return false
+	let index=call.frame.continuation
+	var e=entries.at(index)
+	var r=la_solver_reply(1)
+	r.node=e.node
+	r.question=question
+	r.kind=e.kind
+	if e.stage==0 or (e.stage==3 and call.child.tag!=2):
+		r.solver=lc_register_columns()
+		r.kind=2
+		e.stage=3
+	else:
+		if e.stage==3:
+			e.width=lc_fit(offer: e.width,lower: call.child.minimum,upper: call.child.maximum)
+			e.fixed=true
+			e.stage=1
+			r=la_solver_reply(0)
+		else:
+			if e.stage!=1: return false
+			e.stage=4
+	e.sequence=call.sequence
+	entries[index]=e
+	reply=r
+	return true

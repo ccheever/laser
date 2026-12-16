@@ -1,0 +1,106 @@
+from "columns_binding.lsrk" import LcEntry, lc_columns_register, lc_columns_open, lc_columns_current, lc_columns_request
+from "columns_factory.lsrk" import lc_register_columns, lc_columns_factory, lc_fitted_button, lc_fit
+from "factories.lsrk" import LaFactoryCall, LaFactoryBinding, la_factory_absent, la_factory_begin
+from "frames.lsrk" import LaFrameCall, LaFrameOwner, LaChildResult, LaFramePayload, la_frame_owner, la_frame_push, la_frame_blank, la_frame_begin, la_frame_end, la_child_empty, la_child_supply
+from "solvers.lsrk" import LaSolverReply, LaSolverTurn, la_solver_open, la_solver_reply, la_solver_return
+
+fn test_lc_dispatch() -> bool:
+	if lc_register_columns()!=5 or lc_columns_factory(0)!=1 or lc_columns_factory(1)!=1 or lc_columns_factory(2)!=2: return false
+	if lc_fitted_button(kind: 0,fixed: false,definite: true)!=0: return false
+	if lc_fitted_button(kind: 1,fixed: false,definite: true)!=0: return false
+	if lc_fitted_button(kind: 1,fixed: true,definite: true)!=1: return false
+	if lc_fitted_button(kind: 0,fixed: false,definite: false)!=1: return false
+	if lc_fitted_button(kind: 2,fixed: false,definite: true)!=2: return false
+	if lc_fit(offer: 5,lower: 10,upper: 20)!=10 or lc_fit(offer: 13,lower: 10,upper: 20)!=13: return false
+	return lc_fit(offer: 25,lower: 10,upper: 20)==20 and lc_fit(offer: 4,lower: 20,upper: 10)==20
+
+fn test_lc_bindings() -> bool:
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var entries: Arena[LcEntry]=arena_new(0)
+	if lc_columns_register(edit providers:,handle: 1,service: 0): return false
+	if not lc_columns_register(edit providers:,handle: 0,service: 8): return false
+	let op=providers.at(0)
+	if op.service!=8 or op.operation!=5: return false
+	let none=la_factory_absent()
+	var f=la_factory_begin(node: 7,solver: 5,kind: 0,ordinary: op,configured: none,leaf: op,measured: true)
+	if lc_columns_open(edit entries:,edit call: f,button: false,fixed: false,definite: false,width: 0): return false
+	f=la_factory_begin(node: 7,solver: 5,kind: 0,ordinary: op,configured: none,leaf: none,measured: false)
+	if not lc_columns_open(edit entries:,edit call: f,button: false,fixed: false,definite: true,width: 9): return false
+	if f.stage!=4 or f.frame.continuation!=0 or entries.at(0).stage!=1: return false
+	if lc_columns_open(edit entries:,edit call: f,button: true,fixed: false,definite: true,width: 0): return false
+	f=la_factory_begin(node: 7,solver: 5,kind: 2,ordinary: op,configured: op,leaf: none,measured: false)
+	if not lc_columns_open(edit entries:,edit call: f,button: true,fixed: false,definite: true,width: 0): return false
+	if f.frame.continuation!=1 or entries.at(1).stage!=2: return false
+	f=la_factory_begin(node: 7,solver: 4,kind: 2,ordinary: op,configured: none,leaf: none,measured: false)
+	if lc_columns_open(edit entries:,edit call: f,button: false,fixed: false,definite: true,width: 0): return false
+	f.frame.solver=5
+	f.target.operation=3
+	return not lc_columns_open(edit entries:,edit call: f,button: false,fixed: false,definite: true,width: 0) and entries.len==2
+
+fn test_lc_fitted_measure() -> bool:
+	facets fuel
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var entries: Arena[LcEntry]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	if not lc_columns_register(edit providers:,handle: 0,service: 2): return false
+	let op=providers.at(0)
+	var factory=la_factory_begin(node: 4294967299,solver: 5,kind: 1,ordinary: op,configured: op,leaf: la_factory_absent(),measured: false)
+	if not lc_columns_open(edit entries:,edit call: factory,button: true,fixed: false,definite: true,width: 200): return false
+	var owner=la_frame_owner(session: 2,generation: 1,job: 3,tree: 0,arena: 0)
+	if not la_frame_push(edit owner:,edit stack:,frame: factory.frame): return false
+	var budget: FixedArray[u32,1]=fixed_new()
+	budget[0]=4
+	var call=la_frame_blank()
+	var r=la_solver_reply(0)
+	for i in 0..<4:
+		if not la_frame_begin(edit owner:,stack:,waiting: false,recording: false,inline_cache: 0,remaining: budget[0],edit call:): return false
+		var invalid=call
+		invalid.remaining=0
+		if lc_columns_request(edit entries:,call: invalid,question: 0,edit reply: r): return false
+		invalid=call
+		invalid.frame.node=3
+		if lc_columns_current(entries:,call: invalid): return false
+		invalid=call
+		invalid.frame.solver=0
+		if lc_columns_current(entries:,call: invalid): return false
+		invalid=call
+		invalid.frame.kind=0
+		if lc_columns_current(entries:,call: invalid): return false
+		invalid=call
+		invalid.frame.continuation=entries.len
+		if lc_columns_current(entries:,call: invalid): return false
+		if not lc_columns_request(edit entries:,call:,question: 8,edit reply: r): return false
+		if lc_columns_current(entries:,call:): return false
+		let e=entries.at(0)
+		if i<2:
+			if r.tag!=1 or r.kind!=2 or r.solver!=5 or r.node!=4294967299 or r.question!=8 or e.stage!=3 or e.fixed: return false
+		if i==2 and (r.tag!=0 or e.width!=110 or not e.fixed or e.stage!=1): return false
+		if i==3 and (r.tag!=1 or r.kind!=1 or r.solver!=0 or r.question!=8 or e.stage!=4): return false
+		var turn=la_solver_open(call:,mode: 0,allow: false,opt_in: false)
+		if la_solver_return(edit turn:,owner:,mode: 0,left: 3-i,reply: r)!=1: return false
+		if not la_frame_end(edit owner:,call:,left: 3-i,edit budget: budget.as_mut_slice()): return false
+		if i==1:
+			var sizes=la_child_empty()
+			sizes.tag=2
+			sizes.minimum=40
+			sizes.maximum=110
+			if not la_child_supply(edit owner:,answer: sizes): return false
+	return budget[0]==0
+
+fn test_lc_invalid_stage() -> bool:
+	var entries: Arena[LcEntry]=arena_new(0)
+	var call=la_frame_blank()
+	call.frame.solver=5
+	call.remaining=1
+	call.sequence=2
+	var r=la_solver_reply(4)
+	var e=LcEntry(node: 0,kind: 0,stage: 4,width: 0,fixed: false,sequence: 1)
+	if not entries.push(e): return false
+	if lc_columns_request(edit entries:,call:,question: 0,edit reply: r): return false
+	if r.tag!=4 or entries.at(0).stage!=4: return false
+	e.stage=7
+	entries[0]=e
+	if lc_columns_current(entries:,call:): return false
+	e.stage=8
+	entries[0]=e
+	return not lc_columns_current(entries:,call:)

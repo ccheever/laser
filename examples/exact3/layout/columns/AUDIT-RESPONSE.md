@@ -57,7 +57,7 @@ I also verified that a one-byte edit to a scratch copy fails validation.
 
 ### Clean rerun on compiler update 4
 
-The [current evidence](evidence.json) comes from an archive of 2cde915c2
+The update 4 evidence came from an archive of 2cde915c2
 on Linux x86-64 at compiler 9d7587d8. All 290 tests passed in each K
 build. All 25 seeded changes and six bypasses failed tests. For the new
 bound mutation, the only failure was test_lc_pushed_before_resume on
@@ -70,7 +70,8 @@ I repeated the [sweep](mutation-results.tsv) on all 16 implementation
 files with the new cases. Across 608 changes, 603 commands exited
 nonzero, including compile failures. None timed out. The same five
 edits survived and I repeated each against the final vectors. The
-[replay rows](oracle/retrials.tsv) are unchanged.
+[replay rows](oracle/retrials.tsv) now include later provider tests.
+See [REPORT.md](REPORT.md) for the updated gate and compiler pin.
 
 ## Earlier review
 

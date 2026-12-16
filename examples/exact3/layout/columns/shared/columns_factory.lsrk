@@ -1,0 +1,22 @@
+// Stable columns dispatch for Layout (0), Measure (1) and Intrinsic (2).
+// The solver number and the initial action are separate namespaces.
+pub fn lc_register_columns() -> u32:
+	facets no_gc
+	return 5
+
+pub fn lc_columns_factory(kind: u32) -> u32:
+	facets no_gc
+	if kind==2: return 2
+	return 1
+
+pub fn lc_fitted_button(kind: u32, fixed,definite: bool) -> u32:
+	facets no_gc
+	if kind!=2 and not fixed and definite: return 0
+	return lc_columns_factory(kind)
+
+pub fn lc_fit(offer,lower,upper: i32) -> i32:
+	facets no_gc
+	var width=offer
+	if width>upper: width=upper
+	if width<lower: width=lower
+	return width

@@ -10,6 +10,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'shared'))
+from stage import joined, modules, portable
+from providers import validate, exercise
 from admit import replay
 from harvest import libraries, harvest
 from integration import install, suite
@@ -20,16 +23,6 @@ s = Path(os.environ.get('TMPDIR', os.environ['CARGO_TARGET_DIR'])).resolve()
 laser = os.environ['LASER']
 rust = Path(os.environ.get('RUST_TREE', '.')).resolve()
 e = dict(host=platform.platform(), rung1={}, rung2={}, rung3={})
-portable = ['vendor/layout/api/shared', 'vendor/layout/unit/lib',
-            'vendor/layout/api/core/budget', 'vendor/layout/api/core/types',
-            'vendor/layout/api/graph/lifetime', 'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
-            'vendor/base/libm/integral', 'vendor/layout/block/shared',
-            'vendor/layout/block/geometry/geometry', 'vendor/layout/block/geometry/metrics',
-            'tracks', 'types', 'lib', 'intrinsic']
-modules = ['vendor/base/fields', 'vendor/base/cursor'] + portable + ['tree', 'input', 'record', 'edges', 'scope', 'scan', 'pieces',
-                      'cut', 'balance', 'positioned_flow', 'frame']
-
-
 def run(r, *args, cwd=s, fail=False, **kw):
     cmd = shlex.join(map(str, args))
     for src, var in [(laser, '$LASER'), (s, '$TMPDIR'), (rust, '$RUST_TREE'),
@@ -40,26 +33,11 @@ def run(r, *args, cwd=s, fail=False, **kw):
                        stderr=subprocess.STDOUT, text=True, **kw)
     if fail is not None and bool(p.returncode) != fail:
         raise RuntimeError(cmd+'\n'+p.stdout[-3000:])
+    if args[:2] == (laser, 'test'):
+        report = json.loads(p.stdout)
+        paths = [str(x) for x in args[2:] if str(x).endswith('.lsrk')]
+        validate(report, paths, fail, p.returncode)
     return p.stdout
-
-
-def joined(files):
-    # Select whole declarations from the frozen producer sources. The
-    # remainder uses unrelated style, table and sizing services.
-    def source(name):
-        text = Path(name+'.lsrk').read_text()
-        if name == 'vendor/layout/block/shared':
-            return text[text.index('pub record LbMetrics:'):].split('\n\n', 1)[0]
-        if name == 'vendor/layout/block/geometry/geometry':
-            return text[:text.index('fn lb_join(')]
-        if name == 'vendor/layout/block/geometry/metrics':
-            return (text[text.index('fn lb_flag('):text.index('fn lb_column_content(')] +
-                    text[text.index('fn lb_clamp_size('):text.index('fn lb_metrics_inner(')])
-        return text
-    text = '\n'.join(source(x) for x in files)
-    if 'vendor/base/fields' in files:
-        text = text.replace('from "fields.lsrk" import BaseCursor', '')
-    return text
 
 
 def provenance():
@@ -141,7 +119,7 @@ def differential(body):
     from gaps import gap_test
     output, rows_tested, wide, pushed = gap_test(run, s, rust, opts, laser, joined(portable))
     gap = json.loads(output)
-    print('gap sums', gap)
+    print('gap groups', gap['passed'])
     assert gap['ok'] and gap['passed'] == (rows_tested+1023)//1024 and len(gap['arms']) == 3
     e['rung2'].update(gap_groups=gap['passed'], gap_sums=rows_tested*3, pushed_bounds=pushed)
     # Keep arenas local to this call. The native session owner has a separate ABI.
@@ -168,7 +146,7 @@ def differential(body):
     source = body+'\n'+private+'\n'+replay(rows)+'\n'+code
     (s/'test.lsrk').write_text(source)
     result = json.loads(run(2, laser, 'test', 'test.lsrk', '--json'))
-    print(result)
+    print('replay', result['passed'])
     assert result['ok'] and result['passed'] == len(names)+1+private.count('fn test_lc_') and len(result['arms']) == 3
     from refusals import check_exits
     exits = check_exits(run, s, laser, body)
@@ -218,6 +196,10 @@ def main():
             e['rung3'][name] = suite(run, s, work, name, name == 'exact-layout-columns')
         from hourly import compare
         e['supplemental_block_hourly'] = compare(run, s, rust, work)
+        providers = exercise(run, s/'provider', laser, ['factory', 'frame'])
+        print('shared providers', providers)
+        e['rung2']['provider_tests'] = providers
+        e['rung2']['all_three_builds'] += sum(providers.values())
     except Exception as err:
         e['failure'] = str(err)
         raise
