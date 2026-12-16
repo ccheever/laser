@@ -10,6 +10,10 @@ if [[ $# == 0 ]]; then set -- crc eight format header manifest layout slot heads
 status=0
 for f in "$@"; do
     echo "$f"
-    kmutate "$f.lsrk" --root . --out "$TMPDIR/$f.tsv" --run "python3 -B oracle/fault.py $f" || status=1
+    report="$TMPDIR/$f.tsv"
+    rm -f "$report"
+    code=0
+    kmutate "$f.lsrk" --root . --out "$report" --run "python3 -B oracle/fault.py $f" || code=$?
+    if [[ $code -gt 1 ]] || ! python3 -B oracle/sweep.py "$report"; then status=1; fi
 done
 exit "$status"

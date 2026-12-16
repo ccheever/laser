@@ -1,9 +1,30 @@
 # Store web group A
 
 This group owns the format 1 and native partition codecs. The [join plan](../PLAN.md)
-fixes the types, vendor modules and order. The existing group implements the
-wire formats. The interface below includes the remaining work on dispatch and
-observation. Run `./check.sh` with the port environment and `RUST_TREE` set.
+fixes the types, vendor modules and order. The A check needs the pinned port environment and
+`RUST_TREE` pointing at Exact3. With the lane environment it uses the lane's
+copy. It needs no results from other groups.
+
+## Reproduction
+
+Run `./check.sh` for the Cargo oracle, recorded vector comparison, three
+`laser test` arms, Lean checks, Wasm replay, one million generated native
+comparisons, targeted source mutations and the integrated Rust suites.
+The last step runs ordinary, observe and scheduled cases of
+`exact-store-web` and `exact-store-web-host` and disables selected K exports
+one at a time. A passing run replaces [evidence.json](evidence.json).
+The join starts with the shared vendor modules and types and ends with A.
+The compiler can build this K without a Rust tree. The reference, harness
+and adapter are needed to run the comparisons.
+
+Use `./check.sh record` only to regenerate `oracle/vectors.gz` from the
+reference and private loan checks. The default run compares these with
+freshly collected answers. The host feature vector is collected afresh.
+`./oracle/sweep.sh` reruns the separate kmutate survey on all nine K files.
+Pass a stem such as `layout` to rerun just that file. The script checks
+the result against [mutation-survivors.tsv](mutation-survivors.tsv).
+The raw reports land beside the build output under `web_a/`.
+
 `./check.sh bench` measures nine alternating pairs of eight CRC-32s over
 the same 1 MiB SplitMix64 buffer from the Rust test, with a Rust repeat
 and process peak RSS. Compare medians after one warm-up per implementation.
@@ -48,3 +69,31 @@ even if a later comparison rejects the result.
 | run_header, run_file | sw_{run_header,run_file} | Codec |
 | manifest_logs, manifest_with, manifest_shown, manifest_files, validate_options | sw_{manifest_logs,manifest_with,manifest_shown,manifest_files,validate_options} | Codec writes a 184-byte image or returns generation, first, next, two logs, count and ordered run numbers |
 | parts, runs, group reexports log_first, log_view, replay, replay_by, segment_data, Chain, Group, Ids, Replay, Segment, FRAME, HOST, NO_SEGMENT | groups E, I, J, K and F as in the [crate interface](../README.md) | Other groups own their definitions |
+
+## Adapter boundaries
+
+Rust allocates the backing for borrowed outputs and for the table size
+requested by K. It converts statuses and optional fields, holds CPU feature
+tokens, executes intrinsics and hosts observer cells and clock spans.
+The caller discards an unpublished result on failure. The temporary K
+cursors are local to one synchronous call. The adapter targets native
+Unix x86-64 and AArch64. Only x86-64 was exercised. The Wasm replay
+uses the K exports directly. A portable embedded header uses the K table
+and has no separate processor time span. The host cannot recover all
+nested READ_BYTES observations from those calls. See [research.md](research.md).
+
+Scaffolding by physical line count, excluded from the port totals
+
+| Group A files | Lines |
+|---|---:|
+| Rust collectors in oracle | 524 |
+| Private K loan and cursor tests | 162 |
+| Six Python harness files in oracle | 405 |
+| Shell runners and JavaScript refusal check | 46 |
+| Rust adapter fragments and Python installer | 284 |
+
+The harness also reads the shared [crate oracle](../oracle). The nine
+shared Rust collector and benchmark files total 2,052 lines, including
+sections used only by other groups. Its shared Wasm runner is 11 lines.
+The shared overlay installer, bypass controls, codec and slot projections
+total 717 lines. Generated bindings and committed data are excluded.
