@@ -4,13 +4,18 @@
 once, including inline tests with their source. It is in dependency order.
 The lead maintains this directory, the public map, [types.lsrk](types.lsrk)
 and [shared/](shared/README.md). The source files for fields,
-navigation and dialogs have passed verification. The separate fields
+navigation, dialogs, motion, text, views and colours have passed
+verification. The separate fields
 lane can continue on the open group named lead. Device journeys,
 source checks and unreplayed integration tests keep their own lower
 coverage. After checking upstream at aa4e82d684 the lead claimed
 motion in fb89cd75ed. Motion feeds delta and JNI. No other branch
 had contributed motion files or left a request in that directory.
-The current state of each group is in GROUPS.tsv. The group named lead holds the field sources.
+The lead subsequently completed text, native views and colours.
+The delta group depends on the three data providers. After confirming
+that every previous delta contribution came from this branch, the
+lead claimed it in 722a0e886b. GROUPS.tsv records current ownership.
+The group named lead holds the field sources.
 Its original ledger and harness remain in the parent directory.
 The fields lane can record stronger evidence in lead/coverage.csv.
 Each group lane edits its named subdirectory, including its own oracle,
