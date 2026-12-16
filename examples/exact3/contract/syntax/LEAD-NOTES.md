@@ -1185,7 +1185,7 @@ order to document postorder and keeps authored IDs stable.
 Run cs_expand_action_roots once on the sealed checked view to get
 both Component IDs. The selected root and field 10 owners move
 together. Local diagnostics precede use-site errors. The operation
-currently refuses owners from lifted actions.
+accepts lifted action owners and keeps their instance numbers.
 
 ### substitute
 
@@ -1199,3 +1199,12 @@ for each instance. Errors are emitted on demand in use order.
 The checked shared walker now installs lexical names for keyed loops,
 view locals and option matches, including names bound at the root.
 The immutable input walker still has no way to allocate new spellings.
+
+### Scope animation roles
+
+The crate join replaces the standalone scope/slots.lsrk input with
+shared/motion_slots.lsrk. The owner also supplies typed edits in
+shared/motion_slot_edits.lsrk. See EXPORTS.md for the packed ABI.
+Keep one state implementation per build. The scope group's private
+mutation and replay inputs remain local to that group. The lead runs
+its Rust roles probe and Wasm replays against the production graph.

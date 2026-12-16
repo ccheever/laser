@@ -1033,3 +1033,18 @@ joined lexer, expression and statement grammar. The host checks both
 preorder and direct child IDs against the independently decoded
 grammar fields. It compares all initialized native words with Wasm.
 The projection uses no Rust adapter inside the K parser.
+
+## Source checks by stage
+
+The Rust driver in oracle/source.rs reads inputs and projects File
+fields and diagnostics. oracle/source_extensions.rs handles extended
+declaration fields. oracle/source_expansion.rs checks expansion modes,
+including operand and action traversal. The three files have 726, 403
+and 605 lines respectively. They are test scaffolding.
+
+The K entry and its loan setup live in shared/source_tests.lsrk.
+shared/source-check.sh adds the region, view, declaration and expansion
+probes in order. All three test arms and both release targets use the
+same assembled entry in the scratch directory. The K expander is
+assembled separately by shared/action-vendor.py, which is also the
+consumer build path in EXPORTS.md.

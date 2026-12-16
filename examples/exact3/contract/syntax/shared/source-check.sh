@@ -7,7 +7,13 @@ cd "$work"
 python3 -B "$src/source-vendor.py" "$work"
 python3 -B "$src/guard-vendor.py" "$work"
 python3 -B "$src/action-vendor.py" "$work"
-cp "$src"/{source_tests,equality,expanded,expand_views,calls}.lsrk .
+cp "$src/equality.lsrk" .
+# One probe ABI is shared by the K tests, native replay and Wasm replay.
+cp "$src/source_tests.lsrk" .
+for family in region view declaration expansion; do
+    printf '\n' >>source_tests.lsrk
+    cat "$src/source_${family}_probes.lsrk" >>source_tests.lsrk
+done
 "$LASER" test source_tests.lsrk --native-timeout-ms 3600000
 "$LASER" build source_tests.lsrk --release --lean --target=native64 --emit-abi "$work/abi" --static-lib "$work/libsource.a"
 "$LASER" build source_tests.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_probe_source

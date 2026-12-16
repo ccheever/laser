@@ -12,12 +12,24 @@ marked partial can still refuse work with status 4.
 | Consumer | Lines waiting | Stable K entry and vendor files | State |
 |---|---:|---|---|
 | contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
-| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | State and derive lifting available, population partial |
+| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_regions and cs_expand_checked_tables in expand_views.lsrk via action-vendor.py, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk | States, derives, actions and ordinary requests lifted, population partial |
 | cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
-| contract/types checked expansion and hygiene | 1497 | cs_expand_checked_tables in expand_views.lsrk as for lower, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
+| contract/types checked expansion and hygiene | 1497 | cs_expand_file_actions and cs_expand_local_tables in expand_views.lsrk, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
 | contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
 | contract/analyze expanded expressions | 900 | cs_expanded_call, cs_scoped_operand, cs_operand_binding and cs_expanded_owner in expanded.lsrk and document.lsrk, expansion as for lower | Readers published, expansion partial |
+| contract/analyze retained actions | 667 | cs_expand_file_actions, cs_retained_actions and cs_expand_actions in expand_views.lsrk via action-vendor.py | Published |
 | contract/analyze Module | 232 | cs_expanded_module in expanded.lsrk and document.lsrk | Published |
+
+## Animation roles in scope
+
+Import `shared/motion_slots.lsrk` for `MotionRole`, `MotionSlots`,
+`motion_roles`, `motion_slots_empty`, `motion_slots_unpack`,
+`motion_slots_fill`, `motion_slots_take` and `motion_animation_parse_is_easing`.
+For edits to typed slots, also import `shared/motion_slot_edits.lsrk`.
+Both are unchanged copies of the [motion owner's modules](../../motion/EXPORTS.md#animation-roles-for-contractsyntax).
+Scope starts at key zero. Keep the low 14 bits of each successful
+transition. The high byte gives the role ordinal plus one. Discard
+transitions with high byte zero, including a refused third time.
 
 ## guard.lsrk
 
@@ -350,7 +362,7 @@ grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
-shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
+shared/source_members.lsrk, shared/source_inputs.lsrk, shared/source_sections.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
 shared/source_matches.lsrk, shared/source_headings.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_api.lsrk, shared/source_tasks.lsrk,
 shared/source_writes.lsrk, shared/source_collections.lsrk,
@@ -374,28 +386,54 @@ adapter, fixture or host parsing callback enters the module.
 * CsSourceReply has u32 status, pos and production. Status 0 commits
   a File, 1 commits diagnostics only, 2 asks for more storage and 3
   rejects invalid input. Discard temporary storage on failure or trap.
+  On lexical errors the reader keeps the recovered token stream
+  and suppresses grammar refusals on those same lines. It sorts
+  the combined diagnostics by source location and applies the
+  twenty-error limit unless a retired spelling survives. Supply
+  a stack word, a side word and three raw words for each candidate
+  diagnostic before suppression.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
   (including groups), routes, constant and dynamic styles, themes, color profiles,
   keyframes, timeline, sound, font,
   test, properties, launch lines,
-  Slate record types, payload enums, typed functions, source declarations
+  Slate record types, payload enums, quoted vocabularies, typed functions, source declarations
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
+  A for loop with an indented empty clause becomes a When containing
+  the fallback and the Each. Calls in interpolations retain their
+  members block for deferred resolution.
+  Component field 17 holds Params. Its fourth field lists type
+  142 parameters with their kind, default text, default site and
+  ordered attributes. Type 144 values distinguish strings from
+  numeric bits. Component field 18 holds Anatomy. Its first field
+  lists type 14 parts with each group name and its original span.
+  Anatomy field 1 holds the type 15 marks in view order. Each mark
+  keeps the part name, attribute and node spans, and slot ownership.
   Field 7 stores type 29 styles. Before normalization fields 1 and
   2 hold the optional base and ordered parameters. Field 3 contains
   ordinary attributes. Field 4 holds the reduced-motion rows from
   when env.reducedMotion and supported media blocks. Read the
-  normalized lease for inherited and folded attributes.
+  normalized lease for inherited and folded attributes. Attribute
+  names in state and part blocks include their selector prefixes.
+  The duplicate check compares those final names. Parameterized
+  styles retain the expression operands in the same attribute rows.
+  Fields 8 and 10 hold decorations and atoms as type 29 rows.
+  Atom states prefix the nested attribute name, retaining the
+  literal and its source coordinates. Both lists use declaration order.
   Field 14 stores ordered type 107 color profiles. Each row keeps
   the full dashed name, a list of descriptor attributes and a span.
   Field 15 is the optional type 108 theme. Its type 55 entries keep
   the key span and the string expression with its own span.
   NameSpans field 6 may hold type 84. Field 6 of that row lists
   type 94 expression assertions in order, with an optional right
-  operand. Its optional field 9 stores the app declaration (type 98)
+  operand. Field 7 stores type 96 scenarios with the component name,
+  named arguments, ordered steps and site. A type 95 step has tag 0
+  for an action and argument list or tag 1 for an expectation with
+  an optional right operand. Both carry the step span.
+  Its optional field 9 stores the app declaration (type 98)
   with its root, ordered type 99 capabilities and span. The HTTP
   and named grants carry a string and a span. Routes, timers and
   storage carry just a span. Disabled grants leave no entries.
@@ -427,17 +465,31 @@ adapter, fixture or host parsing callback enters the module.
   The duration is in milliseconds. Frame and change have a zero
   placeholder with their own source site. Disabled timer lines with
   expression children still return status 4.
-  File field 7 holds type 29 constant styles. Attribute rows in field
-  3 preserve order and spelling. A disabled line is parsed and removed
-  before checking duplicates across the style. Inheritance, parameters,
-  conditional sections, media, parts and states still need child replies.
+  Component field 12 holds type 156 sequences. Fields 0 through 6
+  carry name, optional gate, optional key, tracks, ordered options,
+  optional ended action and the sequence span. Each ended action is
+  a type 172 pair of its name and source span.
+  Component field 13 holds type 165 tools. The consequence is the
+  ordinal reads (0), writes (1) or destroys (2). The action is a
+  type 172 pair. A present returns, fails or available expression
+  also contributes a type 41 derive in clause order to field 7.
+  Field 14 holds type 75 requires clauses and field 15 holds type
+  71 properties with the same representation as File field 24.
+  A query contributes one type 41 derive to field 7. Its expression
+  uses ordinary filter, sortBy and slice calls, with the original
+  clause tokens supplying the generated expression spans.
+  Disabled style lines are parsed and removed before the duplicate
+  check. File field 20 holds type 24 functions. Indented bodies store
+  the result in field 3, with let expressions in tag 22 and conditional
+  branches in tag 14. An elif supplies the next false operand.
   File field 12 holds type 30 keyframes declarations. Each type 32
   frame stores a list of type 179 percentage rows, a list of written
   attributes and its selector span. Read a percentage as the full
   f64 bits in field zero. Selector and attribute order is preserved.
   Resource rows include source links, arguments, identity boundaries,
   placeholder calls, keyed requests, pagination and gates. Multiline
-  ternary page expressions still need a child reply.
+  ternary page expressions occupy field 5 of type 43, with the
+  condition site and full expression extent.
   Routes include nested parent indices, typed paths, query defaults,
   redirects, simple attribute lists and guards. Disabled rows within
   a route table are pending.
@@ -462,6 +514,9 @@ adapter, fixture or host parsing callback enters the module.
   An API group contributes ordinary SourceDecl rows to File field 21
   in declaration order. VNextSyntax fields 11 and 12 provide the sorted
   alias and source shape maps. Field 5 stores component chrome by name.
+  Field 3 lists type 189 pairs keyed by component and fragment
+  name in lexical order. The type 92 declaration carries its name,
+  ordered parameters, body and declaration span.
   The lexical style frame has Node tag 10 until normalization.
   Node tag 11 stores the section name, attributes, optional guard,
   ordered body and the combined @name site. Section bodies support
@@ -470,14 +525,40 @@ adapter, fixture or host parsing callback enters the module.
   stores the named-slot map, sorted by component with slot names in
   declaration order. It includes inline @name declarations and slot
   members. Field 10 lists hole spans in source order for expressions
-  and views. A hole node uses tag 8. Inline prop defaults live in
-  VNextSyntax field 0. Keys are component and prop name pairs,
+  and views. A hole node uses tag 8.
+  Directional in and event members contribute type 48 parameters
+  to Component field 1. Events use type 38 action signatures.
+  VNextSyntax field 1 holds the sorted vocabulary map. Each type
+  188 pair links the name to a type 88 row. Its fields store the
+  ordered strings, optional default string and declaration span.
+  A later vocabulary with the same name replaces the prior value.
+  VNextSyntax field 2 lists type 90 refinements in source order.
+  A target of type 89 identifies a shape field, prop, state, function
+  parameter, function result, action parameter or data declaration.
+  Action field 2 lists type 75 requires clauses preceding its body.
+  The type 91 range holds two f64 cells. NonEmpty has no payload.
+  Prop defaults live in VNextSyntax field 0. Keys are component and prop name pairs,
   sorted first by component and then by prop.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
-  discarding disabled members. Some types, members-file call deferral,
-  other declarations and multi-error recovery remain open.
+  discarding disabled members. Component field 19 holds the type
+  134 members record. Each type 132 path in its first list contains
+  a type 133 splice with the eight counts before that line. File
+  field 27 is an optional members block. Field 28 lists deferred
+  calls, free calls first and methods second, in encounter order
+  within each group. Each type 135 row retains the name, if_action,
+  in_block and the original diagnostic for the loader. No file is
+  opened by this reader.
+* On a supported syntax refusal, cs_source_read resumes at the next
+  top-level declaration or recoverable component member. Use
+  lease.errors and cs_file_diagnostic in increasing index order.
+  Completed scans merge deferred call and property errors by source
+  position and preserve ties. The normal limit is 20 errors. A
+  component can finish its current group of member diagnostics
+  before the limit applies. Retired spellings can bypass truncation.
+  The public error lease contains no partial File. Some productions,
+  recovery effects and malformed child inputs remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk
@@ -532,8 +613,13 @@ ambiguity detection vendor shared/calls.lsrk with document.lsrk.
 
 ## expand_views.lsrk
 
-Vendor shared/expand_views.lsrk with shared/expanded.lsrk,
-shared/calls.lsrk and shared/document.lsrk. cs_expand_views takes a fresh cs_expanded_begin
+Run `python3 -B shared/action-vendor.py DEST`. Take expand_views.lsrk,
+expanded.lsrk, calls.lsrk, document.lsrk, action_roots.lsrk and the
+generated action_kernel.lsrk from DEST. Use the generated expand_views.lsrk
+from that directory. The vendor script assembles the view walk, bindings,
+lifting, actions and requests with their private frames in one K module.
+The expander imports the action passes at all entry points. Also take
+derive.lsrk for explicit preparation. cs_expand_views takes a fresh cs_expanded_begin
 draft, its unedited lease, entry, link, instance and owner arenas,
 an empty call arena, and the same six document pools with spare
 capacity. It appends a checked component, seals the draft and
@@ -554,6 +640,11 @@ preserves the original document IDs.
   When and Each tags begin at one, in preorder. Read regions.at(tag-1)
   for the instance that declared a region. Retain the arena for this
   generation and revision only. A refusal invalidates the draft.
+  Both checked entries resolve local calls across the file before
+  expanding children. They lift states, derives and actions, preserve
+  caller scopes through slots and injects, and keep the original
+  handles readable. They do not expose a thunk arena. Use the tables
+  entry below when the caller needs captures.
 * cs_expand_checked_tables takes the cs_expand_checked_regions arguments
   and an additional empty edit Arena[CsThunkView]. It publishes a
   thunk for each nontrivial value prop on an inlined use. Read
@@ -569,14 +660,56 @@ preserves the original document IDs.
   suffix #N with the same serial as argument thunks. Read the
   corresponding cs_expanded_owner by field 5 and index. Initializers
   see every state of the instance, even a later declaration. A retained
-  use contributes no lifted state. Persistence still needs a separate
-  lifting rule.
+  use contributes no lifted state. Persist markers and tasks keep
+  only the root declarations. The expanded component starts with
+  empty members tables. The original component retains its paths.
+* Before expanding uses, checked expansion appends one ungated
+  exactViewport or exactPage resource per child declaration to
+  root field 8, including declarations in unused components.
+  The name is resource@component. Each instance reads that same
+  resource. Arguments, placeholders, each, pages or a gate exclude
+  a resource from sharing.
+* Fields 8 and 9 include per-instance resources and mutations
+  outside regions. Their names use the same #N suffix as states.
+  Each entry has a cs_expanded_owner with its instance. The root
+  owns its declarations and the shared devices. A gated device
+  belongs to its instance. Arguments and gates see the same scope
+  as state initializers. Refresh lists point to the lifted resource
+  names and retain the authored spans. Action targets for send,
+  refresh, more and retry use the same table. A local let can hide
+  a resource target. A parameter hides value reads only.
+  Region placement, each, pages, mutation continuations, route
+  requests and early-state settlement remain incomplete. The
+  adapter cannot yet provide the early state index or its errors.
+* Field 10 lists actions in declaration and use order. Checked
+  tables lift child assignments, lets and conditional bodies.
+  A lifted action has the same #N suffix as its states. Its
+  hidden parameters @capture:N:I precede the authored parameters,
+  in prop then inject order. A handler call receives the supplied
+  values before its explicit arguments. Use cs_expanded_owner with
+  field 10 to recover the instance after selecting either root.
+  Action parameters and branch-local lets mask reads. Writes still
+  name the lifted state. With cs_expand_prepared_tables the action
+  resolves derives using its hidden parameters and lifted states.
+  This extra scope creates no additional thunks. Host commands
+  retain their names. Child local calls need the plan below.
+  Option and enum matches enter their arm bindings once per list.
+  A local let stays in its arm. An outcome match requiring a resource
+  map or an unbound child command can still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.
   Nontrivial injects follow props in the argument thunk table.
   Missing bindings produce syntax-missing-provide in declaration
-  order. Action-valued injects still need call expansion.
+  order. A handler can read a supplied action prop or inject
+  by name or invoke it with explicit arguments. Forwarded arguments
+  follow any pre-bound arguments. Action inputs do not produce
+  value thunks or hidden value parameters. When a child action
+  calls a supplied action, each pre-bound argument becomes a
+  hidden parameter named @capture:N:aP:J. N is the instance serial,
+  P the prop or inject index and J the argument index. Finalize
+  these calls with cs_expand_action_roots before consuming the
+  checked or hygienic body.
 * A default or named slot restores the use site's substitution range, instance
   provider and enclosing fill at every children node. The display arm remains
   the placeholder's. A named placeholder concatenates the bodies of
@@ -587,7 +720,7 @@ preserves the original document IDs.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
   A result of 4 leaves the view unpublished. It covers unsupported
-  control nodes, other declaration lifting or traversal under local binders. cs_expand_views
+  control nodes and other declaration lifting. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.
 * Explicit arguments override defaults. Defaults keep the declaration
   expression and its span. Checked expansion reports syntax-missing-prop
@@ -599,6 +732,9 @@ preserves the original document IDs.
   with #viewN, where N is the instance serial (0 at the root).
   The list and local initializer see the outer bindings. The loop
   key sees the item, and only the some arm sees its pattern name.
+  Multi-arm matches use the same suffix for variant bindings
+  except _. Owner.arm follows the zero-based arm index. An outcome
+  subject still needs a resource map and returns 4.
   The read-only cs_expand_views cannot allocate renamed spellings.
   Files with a route table still need route expansion. Replacing a name
   preserves its reference span. Replacing it with an expression
@@ -606,12 +742,19 @@ preserves the original document IDs.
   with their declared types. Full and verification modes also wrap
   none, empty lists and enum values. The untyped leaf scan descends
   into nested values and stops at type ascriptions and arrows.
-  Some local binders still require the draft operations.
+* Arrow parameters, option and variant patterns and generated let
+  bindings shadow substitutions in their bodies. A free name in a
+  supplied expression can require a fresh spelling ending in @N.
+  When a computed input is read repeatedly, checked expansion can
+  insert a let inside a branch or callback. A generated name that
+  clashes with a supplied value uses @bN. The initializer retains
+  its caller scope. Clock-dependent values and composed substitutions
+  still need more coverage.
 
 ### Preparing derives
 
 From this crate run `python3 -B shared/action-vendor.py DEST`. Take
-derive.lsrk and action_kernel.lsrk with expand_views.lsrk, calls.lsrk,
+derive.lsrk, action_roots.lsrk and action_kernel.lsrk with expand_views.lsrk, calls.lsrk,
 expanded.lsrk and document.lsrk from DEST. Before cs_expanded_begin,
 run cs_prepare_derives with the normalized lease, entry and link
 arenas, an empty edit Arena[CsDerived], the six writable pools and
@@ -630,8 +773,39 @@ cs_expand_prepared_tables after the cs_expand_checked_tables
 arguments. Each inlined use adds its derive thunks after its argument
 thunks. A failed component contributes a diagnostic at each expanded
 use and substitutes absent values. Retained or unreachable uses
-produce no derive errors. The simpler entry without a plan returns
-4 on an inlined use that needs derive resolution.
+produce no derive errors. The checked regions and tables entries
+use 1024 temporary u32 words to prepare calls and derives. For
+larger graphs use explicit plans and cs_expand_local_tables.
+
+### File and retained action calls
+
+Use cs_expand_file_actions from expand_views.lsrk before cs_expanded_begin.
+It resolves local calls in declaration order, including the root and
+unused components. Each component with actions gets one plan row.
+The older cs_prepare_local_actions in derive.lsrk prepares only the
+children for callers resolving the root separately.
+Use the same argument order as cs_prepare_derives with an empty
+Arena[CsLocalActions] for the plan. Each row has five u32 fields
+in order, generation, revision, component, actions and errors. The
+last two are edge ranges into the same normalized lease. Keep both
+plans with the original file. Neither operation changes authored
+component IDs.
+
+For the retained-component pass in analyze/rereads.rs, call
+cs_retained_actions(lease, edit entries, edit plan, component, cells,
+ranges, kinds, edges) with the authored Component ID. It returns an
+edge range of type 49 actions, or 4294967295 for a stale or missing
+plan. Use the original component for derives and state. No inlining
+of the retained view is needed. The plan includes nested branches,
+local calls and their parameter lets. Each action retains its spans.
+
+Call cs_expand_local_tables from expand_views.lsrk with the
+cs_expand_prepared_tables arguments followed by the local action
+plan. Each child call uses the lifted target's name. Captured
+arguments precede authored arguments and their let bindings precede
+the callee body. Local call errors are reported once per component
+in declaration order, even when a component has no uses. A stale
+plan returns 3. Insufficient temporary space returns 2.
 
 ### Checked and hygienic roots
 
@@ -640,7 +814,7 @@ action_roots.lsrk, action_kernel.lsrk, expanded.lsrk and document.lsrk
 from DEST alongside the view expander and calls.lsrk. The kernel
 includes the K substitution pass and needs no Rust callback.
 
-After cs_expand_checked_tables or cs_expand_prepared_tables seals the view, call
+After the checked table operation seals the view, call
 cs_expand_action_roots once with the same view, lease, entry, link,
 owner and error arenas, the six writable document pools, independent
 writable u32 scratch and a hygienic flag. CsActionRoots returns
@@ -649,31 +823,30 @@ On status 0 both Component IDs belong to the same lease. Original
 declarations remain readable. The flag selects the active root in
 view.root and its field 10 owner rows. Read view.errors again after
 this call. Same-component errors including cycles come before
-use-site errors. Nested calls and branches use the substitution
+use-site errors. Errors from resolving marked action props and
+injects follow the use-site errors. Nested calls and branches use the substitution
 pass's parameter, binder and capture rules.
 
 Status 2 needs fresh storage with more room for temporary graphs,
 the two surviving trees or scratch. Status 3 rejects invalid handles
-and status 4 rejects lifted action owners. Discard the draft on
+or inconsistent action owner tables. Discard the draft on
 failure. Failed replies have generation zero and absent root IDs.
 
-### Direct local action calls and hygiene
+### Single-root action expansion
 
-Use cs_expand_actions from shared/expand_views.lsrk on a sealed
-component view before indexing actions. Pass the same lease, entry,
-link and owner arenas and six writable pools. With hygienic false,
-expand direct local commands to Stmt.Call with fresh parameter lets
-and a renamed callee body. With hygienic true also rename caller
-parameters, let bindings and their reads. Choose the mode once on
-the original view. The operation retains the authored action IDs
-and publishes the updated root and matching action owners together.
-Use cs_call_host from shared/calls.lsrk to test a text range against
-the host commands reserved from local expansion.
+Call cs_expand_actions in expand_views.lsrk on the sealed view with
+its lease, entry, link and owner arenas, six writable pools and a
+hygienic flag. Nested calls and branches use the same pass as
+cs_expand_action_roots. The flag selects the checked or hygienic
+component. The active root and its owners change together. Use
+cs_call_host in calls.lsrk for the reserved host commands.
 
 Status 0 commits, 2 requires more storage and 3 rejects invalid
-input. Status 4 covers branched actions, nested local calls, cycles,
-mismatched arity and previously expanded calls. For nested calls and
-branch binders use cs_expand_action_roots above.
+input. Status 4 means new action diagnostics require the error
+arena of cs_expand_action_roots. Existing view diagnostics remain
+available. The single-root entry uses 1024 temporary u32 words.
+For larger graphs call cs_expand_retained_actions in action_roots.lsrk
+with independent editable u32 scratch immediately before the flag.
 
 ### Expansion rows and collection writes
 

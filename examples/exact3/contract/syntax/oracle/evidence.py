@@ -138,24 +138,30 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",50,{
-            "parsed":(1988,r"(\d+) Wasm source projections matched pinned Rust"),
+        ("source",103,{
+            "parsed":(2897,r"(\d+) Wasm source projections matched pinned Rust"),
+            "page_results":(24,r"(\d+) page result expression trees matched Rust"),
+            "function_results":(30,r"(\d+) indented function result trees matched Rust"),
+            "diagnostics":(561,r"(\d+) ordered source diagnostic lists matched Rust"),
             "limits":(17,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
-            "operands":(28,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
+            "operands":(174,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
             "errors":(26,r"(\d+) ordered expansion refusals matched Rust"),
-            "action_roots":(22,r"(\d+) action roots and ordered cycle errors matched Rust"),
-            "action_graphs":(17,r"(\d+) checked and hygienic action graphs matched Rust"),
-            "action_limits":(3,r"(\d+) action capacity and stale view refusals passed"),
+            "action_roots":(46,r"(\d+) action roots and ordered cycle errors matched Rust"),
+            "action_graphs":(193,r"(\d+) checked and hygienic action graphs matched Rust"),
+            "retained":(386,r"(\d+) retained action graphs through checked regions matched Rust"),
+            "file_actions":(208,r"(\d+) file-local action lists matched Rust"),
+            "stale_actions":(1,r"(\d+) stale plan refused"),
+            "action_limits":(6,r"(\d+) action capacity and stale view refusals passed"),
             "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
             "guards":(23,r"(\d+) guard resource name lists matched Rust"),
             "guard_limits":(6,r"(\d+) invalid input or capacity checks passed"),
-            "thunk_tables":(138,r"(\d+) instance and thunk tables matched Rust"),
+            "thunk_tables":(471,r"(\d+) instance and thunk tables matched Rust"),
             "expansion_retries":(2,r"(\d+) small expansion loans retried"),
             "derive_tables":(51,r"(\d+) prepared derive tables matched Rust"),
             "derive_capacity":(1,r"(\d+) short scratch check passed"),
             "derive_errors":(5,r"(\d+) ordered derive refusals matched Rust"),
-            "regions":(36,r"(\d+) expanded region visits, operands and instances matched Rust"),
+            "regions":(50,r"(\d+) expanded region visits, operands and instances matched Rust"),
         }),
     ]:
         log=name+".log"
@@ -206,6 +212,17 @@ def combined():
     for module in (src/"shared/sources.txt").read_text().splitlines():
         assert graph["sha256"][module]==digest(src/"shared"/module)
         assert module in graph["modules"]
+    assert graph["sha256"]["motion_slots.lsrk"]==digest(src/"shared/motion_slots.lsrk")
+    assert "motion_slots.lsrk" in graph["modules"]
+    assert numbers("motion.log",r"3-arm parity test test_motion_slots.lsrk: (\d+)/(\d+) passed")==(3,3)
+    generated,=numbers("motion.log",r"matched (\d+) generated inputs")
+    boundaries,invalid,quoted=numbers("motion.log",r"compared (\d+) invalid (\d+) quoted (\d+)")
+    wasm,links=numbers("motion.log",r"wasm (\d+) links (\d+)")
+    assert generated==boundaries==1000000 and invalid and quoted
+    assert (wasm,links)==(193,7)
+    graph["motion"]=dict(command="bash shared/motion-check.sh",tests=3,generated=generated,
+                         boundaries=boundaries,invalid_utf8=invalid,quoted_refusals=quoted,
+                         wasm=wasm,links=links,log_sha256=digest("motion.log"))
     assert graph["sha256"]["session.lsrk"]==digest(src/"shared/session.lsrk")
     graph_sessions,=numbers("graph.session.log",r"(\d+) Wasm parser session cases matched")
     span_cases,=numbers("graph.session.log",r"(\d+) Wasm span and extent cases matched")

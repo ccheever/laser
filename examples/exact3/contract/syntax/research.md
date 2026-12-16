@@ -2879,3 +2879,294 @@ A disabled declaration ignores an earlier app for duplicate checking.
 The normalized comparison distinguishes missing root errors from
 parse errors. All 27 new fixtures agreed with Rust. The 50 tests
 passed on all three engines. All 2385 native responses matched Wasm.
+
+Atom states share the state key and prefix machinery with ordinary
+views. A disabled line inside a literal state rolls back the side
+maps but retains the value appended by the state child. A slashdash
+before a decoration row instead produces syntax-expected-attr. All
+36 new Rust checks passed after correcting this distinction. The
+52 tests passed on all three engines. All 2421 native responses
+matched Wasm.
+
+Members paths store a snapshot of all eight splice counts at the
+declaration. Call resolution ignores actions declared inside a
+members block when deciding file-wide shadowing. It preserves the
+diagnostic on a deferred row, with the original call's block flag.
+The reader compares paths, splice counts, member counts and the
+deferred names, flags, full messages and sites. The 61 added inputs
+matched Rust. All 54 three-arm tests passed and the 2482 native
+responses were identical to Wasm.
+
+The checked walker reserves device names once per component before
+the first use. These names precede the per-instance state suffix in
+the lift arena. Root persistence and tasks remain unchanged. The
+first expansion with a members line referenced a later row and the
+lease refused the append. Constructing the cleared record before the
+root fixed all three modes. Lean rejected the combined table probe
+at cs_probe_thunks. Moving the root list checks to cs_probe_root_lists
+kept all comparisons. All 56 tests passed on three engines and both
+release targets certified. All 2524 native responses matched Wasm,
+including 180 instance and thunk tables.
+
+Each multi-arm view uses one region tag. A completed arm stays
+below the next arm's body on the work stack. Its pattern names
+do not enter the next arm. The 58 three-arm tests passed and
+all 2550 native results matched Wasm, including 50 Rust region
+comparisons and 192 instance and thunk tables.
+
+The checked table path lifts assignment, let and conditional action
+bodies. Hidden parameters precede authored parameters. Writes use the
+instance's state name and reads use the hidden name unless the action
+declares that parameter. The graph comparison now visits each action
+with its own owner and includes both checked and hygienic results.
+An initial probe failed LSR1005 on a nested traversal. Extracting a
+branch helper fixed compilation. Lean rejected cs_v_actions twice
+until the capture and declaration traversals were separate functions.
+All 60 tests passed on three engines. All 2584 native results matched
+Wasm, including 27 action graphs and 216 instance and thunk tables.
+
+Calls through action props and injects prepend any arguments bound
+by the supplying expression. Direct action inputs are excluded from
+thunks and value captures in both untyped and typed views. The
+60 new comparisons include forwarding through a second use. All
+61 tests passed on three engines and 2644 native responses matched
+Wasm. The 276 table checks include the final handler call name,
+argument order and operand sites.
+
+The component reader copies parameter defaults and attributes from
+the declaration parser and part groups from the view parser while
+their token positions are still live. The 29 added Rust comparisons
+include recovery at the first invalid row, duplicate sections and
+disabled declarations. All 63 tests passed on three engines and
+2673 native results matched Wasm.
+
+The sequence reader replays only the declaration grammar. A play
+reply lists the operand IDs and original token sites, so key and
+gate expressions are allocated once. Sequence and task options
+share the same type 184 encoder. All 33 new projections matched
+Rust including duplicate ended clauses and members positions.
+All 64 tests passed on three engines and 2706 native results
+matched Wasm.
+
+The component lease now contains tools, requires clauses and
+properties. The tool and its generated derives share immutable
+clause expressions. A following members line observes those derives.
+The comparison covers 49 more inputs and reads every component
+derive's name and expression site. Two existing expected hashes
+changed with this projection. The Rust oracle recomputed all 31
+literal cases. The new expectations passed on all three engines
+(66/66) and 2755 native responses matched Wasm.
+
+Each query produces a derive using the ordinary expression rows for
+calls and arrows. Clause spans remain on the generated expressions.
+The oracle walks each leading chain of calls to check argument
+order, arrow parameters, body sites, descending sort and slice
+offsets. All 52 added cases matched Rust. All 67 tests passed on
+three engines and 2807 native responses matched Wasm.
+
+Lifted state assignment targets remain tied to the instance when
+a parameter or a let shadows the read name. A branch saves its
+incoming local count and restores it for its other arm and following
+statements. The nine new graphs include reads before and after each
+binding. Rust's Expr::walk also checks both operands of a computed
+value. All 36 checked and hygienic graphs agreed, all 68 tests
+passed on three engines and 2816 native responses matched Wasm.
+
+Fragments own a type 92 body and typed or bare parameters. The map
+sorts by component and fragment, and checks duplicates after reading
+the body. Separating the argument conversion from the request loop
+resolved a Lean cutpoint failure. The 38 new source projections
+matched Rust. All 69 tests passed on three engines and 2854 native
+responses matched Wasm.
+
+The shared type reader now forwards declaration diagnostics to all
+callers. Event parameters, directional props, block defaults and
+where constraints on props, states and data share the component
+and VNextSyntax tables. The richer projection includes prop names,
+type tags and sites. The independent Rust reader updated three of
+the 33 literal expectations. All 101 new cases matched Rust,
+including 24 truncated or malformed types. All 71 tests passed on
+three engines and 2955 native results matched Wasm.
+
+All seven scalar refinement targets refer to the original typed
+declarations. Leading requires clauses are separated from the
+action body without treating a command or assignment of the same
+name as a precondition. A previous test for an unsupported return
+refinement now verifies the same input's successful Rust projection.
+All 74 tests passed on three engines and 3004 native responses
+matched Wasm on 2436 source projections and the expansion checks.
+
+The expression walk records the active lexical bindings on entry to
+each child. A binder hides the substitution for its own name. Free
+names of supplied values force a rename before rewriting the body.
+The first comparison of repeated computed inputs found 48 differences
+in let placement and spelling. Counting guaranteed and conditional
+reads separately keeps the let inside a branch when only that branch
+uses the value. The comparison now includes all expression tags,
+identifier spellings, sites and pattern or argument bindings across
+174 full and typed projections. Two new native cases initially ran
+out of source rows and one also needed more destination space. A
+Wasm replay with matching short buffers reproduced status 2. Only
+the new modes receive the larger loans.
+
+Lifted actions and their view share a prepared derive plan. The
+action reads the declaration through hidden prop and inject
+parameters. Reusing the view's expression would refer directly to
+the use site's argument. The second substitution therefore starts
+from the plan's bindings, with the lifted state map and hidden
+parameters. The action graph probes include a repeated use, a
+derived alias, a branch, a shadowed name and an unused derive.
+
+String enums use the expression parser's vocabulary stream and
+field 1 of VNextSyntax. Payload enums continue to use File field 6.
+Two map entries with the same name retain the later declaration.
+Component section refusals reuse the declaration parser's templates,
+including spelling and timer hints. Unknown disabled members skip
+one member and an absent name after slashdash is an error. The
+section success check now finds each section by its source string.
+The previous numeric indices drifted as cases were prepended.
+
+Recovery accumulates syntax error IDs separately from the timeline
+token loan. Before resolving calls it publishes those diagnostics
+to the ordered buffer. Refused names can suppress a free-call error
+without shadowing a method. Member recovery retains its diagnostic
+rows through a later refusal in the same component. The Rust probe
+uses parse_source_all to check the count, UTF-8 length and an
+ordered digest over each code, message and four span fields.
+
+The child action plan runs local substitution before lifting. The
+same component can occur twice or be unused. Its errors are emitted
+once, before the use errors. Within a call the parameter lets see the
+caller, then the callee starts a fresh lexical scope. Hidden values
+travel as capture parameters and are rebound ahead of the authored
+lets. The checked and hygienic graph probe now includes the lengths
+of both call lists, authored and curried counts and binding site.
+The nested-call unit's expected digest was regenerated from Rust
+after extending the projection.
+
+Calls to action props and injects are marked while lifting. Each
+pre-bound argument receives a capture parameter after the ordinary
+value parameters. Marker spellings must wait until the target's
+lifted name has been allocated. After local root calls, a second
+resolution pass visits the marked calls in the surviving graph.
+Error order is local, use-site and then supplied action resolution.
+
+The style reader now checks the names stored on completed attribute
+rows. A token index from a nested state may already refer to a
+different owner when the outer style checks duplicates. The final
+prefixed names also distinguish a plain attribute from its state
+override. Literal blocks and expression blocks use the same state
+grammar. The function reader keeps completed operands on the document
+stack. A let consumes two and an if consumes three. The site comes
+from the keyword supplied by the grammar. Thirty comparisons against
+the Rust result trees check nesting, name order and source sites.
+
+The pagination reader now answers declaration request 7 with the same
+ternary row used for single-line expressions. The preceding three
+expression requests supplied its operands. Two saved depths and the
+last child depth enforce the same 100-operation limit, even when the
+deepest operand precedes the final line. The enclosing occurrence
+covers all three expressions. The source suite checks 24 normalized
+trees using the page result, its arguments and its limit.
+
+File recovery must retain the token stream even when one line fails
+to lex. The public all-errors tokenization projection compacts the
+error text and clears the token count. The reader now uses mode 2
+and merges the lexical rows only after parsing closes. Reuse the
+spent raw, side and stack storage for the existing cursor merge.
+Parser diagnostics on lexically refused lines disappear before the
+combined cap is applied. Template fragment failures are expression
+diagnostics and retain their original lexer code and position.
+The file tests also compare missing statement names and separators,
+empty conditional bodies, view continuations, legacy braces and
+invalid view heads with the pinned Rust parser.
+
+Lifted action matches use the same pattern name substitution as
+expression matches. A statement arm owns a sequence, so enter its
+bindings once, on the first statement. Restore the inherited scope
+when the arm ends. The same boundaries apply to the option pair
+and its separate none list. The action graph comparison includes the
+option name, every pattern binding, locals and calls inside nested
+branches. Supplied command detection visits both kinds of arms.
+
+The region and table APIs now share the lift walk. A caller retaining
+thunks supplies the explicit table. The regions entry keeps its
+original arguments and never advertises a count of inaccessible
+thunks. Before the walk, the file action plan resolves declarations
+in component order. A retained component uses its original ID to
+find the called action list. Original file and component handles
+remain live. A prepared list with no further substitutions can
+supply the checked result directly. Hygiene works on its own copy.
+
+The single-root action API now shares the substitution kernel with
+the two-root API. The action vendor command emits both dependencies.
+The single-root form rejects new diagnostics before publishing the
+graph. Use the two-root operation for ordered diagnostics. Test the
+public path separately from explicit plans and compare both modes.
+
+The old hygiene fixture has a 512-cell output loan. The initial
+shared kernel consumed 780 cells including scratch copies of spans.
+Use the substitution group's shallow copier for mutable rows and
+borrow coordinates from the published prefix. The same fixture now
+uses 480 cells at peak. Rebase only IDs from the copied suffix.
+
+Part extraction walks the finished view before publishing a
+component. In preorder it records each marked element, its name
+and both sites. It removes the part attribute while preserving other
+attributes in order. A slot passed to another component changes
+ownership for the duration of that subtree. The differential checks
+include conditional arms, slashdash, nested slots and nonliteral names.
+
+The assertion request machine keeps a top-level equality out of the
+left expression. In a scenario each step owns its own operands. Do
+arguments accumulate above the list of completed steps. Expect resets
+the optional right operand between steps. Discarding a step restores
+the stack, parser and side log. Parenthesized component assertions
+use element attribute rules, including shorthand and the first
+positional argument's diagnostic span. The projection compares step
+kind, names, order, expressions and sites against Rust.
+
+A loop followed by empty and an indented body becomes a When whose
+condition tests the length of the list against zero. Keep a bare empty
+sibling as its own node. The wrapper and condition retain the source
+span of the loop. A template's nested tokens live after the EOF
+token. Track the members block by its contiguous interval of side
+effects so a deferred method inside interpolation retains its block.
+
+Checked expansion reserves the names of all ordinary child requests
+before it resolves derives and before it rewrites arguments, gates
+and state initializers. Append the request after its new operands so
+the lease retains backward edges. Send targets use the mutation
+table. Resource targets distinguish parameters from local bindings.
+Every request published through this path is checked against its
+owner. The device fixture with a gate now checks the Rust digest
+for the instance-specific viewport#1 in place of its earlier
+unsupported status. Requests under region gates, route visits,
+pagination, continuation wrappers and early-state closure remain
+outside the adapter's coverage.
+
+## Motion roles in the syntax graph
+
+[observed] The scope writer had already moved literal_roles and split_top
+to K. Its test adapter removes the Rust motion submodule. The Rust probe
+in scope/oracle/roles.rs builds expected answers from the pinned source.
+The standalone scope mutation run selects an older reachable subset.
+After removing visibility, comments and blank lines its reachable
+declarations agree with the publication at c92d2e78ca.
+
+The lead now imports the unchanged shared/motion_slots.lsrk published
+by motion. The packed keys index the three sets in CsScopeSlots. The
+group's own replay and mutation inputs remain unchanged. The production
+manifest and generated coverage table use the owner's module. The
+optional shared/motion_slot_edits.lsrk supplies typed updates for other
+consumers. The owner's consumer test covers all 16384 packed states
+and a third time that updates the count on refusal.
+
+[observed] The lex, tree, members, walk and scope graph built on both
+release targets with 2746 of 4279 sites certified. The module imports
+the five functions used by scope. LSR0202 rejected a first import of
+the three unused record names. The three consumer tests passed in all
+arms. The graph matched Rust on one million generated role searches and
+one million boundary inputs, including 417171 invalid UTF-8 inputs and
+186459 quoted refusals. Wasm replayed 193 vectors and seven links.
+The scope/motion.rs claim was already complete at rung 3.

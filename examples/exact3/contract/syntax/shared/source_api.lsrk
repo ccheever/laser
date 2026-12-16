@@ -13,11 +13,11 @@ fn cs_source_api_compare(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]
   let a=cs_ex_cell(rows:, cells:, id: left, field: 0)
   let b=cs_ex_cell(rows:, cells:, id: right, field: 0)
   var count: u32=1
-  if field==0 or field==11: count=2
+  if field==0 or field==3 or field==11: count=2
   for i in 0..<count:
     var j=a
     var k=b
-    if field==0 or field==11:
+    if field==0 or field==3 or field==11:
       j=cs_ex_cell(rows:, cells:, id: a, field: i)
       k=cs_ex_cell(rows:, cells:, id: b, field: i)
     let x=cs_tree_range(id: j, ranges:)
@@ -87,7 +87,7 @@ fn cs_source_api(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: 
       disabled=r.value==CS_NONE
       if not disabled and not cs_ex_log(edit x:, edit side:, kind: 2, a: lines[f[15]+1], b: r.value, c: 0): return CS_NONE
     else if r.status==CS_VIEW_TYPE or r.status==CS_VIEW_SHAPE:
-      let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      let ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
       if ty==CS_NONE: return CS_NONE
       if r.status==CS_VIEW_TYPE:
         let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: r.value)

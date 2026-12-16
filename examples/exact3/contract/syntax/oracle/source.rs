@@ -1,4 +1,7 @@
 // Project public syntax fields independently from the K document reader.
+mod source_expansion;
+mod source_extensions;
+use source_extensions::extensions;
 use std::io::{self, Read};
 
 use contract_syntax::{PropertyDecl, PropertyForm, PropertyKind, PropertyTest, PropertyValue};
@@ -158,145 +161,27 @@ fn optional_expr(add: &mut impl FnMut(u32), expr: Option<&contract_syntax::Expr>
     }
 }
 
-fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
-    use contract_syntax::TypeExpr;
-    if let Some(routes) = &file.routes {
-        for route in &routes.rows {
-            if let Some(name) = &route.component {
-                add(106);
-                word(add, name);
-            }
-            for field in &route.fields {
-                add(55);
-                word(add, &field.name);
-                optional_expr(add, Some(&field.value));
-            }
-        }
-    }
-    fn tag(ty: &TypeExpr) -> u32 {
-        match ty {
-            TypeExpr::Enum(..) => 0,
-            TypeExpr::Id(..) => 1,
-            TypeExpr::Named(..) => 2,
-            TypeExpr::Option(..) => 3,
-            TypeExpr::List(..) => 4,
-            TypeExpr::BoundedList(..) => 5,
-            TypeExpr::Action(..) => 6,
-            TypeExpr::Infer(..) => 7,
-        }
-    }
-    for component in &file.components {
-        for prop in &component.props {
-            if let Some(TypeExpr::Action(Some(args), span)) = &prop.ty {
-                add(38);
-                add(span.line);
-                word(add, &prop.name);
-                add(args.len() as u32);
-                for arg in args {
-                    add(tag(arg));
+fn derive_calls(add: &mut impl FnMut(u32), mut e: &contract_syntax::Expr) {
+    use contract_syntax::Expr;
+    while let Expr::Call(name, args, _) = e {
+        word(add, name);
+        add(args.len() as u32);
+        for arg in args {
+            optional_expr(add, Some(arg));
+            match arg {
+                Expr::Arrow { params, body, .. } => {
+                    for param in params {
+                        word(add, param);
+                    }
+                    optional_expr(add, Some(body));
                 }
+                Expr::Number(n, _) => number(add, *n),
+                Expr::Str(s, _) => word(add, s),
+                _ => {}
             }
         }
-    }
-    if let Some(v) = file.vnext() {
-        if let Some(app) = &v.app {
-            use contract_syntax::AppCapability::*;
-            add(98);
-            word(add, &app.root);
-            add(app.span.line);
-            add(app.span.col);
-            add(app.capabilities.len() as u32);
-            for grant in &app.capabilities {
-                let (kind, name, site) = match grant {
-                    Http(s, at) => (0, Some(s), at),
-                    Routes(at) => (1, None, at),
-                    Timers(at) => (2, None, at),
-                    Storage(at) => (3, None, at),
-                    Named(s, at) => (4, Some(s), at),
-                };
-                add(kind);
-                if let Some(s) = name {
-                    word(add, s);
-                }
-                for n in [site.line, site.col, site.end_col, site.source_id] {
-                    add(n);
-                }
-            }
-        }
-        for ((component, name), expr) in &v.prop_defaults {
-            add(187);
-            word(add, component);
-            word(add, name);
-            optional_expr(add, Some(expr));
-        }
-        for (name, slots) in &v.named_slots {
-            add(190);
-            word(add, name);
-            for slot in slots {
-                add(12);
-                word(add, slot);
-            }
-        }
-        for site in &v.holes {
-            for n in [19, site.line, site.col, site.end_col, site.source_id] {
-                add(n);
-            }
-        }
-        for (name, chrome) in &v.chrome {
-            add(93);
-            word(add, name);
-            add(chrome.span.line);
-            for e in [&chrome.title, &chrome.tab_bar, &chrome.bar] {
-                optional_expr(add, e.as_ref());
-            }
-            add(u32::from(chrome.scroll_edge_primary));
-        }
-        for ((group, endpoint), lowered) in &v.api_aliases {
-            add(192);
-            for s in [group, endpoint, lowered] {
-                word(add, s);
-            }
-        }
-        if !v.api_aliases.is_empty() {
-            for (name, ty) in &v.source_shapes {
-                add(193);
-                word(add, name);
-                add(tag(ty));
-            }
-        }
-    }
-    for test in file.asserts() {
-        add(94);
-        add(test.span.line);
-        optional_expr(add, Some(&test.lhs));
-        optional_expr(add, test.rhs.as_ref());
-    }
-    for preview in file.previews() {
-        add(97);
-        add(preview.span.line);
-        word(add, &preview.name);
-        add(preview.options.len() as u32);
-        for attr in &preview.options {
-            word(add, &attr.name);
-            optional_expr(add, Some(&attr.value));
-        }
-        add(preview.provides.len() as u32);
-        for binding in &preview.provides {
-            word(add, &binding.name);
-            optional_expr(add, Some(&binding.expr));
-        }
-        add(preview.body.len() as u32);
-    }
-    for data in file.data_decls() {
-        add(87);
-        add(data.span.line);
-        word(add, &data.name);
-        add(tag(&data.ty));
-        word(add, &data.path);
-        optional_expr(add, data.inline_expr.as_ref());
-        add(data.path_span.line);
-        add(data.path_span.col);
-        add(u32::from(data.loaded.is_some()));
+        let Some(first) = args.first() else { break };
+        e = first;
     }
 }
 
@@ -338,359 +223,32 @@ fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: b
     }
 }
 
-fn action_hash(actions: &[contract_syntax::Action]) -> u32 {
-    use contract_syntax::{Expr, Stmt};
-    fn read(e: &Expr, add: &mut impl FnMut(u32)) {
-        if let Expr::Ident(name, _) = e {
-            add(58);
-            word(add, name);
-        }
-    }
-    fn body(stmts: &[Stmt], add: &mut impl FnMut(u32)) {
-        for s in stmts {
-            let (tag, name, at) = match s {
-                Stmt::Let { name, span, .. } => (0, name.as_str(), span),
-                Stmt::Assign { target, span, .. } => (1, target.as_str(), span),
-                Stmt::Command { name, span, .. } => (2, name.as_str(), span),
-                Stmt::If { span, .. } => (7, "", span),
-                Stmt::Call { action, span, .. } => (10, action.as_str(), span),
-                _ => panic!("{s:?}"),
-            };
-            add(tag);
-            word(add, name);
-            add(at.line);
-            add(at.col);
-            match s {
-                Stmt::Let { expr, .. } | Stmt::Assign { expr, .. } => read(expr, add),
-                Stmt::Command { args, .. } => {
-                    for e in args { read(e, add); }
-                }
-                Stmt::If { cond, then, otherwise, .. } => {
-                    read(cond, add);
-                    body(then, add);
-                    body(otherwise, add);
-                }
-                Stmt::Call { args, body: nested, .. } => {
-                    for e in args { read(e, add); }
-                    body(nested, add);
-                }
-                _ => unreachable!(),
-            }
-        }
-    }
-    let mut hash = 0u32;
-    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
-    for a in actions {
-        add(49);
-        word(&mut add, &a.name);
-        for p in &a.params {
-            add(48);
-            word(&mut add, &p.name);
-        }
-        body(&a.body, &mut add);
-    }
-    hash
-}
-
 fn main() {
     let mut inputs = String::new();
     io::stdin().read_to_string(&mut inputs).unwrap();
     let mode = std::env::args().nth(1);
     for src in inputs.split_terminator('\0') {
-        match contract_syntax::parse_source(src, 47) {
-            Ok(f) if mode.is_some() => {
-                use contract_syntax::{Expr, Node, inline};
-                if matches!(mode.as_deref(), Some("tables" | "typed_tables" | "selective_tables")) {
-                    let (exp, errors) = match mode.as_deref().unwrap() {
-                        "typed_tables" => inline::expand_typed(&f),
-                        "selective_tables" => inline::expand_checked_selective(
-                            &f, true, &[f.components[1].name.clone()].into_iter().collect(),
-                        ),
-                        _ => inline::expand_checked(&f, true),
-                    };
-                    assert!(errors.is_empty(), "{src} {errors:?}");
-                    let mut hash = 0u32;
-                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
-                    for i in &exp.instances {
-                        word(&mut add, &i.component);
-                        add(i.parent.unwrap_or(u32::MAX));
-                        if let Some(span) = i.span {
-                            add(span.line);
-                            add(span.col);
-                        }
-                    }
-                    for t in &exp.thunks {
-                        word(&mut add, &t.name);
-                        let (kind, tag, arm) = match t.owner {
-                            inline::Owner::Root => (0, 0, 0),
-                            inline::Owner::Instance => (1, 0, 0),
-                            inline::Owner::Arm { tag, arm } => (2, tag, u32::from(arm)),
-                        };
-                        for v in [kind, tag, arm, t.instance, t.span.line, t.span.col] {
-                            add(v);
-                        }
-                        optional_expr(&mut add, Some(&t.expr));
-                        if let contract_syntax::Expr::Ident(name, _) = &t.expr {
-                            word(&mut add, name);
-                        }
-                        if let contract_syntax::Expr::Let { name, value, body, .. } = &t.expr {
-                            use contract_syntax::Expr;
-                            word(&mut add, name);
-                            if let Expr::Ident(init, _) = value.as_ref() {
-                                word(&mut add, init);
-                            }
-                            if let Expr::Binary(_, left, right, _) = body.as_ref() {
-                                for read in [left, right] {
-                                    if let Expr::Ident(name, _) = read.as_ref() {
-                                        word(&mut add, name);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    assert_eq!(exp.root.states.len(), exp.state_instances.len());
-                    assert_eq!(exp.root.states.len(), exp.owners.len());
-                    for (i, state) in exp.root.states.iter().enumerate() {
-                        word(&mut add, &state.name);
-                        let (kind, tag, arm) = match exp.owners[i] {
-                            inline::Owner::Root => (0, 0, 0),
-                            inline::Owner::Instance => (1, 0, 0),
-                            inline::Owner::Arm { tag, arm } => (2, tag, u32::from(arm)),
-                        };
-                        for v in [kind, tag, arm, exp.state_instances[i], state.span.line, state.span.col] {
-                            add(v);
-                        }
-                        optional_expr(&mut add, Some(&state.expr));
-                        if let contract_syntax::Expr::Ident(name, _) = &state.expr {
-                            word(&mut add, name);
-                        }
-                    }
-                    println!("{} {} {hash}", exp.instances.len(), exp.thunks.len());
-                    continue;
+        if mode.as_deref() == Some("diagnostics") {
+            let errors = contract_syntax::parse_source_all(src, 47).unwrap_err();
+            let mut hash = 0u32;
+            let mut size = 0;
+            let mut add = |n: u32| hash = hash.wrapping_mul(257).wrapping_add(n);
+            for e in &errors {
+                for n in [e.span.line, e.span.col, e.span.end_col, e.span.source_id] {
+                    add(n);
                 }
-                if mode.as_deref() == Some("roots") {
-                    let (mut exp, errors) = inline::expand_checked(&f, true);
-                    assert!(errors.is_empty(), "{src} {errors:?}");
-                    let before = action_hash(&exp.root.actions);
-                    inline::hygiene(&mut exp, &f);
-                    println!("{} {before} {}", exp.root.actions.len(), action_hash(&exp.root.actions));
-                    continue;
+                for s in [e.id, e.message.as_str()] {
+                    size += s.len();
+                    add(s.len() as u32);
+                    word(&mut add, s);
                 }
-                if mode.as_deref() == Some("guards") {
-                    let guard = f.routes.as_ref().unwrap().rows[0].guard.as_ref().unwrap();
-                    let names = inline::routes::guard_root_resources(&f, &guard.condition);
-                    println!("{} {}", names.len(), names.join(","));
-                    continue;
-                }
-                if matches!(mode.as_deref(), Some("actions" | "hygienic")) {
-                    use contract_syntax::{Expr, Stmt};
-                    let (exp, errors) = if mode.as_deref() == Some("hygienic") {
-                        inline::expand_all(&f, true)
-                    } else {
-                        inline::expand_checked(&f, true)
-                    };
-                    assert!(errors.is_empty(), "{errors:?}");
-                    let caller = &exp.root.actions[0];
-                    let Stmt::Let {
-                        name: local,
-                        expr: Expr::Ident(input, _),
-                        ..
-                    } = &caller.body[0]
-                    else {
-                        panic!()
-                    };
-                    let Stmt::Call {
-                        action,
-                        args,
-                        body,
-                        authored,
-                        curried,
-                        ..
-                    } = &caller.body[1]
-                    else {
-                        panic!("{:?}", caller.body)
-                    };
-                    let Expr::Ident(actual, _) = &args[0] else {
-                        panic!()
-                    };
-                    let Stmt::Let {
-                        name: arg,
-                        expr: Expr::Ident(init, _),
-                        ..
-                    } = &body[0]
-                    else {
-                        panic!()
-                    };
-                    let Stmt::Let {
-                        name: temp,
-                        expr: Expr::Ident(read, _),
-                        ..
-                    } = &body[1]
-                    else {
-                        panic!()
-                    };
-                    let Stmt::Assign {
-                        target,
-                        expr: Expr::Ident(value, _),
-                        ..
-                    } = &body[2]
-                    else {
-                        panic!()
-                    };
-                    println!(
-                        "{} {local} {input} {action} {actual} {arg} {init} {temp} {read} {target} {value} {authored} {curried}",
-                        caller.params[0].name
-                    );
-                    continue;
-                }
-                let (exp, errors) = if mode.as_deref() == Some("typed") {
-                    inline::expand_typed(&f)
-                } else {
-                    inline::expand_all(&f, true)
-                };
-                if mode.as_deref() == Some("errors") {
-                    let mut line = Vec::new();
-                    for e in &errors {
-                        let s = e.span;
-                        line.push(format!(
-                            "{} {} {} {} {} {} {} {} {}",
-                            exp.instances.len(),
-                            exp.root.view.len(),
-                            errors.len(),
-                            s.line,
-                            s.col,
-                            s.end_col,
-                            s.source_id,
-                            e.id,
-                            e.message
-                        ));
-                    }
-                    println!("{}", line.join("|"));
-                    continue;
-                }
-                assert!(errors.is_empty(), "{src} {errors:?}");
-                if mode.as_deref() == Some("regions") {
-                    let mut line = vec![
-                        exp.instances.len() as u32,
-                        exp.region_instances.len() as u32,
-                    ];
-                    let mut names = String::new();
-                    let mut stack: Vec<_> = exp.root.view.iter().rev().collect();
-                    while let Some(node) = stack.pop() {
-                        match node {
-                            Node::Element {
-                                instance, children, ..
-                            } => {
-                                line.extend([0, *instance]);
-                                stack.extend(children.iter().rev());
-                            }
-                            Node::When {
-                                tag,
-                                cond: Expr::Ident(name, _),
-                                then,
-                                otherwise,
-                                ..
-                            } => {
-                                line.extend([
-                                    3,
-                                    *tag,
-                                    exp.region_instances[tag],
-                                    then.len() as u32,
-                                    otherwise.len() as u32,
-                                ]);
-                                names.push_str(name);
-                                stack.extend(otherwise.iter().rev());
-                                stack.extend(then.iter().rev());
-                            }
-                            Node::Match { tag, subject: Expr::Ident(name, _), some, none, .. } => {
-                                line.extend([5, *tag, exp.region_instances[tag], some.1.len() as u32, none.len() as u32]);
-                                names.push_str(name);
-                                names.push_str(&some.0);
-                                stack.extend(none.iter().rev());
-                                stack.extend(some.1.iter().rev());
-                            }
-                            Node::Let { name, value: Expr::Ident(init, _), body, .. } => {
-                                line.extend([9, body.len() as u32]);
-                                names.push_str(name);
-                                names.push_str(init);
-                                stack.extend(body.iter().rev());
-                            }
-                            Node::Each {
-                                tag,
-                                var,
-                                key,
-                                index,
-                                list: Expr::Ident(name, _),
-                                body,
-                                ..
-                            } => {
-                                line.extend([
-                                    4,
-                                    *tag,
-                                    exp.region_instances[tag],
-                                    body.len() as u32,
-                                    u32::from(index.is_some()),
-                                ]);
-                                names.push_str(name);
-                                names.push_str(var);
-                                if let Some(i) = index {
-                                    names.push_str(i);
-                                }
-                                let base = match key {
-                                    Expr::Member(base, ..) => base.as_ref(),
-                                    _ => key,
-                                };
-                                if let Expr::Ident(id, _) = base {
-                                    names.push_str(id);
-                                }
-                                stack.extend(body.iter().rev());
-                            }
-                            other => panic!("{other:?}"),
-                        }
-                    }
-                    println!(
-                        "{} {names}",
-                        line.iter()
-                            .map(u32::to_string)
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    );
-                    continue;
-                }
-                let Node::Element {
-                    positional,
-                    attrs,
-                    instance,
-                    ..
-                } = &exp.root.view[0]
-                else {
-                    panic!("{src}")
-                };
-                let mut e = positional.first().unwrap_or_else(|| &attrs[0].value);
-                let mut depth = 0;
-                let mut typed = 0;
-                while let Some(first) = e.operands().next() {
-                    depth += 1;
-                    typed += u32::from(matches!(e, Expr::Typed(..)));
-                    e = first;
-                }
-                let span = e.span();
-                let (tag, name) = match e {
-                    Expr::Str(s, _) => (1, s.as_str()),
-                    Expr::Ident(n, _) => (7, n.as_str()),
-                    Expr::None(_) => (4, "-"),
-                    _ => panic!("{e:?}"),
-                };
-                println!(
-                    "{} {instance} {depth} {typed} {tag} {} {} {} {} {name}",
-                    exp.instances.len(),
-                    span.line,
-                    span.col,
-                    span.end_col,
-                    span.source_id
-                );
             }
-            Ok(f) => println!(
+            println!("{} {size} {hash}", errors.len());
+            continue;
+        }
+        match (contract_syntax::parse_source(src, 47), mode.as_deref()) {
+            (Ok(f), Some(mode)) => source_expansion::project(f, mode, src),
+            (Ok(f), None) => println!(
                 "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
@@ -742,6 +300,14 @@ fn main() {
                             literals(&mut add, &style.reduced_motion, true);
                         }
                         literals(&mut add, &style.attrs, false);
+                    }
+                    for (field, entries) in [(8, &f.decorations), (10, &f.atoms)] {
+                        for style in entries {
+                            add(field);
+                            add(style.span.line);
+                            word(&mut add, &style.name);
+                            literals(&mut add, &style.attrs, true);
+                        }
                     }
                     for profile in &f.color_profiles {
                         add(107);
@@ -1143,7 +709,7 @@ fn main() {
                     line.replace('\n', "\\n")
                 }
             ),
-            Err(e) => {
+            (Err(e), _) => {
                 let s = e.span;
                 println!(
                     "1 {} {} {} {} {} {}",

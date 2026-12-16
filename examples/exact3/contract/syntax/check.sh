@@ -27,7 +27,7 @@ python3 -B "$src/../../base/refresh.py" "$src/vendor/base" | tee base.log
 if [[ -f $src/members/oracle/base.py ]]; then
     python3 -B "$src/members/oracle/base.py" | tee base-marker.log
 fi
-python3 "$src/oracle/join.py" "$here"
+python3 -B "$src/oracle/join.py" "$here"
 "$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
 grep "LEAN " joined.verify.log
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/all_abi" --static-lib "$here/libjoined.a" > joined.native.log
@@ -38,10 +38,11 @@ grep "LEAN " graph.verify.log
 while read -r module; do
     "$LASER" verify "$module" --lean --target=native64 > "$module.verify.log"
     grep "LEAN " "$module.verify.log"
-done < <(cat "$src/shared/sources.txt"; echo document.lsrk)
+done < <(cat "$src/shared/sources.txt"; echo motion_slots.lsrk; echo document.lsrk)
 "$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
-"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_tree_view --wasm-export laser_cs_p_span_map --wasm-export laser_cs_p_store_extent --wasm-export laser_cs_p_extent_close --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action > graph.wasm.log
+"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_tree_view --wasm-export laser_cs_p_span_map --wasm-export laser_cs_p_store_extent --wasm-export laser_cs_p_extent_close --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action --wasm-export laser_cs_scope_literal_roles --wasm-export laser_cs_rescope --wasm-export laser_cs_implicit_notfound --wasm-export laser_cs_implicit_notfound_view --wasm-export laser_cs_resolve_clock_timelines --wasm-export laser_cs_summary --wasm-export laser_cs_scope_collect > graph.wasm.log
 python3 -B "$src/oracle/graph.py"
+bash "$src/shared/motion-check.sh" "$@" | tee motion.log
 bash "$src/shared/document-check.sh" | tee document.log
 bash "$src/shared/equality-check.sh" | tee equality.log
 bash "$src/shared/expanded-check.sh" | tee expanded.log
@@ -83,12 +84,14 @@ if [[ $# == 0 ]]; then
         # Different scratch workspaces instrument the same Rust package
         # with different capture formats. Cargo can reuse test executables
         # across them if they share a target directory.
+        # Keep package names out of this prefix. Migration attributes
+        # integration tests by their Cargo package directory.
         (
             # These two drivers explicitly pass -C lto=thin to rustc.
             if [[ $group == tree || $group == members ]]; then
                 export CARGO_PROFILE_RELEASE_LTO=thin
             fi
-            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/syntax-groups/$group"
             mkdir -p "$CARGO_TARGET_DIR" && cd "$here/workspace/contract/syntax/$group" && exec bash ./check.sh
         ) </dev/null > "$here/$group.log" 2>&1
         status=$?
@@ -104,7 +107,7 @@ if [[ $# == 0 ]]; then
         # Link the fresh, unmodified parser captured by the cursor group
         # and the joined production graph from this run.
         (
-            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/cursor"
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/syntax-groups/cursor"
             here=$(head -1 cursor.log)
             source "$src/oracle/compile.sh"
             K_ACTION_ABI="$PWD/graph_abi/graph.rs" rustc --edition 2024 -O -C panic=abort \

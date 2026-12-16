@@ -32,6 +32,10 @@ for group in [".",*(g["group"] for g in groups if g["group"] not in lead)]:
                     continue
                 raise SystemExit(f"{ledger}: unassigned path {path}")
             assert path not in claims, f"duplicate row for {path}"
+            if path=="contract/syntax/src/scope/motion.rs":
+                # Standalone scope keeps its own mutation inputs. The crate
+                # consumes the published module at the same ABI boundary.
+                claim["k_paths"]=claim["k_paths"].replace("scope/slots.lsrk","shared/motion_slots.lsrk")
             claims[path] = claim
     assert wanted<=claims.keys(), (group, wanted-claims.keys())
 assert set(claims)<=owners.keys()
@@ -81,6 +85,9 @@ for row in groups:
                 paths.append(path)
     for path in paths:
         assert path.resolve().is_relative_to(group) and path.suffix==".lsrk" and path.is_file(),path
+        if path==src/"scope/slots.lsrk":
+            path=src/"shared/motion_slots.lsrk"
+            modules.append(path)
         files.append(path)
     if paths or (group/"check.sh").exists():
         landed.append(name)
@@ -181,6 +188,9 @@ def graph(code):
         body=body.replace(inline,"")
         (out/module.name).write_text(source)
         exports=re.findall(r"^pub record (\w+)",source,re.M)
+        if module.name=="motion_slots.lsrk":
+            # Scope uses packed state keys, without passing a typed record.
+            exports=[]
         if module.name=="document.lsrk":
             exports=[name for name in exports if name in {
                 "CsAstLease","CsAstEntry","CsAstEdge","CsAstSpan","CsAttrView","CsVisitStep","CsFileVisit"}]

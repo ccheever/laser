@@ -1,0 +1,690 @@
+// Collect value parameters once per use. The view sees the supplied
+// expressions. The action sees the corresponding hidden parameters.
+fn cs_v_actions(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], edit lifts: Arena[CsVLift], edit locals: Arena[CsVLocal], component: CsAstEntry, frame: CsExpandFrame, actions, span, instance, serial, capture_end, resolved_bindings, supplied: u32, edit faults: Arena[CsVFault]) -> u32:
+  var closed: Arena[CsVBinding]=arena_new(0)
+  var held: Arena[u32]=arena_new(0)
+  let first=work.count
+  var pos=frame.lo
+  for field in 1..<3:
+    let ready=cs_v_capture_params(edit work:, edit nodes:, edit entries:, edit rows:, edit cells:, edit ranges:, edit kinds:, edges:, edit env:, edit locals:, component:, edit pos:, serial:, field:, edit closed:, edit held:)
+    if ready!=0: return ready
+  let called=cs_v_called(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit locals:, component:, frame:, actions:, serial:, supplied:, edit closed:, edit held:, edit faults:)
+  if called!=0: return called
+  let args=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+  if args==CS_V_NONE: return 2
+  for i in pos..<capture_end:
+    let binding=env.at(i)
+    if not closed.push(binding): return 2
+  let ready=cs_v_action_derives(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit closed:, edit locals:, resolved_bindings:)
+  if ready!=0: return ready
+  return cs_v_lift_actions(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit lifts:, edit closed:, edit held:, edit locals:, args:, frame:, actions:, span:, instance:, serial:)
+
+fn cs_v_lift_actions(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], edit lifts: Arena[CsVLift], edit closed: Arena[CsVBinding], edit held: Arena[u32], edit locals: Arena[CsVLocal], args: u32, frame: CsExpandFrame, actions, span, instance, serial: u32) -> u32:
+  let lo=ranges[2*actions]
+  let hi=ranges[2*actions+1]
+  // Reserve every lifted name before walking a callee. Same-component
+  // calls can refer to an action declared later in this component.
+  let start=closed.len
+  for i in lo..<hi:
+    let action=entries.at(edges[i])
+    let name=as_u32(cells[action.start])
+    let key=work.ranges
+    if key>=ranges.len/2 or key>=kinds.len: return 2
+    work.ranges=key+1
+    kinds[key]=0
+    ranges[2*key]=0
+    ranges[2*key+1]=0
+    var fields: FixedArray[u32,3]=fixed_new()
+    fields[0]=key
+    fields[1]=args
+    fields[2]=span
+    let value=cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 10, values: fields.as_slice())
+    if value==CS_V_NONE or not env.push(CsVBinding(role: 2, name:, value:)): return 2
+    if not closed.push(CsVBinding(role: 4, name:, value:)): return 2
+  for i in lo..<hi:
+    let action=entries.at(edges[i])
+    let binding=closed.at(start+(i-lo))
+    let name=binding.name
+    let key=as_u32(cells[rows[4*binding.value+2]])
+    var node=CS_V_NONE
+    let status=cs_v_action_copy(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit closed:, edit held:, edit locals:, action:, key:, edit result: node)
+    if status!=0: return status
+    if not lifts.push(CsVLift(field: 10, device: CS_V_NONE, name:, serial:, key:, node:, instance:, region: frame.region, arm: frame.arm)): return 2
+  return 0
+
+fn cs_v_action_copy(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit closed: Arena[CsVBinding], edit held: Arena[u32], edit locals: Arena[CsVLocal], action: CsAstEntry, key: u32, edit result: u32) -> u32:
+  let status=cs_v_action_supported(edit entries:, edit links:, action:)
+  if status!=0: return status
+  let first=work.count
+  let params=as_u32(cells[action.start+1])
+  let lo=ranges[2*params]
+  let hi=ranges[2*params+1]
+  for i in 0..<held.len:
+    let hidden=held.at(i)
+    if not cs_v_push(edit work:, edit nodes:, node: hidden): return 2
+  for i in lo..<hi:
+    if not cs_v_push(edit work:, edit nodes:, node: edges[i]): return 2
+  let arguments=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+  if arguments==CS_V_NONE: return 2
+  var hidden: Arena[CsVHidden]=arena_new(0)
+  for i in lo..<hi:
+    let param=entries.at(edges[i])
+    if not hidden.push(CsVHidden(name: as_u32(cells[param.start]), spelling: CS_V_NONE, parameter: true)): return 2
+  var inherited=hidden.len
+  var scope=cs_v_action_scope(start: 0)
+  scope.hi=closed.len
+  scope.serial=1
+  let list=as_u32(cells[action.start+3])
+  let start=ranges[2*list]
+  let end=ranges[2*list+1]
+  for i in start..<end:
+    var stmt=CS_V_NONE
+    let status=cs_v_rewrite(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env: closed, frame: scope, id: edges[i], edit result: stmt, edit locals:, edit hidden:, inherited:)
+    if status!=0: return status
+    let original=entries.at(edges[i])
+    if original.tag==0:
+      if not cs_v_hide(edit hidden:, count: inherited, name: as_u32(cells[original.start]), spelling: CS_V_NONE): return 2
+      inherited+=1
+    if not cs_v_push(edit work:, edit nodes:, node: stmt): return 2
+  let body=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+  if body==CS_V_NONE: return 2
+  var fields: FixedArray[u32,5]=fixed_new()
+  fields[0]=key
+  fields[1]=arguments
+  fields[2]=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+  if fields[2]==CS_V_NONE: return 2
+  fields[3]=body
+  fields[4]=action.site
+  result=cs_v_row(edit work:, edit rows:, edit cells:, kind: 49, tag: 0, values: fields.as_slice())
+  if result==CS_V_NONE: return 2
+  return 0
+
+// A call written with explicit arguments evaluates the captured prefix
+// first. The resulting call keeps the written site's span.
+fn cs_v_curry(edit work: CsExpandLengths, edit nodes: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], prefix, call: u32) -> u32:
+  let target=rows[4*prefix+2]
+  let source=rows[4*call+2]
+  let tag=rows[4*prefix+1]
+  if tag!=7 and tag!=10: return prefix
+  let first=work.count
+  for i in 0..<2:
+    if tag==7 and i==0: continue
+    var at=target
+    if i==1: at=source
+    let list=as_u32(cells[at+1])
+    for j in ranges[2*list]..<ranges[2*list+1]:
+      if not cs_v_push(edit work:, edit nodes:, node: edges[j]): return CS_V_NONE
+  var fields: FixedArray[u32,3]=fixed_new()
+  fields[0]=as_u32(cells[target])
+  fields[1]=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+  if fields[1]==CS_V_NONE: return CS_V_NONE
+  fields[2]=as_u32(cells[source+2])
+  return cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 10, values: fields.as_slice())
+
+// Inspect every statement list, including the pair used by an option
+// match and the pattern rows used by an enum match, before lifting.
+fn cs_v_action_supported(edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], action: CsAstEntry) -> u32:
+  var pending: Arena[CsAstEntry]=arena_new(0)
+  if not pending.push(action): return 2
+  var i: u32=0
+  while i<pending.len:
+    let row=pending.at(i)
+    for j in 0..<row.count:
+      let edge=links.at(row.first+j)
+      let child=entries.at(edge.child)
+      if child.kind==83 or child.kind==182:
+        if not pending.push(child): return 2
+        continue
+      if child.kind!=51: continue
+      if child.tag>=7 and child.tag<=10:
+        if not pending.push(child): return 2
+      else if child.tag>6: return 4
+    i+=1
+  return 0
+
+fn cs_v_capture_params(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], edit env: Arena[CsVBinding], edit locals: Arena[CsVLocal], component: CsAstEntry, edit pos: u32, serial, field: u32, edit closed: Arena[CsVBinding], edit held: Arena[u32]) -> u32:
+  let params=as_u32(cells[component.start+field])
+  let lo=ranges[2*params]
+  let hi=ranges[2*params+1]
+  for i in lo..<hi:
+    let param=entries.at(edges[i])
+    let name=as_u32(cells[param.start])
+    let input=env.at(pos)
+    pos+=1
+    if input.role==2: continue
+    let capture=held.len
+    let key=work.ranges
+    if key>=ranges.len/2 or key>=kinds.len: return 2
+    if not locals.push(CsVLocal(marked: false, shared: false, ordinal: 0, capture:, name:, key:, serial:)): return 2
+    kinds[key]=0
+    ranges[2*key]=0
+    ranges[2*key+1]=0
+    work.ranges=key+1
+    let hidden=cs_v_copy(edit work:, edit rows:, edit cells:, source: param, field: 0, value: key, instance: 0)
+    if hidden==CS_V_NONE or not held.push(hidden): return 2
+    var ids: FixedArray[u32,2]=fixed_new()
+    ids[0]=key
+    ids[1]=param.site
+    let value=cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 7, values: ids.as_slice())
+    if value==CS_V_NONE or not closed.push(CsVBinding(role: 0, name:, value:)): return 2
+    if not cs_v_push(edit work:, edit nodes:, node: input.value): return 2
+  return 0
+
+// TypeExpr::contains_enum walks through action signatures as well
+// as list and option constructors.
+fn cs_v_contains_enum(ty: u32, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32]) -> u32:
+  var todo: Arena[u32]=arena_new(0)
+  if not todo.push(ty): return 2
+  var i: u32=0
+  while i<todo.len:
+    let item=entries.at(todo.at(i))
+    i+=1
+    if item.tag==0: return 1
+    if item.tag>=3 and item.tag<=5:
+      if not todo.push(as_u32(cells[item.start])): return 2
+    if item.tag==6 and cells[item.start]!=4294967295:
+      let args=as_u32(cells[item.start])
+      for j in ranges[2*args]..<ranges[2*args+1]:
+        if not todo.push(edges[j]): return 2
+  return 0
+
+// A read under an arrow may never execute. In a conditional or option
+// match both branches must read a name to make that read unconditional.
+// Keep a bounded counter per frame, since only the second read changes
+// whether a binding must be shared.
+record CsVReads:
+  id: u32
+  next: u32
+  reads: u32
+  always: bool
+  first_arm: bool
+
+fn cs_v_lazy(row: CsAstEntry, field: u32, cells: Slice[u64]) -> bool:
+  if row.kind==81: return field==1
+  if row.kind!=58: return false
+  if row.tag==21: return field==1
+  if row.tag==15: return field==2 or field==3
+  if row.tag==14: return field==1 or field==2
+  if row.tag==13: return field==2 and cells[row.start]>=11
+  return false
+
+fn cs_v_masks(row: CsAstEntry, field, name: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> bool:
+  if row.kind==81 and field==1:
+    let pattern=as_u32(cells[row.start])
+    if rows[4*pattern+1]!=0: return false
+    return cs_v_binds_name(list: as_u32(cells[rows[4*pattern+2]+2]), name:, ranges:, edges:, text:)
+  if row.kind!=58: return false
+  if row.tag==15 and field==2: return cs_v_same(a: name, b: as_u32(cells[row.start+1]), ranges:, text:)
+  if row.tag==21 and field==1: return cs_v_binds_name(list: as_u32(cells[row.start]), name:, ranges:, edges:, text:)
+  if row.tag==22 and field==2: return cs_v_same(a: name, b: as_u32(cells[row.start]), ranges:, text:)
+  return false
+
+fn cs_v_repeated(root, name: u32, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> u32:
+  var todo: Arena[CsVReads]=arena_new(0)
+  var top: u32=0
+  var v=CsVReads(id: root, next: 0, reads: 0, always: false, first_arm: false)
+  while true:
+    let row=entries.at(v.id)
+    if row.kind==58 and row.tag==7:
+      if cs_v_same(a: name, b: as_u32(cells[row.start]), ranges:, text:):
+        v.reads=1
+        v.always=true
+    else if v.next<row.count:
+      let edge=links.at(row.first+v.next)
+      v.next+=1
+      let child=entries.at(edge.child)
+      if child.kind!=58 and child.kind!=59 and child.kind!=81: continue
+      if cs_v_masks(row:, field: edge.field, name:, rows:, cells:, ranges:, edges:, text:): continue
+      if top==todo.len:
+        if not todo.push(v): return 2
+      else:
+        todo[top]=v
+      top+=1
+      v=CsVReads(id: edge.child, next: 0, reads: 0, always: false, first_arm: false)
+      continue
+    if top==0:
+      if v.reads>=2 and v.always: return 1
+      return 0
+    top-=1
+    var prev=todo.at(top)
+    let parent=entries.at(prev.id)
+    let edge=links.at(parent.first+prev.next-1)
+    if prev.reads<2: prev.reads+=v.reads
+    if v.always:
+      if parent.kind==58 and ((parent.tag==14 and edge.field>0) or (parent.tag==15 and edge.field>1)):
+        if prev.first_arm: prev.always=true
+        prev.first_arm=true
+      else if not cs_v_lazy(row: parent, field: edge.field, cells:):
+        prev.always=true
+    v=prev
+  return 0
+
+fn cs_v_computed(value: u32, rows: Slice[u32], cells: Slice[u64]) -> bool:
+  var id=value
+  while rows[4*id+1]==23: id=as_u32(cells[rows[4*id+2]])
+  let tag=rows[4*id+1]
+  return tag!=0 and tag!=1 and tag!=3 and tag!=4 and tag!=7
+
+fn cs_v_share_scope(edit env: Arena[CsVBinding], frame: CsExpandFrame, id: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> u32:
+  for i in frame.lo..<frame.hi:
+    let binding=env.at(i)
+    if binding.role!=3: continue
+    let present=cs_v_mentions(name: binding.name, root: id, rows:, cells:, ranges:, edges:, text:)
+    if present!=0: return present
+  return 0
+
+fn cs_v_before(a, b: u32, ranges: Slice[u32], text: Slice[u8]) -> bool:
+  let i=ranges[2*a]
+  let j=ranges[2*b]
+  let n=ranges[2*a+1]-i
+  let m=ranges[2*b+1]-j
+  for k in 0..<n:
+    if k==m: return false
+    if text[i+k]!=text[j+k]: return text[i+k]<text[j+k]
+  return n<m
+
+// Insert names in lexical order. The initializer is already in the
+// caller's scope and must never be substituted a second time.
+fn cs_v_place(edit work: CsExpandLengths, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], rows: Slice[u32], cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, edit locals: Arena[CsVLocal], edit hidden: Arena[CsVHidden], edit active: u32, edit visit: CsVVisit) -> u32:
+  for i in frame.lo..<frame.hi:
+    let binding=env.at(i)
+    if binding.role!=3: continue
+    let name=binding.name
+    if cs_v_bound(edit hidden:, count: active, name:, ranges:, text:)!=CS_V_NONE: continue
+    let status=cs_v_repeated(root: visit.id, name:, edit entries:, edit links:, rows:, cells:, ranges:, edges:, text:)
+    if status==0: continue
+    if status!=1: return status
+    var key=CS_V_NONE
+    let fresh=cs_v_fresh(edit work:, edit locals:, edit env:, frame:, rows:, cells:, edit ranges:, edit kinds:, edges:, text:, name:, edit hidden:, active:, edit key:)
+    if fresh!=0: return fresh
+    if not cs_v_hide(edit hidden:, count: active, name:, spelling: key): return 2
+    let item=hidden.at(active)
+    var pos=active
+    while pos>visit.active:
+      let other=hidden.at(pos-1)
+      if not cs_v_before(a: name, b: other.name, ranges:, text:): break
+      hidden[pos]=other
+      pos-=1
+    hidden[pos]=item
+    active+=1
+    visit.lets+=1
+  return 0
+
+fn cs_v_wrap(edit work: CsExpandLengths, edit rows: Slice[u32], edit cells: Slice[u64], ranges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, edit hidden: Arena[CsVHidden], visit: CsVVisit, span, body: u32) -> u32:
+  var result=body
+  var fields: FixedArray[u32,4]=fixed_new()
+  for i in 0..<visit.lets:
+    let item=hidden.at(visit.active+visit.lets-1-i)
+    fields[0]=item.name
+    if item.spelling!=CS_V_NONE: fields[0]=item.spelling
+    fields[1]=cs_v_lookup(edit env:, lo: frame.lo, hi: frame.hi, name: item.name, ranges:, text:)
+    fields[2]=result
+    fields[3]=span
+    result=cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 22, values: fields.as_slice())
+    if result==CS_V_NONE: return result
+  return result
+
+// Validate the full plan in declaration order before consulting a use.
+// Errors precede use-site refusals, including for unused declarations.
+fn cs_v_local_errors(edit local_actions: Arena[CsLocalActions], edit entries: Arena[CsAstEntry], edit faults: Arena[CsVFault], lease: CsAstLease, cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32]) -> u32:
+  let file=entries.at(lease.root)
+  let list=as_u32(cells[file.start+26])
+  let start=ranges[2*list]
+  var pos: u32=0
+  var first=start+1
+  if start<ranges[2*list+1] and local_actions.len!=0 and local_actions.at(0).component==edges[start]: first=start
+  for i in first..<ranges[2*list+1]:
+    let id=edges[i]
+    let component=entries.at(id)
+    let original=as_u32(cells[component.start+10])
+    let n=ranges[2*original+1]-ranges[2*original]
+    if n==0: continue
+    if pos>=local_actions.len: return 3
+    let item=local_actions.at(pos)
+    pos+=1
+    if item.component!=id or item.generation!=lease.generation or item.revision!=lease.revision: return 3
+    let actions=item.actions
+    let errors=item.errors
+    if actions>=lease.ranges or errors>=lease.ranges or kinds[actions]!=1 or kinds[errors]!=1: return 3
+    if ranges[2*actions+1]-ranges[2*actions]!=n: return 3
+    for j in ranges[2*actions]..<ranges[2*actions+1]:
+      if edges[j]>=lease.rows or entries.at(edges[j]).kind!=49: return 3
+      let action=entries.at(edges[j])
+      let src=entries.at(edges[ranges[2*original]+(j-ranges[2*actions])])
+      if cells[action.start]!=cells[src.start]: return 3
+    for j in ranges[2*errors]..<ranges[2*errors+1]:
+      if edges[j]>=lease.rows: return 3
+      let error=entries.at(edges[j])
+      if error.kind!=145: return 3
+      if not faults.push(CsVFault(code: 6, span: error.site, name: CS_V_NONE, instance: 0, target: edges[j])): return 2
+  if pos!=local_actions.len: return 3
+  return 0
+
+// A call inside a lifted action passes its hidden parameter identifiers,
+// never the actual expressions that were evaluated at the view site.
+fn cs_v_lift_call(edit work: CsExpandLengths, edit nodes: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, row: CsAstEntry, edit value: u32) -> u32:
+  let name=as_u32(cells[row.start])
+  for i in frame.lo..<frame.hi:
+    let item=env.at(i)
+    if item.role!=4 or not cs_v_same(a: name, b: item.name, ranges:, text:): continue
+    let at=rows[4*item.value+2]
+    let key=as_u32(cells[at])
+    let args=as_u32(cells[at+1])
+    let count=ranges[2*args+1]-ranges[2*args]
+    if count>frame.hi-frame.lo: return 3
+    let src=rows[4*value+2]
+    var fields: FixedArray[u32,7]=fixed_new()
+    for j in 0..<7: fields[j]=as_u32(cells[src+j])
+    fields[0]=key
+    for field in 1..<3:
+      let first=work.count
+      for j in 0..<count:
+        let input=env.at(frame.lo+j)
+        var id=input.value
+        if field==2:
+          var parts: FixedArray[u32,3]=fixed_new()
+          parts[0]=as_u32(cells[rows[4*id+2]])
+          parts[1]=id
+          parts[2]=row.site
+          id=cs_v_row(edit work:, edit rows:, edit cells:, kind: 51, tag: 0, values: parts.as_slice())
+          if id==CS_V_NONE: return 2
+        if not cs_v_push(edit work:, edit nodes:, node: id): return 2
+      let list=fields[field]
+      for j in ranges[2*list]..<ranges[2*list+1]:
+        if not cs_v_push(edit work:, edit nodes:, node: edges[j]): return 2
+      fields[field]=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+      if fields[field]==CS_V_NONE: return 2
+    value=cs_v_row(edit work:, edit rows:, edit cells:, kind: 51, tag: 10, values: fields.as_slice())
+    if value==CS_V_NONE: return 2
+    return 0
+  return 4
+
+// A nested use can refer to an action whose #N suffix is still pending.
+// Finalize the marker only after all the lifted names are available.
+fn cs_v_mark_names(edit locals: Arena[CsVLocal], edit ranges: Slice[u32], edit text: Slice[u8], first: u32) -> u32:
+  var end=first
+  for i in 0..<locals.len:
+    let item=locals.at(i)
+    if not item.marked: continue
+    let at=ranges[2*item.name]
+    let n=ranges[2*item.name+1]-at
+    ranges[2*item.key]=end
+    end=cs_v_append(edit text:, pos: end, word: b"@call:")
+    if end==CS_V_NONE or n>text.len-end: return CS_V_NONE
+    for j in 0..<n: text[end+j]=text[at+j]
+    end+=n
+    ranges[2*item.key+1]=end
+  return end
+
+fn cs_v_uses_command(edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], actions, name: u32) -> u32:
+  if cs_call_host(name:, ranges:, text:): return 0
+  var todo: Arena[u32]=arena_new(0)
+  for i in ranges[2*actions]..<ranges[2*actions+1]:
+    if not todo.push(edges[i]): return 2
+  var pos: u32=0
+  while pos<todo.len:
+    let row=entries.at(todo.at(pos))
+    pos+=1
+    for j in 0..<row.count:
+      let edge=links.at(row.first+j)
+      let child=entries.at(edge.child)
+      if child.kind==83 or child.kind==182:
+        if not todo.push(edge.child): return 2
+        continue
+      if child.kind!=51: continue
+      if child.tag==2 and cs_v_same(a: name, b: as_u32(cells[child.start]), ranges:, text:): return 1
+      if child.tag>=7 and not todo.push(edge.child): return 2
+  return 0
+
+fn cs_v_called(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], edit locals: Arena[CsVLocal], component: CsAstEntry, frame: CsExpandFrame, actions, serial, supplied: u32, edit closed: Arena[CsVBinding], edit held: Arena[u32], edit faults: Arena[CsVFault]) -> u32:
+  var called: Arena[CsVBinding]=arena_new(0)
+  var pos=frame.lo
+  for field in 1..<3:
+    let params=as_u32(cells[component.start+field])
+    for i in ranges[2*params]..<ranges[2*params+1]:
+      let pi=pos-frame.lo
+      var input=env.at(pos)
+      pos+=1
+      if input.role!=2: continue
+      let name=input.name
+      let used=cs_v_uses_command(edit entries:, edit links:, cells:, ranges:, edges:, text:, actions:, name:)
+      if used==0: continue
+      if used!=1: return used
+      let param=entries.at(edges[i])
+      let tag=rows[4*input.value+1]
+      if tag!=7 and tag!=10:
+        let at=as_u32(cells[rows[4*input.value+3]-1])
+        if not cs_v_refuse(edit faults:, code: 9, span: at, name:, instance: 0, target: CS_V_NONE): return 2
+        input.value=cs_v_absent(edit work:, edit locals:, edit rows:, edit cells:, edit ranges:, edit kinds:, span: at)
+        if input.value==CS_V_NONE: return 2
+      let result=cs_v_action_input(edit work:, edit nodes:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit locals:, edit closed:, edit held:, edit called:, field:, serial:, supplied:, pi:, param:, input:)
+      if result!=0: return result
+  for i in 0..<called.len:
+    let item=called.at(i)
+    if not closed.push(item): return 2
+  return 0
+
+fn cs_v_mark_call(edit work: CsExpandLengths, edit nodes: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, row: CsAstEntry, edit value: u32) -> u32:
+  let name=as_u32(cells[row.start])
+  if cs_call_host(name:, ranges:, text:): return 0
+  var lifted=false
+  for i in frame.lo..<frame.hi:
+    let item=env.at(i)
+    if item.role==4: lifted=true
+    if item.role!=5 or not cs_v_same(a: name, b: item.name, ranges:, text:): continue
+    let prefix=rows[4*item.value+2]
+    let held=as_u32(cells[prefix+1])
+    let actual=as_u32(cells[rows[4*value+2]+1])
+    let first=work.count
+    for j in ranges[2*held]..<ranges[2*held+1]:
+      if not cs_v_push(edit work:, edit nodes:, node: edges[j]): return 2
+    for j in ranges[2*actual]..<ranges[2*actual+1]:
+      if not cs_v_push(edit work:, edit nodes:, node: edges[j]): return 2
+    var fields: FixedArray[u32,7]=fixed_new()
+    fields[0]=as_u32(cells[prefix])
+    fields[1]=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+    fields[2]=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+    if fields[1]==CS_V_NONE or fields[2]==CS_V_NONE: return 2
+    fields[3]=ranges[2*actual+1]-ranges[2*actual]
+    fields[4]=0
+    fields[5]=as_u32(cells[prefix+2])
+    fields[6]=row.site
+    value=cs_v_row(edit work:, edit rows:, edit cells:, kind: 51, tag: 10, values: fields.as_slice())
+    if value==CS_V_NONE: return 2
+    return 0
+  if lifted: return 4
+  return 0
+
+fn cs_v_action_derives(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit closed: Arena[CsVBinding], edit locals: Arena[CsVLocal], resolved_bindings: u32) -> u32:
+  // The view's derives refer to actual arguments. Resolve their original
+  // expressions again under the action's hidden parameters. The plan was
+  // validated and its error and thunk rows emitted in cs_v_derives.
+  if resolved_bindings!=CS_V_NONE:
+    var scope=cs_v_action_scope(start: 0)
+    scope.hi=closed.len
+    for j in ranges[2*resolved_bindings]..<ranges[2*resolved_bindings+1]:
+      let binding=entries.at(edges[j])
+      let name=as_u32(cells[binding.start])
+      var value=CS_V_NONE
+      let status=cs_v_scoped(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env: closed, frame: scope, id: as_u32(cells[binding.start+1]), edit result: value, edit locals:)
+      if status!=0: return status
+      if not closed.push(CsVBinding(role: 0, name:, value:)): return 2
+  return 0
+
+fn cs_v_action_input(edit work: CsExpandLengths, edit nodes: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit locals: Arena[CsVLocal], edit closed: Arena[CsVBinding], edit held: Arena[u32], edit called: Arena[CsVBinding], field, serial, supplied, pi: u32, param: CsAstEntry, input: CsVBinding) -> u32:
+  let name=input.name
+  let target=rows[4*input.value+2]
+  let tag=rows[4*input.value+1]
+  if tag!=7 and tag!=10: return 4
+  let site=cs_v_call_site(field:, supplied:, input:, rows:, cells:, ranges:, edges:, text:)
+  let key=work.ranges
+  if key>=ranges.len/2 or key>=kinds.len: return 2
+  if not locals.push(CsVLocal(marked: true, shared: false, ordinal: 0, capture: CS_V_NONE, name: as_u32(cells[target]), key:, serial:)): return 2
+  work.ranges=key+1
+  kinds[key]=0
+  ranges[2*key]=0
+  ranges[2*key+1]=0
+  let start=closed.len
+  if tag==10:
+    let list=as_u32(cells[target+1])
+    let first=ranges[2*list]
+    for j in first..<ranges[2*list+1]:
+      let ready=cs_v_curried(edit work:, edit nodes:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit locals:, edit closed:, edit held:, name:, serial:, pi:, index: j-first, arg: edges[j], span: param.site)
+      if ready!=0: return ready
+  return cs_v_action_prefix(edit work:, edit nodes:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit closed:, edit called:, start:, name:, key:, site:)
+
+fn cs_v_action_prefix(edit work: CsExpandLengths, edit nodes: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit closed: Arena[CsVBinding], edit called: Arena[CsVBinding], start, name, key, site: u32) -> u32:
+  let mark=work.count
+  for j in start..<closed.len:
+    let item=closed.at(j)
+    if not cs_v_push(edit work:, edit nodes:, node: item.value): return 2
+  let args=cs_v_list(edit work:, edit nodes:, first: mark, edit ranges:, edit kinds:, edit edges:)
+  if args==CS_V_NONE: return 2
+  var call: FixedArray[u32,3]=fixed_new()
+  call[0]=key
+  call[1]=args
+  call[2]=site
+  let prefix=cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 10, values: call.as_slice())
+  if prefix==CS_V_NONE or not called.push(CsVBinding(role: 5, name:, value: prefix)): return 2
+  return 0
+
+fn cs_v_curried(edit work: CsExpandLengths, edit nodes: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit locals: Arena[CsVLocal], edit closed: Arena[CsVBinding], edit held: Arena[u32], name, serial, pi, index, arg, span: u32) -> u32:
+  let hidden=work.ranges
+  if hidden>=ranges.len/2 or hidden>=kinds.len: return 2
+  if not locals.push(CsVLocal(marked: false, shared: false, ordinal: pi+1, capture: index, name:, key: hidden, serial:)): return 2
+  kinds[hidden]=0
+  ranges[2*hidden]=0
+  ranges[2*hidden+1]=0
+  work.ranges=hidden+1
+  var fields: FixedArray[u32,3]=fixed_new()
+  fields[0]=hidden
+  fields[1]=CS_V_NONE
+  fields[2]=span
+  let node=cs_v_row(edit work:, edit rows:, edit cells:, kind: 48, tag: 0, values: fields.as_slice())
+  if node==CS_V_NONE or not held.push(node): return 2
+  fields[1]=span
+  let value=cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 7, values: fields.as_slice().take(2))
+  if value==CS_V_NONE or not closed.push(CsVBinding(role: 6, name:, value:)): return 2
+  if not cs_v_push(edit work:, edit nodes:, node: arg): return 2
+  return 0
+
+fn cs_v_call_site(field, supplied: u32, input: CsVBinding, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> u32:
+  let name=input.name
+  var site=as_u32(cells[rows[4*input.value+3]-1])
+  if field==1:
+    for j in ranges[2*supplied]..<ranges[2*supplied+1]:
+      let arg=rows[4*edges[j]+2]
+      if cs_v_same(a: name, b: as_u32(cells[arg]), ranges:, text:):
+        site=as_u32(cells[arg+2])
+        break
+  return site
+
+fn cs_v_target_message(edit text: Slice[u8], pos, name: u32, ranges: Slice[u32]) -> u32:
+  let at=cs_v_quote(edit text:, pos:, name:, ranges:)
+  var end=cs_v_append(edit text:, pos: at, word: b" is called by an action, so it must name an action, as \x60")
+  let lo=ranges[2*name]
+  let n=ranges[2*name+1]-lo
+  for i in 0..<2:
+    if end>text.len or n>text.len-end: return CS_V_NONE
+    for j in 0..<n: text[end+j]=text[lo+j]
+    end+=n
+    if i==0: end=cs_v_append(edit text:, pos: end, word: b"=act\x60 or \x60")
+  return cs_v_append(edit text:, pos: end, word: b"=act(args)\x60 does")
+
+pub fn cs_v_prepare_derives(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit plan: Arena[CsDerived], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32]) -> u32:
+  if lease.generation==0 or lease.revision!=0 or lease.errors!=0 or entries.len!=lease.rows or lease.root>=lease.rows or plan.len!=0: return 3
+  if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return 3
+  let file=entries.at(lease.root)
+  if file.kind!=20: return 3
+  let list=as_u32(cells[file.start+26])
+  let start=ranges[2*list]
+  let end=ranges[2*list+1]
+  if start==end: return 0
+  var p: FixedArray[u32,8]=fixed_new()
+  p[0]=lease.rows
+  p[1]=lease.cells
+  p[2]=lease.ranges
+  p[3]=lease.edges
+  p[4]=lease.bytes
+  for i in start+1..<end:
+    let id=edges[i]
+    let row=entries.at(id)
+    let bindings=as_u32(cells[row.start+7])
+    if ranges[2*bindings]==ranges[2*bindings+1]: continue
+    p[5]=id
+    if not cs_derive_kernel(edit p: p.as_mut_slice(), edit r: rows, edit c: cells, edit g: ranges, edit h: kinds, edit e: edges, edit b: text, edit w: scratch): return 2
+    if not plan.push(CsDerived(generation: lease.generation, revision: lease.revision, component: id, bindings: p[6], error: p[7])): return 2
+  if plan.len==0: return 0
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*p[0]), cells: cells.take(p[1]), ranges: ranges.take(2*p[2]), kinds: kinds.take(p[2]), edges: edges.take(p[3]), text: text.take(p[4])): return 2
+  return 0
+
+// Keep the child-only plan available to callers preparing the
+// root separately. Both forms borrow the same normalized source.
+pub fn cs_v_prepare_local_actions(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit plan: Arena[CsLocalActions], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32]) -> u32:
+  return cs_v_file_actions(edit lease:, edit entries:, edit links:, edit plan:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit scratch:, root: false)
+
+// Analog of inline::calls::expand_file. Component order includes the
+// root and unreachable components. An empty action list needs no row.
+pub fn cs_expand_file_actions(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit plan: Arena[CsLocalActions], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32]) -> u32:
+  return cs_v_file_actions(edit lease:, edit entries:, edit links:, edit plan:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit scratch:, root: true)
+
+fn cs_v_file_actions(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit plan: Arena[CsLocalActions], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32], root: bool) -> u32:
+  if lease.generation==0 or lease.revision!=0 or lease.errors!=0 or entries.len!=lease.rows or lease.root>=lease.rows or plan.len!=0: return 3
+  if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return 3
+  let file=entries.at(lease.root)
+  if file.kind!=20: return 3
+  let list=as_u32(cells[file.start+26])
+  let start=ranges[2*list]
+  let end=ranges[2*list+1]
+  if start==end: return 0
+  var p: FixedArray[u32,10]=fixed_new()
+  p[0]=lease.rows
+  p[1]=lease.cells
+  p[2]=lease.ranges
+  p[3]=lease.edges
+  p[4]=lease.bytes
+  p[5]=lease.root
+  var first=start
+  if not root: first+=1
+  for i in first..<end:
+    let id=edges[i]
+    let row=entries.at(id)
+    let actions=as_u32(cells[row.start+10])
+    if ranges[2*actions]==ranges[2*actions+1]: continue
+    p[6]=id
+    if not cs_local_action_kernel(edit p: p.as_mut_slice(), edit r: rows, edit c: cells, edit g: ranges, edit h: kinds, edit e: edges, edit b: text, edit w: scratch): return 2
+    if not plan.push(CsLocalActions(generation: lease.generation, revision: lease.revision, component: id, actions: p[7], errors: p[9])): return 2
+  if plan.len==0: return 0
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*p[0]), cells: cells.take(p[1]), ranges: ranges.take(2*p[2]), kinds: kinds.take(p[2]), edges: edges.take(p[3]), text: text.take(p[4])): return 2
+  return 0
+
+// Look up the local action list for an authored Component. No view
+// expansion or hygiene is required for retained-component readers.
+pub fn cs_retained_actions(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit plan: Arena[CsLocalActions], component: u32, cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32]) -> u32:
+  if lease.generation==0 or lease.revision!=0 or component>=lease.rows or entries.len!=lease.rows: return CS_V_NONE
+  if lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len: return CS_V_NONE
+  let row=entries.at(component)
+  if row.kind!=39: return CS_V_NONE
+  let original=as_u32(cells[row.start+10])
+  if original>=lease.ranges or kinds[original]!=1: return CS_V_NONE
+  let start=ranges[2*original]
+  let stop=ranges[2*original+1]
+  if stop>lease.edges or start>stop: return CS_V_NONE
+  if start==stop: return original
+  let total=plan.len
+  for i in 0..<total:
+    let item=plan.at(i)
+    if item.component!=component: continue
+    if item.generation!=lease.generation or item.revision!=lease.revision: return CS_V_NONE
+    let list=item.actions
+    if list>=lease.ranges or kinds[list]!=1: return CS_V_NONE
+    let lo=ranges[2*list]
+    let hi=ranges[2*list+1]
+    if hi>lease.edges or lo>hi or hi-lo!=stop-start: return CS_V_NONE
+    for j in 0..<(hi-lo):
+      if edges[lo+j]>=lease.rows or edges[start+j]>=lease.rows: return CS_V_NONE
+      let action=entries.at(edges[lo+j])
+      let authored=entries.at(edges[start+j])
+      if action.kind!=49 or authored.kind!=49 or cells[action.start]!=cells[authored.start]: return CS_V_NONE
+    return list
+  return CS_V_NONE

@@ -1,18 +1,25 @@
 // States and derives share a Binding. A declared state type wraps the
 // expression at the declaration site, keeping the initializer's extent.
-fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], typed: bool, edit persist: u32) -> u32:
+fn cs_source_binding(component: u32, discard: bool, edit bindings: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], typed: bool, edit persist: u32) -> u32:
   let head=p.pos
   let keyword=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
-  if ident.status!=0: return CS_NONE
+  if ident.status!=0:
+    let n=cs_p_name_message(tokens:, text:, id: p.pos, edit dst: msg)
+    return cs_ex_fail(edit x:, code: 10, at: cs_ex_token_span(tokens:, i: p.pos), n:)
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: ident.value, c: 0): return CS_NONE
   let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: ident.value)
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: keyword.span)
   var ty=CS_NONE
   if typed and cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
-    ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
     if ty==CS_NONE: return CS_NONE
-  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return CS_NONE
+    if not cs_source_refine(action: CS_NONE, tag: 2, owner: component, name:, discard:, edit items: bindings, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return CS_NONE
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"="): return CS_NONE
+  let what=text.tail(keyword.text.start).take(keyword.text.end-keyword.text.start)
+  let missing=cs_p_on_its_line(p:, tokens:, what:, edit dst: msg)
+  if missing==CS_NONE: return cs_ex_full(edit x:)
+  if missing!=0: return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: p.pos), prefix: b"syntax-expected-expression|", n: missing)
   var expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
   if expr==CS_NONE: return CS_NONE
   if cs_p_at_ident(p:, tokens:, text:, word: b"persist"):
@@ -27,12 +34,37 @@ fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit
     persist=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 40, tag: 0, n: 2, a: name, b: site, c: 0, d: 0, e: 0, g: 0)
     if persist==CS_NONE: return CS_NONE
   let line=cs_p_item_end(edit p:, tokens:, text:)
-  if line.status!=0: return CS_NONE
+  if line.status!=0:
+    let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst: msg)
+    return cs_ex_fail(edit x:, code: 11, at: cs_ex_token_span(tokens:, i: p.pos), n:)
   if ty!=CS_NONE:
     expr=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 23, a: expr, b: ty, c: 0, d: 0, at: keyword.span)
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: name, b: expr, c: span, d: 0, e: 0, g: 0)
 
-fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], empty: u32) -> u32:
+// A refused statement reports the token retained by the control
+// stack. Expression refusals already have their own code and site.
+fn cs_source_statement_error(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], head: u32, r: CsResult) -> u32:
+  let code=r.status
+  if code<CS_ST_DEPTH or code>CS_M_BRACE_PATTERN or r.value>=p.tokens: return CS_NONE
+  if code>CS_ST_OPEN and code<CS_IF_OLD: return CS_NONE
+  if code>=CS_M_SOME and code<=CS_M_PATTERN: return CS_NONE
+  let n=cs_p_match_message(p:, tokens:, text:, head:, r:, edit dst: msg)
+  if n==CS_NONE: return cs_ex_full(edit x:)
+  let site=cs_ex_token_span(tokens:, i: r.value)
+  if code==CS_ST_NAME: return cs_ex_fail(edit x:, code: CS_VIEW_NAME, at: site, n:)
+  if code==CS_ST_NEWLINE: return cs_ex_fail(edit x:, code: CS_VIEW_LINE, at: site, n:)
+  if code==CS_ST_DEPTH: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-statement-depth|", n:)
+  if code==CS_ST_BARE or code==CS_ST_EXPECTED: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-expected-statement|", n:)
+  if code==CS_IF_OLD: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-legacy-else-if|", n:)
+  if code==CS_IF_WHEN: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-else-keyword|", n:)
+  if code==CS_IF_BRACE or code==CS_IF_BODY_BRACE or code>=CS_M_BRACE_SOME: return cs_ex_fail(edit x:, code: 123, at: site, n:)
+  if code>=CS_IF_EMPTY and code<=CS_IF_EMPTY_SKIP: return cs_ex_fail(edit x:, code: CS_VIEW_EMPTY, at: site, n:)
+  if code==CS_M_NEED_SOME or code==CS_M_NEED_NONE: return cs_ex_fail(edit x:, code: 116, at: site, n:)
+  if code==CS_M_NEED_CASE: return cs_ex_fail(edit x:, code: 104, at: site, n:)
+  if code==CS_M_DUP_SOME or code==CS_M_DUP_NONE: return cs_ex_fail(edit x:, code: 101, at: site, n:)
+  return cs_ex_fail(edit x:, code: CS_VIEW_EXPECT, at: site, n:)
+
+fn cs_source_action(component: u32, discard: bool, edit bindings: Arena[CsSourceItem], edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], empty: u32) -> u32:
   let start=p.pos
   var count: u32=0
   while true:
@@ -43,8 +75,9 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     var ty=CS_NONE
     if request.status==CS_SIG_TYPED:
       x.top=count*2
-      ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
       if ty==CS_NONE: return CS_NONE
+      if not cs_source_signature_rule(tag: 5, component:, declaration: start+1, target: request.value, discard:, edit items: bindings, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:): return CS_NONE
     let placed=cs_p_signature_add(request:, type_id: ty, count:, edit params: stack)
     if placed.status!=0: return cs_ex_full(edit x:)
     count=placed.value
@@ -58,6 +91,7 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     stack[i]=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: param, b: stack[i*2+1], c: at, d: 0, e: 0, g: 0)
   let params=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(count))
   x.top=0
+  var checks: u32=0
   var frame: FixedArray[u32,5]=fixed_new()
   if cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())!=0: return CS_NONE
   while true:
@@ -68,7 +102,20 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     let before=x
     var logs: u32=0
     x.top=frame[1]
-    let item=cs_source_statement(edit p:, tokens:, text:, action: span, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:)
+    var item=CsResult(status: 0, value: CS_NONE)
+    // Only the leading declarations are erased preconditions. A
+    // command named requires or an assignment starts the body.
+    if frame[1]==checks and cs_p_at_ident(p:, tokens:, text:, word: b"requires") and not cs_decl_second(p:, tokens:, text:, word: b"=") and not cs_decl_second(p:, tokens:, text:, word: b"("):
+      var counts: FixedArray[u64,8]=fixed_new()
+      let clause=cs_source_clause_member(field: 14, discard:, edit bindings:, edit counts: counts.as_mut_slice(), edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
+      if clause==CS_NONE: return CS_NONE
+      item=CsResult(status: 0, value: clause)
+      checks+=1
+    else:
+      let start=p.pos
+      item=cs_source_statement(edit p:, tokens:, text:, action: span, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:)
+      if item.status!=0 and item.status!=CS_EX_FULL and x.status==0:
+        return cs_source_statement_error(p:, tokens:, text:, edit x:, edit msg:, head: start, r: item)
     if item.status==CS_EX_FULL: return cs_ex_full(edit x:)
     if item.status!=0 or x.status!=0: return CS_NONE
     let resumed=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items: stack)
@@ -97,8 +144,10 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   x.top=0
   let result=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: false, edit events:)
   if result.status!=0: return CS_NONE
-  let body=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(result.value))
-  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 49, tag: 0, n: 5, a: name, b: params, c: empty, d: body, e: span, g: 0)
+  var rules=empty
+  if checks!=0: rules=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(checks))
+  let body=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(result.value).tail(checks))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 49, tag: 0, n: 5, a: name, b: params, c: rules, d: body, e: span, g: 0)
 
 // Inline parameters precede the props section in the same vector.
 // Section entries retain the identifier's span, not the section head.
@@ -152,16 +201,20 @@ fn cs_source_inputs(component: u32, edit p: CsParser, tokens: Slice[u32], text: 
       id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: name, b: value, c: span, d: 0, e: 0, g: 0)
     else:
       if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":"): return false
-      let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      let ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
       if ty==CS_NONE: return false
-      if inline and cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+      if field==1 and not cs_source_refine(action: CS_NONE, tag: 1, owner: component, name:, discard:, edit items: bindings, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return false
+      if field==2 and cs_p_at_punct(p:, tokens:, text:, word: b"="):
+        let t=cs_token_at(tokens:, idx: key.value)
+        var n=cs_bytes(edit dst: msg, pos: 0, src: b"an inject has no default: a component above \x60provide\x60s \x60")
+        n=cs_bytes(edit dst: msg, pos: n, src: text.tail(t.text.start).take(t.text.end-t.text.start))
+        n=cs_bytes(edit dst: msg, pos: n, src: b"\x60")
+        let failed=cs_ex_fail(edit x:, code: CS_VIEW_LINE, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+        return false
+      if field==1 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
         let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
         if value==CS_NONE: return false
-        let pair=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 197, tag: 0, n: 2, a: component, b: name, c: 0, d: 0, e: 0, g: 0)
-        let item=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 187, tag: 0, n: 2, a: pair, b: value, c: 0, d: 0, e: 0, g: 0)
-        if item==CS_NONE or not bindings.push(CsSourceItem(field: CS_SOURCE_VNEXT, row: item, head: key.value)):
-          let failed=cs_ex_full(edit x:)
-          return false
+        if not discard and not cs_source_default(component:, name:, key: key.value, value:, edit bindings:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:): return false
       id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: name, b: ty, c: span, d: 0, e: 0, g: 0)
     if id==CS_NONE: return false
     if not discard and not bindings.push(CsSourceItem(field:, row: id, head: key.value)):
@@ -187,7 +240,7 @@ fn cs_source_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
   let head=p.pos
   let parsed=cs_p_mutation(edit p:, tokens:, text:, edit a: decl, replies: stack.take(0))
   if parsed.status==CS_STACK_FULL: return cs_ex_full(edit x:)
-  if parsed.status!=0: return CS_NONE
+  if parsed.status!=0: return cs_source_decl_failure(tokens:, text:, edit x:, a: decl, r: parsed, edit msg:)
   let id=parsed.value
   let token=decl[id+3]
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: token, c: 0): return CS_NONE
@@ -211,3 +264,51 @@ fn cs_source_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
     if not cs_ex_log(edit x:, edit side:, kind: 2, a: decl[next+4], b: decl[next+3], c: 0): return CS_NONE
     action=cs_source_pair(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, decl:, pair: next)
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 46, tag: 0, n: 6, a: name, b: ty, c: decl[id+5], d: refreshes, e: action, g: span)
+
+// A members file contributes to eight independent declaration lists.
+// Capture the insertion points before reading any subsequent member.
+fn cs_source_members_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit msg: Slice[u8], counts: Slice[u64]) -> u32:
+  let head=p.pos
+  let kw=cs_p_next(edit p:, tokens:)
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+    let n=cs_bytes(edit dst: msg, pos: 0, src: b"expected the members file's path in quotes, like \x60members \x22./composer.contract\x22\x60")
+    if n==CS_NONE: return cs_ex_full(edit x:)
+    return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: p.pos), prefix: b"syntax-expected-path|", n:)
+  let path=cs_p_next(edit p:, tokens:)
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=0:
+    let n=cs_p_newline_message(tokens:, text:, id: line.value, edit dst: msg)
+    return cs_ex_fail(edit x:, code: CS_VIEW_LINE, at: cs_ex_token_span(tokens:, i: line.value), n:)
+  var t=x.tree
+  let splice=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 133, tag: 0, payload: counts)
+  if splice==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=t
+  let file=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: head+1)
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: kw.span)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 132, tag: 0, n: 3, a: file, b: splice, c: span, d: 0, e: 0, g: 0)
+
+fn cs_source_component_section(p: CsParser, tokens: Slice[u32], text: Slice[u8], block: bool, edit x: CsEx, edit msg: Slice[u8], edit sections: Slice[u32]) -> bool:
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_IDENT: return true
+  let word=text.tail(t.text.start).take(t.text.end-t.text.start)
+  let section=cs_table_index(table: CS_DECL_SECTIONS, word:)
+  if section==11 and cs_p_peek2(p:, tokens:)==CS_T_IDENT: return true
+  let once=section>=8 and section<=14
+  if block and (once or section==22):
+    var n=cs_bytes(edit dst: msg, pos: 0, src: b"a \x60members\x60 block holds \x60state\x60, \x60derive\x60, \x60resource\x60, \x60mutation\x60, \x60action\x60, \x60task\x60 and \x60sequence\x60; write \x60")
+    n=cs_bytes(edit dst: msg, pos: n, src: word)
+    n=cs_bytes(edit dst: msg, pos: n, src: b"\x60 in the component's own body (LLP 1091.002 D3)")
+    if n==CS_NONE:
+      let full=cs_ex_full(edit x:)
+      return false
+    let bad=cs_source_view_message(edit x:, edit msg:, site: t.span, prefix: b"syntax-members-section|", n:)
+    return false
+  if not once: return true
+  let prior=sections[section-8]
+  if prior==0:
+    sections[section-8]=p.pos
+    return true
+  let first=cs_ex_token_span(tokens:, i: prior)
+  let n=cs_p_duplicate(what: b"component section", name: word, first:, edit dst: msg)
+  let error=cs_ex_fail(edit x:, code: 101, at: t.span, n:)
+  return false

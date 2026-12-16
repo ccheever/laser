@@ -1,0 +1,86 @@
+// Inputs, states and data share one ordered list of scalar constraints.
+// A range holds the original f64 bits, including the sign of zero.
+const CS_SOURCE_REFINEMENTS: u32=31
+
+fn cs_source_refine(action, tag, owner, name: u32, discard: bool, edit items: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit msg: Slice[u8]) -> bool:
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"where"): return true
+  var state: FixedArray[u32,32]=fixed_new()
+  var h=cs_ex_load(q: state.as_slice())
+  let code=cs_p_parse_optional_refinement(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  if x.status!=0: return false
+  if code==0 or discard: return true
+  var target=CS_NONE
+  if tag==5:
+    target=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 89, tag:, n: 3, a: owner, b: action, c: name, d: 0, e: 0, g: 0)
+  else if tag==6 or tag==4:
+    target=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 89, tag:, n: 1, a: name, b: 0, c: 0, d: 0, e: 0, g: 0)
+  else:
+    target=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 89, tag:, n: 2, a: owner, b: name, c: 0, d: 0, e: 0, g: 0)
+  var kind=CS_NONE
+  if code==18:
+    kind=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 91, tag: 1, n: 0, a: 0, b: 0, c: 0, d: 0, e: 0, g: 0)
+  else:
+    kind=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 91, tag: 0, n: 2, a: 0, b: 0, c: 0, d: 0, e: 0, g: 0)
+    if kind==CS_NONE: return false
+    cells[rows[4*kind+2]]=as_u64(h.prior) | (as_u64(h.dup)<<32)
+    cells[rows[4*kind+2]+1]=as_u64(h.limit) | (as_u64(h.end)<<32)
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: h.start))
+  let row=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 90, tag: 0, n: 3, a: target, b: kind, c: span, d: 0, e: 0, g: 0)
+  if row==CS_NONE: return false
+  if not items.push(CsSourceItem(field: CS_SOURCE_REFINEMENTS, row:, head: h.start)):
+    let failed=cs_ex_full(edit x:)
+    return false
+  return true
+
+fn cs_source_default(component, name, key, value: u32, edit bindings: Arena[CsSourceItem], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32]) -> bool:
+  let pair=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 197, tag: 0, n: 2, a: component, b: name, c: 0, d: 0, e: 0, g: 0)
+  let item=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 187, tag: 0, n: 2, a: pair, b: value, c: 0, d: 0, e: 0, g: 0)
+  if item==CS_NONE or not bindings.push(CsSourceItem(field: CS_SOURCE_VNEXT, row: item, head: key)):
+    let failed=cs_ex_full(edit x:)
+    return false
+  return true
+
+// The expression grammar returns the same type and default requests
+// for directional and inline props. Events request one type per argument.
+fn cs_source_directional(component: u32, discard: bool, edit bindings: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let t=cs_p_peek(p:, tokens:)
+  let arg=text.tail(t.text.start).take(t.text.end-t.text.start)
+  let base=x.top
+  var state: FixedArray[u32,32]=fixed_new()
+  var h=cs_ex_load(q: state.as_slice())
+  var ty=CS_NONE
+  var name=CS_NONE
+  var span=CS_NONE
+  while true:
+    let op=cs_p_parse_directional_member(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, arg:)
+    if x.status!=0: return CS_NONE
+    if op==0: break
+    if name==CS_NONE:
+      name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: h.key)
+      span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: h.key))
+    if op==4 or op==10:
+      ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      if ty==CS_NONE: return CS_NONE
+      if op==10 and not cs_ex_push(edit x:, edit stk: stack, id: ty): return CS_NONE
+    else if op==12:
+      let args=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+      ty=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 38, tag: 6, n: 2, a: args, b: span, c: 0, d: 0, e: 0, g: 0)
+    else if op==13:
+      if not cs_source_refine(action: CS_NONE, tag: 1, owner: component, name:, discard:, edit items: bindings, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return CS_NONE
+    else if op==14:
+      let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if value==CS_NONE: return CS_NONE
+      if not discard and not cs_source_default(component:, name:, key: h.key, value:, edit bindings:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:): return CS_NONE
+    else if op!=15: return CS_NONE
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: name, b: ty, c: span, d: 0, e: 0, g: 0)
+
+// Convert the signature tokens only for declarations with a where
+// clause. The source of a return refinement is the function itself.
+fn cs_source_signature_rule(tag, component, declaration, target: u32, discard: bool, edit items: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf, edit msg: Slice[u8]) -> bool:
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"where"): return true
+  let decl=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: declaration)
+  var name=decl
+  if tag!=4: name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: target)
+  var owner=decl
+  if tag==5: owner=component
+  return cs_source_refine(action: decl, tag:, owner:, name:, discard:, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:)

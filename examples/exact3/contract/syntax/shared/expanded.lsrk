@@ -134,7 +134,7 @@ pub fn cs_expanded_begin(lease: CsAstLease, edit entries: Arena[CsAstEntry], edi
   let n=root.count
   for i in 0..<n:
     let edge=links.at(root.first+i)
-    if edge.field!=5 and edge.field!=10: continue
+    if edge.field!=5 and edge.field!=8 and edge.field!=9 and edge.field!=10: continue
     let item=CsOwnedView(field: edge.field, node: edge.child, owner: cs_owner(kind: 0, tag: 0, arm: 0), instance: 0)
     if not cs_owner_add(edit view:, lease:, edit entries:, edit owners:, item:): return bad
   return view
@@ -164,9 +164,9 @@ pub fn cs_expanded_publish(edit view: CsExpandedView, lease: CsAstLease, edit en
   if id==CS_EXP_NONE: return false
   let row=entries.at(id)
   if row.first>links.len or row.count>links.len-row.first: return false
-  // Each lifted state and action must have exactly one matching owner.
+  // Each state, request and action must have exactly one matching owner.
   for field in 5..<11:
-    if field!=5 and field!=10: continue
+    if field!=5 and field!=8 and field!=9 and field!=10: continue
     var index: u32=0
     let n=row.count
     for i in 0..<n:

@@ -1,0 +1,72 @@
+// Reserve names before substituting the request arguments. Devices
+// already have a root binding. Roles 8 and 9 keep refresh and send
+// targets visible even when a parameter masks their value spelling.
+fn cs_v_request_names(edit work: CsExpandLengths, edit entries: Arena[CsAstEntry], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], edit lifts: Arena[CsVLift], row: CsAstEntry, span, instance, serial, region: u32) -> u32:
+  for field in 8..<10:
+    let list=as_u32(cells[row.start+field])
+    for i in ranges[2*list]..<ranges[2*list+1]:
+      let node=edges[i]
+      let item=entries.at(node)
+      if field==8:
+        if cs_v_device(row: item, cells:, ranges:, text:): continue
+        if cells[item.start+6]!=4294967295 or cells[item.start+7]!=4294967295: return 4
+      else if cells[item.start+4]!=4294967295: return 4
+      if region!=0: return 4
+      let name=as_u32(cells[item.start])
+      let key=work.ranges
+      if key>=ranges.len/2 or key>=kinds.len: return 2
+      work.ranges=key+1
+      kinds[key]=0
+      ranges[2*key]=0
+      ranges[2*key+1]=0
+      var parts: FixedArray[u32,2]=fixed_new()
+      parts[0]=key
+      parts[1]=span
+      let value=cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 7, values: parts.as_slice())
+      if value==CS_V_NONE or not env.push(CsVBinding(role: field, name:, value:)): return 2
+      if not lifts.push(CsVLift(field:, device: CS_V_NONE, name:, serial:, key:, node:, instance:, region:, arm: 0)): return 2
+  return 0
+
+fn cs_v_target(edit env: Arena[CsVBinding], frame: CsExpandFrame, name: u32, mutation: bool, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], text: Slice[u8]) -> u32:
+  var role: u32=8
+  if mutation: role=9
+  for i in frame.lo..<frame.hi:
+    let binding=env.at(i)
+    if binding.role==role and cs_v_same(a: name, b: binding.name, ranges:, text:):
+      return as_u32(cells[rows[4*binding.value+2]])
+  return CS_V_NONE
+
+fn cs_v_request(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], edit locals: Arena[CsVLocal], frame: CsExpandFrame, edit request: CsVLift) -> u32:
+  let row=entries.at(request.node)
+  var field: u32=2
+  if request.field==9: field=3
+  let list=as_u32(cells[row.start+field])
+  let first=work.count
+  for i in ranges[2*list]..<ranges[2*list+1]:
+    let child=edges[i]
+    var value=CS_V_NONE
+    if field==2:
+      let status=cs_v_scoped(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, id: child, edit result: value, edit locals:)
+      if status!=0: return status
+    else:
+      let pair=entries.at(child)
+      let key=cs_v_target(edit env:, frame:, name: as_u32(cells[pair.start]), mutation: false, rows:, cells:, ranges:, text:)
+      if key==CS_V_NONE: return 4
+      value=cs_v_copy(edit work:, edit rows:, edit cells:, source: pair, field: 0, value: key, instance: 0)
+    if value==CS_V_NONE or not cs_v_push(edit work:, edit nodes:, node: value): return 2
+  let args=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+  if args==CS_V_NONE: return 2
+  var condition=CS_V_NONE
+  if field==2 and cells[row.start+10]!=4294967295:
+    let gate=as_u32(cells[row.start+10])
+    var value=CS_V_NONE
+    let status=cs_v_scoped(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, id: gate, edit result: value, edit locals:)
+    if status!=0: return status
+    condition=value
+  let id=cs_v_copy(edit work:, edit rows:, edit cells:, source: row, field: 0, value: request.key, instance: 0)
+  if id==CS_V_NONE: return 2
+  let start=rows[4*id+2]
+  cells[start+field]=as_u64(args)
+  if field==2: cells[start+10]=as_u64(condition)
+  request.node=id
+  return 0
