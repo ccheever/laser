@@ -45,7 +45,23 @@ The isolated navigation_insets test passed on stock and failed on the K-linked t
 
 The repository's combined npm run check exceeded its 60-second budget three times. The first timeout was the reference check. The second run timed out during the cap tests and had no remaining time for issues and references. Each component passed separately.
 
-The third run passed budgets, cap tests and issues before the reference step timed out at 60.02 seconds. The final linked library reproduced the one stock Swift failure. The final dependent result was 127 passed, 1 failed and 77 ignored, compared with 128 passed and 77 ignored on stock. No test was edited.
+The third run passed budgets, cap tests and issues before the reference step timed out at 60.02 seconds. The earlier linked library reproduced the one stock Swift failure. The earlier dependent result was 127 passed, 1 failed and 77 ignored, compared with 128 passed and 77 ignored on stock. No test was edited.
+
+## Update 7 host comparison
+
+The unchanged rerun again saw 128 stock versus 127 linked passes on exact-macos. The isolated tests and independent Swift run passed. After the adapter changes both full dependent suites passed 128. The separate stock navigation_insets run failed, the linked isolation passed and the independent invocation succeeded. The stock failure prints the same error previously seen in the linked build.
+
+    main/main.swift:2895: Precondition failed: only the resting offset is due
+
+The scroll discrepancy is intermittent. The full suites compare by test name, counts and exit status. The isolated reproductions are additional diagnostics. The original and linked libraries each retained the Swift line failure. No Swift, line limit or test changed.
+
+The repository check passed budgets, all 22 cap tests and issue formatting. Its fourth invocation ended with the following output.
+
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    2 check(s) failed in 60.03s.
+
+A separate python3 -B ref-check passed 337 documents, 2,371 references and 66,404 files. The final npm run check passed all stages together in 30.01 seconds.
 
 ## Scene replay on a leased device
 

@@ -64,80 +64,81 @@
     },
     {
       "step": "bench",
-      "command": "./bench",
+      "command": "./bench 1000000",
       "rung": 2,
       "exit": 0,
       "seed": 4217,
+      "invalid_utf8": 76924,
       "compared": 1000000,
       "workload": "guidance / publication",
       "samples": [
         [
-          1514167,
-          8765083,
+          1237458,
+          7521708,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1544041,
-          11615458,
+          1216417,
+          8670375,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          6905166,
-          11583833,
+          1215500,
+          5179084,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1236458,
-          11015583,
+          1224208,
+          5159833,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          10273125,
-          10270542,
+          1215958,
+          11308250,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1210500,
-          6764333,
+          1232709,
+          12198459,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1210375,
-          8760166,
+          1236583,
+          7477375,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1230833,
-          12003292,
+          1229792,
+          6722708,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1216708,
-          64922500,
+          1231625,
+          5293708,
           2956000,
           2956000,
           48000,
@@ -153,6 +154,251 @@
         "rust_allocs",
         "k_allocs"
       ]
+    },
+    {
+      "step": "scene_deps",
+      "command": "cargo build --locked --offline -p serde_json --message-format=json",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "cases_archive",
+      "command": "laser build observation.lsrk --release --lean --static-lib libobservation.a --emit-abi abi",
+      "rung": 2,
+      "exit": 0,
+      "approved": 0,
+      "residual": 0
+    },
+    {
+      "step": "cases_reference",
+      "command": "rustc --edition=2021 -O reference.rs --extern serde_json=$WORK/cargo/debug/libserde_json.rlib -L dependency=$WORK/cargo/debug -L dependency=$WORK/cargo/debug/build/allocator-api2/0db2e448030a267d/out -L dependency=$WORK/cargo/debug/build/equivalent/303b3cee15f61e1d/out -L dependency=$WORK/cargo/debug/build/foldhash/226b8839d4cfd9eb/out -L dependency=$WORK/cargo/debug/build/hashbrown/b989f6bce2e4880b/out -L dependency=$WORK/cargo/debug/build/indexmap/3a584b221807f5c7/out -L dependency=$WORK/cargo/debug/build/itoa/0a0fffd7550b2abe/out -L dependency=$WORK/cargo/debug/build/memchr/4935fe9e4e7a7c06/out -L dependency=$WORK/cargo/debug/build/serde_core/aaef73808e5735b7/out -L dependency=$WORK/cargo/debug/build/zmij/96de15ccd7448996/out -L native=. -l static=observation -o reference",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "cases_generated",
+      "command": "./reference 1000000",
+      "rung": 2,
+      "exit": 0,
+      "compared_per_entry": 1000000,
+      "reference_sha256": "0bf40aafac909a6f93acb5c1fe3a6a3539868302159a1662b7a255028f17c5d3",
+      "fixed": 120,
+      "entries": [
+        "at_admission_scope_work"
+      ]
+    },
+    {
+      "step": "cases_test",
+      "command": "laser test fixed.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 11,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "cases_wasm",
+      "command": "laser build fixed.lsrk --release --lean --target=wasm32 -o fixed.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 121,
+      "residual": 0
+    },
+    {
+      "step": "cases_wasm_run",
+      "command": "node ./oracle/wasm.js fixed.wasm 11",
+      "rung": 2,
+      "exit": 0,
+      "passed": 11
+    },
+    {
+      "step": "safe_area_archive",
+      "command": "laser build observation.lsrk --release --lean --static-lib libobservation.a --emit-abi abi",
+      "rung": 2,
+      "exit": 0,
+      "approved": 20,
+      "residual": 0
+    },
+    {
+      "step": "safe_area_reference",
+      "command": "rustc --edition=2021 -O reference.rs --extern serde_json=$WORK/cargo/debug/libserde_json.rlib -L dependency=$WORK/cargo/debug -L dependency=$WORK/cargo/debug/build/allocator-api2/0db2e448030a267d/out -L dependency=$WORK/cargo/debug/build/equivalent/303b3cee15f61e1d/out -L dependency=$WORK/cargo/debug/build/foldhash/226b8839d4cfd9eb/out -L dependency=$WORK/cargo/debug/build/hashbrown/b989f6bce2e4880b/out -L dependency=$WORK/cargo/debug/build/indexmap/3a584b221807f5c7/out -L dependency=$WORK/cargo/debug/build/itoa/0a0fffd7550b2abe/out -L dependency=$WORK/cargo/debug/build/memchr/4935fe9e4e7a7c06/out -L dependency=$WORK/cargo/debug/build/serde_core/aaef73808e5735b7/out -L dependency=$WORK/cargo/debug/build/zmij/96de15ccd7448996/out -L native=. -l static=observation -o reference",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "safe_area_generated",
+      "command": "./reference 1000000",
+      "rung": 2,
+      "exit": 0,
+      "compared_per_entry": 1000000,
+      "reference_sha256": "de0b54fde2ff573cfd9ae509937e1fd3ad2508bc0ffc8f9daa7d8ca0110d8191",
+      "fixed": 177,
+      "entries": [
+        "at_admission_marker"
+      ]
+    },
+    {
+      "step": "safe_area_test",
+      "command": "laser test fixed.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 18,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "safe_area_wasm",
+      "command": "laser build fixed.lsrk --release --lean --target=wasm32 -o fixed.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 2354,
+      "residual": 0
+    },
+    {
+      "step": "safe_area_wasm_run",
+      "command": "node ./oracle/wasm.js fixed.wasm 18",
+      "rung": 2,
+      "exit": 0,
+      "passed": 18
+    },
+    {
+      "step": "colour_archive",
+      "command": "laser build observation.lsrk --release --lean --static-lib libobservation.a --emit-abi abi",
+      "rung": 2,
+      "exit": 0,
+      "approved": 0,
+      "residual": 3
+    },
+    {
+      "step": "colour_reference",
+      "command": "rustc --edition=2021 -O reference.rs --extern serde_json=$WORK/cargo/debug/libserde_json.rlib -L dependency=$WORK/cargo/debug -L dependency=$WORK/cargo/debug/build/allocator-api2/0db2e448030a267d/out -L dependency=$WORK/cargo/debug/build/equivalent/303b3cee15f61e1d/out -L dependency=$WORK/cargo/debug/build/foldhash/226b8839d4cfd9eb/out -L dependency=$WORK/cargo/debug/build/hashbrown/b989f6bce2e4880b/out -L dependency=$WORK/cargo/debug/build/indexmap/3a584b221807f5c7/out -L dependency=$WORK/cargo/debug/build/itoa/0a0fffd7550b2abe/out -L dependency=$WORK/cargo/debug/build/memchr/4935fe9e4e7a7c06/out -L dependency=$WORK/cargo/debug/build/serde_core/aaef73808e5735b7/out -L dependency=$WORK/cargo/debug/build/zmij/96de15ccd7448996/out -L native=. -l static=observation -o reference",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "colour_generated",
+      "command": "./reference 1000000",
+      "rung": 2,
+      "exit": 0,
+      "compared_per_entry": 1000000,
+      "reference_sha256": "20c14af5a4a7aa78c651e9c3cdef7e4c587d677fa813499a5501a3c64f6128d8",
+      "fixed": 107,
+      "entries": [
+        "at_admission_inset",
+        "at_admission_colour_revisions"
+      ]
+    },
+    {
+      "step": "colour_test",
+      "command": "laser test fixed.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 10,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "colour_wasm",
+      "command": "laser build fixed.lsrk --release --lean --target=wasm32 -o fixed.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 109,
+      "residual": 3
+    },
+    {
+      "step": "colour_wasm_run",
+      "command": "node ./oracle/wasm.js fixed.wasm 10",
+      "rung": 2,
+      "exit": 0,
+      "passed": 10
+    },
+    {
+      "step": "scene_admission_test",
+      "command": "laser test fixed.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "scene_admission_wasm",
+      "command": "laser build fixed.lsrk --release --lean --target=wasm32 -o fixed.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 27,
+      "residual": 31
+    },
+    {
+      "step": "scene_admission_wasm_run",
+      "command": "node ./oracle/wasm.js fixed.wasm 1",
+      "rung": 2,
+      "exit": 0,
+      "passed": 1
+    },
+    {
+      "step": "mutations",
+      "rung": 2,
+      "command": "kmutate FILE --root . --run 'python3 -B oracle/mutate.py trial' --max 5",
+      "total": 45,
+      "refused": 44,
+      "files": [
+        "guidance.lsrk",
+        "rows.lsrk",
+        "plan.lsrk",
+        "menu.lsrk",
+        "header.lsrk",
+        "controls.lsrk",
+        "product.lsrk",
+        "diagnostics.lsrk",
+        "job.lsrk"
+      ],
+      "identity": "26e2ae3daab5501f98e532bda3e5c958176d206ef2510fc6fb21e4b9e2eef70d"
+    },
+    {
+      "step": "mutations",
+      "rung": 2,
+      "command": "kmutate oracle/observations/cases.lsrk --root . --fast 'python3 -B oracle/observe.py fast cases' --run 'python3 -B oracle/observe.py slow cases' --max 40 --jobs 2",
+      "total": 40,
+      "refused": 40,
+      "files": [
+        "oracle/observations/cases.lsrk"
+      ],
+      "identity": "d2d5436d347880323d7ad4a9c3c72507069fb26215c25cde18248d0987e5d83b"
+    },
+    {
+      "step": "mutations",
+      "rung": 2,
+      "command": "kmutate oracle/observations/safe_area.lsrk --root . --fast 'python3 -B oracle/observe.py fast safe_area' --run 'python3 -B oracle/observe.py slow safe_area' --max 40 --jobs 2",
+      "total": 40,
+      "refused": 40,
+      "files": [
+        "oracle/observations/safe_area.lsrk"
+      ],
+      "identity": "12f5eb4de14fc7bef1305440c161ad1e5464f35f17992104f0dbe83c4b3687ae"
+    },
+    {
+      "step": "mutations",
+      "rung": 2,
+      "command": "kmutate oracle/observations/colour.lsrk --root . --fast 'python3 -B oracle/observe.py fast colour' --run 'python3 -B oracle/observe.py slow colour' --max 40 --jobs 2",
+      "total": 30,
+      "refused": 30,
+      "files": [
+        "oracle/observations/colour.lsrk"
+      ],
+      "identity": "ddb01d5f34225ee0482acf8bcdfaa26a664ceb3c177401ee4fac139f364de463"
     },
     {
       "step": "joined",
@@ -200,7 +446,7 @@
       "failures": [
         "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
       ],
-      "output": "ttles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (818548606) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 607.15s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      "output": "ttles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (821873554) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 315.96s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`"
     },
     {
       "step": "stock_mac",
@@ -213,6 +459,21 @@
       "filtered": 0,
       "suites": 14,
       "failures": []
+    },
+    {
+      "step": "stock_scroll_only",
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "rung": 3,
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 5,
+      "suites": 1,
+      "failures": [
+        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+      ],
+      "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (821907502) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\nlchain/usr/bin/swift-frontend+0x1002cee08)\n#15 0x00000001031601f8 performCompileStepsPostSILGen(swift::CompilerInstance&, std::__1::unique_ptr<swift::SILModule, std::__1::default_delete<swift::SILModule>>, llvm::PointerUnion<swift::ModuleDecl*, swift::SourceFile*>, swift::PrimarySpecificPaths const&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>, llvm::ArrayRef<swift::PrimarySpecificPaths>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c81f8)\n#16 0x000000010315f28c swift::performCompileStepsPostSema(swift::CompilerInstance&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c728c)\n#17 0x0000000103164c74 performCompile(swift::CompilerInstance&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002ccc74)\n#18 0x00000001031612d4 swift::performFrontend(llvm::ArrayRef<char const*>, char const*, void*, swift::FrontendObserver*) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c92d4)\n#19 0x0000000102ecab64 swift::mainEntry(int, char const**) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x100032b64)\n#20 0x0000000180e73e80\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    appkit_navigation_scroll_keeps_native_range_and_indicator_clearance\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.17s\n\nerror: test failed, to rerun pass `-p exact-macos --test navigation_insets`"
     },
     {
       "step": "linked_units",
@@ -251,167 +512,22 @@
       "failures": [
         "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
       ],
-      "output": "tles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (820257447) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 1132.79s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      "output": "ttles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (822056403) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 270.55s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`"
     },
     {
       "step": "linked_mac",
       "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
       "rung": 3,
-      "exit": 101,
-      "passed": 127,
-      "failed": 1,
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
       "ignored": 77,
       "filtered": 0,
       "suites": 14,
-      "failures": [
-        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
-      ],
-      "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (820311705) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\nithout_a_store ... ok\ntest pointer_drag_input_is_selected_for_appkit_only ... ok\ntest retain_focus_links_only_for_plans_with_a_policy ... ok\ntest return_presses_links_only_for_plans_with_a_policy ... ok\ntest routed_lists_post_navigation_and_read_only_the_shown_viewport ... ok\ntest shop_shapes_balanced_titles_on_the_list_worker_in_release ... ok\ntest tab_ranks_link_only_for_plans_with_a_tab_index ... ok\ntest video_list_keeps_the_selected_owner_and_uses_snapshot_media ... ok\ntest window_commands_link_without_a_field_or_a_sibling ... ok\ntest worker_mail_links_have_one_owner_and_no_direct_session_borrows ... ok\ntest worker_opens_only_a_literal_cover_root_before_the_first_frame ... ok\ntest worker_windows_only_buffer_opening_keys_when_the_plan_can_use_them ... ok\n\ntest result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s\n\n     Running tests/workspace.rs ($SCRATCH/target/debug/build/exact-macos/61c7a6996ada9654/out/workspace-61c7a6996ada9654)\n\nrunning 6 tests\ntest accessory_launch_is_explicit_and_excludes_document_windows ... ok\ntest keep_running_selects_primary_window_retention_only_when_requested ... ok\ntest only_workspace_apps_declare_the_document_class ... ok\ntest seeded_workspace_native_rules ... ignored, executes the native Swift rules without a window server\ntest seeded_workspace_requires_mounted_control_kinds ... ok\ntest seeded_workspace_requires_one_unique_binding_per_divider ... ok\n\ntest result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_macos\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-macos --test navigation_insets`\n"
+      "failures": []
     },
     {
-      "step": "probe_build",
-      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
-      "rung": 3,
-      "exit": 0
-    },
-    {
-      "step": "probe_all",
-      "command": "SKIP_ADMISSION= $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 1,
-        "at_format_refusal_guidance": 1,
-        "at_ios_links": 1,
-        "at_product_refusals": 3,
-        "at_bar_menu_nodes": 1,
-        "at_admit_ios_plan": 13,
-        "at_check_ios_plan": 11
-      },
-      "bypassed": "",
-      "passed": 1
-    },
-    {
-      "step": "probe_sites",
-      "command": "SKIP_ADMISSION=sites $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 0,
-        "at_format_refusal_guidance": 1,
-        "at_ios_links": 1,
-        "at_product_refusals": 3,
-        "at_bar_menu_nodes": 1,
-        "at_admit_ios_plan": 13,
-        "at_check_ios_plan": 11
-      },
-      "bypassed": "sites",
-      "passed": 1
-    },
-    {
-      "step": "probe_format_refusal_guidance",
-      "command": "SKIP_ADMISSION=format_refusal_guidance $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 1,
-        "at_format_refusal_guidance": 0,
-        "at_ios_links": 1,
-        "at_product_refusals": 3,
-        "at_bar_menu_nodes": 1,
-        "at_admit_ios_plan": 13,
-        "at_check_ios_plan": 11
-      },
-      "bypassed": "format_refusal_guidance",
-      "passed": 1
-    },
-    {
-      "step": "probe_ios_links",
-      "command": "SKIP_ADMISSION=ios_links $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 1,
-        "at_format_refusal_guidance": 1,
-        "at_ios_links": 0,
-        "at_product_refusals": 3,
-        "at_bar_menu_nodes": 1,
-        "at_admit_ios_plan": 13,
-        "at_check_ios_plan": 11
-      },
-      "bypassed": "ios_links",
-      "passed": 1
-    },
-    {
-      "step": "probe_product_refusals",
-      "command": "SKIP_ADMISSION=product_refusals $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 1,
-        "at_format_refusal_guidance": 1,
-        "at_ios_links": 1,
-        "at_product_refusals": 0,
-        "at_bar_menu_nodes": 1,
-        "at_admit_ios_plan": 13,
-        "at_check_ios_plan": 11
-      },
-      "bypassed": "product_refusals",
-      "passed": 1
-    },
-    {
-      "step": "probe_bar_menu_nodes",
-      "command": "SKIP_ADMISSION=bar_menu_nodes $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 1,
-        "at_format_refusal_guidance": 1,
-        "at_ios_links": 1,
-        "at_product_refusals": 3,
-        "at_bar_menu_nodes": 0,
-        "at_admit_ios_plan": 13,
-        "at_check_ios_plan": 11
-      },
-      "bypassed": "bar_menu_nodes",
-      "passed": 1
-    },
-    {
-      "step": "probe_admit_ios_plan",
-      "command": "SKIP_ADMISSION=admit_ios_plan $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 1,
-        "at_format_refusal_guidance": 1,
-        "at_ios_links": 1,
-        "at_product_refusals": 3,
-        "at_bar_menu_nodes": 1,
-        "at_admit_ios_plan": 0,
-        "at_check_ios_plan": 11
-      },
-      "bypassed": "admit_ios_plan",
-      "passed": 1
-    },
-    {
-      "step": "probe_check_ios_plan",
-      "command": "SKIP_ADMISSION=check_ios_plan $TEST_BINARY --exact admit::admission_route_probe --nocapture",
-      "rung": 3,
-      "exit": 0,
-      "calls": {
-        "at_ios_admission_refusal_sites": 1,
-        "at_format_refusal_guidance": 1,
-        "at_ios_links": 1,
-        "at_product_refusals": 3,
-        "at_bar_menu_nodes": 1,
-        "at_admit_ios_plan": 13,
-        "at_check_ios_plan": 0
-      },
-      "bypassed": "check_ios_plan",
-      "passed": 1
-    },
-    {
-      "step": "stock_scroll_only",
+      "step": "linked_scroll_only",
       "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
       "rung": 3,
       "exit": 0,
@@ -423,56 +539,440 @@
       "failures": []
     },
     {
-      "step": "linked_scroll_only",
-      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
-      "rung": 3,
-      "exit": 101,
-      "passed": 0,
-      "failed": 1,
-      "ignored": 0,
-      "filtered": 5,
-      "suites": 1,
-      "failures": [
-        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
-      ],
-      "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (819997608) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\nchain/usr/bin/swift-frontend+0x1002cee08)\n#15 0x0000000100fe81f8 performCompileStepsPostSILGen(swift::CompilerInstance&, std::__1::unique_ptr<swift::SILModule, std::__1::default_delete<swift::SILModule>>, llvm::PointerUnion<swift::ModuleDecl*, swift::SourceFile*>, swift::PrimarySpecificPaths const&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>, llvm::ArrayRef<swift::PrimarySpecificPaths>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c81f8)\n#16 0x0000000100fe728c swift::performCompileStepsPostSema(swift::CompilerInstance&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c728c)\n#17 0x0000000100fecc74 performCompile(swift::CompilerInstance&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002ccc74)\n#18 0x0000000100fe92d4 swift::performFrontend(llvm::ArrayRef<char const*>, char const*, void*, swift::FrontendObserver*) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c92d4)\n#19 0x0000000100d52b64 swift::mainEntry(int, char const**) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x100032b64)\n#20 0x0000000180e73e80\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    appkit_navigation_scroll_keeps_native_range_and_indicator_clearance\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 17.16s\n\nerror: test failed, to rerun pass `-p exact-macos --test navigation_insets`"
-    },
-    {
       "step": "independent_swift",
       "command": "xcrun swift $WORK/independent/main.swift",
+      "rung": 3,
+      "exit": 0,
       "source_sha256": "23d6e30de3ee653649807575793d14865ed7afc31cc02c845b24ae215c93a3c9",
-      "exit": -5,
-      "output": "main/main.swift:2895: Precondition failed: only the resting offset is due\n",
-      "rung": 3
+      "output": ""
     },
     {
-      "step": "mutations",
-      "rung": 2,
-      "command": "kmutate FILE --root . --run 'python3 -B oracle/mutate.py trial' --max 5",
-      "total": 45,
-      "refused": 44,
-      "identity": "e04478735464e172e7bb00c8a05f94fc76ad222d2918d043aea07582a45fd2d8"
+      "step": "probe_build_normal",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": ""
+    },
+    {
+      "step": "probe_baseline_",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "",
+      "mode": "baseline",
+      "refused": false
+    },
+    {
+      "step": "boundaries",
+      "command": "$TEST_BINARY --exact admit::admission_boundary_probe",
+      "rung": 3,
+      "exit": 0
+    },
+    {
+      "step": "probe_alter_sites",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "sites",
+      "mode": "alter",
+      "refused": false
+    },
+    {
+      "step": "probe_skip_sites",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan"
+      ],
+      "altered": "sites",
+      "mode": "skip",
+      "refused": true
+    },
+    {
+      "step": "probe_alter_format_refusal_guidance",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "format_refusal_guidance",
+      "mode": "alter",
+      "refused": false
+    },
+    {
+      "step": "probe_skip_format_refusal_guidance",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan",
+        "at_ios_admission_refusal_sites"
+      ],
+      "altered": "format_refusal_guidance",
+      "mode": "skip",
+      "refused": true
+    },
+    {
+      "step": "probe_alter_ios_links",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "ios_links",
+      "mode": "alter",
+      "refused": false
+    },
+    {
+      "step": "probe_skip_ios_links",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_product_refusals"
+      ],
+      "altered": "ios_links",
+      "mode": "skip",
+      "refused": true
+    },
+    {
+      "step": "probe_alter_product_refusals",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "product_refusals",
+      "mode": "alter",
+      "refused": false
+    },
+    {
+      "step": "probe_skip_product_refusals",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites"
+      ],
+      "altered": "product_refusals",
+      "mode": "skip",
+      "refused": true
+    },
+    {
+      "step": "probe_alter_bar_menu_nodes",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "bar_menu_nodes",
+      "mode": "alter",
+      "refused": false
+    },
+    {
+      "step": "probe_skip_bar_menu_nodes",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_product_refusals"
+      ],
+      "altered": "bar_menu_nodes",
+      "mode": "skip",
+      "refused": true
+    },
+    {
+      "step": "probe_alter_admit_ios_plan",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "admit_ios_plan",
+      "mode": "alter",
+      "refused": false
+    },
+    {
+      "step": "probe_skip_admit_ios_plan",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [],
+      "altered": "admit_ios_plan",
+      "mode": "skip",
+      "refused": true
+    },
+    {
+      "step": "probe_alter_check_ios_plan",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "check_ios_plan",
+      "mode": "alter",
+      "refused": false
+    },
+    {
+      "step": "probe_skip_check_ios_plan",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan"
+      ],
+      "altered": "check_ios_plan",
+      "mode": "skip",
+      "refused": true
+    },
+    {
+      "step": "probe_build_sites",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": "sites"
+    },
+    {
+      "step": "probe_discard_sites",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan",
+        "at_ios_admission_refusal_sites"
+      ],
+      "altered": "sites",
+      "mode": "discard",
+      "refused": true
+    },
+    {
+      "step": "probe_build_format_refusal_guidance",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": "format_refusal_guidance"
+    },
+    {
+      "step": "probe_discard_format_refusal_guidance",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites"
+      ],
+      "altered": "format_refusal_guidance",
+      "mode": "discard",
+      "refused": true
+    },
+    {
+      "step": "probe_build_ios_links",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": "ios_links"
+    },
+    {
+      "step": "probe_discard_ios_links",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_ios_links",
+        "at_product_refusals"
+      ],
+      "altered": "ios_links",
+      "mode": "discard",
+      "refused": true
+    },
+    {
+      "step": "probe_build_product_refusals",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": "product_refusals"
+    },
+    {
+      "step": "probe_discard_product_refusals",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_product_refusals"
+      ],
+      "altered": "product_refusals",
+      "mode": "discard",
+      "refused": true
+    },
+    {
+      "step": "probe_build_bar_menu_nodes",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": "bar_menu_nodes"
+    },
+    {
+      "step": "probe_discard_bar_menu_nodes",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_bar_menu_nodes",
+        "at_check_ios_plan",
+        "at_format_refusal_guidance",
+        "at_ios_admission_refusal_sites",
+        "at_product_refusals"
+      ],
+      "altered": "bar_menu_nodes",
+      "mode": "discard",
+      "refused": true
+    },
+    {
+      "step": "probe_build_admit_ios_plan",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": "admit_ios_plan"
+    },
+    {
+      "step": "probe_discard_admit_ios_plan",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan"
+      ],
+      "altered": "admit_ios_plan",
+      "mode": "discard",
+      "refused": true
+    },
+    {
+      "step": "probe_build_check_ios_plan",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0,
+      "discard": "check_ios_plan"
+    },
+    {
+      "step": "probe_discard_check_ios_plan",
+      "command": "$TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 101,
+      "calls": [
+        "at_admit_ios_plan",
+        "at_check_ios_plan"
+      ],
+      "altered": "check_ios_plan",
+      "mode": "discard",
+      "refused": true
     }
   ],
+  "rung3": false,
+  "matching_host_results": true,
   "base": "007",
+  "base_files": [
+    "ascii.lsrk",
+    "radix.lsrk",
+    "text.lsrk"
+  ],
   "source_sha256": "035da7b0cfdb579ecf589f070b166148d08312e6a0f0a819d7a495a3a1f266fb",
   "joined_sha256": "16f225f03f97ca9668eb04d4add5f70e12439bbfa45ca2d2650d7eaf70d061dc",
-  "cases": {
-    "admit": 119,
-    "check": 41,
-    "product": 15,
-    "menu": 39,
-    "guidance": 15,
-    "sites": 12,
-    "private": 9
+  "routing": {
+    "entries": 7,
+    "skip_refused": 7,
+    "discard_refused": 7
   },
-  "rung3": false,
-  "matching_host_results": false,
-  "comparison_error": "AssertionError: ('stock_mac', 'passed', 128, 127)",
   "exclusions": [
-    "ignored tests including leased simulator cases",
-    "PID 1 signal test",
-    "other Apple tool integration targets"
-  ],
-  "run_mode": "Phases in separate disposable trees on the same pin, including the saved stock pass."
+    "simulator and ignored tests",
+    "PID 1 test",
+    "other apple/tool integration targets"
+  ]
 }

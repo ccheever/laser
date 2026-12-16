@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/admit.rs,976,src,complete,2,guidance.lsrk rows.lsrk plan.lsrk menu.lsrk header.lsrk controls.lsrk product.lsrk diagnostics.lsrk job.lsrk,K owns admission decisions and refusal storage on typed plans and provider completions. Other groups own manifest reading and external providers.
+apple/tool/src/admit.rs,976,src,complete,2,guidance.lsrk rows.lsrk plan.lsrk menu.lsrk header.lsrk controls.lsrk product.lsrk diagnostics.lsrk job.lsrk,K owns admission checks and refusal storage on typed plans. Rust projects the plan and calls contract::Manifest::read and external providers. The adapter lends long guidance inputs in parts and retains the binding presence bit.
 apple/tool/src/admit_tests.rs,701,test,replayed,2,oracle/admission.jsonl,All 14 case inputs including the core-plan-only range fixture.
-apple/tool/tests/scene_admission.rs,14,test,untouched,0,,Includes all scene cases. Device assertions need a simulator.
-apple/tool/tests/scene_admission/cases.rs,1472,test,untouched,0,,2 host tests passed. 12 simulator cases require mounted UIKit state.
-apple/tool/tests/scene_admission/colour.rs,162,test,untouched,0,,2 simulator cases
-apple/tool/tests/scene_admission/safe_area.rs,882,test,untouched,0,,1 host test passed. 5 simulator cases need device readings.
+apple/tool/tests/scene_admission.rs,14,test,untouched,0,repro/scene_admission.lsrk,Rust includes the leased session modules. K rejects an absent simctl reply. pool::Device::lease requires a live CoreSimulator device.
+apple/tool/tests/scene_admission/cases.rs,1472,test,untouched,0,oracle/observations/cases.lsrk repro/cases.lsrk,K checks bounded scope work. Two host tests passed. Twelve ignored cases need mounted UIKit publications and appearance changes on the leased iPhone.
+apple/tool/tests/scene_admission/colour.rs,162,test,untouched,0,oracle/observations/colour.lsrk repro/colour.lsrk,K compares shaded inset RGBA bytes and literal schema verdicts. Two ignored cases need the installed UIKit renderer and decoder.
+apple/tool/tests/scene_admission/safe_area.rs,882,test,untouched,0,oracle/observations/safe_area.lsrk repro/safe_area.lsrk,K computes the padded marker by bits. One host case passed. Five ignored cases require UIKit window and safeAreaInsets readings through rotation and resident updates.
