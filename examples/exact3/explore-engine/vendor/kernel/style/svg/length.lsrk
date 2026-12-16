@@ -1,0 +1,128 @@
+// Units and percentages use tags 1 and 2 above the binary32 value.
+fn ks_svg_word(s,word: Slice[u8]) -> bool:
+	return ks_word(text: s,first: 0,end: s.len,pattern: word)
+
+fn ks_svg_unit(t: Slice[u8]) -> f32:
+	if t.len==0 or ks_svg_word(s: t,word: b"px"): return 1.0
+	if ks_svg_word(s: t,word: b"in"): return 96.0
+	if ks_svg_word(s: t,word: b"cm"): return 96.0/2.54
+	if ks_svg_word(s: t,word: b"mm"): return 96.0/25.4
+	if ks_svg_word(s: t,word: b"pt"): return 96.0/72.0
+	if ks_svg_word(s: t,word: b"pc"): return 16.0
+	return 0.0
+
+fn ks_svg_dimension(t: Slice[u8]) -> u64:
+	facets fuel
+	var end=t.len
+	var kind: u64=1
+	var scale: f32=1.0
+	if end>0 and t[end-1]==37:
+		kind=2
+		end-=1
+	else:
+		for j in 0..<t.len:
+			let c=as_u32(t[j])|32
+			if c>=97 and c<=122 and c!=101:
+				end=j
+				break
+		scale=ks_svg_unit(t.tail(end))
+		if scale==0.0: return 0
+	let span=svg_trim(s: t,lo: 0,hi: end)
+	let v=svg_number(s: t,lo: span.lo,hi: span.hi)
+	if not v.ok: return 0
+	return (kind<<32)|as_u64(f32_to_bits(v.value*scale))
+
+@export_abi
+fn ks_svg_length(s: Slice[u8]) -> u64:
+	if not num_utf8(s): return 0
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	return ks_svg_dimension(s.take(t.hi).tail(t.lo))
+
+// Keywords are concatenated. An end offset for each preserves empty
+// words and leaves the attribute schema independent of this reader.
+@export_abi
+fn ks_svg_attribute(s: Slice[u8],list: bool,keys: Slice[u8],ends: Slice[u32]) -> bool:
+	facets fuel
+	if not num_utf8(s): return false
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	var start: u32=0
+	for j in 0..<ends.len:
+		let end=ends[j]
+		if end<start or end>keys.len: return false
+		if end-start==t.hi-t.lo and s.eq_at(t.lo,keys.take(end).tail(start)): return true
+		start=end
+	if not list: return ks_svg_dimension(s.take(t.hi).tail(t.lo))!=0
+	var i: u32=0
+	var seen=false
+	while i<s.len:
+		let w=svg_word(s:,i:,unicode: false)
+		if w.lo==s.len: break
+		if ks_svg_length(s.take(w.hi).tail(w.lo))==0: return false
+		i=w.hi
+		seen=true
+	return seen
+
+@export_abi
+fn ks_svg_diagonal(width,height: f32) -> f32:
+	return f32_from_bits(base_sqrtf(f32_to_bits((width*width+height*height)/2.0)))
+
+@export_abi
+fn ks_svg_resolve(d: u64,extra,basis: f32) -> f32:
+	let x=f32_from_bits(as_u32(d))
+	let tag=as_u32(d>>32)
+	if tag==1: return x
+	if tag==2: return basis*x/100.0
+	if tag==3: return basis*x/100.0+extra
+	return 0.0
+
+fn ks_svg_decimal(x: f32,p: u64,edit dst: Slice[u8]) -> u64:
+	return num_float(edit dst:,pos: p,bits: f64_to_bits(f32_to_f64(x)),mode: 0,frac: 0)
+
+// Length zero encodes none. All ones is a refusal and the previous
+// word is a request for a larger output buffer.
+@export_abi
+fn ks_svg_dash(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if not num_utf8(s): return 0xffffffff
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	if ks_word(text: s,first: t.lo,end: t.hi,pattern: b"none"): return 0
+	let text=s.take(t.hi)
+	var i=t.lo
+	var n: u32=0
+	while i<text.len:
+		let w=svg_word(s: text,i:,unicode: false)
+		if w.lo==text.len: break
+		var end=w.hi
+		if end-w.lo>=2 and text.eq_at(end-2,b"px"): end-=2
+		let d=svg_number(s: text,lo: w.lo,hi: end)
+		if not d.ok or d.value<0.0 or n>=64: return 0xffffffff
+		if n==dst.len: return 0xfffffffe
+		dst[n]=f32_to_bits(d.value)
+		n+=1
+		i=w.hi
+	if n==0: return 0xffffffff
+	return n
+
+@export_abi
+fn ks_svg_pattern(data: Slice[u32],scale: f32,edit dst: Slice[u32]) -> u64:
+	var sum: f32=0.0
+	for i in 0..<data.len: sum=sum+f32_from_bits(data[i])
+	if sum<=0.0: return 0
+	let odd=(data.len&1)!=0
+	var n=as_u64(data.len)
+	if odd: n+=n
+	if n<=as_u64(dst.len):
+		for j in 0..<data.len:
+			let v=f32_to_bits(f32_from_bits(data[j])*scale)
+			dst[j]=v
+			if odd: dst[data.len+j]=v
+	return n
+
+@export_abi
+fn ks_svg_dash_css(data: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if data.len==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+	var p: u64=0
+	for j in 0..<data.len:
+		if j!=0: p=num_byte(edit dst:,pos: p,c: 32)
+		p=ks_svg_decimal(x: f32_from_bits(data[j]),p:,edit dst:)
+	return p

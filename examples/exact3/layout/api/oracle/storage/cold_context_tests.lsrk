@@ -1,0 +1,37 @@
+// The declined child cannot publish through the session. Its parent's
+// bookmark survives, including fragment zero and the full u64 serial.
+pub fn test_la_shared_cold_sink() -> bool:
+	facets fuel
+	var b=la_cold_fixture(0x10000000e)
+	let s=b.stores
+	var job=la_layout_job_new(session: s.session, generation: s.generation, tree: s.tree, arena: s.arena)
+	job.serial=s.job-1
+	if not la_layout_job_start(edit job:): return false
+	if not la_cold_bound(b:, session: job.session, generation: job.generation, job: job.serial, tree: job.tree, arena: job.arena): return false
+	let prev=la_job_none()
+	var c=la_cold_open_context(b:, prev:, serial: 0x300000001)
+	var stack: Arena[LaColdCheckpoint]=arena_new(0)
+	var staged: FixedArray[u64, 8]=fixed_new()
+	var marks: FixedArray[u64, 6]=fixed_new()
+	let obs=la_cold_observation()
+	let parent=la_cold_enter(edit b:, edit stack:, edit c:, prev:)
+	let run=la_cold_context_alloc_serial(edit c:)
+	if not la_cold_context_record_bookmark(edit c:, edit data: marks.as_mut_slice(), key: obs.parent, fragment: 0, serial: run): return false
+	let child=la_cold_enter(edit b:, edit stack:, edit c:, prev:)
+	let child_run=la_cold_context_alloc_serial(edit c:)
+	if not la_cold_stage(b:, edit c:, id: child, edit staged: staged.as_mut_slice(), edit marks: marks.as_mut_slice(), obs:, node: obs.child, fragment: 9, serial: child_run): return false
+	if not la_cold_leave(edit b:, stack:, edit c:, id: child, accepted: false): return false
+	la_cold_context_set_last_serial(edit c:, serial: run)
+	if not la_cold_leave(edit b:, stack:, edit c:, id: parent, accepted: true): return false
+	var serial: u64=1
+	var d=la_session_cold_begin(job:, edit c:, edit serial:, layout: true)
+	if d.result!=run or serial!=child_run or d.records!=0 or d.marks!=1: return false
+	if la_session_cold_poll(d:, job:, c:, staged: staged.as_slice())!=5: return false
+	var keys: FixedArray[u64, 8]=fixed_new()
+	var data: FixedArray[u64, 6]=fixed_new()
+	var used: u32=0
+	var retired=la_session_new_mark(fragment: 0, serial: 0)
+	if la_session_cold_mark(edit d:, job:, c:, staged: staged.as_slice(), marks: marks.as_slice().take(2), edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:): return false
+	if not la_session_cold_mark(edit d:, job:, c:, staged: staged.as_slice(), marks: marks.as_slice(), edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, edit retired:): return false
+	if not la_session_cold_end(edit d:, job:, edit c:, staged: staged.as_slice()): return false
+	return used==1 and data[0]==la_tree_pack(obs.parent) and data[1]==0 and data[2]==0x300000002 and c.bookmarks==0 and d.done

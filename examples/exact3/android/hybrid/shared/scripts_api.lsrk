@@ -1,0 +1,10 @@
+from "scripts.lsrk" import AhScriptCursor, ah_scripts_create, ah_scripts_edit
+
+@export_abi
+pub fn ah_script_prune(ids: Slice[u64],admitted: Slice[u8],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+	var s: AhScriptCursor=ah_scripts_create()
+	while s.at<admitted.len:
+		ah_scripts_edit(edit s:,ids:,admitted:,edit dst:)
+	return as_u64(s.retired)

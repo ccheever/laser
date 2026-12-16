@@ -673,3 +673,105 @@ reports harness passed nine tests. The integrated Apple run passed 247
 Metal and 60 painter tests, with five and seven ignored respectively.
 All 123 targeted K mutations and all 73 native bypass controls failed
 as required, including the three isolated accounting controls.
+
+## Group handoff and compiler Update 7
+
+Commit 79b66f566 left reports with the lead and opened all ten other
+groups as ready. Every open directory already contained partial K code,
+a join manifest and a coverage table. The 78 shared dependencies have
+seven native adoptions and 71 other published interfaces. The handoff
+now names every dependency under each consumer. There are 210 distinct
+group and dependency pairs. Numbers of lines in SEAMS.tsv overlap.
+
+The merged compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The five base dependencies were byte-identical in snapshots 006 and
+007. No device or manifest vendor code changed. Rechecking the earlier
+graph gave 585 approvals and 477 residual sites on each target. The
+two new approvals were in resources and transfers. No earlier approval
+count fell. That run passed the original 247 Metal and 60 painter tests
+and refused all 73 existing controls. The previous mutation results
+remain attributed to their original compilers.
+
+Each Laser test invocation selects one generated file. The common
+driver now checks the version 2 entry path, completion status, individual
+test statuses, totals and arms. A negative replay must actually fail a
+test. A missing, invalidated or rejected entry cannot pass as a refusal.
+No previously skipped multi-file input was found.
+
+## Timestamp SDK requests
+
+The oracle substitutes an observing device and descriptor for the SDK
+types in the three unmodified Rust function bodies. Its 85 traces cover
+clock storage, ten sample counts under success and refusal, and 64
+attachment pairs including 0/1 and 4094/4095. K supplies the complete
+ordered selector batches. An independent run with the actual Rust
+dispatcher and the K archive reproduces the same traces. The integration
+also reads the slot and all four indices back from a real Metal
+descriptor. The pass and buffer retain their original host lifetimes.
+
+The initial requests.lsrk sweep refused 100 of 103 changes. Three
+weaker packet bounds passed valid-input tests. An output one word short
+must fail before any store with status 4. Each of the three original
+mutations instead returned status 1 on a standalone wasm32 replay.
+The new test checks the unchanged output and return slot too. All three
+were refused on separate reruns. Reproduce with GM_FOCUS=requests
+and ./check.sh replay. The joined wasm32 test checks the same 85 traces
+and three short loans. The request entry points have 27 approvals and
+zero residual sites in the separate build.
+
+## Replaying all 17 device unit tests
+
+The ordinary integration runs with the upstream tests unchanged and
+without extra observers. A second pair of scratch builds records inputs
+on each case's test thread. One runs the original Rust bodies, the other
+the K adapters. Both validation modes run in the upstream child process
+under Metal API validation. Their files are separate because the nil
+depth state is meant to fail in the child. The scripts compare the
+original and integrated streams byte for byte. Only the second scratch
+build also logs completed K calls, after the generated binding checks
+the returned status. Each case has required operations in oracle/cases.tsv.
+
+The vendored device graph separately decodes and re-encodes 706 submitted
+frames with 275 commands and 230,717,184 wire bytes, including all large
+upload payloads. The six fixed tick conversions compare with the pinned
+Rust observations. The 29 device capability masks compare with Rust's
+contains operation. Replaying the inputs establishes test coverage for
+src/tests.rs. It makes no additional source claim for queue, transfer or
+validation. The extra device library is test scaffolding. The shipped
+Metal graph still uses the original 50 shared record layouts.
+
+The [complete repeat](oracle/requests-mutations.tsv) under 3214567e
+refused all 103 seeded changes with zero timeouts and zero survivors.
+A separate tamper check removed gm_queue_scan from the empty-frame log,
+truncated an anisotropic submission and omitted the nil validation child
+in three independent copies. The replay refused each. Substituting an
+invalidated entry, a rejected entry or a different path into the test
+report also failed the driver.
+
+An initial archive command from the crate subdirectory produced an
+empty export and the launcher reported `no such file or directory:
+./check.sh`. Repeating the export at the repository root with
+`git archive HEAD:examples/exact3/gpu/metal` supplied the whole subtree.
+Without a Rust source tree it passed build and replay on all 138 reports
+tests. The 46,115-byte wasm32 module matched the integrated build byte
+for byte and passed the joined call, 17 workgroup products, 85 SDK traces
+and three short loans.
+
+## Reports handoff result
+
+The combined check passed on compiler 3214567e with 34 production ABI
+modules and 175 unique exports. Lean approved 613 sites with 477 residual
+checks on both native and wasm32. Each native arm passed 552 group
+replays, 50 original layout tests, 141 shared tests and one joined test.
+The Rust harness passed nine tests, including the million counter inputs.
+The Metal suite passed 247 with five ignored and painter passed 60 with
+seven ignored. The 36 upstream Metal test and support files and all
+27 painter Rust files were byte-identical in the integrated copy.
+All 127 targeted K mutations and 77 adapter controls were rejected.
+
+Reports is done with four complete sources and two replayed test files,
+1,351 Rust lines in all. All ten open groups have directories from earlier
+work. The last-open-group rule therefore selects no new group. The
+aggregate evidence captures each group's Update 7 counts and hashes from
+the isolated checks. The group directories themselves stay with their
+respective writers.

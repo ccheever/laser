@@ -160,6 +160,7 @@ else:
     print(total,'tests passed on three arms',flush=True)
     assert total>=sum(counts.values())
     mutations=[
+     ('pointer','scale_bits|0x0008000000000000','scale_bits'),
      ('manifest', 'if dst.len<64', 'if dst.len<=64'),
      ('assets', 'b" (assets/"', 'b" (asset/"'),
      ('preview', 'if plan<3', 'if plan<=3'),

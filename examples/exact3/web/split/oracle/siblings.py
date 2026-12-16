@@ -37,3 +37,12 @@ from "codec.lsrk" import base_decode64, base_encode64
         return text[i:j+end.start() if end else len(text)].rstrip()+'\n'
     (work/'static_pages.lsrk').write_text(definition(common,'fn web_pages_eq(')+
         definition(owner,'@export_abi\npub fn web_pages_static('))
+    shutil.copyfile(parent/'shared/file_map.lsrk',work/'file_map.lsrk')
+    shutil.copyfile(parent/'shared/plan_view.lsrk',work/'plan_view.lsrk')
+    plan=parent/'facts/vendor/plan'
+    # Only the word reader is needed by the decoder. The unrelated UTF-8
+    # and string readers require the full facts join for their no_alloc proof.
+    reader=(plan/'reader.lsrk').read_text()
+    reader=reader[reader.index('fn plan_reader_new('):reader.index('fn plan_reader_str(')]
+    (work/'plan_decode.lsrk').write_text('\n'.join([ (plan/'types.lsrk').read_text(), reader,
+        (plan/'code/layout.lsrk').read_text(), (plan/'code/decode.lsrk').read_text() ]))

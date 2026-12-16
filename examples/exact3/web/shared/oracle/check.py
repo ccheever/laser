@@ -72,12 +72,23 @@ def run(*cmd, reject=False):
 
 
 def test(folder, tests):
-    p = subprocess.run([laser, 'test', str(folder/tests), '--json'], capture_output=True, text=True)
-    commands.append(clean(shlex.join([laser, 'test', str(folder/tests), '--json'])))
+    # Update 7: one file per call, a long native timeout on a loaded
+    # machine, and the file's entry must be complete. An entry error or
+    # an invalidated (timed out) entry is neither a pass nor a refusal.
+    cmd = [laser, 'test', str(folder/tests), '--json', '--native-timeout-ms', '3600000']
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    commands.append(clean(shlex.join(cmd)))
     try:
-        return json.loads(p.stdout)
+        result = json.loads(p.stdout)
     except ValueError:
-        return dict(ok=False, passed=0, failed=0, error=clean(p.stdout[-1500:]+p.stderr[-1500:]))
+        raise RuntimeError(clean('no JSON from laser test\n'+p.stdout[-1500:]+p.stderr[-1500:]))
+    entries = result.get('entries', [])
+    if (result.get('test_report_version') != 2 or len(entries) != 1
+            or entries[0]['status'] != 'complete' or result.get('entry_errors')):
+        raise RuntimeError(clean(f'incomplete laser test run (exit {p.returncode}): '
+                                 + json.dumps({k: result.get(k) for k in ('entry_errors', 'entries')})[:3000]))
+    result['exit'] = p.returncode
+    return result
 
 
 def main():
@@ -90,7 +101,7 @@ def main():
                                residual=data['lean_total_sites']-data['lean_approved_sites'])
         result = test(Path('.'), tests)
         declared = Path(tests).read_text().count('pub fn test_')
-        assert result['ok'] and result['passed'] == declared and result['failed'] == 0, result
+        assert result['ok'] and result['exit'] == 0 and result['passed'] == declared and result['failed'] == 0, result
         assert result['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot'], result['arms']
         row.update(passed=result['passed'], arms=result['arms'])
         wasm = work/(Path(tests).stem+'.wasm')
@@ -110,7 +121,7 @@ def main():
                 shutil.copyfile(other, seeded/other.name)
             (seeded/name).write_text(source.replace(good, bad))
             refused = test(seeded, tests)
-            assert not refused['ok'], (name, label)
+            assert not refused['ok'] and refused['exit'] == 1 and refused['failed'] > 0, (name, label, refused)
             row['refused'].append(label)
         print(name, row['passed'], 'tests,', row['wasm_tests'], 'on wasm,', len(row['refused']), 'faults refused', flush=True)
 

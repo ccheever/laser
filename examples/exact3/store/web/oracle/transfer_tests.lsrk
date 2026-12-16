@@ -1,0 +1,74 @@
+from "pointer.lsrk" import SwPointer, sw_pointer_new, sw_pointer_encode
+
+// Edges of J/transfer.lsrk that the reference relocation (the mccopy
+// vectors) never takes: a state of the wrong length, a dropped row, a
+// value buffer of the wrong length and an empty value at the stop.
+
+// Every function refuses a state that is not four words and changes
+// nothing.
+@export_abi
+pub fn test_sw_transferedge_0() -> bool:
+	var s: FixedArray[u64, 5]=fixed_new()
+	var p=sw_pointer_new()
+	var b: FixedArray[u8, 20]=fixed_new()
+	if not sw_tt_value(edit b: b.as_mut_slice(), length: 7): return false
+	if sw_transfer_row(edit s: s.as_mut_slice(), edit p:, victim: 8, stop: 100, total: 0, pointer: true, value: b.as_slice())!=4294967295: return false
+	if sw_transfer_row(edit s: s.as_mut_slice().take_mut(3), edit p:, victim: 8, stop: 100, total: 0, pointer: true, value: b.as_slice())!=4294967295: return false
+	if p.file!=0 or p.length!=0: return false
+	var c: FixedArray[u8, 20]=fixed_new()
+	if sw_transfer_copied(edit s: s.as_mut_slice(), edit p:, file: 10, offset: 64, drop_row: false, edit value: c.as_mut_slice()): return false
+	if sw_transfer_copied(edit s: s.as_mut_slice(), edit p:, file: 10, offset: 64, drop_row: true, edit value: c.as_mut_slice()): return false
+	if s[1]!=0 or s[2]!=0 or s[3]!=0 or c[0]!=0 or p.file!=0: return false
+	s[1]=1
+	if sw_transfer_rewrite(s: s.as_slice(), unconfirmed: true): return false
+	return not sw_transfer_rewrite(s: s.as_slice(), unconfirmed: false)
+
+// A dropped row counts as moved and leaves the pointer, the state's
+// files and the value as they were; the part is still rewritten.
+@export_abi
+pub fn test_sw_transferedge_1() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var p=sw_pointer_new()
+	var b: FixedArray[u8, 20]=fixed_new()
+	if not sw_tt_value(edit b: b.as_mut_slice(), length: 7): return false
+	if sw_transfer_row(edit s: s.as_mut_slice(), edit p:, victim: 8, stop: 100, total: 0, pointer: true, value: b.as_slice())!=1: return false
+	if p.file!=8 or p.offset!=4096 or p.length!=7 or p.checksum!=3: return false
+	var c: FixedArray[u8, 20]=fixed_new()
+	if not sw_transfer_copied(edit s: s.as_mut_slice(), edit p:, file: 10, offset: 64, drop_row: true, edit value: c.as_mut_slice()): return false
+	if s[0]!=0 or s[1]!=1 or s[2]!=0 or s[3]!=0: return false
+	if p.file!=8 or p.offset!=4096 or c[0]!=0 or c[4]!=0: return false
+	return sw_transfer_rewrite(s: s.as_slice(), unconfirmed: false)
+
+// A value buffer that is not 20 bytes takes nothing: no count, no
+// files, the pointer unmoved.
+@export_abi
+pub fn test_sw_transferedge_2() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var p=sw_pointer_new()
+	var b: FixedArray[u8, 20]=fixed_new()
+	if not sw_tt_value(edit b: b.as_mut_slice(), length: 7): return false
+	if sw_transfer_row(edit s: s.as_mut_slice(), edit p:, victim: 8, stop: 100, total: 0, pointer: true, value: b.as_slice())!=1: return false
+	var c: FixedArray[u8, 21]=fixed_new()
+	if sw_transfer_copied(edit s: s.as_mut_slice(), edit p:, file: 10, offset: 64, drop_row: false, edit value: c.as_mut_slice().take_mut(19)): return false
+	if sw_transfer_copied(edit s: s.as_mut_slice(), edit p:, file: 10, offset: 64, drop_row: false, edit value: c.as_mut_slice()): return false
+	if s[1]!=0 or s[2]!=0 or s[3]!=0 or p.file!=8 or p.offset!=4096: return false
+	return not sw_transfer_rewrite(s: s.as_slice(), unconfirmed: false)
+
+// At the stop exactly, an empty value still fits (the reference's
+// total + length > stop), and the first that does not fit sets the
+// stop word to 1.
+@export_abi
+pub fn test_sw_transferedge_3() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var p=sw_pointer_new()
+	var b: FixedArray[u8, 20]=fixed_new()
+	if not sw_tt_value(edit b: b.as_mut_slice(), length: 0): return false
+	if sw_transfer_row(edit s: s.as_mut_slice(), edit p:, victim: 8, stop: 100, total: 100, pointer: true, value: b.as_slice())!=1: return false
+	if s[0]!=0: return false
+	if not sw_tt_value(edit b: b.as_mut_slice(), length: 1): return false
+	if sw_transfer_row(edit s: s.as_mut_slice(), edit p:, victim: 8, stop: 100, total: 100, pointer: true, value: b.as_slice())!=0: return false
+	return s[0]==1 and p.length==1
+
+// A 20-byte pointer into file 8.
+fn sw_tt_value(edit b: Slice[u8], length: u32) -> bool:
+	return sw_pointer_encode(p: SwPointer(file: 8, offset: 4096, length:, checksum: 3), edit b:)

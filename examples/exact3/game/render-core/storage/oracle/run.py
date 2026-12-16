@@ -3,10 +3,12 @@ import json
 import os
 import platform
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
+from test_report import OPTIONS, validate as check_report
 import re
 import shutil
 import subprocess
-import sys
 
 root=Path.cwd()
 oracle=root/'oracle'
@@ -147,11 +149,10 @@ def check():
     (work/'tests.lsrk').write_text(tests)
     verify=json.loads(run(laser,'verify','storage.lsrk','--json','--lean'))
     assert verify['ok'] and verify['lean_certify_ok']
-    replay=run(laser,'test','tests.lsrk')
-    print(replay,flush=True)
+    native=check_report(run(laser,'test','tests.lsrk',*OPTIONS),'tests.lsrk')
     run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
     wasm=int(run('node',oracle/'wasm.js'))
-    assert f'{wasm}/{wasm} passed' in replay
+    assert native==wasm
     if mode=='smoke': return
     from mutations import edits
     missed=[]
@@ -159,12 +160,12 @@ def check():
         assert src.count(before)==1,label
         (work/'mutation.lsrk').write_text(tests.replace(before,after,1))
         try:
-            log=run(laser,'test','mutation.lsrk',negative=True,log=label)
+            log=run(laser,'test','mutation.lsrk',*OPTIONS,negative=True,log=label)
         except SystemExit:
             print('Survived',label,flush=True)
             missed.append(label)
             continue
-        assert 'FAIL test_rc_' in log,label
+        check_report(log,'mutation.lsrk',mutation=True)
     assert not missed,missed
     def pin(filename,key):
         if key=='LASER_PIN' and os.environ.get('K_PIN'): return os.environ['K_PIN']

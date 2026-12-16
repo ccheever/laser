@@ -1,0 +1,30 @@
+// The caller reports the completion of the previous operation. On
+// rename failure discard the temporary file and preserve the first error.
+// 1 create parent, 2 write, 3 rename, 4 remove, 5 done, 6 refused.
+pub fn gb_write(last:u32,parent,ok:bool) -> u32:
+	if last==0:
+		if parent: return 1
+		return 2
+	if last==3:
+		if ok: return 5
+		return 4
+	if last==1 or last==2:
+		if ok: return last+1
+	return 6
+
+pub fn gb_temp(name:Slice[u8],pid:u32,edit dst:Slice[u8]) -> u32:
+	var at=gm_add(edit dst:,at:0,text:b".")
+	if name.len==0 or base_validate(name)!=as_u64(name.len):
+		at=gm_add(edit dst:,at:,text:b"artifact")
+	else:
+		at=gm_add(edit dst:,at:,text:name)
+	at=gm_add(edit dst:,at:,text:b".tmp.")
+	return gm_number(edit dst:,at:,v:pid)
+
+pub fn gb_none(world:Slice[u8],target:u32,edit dst:Slice[u8]) -> u32:
+	if base_validate(world)!=as_u64(world.len): return GM_NONE
+	var at=gm_add(edit dst:,at:0,text:b"renderer=none\nworld=")
+	at=gm_add(edit dst:,at:,text:world)
+	at=gm_add(edit dst:,at:,text:b"\ntarget=")
+	at=gb_name(target:,edit dst:,at:)
+	return gm_add(edit dst:,at:,text:b"\n")

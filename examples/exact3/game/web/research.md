@@ -2,7 +2,7 @@
 
 ## Ownership and open boundaries
 
-The fifteen local K files declare 112 web functions. Seven source and
+The 22 local K files declare 125 web functions and ten shared records. Seven source and
 example rows have complete implementations. K controls Canvas2D's game
 decisions and replay, the panic receipt, reload and the schema generator.
 The hook requests atomics, locking, downcasts and payload formatting.
@@ -13,17 +13,30 @@ an ordered permutation. Shape equality is the game/data operation. K
 writes the escaped Debug spelling of names, including Unicode escapes.
 Rust retains the dependency handles and supplies output storage and I/O.
 
-The four partial rows still need the host. The unmodified deferred tests
-inspect a Vec<String> and inject a duplicate. Pending HostRecords, backing
-allocations, reader handles, guarded game and GPU calls, hook installation,
-atomics, mutexes and stable output pointers live in Rust. K owns the flat
-held and omission maps and requests each bridge operation in order. It
-decides when a failure discards a batch. For devices it selects the
-physical control rows and pad buttons, consumes invalid stamps and orders
-flush, parse, wheel check and rebind. In the session it consumes a refusing
-item, retains the sorted suffix, and charges an advance only on
-acknowledgement. The host drops the consumed handles. The stamp uses one
-u64 with an absent marker distinct from every admitted bit pattern.
+Four source rows remain partial. The production library imports
+the ten Web records in rows.lsrk. The adapter lends storage typed by the generated
+bindings. K builds the queue entries, orders stamps, drives delivery and
+moves the remaining rows after refusal. It charges an advance only on
+acknowledgement. The host transfers corresponding byte loans and opaque
+callback handles by the returned indices. The stamp uses one u64 with an
+absent marker distinct from every admitted bit pattern.
+
+K decodes InputEvent and Physical, checks LookPart transport and selects
+control requests. Device operations use numeric tags in place of captured
+closures. For a valid look the adapter calls core's decoder again to obtain
+the private value accepted by the installer. GPU command fields become
+a flat numeric loan. K selects staged commands, writes frame bytes and
+returns arena, stage and length metadata. One WebOutput selects pointers,
+lengths and visibility. The release host stores the five-byte poison code
+K writes when the session is created.
+
+The bridge stores pending WebHost offsets into a byte pool. One gw_drain
+updates the packet, refusal rows, retry positions, credit and held map.
+K also encodes the holding sample. Rust lends publication readers and the
+deferred Vec<String> inspected and modified by the original private tests.
+Debug builds expose VecDeque conversion for those probes. HostRecord and
+Physical still expose the public Rust Data declarations. Their derived
+codecs do not implement production packet output or Physical admission.
 
 An open set of Rust callers supplies games, destructors and deferred
 closures. A fixed callback table covers Canvas2D and the device tags but
@@ -35,43 +48,48 @@ row applies only to the K operations in coverage.csv.
 
 ## Sources and helper inventory
 
-* Base 006 supplies UTF-8 scalar decoding, validation, whitespace,
+* Base 007 supplies UTF-8 scalar decoding, validation, whitespace,
   comparison, radix and decimal digits, shortest float rendering and
   SHA-256. The local Debug exponent rule resides in oracle/format.lsrk.
   It serves the separate compiler-format fixture only.
-* game/data supplies the GDReader type, canonical blob decoding,
-  copy, validation, hex output and the Debug escape run table. game/host supplies
-  gh_place. game/core supplies the development topic prefix. GPU device
-  supplies its command tags. Copy the files unchanged, then select
-  complete declarations in oracle/join.py. The GPU and data ports both
-  use gd_ prefixes. The join avoids unrelated wire declarations.
-* The session clock snapshot, scenario proof helpers, GPU wire routines
-  and shared type files are vendored for their boundaries. They do not
-  provide the typed Rust Session, Frame or proof macro. The web build
-  uses the live session's clock loan and its own conversion to time and
-  queue offsets. It cannot replace a live clock with a second instance.
-  The compiled example uses the standard game path. The optional
-  exact_architecture proof expansion is untested.
+* game/data supplies GDReader, canonical blob decoding, copy, validation,
+  hex output and the Debug escape run table. game/host supplies gh_place.
+  game/core supplies the development prefix, event wire walker and look
+  decoder. GPU device supplies its tags and wire encoder. All 24 vendored
+  files are unchanged copies. oracle/join.py selects declarations and
+  renames the GPU copy of the private gd_utf8 helper in the temporary
+  build to avoid a collision with game/data.
+* The adapter generator reads GPU type and variant declarations to
+  project Rust fields into the dependency's word layout. No Rust Wire
+  methods are copied. The K library builds without these projections.
+  The session clock snapshot, scenario proof helpers and type files
+  document the remaining boundaries. The live clock comes from session.
+  The optional exact_architecture proof expansion is untested.
+* The freestanding build uses the driver copied from layout/api to
+  lower overlapping row copies to Wasm memory.copy. The browser archive
+  also compiles the emitted C with -mbulk-memory.
+
 * Local K helpers replace the Rust integer and byte writers, simple JSON
   quoting, line and binding scanners, status and request tags, stable
   slot permutation, held map, scoped ids, sorted byte-key index and
   token writers. No external Rust dependency was added. No simulated
   world, renderer or callback returns a canned result.
-* There is no shared web record. Native record imports cannot represent
-  a Vec, callback or reader and the Wasm tests need the same declarations.
-  The generated float unit removes import lines and normalizes leading
-  two-space indentation in the temporary digest join. Vendor bytes stay
-  intact. For the u64 shift in gw_word the compiler accepted a named
-  u32 shift count where the inline product produced LSR0105.
+* Seven K sources import the shared records. For the production build
+  oracle/join.py combines their import lists and checks agreement with
+  the declared types. Test and fault generation inline the same text.
+  The float unit normalizes leading indentation in the temporary digest
+  join. For the u64 shift in gw_word the compiler accepted a named u32
+  shift count where the inline product produced LSR0105.
 
 ## Compiler sweep
 
 The joined runtime has no dynamic eq_at needles, duplicate declarations,
 signed i64 slices, arena requests or single-precision expressions. The
 pinned compiler also checks unresolved calls. The largest fixed local
-array totals per function were 20 bytes in the runtime, 1,326 in the web
+array totals per function were 768 bytes in the runtime, 1,326 in the web
 suite and 1,920 in the float unit. The scan counts explicit FixedArray
-storage. It does not measure total native or Wasm stack usage.
+storage, including nested numeric records with field padding. It does
+not measure total native or Wasm stack usage.
 
 The runtime uses no platform math functions. The base snapshot supplies
 Unicode 18 property tables. The check regenerates the expected Debug
@@ -91,10 +109,10 @@ The Rust game tests exercise the original callbacks. The K-only replay
 extracts 350 distinct assertions, including the canonical 18-row wire
 fixture. It uses recorded field values for some writer checks. That
 is weaker than replaying a complete game in K. The integrated comparison
-covers the surrounding calls. 62 additional tests cover private state,
-bad loans, equalities and release decisions. All 412 pass optimized,
-ASan/UBSan, Pilot and freestanding Wasm. Lean approved 431 sites and
-retained 157 checks across 145 functions on each target.
+covers the surrounding calls. 82 additional tests cover private state,
+bad loans, equalities and release decisions. All 432 pass optimized,
+ASan/UBSan, Pilot and freestanding Wasm. Lean approved 678 sites and
+retained 348 checks across 185 functions on each target.
 
 A second probe checks 27 observations in both workspaces. It exercises
 the 65,506-byte publication limit and its precedence against BOM and
@@ -104,21 +122,27 @@ readers and omission decoding including UTF-8 before trailing data.
 The two stock and linked traces agree on every observation.
 
 The deterministic generator compares one million cases per entry for
-ten paths. It uses verbatim private functions or snippets from the Rust
+17 paths. It uses verbatim private functions or snippets from the Rust
 tree alongside public devices::rows and data::decode. Cases compose
 lines, Unicode whitespace, parser errors in competing rows, arbitrary
 tag bytes, short headers, overflow lengths, signed zeros, nonfinite
 values and multi-chunk receipt cuts. It checks full binding refusals,
 word spans, schema errors, omission offsets, action rows, adoption
-slices, JSON and clock bits. A failure reports the first input and
-generator state. These bulk checks use the native ABI.
+slices, JSON and clock bits. Added event and look transport, frame
+encoding, Physical admission, holding bytes, queue placement and axis
+validation. Clock and placement inputs and axis values include both
+zeros, both infinities, NaNs and subnormals. Decoded axes compare by
+bits before any canonical re-encoding. Six invalid ABI loans must fail.
+A generator mismatch reports the first input and seed. These bulk checks use the native ABI.
 
 The native binding log begins after the constant generator exits.
-It observed 100 of 108 exported web bindings directly at run time.
-K calls gw_claim, gw_receipt, gw_name, gw_prefix, gw_admit and gw_scope internally.
-Release Wasm calls gw_message_slot on diagnostic reads. The poisoned
-release path through gw_message_code has direct K tests only. The
-integrated native guard test exercises a different diagnostic path.
+It expects 100 of the 121 exported web bindings to be called directly.
+K invokes 19 internally. Release Wasm calls gw_message_slot and
+gw_message_code during session setup and gw_message_slot on diagnostic
+reads. The poisoned branch has direct K tests. The browser run does
+not provoke an actual release panic. The native guard test exercises a
+different diagnostic path.
+
 For each of the 100 directly observed bindings, the runner re-executed
 a successful caller with an early error at that entry. All 100 skips
 were detected. No runtime behavior is credited for generating constants.
@@ -130,24 +154,42 @@ original tree do not call web. They have separate K comparisons and
 stay at rung 2. All 214,336 float pairs were compared in the optimized
 native build, including the seeded tails and powers of two. The 86
 named cases and one short loan run on all three builds. SHA-256 also
-matches the abc test. The browser check compares 16 calls into two
+matches the abc test. The browser check compares 17 calls into two
 release Canvas2D modules in Node including bad make, bad input, a
-stamped press and release, clock flush, snapshot, save and load.
+stamped press and release, clock flush, holding, snapshot, save and load.
+It compares arena length and stage metadata on every call.
 No browser DOM, GPU hardware or JavaScript test suite was exercised.
 
 The fast negative suite clones individual functions and redirects a
-specific regression to each mutant. All 164 named web faults failed their
+specific regression to each mutant. All 179 named web faults failed their
 tests. One Debug exponent mutation failed separately. The independent
 audit applies kmutate to copies of each implementation file. It selects
 tests by transitive calls and uses 16 representative cases for the
 fixture-only formatter. Each changed file is built in isolation.
-Of 620 faults, 609 were refused and 11 were equivalent under the recorded
-contracts. See mutation-audit.tsv and mutation-survivors.tsv. The reviewer's
-extra loop-counter mutation is recorded separately from these 620
-trials. The review sample replay rejected all eleven changes that could affect
-results. The seeded sample cannot establish that every possible change is caught.
+The compiler update preserved earlier results for 15 unchanged files
+including the fixture formatter (580 seeded, 569 refused and 11
+equivalent on 2f0700f0). Seven implementations were swept on 3214567e
+using the checked native driver (280 seeded, 276 refused and four
+equivalent). rows.lsrk contains only declarations. See
+[the per-file pins](mutation-audit.tsv) and [the reasons for the
+15 equivalents](mutation-survivors.tsv). The reviewer's separate
+loop-counter change is outside the 860 trials. The earlier review replay
+rejected all eleven behavior-changing samples. Neither sample is
+exhaustive.
 
 ## Misses and corrections
+
+* The updated archive initially failed to compile because gw_public
+  expects WebFrame by value. Passing the generated Copy value corrected
+  E0308. The freestanding suite had also failed to link memmove before
+  enabling bulk memory. A handwritten axis vector reused a byte from
+  another case. Resetting that byte made its intended input explicit.
+* Initial fault runs missed empty and unequal row loans, the second
+  surviving queue position, the contact error tag, short frame headers,
+  staged command traversal, short physical batches, invalid packet ranges
+  and credit failures. Added six direct ABI checks and private cases for
+  these results and edits. The four surviving sample mutations preserve
+  behavior at equal bounds or on an already latched read error.
 
 * The independent review found a sign loss at negative zero during
   truncation, an untested move from x=1 to x=0, an untested invalid
@@ -174,8 +216,8 @@ results. The seeded sample cannot establish that every possible change is caught
   through the session or schema error path. Panic writers lend at most
   a representable prefix. K chooses truncation or typed overflow long
   before that bound. The tests use scalar counts for 32-bit extremes.
-* A fresh archive ran the full check on Linux x86-64. File digests and
-  modification times under game/web were unchanged. The K-only build
+* A fresh archive ran the full check on Linux x86-64. File digests under
+  game/web were unchanged. The K-only build
   repeated with RUST_TREE, EXACT3_BASE and EXACT3_PIN unset. The same
   scripts use environment tools on both platforms. macOS arm64 remains
   unverified here.
@@ -216,7 +258,8 @@ results. The seeded sample cannot establish that every possible change is caught
   write. The new test observes the prefix as well as status.
 * The packed data structures trade allocation for extra copying. The
   held map searches linearly and uses eight header bytes per name.
-  Sorting creates host vectors for timestamps, indices and slots. A
+  Sorting uses temporary loans for timestamps and indices.
+  Compaction requires storage for both queues and associated handles. A
   packet currently obtains a full 65,536-byte loan even for a short
   transfer. Large inputs near u32 index limits and allocator failure
   in adapter temporaries have no end-to-end evidence. The action

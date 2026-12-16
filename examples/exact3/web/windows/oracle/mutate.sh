@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export WINDOWS_TYPES="$(cd .. && pwd)/types.lsrk"
+export WINDOWS_SHARED="$(cd ../shared && pwd)"
 export WINDOWS_FACTS="$(cd ../facts && pwd)"
 work="$CARGO_TARGET_DIR/webwindows-mutate"
 mkdir -p "$work"

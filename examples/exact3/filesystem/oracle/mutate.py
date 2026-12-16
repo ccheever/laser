@@ -19,7 +19,7 @@ def mutation(row):
     run = subprocess.run([os.environ["LASER"], "test", path], stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, text=True)
     (s / f"{name}.mutation.log").write_text(run.stdout)
-    if run.returncode and f"FAIL test_fs_{case}:" in run.stdout and "3-arm parity" in run.stdout:
+    if run.returncode == 1 and "invalidated" not in run.stdout and f"FAIL test_fs_{case}:" in run.stdout and "3-arm parity" in run.stdout:
         print("rejected", name, flush=True)
         return None
     print("unconfirmed", name, run.stdout[-500:], flush=True)

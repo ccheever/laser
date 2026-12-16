@@ -1,8 +1,10 @@
 # Metal group handoff
 
-All eleven published rows in GROUPS.tsv remain lead-owned. No separate
-group notes or blocker files were present. The lane blocker log and
-the eleven coverage tables are the starting inventory in [SEAMS.tsv](SEAMS.tsv).
+Reports is done at rung 3. The other ten groups are ready for
+assignment in [GROUPS.tsv](GROUPS.tsv). Their existing directories contain
+partial implementations. Preserve these and run the group check before
+using the combined driver. The original inventory in [SEAMS.tsv](SEAMS.tsv)
+comes from the blocker log and the eleven coverage tables.
 Line counts overlap. The order covers the original waiting population,
 including rows since freed. The window consumer was added to the two
 layer entries after the first resource-map inventory.
@@ -10,7 +12,7 @@ layer entries after the first resource-map inventory.
 ## Linking
 
 Use the exact files in [EXPORTS.md](EXPORTS.md) as siblings in scratch.
-Compiler 335a4d45 permits cross-file edits, borrowed arenas, typed numeric
+Compiler 3214567e permits cross-file edits, borrowed arenas, typed numeric
 rows and checked arguments. Import each named type from its definition,
 including nested records. The original 50 layouts in shared.lsrk stay
 fixed. Public additions live in shared/. Storage is always owned by a
@@ -30,6 +32,10 @@ its group's native conversion and bypass proof before promotion.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| memory.rs | MetalDevice.layers | gm_layers.lsrk | For memory observations borrow the full ordered prefix maintained by gm_layers_edit. |
+| memory.rs | surface::MetalSurface | gm_surface.lsrk | Borrow the snapshot token regardless of visibility. The memory walk charges every retained snapshot. |
+| memory.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
+| memory.rs | resources::Object | gm_objects.lsrk | Lend the raw size and kind of the object at the slot selected by gm_account_open or gm_account_reply. |
 | memory.rs | transfer::Transfers | arena_ops.lsrk | GmTransferBatch with gm_batch_append, gm_batch_get and gm_batch_exchange |
 | memory.rs | indirect::IndirectClamp | arena_ops.lsrk | GmClamp with gm_clamp_append, gm_clamp_get and gm_clamp_exchange |
 | memory.rs | InFlight | arena_ops.lsrk | GmFlight with gm_flight_append, gm_flight_get and gm_flight_exchange |
@@ -54,10 +60,18 @@ subtotals. Host calls supply one size and no policy. Layer enumeration borrows t
 in gm_layers.lsrk. This closes the 71 lines of memory.rs. The check replaces the opening
 request and subsequent request and overwrites the final answer separately.
 
+The render timestamp adapter now dispatches gm_clock_request,
+gm_buffer_requests and gm_pass_requests from reports/requests.lsrk.
+A group passing the native token must keep it live through the complete
+batch. The optional sample loan still crosses render and compute as a
+native tuple. The shared GmSample storage interface remains published.
+
 ## resources
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| resources.rs, indirect.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
+| resources.rs, indirect.rs | resources::Object | gm_objects.lsrk | Resolve staged before live with gm_object_resolve. Verify kind and index with gm_object_read. |
 | resources.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
 | indirect.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
 | resources.rs, indirect.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
@@ -97,6 +111,8 @@ that directory. Pipeline objects and native command issuance remain.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| validate.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
+| validate.rs | resources::Object | gm_objects.lsrk | Resolve staged before live with gm_object_resolve. Verify kind and index with gm_object_read. |
 | validate.rs | CheckedFrame | arena_ops.lsrk | GmCheckedFrame with gm_checked_append, gm_checked_get and gm_checked_exchange |
 | validate.rs | validate::Checks | arena_ops.lsrk | GmChecks with gm_checks_append, gm_checks_get and gm_checks_exchange |
 | validate.rs | resources::Bound | arena_ops.lsrk | GmBound with gm_bound_append, gm_bound_get and gm_bound_exchange |
@@ -118,6 +134,8 @@ does this. The typed validation view is still requested in NEEDS.md.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| render.rs, compute.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
+| render.rs, compute.rs | resources::Object | gm_objects.lsrk | Resolve staged before live with gm_object_resolve. Verify kind and index with gm_object_read. |
 | render.rs, compute.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
 | render.rs, compute.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
 | render.rs | resources::ViewData | arena_ops.lsrk | GmView with gm_view_append, gm_view_get and gm_view_exchange |
@@ -144,6 +162,11 @@ encoder boundary. Bind-group payloads still need a separate owner.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| transfer.rs | MetalDevice.layers | gm_layers.lsrk | Find the ordered slot with gm_layers_find. Only the directory owner calls gm_layers_edit. |
+| transfer.rs | surface::MetalSurface | gm_surface.lsrk | Borrow GmSurfaceState. Check gm_surface_visible and gm_surface_fits before using its retained drawable. |
+| transfer.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
+| transfer.rs | resources::Object | gm_objects.lsrk | Resolve staged before live with gm_object_resolve. Verify kind and index with gm_object_read. |
+| transfer.rs | surface::NextDrawable | gm_surface.lsrk | Pass the source tag to gm_surface_drawable. Use gm_surface_missing before reserving a snapshot. |
 | transfer.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
 | transfer.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
 | transfer.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
@@ -187,6 +210,10 @@ gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| lib.rs | MetalDevice.layers | gm_layers.lsrk | Find the ordered slot with gm_layers_find. Only the directory owner calls gm_layers_edit. |
+| lib.rs | surface::MetalSurface | gm_surface.lsrk | Borrow GmSurfaceState. Check gm_surface_visible and gm_surface_fits before using its retained drawable. |
+| lib.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
+| lib.rs | resources::Object | gm_objects.lsrk | Resolve staged before live with gm_object_resolve. Verify kind and index with gm_object_read. |
 | lib.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
 | lib.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
 | lib.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
@@ -237,6 +264,12 @@ the retained layers after detach.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| surface.rs, window.rs | MetalDevice.layers | gm_layers.lsrk | Find the ordered slot with gm_layers_find. Only the directory owner calls gm_layers_edit. |
+| surface.rs, window.rs | surface::MetalSurface | gm_surface.lsrk | Borrow GmSurfaceState. Check gm_surface_visible and gm_surface_fits before using its retained drawable. |
+| surface.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
+| surface.rs | resources::Object | gm_objects.lsrk | Resolve staged before live with gm_object_resolve. Verify kind and index with gm_object_read. |
+| surface.rs | surface::NextDrawable | gm_surface.lsrk | Pass the source tag to gm_surface_drawable. Use gm_surface_missing before reserving a snapshot. |
+| surface.rs | surface::held | gm_surface.lsrk | Project the held update to 0, 1 or 2 under the lock for gm_surface_drawable. |
 | surface.rs, window.rs, host.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
 | surface.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
 | surface.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
@@ -282,6 +315,7 @@ loan. Window size, display ownership and drawable lifetimes remain.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| ffi/encode.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
 | ffi.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
 | ffi.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
 | ffi.rs | ffi::FailedEncoding | gm_owners.lsrk | gm_scope_event continues the same GmEncoding through retry and quarantine. |
@@ -326,6 +360,9 @@ resource directory's two-word key.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| pacing.rs | MetalDevice.layers | gm_layers.lsrk | Find the ordered slot with gm_layers_find. Only the directory owner calls gm_layers_edit. |
+| pacing.rs | surface::MetalSurface | gm_surface.lsrk | Borrow GmSurfaceState. Check gm_surface_visible and gm_surface_fits before using its retained drawable. |
+| pacing.rs | surface::NextDrawable | gm_surface.lsrk | Pass the source tag to gm_surface_drawable. Use gm_surface_missing before reserving a snapshot. |
 | pacing.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
 | pacing.rs, ffi/link.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
 | pacing.rs, ffi/link.rs | pacing::Pending | arena_ops.lsrk | GmPending with gm_pending_append, gm_pending_get and gm_pending_exchange |
@@ -355,6 +392,8 @@ display delegate cannot retain a borrowed K slice across a callback.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
+| frame_executor.rs | MetalDevice.layers | gm_layers.lsrk | Find the ordered slot with gm_layers_find. Only the directory owner calls gm_layers_edit. |
+| frame_executor.rs | surface::MetalSurface | gm_surface.lsrk | Borrow GmSurfaceState. Check gm_surface_visible and gm_surface_fits before using its retained drawable. |
 | frame_executor.rs | pacing::Pending | arena_ops.lsrk | GmPending with gm_pending_append, gm_pending_get and gm_pending_exchange |
 | frame_executor.rs | pacing::Shared | arena_ops.lsrk | GmPacingShared with gm_pacing_shared_append, gm_pacing_shared_get and gm_pacing_shared_exchange |
 | frame_executor.rs | pacing::Slot | arena_ops.lsrk | GmPacingSlot with gm_pacing_slot_append, gm_pacing_slot_get and gm_pacing_slot_exchange |

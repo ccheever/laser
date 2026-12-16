@@ -1,3 +1,5 @@
+from "refusals.lsrk" import CtRefusalRow, ct_refusal_create, ct_refusal_edit, ct_refusal_cut, ct_refusal_retain
+from "hole_store.lsrk" import CtHoleEntry, ct_hole_create, ct_hole_edit, ct_hole_read, ct_hole_find
 from "shared.lsrk" import CtSpan
 from "text.lsrk" import base_compare
 from "text.lsrk" import base_find
@@ -49,10 +51,8 @@ pub fn ct_sink_push(edit w: Slice[u32], text: Slice[u8], entry: Slice[u32]) -> u
 		if kind!=0 and kind==ct_sink_class(old): return 0
 		if base_compare(a: old, b: id)==0: return 0
 	if count==(w.len-1)/10: return 2
-	let pos=1+count*10
-	for i in 0..<10:
-		w[pos+i]=entry[i]
-	w[0]=count+1
+	let accepted=ct_refusal_create(entry)
+	if not ct_refusal_edit(edit w:, index: count, row: accepted): return 3
 	return 0
 
 // Result high word is status. Low word is a type ID. On a semantic
@@ -72,3 +72,53 @@ pub fn ct_sink_keep_unit(edit w: Slice[u32], text: Slice[u8], entry: Slice[u32],
 	if ok==1: return 0
 	if ok!=0: return 3
 	return ct_sink_push(edit w:, text:, entry:)
+
+// Route guards append their own errors directly. This path deliberately
+// omits cascading and duplicate suppression, like Vec::push in that pass.
+@export_abi
+pub fn ct_sink_raw(edit w: Slice[u32], text: Slice[u8], entry: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if w.len==0 or entry.len!=10: return 3
+	let n=w[0]
+	if n>(w.len-1)/10: return 3
+	if n==(w.len-1)/10: return 2
+	let row=ct_refusal_create(entry)
+	if not ct_sink_range(text:, start: row.id_at, count: row.id_len): return 3
+	if not ct_sink_range(text:, start: row.message_at, count: row.message_len): return 3
+	if not ct_refusal_edit(edit w:, index: n, row:): return 3
+	return 0
+
+@export_abi
+pub fn ct_sink_split(edit w: Slice[u32], at: u32) -> u32:
+	if w.len==0: return 4294967295
+	return ct_refusal_cut(edit w:, at:)
+
+@export_abi
+pub fn ct_sink_retain(edit w: Slice[u32], keep: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.len==0: return false
+	return ct_refusal_retain(edit w:, keep:)
+
+@export_abi
+pub fn ct_sink_hole(edit w: Slice[u32], entry: Slice[u32], fields: Slice[u32], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len==0 or entry.len!=7: return 3
+	let row=ct_hole_create(site: entry.take(4), first: entry[4], bindings: entry[5], candidates: entry[6])
+	if row.first>fields.len or fields.len-row.first<4: return 3
+	let rest=fields.len-row.first-4
+	if row.bindings>rest/4 or row.candidates>(rest-4*row.bindings)/2: return 3
+	let count=2+row.bindings*2+row.candidates
+	for i in 0..<count:
+		let pos=row.first+2*i
+		if not ct_sink_range(text:, start: fields[pos], count: fields[pos+1]): return 3
+	return ct_hole_edit(edit w:, row:)
+
+@export_abi
+pub fn ct_sink_hole_present(w, site: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if w.len==0 or site.len!=4: return false
+	let query=ct_hole_create(site:, first: 0, bindings: 0, candidates: 0)
+	let i=ct_hole_find(w:, row: query)
+	if i>=w[0]: return false
+	let row=ct_hole_read(w:, index: i)
+	return row.line==site[0] and row.col==site[1] and row.end_col==site[2] and row.source_id==site[3]

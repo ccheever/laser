@@ -9,7 +9,7 @@ sources.txt order. External syntax and Forma inputs borrow one generation.
 |---|---|---|
 | packages::banded (package_band_line), band, span | cl_package_band_line, cl_theme_packages_band, cl_theme_packages_span | Pure projections over borrowed package source IDs |
 | packages::unband (package_unband), namespace | cl_package_unband, cl_theme_packages_namespace | Caller lends text and output storage. K publishes the byte count or refuses |
-| packages::LINE, BASE, merge, references, Lowerer::{package_references, design} | CL_DESIGN_LINE, cl_theme_packages_base, cl_theme_packages_merge, cl_theme_package_rows, cl_theme_packages_references, cl_theme_package_references, cl_theme_design | Job owns ordered token, icon, package and refusal rows through folding |
+| packages::LINE, BASE, merge, references, Lowerer::{package_references, design} | CL_DESIGN_LINE, cl_theme_packages_base, cl_theme_packages_merge, cl_theme_package_rows, cl_theme_document, cl_theme_packages_references, cl_theme_package_references, cl_theme_design | Job owns ordered token, icon, package and refusal rows through folding |
 | vocab (forma_vocab), vocab_ref | cl_forma_vocab, cl_theme_vocab | Read-only vocabulary. Job owns materialized output |
 | ThemeEntry, Origin, Profiled | ClThemeEntry, ClThemeStore, ClThemeOrigin, ClProfiled | Job owns names, roles, slices, kinds, spans and profile substitutions |
 | kernel_kind, role_named, Lowerer::{declare_theme, push} | cl_theme_kernel_kind, cl_theme_role_named, cl_declare_theme, cl_theme_push | Job owns scope and ordered diagnostics. Transfer retained plan rows to builder |
@@ -18,9 +18,9 @@ sources.txt order. External syntax and Forma inputs borrow one generation.
 | measure_values, measure_written, measure_named, number_tokens, motion_tokens, leaves, names_measures, measure_row, token_error | cl_theme_ followed by Rust name | Borrow scope through return. Diagnostic owner retains selected error |
 | bind::{fold, profiles, bind, Lowering} | cl_theme_fold, cl_theme_profiles, cl_theme_entry_index, cl_theme_bind, ClLowering | Job owns retry list, profile queue, folded entries and sink |
 | Refusals::{push, span}, Sink::{said, plan, stacks, cx} | cl_theme_push, cl_theme_token_span, cl_theme_said, cl_theme_plan, cl_theme_stacks, edit ClLowerCx | Explicit job storage replaces trait dispatch |
-| retained::{DesignScan, scan} | ClDesignScan, cl_theme_retained_scan, cl_theme_retained_inputs | Consume offered scan once. Capture owns declared fonts, views, carried rows, read and grouped rows until release |
+| retained::{DesignScan, scan} | ClDesignScan, cl_theme_retained_scan, cl_theme_retained_inputs, cl_theme_commit_scan | Consume offered scan once. Capture owns declared fonts, views, carried rows, read and grouped rows until release |
 | scan::{Synthetic, Said, Read} | ClSynthetic, ClScanSaid, ClRead | Job owns literal occurrences, roots, folded names, computed flags and leftovers |
-| Read::{of_lite, of, bind} | cl_theme_scan_lite, cl_theme_scan, cl_theme_literal_owners, cl_theme_scan_read | Read owns unbound literals, bound result owns new candidates and words |
+| Read::{of_lite, of, bind} | cl_theme_view_walk, cl_theme_class_rows, cl_theme_literal_owners, cl_theme_scan_read | Read owns unbound literals, bound result owns new candidates and words |
 | scan::{colour_codec, words, literal_leaves, stmts, dotted_name, literal_word} | cl_theme_scan_ followed by Rust name | Scratch belongs to one traversal. Occurrences retain original spans |
 | scheme::one_scheme_tokens | cl_theme_scheme_job | Private closure of fixed aliases. Publish app names in fold order |
 
@@ -36,15 +36,15 @@ the implemented subset. The shipping compiler still uses Rust.
 
 | Input | K owns | Outside this group or still Rust |
 |---|---|---|
-| Theme | File and inline precedence, parameter fallback, role lookup and canonicalization, kind mapping, pin and setMode checks including diagnostic text, lexical visits, lint tuple storage and distinct measures, leaves, parameter and package span selection, profile stand-ins and measure lookup | Vocab construction, declaration and lint orchestration, token and measure diagnostics, scope and plan storage |
+| Theme | Indexed File sources, inline string tokens and role shadowing, parameter fallback, role lookup and canonicalization, kind mapping, pin and setMode checks including diagnostic text, lexical visits, lint tuple storage and distinct measures, leaves, parameter and package span selection, profile stand-ins and measure lookup | Vocab construction, declaration and lint orchestration, token and measure diagnostics, scope and plan storage |
 | Bind | Synthetic names, failed-attempt reporting and compaction, ordered profile propagation, default-mode checks, reference sets and both profile diagnostics, CSS IDs, mixed inheritance and tuple checks, reserved and tint refusals, admitted entry storage, motion routing, distinct measures and plan selection | Typed values, color parsing, full check and retry driver, remaining diagnostics, scale and stack resolution, sinks |
-| Packages | Band arithmetic, inverse, span, message rewriting, namespaces, base names, group rejection, override selection, token and icon line remapping, message text and reference predicates | Parsing, typed refusal storage, merge publication, occurrence walk and resolution |
-| Retained | Ordered carried attribute and view packet comparison, offer validation, lite versus full, read and publication slots | Font, JSON default, span and expression equality, typed storage, grouped reads, capture and release |
-| Scan | Word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade, original literal owners, declared name cache, sorted unique words, role lookup and expression binding | Full and lite node, statement and attribute walks, template expansion, typed reads and diagnostics |
-| Scheme | Spelling and role interning, alias closure, scope of judgment, tagged alpha selection, tuple lookup by mode, name and CSS IDs and all-tuple flag | Parse, merge and check orchestration, CSS rendering |
+| Packages | Package source IDs and library membership, band arithmetic, inverse, span, message rewriting, namespaces, base names, group rejection, override selection, token and icon line remapping, message text and reference predicates | Parsing, typed refusal storage, merge publication, occurrence walk and resolution |
+| Retained | Ordered carried attribute and view packet comparison, offer validation, lite versus full, post-bind publication and release of local slots | Font, JSON default, span and expression equality, typed storage, grouped reads, capture and release |
+| Scan | View order, raw named-class filtering, word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade, original literal owners, declared name cache, sorted unique words, role lookup and expression binding | Scoped expansion, conditional classes, statement and attribute walks, template expansion, typed reads and diagnostics |
+| Scheme | File source selection, spelling and role interning, alias closure, scope of judgment, tagged alpha selection, tuple lookup by mode, name and CSS IDs and all-tuple flag | Parse, merge and check orchestration, CSS rendering |
 
-The production manifest has 1,522 K lines. The adapter directory has 1,132
-lines. The driver and oracle code outside the adapter have 3,100 lines
+The production manifest has 1,713 K lines. The adapter directory has 1,217
+lines. The driver and oracle code outside the adapter have 3,568 lines
 including private K tests. Neither scaffolding count includes data files,
 generated bindings or the negative examples in repro/. See [NOTES.md](NOTES.md)
 for the scratch sizes, return codes and ownership rules.
@@ -52,8 +52,16 @@ for the scratch sizes, return codes and ownership rules.
 Run from this directory in the prepared environment. Outside the lane
 also set EXACT3_PIN for tool identity. The build uses the parent's
 unchanged base, schema, Forma, kernel style, params and type files.
-imports.txt names the staged shared services. The four live stores
-are per call. Cross-call retention still needs the entry owner. A fresh target builds all tests. Each successful mutation sample
+imports.txt names the staged shared services. The scanner borrows a
+breadth-first forest with explicit list rows. cl_theme_document
+reads a projection of the syntax File. Its input retains the original
+theme entry order and a string payload for each string entry. It
+omits unrelated File fields and the private expression ID. Other
+expression bodies outside the supported literal and identifier forms
+use an opaque nonstring marker. Never use these projected IDs as
+checked identities. Cross-call retention still needs the entry owner.
+
+A fresh target builds all tests. Each successful mutation sample
 is tied to the implementation file, its selected vectors and generated
 test source. The receipt retains the original command and compiler pin.
 The full driver reuses unchanged receipts across compiler updates.
@@ -62,6 +70,7 @@ Specify a file after mutate to force a fresh sample for just that file.
 | Command | Result |
 |---|---|
 | `./check.sh` | Rebuild, compare both live reference and adapted results, run all checks and write evidence.json |
+| `./check.sh loans` | Exercise checked scope, type, job, retained typing and font lifetimes in K on native and Wasm |
 | `./check.sh k-only` | Verify and build the static library and ABI without reading Rust source |
 | `./check.sh replay` | Compare committed vectors in native release, sanitizer, Pilot and Wasm |
 | `./check.sh faults` | For each exported function invert a return bit in a private copy. Require a caller to reject it. Writes oracle/faults.json |

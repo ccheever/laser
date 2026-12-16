@@ -1,0 +1,34 @@
+// Staged names. Never clear on a failed or unrelated sync.
+pub fn uncovered_find(rows: Arena[u32], number: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let x=rows.at(i)
+		if x==number: return i
+	return 4294967295
+
+pub fn uncovered_insert(edit rows: Arena[u32], row: u32) -> bool:
+	facets fuel
+	if uncovered_find(rows:,number: row)!=4294967295: return false
+	var i=rows.len
+	if not rows.push(row): return false
+	for step in 0..<i:
+		let prior=rows.at(i-1)
+		if prior<row: break
+		rows[i]=prior
+		i-=1
+	rows[i]=row
+	return true
+
+pub fn uncovered_remove(edit rows: Arena[u32], number: u32) -> bool:
+	facets fuel
+	let i=uncovered_find(rows:,number:)
+	if i==4294967295: return false
+	for j in i+1..<rows.len:
+		rows[j-1]=rows.at(j)
+	rows.pop()
+	return true
+
+pub fn uncovered_sync(edit rows: Arena[u32], owned: bool, success: bool) -> bool:
+	if not owned or not success: return false
+	rows.clear()
+	return true

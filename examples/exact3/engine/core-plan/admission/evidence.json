@@ -1,0 +1,67 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify admission.lsrk --lean",
+        "exit": 0,
+        "approved": 3,
+        "residual": 0
+      },
+      {
+        "command": "$LASER build admission.lsrk --release --lean --emit-abi abi --static-lib abi/libcpadm.a",
+        "exit": 0,
+        "approved": 3,
+        "residual": 0
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
+        "exit": 0,
+        "approved": 77,
+        "residual": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --release --offline --locked --message-format=json -p exact-core-plan -p exact-plan",
+        "exit": 0
+      },
+      {
+        "command": "rustc -O -Cpanic=abort --edition=2021 direct.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./direct vectors",
+        "exit": 0,
+        "accepted": 414045,
+        "generated": 1000000,
+        "fixtures": 2,
+        "vectors": 74
+      },
+      {
+        "command": "$LASER test suite.lsrk --json --native-timeout-ms 3600000",
+        "exit": 0,
+        "passed": 74,
+        "entries": "complete"
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js",
+        "exit": 0,
+        "passed": 74
+      },
+      {
+        "command": "kmutate direct.lsrk --root . --run 'python3 -B oracle/replay.py' --out $WORK/direct.lsrk.tsv",
+        "exit": 0,
+        "tried": 20,
+        "refused": 20
+      }
+    ],
+    "3": []
+  },
+  "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "source_sha256": "b36e63f568c0fb81d9bd48fff9c1555b56e63e3406f30b1016259a82f297a611"
+}
