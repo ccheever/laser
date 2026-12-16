@@ -120,4 +120,4 @@ def projected(src):
     from adapter.holds import install as holds
     holds(src,here/"oracle/adapter")
     p=src/"style/state.rs"
-    p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/state.rs").read_text()))
+    p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/refusal.rs").read_text()+(here/"oracle/adapter/state.rs").read_text()))

@@ -16,6 +16,8 @@ def run(*args, cwd=out, fail=False, env=None):
     cmd = list(map(str,args))
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, text=True)
     prefix="CARGO_PROFILE_RELEASE_LTO=false " if env and env.get("CARGO_PROFILE_RELEASE_LTO")=="false" else ""
+    if env and env.get("CCC_OVERRIDE_OPTIONS")=="#x-fuse-ld=lld":
+        prefix="CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld' "+prefix
     evidence["commands"].append(prefix+" ".join(cmd).replace(str(pin),"$COMPILER_PIN").replace(str(here),"$TREE").replace(str(out),"$OUT")
                                 .replace(str(Path(os.environ["CARGO_TARGET_DIR"])),"$TARGET").replace(laser,"laser").replace(str(out.parent),"$TARGET"))
     if (p.returncode != 0) != fail:
@@ -30,8 +32,6 @@ def test_entry(name,fail=False):
     if sys.platform=="darwin":
         env={**os.environ,"CCC_OVERRIDE_OPTIONS":"#x-fuse-ld=lld"}
     data=json.loads(run(laser,"test",name,"--json","--native-timeout-ms","3600000",fail=fail,env=env))
-    if env:
-        evidence["commands"][-1]="CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld' "+evidence["commands"][-1]
     assert data["test_report_version"]==2 and not data["entry_errors"]
     entry,=data["entries"]
     assert entry["path"]==name and entry["status"]=="complete",entry
@@ -106,6 +106,10 @@ def compare_private():
     for name in ("bitmap","unicode","wide"):
         (out/(name+".rs")).write_text(Path("oracle",name+".rs").read_text())
         run("rustc","--edition=2024","-O","-Lnative=.","-lstatic=tree",name+".rs")
+    for source in ("oracle/refusals.rs","oracle/adapter/refusal.rs"):
+        shutil.copyfile(source,out/Path(source).name)
+    run("rustc",*flags(),out/"refusals.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"refusals",cwd=rust)
+    evidence["rung2"]["refusals"]=int(run("./refusals"))
     counts=list(map(int,run("./bitmap").split()))
     assert sum(counts)>=200000 and min(counts)>0
     evidence["rung2"]["bitmap_ops"]=counts
@@ -311,13 +315,17 @@ def check():
         m=test_entry(name,fail=True)
         assert m["failed"]>0
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(reject,enumerate(seeds)))
-    evidence["mutations_refused"]=len(seeds)
-    if "quick" in sys.argv: return
+    # Mutants have individual roots. The uninstrumented archive and
+    # Cargo overlay have separate outputs. At most two workers each.
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent and field restore requests","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        faults=[pool.submit(reject,item) for item in enumerate(seeds)]
+        if "quick" not in sys.argv: suites=integrate()
+        for result in faults: result.result()
+    evidence["mutations_refused"]=len(seeds)
+    if "quick" in sys.argv: return
+    evidence["rung3"]={"suites":suites,"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent and field restore requests","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
     assert evidence["compiler_sha256"]==digest()
     (out/"main.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
