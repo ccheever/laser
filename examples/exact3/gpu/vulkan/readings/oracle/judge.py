@@ -55,7 +55,7 @@ pub fn inputs() {
     for sample in [AFTER,BEFORE] {
         let bare=without_blocks(sample);
         for s in [sample,&bare,&with_held_rows(&bare)] {
-            std::io::stdout().write_all(&(s.len() as u32).to_le_bytes()).unwrap();
+            std::io::stdout().write_all(&u32::try_from(s.len()).unwrap().to_le_bytes()).unwrap();
             std::io::stdout().write_all(s.as_bytes()).unwrap();
         }
     }
@@ -125,6 +125,23 @@ def check():
     result = dict(lean=re.search(r"\d+/\d+ CheckIr",lean)[0])
     args = ["cargo","rustc","--offline","--locked","--manifest-path",ws/"Cargo.toml","-p","exact-gpu-vulkan","--test","admission","--message-format=json"]
     entries = controls.instrument(S/"judge/measure.rs",(vendor/"oracle/adapter").glob("*.rs"),"gm_")
+    admission = ws/"vulkan/tests/admission.rs"
+    original = admission.read_text()
+    # Exercise the invalid-reading panic through each implementation.
+    admission.write_text(original + """
+#[test]
+fn readings_invalid_limit() {
+    for value in [0., -1., f64::NAN, f64::INFINITY] {
+        for pair in [[1., value],[value,1.]] {
+            let result = std::panic::catch_unwind(|| {
+                judge::judge_by([("boundary", 1.)], [Some(pair)]);
+            });
+            let text = result.unwrap_err().downcast::<String>().unwrap();
+            assert_eq!(*text,"invalid boundary reading");
+        }
+    }
+}
+""")
     for which in ("stock","k"):
         flags = []
         if which=="k":
@@ -142,7 +159,10 @@ def check():
         else:
             log = run([exe,"--test-threads=1"],"admission-stock")
         result[which] = integration.count(log)
+    admission.write_text(original)
     assert result["stock"]==result["k"]
+    assert not result["controls"]["unreached"]
+    result["additional"] = ["readings_invalid_limit"]
     del result["stock"]["tests"]
     shutil.copytree(ref,ws/"measurements",dirs_exist_ok=True)
     result["frames"] = frame_cases(ws,raw)
@@ -161,7 +181,7 @@ def admission_records(ws,raw):
     if !std::thread::current().name().unwrap().contains("::") {
         use std::io::Write;
         let mut f=std::fs::OpenOptions::new().append(true).create(true).open(env!("GV_RECORDS")).unwrap();
-        f.write_all(&(record.len() as u32).to_le_bytes()).unwrap();
+        f.write_all(&u32::try_from(record.len()).unwrap().to_le_bytes()).unwrap();
         f.write_all(record.as_bytes()).unwrap();
     }
 '''

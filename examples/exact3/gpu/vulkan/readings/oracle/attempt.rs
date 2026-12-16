@@ -119,7 +119,11 @@ impl WgpuDevice {
                 } else {
                     25
                 },
-                s.uploads,
+                if s.seed == 13 && s.events.last().unwrap()[0] == 22 {
+                    u64::MAX
+                } else {
+                    s.uploads
+                },
             )
         });
         effect(op, 0, n);
@@ -297,7 +301,8 @@ fn main() {
             if mode == "cpu" && filter.is_some() {
                 continue;
             }
-            for seed in 0..13u64 {
+            for seed in 0..14u64 {
+                if seed == 13 && filter != Some("draw") { continue; }
                 if mode == "counts" && (2..10).contains(&seed) || mode == "cpu" && seed > 8 {
                     continue;
                 }
@@ -317,6 +322,10 @@ fn main() {
                 let code = std::panic::catch_unwind(run).err().map_or(0, |p| {
                     if let Some(c) = p.downcast_ref::<i32>() {
                         return *c;
+                    }
+                    if seed == 13 {
+                        assert_eq!(*p.downcast_ref::<&str>().unwrap(), "attempt to subtract with overflow");
+                        return 1;
                     }
                     assert!(
                         matches!(seed, 7 | 8 | 10..=12)

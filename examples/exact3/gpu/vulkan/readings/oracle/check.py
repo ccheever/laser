@@ -17,6 +17,7 @@ if sys.version_info < (3, 10):
 import judge
 import flow
 import join
+import generated
 def base_files():
     snapshots = Path(os.environ.get("EXACT3_BASE_SNAPSHOTS","../../../base/snapshot"))
     files = sorted(Path("vendor/measurements/vendor/base").glob("*.lsrk"))
@@ -50,6 +51,7 @@ data["replay"] = group.replay(entries)
 if group.mode!="test":
     data["mutations"] = group.mutate()
 data["joined"] = join.build()
+data["generated"] = generated.check()
 data["cache"] = flow.cache(old.get("cache",{}))
 data["launch"] = flow.launches(old.get("launch",{}))
 data["frames"] = flow.frames(old.get("frames",{}))

@@ -110,9 +110,12 @@ until all its required sets have qualified.
 
 ### Process attempts
 
-gv_readings_attempt uses a zeroed 19-word loan. Supply generation in 0,
+gv_readings_attempt uses a zeroed 20-word loan. Supply generation in 0,
 mode (CPU 0 or debug counts 1) in 3, process in 4, filter in 5 and frame
-count in 6. The default is 600. Use zero for an absent filter or
+count in 6. Set word 19 to 1 for checked arithmetic or 0 for wrapping.
+An upload subtraction underflow in checked mode requests cleanup and
+reports panic status 1 without publishing an upload count. The default
+frame count is 600. Use zero for an absent filter or
 gv_readings_filter for an explicit string. K owns ticket and op (1–2),
 set index (7), exit and owner bits (8–9), request argument (16) and
 upload observations (17–18). Reply with generation, ticket, error and

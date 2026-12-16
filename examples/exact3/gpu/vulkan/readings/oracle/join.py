@@ -22,7 +22,7 @@ def build():
     src = out/"readings.lsrk"
     src.write_text("\n".join([*imports,*bodies]))
     result = dict(order=order)
-    for target,opts in (("native64",["--static-lib","libreadings.a"]),("wasm32",["-o","readings.wasm"])):
+    for target,opts in (("native64",["--emit-abi","abi","--static-lib","libreadings.a"]),("wasm32",["-o","readings.wasm"])):
         args = ["build",src.name,"--target="+target,"--release","--lean",*opts]
         log = subprocess.check_output([os.environ["LASER"],*args],text=True,cwd=out)
         print(log.splitlines()[0],flush=True)

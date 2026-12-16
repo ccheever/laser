@@ -3,11 +3,19 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "snapshot": "007",
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
   "lean": {
-    "approved": 9,
-    "total": 12,
-    "residual": 3,
-    "sha256": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1"
+    "approved": 12,
+    "total": 17,
+    "residual": 5,
+    "sha256": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169"
   },
   "native": {
     "cases": [
@@ -27,7 +35,7 @@
   },
   "replay": {
     "vectors": 182,
-    "tests": 20,
+    "tests": 22,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -35,13 +43,465 @@
     ]
   },
   "mutations": {
-    "total": 40,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "readings.lsrk": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169",
+      "tests": "e6715d96bf78ff604ea7a18f918f78c1b4694ebf288159569689469ec39a1b0e",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "readings.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "0bb2780e35d3e9ac3470d7d00dd9f3e48549eddb2b3110cf66f4b61be14caddb",
+    "seeded": 40,
     "refused": 40,
+    "fast_refused": 40,
+    "full_runs": 0,
     "equivalent": [],
-    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-    "inputs_sha256": "b0421d496730f1ca093c3ff3e70ef45166c3cea90a2426bf8e5b2d4a7ebc0c7f"
+    "timed_out": 0,
+    "total": 40
+  },
+  "joined": {
+    "order": [
+      "readings.lsrk",
+      "cache.lsrk",
+      "launch.lsrk",
+      "frames.lsrk",
+      "attempt.lsrk"
+    ],
+    "native64": {
+      "approved": 438,
+      "total": 580,
+      "residual": 142,
+      "command": "$LASER build readings.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libreadings.a",
+      "bytes": 22152
+    },
+    "wasm32": {
+      "approved": 438,
+      "total": 580,
+      "residual": 142,
+      "command": "$LASER build readings.lsrk --target=wasm32 --release --lean -o readings.wasm",
+      "bytes": 17254
+    }
+  },
+  "generated": {
+    "seed": "f8e650552f766b31",
+    "filter": 1000000,
+    "quad": 1000000,
+    "message": 1000000
+  },
+  "cache": {
+    "lean": {
+      "approved": 84,
+      "total": 108,
+      "residual": 24,
+      "compiler": "3214567e49a7",
+      "sha256": "f44661226a3f8da4f59e748055f38266d1ad9b513fb11b02bd8df3c2ac314da2"
+    },
+    "original_tests": 2,
+    "controls": {
+      "entries": 2,
+      "active": 2,
+      "refused": 2,
+      "bypasses_refused": [
+        "gv_readings_cache",
+        "gv_readings_message"
+      ],
+      "unreached": [],
+      "cases": [
+        "a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
+        "seeded_directories_and_links_another_party_could_plant_are_refused_by_name"
+      ]
+    },
+    "traces": 27,
+    "tests": 31,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot",
+      "wasm32"
+    ],
+    "mutations": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "cache.lsrk": "ee6d4ca45e4fab0376e322125cdd56214eb5cd50dd8b8697ec0266d3562e1ce6",
+        "readings.lsrk": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169",
+        "saved_cache.lsrk": "7d7e5318d9ef200e109e18cfc868975649084db7db72f09851432cce1836962f",
+        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+        "tests": "c5837f673ac8f260ffc67dbd3c3c2f2ef0eb5b9778917077fc16c8d78ef76d3b",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "cache.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat cache.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat cache.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "3e5dcaa83da428fe02d8fbca00852dcbf433771b2d2892478d7847bfa669e5d8",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0,
+      "equivalent": []
+    }
+  },
+  "launch": {
+    "lean": {
+      "approved": 128,
+      "total": 157,
+      "residual": 29,
+      "compiler": "3214567e49a7",
+      "sha256": "84f62e92e67be14027a6bda7b2cac3d1d78626a2b5968d1e73d82bab26580c55"
+    },
+    "traces": 60,
+    "tests": 88,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot",
+      "wasm32"
+    ],
+    "mutations": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "launch.lsrk": "f395f6c2315418d5e5a7df445d42e3757e7fc97b1af933c9d8780621480750a3",
+        "readings.lsrk": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169",
+        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+        "tests": "54e1a38c8a3e46b2380ae4a0a13399f16763ee3def3000324dfca73589b0599f",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "launch.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat launch.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat launch.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "26713820845baac7b11302db3ff01c62286110b184eb0943e4605d83ff202490",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0,
+      "equivalent": []
+    }
+  },
+  "frames": {
+    "lean": {
+      "approved": 126,
+      "total": 199,
+      "residual": 73,
+      "compiler": "3214567e49a7",
+      "sha256": "d90ac55527c1f2eb170449ae033a3745df1643a81ecdd678e2ce58dbfc88300b"
+    },
+    "traces": 17,
+    "tests": 20,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot",
+      "wasm32"
+    ],
+    "mutations": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "frames.lsrk": "e1f1e2a57f58f8dd3745b29823069c2b0a738ebfa6462379c18cce9d45a01892",
+        "processor.lsrk": "6b359c6ff4283c9ec7a6d7195c1a4a735c274928b29c8b2f750c9bc67d7d11e9",
+        "readings.lsrk": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169",
+        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+        "tests": "b1a5d602a6a442c1f303a203ead42e7031c9ae0140072ec5ce1cf5902445275c",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "frames.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "d1bf179e5b890e7da01eaa19e1fb570408237e3f964073640e0b052be7ca090d",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0,
+      "equivalent": []
+    }
+  },
+  "attempt": {
+    "lean": {
+      "approved": 135,
+      "total": 167,
+      "residual": 32,
+      "compiler": "3214567e49a7",
+      "sha256": "651e2b94eda8619f8bc67780190c9ca4b05e428525063dabd1d4cc1bd9c45aa1"
+    },
+    "traces": 90,
+    "tests": 95,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot",
+      "wasm32"
+    ],
+    "mutations": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "attempt.lsrk": "3dd9650a0da4d85b9b33ddb84285a6f6581bda7b9902e36c213a8cb0fa3830bb",
+        "readings.lsrk": "c2cf13afe147dc7080a1b343cd9861a4ea99799f5eedb6d26bad36bb8b7fd169",
+        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+        "tests": "caac81cfc96d85c38e9773e6a43ced8ac0b0de6105fc5fe0f4b54dd86ec6be84",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "attempt.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat attempt.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat attempt.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "2efc99ecc19b4fcdaf384732727df4b022a8373a006cfaeeea6b19b36965fd70",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0,
+      "equivalent": []
+    }
+  },
+  "admission": {
+    "lean": "1066/1641 CheckIr",
+    "stock": {
+      "passed": 47,
+      "ignored": 0
+    },
+    "controls": {
+      "entries": 14,
+      "active": 14,
+      "refused": 14,
+      "bypasses_refused": [
+        "gm_admit",
+        "gm_evidence_rows",
+        "gm_invalid",
+        "gm_judge_batch",
+        "gm_medians",
+        "gm_page",
+        "gm_ranks",
+        "gm_row",
+        "gm_said_plan",
+        "gm_verdict",
+        "gm_wide_half",
+        "gm_wide_met",
+        "gm_wide_ratio",
+        "gm_wide_said"
+      ],
+      "unreached": [],
+      "cases": [
+        "a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch",
+        "an_unread_warm_launch_keeps_its_variant_s_other_rows",
+        "frame_bar_tests::neither_sitting_of_the_phone_carries_the_evidence_the_frame_bar_is_read_from",
+        "judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+        "judge::frame_bar::tests::seeded_frame_bar_reads_the_held_set_s_cycles_and_no_other_reading",
+        "judge::frame_bar::tests::seeded_frame_whose_evidence_the_record_does_not_carry_is_unread",
+        "judge::frame_bar::tests::seeded_one_cycle_over_in_a_block_is_missed_by_whole_numbers",
+        "judge::frame_bar::tests::seeded_process_that_did_not_finish_is_unread",
+        "judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+        "judge::frame_bar::tests::seeded_rows_that_contradict_each_other_are_unread",
+        "judge::seeded_changes_to_a_complete_record_are_each_one_finding",
+        "judge::seeded_launch_whose_parts_exceed_its_whole_is_refused",
+        "judge::seeded_malformed_row_of_the_frame_bar_s_kinds_is_unread_and_never_a_panic",
+        "judge::seeded_readings_over_each_admission_threshold_are_refused",
+        "judge::seeded_record_with_no_count_is_unread_through_every_entry_that_judges_a_vulkan_frame",
+        "judge::seeded_vulkan_cold_launch_is_judged_on_the_whole_and_its_submission_is_a_reading",
+        "judge::seeded_vulkan_readings_over_each_of_its_thresholds_are_refused",
+        "judge::seeded_vulkan_record_without_the_whole_is_unread_on_its_cold_bar",
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads",
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads",
+        "readings_invalid_limit",
+        "seeded_changed_cold_submission_is_refused_as_the_bar_table",
+        "seeded_parts_of_the_adreno_620_record_are_unread_and_not_met",
+        "seeded_parts_of_the_adreno_722_record_are_unread_and_not_met",
+        "seeded_wholes_are_judged_in_the_bar_table_with_the_submissions_beside_them",
+        "the_adreno_620_record_meets_every_bar_in_every_process",
+        "the_adreno_722_record_meets_every_bar_in_every_process",
+        "the_bar_table_is_the_judge_s_findings",
+        "the_two_clocks_table_is_the_software_drivers_reading"
+      ]
+    },
+    "k": {
+      "passed": 47,
+      "ignored": 0,
+      "tests": {
+        "a_fresh_bake_removes_no_saved_cache_and_its_warm_launch_follows_its_cold_launch": "ok",
+        "a_phone_is_given_no_test_that_injects_a_fault": "ok",
+        "a_phone_that_discards_every_launch_ends_the_reading_by_name": "ok",
+        "a_phone_that_stays_hot_ends_the_reading_by_name": "ok",
+        "a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch": "ok",
+        "an_unread_warm_launch_keeps_its_variant_s_other_rows": "ok",
+        "frame_bar_tests::neither_sitting_of_the_phone_carries_the_evidence_the_frame_bar_is_read_from": "ok",
+        "judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread": "ok",
+        "judge::frame_bar::tests::seeded_frame_bar_reads_the_held_set_s_cycles_and_no_other_reading": "ok",
+        "judge::frame_bar::tests::seeded_frame_whose_evidence_the_record_does_not_carry_is_unread": "ok",
+        "judge::frame_bar::tests::seeded_one_cycle_over_in_a_block_is_missed_by_whole_numbers": "ok",
+        "judge::frame_bar::tests::seeded_process_that_did_not_finish_is_unread": "ok",
+        "judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two": "ok",
+        "judge::frame_bar::tests::seeded_rows_that_contradict_each_other_are_unread": "ok",
+        "judge::seeded_changes_to_a_complete_record_are_each_one_finding": "ok",
+        "judge::seeded_launch_whose_parts_exceed_its_whole_is_refused - should panic": "ok",
+        "judge::seeded_malformed_row_of_the_frame_bar_s_kinds_is_unread_and_never_a_panic": "ok",
+        "judge::seeded_readings_over_each_admission_threshold_are_refused": "ok",
+        "judge::seeded_record_with_no_count_is_unread_through_every_entry_that_judges_a_vulkan_frame": "ok",
+        "judge::seeded_vulkan_cold_launch_is_judged_on_the_whole_and_its_submission_is_a_reading": "ok",
+        "judge::seeded_vulkan_readings_over_each_of_its_thresholds_are_refused": "ok",
+        "judge::seeded_vulkan_record_without_the_whole_is_unread_on_its_cold_bar": "ok",
+        "launch_table_tests::seeded_changed_later_sitting_is_refused_as_the_sittings_table - should panic": "ok",
+        "launch_table_tests::seeded_changed_reading_is_refused_as_the_rows_table - should panic": "ok",
+        "launch_table_tests::seeded_changed_spans_of_a_phone_are_refused_as_its_spans_table": "ok",
+        "launch_table_tests::seeded_changed_whole_row_is_refused_as_the_spans_table - should panic": "ok",
+        "launch_table_tests::the_launch_tables_are_the_phones_rows": "ok",
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo": "ok",
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused": "ok",
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads": "ok",
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge": "ok",
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": "ok",
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged": "ok",
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged": "ok",
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads": "ok",
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians": "ok",
+        "readings_invalid_limit": "ok",
+        "seeded_changed_cold_submission_is_refused_as_the_bar_table": "ok",
+        "seeded_parts_of_the_adreno_620_record_are_unread_and_not_met": "ok",
+        "seeded_parts_of_the_adreno_722_record_are_unread_and_not_met": "ok",
+        "seeded_warm_launches_not_held_to_the_cache_are_refused": "ok",
+        "seeded_wholes_are_judged_in_the_bar_table_with_the_submissions_beside_them": "ok",
+        "the_adreno_620_record_meets_every_bar_in_every_process": "ok",
+        "the_adreno_722_record_meets_every_bar_in_every_process": "ok",
+        "the_bar_table_is_the_judge_s_findings": "ok",
+        "the_frame_reading_s_processes_are_walked_dry_and_run_a_test_that_is_dealt_nothing": "ok",
+        "the_two_clocks_table_is_the_software_drivers_reading": "ok"
+      }
+    },
+    "additional": [
+      "readings_invalid_limit"
+    ],
+    "frames": {
+      "passed": 6,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "mutation": [
+        "if state.held==0: return gm_issue(12)",
+        "if state.held==0: return gm_issue(14)"
+      ],
+      "failed": 5
+    },
+    "reports": {
+      "passed": 15,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "mutation": [
+        "if i==3 or i==4: return 0.5",
+        "if i==3 or i==4: return 0.9"
+      ],
+      "failed": 13
+    },
+    "tables": {
+      "cases": 5,
+      "calls": 942,
+      "passed": 498,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "mutation": [
+        "let median=(a+b)/2.0",
+        "let median=(a+b)/3.0"
+      ],
+      "failed": 498
+    }
   },
   "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -79,16 +539,32 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 -O $S/generated.rs -L native=$S/joined -lstatic=readings -o $S/generated",
+      "exit": 0
+    },
+    {
+      "command": "$S/generated",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $S/cache_unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libcache.a",
       "exit": 0
     },
     {
-      "command": "CACHE_ABI=$S/abi/cache_unit.rs CACHE_LOG=$S/cache.jsonl cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test cache --message-format=json -- -Lnative=$S -lstatic=cache",
+      "command": "CACHE_ABI=$S/abi/traced.rs CACHE_LOG=$S/cache.jsonl cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test cache --message-format=json -- -Lnative=$S -lstatic=cache",
       "exit": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --test-threads=1",
+      "command": "GV_BINDINGS=$S/cache-host.entries $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --test-threads=1",
       "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_readings_cache $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_readings_message $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/05ede2df04a3b5f5/out/cache-05ede2df04a3b5f5 --exact a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
+      "exit": 101
     },
     {
       "command": "$LASER test $S/cache_tests.lsrk --json",
@@ -223,7 +699,15 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 -Awarnings -Cdebug-assertions=yes -O $S/attempt.rs -o $S/attempt",
+      "command": "rustc --edition=2024 -Awarnings -Cdebug-assertions=yes -Coverflow-checks=no -O $S/attempt.rs -o $S/attempt",
+      "exit": 0
+    },
+    {
+      "command": "$S/attempt",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings -Cdebug-assertions=yes -Coverflow-checks=yes -O $S/attempt.rs -o $S/attempt",
       "exit": 0
     },
     {
@@ -247,7 +731,7 @@
       "exit": 0
     },
     {
-      "command": "GM_ABI=$S/judge/measure.rs cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json",
+      "command": "GM_ABI=$S/judge/traced.rs cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json",
       "exit": 0
     },
     {
@@ -255,12 +739,68 @@
       "exit": 0
     },
     {
-      "command": "GM_ABI=$S/judge/measure.rs cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$S -lstatic=measure",
+      "command": "GM_ABI=$S/judge/traced.rs cargo rustc --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$S -lstatic=measure",
       "exit": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --test-threads=1",
+      "command": "GV_BINDINGS=$S/admission-k.entries $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --test-threads=1",
       "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gm_admit $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_evidence_rows $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_invalid $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact readings_invalid_limit",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_judge_batch $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::seeded_readings_over_each_admission_threshold_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_medians $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_page $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_ranks $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_row $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_said_plan $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_verdict $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_wide_half $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact seeded_changed_cold_submission_is_refused_as_the_bar_table",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_wide_met $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_wide_ratio $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gm_wide_said $CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/8f5cf4c80c9d18df/out/admission-8f5cf4c80c9d18df --exact judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+      "exit": 101
     },
     {
       "command": "rustc -Awarnings --edition=2024 $S/frames/emit.rs -o $S/frames/emit",
@@ -319,344 +859,6 @@
       "exit": 1
     }
   ],
-  "joined": {
-    "order": [
-      "readings.lsrk",
-      "cache.lsrk",
-      "launch.lsrk",
-      "frames.lsrk",
-      "attempt.lsrk"
-    ],
-    "native64": {
-      "approved": 416,
-      "total": 556,
-      "residual": 140,
-      "command": "$LASER build readings.lsrk --target=native64 --release --lean --static-lib libreadings.a",
-      "bytes": 23064
-    },
-    "wasm32": {
-      "approved": 416,
-      "total": 556,
-      "residual": 140,
-      "command": "$LASER build readings.lsrk --target=wasm32 --release --lean -o readings.wasm",
-      "bytes": 17539
-    }
-  },
-  "cache": {
-    "lean": {
-      "approved": 80,
-      "total": 102,
-      "residual": 22,
-      "compiler": "3214567e49a7",
-      "sha256": "84be86e6070074d9dde74c340cc2244909e31be7d1cb49d0cb62cde5c24a9e1f"
-    },
-    "original_tests": 2,
-    "traces": 27,
-    "tests": 29,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot",
-      "wasm32"
-    ],
-    "mutations": {
-      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "files": {
-        "cache.lsrk": "13ae8dd21676b5fd607a2a515116af7d26ca924b8c29bd317faccf841403ebc1",
-        "readings.lsrk": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1",
-        "saved_cache.lsrk": "7d7e5318d9ef200e109e18cfc868975649084db7db72f09851432cce1836962f",
-        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "ea9737a00b754b1ac44ad9bfa90407761a288202761afdd6d1662ad001652aa9",
-        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
-      },
-      "command": [
-        "kmutate",
-        "cache.lsrk",
-        "--root",
-        ".",
-        "--jobs",
-        "2",
-        "--max",
-        "40",
-        "--seed",
-        "1",
-        "--timeout",
-        "60",
-        "--fast",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat cache.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
-        "--run",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat cache.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
-        "--out",
-        "../mutants.tsv"
-      ],
-      "inputs_sha256": "d1bdf1dfa58c78c91ee6fed7419c7413b1ec0d1e42651e53f994246b8bab43ab",
-      "seeded": 40,
-      "refused": 40,
-      "fast_refused": 40,
-      "full_runs": 0,
-      "equivalent": []
-    }
-  },
-  "launch": {
-    "lean": {
-      "approved": 124,
-      "total": 151,
-      "residual": 27,
-      "compiler": "3214567e49a7",
-      "sha256": "98a68ee88095311b69ecb0b8455dec31c2bce0ff2495580d7d81a43008344b98"
-    },
-    "traces": 60,
-    "tests": 86,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot",
-      "wasm32"
-    ],
-    "mutations": {
-      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "files": {
-        "launch.lsrk": "d866a53f60ed5779e98b0871b22a3a16fc7f316a0e60f75b301b27d9ee854cd1",
-        "readings.lsrk": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1",
-        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "240362e42c61ed3bebdd5e14a8c1bf49a322f36df89a518d7541691bca0a04b1",
-        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
-      },
-      "command": [
-        "kmutate",
-        "launch.lsrk",
-        "--root",
-        ".",
-        "--jobs",
-        "2",
-        "--max",
-        "40",
-        "--seed",
-        "1",
-        "--timeout",
-        "60",
-        "--fast",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat launch.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
-        "--run",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat launch.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
-        "--out",
-        "../mutants.tsv"
-      ],
-      "inputs_sha256": "d4ba0b1aa4f9da25f2586a04d079f968745aa49e0e0c0942ba5fa08c7d38372c",
-      "seeded": 40,
-      "refused": 40,
-      "fast_refused": 40,
-      "full_runs": 0,
-      "equivalent": []
-    }
-  },
-  "frames": {
-    "lean": {
-      "approved": 114,
-      "total": 185,
-      "residual": 71,
-      "compiler": "3214567e49a7",
-      "sha256": "d5563acf2745e6834c4b60ff12a18c2c2e41b4c97641d84c4b7a86d7e228c6ac"
-    },
-    "traces": 10,
-    "tests": 11,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot",
-      "wasm32"
-    ],
-    "mutations": {
-      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "files": {
-        "frames.lsrk": "1e650c0d13a2c20edea2c7f094188c9ccb6dee9bc57b04680fcab8d6650a9ecf",
-        "processor.lsrk": "6b359c6ff4283c9ec7a6d7195c1a4a735c274928b29c8b2f750c9bc67d7d11e9",
-        "readings.lsrk": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1",
-        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "d0d7fd950f9005580cb368a8cd27db27398d83febe9694aabff990db43181d8c",
-        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
-      },
-      "command": [
-        "kmutate",
-        "frames.lsrk",
-        "--root",
-        ".",
-        "--jobs",
-        "2",
-        "--max",
-        "40",
-        "--seed",
-        "1",
-        "--timeout",
-        "60",
-        "--fast",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
-        "--run",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat frames.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
-        "--out",
-        "../mutants.tsv"
-      ],
-      "inputs_sha256": "61ef0eacec40b2d4acf7d5a680f7c169dd2da424693a55ed4ff27cb9bdbfc9b4",
-      "seeded": 40,
-      "refused": 40,
-      "fast_refused": 40,
-      "full_runs": 0,
-      "equivalent": []
-    }
-  },
-  "attempt": {
-    "lean": {
-      "approved": 124,
-      "total": 154,
-      "residual": 30,
-      "compiler": "3214567e49a7",
-      "sha256": "60cfb770920724875847c4c638b0d508447decf12ec18349e7095d75795d5749"
-    },
-    "traces": 44,
-    "tests": 46,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot",
-      "wasm32"
-    ],
-    "mutations": {
-      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "files": {
-        "attempt.lsrk": "9957e111be1bcd818ad54dfc05c849325d23f1b913b6683e6017278c0d6c0752",
-        "readings.lsrk": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1",
-        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "d97c5ded9dd4a583a8cff9d95bd61986ab79006bb921e23ab161d1b8b1584a85",
-        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
-      },
-      "command": [
-        "kmutate",
-        "attempt.lsrk",
-        "--root",
-        ".",
-        "--jobs",
-        "2",
-        "--max",
-        "40",
-        "--seed",
-        "1",
-        "--timeout",
-        "60",
-        "--fast",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat attempt.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
-        "--run",
-        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat attempt.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
-        "--out",
-        "../mutants.tsv"
-      ],
-      "inputs_sha256": "f1808bf486f9fa10dc1d54861a8c4137d3b07ea3c8747c4bbe708f79279cf469",
-      "seeded": 40,
-      "refused": 40,
-      "fast_refused": 40,
-      "full_runs": 0,
-      "equivalent": []
-    }
-  },
-  "admission": {
-    "lean": "1066/1641 CheckIr",
-    "stock": {
-      "passed": 46,
-      "ignored": 0
-    },
-    "k": {
-      "passed": 46,
-      "ignored": 0,
-      "tests": {
-        "a_fresh_bake_removes_no_saved_cache_and_its_warm_launch_follows_its_cold_launch": "ok",
-        "a_phone_is_given_no_test_that_injects_a_fault": "ok",
-        "a_phone_that_discards_every_launch_ends_the_reading_by_name": "ok",
-        "a_phone_that_stays_hot_ends_the_reading_by_name": "ok",
-        "a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch": "ok",
-        "an_unread_warm_launch_keeps_its_variant_s_other_rows": "ok",
-        "frame_bar_tests::neither_sitting_of_the_phone_carries_the_evidence_the_frame_bar_is_read_from": "ok",
-        "judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread": "ok",
-        "judge::frame_bar::tests::seeded_frame_bar_reads_the_held_set_s_cycles_and_no_other_reading": "ok",
-        "judge::frame_bar::tests::seeded_frame_whose_evidence_the_record_does_not_carry_is_unread": "ok",
-        "judge::frame_bar::tests::seeded_one_cycle_over_in_a_block_is_missed_by_whole_numbers": "ok",
-        "judge::frame_bar::tests::seeded_process_that_did_not_finish_is_unread": "ok",
-        "judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two": "ok",
-        "judge::frame_bar::tests::seeded_rows_that_contradict_each_other_are_unread": "ok",
-        "judge::seeded_changes_to_a_complete_record_are_each_one_finding": "ok",
-        "judge::seeded_launch_whose_parts_exceed_its_whole_is_refused - should panic": "ok",
-        "judge::seeded_malformed_row_of_the_frame_bar_s_kinds_is_unread_and_never_a_panic": "ok",
-        "judge::seeded_readings_over_each_admission_threshold_are_refused": "ok",
-        "judge::seeded_record_with_no_count_is_unread_through_every_entry_that_judges_a_vulkan_frame": "ok",
-        "judge::seeded_vulkan_cold_launch_is_judged_on_the_whole_and_its_submission_is_a_reading": "ok",
-        "judge::seeded_vulkan_readings_over_each_of_its_thresholds_are_refused": "ok",
-        "judge::seeded_vulkan_record_without_the_whole_is_unread_on_its_cold_bar": "ok",
-        "launch_table_tests::seeded_changed_later_sitting_is_refused_as_the_sittings_table - should panic": "ok",
-        "launch_table_tests::seeded_changed_reading_is_refused_as_the_rows_table - should panic": "ok",
-        "launch_table_tests::seeded_changed_spans_of_a_phone_are_refused_as_its_spans_table": "ok",
-        "launch_table_tests::seeded_changed_whole_row_is_refused_as_the_spans_table - should panic": "ok",
-        "launch_table_tests::the_launch_tables_are_the_phones_rows": "ok",
-        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo": "ok",
-        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused": "ok",
-        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads": "ok",
-        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge": "ok",
-        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": "ok",
-        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged": "ok",
-        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged": "ok",
-        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads": "ok",
-        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians": "ok",
-        "seeded_changed_cold_submission_is_refused_as_the_bar_table": "ok",
-        "seeded_parts_of_the_adreno_620_record_are_unread_and_not_met": "ok",
-        "seeded_parts_of_the_adreno_722_record_are_unread_and_not_met": "ok",
-        "seeded_warm_launches_not_held_to_the_cache_are_refused": "ok",
-        "seeded_wholes_are_judged_in_the_bar_table_with_the_submissions_beside_them": "ok",
-        "the_adreno_620_record_meets_every_bar_in_every_process": "ok",
-        "the_adreno_722_record_meets_every_bar_in_every_process": "ok",
-        "the_bar_table_is_the_judge_s_findings": "ok",
-        "the_frame_reading_s_processes_are_walked_dry_and_run_a_test_that_is_dealt_nothing": "ok",
-        "the_two_clocks_table_is_the_software_drivers_reading": "ok"
-      }
-    },
-    "frames": {
-      "passed": 6,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "mutation": [
-        "if state.held==0: return gm_issue(12)",
-        "if state.held==0: return gm_issue(14)"
-      ],
-      "failed": 5
-    },
-    "reports": {
-      "passed": 15,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "mutation": [
-        "if i==3 or i==4: return 0.5",
-        "if i==3 or i==4: return 0.9"
-      ],
-      "failed": 13
-    },
-    "tables": {
-      "cases": 5,
-      "calls": 942,
-      "passed": 498,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "mutation": [
-        "let median=(a+b)/2.0",
-        "let median=(a+b)/3.0"
-      ],
-      "failed": 498
-    }
-  },
   "coverage": {
     "0": {
       "files": 6,

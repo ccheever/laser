@@ -49,8 +49,11 @@ fn gv_readings_set_done(edit q:Slice[u64], code:u64) -> u32:
 @export_abi
 pub fn gv_readings_frames(edit q:Slice[u64]) -> u32:
 	if q.len<183: return 3
+	if q[1]==18446744073709551615: return 4
 	if q[0]>4294967295 or q[6]>2 or q[7]>2: return 4
+	if q[8]>48: return 4
 	if q[2]==0:
+		if q[8]!=0: return 4
 		if q[1]!=0: return 4
 		if q[7]==2: return gv_readings_next_block(edit q:)
 		return gv_readings_set_request(edit q:,op:1,device:0,frames:0,again:0)
@@ -76,8 +79,16 @@ pub fn gv_readings_frames(edit q:Slice[u64]) -> u32:
 		if q[3]==0: return gv_readings_set_request(edit q:,op:4,device:1,frames:200,again:0)
 		return gv_readings_set_request(edit q:,op:1,device:0,frames:0,again:0)
 	if op==6:
-		q[162]=f64_to_bits(i64_to_f64(as_i64(q[13]))/10000.0)
+		let elapsed=q[13]
+		var nanos:f64=0.0
+		if elapsed>=9223372036854775808:
+			nanos=i64_to_f64(as_i64((elapsed>>1)|(elapsed&1)))*2.0
+		else: nanos=i64_to_f64(as_i64(elapsed))
+		q[162]=f64_to_bits(nanos/10000.0)
 		return gv_readings_set_done(edit q:,code:0)
+	if q[3]>1 or q[8]>=48: return 4
+	if q[5]!=0 and q[5]!=16: return 4
+	if q[7]==2 and q[8]>=16: return 4
 	var side=q[3]
 	if q[7]==2: side=q[5]/16
 	let row=as_u32(side*24+q[8]/2)

@@ -24,7 +24,11 @@ fn gv_readings_set_trace(process,kind,code:u64,events,answer:Slice[u8]) -> bool:
 	else:
 		if q[17]!=48: return false
 		for j in 0..<21:
-			if q[162+j]!=answer.read_u64_le(j*8): return false
+			let expected=f64_from_bits(answer.read_u64_le(j*8))
+			let actual=f64_from_bits(q[162+j])
+			if expected!=expected:
+				if actual==actual: return false
+			else if q[162+j]!=answer.read_u64_le(j*8): return false
 	return true
 
 pub fn test_gv_readings_stale_set() -> bool:
@@ -48,3 +52,38 @@ pub fn test_gv_readings_stale_set() -> bool:
 	q[11]=1
 	q[12]=1
 	return gv_readings_frames(edit q:q.as_mut_slice())==2 and q[16]==1 and q[17]==0
+
+pub fn test_gv_readings_set_bounds() -> bool:
+	var q: FixedArray[u64,183]=fixed_new()
+	q[8]=1
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[2]=3653
+	q[8]=49
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[8]=48
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[8]=16
+	q[7]=2
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[8]=15
+	q[5]=15
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[5]=16
+	q[3]=2
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[3]=1
+	q[1]=18446744073709551615
+	q[11]=q[1]
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[1]-=1
+	q[11]=q[1]
+	return gv_readings_frames(edit q:q.as_mut_slice())==1 and q[1]==18446744073709551615
+
+pub fn test_gv_readings_frame_op_bounds() -> bool:
+	var q: FixedArray[u64,183]=fixed_new()
+	q[2]=3648
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[2]=3655
+	if gv_readings_frames(edit q:q.as_mut_slice())!=4: return false
+	q[2]=3654
+	return gv_readings_frames(edit q:q.as_mut_slice())==0 and q[2]==3655

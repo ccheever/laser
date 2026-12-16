@@ -77,3 +77,19 @@ pub fn test_gv_readings_cache_guards() -> bool:
 	if gv_readings_message(reason:0,name:b"",detail:b"",edit dst:dst.as_mut_slice().take_mut(11))!=4294967295: return false
 	if gv_readings_message(reason:7,name:b"",detail:b"",edit dst:dst.as_mut_slice())!=4294967295: return false
 	return gv_readings_message(reason:6,name:b"x",detail:b"",edit dst:dst.as_mut_slice())==4294967295
+
+pub fn test_gv_readings_ticket_cache() -> bool:
+	var q: FixedArray[u64,16]=fixed_new()
+	q[2]=3584
+	q[1]=18446744073709551615
+	q[9]=q[1]
+	if gv_readings_cache(edit q:q.as_mut_slice())!=4: return false
+	q[1]-=1
+	q[9]=q[1]
+	return gv_readings_cache(edit q:q.as_mut_slice())==1 and q[1]==18446744073709551615
+
+pub fn test_gv_readings_append_empty_at_end() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	if gv_readings_append(edit dst:dst.as_mut_slice(),n:1,part:b"")!=1: return false
+	if gv_readings_append(edit dst:dst.as_mut_slice(),n:2,part:b"")!=4294967295: return false
+	return gv_readings_append(edit dst:dst.as_mut_slice(),n:1,part:b"a")==4294967295

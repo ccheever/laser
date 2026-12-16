@@ -41,7 +41,7 @@ fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, Str
             1 => (),
             2 => {
                 assert!(held.is_none());
-                return Err(message(q[6] as u32, &path.display().to_string(), &error));
+                return Err(message(u32::try_from(q[6]).unwrap(), &path.display().to_string(), &error));
             }
             _ => panic!("invalid call"),
         }
@@ -61,7 +61,7 @@ fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, Str
                 flags |= flag;
             }
         }
-        let mode = Mode::from_raw_mode(q[5] as _);
+        let mode = Mode::from_raw_mode(q[5].try_into().unwrap());
         let effect = match q[2] {
             3584 => rustix::fs::mkdir(path, mode),
             3585 => rustix::fs::open(path, flags, mode).map(|fd| {

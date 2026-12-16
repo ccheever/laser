@@ -3,6 +3,9 @@ const MAX_LOAD: f64 = 40.;
 #[derive(Default)]
 struct Set {
     load: [f64; 3],
+    elapsed: u64,
+    clock: u64,
+    zero: bool,
     hot: u32,
     reads: u32,
     seed: u64,
@@ -71,8 +74,9 @@ fn clocks() {}
 mod ffi {
     pub fn thread_cpu_ns() -> u64 {
         super::LOG.with_borrow_mut(|s| {
-            s.seed += 99901;
-            s.seed
+            let before = s.clock;
+            s.clock = s.elapsed;
+            before
         })
     }
 }
@@ -105,7 +109,7 @@ mod processor {
         pub fn drained(mut self) -> Block {
             let (device, n) = LOG.with_borrow_mut(|s| {
                 s.seed = s.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-                (s.executor, 1 + (s.seed >> 32) % 10000)
+                (s.executor, if s.zero { 0 } else { 1 + (s.seed >> 32) % 10000 })
             });
             let times = [n as f64 / 4., n as f64 / 3., n as f64 / 12.];
             let counts = [n, 300, 200];
@@ -125,7 +129,8 @@ mod processor {
     impl Drop for Reading {
         fn drop(&mut self) {
             if self.0 == 0 && self.1 >= 10000 {
-                event(6, 0, self.1, 0, [99901, 0, 0]);
+                let elapsed = LOG.with_borrow(|s| s.elapsed);
+                event(6, 0, self.1, 0, [elapsed, 0, 0]);
             }
         }
     }
@@ -156,10 +161,20 @@ mod processor {
 }
 include!("sets.in");
 fn main() {
-    for seed in 0..10 {
+    for seed in 0..17 {
         let process = seed % 3;
         let mut s = Set {
             seed: seed as u64,
+            zero: seed == 10,
+            elapsed: match seed {
+                11 => 0,
+                12 => (1 << 63) - 1,
+                13 => 1 << 63,
+                14 => (1 << 63) + 1025,
+                15 => u64::MAX,
+                16 => (1 << 63) + 1024,
+                _ => 99901,
+            },
             load: [40., 40., 40.],
             ..Default::default()
         };
@@ -179,7 +194,7 @@ fn main() {
             attempt: Default::default(),
         };
         let mut ds: [&mut dyn Device; 2] = [&mut 0u64, &mut 1u64];
-        let kind = if seed == 9 { 2 } else { seed % 2 };
+        let kind = if seed == 9 || seed > 10 { 2 } else { seed % 2 };
         let mut serial = 0;
         let status = if kind == 2 {
             sampling(&mut cpu, ds[0], &mut serial, &Frame);

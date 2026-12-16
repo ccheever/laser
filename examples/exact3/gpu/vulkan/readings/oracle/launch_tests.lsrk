@@ -105,3 +105,24 @@ pub fn test_gv_readings_path_capacity() -> bool:
 	if not gv_readings_path_room(prefix:4294967285,leaf:8,capacity:4294967295,slash:false): return false
 	if gv_readings_path_room(prefix:4294967285,leaf:8,capacity:4294967295,slash:true): return false
 	return not gv_readings_path_room(prefix:4294967295,leaf:11,capacity:4294967295,slash:true)
+
+pub fn test_gv_readings_ticket_launch() -> bool:
+	var q: FixedArray[u64,14]=fixed_new()
+	q[2]=3638
+	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
+	q[2]=3617
+	q[1]=18446744073709551615
+	q[8]=q[1]
+	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
+	q[1]-=1
+	q[8]=q[1]
+	return gv_reading_step(edit q:q.as_mut_slice())==1 and q[1]==18446744073709551615
+
+pub fn test_gv_readings_op_bounds() -> bool:
+	var q: FixedArray[u64,14]=fixed_new()
+	q[2]=3616
+	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
+	q[2]=3647
+	if gv_reading_step(edit q:q.as_mut_slice())!=4: return false
+	q[2]=3646
+	return gv_reading_step(edit q:q.as_mut_slice())==0 and q[2]==3647

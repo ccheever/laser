@@ -44,9 +44,16 @@ def sweep(stem,files,old):
     cmds=faults.commands("cat "+stem+".lsrk readings.lsrk tests > mutated.lsrk && ")
     if faults.matches(key,old,files,cmds):
         return old
+    cache = S/(stem+"-sweep.json")
+    if cache.exists():
+        record = json.loads(cache.read_text())
+        if faults.matches(key,record,files,cmds):
+            return record
     result,bad=faults.campaign(key,stem+".lsrk",files,cmds)
     assert not bad,bad
-    return dict(**result,equivalent=[])
+    result["equivalent"] = []
+    cache.write_text(json.dumps(result,indent=2)+"\n")
+    return result
 
 def cache(old):
     files,src,lean = build("cache",[Path("../shared/saved_cache.lsrk"),Path("../shared.lsrk")])
@@ -136,6 +143,16 @@ def launches(old):
     if g.mode!="test": result["mutations"]=sweep("launch",files,old.get("mutations"))
     return result
 
+def normalized(data):
+    import math
+    rows = list(map(json.loads,data.splitlines()))
+    for _,kind,_,_,values in rows:
+        if kind!=2:
+            for i,bits in enumerate(values):
+                if math.isnan(struct.unpack("<d",struct.pack("<Q",bits))[0]):
+                    values[i] = "NaN"
+    return rows
+
 def frames(old):
     files,src,lean = build("frames",[Path("../shared.lsrk"),Path("../processor/processor.lsrk")])
     runner = (rust/"gpu/vulkan/examples/reading/run.rs").read_text()
@@ -148,9 +165,9 @@ def frames(old):
     run(["rustc","--edition=2024","-Awarnings","-O",S/"sets.rs","-o",S/"sets"],"sets-build")
     data = run([S/"sets"],"sets-emit")
     saved = Path("oracle/sets.jsonl")
-    assert data==saved.read_text()
+    assert normalized(data)==normalized(saved.read_text())
     code = Path("oracle/set_tests.lsrk").read_text()
-    for i,line in enumerate(data.splitlines()):
+    for i,line in enumerate(saved.read_text().splitlines()):
         process,kind,status,events,expected = json.loads(line)
         trace = vectors.literal(b"".join(struct.pack("<7Q",*e) for e in events))
         answer = vectors.literal(struct.pack("<"+"Q"*len(expected),*expected))
@@ -167,19 +184,22 @@ def attempts(old):
     code = runner[runner.index("fn counts("):].replace("std::env::args()","args()").replace("std::process::exit(","exit(")
     (S/"attempt.in").write_text(code)
     shutil.copyfile("oracle/attempt.rs",S/"attempt.rs")
-    run(["rustc","--edition=2024","-Awarnings","-Cdebug-assertions=yes","-O",S/"attempt.rs","-o",S/"attempt"],"attempt-build")
-    data = run([S/"attempt"],"attempt-emit")
-    saved = Path("oracle/attempt.jsonl")
-    assert data==saved.read_text()
+    rows = []
+    for checked,setting in enumerate(["no","yes"]):
+        run(["rustc","--edition=2024","-Awarnings","-Cdebug-assertions=yes",
+             "-Coverflow-checks="+setting,"-O",S/"attempt.rs","-o",S/"attempt"],"attempt-build-"+setting)
+        data = run([S/"attempt"],"attempt-emit-"+setting)
+        assert data==Path("oracle/attempt-"+setting+".jsonl").read_text()
+        rows.extend((checked,line) for line in data.splitlines())
     code = Path("oracle/attempt_tests.lsrk").read_text()
-    for i,line in enumerate(data.splitlines()):
+    for i,(checked,line) in enumerate(rows):
         mode,process,name,frames,status,events = json.loads(line)
         trace = vectors.literal(b"".join(struct.pack("<5Q",*e) for e in events))
         tag = ["","draw","empty","upload","readback","shared","other"].index(name)
         code += f'''\npub fn test_gv_readings_attempt_{i}() -> bool:
 \tif {tag}!=0 and gv_readings_filter(b"{name}")!={tag}: return false
-\treturn gv_readings_attempt_trace(mode:{mode},process:{process},kind:{tag},frames:{frames},code:{status},events:{trace})
+\treturn gv_readings_attempt_trace(mode:{mode},process:{process},kind:{tag},frames:{frames},code:{status},checked:{checked},events:{trace})
 '''
-    result = dict(lean=lean,traces=len(data.splitlines()),**replay("attempt",files,src,code.encode()))
+    result = dict(lean=lean,traces=len(rows),**replay("attempt",files,src,code.encode()))
     if g.mode!="test": result["mutations"]=sweep("attempt",files,old.get("mutations"))
     return result
