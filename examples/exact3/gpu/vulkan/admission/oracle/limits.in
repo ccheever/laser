@@ -111,3 +111,27 @@ fn formats_and_mips(){
         if let Err(e)=result {crate::diagnostic(code as u64+10,&[q[14]],e);}
     }
 }
+
+#[test]
+fn image_keys(){
+    use Format::*;
+    let mut p=Preflight::default();
+    p.cx.properties.limits.framebuffer_color_sample_counts=vk::SampleCountFlags::from_raw(3);
+    p.cx.properties.limits.framebuffer_depth_sample_counts=vk::SampleCountFlags::from_raw(5);
+    for format in [Rgba8Unorm,Bgra8Unorm,Depth32Float,Rgba16Float]{
+        for usage in [0,1,4,8,24,32,63]{
+            for samples in [SampleCount::One,SampleCount::Four]{
+                for present in [true,false]{
+                    let desc=TextureDesc{format,samples,usage:TextureUsage(usage),size:Size{width:7,height:9},layers:0};
+                    let q=[format as u64,cv::samples(samples).as_raw() as u64,usage as u64,present as u64,3,5];
+                    let f=cv::format(format);
+                    let mut expected=q;
+                    expected[0]=f.as_raw() as u64;
+                    expected[1]=cv::texture_usage(&desc,present).as_raw() as u64;
+                    expected[2]=p.framebuffer_samples(f).as_raw() as u64;
+                    compare!(gv_admission_image_key,q,expected,0);
+                }
+            }
+        }
+    }
+}

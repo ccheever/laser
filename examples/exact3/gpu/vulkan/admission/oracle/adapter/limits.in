@@ -130,7 +130,12 @@ pub(crate) fn minimums(entries:&[&ShaderEntryReflection])->Minimums {
         q.extend([b.group as u64,b.binding as u64,b.min_binding_size]);
     }
     let count=k::gv_admission_minimums(&mut q).unwrap();
-    Minimums(q.chunks_exact(3).take(count as usize).map(|row|((row[0] as u32,row[1] as u32),row[2])).collect())
+    Minimums::from_words(&q,count as usize)
+}
+impl Minimums {
+    pub(super) fn from_words(q:&[u64],count:usize)->Self {
+        Self(q.chunks_exact(3).take(count).map(|row|((row[0] as u32,row[1] as u32),row[2])).collect())
+    }
 }
 pub(super) fn vertex_alignment(format:VertexFormat)->u64 {
     (k::gv_admission_vertex(&mut [format as u64]).unwrap()>>8) as u64

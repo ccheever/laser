@@ -2,6 +2,13 @@
 import json, os, platform, re, shutil
 from pathlib import Path
 
+def pipeline_loans():
+    loans=Path("oracle/adapter/pipeline.in").read_text().split("fn draw_words")[0]
+    text=loans.replace("formats.features[&cv::vertex(a.format)].buffer_features.as_raw() as u64",
+                        "formats.query(cv::vertex(a.format),vk::ImageUsageFlags::empty()).unwrap()[4]")
+    text+=Path("oracle/adapter/dispatch.in").read_text()
+    return text
+
 def install(g):
     tree=g.S/"integrated"
     if tree.exists():
@@ -19,13 +26,12 @@ def install(g):
     resource.write_text(old.replace("BTreeMap<(u32, u32), u64>","crate::preflight::Minimums"))
     pipe=src/"preflight/pipelines.rs"
     original=pipe.read_text()
-    pipe.write_text(original[:original.index("    pub(super) fn texture")]+Path("oracle/adapter/image.in").read_text()
-                    +original[original.index("    fn framebuffer_samples"):].replace(
-                    "self.formats.features[&cv::vertex(a.format)]\n                    .buffer_features",
-                    "vk::FormatFeatureFlags::from_raw(self.formats.query(cv::vertex(a.format),vk::ImageUsageFlags::empty()).unwrap()[4] as u32)"))
+    pipe.write_text("use super::{Minimums,Preflight}; use crate::{convert as cv,*}; use ash::vk; impl Preflight<'_> {\n"
+                    +Path("oracle/adapter/image.in").read_text()+Path("oracle/adapter/select.in").read_text())
     pre=src/"preflight.rs"
     from maps import tables
     text=tables(pre.read_text())
+    text+=pipeline_loans()
     text=text.replace("*size > self.cx.max_buffer_size","limits::buffer(self.cx,true,*size).is_none()")
     a=text.index("                let size = d\n",text.index("CreateBuffer(h, d)"))
     b=text.index("                    .ok_or(",a)

@@ -5,16 +5,17 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "radix": "007",
   "lean": {
-    "approved": 573,
-    "total": 1089,
-    "residual": 516,
-    "sha256": "3e6b1a5599539166992ae238b1d92f85d5ce806dde50cdf20a0f9a2982be7da9"
+    "approved": 671,
+    "total": 1241,
+    "residual": 570,
+    "sha256": "561851cb81297dcb22afb2f8dffd0b602580d9fceb325446046d533d4ab4f8e4"
   },
   "native": {
     "cases": [
       "admit::bindings",
       "admit::compute_and_index",
       "admit::formats_and_mips",
+      "admit::image_keys",
       "attributes",
       "caps",
       "diagnostic_bytes",
@@ -24,6 +25,7 @@
       "preflight::command_boundaries",
       "preflight::compute_reflection",
       "preflight::device_buffers",
+      "preflight::format_refusals",
       "preflight::frame_tables",
       "preflight::generated_frames",
       "preflight::pipeline_boundaries",
@@ -68,9 +70,12 @@
       "gv_admission_probe",
       "gv_admission_property",
       "gv_admission_buffer",
-      "gv_admission_scan"
+      "gv_admission_scan",
+      "gv_admission_select",
+      "gv_admission_dispatch",
+      "gv_admission_image_key"
     ],
-    "sha256": "6e43e78d5de3db9542f2233ec65979bf826c75f2ceee7cdef3ad7cb0fe458df3",
+    "sha256": "37382ac4c08399f2eae6b975b8692a948239390ee5a2e4b2e4647826a4766d7a",
     "replacements_refused": [
       "gv_admission_compute",
       "gv_admission_binding",
@@ -92,12 +97,15 @@
       "gv_admission_probe",
       "gv_admission_property",
       "gv_admission_buffer",
-      "gv_admission_scan"
+      "gv_admission_scan",
+      "gv_admission_select",
+      "gv_admission_dispatch",
+      "gv_admission_image_key"
     ]
   },
   "replay": {
-    "vectors": 3185,
-    "tests": 305,
+    "vectors": 3482,
+    "tests": 347,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -105,10 +113,10 @@
     ]
   },
   "wasm": {
-    "approved": 1691,
-    "total": 2300,
-    "residual": 609,
-    "passed": 305
+    "approved": 2115,
+    "total": 2816,
+    "residual": 701,
+    "passed": 347
   },
   "generated": {
     "shader": {
@@ -126,8 +134,30 @@
     "scan": {
       "inputs": 1000000,
       "negative": 200096
+    },
+    "names": {
+      "inputs": 1000000,
+      "negative": 799608
     }
   },
+  "adapter_changes_refused": [
+    "gv_admission_binding",
+    "gv_admission_buffer",
+    "gv_admission_compute",
+    "gv_admission_dispatch",
+    "gv_admission_explain",
+    "gv_admission_footprint",
+    "gv_admission_image",
+    "gv_admission_image_key",
+    "gv_admission_layout",
+    "gv_admission_minimums",
+    "gv_admission_probe",
+    "gv_admission_property",
+    "gv_admission_scan",
+    "gv_admission_select",
+    "gv_admission_transient",
+    "gv_admission_vertex"
+  ],
   "integration": {
     "rung3": false,
     "exact-gpu-vulkan": {
@@ -224,14 +254,11 @@
       "revision": "a8e78db5cc"
     },
     "pipelines.lsrk": {
-      "total": 40,
-      "refused": 40,
-      "survivors": [],
       "inputs": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "source": "71d8806c8bcf2edba706a7301d62b2c1eced14d1b7a7fa48663c4bd8a6114f85",
-        "guards": "439a48bd7184b523d3eaaa43af1e98ad77fbc6e91206a8ad6ff296470dde6a73",
-        "vectors": "0ba5b14cb69241a5ee7a8496f36d4739ad3eaf5699881c641ee647d3aee98d40",
+        "source": "d833a6184f52e3bb1a8398f598a7b9d0ef62acf8531101e78741ba25e85ff530",
+        "guards": "8e4da49596a77588d84588cf1e9e6cd5a6d745dccb7e2d61a26c5165c726ae99",
+        "vectors": "c8df0d783e4803048e48884eaff08d53fc5a55ebcdb7971f48d80fdeea0bb0f1",
         "providers": {
           "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
           "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
@@ -240,8 +267,16 @@
         },
         "shared": {}
       },
-      "corpus_sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e",
-      "revision": "a8e78db5cc"
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "commands": [
+        {
+          "command": "kmutate $S/sweep/pipelines.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk select.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/pipelines.lsrk.tsv",
+          "exit": 0
+        }
+      ],
+      "corpus_sha256": "67bdef0b16fb914b07a54c9005e6ef6e312fc3a8cd238313bffd9ee45a14cd60"
     },
     "draw.lsrk": {
       "total": 40,
@@ -439,6 +474,58 @@
         }
       ],
       "corpus_sha256": "6e43e78d5de3db9542f2233ec65979bf826c75f2ceee7cdef3ad7cb0fe458df3"
+    },
+    "select.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "d5b56604f7212d5bf2e452a290e9ea1169324d0ead508e9d943442a4c5e0e823",
+        "guards": "679f4d0f715fde23733e6f447e618457245c81272a1b6a6d61be699517a88e17",
+        "vectors": "f44d46eb66db2ba0914e5cd38b7cd37fc37cff62cfd790d5dced7d899e38fbda",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b"
+        }
+      },
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "commands": [
+        {
+          "command": "kmutate $S/sweep/select.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk select.lsrk image.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/select.lsrk.tsv",
+          "exit": 0
+        }
+      ],
+      "corpus_sha256": "c9205c17ab194ae350a183dcc53d93b54e36146211dcb6e5b75feb6d841b5b77"
+    },
+    "image.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "a342b88c5b0e9997c96ff7eb83069bd4c951e71451c373d2e2c3223040c2a9d7",
+        "guards": "05a596aca55b8ce6cb9132e92a627ee121dddb8c74459bf5013a769ee66e4539",
+        "vectors": "81c38a951c6181337976e380e033581c25806a4c14c91c4a25e534218e4deff8",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {}
+      },
+      "total": 32,
+      "refused": 32,
+      "survivors": [],
+      "commands": [
+        {
+          "command": "kmutate $S/sweep/image.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" image.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/image.lsrk.tsv",
+          "exit": 0
+        }
+      ],
+      "corpus_sha256": "37382ac4c08399f2eae6b975b8692a948239390ee5a2e4b2e4647826a4766d7a"
     }
   },
   "commands": [
@@ -551,6 +638,18 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_admission_select $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_dispatch $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_image_key $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "GV_CHALLENGE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
       "exit": 0
     },
@@ -639,6 +738,18 @@
       "exit": 101
     },
     {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_select $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::reflected_frames",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_dispatch $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::compute_reflection",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_image_key $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact admit::image_keys",
+      "exit": 101
+    },
+    {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     },
@@ -659,27 +770,7 @@
       "exit": 0
     },
     {
-      "command": "GV_LIB=$S GV_CALL_FILE=$S/gpu-stock.calls cargo test --offline --locked --no-fail-fast --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
-      "exit": 101
-    },
-    {
-      "command": "GV_LIB=$S GV_CALL_FILE=$S/gpu-overlay.calls cargo test --config profile.test.package.exact-gpu-vulkan.codegen-units=17 --offline --locked --no-fail-fast --manifest-path $S/integrated/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
-      "exit": 101
-    },
-    {
-      "command": "GV_LIB=$S GV_CALL_FILE=$S/game-stock.calls cargo test --offline --locked --no-fail-fast --manifest-path $RUST_TREE/game/Cargo.toml -p exact-gpu-census -- --test-threads=1",
-      "exit": 0
-    },
-    {
-      "command": "GV_LIB=$S GV_CALL_FILE=$S/game-overlay.calls cargo test --config profile.test.package.exact-gpu-vulkan.codegen-units=17 --offline --locked --no-fail-fast --manifest-path $S/integrated/game/Cargo.toml -p exact-gpu-census -- --test-threads=1",
-      "exit": 0
-    },
-    {
-      "command": "cc -ffp-contract=off -I $S/abi -c $S/driver.c -o $S/driver.o",
-      "exit": 0
-    },
-    {
-      "command": "kmutate $S/sweep/stream.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/stream.lsrk.tsv",
+      "command": "GV_NAMES=1000000 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --ignored --exact preflight::generated_names --nocapture",
       "exit": 0
     },
     {
@@ -703,11 +794,23 @@
       "exit": 101
     },
     {
+      "command": "GV_ALTER=gv_admission_dispatch $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_explain $S/live",
       "exit": 101
     },
     {
       "command": "GV_ALTER=gv_admission_footprint $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_image $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_image_key $S/live",
       "exit": 101
     },
     {
@@ -731,26 +834,36 @@
       "exit": 101
     },
     {
+      "command": "GV_ALTER=gv_admission_select $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_transient $S/live",
       "exit": 101
     },
     {
       "command": "GV_ALTER=gv_admission_vertex $S/live",
       "exit": 101
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/gpu-stock.calls cargo test --offline --locked --no-fail-fast --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/gpu-overlay.calls cargo test --config profile.test.package.exact-gpu-vulkan.codegen-units=17 --offline --locked --no-fail-fast --manifest-path $S/integrated/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/game-stock.calls cargo test --offline --locked --no-fail-fast --manifest-path $RUST_TREE/game/Cargo.toml -p exact-gpu-census -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/game-overlay.calls cargo test --config profile.test.package.exact-gpu-vulkan.codegen-units=17 --offline --locked --no-fail-fast --manifest-path $S/integrated/game/Cargo.toml -p exact-gpu-census -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cc -ffp-contract=off -I $S/abi -c $S/driver.c -o $S/driver.o",
+      "exit": 0
     }
-  ],
-  "adapter_changes_refused": [
-    "gv_admission_binding",
-    "gv_admission_buffer",
-    "gv_admission_compute",
-    "gv_admission_explain",
-    "gv_admission_footprint",
-    "gv_admission_layout",
-    "gv_admission_minimums",
-    "gv_admission_probe",
-    "gv_admission_property",
-    "gv_admission_scan",
-    "gv_admission_transient",
-    "gv_admission_vertex"
   ]
 }

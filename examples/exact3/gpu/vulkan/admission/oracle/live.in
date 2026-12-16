@@ -54,4 +54,14 @@ fn main(){
     let expected=limits::minimums(&[e]);
     let got=mirror::minimums(&[e]);
     assert!(expected.iter().eq((&got).into_iter()));
+    let mut cx=cx;
+    cx.properties.limits=l;
+    cx.properties.limits.max_color_attachments=4;
+    cx.properties.limits.framebuffer_color_sample_counts=vk::SampleCountFlags::TYPE_1;
+    let original=stock::run(&cx);
+    for (result,prefix) in original[6..9].iter().zip(["Vulkan framebuffer sample","unknown Vulkan shader","Vulkan independent"]) {
+        assert!(result.as_ref().unwrap_err().starts_with(prefix));
+        println!("reason {}",result.as_ref().unwrap_err());
+    }
+    assert_eq!(original,active::run(&cx));
 }

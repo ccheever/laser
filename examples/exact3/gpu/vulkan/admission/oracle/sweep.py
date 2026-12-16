@@ -14,6 +14,7 @@ def sweep(g,files,prefix,entries,imports):
     (folder/"guards").write_text("\n"+guards.replace("pub fn test_", "@export_abi\npub fn test_"))
     for name in files: (folder/name).write_text(Path(name).read_text()+"\n")
     rows=[json.loads(line) for line in Path("oracle/expanded").read_text().splitlines()]
+    rows.extend(json.loads(line) for line in Path("oracle/refusals").read_text().splitlines())
     with (s/"cases.bin").open("wb") as stream:
         for name,x,y,result in rows:
             stream.write(struct.pack(f"=III{2*len(x)}Q",entries.index(name),len(x),result,*x,*y))

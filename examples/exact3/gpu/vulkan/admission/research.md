@@ -27,7 +27,8 @@ vendor/base/006/radix.lsrk, manifest/hash helpers and core conversion
 functions. SHA-256 receives canonical little-endian fields for every
 vertex layout. K checks stage names, binding compatibility, interfaces,
 locations, workgroup sizes and feature masks. K writes the limit and
-texture refusal strings. Other command and pipeline vectors compare
+texture refusal strings, plus exact pipeline and dispatch messages.
+The other command vectors compare
 reason classes and prefix length, so different text within a class can
 escape detection. No additional external library was introduced.
 
@@ -37,7 +38,7 @@ The release oracle links exact-gpu-vulkan and stages the private source
 modules in scratch with an inert context. Queries return fixture properties.
 The Rust preflight, shared validator and whole-check controls remain
 the oracle. The replay compares status and every word of each loan.
-The 316 prefix vectors report 2,029 successful native command visits in
+The 336 prefix vectors report 2,043 successful native command visits in
 total. A shared validation refusal ends the callback stream. Zero from
 K in that case means the preceding native checks succeeded.
 
@@ -61,7 +62,7 @@ The scan now counts bounded ordinals and skips non-instruction positions.
 Subsequent survivors led to private tests for binding mismatch, snapshot
 replacement, diagnostic output and cached bounds. mutation-survivors.tsv
 explains each retained equivalence. The sweep links a native replay driver
-to one mutated library at a time. This samples 40 mutations per K file.
+to one mutated library at a time. This samples up to 40 mutations per K file.
 The unchanged source runs on all three laser test arms plus Wasm32.
 
 ## Integration limits
@@ -74,9 +75,10 @@ validated input contract includes correct offsets, lengths and enum tags.
 The outer frame bounds checks do not validate nested offsets.
 
 The driver-free oracle supplies the resolved layout, shader, group, sampler,
-destination and minimum-size inputs. The runtime adapter replaces limits,
-texture and index checks. Ordinary Rust still performs command traversal,
-pipeline selection, dispatch and draw handling in that adapter. The live
+destination and minimum-size inputs. The runtime adapter replaces the limits and pipelines
+modules, index check, pass tables and several staged lookups. Rust
+still traverses commands, resolves the validation view, handles draws
+and retains the staged render and compute minimum tables. The live
 queue, registry and object owners have yet to expose the needed views
 to a single K owner. A callback with frame-local Rust borrows cannot
 retain an arena from a completed K invocation.
@@ -161,3 +163,36 @@ generated bindings. A very large input can exceed that limit even when
 the source entry count fits u32. This is a remaining R12 gap. The
 32-bit host conversion and Rust's checked versus wrapping behavior for
 billions of descriptors have no corresponding integration result here.
+
+## Pipeline selection and dispatch
+
+The K decision exposes the selected entry offsets on success and the
+first failure's operands on error. K collects reflected GvMinimum rows,
+coalesces repeated keys and writes a sorted output. Error cases compare
+the public message byte by byte. The original methods supply 156 pipeline
+and 29 dispatch results. The image key probe compares 112 combinations
+of format, presentation, sample count and usage with the Rust converters
+and the original framebuffer selector.
+
+The release generator also calls the original compute pipeline method
+on one million names. It varies offset, length, byte values, valid and
+unknown names, zero bytes and invalid UTF-8. The live comparison compiles
+the original and installed pipeline methods side by side. It covers
+valid and invalid compute and image inputs, dispatch caching and render
+failure order. The three render refusal buffers in oracle/refusals
+are rebuilt from the adapter inputs and the original Rust messages.
+The check compares them with the saved data before the mutation step.
+
+The first pipeline sweep missed the absence of a fragment stage and the
+case of two distinct attribute locations. Dispatch also needed the
+wrong slot, a nonbuffer and an exact-size match. A repeated group now
+shares one list across consecutive sorted minimums. A subsequent seed
+removed the framebuffer diagnostic. The three render refusals now test
+that branch, missing shader and independent blending. Selection still
+accepts a view collected in Rust. Eager lookup can change precedence
+if the view itself fails before K gets an earlier descriptor failure.
+The view and large nested reflection loans keep this row partial.
+
+The shared scratch volume filled during one mutation run and the census
+build. The log reported "No space left on device" for both. After clearing
+old lane build outputs the same checks could proceed.

@@ -22,7 +22,7 @@ fn event(q:&mut Vec<u64>,op:u64,a:&[u64]){
     q.extend([op,a.len() as u64]);
     q.extend_from_slice(a);
 }
-fn encode(p:&Preflight<'_>,q:&mut Vec<u64>,c:&Command,v:&ValidationView<'_,'_>,d:&GraphicsQueue<()>) {
+fn encode(p:&mut Preflight<'_>,q:&mut Vec<u64>,c:&Command,v:&ValidationView<'_,'_>,d:&GraphicsQueue<()>) {
     use Command::*;
     let l=d.cx.properties.limits;
     let max=d.cx.max_buffer_size;
@@ -47,15 +47,22 @@ fn encode(p:&Preflight<'_>,q:&mut Vec<u64>,c:&Command,v:&ValidationView<'_,'_>,d
             let value=d.shaders.get(key);
             event(q,28,&[h.index as u64,value.is_some() as u64,0]);
         }
-        CreateRenderPipeline(_,desc)=>event(q,8,&pipeline_words(&d.cx,&d.formats,p.frame,
-            p.shader(desc.shader.index),Some(desc),None,v).unwrap()),
-        CreateComputePipeline(_,desc)=>event(q,31,&pipeline_words(&d.cx,&d.formats,p.frame,
-            p.shader(desc.shader.index),None,Some(desc),v).unwrap()),
+        CreateRenderPipeline(_,desc)=>{
+            let words=pipeline_words(&d.cx,&d.formats,p.frame,p.shader(desc.shader.index),Some(desc),None,v).unwrap();
+            event(q,8,&words);
+            selected(words,p.pipeline(desc,v));
+        }
+        CreateComputePipeline(_,desc)=>{
+            let words=pipeline_words(&d.cx,&d.formats,p.frame,p.shader(desc.shader.index),None,Some(desc),v).unwrap();
+            event(q,31,&words);
+            selected(words,p.compute_pipeline(desc,v));
+        }
         BeginComputePass(_)=>event(q,32,&[]),
         EndComputePass=>event(q,37,&[]),
         SetComputePipeline(h)=>event(q,33,&[h.index as u64]),
         SetComputeBindGroup(i,h)=>event(q,34,&[*i as u64,h.index as u64,h.generation as u64,l.max_bound_descriptor_sets as u64]),
         DispatchWorkgroups(x,y,z)=>{
+            dispatched(p,v);
             let mut a=vec![*x as u64,*y as u64,*z as u64];
             a.extend(l.max_compute_work_group_count.map(u64::from));
             for (&(g,b),&n) in p.compute_pipeline_minimums(p.compute_pipeline.unwrap()).into_iter().flatten(){
@@ -135,7 +142,7 @@ fn replay_frame(frame:&Frame,d:&GraphicsQueue<()>) {
     let mut progress=0;
     let mut code=0;
     let outcome=validate_native(frame,&d.table,|c,v|{
-        encode(&p,&mut q,c,&v,d);
+        encode(&mut p,&mut q,c,&v,d);
         let r=p.command(c,v);
         match &r {
             Ok(())=>progress+=1,
@@ -193,6 +200,7 @@ fn probes(commands:&[(Command,u64,Vec<u64>)],d:&GraphicsQueue<()>) {
     for (_,op,payload) in commands {event(&mut q,*op,payload);}
     let mut count=0;
     let r=validate_native(&frame,&d.table,|_,v|{
+        if matches!(commands[count].0,Command::DispatchWorkgroups(..)){dispatched(&mut p,&v);}
         let result=p.command(&commands[count].0,v);
         if result.is_ok() { count+=1; }
         result

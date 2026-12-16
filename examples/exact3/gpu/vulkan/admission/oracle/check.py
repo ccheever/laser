@@ -28,7 +28,8 @@ imports,code=program.stage(g,files,prefix)
 g.group = "wide"
 oracle = work/"oracle"
 shutil.copytree("oracle",oracle,dirs_exist_ok=True)
-(oracle/"guards.lsrk").write_text(Path("oracle/guards.lsrk").read_text()+Path("oracle/more_guards.lsrk").read_text()+Path("oracle/owner_guards.lsrk").read_text()+Path("oracle/property_guards.lsrk").read_text()+Path("oracle/stream_guards.lsrk").read_text())
+guards=["guards","more_guards","owner_guards","property_guards","stream_guards","select_guards","dispatch_guards","image_guards"]
+(oracle/"guards.lsrk").write_text("".join(Path("oracle/"+name+".lsrk").read_text() for name in guards))
 saved = root/"oracle/expanded"
 if saved.exists(): shutil.copyfile(saved,oracle/"vectors")
 os.chdir(work)

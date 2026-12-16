@@ -10,7 +10,7 @@ def fingerprint(name, vectors, guards, providers):
     modules=re.findall(r'^from "([^"]+)" import',source.decode(),re.M)
     return dict(compiler=os.environ["K_PIN"],source=sha(source),guards=sha(guards),
                 vectors=sha(vectors),providers=providers,
-                shared={p:sha((Path("../shared")/p).read_bytes()) for p in modules})
+                shared={p:sha(((Path("..") if p=="shared.lsrk" else Path("../shared"))/p).read_bytes()) for p in modules})
 
 def inputs():
     providers=[next(Path("../vendor/base").glob("*/radix.lsrk")),Path("../vendor/device/types.lsrk"),
@@ -34,6 +34,10 @@ def current(name,historical=False):
         guards=Path("oracle/owner_guards.lsrk" if name=="maps.lsrk" else "oracle/"+Path(name).stem+"_guards.lsrk").read_bytes()
     else:
         guards=Path("oracle/guards.lsrk").read_bytes()+Path("oracle/more_guards.lsrk").read_bytes()
+    if name=="pipelines.lsrk": guards+=Path("oracle/select_guards.lsrk").read_bytes()
+    if name=="select.lsrk":
+        guards+=Path("oracle/dispatch_guards.lsrk").read_bytes()
+        vectors+=Path("oracle/refusals").read_bytes()
     return fingerprint(name,vectors,guards,inputs())
 
 def previous(name):

@@ -40,7 +40,7 @@ fn gv_admission_bindings(a: Slice[u64], entry: u32) -> bool:
 		if not found: return false
 	return true
 
-fn gv_admission_pair(a: Slice[u64], vertex, fragment: u32) -> u32:
+fn gv_admission_pair(a: Slice[u64], vertex, fragment: u32, edit info: Slice[u64]) -> u32:
 	facets fuel
 	let vo=as_u32(a[vertex+6])
 	let nv=as_u32(a[vo])
@@ -55,7 +55,9 @@ fn gv_admission_pair(a: Slice[u64], vertex, fragment: u32) -> u32:
 				if a[input]!=a[output]: continue
 				found=a[input+1]==a[output+1] and a[output+2]>=a[input+2]
 				break
-			if not found: return 73
+			if not found:
+				info[0]=a[input]
+				return 73
 		if ni!=0 and (a[fi+3*ni-2]+1)*4>a[11]: return 74
 		let fo=as_u32(a[fragment+6])
 		let no=as_u32(a[fo])
@@ -135,6 +137,13 @@ fn gv_admission_locations(a: Slice[u64], start, vertex: u32) -> u32:
 // depth and layout counts, shader presence, table offsets and two names.
 fn gv_admission_pipeline(a: Slice[u64]) -> u32:
 	facets fuel
+	var info: FixedArray[u64,7]=fixed_new()
+	return gv_admission_decide(a:, edit info: info.as_mut_slice())
+
+// On success publish the selected entry offsets. A refusal carries only
+// the operands required to explain the first failure.
+fn gv_admission_decide(a: Slice[u64], edit info: Slice[u64]) -> u32:
+	facets fuel
 	if a[0]==0:
 		if a[20]==0: return 65
 		let entry=gv_admission_entry(a:, name: as_u32(a[24]), stage: 3)
@@ -147,8 +156,11 @@ fn gv_admission_pipeline(a: Slice[u64]) -> u32:
 			q[i]=a[size+i]
 			q[3+i]=a[13+i]
 		q[6]=a[16]
-		if gv_admission_compute(edit q: q.as_mut_slice())!=0: return 83
+		if gv_admission_compute(edit q: q.as_mut_slice())!=0:
+			for j in 0..<7: info[j]=q[j]
+			return 83
 		if not gv_admission_bindings(a:, entry:): return 84
+		info[0]=as_u64(entry)
 		return 0
 	let targets=as_u32(a[17])
 	let count=targets+as_u32(a[18])
@@ -160,7 +172,10 @@ fn gv_admission_pipeline(a: Slice[u64]) -> u32:
 		else:
 			if a[at+2]!=0: need=384
 			if a[at+2]!=a[28] or a[at+3]!=a[29]: different=true
-		if (a[at+1]&need)!=need: return 61
+		if (a[at+1]&need)!=need:
+			info[0]=a[at]
+			info[1]=need
+			return 61
 		var mask=a[1]
 		if a[at]==4: mask=a[2]
 		if (mask&a[0])!=a[0]: return 62
@@ -172,7 +187,9 @@ fn gv_admission_pipeline(a: Slice[u64]) -> u32:
 		let attrs=as_u32(a[p+2])
 		p+=3
 		for j in 0..<attrs:
-			if (a[p+3]&64)==0: return 63
+			if (a[p+3]&64)==0:
+				info[0]=a[p]
+				return 63
 			if a[p]!=5 and (a[p+1]%4!=0 or stride%4!=0): return 64
 			p+=4
 	if a[20]==0: return 65
@@ -190,6 +207,8 @@ fn gv_admission_pipeline(a: Slice[u64]) -> u32:
 		if not gv_admission_bindings(a:, entry:): return 71
 		if stage==0: vertex=entry
 		else: fragment=entry
-	let err=gv_admission_pair(a:, vertex:, fragment:)
+	let err=gv_admission_pair(a:, vertex:, fragment:, edit info:)
 	if err!=0: return err
+	info[0]=as_u64(vertex)
+	info[1]=as_u64(fragment)
 	return gv_admission_locations(a:, start:, vertex:)

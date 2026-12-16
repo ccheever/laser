@@ -41,3 +41,15 @@ GvFormatSnapshot lacks max_extent.depth. The 2D admission checks never
 read it. Add a max_depth field before a consumer requires 3D images.
 For very large reflected sets, please publish chunkable binding spans
 and a continuation cursor for ordered minimums across object loans.
+
+The pipeline owner consumes GvMinimum from shared.lsrk and the shader,
+object, pass and format lookups from the admission owner. Rendering
+and compute still need a canonical checked descriptor view. Please
+add a span of GvMinimum rows per selected pipeline and indexable group
+binding spans with their resource fields. Dispatch now borrows each
+group's bindings once, on its first minimum. The bridge still has to
+obtain those lists from ValidationView. For a shader entry, publish
+the checked name slice and reflection offsets with the generation.
+Please specify how a consumer returns the shared view's own error
+at the exact point where the descriptor, binding or entry is read.
+The adapter currently collects the view before entering K.

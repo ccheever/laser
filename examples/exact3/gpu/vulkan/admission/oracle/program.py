@@ -18,7 +18,7 @@ def stage(g,files,providers):
         units.append("".join(body))
     for line in imports:
         name=line.split('"')[1]
-        shutil.copyfile(Path("../shared")/name,g.S/name)
+        shutil.copyfile((Path("..") if name=="shared.lsrk" else Path("../shared"))/name,g.S/name)
     source="".join(imports)+providers+"\n"+"\n".join(units)
     (g.S/"unit.lsrk").write_text(source)
     return "".join(imports),source
@@ -90,4 +90,9 @@ def generated(g,count):
         assert int(n)==count and 0<int(miss)<count
         report[name]=dict(inputs=int(n),negative=int(miss))
     assert set(report)=={"registry","shader","viewport","scan"}
+    exe=next(x["executable"] for x in libs if x.get("executable") and x["target"]["name"]=="gv_wide")
+    out=g.run([exe,"--ignored","--exact","preflight::generated_names","--nocapture"],"names",env={"GV_NAMES":str(count)})
+    n,miss=map(int,re.search(r"names (\d+) (\d+)",out).groups())
+    assert n==count and 0<miss<count
+    report["names"]=dict(inputs=n,negative=miss)
     return report
