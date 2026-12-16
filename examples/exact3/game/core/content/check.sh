@@ -82,3 +82,4 @@ cmp compiler-pair <(compiler_pair)
 cmp compiler-pin <(pin)
 if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then cmp compiler-pin "$KPORT/compiler-pin"; fi
 python3 "$GROUP/oracle/evidence.py"
+python3 "$GROUP/repro/sweep.py"

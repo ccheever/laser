@@ -1,5 +1,10 @@
 ## For the lead
 
+The lead's oracle/providers.py currently reports that shared/records.lsrk
+differs from game/data/shared/records.lsrk. The latter appends sort,
+order and field records. Content uses the existing fragment layouts.
+Please synchronize the additional records at the provider boundary.
+
 Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
 inodes and imports each public type and operation from its owner.
@@ -201,3 +206,13 @@ the game tag. The aggregate already has the Game Data wire operations
 through History. Only the standalone group needs to append the lead's
 wire error projection. The two sibling Game Data modules both provide
 GDReader, so our import check uses two separate test entries.
+
+## Diagnostic integration at aa4e82d684
+
+The Content join now ends with fragment.lsrk. It consumes GdsNotes,
+GdsFragment and their constructors from records.lsrk and diagnostics.lsrk
+through the lead's shared projection. The storage contains the sentence
+followed by the body of Refusal::write. Pairs are valid only on a
+nonzero return. Their text tag borrows the static name supplied by the
+caller. Delivery passes an empty development sentence. A byte-short
+attempt publishes no argument slots.

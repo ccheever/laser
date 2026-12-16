@@ -930,3 +930,58 @@ The five wrong answers and all 29 bypasses were detected. Both archive
 hashes and the hashes of both pinned executables remained stable.
 The final receipt covers 55 assigned test cases and records the two
 closed calls separately from the Cargo calls.
+
+## Independent audit of 03cc742837
+
+[Observed] I merged aa4e82d684 and read the complete review, PORTING,
+the compiler update and the Rust workarounds. The audit named LSR0102
+on gd_describe at lines 2806 and 2807 of its source join. Its checked
+revision predates the Content wire projection. The new join resolves
+shared public dependencies and includes the Game Data wire code once.
+It checks each of the lead's base files against the newest snapshot.
+The separate lead comparison of all providers stopped at
+`shared/records.lsrk differs from its provider`. Game Data has appended
+record declarations. No vendored file in this group was listed for R13.
+
+[Observed] On a local clone at 82de9cf987, the command fixes alone
+passed 547 of 547 cases and caught 209 of 209 mutants. In particular
+the three independent audit changes failed as seeds 200, 201 and 202.
+The compiler ran each in optimized native, sanitizer and Pilot.
+The Wasm builds with and without RUST_TREE produced the same
+233,819 bytes. I stopped this interim run after the mutant stage
+because the new fragment code and guard regressions required a fresh
+full check. No Cargo suite count comes from the interim run.
+
+[Observed] The first seed-23 sample of command_value.lsrk and
+display.lsrk caught 21 of 24 edits with no timeout. The command
+survivors were the weakened member range at line 153 and the missing
+narrowing check at line 154. The new private tests check the last
+complete pair, a half pair, a past-end starting offset, the maximum
+u32 child and two wider children. The mutated range traps at
+`slice.at(1) out of bounds (len=1)`. The width mutation returns the
+wrong traversal depth. The display survivor at line 49 rejects an
+empty append at exactly the buffer end. The added test distinguishes
+that from both a nonempty append there and a past-end append.
+
+[Observed] I extended the partial content.rs row with a shared
+GdsFragment for each development or delivery refusal. The eleven
+additional stock rows preserve argument order and exact receipt
+bytes, including the E0121 offset and explanation. The first comparison
+of the adapted stream with the previous vector file stopped at
+`byte 97284, line 482`, the first new fragment. I regenerated from
+stock, checked that removing only those eleven additions gave the
+previous file byte for byte, and compared the full adapted stream with
+stock. The 45,056 constructor comparisons also passed in both modes,
+with one-byte-short and exact-capacity output buffers. K writes
+argument pairs only after every typed append succeeds.
+
+[Observed] The seed-23 repeat on fragment, command_value and display
+refused 36 of 36 edits with no timeout. Two edits failed after one
+second. I put those edits at display line 124 and fragment line 40
+in separate copies of the production join. Both gave
+`expected exclusive upper bound '..<'` from laser check. The original
+survivors at command_value lines 153 and 154 and display line 49
+were refused after 53, 65 and 51 seconds. The reduced input digest
+recomputed by repro/sweep.py equals all three records from sample.sh.
+The new step after receipt generation verifies those records separately
+from the full run at 3d17abacc9. No earlier sweep is in that total.
