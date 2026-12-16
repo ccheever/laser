@@ -97,3 +97,13 @@ pub fn test_entropy_atomicity() -> bool:
 	if dst[0]!=0: return false
 	if ss_hex(entropy:s,edit dst:dst.as_mut_slice()): return false
 	return dst[0]==0
+
+pub fn test_pointer_boundary() -> bool:
+	facets no_gc, fuel
+	var key:FixedArray[u8,2]=fixed_new()
+	var span:FixedArray[u32,2]=fixed_new()
+	if not ss_pointer(doc:b"[1]",pointer:b"/0",edit key:key.as_mut_slice(),edit span:span.as_mut_slice()): return false
+	if span[0]!=1 or span[1]!=2: return false
+	if ss_pointer(doc:b"12",pointer:b"/0",edit key:key.as_mut_slice(),edit span:span.as_mut_slice()): return false
+	if ss_pointer(doc:b"[]",pointer:b"/0",edit key:key.as_mut_slice(),edit span:span.as_mut_slice()): return false
+	return not ss_pointer(doc:b"[1]",pointer:b"/1",edit key:key.as_mut_slice(),edit span:span.as_mut_slice())
