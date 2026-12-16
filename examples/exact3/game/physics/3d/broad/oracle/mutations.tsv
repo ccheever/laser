@@ -16,8 +16,8 @@ contain@tree	if old!=0xffffffffffffffff and p3_tree_contains	if false and p3_tre
 suspend@query	r.count<ids.len	r.count<=ids.len
 prune@query	r.prior==parent and p3_mesh_overlaps	r.prior==parent and not p3_mesh_overlaps
 resume@query	r.prior==left and row.height!=0	false
-admission@query	other<id and p3_tree_gone	other>id and p3_tree_gone
-retain@query	if not p3_tree_gone(s: moves, n:, id: a) and	if true and
+admission@query	other<id and p3_move_gone	other>id and p3_move_gone
+retain@query	if not p3_move_gone(moves:, n:, id: a) and	if true and
 unique@query	if count==0 or value!=s[(count-1)]:	if true:
 partial@query	t.partial=t.partial+1	t.partial=t.partial+2
 relist@query	t.listed=kept<=bound	t.listed=kept<bound
@@ -25,7 +25,7 @@ bound@query	if seed: return limit	if false: return limit
 stack@list	stack.len<512	stack.len<=512
 split@list	if left.height>=right.height:	if left.height>right.height:
 order@list	depth: x, a:, b:)	depth: x, a: b, b: a)
-replay@list	first: pairs[2*r.skip]	first: pairs[2*r.skip+1]
+replay@list	index: r.skip	index: r.skip+1
 cache@list	if r.t.pairs<=r.bound:	if r.t.pairs<r.bound:
 publish@list	r.t.listed=r.t.pairs<=r.bound	r.t.listed=r.t.pairs<r.bound
 both_masks@predict	(a.on&b.touches)!=0 and (b.on&a.touches)!=0	(a.on&b.touches)!=0 or (b.on&a.touches)!=0
@@ -106,10 +106,10 @@ node_four@nodes	3*count	4*count
 node_stop@nodes	r.at==0xffffffffffffffff	r.at==0xfffffffffffffffe
 node_exhaust@nodes	if r.at!=0xffffffffffffffff:	if true:
 node_finish@nodes	if r.at!=0xffffffffffffffff:	if r.at!=0xfffffffffffffffe:
-pair_first@list	pairs[2*slot]=row.first	pairs[2*slot]=row.second
-pair_second@list	pairs[2*slot+1]=row.second	pairs[2*slot+1]=row.first
-pair_slot@list	let slot=base+k	let slot=k
-pair_replay_short@list:0	if r.t.pairs>pairs.len/2:	if false:
+pair_first@list	index: row.first	index: row.second
+pair_second@list	generation: row.second	generation: row.first
+pair_slot@list	let slot=base+as_u64(k)	let slot=as_u64(k)
+pair_replay_short@list:0	if r.t.pairs>capacity:	if false:
 pair_skip@list	r.skip=r.skip+1	r.skip=r.skip+2
 pair_output	dst[2*kept]=first	dst[2*kept]=second
 pair_other	dst[2*kept+1]=second	dst[2*kept+1]=first
@@ -181,7 +181,7 @@ query_start@query	count: 0, visits: 0	count: 1, visits: 0
 query_leaf@query	var child=2*root+1	var child=root+1
 query_right@query	child+1<end	child+1<=end
 query_ratio@query	16*as_u64(t.slots)+64	15*as_u64(t.slots)+64
-query_failed@query	if kept==0xffffffff:	if false:
+query_failed@query	if kept>=capacity:	if false:
 query_retry@query	t.listed=false	t.listed=true
 node_loan@nodes	if count>as_u64(words.len)*2:	if count>as_u64(words.len):
 node_index@nodes	s: words, i: r.at	s: words, i: 0
@@ -447,3 +447,36 @@ wide_leaf@tree	slot.leaf=node	slot.leaf=0
 wide_move@tree	as_u64(n)+7	as_u64(n)+6
 wide_links@tree	row.parent=parent	row.parent=0xffffffffffffffff
 wide_height@tree	upper.parent=parent	upper.parent=0xffffffffffffffff
+block_offset@list	if offset==15: return block.p15	if offset==15: return block.p16
+block_last@list	else: block.p16=value	else: block.p15=value
+block_high@list	as_u32(value>>32)	as_u32(value>>33)
+block_width@list	as_u32(index/17)	as_u32(index/16)
+block_ceil@list	return capacity/17+1	return capacity/17
+block_fits@list	if capacity%17==0:	if false:
+block_active@list	if cap<tree.pairs:	if false:
+block_batch@list	if remaining>0xffffffff:	if false:
+block_short@list	capacity<need or	false or
+block_beyond@list:0	capacity>17*as_u64(pairs.len)	false
+block_limit@list	cap=bound+1	cap=bound
+block_delta@query	if kept>bound:	if kept>=bound:
+reserve_node@storage	if need>0xffffffff:	if need>=1:
+reserve_short@storage	while s.len>start: s.pop()	while s.len>start+1: s.pop()
+reserve_pair@storage	while pairs.len>start: pairs.pop()	while pairs.len>start+1: pairs.pop()
+reserve_move@storage	while moves.len>start: moves.pop()	while moves.len>start+1: moves.pop()
+reserve_missed@storage	while moves.len<need:	while moves.len<=need:
+reserve_round@storage	while as_u64(pairs.len)<blocks:	while as_u64(pairs.len)<=blocks:
+radix_sign@storage	bit: u32=0x80000000	bit: u32=0x40000000
+radix_restore@storage	lo=starts[depth]	lo=ends[depth]
+radix_dedup@storage	if value!=moves[(count-1)]:	if true:
+radix_match@storage	if moves[at]==id: return true	if moves[at]==id: return false
+radix_left@storage	lo=at+1	lo=at+2
+clone_parent@resident	parent: src[at+6]	parent: src[at+7]
+clone_hi@resident	row.box.hi.y	row.box.lo.y
+clone_link@resident	dst[24]=row.leaf	dst[24]=row.second
+clone_first@resident	first: src[22]	first: src[23]
+clone_short@resident	if dst.len<25:	if dst.len<=25:
+clone_range@resident	dst.len-at<11	dst.len-at<10
+clone_pairs@resident	dst[5]=t.pairs	dst[5]=t.free
+clone_stale@resident	listed: src[6]!=0	listed: src[6]==0
+clone_bound@resident	if dst.len<9:	if dst.len<=9:
+clone_block@resident	p15: src[15]	p15: src[16]

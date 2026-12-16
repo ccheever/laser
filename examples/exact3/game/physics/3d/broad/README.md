@@ -15,12 +15,15 @@ with at most 2^32-1 leaves has height below 46. Descending two
 subtrees decreases the sum of their heights by at least one and
 adds at most two siblings per step. Queries follow parent links.
 
-The caller uses p3_tree_slots, p3_tree_move_words and
-p3_tree_cache_words to size the loans. The packed cache length
-still reserves u32::MAX for refusal. A short node loan leaves
-the tree unchanged. A short cache or stack returns mode 3 before
-relisting. Mode 1 streams retained pairs and mode 2 streams new
-pairs. Mode 0 publishes the new state.
+P3ResidentTree owns the three native arenas. It allocates before
+changing links, rolls back partially initialized rows on refusal,
+and releases its arenas with the owner session. Cloning copies each
+slot through scalar scratch space into a fresh session. A key has
+32 bits and a cache entry packs a pair into 64 bits. Movement
+deduplication partitions by successive bits, starting at the high
+bit. The release Wasm tests use local arenas in each replay call.
+Mode 3 reports insufficient capacity, mode 1 streams retained
+pairs, mode 2 streams new pairs and mode 0 publishes the state.
 
 The Rust observer activates the original test counters, stale-list
 switch and pair limit in a scratch copy. It records the callback
@@ -291,11 +294,34 @@ both snapshots and runs the pinned SavedPairs::refresh over them.
 
 The two halves of a slot each contain a node and a free-list
 index. All links, the free count, and the traversal cursors use
-64 bits. A slot index still fits in u32. K rejects a short loan
-before growing the tree and uses a separate movement loan only
+64 bits. A slot index still fits in u32. K checks available space
+before growing the tree and uses a separate movement arena only
 when retaining a listing. A direct test stores links above 2^32
 and checks the last possible node index without allocating
-billions of slots. In the native test harness Rust lends arrays
-of the K records, and the observer hashes each field in Rust
-order. The link checks cover the high halves that the historical
+billions of slots. The native test harness reads one numeric
+row at a time and hashes each field in Rust order. The link checks cover the high halves that the historical
 32-bit trace checksum omits.
+
+## Cache capacity
+
+Traversal counts pairs and resumes a listing with a u64 cursor.
+A cache block contains 17 u64 cells. The high half of each cell
+is the first callback argument, even when it is larger than the
+second argument. The default maximum of 16 pairs per slot plus
+64, with one extra cell to detect overflow, fits in 4,042,322,164
+blocks for u32::MAX slots. The previous two-word layout ran out of
+indices above 2,147,483,647 pairs. Fully seeded unbounded test
+listings still require enough real address space and at most
+u32::MAX blocks. The tests exercise the capacity arithmetic at
+the last legal slot and every cell in two adjacent blocks. They
+do not allocate a maximum-sized tree.
+
+## Native binding
+
+The portable join contains storage.lsrk and resident.lsrk. The
+native build also compiles owner.lsrk with the declarations it
+uses. oracle/resident.py takes those declarations from the same
+join and records digests for the source, library and bindings.
+The test methods held and held_bytes account for initialized rows
+only. The allocator may reserve more than this lower bound.
+The observer never uses those methods as a reference for costs.

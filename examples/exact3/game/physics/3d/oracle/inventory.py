@@ -32,6 +32,10 @@ def inventory():
                 break
         else:
             raise AssertionError("No matching group verification for "+name)
+        if name=="broad":
+            import resident
+            source=resident.source(library(groups=groups+[name]))
+            assert hashlib.sha256(source.encode()).hexdigest()==report["resident"]["resident.lsrk"],name
         assert report["native64"]==report["wasm32"],name
         assert report["three_arm_tests"]>0,name
         vectors={"tables":"tables.txt","features":"features.txt","codec":"codec.hex"} if name=="mesh" else {"vectors":"vectors.txt"}

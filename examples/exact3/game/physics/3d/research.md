@@ -724,3 +724,31 @@ It supplies numeric rows to broad/saved.lsrk. K chooses the passes,
 validates the rows using pc_check_saved_pair and stages all edits
 before any incidence callback. The live World and its reference
 counts remain in Rust pending the shared root loans in NEEDS.md.
+
+## Native tree lifetime on Update 7
+
+The portable storage routines take mutable typed arenas. An owner
+keeps them between native requests. A clone uses 25 u64 words of
+scratch space per call to transfer a complete slot including both
+link halves and the original binary32 bits. A query carries three
+u64 words for the current node, previous node and visit count. The
+listing stack belongs to the session. These changes remove the
+Rust vectors for nodes, moves and pairs from the projection.
+
+One tree slot and one 17-pair block each use 136 bytes. A movement
+uses four bytes. A one-row byte budget lets the replay exercise
+allocation failure on the second insertion in each arena. It checks
+that the first insertion was undone and that the full remaining
+budget can still be used. Arena.len only accounts for initialized
+storage. The test observer cannot measure unused allocator capacity,
+so the tree row stays partial. Earlier measurements of the borrowed
+word-array projection describe that revision only.
+
+The driver in broad/oracle/tree_bench.py accepts two native build
+directories. With a resident library the driver goes through the
+owner binding. The prior packed array driver still builds against
+its original ABI. In broad/resident-bench.json the owner took 1.59
+times the former median query time on the shared machine. Peak RSS
+was unchanged at the resolution of the per-process measurement.
+This comparison changes both representation and binding. The query
+loop excludes initial construction and checks every returned id.

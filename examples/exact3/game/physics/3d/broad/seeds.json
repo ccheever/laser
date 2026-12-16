@@ -1,16 +1,17 @@
 {
   "inputs": {
-    "replay": "8e905496fc17b4b3d0ce43c5ff18b8cad3fa9fd61eeda3c3d297a9e3b6138b01",
+    "replay": "639820f7e3eb18de60392d56cd55f120c532489f47795a4009d74597f3937713",
     "files": {
-      "broad/oracle/replay.lsrk": "6db94f0b9483349b3091c1c5949ee47533b324ffd4418c59386399c22bc4fb87",
-      "broad/oracle/mutations.tsv": "e43340f995d47adf82a32d0285cfbfa2abe411869e406b252134f7b49e1e05e8",
+      "broad/oracle/replay.lsrk": "0d76c9822e0550daf86fe885927ff1b0f240551c0c479c858b4fa29857244275",
+      "broad/oracle/resident.lsrk": "fedce83f926e886cbf0f21cb343152dbb29e59529d62eee99143d45f90818a37",
+      "broad/oracle/mutations.tsv": "a5ae988aebeae3cc6659579a3eab1d3ad22ecc369dba541f9eb4da3d4cb8917f",
       "broad/oracle/vectors.txt": "b197c5fa4d7f18ede20a1250500c9e05a9bbec2c1f24c0de77f4e96300a89f15",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "c64969ec905357667f20b63a8cee00033a6ea031dacec108a1b41f72398fe55d",
+  "production": "05127e5c8cea96435edbe515a0811efa7aac9d0036de410b37065b34150ace7d",
   "rejected": [
     "grow",
     "stale",
@@ -460,6 +461,39 @@
     "wide_leaf",
     "wide_move",
     "wide_links",
-    "wide_height"
+    "wide_height",
+    "block_offset",
+    "block_last",
+    "block_high",
+    "block_width",
+    "block_ceil",
+    "block_fits",
+    "block_active",
+    "block_batch",
+    "block_short",
+    "block_beyond",
+    "block_limit",
+    "block_delta",
+    "reserve_node",
+    "reserve_short",
+    "reserve_pair",
+    "reserve_move",
+    "reserve_missed",
+    "reserve_round",
+    "radix_sign",
+    "radix_restore",
+    "radix_dedup",
+    "radix_match",
+    "radix_left",
+    "clone_parent",
+    "clone_hi",
+    "clone_link",
+    "clone_first",
+    "clone_short",
+    "clone_range",
+    "clone_pairs",
+    "clone_stale",
+    "clone_bound",
+    "clone_block"
   ]
 }

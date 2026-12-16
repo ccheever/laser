@@ -1,0 +1,56 @@
+// A clone transfers numeric rows between two private sessions.
+// Scalar messages carry exact float bits and full-width links.
+fn p3_node_send(row: P3TreeBranch, at: u32, edit dst: Slice[u64]) -> bool:
+	if at>dst.len or dst.len-at<11: return false
+	dst[at]=as_u64(f32_to_bits(row.box.lo.x))
+	dst[at+1]=as_u64(f32_to_bits(row.box.lo.y))
+	dst[at+2]=as_u64(f32_to_bits(row.box.lo.z))
+	dst[at+3]=as_u64(f32_to_bits(row.box.hi.x))
+	dst[at+4]=as_u64(f32_to_bits(row.box.hi.y))
+	dst[at+5]=as_u64(f32_to_bits(row.box.hi.z))
+	dst[at+6]=row.parent
+	dst[at+7]=row.left
+	dst[at+8]=row.right
+	dst[at+9]=as_u64(row.height)
+	dst[at+10]=as_u64(row.first)
+	return true
+
+fn p3_node_receive(src: Slice[u64], at: u32) -> P3TreeBranch:
+	let lo=GMV3(x: f32_from_bits(as_u32(src[at])), y: f32_from_bits(as_u32(src[at+1])), z: f32_from_bits(as_u32(src[at+2])))
+	let hi=GMV3(x: f32_from_bits(as_u32(src[at+3])), y: f32_from_bits(as_u32(src[at+4])), z: f32_from_bits(as_u32(src[at+5])))
+	return P3TreeBranch(box: P3Box(lo:, hi:), parent: src[at+6], left: src[at+7], right: src[at+8], height: as_u32(src[at+9]), first: as_u32(src[at+10]))
+
+fn p3_send_slot(row: P3TreeSlot, edit dst: Slice[u64]) -> bool:
+	if dst.len<25: return false
+	if not p3_node_send(row: row.even, at: 0, edit dst:): return false
+	if not p3_node_send(row: row.odd, at: 11, edit dst:): return false
+	dst[22]=row.first
+	dst[23]=row.second
+	dst[24]=row.leaf
+	return true
+
+fn p3_receive_slot(src: Slice[u64]) -> P3TreeSlot:
+	requires src.len>=25
+	return P3TreeSlot(even: p3_node_receive(src:, at: 0), odd: p3_node_receive(src:, at: 11), first: src[22], second: src[23], leaf: src[24])
+
+fn p3_tree_snapshot(t: P3Tree, edit dst: Slice[u64]) -> bool:
+	if dst.len<9: return false
+	dst[0]=t.root
+	dst[1]=t.nodes
+	dst[2]=t.free
+	dst[3]=as_u64(t.slots)
+	dst[4]=as_u64(t.moved)
+	dst[5]=t.pairs
+	dst[6]=0
+	if t.listed: dst[6]=1
+	dst[7]=as_u64(t.partial)
+	dst[8]=t.visits
+	return true
+
+fn p3_tree_restore(src: Slice[u64]) -> P3Tree:
+	requires src.len>=9
+	return P3Tree(root: src[0], nodes: src[1], free: src[2], slots: as_u32(src[3]), moved: as_u32(src[4]), pairs: src[5], listed: src[6]!=0, partial: as_u32(src[7]), visits: src[8])
+
+fn p3_block_receive(src: Slice[u64]) -> P3CacheBlock:
+	requires src.len>=17
+	return P3CacheBlock(p0: src[0], p1: src[1], p2: src[2], p3: src[3], p4: src[4], p5: src[5], p6: src[6], p7: src[7], p8: src[8], p9: src[9], p10: src[10], p11: src[11], p12: src[12], p13: src[13], p14: src[14], p15: src[15], p16: src[16])

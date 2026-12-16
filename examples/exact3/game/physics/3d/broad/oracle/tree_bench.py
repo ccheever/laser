@@ -21,9 +21,12 @@ def main():
             'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
             'host':platform.platform(),'leaves':4096,'queries':512,'driver':sha(source)}
     for name,root in working.items():
-        subprocess.run(['rustc','--edition=2021','-O',source,'--extern','group_bridge=libgroup_bridge.rlib',
+        owner=root/'libresident.a'
+        flags=['--cfg','resident'] if owner.is_file() and 'pub mod resident' in (root/'bindings.rs').read_text() else []
+        subprocess.run(['rustc','--edition=2021','-O',*flags,source,'--extern','group_bridge=libgroup_bridge.rlib',
                         '-Ldependency=.','-o','tree_bench'],cwd=root,check=True)
         result[name]=dict(production=sha(root/'broad.lsrk'),object=sha(root/'group.o'),samples=[])
+        if flags: result[name].update(owner=sha(owner),owner_source=sha(root/'resident.lsrk'))
     observed=set()
     for i in range(7):
         for name in (list(working) if i%2==0 else list(reversed(working))):

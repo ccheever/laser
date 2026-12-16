@@ -1,0 +1,37 @@
+// A snapshot must survive a round trip with both high link halves,
+// the cache orientation, and the sign bit of each floating value.
+fn p3_tb_snapshot() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 25]=fixed_new()
+	var destination: FixedArray[u64, 25]=fixed_new()
+	for j in 0..<25: words[j]=0x80000000+as_u64(j)
+	words[6]=0xfffffffffffffffe
+	words[7]=0xffffffffffffffff
+	words[8]=0x100000000
+	words[17]=0x100000001
+	words[18]=0x100000002
+	words[19]=0x100000003
+	words[22]=0x100000004
+	words[23]=0x100000005
+	words[24]=0x100000006
+	let slot=p3_receive_slot(words.as_slice())
+	if slot.first!=0x100000004 or slot.second!=0x100000005 or slot.leaf!=0x100000006: return false
+	if slot.even.parent!=0xfffffffffffffffe or slot.odd.right!=0x100000003: return false
+	if p3_send_slot(row: slot, edit dst: destination.as_mut_slice().take_mut(24)): return false
+	if p3_node_send(row: slot.odd, at: 15, edit dst: destination.as_mut_slice()): return false
+	if p3_node_send(row: slot.odd, at: 26, edit dst: destination.as_mut_slice()): return false
+	if not p3_send_slot(row: slot, edit dst: destination.as_mut_slice()): return false
+	for j in 0..<25:
+		if words[j]!=destination[j]: return false
+	let block=p3_block_receive(words.as_slice())
+	for k in 0..<17:
+		if p3_cache_pick(block:, offset: as_u64(k))!=words[k]: return false
+	let tree=P3Tree(root: 0x100000008, nodes: 0x100000009, free: 0x100000007, slots: 0xfffffffd, moved: 7, pairs: 0x100000006, listed: true, partial: 47, visits: 0x100000005)
+	if p3_tree_snapshot(t: tree, edit dst: destination.as_mut_slice().take_mut(8)): return false
+	if not p3_tree_snapshot(t: tree, edit dst: destination.as_mut_slice().take_mut(9)): return false
+	let copy=p3_tree_restore(destination.as_slice().take(9))
+	if copy.root!=tree.root or copy.nodes!=tree.nodes or copy.free!=tree.free: return false
+	if copy.slots!=tree.slots or copy.moved!=tree.moved or copy.pairs!=tree.pairs: return false
+	if not copy.listed or copy.partial!=tree.partial or copy.visits!=tree.visits: return false
+	if not p3_tree_snapshot(t: p3_tree_empty(), edit dst: destination.as_mut_slice()): return false
+	return not p3_tree_restore(destination.as_slice()).listed

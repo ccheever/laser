@@ -283,7 +283,7 @@ def check():
     probe=(harness/"replay.lsrk").read_text()
     if name=="broad":
         helper=Path("bodies/oracle/replay.lsrk").read_text()
-        probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+probe
+        probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+(group/"oracle/resident.lsrk").read_text()+"\n"+probe
     if name=="search":
         helper=Path("bodies/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("fn p3_bt_properties")]+probe

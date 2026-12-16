@@ -25,7 +25,23 @@ laser = os.environ["LASER"]
 evidence = dict(exact3=os.environ["EXACT3_PIN"], compiler=os.getenv("K_PIN") or os.environ["LASER_PIN"],
                 rustc=subprocess.check_output(["rustc","--version"], text=True).strip(),
                 host=platform.platform(), commands=[])
+
+def group_bridge(cmd):
+    # Geometry also compiles a combined projection outside group.py.
+    # Use the actual closure being linked in either entry.
+    binding=next(arg for arg in cmd if str(arg).startswith("abi/") and str(arg).endswith(".rs"))
+    name=Path(binding).stem
+    production=(build/(name+".lsrk")).read_text()
+    if "record P3TreeSlot:" not in production: return cmd
+    from resident import compile_owner
+    evidence["resident"]=compile_owner(production,name)
+    at=cmd.index("-lstatic=group")+1
+    joined=tuple("bindings.rs" if arg==binding else arg for arg in cmd)
+    return joined[:at]+("-lstatic=resident",)+joined[at:]
+
 def run(*cmd, cwd=build, reject=False, binary=False):
+    if cmd[0]=="rustc" and "--crate-name=group_bridge" in cmd and "-lstatic=group" in cmd:
+        cmd=group_bridge(cmd)
     # A loop-bound change can cycle without leaving the linear memory.
     # Propagate TimeoutExpired so a hung replay never counts as a refusal.
     limit = 120 if reject and cmd[0]=="node" and "mutant.wasm" in cmd else None

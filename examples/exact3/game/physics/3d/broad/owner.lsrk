@@ -1,0 +1,111 @@
+// Native lifetime for the same portable arenas exercised in replay.
+// Only the test switches and callback cursors cross this boundary.
+owner P3ResidentTree:
+	s: Arena[P3TreeSlot]=arena_new(0)
+	moves: Arena[u32]=arena_new(0)
+	pairs: Arena[P3CacheBlock]=arena_new(0)
+	t: P3Tree=P3Tree(root: 0xffffffffffffffff, nodes: 0, free: 0, slots: 0, moved: 0, pairs: 0, listed: false, partial: 0, visits: 0)
+	budget: u64=0
+	mode: u32=0
+	depth: u32=0
+	skip: u64=0
+	capacity: u64=0
+	stack: FixedArray[u64, 512]=fixed_new()
+
+	fn change(id: u32, add, stale, listed: bool, visits: u64, x, y, z, i, j, k: f32) -> bool:
+		facets no_gc, fuel
+		var next=t
+		next.visits=visits
+		next.listed=listed
+		if add and not p3_reserve_slots(edit s:, need: p3_tree_slots(id)): return false
+		if (add or id<t.slots) and not p3_reserve_moves(edit moves:, need: p3_tree_move_words(tree: next, id:)): return false
+		if add:
+			let bound=P3Box(lo: GMV3(x:, y:, z:), hi: GMV3(x: i, y: j, z: k))
+			t=p3_tree_update(tree: next, id:, bound:, stale:, edit s:, edit moves:)
+		else: t=p3_tree_remove(tree: next, id:, stale:, edit s:, edit moves:)
+		return true
+
+	fn query(first: bool, x, y, z, i, j, k: f32, edit cursor: Slice[u64], edit ids: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if cursor.len<3 or ids.len==0: return 0xffffffff
+		let bound=P3Box(lo: GMV3(x:, y:, z:), hi: GMV3(x: i, y: j, z: k))
+		var q=p3_tree_begin(t)
+		if not first:
+			q.at=cursor[0]
+			q.prior=cursor[1]
+			q.visits=cursor[2]
+		q=p3_tree_node_batch(count: t.nodes, walk: q, words: s, bound:, edit ids:)
+		cursor[0]=q.at
+		cursor[1]=q.prior
+		cursor[2]=q.visits
+		return q.count
+
+	fn begin_list(seed: bool, limit: u64, listed: bool, visits: u64) -> bool:
+		facets no_gc, fuel
+		var state=t
+		state.visits=visits
+		state.listed=listed
+		let bound=p3_tree_pair_limit(t: state, seed:, limit:)
+		capacity=p3_tree_cache_size(tree: state, bound:)
+		if not p3_reserve_pairs(edit pairs:, capacity:): return false
+		let walk=p3_tree_list(tree: state, bound:, s:, edit moves:, edit pairs:, capacity:, edit stack: stack.as_mut_slice())
+		t=walk.t
+		mode=walk.mode
+		depth=walk.depth
+		skip=walk.skip
+		budget=walk.bound
+		return mode!=3
+
+	fn batch(edit output: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if output.len<2 or mode==3: return 0xffffffff
+		if mode==0: return 0
+		let prior=P3TreeList(t:, bound: budget, mode:, depth:, skip:, count: 0)
+		let walk=p3_tree_next(state: prior, s:, edit pairs:, capacity:, edit stack: stack.as_mut_slice(), edit output:)
+		if walk.mode==3: return 0xffffffff
+		t=walk.t
+		mode=walk.mode
+		depth=walk.depth
+		skip=walk.skip
+		if mode==0:
+			if not t.listed: pairs.clear()
+		return walk.count
+
+	fn snapshot(edit dst: Slice[u64]) -> bool:
+		facets no_gc
+		if dst.len<12 or not p3_tree_snapshot(t:, edit dst:): return false
+		dst[9]=as_u64(s.len)
+		dst[10]=as_u64(moves.len)
+		dst[11]=as_u64(pairs.len)
+		return true
+
+	fn read_row(kind, index: u32, edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if dst.len<25: return false
+		if kind==0:
+			if index>=s.len: return false
+			return p3_send_slot(row: s[index], edit dst:)
+		if kind==1:
+			if index>=moves.len: return false
+			dst[0]=as_u64(moves[index])
+			return true
+		if kind!=2 or index>=pairs.len: return false
+		let block=pairs[index]
+		for j in 0..<17:
+			dst[j]=p3_cache_pick(block:, offset: as_u64(j))
+		return true
+
+	fn copy_row(kind: u32, src: Slice[u64]) -> bool:
+		facets no_gc
+		if src.len<25: return false
+		if kind==0: return s.push(p3_receive_slot(src))
+		if kind==1: return moves.push(as_u32(src[0]))
+		if kind==2: return pairs.push(p3_block_receive(src))
+		return false
+
+	fn finish_copy(src: Slice[u64]) -> bool:
+		facets no_gc
+		if src.len<12: return false
+		if src[9]!=as_u64(s.len) or src[10]!=as_u64(moves.len) or src[11]!=as_u64(pairs.len): return false
+		t=p3_tree_restore(src)
+		return true

@@ -11,7 +11,7 @@ group=name.parent
 probe=(group/'oracle/replay.lsrk').read_text()
 if str(group)=='broad':
     helper=Path("bodies/oracle/replay.lsrk").read_text()
-    probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+probe
+    probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+(group/"oracle/resident.lsrk").read_text()+"\n"+probe
 groups=(group/'oracle/providers').read_text().split()+[str(group)]
 base=library(groups=groups,extra=probe)
 before=name.read_text()

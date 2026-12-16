@@ -1,0 +1,94 @@
+// Allocate complete typed slots before changing a link. On refusal
+// the caller can retry with a fresh arena and the same tree.
+fn p3_reserve_slots(edit s: Arena[P3TreeSlot], need: u64) -> bool:
+	facets fuel
+	if need>0xffffffff: return false
+	if need<=as_u64(s.len): return true
+	let zero=gm_v3_zero()
+	let empty=P3TreeBranch(box: P3Box(lo: zero, hi: zero), parent: 0, left: 0, right: 0, height: 0, first: 0)
+	let slot=P3TreeSlot(even: empty, odd: empty, first: 0, second: 0, leaf: 0xffffffffffffffff)
+	let start=s.len
+	while as_u64(s.len)<need:
+		if not s.push(slot):
+			while s.len>start: s.pop()
+			return false
+	return true
+
+fn p3_reserve_pairs(edit pairs: Arena[P3CacheBlock], capacity: u64) -> bool:
+	facets fuel
+	let blocks=p3_tree_cache_blocks(capacity)
+	if blocks>0xffffffff: return false
+	let empty=P3CacheBlock(p0: 0, p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0, p8: 0, p9: 0, p10: 0, p11: 0, p12: 0, p13: 0, p14: 0, p15: 0, p16: 0)
+	let start=pairs.len
+	while as_u64(pairs.len)<blocks:
+		if not pairs.push(empty):
+			while pairs.len>start: pairs.pop()
+			return false
+	return true
+
+fn p3_reserve_moves(edit moves: Arena[u32], need: u32) -> bool:
+	facets fuel
+	let start=moves.len
+	while moves.len<need:
+		if not moves.push(0):
+			while moves.len>start: moves.pop()
+			return false
+	return true
+
+// Sort the move prefix without lending a view of the arena. Move
+// ids are unsigned. Partition each same-prefix run on its next bit.
+// The stack holds at most one deferred upper run for each bit.
+fn p3_move_unique(edit moves: Arena[u32], n: u32) -> u32:
+	facets fuel
+	requires n<=moves.len
+	if n<2: return n
+	var starts: FixedArray[u32, 32]=fixed_new()
+	var ends: FixedArray[u32, 32]=fixed_new()
+	var bits: FixedArray[u32, 32]=fixed_new()
+	var depth: u32=0
+	var lo: u32=0
+	var hi=n
+	var bit: u32=0x80000000
+	while true:
+		while hi-lo>1 and bit!=0:
+			var a=lo
+			var b=hi
+			while a<b:
+				let value=moves[a]
+				if (value&bit)==0: a=a+1
+				else:
+					b=b-1
+					let next=moves[b]
+					moves[a]=next
+					moves[b]=value
+			bit=bit>>1
+			if hi-b>1 and bit!=0:
+				starts[depth]=b
+				ends[depth]=hi
+				bits[depth]=bit
+				depth=depth+1
+			hi=a
+		if depth==0: break
+		depth=depth-1
+		lo=starts[depth]
+		hi=ends[depth]
+		bit=bits[depth]
+	var count: u32=1
+	for i in 1..<n:
+		let value=moves[i]
+		if value!=moves[(count-1)]:
+			moves[count]=value
+			count=count+1
+	return count
+
+fn p3_move_gone(moves: Arena[u32], n, id: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=n
+	for i in 0..<32:
+		if lo>=hi: break
+		let at=lo+(hi-lo)/2
+		if moves[at]==id: return true
+		if moves[at]<id: lo=at+1
+		else: hi=at
+	return false

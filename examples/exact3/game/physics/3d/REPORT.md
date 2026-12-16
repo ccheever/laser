@@ -1543,3 +1543,37 @@ residual on both targets. The shared rerun started before the new math
 constant had been imported. Its pack_store test entry was rejected
 with LSR0102 `unknown identifier GM_RIGHT_TIE`. That run stopped at
 the pack client. The isolated group recheck has since passed Packs.
+
+## Persistent tree and merged group inventory
+
+The new tree passed 1,511 vectors against Rust, the native projection,
+all three test arms and release Wasm. The checks refused 482 targeted
+edits and detected all 46 projection bypasses. Both Lean targets
+approved 3,623 sites and left 1,437 residual. The original tree,
+refresh and topology suites passed 11, 10 and 10 cases respectively.
+Hulls passed four with one ignored. The native owner holds three
+typed arenas between calls. Test accounting measures initialized
+capacity only. The earlier word-array timing and mutation reports
+belong to their original source digests.
+
+The new inventory checks 10,392 three-arm tests across 14 groups.
+It checks the native tree source separately from the portable join.
+The rotation recheck passed 634 vectors and 11 targeted edits in
+its isolated workspace. The direct Shared rerun is separate.
+
+In seven alternating samples of 512 single-hit queries over 4,096
+leaves, the native owner median was 355,558 ns versus 223,150 ns
+with the earlier packed array. Both made 25,088 visits and returned
+the same checksum. Both median process peaks were 19,927,040 bytes.
+The owner is slower on this host. The measurement includes changes
+to indices, layout and providers. It cannot isolate dispatch cost.
+
+The first expanded prediction sample failed the ordered-subsequence
+assertion. A torque input had replaced an old vector. I kept the
+original and added a new input. The first attempt to repeat two
+stride faults changed the digit in the identifier instead. The
+compiler reported LSR0102 for p4_mesh_vec and p2_mesh_vec. I
+corrected the edits to change the multiplication. The focused replay
+refused 21 prediction edits covering all 20 initial survivors and
+both signs of the two additions in the trace. It also refused ten
+edits in the staged wake and bound operation.
