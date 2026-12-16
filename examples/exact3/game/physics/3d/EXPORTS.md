@@ -194,3 +194,15 @@ meshes (2). Each list has zero-based ordinals.
 | `p3_shape_append(edit rows, row, total)` | Require a valid kind. Check ranges, order and adjacency starting after the three header words. Return false on rejection or allocation failure. |
 | `p3_shape_find(rows, hulls, kind, ordinal)` | Require a hull count within the row count. Return the matching index or the row count. Oversized ordinals are misses. |
 | `p3_shape_reset(edit rows)` | Clear the directory and return the previous count. The table owner manages the underlying bytes. |
+
+## Tree visitor operations
+
+Import the two named visitors from `shared/tree_hits.lsrk`. Each
+selects a private function with an editable slice. The return value
+is a count. A full output that needed another write returns
+0xffffffff without changing its contents.
+
+| Operation | Contract |
+|---|---|
+| `p3_hit_id(other, slot, edit ids)` | Require a cursor within or at the end of the id loan. Emit the leaf id in traversal order. |
+| `p3_hit_pair(id, other, moved, kept, bound, edit pairs)` | Require room for the existing pairs. Ignore self hits and smaller moved peers. Append pairs in source order up to and including the one that crosses the bound. |

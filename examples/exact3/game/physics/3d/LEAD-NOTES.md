@@ -607,3 +607,39 @@ during traversal. Keep its owner alive across callbacks.
 For `src/geometry/mesh_window.rs` (40) and `src/mesh_windows.rs`
 (229), select the represented mesh by the table ordinal before
 applying the window to its local triangles.
+
+## Tree.query.hit
+
+Import `p3_hit_id` and `p3_hit_pair` from `shared/tree_hits.lsrk`.
+A private operation takes the incoming leaf, a cursor and a writable
+slice. Its caller selects the operation by name.
+
+### broad
+
+For `src/tree.rs` (359), pass the current batch to `p3_hit_id`
+during ordinary descent. Use `p3_hit_pair` during incremental
+repair, checking the sorted move set only for a smaller peer. In
+`src/broadphase.rs` (1,092) use the id visitor for cold discovery.
+
+### geometry
+
+Use `p3_hit_id` in `src/geometry/query_shapes.rs` (109) before
+resolving the list of convex parts. Drain hits before resuming
+the traversal cursor.
+
+### terrain
+
+In `src/source_geometry.rs` (131), use `p3_hit_id` to preserve
+source enumeration across a full batch.
+
+### drift
+
+For `src/ccd.rs` (740), use `p3_hit_id` with the current path
+bound before rediscovery. A stopped batch must keep its parent
+cursor.
+
+### step
+
+In `src/step.rs` (1,063), feed returned ids to the frontier
+predicate and apply its mark check at that revision. Captured
+World state must still come from the caller.

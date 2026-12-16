@@ -672,3 +672,10 @@ Wasm refused 4 invalid inputs. Coverage stays unchanged.
 The direct module passed 3 tests on all three arms. Both
 release targets approved 24 sites and retained 7.
 Wasm refused 4 invalid inputs. Coverage stays unchanged.
+
+## Tree.query.hit publication
+
+`shared/tree_hits.lsrk` serves 6 paths (3,494 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 16 sites and retained 0.
+Wasm refused 2 invalid inputs. Coverage stays unchanged.
