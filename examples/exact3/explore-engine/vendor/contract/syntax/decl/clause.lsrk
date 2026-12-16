@@ -17,7 +17,7 @@ fn cs_p_clause_ahead(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]
 
 @export_abi
 pub fn cs_decl_clause(tokens: Slice[u32], text, word: Slice[u8], opened: bool) -> u32:
-  if tokens.len<11 or tokens.len%11!=0: return CS_NONE
+  if tokens.len<11 or tokens.len%11!=0 or cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(word)!=CS_NONE: return CS_NONE
   var p=cs_p_init(tokens.len/11)
   var cont=CsDeclContinuation(opened:)
   let found=cs_p_clause_ahead(edit p:, tokens:, text:, word:, edit cont:)

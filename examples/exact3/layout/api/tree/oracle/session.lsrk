@@ -34,15 +34,15 @@ pub fn test_la_tree_style_holds() -> u32:
 	facets fuel
 	var m: FixedArray[u64, 80]=fixed_new()
 	var h: FixedArray[u64, 580]=fixed_new()
-	var data: FixedArray[u32, 10]=fixed_new()
+	var data: FixedArray[u32, 14]=fixed_new()
 	var views: FixedArray[u32, 3]=fixed_new()
-	var wire: FixedArray[u64, 9]=fixed_new()
+	var wire: FixedArray[u64, 16]=fixed_new()
 	m[4]=73
 	if not la_tree_issue(edit m: m.as_mut_slice(), turn: 8, parent: 0, edit result: views.as_mut_slice()): return 1
 	data[0]=LA_DISPLAY_CONTENTS
 	data[7]=4
-	if la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 0): return 2
-	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 42): return 3
+	if la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 0, epoch: 5, style_epoch: 6): return 2
+	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 42, epoch: 5, style_epoch: 6): return 3
 	if not la_tree_capture_hold(m: m.as_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, edit dst: wire.as_mut_slice()): return 4
 	if wire[0]!=73 or wire[1]!=8 or wire[7]!=42 or wire[8]!=3: return 5
 	let base=wire[3]
@@ -52,7 +52,7 @@ pub fn test_la_tree_style_holds() -> u32:
 		if la_tree_unlink_field(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, field: i)!=0x100000000+as_u64(id): return 7
 		if h[id-1]!=1: return 8
 	data[7]=0
-	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"", version: 0): return 9
+	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"", version: 0, epoch: 5, style_epoch: 6): return 9
 	m[0]=9
 	if la_tree_exchange_hold(edit m: m.as_mut_slice(), h: h.as_slice(), index: 0, generation: 0, edit wire: wire.as_mut_slice(), edit views: views.as_mut_slice()): return 10
 	m[0]=8
@@ -85,4 +85,106 @@ pub fn test_la_tree_leaf_tickets() -> u32:
 	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 0, generation: 1, member: false, retire: false, state: 2)!=2: return 12
 	if la_tree_leaf_pop(edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), tree: 6, index: 0, generation: 1, member: true, retire: true, state: 0)!=6: return 13
 	if refs[0]!=0 or stack[0]!=0: return 14
+	return 0
+
+pub fn test_la_tree_saved_fields() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 580]=fixed_new()
+	var data: FixedArray[u32, 14]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var wire: FixedArray[u64, 16]=fixed_new()
+	m[4]=16
+	if not la_tree_issue(edit m: m.as_mut_slice(), turn: 8, parent: 0, edit result: ids.as_mut_slice()): return 1
+	data[10]=0xffffffff
+	data[11]=0xffffffff
+	data[12]=2
+	data[13]=3
+	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 3, epoch: 5, style_epoch: 7): return 2
+	m[37]=0xffffffff
+	m[38]=1
+	if not la_tree_capture_hold(m: m.as_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, edit dst: wire.as_mut_slice()): return 3
+	if wire[9]!=5 or wire[10]!=7 or wire[11]!=0xffffffff or wire[12]!=0xffffffff or wire[13]!=2 or wire[14]!=0xffffffff or wire[15]!=1: return 4
+	for j in 35..<40:
+		m[j]=0
+	m[27]=9
+	m[28]=9
+	m[40]=0xffffffff
+	m[0]=10
+	if la_tree_restore_ticket(edit m: m.as_mut_slice(), h: h.as_slice(), index: 0, generation: 0, edit wire: wire.as_mut_slice(), edit views: ids.as_mut_slice()): return 5
+	if m[0]!=10 or m[27]!=9 or wire[15]!=1: return 6
+	m[40]=2
+	for i in 11..<16:
+		let prior=wire[i]
+		wire[i]=prior+1
+		if la_tree_restore_ticket(edit m: m.as_mut_slice(), h: h.as_slice(), index: 0, generation: 0, edit wire: wire.as_mut_slice(), edit views: ids.as_mut_slice()): return 12
+		wire[i]=prior
+	if not la_tree_restore_ticket(edit m: m.as_mut_slice(), h: h.as_slice(), index: 0, generation: 0, edit wire: wire.as_mut_slice(), edit views: ids.as_mut_slice()): return 7
+	if m[0]!=10 or m[27]!=5 or m[28]!=7 or m[35]!=0xffffffff or m[36]!=2 or m[37]!=0xffffffff or m[38]!=1 or m[39]!=0xffffffff or m[40]!=3: return 8
+	if la_tree_restore_ticket(edit m: m.as_mut_slice(), h: h.as_slice(), index: 0, generation: 0, edit wire: wire.as_mut_slice(), edit views: ids.as_mut_slice()): return 9
+	if not la_tree_release_hold(edit h: h.as_mut_slice(), identity: 16, edit wire: wire.as_mut_slice(), edit views: ids.as_mut_slice()): return 10
+	if h[as_u32(m[29])-1]!=1 or ids[0]!=0: return 11
+	var snap=la_simple_tree_snapshot_fields(m: m.as_slice(), edit h: h.as_mut_slice(), key: LaNodeKey(index: 0, generation: 0))
+	if not snap.live or h[snap.style-1]!=2 or h[snap.text_style-1]!=2 or h[snap.text-1]!=2: return 13
+	if not la_tree_discard_snapshot(edit h: h.as_mut_slice(), edit snap:): return 14
+	if h[snap.style-1]!=1 or h[snap.text_style-1]!=1 or h[snap.text-1]!=1: return 15
+	return 0
+
+pub fn test_la_tree_saved_row() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 192]=fixed_new()
+	var h: FixedArray[u64, 78]=fixed_new()
+	var heap: FixedArray[u64, 260]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var view: FixedArray[u64, 6]=fixed_new()
+	m[4]=9
+	for i in 0..<3:
+		if not la_tree_issue(edit m: m.as_mut_slice(), turn: 20, parent: 0, edit result: ids.as_mut_slice()): return 1
+	if la_tree_removed_loan(h.as_slice()) or la_tree_removed_loan(h.as_slice().take(67)): return 21
+	if la_tree_remove_save(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 1, parent: 0, ordinal: 7, parent_epoch: 16, count: 2, member: 1): return 22
+	if la_tree_remove_save(edit m: m.as_mut_slice(), edit h: h.as_mut_slice().take_mut(77), index: 0, generation: 0, parent: 0, ordinal: 7, parent_epoch: 16, count: 2, member: 1): return 2
+	if not la_tree_remove_save(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, parent: 0, ordinal: 7, parent_epoch: 16, count: 2, member: 1): return 3
+	if not la_tree_removed_loan(h.as_slice()) or m[24]!=1: return 23
+	h[7]=3
+	if la_tree_removed_loan(h.as_slice()): return 24
+	h[7]=0
+	if h[4]!=7 or h[5]!=16 or h[6]!=2 or h[7]!=0 or h[22]!=1 or m[2]!=1: return 4
+	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: false): return 5
+	view[0]=0x100000001
+	view[1]=1
+	view[2]=6
+	view[3]=11
+	view[4]=8
+	view[5]=7
+	if la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: false): return 6
+	if h[7]!=0 or view[1]!=1: return 7
+	view[0]=1
+	if not la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: false): return 8
+	if h[7]!=1 or view[1]!=0 or view[2]!=20: return 9
+	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: true): return 10
+	m[0]=25
+	view[0]=2
+	if la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: true): return 11
+	view[0]=1
+	for j in 3..<6:
+		view[j]=0
+	if not la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: true): return 12
+	if h[7]!=0 or view[1]!=1 or view[2]!=6 or view[3]!=11 or view[4]!=8 or view[5]!=7 or m[0]!=25: return 13
+	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 8, restore: true): return 14
+	m[2]=0
+	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: true): return 15
+	m[2]=1
+	if not la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: true): return 16
+	if h[3]!=0 or m[36]!=1 or m[2]!=0: return 17
+	var fields: FixedArray[u32, 14]=fixed_new()
+	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: heap.as_mut_slice(), index: 0, generation: 0, data: fields.as_slice(), text: b"a", version: 5, epoch: 10, style_epoch: 11): return 25
+	let a=as_u32(m[29])
+	let b=as_u32(m[30])
+	let c=as_u32(m[31])
+	if not la_tree_remove_save(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, parent: 0, ordinal: 0, parent_epoch: 0, count: 0, member: 0): return 18
+	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice().take_mut(c), identity: 9, restore: false): return 26
+	if heap[a-1]!=1 or heap[b-1]!=1 or heap[c-1]!=1: return 27
+	if not la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: false): return 19
+	if heap[a-1]!=0 or heap[b-1]!=0 or heap[c-1]!=0: return 28
+	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: false): return 20
 	return 0

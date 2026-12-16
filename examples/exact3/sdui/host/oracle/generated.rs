@@ -83,19 +83,17 @@ fn grammar(){
     println!("composed PRJ1 SDV1 DGL1 math 1000000 each seed 0x73aa1001 accepted {ok:?}");
 }
 
-// Exercise the real path-based reader. Reuse one private file descriptor,
-// without substituting a local copy of the reference parser.
+// Keep one scratch file per observed length. This avoids repeated
+// truncation on APFS. Each case still writes the entire image and
+// reopens it through the stock path-based reader.
 fn ledgers(){
     use exact_core::sub_arena::PoisonLedger;
     use std::io::{Write,Seek};
-    let path=std::env::temp_dir().join("ledger-compare");
-    let ledger=FilePoisonLedger::new(&path);
-    let mut file=std::fs::File::create(&path).unwrap();
+    let mut files=std::collections::BTreeMap::new();
     let mut seed=0x10011002;
     let mut t=[0;4096];
     let mut b=Vec::new();
     let mut nonempty=0;
-    let mut size=0;
     for i in 0..1000000 {
         let n=match i%4096 {0=>0,1=>1023,2=>1024,3=>1025,_=>3};
         b.clear();
@@ -109,9 +107,12 @@ fn ledgers(){
             4=>b[4]=(i/16) as u8,5=>b.truncate(sample(&mut seed)%b.len()),6=>b.push(0),
             7..=10=>b[i%9]^=sample(&mut seed) as u8,_=>()
         }
+        let (file,ledger)=files.entry(b.len()).or_insert_with(||{
+            let path=std::env::temp_dir().join(format!("ledger-compare-{}",b.len()));
+            (std::fs::File::create(&path).unwrap(),FilePoisonLedger::new(path))
+        });
         file.rewind().unwrap();
         file.write_all(&b).unwrap();
-        if size!=b.len() {size=b.len();file.set_len(size as _).unwrap();}
         let rust=ledger.load();
         let count=k::sh_ledger_read(&b,&mut t).unwrap() as usize;
         assert_eq!(rust.len(),count,"{b:?}");
@@ -120,7 +121,9 @@ fn ledgers(){
         }
         nonempty+=(count!=0) as usize;
     }
-    drop(file);
-    std::fs::remove_file(path).unwrap();
+    for (_, (file,ledger)) in files {
+        drop(file);
+        std::fs::remove_file(ledger.path()).unwrap();
+    }
     println!("X3QP load 1000000 seed 0x10011002 nonempty {nonempty}");
 }

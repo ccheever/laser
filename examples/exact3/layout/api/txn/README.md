@@ -43,10 +43,14 @@ paid-by-use test builds all three adapted examples through Cargo.
 Three files remain partial. For incremental.rs, K owns the tree journal,
 calculation lookup and ordinary insertion, chunk growth and retention, capture and dirty policies,
 removal, patch and retirement walks, frame priority and handoff. The
-integrated job stack uses the jobs group's ten-word descriptors. The live
+integrated job stack uses the jobs group's frame records. The live
 job now uses the lead's K accepted-root and ancestor-count tables.
 K marks the dirty range at all four edit sites and snapshots and
-publishes patch chains. Rust still lends the typed bookmark, overlay,
+publishes patch chains. The tree session supplies live slot and heap
+loans and the measured leaf undo table. K holds LaFieldSave and
+LaRemovedSave, checks the tree and generation, journals child epochs
+and ordinals in bounded batches and retires completed entries. Rust
+still lends the typed node, style and source views, bookmark,
 cache, memo and chain payloads and invokes the solver. The direct K fixture uses the fixed and measured
 factories. The standalone check in repro/live_session.lsrk demonstrates
 why a slot cannot identify the solver outside its session. Rust still
@@ -67,7 +71,10 @@ the credit, suspension, replacement, eviction and undo commands. K
 moves up to 64 links per call, updates the count table and returns
 the number moved. Rust converts the typed chain slice and updates the
 backing vector. K takes the inserted bookmark and chooses whether to
-retire its overlay. Rust executes tree restoration and ancestor walks.
+retire its overlay. K restores the field ticket and the measured leaf
+journal, rewinds at most 64 orphaned children, checks the slot generation
+and free head, and returns the sibling ordinal and parent epoch. Rust
+reattaches the typed node and performs ancestor repairs.
 Only la_txn_wide in restore.lsrk
 runs through the adapter. The other five functions there are exercised
 at rung 2 against the standalone tree representation.
@@ -105,15 +112,21 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   the original turn and root vectors. A second complete suite run includes
   K lengths and style admission in the same transaction workspace. The
   Rust compiler checks the original Send and Sync constraints.
+  oracle/adapter/mixed.rs repeats the same seeded edits in the reference
+  and the adapted job. Each round reuses a removed slot, compares every
+  rollback poll and requires the complete tree dump to match its initial
+  value, including epochs and child order.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
   For the shared module update, the unchanged fifteen-file sample is
   retained at its original pin in oracle/mutation-history.json. Source
   and original replay file hashes guard reuse. The report distinguishes
-  those files from the new sweep.
+  those files from the new sweep. oracle/owner-history.json records
+  the unchanged review and answer samples with their test hashes.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output. The frame tests use their
-  own entry because lists and frames both define la_child_empty.
+  own entry. The combined build qualifies the private lists constructor
+  in scratch because the jobs driver imports frames.la_child_empty.
   Both test entries run on all three arms. The production targets and
   Wasm replay use the full graph. See NOTES.md for the remaining loans.
 * After the full check, `python3 -B oracle/reach.py` builds the same
@@ -127,6 +140,17 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   previous compiler, oracle/bench-audit.csv for the first audit response
   oracle/bench-update4.csv for the rollback audit and oracle/bench-update5.csv
   for the third audit. The shared-module run is in oracle/bench-update7.csv.
+
+The optional release benchmark in oracle/journal_bench.rs measures
+field snapshots, child batches, slot reuse and rollback. After the gate,
+copy it as examples/txn_journal_bench.rs into each disposable
+layout/api under $CARGO_TARGET_DIR/layout-api/{txn_original,txn_styles}.
+Build each with cargo build --offline --locked --release -p exact-layout
+--example txn_journal_bench and separate Cargo targets. Use the same
+untraced txn_k library and RUSTFLAGS as the first overlay for txn_styles.
+On macOS, run each executable with /usr/bin/time -l, alternating order
+for nine pairs. The three output columns are elapsed nanoseconds, polls
+and budget spent. oracle/journal_bench.csv includes peak RSS in bytes.
 
 The optional root and patch differential uses the generated library
 from the full check. Run it in the group directory.
@@ -199,10 +223,10 @@ The calculation harness compares 1,048,576 insertions against the
 pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
-The fifteen entries in SOURCES contain 2,035 K lines. The four files in
-owners/SOURCES add 362 K lines. Local scaffolding has 1,708 K test
-lines, 14 K reproducer lines, 253 Rust harness and benchmark lines,
-931 Rust adapter lines, 1,003 Python adapter lines, 771 other Python
+The fifteen entries in SOURCES contain 2,035 K lines. The five files in
+owners/SOURCES add 530 K lines. Local scaffolding has 1,888 K test
+lines, 14 K reproducer lines, 304 Rust harness and benchmark lines,
+1,189 Rust adapter lines, 1,164 Python adapter lines, 786 other Python
 lines, 17 C lines, 14 JavaScript lines and 19 shell lines. Counts
 include blanks and comments. Generated bindings, committed data and
 the other groups' producer bridges are excluded.

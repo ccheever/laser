@@ -15,6 +15,17 @@ fn main() {
     malformed();
     positional();
     audit();
+    let e = serde_json::from_str::<KeptDocumentIdentity>(r#"{"LinuxXdgPortal":[]}"#)
+        .unwrap_err()
+        .to_string();
+    let expected = e
+        .strip_prefix("invalid length 0, expected ")
+        .unwrap()
+        .split(" at line")
+        .next()
+        .unwrap();
+    start("one_field");
+    println!("  var bytes: FixedArray[u8,96]=fixed_new()\n  let n=doc_serde_expect(kind: 11,sequence: true,edit dst: bytes.as_mut_slice())\n  return n=={} and bytes.as_slice().eq_at(0,{})\n",expected.len(),b(expected.as_bytes()));
     for (i, s) in [
         "content://com.android.contacts/contacts/1",
         "file:///etc/passwd",

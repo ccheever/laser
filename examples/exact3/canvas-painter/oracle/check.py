@@ -38,18 +38,33 @@ def build(name,src):
     a,n=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',v).groups())
     e.setdefault('rung1',{})[name]=dict(approved=a,residual=n-a)
     run(laser,'build',path,'--lean','--release','--emit-abi',s/'abi','--static-lib',s/('lib'+name+'.a'))
-def test(name,src,reject=False):
+def test_result(name,src,reject):
     path=s/(name+'.lsrk')
     path.write_text(src)
-    log=run(laser,'test',path,reject=reject)
-    result=re.search(r'(\d+)/(\d+) passed',log)
-    arms=int(re.search(r'(\d+)-arm parity test',log).group(1))
-    assert arms>=3
-    e['runs'][-1]['arms']=arms
-    passed,total=map(int,result.groups())
-    assert (passed<total if reject else passed==total) and total==src.count('pub fn test_cp_'), log[-500:]
-    e['runs'][-1].update(passed=passed,total=total,expect_failure=reject)
-    print(log[-250:],flush=True)
+    args=[laser,"test",str(path),"--json","--native-timeout-ms","3600000"]
+    p=subprocess.run(args,text=True,capture_output=True)
+    name=norm(" ".join(args))
+    if p.returncode!=int(reject):
+        sys.exit(name+'\n'+p.stdout[-1800:]+p.stderr[-1600:])
+    report=json.loads(p.stdout)
+    assert report["test_report_version"]==2 and report["entry_errors"]==0,report
+    entry,=report["entries"]
+    assert entry["path"]==str(path) and entry["status"]=="complete" and entry["error"] is None,entry
+    assert report["ok"] is (not reject) and not entry["fuel_exhausted"],report
+    assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    tests=entry["tests"]
+    expected=re.findall(r"^pub fn (test_cp_\w+)\(",src,re.M)
+    assert expected and sorted(t["name"] for t in tests)==sorted(expected)
+    passed=sum(t["status"]=="passed" for t in tests)
+    failed=sum(t["status"]=="failed" for t in tests)
+    assert passed==report["passed"] and failed==report["failed"]==len(tests)-passed
+    assert (failed>0)==reject,report
+    print(path.name,passed,'/',len(tests),'passed on',len(report["arms"]),'arms',flush=True)
+    return dict(command=name,exit=p.returncode,cwd=norm(str(Path.cwd())),arms=len(report["arms"]),
+                passed=passed,total=len(tests),expect_failure=reject)
+
+def test(name,src,reject=False):
+    e["runs"].append(test_result(name,src,reject))
 def verify_base():
     snapshots=Path("../base/snapshot")
     latest=max(d for d in snapshots.iterdir() if d.is_dir() and d.name.isdecimal())
@@ -147,7 +162,14 @@ limit_digest=hashlib.sha256(gzip.decompress(Path('oracle/limits.gz').read_bytes(
 groups=limits.replay()
 test('boundary',engine+Path('oracle/limits.lsrk').read_text()+''.join(groups))
 e["rung2"]["boundary_groups"]=len(groups)
-e["rung2"]["mutations"]+=replay.mutations(engine,tests+private+groups,test)
+# Compile independent faults concurrently when requested. Each invocation
+# has a distinct path and the evidence keeps the order of mutations.tsv.
+from concurrent.futures import ThreadPoolExecutor
+faults=[]
+e["rung2"]["mutations"]+=replay.mutations(engine,tests+private+groups,
+    lambda name,src,reject: faults.append((name,src,reject)))
+with ThreadPoolExecutor(max_workers=int(os.environ.get('CP_TEST_JOBS','1'))) as pool:
+    e["runs"].extend(pool.map(lambda args:test_result(*args),faults))
 integrate.integration(s,r,run,e)
 harvest.harvest(s,r,run,e)
 assert vectors==e["trace"]["sha256"], "Rust vectors changed. Inspect the differences and re-run."

@@ -1,0 +1,59 @@
+// Feed a sealed request to the actual session ticket directory, then
+// check the reply through both the text reader and the job checker.
+pub fn test_la_post_consumer() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	var row: FixedArray[u64, 56]=fixed_new()
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var pending: FixedArray[u64, 12]=fixed_new()
+	var bindings: FixedArray[u32, 1]=fixed_new()
+	var states: FixedArray[u64, 12]=fixed_new()
+	var answers: FixedArray[u64, 3]=fixed_new()
+	var words: FixedArray[u32, 10]=fixed_new()
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	if not la_layout_job_start(edit job:): return false
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: heap.as_mut_slice(), identity: 37): return false
+	var key=la_slot_key(identity: 37, turn: 0, index: 0, generation: 0)
+	if not la_slot_insert(edit m: m.as_mut_slice(), edit row: row.as_mut_slice(), edit key:): return false
+	let node=LaNodeKey(index: key.index, generation: key.generation)
+	let epoch=la_layout_tree_epoch(m: m.as_slice(), node:)
+	let f=LaJobFrame(node:, solver: 4, handle: 87, kind: 1, space: 0, epoch:, serial: 51, provisional: LaOptionalRevision(present: false, value: 0), shaping: LaSpan(start: 1, count: 2))
+	if not la_job_frame_push(edit job:, edit stack: stack.as_mut_slice(), f:): return false
+	var s=la_session_shapes(job:, identity: m[4])
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	var post=la_post_new(session: job.session, generation: job.generation, job: job.serial, requested: 2, start: 0)
+	for i in 0..<2:
+		let issue=la_job_ticket(edit job:, node:, epoch:)
+		if not issue.ok: return false
+		if not la_post_add(edit post:, edit rows:, ticket: issue.ticket, input: la_post_sample(13+i), index: i): return false
+	if not la_post_seal(edit post:, rows:, remaining: false): return false
+	for i in 0..<2:
+		let id=post.batch.requests.start+i
+		let item=rows.at(id)
+		let ticket=item.ticket
+		if not la_session_shape_post(edit s:, job:, stack: stack.as_slice(), m: m.as_slice(), edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: states.as_mut_slice(), ticket:, index: item.index, input: id): return false
+		if la_post_find(post:, rows:, ticket:)!=id: return false
+		let result=LaShapeResult(ok: true, run: id, failure: 0)
+		var run=la_post_empty(item.input.font)
+		run.glyphs=LaSpan(start: 0, count: 2)
+		words[9]=1+i
+		if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: states.as_mut_slice(), ticket:, result:, glyphs: run.glyphs.count)!=2: return false
+		if not la_post_receive(post:, edit rows:, ticket:, answer: result, run:): return false
+		let loan=la_session_shape_loan(s:, rows: states.as_slice())
+		if loan.input!=id or not loan.run.present or loan.run.id!=id: return false
+		let check=rows.at(loan.input)
+		let req=la_shape_input_request(check.input)
+		if not req.shared.present or req.shared.id!=13+i: return false
+		let valid=la_shape_request_accepts(req:, store: b"ab", run: check.run, words: words.as_slice())
+		if valid!=(i==0): return false
+		if la_session_shape_check(s:, edit rows: states.as_mut_slice(), ticket:, input: id, run: id, req:, store: b"ab", size_bits: check.run.font.size_bits, words: words.as_slice())!=2+i: return false
+		if not la_post_finish(edit rows:, ticket:, id:, accepted: valid): return false
+		if la_session_shape_finish(edit s:, edit rows: states.as_mut_slice(), ticket:, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=2: return false
+		var decoded=la_post_failed(0)
+		if not la_post_answer(code: answers[1+i], edit answer: decoded): return false
+		let stored=rows.at(id).answer
+		if decoded.ok!=valid or decoded.run!=stored.run or decoded.failure!=stored.failure: return false
+		if la_post_release(edit rows:, session: job.session, generation: job.generation, id:)!=2: return false
+	let current=la_job_frame_top(job:, stack: stack.as_slice())
+	return current.provisional.present and current.provisional.value==job.serial and answers[0]==0 and answers[1]==0x100000000 and answers[2]==0x200000002 and job.received==2

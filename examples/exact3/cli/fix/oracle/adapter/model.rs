@@ -2,6 +2,16 @@
 mod loan;
 use crate::parse::Reader;
 
+fn append_names(d: &mut Vec<u8>, item: &Item) -> (u32,u32) {
+    let at=d.len();
+    let path=item.file.identity.as_os_str().as_encoded_bytes();
+    let written=item.file.written.as_bytes();
+    d.resize(at+8+path.len()+written.len(),0);
+    let f=crate::bridge::library::xcli_fix_name_store(at.try_into().unwrap(),path,written,d).unwrap();
+    assert!(f.end > f.identity);
+    (f.identity,f.written)
+}
+
 // The source item slice outlives every borrowed row. K returns offsets
 // into that slice and never receives a native pointer.
 fn project(items: &[Item], records: &[&Diagnostic], dry: bool, query: u32) -> Vec<u8> {

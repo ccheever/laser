@@ -1,0 +1,13 @@
+from "fix_file.lsrk" import XcliFixFile, xcli_fix_file_start, xcli_fix_file_save, xcli_fix_file_find
+
+@export_abi
+pub fn xcli_fix_name_store(at: u32,identity,written: Slice[u8],edit dst: Slice[u8]) -> XcliFixFile:
+	requires at<=dst.len
+	facets fuel
+	var file=xcli_fix_file_start(at:)
+	if not xcli_fix_file_save(edit file:,identity:,written:,edit dst:): return xcli_fix_file_start(at:)
+	return file
+
+@export_abi
+pub fn xcli_fix_name_load(data: Slice[u8],at: u32) -> XcliFixFile:
+	return xcli_fix_file_find(data:,at:)

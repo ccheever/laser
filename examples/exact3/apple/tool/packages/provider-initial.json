@@ -1,0 +1,2356 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    [
+      "laser --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "laser build packages.lsrk --release --lean --static-lib libpackages.a --emit-abi abi",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O reference.rs",
+      0
+    ],
+    [
+      "./reference",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O ownership.rs -L . -lstatic=packages",
+      0
+    ],
+    [
+      "./ownership",
+      0
+    ],
+    [
+      "./ownership compare",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O driver.rs",
+      0
+    ],
+    [
+      "./driver",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O paths.rs",
+      0
+    ],
+    [
+      "./paths",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O stage.rs",
+      0
+    ],
+    [
+      "./stage",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O images.rs",
+      0
+    ],
+    [
+      "./images",
+      0
+    ],
+    [
+      "laser test test.lsrk --json --native-timeout-ms 3600000",
+      0
+    ],
+    [
+      "laser build wasm.lsrk --target=wasm32 --release --lean -o packages.wasm",
+      0
+    ],
+    [
+      "node ./oracle/wasm.js packages.wasm 409",
+      0
+    ],
+    [
+      "laser build linked/packages.lsrk --release --lean --static-lib libpackages.a --emit-abi abi",
+      0
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ],
+    [
+      "laser test bad.lsrk --json --native-timeout-ms 3600000",
+      1
+    ]
+  ],
+  "base": {
+    "vendor/base/006/text.lsrk": "007",
+    "vendor/base/codec.lsrk": "007",
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/number.lsrk": "007"
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "source_sha256": "81743bfc305b5028bfc2a6b4d4bf71ce85d37bbf1cb1b26011334f1a19690d53",
+  "vectors_sha256": "9bdd37beffa570aedab788ae8220cf7ca8a1748350b402bc2255c4c0566e6f5a",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 1361,
+    "residual": 840
+  },
+  "generated": {
+    "providers": 1000000
+  },
+  "oracle": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views::probe::harvest_packages",
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "vectors": {
+    "adapter": 5,
+    "artifact": 15,
+    "attach": 12,
+    "compile": 18,
+    "directory": 12,
+    "driver": 36,
+    "embed": 15,
+    "flags": 16,
+    "fragment": 5,
+    "graph": 12,
+    "has_local": 2,
+    "host": 12,
+    "image": 26,
+    "interfaces": 11,
+    "manifest": 10,
+    "providers": 45,
+    "pump": 8,
+    "registry": 6,
+    "resolve": 6,
+    "route_source": 64,
+    "sdk_directory": 6,
+    "select": 8,
+    "sign": 8,
+    "tool_args": 15,
+    "url_schemes": 8,
+    "version": 17,
+    "views": 4
+  },
+  "replay": {
+    "ok": true,
+    "passed": 409,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 8343.371,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "test.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_at_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_84",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_85",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_86",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_87",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_88",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_89",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_90",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_91",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_92",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_93",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_94",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_95",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_96",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_97",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_98",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_99",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_100",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_101",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_102",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_103",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_104",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_105",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_106",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_107",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_108",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_109",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_110",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_111",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_112",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_113",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_114",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_115",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_116",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_117",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_118",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_119",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_120",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_121",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_122",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_123",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_124",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_125",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_126",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_127",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_128",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_129",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_130",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_131",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_132",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_133",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_134",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_135",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_136",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_137",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_138",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_139",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_140",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_141",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_142",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_143",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_144",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_145",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_146",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_147",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_148",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_149",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_150",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_151",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_152",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_153",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_154",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_155",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_156",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_157",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_158",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_159",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_160",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_161",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_162",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_163",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_164",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_165",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_166",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_167",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_168",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_169",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_170",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_171",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_172",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_173",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_174",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_175",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_176",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_177",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_178",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_179",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_180",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_181",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_182",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_183",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_184",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_185",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_186",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_187",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_188",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_189",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_190",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_191",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_192",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_193",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_194",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_195",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_196",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_197",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_198",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_199",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_200",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_201",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_202",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_203",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_204",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_205",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_206",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_207",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_208",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_209",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_210",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_211",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_212",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_213",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_214",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_215",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_216",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_217",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_218",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_219",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_220",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_221",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_222",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_223",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_224",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_225",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_226",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_227",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_228",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_229",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_230",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_231",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_232",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_233",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_234",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_235",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_236",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_237",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_238",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_239",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_240",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_241",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_242",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_243",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_244",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_245",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_246",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_247",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_248",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_249",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_250",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_251",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_252",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_253",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_254",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_255",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_256",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_257",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_258",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_259",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_260",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_261",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_262",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_263",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_264",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_265",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_266",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_267",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_268",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_269",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_270",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_271",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_272",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_273",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_274",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_275",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_276",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_277",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_278",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_279",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_280",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_281",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_282",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_283",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_284",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_285",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_286",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_287",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_288",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_289",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_290",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_291",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_292",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_293",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_294",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_295",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_296",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_297",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_298",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_299",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_300",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_301",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_302",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_303",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_304",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_305",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_306",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_307",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_308",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_309",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_310",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_311",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_312",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_313",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_314",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_315",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_316",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_317",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_318",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_319",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_320",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_321",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_322",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_323",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_324",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_325",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_326",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_327",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_328",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_329",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_330",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_331",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_332",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_333",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_334",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_335",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_336",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_337",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_338",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_339",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_340",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_341",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_342",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_343",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_344",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_345",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_346",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_347",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_348",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_349",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_350",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_351",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_352",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_353",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_354",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_355",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_356",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_357",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_358",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_359",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_360",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_361",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_362",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_363",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_364",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_365",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_366",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_367",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_368",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_369",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_370",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_371",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_372",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_373",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_374",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_375",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_376",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_377",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_378",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_379",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_380",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_381",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_382",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_383",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_384",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_385",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_386",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_387",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_388",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_389",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_390",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_391",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_392",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_393",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_394",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_395",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_396",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_397",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_398",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_399",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_400",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_401",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_unknown",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_frames",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_loans",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_help",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_directory_suspension",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_invalid_frames",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_interface_bounds",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "wasm": {
+    "approved": 6352,
+    "residual": 907,
+    "passed": 409
+  },
+  "linked": {
+    "approved": 1903,
+    "residual": 1135,
+    "source_sha256": "4b31871b49ba9174e3e599a7000fc6f0460dc40d802fdc0bb9bc3b63a0746b99",
+    "sources": [
+      "symbols/vendor/base/text.lsrk",
+      "symbols/vendor/base/radix.lsrk",
+      "symbols/names.lsrk",
+      "symbols/io.lsrk",
+      "symbols/v0.lsrk",
+      "symbols/ledger.lsrk",
+      "symbols/map.lsrk",
+      "symbols/escape.lsrk",
+      "symbols/live.lsrk",
+      "symbols/forbidden.lsrk",
+      "symbols/render.lsrk",
+      "symbols/files.lsrk",
+      "packages/vendor/modules/schema/wire.lsrk",
+      "packages/vendor/modules/schema/codegen.lsrk",
+      "packages/hooks.lsrk",
+      "packages/writer.lsrk",
+      "packages/routes.lsrk",
+      "packages/registry.lsrk",
+      "packages/vendor/base/fields.lsrk",
+      "packages/vendor/base/number.lsrk",
+      "packages/vendor/base/codec.lsrk",
+      "packages/vendor/modules/schema/rows.lsrk",
+      "packages/vendor/modules/schema/unicode.lsrk",
+      "packages/vendor/modules/schema/debug.lsrk",
+      "packages/vendor/modules/schema/type_name.lsrk",
+      "packages/vendor/modules/schema/reach.lsrk",
+      "packages/layout.lsrk",
+      "packages/views.lsrk",
+      "packages/calls.lsrk",
+      "packages/schema.lsrk",
+      "packages/local.lsrk",
+      "packages/frameworks.lsrk",
+      "packages/reuse.lsrk",
+      "packages/directory.lsrk",
+      "packages/compile.lsrk",
+      "packages/sdk.lsrk",
+      "packages/provider.lsrk",
+      "packages/images.lsrk",
+      "packages/interfaces.lsrk",
+      "packages/cache.lsrk",
+      "packages/providers.lsrk"
+    ],
+    "groups": [
+      "symbols",
+      "packages"
+    ]
+  },
+  "refused": [
+    "fragment",
+    "pump",
+    "routes",
+    "registry",
+    "schemes",
+    "views",
+    "adapter",
+    "layout",
+    "selection",
+    "prefix",
+    "reuse",
+    "import",
+    "host",
+    "attach",
+    "graph",
+    "manifest",
+    "provider",
+    "swift",
+    "platform",
+    "dynamic",
+    "install",
+    "rpath",
+    "embed",
+    "version",
+    "signing",
+    "directory",
+    "ordering",
+    "loans",
+    "capacity",
+    "interfaces",
+    "retry_read",
+    "cache_equality",
+    "clang",
+    "swift_cache",
+    "artifact",
+    "probe",
+    "path_bytes",
+    "staging",
+    "provider_claim",
+    "provider_files"
+  ],
+  "fault_tests": [
+    [
+      "test_at_8"
+    ],
+    [
+      "test_at_1",
+      "test_at_2",
+      "test_at_5",
+      "test_at_6"
+    ],
+    [
+      "test_at_15"
+    ],
+    [
+      "test_at_85",
+      "test_at_86",
+      "test_at_87",
+      "test_at_88",
+      "test_at_89",
+      "test_at_90"
+    ],
+    [
+      "test_at_22",
+      "test_at_31",
+      "test_at_49",
+      "test_at_58",
+      "test_at_67",
+      "test_at_76"
+    ],
+    [
+      "test_at_109",
+      "test_at_114",
+      "test_at_118",
+      "test_at_122"
+    ],
+    [
+      "test_at_119",
+      "test_at_123"
+    ],
+    [
+      "test_at_110",
+      "test_at_111"
+    ],
+    [
+      "test_at_143",
+      "test_at_144",
+      "test_at_145",
+      "test_at_148",
+      "test_at_149",
+      "test_at_150"
+    ],
+    [
+      "test_at_146"
+    ],
+    [
+      "test_at_152",
+      "test_at_156",
+      "test_at_160",
+      "test_at_164"
+    ],
+    [
+      "test_at_103",
+      "test_at_104",
+      "test_at_105"
+    ],
+    [
+      "test_at_227",
+      "test_at_228",
+      "test_at_229",
+      "test_at_230",
+      "test_at_231",
+      "test_at_232",
+      "test_at_233",
+      "test_at_328",
+      "test_at_335",
+      "test_at_342",
+      "test_at_349",
+      "test_at_356"
+    ],
+    [
+      "test_at_91",
+      "test_at_92",
+      "test_at_93",
+      "test_at_94",
+      "test_at_95",
+      "test_at_96",
+      "test_at_97",
+      "test_at_98"
+    ],
+    [
+      "test_at_194",
+      "test_at_196",
+      "test_at_198",
+      "test_at_200",
+      "test_at_202",
+      "test_at_204"
+    ],
+    [
+      "test_at_205",
+      "test_at_206",
+      "test_at_207",
+      "test_at_208",
+      "test_at_209",
+      "test_at_210"
+    ],
+    [
+      "test_at_112",
+      "test_at_113",
+      "test_at_116",
+      "test_at_117",
+      "test_at_120",
+      "test_at_121"
+    ],
+    [
+      "test_at_167",
+      "test_at_168",
+      "test_at_169",
+      "test_at_170",
+      "test_at_171",
+      "test_at_172",
+      "test_at_173",
+      "test_at_174",
+      "test_at_175",
+      "test_at_176",
+      "test_at_177",
+      "test_at_178",
+      "test_at_179",
+      "test_at_180",
+      "test_at_181",
+      "test_at_182",
+      "test_at_183",
+      "test_at_184"
+    ],
+    [
+      "test_at_236",
+      "test_at_244"
+    ],
+    [
+      "test_at_258"
+    ],
+    [
+      "test_at_250",
+      "test_at_251",
+      "test_at_252",
+      "test_at_253",
+      "test_at_254",
+      "test_at_255"
+    ],
+    [
+      "test_at_235",
+      "test_at_249"
+    ],
+    [
+      "test_at_261",
+      "test_at_262",
+      "test_at_263",
+      "test_at_264",
+      "test_at_267",
+      "test_at_268",
+      "test_at_272"
+    ],
+    [
+      "test_at_130"
+    ],
+    [
+      "test_at_189",
+      "test_at_192"
+    ],
+    [
+      "test_at_219"
+    ],
+    [
+      "test_at_219"
+    ],
+    [
+      "test_at_loans",
+      "test_at_directory_suspension"
+    ],
+    [
+      "test_at_85",
+      "test_at_86",
+      "test_at_87",
+      "test_at_88",
+      "test_at_89",
+      "test_at_90"
+    ],
+    [
+      "test_at_275",
+      "test_at_279",
+      "test_at_281",
+      "test_at_282",
+      "test_at_283",
+      "test_at_284"
+    ],
+    [
+      "test_at_283"
+    ],
+    [
+      "test_at_282"
+    ],
+    [
+      "test_at_295",
+      "test_at_307",
+      "test_at_319"
+    ],
+    [
+      "test_at_288",
+      "test_at_296",
+      "test_at_300",
+      "test_at_308",
+      "test_at_312",
+      "test_at_320"
+    ],
+    [
+      "test_at_324",
+      "test_at_331",
+      "test_at_338",
+      "test_at_345",
+      "test_at_352"
+    ],
+    [
+      "test_at_325",
+      "test_at_332",
+      "test_at_339",
+      "test_at_346",
+      "test_at_353"
+    ],
+    [
+      "test_at_342"
+    ],
+    [
+      "test_at_109",
+      "test_at_114",
+      "test_at_118",
+      "test_at_122"
+    ],
+    [
+      "test_at_362",
+      "test_at_377",
+      "test_at_382"
+    ],
+    [
+      "test_at_361",
+      "test_at_365",
+      "test_at_370",
+      "test_at_371",
+      "test_at_376",
+      "test_at_380",
+      "test_at_385",
+      "test_at_386",
+      "test_at_391",
+      "test_at_395",
+      "test_at_400",
+      "test_at_401"
+    ]
+  ],
+  "integration": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --test-threads=1",
+      "exit": 0,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 5
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --ignored --test-threads=1",
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test native_views",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 9
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test native_input_links",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77
+    }
+  ]
+}

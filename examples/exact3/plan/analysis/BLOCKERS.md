@@ -1,38 +1,21 @@
 # Plan analysis
 
-## Stable Rust const calls
+## Current status
 
-Only delivery.rs is partial. BuildAuthority::development_linked and
-BuildAuthority::is_development are const functions in Rust. K owns
-both runtime results via pa_delivery operation 6. The default adapter
-cannot also offer those signatures in const contexts. A minimal Rust
-consumer of an external implementation shows the restriction.
-
-```rust
-unsafe extern "C" { fn pa_authority(v: u32) -> u32; }
-pub const fn development_linked() -> bool { unsafe { pa_authority(1) != 0 } }
-```
-
-With rustc 1.100.1 and `--edition=2021 --crate-type=lib --emit=metadata`
-this emits
-
-```text
-error[E0015]: cannot call non-const function `pa_authority` in constant functions
-```
-
-A separate experiment with
-`core::intrinsics::const_eval_select` emitted E0658 and
-`const_eval_select is not yet stable as a const intrinsic`.
-This restriction is on the Rust side. No change to K lowering solves it.
-
-The alternate pa_const_authority build makes the original const API
-available via direct Rust tag construction and access. oracle/const.rs
-compiles const declarations against both that build and stock Rust.
-Development admission still runs in K. Combining const compatibility
-and runtime K calls in one implementation would need stable selection
-between const evaluation and runtime execution.
+No source lines are blocked. The authority methods now execute Laser
+Wasm during both Rust const evaluation and ordinary runtime calls.
+The small interpreter accepts only the straight-line i32 instructions
+needed by the two exports. A future change in compiler output may require
+adding support for more Wasm instructions. The check compares it against
+Node and refuses unrecognized instructions.
 
 ## Friction
+
+Rust 1.100.1 rejected a direct call to the native K export from a
+const function with E0015. The alternative const_eval_select intrinsic
+was unstable (E0658). A const-compatible scalar binding emitted by Laser
+would remove the need for the Wasm interpreter in oracle/const_wasm.rs.
+This is a binding cost. All authority decisions remain in K.
 
 These are historical observations from bringing up the port. Update 3
 supports multi-file Wasm and cross-module record arguments. The existing
@@ -46,8 +29,8 @@ The workspace uses Rust 1.100.1, the Laser directory uses Rust 1.93.1.
 Using rustc from the latter to link the oracle gave E0514. The driver
 uses RUSTUP_TOOLCHAIN and records the actual compiler version.
 
-Flat record imports cannot carry the existing PlanStatus sum or nested
-Plan rows. I joined vendor/plan/types.lsrk before the consumers. I would
+Update 6 supports nested public records. The mixed Plan module also
+contains a PlanStatus sum which still requires the source join. I joined vendor/plan/types.lsrk before the consumers. I would
 prefer to import PlanPage and PlanCode from the frozen mixed module.
 
 Combining line parsing, updates and final publication in one loop with

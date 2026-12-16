@@ -1,0 +1,29 @@
+from "types.lsrk" import RcWriter
+
+// Indexes name the frame's two backing stores. Count and length are
+// published prefixes. A shader occupies bytes without charging an upload.
+pub fn rc_writer_new(commands, bytes: u32) -> RcWriter:
+	return RcWriter(commands:,count: 0,bytes:,length: 0,written: 0)
+
+// Return the old byte offset, or 2^32 if this reservation needs more
+// storage. Neither prefix can advance alone on a failed buffer write.
+pub fn rc_writer_append(edit writer: RcWriter, command_limit, byte_limit, size: u32, emit, upload: bool) -> u64:
+	requires writer.count<=command_limit
+	requires writer.length<=byte_limit
+	if size>byte_limit-writer.length: return 4294967296
+	if emit and writer.count==command_limit: return 4294967296
+	let offset=writer.length
+	if upload:
+		if as_u64(size)>18446744073709551615-writer.written: return 4294967296
+		writer.written+=as_u64(size)
+	if emit: writer.count+=1
+	writer.length+=size
+	return as_u64(offset)
+
+// Writer::write ignores empty writes. The call to append above is
+// also used for commands with no bytes, such as Destroy.
+pub fn rc_writer_buffer(edit writer: RcWriter, command_limit, byte_limit, size: u32) -> u64:
+	requires writer.count<=command_limit
+	requires writer.length<=byte_limit
+	if size==0: return as_u64(writer.length)
+	return rc_writer_append(edit writer:,command_limit:,byte_limit:,size:,emit: true,upload: true)

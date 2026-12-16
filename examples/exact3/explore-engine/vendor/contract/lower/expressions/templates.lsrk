@@ -1,0 +1,40 @@
+// TemplatePart is [kind, lo, hi]. Text / literal expressions carry byte
+// ranges. Finite numbers carry IEEE bits. A computed part forces dynamic
+// evaluation of every interpolation, even if earlier ones folded.
+@export_abi
+pub fn cl_expr_template(parts: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if parts.len%3!=0: return 0x300000000
+  let count=parts.len/3
+  for i in 0..<count:
+    let k=parts[3*i]
+    let lo=parts[3*i+1]
+    let hi=parts[3*i+2]
+    if k<2:
+      if lo>text.len or hi>text.len-lo: return 0x300000000
+      if not cl_text(text.tail(lo).take(hi)): return 0x300000000
+    else if k==2:
+      if (hi&0x7ff00000)==0x7ff00000: return 0x100000000
+    else if k==3: return 0x100000000
+    else: return 0x300000000
+  var pos: u32=0
+  for i in 0..<count:
+    let k=parts[3*i]
+    let lo=parts[3*i+1]
+    let hi=parts[3*i+2]
+    if k==2:
+      let result=num_push_js(edit dst:, at: pos, bits: as_u64(lo)|(as_u64(hi)<<32))
+      if result.status!=0: return 0x200000000
+      pos=result.end
+    else:
+      pos=cl_put(edit dst:, pos:, part: text.tail(lo).take(hi))
+      if pos==CL_NONE: return 0x200000000
+  return as_u64(pos)
+
+// Flags 1 and 2 request the conversion and concatenation respectively.
+@export_abi
+pub fn cl_expr_template_part(index: u32, string: bool) -> u32:
+  var flags: u32=0
+  if not string: flags=1
+  if index!=0: flags+=2
+  return flags

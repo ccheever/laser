@@ -1,0 +1,22 @@
+// Fields consumed from the existing eight-word ticket table are
+// projected into a three-word release after the engine fence.
+pub record AhContinuation:
+	script: u64
+	request: u64
+	pending: bool
+
+pub fn ah_continuation_create(script,request: u64) -> AhContinuation:
+	return AhContinuation(script:,request:,pending:true)
+
+pub fn ah_continuation_find(s: AhContinuation) -> bool:
+	return s.pending and s.script!=0
+
+pub fn ah_continuation_take(edit s: AhContinuation,data: bool) -> u32:
+	if not s.pending: return 0
+	let resume=ah_continuation_find(s:)
+	s.pending=false
+	if resume:
+		if data: return 3
+		return 4
+	if data: return 1
+	return 2

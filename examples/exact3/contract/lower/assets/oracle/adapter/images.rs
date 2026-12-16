@@ -23,24 +23,34 @@ pub(crate) fn check_tag(tag: &str, attrs: &[Attr]) -> Result<(), LowerError> {
     let mut remaining = attrs;
     loop {
         let (page, rest) = remaining.split_at(remaining.len().min(128));
-        let mut text = String::new();
-        let ends: Vec<_> = page
-            .iter()
-            .map(|a| {
-                text.push_str(prefix(&a.name));
-                u32::try_from(text.len()).expect("asset offset exceeds u32")
-            })
-            .collect();
-        let mut w = [0; 3];
-        let mut dst = vec![0; text.len() + 128];
-        let n = asset_ffi::cl_images_check_tag(
-            prefix(tag).as_bytes(),
-            text.as_bytes(),
-            &ends,
-            &mut w,
-            &mut dst,
+        let mut d = crate::asset_document::Document::default();
+        d.attributes(page, None);
+        let mut text = vec![0; d.text.len()];
+        let mut fields = vec![0; page.len() * 3];
+        let mut sites = vec![0; page.len() * 2];
+        let count = asset_ffi::cl_assets_syntax_attrs(
+            &d.rows,
+            &d.cells,
+            &d.ranges,
+            &d.kinds,
+            &d.edges,
+            &d.text,
+            7,
+            &mut text,
+            &mut fields,
+            &mut sites,
         )
         .unwrap();
+        let ends: Vec<_> = fields[..count as usize * 3]
+            .chunks_exact(3)
+            .map(|f| f[0])
+            .collect();
+        text.truncate(ends.last().copied().unwrap_or(0) as usize);
+        let mut w = [0; 3];
+        let mut dst = vec![0; text.len() + 128];
+        let n =
+            asset_ffi::cl_images_check_tag(prefix(tag).as_bytes(), &text, &ends, &mut w, &mut dst)
+                .unwrap();
         #[cfg(test)]
         {
             let observer = tests::lookup(tests::Caller::CheckTag, hint);
@@ -66,7 +76,7 @@ pub(crate) fn check_tag(tag: &str, attrs: &[Attr]) -> Result<(), LowerError> {
         return err(
             "lower-attr-tag",
             String::from_utf8(dst).unwrap(),
-            page[n as usize - 1].span,
+            d.site(sites[n as usize * 2 - 2], sites[n as usize * 2 - 1]),
         );
     }
 }
@@ -89,41 +99,29 @@ pub(crate) fn check_value(
     // comparison can match a string longer than its entire vocabulary.
     let window = text.len() + 4;
     let mut cursor = [1, 0];
-    let mut expr = vec![];
     let mut stack = vec![value];
     loop {
-        expr.clear();
-        for _ in 0..64 {
-            let Some(e) = stack.pop() else { break };
-
-            match e {
-                Expr::Str(x, _) => {
-                    let x = &x[..x.floor_char_boundary(window)];
-                    expr.push(0);
-                    expr.extend(
-                        (u32::try_from(x.len()).expect("asset offset exceeds u32")).to_le_bytes(),
-                    );
-                    expr.extend(x.as_bytes())
-                }
-                Expr::Ternary(_, a, b, _) => {
-                    expr.push(1);
-                    stack.extend([&**b, &**a])
-                }
-                Expr::Match { some, none, .. } => {
-                    expr.push(2);
-                    stack.extend([&**none, &**some])
-                }
-                Expr::Typed(x, _, _) => {
-                    expr.push(3);
-                    stack.push(x)
-                }
-                Expr::Let { body, .. } => {
-                    expr.push(4);
-                    stack.push(body)
-                }
-                _ => expr.push(5),
-            }
-        }
+        let root = stack.pop().unwrap();
+        let mut d = crate::asset_document::Document::default();
+        let mut owners = vec![];
+        let mut deferred = vec![];
+        let body = d.expr_page(root, &mut owners, Some(window), &mut deferred);
+        d.function(body);
+        let mut more = vec![0; owners.len()];
+        let mut expr = vec![0; d.text.len() + 5 * owners.len()];
+        let rc = asset_ffi::cl_assets_image_page(
+            &d.rows, &d.cells, &d.ranges, &d.kinds, &d.edges, &d.text, &deferred, &mut expr,
+            &mut more,
+        )
+        .unwrap();
+        assert_ne!(rc, u64::MAX);
+        expr.truncate(rc as u32 as usize);
+        stack.extend(
+            more[..(rc >> 32) as usize]
+                .iter()
+                .rev()
+                .map(|&id| owners[id as usize].unwrap()),
+        );
         let mut dst = vec![0; prop.name().len() + text.len() + 2 * ends.len() + 128];
         let n = asset_ffi::cl_images_check_value(
             prop.name().as_bytes(),
