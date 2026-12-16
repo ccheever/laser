@@ -39,7 +39,8 @@ No external handles survive a call. Shipping Rust stays in place.
   It does not yet own the whole page script.
 * K folds gates, holds assumptions while evaluating branches, prints JS,
   filters request rows, orders preconnects and source indices, and writes
-  the launch, adoption and transport programs. The bridge feeds K dense
+  the launch, adoption and transport programs. Local arenas hold admitted
+  launch rows and the sorted set of source ordinals. The bridge feeds K dense
   words and byte spans. WebLaunch fields are table handles. The adapter
   consumes private lengths and indices before publication.
 * Rust still projects the plan, decodes bytecode and lends owner tables, folds sibling facts
@@ -57,15 +58,17 @@ writes. Other sibling calls use Rust. A second [joined
 probe](providers.json) builds the scroll session with the
 history writer, applies the retention transform, emits the URL codec
 and uses the expressions group’s stateless script wrapper. The joined
-probe reuses provider sources and their packet projections in the
-original publication fixtures. Rust supplies the scope key, app hash,
-CodecSpec construction, helper definitions, canonical location, mutation
-and page selection. The full and joined runs share the same K routing sources.
+probe also stages the routespec plan and location readers, plain request
+formatter and final activation assembly. Rust supplies plan fields,
+scope key, app hash, helper definitions, carried requests, page selection
+and the inputs to activation. It reconstructs the Rust CodecSpec value
+from the K reader's output. The full and joined runs share the same K routing sources.
 
 ## Reproduction
 
-Source the lane environment. RUST_TREE may point to another clean copy at
-the same pin. Keep CARGO_TARGET_DIR and LASER_CACHE_DIR in scratch. Run
+Set LASER, LASER_LEAN_CHECK, K_PIN and EXACT3_PIN from the compiler
+environment. Set RUST_TREE to the pinned Exact3 checkout or provide
+EXACT3_BASE. Use absolute paths for tools and trees. Keep CARGO_TARGET_DIR and LASER_CACHE_DIR in scratch. Run
 `./check.sh` here to build, harvest and compare both Rust oracles, replay
 the vectors, seed faults, link the scratch tree, run the two package suites
 and compare publication with the stock crate. The same command runs
@@ -76,24 +79,40 @@ expensive. Do not share the same scratch target across concurrent runs.
 
 | Command | Scope |
 |---|---|
+| `./check.sh build` | Build native and Wasm K with Lean using the committed K sources alone |
+| `./check.sh sweep` | Run kmutate on all 15 implementation files with the default 40 seeds per file and write per-file reports in scratch |
 | `./check.sh generated` | Build the native paired generator and audit early returns for every binding |
 | `./check.sh replay` | Compare committed vectors and private tests on the three Laser arms |
 | `./check.sh mutations` | Seed two changes per file with kmutate and run Wasm comparisons |
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
-| `./check.sh siblings` | Join the codec, scroll, retention and expression script exports and run the eight publication cases |
+| `./check.sh siblings` | Join the history, routespec, mutation and expression writers and run the eight publication cases |
 | `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
-| `./check.sh bench` | Record 15 optimized pairs and Rust repeats on the tabs choice in route-session.js |
+| `./check.sh bench` | Record 15 optimized pairs and Rust repeats on the tabs choice plus 40 paired name-table trials |
+
+The longer sweep uses seed 1. It tests the copied implementation
+against committed Rust vectors and private K checks on Wasm. After
+adding a regression case, replay each surviving edit with
+`python3 -B oracle/recheck.py "$work/sweep" names href` (substitute
+the relevant stems). Here `work` is WEB_ROUTING_WORK or the default
+CARGO_TARGET_DIR/web_routing_suite. Rechecks cover every matching
+column when the tool gives only a line number. The original result
+stays in [the sweep](mutation-sweep.tsv). Run
+`python3 -B oracle/ledger.py "$work/sweep"` after rechecking all
+affected files. It verifies the source hashes and requires an
+[explanation](mutation-survivors.tsv) for every remaining edit.
+The separate short sweep in the full check uses seed 1212.
 
 Only the disposable copy links K. The test sources stay unchanged. The
 source-contract test still inspects Rust. Node redirects one hardcoded
 temporary directory prefix to TMPDIR. The macOS integration run denies
 network access, including loopback. See [failure output](oracle/failures).
-The raw benchmark includes call, allocation and UTF-8 costs. Keep Rust
+The tabs benchmark includes call, allocation and UTF-8 costs. The name benchmark includes the output spans, HashSet or arena allocation and gathering the borrowed strings. Keep Rust
 until paired primary and integrated results establish parity.
 
-The implementation has 2,070 top-level K lines. Scaffolding is separate. There are
-689 Rust adapter lines and 1,695 lines of oracle, private tests and drivers
-under oracle, excluding input vectors and diagnostics.
+The implementation has 2,098 top-level K lines. The verification
+scaffolding includes 701 Rust adapter lines and 2,862 lines of oracle,
+private tests and drivers directly under oracle. Those totals exclude
+input vectors and diagnostics.
 
 ## Verification boundaries
 

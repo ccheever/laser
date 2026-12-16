@@ -1,0 +1,101 @@
+# Routing audit response
+
+The independent audit verified the six rung 1 rows and left three test
+rows at rung 0. [Coverage](coverage.csv) keeps those boundaries. These
+are experimental results on compiler 3214567e and Exact3 fa6a2bcc.
+
+## F1. Parameter names on one long route
+
+The old table chose its bucket count from the number of routes. With one
+route and 10,000 distinct parameters, instrumenting the chain walk counted
+6,245,002 visits. That failed the new work bound of twice the number of
+names. The old equality counter only counted matches on both hash and
+length, so it could miss the entire slowdown.
+
+[names.lsrk](names.lsrk) doubles the table when a distinct insertion
+would exceed its width. K relinks its arena rows in place, preserving
+first occurrence, ordinals and per-route deduplication. Callers can now
+lend a second counter to measure every chain visit. The first counter
+keeps its previous meaning.
+
+`./check.sh scale` runs [40 pairs](baseline.json) against the Rust
+HashSet loop and checks every name and its position. Each size has five
+pairs for one route and five for one parameter per route. The two layouts
+now have identical visit counts.
+
+| Names | 10,000 | 20,000 | 40,000 | 80,000 |
+|---|---:|---:|---:|---:|
+| Chain visits | 7,503 | 17,367 | 31,406 | 61,015 |
+
+This guards the reported input family. FNV chains can still be long on
+colliding inputs. The scale test is not a worst-case guarantee.
+
+## F2. Reversed keep-headers markers
+
+The original K guard already returned -11. Deleting the guard in a
+scratch copy with the new input gave 1,156 bytes instead of -11. The
+[template oracle](oracle/check.py) records the actual Rust panic with
+the closing marker first, with the keep bit both set and clear. Replay
+checks the exact K status on both inputs alongside valid templates.
+[Generated comparisons](oracle/generated.rs) also compare the adapter's
+panic with Rust and check the raw status separately for 245 reversals.
+This covers both the refusal and its conversion at the Rust boundary.
+
+## Independent edits
+
+| Edit | Check |
+|---|---|
+| m1, m3, m6, m7 | Existing replay catches the last-position search, checked multiplication, exchanged transport bits and the minimum marker length. |
+| m2, m8 | Private href tests exercise a leading colon and the trailing ASCII space rule as well as real schemes, delimiters and tabs. The generated comparison also covers both. |
+| m4 | A changed FNV basis preserves output order but can change the work counter. The private collision test uses distinct names SZCaWYIc and QksxWtRI with equal FNV-1a hashes, plus a repeat. It requires two byte comparisons, distinct ordinals and one selected name. |
+| m5 | The two reversed inputs and generated panic/status checks above exercise the deleted guard. |
+| m9 | The generated adapter test still requires a mismatch on each forced early return. A separate skip check verifies all 54 binding completions. |
+
+## Scope and remaining work
+
+* The K-only build reads the committed group sources, shared types,
+  history proof and six base files. All six match snapshot 007.
+  `./check.sh build` passed with RUST_TREE set to a nonexistent path.
+  The full comparison needs the pinned Rust tree.
+* K now keeps the admitted launch rows and ordered source set in local
+  arenas. Only successful drafts publish source indices. Rust still
+  settles and projects the launch set, prepares arguments and carried
+  requests, owns control and diagnostic effects and constructs Launch.
+* The [provider checks](repro/README.md) use the landed request and frame
+  writers. The [joined trial](providers.json) also exercises history,
+  expressions and routespec. Rust retains plan and bytecode projection,
+  JSON rows and keys, expression definitions, parent page and census
+  updates, duplicate checks, static expansion and final publication.
+  The ordinary full suite only joins the history live-store proof.
+* Slices still use u32 lengths. [Limit probes](oracle/limits.py) exercise
+  production cursor arithmetic near that limit without allocating a
+  four-GiB input. Larger spans cannot be represented. The Rust adapter
+  retains this limitation.
+* The [handoff](REPORT.md) distinguishes completed comparisons from
+  package and environment failures. Rust remains the shipping path.
+
+## Follow-up sweep
+
+`./check.sh sweep` invokes kmutate with its default 40 edits for each of
+the 15 implementation files, seed 1. The copied K is compiled for Wasm
+with Lean and compared with committed vectors and private checks. The
+[summary](mutation-summary.json) pins the compiler and source digest for
+each file. The [ledger](mutation-sweep.tsv) preserves the original edit,
+status, seconds and subsequent recheck results.
+
+The first pass refused 437 edits and timed out on none. I replayed all
+163 survivors after adding tests. If a token occurred more than once on
+a line, I checked every matching occurrence. In total 592 edits were
+refused and [eight equivalent edits](mutation-survivors.tsv) remained.
+This is a sample of possible edits. The independent m4 experiment also
+now fails on the collision counter (private test 22).
+
+The added cases include 51 [Rust writer outputs](oracle/options.tsv)
+for startup and navigation, checked on all three native/interpreter
+arms and Wasm. The private cases exercise invalid UTF-8, nested session
+choices, exact capacities, signed zero, NaN and infinity identity, child
+indices, held assumptions, opcode masks, captured parents, launch
+policies and refusal paths. The document cases check sorted sources,
+origin order, conditional request helpers, headers, guards and both
+development and release calls. They also check that a short buffer
+leaves unpublished metadata alone.

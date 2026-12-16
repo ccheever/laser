@@ -13,10 +13,9 @@ The three words in web_routing_document meta are lengths in bytes of HTML
 and preconnect, then the number of sorted source indices following them.
 They are private to the bridge. Intern accepted results before constructing
 WebLaunch with handles. A negative result discards the entire draft.
-The joined provider probe uses history web_route_scroll_emit and
-expressions web_expr_script from 74a884c05. We still need declared
-location resolution, page expansion, mutation, expression-helper
-definitions and the parent publication and census owners.
+The joined provider probe also exercises the location, codec, retention,
+request and activation writers listed below. The remaining inputs come
+from the page, expression, carried-source and census owners.
 
 Join top-level files lexically. Import WebSpan and WebTransport from
 types.lsrk unchanged and text, json and number from snapshot 006 with

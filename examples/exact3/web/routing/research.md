@@ -269,3 +269,55 @@ activation. The negative probes under repro use provisional arguments
 to demonstrate that these operations are absent. They say nothing about
 which record layout the owner should adopt. No language extension is
 needed for this dependency.
+
+## Audit follow-up on compiler 3214567e
+
+[observed] The audit found that one route with many parameters left only
+eight bucket heads. Before changing the algorithm I counted 6,245,002
+chain visits on 10,000 names. Growing by distinct count and relinking
+rows in place brought that to 7,503. Ordered names, spans and selected
+ordinals still agree with the pinned Rust behavior. The comparison
+counter also distinguishes two different eight-byte names sharing a
+32-bit FNV hash. See the [audit response](AUDIT-RESPONSE.md).
+
+[observed] The [baseline](baseline.json) alternates order against an
+optimized Rust HashSet loop. Each side borrows text and builds a vector
+of string references. K also writes 12 bytes of span and ordinal per
+name, or 960,000 bytes for 80,000. At that size K holds 131,072 u32
+heads and 80,000 records containing a two-word span, hash, next and
+seen. That is 524,288 bytes of head data and 1,600,000 bytes of live
+record fields, before arena spare capacity and bookkeeping. Neither
+arena high-water memory nor Rust hash-table capacity was measured.
+
+| Names | One route, median K/Rust (range) | One name per route, median K/Rust (range) |
+|---|---|---|
+| 10,000 | 1.027 (0.052–8.417) | 0.663 (0.641–0.690) |
+| 20,000 | 1.016 (0.955–1.035) | 0.697 (0.693–0.714) |
+| 40,000 | 1.207 (0.234–1.325) | 0.696 (0.290–0.784) |
+| 80,000 | 1.347 (0.791–3.771) | 0.753 (0.671–0.776) |
+
+[observed] Five pairs per cell on the shared host are enough to expose
+the old growth curve. Timing varies widely. The session selector still
+regresses. Across 15 pairs of 100 calls, the medians were 6,149 ns for
+optimized Rust, 80,969 ns for native release K, and 6,117 ns on a Rust
+repeat. Both reserve 19,552 output bytes. The median paired ratio was
+13.225, middle half 13.003–28.443. A percentile interval from 10,000
+resamples of the paired ratios was 13.095–26.769 (Python Random seed
+1212, sample size 15, sorted median indices 249 and 9749). These samples
+share a host and are not independent across load changes.
+
+[observed] The mutation provider now exports both requested operations.
+The earlier absence recorded above is resolved. The joined experiment
+uses its plain request formatter and final assembly alongside history
+and routespec. A typed arena now stores each admitted launch row, and a
+second orders the source set. The adapter supplies the original borrowed
+packet and receives committed ordinals. The new ownership boundary costs
+an additional copy of admitted fields. Settling a launch or publishing
+a page still requires the owner's transaction and side effects.
+
+[inferred] Retain the shipping Rust path. In a separate integrated
+profile, distinguish copying and allocation at the bridge from repeated
+template scans, UTF-8 validation and the cost of each provider. Recheck
+identical failure classes, peak memory and output on primary workloads
+against optimized equivalent and shipping Rust before adoption. The
+audit fixes did not require a new language feature or a sub-RFC.
