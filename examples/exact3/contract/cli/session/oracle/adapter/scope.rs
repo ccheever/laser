@@ -7,6 +7,7 @@ impl Default for CompileSession {
         );
         Self {
             state,
+            checked_generation: 0,
             observed_paths: Default::default(),
             contract_overlays: Default::default(),
             design_overlay: Default::default(),
@@ -60,6 +61,7 @@ impl CompileSession {
         assert!(call.open);
         let mut paths = Vec::new();
         let mut cx = CompileCx {
+            checked_generation: self.checked_generation,
             contract_overlays: view.unwrap_or(&self.contract_overlays).pairs().collect(),
             design_overlay: (call.context.design_overlay != u32::MAX)
                 .then(|| self.design_overlay.pairs().next().unwrap()),
@@ -74,6 +76,7 @@ impl CompileSession {
             ..CompileCx::empty()
         };
         let result = f(&mut cx);
+        self.checked_generation = cx.checked_generation;
         if let Some(policy) = &cx.policy {
             active.total_read_bytes = policy.total_read_bytes as u64;
         }
