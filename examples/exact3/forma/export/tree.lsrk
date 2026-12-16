@@ -1,0 +1,112 @@
+// Sort paths by segment. A separator precedes every legal name character,
+// including '-' which would precede a literal dot in byte order.
+fn forma_ex_compare(a,b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<a.len and i<b.len:
+		if a[i]!=b[i]:
+			if a[i]==46 or (b[i]!=46 and a[i]<b[i]): return 0
+			return 1
+		i+=1
+	if a.len<b.len: return 0
+	if b.len<a.len: return 1
+	return 2
+
+fn forma_ex_sort(s: Slice[u8],n: u32,edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var width: u32=1
+	while width<n:
+		var start: u32=0
+		while start<n:
+			var end=start+width+width
+			if end>n: end=n
+			var middle=start+width
+			if middle>end: middle=end
+			var a=start
+			var b=middle
+			for j in start..<end:
+				var left=b==end
+				if a!=middle and not left:
+					left=forma_ex_compare(a: s.tail(ids[a]+8).take(forma_ex_end(s:,at: ids[a])-ids[a]-8),b: s.tail(ids[b]+8).take(forma_ex_end(s:,at: ids[b])-ids[b]-8))!=1
+				if left:
+					ids[j+n]=ids[a]
+					a+=1
+				else:
+					ids[j+n]=ids[b]
+					b+=1
+			start=end
+		for i in 0..<n: ids[i]=ids[i+n]
+		width+=width
+	return n
+
+fn forma_ex_json_string(edit dst: Slice[u8],pos: u32,key: bool,s: Slice[u8]) -> u32:
+	var tag: u32=6
+	if key: tag=5
+	var p=forma_write(edit dst:,pos:,v: tag)
+	if p>dst.len or dst.len-p<4 or dst.len-p-4<s.len: return FORMA_SHORT
+	p=forma_write(edit dst:,pos: p,v: p+4+s.len)
+	return forma_add(edit dst:,pos: p,s:)
+
+fn forma_ex_container(edit dst: Slice[u8],pos,tag: u32) -> u32:
+	let p=forma_write(edit dst:,pos:,v: tag)
+	return forma_write(edit dst:,pos: p,v: 0)
+
+fn forma_ex_key(edit dst: Slice[u8],pos: u32,s: Slice[u8]) -> u32:
+	return forma_ex_json_string(edit dst:,pos:,key: true,s:)
+
+// Input rows are [name, object] in declaration order. Each group opens
+// once and closes after its last descendant. Only its end word is patched.
+// 'frames' stores group start and path prefix length for each open group.
+@export_abi
+pub fn forma_export_tree(s: Slice[u8],edit ids: Slice[u32],edit frames: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var row=forma_dt_first(s:,group: 4)
+	while row!=0:
+		if n>=ids.len/2: return FORMA_SHORT
+		ids[n]=row+8
+		n+=1
+		row=forma_dt_advance(s:,group: 4,entry: row)
+	let count=forma_ex_sort(s:,n:,edit ids:)
+	var depth: u32=0
+	let start=forma_write(edit dst:,pos: 0,v: 0)
+	var p=forma_ex_container(edit dst:,pos: start,tag: 3)
+	for i in 0..<count:
+		let name=s.tail(ids[i]+8).take(forma_ex_end(s:,at: ids[i])-ids[i]-8)
+		var group=false
+		if i+1<count:
+			let next=s.tail(ids[i+1]+8).take(forma_ex_end(s:,at: ids[i+1])-ids[i+1]-8)
+			if next.len>=name.len and next.eq_at(0,name):
+				if next.len==name.len: continue
+				group=next[name.len]==46
+		var j: u32=0
+		while depth!=0:
+			let len=frames[depth-1]
+			if i!=0 and name.len>=len and name[len-1]==46 and name.eq_at(0,s.tail(ids[i-1]+8).take(forma_ex_end(s:,at: ids[i-1])-ids[i-1]-8).take(len-1)):
+				j=len
+				break
+			depth-=2
+			let close=forma_write(edit dst:,pos: frames[depth]+4,v: p)
+		while true:
+			let stop=forma_find(s: name,start: j,byte: 46)
+			p=forma_ex_key(edit dst:,pos: p,s: name.tail(j).take(stop-j))
+			if p==FORMA_SHORT: return p
+			if stop==name.len and not group: break
+			if frames.len-depth<2: return FORMA_SHORT
+			frames[depth]=p
+			frames[depth+1]=stop+1
+			depth+=2
+			p=forma_ex_container(edit dst:,pos: p,tag: 3)
+			if p==FORMA_SHORT: return p
+			if stop==name.len:
+				p=forma_ex_key(edit dst:,pos: p,s: b"$root")
+				break
+			j=stop+1
+		p=forma_dt_dump(s:,at: forma_ex_end(s:,at: ids[i]),pos: p,edit dst:)
+		if p==FORMA_SHORT: return p
+	if p==FORMA_SHORT: return p
+	while depth!=0:
+		depth-=2
+		let close=forma_write(edit dst:,pos: frames[depth]+4,v: p)
+	let finish=forma_write(edit dst:,pos: 8,v: p)
+	return p

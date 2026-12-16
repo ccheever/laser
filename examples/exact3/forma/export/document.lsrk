@@ -1,0 +1,169 @@
+// Conversion notices are part of the stable export format.
+const FORMA_EX_NOTICES: Slice[u8]=b"a colour token: `$type: color`, its folded value per context as a 2025.10 colour object, `hex` its 8-bit sRGB fallback\x0aan expression (a reference, a function, `light-dark()`): its folded value, its source in `$extensions.exact.source`\x0aa value that is a role: the role's fallback for the context, with `$extensions.exact.role`\x0aa platform colour: its fallback for the context, with `$extensions.exact.platform`\x0aa role override (`AccentColor = \xe2\x80\xa6`): a token named for the role's row, with `$extensions.exact.overrides`\x0aa colour outside DTCG's spaces or ranges: oklab; one past oklab's lightness (HDR) clipped, with its CSS in `$extensions.exact.lossy`\x0adials: this header's `dials`, each its source and folded value\x0aicons: not tokens, not exported\x0aa length: `$type: dimension`, px or `rem`; an `em`, a text style, the hairline or a base name the design leaves unset (its neutral column, the web's look) as px at the default root size (16), its source in `$extensions.exact.lossy`\x0aa number: `$type: number`; a family: `$type: fontFamily`, its members unquoted\x0aa type: `$type: typography`, every property written; what the token leaves unsaid (the text style's weight and leading, the family) as the web's default, named in `$extensions.exact.unsaid`; a style in `fontStyle`, a line height that is no number in `leading`\x0aa shadow: `$type: shadow`, a text shadow marked `kind: text-shadow`, `currentcolor` as black marked `currentcolor`, a length over a base name the design leaves unset as a length's, the shadow's source in `lossy`\x0aa duration: `$type: duration` in ms; an easing: `$type: cubicBezier`, a keyword as its curve, `steps()`, `linear()` and a spring as `linear`'s, the source in `lossy`"
+
+fn forma_ex_next(s: Slice[u8],at,n: u32) -> u32:
+	facets no_gc, fuel
+	var p=at+8
+	for i in 0..<n: p=forma_ex_end(s:,at: p)
+	return p
+
+fn forma_ex_done(edit dst: Slice[u8],at,pos: u32) -> u32:
+	if pos==FORMA_SHORT: return pos
+	let close=forma_write(edit dst:,pos: at+4,v: pos)
+	return pos
+
+fn forma_ex_member(s: Slice[u8],at: u32,key: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let p=forma_ex_key(edit dst:,pos:,s: key)
+	return forma_dt_dump(s:,at:,pos: p,edit dst:)
+
+fn forma_ex_attribute(key,value: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let p=forma_ex_key(edit dst:,pos:,s: key)
+	return forma_ex_string(edit dst:,pos: p,s: value)
+
+fn forma_ex_notices(s: Slice[u8],design: u32,description: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var tag: u32=1
+	if description: tag=6
+	var p=forma_ex_container(edit dst:,pos:,tag:)
+	if description:
+		p=forma_add(edit dst:,pos: p,s: b"The Forma design `")
+		p=forma_add(edit dst:,pos: p,s: s.tail(design+8).take(forma_ex_end(s:,at: design)-design-8))
+		p=forma_add(edit dst:,pos: p,s: b"` (LLP 1121 D14): one modifier, `mode`, whose contexts are the design's full tuples, each a complete set. Conversions: ")
+	var i: u32=0
+	while i<FORMA_EX_NOTICES.len:
+		let stop=forma_find(s: FORMA_EX_NOTICES,start: i,byte: 10)
+		let notice=FORMA_EX_NOTICES.tail(i).take(stop-i)
+		if description:
+			if i!=0: p=forma_add(edit dst:,pos: p,s: b"; ")
+			p=forma_add(edit dst:,pos: p,s: notice)
+		else: p=forma_ex_string(edit dst:,pos: p,s: notice)
+		i=stop+1
+	if description: p=forma_add(edit dst:,pos: p,s: b".")
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+// Each mode row carries [modes, dark, tree]. Visit it once for the
+// resolver and once for the lossless metadata used during reimport.
+fn forma_ex_map(s: Slice[u8],at: u32,header: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_ex_container(edit dst:,pos:,tag: 3)
+	var key=forma_dt_first(s:,group: at)
+	while key!=0:
+		p=forma_dt_dump(s:,at: key,pos: p,edit dst:)
+		let row=forma_ex_end(s:,at: key)
+		let sub=p
+		if header:
+			p=forma_ex_container(edit dst:,pos: p,tag: 3)
+			p=forma_ex_member(s:,at: row+8,key: b"modes",edit dst:,pos: p)
+			if s.read_u32_le(forma_ex_next(s:,at: row,n: 1))==8:
+				p=forma_ex_attribute(key: b"scheme",value: b"dark",edit dst:,pos: p)
+			else: p=forma_ex_attribute(key: b"scheme",value: b"light",edit dst:,pos: p)
+		else:
+			p=forma_ex_container(edit dst:,pos: p,tag: 1)
+			p=forma_dt_dump(s:,at: forma_ex_next(s:,at: row,n: 2),pos: p,edit dst:)
+		p=forma_ex_done(edit dst:,at: sub,pos: p)
+		if p==FORMA_SHORT: return p
+		key=forma_dt_advance(s:,group: at,entry: row)
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+fn forma_ex_axes(s: Slice[u8],at: u32,dials: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_ex_container(edit dst:,pos:,tag: 1)
+	var row=forma_dt_first(s:,group: at)
+	while row!=0:
+		let start=p
+		p=forma_ex_container(edit dst:,pos: p,tag: 3)
+		if dials:
+			p=forma_ex_member(s:,at: forma_ex_next(s:,at: row,n: 1),key: b"kind",edit dst:,pos: p)
+			p=forma_ex_member(s:,at: row+8,key: b"name",edit dst:,pos: p)
+			p=forma_ex_member(s:,at: forma_ex_next(s:,at: row,n: 4),key: b"range",edit dst:,pos: p)
+			p=forma_ex_member(s:,at: forma_ex_next(s:,at: row,n: 2),key: b"source",edit dst:,pos: p)
+			p=forma_ex_member(s:,at: forma_ex_next(s:,at: row,n: 3),key: b"value",edit dst:,pos: p)
+		else:
+			p=forma_ex_member(s:,at: row+8,key: b"name",edit dst:,pos: p)
+			p=forma_ex_key(edit dst:,pos: p,s: b"under")
+			if s.read_u32_le(forma_ex_next(s:,at: row,n: 2))==8: p=forma_ex_string(edit dst:,pos: p,s: b"dark")
+			else:
+				let null_at=p
+				p=forma_ex_container(edit dst:,pos: p,tag: 7)
+				p=forma_ex_done(edit dst:,at: null_at,pos: p)
+			p=forma_ex_member(s:,at: forma_ex_next(s:,at: row,n: 1),key: b"values",edit dst:,pos: p)
+		p=forma_ex_done(edit dst:,at: start,pos: p)
+		if p==FORMA_SHORT: return p
+		row=forma_dt_advance(s:,group: at,entry: row)
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+fn forma_ex_metadata(s: Slice[u8],contexts: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let design=forma_ex_next(s:,at: 4,n: 0)
+	let ir=forma_ex_next(s:,at: 4,n: 1)
+	let digest=forma_dt_get(s:,at: ir,key: b"digest")
+	var p=forma_ex_container(edit dst:,pos:,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"axes")
+	p=forma_ex_axes(s:,at: forma_ex_next(s:,at: 4,n: 2),dials: false,edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"contexts")
+	p=forma_ex_map(s:,at: contexts,header: true,edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"conversions")
+	p=forma_ex_notices(s:,design:,description: false,edit dst:,pos: p)
+	p=forma_ex_member(s:,at: design,key: b"design",edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"dials")
+	p=forma_ex_axes(s:,at: forma_ex_next(s:,at: 4,n: 3),dials: true,edit dst:,pos: p)
+	if digest!=0 and s.read_u32_le(digest)==6: p=forma_ex_member(s:,at: digest,key: b"digest",edit dst:,pos: p)
+	else: p=forma_ex_attribute(key: b"digest",value: b"",edit dst:,pos: p)
+	p=forma_ex_attribute(key: b"export",value: FORMA_EXPORT_MARK,edit dst:,pos: p)
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+fn forma_ex_reference(value: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_ex_container(edit dst:,pos:,tag: 3)
+	p=forma_ex_attribute(key: b"$ref",value:,edit dst:,pos: p)
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+// Input is [name, IR, axes, dials, mode directory, first context].
+// The default is the first generated tuple even when it sorts last.
+@export_abi
+pub fn forma_export_dtcg(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let contexts=forma_ex_next(s:,at: 4,n: 4)
+	let design=forma_ex_next(s:,at: 4,n: 0)
+	let prefix=forma_write(edit dst:,pos: 0,v: 0)
+	var p=forma_ex_container(edit dst:,pos: prefix,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"description")
+	p=forma_ex_notices(s:,design:,description: true,edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"modifiers")
+	let mods=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"mode")
+	let mode=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"contexts")
+	p=forma_ex_map(s:,at: contexts,header: false,edit dst:,pos: p)
+	p=forma_ex_member(s:,at: forma_ex_next(s:,at: 4,n: 5),key: b"default",edit dst:,pos: p)
+	p=forma_ex_done(edit dst:,at: mode,pos: p)
+	p=forma_ex_done(edit dst:,at: mods,pos: p)
+	p=forma_ex_member(s:,at: design,key: b"name",edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"resolutionOrder")
+	let order=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 1)
+	p=forma_ex_reference(value: b"#/sets/exact",edit dst:,pos: p)
+	p=forma_ex_reference(value: b"#/modifiers/mode",edit dst:,pos: p)
+	p=forma_ex_done(edit dst:,at: order,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"sets")
+	let sets=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"exact")
+	let exact=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"sources")
+	let sources=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 1)
+	let first=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"$extensions")
+	let extensions=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"exact")
+	p=forma_ex_metadata(s:,contexts:,edit dst:,pos: p)
+	p=forma_ex_done(edit dst:,at: extensions,pos: p)
+	p=forma_ex_done(edit dst:,at: first,pos: p)
+	p=forma_ex_done(edit dst:,at: sources,pos: p)
+	p=forma_ex_done(edit dst:,at: exact,pos: p)
+	p=forma_ex_done(edit dst:,at: sets,pos: p)
+	p=forma_ex_attribute(key: b"version",value: b"2025.10",edit dst:,pos: p)
+	return forma_ex_done(edit dst:,at: 4,pos: p)

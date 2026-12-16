@@ -28,3 +28,56 @@ fn values(){
         record(13,&s,&x,&[k::alike(&a,&b) as u8])
     }
 }
+
+fn documents(){
+    use serde_json::{Value,json,Map};
+    let tape=|v:&Value|{let mut s=vec![0;4];json_wire(v,&mut s);s};
+    let pretty=|v:&Value|record(20,&tape(v),&[],format!("{}\n",serde_json::to_string_pretty(v).unwrap()).as_bytes());
+    for names in [vec![],vec!["root"],vec!["a.b","a-c","a","x","a.b.c","a.b.c.d","a.b-c","a.b","a.b.cc"],
+        vec!["c.b","c.a","b","b.b","z","y.z","a.z","a.x.y","a.x","a","c.b.c"],vec!["d","d.a","d.a.b","d.a.c","d.b","c","z"]]{
+        let mut tree=Map::new();
+        let mut rows=vec![];
+        for (i,name) in names.iter().enumerate(){
+            let token=json!({"$value":i,"$type":"number"});
+            let group=names.iter().any(|other|other.starts_with(&format!("{name}.")));
+            crate::export::insert(&mut tree,name,group,token.clone());
+            rows.push(json!([name,token]));
+        }
+        let expected=Value::Object(tree);
+        record(19,&tape(&json!(rows)),&[],&tape(&expected));
+        pretty(&expected)
+    }
+    for v in [json!([{},[],null,true,false,0,-5,-0.0,1.0,1e-6,1e20,1e14,1e-20,f64::MAX,f64::MIN_POSITIVE,u64::MAX,i64::MIN]),
+        json!({"a\t\r\n":"\u{0}é\\\"🦀","b":[[{"a":2.25}]]}),json!(0.5),json!(""),json!({})]{pretty(&v)}
+}
+fn colours(){
+    use crate::fold::Half;
+    use exact_color::Parsed;
+    for css in ["#eecc0011","transparent","rgba(1,2,3,0.5)","color(srgb 1.1 0 0)","color(srgb 2 2 2)",
+        "color(display-p3 1 0.5 0 / 0.8)","color(xyz-d50 0 1 0)","color(xyz-d65 -0.03 1 1)",
+        "lab(80 2 -10)","lch(40 29 -60)","oklch(0.3 0.2 391)","oklab(0.5 none 0.1)","oklab(1 0 0)","oklab(0 0 0)"] {
+        let h=match exact_color::parse(css).unwrap(){Parsed::Legacy(c,_)=>Half::legacy(c),Parsed::Wide(w)=>Half::Wide(w),_=>unreachable!()};
+        let mut raw=vec![];chalf(&mut raw,h);
+        let (v,loss)=crate::export::colour_json(h);
+        let mut out=vec![];word(&mut out,loss as usize);json_wire(&v,&mut out);
+        record(21,&raw,&[],&out);
+        for s in [css,"black","bad"]{
+            let answer=crate::export::reads_as(&serde_json::json!(s),h);
+            record(22,&raw,s.as_bytes(),&[answer as u8])
+        }
+    }
+}
+fn resolver(){
+    use crate::export as e;
+    for src in ["forma demo\n\ntheme\n  x = #fff\n",include!("dial_design.rs"),"forma t\n\naxes\n  x = a | b\n\ntheme\n  token = #aaa\n"]{
+        let vocab=crate::Vocab::default();
+        let f=crate::check(src,&vocab).unwrap();
+        let doc:serde_json::Value=serde_json::from_str(&e::dtcg(&f,&vocab).unwrap()).unwrap();
+        let rows=doc["modifiers"]["mode"]["contexts"].as_object().unwrap().iter().map(|(k,v)|(k.clone(),v[0].clone())).collect();
+        let input=e::doc_packet(&f,&e::contexts(&f),serde_json::from_str(&f.ir()).unwrap(),rows);
+        let mut raw=vec![0;4];json_wire(&input,&mut raw);
+        let mut expected=vec![0;4];json_wire(&doc,&mut expected);
+        assert!(expected.len()<=32768);
+        record(23,&raw,&[],&expected);
+    }
+}

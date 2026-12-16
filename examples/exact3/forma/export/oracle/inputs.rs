@@ -22,6 +22,9 @@ pub fn harvest(){
     values();
     batches();
     marks_cases();
+    documents();
+    colours();
+    resolver();
     let names:&[&str]=include!("contexts.rs");
     for &s in names.iter().chain(["","light","dark","DARK","ligh","darker",", dark","=, light","x=, dark",
             "a=b=c, dark","foo, light","a=b,dark","a=b,  dark","a=b, ","a=b, bad, light","a=,=c, 😀=≠, light"].iter()){

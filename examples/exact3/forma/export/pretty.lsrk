@@ -1,0 +1,58 @@
+// Print a completed JSON tape. Frame entries are offsets of open objects
+// and arrays. A key consumes the following value without another newline.
+fn forma_ex_indent(depth: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos:,s: b"\n")
+	for i in 0..<depth: p=forma_add(edit dst:,pos: p,s: b"  ")
+	return p
+
+fn forma_ex_atom(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if pos>dst.len: return FORMA_SHORT
+	let tag=s.read_u32_le(at)
+	if tag==7: return forma_add(edit dst:,pos:,s: b"null")
+	if tag==8: return forma_add(edit dst:,pos:,s: b"true")
+	if tag==12: return forma_add(edit dst:,pos:,s: b"false")
+	var n: i64=0
+	if tag==5 or tag==6:
+		n=base_quote(s: s.tail(at+8).take(forma_ex_end(s:,at:)-at-8),edit dst: dst.tail_mut(pos))
+	else:
+		let bits=s.read_u64_le(at+8)
+		if tag==11: n=base_display(bits:,single: false,json: true,edit dst: dst.tail_mut(pos))
+		else: n=base_digits(bits:,is_signed: tag==10,edit dst: dst.tail_mut(pos))
+	if n<0: return FORMA_SHORT
+	return pos+as_u32(n)
+
+@export_abi
+pub fn forma_export_pretty(s: Slice[u8],edit stack: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var at: u32=4
+	var depth: u32=0
+	var after_key=false
+	while at<s.len or depth!=0:
+		if p==FORMA_SHORT: return p
+		if depth!=0:
+			let parent=stack[depth-1]
+			if at==forma_ex_end(s:,at: parent):
+				depth-=1
+				if at!=parent+8: p=forma_ex_indent(depth:,edit dst:,pos: p)
+				if s.read_u32_le(parent)==1: p=forma_add(edit dst:,pos: p,s: b"]")
+				else: p=forma_add(edit dst:,pos: p,s: b"}")
+				continue
+			if after_key: p=forma_add(edit dst:,pos: p,s: b": ")
+			else:
+				if at!=parent+8: p=forma_add(edit dst:,pos: p,s: b",")
+				p=forma_ex_indent(depth:,edit dst:,pos: p)
+		let tag=s.read_u32_le(at)
+		after_key=tag==5
+		if tag==1 or tag==3:
+			if depth==stack.len: return FORMA_SHORT
+			stack[depth]=at
+			depth+=1
+			if tag==1: p=forma_add(edit dst:,pos: p,s: b"[")
+			else: p=forma_add(edit dst:,pos: p,s: b"{")
+			at+=8
+		else:
+			p=forma_ex_atom(s:,at:,edit dst:,pos: p)
+			at=forma_ex_end(s:,at:)
+	return forma_add(edit dst:,pos: p,s: b"\n")

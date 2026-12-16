@@ -155,3 +155,9 @@ pub fn test_forma_export_tolerance() -> bool:
 	if forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: true): return false
 	let q=forma_real(edit dst: y.as_mut_slice(),pos: 32,x: 0.00001)
 	return forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: true)
+
+fn forma_ex_document_probe(s: Slice[u8],op: u32,edit dst: Slice[u8]) -> u32:
+	var stack: FixedArray[u32,256]=fixed_new()
+	var ids: FixedArray[u32,256]=fixed_new()
+	if op==19: return forma_export_tree(s:,edit ids: ids.as_mut_slice(),edit frames: stack.as_mut_slice(),edit dst:)
+	return forma_export_pretty(s:,edit stack: stack.as_mut_slice(),edit dst:)

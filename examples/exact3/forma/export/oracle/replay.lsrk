@@ -1,4 +1,12 @@
 fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==23: return forma_export_dtcg(s:,edit dst:)
+	if op==21: return forma_export_colour(s:,edit dst:)
+	if op==22:
+		if dst.len<1: return FORMA_SHORT
+		dst[0]=0
+		if forma_export_reads(s:,css: x): dst[0]=1
+		return 1
+	if op==19 or op==20: return forma_ex_document_probe(s:,op:,edit dst:)
 	if op>=16 and op<=18: return forma_ex_mark_probe(op:,s:,edit dst:)
 	if op==14 or op==15: return forma_ex_batch_probe(op:,s:,x:,edit dst:)
 	if op==9: return forma_export_read_css(s:,edit dst:)
@@ -40,7 +48,7 @@ fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 
 fn forma_export_replay(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var dst: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,32768]=fixed_new()
 	var i: u32=0
 	while i<data.len:
 		let op=data.read_u32_le(i)

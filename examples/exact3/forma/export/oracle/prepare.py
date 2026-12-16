@@ -29,8 +29,9 @@ def instrument(c, dst, example):
     path = dst/"export.rs"
     c.write(path,path.read_text()+'\npub(crate) use refs::{named as sample_named, context_map as sample_map, tokens_by_context as sample_tokens};\n')
     codec=projection().split("pub(crate) fn contexts(")[0].replace("mod projection", "pub(crate) mod projection").replace("pub(super)", "pub(crate)")
-    c.write(path,path.read_text().replace("fn sides_of(","pub(crate) fn sides_of(")+codec)
+    c.write(path,path.read_text().replace("fn colour_json(", "pub(crate) fn colour_json(").replace("fn reads_as(", "pub(crate) fn reads_as(").replace("fn insert(", "pub(crate) fn insert(").replace("fn sides_of(","pub(crate) fn sides_of(")+codec)
     c.write(path,path.read_text()+'\npub(crate) use reimport::baseline_for as sample_baseline;\n')
+    c.write(path,path.read_text()+(local/"adapter/document.rs").read_text())
     path=dst/"export/reimport.rs"
     c.write(path,path.read_text().replace('fn baseline_for(', 'pub(crate) fn baseline_for('))
     path=dst/"export_dials.rs"
@@ -41,7 +42,7 @@ def instrument(c, dst, example):
     c.write(dst/"dial_design.rs",design)
     path=dst/"export_kinds.rs"
     c.write(path,re.sub(r"(?m)^fn (keyword_curve|bezier|members)\(", r"pub(crate) fn \1(",path.read_text()))
-    example=example.replace("// colour codec",Path("color/oracle/colorpack.rs").read_text().split("fn chalf")[0])
+    example=example.replace("// colour codec",Path("color/oracle/colorpack.rs").read_text().split("fn cfold")[0])
     path = dst/"export/refs.rs"
     c.write(path,path.read_text().replace("pub(super) fn ","pub(crate) fn "))
     wire=Path("themes/oracle/json.rs").read_text()
@@ -57,6 +58,26 @@ def bypass(c,src,group):
     s=p.read_text()
     s=s[:s.index("pub fn is_own(")]+(a/"metadata.rs").read_text()+s[s.index("/// A colour object as Forma writes it"):]
     s=s[:s.index("pub(crate) fn contexts(")]+projection()+s[s.index("fn side("):s.index("/// The line of token")]
+    half=Path("color/oracle/colorpack.rs").read_text().split("fn cfold")[0]
+    s=s[:s.index("/// Within a space")]+(a/"colour.rs").read_text().replace("// half codec",half)+s[s.index("/// Put `token`"):]
+    s=s[:s.index("/// Put `token`")]+(a/"tree.rs").read_text()+s[s.index("/// The export of a checked design"):]
+    s=s[:s.index("    // A name another one")]+s[s.index("    let mut errors = Vec::new();"):]
+    s=s.replace("let mut tree = Map::new();","let mut rows=Vec::new();")
+    s,n=re.subn(r"insert\(\s*&mut tree,\s*&checked.name,\s*group\(&checked.name\),\s*Value::Object\(token\),\s*\);","rows.push((checked.name.as_str(),Value::Object(token)));",s)
+    assert n==2
+    s=s.replace("crate::budget::tree(tree)?","tree(rows)?")
+    s=s.replace("map.insert(c.name.clone(), json!([tree(rows)?]));","map.insert(c.name.clone(),tree(rows)?);")
+    s=s[:s.index("    let digest = serde_json::from_str")]+"""
+    let ir=crate::import::read_json(&f.ir(),false);
+    let ir=if ir[..4]==[0;4]{crate::import::json_at(&ir,&mut 4)}else{Value::Null};
+    let input=refs::tape(&doc_packet(f,&contexts,ir,map));
+    let tape=refs::receive(|dst|laser_forma::forma_export_dtcg(&input,dst).unwrap());
+    let mut frames=vec![0;tape.len()/8];
+    let out=refs::receive(|dst|laser_forma::forma_export_pretty(&tape,&mut frames,dst).unwrap());
+    Ok(String::from_utf8(out).unwrap())
+}
+"""+(a/"document.rs").read_text()+s[s.index("/// Whether `text` is a Forma"):]
+    s=s[:s.index("/// What the export says")]+s[s.index("/// One context:"):]
     c.write(p,s.replace("mod refs;","pub(crate) mod refs;"))
     p=src/"export_dials.rs"
     s=p.read_text()
@@ -91,4 +112,4 @@ def bypass(c,src,group):
     body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
     body+=(a/"rounds.rs").read_text()+s[s.index("fn block<"):s.index("/// The digest of the design")]
     c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
-    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (curves, members and JSON comparison)", "export/reimport.rs (baseline_for)"]
+    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (curves, members and JSON comparison)", "export/reimport.rs (baseline_for)"]

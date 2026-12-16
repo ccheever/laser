@@ -27,3 +27,13 @@ marks	omission	if lost!=0:	if lost==0:
 offers	agreement	if not forma_export_same_css(a: s.tail	if forma_export_same_css(a: s.tail
 offers	movement	if not joint and unchanged	if joint and unchanged
 offers	grouping	status=3	status=2
+pretty	object	if after_key:	if not after_key:
+pretty	sign	is_signed: tag==10	is_signed: tag!=10
+tree	root	b"$root"	b"$leaf"
+tree	split	if a[i]==46 or	if a[i]==45 or
+colour	lightness	if lab.x>1.0:	if lab.x<1.0:
+colour	alpha	if w.alpha<1.0:	if w.alpha>1.0:
+colour	render	if parsed.tag==2: return color_written(parsed)	if parsed.tag==2: return color_new(space: 0,c: color_unpack(0),alpha: 1.0)
+document	scheme_tag	value: b"dark"	value: b"light"
+document	resolution	b"#/sets/exact"	b"#/sets/wrong"
+document	under	p=forma_ex_string(edit dst:,pos: p,s: b"dark")	p=forma_ex_string(edit dst:,pos: p,s: b"edge")
