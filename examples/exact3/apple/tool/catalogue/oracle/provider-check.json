@@ -2,7 +2,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-  "graph": "d92c9a11fc96f8ba82e66926d3eebabbdeccf46dbc1fe8f27d8e034dc2538fe3",
+  "graph": "483d2a1bfc0873b45bc4f7e4911ff6bc4abd25b3780e6a515e77ea7cc625ef6e",
   "results": {
     "root_manifest_input": {
       "test": "catalogue_metadata_tests.rs",

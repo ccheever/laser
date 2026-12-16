@@ -139,6 +139,8 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/host_streams.lsrk` together with `shared/cargo_messages.lsrk`, `shared/host_inputs.lsrk`, `AtHostInputs` and `AtSpan`. Pass the original three streams in examples, session, development order to `at_catalogue_host_artifacts`. Read paths only on success. Use `at_host_error` on the returned error code. The original host-input case already passes through this entry point. Exercise the rest of `device_inputs_tests.rs` before crediting its 1,154 lines.
+
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/device_wrapper.lsrk`. Use `at_wrapper_bytes` to produce the checkout-specific wrapper. Pass the full bytes to `at_wrapper_digest` and reuse only a regular snapshot accepted by `at_wrapper_valid`. Store the resulting path and digest with `at_wrapper_new` and `at_wrapper_add`. Use the published archive command and TOML configuration emitter for Cargo.
 
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/config_keys.lsrk`. Call `at_config_normal` for present snapshot entries and loaded paths. Supply the parent canonicalization result or the missing handle. Populate the key set with `at_config_watch` and use `at_config_unkeyed` to select the first offending Cargo path in log order.
@@ -317,6 +319,18 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `shared/package_purposes.lsrk` and extend the job's ordered name map in provider order. Use the published key spans and value handles to read display strings. Retain both stores until emission finishes.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `AtNativeProvider` from `shared/native_provider.lsrk`. Lend the assembled bindings, Swift module, target directory and ordered range of source IDs. Reject a repeated module with the first provider's package ID before publishing the new row.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), use `shared/package_callbacks.lsrk` with the same byte arena as protocol routes. Extend once per provider with its schema-validated schemes before filtering routes. Iterate the ordered rows for URL emission.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `shared/package_routes.lsrk`, `AtInputName` and `AtSpan`. Populate the ordered protocol map with at_input_name_put. Run at_package_routes after collecting every scheme. Hand the surviving rows to the route emitter in order.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), join `shared/package_operation.lsrk` with the existing schema wire reader and `AtOperation`. Give it the operation suffix from the K provider. Keep the exact loan live through the registry call. The key, module, name and grants indices are offsets of their length words.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), join `shared/package_schema.lsrk` with the packages writer's original schema loan readers. Pass the ModuleSchema product, excluding the surrounding provider tuple. Select columns 0 through 3 for operations, published values, streams and views. The returned offset points at the first complete matching declaration.
+
 For `apple/tool/src/build/native_views/local.rs`, `apple/tool/src/build/native_views/sdk.rs` (1,246 lines), import `shared/package_graph.lsrk` with `AtGraph` and `AtDiscoveryBytes`. Store each ordered framed map from `at_packages_sdk_select` as a separate immutable loan. Publish in packages, frameworks, bundles order. A new version appends its bytes and publishes a fresh row.
 
 For `apple/tool/src/build/native_views/local.rs`, `apple/tool/src/build/native_views/sdk.rs` (1,246 lines), import `shared/package_build.lsrk` with `AtPackageBuild` and `AtDiscoveryBytes`. Supply output, cache, resources, SDK path, SDK name and triple in declaration order, plus the clipboard bit. Lend these bytes to the Swift compiler and SDK command writers through the final host completion.
@@ -366,6 +380,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/host_streams.lsrk` together with `shared/cargo_messages.lsrk`, `shared/host_inputs.lsrk`, `AtHostInputs` and `AtSpan`. Pass the original three streams in examples, session, development order to `at_catalogue_host_artifacts`. Read paths only on success. Use `at_host_error` on the returned error code. The original host-input case already passes through this entry point. Exercise the rest of `device_inputs_tests.rs` before crediting its 1,154 lines.
+
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/root_manifest.lsrk` and call `at_catalogue_manifest` on the original bytes in `root_manifest_input`. Use the signed result as documented in EXPORTS.md. For `catalogue_metadata_tests.rs` (949 lines) pass those bytes through the joined ABI and compare the original success or diagnostic before the digest. Keep all workspace fields except members, exclude and default-members.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/lock_projection.lsrk` with the shared TOML reader, renderer and map. In `locked_packages` call `at_lock_project_common` after `base_toml_sorted`. Save the detached package array. Render the root once with `at_lock_document`, then walk children in source order. For each child call `at_lock_project_package`, decode the returned name, version and optional source nodes, and frame the rendered document for the digest. Feed the identities to `shared/lock_identities.lsrk`. Abort on an invalid document or row.
@@ -376,7 +392,7 @@ For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/dis
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/snapshot_slice.lsrk` and `AtWatchedInput` from `shared/snapshot_rows.lsrk`. Remove the one-row arena in `watch.lsrk`. For `at_catalogue_lookup`, test `at_snapshot_slice_find(files:, path: r.slot)==r.slot` after the existing bounds check. In `at_catalogue_watch`, call `at_snapshot_slice_watch(edit files:, slot: count, state:)` after checking both neighbors. Use `at_snapshot_slice_present` in `at_catalogue_watch_next`. In `at_catalogue_changed`, set `order[0]=slot` and pass `files` and the existing after-ID slice to `at_snapshot_slice_first_change`. Map -1 to invalid, UINT32_MAX to unchanged, otherwise changed.
 
-The 03cc742837 overlay now uses the recipe rows, both ordered sets, input publication, read continuation and snapshot rows. The six adopted entries still list the separate catalogue.rs consumer. Keep the stable slot index in watch.lsrk. I have added the borrowed snapshot table, byte storage and projected lock record to SEAMS.tsv. Other collections are listed below. The workspace TOML projection is available. The three-stream reader is still under test. Reserve at_catalogue_declared for the existing environment predicate. The root join already uses the common 16-word reader without a legacy prefix.
+The 03cc742837 overlay now uses the recipe rows, both ordered sets, input publication, read continuation and snapshot rows. The six adopted entries still list the separate catalogue.rs consumer. Keep the stable slot index in watch.lsrk. I have added the borrowed snapshot table, byte storage and projected lock record to SEAMS.tsv. Other collections are listed below. The workspace TOML projection is available. The three-stream reader is published in shared/host_streams.lsrk. Keep all streams live until selection returns. Reserve at_catalogue_declared for the existing environment predicate. The root join already uses the common 16-word reader without a legacy prefix.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/watch_call.lsrk`, using `AtRequest` and `AtCompletion` from `types.lsrk`, `AtWatchedInput` from `shared/snapshot_rows.lsrk` and `AtFileState` from `shared/file_state.lsrk`. Replace `Snapshot::watch` with `at_watch_begin` and `at_watch_complete`. Request metadata only for a new path. Retain the first observation even when absent.
 

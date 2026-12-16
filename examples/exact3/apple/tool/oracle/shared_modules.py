@@ -1,6 +1,13 @@
 """Each interface suite and the complete set of modules it imports."""
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "purposes":["package_purposes","input_names"],
+         "provider":["native_provider"],
+         "callbacks":["package_callbacks","input_names"],
+         "routes":["package_routes","input_names"],
+         "pkgop":["package_operation","../packages/vendor/base/006/text","../packages/vendor/modules/schema/wire"],
+         "pkgschema":["package_schema","../packages/vendor/base/006/text","../packages/vendor/modules/schema/wire","../packages/vendor/modules/schema/rows"],
+         "hoststream":["host_streams","host_inputs","cargo_messages","../vendor/base/json","../vendor/base/pull","../vendor/base/radix","../vendor/base/number","../vendor/base/text","../vendor/base/fields"],
          "pkggraph":["package_graph","discovery_bytes"],
          "pkgbuild":["package_build","discovery_bytes"],
          "pkgtarget":["package_target"],

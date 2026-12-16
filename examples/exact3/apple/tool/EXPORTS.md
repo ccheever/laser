@@ -385,3 +385,31 @@ order files owned by the two writers.
 ## Swift SDK graph storage
 
 `at_package_graph_add` checks generation and all three map loans before publishing an `AtGraph`. Use `at_package_graph_find` to locate the first row by packages handle. Keep the job's spans and bytes alive through the final link and copy.
+
+## Host artifact stream selection
+
+`shared/host_streams.lsrk` exports `at_catalogue_host_artifacts`. Supply concatenated stream bytes, four cumulative cuts beginning at zero, private tape words, canonical and decoded buffers of equal capacity, output bytes, three `AtSpan` rows and one `AtHostInputs` row. Status 0 publishes the result, 1–4 use `at_host_error`, 5 requests larger scratch or output and 6 rejects invalid cuts.
+
+## Native module schema declarations
+
+`at_package_declaration` borrows one schema product in the wire format from packages/oracle/adapter/schema.rs. It returns the declaration offset or MS_NONE on malformed input or an absent name. `at_package_subscription` checks the live bit against stream membership for a schema already validated by the provider.
+
+## Swift registry operation loans
+
+`at_package_operation_add` validates a complete group of four UTF-8 fields and appends one `AtOperation`. Read from offset zero, advancing by the returned position until the end of the loan. A negative result refuses the row. `at_package_operation_find` looks up a retained key offset.
+
+## Native protocol route filtering
+
+`at_package_routes` retains the sorted route rows whose keys are absent from the completed callback set. Supply a common byte arena and an empty result arena. Original protocol and callback rows remain immutable through selection.
+
+## Native callback schemes
+
+`at_package_callbacks` extends a sorted set of `AtInputName` rows by exact string spelling. Duplicate names preserve the first key span and distinct case remains distinct. Failed calls discard the unpublished collection.
+
+## Local Swift provider storage
+
+`at_native_provider_find` resolves an interned module to the first provider row. `at_native_provider_add` validates package, bindings, module and directory handles plus the complete source range. IDs are interned by byte spelling in the package job. Keep the source array live until compilation completes.
+
+## Native package purpose strings
+
+`at_package_purposes` merges the validated rows of each provider into an ordered `AtInputName` table. An existing name keeps its first key span and takes the latest value. The value count bounds the job's string slots.

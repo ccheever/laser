@@ -51,7 +51,7 @@ catalogue::Catalogue	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::publish(open_store)	callback	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::root_manifest_input(workspace)	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::publish_with_compiler(compile)	callback	apple/tool/src/build/catalogue.rs	1439	published
-catalogue::host_artifacts(outputs)	payload	apple/tool/src/build/catalogue.rs	1439	open
+catalogue::host_artifacts(outputs)	payload	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::ResidentInputs	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::ResidentInputs::hold(waiting)	callback	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::compile_resident_with(export)	callback	apple/tool/src/build/catalogue.rs	1439	published
@@ -69,12 +69,12 @@ native_views::select(Plan)	payload	apple/tool/src/build/native_views.rs,apple/to
 native_views::select(Target)	payload	apple/tool/src/build/native_views.rs,apple/tool/src/build/native_views/local.rs	1343	published
 native_views::local::Build	object	apple/tool/src/build/native_views/local.rs,apple/tool/src/build/native_views/sdk.rs	1246	published
 native_views::sdk::Graph	object	apple/tool/src/build/native_views/local.rs,apple/tool/src/build/native_views/sdk.rs	1246	published
-native_views::schema(ModuleSchema)	payload	apple/tool/src/build/native_views/local.rs	1017	open
-native_views::calls::Operation	payload	apple/tool/src/build/native_views/local.rs	1017	open
-native_views::local::Packages::routes	map	apple/tool/src/build/native_views/local.rs	1017	open
-native_views::local::Packages::callbacks	map	apple/tool/src/build/native_views/local.rs	1017	open
-native_views::local::Provider	payload	apple/tool/src/build/native_views/local.rs	1017	open
-native_views::local::Packages::purposes	map	apple/tool/src/build/native_views/local.rs	1017	open
+native_views::schema(ModuleSchema)	payload	apple/tool/src/build/native_views/local.rs	1017	published
+native_views::calls::Operation	payload	apple/tool/src/build/native_views/local.rs	1017	published
+native_views::local::Packages::routes	map	apple/tool/src/build/native_views/local.rs	1017	published
+native_views::local::Packages::callbacks	map	apple/tool/src/build/native_views/local.rs	1017	published
+native_views::local::Provider	payload	apple/tool/src/build/native_views/local.rs	1017	published
+native_views::local::Packages::purposes	map	apple/tool/src/build/native_views/local.rs	1017	published
 simulator::Simulator	object	apple/tool/src/simulator.rs	784	open
 simulator::SimulatorPin	object	apple/tool/src/simulator.rs	784	open
 simulator::Events	object	apple/tool/src/simulator.rs	784	open

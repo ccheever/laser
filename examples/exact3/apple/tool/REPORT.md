@@ -1381,3 +1381,21 @@ Joined 425 sources on native and wasm32. Both recorded 14,475 approvals and 8,24
 The plan reader uses the original generated module and view accessors, table descriptors and text pool. The tests cover both wire and materialized rows. A first test let a module count stand in for a smaller view count. A view-only fixture now rejects that mutation. Distinct neighboring column lengths catch both legacy-index changes. The build and SDK maps retain the discovery job's byte storage through the last borrow. The combined check refreshed native evidence after the driver changed.
 
 No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish three-stream host selection and native module schema loans
+
+Joined 432 sources on native and wasm32. Both recorded 14,531 approvals and 8,274 residual sites. Five Wasm calls passed. See joined-host-and-schema.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `catalogue::host_artifacts(outputs)` | 5 | 182 | 168 | 14 |
+| `native_views::schema(ModuleSchema)` | 4 | 56 | 56 | 0 |
+| `native_views::calls::Operation` | 1 | 36 | 36 | 0 |
+| `native_views::local::Packages::routes` | 1 | 20 | 20 | 0 |
+| `native_views::local::Packages::callbacks` | 1 | 9 | 8 | 1 |
+| `native_views::local::Provider` | 1 | 39 | 39 | 0 |
+| `native_views::local::Packages::purposes` | 1 | 6 | 6 | 0 |
+
+The host artifact reader now checks short reasons before comparing bytes. Scratch exhaustion has a separate status from the path offset. A previous version allowed an ambiguous offset near the u32 limit and was discarded. Joined provider probes passed four distinct original tests through six adapters. Each of 14 skip and replacement controls failed the expected case, and all 14 passed with a substituted Rust result. All 78 shared suites ran fresh on native and Wasm. The three distinct ModuleSchema products in the packages writer's six resolve cases exercise all four declaration classes. A truncated operation group can start at a nonzero offset. The added case rejects a parser which resets that cursor. An exhausted tape cannot read an old empty JSON string as a path.
+
+No new coverage rung. Consumer adoption and full integration still need verification.

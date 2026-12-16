@@ -61,6 +61,25 @@ def prepare(folder):
         pieces.extend((root/f).read_text() for f in (files[1], files[-1]))
         (folder/entry).write_text("\n".join(pieces))
         return
+    if suite in ("pkgop", "pkgschema"):
+        # Use the same schema row readers that the packages writer
+        # lends to the combined graph, including validation of UTF-8.
+        from projections import selected
+        shutil.copyfile(root/"types.lsrk", folder/"types.lsrk")
+        impl=(root/files[1]).read_text()
+        imports="".join(re.findall(r"^from .*\n", impl, re.M))
+        bodies=[re.sub(r"^from .*\n", "", impl, flags=re.M), (root/files[-1]).read_text()]
+        providers=[("base/006/text", "base_scalar base_validate base_compare"),
+                   ("modules/schema/wire", "ms_end ms_text")]
+        if suite=="pkgschema":
+            providers.append(("modules/schema/rows", "MS_NONE ms_next ms_rows ms_at ms_is"))
+        pieces=[]
+        for name, names in providers:
+            path=root/"packages/vendor"/(name+".lsrk")
+            assert path.resolve() in {(root/f).resolve() for f in files}
+            pieces.append(selected(path.read_text(), names))
+        (folder/entry).write_text(imports+"\n".join(pieces+bodies))
+        return
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
     if suite in ("projection", "rootmanifest"):

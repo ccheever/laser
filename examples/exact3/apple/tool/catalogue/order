@@ -86,3 +86,10 @@ dependency_path.lsrk
 ../shared/package_target.lsrk
 ../shared/package_build.lsrk
 ../shared/package_graph.lsrk
+../shared/host_streams.lsrk
+../shared/package_schema.lsrk
+../shared/package_operation.lsrk
+../shared/package_routes.lsrk
+../shared/package_callbacks.lsrk
+../shared/native_provider.lsrk
+../shared/package_purposes.lsrk
