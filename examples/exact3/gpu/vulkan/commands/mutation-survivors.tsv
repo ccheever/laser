@@ -1,0 +1,3 @@
+file	line	was	became	reason
+render.lsrk	33	false	true	First draw has a non-null layout distinct from the initial null layout. It scans every required set either way, then clears dirty.
+render.lsrk	92	layout!=prior or dirty	true	With an unchanged layout and no changed groups all its required slots have row.c zero. The inner condition emits nothing. Extra slot reads affect cost only.

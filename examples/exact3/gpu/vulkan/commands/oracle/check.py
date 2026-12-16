@@ -25,4 +25,14 @@ def bench():
             print(run([S/"bench",arm],"memory-"+arm).strip())
 
 if mode=="bench": bench()
-else: g.main()
+else:
+    import extra
+    if mode=="check":
+        g.main()
+        data=json.loads(Path("evidence.json").read_text())
+    else: data={}
+    extra.extra(data,mode)
+    if mode=="check":
+        data["extended_mutations"]={p:extra.sweep(p) for p in Path("join.txt").read_text().splitlines()[1:]}
+        data["commands"]=g.commands
+        Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
