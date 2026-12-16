@@ -80,6 +80,21 @@ twelve boundary placements at production width and a million generated
 inputs with small windows against Rust. I did not allocate a 4 GiB
 string. Other provider and queue arenas have their own limits.
 
+### Follow-up on the two partial files
+
+The [final evidence](evidence.json) comes from a clean checkout of
+173b8463e4 after the audit fixes. K now combines plan facts over
+individual names and batches of up to 256 node kinds. Image validation
+uses a u64 arena length and only the requested source. Both revised
+files refused 40 of 40 new faults. The first integration compile hit
+E0599 because the plan provides a Rows iterator. Filling the bounded
+loan from that iterator fixed it. The final full run passed 257 tests per
+target, 126 original cases per side, 52 local and 12 owner skip controls
+and all 75 answer controls, including the new plan scan. All ten clock
+sites are still required. The [ledger](coverage.csv) keeps the same
+rungs. External registry layout and revision and C pointer lifetimes
+still prevent full replacement.
+
 ## First review at 74a884c05
 
 The sections below describe that earlier revision and its measurements.

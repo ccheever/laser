@@ -124,6 +124,11 @@
       "exit": 23
     },
     {
+      "command": "$TMPDIR/negative ao_scan",
+      "rung": 0,
+      "exit": 23
+    },
+    {
       "command": "$TMPDIR/negative ao_check_links",
       "rung": 0,
       "exit": 23
@@ -602,7 +607,7 @@
       "dynamic_eq_at": 0
     },
     "lib": {
-      "declarations": 178,
+      "declarations": 179,
       "max_numeric_locals_bytes": 1920,
       "signed_slices": 0,
       "dynamic_eq_at": 0
@@ -614,7 +619,7 @@
       "dynamic_eq_at": 0
     },
     "suite": {
-      "declarations": 433,
+      "declarations": 436,
       "max_numeric_locals_bytes": 4224,
       "signed_slices": 0,
       "dynamic_eq_at": 1
@@ -625,8 +630,8 @@
     "residual": 24
   },
   "lean": {
-    "approved": 573,
-    "residual": 312
+    "approved": 572,
+    "residual": 311
   },
   "provider_lean": {
     "approved": 211,
@@ -662,13 +667,13 @@
     "scroll": 3
   },
   "test_report_version": 2,
-  "tests": 255,
+  "tests": 257,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 255,
+  "wasm": 257,
   "generated": {
     "per_entry": 1000000,
     "rewritten": 472406,
@@ -686,6 +691,7 @@
       "ao_bind",
       "ao_style",
       "ao_register",
+      "ao_scan",
       "ao_check_links",
       "ao_partition",
       "ao_collection",
@@ -748,7 +754,7 @@
   },
   "seeds": {
     "refused": 60,
-    "failures": 158
+    "failures": 160
   },
   "integration": {
     "default": {
@@ -817,6 +823,7 @@
     "ao_remaining",
     "ao_retry",
     "ao_route",
+    "ao_scan",
     "ao_scheme",
     "ao_session",
     "ao_signal",
@@ -977,6 +984,11 @@
       "case": "ao_samples_product",
       "result": "observation changed",
       "exit": 0
+    },
+    "ao_scan": {
+      "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
+      "result": "consumer rejected",
+      "exit": 86
     },
     "ao_check_links": {
       "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
@@ -1252,6 +1264,7 @@
       "ao_product",
       "ao_read",
       "ao_route",
+      "ao_scan",
       "ao_scheme",
       "ao_session",
       "ao_start",
@@ -1311,6 +1324,7 @@
     "ao_read",
     "ao_register",
     "ao_route",
+    "ao_scan",
     "ao_scheme",
     "ao_session",
     "ao_start",

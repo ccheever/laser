@@ -56,8 +56,7 @@ compare by bit pattern, including negative zero.
   The digest includes K_PIN, the runner and provider bytes. Have kmutate
   and Node on PATH. Two workers run at most 40 faults per file. A focused
   Wasm check screens mutations before three-arm replay. The owner uses
-  its native driver. A failed sweep leaves
-  the committed results intact.
+  its native driver. A failed sweep leaves the committed results intact.
 
 ### Reproducing the integration counts first
 
