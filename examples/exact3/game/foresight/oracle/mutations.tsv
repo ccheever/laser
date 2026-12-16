@@ -9,7 +9,7 @@ a!=logic	a==logic
 if requested==0: return 1	if requested==0: return 2
 ticks[n]<=target	ticks[n]<target
 tag==expected	tag!=expected
-if limit<candidates	if limit>candidates
+if candidates>as_u64(limit)	if candidates<as_u64(limit)
 if parallel: return copied<max_pages	if parallel: return copied<=max_pages
 prior+delta	prior+delta+1
 keys[j]<key	keys[j]>key
@@ -56,3 +56,6 @@ if n==0xffffffff: return n	if true: return n
 if n==0xffffffff: return n	if n!=0xffffffff: return n
 samples+=row.samples	samples+=row.pages
 if first==count: first=0	if first!=count: first=0
+src.len-p<12	src.len-p<11
+if candidates>as_u64(limit)	if candidates>=as_u64(limit)
+as_u64(index)+as_u64(workers)	as_u64(index)+1
