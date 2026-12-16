@@ -1,3 +1,4 @@
 file	line	was	became	reason
 scene.lsrk	69	<	<=	At start == n the extra iteration sets middle = n + width and breaks before a write. The row count bound prevents overflow.
 projection.lsrk	225	pass==0	false	For uncovered nodes the only extra action on pass zero is a pure ancestor lookup on the validated tree. Ownership and drawing writes require pass one or two, so no output or count changes.
+scene.lsrk	144	x: a.x+a.w, y: b.x+b.w	x: b.x+b.w, y: a.x+a.w	PA4 from the independent audit. The only distinct numeric tie is signed zero. For x >= 0 the final max returns x, for x < 0 either zero minus x gives -x. NaNs agree by class.
