@@ -124,3 +124,31 @@ A declarations-only C header would avoid importing runtime bodies.
 The final full invocation with the URL differential passed. The held
 console case passed on both sides. The sole broad failure was the Swift
 ceiling in both stock and linked builds.
+
+## Clipboard integration test
+
+`apple/tool/tests/clipboard.rs` holds back 53 lines. The missing
+capability is an authorized simulator pasteboard after an XCTest tap.
+Simulator::fresh_named, observer::install and observer::observe would
+change CoreSimulator state outside the lane. The final call to
+`simctl pbpaste` requires that state. This is a host constraint.
+
+The exact contract, grant and writer selection run through K. The Rust
+integration binary reported zero active and one ignored test on each
+side. The minimal K example in `repro/clipboard.lsrk` selects a writer
+for a reachable command. The writer choice alone cannot establish the
+last committed text. No pasteboard reading was simulated.
+
+For both device boundaries, after `./check.sh build` with lane-env.sh
+sourced, run the following from the group directory.
+
+```sh
+work="$CARGO_TARGET_DIR/capture"
+for name in native_callbacks clipboard; do
+    cat "$work/capture.lsrk" "repro/$name.lsrk" > "$work/${name}_boundary.lsrk"
+done
+"$LASER" test "$work/native_callbacks_boundary.lsrk" "$work/clipboard_boundary.lsrk" --json --native-timeout-ms 3600000
+```
+
+The final two-file run completed both entries with two passes and zero
+failures across optimized native, native ASan/UBSan and Pilot.

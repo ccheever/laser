@@ -111,3 +111,6 @@ Generated bindings and per-case wrappers are build output. The additional
 stock test sets up plans through the crate's actual contract compiler.
 The independent bypass build calls one original Rust body at a time.
 An inner call to K cannot satisfy the outer entry's instrumentation.
+
+The two K examples under repro are separate host boundary checks. Their
+invocation is in BLOCKERS.md. They do not count toward test replay.

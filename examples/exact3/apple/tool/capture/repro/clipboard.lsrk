@@ -1,0 +1,18 @@
+// Minimal active copyText plan. Registration sees a single reachable
+// writer in both cases, independent of which text XCTest will observe.
+pub fn test_at_pasteboard_boundary() -> bool:
+	facets fuel
+	var p: FixedArray[u32,84]=fixed_new()
+	p[0]=64
+	p[65]=8
+	for i in 1..<7: p[i]=66
+	p[67]=8
+	for i in 7..<14: p[i]=70
+	for i in 14..<27: p[i]=72
+	p[73]=8
+	p[27]=74
+	var seen: FixedArray[u32,1]=fixed_new()
+	var actions: FixedArray[u64,2]=fixed_new()
+	let code=b"\x23\x00\x00\x00\x00\x01\x00\x28"
+	let granted=at_capture_allow(granted: false, key: b"grants", value: b"clipboard.write")
+	return at_capture_select_writer(p: p.as_slice(), text: b"copyText", pool: code, granted:, standalone: true, edit seen: seen.as_mut_slice(), edit actions: actions.as_mut_slice())==1
