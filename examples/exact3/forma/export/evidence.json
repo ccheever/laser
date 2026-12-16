@@ -10,21 +10,21 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "83f04912116f975cce4d69d2a81dbad0077556920f57a0d47aee9e2bb1193fbe",
+    "sha256": "9acdd4dfc18928adf277082d8f8d295bec6cb272d42e8557785bd596d3088470",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-export/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-export/abi --static-lib $CARGO_TARGET_DIR/forma-export/abi/libforma.a --json",
       "$LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 1391,
-      "residual": 726,
-      "functions": 244
+      "approved": 1530,
+      "residual": 837,
+      "functions": 259
     },
     "wasm32": {
-      "approved": 1391,
-      "residual": 726,
-      "functions": 244
+      "approved": 1530,
+      "residual": 837,
+      "functions": 259
     }
   },
   "rung2": {
@@ -33,9 +33,10 @@
       "$LASER test $CARGO_TARGET_DIR/forma-export/replay.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_0.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
       "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_8.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_16.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000"
+      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_16.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_24.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000"
     ],
-    "passed": 8,
+    "passed": 12,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -65,10 +66,15 @@
       "pins",
       "past",
       "trial",
-      "owner"
+      "owner",
+      "filter",
+      "omission",
+      "agreement",
+      "movement",
+      "grouping"
     ],
-    "vectors": 346,
-    "sha256": "78d420fbb22d22eee2edc98e24cbccbfd382877843a8bc61c20040818235e294",
+    "vectors": 400,
+    "sha256": "f3087db694467d0d6d23516d4c386fde759bd5d0bc90da05b12b516beabbbc00",
     "mutation_batches": [
       [
         "scheme",
@@ -99,6 +105,13 @@
         "past",
         "trial",
         "owner"
+      ],
+      [
+        "filter",
+        "omission",
+        "agreement",
+        "movement",
+        "grouping"
       ]
     ],
     "mutation_pilot_fuel": 200000000,
@@ -109,17 +122,21 @@
       "$LASER build $CARGO_TARGET_DIR/forma-export/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-export/replay.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-export/replay.wasm"
     ],
-    "approved": 1499,
-    "residual": 783,
+    "approved": 1684,
+    "residual": 897,
     "tests": [
       "laser_test_forma_export_utf8",
       "laser_test_forma_export_rounds",
       "laser_test_forma_export_retry",
+      "laser_test_forma_export_movement",
+      "laser_test_forma_export_trial_guards",
+      "laser_test_forma_export_tolerance",
       "laser_test_forma_export_0",
       "laser_test_forma_export_1",
       "laser_test_forma_export_2",
       "laser_test_forma_export_3",
-      "laser_test_forma_export_4"
+      "laser_test_forma_export_4",
+      "laser_test_forma_export_5"
     ]
   },
   "rung3": {
@@ -145,7 +162,7 @@
         }
       }
     },
-    "sha256": "09eee937c661e60e2ed6b0509e7bef10cbc2c6c68119d23d905e730e67c304db",
+    "sha256": "e752b0039e59682d4d9b89e741ae9245c063529c635a225c095aa349a6d6f924",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-export-full/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-export-full/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-export-full/abi --static-lib $CARGO_TARGET_DIR/forma-export-full/abi/libforma.a --json",
@@ -157,9 +174,9 @@
       "cd $CARGO_TARGET_DIR/forma-export-full/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-export-full/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1"
     ],
     "native64": {
-      "approved": 9908,
-      "residual": 10034,
-      "functions": 1366
+      "approved": 10032,
+      "residual": 10129,
+      "functions": 1377
     },
     "bypassed": [
       "selectors.rs",
@@ -206,7 +223,7 @@
       "export_batch.rs (judgement, selection, settlement actions and own_digest)",
       "export/refs.rs",
       "export.rs (metadata, contexts, branch, sides)",
-      "export_dials.rs (names, sides, label and CSS comparison)",
+      "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)",
       "export_kinds.rs (curves, members and JSON comparison)",
       "export/reimport.rs (baseline_for)"
     ],

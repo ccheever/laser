@@ -9,6 +9,7 @@ fn marks_cases(){
     for ops in [vec![dial.clone()],vec![set("accent.fill",vec![],"red")],
         vec![set("accent.soft",vec![],"light-dark(accent, red)"),set("surface.page",vec![],"red")],
         vec![set("accent.fill",vec![("dark-style".into(),"dim".into())],"red")],
+        vec![set("accent.fill",vec![("dark-style".into(),"absent".into())],"red")],
         vec![set("unknown",vec![],"red"),dial,set("accent.fill",vec![],"accent"),set("accent.soft",vec![],"red")]]{
         let s=crate::samples::projection::marks(&f,&ops,&under,&modes);
         let (changes,pins)=d::marks_of(src,&ops,&Vocab::default()).unwrap();
