@@ -5,6 +5,12 @@ fn boundaries() {
         plain(s);
     }
     for s in [
+        "alpha\n---|---\nb|c",
+        "alpha|beta\n---|---\nb|c",
+    ] {
+        style(s, None);
+    }
+    for s in [
         "x[]()",
         "a[](x)",
         "**b**![]()",

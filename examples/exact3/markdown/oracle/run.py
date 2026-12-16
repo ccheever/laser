@@ -110,7 +110,7 @@ boundary=D/'boundary.lsrk'
 boundary.write_text(src+'\n'+Path('reader_test.lsrk').read_text())
 boundary_tests=Path('reader_test.lsrk').read_text().count('pub fn test_md_')
 if not boundary_tests:raise ValueError('no boundary tests')
-run(2,laser,'test',boundary,expect=[f'{boundary_tests}/{boundary_tests} passed'])
+run(2,'python3','oracle/parity.py',boundary,expect=[f'{boundary_tests}/{boundary_tests} passed'])
 run(2,'clang','-O3','-ffp-contract=off','-shared','-fPIC',D/'k/md.c','-o',D/'libmd.so')
 run(2,'python3','oracle/check.py',expect=[f'^matched {count} .*failed 0'])
 run(2,'python3','oracle/reach.py',expect=['^matched .* function entries'])
@@ -143,7 +143,8 @@ adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     *[f'^test {name} .*ok' for name in re.findall(r'^fn (\w+)\(\) \{',Path('oracle/ceiling.rs').read_text(),re.M)],
     *[f'^matched six operations on {n} bytes' for n in (1000000,16000000,80000000,256000000)],
     'test wide_limits .*ok','^matched validation and both case mappings on','matched large 8506923','matched large 9000000','^matched emphasis 99996',
-    '^refused 5 adapter bypasses','^matched 30 public functions','^refused stock wire::json_string','^matched 1000000 generated inputs per typed entry'])
+    '^matched 15 staged adapter results','^refused 5 adapter bypasses','^matched 30 public functions','^refused stock wire::json_string','^refused 30 of 30 stock answers',
+    '^refused partial bypass plain','^refused partial bypass reply_runs','^matched 1000000 generated inputs per typed entry'])
 # Unit module paths and doctest line numbers change when bodies move.
 def cases(log,states):
     names=re.findall(r'^test (.+?) \.\.\. (?:'+states+r')',log,re.M)

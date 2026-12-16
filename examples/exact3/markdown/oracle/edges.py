@@ -49,10 +49,8 @@ def check_edges():
             f.write(f'\npub fn test_md_edge_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u32,{size//4}]=fixed_new()\n\treturn md_replay(data: b"{literal}", edit w: w.as_mut_slice())\n')
     private=11+Path('oracle/guards.lsrk').read_text().count('pub fn test_md_')
     expected=len(jobs)+private
-    p=subprocess.run([os.environ['LASER'],'test',src],capture_output=True,text=True)
-    (D/'edges.log').write_text(p.stdout+p.stderr)
-    print(p.stdout[-850:].replace(str(D),"$D"),p.stderr[-300:])
-    if p.returncode or f': {expected}/{expected} passed' not in p.stdout:
+    from parity import test_file
+    if test_file(src)!=expected:
         raise SystemExit('boundary tests failed')
     print('matched',count,'additional Rust boundaries in',len(jobs),'batches and',private,'private checks')
     words=max(size for size,_ in jobs)//4
