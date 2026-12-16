@@ -21,7 +21,7 @@ command execution, presentation and typed reply delivery still require
 the providers in [NEEDS](../NEEDS.md) and a supported platform.
 
 Local scaffolding comprises 1,119 Rust template lines, 51 Rust benchmark
-lines, 404 Python lines and 388 K test lines. This excludes generated
+lines, 404 Python lines, 388 K test lines and a 25-line shell runner. This excludes generated
 bindings, staged Rust sources, the lead's runner and data. There are zero
 shipping Rust adapter lines. No scaffolding contributes to coverage.
 

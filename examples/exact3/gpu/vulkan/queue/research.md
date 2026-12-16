@@ -1,10 +1,10 @@
 # Vulkan queue ownership and replay
 
-**Type** Research
-**Status** Draft
-**Systems** Laser K and Exact3 GPU
-**Author** Codex
-**Date** 2026-12-15
+- **Type** Research
+- **Status** Draft
+- **Systems** Laser K and Exact3 GPU
+- **Author** Codex
+- **Date** 2026-12-15
 
 ## Scope and findings
 
@@ -94,7 +94,7 @@ timed workload and does not license replacing native submission.
 ## Session, projection and registration
 
 [observed] The [session harness](oracle/session.in) stages from_context
-with context and table doubles. It runs the counter macro in debug mode
+with a context double and the pinned device ResourceTable. It runs the counter macro in debug mode
 with overflow checks disabled to compare wrapping updates. It checks
 identity, capability flags, loss, launch failures and warm-cache reasons.
 Cache bytes and validation messages remain with the native providers.
