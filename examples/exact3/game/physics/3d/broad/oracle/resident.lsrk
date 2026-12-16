@@ -88,3 +88,31 @@ fn p3_tb_check_travel(f: P3BodyFrame, frame: P3ConvexFrame, s: Slice[u32]) -> bo
 	row.p=max
 	let end=p3_predict(f: row, frame:, placed: frame, s:, present: false, dt: 1.0, slop: 0.0, g: zero)
 	return end.status==1 and gm_finite3(end.area.lo) and not gm_finite3(end.area.hi)
+
+fn p3_tb_shape(d: Slice[u8]) -> u32:
+	facets fuel
+	var f=p3_bt_input(d)
+	f.pose=p3_bt_pose(d:, i: 64)
+	f.rot=f.pose.q
+	f.target=p3_bt_pose(d:, i: 74)
+	f.p=p3_bt_v(d:, i: 94)
+	f.v=p3_bt_v(d:, i: 97)
+	f.prescribed_linear=p3_bt_v(d:, i: 100)
+	f.state=p3_turn_straight(p3_bt_v(d:, i: 103))
+	var frame=P3ConvexFrame(tag: 2, radius: 0.0, half: p3_bt_v(d:, i: 109), centre: p3_bt_v(d:, i: 106), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	if p3_tb_read(d:, i: 63)==25:
+		frame.tag=1
+		frame.half=gm_v3_scale(a: gm_v3_y(), k: 0.75)
+		frame.radius=0.125
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let s=empty.as_slice().take(0)
+	let answer=p3_prepare_proxy(f:, frame:, s:, child: p3_tb_read(d:, i: 60)!=0, local: p3_bt_pose(d:, i: 84), dt: p3_bt_f(d:, i: 61), substeps: p3_tb_read(d:, i: 62))
+	if answer.status!=p3_tb_read(d:, i: 112): return 259
+	if answer.status==1: return 0
+	if answer.status==2:
+		if answer.bound!=p3_tb_read(d:, i: 113) or answer.value!=d.read_u64_le(456): return 260
+		return 0
+	if not p3_bt_equal(d:, i: 113, x: answer.core) or not p3_bt_equal(d:, i: 114, x: answer.radius): return 261
+	if not p3_tb_box(d:, i: 115, a: p3_geo_bounds(frame: answer.parts, s:, margin: 0.0)): return 262
+	if not p3_tb_box(d:, i: 121, a: p3_geo_bounds(frame: answer.placed, s:, margin: 0.0)): return 263
+	return 0

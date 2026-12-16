@@ -224,6 +224,83 @@ fn predictions(){
                     emit("endpoint_motion",words);
                 }
             }
+            if i==0 {
+                for child in [false,true]{
+                    for mode in 0..28{
+                        let mut b=body;
+                        let local=Pose{translation:V::new(1.,-2.,3.),rotation:Quat::from_axis_angle(V::Z,0.625),scale:V::ONE};
+                        b.pose=Pose{translation:V::new(1.5,-0.375,1.),rotation:Quat::from_axis_angle(V::Y,1.25),scale:V::ONE};
+                        b.p=V::new(1.25,0.5,-1.);
+                        b.v=V::ZERO;
+                        b.prescribed_linear=V::ZERO;
+                        b.spin=V::ZERO;
+                        b.endpoint_moves=false;
+                        b.rigid.ccd_mode=if mode==1{0}else if mode==13{129}else{1};
+                        let mut half=V::new(0.5,0.75,0.625);
+                        let mut offset=V::new(1.,-0.25,0.5);
+                        let rate=8388608.;
+                        match mode{
+                            1|2|13=>b.pose.translation.x= -2097152.25,
+                            3=>b.pose.translation.y=2097152.,
+                            4=>b.target=Some(Pose{translation:V::Z*2097152.25,..Pose::IDENTITY}),
+                            5=>b.p.y= -134217744.,
+                            6=>offset=V::X*134217744.,
+                            7=>b.v.z= -rate,
+                            8=>b.v.x=rate+1.,
+                            9=>b.prescribed_linear.y= -rate-1.,
+                            10=>b.spin.y=rate+1.,
+                            11=>half.y=SWEEP_MIN_RADIUS,
+                            12=>half.z=SWEEP_MIN_RADIUS*0.5,
+                            14=>{b.pose.translation.z=2097153.;b.p.y=134217744.;b.spin.z=rate+1.;half.x=SWEEP_MIN_RADIUS*0.5;}
+                            15=>{b.p.x=134217744.;b.v.x=rate+1.;half.x=SWEEP_MIN_RADIUS*0.5;}
+                            16=>{b.v.y=rate+1.;half.x=SWEEP_MIN_RADIUS*0.5;}
+                            17=>b.v.z=rate/2.,
+                            18=>b.prescribed_linear.x=rate/2.+0.5,
+                            19=>b.spin.x=rate/2.+0.5,
+                            20=>offset=V::splat(f32::MAX),
+                            21=>b.p.z= -134217744.,
+                            22=>b.target=Some(Pose{translation:V::Y* -2097153.,..Pose::IDENTITY}),
+                            23=>b.pose.translation.y= -2097153.,
+                            24=>b.v.z= -rate-1.,
+                            26=>{b.pose.translation.x=2097153.;b.target=Some(Pose::IDENTITY);}
+                            27=>{b.pose.translation.z= -2097154.;b.target=Some(Pose{translation:V::Y*2097153.,..Pose::IDENTITY});}
+                            _=>{}
+                        }
+                        b.rot=b.pose.rotation;
+                        let c=PhysicsConfig{dt:if (17..=19).contains(&mode){4.}else{0.25},substeps:2,..Default::default()};
+                        let shape=if mode==25{Shape::Capsule{radius:0.125,half_height:0.75}}else{Shape::Box{half}};
+                        let col=Collider{offset,..Collider::new(shape)};
+                        let mut parts=Geometry::from_shape(col,None,None,0).unwrap();
+                        let mut words=row[..60].to_vec();
+                        words[0]=34;
+                        words[27]=b.target.is_some() as _;
+                        words[29]=b.rigid.ccd_mode as _;
+                        words.extend([child as u32,c.dt.to_bits(),c.substeps as u32,mode as u32]);
+                        pose(&mut words,b.pose);
+                        pose(&mut words,b.target.unwrap_or_default());
+                        pose(&mut words,local);
+                        for val in [b.p,b.v,b.prescribed_linear,b.spin,offset,half]{v(&mut words,val);}
+                        match observe_shape(&mut b,&mut parts,child,local,c){
+                            Ok((core,placed))=>{
+                                words.extend([0,core.to_bits(),b.radius.to_bits()]);
+                                put(&mut words,parts.bounds(0.));
+                                put(&mut words,placed.bounds(0.));
+                            }
+                            Err(StepError::Invalid("nonfinite scalar"))=>words.push(1),
+                            Err(StepError::SweepDomain{body,bound,value_bits})=>{
+                                assert_eq!(body,b.id);
+                                let why=match bound{
+                                    SweepBound::Coordinate=>1,SweepBound::SupportCoordinate=>2,
+                                    SweepBound::Rate=>3,SweepBound::SolidRadius=>4,
+                                };
+                                words.extend([2,why,value_bits as u32,(value_bits>>32) as u32]);
+                            }
+                            Err(other)=>panic!("{other:?}"),
+                        }
+                        emit("proxy_shape",words);
+                    }
+                }
+            }
             let mut update=Derived::default();
             let mut gravity=Gravity3D::default();
             gravity.acceleration=[g.x,g.y,g.z];

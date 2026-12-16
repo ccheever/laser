@@ -304,6 +304,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==34: return p3_tb_shape(d)
 	if p3_tb_read(d:, i: 0)==32: return p3_tb_points(d)
 	if p3_tb_read(d:, i: 0)==33: return p3_tb_endpoint(d)
 	if p3_tb_read(d:, i: 0)==30: return p3_tb_saved(d)
@@ -795,6 +796,7 @@ fn p3_tb_cold_guards(a: P3ProxyRow) -> bool:
 	let valid=p3_cold_close(page: p, edit ids: ids.as_mut_slice())
 	if valid.count!=1 or valid.phase!=2: return false
 	if p3_cold_seek(page: valid, ids: ids.as_slice().take(0), start: 0).found!=0: return false
+	if p3_cold_seek(page: valid, ids: ids.as_slice().take(1), start: 0).found!=1: return false
 	if p3_cold_seek(page: valid, ids: ids.as_slice(), start: 0xffffffff).index!=0xffffffff: return false
 	if p3_cold_feed(page: valid, a:, b:, upper: 0xffffffff, live: true, seed: true, edit ids: ids.as_mut_slice()).phase!=3: return false
 	p.listed=0xffffffff

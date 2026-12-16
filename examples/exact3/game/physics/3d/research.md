@@ -752,3 +752,14 @@ times the former median query time on the shared machine. Peak RSS
 was unchanged at the resolution of the per-process measurement.
 This comparison changes both representation and binding. The query
 loop excludes initial construction and checks every returned id.
+
+## Preparing root and attached shapes
+
+K computes reach in the original frame, attaches a child with its
+relative transform and places the result using the body pose. A
+nonfinite radius takes precedence over a swept-domain error. The
+physics-core check receives the largest coordinate, support and
+linear or angular rate and returns the failing bound and exact
+binary64 value. The bridge copies the resulting geometry frame and
+maps the status to a StepError. The 56 new rows exercise both
+placements and the domain refusals.

@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("probe_endpoint","update_bound","saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("prepare_proxy","probe_endpoint","update_bound","saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -56,6 +56,15 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
         let rolling=if rolling {{read::<RollingResistance>(w,e).arm}} else {{0.}};
         proxy_status({arm})?;
 """+s[end_rolling:]
+    geometry=src/"geometry/mod.rs"
+    geometry.write_text(geometry.read_text()+"\npub(super) fn publish_proxy_frame(g:&mut Geometry,f:kg::P3ConvexFrame){publish(g,f)}\n")
+    prepare=(adapter/"prepare.rs").read_text()
+    if skip:
+        at=prepare.index("{")+1
+        prepare=prepare[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("prepare_proxy"){return Ok((0.,parts.clone()));}'+prepare[at:]
+    begin=s.index("        let centre = vec3(body.mass.local_centre);",read)
+    end=s.index("        let mut proxy = Self",begin)
+    s=s[:begin]+"        let (core_reach,placed)=prepare_proxy(&mut body,&mut parts,root!=e,relative,c)?;\n"+s[end:]
     moves=s.index("        if let Some(target) = body",read)
     post=s.index("#[derive(Clone, Default)]",moves)
     s=s[:start]+proxy+s[record:functions]+s[read:moves]+"""
@@ -371,7 +380,7 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
     s=s.replace("SavedPairs<ManifoldMeta3D>","SavedView").replace("SavedPairs::capture","SavedView::capture")+"\n"+saved
     assert "SavedPairs::capture" in step.read_text()
     step.write_text(step.read_text().replace("SavedPairs::capture","SavedView::capture"))
-    phase.write_text(s+endpoint)
+    phase.write_text(s+endpoint+prepare)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),
     ("refresh","3d",["--lib","--","--include-ignored","--test-threads=1","fallback_tests::","expand_tests::","restore_contract::","broadphase::"]),

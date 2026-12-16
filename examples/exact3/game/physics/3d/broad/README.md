@@ -353,3 +353,14 @@ the input hashes, both pins and the command in
 `$CARGO_TARGET_DIR/broad`. A survivor makes the command fail on
 both fresh and cached runs. Timeouts and missing results require
 another run.
+
+## Preparing root and attached shapes
+
+K computes reach in the original frame, attaches a child with its
+relative transform and places the result using the body pose. A
+nonfinite radius takes precedence over a swept-domain error. The
+physics-core check receives the largest coordinate, support and
+linear or angular rate and returns the failing bound and exact
+binary64 value. The bridge copies the resulting geometry frame and
+maps the status to a StepError. The 56 new rows exercise both
+placements and the domain refusals.

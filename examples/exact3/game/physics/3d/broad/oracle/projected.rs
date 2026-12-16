@@ -40,3 +40,8 @@ type SavedProbe=SavedView;
 fn observe_endpoint(proxy:Proxy)->bool{
     crate::broadphase::probe_endpoint(&proxy)
 }
+
+fn observe_shape(body:&mut Body,parts:&mut Geometry,child:bool,relative:Pose,c:PhysicsConfig)
+    ->Result<(f32,Geometry),StepError>{
+    crate::broadphase::prepare_proxy(body,parts,child,relative,c)
+}

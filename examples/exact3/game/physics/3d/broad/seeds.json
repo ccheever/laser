@@ -1,17 +1,17 @@
 {
   "inputs": {
-    "replay": "6263e5cb8bbed38fbd81a55ab2e44a3a90e6c44e867298a7bb88286a35a14e3d",
+    "replay": "d77e6962f59559049e2305904ee6d7d2752d6b644de133dabeb6db3440707824",
     "files": {
-      "broad/oracle/replay.lsrk": "237d372d77c7ab6e75ce80c22296bb32126576745c8ffdbd3eb5731f5134118c",
-      "broad/oracle/resident.lsrk": "cc794fca12435eb6180a75404d6bace432b104de2ecc867de72f52330398ae73",
-      "broad/oracle/mutations.tsv": "869c8d73fcc5d83334392984c43786a52557013ae22cabe4049b2eaf88eb2f8c",
-      "broad/oracle/vectors.txt": "1e072aa6ef9263cbac2ea009c7d5d2e26aafbaf9c5d224ce2b3bd671f6bc2ede",
+      "broad/oracle/replay.lsrk": "88f88dd65fe217b1e8ba98b73f02b1b332ec2e5530b9e7e587da76af72a18100",
+      "broad/oracle/resident.lsrk": "7de9663a4cb6580b853235569bd6b9e9187b3316b8df75666c8a64434b915611",
+      "broad/oracle/mutations.tsv": "bdebf227451932ade578a207c7509e226e1f7542be4b57c8198c6b9720883f31",
+      "broad/oracle/vectors.txt": "2d69df3a7ab5f5501212b11dadc49cb97ece51cd3418dea34c3e0092228e424d",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "fe604d3c51e6b3fa574c833c5a882ea7b39146f1efb9c33f5b0f82de02c827dc",
+  "production": "75e1db5ae720ba1e76371f64c8c2169d149ddf1acdc665c64bb7889648e3b7e4",
   "rejected": [
     "grow",
     "stale",
@@ -525,6 +525,32 @@
     "audit_pred_17_0",
     "audit_pred_18_0",
     "audit_pred_18_1",
-    "audit_pred_19_0"
+    "audit_pred_19_0",
+    "prepare_target",
+    "prepare_origin",
+    "prepare_point",
+    "prepare_support",
+    "prepare_prescribed",
+    "prepare_angular",
+    "prepare_linear",
+    "prepare_x",
+    "prepare_y",
+    "prepare_z",
+    "prepare_relative",
+    "prepare_attach",
+    "prepare_radius",
+    "prepare_core",
+    "prepare_finite",
+    "prepare_error",
+    "prepare_skip",
+    "prepare_nosleep",
+    "prepare_substeps",
+    "prepare_solid",
+    "prepare_reject",
+    "prepare_which",
+    "prepare_value",
+    "prepare_placed",
+    "prepare_turn",
+    "audit_cold_full"
   ]
 }

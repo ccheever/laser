@@ -96,6 +96,10 @@ def library(extra="",groups=("rotation",),exchange=False):
     if {"gm_min","gm_max"} & used:
         tie,=re.findall(r"(?m)^const GM_RIGHT_TIE:.*$", (math/"shared/lerp.lsrk").read_text())
         types.append(tie)
+    if "pc_sweep_domain" in used:
+        limits=re.findall(r"(?m)^const PC_SWEEP_(?:MIN|MAX)_.*$", (core/"admission.lsrk").read_text())
+        assert len(limits)==4
+        types.extend(limits)
     if "pc_row_kind" in used:
         types.append((core/"schema.lsrk").read_text().split("fn pc_row_kind(")[0])
     if "pc_contact_bias" in used:

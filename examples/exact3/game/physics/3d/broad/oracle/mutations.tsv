@@ -511,3 +511,29 @@ audit_pred_17_0@predict	if not gm_finite3(v): return P3Prediction(status: 1, are
 audit_pred_18_0@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx-i.yy+i.zz
 audit_pred_18_1@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx+i.yy-i.zz
 audit_pred_19_0@predict	if not gm_finite3(box.lo) or not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)	if not gm_finite3(box.lo) and not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)
+prepare_target@prepare	if b.has_target:	if false:
+prepare_origin@prepare	p3_proxy_extent(b.pose.t)	0.0
+prepare_point@prepare	p3_proxy_extent(b.p)	0.0
+prepare_support@prepare	b: radius)	b: 0.0)
+prepare_prescribed@prepare	p3_proxy_extent(b.prescribed_linear)	0.0
+prepare_angular@prepare	p3_angular_component(b)	0.0
+prepare_linear@prepare	p3_proxy_extent(b.v)	0.0
+prepare_x@prepare	gm_abs(v.x)	0.0
+prepare_y@prepare	gm_abs(v.y)	0.0
+prepare_z@prepare	gm_abs(v.z)	0.0
+prepare_relative@prepare	if child:	if not child:
+prepare_attach@prepare	parts=p3_geo_attach(frame:, local:)	parts=frame
+prepare_radius@prepare	radius: reach.total, parts:	radius: reach.core, parts:
+prepare_core@prepare	core: reach.core	core: reach.total
+prepare_finite@prepare	if not gm_finite(reach.total):	if false:
+prepare_error@prepare	status: 1	status: 0
+prepare_skip@prepare	==1:	==0:
+prepare_nosleep@prepare	0xffffff7f	0xffffffff
+prepare_substeps@prepare	u32_to_f64(substeps)	u32_to_f64(1)
+prepare_solid@prepare	h:, solid:,	h:, solid: 1.0,
+prepare_reject@prepare	answer.status=2	answer.status=0
+prepare_which@prepare	answer.bound=bound	answer.bound=0
+prepare_value@prepare	answer.value=value[0]	answer.value=0
+prepare_placed@prepare	origin: b.pose.t	origin: b.p
+prepare_turn@prepare	q: b.angular.rot	q: gm_identity()
+audit_cold_full@cold	if page.phase!=2 or page.count>ids.len:	if page.phase!=2 or page.count>=ids.len:

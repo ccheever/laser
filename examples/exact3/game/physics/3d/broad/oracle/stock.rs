@@ -54,3 +54,9 @@ fn observe_endpoint(mut proxy:Proxy)->bool{
     // ORIGINAL ENDPOINT
     proxy.body.endpoint_moves
 }
+
+fn observe_shape(body:&mut Body,parts:&mut Geometry,child:bool,relative:Pose,c:PhysicsConfig)
+    ->Result<(f32,Geometry),StepError>{
+    // ORIGINAL PROXY SHAPE
+    Ok((core_reach,placed))
+}
