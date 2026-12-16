@@ -219,19 +219,10 @@ impl Lowerer<'_> {
                     .unwrap();
             asm.str(self.b.str(key));
             let ty = crate::expr::compile(self, &mut asm, &a.value, scope, &mut depth)?;
-            let (inner, delta): (&Ty, u32) = match &ty {
-                Ty::Option(t) => (t, 5),
-                t => (t, 0),
-            };
-            let reply = match inner {
-                Ty::String => delta + 1,
-                Ty::Enum(_) => delta + 2,
-                Ty::Number => delta + 3,
-                Ty::Bool => delta + 4,
-                Ty::Unknown => delta + 5,
-                _ => 11,
-            };
-            status = crate::cl_ffi::cl_dataset_binding_resume(&order, reply, &mut meta).unwrap();
+            let mut types = vec![1, 0, 0];
+            let id = project_type(&ty, &mut types);
+            status =
+                crate::cl_ffi::cl_dataset_typed_resume(&order, &types, 1, id, &mut meta).unwrap();
         }
         asm.native_props(crate::expr::members(meta[0] as usize, at)?);
         let code = self.b.code(asm);
@@ -254,4 +245,32 @@ impl Lowerer<'_> {
         });
         Ok(())
     }
+}
+
+// Only the tag and the child of Option are read by this consumer.
+// The checked expression provider retains enum members and entity names.
+fn project_type(ty: &Ty, types: &mut Vec<u32>) -> u32 {
+    let mut first = 0;
+    let tag = match ty {
+        Ty::Enum(_) => 0,
+        Ty::Id(..) => 1,
+        Ty::TaggedEnum(_) => 2,
+        Ty::Number => 3,
+        Ty::String => 4,
+        Ty::Bool => 5,
+        Ty::Unit => 6,
+        Ty::Option(t) => {
+            first = project_type(t, types);
+            7
+        }
+        Ty::List(_) => 8,
+        Ty::BoundedList(..) => 9,
+        Ty::Record(_) => 10,
+        Ty::Action(_) => 11,
+        Ty::Unknown => 12,
+    };
+    let id = types[1];
+    types[1] += 1;
+    types.extend([tag, first, 0, 0]);
+    id
 }

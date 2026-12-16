@@ -134,3 +134,19 @@ include them twice. All motion records are private to this provider.
   3 requests the next byte range. Answer 1 for a valid light-dark or
   fixed color and 0 otherwise. Zero status accepts the complete shadow
   and 1 refuses. Row validation and order belong to the paint reader.
+
+### Dataset document and types
+
+Use cl_dataset_file_words with a published File row and its six syntax
+columns. Word triples now end with the authored span row. The standalone
+adapter omits unrelated declarations, folds non-element child lists into
+anonymous view nodes and retains each original Span in a side table.
+cl_dataset_typed_resume reads the expression result via ct_ty_find.
+The standalone call borrows the tag and Option child from compile.
+
+Please expose expression compilation with the active ClScopeWalk,
+scopes, bindings and checked shape table, returning an admitted code
+range and CtInferred ID in the same generation. Scope.frames and
+Expr.expression_id are private in the Rust provider. Neither dataset
+nor part colors resolves fields directly. cl_walk_resolve and
+cl_facts_field need the expression provider's actual name and entity IDs.

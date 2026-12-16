@@ -8,9 +8,13 @@ sys.path.insert(0,str(root/'oracle'))
 from join import library, joined, import_records
 from shared import stage_bindings, PLAN_ROWS
 
+siblings=[root/'shared/occurrences.lsrk', root/'vendor/contract/syntax/shared/document.lsrk',
+          root/'vendor/contract/types/shared/inferred.lsrk']
+modules=['types.lsrk','bindings.lsrk']+[p.name for p in siblings]
+
 def assemble(work):
     shutil.copyfile(root/'types.lsrk',work/'types.lsrk')
-    shutil.copyfile(root/'shared/occurrences.lsrk',work/'occurrences.lsrk')
+    for path in siblings: shutil.copyfile(path,work/path.name)
     stage_bindings(root,work)
     imports=[]
     chunks=[library(syntax=True)]
@@ -34,7 +38,7 @@ def wasm_join(source):
         if line.startswith('from "types.lsrk"'): imports.append(line)
         elif not line.startswith('from '): body.append(line)
     files=[root/'vendor'/(name+'.lsrk') for name in PLAN_ROWS]
-    files.extend(root/'shared'/name for name in ('occurrences.lsrk','bindings.lsrk'))
+    files.extend(siblings+[root/'shared/bindings.lsrk'])
     return ''.join(imports)+'\n'.join(joined(p).expandtabs(2) for p in files)+'\n'+''.join(body)
 
 if __name__=='__main__':

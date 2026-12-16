@@ -20,7 +20,7 @@ cases=tests(Path('oracle/answers.tsv').read_text())+'\n'+Path('oracle/boundaries
 cases+='\n'+Path('oracle/sweep_guards.lsrk').read_text()
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 source+='\n'+cases.replace('pub fn test_', '@export_abi\npub fn test_')
-siblings=['types.lsrk','occurrences.lsrk','bindings.lsrk']
+siblings=join_group.modules
 key=hashlib.sha256(source.encode()+b''.join((cache/name).read_bytes() for name in siblings)
                    +Path('oracle/wasm.js').read_bytes()+os.environ['K_PIN'].encode()).hexdigest()
 work=cache/key

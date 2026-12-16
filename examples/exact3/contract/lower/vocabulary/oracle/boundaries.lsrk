@@ -230,3 +230,24 @@ pub fn test_cl_vocabulary_precedence() -> bool:
     if i==3 and (status!=0 or meta[1]!=2 or errors[0]!=3 or errors[2]!=5): return false
     if i==4 and status!=5: return false
   return true
+
+pub fn test_cl_vocabulary_bindings_types() -> bool:
+  facets fuel
+  var types: FixedArray[u32,11]=fixed_new()
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  types[0]=42
+  types[1]=2
+  types[7]=7
+  meta[0]=1
+  if cl_dataset_typed_resume(order: order.as_slice(), types: types.as_slice(), generation: 41, ty: 0, edit meta: meta.as_mut_slice())!=5: return false
+  if cl_dataset_typed_resume(order: order.as_slice(), types: types.as_slice(), generation: 42, ty: 2, edit meta: meta.as_mut_slice())!=5: return false
+  for i in 0..<26:
+    let tag=i%13
+    types[3]=tag
+    meta[3]=0
+    let status=cl_dataset_typed_resume(order: order.as_slice(), types: types.as_slice(), generation: 42, ty: i/13, edit meta: meta.as_mut_slice())
+    if tag==0 or (tag>=3 and tag<=5) or tag==12:
+      if status!=0 or meta[3]!=1: return false
+    else if status!=1 or meta[3]!=11: return false
+  return true

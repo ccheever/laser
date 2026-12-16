@@ -9,7 +9,7 @@ import subprocess as sp
 import sys
 from pathlib import Path
 
-from join_group import assemble, wasm_join
+from join_group import assemble, wasm_join, modules
 from vocabulary_cases import tests
 from tool_identity import identity, require_unchanged
 from base_snapshots import audit_base
@@ -179,7 +179,7 @@ if mode!='integrate':
         assert any(name.startswith('test_cl_vocabulary_'+tag) and value=='failed' for name,value in changed_tests.items()),tag
     report=dict(**initial,laser_version=version,base=group_files,
                 modules={p:hashlib.sha256((work/p).read_bytes()).hexdigest()
-                         for p in ['types.lsrk','occurrences.lsrk','bindings.lsrk']},
+                         for p in modules},
                 compiler=initial['pins']['laser'],rust=initial['pins']['exact3'],
                 rustc=sp.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
                 source_sha256=hashlib.sha256(lib.read_bytes()).hexdigest(),
