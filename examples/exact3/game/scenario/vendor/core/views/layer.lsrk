@@ -3,8 +3,18 @@ from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life, gc_box_clear
 from "equality.lsrk" import GcLookRule, gc_look_rule
 from "declaration.lsrk" import GcDeclaration, GcLookSlot, GcResolved, gc_decl_new, gc_decl_find, gc_decl_prepare, gc_decl_publish, gc_decl_clear
 
-// One layer per view. The host's retained RowKey index supplies the stable
-// birth of a key, unique within this overlay. Each declaration becomes
+from "typed.lsrk" import GcTypedLook, gc_look_typed
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool, gc_payload_find
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_order, gc_instance_drop
+
+record GcViewsInstance:
+	key: GcInstanceKey
+	look: u64
+	born: u64
+	serial: u64
+
+// One layer per view. Entities borrow the index birth. Instances
+// retain their own birth and the canonical key in this view. Each declaration becomes
 // visible before the following comparison, just as in Looks::apply.
 owner GcViewsLayer:
 	values: Arena[GcLookBuffer]=arena_new(0)
@@ -28,6 +38,82 @@ owner GcViewsLayer:
 	compare: bool=false
 	cleanup: bool=false
 	sequence: u64=0
+
+	// One ordered directory per overlay. Offsets into the payload never
+	// survive a drop. The active prefix holds one claim per (owner, look).
+	cells: Arena[GcPayloadCell]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	keys: Arena[GcViewsInstance]=arena_new(0)
+	used: u32=0
+	active: u32=0
+
+	fn instance(namespace, index: u32, look, epoch, serial: u64, key: Slice[u8], edit canonical: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		if epoch==0 or serial==0 or pending or retiring or canonical.len<key.len: return 0
+		var pool=gc_payload_pool(4294967295)
+		pool.used=used
+		var candidate=gc_instance_empty(namespace:, index:)
+		if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: candidate, key:): return 0
+		var pos=active
+		var born=epoch
+		var found=false
+		var i: u32=0
+		while true:
+			if i>=active: break
+			let prior=keys.at(i)
+			let cmp=gc_instance_order(edit cells:, edit bytes:, left: candidate, right: prior.key)
+			if cmp==3 or (cmp==2 and look>prior.look):
+				i+=1
+				continue
+			pos=i
+			if cmp==2 and prior.look==look:
+				found=true
+				born=prior.born
+			break
+		if found:
+			if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: candidate): return 0
+			var old=keys.at(pos)
+			if old.serial==serial: return 0
+			old.serial=serial
+			keys[pos]=old
+		else:
+			let entry=GcViewsInstance(key: candidate, look:, born:, serial:)
+			if active==keys.len and not keys.push(entry):
+				let released=gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: candidate)
+				return 0
+			var j=active
+			while true:
+				if j<=pos: break
+				keys[j]=keys.at(j-1)
+				j-=1
+			keys[pos]=entry
+			active+=1
+		used=pool.used
+		let item=keys.at(pos)
+		let cell=gc_payload_find(edit cells:, root: item.key.claim)
+		var k: u32=0
+		while true:
+			if k>=cell.size: break
+			canonical[k]=bytes.at(cell.start+k)
+			k+=1
+		return born
+
+	// Resolve typed reads in this view's pool. A newly inserted row
+	// has no prior, even though its change serial is current.
+	fn read(birth, look, serial, wanted: u64, edit words: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if words.len<3: return 3
+		let d=gc_decl_new(owner: birth, look:)
+		let slot=gc_decl_find(edit slots:, decl: d)
+		if slot==slots.len: return 0
+		let row=slots.at(slot)
+		let visible=row.changed==serial and row.before.token!=0
+		let result=gc_look_typed(edit rows: values, current: row.current, prior: row.before, visible:, wanted:)
+		words[0]=result.value
+		words[1]=result.before
+		words[2]=0
+		if result.has_before: words[2]=1
+		return result.status
 
 	fn arm(comparison, drop_fault: bool) -> bool:
 		compare=comparison
@@ -143,6 +229,19 @@ owner GcViewsLayer:
 		free=pool.free
 		retiring=false
 		retire_at=0
+		var payload=gc_payload_pool(4294967295)
+		payload.used=used
+		var keep: u32=0
+		for i in 0..<active:
+			var item=keys.at(i)
+			if item.serial==serial:
+				keys[keep]=item
+				keep+=1
+			else:
+				var stale=item.key
+				if not gc_instance_drop(edit pool: payload, edit cells:, edit bytes:, edit key: stale): return false
+		active=keep
+		used=payload.used
 		order.clear()
 		for i in 0..<next.len:
 			if not order.push(next.at(i)): return false

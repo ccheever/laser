@@ -112,4 +112,78 @@ fn main() {
             ])
         );
     }
+    for (doc, d) in audit_shapes() {
+        let mut t = Tree::default();
+        t.push(&doc, 0);
+        println!(
+            "{}",
+            json!([
+                "shape",
+                t.nodes,
+                t.props,
+                t.extra,
+                d.node,
+                d.edge,
+                d.expected,
+                d.actual,
+                ledger::shape(&doc, false),
+                ledger::shape(&doc, true),
+                shape::key(&doc, d)
+            ])
+        );
+    }
+}
+
+fn audit_shapes() -> Vec<(document::Node, geometry::Difference)> {
+    use document::Element;
+    use property::{Property, Size};
+    [
+        document::Node::default(),
+        document::Node::default().with(Property::Width(Size::Px(17))),
+        document::Node::default().with(Property::Width(Size::Percent(17))),
+        document::Node {
+            element: Element::image(37, 51),
+            ..Default::default()
+        },
+        document::Node {
+            element: Element::Svg(Some([37, 51])),
+            ..Default::default()
+        },
+        document::Node {
+            element: Element::Svg(None),
+            ..Default::default()
+        },
+        document::Node {
+            element: Element::EmptyImage,
+            ..Default::default()
+        },
+    ]
+    .into_iter()
+    .map(|doc| {
+        (
+            doc,
+            geometry::Difference {
+                node: 0,
+                edge: "width",
+                expected: Some(23),
+                actual: Some(23),
+            },
+        )
+    })
+    .chain(
+        [u32::MAX as usize, 1usize << 32, usize::MAX]
+            .into_iter()
+            .map(|node| {
+                (
+                    document::Node::default(),
+                    geometry::Difference {
+                        node,
+                        edge: "width",
+                        expected: Some(0),
+                        actual: Some(0),
+                    },
+                )
+            }),
+    )
+    .collect()
 }

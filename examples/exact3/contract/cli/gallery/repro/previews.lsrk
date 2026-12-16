@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliBakedSession
+
+// Preview inspection needs the complete frame for each live view ID.
+pub fn cli_preview_width(session: CliBakedSession, id: u32) -> u32:
+	return f32_to_bits(session.frames[id].width)

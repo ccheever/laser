@@ -1,0 +1,104 @@
+from "tree_digest.lsrk" import lo_digest
+
+fn lo_queue_alias(path: Slice[u8]) -> u32:
+	if base_compare(a: path, b: b"loop/src/hourly/recorded.jsonl")==0 or base_compare(a: path, b: b"loop/tables/recorded.jsonl")==0: return 1
+	if base_compare(a: path, b: b"loop/src/hourly/replay-ceilings.toml")==0 or base_compare(a: path, b: b"loop/tables/replay-ceilings.toml")==0: return 2
+	return 0
+
+// file_unit accepts even empty and malformed unit names. The loader's
+// stricter name check would let those declarations skip schema checking.
+fn lo_queue_schema(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: path, b: b"loop/tables/revision.toml")==0 or base_compare(a: path, b: b"loop/tables/privacy-exemptions.toml")==0: return 1
+	if base_compare(a: path, b: b"loop/tables/units.toml")==0: return 2
+	if path.len<5 or not path.eq_at(path.len-5,b".toml"): return 0
+	if path.len>=7 and path.eq_at(0,b"copied/"): return 2
+	if path.len<23 or not path.eq_at(0,b"loop/tables/units/"): return 0
+	for i in 18..<path.len:
+		if path[i]==47: return 0
+	return 3
+
+fn lo_queue_zero(s: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	for i in at..<s.len:
+		if s[i]==0: return i
+	return s.len
+
+fn lo_queue_after(n, limit: u32) -> u32:
+	if n==limit: return n
+	return n+1
+
+// Select one more path from a Git -z response. Cursor is next offset,
+// seen alias bits, result offset, length and metadata (manifest parent
+// length in mode 4, with all ones for the root).
+@export_abi
+pub fn lo_queue_walk(mode: u32, list: Slice[u8], edit cursor: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if mode>4 or cursor.len<5: return 0xffffffff
+	if cursor[0]>as_u64(list.len) or cursor[1]>3: return 0xffffffff
+	var at=as_u32(cursor[0])
+	for entry in 0..<list.len:
+		if at>=list.len: break
+		let end=lo_queue_zero(s: list, at:)
+		let path=list.tail(at).take(end-at)
+		let start=at
+		at=lo_queue_after(n: end, limit: list.len)
+		var tag: u32=1
+		var info: u32=0
+		if mode==0:
+			if lo_queue_alias(path)!=2: continue
+		if mode==1:
+			tag=lo_queue_schema(path)
+			if tag==0: continue
+		if mode==3:
+			if at==list.len: break
+			at=lo_queue_after(n: lo_queue_zero(s: list, at:), limit: list.len)
+			if at==list.len: break
+			let stop=lo_queue_zero(s: list, at:)
+			let driver=list.tail(at).take(stop-at)
+			at=lo_queue_after(n: stop, limit: list.len)
+			if base_compare(a: driver,b: b"union")!=0: continue
+			let alias=lo_queue_alias(path)
+			if (cursor[1]&as_u64(alias))!=0: continue
+			cursor[1]=cursor[1]|as_u64(alias)
+			tag=alias+1
+		if mode==4:
+			if base_compare(a: path, b: b"Cargo.toml")==0: info=0xffffffff
+			else:
+				if path.len<11 or not path.eq_at(path.len-11,b"/Cargo.toml"): continue
+				info=path.len-11
+		cursor[0]=as_u64(at)
+		cursor[2]=as_u64(start)
+		cursor[3]=as_u64(end-start)
+		cursor[4]=as_u64(info)
+		return tag
+	cursor[0]=as_u64(list.len)
+	return 0
+
+// Policy results are either (label, owner) or a diagnostic. A malformed
+// owners table on main stops the walk. Merged table failures accumulate.
+@export_abi
+pub fn lo_queue_row(failed, merged: bool, label, allowed, owner: Slice[u8]) -> u32:
+	if failed:
+		if not merged and lo_queue_kind(label)==2: return 3
+		return 2
+	if base_compare(a: allowed, b: owner)==0: return 0
+	return 1
+
+@export_abi
+pub fn lo_queue_directory(common: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var parts: FixedArray[u64,1]=fixed_new()
+	parts[0]=as_u64(common.len)
+	var hex: FixedArray[u8,64]=fixed_new()
+	let need=lo_digest(parts: parts.as_slice(), text: common, edit scratch:, edit hex: hex.as_mut_slice())
+	if need>as_u64(scratch.len): return need|0x8000000000000000
+	return lo_queue_render(code: 55, a: hex.as_slice().take(16), b: b"", c: b"", d: b"", edit dst:)
+
+// Merge logs are lines, with the optional CR removed only before LF.
+@export_abi
+pub fn lo_queue_tree(log: Slice[u8]) -> u32:
+	if log.len==0: return 0xffffffff
+	let end=lo_queue_line(s: log, start: 0)
+	if log[end-1]!=10: return end
+	if end>1 and log[end-2]==13: return end-2
+	return end-1

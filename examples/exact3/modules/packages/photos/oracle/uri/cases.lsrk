@@ -1,0 +1,29 @@
+pub fn test_uri_fold() -> bool:
+	var c: FixedArray[u8,128]=fixed_new()
+	var state=PhUri(used: 0, invalid: 0, kind: 0)
+	if ph_scan(edit state:, edit compact: c.as_mut_slice(), part: b"content://media/picker/12", last: false)!=0 or state.used!=24: return false
+	if ph_scan(edit state:, edit compact: c.as_mut_slice(), part: b"324/com.android.providers.media.photopicker/media/99", last: true)!=1: return false
+	if state.used!=72 or state.invalid!=0: return false
+	state.used=128
+	if ph_scan(edit state:, edit compact: c.as_mut_slice(), part: b"A", last: true)!=0 or state.invalid!=1 or state.used!=0 or state.kind!=0: return false
+	if ph_scan(edit state:, edit compact: c.as_mut_slice(), part: b"content://media/external/images/media/8", last: true)!=0 or state.used!=0: return false
+	var v=PhUri(used: 0, invalid: 0, kind: 0)
+	if ph_scan(edit state: v, edit compact: c.as_mut_slice(), part: b"content://media/external/video/media/9", last: false)!=0: return false
+	return ph_scan(edit state: v, edit compact: c.as_mut_slice(), part: b"1", last: true)==2
+
+pub fn test_request_loans() -> bool:
+	var short: FixedArray[u64,1]=fixed_new()
+	var q: FixedArray[u64,4]=fixed_new()
+	if ph_requests(edit q: short.as_mut_slice(), op: 1, id: 1, given: false, uri: b"")!=25769803780: return false
+	if ph_requests(edit q: q.as_mut_slice(), op: 1, id: 1, given: true, uri: b"")!=3: return false
+	if ph_requests(edit q: q.as_mut_slice(), op: 1, id: 1, given: false, uri: b"")!=0: return false
+	if ph_requests(edit q: q.as_mut_slice(), op: 1, id: 2, given: false, uri: b"")!=51539607556 or q[1]!=1: return false
+	if ph_requests(edit q: q.as_mut_slice(), op: 2, id: 1, given: false, uri: b"")!=1: return false
+	if ph_requests(edit q: q.as_mut_slice(), op: 4, id: 0, given: false, uri: b"")!=0: return false
+	return ph_requests(edit q: q.as_mut_slice(), op: 1, id: 3, given: true, uri: b"") == 2
+
+pub fn test_queue_capacity() -> bool:
+	if ph_capacity(0)!=17179869188: return false
+	if ph_capacity(2147483645)!=18446744065119617028: return false
+	if ph_capacity(2147483646)!=18446744069414584324: return false
+	return ph_capacity(4294967295)==18446744069414584324

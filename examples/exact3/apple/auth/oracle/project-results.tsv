@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+project.lsrk	6	1	false	true	refused	38	if bounds.len<3 or not gr_utf8(data): return false
+project.lsrk	6	1	bounds.len<3 or not gr_utf8(data)	true	refused	28	if bounds.len<3 or not gr_utf8(data): return false
+project.lsrk	6	1	bounds.len<3 or not gr_utf8(data)	false	refused	26	if bounds.len<3 or not gr_utf8(data): return false
+project.lsrk	8	1	>	>=	refused	25	if base>18446744073709551615-as_u64(data.len): return false
+project.lsrk	8	1	base>18446744073709551615-as_u64(data.len)	false	refused	27	if base>18446744073709551615-as_u64(data.len): return false
+project.lsrk	9	1	<	<=	refused	3	for i in 0..<data.len:
+project.lsrk	14	1	true	false	refused	38	return true
+project.lsrk	31	1	>	>=	refused	33	if state.len<38 or state[0]>4 or state[1]>36: return -4
+project.lsrk	31	1	state.len<38 or state[0]>4 or state[1]>36	true	refused	24	if state.len<38 or state[0]>4 or state[1]>36: return -4
+project.lsrk	31	1	or	and	refused	23	if state.len<38 or state[0]>4 or state[1]>36: return -4
+project.lsrk	32	1	<	<=	refused	34	if dst.len<key.len or data.len>dst.len-key.len: return -4
+project.lsrk	32	1	dst.len<key.len or data.len>dst.len-key.len	true	refused	21	if dst.len<key.len or data.len>dst.len-key.len: return -4
+project.lsrk	32	1	or	and	refused	28	if dst.len<key.len or data.len>dst.len-key.len: return -4
+project.lsrk	32	1	dst.len<key.len or data.len>dst.len-key.len	false	refused	24	if dst.len<key.len or data.len>dst.len-key.len: return -4
+project.lsrk	36	1	<	<=	refused	4	for i in 0..<data.len:
+project.lsrk	38	1	phase==4	true	refused	24	if phase==4: break
+project.lsrk	39	1	gr_url_space(c)	true	refused	26	if gr_url_space(c): continue
+project.lsrk	40	1	==	!=	refused	31	if phase==1:
+project.lsrk	40	1	phase==1	true	refused	30	if phase==1:
+project.lsrk	41	1	!=	==	refused	29	if c!=38 and c!=35 and c!=61:
+project.lsrk	41	1	and	or	refused	27	if c!=38 and c!=35 and c!=61:
+project.lsrk	50	1	aa_redirect_name(s: state.tail(2).take(size))	false	refused	26	if aa_redirect_name(s: state.tail(2).take(size)):
+project.lsrk	51	1	<	<=	refused	4	for j in 0..<key.len:
+project.lsrk	56	1	phase==0 or phase==2 or c==35	false	refused	35	if phase==0 or phase==2 or c==35:
+project.lsrk	56	1	==	!=	refused	25	if phase==0 or phase==2 or c==35:
+project.lsrk	56	1	==	!=	refused	25	if phase==0 or phase==2 or c==35:
+project.lsrk	56	1	or	and	refused	24	if phase==0 or phase==2 or c==35:
+project.lsrk	56	1	phase==0 or phase==2 or c==35	true	refused	28	if phase==0 or phase==2 or c==35:
+project.lsrk	59	1	c==35	true	refused	23	if c==35:
+project.lsrk	61	1	==	!=	refused	27	else if phase==0:
+project.lsrk	61	1	phase==0	false	refused	26	else if phase==0:
+project.lsrk	62	1	c==63	false	refused	26	if c==63: phase=1
+project.lsrk	63	1	c==38	false	refused	26	else if c==38:
+project.lsrk	63	1	==	!=	refused	27	else if c==38:
+project.lsrk	63	1	c==38	true	refused	29	else if c==38:
+project.lsrk	65	1	last and phase==1 and aa_redirect_name(s: state.tail(2).take(size))	true	refused	30	if last and phase==1 and aa_redirect_name(s: state.tail(2).take(size)):
+project.lsrk	65	1	==	!=	refused	23	if last and phase==1 and aa_redirect_name(s: state.tail(2).take(size)):
+project.lsrk	65	1	and	or	refused	26	if last and phase==1 and aa_redirect_name(s: state.tail(2).take(size)):
+project.lsrk	65	1	and	or	refused	28	if last and phase==1 and aa_redirect_name(s: state.tail(2).take(size)):
+project.lsrk	66	1	<	<=	refused	4	for j in 0..<key.len:

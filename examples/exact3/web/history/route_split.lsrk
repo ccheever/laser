@@ -227,7 +227,13 @@ fn web_history_single(w, min_w: u32, container: Slice[u8], edit dst: Slice[u8], 
 	n=web_history_add(edit dst:, pos: n, s: b"px)!important;inset-inline-end:0!important;inline-size:auto!important}")
 	return n
 
-fn web_history_pair(pw, pmin, cw, cmin: u32, edit dst: Slice[u8], pos: i64) -> i64:
+// Rust adds the two widths as u32 (route_split.rs `pw + cw`): release
+// builds wrap and builds with overflow-checks panic. With `checked` the
+// overflow is refused with -5 and the host decides by its own build. Rust
+// panics whatever the buffer, so -5 replaces an earlier short destination.
+fn web_history_pair(pw, pmin, cw, cmin: u32, checked: bool, edit dst: Slice[u8], pos: i64) -> i64:
+	if checked and cw>0xffffffff-pw: return -5
+	if pos<0: return pos
 	var n=pos
 	let sum=pw+%cw
 	n=web_history_add(edit dst:, pos: n, s: b"[data-route-list=\"")
@@ -280,7 +286,7 @@ fn web_history_ancestor(m: Slice[u32], parent, node: u32) -> bool:
 		if cur==parent: return true
 	return false
 
-fn web_history_pairs(m, rows: Slice[u32], min_w: u32, edit dst: Slice[u8], pos: i64) -> i64:
+fn web_history_pairs(m, rows: Slice[u32], min_w: u32, checked: bool, edit dst: Slice[u8], pos: i64) -> i64:
 	facets fuel
 	var n=pos
 	let count=rows.len/5
@@ -298,7 +304,7 @@ fn web_history_pairs(m, rows: Slice[u32], min_w: u32, edit dst: Slice[u8], pos: 
 					let y=b*5
 					if rows[y+1]!=rows[c+1] or rows[y+2]!=min_w or rows[x]==rows[y]: continue
 					if web_history_ancestor(m:, parent: rows[x], node: rows[y]): repeated=true
-			if not repeated: n=web_history_pair(pw: rows[p+1], pmin: rows[p+2], cw: rows[c+1], cmin: min_w, edit dst:, pos: n)
+			if not repeated: n=web_history_pair(pw: rows[p+1], pmin: rows[p+2], cw: rows[c+1], cmin: min_w, checked:, edit dst:, pos: n)
 	return n
 
 fn web_history_media(rows: Slice[u32], container: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -344,8 +350,10 @@ pub fn web_split_style(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i
 	facets fuel
 	if not web_history_routes(m:, data:): return -2
 	let at=3+5*m[0]
-	if m.len-at<4 or m[at]>1 or m[at+1]>1 or m[at+2]>1: return -3
-	if m[at]==0: return 0
+	// m[at]: bit 0 selected, bit 1 refuse a width sum past u32 with -5.
+	if m.len-at<4 or m[at]>3 or m[at+1]>1 or m[at+2]>1: return -3
+	if (m[at]&1)==0: return 0
+	let checked=m[at]>1
 	let rows=m.tail(at+4)
 	let count=m[at+3]
 	let container_text=b"container-type:inline-size;"
@@ -382,7 +390,7 @@ pub fn web_split_style(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i
 			for k in 0..<j:
 				if rows[5*k+2]==min_w and rows[5*k+1]==w: seen=true
 			if not seen: n=web_history_single(w:, min_w:, container:, edit dst:, pos: n)
-		n=web_history_pairs(m:, rows:, min_w:, edit dst:, pos: n)
+		n=web_history_pairs(m:, rows:, min_w:, checked:, edit dst:, pos: n)
 		n=web_history_add(edit dst:, pos: n, s: b"}")
 	if m[at+1]==0:
 		let hide_rail_text=b"[data-route-split-rail]{display:none!important}"

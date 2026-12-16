@@ -59,6 +59,7 @@ impl Random {
 
 fn main() {
     let mut rng = Random(0x451a_42cd_6b17_0191);
+    let mut compile_rng=Random(0xbc52_89b5_3028_7cec);
     let mut config_rng=Random(0x8275_3280_7fc0_0611);
     let mut extra_rng=Random(0x1837_0977_aa44_2019);
     let mut raw = Vec::new();
@@ -72,6 +73,7 @@ fn main() {
         rng.path(&mut child, i+1);
         rng.lines(&mut text, i);
         let path=Path::new(OsStr::from_bytes(&raw));
+        compile_options(&mut compile_rng,path);
         extra(&mut extra_rng,path,i);
         config_and_tier(&mut config_rng,&raw,i);
         let name=Path::new(OsStr::from_bytes(&child));
@@ -152,6 +154,25 @@ mod recipe_reference {
     type Result<T> = std::result::Result<T,Failure>;
     include!("catalogue_reference.rs");
     include!("recipe_reference.rs");
+
+    pub(super) fn options(workspace:&Path, args:&[String], data:&[u8], cuts:&[u32], config:bool) {
+        use crate::k;
+        let mut index=[u32::MAX];
+        let mut out=vec![0;data.len()+workspace.as_os_str().len()+128];
+        let n=k::at_catalogue_option(data,cuts,config,&mut index,&mut out).unwrap();
+        assert_eq!(index[0] as usize,cargo_options_end(args));
+        assert_eq!(&out[..n as usize],if config {"--config"} else {"--message-format=json"}.as_bytes());
+        let raw=workspace.as_os_str().as_encoded_bytes();
+        let n=k::at_catalogue_wrapper(data,cuts,raw,&mut out).unwrap();
+        let release=recipe_configs(args).any(|s|s=="toolchain/device/release.toml");
+        let (tag,path)=match (release,workspace.parent()) {
+            (false,_)=>(0,PathBuf::new()),
+            (true,None)=>(4,PathBuf::from("archive directory needs a parent")),
+            (true,Some(parent))=>(1,parent.join("device-link-inputs"))
+        };
+        assert_eq!((out[0],&out[1..n as usize]),(tag,path.as_os_str().as_encoded_bytes()),
+            "target={workspace:?} args={args:?}");
+    }
 
     pub(super) fn compare(workspace:&Path,args:&[String],data:&[u8],cuts:&[u32]) {
         let expected=evaluate(workspace,args,data,cuts);
@@ -243,4 +264,18 @@ fn config_and_tier(rng:&mut Random, raw:&[u8], i:usize) {
             assert_eq!(&error[..want.len()],want.as_bytes(),"configuration {log:?}");
         }
     }
+}
+
+fn compile_options(rng:&mut Random, target:&Path) {
+    let mut args=Vec::new();
+    let mut raw=Vec::new();
+    let mut cuts=vec![0];
+    for _ in 0..rng.next()%15 {
+        let word=rng.pick(&["--","x","", "--config", "--config=","--config=toolchain/device/release.toml",
+           "toolchain/device/release.toml","toolchain/device/release.toml/","--config","--cfg","-p","a=b"]);
+        args.push(word.to_owned());
+        raw.extend_from_slice(word.as_bytes());
+        cuts.push(raw.len() as u32);
+    }
+    recipe_reference::options(target,&args,&raw,&cuts,rng.next()%2==0);
 }

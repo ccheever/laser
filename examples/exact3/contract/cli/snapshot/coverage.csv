@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/snapshot.rs,329,src,partial,2,admission.lsrk images.lsrk,Style and prop columns and local image rules. Rust owns AST checks.
-contract/cli/src/snapshot/activities.rs,428,src,partial,2,payload.lsrk activity_schema.lsrk placements.lsrk,K envelope bound and schema digest and slots. Rust owns activity compilation and artifact writing.
-contract/cli/src/snapshot/activity_tests.rs,467,test,untouched,0,,Two cases end in standalone member and manifest checks before K.
-contract/cli/src/snapshot/entry.rs,1191,src,partial,2,entry.lsrk pipeline.lsrk,K computes component closure. Batch state tested on supplied completions. Rust loads and compiles entries.
-contract/cli/src/snapshot/inline.rs,69,src,partial,2,inline.lsrk,K proposals and leaf policy. Rust owns boot and stack and error rendering.
-contract/cli/src/snapshot/paragraphs.rs,148,src,partial,2,tree.lsrk,Run aggregation. Rust owns expansion and diagnostics.
-contract/cli/src/snapshot/publication_tests.rs,74,test,replayed,3,entry.lsrk,One of one reaches K. Both component closure controls fail this test.
-contract/cli/src/snapshot/refresh.rs,265,src,partial,2,refresh.lsrk pipeline.lsrk,K reply actions and public error writing. Rust owns seam and value matching.
-contract/cli/src/snapshot/tests.rs,1486,test,untouched,0,,Three cases end before the K operations in standalone member or manifest checks.
-contract/cli/src/snapshot/values.rs,361,src,partial,2,tree.lsrk,Link aggregation. Rust owns paint and variants.
+contract/cli/src/snapshot.rs,329,src,partial,2,admission.lsrk images.lsrk styles.lsrk,K decides style and prop admission and local images and resolves class alternatives into ordered flags and issues. Rust walks parsed files and checks expression purity.
+contract/cli/src/snapshot/activities.rs,428,src,partial,2,source_rules.lsrk payload.lsrk activity_schema.lsrk placements.lsrk declarations.lsrk,K handles standalone refusals and computes budgets schemas digests slots and published TypeScript. Rust compiles wrappers and serializes registries and pretty schemas for std::fs.
+contract/cli/src/snapshot/activity_tests.rs,467,test,replayed,3,source_rules.lsrk payload.lsrk activity_schema.lsrk placements.lsrk declarations.lsrk,All 10 cases reach K including early member and manifest rejections.
+contract/cli/src/snapshot/entry.rs,1191,src,partial,2,source_rules.lsrk named.lsrk entry.lsrk pipeline.lsrk,K owns name interning and component closure and standalone refusals. Batch state takes supplied completions. Rust loads compiles and publishes entries with std::fs.
+contract/cli/src/snapshot/inline.rs,69,src,partial,2,inline.lsrk preview.lsrk,K chooses families and proposals and prunes mounted subtrees and writes refusals. Rust boots BakedSession and lends nodes and Debug error text.
+contract/cli/src/snapshot/paragraphs.rs,148,src,partial,2,tree.lsrk paragraph.lsrk,K counts runs and evaluates live formats and stably orders and deduplicates diagnostics. Rust expands components and checks sibling and style context.
+contract/cli/src/snapshot/publication_tests.rs,74,test,replayed,3,named.lsrk entry.lsrk,The sole case reaches K and fails both skip and overwrite controls on named component closure.
+contract/cli/src/snapshot/refresh.rs,265,src,partial,2,refresh.lsrk order.lsrk pipeline.lsrk,K selects reply actions and records first-match field consumption and writes public errors. Rust binds DataSource and checks Value conformance and builds merged plans.
+contract/cli/src/snapshot/tests.rs,1486,test,replayed,3,source_rules.lsrk named.lsrk entry.lsrk styles.lsrk tree.lsrk paragraph.lsrk inline.lsrk preview.lsrk refresh.lsrk order.lsrk images.lsrk admission.lsrk gradient.lsrk,All 26 cases reach K including early member and manifest and recommendation refusals.
+contract/cli/src/snapshot/values.rs,361,src,partial,2,tree.lsrk gradient.lsrk,K counts links and interpolates and orders gradient stops. Rust parses paint and checks variants and family constraints.

@@ -1,5 +1,5 @@
 use crate::{
-    document::{viewport, Node},
+    document::{Node, viewport},
     geometry::Frames,
     property::Property,
 };
@@ -11,6 +11,9 @@ pub fn engine_rows(document: &Node) -> Vec<Vec<String>> {
     let mut contents = Vec::new();
     while counts.len() < nodes.len() {
         let n = nodes[counts.len()];
+        if nodes.len() + n.children.len() > 65536 || n.text.len() > WINDOW - contents.len() {
+            return tree_parts(document);
+        }
         counts.push(n.children.len().try_into().unwrap());
         lengths.push(n.text.len().try_into().unwrap());
         contents.extend_from_slice(n.text.as_bytes());
@@ -50,6 +53,26 @@ fn flatten(rows: &[Vec<String>]) -> (Vec<u8>, Vec<u32>) {
 }
 
 pub fn compare(label: &str, actual: &[Vec<String>], observed: &[Vec<String>]) -> Vec<String> {
+    let separate = || {
+        let mut results = Vec::new();
+        for (i, (a, b)) in actual.iter().zip(observed).enumerate() {
+            for (row, (x, y)) in a.iter().zip(b).enumerate() {
+                let item = difference(label, i, row, x, y);
+                if !item.is_empty() {
+                    results.push(item);
+                }
+            }
+        }
+        results
+    };
+    if label.len() > WINDOW
+        || [actual, observed].iter().any(|rows| {
+            rows.len() > WINDOW / 72
+                || rows.iter().flatten().map(String::len).sum::<usize>() > WINDOW
+        })
+    {
+        return separate();
+    }
     let (a, left) = flatten(actual);
     let (b, right) = flatten(observed);
     let mut ends = vec![0; left.len()];
@@ -58,7 +81,10 @@ pub fn compare(label: &str, actual: &[Vec<String>], observed: &[Vec<String>]) ->
         let n = k::lc_observe_compare(label.as_bytes(), &a, &b, &left, &right, &mut ends, &mut buf)
             .unwrap();
         if n == -1 {
-            buf.resize(grow(buf.len()), 0);
+            if buf.len() >= WINDOW {
+                return separate();
+            }
+            buf.resize(buf.len() * 2, 0);
             continue;
         }
         return strings(&buf, &ends[..usize::try_from(n).unwrap()]);
@@ -79,10 +105,11 @@ pub fn declared(p: &Property) -> Node {
         _ => None,
     };
     if let Some(s) = lent {
-        assert!(s
-            .bytes()
-            .map(i32::from)
-            .eq(dst[10..10 + len as usize].iter().copied()));
+        assert!(
+            s.bytes()
+                .map(i32::from)
+                .eq(dst[10..10 + len as usize].iter().copied())
+        );
     }
     decode::read(lent, &dst[..usize::try_from(n).unwrap()], &mut 0)
 }
@@ -131,6 +158,20 @@ pub fn controls() -> Vec<Node> {
 }
 
 pub fn declarations(entries: &[(&str, &Property)]) -> Vec<usize> {
+    if entries.len() > 4096 || entries.iter().map(|(s, _)| s.len()).sum::<usize>() > WINDOW {
+        if entries.len() == 1 {
+            // A one-key run has no cross-key comparisons. Keep the key
+            // borrowed for the segmented comparisons when merging.
+            return vec![0];
+        }
+        let mid = entries.len() / 2;
+        let left = declarations(&entries[..mid]);
+        let right = declarations(&entries[mid..])
+            .into_iter()
+            .map(|id| mid + id)
+            .collect();
+        return merge_pages(entries, left, right);
+    }
     let mut bytes = Vec::new();
     let mut ends = Vec::new();
     let mut fields = Vec::new();

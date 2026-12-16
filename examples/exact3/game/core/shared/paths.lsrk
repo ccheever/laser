@@ -1,0 +1,120 @@
+from "load_routes.lsrk" import gc_saves_direct
+from "loadhook.lsrk" import GcLoadHook, gc_load_check
+from "plan_ops.lsrk" import GcSavesPlan, gc_saves_plan
+
+// One registration owns an identity pair per route, its ranges and the
+// flattened step lists. Appending a step never publishes a partial route.
+pub record GcMigrations:
+	hook: GcLoadHook
+	count: u32
+	used: u32
+	start: u32
+	named: u64
+	bad_logic: u64
+	bad_content: u64
+	target_logic: u64
+	target_content: u64
+
+pub record GcMigrationPath:
+	first: u32
+	count: u32
+
+pub record GcMigrationOp:
+	source: u64
+	target: u64
+	op: u32
+	input: u32
+	output: u32
+
+pub record GcMigrationPlan:
+	valid: bool
+	origin: u64
+	id: u64
+	old: u32
+	now: u32
+	first: u32
+	count: u32
+	typed: bool
+	removed: bool
+
+pub fn gc_paths_new(logic, content, named: u64) -> GcMigrations:
+	let hook=GcLoadHook(installed: true, logic:, content:, invalid: false, invalid_chain: false, fault: 0)
+	return GcMigrations(hook:, count: 0, used: 0, start: 0, named:, bad_logic: 0, bad_content: 0, target_logic: 0, target_content: 0)
+
+// The game selects these operations before looking at a save. 0 and
+// 1 are drop and rename. 3 widens a u32, 4 filters a u64 through
+// u32::try_from and 5 is input_current's named Fields transform.
+pub fn gc_paths_add(edit m: GcMigrations, edit ops: Arena[GcMigrationOp], op: u32, source, target: u64) -> bool:
+	var t=GcMigrationOp(source:, target:, op:, input: 0, output: 0)
+	if op==3 or op==4:
+		if source!=0 or target!=0: return false
+		t.input=2
+		t.output=3
+		if op==4:
+			t.input=3
+			t.output=2
+	else if op==5:
+		if source!=m.named or target!=m.named: return false
+		t.input=6
+		t.output=6
+	else if op>1: return false
+	if m.used!=ops.len or not ops.push(t): return false
+	m.used+=1
+	return true
+
+// Publish direct lists and the validated, flattened output from
+// gc_saves_routes, gc_saves_flatten and gc_saves_hops. Direct errors
+// preserve the first failing pair and the complete declaration order.
+pub fn gc_paths_commit(edit m: GcMigrations, edit paths: Arena[GcMigrationPath], edit ids: Slice[u64], logic, content, current_logic, current_content: u64) -> bool:
+	if m.count!=paths.len or m.count>=ids.len/2: return false
+	let at=2*m.count
+	let code=gc_saves_direct(paths: ids.take(at), logic:, content:, current_logic:, current_content:, build_logic: m.hook.logic, build_content: m.hook.content)
+	if not paths.push(GcMigrationPath(first: m.start, count: m.used-m.start)): return false
+	if code!=0 and not m.hook.invalid:
+		m.hook.invalid=true
+		m.bad_logic=logic
+		m.bad_content=content
+		m.target_logic=current_logic
+		m.target_content=current_content
+	ids[at]=logic
+	ids[at+1]=content
+	m.start=m.used
+	m.count+=1
+	return true
+
+// Path is the one-based index returned by gc_load_select. Zero means
+// a reported load with no continued identity. chosen borrows the
+// caller's scratch until this plan's final row has been rewritten.
+pub fn gc_paths_plan(m: GcMigrations, edit paths: Arena[GcMigrationPath], edit ops: Arena[GcMigrationOp], path: u32, id: u64, old: u32, content: bool, edit triples: Slice[u64], edit chosen: Slice[u32]) -> GcMigrationPlan:
+	var p=GcMigrationPlan(valid: false, origin: id, id:, old:, now: old, first: 0, count: 0, typed: false, removed: false)
+	if gc_load_check(hook: m.hook)!=0 or path>m.count or m.start!=m.used: return p
+	if path==0:
+		p.valid=true
+		return p
+	let rows=paths.at(path-1)
+	if rows.count>triples.len/3: return p
+	for i in 0..<rows.count:
+		let step=ops.at(rows.first+i)
+		triples[3*i]=step.source
+		triples[3*i+1]=step.target
+		triples[3*i+2]=as_u64(step.op)
+		if step.input!=0: triples[3*i+2]=2
+	let selected=gc_saves_plan(id:, steps: triples.take(3*rows.count), content:, edit chosen:)
+	if selected.code!=0: return p
+	for i in 0..<selected.count:
+		let step=ops.at(rows.first+chosen[i])
+		if step.input!=0:
+			if p.now!=step.input: return p
+			p.now=step.output
+	p.id=selected.id
+	p.removed=selected.removed
+	p.typed=selected.typed
+	p.count=selected.count
+	p.first=rows.first
+	p.valid=true
+	return p
+
+// Scalar leaves and the named two-bool record require no field remap.
+// For the record, a rename has already changed the evolving id.
+pub fn gc_paths_finish(p: GcMigrationPlan, target: u32, id: u64) -> bool:
+	return p.valid and p.now==target and (target!=6 or p.id==id)

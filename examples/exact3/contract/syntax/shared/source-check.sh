@@ -5,6 +5,8 @@ mkdir -p "$CARGO_TARGET_DIR/contract-syntax"
 work=$(mktemp -d "$CARGO_TARGET_DIR/contract-syntax/source.XXXXXXXX")
 cd "$work"
 python3 -B "$src/source-vendor.py" "$work"
+python3 -B "$src/guard-vendor.py" "$work"
+python3 -B "$src/action-vendor.py" "$work"
 cp "$src"/{source_tests,equality,expanded,expand_views,calls}.lsrk .
 "$LASER" test source_tests.lsrk --native-timeout-ms 3600000
 "$LASER" build source_tests.lsrk --release --lean --target=native64 --emit-abi "$work/abi" --static-lib "$work/libsource.a"

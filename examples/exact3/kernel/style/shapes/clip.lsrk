@@ -1,3 +1,6 @@
+from "types.lsrk" import KsClipPath, KsSpan
+from "records.lsrk" import KsClipCommand
+
 // A URL is a borrowed byte range. Paths are the provider's seven-word
 // segments and use nine scratch words per authored command. Tag 4
 // refuses the value and tag 5 asks the caller to grow both tables.
@@ -63,10 +66,12 @@ fn ks_clip_path_grammar(s: Slice[u8],edit shape: Slice[u64],edit rows: Slice[u32
 @export_abi
 fn ks_clip_path_css(tag,rule: u32,id: Slice[u8],shape: Slice[u64],rows: Slice[u32],edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	if rule>1: return -1
 	var p: u64=0
 	if tag==0:
 		p=num_bytes(edit dst:,pos: p,s: b"none")
 	else if tag==1:
+		if id.len==0 or not num_utf8(id): return -1
 		p=num_bytes(edit dst:,pos: p,s: b"url(#")
 		p=num_bytes(edit dst:,pos: p,s: id)
 		p=num_byte(edit dst:,pos: p,c: 41)
@@ -77,19 +82,73 @@ fn ks_clip_path_css(tag,rule: u32,id: Slice[u8],shape: Slice[u64],rows: Slice[u3
 		if rule==1: p=num_bytes(edit dst:,pos: p,s: b"evenodd, ")
 		p=num_byte(edit dst:,pos: p,c: 34)
 		let count=rows.len/7
-		let letters=b" MLCZ"
 		for i in 0..<count:
 			let start=7*i
-			let v=rows[start]
-			if v==0 or v>4: return -1
+			let cmd=ks_clip_command(rows[start])
+			if cmd.letter==0: return -1
 			if i!=0: p=num_byte(edit dst:,pos: p,c: 32)
-			p=num_byte(edit dst:,pos: p,c: as_u32(letters[v]))
-			if v==4: continue
-			var first: u32=5
-			if v==3: first=1
-			for j in first..<7:
+			p=num_byte(edit dst:,pos: p,c: cmd.letter)
+			for j in 0..<cmd.count:
 				p=num_byte(edit dst:,pos: p,c: 32)
-				p=num_float(edit dst:,pos: p,bits: as_u64(rows[start+j]),mode: 1,frac: 0)
+				p=num_float(edit dst:,pos: p,bits: as_u64(rows[start+cmd.first+j]),mode: 1,frac: 0)
 		p=num_bytes(edit dst:,pos: p,s: b"\")")
 	else: return -1
 	return ks_shape_size(p:,cap: dst.len)
+
+// The grammar can lend a URL while the input lives. The retained form
+// copies its bytes before publication. Tag 6 requests exactly commands
+// bytes of URL storage. Tag 5 asks for another segment workspace.
+@export_abi
+fn ks_clip_path_parse(linked: bool,s: Slice[u8],edit shape: Slice[u64],edit rows: Slice[u32],edit commands: Slice[u32],edit id: Slice[u8]) -> KsClipPath:
+	facets fuel
+	if not linked: return KsClipPath(tag: 4,url: 0,rule: 0,commands: 0,shape: 0)
+	var r=ks_clip_path_grammar(s:,edit shape:,edit rows:,edit commands:)
+	if r.tag==1:
+		if r.commands>id.len:
+			r.tag=6
+			return r
+		for i in 0..<r.commands: id[i]=s[r.url+i]
+		r.url=0
+	return r
+
+@export_abi
+fn ks_clip_path_rule(clip: KsClipPath) -> u32:
+	if clip.tag==2 or clip.tag==3: return clip.rule
+	return 0
+
+@export_abi
+fn ks_clip_path_url(clip: KsClipPath,id: Slice[u8]) -> KsSpan:
+	if clip.tag!=1 or clip.url>id.len or clip.commands>id.len-clip.url: return KsSpan(first: 0xffffffff,count: 0)
+	return KsSpan(first: clip.url,count: clip.commands)
+
+@export_abi
+fn ks_clip_path_commands(clip: KsClipPath,rows: Slice[u32]) -> u32:
+	if clip.tag!=2 or clip.commands>rows.len/7: return 0
+	return clip.commands
+
+// Each command has a letter, a first argument offset and an arity.
+@export_abi
+fn ks_clip_command(verb: u32) -> KsClipCommand:
+	if verb==1: return KsClipCommand(letter: 77,first: 5,count: 2)
+	if verb==2: return KsClipCommand(letter: 76,first: 5,count: 2)
+	if verb==3: return KsClipCommand(letter: 67,first: 1,count: 6)
+	if verb==4: return KsClipCommand(letter: 90,first: 7,count: 0)
+	return KsClipCommand(letter: 0,first: 0,count: 0)
+
+@export_abi
+fn ks_clip_capacity(words: u32) -> u32:
+	if words<144: return 144
+	if words==0xffffffff: return 0
+	if words>=0x80000000: return 0xffffffff
+	return words*2
+
+@export_abi
+fn ks_clip_equal(a,b: KsClipPath,leftId,rightId: Slice[u8],leftShape,rightShape: Slice[u64],leftRows,rightRows: Slice[u32]) -> bool:
+	if a.tag!=b.tag or a.rule!=b.rule or a.commands!=b.commands: return false
+	if a.tag==0: return true
+	if a.tag==1: return leftId.len==rightId.len and leftId.eq_at(0,rightId)
+	if a.tag==3: return ks_shape_equal(a: leftShape,b: rightShape)
+	if a.tag!=2 or leftRows.len!=rightRows.len: return false
+	for i in 0..<leftRows.len:
+		if leftRows[i]!=rightRows[i] and ((leftRows[i]|rightRows[i])&0x7fffffff)!=0: return false
+	return true

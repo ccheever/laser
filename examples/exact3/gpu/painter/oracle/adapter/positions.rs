@@ -130,7 +130,7 @@ pub(crate) fn positioned(
                 }
             }
             let mut dst = [0; 8];
-            let n = gp_k::gp_decorations(&src, &mut dst).unwrap();
+            let n = gp_k::gp_decorations(&src, cfg!(target_arch = "aarch64"), &mut dst).unwrap();
             for p in dst[..n as usize].chunks_exact(4) {
                 let [x, y, w, h] = <[u32; 4]>::try_from(p).unwrap().map(f32::from_bits);
                 decos.push(DecoRect { x, y, w, h, color });

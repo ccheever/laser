@@ -2,14 +2,14 @@ fn issue(state: &mut EncodeState<'_>, replay: &Replay, steps: &StepLoan, tiles: 
     let rows = &steps.slab[..13 * steps.count as usize];
     let mut src = vec![0; 11 * steps.count as usize];
     assert!(gp_engine::gp_compile_steps(rows, &tiles.rows, &mut src).unwrap());
-    let mut dst = vec![0; 4 * (38 + steps.count as usize * 9)];
+    let mut dst = vec![0; (152 + 36 * u64::from(steps.count)).min(u32::MAX as u64) as usize];
     let mut mask = [*state.pipelines];
     let requests = loop {
         let n = gp_engine::gp_passes(&src, state.slot, &mut mask, &mut dst).unwrap();
         if n != u32::MAX {
             break &dst[..n as usize];
         }
-        dst.resize(dst.len() * 2, 0);
+        dst.resize(crate::adapter::next_words(dst.len(), 0), 0);
     };
     *state.pipelines = mask[0];
     let r = state.r;

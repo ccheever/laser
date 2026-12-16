@@ -1,0 +1,33 @@
+// One shallow syntax packet per expression or standalone match arm.
+// Children and names are opaque handles. The walker determines order,
+// skips template text, visits outcome gates and selects lexical bindings.
+fn cp_append(item: CsWalkItem, ranges, edges: Slice[u32], at: u32, edit dst: Slice[u32]) -> u32:
+  requires at<=dst.len
+  if dst.len-at<2: return CS_NONE
+  dst[at]=item.value
+  var n: u32=0
+  while true:
+    let name=cs_binds_at(names: item.binds.names, single: item.single, index: item.binds.index, at: n, ranges:, edges:)
+    if name==CS_NONE: break
+    if n>=dst.len-at-2: return CS_NONE
+    dst[at+2+n]=name
+    n+=1
+  dst[at+1]=n
+  return at+2+n
+
+@export_abi
+pub fn cp_scope(rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], edit dst: Slice[u32]) -> u32:
+  if rows.len<4 or rows.len%4!=0: return 0xfffffffe
+  let root=rows.len/4-1
+  if rows[root*4]==81:
+    let arm=cs_walk_arm(arm: root, rows:, cells:)
+    return cp_append(item: arm, ranges:, edges:, at: 0, edit dst:)
+  if rows[root*4]!=58: return 0xfffffffe
+  var cur=cs_scoped_operands(root:)
+  var at: u32=0
+  while true:
+    let item=cs_walk_next(edit cur:, reverse: false, rows:, cells:, ranges:, edges:)
+    if not item.present: break
+    at=cp_append(item:, ranges:, edges:, at:, edit dst:)
+    if at==CS_NONE: return CS_NONE
+  return at

@@ -1,0 +1,61 @@
+// AtJob prefix followed by previous, previous declared, output held,
+// kind and one reserved word. Values are child completion payloads.
+// 1 parent, 2 check new app, 3 read manifest, 4 compile, 5 recheck
+// replacement, 6 patterns, 7 admit, 8 claim output, 9 select kind,
+// 10..14 canvas announce/mkdir/prepare/link/identity, 15 binary hash,
+// 16 ordinary prepare, 17 assemble, 18 exists, 19 remove, 20 copy,
+// 21 haptics, 22 link map, 23 plist, 24 plan, 25 stacks exist,
+// 26 remove old stacks, 27 serialize, 28 write, 29 drawers, 30 vectors,
+// 31 sites, 32 selections, 33 assets exist, 34 copy, 35 sign,
+// 36 stat, 37 ledger, 38 size, 39 product, 40 publish, 41 release.
+// 42 terminal. 43 rejects malformed or stale completions.
+@export_abi
+pub fn at_prebuilt_stamp(edit j: Slice[u64], generation, sequence: u64, step, error, value: u32, cancel: bool) -> u32:
+	facets no_gc, fuel
+	if j.len!=14 or step>=42 or generation==0: return 43
+	if step==0:
+		if j[0]!=0 or sequence!=0 or error!=0 or cancel or value>2: return 43
+		for i in 0..<14: j[i]=0
+		j[0]=generation
+		j[1]=1
+		j[2]=1
+		j[3]=1
+		j[8]=4294967295
+		if value>0: j[9]=1
+		if value==2: j[10]=1
+		return 1
+	if j[0]!=generation or j[1]!=sequence or j[2]!=as_u64(step) or j[3]!=1: return 43
+	if step==9 and error==0 and value>=4: return 43
+	var next=step+1
+	if step==41:
+		j[11]=0
+	else:
+		if error!=0 and step!=26:
+			j[4]=as_u64(error)
+		else:
+			j[6]+=1
+			if step==1 and j[9]!=0: next=3
+			if step==3 and j[10]!=0 and value==0: j[4]=1
+			if step==4 and j[9]==0: next=6
+			if step==8: j[11]=1
+			if step==9:
+				j[12]=as_u64(value)
+				if not at_prebuilt_draws(value): next=16
+			if step==15: next=17
+			if step==18 and value==0: next=20
+			if step==25 and value==0: next=27
+			if step==27 and value==0: next=29
+			if next==29 and j[12]<2: next=30
+			if step==33 and value==0: next=35
+			if step==40:
+				j[8]=as_u64(value)
+				j[11]=0
+				next=42
+		if cancel and j[8]==4294967295: j[5]=1
+		if j[4]!=0 or j[5]!=0:
+			next=42
+			if j[11]!=0: next=41
+	if next==42: j[3]=0
+	j[1]+=1
+	j[2]=as_u64(next)
+	return next

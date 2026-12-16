@@ -1,0 +1,41 @@
+from "types.lsrk" import EaClockFields
+
+// serde supplies primitives and reads unknown values. Keep the complete
+// choice of untagged form, duplicate handling and error precedence here.
+fn ea_reading(bits: u64) -> bool:
+	facets no_gc
+	return bits<0x7ff0000000000000 or bits==0x8000000000000000
+
+@export_abi
+pub fn ea_clock_field(state: EaClockFields, field: u32, value: EaClockFields) -> EaClockFields:
+	facets no_gc
+	if field>1: return state
+	var next=state
+	let bit: u32=1<<field
+	if value.mask!=4 or (state.mask&bit)!=0:
+		next.mask=8
+		return next
+	next.mask=state.mask|bit
+	if field==0: next.ingress=value.ingress
+	else: next.observed=value.ingress
+	return next
+
+// Result 0 denotes a shape mismatch and 1 an invalid clock reading.
+// A successful event has the public nonzero ingress and observed bits.
+@export_abi
+pub fn ea_clock_finish(state: EaClockFields) -> EaClockFields:
+	facets no_gc
+	if state.mask!=3 and state.mask!=4: return EaClockFields(mask: 0, ingress: 0, observed: 0)
+	if not ea_reading(state.ingress) or (state.mask==3 and not ea_reading(state.observed)):
+		return EaClockFields(mask: 1, ingress: 0, observed: 0)
+	var next=state
+	next.ingress=~state.ingress
+	if state.mask==4: next.observed=0x7ff8000000000000
+	return next
+
+@export_abi
+pub fn ea_clock_emit(ingress, observed: u64) -> EaClockFields:
+	facets no_gc
+	var mask: u32=4
+	if ea_reading(observed): mask=3
+	return EaClockFields(mask:, ingress: ~ingress, observed:)

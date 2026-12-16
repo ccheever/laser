@@ -1,0 +1,91 @@
+// These body ids follow byte order of the six registered names.
+// The two Counter factories have different names but one Rust type.
+pub record GcCapability:
+	body: u32
+	value: u64
+
+pub record GcCapabilityState:
+	body: u32
+	word: u64
+
+sum GcCapabilityMaker:
+	CounterA
+	CounterB
+	Dropper
+	Probe
+	Double
+	Tally
+	Unknown
+
+fn gc_capability_maker(body: u32) -> GcCapabilityMaker:
+	if body==1: return GcCapabilityMaker.CounterA
+	if body==2: return GcCapabilityMaker.CounterB
+	if body==3: return GcCapabilityMaker.Dropper
+	if body==4: return GcCapabilityMaker.Probe
+	if body==5: return GcCapabilityMaker.Double
+	if body==6: return GcCapabilityMaker.Tally
+	return GcCapabilityMaker.Unknown
+
+pub fn gc_capability_type(body: u32) -> u32:
+	match gc_capability_maker(body):
+		GcCapabilityMaker.CounterA: return 1
+		GcCapabilityMaker.CounterB: return 1
+		GcCapabilityMaker.Dropper: return 3
+		GcCapabilityMaker.Probe: return 4
+		GcCapabilityMaker.Double: return 5
+		GcCapabilityMaker.Tally: return 6
+		GcCapabilityMaker.Unknown: return 0
+
+pub fn gc_capability_cost(body: u32) -> u32:
+	let kind=gc_capability_type(body)
+	if kind==0: return 4294967295
+	if kind==1 or kind==5 or kind==6: return 8
+	return 0
+
+fn gc_capability_add(edit rows: Arena[GcCapability], body: u32) -> bool:
+	facets no_gc, fuel
+	let kind=gc_capability_type(body)
+	if kind==0: return false
+	for i in 0..<rows.len:
+		if rows.at(i).body==body: return false
+	var value: u64=0
+	if kind==1: value=as_u64(body)
+	return rows.push(GcCapability(body:, value:))
+
+// The caller retains registration order. Never sort this arena in
+// place for saving. Return the registration slot or u32::MAX.
+pub fn gc_capability_make(edit rows: Arena[GcCapability], body: u32) -> u32:
+	facets no_gc, fuel
+	let slot=rows.len
+	if gc_capability_add(edit rows:, body:): return slot
+	return 4294967295
+
+pub fn gc_capability_find(edit rows: Arena[GcCapability], kind: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if gc_capability_type(rows.at(i).body)==kind: return i
+	return 4294967295
+
+pub fn gc_capability_write(edit rows: Arena[GcCapability], slot: u32, word: u64) -> bool:
+	if slot>=rows.len: return false
+	var row=rows.at(slot)
+	if gc_capability_cost(row.body)!=8: return false
+	row.value=word
+	rows[slot]=row
+	return true
+
+pub fn gc_capability_checkpoint(row: GcCapability) -> GcCapabilityState:
+	var word: u64=0
+	if gc_capability_cost(row.body)==8: word=row.value
+	return GcCapabilityState(body: row.body, word:)
+
+// Only Tally can panic during restore. Preserve all earlier slots and
+// leave this one untouched if its callback fails.
+pub fn gc_capability_restore(edit rows: Arena[GcCapability], slot: u32, saved: GcCapabilityState, interrupt: bool) -> u32:
+	if slot>=rows.len: return 0
+	let row=rows.at(slot)
+	if row.body!=saved.body: return 0
+	let cost=gc_capability_cost(row.body)
+	if cost==0: return 1
+	if row.body==6 and interrupt: return 2
+	return as_u32(gc_capability_write(edit rows:, slot:, word: saved.word))

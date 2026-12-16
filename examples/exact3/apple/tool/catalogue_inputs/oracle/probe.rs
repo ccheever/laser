@@ -7,6 +7,14 @@ fn at_ci_probe_jobs(){
     }).collect();
     let serial=recipe_runner::run(&entries,1,|e,_|Ok(e.key.clone())).unwrap();
     assert_eq!(serial,["0","1","2"]);
+    let same_dir=[&entries[0],&entries[2]];
+    let serial_zero:Vec<_>=same_dir.iter().map(|e|Entry {
+        args:strings(&["--target-dir","a"]),archive:PathBuf::new(),key:e.key.clone(),
+    }).collect();
+    assert_eq!(recipe_runner::run(&serial_zero,0,|e,n|Ok((e.key.clone(),n))).unwrap(),
+               [("0".to_owned(),0),("2".to_owned(),0)]);
+    let none=recipe_runner::run(&entries,0,|_,_|->Result<()>{panic!("unexpected zero-job worker")}).unwrap();
+    assert!(none.is_empty());
     let failed=recipe_runner::run(&entries,2,|_,_|Err::<(),_>("deliberate refusal".into()));
     assert_eq!(failed.unwrap_err().to_string(),"deliberate refusal");
     let n=std::thread::available_parallelism().unwrap().get();
@@ -256,4 +264,45 @@ fn at_ci_probe_storage(){
     assert_eq!(lock_slots(&[k,k],1).unwrap(),[0]);
     assert!(lock_slots(&[k,k],2).unwrap_err().to_string().contains("repeats"));
     assert_eq!(digest_slots(&[("a".into(),[5;32]),("b".into(),[4;32])],["b","c","a"]),[Some([4;32]),None,Some([5;32])]);
+}
+
+#[test]
+fn at_ci_probe_projection(){
+    // Only the oracle uses toml::to_string. Compare the exact bytes
+    // before hashing, including the real workspace and every package.
+    let full=fs::read(root().join("Cargo.lock")).unwrap();
+    for raw in [full.as_slice(),b"package=[]\n[patch]\nunused=[]\n",
+                b"package=[{name='b',version='2',dependencies=['a']},{name='a',version='1',source='reg',checksum='test'}]\nversion=3\npatch={unused=1,keep=2}\n",
+                b"[[package]]\nname=\"e\\u0301\"\nversion='1'\nsource=''\n[package.meta]\nkeep=true\n"] {
+        let projection=LockProjection::parse(raw).unwrap();
+        assert_eq!(projection.status,0);
+        let mut table:toml::Table=std::str::from_utf8(raw).unwrap().parse().unwrap();
+        let packages=table.remove("package").unwrap();
+        if let Some(toml::Value::Table(patch))=table.get_mut("patch"){
+            patch.remove("unused");
+            if patch.is_empty(){table.remove("patch");}
+        }
+        assert_eq!(projection.common(),toml::to_string(&table).unwrap().as_bytes());
+        let packages=packages.as_array().unwrap();
+        assert_eq!(projection.records().count(),packages.len());
+        for ((name,version,source,doc),package) in projection.records().zip(packages){
+            let mut row=package.as_table().unwrap().clone();
+            row.remove("dependencies");
+            assert_eq!(name,row["name"].as_str().unwrap());
+            assert_eq!(version,row["version"].as_str().unwrap());
+            assert_eq!(source,row.get("source").map(|v|v.as_str().unwrap()).unwrap_or(""));
+            assert_eq!(doc,toml::to_string(&row).unwrap().as_bytes(),"{name}");
+        }
+    }
+    let empty=Metadata{packages:vec![],resolve:Resolve{nodes:vec![]},workspace_members:Default::default()};
+    for (raw,msg) in [
+        ("package=1","lacks its package records"),("package=[false]","invalid Cargo.lock package"),
+        ("package=[{}]","valid name"),("package=[{name='a'}]","valid version"),
+        ("package=[{name='a',version='b',source=0}]","valid source"),
+        ("package=[{name='a',version='b'},{name='a',version='b',source=''},1]","repeats a package identity"),
+        ("package=[","read archive Cargo.lock: ")
+    ]{
+        let err=locked_packages(&root(),raw.as_bytes(),&empty,&Default::default()).unwrap_err();
+        assert!(err.to_string().contains(msg),"{raw} {err}");
+    }
 }

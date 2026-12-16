@@ -6,12 +6,18 @@ fn trial(i: u32) {
     let table = (i&1==0).then_some(raw.as_slice());
     let snapshot = i&2!=0;
     let embedded = i&4!=0;
-    let routes = vec![(key.clone(),key.clone()),("/".to_string(),"index.html".to_string()),
+    let mut routes = vec![(key.clone(),key.clone()),("/".to_string(),"index.html".to_string()),
                       ("/".to_string(),key.clone())];
     let mut pages = Vec::new();
     let mut docs = BTreeSet::new();
     let last = if i%7==0 {"routes.json"} else if i%3==0 {"404.html"} else {"asset"};
-    for file in ["index.html",last,"index.html"] {
+    let mut paths = vec!["index.html",last,"index.html"];
+    let extra = ["", "z", "routes.json", "é", "asset", "404.html", "z", "a"];
+    for &path in &extra[..(i as usize / 8) % 9] {
+        paths.push(path);
+        routes.push((path.into(), key.clone()));
+    }
+    for &file in &paths {
         publication_files::frame(&mut pages,file,key.as_bytes());
     }
     let (actual,names)=publication_files::collect(&files,table,&routes,&pages,snapshot,embedded);
@@ -20,7 +26,7 @@ fn trial(i: u32) {
         files.insert("routes.json".into(),serde_json::to_vec(
             &routes.iter().cloned().collect::<BTreeMap<_,_>>()).unwrap());
     }
-    for file in ["index.html",last,"index.html"] {
+    for &file in &paths {
         if !embedded { docs.insert(file.to_string()); }
         files.insert(file.into(),key.as_bytes().to_vec());
     }
@@ -72,6 +78,29 @@ fn trial(i: u32) {
 }
 
 fn boundaries() {
+    let controls: String = (0u8..32).map(char::from).collect();
+    let routes = [(controls.clone(), controls.clone())];
+    let want = serde_json::to_vec(&BTreeMap::from(routes.clone())).unwrap();
+    let mut wire = Vec::new();
+    publication_files::frame(&mut wire, &controls, controls.as_bytes());
+    // Check the exact byte budget before exercising the resizing adapter.
+    let mut bytes = vec![0; 19 + want.len()];
+    let mut split = [0];
+    let n = publication::web_publication_collect(&[], &[], &wire, &[], false, true, false,
+        &mut split, &mut bytes).unwrap();
+    assert_eq!(n, bytes.len() as i64);
+    assert_eq!(&bytes[19..], want);
+    let snapshot = publication_files::collect(&Files::new(), None, &routes, &[], true, false);
+    assert_eq!(snapshot.0["routes.json"], want);
+    let mut reverse = Vec::new();
+    let mut sorted = Files::new();
+    for j in (0u32..65536).rev() {
+        let name = format!("page-{j:08}.html");
+        publication_files::frame(&mut reverse, &name, &j.to_le_bytes());
+        sorted.insert(name, j.to_le_bytes().to_vec());
+    }
+    let got = publication_files::collect(&Files::new(), None, &[], &reverse, false, false);
+    assert!(got.0 == sorted && got.1.iter().eq(sorted.keys()));
     // The Rust consumer calls expect on a missing published document.
     let missing=BTreeSet::from(["gone".to_string()]);
     let hook=std::panic::take_hook();
@@ -133,7 +162,51 @@ fn boundaries() {
     assert_eq!(scripted,BTreeSet::from(["a".to_string()]));
 }
 
+// Compare the whole frame, including the script, closing tags and names.
+// Reuse the input allocation for Rust's result after the K loan ends.
+fn large(mib: usize) {
+    let n = mib << 20;
+    let doc = b"\x01\0\0\0a\0\0\0\0";
+    let tabs = b"\x01\0\0\0a\x01\0\0\0\x01";
+    let mut input = Vec::with_capacity(n + 16384);
+    input.extend(doc);
+    input[5..9].copy_from_slice(&(n as u32).to_le_bytes());
+    input.resize(9 + n, 0x5a);
+    let mut dst = vec![0; n + 16384];
+    let mut cut = [0];
+    let got = publication::web_publication_seal(&input, doc, tabs, b"", false, &mut cut, &mut dst).unwrap();
+    assert!(got > 0, "{mib} MiB seal returned {got}");
+    tab_keys::emit(&mut input, None, true);
+    input.extend(output::DOCUMENT_END.as_bytes());
+    let len = (input.len() - 9) as u32;
+    input[5..9].copy_from_slice(&len.to_le_bytes());
+    assert_eq!(cut[0] as usize, input.len());
+    input.extend(doc);
+    assert_eq!(got as usize, input.len());
+    assert!(input == dst[..input.len()]);
+}
+
+fn large_adapter(mib: usize) {
+    let mut files = Files::from([("a".into(), vec![0x5a; mib << 20])]);
+    let docs = BTreeSet::from(["a".into()]);
+    let tabs = BTreeMap::from([("a".into(), true)]);
+    let got = publication_files::seal(&files, &docs, &tabs, None);
+    let body = files.get_mut("a").unwrap();
+    tab_keys::emit(body, None, true);
+    body.extend(output::DOCUMENT_END.as_bytes());
+    assert!(got.0 == files && got.1 == docs);
+}
+
 fn main() {
+    if let Some(mib) = std::env::args().nth(1) {
+        if std::env::args().nth(2).as_deref() == Some("adapter") {
+            large_adapter(mib.parse().unwrap());
+        } else {
+            large(mib.parse().unwrap());
+        }
+        return;
+    }
+    large(700);
     let mut count=0;
     for i in 0..1_000_000 {
         trial(i);

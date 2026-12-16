@@ -1,0 +1,120 @@
+// Mode 0 ordinary, 1 Tier-2, 2 dynamic device, 3 dynamic target,
+// 4 links source, 5 prebuilt. Paths remain OS bytes.
+@export_abi
+pub fn at_core_path(mode: u32, directory, catalogue, target, piece: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>5: return 0
+	var w=at_core_writer()
+	if mode!=5 or catalogue.len==0 or catalogue[0]!=47:
+		at_core_put(edit w:, edit dst:, s: directory)
+		if directory.len!=0 and directory[directory.len-1]!=47: at_core_put(edit w:, edit dst:, s: b"/")
+	if mode==0: at_core_put(edit w:, edit dst:, s: b"rust-core")
+	else if mode==1: at_core_put(edit w:, edit dst:, s: b"rust-core-tier2")
+	else if mode==2 or mode==3: at_core_put(edit w:, edit dst:, s: b"rust-core-dynamic")
+	else if mode==4: at_core_put(edit w:, edit dst:, s: b"core-links.rs")
+	else:
+		at_core_put(edit w:, edit dst:, s: catalogue)
+		at_core_put(edit w:, edit dst:, s: b"/")
+		at_core_put(edit w:, edit dst:, s: target)
+		at_core_put(edit w:, edit dst:, s: b"/release/libexact_apple_")
+		at_core_put(edit w:, edit dst:, s: piece)
+		at_core_put(edit w:, edit dst:, s: b".a")
+	return at_core_size(w:, cap: dst.len)
+
+@export_abi
+pub fn at_core_route(state: u32) -> u32:
+	let own=at_core_selected(state)
+	if own.own==0xffffffff: return 5
+	if own.own==3: return 2
+	if own.own==2: return 1
+	return 0
+
+@export_abi
+pub fn at_core_update_links(read_ok: bool, current, source: Slice[u8]) -> bool:
+	return not read_ok or not at_core_eq(s: current, word: source)
+
+@export_abi
+pub fn at_build_target_dynamic_core_archive(target: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=at_core_writer()
+	at_core_arg(edit w:, edit dst:, s: b"rust-vectors-admission-images")
+	at_core_arg(edit w:, edit dst:, s: b"inputs")
+	at_core_arg(edit w:, edit dst:, s: b"exact_no_scene_colours")
+	if target.len>=7 and target.eq_at(target.len-7,b"-darwin"):
+		at_core_arg(edit w:, edit dst:, s: b"exact_host_appkit")
+	return at_core_size(w:, cap: dst.len)
+
+// Store sources are supplied as concatenated UTF-8 and cumulative ends.
+// Newlines belong between elements, even when either neighbour is empty.
+@export_abi
+pub fn at_core_environment(has_store: bool, store, sources: Slice[u8], ends: Slice[u32], has_deploy: bool, deploy: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=at_core_writer()
+	if has_store:
+		at_core_arg(edit w:, edit dst:, s: b"EXACT_MAC_STORE")
+		at_core_arg(edit w:, edit dst:, s: store)
+		at_core_arg(edit w:, edit dst:, s: b"EXACT_MAC_STORE_SOURCES")
+		at_core_begin(edit w:)
+		var first: u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<first or end>sources.len: return 0
+			let s=sources.tail(first).take(end-first)
+			if base_validate(s)!=as_u64(s.len): return 0
+			if i!=0: at_core_put(edit w:, edit dst:, s: b"\n")
+			at_core_put(edit w:, edit dst:, s:)
+			first=end
+		if first!=sources.len: return 0
+		at_core_end(w:, edit dst:)
+	if has_deploy:
+		if base_validate(deploy)!=as_u64(deploy.len): return 0
+		at_core_arg(edit w:, edit dst:, s: b"MACOSX_DEPLOYMENT_TARGET")
+		at_core_arg(edit w:, edit dst:, s: deploy)
+	return at_core_size(w:, cap: dst.len)
+
+@export_abi
+pub fn at_core_error(issue: u32, library: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=at_core_writer()
+	if issue==1: at_core_put(edit w:, edit dst:, s: b"the core product's output path is not UTF-8")
+	else if issue==2:
+		at_core_put(edit w:, edit dst:, s: b"Cargo reported no ")
+		at_core_put(edit w:, edit dst:, s: library)
+		at_core_put(edit w:, edit dst:, s: b" archive")
+	else if issue==3: at_core_put(edit w:, edit dst:, s: b"Local Swift providers require a standalone UIKit app")
+	else if issue==4: at_core_put(edit w:, edit dst:, s: b"Swift providers require a per-app core or Tier-2 UIKit archive")
+	return at_core_size(w:, cap: dst.len)
+
+// One synchronous job, one outstanding action. The host echoes the last
+// action and retains the first host error. Phases 5..7 carry the command.
+// 1 mkdir, 2 generate links, 3 recipe, 4 device setup, 5 apply env,
+// 6 execute, 7 select, 8 release. 9 success, 10 failure, 11 misuse.
+// An explicit command-only loan transfers at phase 5 to the test caller.
+@export_abi
+pub fn at_build_target_core_archive(mode: u32, links, command_only: bool, action: u32, ok: bool, edit job: Slice[u32]) -> u32:
+	if job.len<4 or mode>3 or job[0]!=action or action>8: return 11
+	if action==0:
+		if job[1]!=0 or job[2]!=0 or job[3]!=0: return 11
+		job[1]=mode+1
+		if links: job[1]+=4
+		if command_only: job[1]+=8
+	else:
+		var key=mode+1
+		if links: key+=4
+		if command_only: key+=8
+		if key!=job[1]: return 11
+		if not ok and job[2]==0: job[2]=action
+		if action==4 and ok: job[3]=1
+		if action==8: job[3]=0
+	var next=action+1
+	if job[2]!=0:
+		next=10
+		if job[3]!=0: next=8
+	else if action==5 and command_only:
+		job[3]=0
+		next=9
+	else:
+		if next==1 and (mode==2 or command_only): next=2
+		if next==2 and not links: next=3
+	job[0]=next
+	return next

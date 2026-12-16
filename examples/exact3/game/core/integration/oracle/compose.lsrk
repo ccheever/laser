@@ -1,0 +1,16 @@
+// Build the crate constant with Math's shader_text and Motion's tokens.
+@export_abi
+pub fn gc_integration_compose(mix, sampling: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var text: FixedArray[u8, 16384]=fixed_new()
+	let first=gm_typed(text: mix, edit dst: text.as_mut_slice())
+	if first.status!=0: return 0
+	let boundary=as_u32(first.size)
+	let last=gm_typed(text: sampling, edit dst: text.as_mut_slice().tail_mut(boundary))
+	if last.status!=0: return 0
+	var ranges: FixedArray[u32, 4]=fixed_new()
+	ranges[1]=boundary
+	ranges[2]=boundary
+	ranges[3]=boundary+as_u32(last.size)
+	let result=gm_shader_text(pool: text.as_slice(), spans: ranges.as_slice(), edit dst:)
+	if result.status!=0: return 0
+	return as_u32(result.size)

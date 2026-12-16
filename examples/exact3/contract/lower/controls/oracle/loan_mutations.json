@@ -1,0 +1,50 @@
+{
+  "inputs": {
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+    "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
+    "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "seed": 41,
+    "module": "b936eda53b21c9eee3bd91dcf7dfb828423584d73c61f709a2d9960ec7a920af",
+    "limit": 3,
+    "adapter": "225f41ac61721303b5abb8d556fe2b809735883e5730c517176719cf4ca8c4a3",
+    "tests": {
+      "loan_replay.py": "33747a5892a6b5b99c017196e77a86d88cf2818e9c10df1d1c20530e07e0e6a3",
+      "loan_tests.lsrk": "bd2ae9c50d8272c41edcb06208afeb20933973b1a4ad889ca105f65ab4fb5b0e",
+      "mutate.py": "9687609ed45bc258d1ae957d6fdf976b26fe83f37ddd8809d41b0c7fe182a584"
+    }
+  },
+  "rows": [
+    {
+      "file": "oracle/adapter/loans.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (op==3 and st[2]!=0) or not cl_controls_menu_words(s: buf.take(n), keys: op==3): st[1]=1"
+    },
+    {
+      "file": "oracle/adapter/loans.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "(op==3 and st[2]!=0) or not cl_controls_menu_words(s: buf.take(n), keys: op==3)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (op==3 and st[2]!=0) or not cl_controls_menu_words(s: buf.take(n), keys: op==3): st[1]=1"
+    },
+    {
+      "file": "oracle/adapter/loans.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "c==45",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if c==45: st[6]=1"
+    }
+  ]
+}

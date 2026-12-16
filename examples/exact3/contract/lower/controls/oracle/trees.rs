@@ -7,6 +7,26 @@ fn trees() {
     let checked = contract_types::check(&file, crate::tags::style).unwrap();
     // CONSTRUCT
     let scope = Scope::default();
+    for kind in [
+        "text", "email", "password", "search", "tel", "url", "number", "range", "date", "NUMBER",
+        "Tel", " number", "numbers",
+    ] {
+        for ty in [kind.to_owned(), format!("{kind}x")] {
+            for appearance in [
+                None,
+                Some("none"),
+                Some("auto"),
+                Some("textfield"),
+                Some("bogus"),
+            ] {
+                let mut attrs = vec![a("type", &ty, 340)];
+                if let Some(value) = appearance {
+                    attrs.push(a("appearance", value, 342));
+                }
+                let _ = l.field_appearance("input", &attrs, sp(343), &mut vec![]);
+            }
+        }
+    }
     for word in ["switch", "multiple", "other"] {
         for kind in [None, Some("file"), Some("checkbox")] {
             let mut b = vec![];
@@ -129,7 +149,24 @@ fn trees() {
         );
     }
     for level in [
-        "1", "2", "3", "4", "5", "-1", "1.5", "bad", "?", "NaN", "inf", " 1 ", "a?b",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "-1",
+        "1.5",
+        "2.9999999999999996",
+        "3.0000000000000004",
+        "3.5",
+        "3.9999999999999996",
+        " 3.5 ",
+        "bad",
+        "?",
+        "NaN",
+        "inf",
+        " 1 ",
+        "a?b",
     ] {
         let mut attrs = vec![a("role", "heading", 52), a("aria-level", level, 53)];
         for value in [Expr::None(sp(55)), Expr::Str("x".into(), sp(56))] {

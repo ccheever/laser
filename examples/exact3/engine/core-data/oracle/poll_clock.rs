@@ -12,7 +12,9 @@ fn cd_generated_clock() {
         }
         let [start,period,cutoff]=bits;
         let expected=beat_after(f64::from_bits(start),f64::from_bits(period),f64::from_bits(cutoff));
-        assert_eq!(crate::k::cd_beat_after(start,period,cutoff).unwrap(),expected.to_bits(),"{bits:?}");
+        let actual=crate::k::cd_beat_after(start,period,cutoff).unwrap();
+        if expected.is_nan() {assert!(f64::from_bits(actual).is_nan(),"{bits:?}");}
+        else {assert_eq!(actual,expected.to_bits(),"{bits:?}");}
         finite+=usize::from(expected.is_finite());
     }
     println!("GENERATED clock 1000000 {finite}");

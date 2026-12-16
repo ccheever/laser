@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+checks/encoding.lsrk	9	1	==	!=	refused	1	if tag==3 or tag==4 or tag==12:
+checks/encoding.lsrk	9	1	or	and	refused	2	if tag==3 or tag==4 or tag==12:
+checks/encoding.lsrk	9	1	or	and	refused	3	if tag==3 or tag==4 or tag==12:
+checks/encoding.lsrk	16	1	>=	>	refused	1	if tag>=7 and tag<=9: width=9
+checks/encoding.lsrk	17	1	as_u64(row.first)+width>as_u64(dst.len)	true	refused	1	if as_u64(row.first)+width>as_u64(dst.len): return -1
+checks/encoding.lsrk	19	1	tag!=12	true	refused	2	if tag!=12: at=ses_le(edit dst:, pos: at, v: as_u64(tag), width: 1)
+checks/encoding.lsrk	21	1	==	!=	refused	1	if tag==3 or tag==4 or tag==12:
+checks/encoding.lsrk	25	1	==	!=	refused	1	if tag==9: return ses_le(edit dst:, pos: at, v: ses_float_key(bits:), width: 8)
+checks/encoding.lsrk	26	1	tag==7 or tag==8	false	refused	1	if tag==7 or tag==8: return ses_le(edit dst:, pos: at, v: bits, width: 8)
+checks/encoding.lsrk	35	1	n>dst.len	false	refused	1	if n>dst.len:
+checks/encoding.lsrk	37	1	>	>=	SURVIVED	12	while n>0 and (bytes[n]&192)==128: n-=1
+checks/encoding.lsrk	38	1	n==0	false	refused	1	if n==0: return -1

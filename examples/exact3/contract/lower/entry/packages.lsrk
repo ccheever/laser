@@ -1,0 +1,31 @@
+const CL_BASE_SCALE: Slice[u8]=b"space.xs\x00space.sm\x00space.md\x00space.lg\x00space.xl\x00radius.sm\x00radius.md\x00radius.lg\x00radius.full\x00"
+
+@export_abi
+pub fn cl_package_line(line: u32) -> u64:
+  return cl_theme_packages_band(line)
+
+// A decision stream is private until the complete package has passed.
+// Status 0 commits, 1 rejects this package, 5 rejects a malformed loan.
+fn cl_join_package_designs(band, lines: u32, package, title, app, names: Slice[u8], edit decisions: Slice[u8]) -> u32:
+  facets fuel
+  let code=cl_theme_packages_merge(band:, lines:, package:, title:, app:, names:, edit decisions:)
+  if code==CL_NONE: return 5
+  return code
+
+fn cl_with_package_designs(band, lines: u32, package, title, app, names: Slice[u8], edit decisions: Slice[u8]) -> bool:
+  facets fuel
+  return cl_join_package_designs(band:, lines:, package:, title:, app:, names:, edit decisions:)==0
+
+// The folding visitor supplies one resolved reference per row.
+// Preserve its index so the caller can attach the original source span.
+fn cl_package_references(contexts, flags: Slice[u8], edit refused: Slice[u32]) -> u32:
+  if contexts.len!=flags.len: return CL_NONE
+  var n: u32=0
+  for i in 0..<contexts.len:
+    if contexts[i]>6: return CL_NONE
+    let x=flags[i]
+    if cl_theme_packages_references(context: as_u32(contexts[i]), own: (x&1)!=0, icon: (x&2)!=0, shared: (x&4)!=0, sibling: (x&8)!=0, named: (x&16)!=0, read_name: (x&32)!=0, literal: (x&64)!=0, overridden: (x&128)!=0):
+      if n>=refused.len: return CL_NONE
+      refused[n]=i
+      n+=1
+  return n

@@ -5,20 +5,20 @@
       {
         "command": "$LASER build forma.lsrk --lean --release --static-lib libforma.a --emit-abi abi",
         "exit": 0,
-        "approved": 79,
-        "total": 123,
-        "residual": 44
+        "approved": 1160,
+        "total": 2094,
+        "residual": 934
       },
       {
         "command": "$LASER --version",
         "exit": 0
       },
       {
-        "command": "$LASER build cases.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cli_fp_invalid --wasm-export laser_test_cli_fp_words_0 --wasm-export laser_test_cli_fp_words_100 --wasm-export laser_test_cli_fp_words_200 --wasm-export laser_test_cli_fp_words_300 --wasm-export laser_test_cli_fp_words_400 --wasm-export laser_test_cli_fp_words_500 --wasm-export laser_test_cli_fp_words_600 --wasm-export laser_test_cli_fp_words_700 --wasm-export laser_test_cli_fp_words_800 --wasm-export laser_test_cli_fp_words_900 --wasm-export laser_test_cli_fp_words_1000 -o cases.wasm",
+        "command": "$LASER build cases.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cli_fp_invalid --wasm-export laser_test_cli_fp_words_0 --wasm-export laser_test_cli_fp_words_100 --wasm-export laser_test_cli_fp_words_200 --wasm-export laser_test_cli_fp_words_300 --wasm-export laser_test_cli_fp_words_400 --wasm-export laser_test_cli_fp_words_500 --wasm-export laser_test_cli_fp_words_600 --wasm-export laser_test_cli_fp_words_700 --wasm-export laser_test_cli_fp_words_800 --wasm-export laser_test_cli_fp_words_900 --wasm-export laser_test_cli_fp_words_1000 --wasm-export laser_test_cli_fp_publish --wasm-export laser_test_cli_fp_empty_axis --wasm-export laser_test_cli_fp_tuple_limit --wasm-export laser_test_cli_fp_design_0 --wasm-export laser_test_cli_fp_roles_0 --wasm-export laser_test_cli_fp_design_1 --wasm-export laser_test_cli_fp_roles_1 --wasm-export laser_test_cli_fp_design_2 --wasm-export laser_test_cli_fp_roles_2 --wasm-export laser_test_cli_fp_abi --wasm-export laser_test_cli_fp_design_3 --wasm-export laser_test_cli_fp_design_4 --wasm-export laser_test_cli_fp_design_5 --wasm-export laser_test_cli_fp_design_6 --wasm-export laser_test_cli_fp_design_7 --wasm-export laser_test_cli_fp_design_8 --wasm-export laser_test_cli_fp_design_9 --wasm-export laser_test_cli_fp_design_10 --wasm-export laser_test_cli_fp_design_11 --wasm-export laser_test_cli_fp_design_12 --wasm-export laser_test_cli_fp_design_13 --wasm-export laser_test_cli_fp_design_14 --wasm-export laser_test_cli_fp_design_15 --wasm-export laser_test_cli_fp_design_16 --wasm-export laser_test_cli_fp_design_17 --wasm-export laser_test_cli_fp_design_18 --wasm-export laser_test_cli_fp_design_19 --wasm-export laser_test_cli_fp_design_20 --wasm-export laser_test_cli_fp_design_21 --wasm-export laser_test_cli_fp_design_22 --wasm-export laser_test_cli_fp_design_23 --wasm-export laser_test_cli_fp_design_24 --wasm-export laser_test_cli_fp_admission --wasm-export laser_test_cli_fp_entry --wasm-export laser_test_cli_fp_extra_0 --wasm-export laser_test_cli_fp_extra_8 --wasm-export laser_test_cli_fp_extra_16 --wasm-export laser_test_cli_fp_extra_24 --wasm-export laser_test_cli_fp_extra_32 --wasm-export laser_test_cli_fp_extra_40 --wasm-export laser_test_cli_fp_extra_48 --wasm-export laser_test_cli_fp_extra_56 --wasm-export laser_test_cli_fp_extra_64 --wasm-export laser_test_cli_fp_extra_72 --wasm-export laser_test_cli_fp_extra_80 --wasm-export laser_test_cli_fp_extra_88 --wasm-export laser_test_cli_fp_extra_96 --wasm-export laser_test_cli_fp_extra_104 --wasm-export laser_test_cli_fp_extra_112 --wasm-export laser_test_cli_fp_extra_120 --wasm-export laser_test_cli_fp_extra_128 --wasm-export laser_test_cli_fp_select --wasm-export laser_test_cli_fp_fallback --wasm-export laser_test_cli_fp_code_0 --wasm-export laser_test_cli_fp_code_30 --wasm-export laser_test_cli_fp_code_60 --wasm-export laser_test_cli_fp_code_90 --wasm-export laser_test_cli_fp_code_120 --wasm-export laser_test_cli_fp_code_150 --wasm-export laser_test_cli_fp_code_180 --wasm-export laser_test_cli_fp_code_210 --wasm-export laser_test_cli_fp_flow --wasm-export laser_test_cli_fp_components --wasm-export laser_test_cli_fp_pinning --wasm-export laser_test_cli_fp_queue_limit --wasm-export laser_test_cli_fp_fold_policy --wasm-export laser_test_cli_fp_edit_policy --wasm-export laser_test_cli_fp_paths --wasm-export laser_test_cli_fp_motion_spans --wasm-export laser_test_cli_fp_plan --wasm-export laser_test_cli_fp_short_edges_0 --wasm-export laser_test_cli_fp_short_edges_1 --wasm-export laser_test_cli_fp_edge_capacity --wasm-export laser_test_cli_fp_nodes --wasm-export laser_test_cli_fp_diagnostic --wasm-export laser_test_cli_fp_projection --wasm-export laser_test_cli_fp_visit --wasm-export laser_test_cli_fp_digests --wasm-export laser_test_cli_fp_step_edges --wasm-export laser_test_cli_fp_step_0 --wasm-export laser_test_cli_fp_step_1 --wasm-export laser_test_cli_fp_step_2 --wasm-export laser_test_cli_fp_step_3 --wasm-export laser_test_cli_fp_step_4 --wasm-export laser_test_cli_fp_step_5 --wasm-export laser_test_cli_fp_step_6 --wasm-export laser_test_cli_fp_step_7 --wasm-export laser_test_cli_fp_step_8 --wasm-export laser_test_cli_fp_step_9 --wasm-export laser_test_cli_fp_step_10 --wasm-export laser_test_cli_fp_step_11 --wasm-export laser_test_cli_fp_step_12 --wasm-export laser_test_cli_fp_step_13 --wasm-export laser_test_cli_fp_step_14 --wasm-export laser_test_cli_fp_step_15 --wasm-export laser_test_cli_fp_step_16 --wasm-export laser_test_cli_fp_step_17 --wasm-export laser_test_cli_fp_step_18 --wasm-export laser_test_cli_fp_step_19 --wasm-export laser_test_cli_fp_step_20 --wasm-export laser_test_cli_fp_step_21 --wasm-export laser_test_cli_fp_step_22 --wasm-export laser_test_cli_fp_step_23 --wasm-export laser_test_cli_fp_step_24 --wasm-export laser_test_cli_fp_library --wasm-export laser_test_cli_fp_design_path -o cases.wasm",
         "exit": 0,
-        "approved": 96,
-        "total": 155,
-        "residual": 59
+        "approved": 2371,
+        "total": 3590,
+        "residual": 1219
       }
     ],
     "2": [
@@ -39,10 +39,18 @@
         "exit": 0
       },
       {
-        "command": "$LASER test cases.lsrk --json",
+        "command": "rustc @levels.args",
+        "exit": 0
+      },
+      {
+        "command": "./levels --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
         "ok": true,
-        "passed": 12,
+        "passed": 118,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -54,15 +62,1231 @@
       {
         "command": "node $HERE/oracle/wasm.js",
         "exit": 0,
-        "passed": 12
+        "passed": 118
+      },
+      {
+        "command": "rustc --edition=2024 -Awarnings -O controls.rs -L . -lstatic=forma",
+        "exit": 0
+      },
+      {
+        "command": "./controls",
+        "exit": 0
+      },
+      {
+        "command": "rustc @generated.args",
+        "exit": 0
+      },
+      {
+        "command": "./generated 1000000",
+        "exit": 0
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "python3 -Bu oracle/integrate.py",
+        "exit": 1,
+        "detail": "oracle/integration.json",
+        "sha256": "0081652bde5d649060d1740e65904d2cb9180c784c48249e5e10967d3fd3aaf8",
+        "rung3": false,
+        "only_stock": [],
+        "only_adapted": [
+          "compile_cost"
+        ],
+        "runs": [
+          {
+            "stage": "stock",
+            "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+            "exit": 101,
+            "contract": {
+              "passed": 2274,
+              "failed": 117,
+              "ignored": 2
+            },
+            "exact-agent-mcp": {
+              "passed": 19,
+              "failed": 0,
+              "ignored": 0
+            },
+            "missing": [],
+            "assigned_passed": 73,
+            "aborted": [
+              "ABORT stack_depth::deep_whens_fit_a_small_stack exit -6"
+            ],
+            "recovered": 516,
+            "output": [
+              "thread '<unknown>' (7113150) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: test failed, to rerun pass `-p contract --test it`",
+              "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+              "error: test failed, to rerun pass `-p contract --test pages`",
+              "error: test failed, to rerun pass `-p contract --test ported`",
+              "error: test failed, to rerun pass `-p contract --test preflight`",
+              "error: test failed, to rerun pass `-p contract --test vnext`",
+              "thread '<unknown>' (7115922) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: 6 targets failed:"
+            ]
+          },
+          {
+            "stage": "adapted",
+            "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+            "exit": 101,
+            "contract": {
+              "passed": 2273,
+              "failed": 118,
+              "ignored": 2
+            },
+            "exact-agent-mcp": {
+              "passed": 19,
+              "failed": 0,
+              "ignored": 0
+            },
+            "missing": [],
+            "assigned_passed": 73,
+            "aborted": [
+              "ABORT stack_depth::deep_whens_fit_a_small_stack exit -6"
+            ],
+            "recovered": 516,
+            "output": [
+              "error: test failed, to rerun pass `-p contract --test compile_cost`",
+              "thread '<unknown>' (7139344) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: test failed, to rerun pass `-p contract --test it`",
+              "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+              "error: test failed, to rerun pass `-p contract --test pages`",
+              "error: test failed, to rerun pass `-p contract --test ported`",
+              "error: test failed, to rerun pass `-p contract --test preflight`",
+              "error: test failed, to rerun pass `-p contract --test vnext`",
+              "thread '<unknown>' (7140779) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: 7 targets failed:"
+            ]
+          }
+        ],
+        "trace_command": "it --exact <case> (FP_TRACE enabled)",
+        "traced": 73,
+        "entered_k": 47
+      }
+    ]
+  },
+  "graph_policy": {
+    "sha256": "1c166a465e0027bd079d1432981cc91e3abe62ef9d8f0410e219a4b75b91e8f6",
+    "vectors": 54
   },
   "snapshot": "007",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 1009
+  "vectors": 1009,
+  "designs": 25,
+  "observations": {
+    "code": 236,
+    "designs": 25,
+    "extra": 130,
+    "spans": 13,
+    "vectors": 1009
+  },
+  "implementation": {
+    "words": "9472f826ec002e95a9f10a2abe66f3af52cad9fc5c4c0c5e7bf642206122b12b",
+    "index": "1ee85cd4d1c56d85379a033ab2ce055c4d96bc8d3769ad992efeae875938b3db",
+    "levels": "17daf834f10332169af93b12d87f95328656c04a351bb41e83ea1f1e16324436",
+    "answers": "06b1760d893debb1fba4fc40f37712912bcb75b64800349e8508b195e736e0c0",
+    "queries": "17b878c0bf4e7fa77dee5f4be08a70b4b61aac49ed5e97190887875cf014c6e5",
+    "params": "b1da7418ff45238f30bf3f2c3b108fb57ba87a7566223ea3b3e286b255b04526",
+    "uses": "7dfea8f648da2f5dfd744c410e3be88a0e5ece388cd4dbb4eb5d0277222c2b9f",
+    "reads": "a345fd1873f1d89477bb1ec2393fdcae8a3834b2c8c86bbc8daa5e20981f8d7e",
+    "sites": "9a6c9df4bda18b896499bd1f2d047ca7c04fd018c54a28e8e89f220cac4d798b",
+    "components": "de0291a0ae45af78e9ece935c6e78f1f19a4f93c5c7684f5453552fa4fa4c538",
+    "policy": "2788fce123d8b6e022209ee6c376c540f6d32e503be36a28fd3b227fe4e57171",
+    "spans": "97ef83cb0163ea5caac6e069d744b0c0dbb15945bbfbcd940b608543eb0bbc1b",
+    "plan_reads": "176db836489b0bab361d3e69fddda0b71cdd1f47841b10a4fe6516af212ebab3",
+    "instances": "26ed9006e1ed87dbc51240a5111a252d7821f0e5f1bc89ac8a0650689687d60c",
+    "diagnostic": "303c5a7c6f4a1dbd8fc3561650e9c67b17670dd47c3bd1ec0581559927c6b47d",
+    "projection": "4a59526faec56638d86d8796fd6d7b02d11c5e768f70de90efc0bd88b1bf53d2",
+    "visitors": "2b126d9d808b5c4af8f49d2efe5b742d18dcd734a51a674cb659c0ff4b90ca51",
+    "steps": "41473d5a6de3f894e73d70b1ecbd31017bc0ee06bb4ca2c7ac396ce0b2a5945a",
+    "library": "cb10093aec334b65d67baa3a990c3167c1bacb91225579b549d8be2dad248c47",
+    "flow_rows": "361a87cb09e07e6ad71cb853f62d44142220c5a5555f0c7a89c04f4c7b8a2767",
+    "node_ids": "f0d0c39e3d4eae6c1da7dd53610d7afa80bf026ba3fce913f39c85765327eae1",
+    "name_rows": "e8a6c4a5d0078394a45bbb6d38a99bdc47bdecbcd4b81e3cb5aad1cc6bb7b662"
+  },
+  "supplemental": {
+    "cases": {
+      "forma_native_params::a_native_components_params_are_refused_as_a_contract_ones": [
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_package_params::a_package_design_setting_a_param_is_refused": [
+        [
+          2,
+          1,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ]
+      ],
+      "forma_package_params::a_package_icon_params_svg_is_a_source": [
+        [
+          4,
+          0,
+          false,
+          0
+        ],
+        [
+          4,
+          0,
+          false,
+          0
+        ],
+        [
+          4,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_package_params::a_package_params_default_names_its_packages_own": [
+        [
+          2,
+          1,
+          false,
+          0
+        ],
+        [
+          2,
+          1,
+          false,
+          0
+        ],
+        [
+          3,
+          0,
+          false,
+          0
+        ],
+        [
+          2,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_package_params::a_package_params_written_alias_is_judged_as_written": [
+        [
+          2,
+          1,
+          false,
+          0
+        ],
+        [
+          2,
+          1,
+          false,
+          0
+        ],
+        [
+          2,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_package_params::an_ambiguous_short_name_sets_no_package_param": [
+        [
+          3,
+          3,
+          false,
+          0
+        ]
+      ],
+      "forma_params::a_param_that_would_not_hold_is_refused_named_in_full": [
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params::an_app_with_params_and_no_design_folds_them": [
+        [
+          3,
+          0,
+          false,
+          8
+        ]
+      ],
+      "forma_params::contract_fmt_keeps_a_params_section_as_written": [
+        [
+          5,
+          0,
+          false,
+          0
+        ],
+        [
+          5,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_batchs_dial_readers_take_no_authored_name": [
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_batchs_dial_readers_take_no_icons_name": [
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_components_url_prop_keeps_dotted_param_text": [
+        [
+          0,
+          0,
+          false,
+          3
+        ],
+        [
+          0,
+          0,
+          false,
+          3
+        ]
+      ],
+      "forma_params_scope::a_param_is_a_rows_value_and_what_a_row_computes_from_it_is_refused": [
+        [
+          2,
+          0,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          2,
+          0,
+          false,
+          0
+        ],
+        [
+          2,
+          0,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_param_is_refused_by_its_whole_token_not_a_prefix": [
+        [
+          2,
+          1,
+          false,
+          0
+        ],
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_param_named_where_no_component_owns_it_is_refused_and_one_passed_is_the_childs": [
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ]
+      ],
+      "forma_params_scope::a_row_cannot_write_a_params_internal_token_name": [
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ]
+      ],
+      "forma_params_scope::a_style_owned_in_its_file_and_applied_from_another_is_shared": [
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::a_value_reading_a_param_through_a_token_is_checked_against_the_design": [
+        [
+          2,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::many_ranged_params_naming_a_token_build_in_moments": [
+        [
+          5000,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::many_ranged_params_reading_a_dial_build_in_moments": [
+        [
+          1500,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::many_ranged_params_set_by_the_design_build_in_moments": [
+        [
+          1500,
+          1,
+          false,
+          0
+        ]
+      ],
+      "forma_params_scope::ranges_and_every_refusal_name_the_param_in_full": [
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          2,
+          false,
+          0
+        ]
+      ],
+      "forma_params_tools::a_design_named_apart_is_admitted_alone": [
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_tools::a_lint_after_an_earlier_refusal_names_a_param_in_full": [
+        [
+          1,
+          2,
+          false,
+          0
+        ]
+      ],
+      "forma_params_tools::an_icon_param_naming_another_reads_its_svg_as_a_source": [
+        [
+          2,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_tools::an_images_rows_take_params_and_only_its_symbol_source_names_one": [
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ]
+    },
+    "snapshots": 73,
+    "columns": [
+      "parameters",
+      "diagnostics",
+      "load_failed",
+      "plan_strings"
+    ]
+  },
+  "controls": {
+    "build": "adapter/install.py build",
+    "stage": "before rustc",
+    "rendered_stock": [
+      "forma_levels::read",
+      "forma_levels::parsed",
+      "forma_levels::set",
+      "forma_levels::role",
+      "forma_levels::reference",
+      "forma_levels::walk",
+      "forma_levels::levels",
+      "forma_levels::reaches",
+      "forma_levels::annotate",
+      "forma_levels::bare",
+      "forma_params::edit_design_token_in",
+      "forma_params::fmt",
+      "forma_params::shown",
+      "forma_params::params_of_in",
+      "forma_params::relocate",
+      "forma_params::located",
+      "forma_params::fold_with",
+      "forma_params::packaged",
+      "forma_params::new",
+      "forma_params::hide",
+      "forma_params::library",
+      "forma_params::components",
+      "forma_uses::names",
+      "forma_uses::sites",
+      "forma_uses::aliases",
+      "forma_uses::motion_sites",
+      "forma_uses::elements",
+      "forma_uses::shown",
+      "forma_uses::relative",
+      "forma_uses::strings",
+      "forma_uses::literal_spans",
+      "forma_uses::by_span",
+      "forma_uses::nodes_at",
+      "forma_uses::icon_sites",
+      "forma_uses::motion_instances"
+    ],
+    "source_refused": 35,
+    "source_discard_refused": 35,
+    "runtime_bindings": [
+      "cli_aliases",
+      "cli_bare",
+      "cli_design_path_in",
+      "cli_designs_parsed",
+      "cli_designs_read",
+      "cli_edit_design_token",
+      "cli_edit_design_token_in",
+      "cli_fold_with",
+      "cli_fp_answer",
+      "cli_fp_changed",
+      "cli_fp_changed_text",
+      "cli_fp_diagnose",
+      "cli_fp_member",
+      "cli_fp_message",
+      "cli_fp_nodes",
+      "cli_fp_package_text",
+      "cli_fp_pinned",
+      "cli_fp_plan_sites",
+      "cli_fp_projection",
+      "cli_fp_reference",
+      "cli_fp_restore",
+      "cli_fp_role",
+      "cli_fp_setting",
+      "cli_fp_short",
+      "cli_fp_step",
+      "cli_fp_visit",
+      "cli_hide",
+      "cli_icon_sites",
+      "cli_library",
+      "cli_motion_instances",
+      "cli_motion_sites",
+      "cli_names",
+      "cli_params_of",
+      "cli_relative_files",
+      "cli_shown",
+      "cli_shown_index_fmt_debug"
+    ],
+    "skipped_refused": 36,
+    "discarded_refused": 36
+  },
+  "generated": {
+    "per_entry": 1000000,
+    "tag_bytes": 256,
+    "invalid_utf8": 62500,
+    "truncated": 142858,
+    "name_hits": 217301,
+    "bare_hits": 32121,
+    "entries": [
+      "cli_fp_reads",
+      "cli_names",
+      "cli_bare",
+      "cli_shown",
+      "cli_fp_unband",
+      "cli_located",
+      "cli_aliases",
+      "cli_fp_nodes",
+      "cli_hide",
+      "cli_fp_plan_sites",
+      "cli_fp_role",
+      "cli_fp_reference",
+      "cli_app_params_shown",
+      "cli_fp_message",
+      "cli_fp_diagnose",
+      "cli_fp_visit (strings)",
+      "cli_fp_visit (spans)",
+      "cli_fp_changed",
+      "cli_fp_step",
+      "cli_library"
+    ]
+  },
+  "sweeps": {
+    "words": {
+      "command": [
+        "kmutate",
+        "words.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "ccb0cfd6f120eff6c692f7bb4161015947b524aba712fe573435605ef0c6e233"
+    },
+    "index": {
+      "command": [
+        "kmutate",
+        "index.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "fb928f240df7ea435232a819647f49542fbbbe57ead8b1cb92f32beaa1f5730f"
+    },
+    "levels": {
+      "command": [
+        "kmutate",
+        "levels.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 39,
+      "sha256": "b599e00935065e04be2689204f5c422f48eae4eb4134c58264098b4d6dabbb34"
+    },
+    "answers": {
+      "command": [
+        "kmutate",
+        "answers.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 38,
+      "sha256": "be14acb4362682020ce7b2e79d3f593afadea71e9c47a71e237e1a64ae369ac9"
+    },
+    "queries": {
+      "command": [
+        "kmutate",
+        "queries.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 37,
+      "sha256": "a31f929a8c733b46324942716af11faeb3b023865ab1ed5f4cfcaefb89f5c759"
+    },
+    "params": {
+      "command": [
+        "kmutate",
+        "params.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "d54ed3550ac1c6a87233eee2705fa94bb42b98cb758a9a064c6ac52694b5813c"
+    },
+    "uses": {
+      "command": [
+        "kmutate",
+        "uses.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "a2fdbb70ec27a50005d93f84869f2b4c460363eb493a4bd7103179b35adedeb8"
+    },
+    "reads": {
+      "command": [
+        "kmutate",
+        "reads.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "0d4c2723b83ae59142e71bd01bd58147b4759ec5758ce8c95667e870a69845e9"
+    },
+    "sites": {
+      "command": [
+        "kmutate",
+        "sites.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 39,
+      "sha256": "e6a80062c0d44d19f1248f84a8788cfa7814164fe3877526eed7af7a4d94ca88"
+    },
+    "components": {
+      "command": [
+        "kmutate",
+        "components.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "8ea89eb4fa319c67bb49c5e9624b556ef7e440e6b8b4f52c86b1d226ded26680"
+    },
+    "policy": {
+      "command": [
+        "kmutate",
+        "policy.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "6f6dc0b9bf81bfa0417b1027c01cb56db9925ecd108167faa84accbb90a0ce71"
+    },
+    "spans": {
+      "command": [
+        "kmutate",
+        "spans.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "30a66bed21ecbcc716bdfb238f53c46f802df59dd5c5335dbf46248f8d035235"
+    },
+    "plan_reads": {
+      "command": [
+        "kmutate",
+        "plan_reads.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "4629dd03a9f7284523f4ced2bb9ffe42a8dd30b0bc46fa3f802831f959cfb7ca"
+    },
+    "instances": {
+      "command": [
+        "kmutate",
+        "instances.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 39,
+      "sha256": "f284da7c400f3b29afac1fe9b55571dac391fb38e58e3f12ef96ead58e98ebf8"
+    },
+    "diagnostic": {
+      "command": [
+        "kmutate",
+        "diagnostic.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "d10dcbba314d19af4c1a0995f049055fb640b99c79b736a400da8bc214ee4442"
+    },
+    "projection": {
+      "command": [
+        "kmutate",
+        "projection.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 38,
+      "sha256": "3f6eb89cd50b69df4cb01e8ea7ac625f5a01a7730f38786b6305570556169966"
+    },
+    "visitors": {
+      "command": [
+        "kmutate",
+        "visitors.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "77ec932fb66127487f47e016289d798881c4cf2e411500429efc388dd278d0cc"
+    },
+    "steps": {
+      "command": [
+        "kmutate",
+        "steps.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "a5f32ef992c8dc4d63bf6d05d30e8ab585114a51d989bfbf16be65aa0c014593"
+    },
+    "library": {
+      "command": [
+        "kmutate",
+        "library.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "sha256": "7643439d9dd16465579be505f64a667d94f8e3d83af615a10211feb5af650078"
+    },
+    "flow_rows": {
+      "command": [
+        "kmutate",
+        "flow_rows.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 34,
+      "refused": 32,
+      "sha256": "25eee0d82e7dbc3cd0e609bb899a57cbe261c7c1cb5f3003c9ccbbd59010fa62"
+    },
+    "node_ids": {
+      "command": [
+        "kmutate",
+        "node_ids.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 23,
+      "refused": 23,
+      "sha256": "cca40164482470c2e05cafa8112f2c8390c6b0d34323b95bcfd279c47b1ae61d"
+    },
+    "name_rows": {
+      "command": [
+        "kmutate",
+        "name_rows.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 fault.py fast",
+        "--run",
+        "python3 fault.py full",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--out",
+        "$LOG"
+      ],
+      "seeded": 40,
+      "refused": 39,
+      "sha256": "f6506a3082cefd2470081dbd83c5946adcd2c1ce4de5b37d472130166dd231b1"
+    }
+  }
 }

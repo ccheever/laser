@@ -1,0 +1,222 @@
+// The live prefixes end at the counts and byte limits in head. Grow
+// before publishing, and reuse the spare suffix after a drain.
+fn gc_pending_fits(start: u32, length: u64) -> bool:
+	return length<=4294967291 and as_u64(start)<=4294967291-length
+
+fn gc_pending_reserve(edit dst: Arena[u8], end: u32) -> bool:
+	facets fuel
+	while end>dst.len:
+		if not dst.push(0): return false
+	return true
+
+fn gc_pending_copy(edit dst: Arena[u8], start: u32, src: Slice[u8]) -> bool:
+	facets fuel
+	if not gc_pending_reserve(edit dst:, end: start+src.len): return false
+	for i in 0..<src.len:
+		dst[start+i]=src[i]
+	return true
+
+// As in the portable loan, count the final partition comparison and
+// every probe, including reinsertions on a resize.
+fn gc_pending_first(edit s: GcOutbox, cues: Arena[GcCue], tick: u64, search: bool) -> u32:
+	facets fuel
+	s.steps+=1
+	var width=s.cues
+	if width==0: return 0
+	if not search and cues.at(width-1).key.tick.value<tick: return width
+	var base: u32=0
+	while width>1:
+		let half=width/2
+		let mid=base+half
+		s.steps+=1
+		if cues.at(mid).key.tick.value<tick: base=mid
+		width-=half
+	s.steps+=1
+	if cues.at(base).key.tick.value<tick: return base+1
+	return base
+
+fn gc_pending_index(edit s: GcOutbox, cues: Arena[GcCue], edit slots: Arena[u32], key: GcCueKey, row: u32) -> u32:
+	facets fuel
+	let mask=s.size-1
+	var at=gc_delivery_hash(key)&mask
+	for i in 0..<s.size:
+		s.steps+=1
+		let prev=slots.at(at)
+		if prev==GC_DELIVERY_NONE or gc_delivery_same(a: cues.at(prev).key, b: key):
+			slots[at]=row
+			return prev
+		at=(at+1)&mask
+	return GC_DELIVERY_NONE
+
+fn gc_pending_number(edit s: GcOutbox, cues: Arena[GcCue], edit slots: Arena[u32], key: GcCueKey, scan, search: bool) -> bool:
+	facets fuel
+	let end=s.cues
+	if scan:
+		s.steps=as_u64(end)
+		for i in 0..<end:
+			let old=cues.at(i).key
+			if old.tick.value==key.tick.value and gc_delivery_same(a: old, b: key): s.n+=1
+		return true
+	if s.size==0 or s.tick!=key.tick.value:
+		let first=gc_pending_first(edit s:, cues:, tick: key.tick.value, search:)
+		s.first=first
+		s.tick=key.tick.value
+		s.size=0
+	let size=gc_delivery_size(current: s.size, held: end-s.first)
+	if size==GC_DELIVERY_NONE: return false
+	if size!=s.size:
+		if size>slots.len:
+			if not slots.fill(size, 0): return false
+		s.size=size
+		s.steps+=as_u64(size)
+		for i in 0..<size:
+			slots[i]=GC_DELIVERY_NONE
+		let first=s.first
+		for i in first..<end:
+			let prior=gc_pending_index(edit s:, cues:, edit slots:, key: cues.at(i).key, row: i)
+	let prev=gc_pending_index(edit s:, cues:, edit slots:, key:, row: end)
+	if prev!=GC_DELIVERY_NONE:
+		s.n=cues.at(prev).key.n
+		if s.n!=4294967295: s.n+=1
+	return true
+
+owner GcPending:
+	head: Arena[GcOutbox]=arena_new(0)
+	messages: Arena[GcMessage]=arena_new(0)
+	cues: Arena[GcCue]=arena_new(0)
+	topics: Arena[u8]=arena_new(0)
+	effects: Arena[u8]=arena_new(0)
+	slots: Arena[u32]=arena_new(0)
+
+	fn start() -> bool:
+		if head.len!=0: return false
+		return head.push(gc_outbox_new())
+
+	fn digest() -> u64:
+		return head.at(0).digest
+
+	fn message(tick: u64, topic, payload: Slice[u8]) -> bool:
+		facets fuel
+		var s=head.at(0)
+		let start=s.message_end
+		let length=16+as_u64(topic.len)+as_u64(payload.len)
+		if not gc_pending_fits(start:, length:): return false
+		var buf: Arena[u8]=arena_new(0)
+		if not buf.fill(as_u32(length), 0): return false
+		var rows: FixedArray[u32,1]=fixed_new()
+		var state=gc_outbox_new()
+		state.digest=s.digest
+		let r=gc_outbox_message(state:, edit stream: buf.as_mut_slice(), edit rows: rows.as_mut_slice(), tick:, topic:, payload:)
+		if r.status!=0: return false
+		if not gc_pending_copy(edit dst: topics, start:, src: buf.as_slice()): return false
+		let text=GcSpan(first: start+12, count: topic.len)
+		let body=GcSpan(first: start+16+topic.len, count: payload.len)
+		let row=GcMessage(tick: GcTick(value: tick), topic: text, payload: body)
+		let i=s.messages
+		if i==messages.len:
+			if not messages.push(row): return false
+		else:
+			messages[i]=row
+		s.messages+=1
+		s.message_end+=r.message_end
+		s.digest=r.digest
+		head[0]=s
+		return true
+
+	fn cue(tick, kind: u64, present: bool, index, generation: u32, payload: Slice[u8], debug, scan, search: bool, edit reply: Slice[u64]) -> bool:
+		facets fuel
+		if reply.len<2: return false
+		var s=gc_delivery_start(head.at(0))
+		let start=s.cue_end
+		var prefix: u32=25
+		if present: prefix=33
+		if not gc_pending_fits(start:, length: as_u64(prefix)+as_u64(payload.len)): return false
+		let end=start+prefix+payload.len
+		var buf: Arena[u8]=arena_new(0)
+		if not buf.fill(prefix+payload.len, 0): return false
+		if not gc_pending_reserve(edit dst: effects, end:): return false
+		var src=GcEntity(index: 0, generation: 0)
+		if present: src=GcEntity(index:, generation:)
+		var key=GcCueKey(tick: GcTick(value: tick), kind:, has_source: present, source: src, n: 0)
+		let body=GcSpan(first: start+prefix, count: payload.len)
+		let i=s.cues
+		if i==cues.len:
+			if not cues.push(GcCue(key:, payload: body)): return false
+		if not gc_pending_number(edit s:, cues:, edit slots:, key:, scan: debug and scan, search: debug and search): return false
+		key.n=s.n
+		let length=gc_delivery_encode_cue(edit stream: buf.as_mut_slice(), start: 0, key:, payload:)
+		for j in 0..<length:
+			effects[start+j]=buf.at(j)
+		cues[i]=GcCue(key:, payload: body)
+		s.cues+=1
+		s.cue_end=end
+		s.digest=gc_delivery_fold(previous: s.digest, kind: 2, data: buf.as_slice())
+		if not debug: s.steps=0
+		head[0]=s
+		reply[0]=as_u64(key.n)
+		reply[1]=s.steps
+		return true
+
+	// Snapshots are detached loans. Only live rows appear in them.
+	fn describe(edit words: Slice[u64]) -> bool:
+		if words.len!=5: return false
+		let s=head.at(0)
+		words[0]=s.digest
+		words[1]=as_u64(s.messages)
+		words[2]=as_u64(s.cues)
+		words[3]=as_u64(s.message_end)
+		words[4]=as_u64(s.cue_end)
+		return true
+
+	fn read(cue: bool, edit dst: Slice[u8], edit offsets: Slice[u32]) -> bool:
+		facets fuel
+		let s=head.at(0)
+		var start: u32=0
+		if cue:
+			if dst.len!=s.cue_end or offsets.len!=s.cues: return false
+			for i in 0..<s.cues:
+				offsets[i]=start
+				let span=cues.at(i).payload
+				start=span.first+span.count
+			for i in 0..<s.cue_end:
+				dst[i]=effects.at(i)
+		else:
+			if dst.len!=s.message_end or offsets.len!=s.messages: return false
+			for i in 0..<s.messages:
+				offsets[i]=start
+				let span=messages.at(i).payload
+				start=span.first+span.count
+			for i in 0..<s.message_end:
+				dst[i]=topics.at(i)
+		return true
+
+	// Private transfer from a validated K open, snapshot or drain only.
+	// Restores and clones target a fresh session. A drain only shrinks
+	// these prefixes, preserving a warm table if it removed no cues.
+	fn install(cue: bool, src: Slice[u8], rows: Slice[u32], digest: u64) -> bool:
+		facets fuel
+		var s=head.at(0)
+		if cue:
+			if not gc_pending_copy(edit dst: effects, start: 0, src:): return false
+			for i in 0..<rows.len:
+				let row=gc_delivery_cue(data: src, at: rows[i])
+				if i==cues.len:
+					if not cues.push(row): return false
+				else:
+					cues[i]=row
+			if rows.len!=s.cues: s=gc_outbox_snapshot(s)
+			s.cue_end=src.len
+			s.cues=rows.len
+		else:
+			if not gc_pending_copy(edit dst: topics, start: 0, src:): return false
+			for i in 0..<rows.len:
+				let row=gc_delivery_message(data: src, at: rows[i])
+				if i==messages.len:
+					if not messages.push(row): return false
+				else:
+					messages[i]=row
+			s.message_end=src.len
+			s.messages=rows.len
+		s.digest=digest
+		head[0]=s
+		return true

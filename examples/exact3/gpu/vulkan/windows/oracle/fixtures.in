@@ -1,0 +1,261 @@
+
+// Replay answers at the boundary of the Rust fixtures. Release rules and
+// simulated fence eligibility remain independent Rust judgments.
+mod fixtures {
+    use ash::vk::{self,Handle};
+    use std::{rc::Rc,cell::{Cell,RefCell}};
+    use exact_gpu_device::Size;
+    #[derive(Clone,Copy,Debug)]
+    enum Point{Acquire,Present,Headless,Support,CreateChain}
+    fn raw(e:vk::Result)->u64{e.as_raw() as u32 as u64}
+    fn completion(op:u64,handle:u64,result:vk::Result,value:u64){
+        let mut q=[0u64;30];
+        q[0]=12;q[1]=3;q[2]=2048+op;q[3]=12;q[4]=3;q[5]=raw(result);q[6]=value;q[15]=op;q[16]=handle;
+        let mut expected=q;expected[2]=0;
+        let status=if result==vk::Result::SUCCESS||result==vk::Result::SUBOPTIMAL_KHR{
+            if op==1{expected[29]=value}
+            expected[26]=(result==vk::Result::SUBOPTIMAL_KHR) as u64;
+            0
+        }else{expected[14]=raw(result);2};
+        compare!(gv_chain_step,q,expected,status);
+    }
+    mod boundary{
+        use super::{vk,Point,Handle};
+        // RELEASE
+        // BOUNDARY
+        // HISTORY
+        fn queued(result:&Result<bool,vk::Result>)->Queued{
+            let answer=rust_queued(result);
+            let code=match result{Ok(false)=>vk::Result::SUCCESS,Ok(true)=>vk::Result::SUBOPTIMAL_KHR,Err(e)=>*e};
+            let mut q=[0u64;30];q[15]=2;q[17]=super::raw(code);
+            let mut e=q;
+            let status=if answer==Queued::Yes{e[1]=1;e[2]=2050;1}else{e[14]=q[17];2};
+            compare!(gv_chain_step,q,e,status);
+            answer
+        }
+        impl ChainModel{
+            fn answer(&mut self,p:Profile,r:Result<(),vk::Result>)->Result<(),vk::Result>{
+                let raw=|r:Option<vk::Result>| r.map_or(0,super::raw);
+                let q=[(p==Profile::Immediate) as u64,raw(self.status),raw(r.err()),0];
+                let answer=self.rust_answer(p,r);
+                let mut e=q;e[1]=raw(self.status);e[3]=raw(answer.err());
+                compare!(gv_windows_status,q,e,0);
+                super::completion(1,1,answer.err().unwrap_or(vk::Result::SUCCESS),0);
+                answer
+            }
+        }
+        impl Boundary{
+            fn simulated_wait(&mut self,f:vk::Fence,t:u64)->Option<Result<(),vk::Result>>{
+                let q=self.wait_row(f,t,false);
+                let answer=self.rust_simulated_wait(f,t);
+                let row=self.wait_row(f,t,false);
+                let mut e=q.clone();e[0]=row[0];e[4]=row[4];if row[0]==0{e[2]=row[2]}
+                let code=match answer{None=>4,Some(Ok(()))=>0,Some(Err(_))=>2};
+                compare!(gv_windows_wait,q,e,code);
+                if let Some(result)=answer{super::completion(7,f.as_raw(),result.err().unwrap_or(vk::Result::SUCCESS),0)}
+                answer
+            }
+        }
+    }
+    mod host{
+        use super::*;
+        #[derive(Default)]
+        struct Trace{faults:Vec<(Point,vk::Result,u32)>,held:Option<(u64,u32)>}
+        struct Context{trace:RefCell<Trace>}
+        struct VulkanDevice{cx:Context,completed:u64,rejected:bool,observed:[u64;8]}
+        // HOST FAULTS
+        use exact_gpu_device::{Format,SurfaceId};
+        enum Attachment {Window,Renewal}
+        struct Native{extent:Cell<Option<vk::Extent2D>>}
+        impl Context{
+            fn headless(&self)->Result<Native,vk::Result>{Ok(Native{extent:Cell::new(None)})}
+        }
+        impl VulkanDevice{
+            fn check_attach(&self,_:SurfaceId,_:Size,_:Format)->Result<(),String>{
+                if self.rejected{Err("injected".into())}else{Ok(())}
+            }
+            fn attach_created(&mut self,id:SurfaceId,size:Size,format:Format,native:Result<Native,vk::Result>,attachment:Attachment)->Result<bool,String>{
+                let extent=native.unwrap().extent.get().unwrap();
+                self.observed=[id.0 as u64,size.width as u64,size.height as u64,
+                    crate::convert::format(format).as_raw() as u64,extent.width as u64,extent.height as u64,
+                    matches!(attachment,Attachment::Renewal) as u64,1];
+                Ok(true)
+            }
+        }
+        #[test]
+        fn holds_and_attachments(){
+            let mut d=VulkanDevice{cx:Context{trace:Default::default()},completed:0,rejected:false,observed:[0;8]};
+            for completed in [0,1,1<<45,u64::MAX]{
+                d.completed=completed;
+                for hold in [true,false]{
+                    d.hold_test_completion(hold);
+                    let mut q=[99u64;16];q[0]=1;q[1]=hold as u64;q[2]=completed;
+                    let mut e=q;
+                    let (serial,count)=d.cx.trace.borrow().held.unwrap_or_default();
+                    e[8]=serial;e[9]=count as u64;
+                    compare!(gv_windows_host,q,e,0);
+                }
+            }
+            for rejected in [false,true]{
+                for renewal in [false,true]{
+                    for w in [0,8,123,u32::MAX]{
+                        let mut q=[99u64;16];
+                        q[..8].copy_from_slice(&[2,renewal as u64,57,w as u64,42,700,13,rejected as u64]);
+                        d.rejected=rejected;d.observed=[99;8];
+                        let result=d.attach_test_window(SurfaceId(57),Size{width:w,height:42},Size{width:700,height:13},renewal);
+                        let mut e=q;e[8..].copy_from_slice(&d.observed);
+                        compare!(gv_windows_host,q,e,if result.is_ok(){0}else{2});
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn host_faults(){
+            let mut d=VulkanDevice{cx:Context{trace:Default::default()},completed:5,rejected:false,observed:[0;8]};
+            use Fault::*;
+            for f in [AcquireLost,AcquireTimeout,PresentLost,PresentDeviceLost,AcquireOutdated,
+                PresentOutdated,CreateSurfaceLost,AttachLost,CreateChainLost,AttachTimeout]{
+                d.test_window_fault(f);
+                let (point,result,n)=d.cx.trace.borrow_mut().faults.pop().unwrap();
+                assert_eq!(n,1);
+                let mut q=[99u64;16];q[0]=0;q[1]=f as u64;
+                let mut e=q;
+                e[8]=match point{Point::Acquire=>29,Point::Present=>30,Point::Headless=>1,Point::Support=>23,Point::CreateChain=>27};
+                e[9]=raw(result);e[10]=n as u64;
+                compare!(gv_windows_host,q,e,0);
+                match point{
+                    Point::Acquire=>completion(1,1,result,0),
+                    Point::Present=>completion(2,1,result,0),
+                    _=>{
+                        let mut q=[0u64;32];
+                        q[15]=match point{Point::Headless=>27,Point::Support=>24,Point::CreateChain=>22,_=>unreachable!()};
+                        if q[15]==22{q[18]=raw(result)}else{
+                            q[1]=1;q[2]=2048+q[15];q[4]=1;q[5]=raw(result);
+                        }
+                        let mut e=q;e[2]=0;e[14]=raw(result);
+                        compare!(gv_window_step,q,e,2);
+                    }
+                }
+            }
+        }
+    }
+    mod front{
+        use super::*;
+        use boundary::{Boundary,Event};
+        type Result<T>=std::result::Result<T,vk::Result>;
+        struct Owned<T>{raw:T}
+        struct Context{b:RefCell<Boundary>,wait:Cell<vk::Result>}
+        struct Chain{raw:vk::SwapchainKHR,cx:Rc<Context>,front:RefCell<Option<FrontImage>>,index:Cell<u32>}
+        impl Context{
+            fn boundary(&self,apply:impl FnOnce(&mut Boundary)){apply(&mut self.b.borrow_mut())}
+            fn native_binary(&self)->Result<Owned<vk::Semaphore>>{Ok(Owned{raw:vk::Semaphore::from_raw(7)})}
+            fn native_fence(&self)->Result<Owned<vk::Fence>>{Ok(Owned{raw:vk::Fence::from_raw(8)})}
+            fn wait_wsi_for(&self,f:vk::Fence,_:u64)->Result<()>{
+                completion(7,f.as_raw(),self.wait.get(),0);
+                self.wait.get().result()
+            }
+        }
+        impl Chain{
+            fn driver_acquire(&self,_:u64,s:vk::Semaphore,f:vk::Fence)->Result<(u32,bool)>{
+                let i=self.index.get();
+                let mut q=[0u64;30];q[15]=1;q[16]=self.raw.as_raw();q[18]=s.as_raw();q[19]=f.as_raw();
+                let mut e=q;e[1]=1;e[2]=2049;e[9]=q[16];e[10]=q[18];e[11]=q[19];e[25]=crate::present::BOUND.as_nanos() as u64;
+                compare!(gv_chain_step,q,e,1);
+                completion(1,q[16],vk::Result::SUCCESS,i as u64);
+                self.index.set(i+1);Ok((i,false))
+            }
+        }
+        // FRONT
+        #[test]
+        fn front_pairs(){
+            for displayed in [None,Some(3),Some(4)]{
+                for saved in [None,Some((3,true)),Some((4,false))]{
+                    for wait in [vk::Result::SUCCESS,vk::Result::TIMEOUT,vk::Result::ERROR_DEVICE_LOST]{
+                        let cx=Rc::new(Context{b:Default::default(),wait:Cell::new(wait)});
+                        let chain=Chain{raw:vk::SwapchainKHR::from_raw(1),cx:cx.clone(),front:Default::default(),index:Cell::new(3)};
+                        let mut front=FrontImage::new(&cx).unwrap();
+                        let mut s=Owned{raw:vk::Semaphore::from_raw(2)};
+                        let mut f=Owned{raw:vk::Fence::from_raw(4)};
+                        front.displayed=displayed;front.saved=saved;
+                        let row=|front:&FrontImage,s:&Owned<vk::Semaphore>,f:&Owned<vk::Fence>|{
+                            let (idx,status)=front.saved.unwrap_or_default();
+                            [front.displayed.unwrap_or(u32::MAX) as u64,front.saved.is_some() as u64,idx as u64,status as u64,
+                            chain.index.get() as u64,0,raw(wait),front.semaphore.raw.as_raw(),front.fence.raw.as_raw(),s.raw.as_raw(),
+                            f.raw.as_raw(),0,0,0,chain.raw.as_raw()]
+                        };
+                        let q=row(&front,&s,&f);
+                        let answer=front.acquire(&chain,crate::present::BOUND.as_nanos() as u64,&mut s,&mut f);
+                        let mut e=row(&front,&s,&f);
+                        let status=match answer{
+                            Ok((idx,sub))=>{e[11]=idx as u64;e[12]=sub as u64;0},
+                            Err(err)=>{e[13]=raw(err);2}
+                        };
+                        compare!(gv_windows_front,q,e,status);
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn saved_acquisition(){
+            let cx=Rc::new(Context{b:Default::default(),wait:Cell::new(vk::Result::TIMEOUT)});
+            let chain=Chain{raw:vk::SwapchainKHR::from_raw(1),cx:cx.clone(),front:Default::default(),index:Cell::new(3)};
+            let mut front=FrontImage::new(&cx).unwrap();
+            let mut s=Owned{raw:vk::Semaphore::from_raw(2)};
+            let mut f=Owned{raw:vk::Fence::from_raw(4)};
+            front.displayed=Some(3);
+            let timeout=crate::present::BOUND.as_nanos() as u64;
+            assert_eq!(front.acquire(&chain,timeout,&mut s,&mut f),Err(vk::Result::TIMEOUT));
+            cx.wait.set(vk::Result::SUCCESS);
+            assert_eq!(front.acquire(&chain,timeout,&mut s,&mut f),Ok((4,false)));
+            front.displayed=Some(4);
+            assert_eq!(front.acquire(&chain,timeout,&mut s,&mut f),Ok((3,false)));
+            assert_eq!((s.raw.as_raw(),f.raw.as_raw()),(7,8));
+            *chain.front.borrow_mut()=Some(front);
+            chain.finish_front(std::time::Instant::now()+crate::present::BOUND).unwrap();
+        }
+    }
+    mod angles{
+        use super::{Size,vk::SurfaceTransformFlagsKHR as Turn};
+        // QUADRANTS
+        #[test]
+        fn readback_coordinates(){
+            for (w,h) in [(8,4),(4,8),(16,8),(8,16),(12,6),(6,12),(20,8),(1,1),(3,7)]{
+                let size=Size{width:w,height:h};
+                let n=(w*h) as usize;
+                for t in [Turn::IDENTITY,Turn::INHERIT,Turn::ROTATE_90,Turn::ROTATE_180,Turn::ROTATE_270]{
+                    let src=if w==3{(0..n as u32).flat_map(u32::to_le_bytes).collect()}else{quadrants(size)};
+                    let (extent,expected)=expected_swapchain_bytes(&src,size,t);
+                    let mut q=vec![99;5+2*n];
+                    q[..3].copy_from_slice(&[t.as_raw() as u64,w as u64,h as u64]);
+                    let pack=|dst:&mut [u64],bytes:&[u8]|{
+                        for (word,p) in dst.iter_mut().zip(bytes.chunks_exact(4)){
+                            *word=u32::from_le_bytes(p.try_into().unwrap()) as u64;
+                        }
+                    };
+                    pack(&mut q[5..5+n],&src);
+                    let mut e=q.clone();
+                    e[3]=extent.width as u64;e[4]=extent.height as u64;
+                    pack(&mut e[5+n..],&expected);
+                    compare!(gv_windows_pixels,q,e,0);
+                }
+            }
+        }
+
+        #[test]
+        fn quadrant_extents(){
+            for (w,h) in [(8,4),(4,8),(16,8),(8,16),(12,6),(6,12),(20,8)]{
+                let logical=Size{width:w,height:h};
+                let pixels=quadrants(logical);
+                for (r,t) in [Turn::IDENTITY,Turn::ROTATE_90,Turn::ROTATE_180,Turn::ROTATE_270].into_iter().enumerate(){
+                    let (extent,_)=expected_swapchain_bytes(&pixels,logical,t);
+                    let v=t.as_raw() as u64;
+                    let q=[v,v,1,w as u64,h as u64,0,0,0,0,0];
+                    let mut e=q;e[5]=r as u64;e[6]=3*e[5];e[7]=extent.width as u64;e[8]=extent.height as u64;e[9]=(extent.width!=w) as u64;
+                    compare!(gv_windows_rotation,q,e,0);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,9 @@
+from "choice_producer.lsrk" import TeChoice
+fn te_flag_of(x: TeChoice) -> u32:
+	match x:
+		TeChoice.Ready: return 1
+		TeChoice.Pending: return 0
+
+@export_abi
+fn test_te_import_choice() -> bool:
+	return te_flag_of(TeChoice.Ready)==1 and te_flag_of(TeChoice.Pending)==0

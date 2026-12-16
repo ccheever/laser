@@ -1,0 +1,115 @@
+from "views.lsrk" import ClViewRow, cl_view_find, cl_view_next
+from "host_ops.lsrk" import cl_control_roles_all, cl_icons_described, cl_assets_origin, cl_put, cl_text
+
+// Convert the sorted triples from cl_icons_targets to the four words
+// cl_style_hosts_undrawn borrows. Append both strings after the text
+// already used for expressions. Each target has at most four origins.
+// On failure discard the suffix and the projected target words.
+pub fn cl_host_targets(names: Slice[u8], shipped: Slice[u32], start: u32, edit origins: Slice[u8], edit text: Slice[u8], edit targets: Slice[u32]) -> u32:
+  facets fuel
+  requires start<4294967295
+  let none: u32=4294967295
+  if start>text.len or shipped.len%3!=0 or shipped.len/3>targets.len/4: return none
+  var ends: FixedArray[u32,4]=fixed_new()
+  var pos=start
+  for i in 0..<shipped.len/3:
+    let p=i*3
+    let mask=shipped[p+2]
+    if mask==0 or mask>15 or shipped[p]>shipped[p+1] or shipped[p+1]>names.len: return none
+    let name=names.take(shipped[p+1]).tail(shipped[p])
+    var size: u32=0
+    var count: u32=0
+    for j in 0..<4:
+      let bit=as_u32(1)<<j
+      if (mask&bit)==0: continue
+      let n=cl_assets_origin(name:, bit:, edit dst: origins.tail_mut(size))
+      if n==none: return none
+      size+=n
+      ends[count]=size
+      count+=1
+    let q=i*4
+    targets[q]=pos
+    pos=cl_put(edit dst: text, pos:, part: name)
+    if pos==none: return none
+    targets[q+1]=pos
+    targets[q+2]=pos
+    let n=cl_icons_described(name:, text: origins.take(size), ends: ends.as_slice().take(count), edit dst: text.tail_mut(pos))
+    if n==none or n>=none-pos: return none
+    pos+=n
+    targets[q+3]=pos
+  return pos
+
+// The design and tags projections share one attribute identity. Details
+// hold tags word bounds, original line and written flag. Keep the two
+// expression formats distinct. Rows::all emits own then branch rows.
+fn cl_host_copy(attrs, details, ids: Slice[u32], first: u32, edit dst: Slice[u32]) -> bool:
+  facets fuel
+  if first>dst.len/7 or ids.len>dst.len/7-first: return false
+  for i in 0..<ids.len:
+    let id=ids[i]
+    if id>=attrs.len/5 or id>=details.len/4: return false
+    let a=id*5
+    let b=id*4
+    if details[b]>=details[b+1] or details[b+3]>1: return false
+    let d=(first+i)*7
+    dst[d]=attrs[a]
+    dst[d+1]=attrs[a+1]
+    dst[d+2]=details[b]
+    dst[d+3]=details[b+1]
+    dst[d+4]=attrs[a+4]
+    dst[d+5]=details[b+2]
+    dst[d+6]=details[b+3]
+  return true
+
+// Project one sealed component in preorder. Element source handles index
+// four words (tag start and end, own attribute lo and hi). Other nodes
+// inherit the same SVG context across all child lists. index maps view
+// offsets from root to output nodes. Only consume buffers on success.
+// Return node count in the high word and attribute count in the low word.
+pub fn cl_host_walk(rows: Arena[ClViewRow], generation: u64, component: u32, text: Slice[u8], elements, attrs, expr, classes, details: Slice[u32], edit index: Slice[u32], edit ids: Slice[u32], edit nodes: Slice[u32], edit projected: Slice[u32], edit svg: Slice[u8]) -> u64:
+  facets fuel
+  let none: u32=4294967295
+  let bad: u64=0xffffffffffffffff
+  let root=cl_view_find(rows:, generation:, component:)
+  if root==none or elements.len%4!=0 or details.len%4!=0 or attrs.len%5!=0 or details.len/4!=attrs.len/5: return bad
+  let width=rows.at(root).limit-root
+  if width>index.len: return bad
+  var cursor=none
+  var count: u32=0
+  var used: u32=0
+  while true:
+    cursor=cl_view_next(rows:, generation:, root:, cursor:, descend: true, lists: false)
+    if cursor==none: break
+    if count>=nodes.len/5 or count>=svg.len: return bad
+    let row=rows.at(cursor)
+    let parent=rows.at(row.parent).parent
+    var around=none
+    var inside: u8=0
+    if parent!=none:
+      around=index[parent-root]
+      inside=svg[around]
+    let p=count*5
+    index[cursor-root]=count
+    nodes[p]=around
+    nodes[p+1]=0
+    nodes[p+2]=0
+    nodes[p+3]=used
+    nodes[p+4]=0
+    if row.kind==0:
+      if row.source>=elements.len/4: return bad
+      let e=row.source*4
+      let a=elements[e]
+      let b=elements[e+1]
+      if a>=b or b>text.len: return bad
+      let tag=text.take(b).tail(a)
+      if not cl_text(tag): return bad
+      if tag.len==3 and tag.eq_at(0,b"svg"): inside=1
+      let n=cl_control_roles_all(text:, attrs:, expr:, classes:, lo: elements[e+2], hi: elements[e+3], edit dst: ids)
+      if n>=none-1 or not cl_host_copy(attrs:, details:, ids: ids.take(n), first: used, edit dst: projected): return bad
+      nodes[p+1]=a
+      nodes[p+2]=b
+      nodes[p+4]=n
+      used+=n
+    svg[count]=inside
+    count+=1
+  return as_u64(count)<<32|as_u64(used)

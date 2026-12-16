@@ -1,0 +1,420 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "command.lsrk": "3d3784187888a4033f348a16c156d9eae9f2e3daf7a17bf48782e3cc5ac8c0f1",
+    "policy.lsrk": "0975a86800521631b0dfc7a47fa39aad31d61ef9c5112c1c5192f8e7e6376bc9",
+    "pending.lsrk": "876ef20bc0aae9f75ce979cc954ebf4036af0d685f374e64bd8649136deae6b8",
+    "diagnostic.lsrk": "87a4fa845da485002eda44e5efd516155ad2c1fa52377f8281d3b7aad0cd7a7c",
+    "message.lsrk": "07eddbba4a26a2c1f0e5adbe24086bdbb25d20c7c59f8b3a060d76be8f1429de",
+    "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+    "../shared/process_output.lsrk": "debc789b27bc86f84ea1e235bdec05f5affff9ad3f9245b2023d8e2f4be1b8af",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "oracle/message-vectors.txt": "a5032e8eed974fe4612b9d41ecb0a96f06b2b33e94ab6210bea135a45ba0e768",
+    "oracle/message-guards.lsrk": "5d9d5c8ff41728f5c21677bce449def5608242ee7f9282de5baca34471030100",
+    "oracle/message.py": "9fc583ab17246f72576acd616eaa72212fb6860a7d3ce81f996f5e92da79d7b8",
+    "oracle/ledger_replay.py": "4564c3494bad6fc78914d975ee6030bd818b0dbcd9a370897bc6c8c781cc692a",
+    "oracle/message_sweep.py": "a068fa579a46fb2985622cb4f383f402247e399faed292a93c57685e22642f93"
+  },
+  "rows": [
+    {
+      "file": "message.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "while i>0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "i>0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "while i>0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "rest==0 and 20-i>=width",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if rest==0 and 20-i>=width: break"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if kind>5 or millis>=1000: return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "kind>5 or millis>=1000",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if kind>5 or millis>=1000: return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "(note or kind==5) and not confirming",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if (note or kind==5) and not confirming: return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if (note or kind==5) and not confirming: return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if (note or kind==5) and not confirming: return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if base_validate(activity)!=as_u64(activity.len): return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "base_validate(activity)!=as_u64(activity.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if base_validate(activity)!=as_u64(activity.len): return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if base_validate(unit)!=as_u64(unit.len): return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "base_validate(unit)!=as_u64(unit.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if base_validate(unit)!=as_u64(unit.len): return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "base_validate(log)!=as_u64(log.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if base_validate(log)!=as_u64(log.len): return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if base_validate(log)!=as_u64(log.len): return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "base_validate(log)!=as_u64(log.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if base_validate(log)!=as_u64(log.len): return LO_GATE_NONE"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==0: return 0"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "kind==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==0: return 0"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==1:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "kind==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==1:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "else if kind==2:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "seconds>0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if seconds>0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if seconds>0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "seconds>0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if seconds>0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "else if kind==3:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "kind==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "else if kind==3:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "kind==4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "else if kind==4:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "kind==4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "else if kind==4:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "71",
+      "class": "1",
+      "was": "confirming",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if confirming:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not note and kind!=5: p=lo_gate_put(edit dst:, pos: p, data: b\"\\n\")"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not note and kind!=5: p=lo_gate_put(edit dst:, pos: p, data: b\"\\n\")"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "not note and kind!=5",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if not note and kind!=5: p=lo_gate_put(edit dst:, pos: p, data: b\"\\n\")"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "not note and kind!=5",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not note and kind!=5: p=lo_gate_put(edit dst:, pos: p, data: b\"\\n\")"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "kind==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if kind==0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "84",
+      "class": "1",
+      "was": "note",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if note: return p"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "85",
+      "class": "1",
+      "was": "(decision&2048)!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if (decision&2048)!=0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "85",
+      "class": "1",
+      "was": "(decision&2048)!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if (decision&2048)!=0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "85",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (decision&2048)!=0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": "log.len>0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if log.len>0:"
+    },
+    {
+      "file": "message.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if log.len>0:"
+    }
+  ]
+}

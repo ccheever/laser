@@ -11,6 +11,7 @@ cl_components_def_name
 cl_components_derives
 cl_components_document
 cl_components_family
+cl_components_file_names
 cl_components_fold
 cl_components_forest
 cl_components_frame_visits
@@ -34,6 +35,7 @@ cl_components_publish
 cl_components_reads
 cl_components_results
 cl_components_select
+cl_components_shapes
 cl_components_style_reads
 cl_components_svg
 cl_components_targets
@@ -44,6 +46,7 @@ cl_components_view_reads
 cl_components_visits
 cl_sharing
 cl_sharing_dispatch
+cl_sharing_equality
 cl_sharing_key
 cl_sharing_new
 cl_sharing_nodes
@@ -55,4 +58,3 @@ cl_sharing_registry
 cl_sharing_route
 cl_sharing_scope
 cl_sharing_subject
-cl_sharing_thunks

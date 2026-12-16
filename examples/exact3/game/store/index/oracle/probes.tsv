@@ -7,3 +7,5 @@ store.gs_sparse_live	store_boundaries	-
 store.gs_sparse_path	store_boundaries	-
 store.gs_staging_compact	store_boundaries	-
 store.gs_staging_contract	store_boundaries	-
+store.gs_prepared_contract	lib	prepared::tests::contraction_settles_the_spare_index_without_another_edit
+store.gs_index_edits	lib	indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands

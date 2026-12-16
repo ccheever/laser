@@ -1,14 +1,2 @@
 file	line	was	became	resolution
-lib.lsrk	72	<	<=	test_drain_storage_fault42
-lib.lsrk	90	slot>=as_u64((s.len-13)/6)	false	test_drain_storage_fault43
-lib.lsrk	90	>=	>	test_drain_storage_fault44
-pcm.lsrk	20	or	and	test_pcm_fragments_fault45
-pcm.lsrk	49	end>=s.len	false	test_pcm_fragments_fault46
-pcm.lsrk	108	or	and	test_pcm_fragments_fault47
-pcm.lsrk	129	<	<=	test_pcm_fragments_fault48
 reducer.lsrk	31	>=	>	mutation-survivors.tsv
-reducer.lsrk	34	or	and	test_otherArray_fault52
-reducer.lsrk	59	cap==0	false	test_resumeZero_fault53
-wire.lsrk	77	event==35	true	test_value_boundaries_fault49
-wire.lsrk	78	base_validate(s)!=as_u64(s.len)	false	test_value_boundaries_fault50
-wire.lsrk	97	finish>=s.len or finish<pos+2	false	test_value_boundaries_fault51

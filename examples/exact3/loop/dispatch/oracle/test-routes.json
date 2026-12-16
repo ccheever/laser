@@ -1,0 +1,21 @@
+{
+  "hourly::platform_tests::a_hostless_row_runs_on_macos_and_linux_refuses_apple_rows_and_unbudgeted_timing": "dispatch/commands",
+  "hourly::platform_tests::a_linux_row_is_ordered_by_its_recorded_reading_as_a_macos_row_is": "dispatch/commands",
+  "hourly::platform_tests::a_linux_row_needs_its_own_processor_budget": "units/settings",
+  "hourly::platform_tests::hourly_partition_keeps_the_order_of_commands_and_grouped_rows": "dispatch/commands",
+  "hourly::platform_tests::linux_quiet_readings_use_the_strictest_declared_budget_in_a_group": "dispatch/commands",
+  "hourly::platform_tests::only_rows_that_declare_linux_leave_the_real_macos_command_list": "dispatch/commands",
+  "hourly::platform_tests::publisher_and_reader_need_the_same_hourly_platform": "units/resources",
+  "hourly::tier_tests::a_blocking_daily_unit_is_refused": "units/definition",
+  "hourly::tier_tests::a_daily_macos_row_never_joins_a_built_in_workspace_command": "dispatch/commands",
+  "hourly::tier_tests::a_daily_reader_runs_its_hourly_publisher_and_an_hourly_reader_refuses_a_daily_one": "dispatch/commands",
+  "hourly::tier_tests::a_daily_run_advertises_the_trace_of_the_hourly_publisher_it_pulls": "dispatch/commands",
+  "hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader": "dispatch/commands",
+  "hourly::tier_tests::a_publisher_reads_no_cache_so_one_step_pulls_every_publisher": "dispatch/commands",
+  "hourly::tier_tests::a_record_advertises_its_own_tier_apple_traces_and_a_refresh_finds_a_daily_row": "dispatch/commands",
+  "hourly::tier_tests::a_run_takes_only_its_tier_and_records_it": "dispatch/commands",
+  "hourly::tier_tests::each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused": "dispatch/commands",
+  "tests::subset::subset_keeps_whole_commands_and_required_publishers": "dispatch/commands",
+  "tests::subset::subset_publication_preserves_full_records_baselines_and_private_targets": "dispatch/commands",
+  "tests::subset::subset_refuses_every_unheld_unit_before_dispatch": "dispatch/commands"
+}

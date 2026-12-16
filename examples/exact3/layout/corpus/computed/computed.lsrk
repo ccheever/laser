@@ -37,10 +37,15 @@ fn lcm_same(a, b: Slice[u8]) -> bool:
 	let delta=f64_from_bits(f64_to_bits(p-q)&0x7fffffffffffffff)
 	return delta<=0.000005*scale
 
+fn lcm_valid_pair(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return false
+	return true
+
 @export_abi
 pub fn lc_computed_agree(a, b: Slice[u8]) -> bool:
 	facets fuel
-	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return false
+	if not lcm_valid_pair(a:, b:): return false
 	var i: u32=0
 	var j: u32=0
 	while true:
@@ -139,3 +144,188 @@ pub fn lc_computed_measurement(bits: u32, percent: bool, edit dst: Slice[u8]) ->
 	dst[i]=112
 	dst[i+1]=120
 	return n+2
+
+// A window starts at state[0]. A parser window needs up to seven bytes
+// of lookahead. Mode 0 scans literal text, 1 scans a repeat body, 2 emits
+// a source range and 3 is done. All positions and counters survive loans.
+@export_abi
+pub fn lc_computed_expand_part(total: u64, s: Slice[u8], edit state: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<9 or dst.len==0: return -1
+	let base=state[0]
+	if base>total or as_u64(s.len)>total-base: return -6
+	let final=as_u64(s.len)==total-base
+	if not final and s.len<7: return -1
+	var n: u32=0
+	while n<dst.len:
+		if state[1]==3: break
+		if state[1]==2 and state[0]==state[7]:
+			if state[4]==0: return -6
+			state[4]-=1
+			if state[4]==0:
+				state[0]=state[8]
+				state[1]=0
+			else:
+				dst[n]=32
+				n+=1
+				state[0]=state[6]
+			continue
+		if state[0]<base or state[0]-base>as_u64(s.len): break
+		let i=as_u32(state[0]-base)
+		if i==s.len:
+			if not final: break
+			if state[1]==1: return -2
+			if state[1]!=0: return -6
+			state[1]=3
+			break
+		if state[1]==0:
+			if s.len-i<7 and not final: break
+			if s.len-i>=7 and s.eq_at(i,b"repeat("):
+				state[2]=state[0]
+				state[0]+=7
+				state[1]=1
+				state[3]=1
+				state[4]=0
+				state[5]=0
+				continue
+		if state[1]!=1:
+			dst[n]=s[i]
+			n+=1
+			state[0]+=1
+			continue
+		let c=s[i]
+		if c==40: state[3]+=1
+		if c==41:
+			if state[3]==0: return -6
+			state[3]-=1
+		if state[3]==0:
+			if state[5]<4: return -3
+			state[8]=state[0]+1
+			state[7]=state[0]
+			if state[5]==5:
+				state[6]=state[2]
+				state[7]+=1
+				state[4]=1
+			if state[4]>0x07ffffffffffffff: return -4
+			if state[4]==0:
+				state[0]+=1
+				state[1]=0
+			else:
+				state[0]=state[6]
+				state[1]=2
+			continue
+		if state[5]<4:
+			if c==44 and s.len-i==1 and not final: break
+			if c==44 and i+1<s.len and s[i+1]==32:
+				state[6]=state[0]+2
+				if state[5]==2:
+					state[5]=4
+				else:
+					state[5]=5
+			else if c==43 and state[5]==0:
+				state[5]=1
+			else if c>=48 and c<=57 and state[5]!=3:
+				let digit=as_u64(c-48)
+				if state[4]>(18446744073709551615-digit)/10:
+					state[5]=3
+				else:
+					state[4]=state[4]*10+digit
+					state[5]=2
+			else:
+				state[5]=3
+		state[0]+=1
+	return as_i64(n)
+
+// Long browser values cannot equal a short keyword. The host can return
+// an unchanged loan, expand the template, or ask for the border override.
+@export_abi
+pub fn lc_computed_long_value(index: u32, style: Slice[u8]) -> u32:
+	facets fuel
+	if lc_read_style(index)!=0xffffffff and base_compare(a: style, b: b"none")==0: return 2
+	if index==49 or index==50: return 1
+	return 0
+
+// Locate a run within a UTF-8 aligned page, preserving a word split
+// across two pages. High word gives the first excluded byte.
+@export_abi
+pub fn lc_computed_word_part(s: Slice[u8], continued: bool) -> u64:
+	facets fuel
+	if not continued: return lcm_word(s:, at: 0)
+	var i: u32=0
+	while i<s.len:
+		let value=base_scalar(s:, at: i)
+		let x=as_u32(value)
+		if x==40 or x==41 or x==44 or base_whitespace(x): break
+		i=as_u32(value>>32)
+	return as_u64(i)<<32
+
+@export_abi
+pub fn lc_computed_prefix(s: Slice[u8]) -> u32:
+	facets fuel
+	return lcm_number(s)
+
+// A binary64 halfway value has fewer than 800 significant decimal digits.
+// Keep those digits, a sticky bit and the full decimal position. A negative
+// status means the caller must compare the original words as byte strings.
+@export_abi
+pub fn lc_computed_digits_part(s: Slice[u8], last: bool, edit state: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<10 or dst.len<840: return -1
+	for i in 0..<s.len:
+		let c=s[i]
+		if state[0]==0 and c==45:
+			state[0]=1
+			state[8]=1
+			continue
+		if state[0]==3 and c==45:
+			state[0]=4
+			state[6]=1
+			continue
+		if state[0]<3 and c==46 and state[1]==0:
+			state[0]=2
+			state[1]=1
+			continue
+		if state[0]<3 and c==101 and state[2]!=0:
+			state[0]=3
+			continue
+		if c<48 or c>57: return -2
+		if state[0]>=3:
+			state[0]=5
+			if state[5]<1000000000000000000: state[5]=state[5]*10+as_u64(c-48)
+			continue
+		state[0]=2
+		state[2]=1
+		state[4]+=state[1]
+		if state[3]==0 and c==48: continue
+		if state[3]<800:
+			dst[as_u32(state[8]+state[3])]=c
+		else if c!=48:
+			state[7]=1
+		state[3]+=1
+	if not last: return 0
+	if state[2]==0 or state[0]==3 or state[0]==4: return -2
+	if state[3]==0: return lcm_copy(s: b"0", edit dst:)
+	if state[8]!=0: dst[0]=45
+	var kept=state[3]
+	if kept>800:
+		kept=800
+		if state[7]!=0:
+			dst[as_u32(kept+state[8])]=49
+			kept+=1
+	let n=as_u32(kept+state[8])
+	dst[n]=101
+	var exponent=as_i64(state[3]-kept)-as_i64(state[4])
+	if state[5]>0x7fffffffffffffff: state[5]=0x7fffffffffffffff
+	if state[6]==0:
+		if exponent>0 and as_i64(state[5])>9223372036854775807-exponent:
+			exponent=9999
+		else:
+			exponent+=as_i64(state[5])
+	else:
+		if exponent<0 and as_i64(state[5])>9223372036854775807+exponent:
+			exponent= -9999
+		else:
+			exponent-=as_i64(state[5])
+	if exponent>9999: exponent=9999
+	if exponent< -9999: exponent= -9999
+	return as_i64(n+1)+base_digits(bits: as_u64(exponent), is_signed: true, edit dst: dst.tail_mut(n+1))

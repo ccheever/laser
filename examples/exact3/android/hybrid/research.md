@@ -1688,3 +1688,541 @@ includes the original helper. In an independent installation the 78
 files and 34 declarations built on both targets with 5,789 approvals
 and 4,114 residual checks each. The two new modules provide the
 owner's timeline and clock rows. No Android declaration changed.
+
+## Combined results with motion
+
+The rerun used compiler `3214567e49` and rebuilt motion, the lead and
+the aggregate library. The other twelve groups matched their successful
+standalone inputs from the first pass. All 31 sibling records and
+four joined sum cases passed. The two targets each approved 3,791
+sites with 2,936 checks remaining in the aggregate. Motion approved
+379 with 370 remaining. No group lost approvals.
+
+The original capture passed 51 tests with one ignored and retained
+all 125 prior observations. Six additional records include empty
+and repeated updates. The replacement passed 50 with one ignored
+and rejected all 39 bypasses. The virtualized quiet band and gated
+canvas checks both ran. The handset journey remains ignored. The
+joined Rust suite passed 178 with twelve ignored and the alternate
+tab suite passed twelve with one ignored.
+
+A million reorder inputs produced 658,517 accepted frames. A second
+million turns compared the original tail writer with K. The harness
+checked all bytes, live IDs and cached styles after each turn. The
+sequence included 125,454 whole frames, 706,118 nonempty results and
+470,784 evictions of the seeded style. The native comparison uses
+the original writer even when the adapter is built separately.
+
+In the first membership sweep the style limit could be changed to
+the reorder limit. A test now supplies more reorder records than
+style candidates. Six projection edits initially survived because
+the tests lacked exact and adjacent output lengths. The new tests
+cover an idle offset array of length one, a short array of four for
+two nodes and a three-word hint. All 140 membership and 91 output
+mutations failed on the repeat. Four equivalent changes remain in
+the older motion files. The unchanged shared suite passed 117 tests
+on the three builds and wasm32 and 36 million native comparisons.
+Its archives contain 4,119 refusals and 116 equivalent edits.
+
+| Group | Three-arm tests | Wasm vectors | Native comparisons | Directed refusals | Mechanical refusals | Mechanical trials | Bypass refusals |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 13 | 385 | 4,000,000 | 12 | 158 | 160 | 32 |
+| text | 12 | 277 | 2,000,000 | 8 | 126 | 128 | 9 |
+| motion | 16 | 131 | 2,000,000 | 22 | 333 | 337 | 39 |
+| colours | 16 | 507 | 3,000,000 | 21 | 108 | 110 | 16 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 12 |
+| views | 9 | 236 | 2,000,000 | 12 | 93 | 96 | 7 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 18 | 340 | 3,000,000 | 23 | 243 | 246 | 42 |
+| delta | 16 | 2,579 | 2,000,000 | 20 | 129 | 130 | 24 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 165 | 6,889 | 34,000,000 | 239 | 2,354 | 2,386 | 251 |
+
+## Installing the Tier-2 text provider
+
+The Android text owner supplies the portable shaper, TaSession and
+TaJni. The 22 copied files match the provider at aa4e82d684. Its
+programs build separately because the generated session and bridge
+bindings carry different owners. The Tier-2 feature check replaces
+the provider inside the disposable Cargo workspace. The default
+joined feature set does not include that optional dependency.
+
+Three shared modules now have text consumers. A reentrant platform
+measurement can publish while the outer call still holds its own
+continuation. Equal keys replace a single entry. Distinct keys leave
+two entries. The original and replacement both passed those cases.
+The face cursor retains its previous value when an output loan fails.
+The session asks for reset before publishing a revision, and for
+entries before a count.
+
+The first mock-table build failed with E0433 on ptr in the isolated
+lookup module. The generator now imports std::ptr in that module.
+The next reference run recorded 577 table calls in 28 boots. Ten
+succeeded. Eighteen returned the bridge initialization diagnostic.
+The provider-backed test compares complete handles, lookup strings,
+method IDs, returned values, cleanup order and terminal errors. The
+tests run on the host. A device run and the product-specific factory
+remain outside that comparison.
+
+The initial replay fixture attempted to edit a read-only prefix and
+call an unavailable equality method. Separate 52-byte and 53-byte
+output loans and an exact length check with eq_at fixed those errors.
+The optimized Rust probe checks both min and max on the four ordered
+zero pairs. An arm64 mutation of the maximum at negative zero first
+escaped. The new case gives it positive natural width. K tests both
+architectures, with the direct Rust comparison on x86-64 only.
+
+An initial boot sweep used a limit above the 40-edit fleet cap and
+was stopped. The final two sweeps use 40 edits each, two workers and
+a fast Wasm stage before the full replay. Neither timed out. The
+two surviving edits return the same value at the affected boundary.
+The input digests in text/oracle/sweep.json cover the new sweeps.
+The snapshots of the other three implementation files predate this
+change and remain separate in the group evidence.
+
+The final standalone check passed 58 capture tests, 55 adapter tests,
+14 three-arm tests and 286 Wasm observations. All 277 prior observations
+remain in order. The observer checked 32,797 measurement calls. The
+generated streams compared one million fixed measurements and one
+million paragraph keys. The optimized ceilf comparison against libm
+matched one million inputs, with zero platform differences. The check
+matched 23 distinct K calls to the bypass list. All 41 bypasses and
+20 directed edits were refused. Lean approved 241 sites and retained
+214 checks on both targets.
+
+The two new complete source rows cover 626 lines. K controls measurement,
+the cache, shaper setup, invalidation and glyph publication. The Rust
+boundary still carries engine handles and borrows supplied plan and
+scene rows. The core-link hello-plan check only tests compilation and
+serialization. The last Tier-2 integration case reads Kotlin and JNI
+source. Both integration files therefore stay at rung zero.
+
+## Combined results with Tier-2 text
+
+The combined run at a936f5724a finished with the compiler checksum
+unchanged. Text, motion, the parent and all 36 shared modules ran
+again. Eleven other group results matched their standalone inputs.
+The joined native and Wasm programs each approved 3,828 sites with
+2,939 checks retained. No group lost approvals. All 31 record cases
+and four sum cases passed. The joined adapter passed 179 tests,
+including the new reentry case, with 12 ignored. The alternate tab
+suite passed 12 with one ignored. The 14 groups recorded 167 three-arm
+tests, 6,898 Wasm vectors, 34 million native cases, 251 rejected
+directed changes, 283 rejected bypasses and 2,401 of 2,434 mechanical
+edits rejected. The separate shared suite passed 117 tests and
+36 million cases. This run preceded the native-view storage change.
+
+## Native view membership and path flags
+
+The replacement now retains the K node set and path directory in
+each session. The K union of event, live and remembered keys supplies
+the IDs for the scene projection. The original implementation remains
+available to the reference harness. The first adapter attempt raised
+UnboundLocalError in the Python control generator when a local named
+module hid the helper. The renamed loop found 17 K call sites and
+all 17 bypass controls were refused.
+
+The native check seeded a million transitions between a real map
+snapshot and a copy with its payload retired. It compared revision
+relevance, dirty order, EXNV bytes, every live ID and every retained
+flag. It covered 62,367 whole frames, 437,809 membership change
+signals, 583,073 nonempty writes and 499,316 snapshots of the path
+flags. The split and decode streams each compared another million
+inputs. The 1,369 captured observations produced the same 236 distinct
+vectors. Nine three-arm tests and all Wasm vectors passed. Capture
+passed 56 tests and the replacement passed 55, each with two ignored.
+All twelve directed faults were refused. No K implementation changed
+in this group. Its mechanical evidence remains the original sample.
+The reader and writer, shared membership and flag operations approved
+304 sites and retained 452 checks per target.
+
+## Combined results with native views
+
+The joined run through bb9f3294c0 passed all fourteen groups and
+the compiler checksum matched before and after the run. The native
+and Wasm releases approved 3,844 sites and retained 2,947 checks
+each. The view group gained 64 approvals and the joined release
+gained 16 on each target. None fell. The original host suite passed
+47 tests. The joined adapter passed 179 tests with 12 ignored and
+the alternate tab suite passed 12 with one ignored.
+
+Eleven standalone results had identical inputs. The parent, text,
+native views and all shared modules ran again. The fourteen groups
+passed 167 three-arm tests and 6,898 Wasm vectors. Their native runs
+compared 35 million cases. They refused 293 bypasses, 251 directed
+faults and 2,401 of 2,434 sampled edits. The separate shared suite
+passed 117 three-arm and Wasm tests and 36 million comparisons.
+The shared probes passed all 31 imported records and four joined sums.
+
+## Colour event replay
+
+The first smoke build reported LSR1003 for writes through ids.
+The edit qualifier applied to the first of two parameters. Each
+mutable loan now has its own qualifier. In the first sweep of
+colours/events.lsrk three of 40 changes survived. Removing the
+empty-input return could reset existing scratch or allocate on an
+empty update. The new tests check both effects. The repeat refused
+38 of 40 changes. At four words the two growth expressions both give
+ten. With a shorter scratch header, the store refuses every access
+before the first write and the caller requests the same capacity.
+The two equivalent edits are listed in colours/mutation-survivors.tsv.
+The 74 input hashes in colours/oracle/sweep.json match the actual
+sweep directory. The other three colour implementations are unchanged.
+
+The colour fixture gained 352 distinct role and symbol combinations
+and 112 overlapping sets of ancestors. The original 507 vectors
+remain in their original relative order. No sorting is applied to
+direct role updates. Only the Rust HashSet suffix is compared by
+membership and count. The new stateful million delivered 1,087,720
+notifications on 735,714 revisions, reset 7,805 times and grew
+storage 58 times. Checks compare both recipients and the retained
+chain against the original Rust state after each revision.
+
+The standalone colour check passed 71 capture tests and 68 adapter
+tests. The 1,768 observations yielded 971 distinct vectors. All
+19 three-arm tests and all Wasm vectors passed. The native streams
+covered four million cases. The controls caught all 30 bypasses
+and 32 directed faults. The mechanical samples cover 150 edits
+with 146 refusals. Lean approved 521 sites with 309 retained on
+each target. The separate million-value luminance check still
+matches Rust libm bit for bit. The platform implementation differed
+81,866 times by up to three ULP. Both colour source rows now have
+K owners. The three test rows still include other build settings,
+source assertions and product admission outside this comparison.
+
+## Combined results with colours
+
+The release through 96ee1b4d47 approved 3,913 sites and retained
+2,999 checks on both targets. No group lost approvals. The compiler
+checksum matched across the run. Twelve unchanged standalone inputs
+matched the previous run. The parent, colours and the 36 shared
+modules ran again. The host passed 47 tests, and the joined adapter
+passed 179 with 12 ignored. The alternate tab suite passed 12 with
+one ignored. The 31 record imports and four joined sums passed.
+
+All fourteen groups together passed 170 three-arm tests, 7,362 Wasm
+vectors and 36 million native comparisons. The checks refused 307
+bypasses, 262 directed changes and 2,439 of 2,474 sampled edits.
+The shared modules added 117 three-arm and Wasm tests, 36 million
+comparisons and 4,119 of 4,235 edits refused. The two samples track
+the remaining edits as equivalents. The next delta check uses this
+run as its baseline.
+
+## Delta maps and invalidation
+
+The original encoder produced 35 new observations from generation
+checks, root prefix lengths, quiet-band decisions and reparenting.
+Another 516 cases exercise the union and symmetric difference of
+node IDs from the original walks and all pairs of subsets of four
+IDs. The prior 2,579 vectors remain unchanged. The new ownership
+applies to retained state and the selection of moved nodes. Scene
+projection, the ordered feature callbacks and part of the ephemeral
+walk still use the Rust session. The source remains partial.
+
+The first private test used out as a binding and failed with
+LSR0002. Renaming the local fixed it. The first adapter compile
+reported E0624 because the original inertness test needs crate
+visibility on is_empty. The new shim exposes that read through
+the shared K count operation. All 37 K calls in the installed
+encoder have a matching bypass control. The new set sample rejected
+40 of 40 edits. The movement sample rejected 38 of 40 both before
+and after extending the vectors for the set operations. There
+were no timeouts. The two boundary equivalences are in the group
+ledger. The digests of all 71 inputs matched both final sweep
+directories.
+
+The standalone delta run passed 54 reference and 55 adapted tests,
+with one ignored in each. The 15,105 observations yielded 3,130
+distinct vectors. All 19 three-arm tests and the Wasm replay passed.
+Three million native updates included 977,345 moved IDs, 724,665
+changed retained rows, 102,529 deletions and 1,978 resets. The set
+walk checked 25,854,432 IDs in order. All 37 bypasses and 30 directed
+changes were refused. There are 207 refusals among the 210 sampled
+edits. Lean approved 373 sites with 464 remaining on each target.
+
+A scratch-only probe of every adapter omitted the link to the
+reference motion crate and stopped at the motion provider assertion
+on the target symlink. A focused probe connected the three affected
+adapters for dialogs, views and delta successfully. The root check
+builds the normal reference workspace and includes the motion link.
+
+## Combined results with retained delta state
+
+The check at c0bb1888a1 passed all fourteen groups on compiler
+3214567e49. The compiler checksum matched before and after the
+run. The two targets each approved 3,953 sites and kept 3,045
+checks. The delta group gained 120 approvals and the joined release
+gained 40 on each target. None fell. The original host suite passed
+47 tests. The joined adapter passed 179 with 12 ignored and the
+alternate tab run passed 12 with one ignored.
+
+The joined engine, delta and shared modules ran again, with twelve
+unchanged standalone results reused. Together the groups passed
+173 three-arm tests, 7,913 Wasm vectors and 37 million comparisons.
+The controls refused 320 bypasses, 272 directed edits and 2,517
+of 2,554 mechanical edits. The shared modules again passed 117
+three-arm tests and Wasm cases, 36 million comparisons and 4,119
+of 4,235 edits refused. All 31 imported records and four joined
+sums passed. This run preceded the additional gesture checks.
+
+## Gesture projection during frame assembly
+
+The delta group now chooses masks for 25 ordered input streams
+and plans gesture changes with a stable permutation. Inertness uses
+the shared traversal stack. Membership, pending changes, touched
+scroll parents and visited IDs use K rows. The new capture observed
+17 distinct mask choices and 65 gesture sequences. The 15,905
+observations yielded 3,212 vectors, including all 3,130 previous ones.
+The native set model checked one million additional streams including
+250,067 whole frames, 2,035,534 published rows, 143,896 removals
+and 382,543 explicit updates with empty text.
+
+The standalone run passed 54 capture tests and 56 adapted tests
+with one ignored in each. All 21 three-arm tests and all Wasm
+vectors passed. Both targets approved 393 sites and kept 484
+checks. The test identified and refused all 44 bypasses. It refused
+39 directed faults and 247 of 250 sampled edits. The expanded
+vector set passed all 40 edits of the gesture planner. The repeat
+on retained and sets reproduced the same findings. All three
+sweep directories match the new 74 input hashes. A separate local
+receipt reader initially compared the scratch symlink with its
+resolved destination and raised ValueError. Resolving both roots
+before checking the digests fixed the local reader.
+
+## Segmented queues for effects
+
+The merged effects release uses ten previously published interfaces
+for local-call loans, continuation releases, scripts, sequences,
+pending output, started HTTP requests, aborts, exchanges, deadline
+slots and clock samples. It also uses the shared diagnostics.
+Deadline storage and the capability-door test reached rung 2.
+The active adapter still has contiguous queue limits and treats zero
+as exhaustion. See [the requested additions](EXPORTS.md#segmented-effects-queues).
+They leave the existing fast path intact. The effects lane needs to
+connect them before either partial source can be promoted.
+
+The five extensions passed 15 three-arm cases and the same 15 on
+Wasm. The first Wasm probe caught a missing test name prefix and
+refused to run an empty selection. A subsequent standalone report
+used the compiler's single-file CheckIr format. The parser now
+handles both single-file and sibling builds. Rust compared a million
+generated cases per module. The byte transfer included 744,959 splits
+and 583,340 ranges ending above 32 bits. The allocator observed
+856,061 inserts, 128,788 replacements and 15,151 checked overflows.
+Packet scans removed 885,715 descriptors. Dispatch generated
+1,384,614 revocations and 1,258,740 frame spans. Cases use sparse
+logical positions and small actual pages. This tests wide arithmetic
+without a multi-gigabyte physical allocation.
+
+Short loans, cursor retries and exact capacities exposed additional
+mutation survivors in early passes. The final samples refused 193
+of 200 changes. The seven [equivalences](shared/mutation-survivors.tsv)
+cover equal bounds, a zero-trip copy and two redundant checks.
+[Input digests](shared/oracle/wide_stamp.json) cover each modified
+file and its tests, runner, compiler pin and imported sources.
+
+## Combined results with effects
+
+All fourteen groups passed on compiler 3214567e49. The compiler
+digest matched before and after the run. The two targets each
+approved 4,198 sites and retained 3,221 checks. Compared with
+0fd251544a the joined release gained 245 approvals, the effects
+group gained 366 and delta gained 20 per target. None fell.
+Eleven identical standalone inputs reused their recorded results.
+The reference passed 47 tests, the joined adapter passed 179 with
+12 ignored and the alternate tabs passed 12 with one ignored.
+The effects-only run reported 178 upstream passes and five
+supplementary tests. Those totals overlap the joined suite.
+
+| Group | Three-arm tests | Wasm vectors | Native comparisons | Directed edits refused | Mechanical edits refused | Mechanical edits tried | Bypasses refused |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 26 | 539 | 5,000,000 | 22 | 253 | 256 | 59 |
+| text | 14 | 286 | 2,000,000 | 20 | 173 | 176 | 41 |
+| motion | 16 | 131 | 2,000,000 | 22 | 333 | 337 | 39 |
+| colours | 19 | 971 | 4,000,000 | 32 | 146 | 150 | 30 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 12 |
+| views | 9 | 236 | 3,000,000 | 12 | 93 | 96 | 17 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 18 | 340 | 3,000,000 | 23 | 243 | 246 | 42 |
+| delta | 21 | 3,212 | 4,000,000 | 39 | 247 | 250 | 44 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 188 | 8,149 | 39,000,000 | 291 | 2,652 | 2,690 | 354 |
+
+All 31 imported records and four joined sums passed. The 41 shared
+modules cover 76 implementation files. They passed 132 three-arm
+tests and the same cases on Wasm, plus 41 million native comparisons.
+They refused 4,312 of 4,435 sampled edits. The group and shared
+numbers are separate because the release imports shared modules.
+
+The follow-up effects compatibility test builds the contiguous
+and segmented APIs together. Both targets approved 1,052 of 1,691
+sites. With byte pages from 1 to 64 and one to five slots per page,
+all 32 admission masks on five calls produced identical bytes. That
+is 10,240 batches, with a ticket released after freezing admissions.
+Another 64 batches reassembled a binary HTTP body and lengths,
+replaced an occupied exchange, retired both matching packets by ID
+and drained the other packet. This test now runs in the shared check.
+
+## Paint and feature selection in the delta encoder
+
+The Rust capture of the selected host configuration recorded
+17,346 observations and 3,271 unique vectors. The previous 3,212
+remain byte for byte. The new vectors cover nineteen paint rows,
+36 ink decisions and four section sequences. K now chooses the
+background, edge colours, text and image tint, symbol fallback,
+hidden entries, guard placement and feature order. It retains
+original float words and distinguishes authored transparent black
+from absence. All 256 feature masks were exercised in K for each
+combination of whole and incremental frames, with and without
+entries. The full Rust fixture only exercises its compiled features.
+
+The original delta run passed 54 tests with one ignored and the
+adapter passed 56 with one ignored. All 24 three-arm tests and 3,271
+Wasm replays passed along with four million native comparisons. Both
+targets approved 427 sites and kept 491 checks. The group refused 51
+adapter bypasses and 52 directed edits. Its 290 mechanical trials
+refused 287 with three documented equivalences. The four refreshed
+40-edit samples shared 75 verified inputs. The new projection refused
+all 40. Two equivalent retained-directory comparisons were unchanged.
+
+The scene still supplies the live parent and child walks, typed
+row loans and invalidation events. The engine enumerates test IDs
+and reports quiet bands. Rust invokes each requested feature writer
+and still retains host resources between publication and settlement.
+The source stays partial pending those providers.
+
+## Combined results with delta projection
+
+The root incremental check passed all 14 groups after 84351d99cd
+on compiler 3214567e49. The compiler checksum matched before and
+afterward. The joined release and delta gained 34 Lean approvals
+per target. The joined totals are 4,232 approved and 3,228 retained.
+The reference passed 47, the adapter passed 179 with twelve ignored
+and the alternate tabs passed twelve with one ignored. The lead
+and delta checks ran from source. Twelve independent receipts had
+matching inputs. The following totals include those receipts.
+
+| Group | Three-arm tests | Wasm vectors | Native comparisons | Directed edits refused | Mechanical edits refused | Mechanical edits tried | Bypasses refused |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 26 | 539 | 5,000,000 | 22 | 253 | 256 | 59 |
+| text | 14 | 286 | 2,000,000 | 20 | 173 | 176 | 41 |
+| motion | 16 | 131 | 2,000,000 | 22 | 333 | 337 | 39 |
+| colours | 19 | 971 | 4,000,000 | 32 | 146 | 150 | 30 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 12 |
+| views | 9 | 236 | 3,000,000 | 12 | 93 | 96 | 17 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 18 | 340 | 3,000,000 | 23 | 243 | 246 | 42 |
+| delta | 24 | 3,271 | 4,000,000 | 52 | 287 | 290 | 51 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 191 | 8,208 | 39,000,000 | 304 | 2,692 | 2,730 | 361 |
+
+The separate declaration probes passed all 31 record cases and
+four joined sum cases. The 41 shared modules passed 132 three-arm
+tests and 132 Wasm cases, 41 million native comparisons and 4,312
+refusals out of 4,435 sampled edits. The compatibility check passed
+all 10,240 local-call batches and 64 HTTP batches. The partial
+effects claims continue to refer to the adapter actually installed.
+No consumer suite was available for rung 3.
+
+All 74 Rust paths retain their original group assignments. Every
+coverage row and the waiting line counts in SEAMS.tsv agree with
+the pinned sources. The remaining eight published interfaces are
+session handle dispatch, popped visits, JNI string and array loans,
+the measurement bridge, scoped environment release, Android app
+registration, wake dispatch and the window open hook. Their actual
+callers still depend on the session, engine, VM and window lifetimes
+listed in [NEEDS.md](NEEDS.md).
+
+## Clean joined builds
+
+On 2026-12-16 two clean local clones took the following times for
+`./check.sh build`. Timing started after checkout and included both
+targets. Each clone used an empty target directory and a separate
+empty compiler cache. Both used compiler 3214567e49. The environment
+omitted the Rust tree, the Exact3 reference checkout and the lane
+root. Both worktrees stayed clean. The only two compiler commands
+built the same joined source with release optimization and Lean,
+first for the native archive and then for wasm32.
+
+| Revision | Elapsed | Native cache hits | Lean approved per target | Runtime checks per target | Native archive bytes | Wasm bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Integration `31a620780c` | 51.03 s | 0 of 12 | 4,024 | 3,097 | 911,072 | 819,048 |
+| Lead `8863e06e08` | 54.61 s | 0 of 19 | 4,232 | 3,228 | 944,428 | 837,956 |
+
+Each of the fourteen groups contributed a public Android function
+on each branch. The integration checkout had the same hybrid and
+base snapshot trees as the coordinator's earlier `9103dc16d5` build.
+Its joined root exposed 265 Android functions and sibling modules
+added 41. The lead checkout had 317 plus 66. For each checkout the
+set of `laser_ah_` symbols from the native archive matched the Wasm
+function exports and the generated bindings across all modules.
+Counting only the root bindings misses the sibling exports.
+
+To check failure propagation, two additional runs each used a new
+scratch target. A directory occupying the archive path caused the
+archiver to fail and the command returned 1 before the Wasm build.
+A directory occupying the Wasm output path let native finish but
+caused the linker to fail. The command again returned 1. These
+checks changed no K source, test input or vector.
+
+## Retained Back visits
+
+In the joined adapter at `f21074ce7e`, flight publishes the engine's
+ordered list to the existing K visit store. A revision without
+entries publishes an empty list. Delta lends the K prefix to the
+entry writer when it determines which routes Back would uncover.
+The host supplies word capacity and retries a short loan. K copies
+the IDs, updates the count and validates each view. The engine
+still decides which routes pop. This brings the number of shared
+interfaces with an integrated consumer to 34 of 41. No Rust path
+moves group or gains a rung.
+
+The navigation manifest now imports the published visit API. Its
+standalone release approved 344 of 616 sites on each target.
+All 586 recorded answers matched on Wasm and all 13 parity tests
+passed. The new fast command for future changes runs the 586
+answers before the three-way replay. No K source or stored vector
+changed in this integration, so no mechanical sweep ran.
+
+The joined parent suite passed 179 original tests with 12 ignored,
+and the alternate tabs passed 12 with one ignored. The supplemental
+check pushes a detail route on a guarded home screen. It compares
+the incoming visit in the encoded detail frame to the actual visit
+in the frame after Back. Both the original and the joined package
+passed. An early success without publication and a zero-length view
+each yielded an empty list where the revealed visit was `[0]`.
+Both failed at the incoming-visit assertion. Together with the
+previous fifteen checks the lead rejected 17 adapter bypasses.
+The harness restored the original test source and generated
+bindings before the alternate tab suite.
+
+A cold checkout with Cargo and rustc disabled on PATH built both
+targets with Lean in 64.26 seconds. Both approved 4,238 sites and
+retained 3,228 runtime checks. The native archive was 946,782 bytes
+and the Wasm module was 838,790 bytes. The sets of 388 Android
+exports matched the generated bindings, with 319 in the root and
+69 in sibling modules. All fourteen groups contributed.
+
+### Composition check for published operations
+
+A separate scratch clone of `484a5f9a56` added all 41 shared
+`*_api.lsrk` files to the end of the delta manifest for one
+build. The composer removed duplicates already in the release.
+This added thirteen files including the eight pending interfaces
+at that revision and five extensions for effects. Both targets
+passed in 37.49 seconds total with 4,578 approvals out of 7,916
+sites each. Both export sets matched all 445 Android bindings.
+This experiment tests coexistence only. It leaves the seven
+pending interfaces and the effects migration open.

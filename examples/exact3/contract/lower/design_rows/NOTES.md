@@ -9,11 +9,28 @@ It copies the test blocks verbatim and adds the private dr_view module.
 Call it before a replacement of either original theme file. The
 standalone library aliases dr_ffi instead.
 
-After aa4e82d684 the published Design and Folding records both have
-runtime consumers in the retained query. The checked job and scan
-owners are still available only to K tests. Two entries for this row
-remain open in SEAMS.tsv, the diagnostic and font checks and declared
-icon and font identities. The row stays partial at rung 3.
+After 9103dc16d5 both newly published services have runtime
+consumers. The row stays partial at rung 3. The missing providers
+below also affect the earlier Design and Folding work.
+
+* **Quiet row checks.** cl_rows_ask uses ClRowCheck and all four
+  operations in shared/row_check.lsrk. It owns request order, the
+  element use list handle, component progress, unsupported fonts,
+  the first error, publication and the prior pass bit. The same
+  physical StyleIds and ancestor order are lent through completion.
+  A new context owns the lazy before query. The service requests
+  actual reads, named token checks and style results. Please supply
+  those on the bound context as specified below. A leaf number
+  check already goes through cl_rows_leaf_order.
+* **Declared identities.** cl_rows_catalog builds one ClAssetCatalog
+  for each distinct Declared loan used in a preview. cl_rows_declared
+  resolves the folded key with kind 7 and checks the chosen original
+  spelling with kind 8. The catalog retains aliases and original
+  ordinals. This consumer never declares icons, appends or clears
+  individual stacks. A new snapshot gets its own private catalog.
+  Please lend this index and the generation's actual ClDeclaredFont
+  handles from the scan so it can also serve tokens_named. The
+  borrowed Rust map is still required by that provider.
 
 * **File, Attr and Expr.** Fonts::of lends the complete styles
   namespace, including each style's span, parameters, reduced-motion
@@ -103,12 +120,14 @@ icon and font identities. The row stays partial at rung 3.
   refusal sink and bound LowerCx. Keep the prior context independent
   and lazy. See the Folding entry in ../NEEDS.md.
 
-For the combined runner at aa4e82d684, please stage
-assets/oracle/document.rs as src/asset_document.rs and declare
-`mod asset_document;` in the scratch lib.rs. The group runner
-does this until the parent assets installer includes the module.
-The original parent run failed with E0432 and E0433 in bundled,
-fonts, color_profile, images and sounds.
+For the combined runner at 9103dc16d5, include the Plan and style
+imports supplied by collections/oracle/linked.py and the hosted
+writers in assets/builder.txt via assets/oracle/plan.py. Give the
+two private ks_scale_column and ks_scale_evaluate definitions in
+params/vendor/kernel_flat.lsrk and their params/kernel.lsrk callers
+distinct names before importing the public versions. Our joined
+driver stages these changes privately. The parent now includes
+asset_document and expressions/visits.lsrk directly.
 
 ## Calling convention
 
@@ -173,9 +192,16 @@ Discard tentative outputs after any failed call.
   and scratch word per item and one output ID per type.
 * cl_rows_measure takes name, kind and exclusive value end. The first
   output word is one plus the matching input ordinal or zero for a
-  miss. Distinct CSS IDs follow. cl_rows_declared takes original and
-  folded names and the exclusive face word end. One means absent.
-  Two plus the declaration ordinal selects the borrowed stack.
+  miss. Distinct CSS IDs follow.
+* cl_rows_catalog takes exclusive byte and face-word ends in map
+  order. The first half of text holds the original spellings. K
+  writes ASCII folds in the second half. Reserve 8n+4 name words,
+  12n+4 index words and three book words, all u64, and n u32 exact
+  IDs for n declarations. Keep the faces with this loan. On success
+  append each query after the fixed text prefix. cl_rows_declared
+  folds only the appended bytes. One means absent and two plus the
+  declaration ordinal selects the original stack. A miss in the
+  exact index after a folded hit refuses a corrupt projection.
 * cl_rows_style returns one plus the values action in the high word.
   Keep the values low word and the two reserved errors unchanged.
   cl_rows_messages uses three byte offsets per representative. Reserve
@@ -228,8 +254,15 @@ Discard tentative outputs after any failed call.
   file. The next phase echoes generation and serial. A retargeted path
   finishes before metadata. Status 0 means current, 1 stale, 2 short,
   3 pending, 4 canceled, 5 invalid. There are no owned file handles.
-* cl_rows_service asks for an ancestor font read (8), own font read
-  (9) or leaf classification (10) before issuing the judge operation.
+* cl_rows_ask takes a zeroed 12-word u64 cursor and empty initial
+  reply. Keep the same generation, row, name, ancestor and style
+  loans. Return the operation, serial, value, error and physical
+  span as five u64 words. The cursor holds serial at 3, uses at 5,
+  component at 7 and input at 9. Requests follow the shared
+  [quiet row convention](../EXPORTS.md#quiet-row-checks). Operation
+  11 publishes into the verdict and pass arrays at the row ordinal.
+  Words 10 and 11 lend the failing row and displayed error IDs.
+  CL_NONE signals a malformed loan or completion.
   cl_rows_review interns spans, relocates places and errors, and
   returns the next request with its before count in the high word.
 * Query places prepend the representative ordinal to ClPlace. A span

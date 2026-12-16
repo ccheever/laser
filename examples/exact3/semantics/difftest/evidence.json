@@ -10,6 +10,9 @@
     "$LASER build $BUILD/proof/proof.lsrk --release --lean --target=wasm32 -o $BUILD/proof/proof.wasm --json",
     "node oracle/wasm.js $BUILD/proof/proof.wasm",
     "$LASER test $BUILD/proof/proof.lsrk --pilot-fuel 200000000 --json",
+    "$LASER build $BUILD/contract_driver/driver.lsrk --release --lean --target=wasm32 -o $BUILD/contract_driver/driver.wasm --json",
+    "node oracle/wasm.js $BUILD/contract_driver/driver.wasm",
+    "$LASER test $BUILD/contract_driver/driver.lsrk --json",
     "$LASER build $BUILD/dt.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libdt.a --json",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --lib -- --exact dt_harvest --nocapture",
     "$LASER build $BUILD/rng.lsrk --lean --release --emit-abi $BUILD/abi_rng --static-lib $BUILD/librng.a --json",
@@ -47,6 +50,15 @@
     "$CARGO_TARGET_DIR/host-dev/difftest verify file --prove",
     "$CARGO_TARGET_DIR/host-dev/difftest verify --unknown",
     "$CARGO_TARGET_DIR/host-dev/difftest --help",
+    "$CARGO_TARGET_DIR/host-dev/difftest random --seed -1",
+    "$CARGO_TARGET_DIR/host-dev/difftest lowering --batch",
+    "$CARGO_TARGET_DIR/host-dev/difftest numbers --batch 2",
+    "$CARGO_TARGET_DIR/host-dev/difftest arith --count 18446744073709551616",
+    "$CARGO_TARGET_DIR/host-dev/difftest types --seed ",
+    "$CARGO_TARGET_DIR/host-dev/difftest expansion some-dir --bad",
+    "$CARGO_TARGET_DIR/host-dev/difftest quick --base",
+    "$CARGO_TARGET_DIR/host-dev/difftest show 0x1",
+    "$CARGO_TARGET_DIR/host-dev/difftest show +7 extra",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --test-threads=1",
     "cargo build --offline --locked --profile host-dev -p contract-difftest --bin difftest --message-format=json",
@@ -54,7 +66,16 @@
     "$CARGO_TARGET_DIR/host-dev/difftest verify --walks 18446744073709551616",
     "$CARGO_TARGET_DIR/host-dev/difftest verify file --prove",
     "$CARGO_TARGET_DIR/host-dev/difftest verify --unknown",
-    "$CARGO_TARGET_DIR/host-dev/difftest --help"
+    "$CARGO_TARGET_DIR/host-dev/difftest --help",
+    "$CARGO_TARGET_DIR/host-dev/difftest random --seed -1",
+    "$CARGO_TARGET_DIR/host-dev/difftest lowering --batch",
+    "$CARGO_TARGET_DIR/host-dev/difftest numbers --batch 2",
+    "$CARGO_TARGET_DIR/host-dev/difftest arith --count 18446744073709551616",
+    "$CARGO_TARGET_DIR/host-dev/difftest types --seed ",
+    "$CARGO_TARGET_DIR/host-dev/difftest expansion some-dir --bad",
+    "$CARGO_TARGET_DIR/host-dev/difftest quick --base",
+    "$CARGO_TARGET_DIR/host-dev/difftest show 0x1",
+    "$CARGO_TARGET_DIR/host-dev/difftest show +7 extra"
   ],
   "modules": {
     "rng": {
@@ -213,9 +234,9 @@
       ]
     },
     "mirror": {
-      "approved": 265,
-      "residual": 245,
-      "source_sha256": "8e97ae0f63b0da631a49f60e445d3b75abbcd98c97ced4c26b2b6cb8191ac3ed",
+      "approved": 322,
+      "residual": 248,
+      "source_sha256": "a80b497dd0812f0b9ce054e5bd7afda76fc7a6205b6ec727521b677271134bd2",
       "tests": 87,
       "arms": [
         "native-o3",
@@ -304,6 +325,7 @@
   "base": {
     "number.lsrk": "007",
     "json.lsrk": "007",
+    "cursor.lsrk": "007",
     "radix.lsrk": "007",
     "pull.lsrk": "007",
     "codec.lsrk": "007",
@@ -330,9 +352,38 @@
       "pilot"
     ]
   },
+  "driver_provider": {
+    "tests": 7,
+    "wasm": 7,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "approved": 509,
+    "residual": 355,
+    "hashes": {
+      "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "driver.lsrk": "a89acda29e4d80cbf19228fc043e27c4f79b9009da27f36a382628bdf29d7177",
+      "due.lsrk": "ae499cb9af59bb6869b5efcff1d6beac32b66cb19ef15a94a016fb97a054bfdf",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "launch.lsrk": "4c59d91d629c3a0233e31964377f39a01d01f08b7cf9045dd98ecf43d1e706be",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "run.lsrk": "edf3ae2065eba38499c50c7f237ea080d172d98e2efc0a28de9b6d90a84ba5c3",
+      "run_types.lsrk": "881e9f996e321c980e23a2bce9303644e2ab8798a11dd5c3100e5cf1c5775206",
+      "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
   "library": {
-    "approved": 2156,
-    "residual": 1632
+    "approved": 2324,
+    "residual": 1671
   },
   "oracle": {
     "lean_strings": 1000000,
@@ -404,6 +455,7 @@
           "dt_census_observe",
           "dt_census_passed",
           "dt_chunks",
+          "dt_cli_trial",
           "dt_compare",
           "dt_compare_flatten",
           "dt_compare_suffix",
@@ -422,9 +474,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -448,7 +502,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_omitted_at",
           "dt_oracle_hash",
           "dt_prepare",
@@ -530,7 +584,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
           "dt_rng_below",
@@ -582,7 +636,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
           "dt_rng_below",
@@ -622,9 +676,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -635,10 +691,10 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
-          "dt_record",
+          "dt_record_next",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
@@ -703,9 +759,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -718,10 +776,10 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
-          "dt_record",
+          "dt_record_next",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
@@ -847,9 +905,11 @@
           "dt_gate_checksum",
           "dt_gate_frame",
           "dt_gate_hash",
+          "dt_gate_header",
           "dt_gate_input",
           "dt_gate_mode",
           "dt_gate_order",
+          "dt_gate_piece",
           "dt_gate_program",
           "dt_gate_publish",
           "dt_gate_same",
@@ -860,10 +920,10 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
-          "dt_record",
+          "dt_record_next",
           "dt_rng_below",
           "dt_rng_chance",
           "dt_rng_new",
@@ -935,13 +995,100 @@
             "exit": 0,
             "stdout": "usage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n",
             "stderr": ""
+          },
+          {
+            "args": [
+              "random",
+              "--seed",
+              "-1"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --seed: invalid digit found in string\n"
+          },
+          {
+            "args": [
+              "lowering",
+              "--batch"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --batch needs a value\n"
+          },
+          {
+            "args": [
+              "numbers",
+              "--batch",
+              "2"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: unknown argument --batch\nusage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "arith",
+              "--count",
+              "18446744073709551616"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --count: number too large to fit in target type\n"
+          },
+          {
+            "args": [
+              "types",
+              "--seed",
+              ""
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --seed: cannot parse integer from empty string\n"
+          },
+          {
+            "args": [
+              "expansion",
+              "some-dir",
+              "--bad"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: unknown argument --bad\nusage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "quick",
+              "--base"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --base needs a revision\n"
+          },
+          {
+            "args": [
+              "show",
+              "0x1"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "usage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "show",
+              "+7",
+              "extra"
+            ],
+            "exit": 0,
+            "stdout": "type S0 = {\n  id: number,\n  name: number,\n}\n\ntype S1 = {\n  id: bool[],\n}\n\ntype S2 = {\n  id: option<number>,\n  name: string,\n  n: number[],\n}\n\nfn g0() -> number = (((\"${x}\").length * (35.875 * 0.1)) * (-(\"\u0085nel\u0085\").length))\nfn g1(p1: string[]) -> string = (S2(id=some((-69.875)), name=\"\u0085nel\u0085\", n=(p1).map((x2, i3) => (0 / 0)))).name\nfn g2(p4: option<bool>) -> bool = (g0() >= 12)\n\ncomponent App:\n  state s0 = none\n  state s1 = false persist\n  state s2 = 0.00000000000000000123\n  state s3 = S1(id=[])\n  resource r0 = load0(g0()) as shape string[]\n  derive d0 = formatTime(951782400000, (-0.5), \"short\")\n  derive d1 = (((s2 <= s2) ? (match some(s2) { case some(v5) => s1, case none => s1 }) : (s1 != false)) || (match some(s3) { case some(v6) => (s1 && s1), case none => (d0 >= d0) }))\n  action a0(p7: string):\n    s0 = some(\"\")\n    let l8 = ((S1(id=s3.id)) with { id: ([]).slice(s2) })\n    s3 = ((((\"S1{\" + (\"[\" + (l8.id).map(x9 => (x9).toString()).join(\",\") + \"]\") + \"}\")).length > 200) ? S1(id=[]) : l8)\n  action a1:\n    let d1Was = d1\n    let l10 = some(S0(name=s2, id=s2))\n    match some(s2):\n      some(v11):\n        s2 = g0()\n        s1 = d1Was\n        s1 = (!(\"true\").startsWith(d0))\n      none:\n        sendMIDI((match (match l10 { case some(v12) => some(S1(id=[])), case none => some(s3) }) { case some(v13) => (d0).slice(s2, s2), case none => (d0).trim() }), [144, floor(((match some(s2) { case some(v14) => s3.id, case none => (s3.id).map((x15, i16) => false) })).length), 100], at=performanceNow() + max(g0(), s2))\n  task t0 mount:\n    every(100, a1)\n  task t1 mount:\n    every(100, a1)\n  view:\n    column testId=\"root\":\n      text (match s0 { case some(v17) => (\"some(\" + v17 + \")\"), case none => \"none\" }) testId=\"s-s0\"\n      text (s1).toString() testId=\"s-s1\"\n      text (s2).toString() testId=\"s-s2\"\n      text (\"S1{\" + (\"[\" + (s3.id).map(x18 => (x18).toString()).join(\",\") + \"]\") + \"}\") testId=\"s-s3\"\n      text (\"[\" + (r0).map(x19 => x19).join(\",\") + \"]\") testId=\"s-r0\"\n      text d0 testId=\"s-d0\"\n      text (d1).toString() testId=\"s-d1\"\n      input testId=\"in-a0-20\" aria-label=\"Field\" value=d0 change=a0\n      button \"do it\" press=a0((r0).join(\"\ud83d\ude00\")) testId=\"b-a0-21\"\n      button \"next\" press=a0(g1((r0).map(x23 => x23))) testId=\"b-a0-22\"\n      button \"Save\" press=a1 testId=\"b-a1-25\"\n      button \"do it\" press=a1 testId=\"b-a1-26\"\n      match some(d0):\n        some(v27):\n          text v27 testId=\"m28\"\n        none:\n          text (((match (match s0 { case some(v29) => none, case none => some(s3) }) { case some(v30) => (r0).map((x31, i32) => x31), case none => (s3.id).map(x33 => d0) })).join(\"q\\\"uote\")) testId=\"e35\"\n      for it36, ix37 in ([d1, s1, true,]).concat([d1, false]) key=ix37:\n        row testId=`row38-${ix37}`:\n          text `${it36}` testId=`row38-t-${ix37}`\n      button \"\u2606\" press=a1 testId=\"b-a1-39\"\n\n\n// tap \"b-a0-21\"\n// tap \"b-a1-39\"\n// tap \"b-a0-21\"\n// tap \"b-a1-25\"\n// tap \"b-a0-22\"\n// type \"in-a0-20\" \"\u65e5\u672c\u8a9e\"\n// tap \"b-a0-22\"\n// tap \"b-a0-21\"\n// tap \"row38-t-1\"\n// type \"in-a0-20\" \"Hello World\"\n",
+            "stderr": ""
           }
         ],
         "elapsed": [
-          "0.018s",
-          "0.018s",
+          "0.033s",
+          "0.033s",
           "0.000s",
-          "0.000326s"
+          "0.000466s"
         ],
         "calls": [
           "dt_census_capacity",
@@ -949,24 +1096,38 @@
           "dt_census_passed",
           "dt_chunks",
           "dt_cli_route",
+          "dt_cli_show",
+          "dt_cli_trial",
           "dt_cli_verify",
           "dt_corpus_name",
           "dt_expect_view",
           "dt_expectations_on",
           "dt_explore",
+          "dt_gen_choice",
+          "dt_gen_join",
+          "dt_gen_lets",
+          "dt_gen_names",
+          "dt_gen_note",
+          "dt_gen_readable",
+          "dt_gen_wrote",
           "dt_launch_key",
           "dt_mirror_apply",
           "dt_mirror_capacity",
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_prepare",
           "dt_property_step",
+          "dt_quick_base",
           "dt_receipt_command",
           "dt_receipt_names",
+          "dt_rng_below",
+          "dt_rng_chance",
           "dt_rng_new",
           "dt_rng_next_u64",
+          "dt_rng_pick",
+          "dt_rng_range",
           "dt_script_delivered",
           "dt_script_holds",
           "dt_script_kind",
@@ -1035,13 +1196,100 @@
             "exit": 0,
             "stdout": "usage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n",
             "stderr": ""
+          },
+          {
+            "args": [
+              "random",
+              "--seed",
+              "-1"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --seed: invalid digit found in string\n"
+          },
+          {
+            "args": [
+              "lowering",
+              "--batch"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --batch needs a value\n"
+          },
+          {
+            "args": [
+              "numbers",
+              "--batch",
+              "2"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: unknown argument --batch\nusage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "arith",
+              "--count",
+              "18446744073709551616"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --count: number too large to fit in target type\n"
+          },
+          {
+            "args": [
+              "types",
+              "--seed",
+              ""
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --seed: cannot parse integer from empty string\n"
+          },
+          {
+            "args": [
+              "expansion",
+              "some-dir",
+              "--bad"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: unknown argument --bad\nusage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "quick",
+              "--base"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --base needs a revision\n"
+          },
+          {
+            "args": [
+              "show",
+              "0x1"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "usage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "show",
+              "+7",
+              "extra"
+            ],
+            "exit": 0,
+            "stdout": "type S0 = {\n  id: number,\n  name: number,\n}\n\ntype S1 = {\n  id: bool[],\n}\n\ntype S2 = {\n  id: option<number>,\n  name: string,\n  n: number[],\n}\n\nfn g0() -> number = (((\"${x}\").length * (35.875 * 0.1)) * (-(\"\u0085nel\u0085\").length))\nfn g1(p1: string[]) -> string = (S2(id=some((-69.875)), name=\"\u0085nel\u0085\", n=(p1).map((x2, i3) => (0 / 0)))).name\nfn g2(p4: option<bool>) -> bool = (g0() >= 12)\n\ncomponent App:\n  state s0 = none\n  state s1 = false persist\n  state s2 = 0.00000000000000000123\n  state s3 = S1(id=[])\n  resource r0 = load0(g0()) as shape string[]\n  derive d0 = formatTime(951782400000, (-0.5), \"short\")\n  derive d1 = (((s2 <= s2) ? (match some(s2) { case some(v5) => s1, case none => s1 }) : (s1 != false)) || (match some(s3) { case some(v6) => (s1 && s1), case none => (d0 >= d0) }))\n  action a0(p7: string):\n    s0 = some(\"\")\n    let l8 = ((S1(id=s3.id)) with { id: ([]).slice(s2) })\n    s3 = ((((\"S1{\" + (\"[\" + (l8.id).map(x9 => (x9).toString()).join(\",\") + \"]\") + \"}\")).length > 200) ? S1(id=[]) : l8)\n  action a1:\n    let d1Was = d1\n    let l10 = some(S0(name=s2, id=s2))\n    match some(s2):\n      some(v11):\n        s2 = g0()\n        s1 = d1Was\n        s1 = (!(\"true\").startsWith(d0))\n      none:\n        sendMIDI((match (match l10 { case some(v12) => some(S1(id=[])), case none => some(s3) }) { case some(v13) => (d0).slice(s2, s2), case none => (d0).trim() }), [144, floor(((match some(s2) { case some(v14) => s3.id, case none => (s3.id).map((x15, i16) => false) })).length), 100], at=performanceNow() + max(g0(), s2))\n  task t0 mount:\n    every(100, a1)\n  task t1 mount:\n    every(100, a1)\n  view:\n    column testId=\"root\":\n      text (match s0 { case some(v17) => (\"some(\" + v17 + \")\"), case none => \"none\" }) testId=\"s-s0\"\n      text (s1).toString() testId=\"s-s1\"\n      text (s2).toString() testId=\"s-s2\"\n      text (\"S1{\" + (\"[\" + (s3.id).map(x18 => (x18).toString()).join(\",\") + \"]\") + \"}\") testId=\"s-s3\"\n      text (\"[\" + (r0).map(x19 => x19).join(\",\") + \"]\") testId=\"s-r0\"\n      text d0 testId=\"s-d0\"\n      text (d1).toString() testId=\"s-d1\"\n      input testId=\"in-a0-20\" aria-label=\"Field\" value=d0 change=a0\n      button \"do it\" press=a0((r0).join(\"\ud83d\ude00\")) testId=\"b-a0-21\"\n      button \"next\" press=a0(g1((r0).map(x23 => x23))) testId=\"b-a0-22\"\n      button \"Save\" press=a1 testId=\"b-a1-25\"\n      button \"do it\" press=a1 testId=\"b-a1-26\"\n      match some(d0):\n        some(v27):\n          text v27 testId=\"m28\"\n        none:\n          text (((match (match s0 { case some(v29) => none, case none => some(s3) }) { case some(v30) => (r0).map((x31, i32) => x31), case none => (s3.id).map(x33 => d0) })).join(\"q\\\"uote\")) testId=\"e35\"\n      for it36, ix37 in ([d1, s1, true,]).concat([d1, false]) key=ix37:\n        row testId=`row38-${ix37}`:\n          text `${it36}` testId=`row38-t-${ix37}`\n      button \"\u2606\" press=a1 testId=\"b-a1-39\"\n\n\n// tap \"b-a0-21\"\n// tap \"b-a1-39\"\n// tap \"b-a0-21\"\n// tap \"b-a1-25\"\n// tap \"b-a0-22\"\n// type \"in-a0-20\" \"\u65e5\u672c\u8a9e\"\n// tap \"b-a0-22\"\n// tap \"b-a0-21\"\n// tap \"row38-t-1\"\n// type \"in-a0-20\" \"Hello World\"\n",
+            "stderr": ""
           }
         ],
         "elapsed": [
-          "0.065s",
-          "0.065s",
+          "0.079s",
+          "0.079s",
           "0.000s",
-          "0.000298s"
+          "0.000449s"
         ],
         "calls": []
       }

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma.rs,514,src,untouched,0,,forma_server
-contract/cli/src/forma_serve.rs,1437,src,untouched,0,,forma_server
-contract/cli/tests/it/forma_cli.rs,315,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve.rs,1124,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_base.rs,522,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_contract.rs,504,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_rows.rs,825,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_shadow_columns.rs,283,test,untouched,0,,forma_server
-contract/cli/tests/it/forma_serve_slots.rs,380,test,untouched,0,,forma_server
+contract/cli/src/forma.rs,513,src,partial,2,command.lsrk admission.lsrk presentation.lsrk diagnostics.lsrk vendor/forma/grammar.lsrk vendor/forma/fmt.lsrk,K dispatches and parses local designs and modes. K formats and selects SVGs and diagnostics and writes summaries and eval lines. Rust retains params_of and fold_with and icon Home and compile results and IR JSON plus std::fs and stdout.
+contract/cli/src/forma_serve.rs,1436,src,partial,2,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk history.lsrk receipts.lsrk,K owns framing and routing and SHA256 plus revision and journal decisions and the client and inverse arenas. Rust retains the watcher and snapshots and method JSON and journal validation plus std::fs and process locks.
+contract/cli/tests/it/forma_cli.rs,314,test,replayed,1,command.lsrk admission.lsrk presentation.lsrk diagnostics.lsrk vendor/forma/grammar.lsrk,Seven binary cases plus three direct imports. K parses each input design and the edited result. Rust imports CSS and JSON and applies and compiles the edits.
+contract/cli/tests/it/forma_serve.rs,1123,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 22 cases enter K through the adapter. Rust still supplies method results.
+contract/cli/tests/it/forma_serve_base.rs,521,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk vendor/forma/grammar.lsrk,Four cases use K in the server. The fifth feeds three K-parsed designs to stock check_design. Rust retains the vocabulary and semantic check.
+contract/cli/tests/it/forma_serve_contract.rs,503,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 8 cases enter K through the adapter. Rust still supplies method results.
+contract/cli/tests/it/forma_serve_rows.rs,824,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 16 cases enter K through the adapter. Rust still supplies method results.
+contract/cli/tests/it/forma_serve_shadow_columns.rs,282,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 6 cases enter K through the adapter. Rust still supplies method results.
+contract/cli/tests/it/forma_serve_slots.rs,379,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk vendor/anatomy/snapshot.lsrk vendor/anatomy/reach.lsrk,Ten server cases and two native timing cases. K indexes slot chains and selects reachable chains. Rust provides folded values and checks the selected rows.

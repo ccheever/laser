@@ -1,0 +1,74 @@
+// The walk starts from marked links and changed transforms, in that
+// order. Input order matters until the final sort. A missing name
+// consumes its pending entry without touching the output.
+record P3DirtyWalk:
+	depth: u32
+	count: u32
+	valid: u32
+
+@export_abi
+fn p3_dirty_begin(links, poses: Slice[u32], count: u32, edit pending: Slice[u32]) -> P3DirtyWalk:
+	facets fuel
+	var r=P3DirtyWalk(depth: 0, count:, valid: 0)
+	if links.len>pending.len or poses.len>pending.len-links.len: return r
+	for i in 0..<links.len: pending[i]=links[i]
+	for j in 0..<poses.len: pending[links.len+j]=poses[j]
+	r.depth=links.len+poses.len
+	r.valid=1
+	return r
+
+@export_abi
+fn p3_dirty_select(state: P3DirtyWalk, pending: Slice[u32]) -> u32:
+	requires state.depth>0 and state.depth<=pending.len
+	return pending[state.depth-1]
+
+@export_abi
+fn p3_dirty_step(state: P3DirtyWalk, live: bool, children: Slice[u32], edit pending: Slice[u32], edit ids: Slice[u32]) -> P3DirtyWalk:
+	facets fuel
+	var r=state
+	r.valid=0
+	if state.valid!=1 or state.depth==0 or state.depth>pending.len or state.count>ids.len: return r
+	r.depth=state.depth-1
+	if live:
+		if r.count==ids.len or children.len>pending.len-r.depth: return r
+		ids[r.count]=pending[r.depth]
+		r.count+=1
+		for i in 0..<children.len: pending[r.depth+i]=children[i]
+		r.depth+=children.len
+	r.valid=1
+	return r
+
+// The seed selects the test-only answer before any World lookup.
+// Between a rigid root and a collider only unindexed ancestors may
+// take this shortcut. Code 2 requests the child walk.
+@export_abi
+fn p3_ancestor_begin(seed: u32, current, present, indexed, rigid, collider: bool) -> u32:
+	if seed==2: return 1
+	if seed!=0 or not current or not present or indexed or rigid or collider: return 0
+	return 2
+
+@export_abi
+fn p3_ancestor_child(rigid, collider: bool) -> u32:
+	if rigid: return 0
+	if collider: return 2
+	return 1
+
+@export_abi
+fn p3_ancestor_equal(found, owned: bool, child, previous, root, retained: u64, local, relative: GMPose) -> bool:
+	if not found or not owned or child!=previous or root!=retained: return false
+	return gm_pose_eq(a: local, b: relative)
+
+// A marked read may use the existing incidence bound. A reduced
+// bound instead checks the entire joint directory before publishing.
+@export_abi
+fn p3_joint_read_mode(extent: u64, limit: u32, marked, seed: bool) -> u32:
+	if extent>as_u64(limit): return 1
+	if not marked: return 0
+	if seed: return 3
+	return 2
+
+@export_abi
+fn p3_dirty_unique(edit ids: Slice[u32]) -> u32:
+	facets fuel
+	let count=ids.len
+	return p3_tree_unique(edit s: ids, n: count)

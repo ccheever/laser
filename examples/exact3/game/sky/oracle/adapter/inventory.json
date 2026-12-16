@@ -1,0 +1,79 @@
+{
+  "constants": {
+    "calls": [
+      "sky_label",
+      "sky_pass",
+      "sky_read",
+      "sky_effect"
+    ],
+    "sha256": "b124c2c8a632e8f2534a9a458a448faa52555ffb339b5fe65144f0f94ddef429"
+  },
+  "sky.draw#0": {
+    "calls": [
+      "sky_draw"
+    ],
+    "sha256": "cceea7bb99e6c7e09c271c3952f67b0b72fc0e7ec477ed8fdfec5e98a3356734"
+  },
+  "sky.encode#0": {
+    "calls": [
+      "sky_pack"
+    ],
+    "sha256": "652a5b95e28771f8a7ebb8ce05c9f88effa0b0d3aca7a6d9509ef5910b76e27a"
+  },
+  "sky.from_lighting#0": {
+    "calls": [
+      "sky_light"
+    ],
+    "sha256": "6018f353c65bef99de34a429d0ef5c732e1a0014fe9bea0dc257eb576bb0e135"
+  },
+  "sky.register#0": {
+    "calls": [
+      "sky_register"
+    ],
+    "sha256": "98f96af6944fd7fcca37d76e526b1f84078a977401a893e8dae78de4fae8c21a"
+  },
+  "sky.shader_source#0": {
+    "calls": [
+      "sky_shader"
+    ],
+    "sha256": "7f448c638716c7567bc535908800527b4ecbd5f4bc23d6fdf0760bd59bd796f3"
+  },
+  "sky.sync#0": {
+    "calls": [
+      "sky_change"
+    ],
+    "sha256": "2646061432f3b11ec599642dcf221cad5d308d0cc004e486c3faf8d54b71a94b"
+  },
+  "sky.until#0": {
+    "calls": [
+      "sky_until"
+    ],
+    "sha256": "60d79ffbbeb9cb9df0b04a44d25efb4fdc03a7ee9dc0d62a138c6d0751c29030"
+  },
+  "sky.validate#0": {
+    "calls": [
+      "sky_validate",
+      "sky_error"
+    ],
+    "sha256": "9be1a692c241766bd04139f1f56b6cc63d5bac849d3d63601768429071d6ca1f"
+  },
+  "vortex.default#0": {
+    "calls": [
+      "sky_vortex_default"
+    ],
+    "sha256": "197ba343aabab6b290c3cd658101bd0c29e04ca3d22b6cff5d5a76767af14fb3"
+  },
+  "vortex.parameters#0": {
+    "calls": [
+      "effect_rows"
+    ],
+    "sha256": "3fa125abce3ca55f411544313efab4519bc8288d7c8292894fdcd22cade494d4"
+  },
+  "vortex.validate#0": {
+    "calls": [
+      "sky_vortex_validate",
+      "effect_refusal"
+    ],
+    "sha256": "a0b5a4fb7565f3af31b9231df71a6bf5b3fd0d8861c0d3c2891a9ce34de398cc"
+  }
+}
