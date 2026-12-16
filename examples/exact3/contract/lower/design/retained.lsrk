@@ -39,6 +39,15 @@ fn cl_theme_retained_job(stop: bool, offer: Slice[u32], prior, current: Slice[u8
   if (action&2)!=0:
     selected=ClDesignScan(declared: offer[0],views: offer[1],carried_rows: offer[2],read: offer[3],rows: offer[4])
   cl_design_capture_slots(scan: selected,publish: (action&8)!=0,edit capture:)
+  // A caller committing after bind retains the three snapshot comparisons.
+  if capture.len>=6:
+    capture[3]=0
+    capture[4]=0
+    capture[5]=0
+    if offer.len==5:
+      capture[3]=offer[0]
+      capture[4]=as_u32(views!=offer[1])
+      capture[5]=offer[2]
   return action
 
 // The syntax provider lends name IDs and positional span and expression
@@ -76,3 +85,38 @@ pub fn cl_theme_retained_inputs(generation: u64, file: u32, stop: bool, offer: S
     if old[row.original+1]!=live[p+1] or old[row.original+2]!=live[p+2]: changed=true
   snapshot[2]=as_u32(changed)
   return cl_theme_retained_job(stop:,offer: snapshot.as_slice(),prior:,current:,edit capture:)
+
+// The host lends the validated offer under slot 1 and a fresh scan
+// under slot 2. A successful binding is a separate loan. Publish only
+// after the selected read has been bound against the current design.
+@export_abi
+pub fn cl_theme_commit_scan(generation: u64, stop: bool, request, bound: u32, offer, intent: Slice[u32], edit published: Slice[u32]) -> u32:
+  facets fuel
+  if intent.len!=6 or published.len<3: return CL_NONE
+  var state: ClScanOwner=cl_scan_open(generation:)
+  var rows: Arena[ClRetainedScan]=arena_new(0)
+  var capture=ClLowerCapture(icon_paths: CL_NONE,retention: CL_NONE,synthetic_candidates: CL_NONE,rows: 0,left: 0,design_scan: CL_NONE)
+  if offer.len!=0:
+    if offer.len!=5 or offer[3]==CL_NONE or offer[4]==CL_NONE: return CL_NONE
+    let old=ClDesignScan(declared: intent[3],views: intent[4],carried_rows: intent[5],read: offer[3],rows: offer[4])
+    let previous=ClTyping(scope: 1,shapes: 1)
+    if not rows.push(ClRetainedScan(generation:,scan: old,typing: previous,left: offer[3],live: true)): return CL_NONE
+    state.offer=0
+  let action=cl_scan_request(edit state:,edit rows:,generation:,keep: true,stop:,declared: 0,views: 0,carried: 0)
+  let ticket=state.ticket
+  let typing=ClTyping(scope: 2,shapes: 2)
+  if request!=action or bound==CL_NONE:
+    if not cl_scan_drop(edit state:,edit rows:,generation:,ticket:): return CL_NONE
+    return CL_NONE
+  let id=cl_scan_bind(edit state:,edit rows:,edit capture:,generation:,ticket:,typing:,read: 2,grouped: 2,left: 2,bound:)
+  if id==CL_NONE or cl_scan_find(rows:,generation:,id:)!=id: return CL_NONE
+  let selected=rows.at(id)
+  if selected.scan.read!=intent[0] or capture.rows!=intent[1] or capture.left!=intent[2]: return CL_NONE
+  let result=state.bound
+  published[0]=selected.scan.read
+  published[1]=capture.rows
+  published[2]=capture.left
+  // The Rust owner keeps payloads across calls. End this projection's
+  // loan without releasing its selected Rust payload.
+  if not cl_scan_drop(edit state:,edit rows:,generation:,ticket:): return CL_NONE
+  return result

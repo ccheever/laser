@@ -1,0 +1,16 @@
+// Incomplete headers and payloads must never publish an empty provider.
+pub fn test_at_provider_bounds() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,96]=fixed_new()
+	bytes[0]=91
+	let row=b"\x07\x00\x00\x00local/a\x06\x00\x00\x00LocalA\x01\x00\x00\x00/\x03\x00\x00\x00ios\x01\x00\x00\x00b"
+	for i in 0..<row.len:
+		if at_packages_providers(mode: 1, s: row.take(i), edit dst: bytes.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	let store=b"\x00\x00\x00\x00\x07\x00\x00\x00local/a\x06\x00\x00\x00LocalA\x01\x00\x00\x00/\x01\x00\x00\x00b\x05\x00\x00\x00\x01\x00\x00\x00s"
+	for i in 0..<store.len:
+		if i==4: continue
+		if at_packages_providers(mode: 2, s: store.take(i), edit dst: bytes.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_providers(mode: 5, s: store, edit dst: bytes.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_providers(mode: 0, s: store, edit dst: bytes.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if bytes[0]!=91: return false
+	return at_packages_providers(mode: 2, s: store, edit dst: bytes.as_mut_slice())==5 and bytes[4]==47

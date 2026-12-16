@@ -1,16 +1,24 @@
 # Vulkan integration
 
-The published file assignments remain fixed. The lead retained all
-previously unstaffed groups. Update 6 prioritizes the shared K types. A lead row with
-partial evidence retains that state. Its downstream groups can test
-independent decisions with borrowed inputs. A native dependency blocked
-upstream also blocks downstream integrated execution. See REPORT.md for
-current totals and the individual ledgers for precise claim boundaries.
+## Staffing after Update 7
+
+[GROUPS.tsv](GROUPS.tsv) is the staffing record. Core is done and the
+lead is working on adapter. The other 13 groups are open and ready. All
+15 directories already exist. Each contains a starting ledger and oracle.
+Use the existing directory and edit only the group you were assigned.
+Build the group with its own check.sh. The combined check stages a copy
+of each open group so its evidence stays with the assigned writer.
+
+The 30 [published modules](EXPORTS.md) cover the inventoried Vulkan
+dependencies. See the sections below for imports and the Rust files
+they serve. An unfinished final dependency does not prevent starting
+a file. Keep any required temporary fixture isolated and report it.
+Requests for other owners are in [NEEDS.md](NEEDS.md).
 
 ## All groups
 
 All 64 public exchange records (407 fields) pass a cross-module round trip
-using compiler 335a4d45. Copy the single schema into scratch beside consumers,
+under the schema introduced before Update 7. Copy the single schema into scratch beside consumers,
 import exactly the names used, and keep type layouts unchanged. Ordinary sibling
 functions can borrow and edit records and arenas. See PLAN.md for
 the exceptions and the provider order. Keep each group's production sources
@@ -22,7 +30,7 @@ named “For the lead” to request a schema change or an extra shared provider.
 
 ## Workers
 
-The lead owns this group. Compile threads, task order, join retention,
+This group is open. Compile threads, task order, join retention,
 warm-up policy and cache envelopes will share the existing exchange rows.
 No change to the frozen schema is requested.
 
@@ -47,7 +55,7 @@ directories or requests appeared. The first full run after that merge
 passed with both allocations, including the worker tests linked to the
 combined archive, and the three Android metadata checks.
 
-## Solo integration
+## Historical solo integration
 
 The subsequent steering reassigned each remaining group to this lead.
 No directory from another Vulkan writer arrived in the intervening

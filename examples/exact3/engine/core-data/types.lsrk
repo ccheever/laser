@@ -2,7 +2,7 @@
 record CdDue:
 	at: u64
 	tag: u32
-	id: u32
+	id: u64
 
 record CdRefresh:
 	count: u32

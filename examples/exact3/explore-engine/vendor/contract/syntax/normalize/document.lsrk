@@ -1,0 +1,113 @@
+// The input is a checked postorder tree. Translate handles into work
+// pointers, leaving scalar slots (including every float bit) untouched.
+fn cs_norm_ref(a: Slice[u64], x, i: u32) -> bool:
+  let k=cs_norm_kind(a:, x:)
+  if k==1: return cs_norm_tag(a:, x:)!=3
+  if k==7: return false
+  let fields=CS_TREE_FIELDS
+  let layout=cs_tree_shape(kind: k, tag: cs_norm_tag(a:, x:))
+  let p=(layout.start+i)*2
+  let t=fields[p]
+  return fields[p+1]>=2 or t==2 or t==7 or (t>=13 and t<220)
+
+fn cs_norm_read(edit a: Slice[u64], root: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8]) -> u32:
+  if root>=rows.len/4 or rows[root*4]!=20: return 0
+  let ids=cs_norm_new(edit a:, kind: 1, tag: 0, n: root+1)
+  let fields=CS_TREE_FIELDS
+  for r in 0..<root+1:
+    let k=rows[r*4]
+    let t=rows[r*4+1]
+    let lo=rows[r*4+2]
+    let shape=cs_tree_shape(kind: k, tag: t)
+    let n=shape.end-shape.start
+    let x=cs_norm_new(edit a:, kind: k, tag: t, n:)
+    if x==0: return 0
+    cs_norm_set(edit a:, x: ids, i: r, v: x)
+    for i in 0..<n:
+      let p=(shape.start+i)*2
+      let f=as_u32(fields[p])
+      let flags=fields[p+1]
+      let value=cells[lo+i]
+      if not cs_norm_ref(a:, x:, i:):
+        a[cs_norm_data(a:, x:)+i]=value
+        continue
+      let id=as_u32(value)
+      if id==CS_NONE: continue
+      if flags>=2:
+        let start=ranges[id*2]
+        let m=cs_walk_len(id:, ranges:)
+        let seq=cs_norm_new(edit a:, kind: 1, tag: f, n: m)
+        if seq==0: return 0
+        for j in 0..<m:
+          let child=edges[start+j]
+          var item=child
+          if f==7:
+            let b=ranges[child*2]
+            let rest=buf.tail(b)
+            item=cs_norm_text(edit a:, s: rest.take(ranges[child*2+1]-b))
+          else if f!=3: item=cs_norm_get(a:, x: ids, i: child)
+          cs_norm_set(edit a:, x: seq, i: j, v: item)
+        cs_norm_set(edit a:, x:, i:, v: seq)
+      else if f==7:
+        let b=ranges[id*2]
+        let rest=buf.tail(b)
+        cs_norm_set(edit a:, x:, i:, v: cs_norm_text(edit a:, s: rest.take(ranges[id*2+1]-b)))
+      else: cs_norm_set(edit a:, x:, i:, v: cs_norm_get(a:, x: ids, i: id))
+  return cs_norm_get(a:, x: ids, i: root)
+
+// Each frame gets its own copy of the pending payload. Two references to
+// one template must publish independent occurrences. The output follows
+// ordinary builder order, even after root reordering or list expansion.
+fn cs_norm_emit(edit a: Slice[u64], root: u32, edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8]) -> u32:
+  facets fuel
+  let stack=cs_norm_ls0(edit a:)
+  cs_norm_push(edit a:, x: stack, value: cs_norm_copy(edit a:, x: root))
+  cs_norm_push(edit a:, x: stack, value: 0)
+  while cs_norm_len(a:, x: stack)>0 and a[0]!=0:
+    let i=cs_norm_pop(edit a:, x: stack)
+    let x=cs_norm_last(a:, x: stack)
+    let k=cs_norm_kind(a:, x:)
+    let n=cs_norm_len(a:, x:)
+    if i<n and k!=7:
+      cs_norm_push(edit a:, x: stack, value: i+1)
+      if cs_norm_ref(a:, x:, i:):
+        let child=cs_norm_get(a:, x:, i:)
+        if child==0: cs_norm_set(edit a:, x:, i:, v: CS_NONE)
+        else:
+          cs_norm_push(edit a:, x: stack, value: cs_norm_copy(edit a:, x: child))
+          cs_norm_push(edit a:, x: stack, value: 0)
+      continue
+    let _=cs_norm_pop(edit a:, x: stack)
+    var id=t.ranges
+    if k==7 or k==1:
+      if id>=kinds.len or id>=ranges.len/2: return CS_NONE
+      var d=t.doc
+      if k==7:
+        if n>buf.len-d.bytes: return CS_NONE
+        kinds[id]=0
+        ranges[id*2]=d.bytes
+        for j in 0..<n: buf[d.bytes+j]=as_u8(cs_norm_get(a:, x:, i: j))
+        d.bytes+=n
+        ranges[id*2+1]=d.bytes
+      else:
+        if n>edges.len-d.edges: return CS_NONE
+        kinds[id]=1
+        ranges[id*2]=d.edges
+        for j in 0..<n: edges[d.edges+j]=cs_norm_get(a:, x:, i: j)
+        d.edges+=n
+        ranges[id*2+1]=d.edges
+      t.doc=d
+      t.ranges=id+1
+    else:
+      id=cs_norm_emit_row(a:, x:, n:, edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:)
+      if id==CS_NONE: return CS_NONE
+    if cs_norm_len(a:, x: stack)==0: return id
+    let parent=cs_norm_get(a:, x: stack, i: cs_norm_len(a:, x: stack)-2)
+    cs_norm_set(edit a:, x: parent, i: cs_norm_last(a:, x: stack)-1, v: id)
+  return CS_NONE
+
+// End the read loan before editing the next traversal frame. Retaining
+// this view across iterations forces Pilot to copy the whole workspace.
+fn cs_norm_emit_row(a: Slice[u64], x, n: u32, edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], ranges, edges: Slice[u32], kinds: Slice[u8]) -> u32:
+  let payload=a.tail(cs_norm_data(a:, x:))
+  return cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: cs_norm_kind(a:, x:), tag: cs_norm_tag(a:, x:), payload: payload.take(n))

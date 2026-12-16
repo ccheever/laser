@@ -93,6 +93,7 @@ def turn(s,body,replace):
     return splice(s,'/// For each entry, whether','#[cfg(test)]\npub(super) fn subtree_size','')
 
 def remade(s,body,replace):
+    s=replace(s,'run_patch.identities(&self.kept)','run_patch.identities(&self.kept,&patch.unwrap().kept)')
     s=body(s,'slots_under','subtree(turn,id,out)')
     s=body(s,'placed_under','nested_placed(turn,parent,slots,nested)')
     s=body(s,'address','prefix(&self.path,identity)')
@@ -105,10 +106,10 @@ def remade(s,body,replace):
         let result=abi::cp_rows_kept_under(fresh.is_some(),true,&paths,&matches).unwrap();
         let k=(result as u32).checked_sub(1)? as usize;
         let turned=(result>>32).checked_sub(1).map(|i|&patch.unwrap().nested[i as usize].2);''')
-    s=splice(s,'            let tail = site.strip_prefix','        };','            abi::cp_rows_under(address.as_bytes(),site.as_bytes(),47).unwrap()')
-    s=splice(s,'            let mut held = None;', '            match held {','''            let children:Vec<_>=kept.iter().flat_map(|k|k.nested.iter()).map(|n|u8::from(
-                abi::cp_rows_under(n.rows.path.as_bytes(),site.as_bytes(),58).unwrap())).collect();
-            let held=abi::cp_rows_remake_at(true,!stays,&children).unwrap().checked_sub(2).map(|v|v as usize);''')
+    from pathlib import Path
+    s=splice(s,'        let under = |address: String', '        if !own.is_empty()',Path(__file__).with_name('groups.rs').read_text())
+    s=replace(s,'for (id, k, mut sub_sites) in inner {\n            sub_sites.dedup();','for (id, k, sub_sites) in inner {')
+    s=splice(s,'                    addr.strip_prefix(n.rows.path.as_str())','                })','                    abi::cp_rows_under(n.rows.path.as_bytes(),addr.as_bytes(),58).unwrap()')
     return s
 
 def install(s,body,replace):
@@ -121,18 +122,8 @@ def install(s,body,replace):
             for &word in &changes[..n as usize] {
                 slot.get_or_insert_with(||base.clone()).change(word as u32 as usize,id,word>>32!=0);
             }''')
-    s=splice(s,'        let source = |position:', '        let moved = |sources:', '''        let source_for=|old:Option<usize>,fresh:Option<&usize>| {
-            let code=abi::cp_rows_source(old.map_or(u32::MAX,|i|i as u32),fresh.map_or(u32::MAX,|&i|i as u32)).unwrap().checked_sub(1).unwrap();
-            if code>>32==0 {Source::Kept(code as usize)}else{Source::Patch(code as u32 as usize)}
-        };
-        let source=|i:usize|source_for(Some(i),entries.get(self.kept[i].identity.as_str()));''')
-    s=splice(s,'                .map(|id| match entries.get','                .collect();','                .map(|id|source_for(self.at.get(id),entries.get(id.as_str())))')
-    s=replace(s,'        let moves = if runs.runs == [(0, 0, old)] {','''        let mut info=[0;2];
-        assert_eq!(abi::cp_rows_prepare_install(false,true,old as u32,self.kept.capacity() as u32,new as u32,runs.inserted.len() as u32,&runs::triples(&runs.runs),&mut info).unwrap(),0);
-        let moves = if info[0]==1 || info[1]>new as u64 {''')
-    s=replace(s,'if self.kept.capacity() >= new {','if info[0]==1 {')
-    s=replace(s,'moved(sources.collect(), 2 * old)','moved(sources.collect(), info[1] as usize)')
-    s=replace(s,'runs.inserted.is_empty() && runs.runs == [(0, 0, new)] && new <= old','info[0]==2')
+    from pathlib import Path
+    s=splice(s,'        let entries: BTreeMap','        Some(Order {',Path(__file__).with_name('transfers.rs').read_text())
     s=splice(s,'                self.duplicates = duplicates;', '            }\n        }\n        if let Some(subject)', '''                let info=abi::cp_rows_install(1,self.kept.len() as u32,self.width.map_or(u32::MAX,|v|v as u32),self.duplicates,duplicates,patch.order.is_some()).unwrap();
                 self.width=(info as u32!=u32::MAX).then_some(info as u32 as usize);
                 self.duplicates=info>>32!=0;''')

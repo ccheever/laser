@@ -99,6 +99,15 @@ fn main() {
         probes::configured(empty),
         k::configured(empty)
     );
+    let grid =
+        contract::compile("component App\n  view\n    view grid-template-columns=\"1fr 1fr\"\n")
+            .unwrap();
+    assert!(probes::installed(&grid).unwrap_err().contains("Fr("));
+    pair!(
+        "template_append",
+        probes::installed(&grid),
+        k::installed(&grid)
+    );
     pair!(
         "tracks",
         probes::tracks("1fr").map(|v| v.len()),

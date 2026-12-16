@@ -4,6 +4,10 @@ use exact_gpu_device::{Command,Frame,Handle};
 use std::time::Instant;
 #[allow(dead_code)]
 mod k { include!(concat!(env!("S"),"/abi/port.rs")); }
+fn typed(spec:IdTargetSpec,draw_commands:Vec<Command>,bytes:Vec<u8>)->Frame {
+    use k as laser_k;
+    include!("adapter/gpu.rs")
+}
 fn encode(id:u32)->u64 {
     match encode_id(id) {
         Ok(p)=>u32::from_le_bytes(p) as u64,
@@ -67,13 +71,16 @@ fn main(){
         assert_eq!(k::idp_encode_id(id).unwrap(),encode(id),"id {id}");
         assert_eq!(k::idp_decode_id(px).unwrap(),decode(px),"rgba {px:08x}");
         let bytes=s.to_le_bytes().repeat((i%5) as usize);
-        let commands=vec![Command::EndRenderPass;(i%4) as usize];
+        let mut commands=vec![Command::EndRenderPass;(i%4) as usize];
+        if i&4!=0 {commands.push(Command::ReadTexture{texture:Handle::new(i,s),into:u64::from(i)});}
         let src=exact_gpu_device::encode(&Frame{commands:commands.clone(),bytes:bytes.clone()});
         let spec=IdTargetSpec{width:s,height:i,texture:Handle::new(s,i),view:Handle::new(i,s),readback_id:u64::from(s)*41};
         let target=k::IdpTargetSpec{width:s,height:i,texture:(u64::from(i)<<32)|u64::from(s),view:(u64::from(s)<<32)|u64::from(i),readback:spec.readback_id};
         let mut dst=[0;256];
         let used=k::idp_build_id_readback_frame(&target,&src,bytes.len() as u32,&mut dst).unwrap() as usize;
+        let actual=typed(spec,commands.clone(),bytes.clone());
         let expected=build_id_readback_frame(spec,commands,bytes);
+        assert_eq!(exact_gpu_device::encode(&actual),exact_gpu_device::encode(&expected),"envelope {i}");
         assert_eq!(&dst[..used],exact_gpu_device::encode(&expected),"frame {i} {s} {src:?}");
         let (w,h)=(s%7,(s>>8)%7);
         let n=match i%4 {0=>0,1=>w*h,2=>(w*h).saturating_sub(1),_=>w*h+1};

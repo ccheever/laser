@@ -189,11 +189,19 @@ fn publication() {
     ] {
         trial(122, 3, 0, true, 0, s);
     }
+    for special in ["0", "-0", "inf", "-inf", "NaN", "1e-45"] {
+        for i in 0..4 {
+            let mut components = ["0", "0", "1", "1"];
+            components[i] = special;
+            trial(122, 3, 0, true, 0, &components.join(" "));
+        }
+    }
     for p in [227, 295, 296] {
         for x in [
             f64::NEG_INFINITY,
             f64::INFINITY,
             f64::NAN,
+            f64::from_bits(1),
             -1.0,
             -0.8,
             -0.0,
@@ -324,6 +332,7 @@ fn cp_harvest() {
     shapes::<true, 0>();
     shapes::<true, { crate::CONTROLS }>();
     println!("END_LINKS");
+    source_table_reference();
 }
 
 use crate::support::Field;
@@ -445,9 +454,84 @@ fn selection<const SELECT: u32>() {
     }
 }
 
+fn source_fields(start: &crate::SourceLinks, ops: &str) -> [u32; 11] {
+    use exact_core_data as d;
+    let mut s = *start;
+    for op in ops.bytes() {
+        s = match op {
+            b'0' => s.with_viewport(),
+            b'1' => s.with_terminal_surface(),
+            b'2' => s.with_host_facts(),
+            b'3' => s.with_page(),
+            b'4' => s.with_accounts(),
+            b'5' => s.with_members(),
+            b'6' => s.with_pages(),
+            _ => unreachable!(),
+        };
+    }
+    let opt = |x: bool| if x { 0 } else { u32::MAX };
+    let host = s.host_facts.map_or(u32::MAX, |f| {
+        let table: [d::host_facts::Project; 3] = [
+            d::host_facts::project,
+            d::host_facts::project_page,
+            d::host_facts::project_with_page,
+        ];
+        table
+            .iter()
+            .position(|&v| std::ptr::fn_addr_eq(f, v))
+            .unwrap() as u32
+    });
+    let lower = [
+        (0, d::READS),
+        (1, d::HTTP_SENDS),
+        (3, d::SOURCES),
+        (4, d::MEMBER_READS),
+        (5, d::MEMBER_HTTP_SENDS),
+        (7, d::MEMBER_SOURCES),
+        (8, d::paginated(false, false, false)),
+        (9, d::paginated(true, false, false)),
+        (11, d::paginated(true, true, false)),
+        (12, d::paginated(false, false, true)),
+        (13, d::paginated(true, false, true)),
+        (15, d::paginated(true, true, true)),
+    ]
+    .into_iter()
+    .find(|(_, f)| std::ptr::fn_addr_eq(s.lower, *f))
+    .unwrap()
+    .0;
+    [
+        opt(s.viewport.is_some()), opt(s.terminal_surface.is_some()), host,
+        s.reads_page() as u32, s.accounts as u32, s.members as u32,
+        s.paginated as u32, lower, s.sends as u32, s.calls as u32, s.schedule as u32,
+    ]
+}
+
+// Observe the original chains and each possible next operation. Keep
+// this exhaustive comparison separate from the fixed replay samples.
+fn source_table_reference() {
+    use crate::*;
+    println!("BEGIN_TABLE");
+    for start in [READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS] {
+        for mask in 0..128 {
+            let mut ops = String::new();
+            for op in (0..7).rev() {
+                if mask & (1 << op) != 0 {
+                    ops.push((b'0' + op) as char);
+                }
+            }
+            println!("{:?}", source_fields(start, &ops));
+            for op in b'0'..=b'6' {
+                ops.push(op as char);
+                println!("{:?}", source_fields(start, &ops));
+                ops.pop();
+            }
+        }
+    }
+    println!("END_TABLE");
+}
+
 fn descriptors() {
     use crate::*;
-    use exact_core_data as d;
     for (i, start) in [READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS]
         .into_iter()
         .enumerate()
@@ -469,61 +553,12 @@ fn descriptors() {
             "0123456",
             "623456454640",
         ] {
-            let mut s = *start;
-            for op in ops.bytes() {
-                s = match op {
-                    b'0' => s.with_viewport(),
-                    b'1' => s.with_terminal_surface(),
-                    b'2' => s.with_host_facts(),
-                    b'3' => s.with_page(),
-                    b'4' => s.with_accounts(),
-                    b'5' => s.with_members(),
-                    b'6' => s.with_pages(),
-                    _ => unreachable!(),
-                };
+            let row = source_fields(start, ops);
+            print!("dispatch\t{i}\t{ops}");
+            for word in row {
+                print!("\t{word}");
             }
-            let opt = |x: bool| if x { 0 } else { u32::MAX };
-            let host = s.host_facts.map_or(u32::MAX, |f| {
-                let table: [d::host_facts::Project; 3] = [
-                    d::host_facts::project,
-                    d::host_facts::project_page,
-                    d::host_facts::project_with_page,
-                ];
-                table
-                    .iter()
-                    .position(|&v| std::ptr::fn_addr_eq(f, v))
-                    .unwrap() as u32
-            });
-            let lower = [
-                (0, d::READS),
-                (1, d::HTTP_SENDS),
-                (3, d::SOURCES),
-                (4, d::MEMBER_READS),
-                (5, d::MEMBER_HTTP_SENDS),
-                (7, d::MEMBER_SOURCES),
-                (8, d::paginated(false, false, false)),
-                (9, d::paginated(true, false, false)),
-                (11, d::paginated(true, true, false)),
-                (12, d::paginated(false, false, true)),
-                (13, d::paginated(true, false, true)),
-                (15, d::paginated(true, true, true)),
-            ]
-            .into_iter()
-            .find(|(_, f)| std::ptr::fn_addr_eq(s.lower, *f))
-            .unwrap()
-            .0;
-            println!(
-                "dispatch\t{i}\t{ops}\t{}\t{}\t{host}\t{}\t{}\t{}\t{}\t{lower}\t{}\t{}\t{}",
-                opt(s.viewport.is_some()),
-                opt(s.terminal_surface.is_some()),
-                s.reads_page() as u32,
-                s.accounts as u32,
-                s.members as u32,
-                s.paginated as u32,
-                s.sends as u32,
-                s.calls as u32,
-                s.schedule as u32
-            );
+            println!();
         }
     }
     let nums = [
@@ -534,6 +569,7 @@ fn descriptors() {
         f64::NAN.to_bits(),
         f64::NAN.to_bits() + 1,
         f64::INFINITY.to_bits(),
+        f64::NEG_INFINITY.to_bits(),
     ];
     for x in nums {
         for y in nums {

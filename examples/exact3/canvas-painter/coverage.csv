@@ -3,9 +3,9 @@ canvas-painter/src/canvas_tests.rs,958,test,replayed,3,translate.lsrk paint.lsrk
 canvas-painter/src/dash_budget_tests.rs,164,test,replayed,3,dashes.lsrk dash_double.lsrk,Work and allowance from K
 canvas-painter/src/dash_double.rs,68,src,complete,3,dash_double.lsrk,Host locks shared counter packet for trait synchronization
 canvas-painter/src/dashes.rs,90,src,complete,3,dashes.lsrk,External unit behind accept and cut exchange
-canvas-painter/src/gradient.rs,253,src,partial,2,gradient.lsrk vendor/base/006/libm/roots.lsrk vendor/base/006/libm/single.lsrk vendor/base/006/libm/fused.lsrk,Signed zeros and large translations corrected. Partial pending independent freeze review per coordinator
+canvas-painter/src/gradient.rs,253,src,complete,3,gradient.lsrk store.lsrk vendor/base/007/libm/roots.lsrk vendor/base/007/libm/single.lsrk vendor/base/007/libm/fused.lsrk,K owns definitions and snapshot reuse through sampling. Rust allocates Arc handles for Shade as directed by K
 canvas-painter/src/gradient_tests.rs,183,test,replayed,3,gradient.lsrk,Private definitions and sample calls via binding
-canvas-painter/src/image.rs,102,src,complete,3,image.lsrk vendor/base/006/libm/remainder.lsrk,Repeat and clamped texture sampling plus K image source accounting
+canvas-painter/src/image.rs,102,src,complete,3,image.lsrk vendor/base/007/libm/remainder.lsrk,Repeat and clamped texture sampling plus K image source accounting
 canvas-painter/src/lib.rs,32,src,complete,3,store.lsrk translate.lsrk,Fresh generation and translation entry
 canvas-painter/src/path_budget_tests.rs,155,test,replayed,3,translate.lsrk store.lsrk,Private counters and retained credit via binding
 canvas-painter/src/records.rs,81,src,complete,3,records.lsrk errors.lsrk,Framing and diagnostics

@@ -4,6 +4,7 @@ use alloc::{string::String, vec};
 #[derive(Clone,Default)]
 pub(in crate::state) struct Readers(Snapshot);
 impl Readers {
+    pub(super) fn member(&self,id:&str)->bool { self.0.owner.borrow_mut().position(0,self.0.token,id.as_bytes()).unwrap()!=0 }
     pub fn count(&self, cell: usize) -> usize { self.0.count(cell) }
     pub fn contains(&self, cell: usize) -> bool { self.count(cell)!=0 }
     pub fn add(&mut self, cell:usize, id:&str) { self.change(cell,id,true); }

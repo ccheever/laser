@@ -92,10 +92,10 @@ pub(super) fn scan(
             u32::from(other.map(|r| &r.value) != Some(&a.value)),
         ]);
     }
-    let mut capture = [0; 3];
+    let mut intent = [0; 6];
     let action = crate::ffi::cl_theme_retained_inputs(
         0,
-        file.design.as_ref().map_or(u32::MAX, |d| d.source_id),
+        super::design_doc::sources(file)[2],
         cx.stops_at_refusal(),
         keys.as_ref().map_or(&[], |x| &x[..]),
         &prior,
@@ -103,12 +103,12 @@ pub(super) fn scan(
         &previous,
         &live,
         &mut vec![0; old.len() * 4],
-        &mut capture,
+        &mut intent,
     )
     .unwrap();
     assert_ne!(action, u32::MAX);
     let offer = cx.design_scan.take();
-    let scan = if capture[0] == 1 {
+    let scan = if intent[0] == 1 {
         offer.unwrap()
     } else {
         let mut read = Read::of(cx, file, root, declared, &typing, declaration_arms);
@@ -121,13 +121,21 @@ pub(super) fn scan(
             rows,
         }
     };
+    let said = scan.read.bind(design);
+    let mut capture = [0; 3];
+    // Slot zero now holds the result of binding this read to this design.
+    let result = crate::ffi::cl_theme_commit_scan(
+        0, cx.stops_at_refusal(), action, 0,
+        keys.as_ref().map_or(&[], |x| &x[..]), &intent, &mut capture,
+    ).unwrap();
+    assert_eq!(result, 0);
+    assert_eq!(capture[0], intent[0]);
     if capture[1] != 0 {
         cx.rows = scan.rows.clone();
     }
     if capture[2] != 0 {
         cx.left = scan.read.left.clone();
     }
-    let said = scan.read.bind(design);
     cx.design_scan = Some(scan);
     said
 }

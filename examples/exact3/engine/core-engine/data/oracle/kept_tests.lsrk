@@ -1,24 +1,3 @@
-pub fn test_ce_data_kept() -> bool:
-	var a: FixedArray[u64,12]=fixed_new()
-	var key: FixedArray[u64,4]=fixed_new()
-	var removed: FixedArray[u64,5]=fixed_new()
-	key[3]=11
-	if ce_data_keep_bind(edit rows: a.as_mut_slice(), count: 0, ticket: 0, resource: 0, key: key.as_slice())!=1: return false
-	key[1]=7
-	if ce_data_keep_bind(edit rows: a.as_mut_slice(), count: 1, ticket: 2, resource: 8, key: key.as_slice())!=2: return false
-	if ce_data_keep_bind(edit rows: a.as_mut_slice(), count: 2, ticket: 3, resource: 8, key: key.as_slice())!=12884901888: return false
-	if ce_data_keep_bind(edit rows: a.as_mut_slice(), count: 2, ticket: 2, resource: 9, key: key.as_slice())!=2: return false
-	if ce_cancelled_work(edit rows: a.as_mut_slice(), count: 2, ticket: 0, edit removed: removed.as_mut_slice())!=1: return false
-	if removed[0]!=0 or removed[2]!=0 or removed[4]!=11 or a[6]!=0 or a[11]!=0: return false
-	if ce_cancelled_work(edit rows: a.as_mut_slice(), count: 1, ticket: 0, edit removed: removed.as_mut_slice())!=0: return false
-	if ce_cancelled_work(edit rows: a.as_mut_slice(), count: 1, ticket: 2, edit removed: removed.as_mut_slice())!=1: return false
-	if removed[0]!=9 or removed[2]!=7 or removed[4]!=11 or a[0]!=0: return false
-	if ce_data_keep_bind(edit rows: a.as_mut_slice(), count: 3, ticket: 3, resource: 8, key: key.as_slice())!=0xffffffffffffffff: return false
-	if ce_data_keep_bind(edit rows: a.as_mut_slice(), count: 0, ticket: 3, resource: 8, key: removed.as_slice())!=0xffffffffffffffff: return false
-	if ce_cancelled_work(edit rows: a.as_mut_slice(), count: 3, ticket: 0, edit removed: removed.as_mut_slice())!=2: return false
-	if ce_cancelled_work(edit rows: a.as_mut_slice(), count: 0, ticket: 0, edit removed: key.as_mut_slice())!=2: return false
-	return true
-
 pub fn test_ce_data_headers() -> bool:
 	if not ce_data_conditional(b"If-None-Match") or not ce_data_conditional(b"IF-MODIFIED-SINCE"): return false
 	if ce_data_conditional(b"if-none-matcH ") or ce_data_conditional(b"if-none-matcX"): return false

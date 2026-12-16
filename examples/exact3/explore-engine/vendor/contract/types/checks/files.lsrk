@@ -1,0 +1,93 @@
+fn ct_ck_positional(p: Slice[u32],least,most: u32) -> bool:
+	if p[0]<least or p[0]>most: return false
+	for i in 0..<p[0]:
+		if p[ct_ck_at(i:)]==5: return false
+	return true
+
+fn ct_ck_open(p: Slice[u32],b: Slice[u8],permission: bool,edit dst: Slice[u8]) -> u64:
+	if permission: return ct_ck_strings(p:,b:,id: 17,least: 3,most: 3,usage: CT_CK_PERMISSION,edit dst:)
+	return ct_ck_strings(p:,b:,id: 16,least: 1,most: 2,usage: CT_CK_OPEN_URL,edit dst:)
+
+fn ct_ck_strings(p: Slice[u32],b: Slice[u8],id,least,most: u32,usage: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let ok=ct_ck_positional(p:,least:,most:)
+	if not ok: return ct_ck_error(id:,site: 0,msg: usage,edit dst:)
+	for i in 0..<p[0]:
+		let k=p[ct_ck_at(i:)+7]
+		if k==0xffffffff: return ct_ck_need(i:)
+		if not ct_ck_want(k:,want: 4): return ct_ck_error(id:,site: i+1,msg: usage,edit dst:)
+	if id==17 and p[38]==1 and not ct_ck_word(p:,b:,i: 2,word: b"read") and not ct_ck_word(p:,b:,i: 2,word: b"readwrite"):
+		return ct_ck_error(id:,site: 3,msg: usage,edit dst:)
+	return 0
+
+fn ct_ck_pick(p: Slice[u32],a: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:,b: b"showOpenFilePicker"):
+		return ct_ck_picker(p:,a:,least: 1,most: 2,second: 5,usage: b"showOpenFilePicker(id) or showOpenFilePicker(id, multiple)",edit dst:)
+	if ct_ag_eq(a:,b: b"showSaveFilePicker"):
+		return ct_ck_picker(p:,a:,least: 2,most: 2,second: 4,usage: b"showSaveFilePicker(id, suggestedName)",edit dst:)
+	return ct_ck_picker(p:,a:,least: 1,most: 1,second: 4,usage: b"showDirectoryPicker(id)",edit dst:)
+
+fn ct_ck_picker(p: Slice[u32],a: Slice[u8],least,most,second: u32,usage: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var site: u32=0
+	if ct_ck_positional(p:,least:,most:):
+		if p[13]==0xffffffff: return ct_ck_need(0)
+		site=1
+		if ct_ck_want(k: p[13],want: 4):
+			if p[0]==1: return 0
+			if p[29]==0xffffffff: return ct_ck_need(1)
+			if ct_ck_want(k: p[29],want: second): return 0
+			site=2
+	return ct_ck_format(id: 18,site:,fmt: b"`$a` takes `$b`",x: a,y: usage,z: b"",edit dst:)
+
+fn ct_ck_save_form(p: Slice[u32],b: Slice[u8]) -> bool:
+	if p[0]!=3 or p[6]==5: return false
+	if p[22]!=5 or p[38]!=5: return p[22]!=5 and p[38]!=5
+	if ct_ck_word(p:,b:,i: 1,word: b"text"): return ct_ck_word(p:,b:,i: 2,word: b"suggestedName")
+	return ct_ck_word(p:,b:,i: 1,word: b"suggestedName") and ct_ck_word(p:,b:,i: 2,word: b"text")
+
+fn ct_ck_save(p: Slice[u32],b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if not ct_ck_save_form(p:,b:):
+		return ct_ck_error(id: 19,site: 0,msg: b"`saveFile` takes three strings, `saveFile(\"export-file\", \"app:/data/export.json\", \"export.json\")`, or the text to save, `saveFile(\"export-file\", text=body, suggestedName=\"note.md\")`",edit dst:)
+	for j in 0..<3:
+		let i=ct_ck_arg(p:,i: j)
+		let row=ct_ck_at(i:)
+		if p[row+7]==0xffffffff: return ct_ck_need(i:)
+		if not ct_ck_want(k: p[row+7],want: 4):
+			return ct_ck_format(id: 19,site: i+1,fmt: b"`saveFile`'s arguments are strings, not `$a`",x: b.tail(p[row+8]).take(p[row+9]),y: b"",z: b"",edit dst:)
+	return 0
+
+fn ct_ck_files(p: Slice[u32],b: Slice[u8],v: u32,edit dst: Slice[u8]) -> u64:
+	let row=ct_ck_at(v)
+	if not ct_ck_list(p:,row:,want: 4):
+		return ct_ck_format(id: 20,site: v+1,fmt: b"`files=` is a list of strings, `app:/` paths and `\"#id\"` entries, not `$a`",x: b.tail(p[row+8]).take(p[row+9]),y: b"",z: b"",edit dst:)
+	if p[row]!=4: return 0
+	if p[row+6]==0: return ct_ck_error(id: 20,site: v+1,msg: b"`files=[]` shares nothing",edit dst:)
+	for j in 0..<p[row+6]:
+		let i=p[row+5]+j
+		let k=ct_ck_at(i:)
+		if p[k]!=1: continue
+		let s=b.tail(p[k+1]).take(p[k+2])
+		if s.len>1 and s[0]==35: continue
+		if s.len>=5 and ct_ag_eq(a: s.take(5),b: b"app:/"): continue
+		return ct_ck_format(id: 20,site: i+1,fmt: b"`files=` takes `app:/` paths and an element's `\"#id\"`, not \"$a\"",x: s,y: b"",z: b"",edit dst:)
+	return 0
+
+fn ct_ck_share(p: Slice[u32],b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var has=false
+	for i in 0..<p[0]:
+		let j=ct_ck_at(i:)
+		if p[j]!=5: return ct_ck_error(id: 20,site: i+1,msg: b"`share` takes named arguments: `share(title=…, text=…, url=…)`",edit dst:)
+		let name=b.tail(p[j+1]).take(p[j+2])
+		let k=cs_table_index(table: b"title\x00text\x00url\x00files\x00",word: name)
+		if k==CS_NONE: return ct_ck_format(id: 20,site: i+1,fmt: b"`share` has no argument `$a`; it takes title=, text=, url= and files=",x: name,y: b"",z: b"",edit dst:)
+		if ct_ck_before(p:,b:,i:): return ct_ck_format(id: 20,site: i+1,fmt: b"`$a=` is given twice",x: name,y: b"",z: b"",edit dst:)
+		if k!=0: has=true
+		let v=p[j+5]
+		let row=ct_ck_at(v)
+		if p[row+7]==0xffffffff: return ct_ck_need(v)
+		if k==3:
+			let r=ct_ck_files(p:,b:,v:,edit dst:)
+			if r!=0: return r
+		else if not ct_ck_want(k: p[row+7],want: 4):
+			return ct_ck_format(id: 20,site: v+1,fmt: b"`$a=` is a string, not `$b`",x: name,y: b.tail(p[row+8]).take(p[row+9]),z: b"",edit dst:)
+	if has: return 0
+	return ct_ck_error(id: 20,site: 0,msg: b"`share` needs `text=`, `url=` or `files=`",edit dst:)

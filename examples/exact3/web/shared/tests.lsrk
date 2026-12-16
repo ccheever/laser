@@ -360,3 +360,33 @@ pub fn test_web_view_literal_edges() -> bool:
 	if not web_view_str_is(strs: strs.as_slice(), text: TEXT, id: 2, want: b""): return false
 	if web_view_str_is(strs: strs.as_slice(), text: TEXT.take(13), id: 2, want: b""): return false
 	return not web_view_prop_is(nodes: nodes.as_slice(), bindings: b, strs: strs.as_slice(), code: CODE, text: TEXT, site: 2, id: 33, want: b"")
+
+// A trailing partial row is refused even when every reference still
+// lands; a literal cut short after a nonzero offset; a baked table longer
+// than the regions; an arm the region's span does not cover.
+pub fn test_web_view_partial_rows() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var bindings: FixedArray[u32,21]=fixed_new()
+	var handlers: FixedArray[u32,13]=fixed_new()
+	var actions: FixedArray[u32,11]=fixed_new()
+	var baked: FixedArray[u32,3]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_regions(edit t: regions.as_mut_slice()): return false
+	if not plan_arms(edit t: arms.as_mut_slice()) or not plan_bindings(edit t: bindings.as_mut_slice().take_mut(20)): return false
+	if not plan_handlers(edit t: handlers.as_mut_slice().take_mut(12)) or not plan_actions(edit t: actions.as_mut_slice().take_mut(10)): return false
+	let n=nodes.as_slice()
+	if not web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice().take(20), handlers: handlers.as_slice().take(12), actions: actions.as_slice().take(10)): return false
+	if web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice().take(12), actions: actions.as_slice().take(10)): return false
+	if web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice().take(20), handlers: handlers.as_slice(), actions: actions.as_slice().take(10)): return false
+	if web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice().take(20), handlers: handlers.as_slice().take(12), actions: actions.as_slice()): return false
+	if web_view_literal(bindings: bindings.as_slice(), code: CODE.take(11), b: 0)!=web_view_none(): return false
+	let none=web_view_none()
+	baked[0]=none
+	baked[1]=none
+	baked[2]=none
+	arms[2]=2
+	if web_view_baked_arm(regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), arm: 2): return false
+	arms[2]=0
+	baked[0]=2
+	return not web_view_baked_arm(regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), arm: 2)

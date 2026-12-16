@@ -55,3 +55,10 @@ required_calls.append(("exact-core-plan","core_vm_intern"))
 required_calls.extend(("exact-core-plan",name) for name in (
     "core_solver_gaps","core_tree_gaps","core_caption_gaps","core_paint_gaps","core_vm_continue",
 ))
+# BoxStyle's style is the published computed row (../shared/style.lsrk):
+# K applies each declaration and derives the facts the passes read.
+focus_keys["box_style"]=["box_style","box_words","box_viewport","box_apply"]
+required+=["core_computed_begin","core_box_style_apply","core_box_style_close","core_box_style_facts","core_box_style_grid"]
+required_calls.extend(("exact-core-plan",name) for name in (
+    "core_computed_begin","core_box_style_apply","core_box_style_close","core_box_style_facts","core_box_style_viewport",
+))

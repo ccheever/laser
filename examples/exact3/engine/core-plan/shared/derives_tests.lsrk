@@ -1,0 +1,49 @@
+from "derive_types.lsrk" import CpDerived
+from "derives.lsrk" import cp_derived_start, cp_derived_get, cp_derived_install, cp_derived_next, cp_derived_flags, cp_derived_kind
+
+pub fn test_cp_derived_mount() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpDerived]=arena_new(0)
+	var tiny: Arena[CpDerived]=arena_new(16)
+	if cp_derived_start(edit rows: tiny, count: 2) or tiny.len!=0: return false
+	if not cp_derived_start(edit rows:, count: 0): return false
+	if not cp_derived_start(edit rows:, count: 6) or rows.len!=6: return false
+	if cp_derived_start(edit rows:, count: 1) or rows.len!=6: return false
+	for i in 0..<8:
+		let row=cp_derived_get(rows:, id: i)
+		if row.kind!=3 or row.slot!=0 or row.cell!=0: return false
+	if not cp_derived_install(edit rows:, id: 5, slot: 9, authored: 9, paginated: true, alias: true, cell: 0xffffffffffffffff): return false
+	if not cp_derived_install(edit rows:, id: 1, slot: 0, authored: 9, paginated: false, alias: true, cell: 0): return false
+	if not cp_derived_install(edit rows:, id: 3, slot: 0xffffffff, authored: 9, paginated: false, alias: true, cell: 0xffffffffffffffff): return false
+	if not cp_derived_install(edit rows:, id: 2, slot: 9, authored: 9, paginated: true, alias: false, cell: 0): return false
+	if cp_derived_install(edit rows:, id: 5, slot: 1, authored: 9, paginated: false, alias: false, cell: 1): return false
+	if cp_derived_install(edit rows:, id: 6, slot: 7, authored: 9, paginated: false, alias: true, cell: 1): return false
+	let last=cp_derived_get(rows:, id: 5)
+	if last.kind!=2 or last.slot!=9 or last.cell!=0xffffffffffffffff: return false
+	if rows.at(3).kind!=1 or rows.at(3).slot!=0xffffffff or rows.at(2).kind!=0: return false
+	var cursor: u32=0
+	var cell: u64=17
+	if not cp_derived_next(rows:, edit cursor:, edit cell:) or cursor!=2 or cell!=0: return false
+	if not cp_derived_next(rows:, edit cursor:, edit cell:) or cursor!=4 or cell!=0xffffffffffffffff: return false
+	cell=1
+	if not cp_derived_next(rows:, edit cursor:, edit cell:) or cursor!=6 or cell!=0xffffffffffffffff: return false
+	if cp_derived_next(rows:, edit cursor:, edit cell:) or cursor!=6 or cell!=0xffffffffffffffff: return false
+	if not cp_derived_install(edit rows:, id: 5, slot: 8, authored: 9, paginated: true, alias: true, cell: 1): return false
+	return rows.at(5).cell==1 and rows.at(5).kind==1
+
+pub fn test_cp_derived_flags() -> bool:
+	facets no_gc, fuel
+	for i in 0..<24:
+		let kind=i%4
+		let linked=i%8>=4
+		let id=i/8
+		let flags=cp_derived_flags(id:, deriving: 1, alias: kind, linked:)
+		if kind==3:
+			if flags!=8: return false
+		else:
+			if ((flags&1)!=0)!=(id==2 and kind>0): return false
+			if ((flags&2)!=0)!=(linked and kind==2): return false
+			if flags>3: return false
+	if cp_derived_kind(slot: 10, authored: 9, paginated: true, alias: true)!=2: return false
+	if cp_derived_kind(slot: 33, authored: 9, paginated: false, alias: true)!=1: return false
+	return cp_derived_kind(slot: 0, authored: 7, paginated: false, alias: false)==0

@@ -223,6 +223,7 @@ fn explore_exhaustive(edit m: Slice[u64], stage: u32, edit words: Slice[u64], ed
 			return explore_shrink(edit m:)
 		let issue=ex_check(edit m:, before: as_u32(m[18]), resp: as_u32(m[90]), cmd:, app: as_u32(m[2]), edit s:)
 		if issue==99: return 97
+		if issue==94 or issue==95: return issue
 		m[0]=m[90]
 		if issue!=0:
 			m[8]=as_u64(issue)
@@ -278,6 +279,7 @@ fn explore_random(edit m: Slice[u64], stage: u32, edit words: Slice[u64], edit s
 	if stage==85:
 		let issue=ex_check(edit m:, before: as_u32(m[18]), resp: as_u32(m[15]), cmd: as_u32(m[89]), app: as_u32(m[2]), edit s:)
 		if issue==99: return 97
+		if issue==94 or issue==95: return issue
 		m[6]+=1
 		m[7]=m[6]
 		m[0]=m[18]
@@ -312,8 +314,10 @@ fn ex_dispatch(edit m: Slice[u64], edit words: Slice[u64], edit s: Slice[u64]) -
 pub fn explore_next(edit m: Slice[u64], edit words: Slice[u64], edit s: Slice[u64], reply_len: u32) -> u32:
 	facets no_gc, fuel
 	if m.len<128: return 98
+	if m[0]>4294967295-as_u64(reply_len): return 93
 	m[0]+=as_u64(reply_len)
 	while m[0]<=as_u64(m.len):
+		if m[11]>357913834 or m[0]+1280+m[11]*12>4294967295: return 93
 		if as_u64(m.len)-m[0]<1280+m[11]*12: return 98
 		let status=ex_dispatch(edit m:, edit words:, edit s:)
 		if status!=10: return status
