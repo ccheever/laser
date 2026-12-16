@@ -43,7 +43,7 @@ compiler and offline locked Cargo. Intermediates stay in the target tree.
 
 ## Adapter audit
 
-The harness contains 280 Rust lines and 396 Python and JavaScript lines.
+The harness contains 303 Rust lines and 438 Python and JavaScript lines.
 The adapter contains 4 Rust lines and 436 Python lines, including staged
 Rust snippets. Counts exclude generated bindings and staged copies.
 

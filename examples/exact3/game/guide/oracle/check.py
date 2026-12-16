@@ -36,13 +36,14 @@ def run(*args, cwd=None):
 units=['scene','shelf']
 (out/'shelf_types.lsrk').write_bytes(P('shelf_types.lsrk').read_bytes())
 (out/'fields.lsrk').write_bytes(P('fields.lsrk').read_bytes())
-files = [unit+'.lsrk' for unit in units]+P('order').read_text().split()
+files = [unit+'.lsrk' for unit in units]+P('order').read_text().split()+['budget.lsrk']
 parts=[P(p).read_text() for p in files]
 src='\n'.join([part.split('\n',1)[0] for part in parts[:len(units)]]+
               [part.split('\n',1)[1] for part in parts[:len(units)]]+parts[len(units):])
 k = out / (name+'.lsrk')
 k.write_text(src)
 extra=''.join(P('oracle/'+unit+'.lsrk').read_text() for unit in units)
+extra+=P('oracle/budget.lsrk').read_text()
 def replay():
     suite = out/'suite.lsrk'
     suite.write_text(src+'\n'+P('oracle/vectors.lsrk').read_text()+P('oracle/private.lsrk').read_text()+'\n'+extra)
@@ -133,6 +134,9 @@ def save():
 save()
 if mode not in ('cached','record'):
     print(run('python3','oracle/adapter/run.py',art))
+    budget=run('python3','oracle/budget.py')
+    assert '3 passed; 0 failed' in budget
+    evidence['source_budget']=dict(walks=4,strings=10000)
     evidence['doctests']=int(run('python3','oracle/adapter/docs.py',art))
     assert evidence['doctests']==8
     evidence['input_edges']=int(run('python3','oracle/extra.py',art))

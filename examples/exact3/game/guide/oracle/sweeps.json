@@ -1,4 +1,16 @@
 {
+  "budget.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "budget.lsrk": "1935380dab7727e444d8037202056eff0aac6292aac5289fb161407693df7a53",
+      "oracle/budget.lsrk": "d5d82440bc9f3a08dcefe3ca8201e23b80b76046d66d6417f213d1c0c4fb0bec",
+      "oracle/budget.tsv": "fd74868c7bc052f87c1bf05f356e65835529e6b86f3dab5235dac7c1b6255c96",
+      "oracle/budget_fast.py": "af082b22b379897288fbe43ea833d264d390f5d2679ef1f2d7a0b9eff5241279",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/budget.tsv"
+  },
   "chapters.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": {

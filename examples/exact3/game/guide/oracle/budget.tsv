@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+budget.lsrk	4	3	0	1	refused	20	var total:u64=0
+budget.lsrk	5	1	<	<=	refused	4	for i in 0..<bytes.len:
+budget.lsrk	6	1	bytes[i]==10	false	refused	16	if bytes[i]==10: total=total+1
+budget.lsrk	6	1	bytes[i]==10	true	refused	17	if bytes[i]==10: total=total+1
+budget.lsrk	6	1	==	!=	refused	16	if bytes[i]==10: total=total+1
+budget.lsrk	6	2	+	-	refused	16	if bytes[i]==10: total=total+1
+budget.lsrk	6	3	1	2	refused	26	if bytes[i]==10: total=total+1
+budget.lsrk	6	3	1	0	refused	26	if bytes[i]==10: total=total+1
+budget.lsrk	6	3	10	11	refused	24	if bytes[i]==10: total=total+1
+budget.lsrk	6	3	10	9	refused	23	if bytes[i]==10: total=total+1
+budget.lsrk	7	1	and	or	refused	16	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	1	bytes.len!=0 and bytes[bytes.len-1]!=10	false	refused	16	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	1	bytes.len!=0 and bytes[bytes.len-1]!=10	true	refused	16	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	1	!=	==	refused	16	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	1	!=	==	refused	17	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	2	+	-	refused	15	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	2	-	+	refused	18	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	3	10	9	refused	19	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	3	0	1	refused	43	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	3	1	2	refused	28	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	3	10	11	refused	22	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	3	1	0	refused	23	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	3	1	2	refused	21	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	7	3	1	0	refused	20	if bytes.len!=0 and bytes[bytes.len-1]!=10: total=total+1
+budget.lsrk	12	1	==	!=	refused	17	requires counts.len==3
+budget.lsrk	12	3	3	4	refused	29	requires counts.len==3
+budget.lsrk	12	3	3	2	refused	21	requires counts.len==3
+budget.lsrk	13	3	0	1	refused	22	var total:u64=0
+budget.lsrk	14	1	<	<=	refused	4	for i in 0..<3:
+budget.lsrk	14	3	3	4	refused	35	for i in 0..<3:
+budget.lsrk	14	3	3	2	refused	17	for i in 0..<3:
+budget.lsrk	15	1	!=	==	refused	16	if i!=omit: total=total+counts[i]
+budget.lsrk	15	1	i!=omit	false	refused	18	if i!=omit: total=total+counts[i]
+budget.lsrk	15	1	i!=omit	true	refused	17	if i!=omit: total=total+counts[i]
+budget.lsrk	15	2	+	-	refused	19	if i!=omit: total=total+counts[i]
+budget.lsrk	20	1	and	or	refused	15	return total>=named and total<=1300
+budget.lsrk	20	1	<=	<	refused	14	return total>=named and total<=1300
+budget.lsrk	20	1	>=	>	refused	18	return total>=named and total<=1300
+budget.lsrk	20	3	1300	1301	refused	20	return total>=named and total<=1300
+budget.lsrk	20	3	1300	1299	refused	28	return total>=named and total<=1300

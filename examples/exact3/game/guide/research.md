@@ -113,6 +113,17 @@ shelf_sleep distinguishes an absent velocity from a present awake row.
 It ignores later missing rows once an awake row determines the answer.
 All 40 sampled shelf edits were refused by the fast replay.
 
+## Source ceiling
+
+The Rust test file remains unchanged. The extra comparison appends a
+separate test to a scratch copy so that it can call the original private
+walker and predicate. The K walk consumes all three counts, excluding the
+specified chapter or none, and checks both bounds. The harness compares
+the four totals, then ten thousand generated strings against str::lines.
+All 40 possible mutations were rejected by the fast vectors. The source
+row stays at differential rung 2 because the original filesystem test
+does not call a library adapter.
+
 
 ## Floating inputs
 
