@@ -31,41 +31,42 @@ memory and left the lead's files unchanged. See NOTES.md for the
 detached grid representation and borrowed repeat and breadth data.
 BLOCKERS.md includes reproductions and authoring friction.
 
-## Verification
+## Archive audit
 
-The full command is ./check.sh in the environment group. See
-evidence.json, dependent.json, baseline.json and research.md there.
+The [research log](research.md) gives the commands and earlier failures. These are group results on Linux x86-64. macOS arm64 remains untested.
 
-- On K 3214567e both native64 and wasm32 recorded 7,431 approved
-  sites and 3,148 residual checks. Both also built with no Rust
-  source available. The production source hashes matched.
-- Stock and overlay matched 5,241 records and the generated comparison
-  passed 1,000,000 cases. All 139 tests passed on native O3,
-  ASan/UBSan, Pilot and Node Wasm.
-- Each of 16,384 generated float cases matched the callable stock
-  method by bits. Two optimized Rust call sites chose different NaN
-  payloads in 13 results. K follows the callable method. The evidence
-  records all 13 differences. Only Linux x86-64 had a Rust oracle.
-- The check rejected 147 named faults, 38 binding skips and 57
-  original-body substitutions. The two changed K files rejected
-  77 of 80 sampled changes. The other three preserve the result.
-  The combined ledger has 444 refusals and 19 equivalents.
-- Stock and overlay passed 153 style and 30 SVG tests. SVG exercised
-  no group binding. The additional Forma suite passed 279 tests
-  on both builds and exercised three group bindings. Skipping
-  ks_env_new caused 207 Forma failures.
-- The standalone builds and repository check passed. The sample
-  ledger verified 463 records and 183 input hashes.
-- Nine release pairs over 140,000 calls gave stock and adapter
-  medians of 37.56 and 147.65 ms, a median paired change of +294.09%
-  and maximum process RSS of 3 MiB each.
+1. The live K_PIN and laser --version agreed on 3214567e, superseding 378c10b8 in the initial instructions. Rust 1.100.1 matched 5,241 records and 1,000,000 generated cases. The findings list has two false alarms for style. Every binary32 literal is typed.
+2. The [archive checks](archive.json) ran without Git metadata. Reports go to the target directory. Both extractions retained all 68,783 files and links with identical content and modification times.
+3. The [standalone build](build.json) passed without RUST_TREE. Both native64 and wasm32 had 7,431 approved sites and 3,148 residual checks in 1,368 functions, 796 verified.
+4. The [runtime checks](evidence.json) detected 38 binding skips and 57 original-body substitutions. Both builds passed 153 style, 30 SVG and 279 [Forma](dependent.json) tests. SVG reached no group binding. Forma reached three and failed 207 tests with ks_env_new skipped.
+5. The [ledger](coverage.csv) matches wc -l and the assignment. Both paths are unique across Exact3. Neither file is a test. The evidence takes both tool versions from the commands.
+6. Vectors exercise error precedence, strict-inset panic text, capacity, offsets and rounding. Each float mode passed 16,384 cases by bits except NaNs, which matched by class. Only the inline comparison reported payload differences, in 13 results.
+7. All 142 tests passed on native O3, ASan/UBSan, Pilot and Node Wasm. They rejected 151 named faults. The two changed units rejected 79 of 80 samples. Across 12 units the ledger records 444 refusals, 19 [equivalences](mutation-survivors.tsv) and zero timeouts.
+
+The offline repository check passed all 22 validation tests and
+the reference scan of 337 LLP documents. The mutation ledger
+verified 463 samples against 184 input hashes.
+
+The [release benchmark](baseline.json) measured nine pairs of
+140,000 calls. The stock and integrated medians were 41.76 and
+159.27 ms. The median paired change was +284.25%. Maximum RSS
+was 3 MiB for each. The repeated stock median was 42.53 ms.
 
 The bridge chunks rectangle and font copies. Text parsers still
-take a single u32-sized slice. Inputs of 4 GiB or more were not
-tested. The historical ledger and crate-wide coverage belong to
-the lead.
+take one u32-sized slice. The generated binding checks the length
+and refuses overflow. Inputs of 4 GiB or more were not tested.
+The historical ledger and crate-wide coverage belong to the lead.
 
 ## Earlier failures
+
+The first clean archive exposed a Git dependency. The driver now
+checks the installed compiler's version. The first memory probe
+included Python's resident pages and was replaced with a separate
+timer. The research log gives the measurements and full diagnostics.
+
+```text
+fatal: not a git repository (or any parent up to mount point /var/cache)
+```
 
 The first parallel Forma overlay passed 278 tests and failed one
 wall-clock assertion. Both complete suites passed with one test

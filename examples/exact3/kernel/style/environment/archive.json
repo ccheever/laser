@@ -1,0 +1,25 @@
+[
+  {
+    "source_commit": "9c580a4eb76a5c2fefe08cee56f187f355edbdd5",
+    "command": "git archive HEAD | tar -x -C \"$archive\"",
+    "files_and_links": 68783,
+    "tree_sha256": "f97a4b2a1901ed58f8af02ac100b37597fbf7229a9aded02f9534f931ef6faab",
+    "mtime_ns_sha256": "803ae2327d6a6b35fbd5867baccebb36b3bd2b5836c126bca3e68167f80a2707",
+    "unchanged": true,
+    "checks": [
+      "./check.sh",
+      "./check.sh build"
+    ]
+  },
+  {
+    "source_commit": "120baec6c6bface981c38dfeffeb54ad507570ce",
+    "command": "git archive HEAD | tar -x -C \"$archive\"",
+    "files_and_links": 68783,
+    "tree_sha256": "996c01c9d65c40c138d20c3a96f6ff85454c04748396dbca9e90c9900f24977b",
+    "mtime_ns_sha256": "f3575f600217e98efa5d1d329fd64c3b78b12d9ed86e779ed8804c6051e38d7b",
+    "unchanged": true,
+    "checks": [
+      "./check.sh bench"
+    ]
+  }
+]

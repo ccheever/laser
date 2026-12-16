@@ -3,7 +3,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example environment"
     ],
@@ -45,13 +45,33 @@
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
     },
+    "coverage": [
+      {
+        "rust_path": "kernel/style/src/style/cells.rs",
+        "rust_lines": "237",
+        "kind": "src",
+        "status": "complete",
+        "rung": "3",
+        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
+        "notes": "K requests external Dimension resolution and owns row policy and both basis evaluations. Group overlay only."
+      },
+      {
+        "rust_path": "kernel/style/src/style/env.rs",
+        "rust_lines": "936",
+        "kind": "src",
+        "status": "partial",
+        "rung": "3",
+        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
+        "notes": "K lays out typed inset and font rows and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
+      }
+    ],
     "vectors": {
       "count": 5241,
       "sha256": "2c954e1923cafcf1cfc14ea5f9329c203e9f3dac4262ceb7b04a8ff55a6783bc"
     }
   },
   "rung1": {
-    "sha256": "43b17d888bd0a108000d0d38d5896fcfc87fbd89965d4f168c6b41e7893057ac",
+    "sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
@@ -232,9 +252,13 @@
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_payload.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_quiet.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_priority.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_sign.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_nan_sign.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_offer_width.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_screen_width.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_title_limit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_quad_limit.lsrk --json"
     ],
-    "passed": 139,
+    "passed": 142,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -242,93 +266,125 @@
     ],
     "generated": "compared 1000000 seed ae11fad823763007",
     "floats": {
-      "seed": "5ba771813139278f",
-      "cases": 16384,
-      "bytes": 16681644,
-      "sha256": "edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95",
-      "method_differences": 0,
-      "inline_differences": [
-        {
-          "case": 113,
-          "word": 15,
-          "stock": "0xffc00030",
-          "overlay": "0x7fc00001"
+      "ceil": {
+        "stock_float": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
         },
-        {
-          "case": 113,
-          "word": 16,
-          "stock": "0xffc00030",
-          "overlay": "0x7fc00001"
+        "stock_float_call": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
         },
-        {
-          "case": 114,
-          "word": 15,
-          "stock": "0x7fc00011",
-          "overlay": "0x7fc00001"
+        "integrated_float": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
         },
-        {
-          "case": 114,
-          "word": 16,
-          "stock": "0x7fc00011",
-          "overlay": "0x7fc00001"
-        },
-        {
-          "case": 117,
-          "word": 15,
-          "stock": "0x7fc00001",
-          "overlay": "0xffc00030"
-        },
-        {
-          "case": 117,
-          "word": 16,
-          "stock": "0x7fc00001",
-          "overlay": "0xffc00030"
-        },
-        {
-          "case": 119,
-          "word": 15,
-          "stock": "0x7fc00011",
-          "overlay": "0xffc00030"
-        },
-        {
-          "case": 119,
-          "word": 16,
-          "stock": "0x7fc00011",
-          "overlay": "0xffc00030"
-        },
-        {
-          "case": 122,
-          "word": 15,
-          "stock": "0x7fc00001",
-          "overlay": "0x7fc00011"
-        },
-        {
-          "case": 122,
-          "word": 16,
-          "stock": "0x7fc00001",
-          "overlay": "0x7fc00011"
-        },
-        {
-          "case": 123,
-          "word": 15,
-          "stock": "0xffc00030",
-          "overlay": "0x7fc00011"
-        },
-        {
-          "case": 123,
-          "word": 16,
-          "stock": "0xffc00030",
-          "overlay": "0x7fc00011"
-        },
-        {
-          "case": 11025,
-          "word": 15,
-          "stock": "0x7feefe6a",
-          "overlay": "0x7fe41817"
+        "integrated_float_call": {
+          "cases": 65536,
+          "differences": 0,
+          "max_ulp": 0
         }
-      ]
+      },
+      "seed": "5ba771813139278f",
+      "comparison": "NaNs by class, other values by bits",
+      "float": {
+        "cases": 16384,
+        "bytes": 16681644,
+        "stock_sha256": "29fec3f01221c200dee67c713e864de628ac23e368e58400c920489619ccb928",
+        "overlay_sha256": "edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95",
+        "nan_bit_differences": [
+          {
+            "case": 113,
+            "word": 15,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 113,
+            "word": 16,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 114,
+            "word": 15,
+            "stock": "0x7fc00011",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 114,
+            "word": 16,
+            "stock": "0x7fc00011",
+            "overlay": "0x7fc00001"
+          },
+          {
+            "case": 117,
+            "word": 15,
+            "stock": "0x7fc00001",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 117,
+            "word": 16,
+            "stock": "0x7fc00001",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 119,
+            "word": 15,
+            "stock": "0x7fc00011",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 119,
+            "word": 16,
+            "stock": "0x7fc00011",
+            "overlay": "0xffc00030"
+          },
+          {
+            "case": 122,
+            "word": 15,
+            "stock": "0x7fc00001",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 122,
+            "word": 16,
+            "stock": "0x7fc00001",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 123,
+            "word": 15,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 123,
+            "word": 16,
+            "stock": "0xffc00030",
+            "overlay": "0x7fc00011"
+          },
+          {
+            "case": 11025,
+            "word": 15,
+            "stock": "0x7feefe6a",
+            "overlay": "0x7fe41817"
+          }
+        ]
+      },
+      "float_call": {
+        "cases": 16384,
+        "bytes": 16681644,
+        "stock_sha256": "edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95",
+        "overlay_sha256": "edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95",
+        "nan_bit_differences": []
+      }
     },
-    "tests": 139,
+    "tests": 142,
     "refused": [
       "segment_index",
       "segment_count",
@@ -476,7 +532,11 @@
       "nan_payload",
       "nan_quiet",
       "nan_priority",
-      "nan_sign"
+      "nan_sign",
+      "snap_offer_width",
+      "snap_screen_width",
+      "snap_title_limit",
+      "snap_quad_limit"
     ]
   },
   "rung3": {
@@ -756,6 +816,8 @@
       "laser_test_ks_env_transaction",
       "laser_test_ks_env_invalid_snapshot",
       "laser_test_ks_env_grid_publication",
+      "laser_test_ks_env_axis_boundary",
+      "laser_test_ks_env_word_boundaries",
       "laser_test_ks_snap_0",
       "laser_test_ks_snap_60",
       "laser_test_ks_snap_120",
@@ -841,6 +903,7 @@
       "laser_test_ks_environment_short",
       "laser_test_ks_ec_bounds",
       "laser_test_ks_env_nan_payload",
+      "laser_test_ks_cells_ties",
       "laser_test_ks_environment_0",
       "laser_test_ks_environment_80",
       "laser_test_ks_environment_160",
@@ -898,5 +961,7 @@
   "failures": [],
   "group": "environment",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "release_lto": "false"
 }

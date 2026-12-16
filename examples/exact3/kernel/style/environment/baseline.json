@@ -3,7 +3,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example environment"
     ],
@@ -45,13 +45,33 @@
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
     },
+    "coverage": [
+      {
+        "rust_path": "kernel/style/src/style/cells.rs",
+        "rust_lines": "237",
+        "kind": "src",
+        "status": "complete",
+        "rung": "3",
+        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
+        "notes": "K requests external Dimension resolution and owns row policy and both basis evaluations. Group overlay only."
+      },
+      {
+        "rust_path": "kernel/style/src/style/env.rs",
+        "rust_lines": "936",
+        "kind": "src",
+        "status": "partial",
+        "rung": "3",
+        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
+        "notes": "K lays out typed inset and font rows and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
+      }
+    ],
     "vectors": {
       "count": 5241,
       "sha256": "2c954e1923cafcf1cfc14ea5f9329c203e9f3dac4262ceb7b04a8ff55a6783bc"
     }
   },
   "rung1": {
-    "sha256": "43b17d888bd0a108000d0d38d5896fcfc87fbd89965d4f168c6b41e7893057ac",
+    "sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
@@ -70,34 +90,7 @@
     "commands": [
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example environment",
       "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --example bench -p exact-kernel-style",
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --example bench -p exact-kernel-style",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
-      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/environment-run/rss $CARGO_TARGET_DIR/integrated/release/examples/bench"
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/environment-run/abi --extern=laser_style=$CARGO_TARGET_DIR/environment-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/environment-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --example bench -p exact-kernel-style"
     ],
     "vectors": {
       "count": 5241,
@@ -109,134 +102,137 @@
   "failures": [],
   "group": "environment",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "release_lto": "false",
+  "memory_command": "time -f %M",
   "workload": "env update, parse, resolve, space and cell parse",
   "calls": 140000,
   "warmup": 7000,
   "samples": [
     {
       "stock": {
-        "ns": 38870295,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 147651626,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 21788560,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "stock": {
-        "ns": 40683828,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 38111075,
+        "ns": 42430116,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 150086561,
+        "ns": 163036871,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 42493511,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "stock": {
+        "ns": 39731386,
+        "peak_rss_bytes": 2359296
+      },
+      "control": {
+        "ns": 42534222,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 123176622,
         "peak_rss_bytes": 3145728
       }
     },
     {
       "control": {
-        "ns": 43012113,
+        "ns": 23021475,
         "peak_rss_bytes": 2359296
       },
       "stock": {
-        "ns": 25495737,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 144761046,
-        "peak_rss_bytes": 2359296
-      }
-    },
-    {
-      "control": {
-        "ns": 29362491,
+        "ns": 39074499,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 133711468,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 38354982,
+        "ns": 159274634,
         "peak_rss_bytes": 3145728
       }
     },
     {
-      "integrated": {
-        "ns": 158683488,
-        "peak_rss_bytes": 3145728
-      },
       "control": {
-        "ns": 39022403,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 37557945,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "integrated": {
-        "ns": 112124990,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 21978285,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 25392361,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "stock": {
-        "ns": 33962757,
+        "ns": 38417574,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 107994459,
+        "ns": 162135659,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 45997761,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "integrated": {
+        "ns": 156468592,
         "peak_rss_bytes": 3145728
       },
       "control": {
-        "ns": 22643485,
+        "ns": 46588047,
+        "peak_rss_bytes": 2359296
+      },
+      "stock": {
+        "ns": 40860450,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "integrated": {
+        "ns": 155606569,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 39895972,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 47233745,
         "peak_rss_bytes": 3145728
       }
     },
     {
       "stock": {
-        "ns": 30052938,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 42236999,
+        "ns": 42026120,
         "peak_rss_bytes": 3145728
       },
       "integrated": {
-        "ns": 160014986,
+        "ns": 162747456,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 47788849,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "stock": {
+        "ns": 41761252,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 40812518,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 153081008,
         "peak_rss_bytes": 3145728
       }
     },
     {
       "control": {
-        "ns": 41822346,
+        "ns": 43831108,
         "peak_rss_bytes": 3145728
       },
       "stock": {
-        "ns": 39949134,
+        "ns": 43818440,
         "peak_rss_bytes": 3145728
       },
       "integrated": {
-        "ns": 157437366,
+        "ns": 173661208,
         "peak_rss_bytes": 3145728
       }
     }
@@ -251,7 +247,10 @@
       "1103101952",
       "3221225472"
     ],
-    108296929400000
+    108296929400000,
+    7,
+    7000,
+    140000
   ],
-  "paired_change_pct": 294.09456535403245
+  "paired_change_pct": 284.2479973422651
 }

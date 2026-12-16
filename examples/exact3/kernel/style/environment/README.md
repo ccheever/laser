@@ -16,11 +16,12 @@ LTO on both Cargo arms and verifies the compiler's own version against
 K_PIN. It needs no Git metadata. Run the following in this directory.
 
 Fresh JSON reports go under `$CARGO_TARGET_DIR/environment-run`.
-The linked copies here record the last published run. Running the
-checks leaves these copies unchanged.
+The linked copies here record the last published run. The [archive
+checks](archive.json) compare file contents and modification times
+before and after the commands.
 
 - `./check.sh build` builds the joined native archive and Wasm module
-  with Lean and records build.json. It runs with RUST_TREE unset.
+  with Lean and records [build.json](build.json). It runs with RUST_TREE unset.
 - `./check.sh` harvests Rust answers, checks the overlay byte for byte,
   runs the three-arm replay, executes Wasm in Node and runs a million
   generated cases. It compares the original style and SVG suites and
@@ -36,6 +37,8 @@ checks leaves these copies unchanged.
   answers and batch checksum, then records nine release pairs and a
   repeated Rust control in [baseline.json](baseline.json). It exercises
   snapshot updates, env and cell parsing, resolution and spacing.
+  Peak RSS uses the external time program from PATH with Darwin
+  or GNU flags. Measurements include process startup.
   Rerun the full check before repeating the dependent stage after bench.
 - In the parent's disposable build, KS_JOINED_CHECK=1 runs focused K
   controls and faults. The lead runs the shared Cargo and Wasm checks.
@@ -99,7 +102,7 @@ Only the two assigned source modules are replaced. Results apply
 to the group and the crate-wide flag stays false.
 
 The local scaffolding comprises 712 Rust adapter lines, 1,565 Rust
-example, control, accessor, grammar and benchmark lines, 869 Python lines
+example, control, accessor, grammar and benchmark lines, 872 Python lines
 including the 71-line overlay generator, 1,084 K replay lines and
 23 shell lines. These exclude generated bindings and the parent
 drivers, grammar runner, Wasm runner and calc projection reused

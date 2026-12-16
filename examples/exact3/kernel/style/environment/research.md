@@ -468,7 +468,7 @@ manifest also checks those ten file digests against the prior
 ones. Overall the ledger holds 463 samples, 444 refusals and
 19 equivalent changes with zero timeouts.
 
-## Current group evidence
+## Group evidence before the archive audit
 
 The full run on a new Cargo target used Rust 1.100.1, K 3214567e
 and base 007. The [evidence](evidence.json) records 7,431 approved
@@ -523,8 +523,14 @@ against the environment pin. It writes the resulting identity,
 rustc --version, proof counts and observations in the target
 directory. The ordinary driver requires RUST_TREE for comparisons.
 The K build explicitly unsets it. Both Cargo arms disable LTO.
-The benchmark uses wait4 to measure each child and takes its
-workload size from the executed Rust example.
+The benchmark reads its workload size from the executed Rust
+example. The first run used wait4 directly from Python. It gave
+120,995,840 bytes for every child. In a separate probe, changing
+the driver allocation from 0 to 20 to 100 MiB gave the same Rust
+binary peaks of 12,288, 32,256 and 134,400 KiB. I discarded these
+measurements. Running the same probe through the external time
+program from PATH reported 2,359,296 bytes in each case. The new
+benchmark reads GNU time in KiB or Darwin time in bytes.
 
 SILENT-FINDINGS lists two false alarms for kernel/style and
 zero real, void or unchecked hits. The only binary32 zero literals
@@ -545,3 +551,86 @@ K helper tests still pin intentional payload operations. The
 generator checks both the callable method and the inlined sites.
 The fixed cell example uses a single NaN representative per
 input sign. Signed zero always retains its exact bits.
+
+### Reproducing the archive run
+
+I ran the following at the Laser repository root with the pinned
+environment and a fresh directory outside the checkout for each
+archive. The full run and standalone build used commit 9c580a4eb76a.
+The benchmark used 120baec6c6bf, which changes only timing and its
+report. I used separate target directories for all three invocations.
+
+```bash
+git archive HEAD | tar -x -C "$archive"
+cd "$archive/examples/exact3/kernel/style/environment"
+unset LANE_ROOT EXACT3_BASE
+export KS_FAULT_JOBS=2
+CARGO_TARGET_DIR="$full_target" ./check.sh
+(unset RUST_TREE && CARGO_TARGET_DIR="$build_target" ./check.sh build)
+CARGO_TARGET_DIR="$bench_target" ./check.sh bench
+```
+
+[Archive evidence](archive.json) covers the entire extraction. In
+sorted relative path order, the tree digest includes the path,
+a NUL byte, then either the file's binary SHA-256 or the bytes of
+`link:` and the link target. A separate digest covers each file
+or link's decimal lstat mtime in nanoseconds followed by NUL.
+I compared both digests and the file count before and after each
+archive's commands. Output reports stay in environment-run under
+the selected target. The checked-in copies are published separately.
+
+The second archive contained 68,783 files and links. Both digests
+were unchanged after the [benchmark](baseline.json). Each measured
+batch had 140,000 calls after 7,000 warmups. All seven individual
+answers and the batch checksum matched across all 27 executions.
+The stock, integrated and repeated stock medians were 41.76,
+159.27 and 42.53 ms. The median of nine paired changes was
++284.25%. Each arm peaked at 3 MiB RSS. The repeated stock
+range of 23.02 to 47.79 ms shows the variability on this host.
+These measurements include the cost of projecting Rust fields
+and copying the public vectors. They do not isolate K execution.
+
+### Verified observations on Linux x86-64
+
+The first archive retained the same 68,783 files and links and
+unchanged digests after both commands. The tool identities were
+`laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`. The live pin agreed with
+the installed compiler. I followed the final pin instruction in
+the audit instead of the earlier 378c10b8 reference. Cargo ran
+offline and locked with release LTO disabled for both arms.
+
+All three invocations used the same joined production source,
+SHA-256 `df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9`.
+Native and Wasm verification each reported 7,431 approvals and
+3,148 residual checks, 796 verified functions of 1,368. The
+standalone build ran without a Rust tree. The 5,241 fixed records
+matched on both arms. With seed ae11fad823763007 the generator
+matched 1,000,000 cases, including direct comparisons of required,
+optional and named terms in each iteration.
+
+The 16,384 float cases per mode produced 16,681,644 bytes per
+stream. All non-NaNs matched bitwise, including signed zeros.
+The callable method agreed on all NaN bits too. The inlined
+comparisons recorded 13 payload differences. All four ceil
+comparisons of 65,536 values each recorded zero differences and
+zero maximum ULP distance against libm 0.2.16. There is no
+macOS arm64 measurement in this report.
+
+The three native test arms and Node Wasm passed 142 tests each.
+The check refused all 151 named faults and detected every one
+of 38 binding skips and 57 original-body substitutions. The
+sweep verifier reproduced 184 input hashes and checked the 463
+sample records, including the 19 documented equivalents. No
+sample timed out.
+
+The unmodified Rust suites passed 153 style and 30 SVG tests
+each on stock and integrated builds. Style reached 17 group
+bindings and SVG reached none. The 279 Forma tests passed on
+both builds. Forma reached ks_env_new, ks_env_parse_term and
+ks_style_env_reads_local_region. The control that skipped
+ks_env_new failed 207 tests. All claims apply only to the
+environment group's overlay. The two rows match the assignment,
+the newline counts in the Rust pin and the unique paths in the
+archive's coverage files. Rect::new and Env::new still require
+a Rust constant evaluation capability the binding lacks.
