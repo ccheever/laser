@@ -27,8 +27,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 6,
-        "rust_lines": 2722
+        "files": 1,
+        "rust_lines": 609
       },
       "1": {
         "files": 0,
@@ -39,8 +39,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 3,
-        "rust_lines": 513
+        "files": 8,
+        "rust_lines": 2626
       },
       "4": {
         "files": 0,
@@ -49,7 +49,8 @@
     },
     "statuses": {
       "partial": 3,
-      "untouched": 6
+      "untouched": 1,
+      "replayed": 5
     },
     "ledgers": {
       "holds/coverage.csv": 9
@@ -386,6 +387,1331 @@
         "accepted": 294837,
         "refused": 705163
       }
+    },
+    "case_replay": {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "exact-game-store",
+        "--no-run",
+        "--test",
+        "fallback",
+        "--test",
+        "lent",
+        "--test",
+        "shapes"
+      ],
+      "sources": {
+        "tests/fallback.rs": "7014b18a1a5a8ee364c54bbefaf47068e10680ff032cffa1711c4c09eae138bf",
+        "tests/lent.rs": "043f1add74aea49a785f10e1c9a8efdf383cb72d357424e6d307eceb2b36821e",
+        "tests/shapes/judge.rs": "34f245f3e4f04eba134dbe5a259c3dcf0876c1f23871d2fd7621df81daafee12",
+        "tests/shapes/main.rs": "ce73f55ba35013938e53455bb85199150114b95ba3f291a372accd88a02a8a47",
+        "tests/shapes/table.rs": "bdf72aa3872b98392bf6463388e15d5161d8762d21694915e4fb16b0f89d5acc",
+        "tests/shapes/world.rs": "0d22191fadb936f0f22e97544d7b579dc527c22f3fa2fafe3367d45932458742"
+      },
+      "host_only": [
+        "fallback/seeded_the_replaced_sentences_are_refused"
+      ],
+      "plan_sha256": "ca124325e1378e690f3074d527f8f07262ad7c849b2b1601f0ff45aa77f78278",
+      "cases": {
+        "fallback/a_hold_another_term_took_records_the_fallback_in_every_order": {
+          "rejected": [
+            "store.gs_through_text",
+            "store.gs_query_covers"
+          ],
+          "reached": 37
+        },
+        "fallback/a_hold_on_every_row_is_told_to_end_the_first": {
+          "rejected": [
+            "store.gs_through_text",
+            "store.gs_query_covers"
+          ],
+          "reached": 39
+        },
+        "fallback/a_read_of_every_row_through_the_fallback_names_both_columns": {
+          "rejected": [
+            "store.gs_through_text",
+            "store.gs_guard_action"
+          ],
+          "reached": 37
+        },
+        "fallback/a_with_filter_through_the_fallback_is_told_to_write_without_it_and_that_writes_the_same_rows": {
+          "rejected": [
+            "store.gs_through_text",
+            "store.gs_guard_action"
+          ],
+          "reached": 36
+        },
+        "fallback/a_without_filter_through_the_fallback_is_told_the_query_writes_nothing": {
+          "rejected": [
+            "store.gs_through_text",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "fallback/fallback_holds_conflict_with_source_writes_and_allow_disjoint_shapes": {
+          "rejected": [
+            "store.gs_query_covers",
+            "store.gs_guard_action"
+          ],
+          "reached": 38
+        },
+        "fallback/fallback_marks_and_captures_follow_both_columns": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 39
+        },
+        "fallback/pure_and_mixed_fallback_reads_match_across_page_sizes": {
+          "rejected": [
+            "store.gs_query_covers",
+            "store.gs_guard_action"
+          ],
+          "reached": 41
+        },
+        "fallback/the_coverage_scan_is_counted_as_words_inspected": {
+          "rejected": [
+            "store.gs_query_covers",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/begun::derived_item::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 35
+        },
+        "lent/begun::derived_item::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/begun::guard::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 33
+        },
+        "lent/begun::guard::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 34
+        },
+        "lent/begun::item::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 33
+        },
+        "lent/begun::item::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 34
+        },
+        "lent/begun::pages::checked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/begun::pages::unchecked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 32
+        },
+        "lent/each::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/each::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/each::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/each::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/each::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::outside::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/each::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/each::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/each::passed::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::presence::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/each::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/each::relation::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/each::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/each::same::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/each::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/each::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/each::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/each::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/entity::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/entity::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/entity::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/entity::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/entity::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::outside::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/entity::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/entity::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/entity::passed::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::presence::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/entity::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/entity::relation::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/entity::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/entity::same::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/entity::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/entity::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/entity::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/entity::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/guard::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 30
+        },
+        "lent/guard::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::derived_pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 33
+        },
+        "lent/guard::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/guard::derived_query::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 35
+        },
+        "lent/guard::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 38
+        },
+        "lent/guard::derived_row::checked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 30
+        },
+        "lent/guard::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::outside::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 30
+        },
+        "lent/guard::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 32
+        },
+        "lent/guard::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/guard::passed::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 30
+        },
+        "lent/guard::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::presence::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 30
+        },
+        "lent/guard::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::relation::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 30
+        },
+        "lent/guard::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::same::checked": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 31
+        },
+        "lent/guard::second_read::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 34
+        },
+        "lent/guard::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/guard::second_write::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 34
+        },
+        "lent/guard::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/iter::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/iter::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/iter::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/iter::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::outside::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/iter::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/iter::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/iter::passed::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::presence::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/iter::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/iter::relation::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/iter::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/iter::same::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/iter::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/iter::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/iter::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/iter::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/run::ahead::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 38
+        },
+        "lent/run::ahead::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 39
+        },
+        "lent/run::derived_pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/run::derived_pages::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 37
+        },
+        "lent/run::derived_query::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/run::derived_query::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 37
+        },
+        "lent/run::derived_row::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 38
+        },
+        "lent/run::derived_row::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 39
+        },
+        "lent/run::other_page::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 38
+        },
+        "lent/run::other_page::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 39
+        },
+        "lent/run::outside::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 38
+        },
+        "lent/run::outside::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 39
+        },
+        "lent/run::pages::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 35
+        },
+        "lent/run::pages::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/run::passed::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 38
+        },
+        "lent/run::passed::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 39
+        },
+        "lent/run::presence::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 35
+        },
+        "lent/run::presence::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/run::relation::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 35
+        },
+        "lent/run::relation::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/run::same::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 38
+        },
+        "lent/run::same::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 39
+        },
+        "lent/run::second_read::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 35
+        },
+        "lent/run::second_read::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/run::second_write::checked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 35
+        },
+        "lent/run::second_write::unchecked": {
+          "rejected": [
+            "holds.gs_acquire",
+            "store.gs_query_matching"
+          ],
+          "reached": 36
+        },
+        "lent/seeded_a_run_whose_hold_is_not_on_its_whole_column_is_refused_by_its_cell": {
+          "rejected": [
+            "holds.gs_acquire",
+            "holds.gs_next"
+          ],
+          "reached": 38
+        },
+        "lent/with::ahead::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::ahead::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::derived_pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/with::derived_pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/with::derived_query::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/with::derived_query::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/with::derived_row::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::derived_row::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::other_page::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::other_page::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::others_current::checked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_action"
+          ],
+          "reached": 35
+        },
+        "lent/with::others_current::unchecked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_action"
+          ],
+          "reached": 36
+        },
+        "lent/with::others_other::checked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_action"
+          ],
+          "reached": 35
+        },
+        "lent/with::others_other::unchecked": {
+          "rejected": [
+            "store.gs_lend_read",
+            "store.gs_guard_action"
+          ],
+          "reached": 36
+        },
+        "lent/with::outside::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::outside::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::pages::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/with::pages::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 36
+        },
+        "lent/with::passed::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::passed::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::presence::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/with::presence::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/with::relation::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/with::relation::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/with::same::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::same::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 37
+        },
+        "lent/with::second_read::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/with::second_read::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "lent/with::second_write::checked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 34
+        },
+        "lent/with::second_write::unchecked": {
+          "rejected": [
+            "store.gs_guard_action",
+            "holds.gs_acquire"
+          ],
+          "reached": 35
+        },
+        "shapes/every_refusal_through_the_fallback_is_a_row_whose_advice_writes_what_was_meant": {
+          "rejected": [
+            "store.gs_through_text"
+          ],
+          "reached": 43,
+          "changed_verdicts": {
+            "store.gs_through_text": {
+              "holds: E0485": 386,
+              "holds: E0487": 2,
+              "holds: E0488": 18,
+              "holds: E0489": 19,
+              "holds: E0525": 234,
+              "holds: E0527": 4,
+              "ran": 3133,
+              "refused, not through the fallback": 207
+            }
+          },
+          "verdicts": {
+            "holds: E0485": 386,
+            "holds: E0487": 2,
+            "holds: E0488": 19,
+            "holds: E0489": 19,
+            "holds: E0525": 234,
+            "holds: E0527": 4,
+            "ran": 3133,
+            "refused, not through the fallback": 206
+          }
+        },
+        "shapes/seeded_the_judge_refuses_each_way_a_refusal_can_fail": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 39
+        },
+        "shapes/wide": {
+          "rejected": [
+            "holds.gs_acquire"
+          ],
+          "reached": 43,
+          "verdicts": {
+            "holds: E0485": 20541,
+            "holds: E0487": 189,
+            "holds: E0488": 1004,
+            "holds: E0489": 677,
+            "holds: E0525": 11737,
+            "holds: E0527": 206,
+            "ran": 154034,
+            "refused, not through the fallback": 11612
+          }
+        }
+      },
+      "passed": 181,
+      "omissions": 355
     }
   },
   "commands": {
@@ -1103,6 +2429,16 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit"
+    ],
+    "sections": [
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/base && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/index && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/holds && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/store && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/save && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/marks && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/query && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/paged && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
     ]
   }
 }

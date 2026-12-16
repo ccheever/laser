@@ -1086,6 +1086,16 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit"
+    ],
+    "sections": [
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/base && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/index && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/holds && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/store && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/save && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/marks && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/query && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/paged && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
     ]
   }
 }
