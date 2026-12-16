@@ -2907,7 +2907,25 @@
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test account_admission --test back_hint --test baked_arrangement --test bar",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test llp1184_web_p2 --test mechanism_matrix --test modal_derive --test mode_pins",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test browser_fixture --test caltrain-home --test clock --test cold-entries",
-      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test collection --test commit-window-drawing --test control_differential --test control_slice"
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test collection --test commit-window-drawing --test control_differential --test control_slice",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test dimensions --test draft --test duo_lab_publication --test dynamic_controls",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test events --test feed --test finite_values --test form",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test grouped_list --test headings --test height_drag --test inherited_dials",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test keyed-stack --test list_decl --test llp1184_regressions --test llp1184_web_p1",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test nodes --test omitted --test package_admission --test pages",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test paint_edits --test pinned_modules --test products --test refusals",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test reply_mount --test request_retirement_1247 --test resource_reuse --test root",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test root-assets --test root-full --test root-markup --test root-multi",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test root-repeat --test root-route --test root-static --test root-submit",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test root_height --test route_conformance --test route_requests --test routed_items",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test routed_turn_differential --test row-markup --test saves --test scope_publications",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test shadow --test source_state --test sources --test sources-requests",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test sources-status --test state_inputs --test static_data_pages --test token_edits",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test token_shape --test turn --test turn-correctness --test turn-journey",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test tx_split_adoption --test value_projections --test viewport --test viewport_copies",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test wprops"
     ],
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "archive_sha256": "b62218996698d231d15c76a95903467016691ddbb6eaa9c770073f04f26fc626",
@@ -3087,6 +3105,244 @@
         "commit-window-drawing",
         "control_differential",
         "control_slice"
+      ]
+    },
+    "web-batch-3": {
+      "exit": 101,
+      "passed": 7,
+      "failed": 2,
+      "ignored": 3,
+      "output": "oracle/failures/web-batch-3.txt",
+      "targets": [
+        "declarative_routing_1209",
+        "delivery",
+        "delivery-cold-scroll",
+        "dialog_commands"
+      ]
+    },
+    "web-batch-4": {
+      "exit": 101,
+      "passed": 26,
+      "failed": 4,
+      "ignored": 4,
+      "output": "oracle/failures/web-batch-4.txt",
+      "targets": [
+        "dimensions",
+        "draft",
+        "duo_lab_publication",
+        "dynamic_controls"
+      ]
+    },
+    "web-batch-5": {
+      "exit": 101,
+      "passed": 38,
+      "failed": 4,
+      "ignored": 8,
+      "output": "oracle/failures/web-batch-5.txt",
+      "targets": [
+        "events",
+        "feed",
+        "finite_values",
+        "form"
+      ]
+    },
+    "web-batch-6": {
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 1,
+      "targets": [
+        "grouped_list",
+        "headings",
+        "height_drag",
+        "inherited_dials"
+      ]
+    },
+    "web-batch-7": {
+      "exit": 101,
+      "passed": 29,
+      "failed": 4,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-7.txt",
+      "targets": [
+        "keyed-stack",
+        "list_decl",
+        "llp1184_regressions",
+        "llp1184_web_p1"
+      ]
+    },
+    "web-batch-9": {
+      "exit": 0,
+      "passed": 76,
+      "failed": 0,
+      "ignored": 0,
+      "targets": [
+        "multi_window_1212",
+        "native_control_repairs",
+        "native_controls",
+        "no_evaluation"
+      ]
+    },
+    "web-batch-10": {
+      "exit": 101,
+      "passed": 27,
+      "failed": 2,
+      "ignored": 1,
+      "output": "oracle/failures/web-batch-10.txt",
+      "targets": [
+        "nodes",
+        "omitted",
+        "package_admission",
+        "pages"
+      ]
+    },
+    "web-batch-11": {
+      "exit": 101,
+      "passed": 30,
+      "failed": 8,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-11.txt",
+      "targets": [
+        "paint_edits",
+        "pinned_modules",
+        "products",
+        "refusals"
+      ]
+    },
+    "web-batch-12": {
+      "exit": 0,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 3,
+      "targets": [
+        "reply_mount",
+        "request_retirement_1247",
+        "resource_reuse",
+        "root"
+      ]
+    },
+    "web-batch-13": {
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "targets": [
+        "root-assets",
+        "root-full",
+        "root-markup",
+        "root-multi"
+      ]
+    },
+    "web-batch-14": {
+      "exit": 101,
+      "passed": 11,
+      "failed": 1,
+      "ignored": 0,
+      "output": "oracle/failures/web-batch-14.txt",
+      "targets": [
+        "root-repeat",
+        "root-route",
+        "root-static",
+        "root-submit"
+      ]
+    },
+    "web-batch-15": {
+      "exit": 101,
+      "passed": 9,
+      "failed": 1,
+      "ignored": 4,
+      "output": "oracle/failures/web-batch-15.txt",
+      "targets": [
+        "root_height",
+        "route_conformance",
+        "route_requests",
+        "routed_items"
+      ]
+    },
+    "web-batch-16": {
+      "exit": 101,
+      "passed": 31,
+      "failed": 2,
+      "ignored": 9,
+      "output": "oracle/failures/web-batch-16.txt",
+      "targets": [
+        "routed_turn_differential",
+        "row-markup",
+        "saves",
+        "scope_publications"
+      ]
+    },
+    "web-batch-17": {
+      "exit": 0,
+      "passed": 50,
+      "failed": 0,
+      "ignored": 29,
+      "targets": [
+        "shadow",
+        "source_state",
+        "sources",
+        "sources-requests"
+      ]
+    },
+    "web-batch-18": {
+      "exit": 101,
+      "passed": 15,
+      "failed": 1,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-18.txt",
+      "targets": [
+        "sources-status",
+        "state_inputs",
+        "static_data_pages",
+        "token_edits"
+      ]
+    },
+    "web-batch-19": {
+      "exit": 101,
+      "passed": 33,
+      "failed": 1,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-19.txt",
+      "targets": [
+        "token_shape",
+        "turn",
+        "turn-correctness",
+        "turn-journey"
+      ]
+    },
+    "web-batch-20": {
+      "exit": 101,
+      "passed": 17,
+      "failed": 1,
+      "ignored": 1,
+      "output": "oracle/failures/web-batch-20.txt",
+      "targets": [
+        "tx_split_adoption",
+        "value_projections",
+        "viewport",
+        "viewport_copies"
+      ]
+    },
+    "web-batch-21": {
+      "exit": 0,
+      "passed": 16,
+      "failed": 0,
+      "ignored": 5,
+      "targets": [
+        "wprops"
+      ]
+    },
+    "web-batch-8": {
+      "exit": 101,
+      "passed": 22,
+      "failed": 7,
+      "ignored": 33,
+      "output": "oracle/failures/web-batch-8.txt",
+      "targets": [
+        "llp1184_web_p2",
+        "mechanism_matrix",
+        "modal_derive",
+        "mode_pins"
       ]
     }
   },

@@ -443,3 +443,17 @@ reproduced the same missing esbuild diagnostic and the two authored
 failures, including the exact observed snapshot. The archive for that
 run began 4f40be82. Its results are separate from those of the typed
 build, which begins b6221899.
+
+The typed build exercised all 86 targets, including the full mechanism
+matrix, and the library and doc tests. The totals were 1,033 passes, 51
+failures and 250 ignored. Browser, authored and evaluator fixture filters
+passed 3, 1 and 4 cases respectively. All 12 publication names traced K
+calls and all seven tests in the dependent passed. The exact observed
+snapshot and esbuild errors again matched stock. The sole change in
+failing names was a pass for the deep drawing refusal in caltrain-home.
+That test checks a one-second threshold in drawing_regressions.rs at
+line 843. The earlier run took 8.71 seconds for the failing input.
+A timing change under shared load cannot establish a correctness fix.
+The full run used byte-identical copies of the four test sources in
+scope. The archive hashes matched for replay, comparison and integration.
+The collector failed on the five invalid range edits and integration.

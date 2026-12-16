@@ -48,18 +48,26 @@ The repository gate timed out at 60 seconds. All seven cap categories,
 The latter covered 337 documents and 2,371 references. See
 oracle/failures/gate-seams.txt and oracle/gate-parts.txt.
 
-## Integration checkpoint
+## Linked tests
 
-The linked web library has 451 passes, four missing-esbuild failures
-and 117 ignored tests. The doc test, three Caltrain home tests, seven
-dependent tests and eight optional exports and evaluator tests passed.
-The app-data filter has 13 passes, one missing-esbuild failure and seven
-ignored tests. Authored data has 12 passes, two failures and one ignored
-test. The initial diagnostic bridge finished all 86 integration targets
-with the library and doc tests. There were 1,032 passes, 52 failures and
-250 ignored. The stock run reproduced the esbuild failure, the authored
-snapshot mismatch and the missing rolldown parser. The typed diagnostic
-build is undergoing a separate full run.
+The typed build ran all 86 integration targets plus the web library
+and doc tests. Totals were 1,033 passed, 51 failed and 250 ignored.
+The library contributed 451 passes, four missing-esbuild failures and
+117 ignored cases. The doc test passed. Authored data contributed 12
+passes, two failures and one ignored case. The other 85 integration
+targets contributed 569 passes, 45 failures and 132 ignored cases.
+See evidence.json and oracle/failures for the commands and outputs.
+
+The app-data filter had 13 passes, one missing-esbuild failure and
+seven ignored cases. All three Caltrain home tests, seven tests of the
+exact-web-bake dependent and eight optional fixture cases passed.
+All 12 publication cases traced K calls. These extra runs are excluded
+from the totals above. Stock Rust reproduced the app-data esbuild error,
+the exact authored snapshot mismatch and the missing rolldown/parseAst
+module. The other failures remain open. No new failing names appeared
+relative to the initial bridge. A drawing test with a one-second
+threshold passed this time. That change alone gives no evidence of a
+data fix. The aggregate check exits 1.
 
 ## Blockers
 

@@ -44,3 +44,9 @@ range coordinates and reads the typed fields from a borrowed pool.
 types_check.lsrk clamps byte positions and counts Unicode scalars.
 Tools::resolve, SourceMap::publication_declarations, the input map
 lookup and check_collected still need joined implementations.
+
+The typed build finished all 86 targets plus library and doc tests with
+1,033 passes, 51 failures and 250 ignored tests. This run had no disk
+space failures. The earlier full run had one more timing failure in
+drawing_regressions. See REPORT.md for the stock comparison and the
+separate dependent, optional fixture and publication results.
