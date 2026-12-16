@@ -1,0 +1,89 @@
+fn gv_clock_ndk_reply(edit q: Slice[u64], status: u64) -> u32:
+	q[4]=q[1]
+	q[5]=q[2]
+	q[6]=status
+	return gv_clock_android(edit q:)
+
+pub fn test_gv_clock_ndk() -> bool:
+	facets fuel
+	var q: FixedArray[u64,15]=fixed_new()
+	if gv_clock_android(edit q: q.as_mut_slice().take_mut(14))!=3: return false
+	for i in 0..<8:
+		q[1]=7
+		q[4]=0
+		q[5]=0
+		q[11]=0
+		q[12]=1
+		if gv_clock_android(edit q: q.as_mut_slice())!=2320 or q[13]!=2: return false
+		if gv_clock_android(edit q: q.as_mut_slice())!=4: return false
+		q[4]=7
+		if gv_clock_android(edit q: q.as_mut_slice())!=4: return false
+		if i==0:
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 1)!=5: return false
+			continue
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2321: return false
+		if i==1:
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 1)!=2325: return false
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=6: return false
+			continue
+		for j in 1..<5:
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2321 or q[13]!=as_u64(j): return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2322: return false
+		if i==2:
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 1)!=2325: return false
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=8: return false
+			continue
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2323: return false
+		if i==3:
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 1)!=2325: return false
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=9: return false
+			continue
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2324: return false
+		var code: u32=0
+		if i==4:
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 1)!=2332: return false
+		else:
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2330: return false
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2331 or q[13]!=4294967295: return false
+			q[12]=0
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 4294967293)!=2331: return false
+			var result: u64=0
+			if i==5:
+				result=4294967292
+				code=11
+			else: q[11]=1
+			if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: result)!=2332: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2325: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=code: return false
+	return true
+
+pub fn test_gv_clock_window() -> bool:
+	facets fuel
+	var q: FixedArray[u64,15]=fixed_new()
+	q[0]=1
+	if gv_clock_android(edit q: q.as_mut_slice())!=2: return false
+	q[14]=32
+	q[8]=60
+	for i in 0..<2:
+		q[5]=0
+		if gv_clock_android(edit q: q.as_mut_slice())!=2320 or q[13]!=0: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2321: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2326: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: as_u64(i))!=2325: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=i*10: return false
+	q[0]=2
+	q[5]=0
+	if gv_clock_android(edit q: q.as_mut_slice())!=2: return false
+	q[8]=4
+	for i in 0..<2:
+		q[5]=0
+		if gv_clock_android(edit q: q.as_mut_slice())!=2327: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=2328: return false
+		if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: as_u64(i))!=i*12: return false
+	q[5]=0
+	q[0]=3
+	q[7]=18
+	if gv_clock_android(edit q: q.as_mut_slice())!=2329: return false
+	if gv_clock_ndk_reply(edit q: q.as_mut_slice(), status: 0)!=0 or q[7]!=0: return false
+	q[5]=0
+	return gv_clock_android(edit q: q.as_mut_slice())==4

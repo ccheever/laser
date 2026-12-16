@@ -7,7 +7,7 @@ import fault_run as f
 
 root=Path.cwd()
 base=g.S
-work=base/"extended"
+work=base/os.environ.get("CLOCK_WORK","extended")
 work.mkdir(exist_ok=True)
 src=g.rust/"gpu/vulkan/src"
 names=Path("join.txt").read_text().splitlines()
@@ -15,7 +15,7 @@ units={p:Path(p).read_bytes() for p in names}
 imports=[line for body in units.values() for line in body.splitlines(True) if line.startswith(b'from "')]
 units={p:re.sub(rb'(?m)^from ".*\n',b'',body) for p,body in units.items()}
 deps={name:((Path("..") if name=="shared.lsrk" else Path("../shared"))/name).read_bytes() for name in re.findall(r'from "(\w+.lsrk)"',b''.join(imports).decode())}
-prefix=b''.join(imports)
+prefix=b''.join(dict.fromkeys(imports))
 if 'mode.lsrk' in units:
     deps["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
     prefix+=Path("../core/timing.lsrk").read_bytes()+b'\n'
@@ -63,6 +63,10 @@ def replay(rows):
 
 def main():
     data=dict(lean=build())
+    if os.environ.get("HOST_ONLY"):
+        from adapter import dependent
+        print(dependent.run())
+        return
     if os.environ.get("BUILD_ONLY"): return
     if os.environ.get("OVERLAY_ONLY"):
         from adapter import overlay

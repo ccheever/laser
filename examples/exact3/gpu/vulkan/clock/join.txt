@@ -5,3 +5,4 @@ source.lsrk
 worker.lsrk
 mode.lsrk
 recovery.lsrk
+android.lsrk

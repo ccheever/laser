@@ -42,3 +42,17 @@ Separate per-worker storage survives the close timeout. The live queue, native
 device, BTree collections and string ownership still require a host.
 A first sweep of the source machine rejected 38 of 40 edits. Both survivors
 change only which equal deadline supplies the same value.
+
+## Platform and integration trial
+
+A disposable Darwin enablement selected the library, normal dependencies,
+the Window enum variant used by surface tests and the Darwin clock ID.
+The 117 runnable Rust unit tests passed with 153 ignored. A first adapter
+run passed 116 and failed the 100 ms worker interrupt bound at
+pacing_worker.rs:247. Two of three isolated reruns passed. A repeat of
+the entire binary failed at that bound again. The hardware tests did
+not run. Keep the failed observations independent of later passes.
+
+The Android protocol was exercised with scripted library, looper, readiness,
+rate and attachment results. A poll error unpublishes the looper before
+unloading. No native Android symbol or pointer was available to check.

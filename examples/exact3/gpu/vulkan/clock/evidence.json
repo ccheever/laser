@@ -91,7 +91,39 @@
     }
   ],
   "extended": {
-    "initial_build": "built 7 modules (-O3, 6/7 CAS hits, 18458.31 ms, elided=393, emitted=106, cache=12794 KiB, LEAN 442/548)",
-    "command": "EXTENDED=1 BUILD_ONLY=1 ./check.sh"
+    "lean": {
+      "approved": 493,
+      "total": 609,
+      "residual": 116,
+      "sha256": "5bb99b838ae3fe95e2f1be2bc596bb908ec2616fa4c3e87f3ef641254d69eb0b",
+      "siblings": {
+        "device_fault.lsrk": "33cccb475c3834388f7cf38d1d2e578b14f078465537ac5c50b019097fb4fad1",
+        "display_update.lsrk": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
+        "generation.lsrk": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
+        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+        "update_source.lsrk": "0da0c071356195be3e764335269235d04e494abaaca1cc0d0797c5707d1a4215",
+        "worker_control.lsrk": "69f252251414076223b46fa70d13b5c9e7bac8fc9c92ef22e40f69afad555ee4"
+      }
+    },
+    "replay": {
+      "vectors": 141,
+      "tests": 26,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 26
+    },
+    "vectors_sha256": "caa19afe068764e54cfc633f975cdd7221f030d21fe806a6b1ac26f248f86589",
+    "adapter_initial": {
+      "stock_passed": 117,
+      "adapter_passed": 116,
+      "ignored": 153,
+      "failed": [
+        "active_wait_observes_deadline_and_wake_during_retirement_and_startup"
+      ],
+      "regression_passed": 5
+    }
   }
 }
