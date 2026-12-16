@@ -62,7 +62,7 @@ seeds = sparse+[
     ("if not active: return entry","if not active: return 0"),
     ("comparisons[0]+=1","comparisons[0]+=2"),
     ("return as_u64(old)<<32","return 0"),
-    ("if visits[i]==visit: return scene_node_key","if visits[i]!=visit: return scene_node_key"),
+    ("if visits[i]==visit: return scene_linear_match","if visits[i]!=visit: return scene_linear_match"),
     ("if tag==0: width=b.read_u32_le(4)", "if tag!=0: width=b.read_u32_le(4)"),
     ("dst[j]=metrics[j]", "dst[j]=metrics[0]"),
     ("source=17+3*flavor","source=17"),
