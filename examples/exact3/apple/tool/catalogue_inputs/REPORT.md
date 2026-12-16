@@ -1,8 +1,11 @@
 # Apple catalogue inputs
 
-The three affected Rust rows use all 21 interfaces in STEER.md. None
-qualified for promotion. Keep shipping Rust. The work stays in the
-experimental group and its private Rust overlay.
+The archive audit found six wrong answers and a Rust-owned token
+table. Commit 6740e2058b recorded the failing cases. Commit dc33dea6ee
+moved token emission into K and replaced NUL separators with byte
+lengths. The archive row returns to complete at rung 2. The total
+across all seven files is unchanged. See AUDIT-RESPONSE.md for F1–F5.
+Keep shipping Rust.
 
 | Rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
@@ -10,7 +13,7 @@ experimental group and its private Rust overlay.
 | 1 | 0 | 0 | |
 | 2 | 5 | 1,912 | One complete, three partial, one replayed. |
 | 3 | 0 | 0 | Adapter ownership and the Swift gate remain open. |
-| 4 | 0 | 0 | Independent review excluded by the lane. |
+| 4 | 0 | 0 | Coordinator re-audit pending. |
 | Total | 7 | 4,015 | See coverage.csv. |
 
 ## Changes and outstanding work
@@ -39,71 +42,73 @@ experimental group and its private Rust overlay.
   lines) needs the lead's root_manifest_input projection. Linked
   tests exercise the original callers. Neither entire file has K
   replay credit.
-* archive_recipes.rs (137 lines) remains complete at rung 2.
+* archive_recipes.rs (137 lines) emits ordered SDK arguments, flag
+  text and configuration fragments in K. Rust supplies bounded loans,
+  owns the returned strings and interns the K token bytes.
   catalogue_recipe_runner_tests.rs (116 lines) remains replayed
   at rung 2, covering all three original cases.
 
 ## Verification
 
-The three commits passed 477, 480 and 482 cases per target and
-caught 56, 61 and 68 disabled calls respectively. A follow-up moved
-the remaining lockfile identity index to K. I stopped the first
-driver for that change. Its group process passed 22 tests. Two
-subsequent checks stopped on surviving mutations. New cases force
-settings allocation failure and reject an invalid Cargo node ID.
-The final run uses the full suite.
+The lane and laser --version selected 3214567e. The Rust checkout
+was fa6a2bcc and rustc reported 1.100.1. All five vendored files
+matched snapshot 007. The combined Apple build at 03cc742837 passed
+across 386 sources and twelve groups, with 14,289 approvals and 8,053
+residuals. The standalone library built without a Rust tree.
 
-The lane environment and laser --version both selected 3214567e,
-the Update 7 compiler. The COMPILER.md header lists dc92ac9b. The
-evidence records the executable that ran. Each replay names one
-generated test file and checks process success and the exact count.
+All 493 cases passed on optimized native, ASan/UBSan, Pilot and
+Wasm. Lean approved 2,069 native sites with 1,281 residuals and
+6,933 Wasm sites with 1,548 residuals. The archive differential
+matched all 179 fixed comparisons and 5.4 million generated calls.
+The physical 4 GiB name and package cases also matched. Other
+comparisons matched one million job values, one million lossy UTF-8
+conversions, one million Unix path lookups, 10,002 runner cases
+and 120 process results. The loan checks and five Rust harvest
+tests passed.
 
-The final 484 cases passed on optimized native, ASan/UBSan, Pilot
-and Wasm. Lean approved 2,031 native sites with 1,272 residuals and
-5,599 Wasm sites with 1,293 residuals. The 386-source combined
-build at 03cc742837 passed all twelve groups, with 14,251 approvals
-and 8,044 residuals. The native differential matched a million job
-values, a million lossy UTF-8 conversions, a million Unix path
-lookups, 10,002 runner cases and 120 process cases. Loan checks passed.
+The live mutation sample rejected 40 of 40 per affected file and
+all nine targeted changes. Each of the four faults that survived the
+audit now fails exactly one test in a separate 493-case replay.
+The 72 earlier sampled and 15 earlier targeted results retain their
+original pins under historical. They are excluded from live counts.
+All five archive API substitutions were detected, including the
+control in which the adapter calls K before returning Rust's answer.
 
-All twelve samples on the edited K files were rejected. The recorded
-group sweep rejected 78 of 80 with the two equivalent changes explained
-in mutation-survivors.tsv. The 17 targeted changes remain rejected.
-Unchanged files retain the original compiler and measurement hashes.
+The clean-clone ./check.sh at 0c1dbd5926 exited 0. It passed all
+22 group tests, 12
+opt-in SDK metadata tests and 13 exact-macos library tests with one
+ignored. The linked and unmodified exact-apple-tool library suites
+each passed 424 tests, ignored 43 and failed one. The same test at
+ratchets_tests.rs:119 reported "Swift has 23066 lines, ceiling 23000;
+reduce its source" in both runs. Each library command exited 101.
+The comparison gate requires a complete summary, matching failed
+test names and matching suite counts. These were library targets.
+No Linux run is claimed.
 
-Five Rust reference tests, 22 linked group tests and all 12 opt-in
-SDK metadata cases passed. The exact-macos library passed 13 with one
-ignored. The exact-apple-tool library passed 424 with 43 ignored and
-one failure. Its only failure matched the unmodified Rust control at
-ratchets_tests.rs:119, "Swift has 23066 lines, ceiling 23000; reduce
-its source". These were library targets. Rung 3 remains open.
+The linked probe matched 2,048 generated batches and caught all
+70 disabled K calls through 58 assertion failures and 12 vector
+differences. The five Rust return-value substitutions were run
+separately on the same K library, then added to the default check.
+The benchmark and physical large-input check were separate runs.
+The unchanged-tree repeat produced both sweep files and nine new
+targeted logs with the same inputs. See evidence.json for the
+individual results and AUDIT-RESPONSE.md for the original failure.
 
-The final ./check.sh exited 1. After the library run, the separate
-adapter probe failed with E0063. Two synthetic graph rows lacked the
-new identity field. I gave both the missing-ID sentinel and reran the
-probe on the same private overlay. It passed the original vectors and
-2,048 generated batches. Disabling each of 68 K calls in turn caused
-56 assertion failures and 12 vector differences. The shared records,
-production code and original Rust assertions were unchanged by the fix.
-
-Both npm run check attempts exceeded the 60-second budget. The last
-reported "4 check(s) failed in 60.02s." All four commands passed
-separately, including seven budget categories, 22 cap tests, issue
-format and 2,305 references in 337 LLP documents. See evidence.json
-for the outputs, pins, commands, coverage and build order.
+The repository command npm run check timed out. Its output ended
+with "Gate exceeded its 60-second budget" and "2 check(s) failed in
+60.03s." All four commands passed separately, including seven budget
+categories, 22 cap tests, issue format and 2,305 references in 337
+LLP documents. See evidence.json for the outputs.
 
 ## Performance
 
-Nine alternating pairs per workload on a shared host showed median
-K/Rust elapsed-time ratios of 0.647 for the raw job parser, 1.862
-for the linked Result API, 7.783 for the single-directory runner and
-15.596 for the recipe batch. The runner comparison now borrows the
-same prebuilt arguments on both sides. Its ratios ranged from 4.991
-to 15.956 with median peak RSS of 3,227,648 bytes for K and 2,949,120
-for Rust. The recipe batch ranged from 11.804 to 33.513 with 3,604,480
-and 2,981,888 bytes respectively. The raw parser charges only Rust
-for constructing errors. These timings exclude Cargo, filesystem
-operations and complete discovery. Parity remains unresolved. See
-research.md and oracle/pairs.json for methodology and raw data.
-The lane excludes reviewers and remote commands. Astra, Fable and
-Neon seats remain open.
+The repaired archive benchmark took 2.233 times the elapsed time of
+optimized Rust at the median of nine paired runs. Ratios ranged from
+1.300 to 3.094. Median peak RSS was 3,293,184 bytes for K and
+3,457,024 for Rust. The linked single-directory runner and downstream
+recipe batch took 4.538 and 24.028 times as long as Rust. The raw
+parser ratio was 0.592 and the linked Result ratio was 1.808. Only
+Rust pays for constructing errors in the raw parser. Measurements
+exclude Cargo, filesystem work and complete discovery. Parity is
+unresolved. See research.md and oracle/pairs.json for the method,
+uncertainty and raw data.
