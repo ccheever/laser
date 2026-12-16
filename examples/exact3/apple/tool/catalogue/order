@@ -45,3 +45,4 @@ stream.lsrk
 ../shared/target_inputs.lsrk
 ../shared/snapshot_files.lsrk
 ../shared/library_directories.lsrk
+../shared/manifest_set.lsrk

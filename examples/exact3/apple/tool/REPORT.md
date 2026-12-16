@@ -1151,3 +1151,7 @@ Published `catalogue_inputs::Snapshot::files` for the same 1,487-line catalogue_
 ## Library directory snapshots
 
 Published `catalogue_inputs::Snapshot::library_directories` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 43 mutations refused. The combined `./check.sh targets` joined 380 files on native and wasm32, with 13960 Lean approvals and 7838 residuals on each. Five joined Wasm calls passed. Both shared modules must import the nested `AtSpan` type directly. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Manifest set verification
+
+Published `catalogue_inputs::Snapshot::manifests` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 80 mutations refused. The combined `./check.sh targets` joined 381 files on native and wasm32, with 13976 Lean approvals and 7845 residuals on each. Five joined Wasm calls passed. The first sweep left an unused initial length and two unchecked errors. The new scan retains the last filename match and propagates append errors. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

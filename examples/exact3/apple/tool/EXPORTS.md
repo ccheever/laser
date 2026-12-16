@@ -218,3 +218,7 @@ result, including after a successful rename.
 ## Library directory snapshots
 
 `shared/library_directories.lsrk` exports `AtLibraryDirectory(path, files)`, `at_library_directory_new`, `at_library_directory_capture`, `at_library_directory_find` and `at_library_directory_same`. A replacement updates the directory slot and leaves earlier loans valid. Empty directories have a present zero-length range. An empty filename fails capture.
+
+## Manifest set verification
+
+`shared/manifest_set.lsrk` exports `at_manifest_name`, `at_manifest_collect` and `at_manifest_same`. Terminal dot components and redundant separators are ignored only to recognize the filename. The keys retain the original UTF-8 spelling. NUL-delimited listings may have a final terminator. The set uses `AtInputName` from `shared/input_names.lsrk`.

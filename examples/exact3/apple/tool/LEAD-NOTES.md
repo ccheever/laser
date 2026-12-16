@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/manifest_set.lsrk`, `AtSpan` from `types.lsrk` and `AtInputName` from `shared/input_names.lsrk`. Replace both `listed_manifests(...).collect()` calls with `at_manifest_collect` into separate name arenas sharing job bytes. Iterate the first map in order for resolver files, then compare via `at_manifest_same` before comparing the complete git listings. Report `the archive manifest list changed; rerun its publisher` on mismatch.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/library_directories.lsrk`, `AtSpan` from `types.lsrk`, `AtCargoRange` from `shared/cargo_metadata.lsrk` and `AtInputName` from `shared/input_names.lsrk`. In `target_libraries`, build a per-directory name map keyed by raw final filename bytes with stable full path IDs as values. After hashing its sorted entries, call `at_library_directory_capture`. In `verify_library_directories`, look up each directory with `at_library_directory_find`, rebuild its name map and compare with `at_library_directory_same`.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/snapshot_files.lsrk` with `AtWatchedInput` from `shared/snapshot_rows.lsrk` and `AtFileState` from `shared/file_state.lsrk`. In `Snapshot::watch` use `at_snapshot_find` before the OS read. Pass the interned path and optional observation to `at_snapshot_capture`. In `changed`, walk the ordered path list, fetch `at_snapshot_observation` and compare the tape with the fresh observation via `at_catalogue_snapshot`. Drop both unpublished arenas on allocation failure.
