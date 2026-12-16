@@ -386,3 +386,47 @@ for Rust and 23,506,509 ns for K. Each checksum was 9,050,000 over
 50,000 calls. The live input sizes remain 4,096 and 2,304 bytes with
 32 additional error bytes for K. This shared-host sample measures the
 ratchet, independent of the windowed policy path.
+
+## Standalone unclosed blocks
+
+The previous minimal case, `function f(){`, returned -12 without any
+labels. The new web_chunks_block_error reads the delimiter links left by
+the standalone lexer. After an opening brace, terminated statement or
+nested closed block it checks for trailing whitespace and uses the
+nearest unmatched opening brace. The primary byte range is empty at
+EOF. The secondary range covers the opening byte. The shared K formatter
+then renders the diagnostic. This path needs the source only. The
+original reproduction now compares all 420 bytes with Rust.
+
+The new negative case is `const a='`. K still has no complete parser,
+so the standalone path cannot report the Oxc unterminated-string error.
+`./check.sh unsupported` fails on this difference. The general adapter
+still uses the parser and semantic queries from Oxc. The closure file
+remains partial. A host allocation or callback change cannot supply
+the missing grammar and scope information.
+
+The additional mutation tests exercise a bad UTF-8 scalar, two bytes of
+escape space versus one and a single opening brace. The sentinel always
+exists on lexer status -12. Dropping the minimum token count check
+therefore returns the same status from the brace check. The new proof
+is in mutation-survivors.tsv. Both changed replay families were swept
+on 3214567e. The six other families matched both digests. The total is
+315 refusals of 320 sites with five equivalent mutations.
+
+[The clean gate](evidence.json) at 31de12e8fe reproduced the committed
+Rust vectors and passed 469 tests per target. The measured total of
+22 million comparisons includes a million standalone diagnostic
+comparisons against Oxc. The latter vary the opening and EOF byte
+positions, nested delimiters, comments, whitespace and multibyte string
+contents. Each call checks that the K export completed before comparing
+the returned length and all bytes. This sample covers unterminated blocks
+in the fragment. It does not establish a general JavaScript parser.
+
+The standalone build recorded 1,103 approved and 614 residual checks.
+[The pair and seven-group builds](oracle/joined.json) reported 1,572 and
+973, and 6,931 and 3,649 respectively on both native and Wasm. Each
+exposed 19 chunk exports and ran all 189 embed calls. The all-group
+assembly failed on ten declaration conflicts outside this group.
+The [focused integration results](oracle/adapter-rerun.json) are for
+the windowed adapter at 806f259a14. The new standalone diagnostic
+does not participate in those Rust calls.

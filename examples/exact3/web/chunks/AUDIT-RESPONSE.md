@@ -66,6 +66,34 @@ gate made 21 million comparisons. Seven million of those repeat policy
 inputs through the window path. This counts comparisons, not unique
 inputs. The vendored base files still match snapshot 007.
 
+## Second audit gate results
+
+The audit revision on 3214567e passed 467 tests from 435 Rust vectors
+and additional K checks on optimized native, sanitized native, Pilot
+and Wasm. Eighteen combined changes failed 163 comparisons. The
+standalone build reported 1,071 approvals and 606 residual checks.
+Both joined targets reported 1,540 approvals and 965 residual checks
+with embed. The seven-group runs reported 6,899 and 3,641. The separate
+42-group assembly hit the declaration conflicts recorded in NOTES.md.
+Rung 3 remains unclaimed.
+
+## Continuing the partial closure file
+
+The clean checkout of 31de12e8fe adds K diagnostics for unclosed
+blocks to the audit revision. The first demonstration at
+`./check.sh diagnostic` failed before the change and now agrees on all
+420 bytes. `./check.sh unsupported` still fails for an unterminated
+string. The general closure path requires Oxc for syntax and scopes.
+
+The additional million standalone comparisons bring the measured
+total to 22 million. The 435 Rust vectors plus K checks passed 469
+tests per target. Nineteen combined changes failed 164 comparisons.
+The two changed mutation families were swept again, giving 315/320
+refusals overall and five documented equivalences. The final gate
+and build counts are in [evidence.json](evidence.json). See also
+[the current joins](oracle/joined.json) and [the full-size header
+comparison](oracle/large-evidence.json).
+
 ---
 
 # First audit response (historical)
@@ -179,22 +207,11 @@ The [clean run](evidence.json) passed all 362 checks in every execution
 arm and matched 11 million generated comparisons. It rejected 223 of 226
 sampled changes with three documented equivalences and no findings.
 
-The [full run](oracle/full-evidence.json) records the earlier row-shape
-survivor and preserves the unfiltered Cargo failures. The same production
+The first audit full run recorded the earlier row-shape
+survivor and preserved the unfiltered Cargo failures. The same production
 sources and adapter were used in both runs. Web passed 1,036 tests,
 including all seven chunk tests, failed 48 and ignored 250. Bake passed
 seven. Routes passed 84, failed seven and ignored 21. The original Rust
 controls contain all seven failing routes and 47 of the failing web names.
 The extra shadow token-edit failure is unresolved. See
 [the reruns](oracle/shadow-reruns.json) and [research.md](research.md).
-
-## Second audit gate results
-
-The audit revision on 3214567e passed 467 tests from 435 Rust vectors
-and additional K checks on optimized native, sanitized native, Pilot
-and Wasm. Eighteen combined changes failed 163 comparisons. The
-standalone build reported 1,071 approvals and 606 residual checks.
-Both joined targets reported 1,540 approvals and 965 residual checks
-with embed. The seven-group runs reported 6,899 and 3,641. The separate
-42-group assembly hit the declaration conflicts recorded in NOTES.md.
-Rung 3 remains unclaimed.

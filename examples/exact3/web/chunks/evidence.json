@@ -5,13 +5,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 1071,
-    "residual": 606,
-    "wasm32_bytes": 135445
+    "approved": 1103,
+    "residual": 614,
+    "wasm32_bytes": 137723
   },
   "rung2": {
     "ok": true,
-    "passed": 467,
+    "passed": 469,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,7 +21,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 17100.749,
+    "elapsed_ms": 17778.211,
     "test_report_version": 2,
     "entry_errors": 0,
     "complete_entries": [
@@ -30,11 +30,11 @@
     "command": "laser test replay.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs, closure.rs, semantic.rs and stream.rs",
     "vectors": 435,
-    "wasm32_passed": 467,
+    "wasm32_passed": 469,
     "mutations": {
       "command": "laser test seeded.lsrk --json",
-      "changed": 18,
-      "failed_checks": 163
+      "changed": 19,
+      "failed_checks": 164
     },
     "adapter_bypasses_refused": 12,
     "adapter_rust_bypasses_refused": 12,
@@ -55,46 +55,47 @@
     "generated_per_paged_policy_entry": 1000000,
     "scale_us_rust_then_adapter": {
       "connect_20000_plus_10pct_repeated": [
-        3953,
-        20688
+        3924,
+        23636
       ],
       "connect_80000_plus_10pct_repeated": [
-        15948,
-        93011
+        15532,
+        91070
       ],
       "documents_20000": [
-        39371,
-        59996
+        34965,
+        60406
       ],
       "documents_4097MiB": [
-        2769,
-        177045
+        2690,
+        187867
       ],
       "failure_after_page": [
-        17,
-        591
+        16,
+        633
       ],
       "scripts_1000": [
-        239,
-        691
+        235,
+        659
       ],
       "scripts_16": [
-        10,
-        10
+        9,
+        8
       ],
       "scripts_17": [
-        4,
-        13
+        5,
+        12
       ],
       "sparse_8MiB": [
-        12063,
-        87353
+        7891,
+        66031
       ]
     },
     "generated_per_policy_entry": 1000000,
     "generated_per_closure_entry": 1000000,
     "generated_per_oxc_adapter_entry": 1000000,
-    "generated_comparisons": 21000000,
+    "generated_standalone_block_diagnostics": 1000000,
+    "generated_comparisons": 22000000,
     "kmutate": {
       "command": "./check.sh mutate",
       "files": {
@@ -116,10 +117,10 @@
         },
         "chunk_diagnostic.lsrk": {
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "sha256": "59af80c3c0e031485506828bf31282be24a0a85803f724331d59b10ef30fba73",
+          "driver_sha256": "6dd28b0b0757992a12f18e150b6a4cfea0a4af7f0e3e1a267f5d61d1e6e5c872",
+          "sha256": "f04a630ea03934d317e896fea8cb66a1be4af796bebddbb7d33a1eeb96d218de",
           "seeded": 40,
-          "refused": 40,
-          "driver_sha256": "7834e6ddfa7c02337010c1188f68127c0d67491702e9af0a7853e7b19a19353a",
+          "refused": 39,
           "retained": true
         },
         "chunk_documents.lsrk": {
@@ -148,10 +149,10 @@
         },
         "chunk_semantic.lsrk": {
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "sha256": "59af80c3c0e031485506828bf31282be24a0a85803f724331d59b10ef30fba73",
+          "driver_sha256": "6dd28b0b0757992a12f18e150b6a4cfea0a4af7f0e3e1a267f5d61d1e6e5c872",
+          "sha256": "f04a630ea03934d317e896fea8cb66a1be4af796bebddbb7d33a1eeb96d218de",
           "seeded": 40,
           "refused": 39,
-          "driver_sha256": "7834e6ddfa7c02337010c1188f68127c0d67491702e9af0a7853e7b19a19353a",
           "retained": true
         },
         "chunk_stream.lsrk": {
@@ -192,23 +193,23 @@
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "b30176899efd0953f9b7f35031cb2f14d0444489b0ac8afe09515e6aee18b633"
+      "webjoined.lsrk": "28c5c9460e60a87a1e3357d4fc1d2f66aca85e57e75f4020a089c2b485cd7452"
     },
     "native64": {
-      "approved": 1540,
-      "residual": 965
+      "approved": 1572,
+      "residual": 973
     },
     "wasm32": {
-      "approved": 1540,
-      "residual": 965
+      "approved": 1572,
+      "residual": 973
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 18
+      "chunks": 19
     },
     "embed": {
       "calls": 189,
-      "bytes": 249781
+      "bytes": 252060
     },
     "command": "./check.sh joined"
   },

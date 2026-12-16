@@ -5,9 +5,9 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 1071,
-    "residual": 606,
-    "wasm32_bytes": 135445
+    "approved": 1103,
+    "residual": 614,
+    "wasm32_bytes": 137723
   },
   "large": {
     "equal": true,
