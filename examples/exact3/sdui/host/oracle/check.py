@@ -72,7 +72,8 @@ code=joined(True)
 (work/'host.lsrk').write_text(code)
 tests=Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
 if mode in (['sample'],['replay']): tests+='\n'+Path('oracle/edges.lsrk').read_text()
-(work/'suite.lsrk').write_text(code+'\n'+tests)
+test_code=joined(True,tests)
+(work/'suite.lsrk').write_text(test_code+'\n'+tests)
 ev['sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
               for p in (work/'host.lsrk',work/'suite.lsrk',root/'oracle/edges.lsrk')}
 if mode==['sample']:
@@ -96,8 +97,8 @@ if not bench:
         sys.exit()
     for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
         old,new,test=line.split('\t')
-        assert new!=old and code.count(old)==1,old
-        (work/'fault.lsrk').write_text(code.replace(old,new)+'\n'+tests)
+        assert new!=old and test_code.count(old)==1,old
+        (work/'fault.lsrk').write_text(test_code.replace(old,new)+'\n'+tests)
         result=replay('fault',True)
         ev['rungs']['2'][-1]['mutation']=[old,new,test]
         assert test in str(result['failures']),result

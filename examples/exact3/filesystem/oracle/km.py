@@ -18,7 +18,7 @@ def read(path):
         return list(csv.DictReader(f, delimiter="\t"))
 
 
-# Update 6 preserves previous measurements only for unchanged inputs.
+# Updates 6 and 7 preserve previous measurements only for unchanged inputs.
 # A changed original vector, test or runner invalidates the saved results.
 def digest(name):
     return hashlib.sha256(Path(name).read_bytes()).hexdigest()

@@ -1,22 +1,37 @@
 ## For the lead
 
-### CSS admission
+### CSS admission and session::with_cx
 
-Stage context, session_state, compile_call and diagnostics as siblings
-of shared.lsrk. cli_fe_css_turn now owns one admission attempt, including
-the source choice, session, design overlay, diagnostic batch and retry.
-Stage 11 still requires an implementation of admission_with_overlay and
-the isolated app builder. Supply the folded design, app and SVG leases,
-the actual app source, a stage-11 result with plan or errors, path and
-span IDs, and the evaluated token list. Keep path equality canonical on
-both sides of each error. The host currently converts those observations
-and executes the selected producer. The public admission callback returns
-diagnostic tuples and drops the successful plan. Our local handle 0 then
-means successful unit. It cannot be used as a real Plan lease. The K
-session belongs to one attempt and the controlled continuation is rebuilt
-from the immutable loan at completion. The Rust compiler still needs its
-own internal session until its real entry accepts the shared context.
-No layout change is needed for the entries already available.
+At 03cc742837 the CSS path uses CliSessionCall, cli_call_new,
+cli_call_open and cli_call_resume from shared/with_context.lsrk.
+The session owner's cli_compile_session_check_path_source creates
+operation 34. The overlay is a design, so it is installed by
+cli_session_design. There are no Contract file overrides. The lead's
+shared/oracle/stage_session.py supplies request and resume but stops
+before the public request constructors. Please include the op 34
+constructor in that helper. Until then oracle/deps.py stages that
+one unmodified function from session/callbacks.lsrk after the helper.
+
+Each checked candidate gets one synchronous attempt. The context holds
+the selected design, an empty contract overlay store and cache 0. No
+policy or observation collection is enabled in this command. The
+request returns route, compile stage, operation, sequence, source and
+cache slot. The host lends the same cache until the completion and any
+diagnostics have returned. The completion echoes the route, operation,
+sequence and stage. K replays the immutable open on these same inputs,
+then validates and closes it under the shared protocol. No arena
+pointer crosses the ABI. Separate evaluator failures predate a request.
+
+The Rust overlay path no longer constructs a CompileSession or runs
+with_cx. The scratch bridge calls compile_path_all_in with the chosen
+source and one borrowed compiler cache. The open dependency in SEAMS.tsv
+is forma_import_css::admission_with_overlay. Supply the real app compiler
+accepting the shared context, a cache lease it can use, and ordered errors
+with original file, line, column, ID and text. The isolated path still
+needs a temporary workspace with the app, design and confined SVGs.
+The caller also needs params_of, the fold and vocabulary providers and
+file operations. The returned success is unit, so ID 0 cannot be used
+as a Plan by another consumer. No shared record layout change is needed.
 
 ### Published parameter table
 

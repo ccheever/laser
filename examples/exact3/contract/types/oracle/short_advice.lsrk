@@ -1,0 +1,21 @@
+from "advice.lsrk" import ct_handler_target, ct_handler_parameter, ct_advice_record, ct_advice_display
+
+pub fn test_ct_short_target() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	var s: FixedArray[u32,6]=fixed_new()
+	return ct_handler_target(scopes: s.as_slice(),bindings: s.as_slice(),types: s.as_slice(),generation: 1,scope: 0,name: 4,edit answer: a.as_mut_slice())==3
+
+pub fn test_ct_short_parameter() -> bool:
+	var t: FixedArray[u32,2]=fixed_new()
+	return ct_handler_parameter(types: t.as_slice(),edges: t.as_slice(),generation: 1,declared: 2,position: 4)==4294967293
+
+pub fn test_ct_short_record() -> bool:
+	var r: FixedArray[u32,2]=fixed_new()
+	var t: FixedArray[u32,3]=fixed_new()
+	var p: FixedArray[u8,8]=fixed_new()
+	return ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation: 1,ty: 2,spelling: b"number")==3
+
+pub fn test_ct_short_display() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	return ct_advice_display(file: s.as_slice(),entries: s.as_slice(),scopes: s.as_slice(),bindings: s.as_slice(),types: s.as_slice(),ranges: s.as_slice().take(2),pool: b"number",generation: 1,occurrence: 1,scope: 1,name: 3,edit answer: a.as_mut_slice())==3

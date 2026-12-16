@@ -508,11 +508,46 @@ Unchanged vectors and the full fault list passed after that correction.
 
 ## Contact capacity guard checks
 
-Run `./check.sh contact-limits` to reproduce the additional 48 Wasm
-calls. They seal a unit triangle in K and probe a rounded contact, a mesh
-contact and a source contact with zero budget and on both sides of the
-maximum. Three independent variants of each kernel narrow or widen the
-precondition. Eight changes have distinct observable outcomes. The wider
-ordinary limit is also checked inside p3_scratch_create. On an invalid
-call the output must retain its sentinel. The two mesh paths must accept
-the precise maximum without materializing a maximum-size buffer.
+Run `./check.sh contact-limits` to reproduce 84 Wasm calls on a
+sealed unit triangle. Four entries test zero, the exact scratch limit
+and both neighbors. Two more modes change just one frame kind. A
+nonexistent ordinal on the second frame must return status 7 and the
+unchanged positive-zero normal. An unconditional reversal would expose
+negative zero. Fourteen of sixteen changes are detected. Widening the
+ordinary or part limit is equivalent because the next call checks the
+original bound again. Rejected calls leave the sentinel unchanged.
+
+## Compiler update 7
+
+The 3214567e merge supplied 355 provider files. The 42 changes are
+in core, data and math. The shared core additions cover look values,
+argument and resource bytes and staging. They do not yet supply the
+typed World transaction, marks and registry operations in NEEDS.md.
+
+Each test invocation in this crate names one file. The check requires
+the v2 report for that path and rejects incomplete entries, an empty
+case list, omitted cases and invalidations. Individual native executables
+may take up to 3,600,000 milliseconds on the shared machine. Mutated
+K still needs an actual failed case. Native builds of projected
+adapters keep their own independent bypass challenges.
+
+A Wasm function with local arenas can grow memory and detach a saved
+JavaScript typed array. Reload both the input and return views from
+the current memory buffer for every vector. This affects the observer
+only and leaves the K ABI unchanged.
+
+At upstream `03cc742837`, 393 dependency files match the seven
+provider trees byte for byte. This includes the Owed codec and the
+new schema and call records. The projection's selected dependencies
+did not change in this merge. Three generated data files retain
+the provider's trailing blank line.
+
+The incidence harness initially used the reserved word `out` for
+an output slice. After renaming it, the combined nested replay loops
+failed the Lean cutpoint check. A separate replay function consumes
+one edit and returns the next cursor. This preserved every check
+and all 24 new streams passed. The shared record importer also
+rejected a guard comparing shifted u64 keys. The private checked
+constructor now enforces the same endpoint condition. The overlap
+visitor checks pair capacity in a private function for the same
+reason.

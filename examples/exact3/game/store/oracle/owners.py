@@ -86,7 +86,11 @@ def assemble(group, raw, vectors):
         tests += '\n' + (here/'counts.lsrk').read_text()
         tests += f'\npub fn test_gs_charges() -> bool:\n\treturn gs_test_charges(b"{inputs}")\n'
     binding = 'directory_owner.lsrk' if group == 'slots' else 'owner.lsrk'
-    owner = src+'\n'+(folder/binding).read_text()
+    owner = src+'\n'
+    if group == 'ties':
+        from records import declarations
+        owner += declarations()['GsColumnCounters'][0]+'\n'
+    owner += (folder/binding).read_text()
     return name, unit, dest, info, tests, src, owner
 
 

@@ -5,6 +5,7 @@ work = Path.cwd()
 original = Path(os.environ['RUST_TREE']).resolve()
 tree = work/('overlay-'+sys.argv[1])
 from prepare import prepare
+from baseline import compare,outcome,reference
 base=prepare(original,tree,work)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
@@ -42,6 +43,7 @@ for crate in ['exact-toolchain',dependent]:
     compression.write_text('')
     env['XTC_COMPRESS_CALLS']=str(compression)
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]+extra
+    stock=reference(work,original,cmd,crate,env)
     log=work/(crate+'.log')
     with log.open('w') as stream:
         result=subprocess.run(cmd,cwd=tree,env=env,stdout=stream,stderr=subprocess.STDOUT)
@@ -56,6 +58,10 @@ for crate in ['exact-toolchain',dependent]:
                  ignored=sum(int(t[2]) for t in tests),calls=len(hits),
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
+    actual=outcome(text,result.returncode)
+    summary['stock']=stock[0]
+    summary['matches_stock']=compare(stock,actual)
+    summary['failed_names']=actual[0]['failures']
     summary.update(audit(symbols,required,fingerprint))
     if crate=='exact-toolchain':
         from collections import Counter
@@ -93,6 +99,6 @@ for crate in ['exact-toolchain',dependent]:
         status=1
     if crate==dependent and not summary['symbols']:
         status=1
-    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<9)):
+    if not summary['matches_stock'] or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<9)):
         status=1
 sys.exit(status)

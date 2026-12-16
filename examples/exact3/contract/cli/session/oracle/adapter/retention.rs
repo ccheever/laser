@@ -86,7 +86,19 @@ impl RetentionState {
         mapped: bool,
         checked: contract_types::Checked<'_>,
     ) {
-        if k::cli_retention_keep(&mut self.state, 1).unwrap() {
+        let row = k::CliKept {
+            file: 1,
+            strings: if strings.is_some() { 1 } else { u32::MAX },
+            mapped: mapped.into(),
+            types: 1,
+            expanded: 1,
+            scan: if self.capture.design_scan.is_some() {
+                1
+            } else {
+                u32::MAX
+            },
+        };
+        if k::cli_save_loan(&mut self.state, &row).unwrap() {
             self.kept = Some(Kept {
                 file: cleared(file),
                 strings: strings.clone(),
@@ -118,7 +130,7 @@ impl RetentionState {
         assert!(k::cli_retention_refused_fresh(&mut self.state).unwrap());
     }
     pub(crate) fn keep_paths(&mut self, paths: &[PathBuf]) {
-        if k::cli_retention_paths(&mut self.state, &mut self.paths.store).unwrap() {
+        if k::cli_capture_paths(&mut self.state, &mut self.paths.store).unwrap() {
             for p in paths {
                 self.paths.record(p);
             }

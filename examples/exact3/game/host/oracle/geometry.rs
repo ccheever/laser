@@ -105,3 +105,126 @@ pub fn compare() {
     }
     println!("10000 geometry, tier, pressure and capability cases");
 }
+
+pub fn special_values() {
+    // All coordinates, all 16 matrix entries, both viewport components,
+    // the view scale and insets, factor, and both haptic floats.
+    let mut cases = 0;
+    for value in [
+        0.0,
+        -0.0,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NAN,
+        f32::from_bits(1),
+        f32::from_bits(0x80000001),
+    ] {
+        for slot in 0..26 {
+            let mut d = [0f32; 26];
+            d[..10].copy_from_slice(&[800., 600., 1., 1., 1., 1., 1., 0.25, 0.5, 0.75]);
+            for i in [10, 15, 20, 25] {
+                d[i] = 1.;
+            }
+            d[slot] = value;
+            let v = ViewFacts {
+                points: [d[0], d[1]],
+                scale: d[2],
+                safe: d[3..7].try_into().unwrap(),
+            };
+            let kv = ffi::GhView {
+                x: d[0],
+                y: d[1],
+                scale: d[2],
+                top: d[3],
+                right: d[4],
+                bottom: d[5],
+                left: d[6],
+            };
+            let px = ffi::gh_pixels(&kv).unwrap();
+            assert_eq!(
+                [px.width, px.height],
+                v.pixels().unwrap_or([0, 0]),
+                "slot {slot} value {value:?}"
+            );
+            for (tier, scale) in [
+                RenderScale::Min,
+                RenderScale::Low,
+                RenderScale::Medium,
+                RenderScale::High,
+                RenderScale::Full,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let actual = ffi::gh_scale_view_facts(tier as u32, &kv).unwrap();
+                match scale.scale_view_facts(v) {
+                    Err(e) => {
+                        assert_eq!([actual.size.width, actual.size.height], [0; 2]);
+                        assert_eq!(e.0, super::generated::refusal(7, ""));
+                    }
+                    Ok((facts, size)) => {
+                        let a = actual.facts;
+                        assert_eq!([actual.size.width, actual.size.height], size);
+                        assert_eq!(
+                            [a.x, a.y, a.scale, a.top, a.right, a.bottom, a.left].map(bits),
+                            [
+                                facts.points[0],
+                                facts.points[1],
+                                facts.scale,
+                                facts.safe[0],
+                                facts.safe[1],
+                                facts.safe[2],
+                                facts.safe[3]
+                            ]
+                            .map(bits)
+                        );
+                    }
+                }
+            }
+            let m: [f32; 16] = d[10..].try_into().unwrap();
+            let a = project_world_anchor(7, d[7..10].try_into().unwrap(), m, v.points);
+            let one = ffi::gh_project_world_anchor(7, d[7], d[8], d[9], &m, d[0], d[1]).unwrap();
+            let answer = [
+                7,
+                bits(a.screen_x),
+                bits(a.screen_y),
+                bits(a.depth),
+                a.visible as u32,
+            ];
+            assert_eq!(
+                [
+                    one.id,
+                    bits(one.screen_x),
+                    bits(one.screen_y),
+                    bits(one.depth),
+                    one.visible as u32
+                ],
+                answer
+            );
+            let mut rows = [0; 5];
+            let t = ffi::gh_project_all(9, &[7], &d[7..10], &m, d[0], d[1], &mut rows).unwrap();
+            assert!(t.valid && t.count == 1 && t.frame_index == 9);
+            assert_eq!(rows, answer);
+            cases += 1;
+        }
+        let expected = RenderScale::from_factor(value);
+        if let Err(e) = &expected {
+            assert_eq!(e.0, super::generated::refusal(8, ""));
+        }
+        assert_eq!(
+            ffi::gh_from_factor(value).unwrap(),
+            expected.map_or(5, |v| v as u32)
+        );
+        cases += 1;
+        for (x, y) in [(value, 0.5), (0.5, value)] {
+            let h = WorldHaptic::new(1, x, y);
+            let got = ffi::gh_haptic(1, x, y).unwrap();
+            assert_eq!(
+                (got.kind, bits(got.intensity), bits(got.sharpness)),
+                (h.kind, bits(h.intensity), bits(h.sharpness))
+            );
+            cases += 1;
+        }
+    }
+    println!("{cases} special float inputs");
+}

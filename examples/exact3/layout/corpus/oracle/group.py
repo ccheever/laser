@@ -17,7 +17,7 @@ def production(group):
     return join([Path(group,f) for f in paths if f and not f.startswith('#')])
 
 
-def verify(lib, modules, suite, faults, extra=None, imports='', support=''):
+def verify(lib, modules, suite, faults, extra=None, imports='', support='', wasm_stack=None):
     folder=Path(lib)
     oracle=folder/'oracle'
     mode=sys.argv[1:] or ['full']
@@ -48,7 +48,7 @@ def verify(lib, modules, suite, faults, extra=None, imports='', support=''):
     report['native']=native(source)
     script=OUT/'wasmcheck.lsrk'
     script.write_text(code+'\n'+tests.replace('pub fn test_lc_','@export_abi\npub fn test_lc_'))
-    report['wasm32']=wasm(script)
+    report['wasm32']=wasm(script, wasm_stack)
     report['wasm_tests']=int(run('node','oracle/wasm.js',script.with_suffix('.wasm')))
     assert report['wasm_tests']==n
     if extra: report['differential']=extra()

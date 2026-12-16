@@ -16,13 +16,12 @@ where
         }
     }
 
-    fn origin_nodes(&self, select: fn(bool, u32) -> Result<bool, k::LaserError>) -> Vec<u32> {
+    fn origin_nodes(&self, images: bool) -> Vec<u32> {
         let Some(s) = self.session.as_ref() else {
             return Vec::new();
         };
         let reader = s.reader();
-        let mut result = Vec::new();
-        let mut children: Vec<_> = self
+        let roots: Vec<_> = self
             .view
             .sites
             .roots
@@ -30,40 +29,36 @@ where
             .copied()
             .map(origin_key)
             .collect();
-        let mut stack = Vec::new();
-        let mut top = 0u32;
-        loop {
-            stack.resize(top as usize + children.len(), 0);
-            let size = k::ce_origin_children(&children, top, &mut stack).unwrap();
-            if size == 0 {
-                break;
-            }
-            top = u32::try_from(size).unwrap() - 1;
-            let key = stack[top as usize];
-            let slot = exact_core::SlotId {
-                slot: key as u32,
-                generation: (key >> 32) as u32,
-            };
-            let decl = self
-                .view
-                .sites
-                .site(s.core(), slot)
-                .map(|p| p.1.declaration)
-                .filter(|d| *d != exact_core_plan::lists::VIEW);
-            let kind = decl.map(|d| self.plan.node(exact_plan::NodesId(d)).node_type);
-            if select(decl.is_some(), kind.unwrap_or_default().into()).unwrap() {
-                if let Some(n) = reader.number(slot) {
-                    result.push(n);
+        let mut edges = Vec::new();
+        let rows: Vec<_> = (0..reader.len())
+            .map(|i| {
+                let id = reader.node_at(i).unwrap().id;
+                let order = reader.child_order(id);
+                let first = edges.len() as u32;
+                edges.extend(
+                    (0..order.len())
+                        .filter_map(|j| order.get(j))
+                        .map(origin_key),
+                );
+                let kind = self
+                    .view
+                    .sites
+                    .site(s.core(), id)
+                    .map(|p| p.1.declaration)
+                    .filter(|&d| d != exact_core_plan::lists::VIEW)
+                    .map(|d| self.plan.node(exact_plan::NodesId(d)).node_type);
+                k::CeOriginMount {
+                    key: origin_key(id),
+                    first,
+                    count: edges.len() as u32 - first,
+                    kind: kind.map_or(u32::MAX, u32::from),
+                    number: reader.number(id).unwrap(),
                 }
-            }
-            let order = reader.child_order(slot);
-            children.clear();
-            children.extend(
-                (0..order.len())
-                    .filter_map(|i| order.get(i))
-                    .map(origin_key),
-            );
-        }
+            })
+            .collect();
+        let mut result = vec![0; rows.len()];
+        let length = k::ce_origin_preorder(&rows, &roots, &edges, images, &mut result).unwrap();
+        result.truncate(u32::try_from(length).expect("invalid mounted reader") as usize);
         result
     }
 }

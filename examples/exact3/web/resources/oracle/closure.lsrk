@@ -1,0 +1,63 @@
+pub fn test_web_resources_inputs() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,14]=fixed_new()
+	var args: FixedArray[u64,3]=fixed_new()
+	var pages: FixedArray[u64,3]=fixed_new()
+	var spans: FixedArray[u64,5]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	rows[0]=1
+	rows[7]=2
+	rows[9]=1
+	rows[10]=2
+	rows[11]=1
+	rows[12]=1
+	rows[13]=1
+	args[0]=17
+	args[1]=18
+	args[2]=19
+	pages[0]=2
+	pages[1]=21
+	pages[2]=22
+	if web_resources_inputs(rows: rows.as_slice(), args: args.as_slice(), pages: pages.as_slice(), edit spans: spans.as_mut_slice(), edit ends: ends.as_mut_slice())!=5: return false
+	if ends[0]!=0 or ends[1]!=5 or spans[0]!=17 or spans[1]!=19 or spans[2]!=18 or spans[3]!=21 or spans[4]!=22: return false
+	if web_resources_inputs(rows: rows.as_slice(), args: args.as_slice(), pages: pages.as_slice(), edit spans: spans.as_mut_slice().take_mut(4), edit ends: ends.as_mut_slice())!=-1: return false
+	if web_resources_inputs(rows: rows.as_slice(), args: args.as_slice(), pages: pages.as_slice(), edit spans: spans.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(1))!=-1: return false
+	if web_resources_inputs(rows: rows.as_slice().take(13), args: args.as_slice(), pages: pages.as_slice(), edit spans: spans.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_resources_inputs(rows: rows.as_slice(), args: args.as_slice(), pages: pages.as_slice().take(2), edit spans: spans.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	rows[10]=4294967295
+	return web_resources_inputs(rows: rows.as_slice(), args: args.as_slice(), pages: pages.as_slice(), edit spans: spans.as_mut_slice(), edit ends: ends.as_mut_slice())==-3
+
+pub fn test_web_resources_walk() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,7]=fixed_new()
+	var roots: FixedArray[u64,1]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	var init: FixedArray[u64,3]=fixed_new()
+	var seed: FixedArray[u32,1]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u64,12]=fixed_new()
+	let data=b"\x22\x01\x00\x00\x00\x06\x02\x00\x00\x00\x06\x00\x00\x00\x00"
+	rows[2]=1
+	args[0]=21474836485
+	roots[0]=5
+	init[2]=42949672965
+	seed[0]=1
+	if web_resource_walk(query: 1, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice(), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(2), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	if web_resource_walk(query: 2, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice(), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(2), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0]!=0 or dst[1]!=1: return false
+	if web_resource_walk(query: 2, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice(), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(1), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_resource_walk(query: 3, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice(), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(2), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if web_resource_walk(query: 0, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice(), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(2), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=6 or dst[1]!=34: return false
+	if web_resource_walk(query: 4, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice(), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(2), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	return true
+
+pub fn test_web_resources_changing() -> bool:
+	facets fuel
+	var reads: FixedArray[u32,2]=fixed_new()
+	var fixed: FixedArray[u32,1]=fixed_new()
+	reads[1]=1
+	fixed[0]=1
+	if web_resource_changing(router: 1, reads: reads.as_slice(), fixed: fixed.as_slice()): return false
+	if not web_resource_changing(router: 0, reads: reads.as_slice(), fixed: fixed.as_slice()): return false
+	return web_resource_changing(router: 1, reads: reads.as_slice(), fixed: fixed.as_slice().take(0))

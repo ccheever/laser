@@ -1,0 +1,5 @@
+record Publication[S]:
+	fields: S
+
+fn same[S](last: Publication[S], candidate: S) -> bool:
+	return last.fields==candidate
