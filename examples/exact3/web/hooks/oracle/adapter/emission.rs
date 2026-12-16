@@ -18,7 +18,9 @@ pub(crate) fn write(
         let status = call(&mut draft).unwrap();
         if status == -1 {
             let next = growth(draft.len()).ok_or(-1i64)?;
-            draft.try_reserve_exact(next - draft.len()).map_err(|_| -1i64)?;
+            draft
+                .try_reserve_exact(next - draft.len())
+                .map_err(|_| -1i64)?;
             draft.resize(next, 0);
             continue;
         }
@@ -44,7 +46,7 @@ pub(crate) fn literal(tag: u32, opt: bool) -> &'static str {
     intern(write(|d| k::web_hooks_literal(tag, opt, d)).unwrap())
 }
 pub(crate) fn owned(template: &str) -> Cow<'_, str> {
-    let rendered = write(|d| k::web_hooks_owned(template.as_bytes(), AUDIT, d)).unwrap();
+    let rendered = transfer::owned(template, AUDIT);
     if AUDIT {
         Cow::Owned(rendered)
     } else {
@@ -53,6 +55,10 @@ pub(crate) fn owned(template: &str) -> Cow<'_, str> {
     }
 }
 pub(crate) fn routed_payload(index: u32, body: &str) -> String {
+    if body.len() > transfer::WINDOW {
+        let layout = write(|d| k::web_hooks_payload(index, b"\x01", AUDIT, d)).unwrap();
+        return transfer::expand(&layout, body, "");
+    }
     write(|d| k::web_hooks_payload(index, body.as_bytes(), AUDIT, d)).unwrap()
 }
 impl RowHooks {
@@ -63,6 +69,10 @@ impl RowHooks {
         literal(6, self.control_drop)
     }
     pub(crate) fn remove(&self) -> String {
+        if self.retire.len() > transfer::WINDOW {
+            let layout = write(|d| k::web_hooks_remove(b"\x01", d)).unwrap();
+            return transfer::expand(&layout, &self.retire, "");
+        }
         write(|d| k::web_hooks_remove(self.retire.as_bytes(), d)).unwrap()
     }
     pub(crate) fn runtime(&self, input: &str, click: &str, inert: &str) -> Result<String, String> {

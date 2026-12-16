@@ -1,5 +1,5 @@
 """Run the adapter methods beside their stock counterparts in the owner fixture."""
-import os,re,subprocess
+import os,re,subprocess,tempfile
 from pathlib import Path
 import owner
 from adapter.install import masks,adapter_row,bindings
@@ -29,7 +29,7 @@ def challenge(abi):
         if crate::INJECT.load(crate::Ordering::SeqCst) {'''+change+'}'
     return re.sub(r'pub fn (web_\w+)\([^\n]*\{[^}]+?\n    let st = unsafe \{[^\n]+;\n    LaserError::from_status\(st\)\?;',probe,abi)
 
-def source(work,src):
+def source(work,src,dest):
     here=Path(__file__).parent
     original=(src/'control.rs').read_text()
     control=(here/'adapter/control.rs').read_text()
@@ -67,7 +67,11 @@ static INJECT:AtomicBool=AtomicBool::new(false);
     emission=emission.replace('    pub(crate) fn ','    pub(crate) fn via_')
     row=adapter_row((src/'control/emission.rs').read_text())
     defaults=row.split('fn default() -> Self {')[1].rsplit('}',1)[0].replace('Self {','RowHooks {')
-    pool=bindings(work).split('const INTERN:')[-1]
+    transfer=(here/'adapter/transfer.rs').read_text().replace('64 * 1024 * 1024','32')
+    emission=transfer+emission
+    for name in ['abi','libhooks.a']:
+        (dest/name).symlink_to(work/name)
+    pool=bindings(dest).split('const INTERN:')[-1]
     common+=control+'\nmod via {\nconst INTERN:'+pool+emission+'\npub fn defaults()->RowHooks{'+defaults
     common+='''
     pub fn limits() {
@@ -87,16 +91,23 @@ static INJECT:AtomicBool=AtomicBool::new(false);
     }
 }
 '''
-    (work/'bridge.rs').write_text(common+harness)
+    (dest/'bridge.rs').write_text(common+harness)
     return names
 
 def verify(work,src,run):
-    names=source(work,src)
-    deps=owner.dependencies(work,src,run)
-    exe=work/'bridge'
-    args=['env','EXACT_CONTROL_AUDIT=1','rustc','--edition=2024','-Awarnings',work/'bridge.rs',*deps,'-o',exe]
+    with tempfile.TemporaryDirectory(dir=work,prefix='probe-') as path:
+        dest=Path(path)
+        names=source(work,src,dest)
+        deps=owner.dependencies(work,src,run)
+        return controls(dest,names,deps,run)
+
+def controls(dest,names,deps,run):
+    exe=dest/'bridge'
+    args=['env','EXACT_CONTROL_AUDIT=1','rustc','--edition=2024','-Awarnings',dest/'bridge.rs',*deps,'-o',exe]
     run(*args)
     checked=run(exe).splitlines()
+    windows=int(checked.pop().split('=')[1])
+    assert windows>0
     assert sorted(checked)==sorted('checked '+n for n in names)
     refused=[]
     for name in sorted(names):
@@ -104,7 +115,7 @@ def verify(work,src,run):
         result=subprocess.run([exe],capture_output=True,text=True)
         assert result.returncode==101 and 'ignored K return for '+name+'\n' in result.stderr,result.stderr[-600:]
         refused.append(name)
-    return dict(checked=len(checked),refused=len(refused),entries=refused)
+    return dict(checked=len(checked),window_cases=windows,refused=len(refused),entries=refused)
 
 if __name__=='__main__':
     def run(*args):

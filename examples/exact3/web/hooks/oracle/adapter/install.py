@@ -54,7 +54,7 @@ def install(work,src,rust):
     path=src/'control/emission.rs'
     old=path.read_text()
     row=adapter_row(old)
-    path.write_text(literals+row+(here/'emission.rs').read_text()+section(old,'#[cfg(test)]','pub(crate) fn parts('))
+    path.write_text(literals+row+(here/'transfer.rs').read_text()+(here/'emission.rs').read_text()+section(old,'#[cfg(test)]','pub(crate) fn parts('))
     path=src/'control.rs'
     s=path.read_text()
     # Only the sibling predicates and Reader definition are needed.

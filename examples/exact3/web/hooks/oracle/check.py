@@ -9,12 +9,13 @@ mode = sys.argv[1:] or ['check']
 commands = []
 def run(*args, reject=False, cwd=None):
     label = shlex.join(list(map(str,args))).replace(sys.executable,'python3')
+    label=label.replace(str(Path.cwd())+'/','')
     for key in ('LASER','RUST_TREE','TMPDIR','CARGO_TARGET_DIR','HOME'):
         if env.get(key):
             label = label.replace(env[key], '$'+key)
-    label=label.replace(str(Path.cwd())+'/','')
     if cwd: label='(cd "$TMPDIR/wasm-inputs" && '+label.replace('oracle/wasm.mjs','"$OLDPWD/oracle/wasm.mjs"')+')'
-    commands.append(label)
+    if not ('--cfg' in label and 'bypass=' in label):
+        commands.append(label)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     if p.returncode != int(reject):
         raise RuntimeError(label+'\n'+p.stdout[-1600:]+p.stderr[-1600:])
@@ -212,6 +213,8 @@ import owner
 generated.extend(owner.compare(tmp,Path(env["RUST_TREE"])/"web/src",run))
 import bridge
 controls=bridge.verify(tmp,Path(env['RUST_TREE'])/'web/src',run)
+controls['command']='python3 -B oracle/bridge.py'
+controls['build_per_entry']='Repeat the bridge rustc command with --cfg bypass="<entry>"'
 import skip
 skipped=skip.verify(tmp)
 commands.append('python3 -B oracle/skip.py')

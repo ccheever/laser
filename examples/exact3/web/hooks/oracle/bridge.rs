@@ -81,5 +81,50 @@ fn run() {
     probe!("literal",emission::ROW_PLACEMENT,via::literal(0,false));
     probe!("default",RowHooks::default().row_input,via::defaults().row_input);
     via::limits();
+    // Offset every possible split through the property and its delimiter.
+    let mut windows=0;
+    for pad in 0..=32 {
+        let text = format!("{}.selectedIndex.π\0\n&<>.checked9.value.{}.checked", "a".repeat(pad), "β".repeat(33));
+        for audit in [true,false] {
+            let stock = if audit {emission::owned(&text).into_owned()} else {text.clone()};
+            assert_eq!(via::transfer::owned(&text,audit),stock);
+        }
+        let mut html=String::new();
+        textarea_markup(&mut html,Some(&text));
+        assert_eq!(html,via::transfer::textarea(&text));
+        assert_eq!(via::routed_payload(7,&text),emission::routed_payload(7,&text));
+        let row=RowHooks{retire:text.clone(),..Default::default()};
+        assert_eq!(row.via_remove(),row.remove());
+        assert_eq!(h.via_rows(&text,false).retire,h.rows(&text,false).retire);
+        let mut stock=String::new();
+        let mut actual=String::new();
+        h.finish_adoption(&mut stock,true,&text);
+        h.via_finish_adoption(&mut actual,true,&text);
+        assert_eq!(actual,stock);
+        assert_eq!(via_drain_button(&text,"\x01\x02"),drain_button(&text,"\x01\x02"));
+        for f in [0,10] {
+            let mut v=text.clone();
+            let mut r=v.clone();
+            cold_doors(&mut r,cold(f),&[],true,true);
+            via_cold_doors(&mut v,cold(f),&[],true,true);
+            assert_eq!(r,v);
+        }
+        let mut q=page();
+        q.activation.push_str(&text);
+        q.rebind_controls=true;
+        let mut r=page();
+        r.activation=q.activation.clone();
+        r.rebind_controls=true;
+        activate(&p,&mut r).unwrap();
+        via_activate(&p,&mut q).unwrap();
+        assert_eq!(r.activation,q.activation);
+        assert_eq!(regions::bounds(&r.region_edits[0]),regions::bounds(&q.region_edits[0]));
+        let mut g=hot(513 | (1<<17) | (1<<22));
+        g.gesture_targets="[data-k=n0],".repeat(10);
+        g.gesture_keys="'n0',".repeat(10);
+        assert_eq!(g.via_bootstrap(true,true),g.bootstrap(true,true));
+        windows+=1;
+    }
+    println!("windows={windows}");
 }
 fn main(){run()}

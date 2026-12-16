@@ -29,13 +29,25 @@
     "suite_sha256": "6e0a8090964b50ae3314d10ea751fbaebbc789d5f206d04174a0c4800451c1ee"
   },
   "hooks.lsrk": {
-    "inputs": "deecb241ab90294fbc3a5ce56032adfc53f759856ee94c27eaf43f465729dcb2",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "5aa763b415da06bd6192ad02094f4c35414688e60ba675d3684e8e7de9f6c4f7",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "ec1502f7f00119bd9e0623a71f9ced4b04754fdb6db3dd6d93dd53eee6e1c10e",
-    "tried": 6,
-    "survived": [],
     "vendor_sha256": "71b839406362a468591997e2c2897abea59a703318d677324ee9039bca7618cf",
-    "suite_sha256": "1f550e7b33c85054e5a9a89347b73a5b6858e00a4605b0ff4467b71b04f9b938"
+    "suite_sha256": "c7ffdfc5dec3666592353408f8fdad5ef51cac5651c479b0a62e7bc086620498",
+    "historical": false,
+    "tried": 40,
+    "survived": [
+      {
+        "file": "hooks.lsrk",
+        "line": "163",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "4",
+        "source": "if op>9: return -3"
+      }
+    ]
   },
   "plan.lsrk": {
     "tried": 6,

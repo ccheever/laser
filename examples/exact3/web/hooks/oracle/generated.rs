@@ -55,6 +55,7 @@ pub fn run() {
         "/*control.x*",
     ];
     let mut samples = 0u64;
+    let mut presses = 0u64;
     let mut runtime_errors = 0u64;
     let names = [
         "press",
@@ -74,14 +75,18 @@ pub fn run() {
     ];
     for i in 0..1_000_000 {
         samples += 1;
-        let seed = next();
+        // Do not let the LCG low bit and the variable token count
+        // force every subsequent refusal into the same presses mode.
+        let seed = next().rotate_right(27);
         let mut text = String::new();
         for _ in 0..seed % 8 {
             text.push_str(alphabet[(next() >> 32) as usize % alphabet.len()]);
         }
         if i < 256 {
             let byte = [i as u8];
-            if std::str::from_utf8(&byte).is_err() {
+            if let Ok(s) = std::str::from_utf8(&byte) {
+                text.push_str(s);
+            } else {
                 assert_eq!(
                     web_hooks_runtime(0, &[], &byte, &[], &[], &[], &[], &[], &[], &[], &mut d)
                         .unwrap(),
@@ -131,9 +136,16 @@ pub fn run() {
             &row.remove(),
             "remove",
         );
+        check(
+            web_control_emit(6, 0, 0, input, input, &[], &mut d).unwrap(),
+            &d,
+            &drain_button(&text, &text),
+            "drain_button",
+        );
         let mask = seed >> 20;
         let flags = mask | ((audit as u64) << 46);
         let mode = seed as u32 & 1;
+        presses += u64::from(mode);
         let refused = [
             "",
             "tru",
@@ -251,7 +263,7 @@ pub fn run() {
         }
     }
     println!(
-        "generated audit={audit} samples={samples} runtime_errors={runtime_errors} checks={checks}"
+        "generated audit={audit} samples={samples} presses={presses} runtime_errors={runtime_errors} checks={checks}"
     );
     let mut masks = 0;
     let mut comparisons = 0;

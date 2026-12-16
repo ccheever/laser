@@ -54,8 +54,8 @@ def summarize(e):
     r['generated_checks']=sum(int(s.split('=')[-1]) for s in r['generated'])
     for mode in ('true','false'):
         line,=[s for s in r['generated'] if 'audit='+mode in s]
-        samples,errors,checks=map(int,re.findall(r'=(\d+)',line))
-        assert samples>=1_000_000 and 0<errors<samples and checks==samples*9,line
+        samples,presses,errors,checks=map(int,re.findall(r'=(\d+)',line))
+        assert samples>=1_000_000 and 0<errors<samples and 0<presses<samples and checks==samples*10,line
     assert len(r['generated'])==6 and any('plan+action' in s and int(s.split('=')[-1])>=4_000_000 for s in r['generated'])
     r['cases_per_arm']=r['tests']['passed']+r['captured_tests']['passed']
     r['kmutate']=dict(command='python3 -B oracle/mutate.py 40',seed=1172,

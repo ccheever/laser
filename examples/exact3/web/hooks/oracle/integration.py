@@ -5,7 +5,7 @@ from pathlib import Path
 import json, re, os
 from suites import work,src,rust,checkout,assigned,runtime,suite
 from adapter.install import install
-import browser, capture, full, probe, form_inputs, exchange_inputs
+import browser, capture, full, probe, form_inputs, exchange_inputs, integrated_bench
 from cargo_results import update, targets
 
 def adapter():
@@ -20,6 +20,7 @@ def adapter():
     (work/'adapter.json').write_text(json.dumps(data,indent=2))
     if not all(name in data for name in ['hooks','submit','form','exchange']):
         raise RuntimeError('Incomplete adapter build. Check the last adapter log before running probes.')
+    integrated_bench.measure()
     probe.probe()
     browser.browser()
     form_inputs.collect('adapter')
@@ -117,6 +118,7 @@ def results():
     out['probe_ok']=all(v['bytes'] and not v['exit'] for v in probes) and len({v['sha256'] for v in probes})==2
     out['downstream_form']=form_inputs.results()
     out['generated_exchange']=exchange_inputs.results()
+    out['integrated_benchmark']=load('integrated-bench')
     pairs={name:compare_suites('stock-'+name,'adapter-'+name) for name in
            ('hooks','form','exchange','submit','full-dependent','full-web','downstream')}
     out['stock_comparisons']=pairs
@@ -139,6 +141,7 @@ def before():
     (work/'stock.json').write_text(json.dumps(data,indent=2))
     if 'exchange' not in data or data['exchange']['exit']:
         raise RuntimeError('Incomplete stock build or exchange')
+    integrated_bench.preserve()
     browser.browser('stock')
     full.check('stock-full')
     form_inputs.collect('stock')
