@@ -126,3 +126,17 @@ extra_pair	if second==0: return bad	if first==0: return bad
 extra_profile	phase==5: return 6	phase==5: return 4
 extra_color	n<=4294967295.0 and base_trunc	n<4294967295.0 and base_trunc
 extra_keyword	if id==155: return 2	if id==154: return 2
+extra_text_auto	if v.tag==3: return 0xfffffffffffffffe	if v.tag==2: return 0xfffffffffffffffe
+extra_float_narrow	if not valid or n<0.0: return 8589934592	if not valid or n<=0.0: return 8589934592
+extra_shape_case	s.eq_at(s.len-2,b"px")	s.eq_at(s.len-2,b"PX")
+extra_velocity	if v.tag==1 and id==235: return 2	if v.tag==1 and id==236: return 2
+extra_translate	if id==179: result.xBits	if id==60: result.xBits
+extra_auto	if not auto: d.tag=11	if auto: d.tag=11
+extra_substitution	d.x=part.a	d.x=part.b
+extra_intrinsic	d.kind=2	d.kind=1
+extra_length	d.tag=as_u32(absolute>>32)+1	d.tag=as_u32(absolute>>32)
+extra_range	if refuses and percent: return 0	if refuses or percent: return 0
+extra_viewport	f32_from_bits(bits))/100.0	f32_from_bits(bits))/99.0
+extra_undefined	if tag>=8 and tag<=13: return 1	if tag>=8 and tag<13: return 1
+extra_padding	if tag==29: return bits==0	if tag==29: return bits!=0
+extra_initial	if tag==2: v.tag=2	if tag==1: v.tag=2

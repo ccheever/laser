@@ -548,6 +548,7 @@ fn main() {
     finite();
     output();
     colors();
+    inputs();
 }
 fn output(){
     for s in ["auto","text","cap","ex","text-alphabetic","cap-alphabetic","ex-alphabetic","","wrong"]{
@@ -642,5 +643,68 @@ fn colors(){
         let v=style::ks_rows_keyword_info(StyleValue::Text(s.into()),id,key).unwrap();
         let action=if v.is_none(){0}else if id==StyleId::TextStrokeColor{2}else{1};
         emit(22,&[id.bit() as u64,action],s.as_bytes(),key.as_bytes())
+    }
+}
+fn inputs(){
+    for n in [-0.,0.,1.,-1.,-1e-100,1e-100,f64::MAX,f64::MIN,f64::from_bits(1),f64::INFINITY,f64::NEG_INFINITY,f64::NAN]{
+        for (kind,v) in [(0,StyleValue::Number(n)),(2,StyleValue::Percent(n)),(3,StyleValue::Auto),(4,StyleValue::Vec2(n as f32,1.))]{
+            let result=style::ks_rows_string(v.clone());
+            let code=match &result{Ok(_)=>1,Err(StyleValueError::WrongKind{expected:"text",..})=>0,_=>panic!()};
+            emit(23,&[kind,n.to_bits(),code],&[],result.unwrap_or_default().as_bytes());
+            for id in [StyleId::Width,StyleId::ShapeMargin,StyleId::Opacity]{
+                let got=float(id,v.clone());
+                emit(24,&[id.bit() as u64,kind,n.to_bits(),got],&[],&[])
+            }
+            for id in [StyleId::Translate,StyleId::TranslatePercent,StyleId::TranslateVelocity]{
+                let (ok,bits)=match style::ks_rows_vector(id,v.clone()){
+                    Ok(x)=>(1,f(x.x)|(f(x.y)<<32)),
+                    Err(StyleValueError::WrongKind{expected:"vec2",..})=>(0,0),
+                    other=>panic!("{other:?}")
+                };
+                emit(25,&[id.bit() as u64,kind,n.to_bits(),ok,bits,f(n as f32)],&[],&[])
+            }
+        }
+    }
+    for text in [""," 1.5px","-.5px","2PX","px","0px","-0px","1e999px","-1e-100px","1.px","0 px","1%","1.5px\u{a0}"]{
+        emit(24,&[94,1,0,float(StyleId::ShapeMargin,StyleValue::Text(text.into()))],text.as_bytes(),&[]);
+    }
+    for id in [StyleId::Width,StyleId::MaxWidth,StyleId::MaxHeight,StyleId::Left]{
+        for text in ["","none"," NONE ","\u{a0}none","min-content","MAX-content","fit-content","0","2px","1in","20%"," 2VW ","1cq","bad"]{
+            let (tag,a,kind)=length(id,StyleValue::Text(text.into()),false);
+            emit(26,&[id.bit() as u64,1,0,tag,a,kind],text.as_bytes(),&[])
+        }
+    }
+    for (tag,n,v) in [(0,2.,StyleValue::Number(2.)),(0,f64::MAX,StyleValue::Number(f64::MAX)),(2,25.,StyleValue::Percent(25.)),(2,f64::NAN,StyleValue::Percent(f64::NAN)),(3,0.,StyleValue::Auto),(4,0.,StyleValue::Vec2(1.,2.))]{
+        let (t,a,k)=length(StyleId::Width,v,false);
+        emit(26,&[0,tag,n.to_bits(),t,a,k],&[],&[]);
+    }
+    let mut env=Env::default();
+    env.viewport_width=120.;
+    env.viewport_height=75.;
+    for unit in ViewportUnit::ALL{
+        for n in [0.,1.,-50.,f32::MAX,f32::NAN]{
+            let d=Dimension::Viewport(unit,n);
+            let Dimension::Points(p)=d.resolve(&env) else{panic!()};
+            emit(27,&[14+unit as u64,f(n),f(unit.basis(&env)),f(p)],&[],&[])
+        }
+    }
+    for x in [-1.,0.,-0.,f32::from_bits(1),1.,f32::NAN]{
+        for d in [Dimension::Auto,Dimension::Points(x),Dimension::Percent(x),Dimension::Calc(0.,x)]{
+            let mut props=StyleProps::default();
+            props.padding_top=d.clone();
+            let (tag,[a,_,_,_],_)=dim(&d);
+            emit(28,&[tag as u64,a,flag(props.unpadded(&env))],&[],&[])
+        }
+    }
+    let mut s=StyleProps::default();
+    s.width=Dimension::Segment(SegmentVar::ALL[0],14,14,1.);
+    s.mask.set(StyleId::Width);
+    assert!(s.width.undefined_segment(&env));
+    let initial=s.env_resolved(&env);
+    assert_eq!(initial.width,Dimension::Auto);
+    emit(29,&[0,3,0],&[],&[]);
+    for text in ["min(20%, 4px)","env(safe-area-inset-top)","calc(2px + 3px)"]{
+        let d=style::ks_rows_length_info(StyleId::Width,StyleValue::Text(text.into()),true).unwrap();
+        assert_eq!(d.at_basis(&env,100.),Dimension::parse_env(text).unwrap().at_basis(&env,100.))
     }
 }

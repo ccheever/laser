@@ -68,6 +68,7 @@ def apply(dest):
     laser_style::ks_rows_takes(style.bit(),codec).unwrap()''',indent='')
     import runpy
     s=runpy.run_path(str(here/"color.py"))["apply"](s,body)
+    s=runpy.run_path(str(here/"values.py"))["apply"](s,body)
     p.write_text(s)
     # The build still writes the exact production schema for byte comparison.
     # Only the separately compiled copy requests K's ordered traversal.

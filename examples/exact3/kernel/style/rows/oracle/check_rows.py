@@ -65,7 +65,7 @@ def benchmark(env, report=report):
 def audit(env):
     # Omit each rows binding independently. A mismatched vector, failed
     # assertion or a different generated constant must expose every skip.
-    paths = [here/"overlay.py", *here.glob("*.inc")]
+    paths = [here/"overlay.py", here/"values.py", here/"color.py", *here.glob("*.inc")]
     names=set(re.findall(r"(?:k|laser_style)::(ks_rows_\w+)\(", "\n".join(p.read_text() for p in paths)))
     host=work/"build_rows"
     dest=work/"integrated/kernel/style"
@@ -121,6 +121,10 @@ def verify_rows(body,env):
     assert got==raw
     c.stage["vectors"]=len(got.splitlines())
     for name in ("stock","integrated"):
+        # No original examples exist in this package. Remove generated
+        # oracle binaries from the set of additional Cargo test targets.
+        if not (c.rust/"kernel/style/examples").exists():
+            shutil.rmtree(work/name/"kernel/style/examples")
         c.stage[name]=c.suites(c.cargo,name,env if name=="integrated" else None,{}, {})
         print(name,c.stage[name],flush=True)
         if name=="integrated":

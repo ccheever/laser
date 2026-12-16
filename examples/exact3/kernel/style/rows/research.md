@@ -148,3 +148,15 @@ mutation-survivors.tsv. All 107 hand-seeded core faults produced actual
 assertion failures. The full fixed vectors remain in the replay for
 each change, with no Rust rebuild. The independent stock grammar
 comparison reported 262,653 successful snapshots on Linux.
+
+[observed] The value extensions passed 134 focused tests on three arms.
+The integrated example matched 2,329 records and rejected all 48 binding
+skips. Grammar comparisons now include a million each for the top-level
+comma, light-dark pair, plain color, shape margin and simple length.
+The comparison of the earlier output extension passed 153 style and
+30 SVG tests but stopped at FileNotFoundError for output.sweep before
+the sweep had been recorded. No promotion used that incomplete run.
+
+[observed] LSR0105 reported different integer types on the channel
+observer's shift by (3-i)*8. The packed channel word is now converted
+to u32 before the index expression. Values remain exact.
