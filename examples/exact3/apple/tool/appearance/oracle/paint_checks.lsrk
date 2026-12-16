@@ -1,0 +1,4 @@
+@export_abi
+pub fn test_at_appearance_missing_census() -> bool:
+	facets fuel
+	return at_appearance_census(b"")==0xffffffff

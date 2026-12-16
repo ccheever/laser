@@ -1,0 +1,30 @@
+// CGFloat arrives as f64, the production callback rounds to Float first.
+@export_abi
+pub fn at_appearance_clamp(baseline: f64, height_bits: u32) -> u32:
+	let h=f32_from_bits(height_bits)
+	let b=f64_to_f32(baseline)
+	if (height_bits&0x7fffffff)>=0x7f800000 or (f32_to_bits(b)&0x7fffffff)>=0x7f800000: return 0
+	if h<=0.0 or b<0.0: return 0
+	if b>h: return height_bits
+	return f32_to_bits(b)
+
+// The matrix checks mismatches before its minimum-hit gate. Fallback
+// comparisons run after both checks and cannot rescue an earlier failure.
+@export_abi
+pub fn at_appearance_parity(matched, mismatched: u32, callback_ok, empty_ok, edges_ok: bool) -> u32:
+	if mismatched!=0: return 2
+	if matched<2000: return 3
+	if not callback_ok: return 5
+	if not empty_ok: return 4
+	if not edges_ok: return 5
+	return 0
+
+// In order: direct, bordered, direct again, removed. The Swift harness
+// reads the curve only after the first style and stops at the first error.
+@export_abi
+pub fn at_appearance_radius(first, bordered, restored, removed: f64, circular: bool) -> u32:
+	if first!=16.0 or not circular: return 1
+	if bordered!=0.0: return 2
+	if restored!=16.0: return 3
+	if removed!=0.0: return 4
+	return 0

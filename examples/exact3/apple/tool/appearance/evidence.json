@@ -5,14 +5,26 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native": {
     "command": "laser build appearance.lsrk --release --lean --static-lib libappearance.a --emit-abi abi",
-    "approved": 104,
-    "residual": 38
+    "approved": 110,
+    "residual": 55
   },
   "libm": {
     "inputs": 153,
     "hypot_differences": 0,
     "max_ulp": 0,
     "corner_differences": 0
+  },
+  "apple": {
+    "compiled": [
+      "parity0/parity_sim",
+      "parity1/parity_sim",
+      "parity2/parity_sim",
+      "solid_direct_corner_radius",
+      "solid_direct_corner_radius_seed"
+    ],
+    "observations": 109,
+    "command": "rustc --edition=2021 compile.rs && ./compile && xcrun swiftc observations.swift -o observe && ./observe",
+    "simulator": "not run, no isolated lease"
   },
   "swift": {
     "command": "xcrun swiftc video.swift -o video && ./video",
@@ -21,17 +33,72 @@
   "harvest": "cargo run --offline --locked -p exact-apple-tool --example appearance_oracle",
   "replay": {
     "command": "laser test cases.lsrk --json",
-    "passed": 420
+    "passed": 733
   },
   "wasm": {
     "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "approved": 1153,
-    "residual": 38,
-    "passed": 420
+    "approved": 1497,
+    "residual": 57,
+    "passed": 733,
+    "runtime": "node ../oracle/wasm.js cases.wasm 733"
   },
   "generated_contract_valid_broken_non_utf8": [
     7875,
     385214,
     606911
-  ]
+  ],
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "vectors": {
+    "contract": 18,
+    "plan": 20,
+    "reference": 63,
+    "colour": 64,
+    "observe": 65,
+    "plain": 42,
+    "census": 30,
+    "style": 46,
+    "video": 113,
+    "corner": 153,
+    "clamp": 77,
+    "radius": 32
+  },
+  "source_sha256": "287d694f352c82f50d02c9301495d34209a6fe5f0176610d7503a22bb4d004d6",
+  "vector_sha256": "b992bad89d11dac27de4cecf0e5fe4ee7e7f2af8d2433154c1e18fd8320124dc",
+  "mutations": {
+    "style": {
+      "digest": "65eadb92131c9881e17dad84005df188b48f151dc666c2acb6061b3d39c32a1c",
+      "seeded": 40,
+      "refused": 40
+    },
+    "video": {
+      "digest": "f462b5e6ebf38c1c62feee1526bfa9308325fd95e2af27bc696be22c5615950f",
+      "seeded": 40,
+      "refused": 40
+    },
+    "pixels": {
+      "digest": "98c365bf0551bbfd2ec3324709c16ab4f3fe37e0fb21f00ba72936aafe567680",
+      "seeded": 40,
+      "refused": 38
+    },
+    "corner": {
+      "digest": "43e1fd1fb345a784262a1302a61c8dad9d38f70fc7a84589cda8e6cab7dc1206",
+      "seeded": 40,
+      "refused": 35
+    },
+    "metrics": {
+      "digest": "8e3dabd11c3f1b6b2dc321233815de7d95912a1e596fc1a4affb67d973185723",
+      "seeded": 40,
+      "refused": 39
+    },
+    "paint": {
+      "digest": "0d47fad84350c0150d5540dcc145182d2cc73fbb89c1d92363f7bb733591d1d4",
+      "seeded": 40,
+      "refused": 40
+    },
+    "observations": {
+      "digest": "5609029415082e052876d07f8d0088cb311a7d1fedf4232024c2c02d7ebf253d",
+      "seeded": 40,
+      "refused": 40
+    }
+  }
 }

@@ -63,7 +63,7 @@ fn census() {
         baseline["restyles"].as_array_mut().unwrap().push(
             json!({"changed":n,"allocated":vec![0;8],"preserved":vec![true;8]}));
     }
-    for seed in 0..=25 {
+    for seed in 0..=29 {
         let mut row=baseline.clone();
         if seed<20 {
             let c=&mut row["kinds"][KINDS[seed].0]["counts"];
@@ -75,6 +75,10 @@ fn census() {
         } else if seed==23 {
             for i in [0,2,4] {row["kinds"][KINDS[i].0]["counts"]["sublayers"]=json!(9);}
         } else if seed==24 {row=json!({});}
+        if seed==26 {row["restyles"][0]["allocated"]=json!(vec![0;9]);}
+        if seed==27 {row["restyles"][1]["preserved"]=json!(vec![true;9]);}
+        if seed==28 {row["restyles"][0]["allocated"]=json!(vec![0;7]);}
+        if seed==29 {row["restyles"][1]["preserved"]=json!(vec![true;7]);}
         let mut fields=vec![];
         let mut readings=0;
         for (name,_) in KINDS {
@@ -83,13 +87,13 @@ fn census() {
         }
         for i in 0..2 {
             let r=&row["restyles"][i];
-            fields.push(r["changed"].as_u64().unwrap_or(255) as u8);
+            fields.push(r["changed"].as_u64().and_then(|v|u8::try_from(v).ok()).unwrap_or(255));
             for key in ["allocated","preserved"] {
                 let a=&r[key];
-                fields.push(a.as_array().map_or(255,|v|v.len() as u8));
+                fields.push(a.as_array().map_or(255,|v|u8::try_from(v.len()).unwrap_or(255)));
                 for j in 0..8 {
                     let value=if key=="allocated" {a[j].as_u64()} else {a[j].as_bool().map(u64::from)};
-                    fields.push(value.unwrap_or(255) as u8);
+                    fields.push(value.and_then(|v|u8::try_from(v).ok()).unwrap_or(255));
                 }
             }
         }

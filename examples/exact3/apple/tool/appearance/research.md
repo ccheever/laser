@@ -34,3 +34,33 @@ Across seven alternating pairs, the median million-sample runs took 1.55 ms
 in Rust and 7.76 ms through the K ABI. Both measured 1,966,080 bytes median
 peak RSS. No per-sample heap allocation is needed. The timing is noisy and
 includes the ABI and bounds checks. See benchmark.json for the raw readings.
+
+## Observations and missing platform work
+
+All four box shadow contracts passed stock compilation and the linked
+selection overlay. Each linked case called at_selection_uses_box_transforms.
+The standalone replay checks appearance and effects for each plan. It
+does not perform the Swift build. Keep box_shadow at rung 1.
+
+The control, hover, hit-probe and inline cases use the original prefixes,
+comparison counts and expected errors. Failure arrays are supplied as counts
+and borrowed message bytes. K checks prefix or exact equality. The text
+runner compares all 21 requested weights and alignments in each of three
+states. These probes do not manufacture UIKit output.
+
+The first baseline replay failed two of 719 cases. With positive height the
+Swift clamp preserves a negative zero baseline. K now rejects strictly negative
+baselines and separately rejects nonpositive heights. Both zero signs and
+the five original clamp edges are included. Synthetic corner observations
+exercise each Swift predicate up to the first failure, independently of the
+compiled Style.swift programs. The five simulator binaries were compiled
+without requesting a device.
+
+The first video sweep missed ten comparisons at offset zero. Prefixing each
+needle independently closed those gaps. Oversized restyle arrays exposed a
+missing census boundary. The final results retain eight equivalent changes
+in mutation-survivors.tsv. The corner equivalences apply to pixel centres,
+the domain supplied by compare. The Swift and products groups still lack
+their planned entry points. No private replacement for either group is
+counted. Base 007 and the selection, devices and vector projections are
+read from the lead's existing copies. No record needed a new layout.

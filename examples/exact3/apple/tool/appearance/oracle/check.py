@@ -26,6 +26,8 @@ def prepare():
         shutil.copytree(rust, tree, symlinks=True, ignore=lambda p, names:
                         {'.git','target'} if Path(p)==rust else set())
         run(['git','init','-q'],tree)
+    from integrate import restore
+    restore()
     examples = tree/'apple/tool/examples'
     examples.mkdir(exist_ok=True)
     tests = rust/'apple/tool/tests'
@@ -51,6 +53,17 @@ def bits(n):
 
 def assertion(row):
     op=row[0]
+    if op=='clamp':
+        return f'at_appearance_clamp(baseline: f64_from_bits({row[1]}), height_bits: {row[2]})=={row[3]}'
+    if op=='radius':
+        return f'at_appearance_radius(first: {row[1]}.0, bordered: {row[2]}.0, restored: {row[3]}.0, removed: {row[4]}.0, circular: {str(bool(row[5])).lower()})=={row[6]}'
+    if op=='observe':
+        _,mode,seed,comparisons,failures,message,expected,name=row
+        return f'at_appearance_observe(mode: {mode}, seed: {seed}, comparisons: {comparisons}, failures: {failures}, failure: {literal(message.encode())})=={str(expected).lower()}'
+    if op=='colour':
+        return f'at_appearance_colour(stage: {row[1]}, system_dark: {str(row[2]).lower()}, field: {row[3]})=={row[4]}'
+    if op=='reference':
+        return f'at_appearance_reference(state: {row[1]}, slot: {row[2]})=={((row[4] or 0)<<8)|row[5]}'
     if op=='corner':
         from pixel import corner_call
         return corner_call(row)
@@ -96,6 +109,14 @@ def build(name, options):
 
 def main():
     mode=sys.argv[1:]
+    if mode not in ([],['build'],['record'],['bench'],['verify']):
+        raise SystemExit('usage: ./check.sh [build|verify|bench|record]')
+    import collections,hashlib
+    pin=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    for local,src in [('base/text','text'),('vector/vendor/libm/roots','libm/roots'),('vector/vendor/libm/cube','libm/cube')]:
+        newest=sorted(Path('../../../base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
+        assert Path('../vendor/'+local+'.lsrk').read_bytes()==(newest/(src+'.lsrk')).read_bytes()
+    print('Shared base providers match',newest.name,flush=True)
     vectors=Path('oracle/vectors.jsonl')
     evidence=dict(compiler_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],
                   host=platform.platform(),rustc=run(['rustc','--version'])[0].strip())
@@ -111,6 +132,10 @@ def main():
         corners,evidence['libm']=pixels()
         from video import video
         layouts=video()
+        from apple import probes
+        observations,evidence['apple']=probes()
+        if observations is None:
+            observations=[r for r in map(json.loads,vectors.read_text().splitlines()) if r[0] in ('clamp','radius')]
         prepare()
         cmd='cargo run --offline --locked -p exact-apple-tool --example appearance_oracle'
         data=run(cmd.split(),tree)[0]
@@ -119,12 +144,12 @@ def main():
             evidence['swift']='not run on this host, replaying committed Swift outputs'
         else:
             evidence['swift']=dict(command='xcrun swiftc video.swift -o video && ./video',rows=len(layouts))
-        data+=''.join(json.dumps(row,separators=(',',':'))+'\n' for row in layouts+corners)
+        data+=''.join(json.dumps(row,separators=(',',':'))+'\n' for row in layouts+corners+observations)
         if mode==['record']: vectors.write_text(data)
         if vectors.read_text()!=data: raise RuntimeError('oracle vectors differ')
         evidence['harvest']=cmd
     rows=list(map(json.loads,vectors.read_text().splitlines()))
-    extra=Path('oracle/video_checks.lsrk').read_text()
+    extra='\n'.join(p.read_text() for p in sorted(Path('oracle').glob('*.lsrk')))
     count=len(rows)+extra.count('pub fn test_')
     (work/'cases.lsrk').write_text(program+replay(rows)+extra)
     report=json.loads(run([laser,'test','cases.lsrk','--json'],env=native)[0])
@@ -138,7 +163,19 @@ def main():
         for f in ['generated.rs','contract.rs']: shutil.copyfile('oracle/'+f,work/f)
         run(['rustc','--edition=2021','-O','generated.rs','-L','.','-l','static=appearance'])
         evidence['generated_contract_valid_broken_non_utf8']=json.loads(run(['./generated'])[0])
+    evidence['compiler_sha256']=pin
+    evidence['vectors']=collections.Counter(r[0] for r in rows)
+    evidence['source_sha256']=hashlib.sha256(program.encode()).hexdigest()
+    evidence['vector_sha256']=hashlib.sha256(vectors.read_bytes()).hexdigest()
+    evidence['wasm']['runtime']='node ../oracle/wasm.js cases.wasm '+str(count)
+    if mode!=['build']:
+        import surveys
+        evidence['mutations']=surveys.verify(rows)
     print(evidence,flush=True)
+    if not mode:
+        import integrate
+        evidence['integration']=integrate.integrated()
+    assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==pin
     if mode!=['build']: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__=='__main__': main()

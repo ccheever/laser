@@ -1,0 +1,113 @@
+"""Stock controls and the lead's selection adapter in the disposable tree."""
+from pathlib import Path
+import collections, json, os, platform, re, shutil, subprocess, sys
+from check import work, tree, rust, root, run, build
+
+tool=tree/'apple/tool'
+lead=root.parent
+joined=work/'joined'
+changes=['src/lib.rs','src/selection.rs','src/selection/canvas.rs','src/selection/fields.rs']
+def restore():
+    for name in changes:
+        if (rust/'apple/tool'/name).exists():
+            shutil.copyfile(rust/'apple/tool'/name,tool/name)
+    for name in ['build.rs','src/at_bridge.rs','src/selection/at_views.rs','src/selection/at_test_inputs.rs']:
+        if (rust/'apple/tool'/name).exists(): raise ValueError(name)
+        (tool/name).unlink(missing_ok=True)
+
+def install():
+    os.chdir(lead/'selection')
+    sys.path.insert(0,str(lead/'selection/oracle'))
+    import replay
+    joined.mkdir(exist_ok=True)
+    shutil.copyfile(lead/'types.lsrk',joined/'types.lsrk')
+    (joined/'apple_tool.lsrk').write_text(replay.source())
+    stats=build('joined/apple_tool.lsrk',['--static-lib','joined/libat.a','--emit-abi','joined/abi'])
+    os.chdir(lead)
+    sys.path.insert(0,str(lead/'oracle'))
+    from linked import install_selection
+    shutil.copyfile('vendor/engine/core_plan/bytecode/oracle/adapter/tables.rs',tool/'examples/at_core_tables.in')
+    install_selection(tool)
+    shutil.copyfile('oracle/adapter/build.rs',tool/'build.rs')
+    with (tool/'src/lib.rs').open('a') as lib:
+        lib.write('\nmod at_bridge;\n')
+    bindings=(joined/'abi/apple_tool.rs').read_text()
+    # Observe successful calls in a scratch copy of the generated bindings.
+    def probe(m):
+        return m[0]+' if st == 0 { eprintln!("K_CALL '+m[1]+'"); }'
+    observed,n=re.subn(r'let st = unsafe \{ laser_(at_selection_\w+)\(.*?;',probe,bindings)
+    assert n
+    (tool/'src/at_bridge.rs').write_text(observed)
+    os.chdir(root)
+    return stats
+
+def suite(label,package,targets,flags,extra=None):
+    args=['cargo','test','--offline','--locked','-p',package,*targets,'--','--test-threads=1','--nocapture',*flags]
+    env=dict(os.environ,AT_WORK=str(joined),CLANG_MODULE_CACHE_PATH=str(work/'clang-cache'),
+             SWIFT_MODULECACHE_PATH=str(work/'swift-cache'))
+    if os.environ.get('LANE_ROOT'): env['TMPDIR']=str(Path(os.environ['LANE_ROOT'])/'scratch')
+    env.update(extra or {})
+    p=subprocess.run(args,env=env,cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/(label+'.log')).write_text(p.stdout)
+    counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',p.stdout)
+    if '--lib' in targets or '--test' in targets: counts=counts[-1:]
+    failures=re.findall(r'^    (\S+)\s*$',p.stdout.split('failures:\n')[-1],re.M) if p.returncode else []
+    result=dict(command=' '.join(args),exit=p.returncode,failures=failures,
+                calls=collections.Counter(re.findall(r'K_CALL (at_selection_\w+)',p.stdout)))
+    for key,numbers in zip(['passed','failed','ignored'],zip(*counts)):
+        result[key]=sum(map(int,numbers))
+    if p.returncode:
+        lines=p.stdout.splitlines()
+        result['output']=[line.replace(str(work),'$WORK') for line in lines
+                          if 'panicked at' in line or 'Swift has ' in line or 'test result: FAILED' in line]
+        if not result['output']: result['output']=p.stdout[-2000:].replace(str(work),'$WORK')
+    print(label,counts,failures,flush=True)
+    if not counts: raise RuntimeError(p.stdout[-2000:])
+    return result
+
+def integrated():
+    jobs=[('appearance','exact-apple-tool',['--test','appearance'],[]),
+          ('text','exact-apple-tool',['--test','text_styles'],['text_style_','text_styles_presented','selectable_prose_','product_text_']),
+          ('tool','exact-apple-tool',['--lib'],['--skip','terminating_an_exited_process_is_done_and_a_refused_signal_is_not']),
+          ('macos','exact-macos',['--tests'],[])]
+    if platform.system()=='Darwin':
+        jobs += [('video','exact-apple-tool',['--test','video_object_fit'],[]),
+                 ('box','exact-apple-tool',['--test','box_shadow'],[])]
+    else:
+        jobs=[j for j in jobs if j[0]!='macos']
+    restore()
+    summary={}
+    try:
+        for mode in ['stock','linked']:
+            if mode=='linked': summary['build']=install()
+            summary[mode]={}
+            for key,*args in jobs:
+                result=suite(mode+'-'+key,*args)
+                summary[mode][key]=result
+                (work/'integration.json').write_text(json.dumps(summary,indent=2)+'\n')
+        summary.update(extended())
+    finally:
+        os.chdir(root)
+        restore()
+    for key,*_ in jobs:
+        a,b=summary['stock'][key],summary['linked'][key]
+        if any(a[k]!=b[k] for k in ['passed','failed','ignored','failures']): raise RuntimeError(key)
+    for key, required in [('appearance',['appearance_effects','appearance','style_rows']),
+                          ('text',['native_hints','style_rows'])]:
+        for name in required:
+            assert summary['linked'][key]['calls']['at_selection_'+name]>0
+    if 'box' in summary['linked']:
+        assert summary['linked']['box']['calls']['at_selection_uses_box_transforms']>=4
+    return summary
+
+def extended():
+    from adapter_controls import controls
+    args='cargo run --offline --locked -p exact-apple-tool --example appearance_oracle'
+    data,trace=run(args.split(),tree,dict(os.environ,AT_WORK=str(joined)))
+    stock=Path('oracle/vectors.jsonl').read_text().splitlines()
+    assert data.splitlines()==[s for s in stock if json.loads(s)[0] not in ('video','corner','clamp','radius')]
+    calls=collections.Counter(re.findall(r'K_CALL (at_selection_\w+)',trace))
+    for k in ['appearance','appearance_effects','style_rows']:
+        assert calls['at_selection_'+k]==sum(json.loads(line)[0]=='plan' for line in stock)
+    return dict(oracle=dict(command=args,rows=len(data.splitlines()),calls=calls),bypass=controls(suite))
+

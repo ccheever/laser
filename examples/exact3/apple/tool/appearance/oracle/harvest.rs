@@ -17,6 +17,9 @@ fn observe(v: &Value) {
 fn main() {
     video_contract();
     fixtures();
+    observations();
+    controls();
+    reports();
     plain();
     census();
     assert!(root().join("apple/tool/tests/text_styles.rs").is_file());
@@ -64,3 +67,5 @@ fn video_contract() {
 }
 
 include!("fixtures.rs");
+include!("observations.in");
+include!("controls.in");
