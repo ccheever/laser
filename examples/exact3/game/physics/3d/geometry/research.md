@@ -29,3 +29,23 @@ K 8,540,436 ns and Rust control 6,102,008 ns. Digest
 and the ABI frame 68 bytes. Optional results occupied 44 bytes each.
 The process peak was 12,521,472 bytes including startup. These are
 observations of this host and build only.
+
+## Native projection
+
+The separate integration build reaches bodies for rigid pose validation,
+broad for p3_tree_node_batch, and terrain for source sealing and contact.
+The Rust visitor consumes the cursor one part at a time. Triangle corners
+come from the same K node as the next cursor. The two-sided triangle
+connectivity is constant. The physics-core Convex constructor remains a
+Rust client. The typed World, reference-counted shape mirrors and
+cross-version Reader are also Rust. No external crate or copied base
+snapshot was added. The existing parent vendor tree supplies game/math,
+game/physics/core, game/data and game/spatial.
+
+The unmodified native tests passed the 15 selected library cases,
+including all matrix and rest cases, and all four cases in the queries
+target. Physics-hulls passed five with ignored cases enabled. The
+independent free-flight and contact witnesses stay in the Rust test
+oracle. The test rows only claim rung 1 because the full scenes run
+through native K, while the three-arm differential exercises smaller
+geometry operations.
