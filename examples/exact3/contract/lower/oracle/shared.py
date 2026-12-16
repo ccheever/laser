@@ -82,7 +82,9 @@ def stage_guard_names(work,source):
     body=reachable(source,roots).replace('@export_abi\n','')
     for key in roots:
         body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
-    (work/'guard_ops.lsrk').write_text(body)
+    # Keep one empty separator regardless of which helper follows the
+    # last selected declaration in the combined translation unit.
+    (work/'guard_ops.lsrk').write_text(body.rstrip('\n')+'\n\n')
 
 
 def stage_vocabulary_job(work,source):
