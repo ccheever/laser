@@ -118,16 +118,27 @@
     },
     "mutation_manifests": {
       "device": "597f2891dfdf6ba61ed15f0c66cc2077de9773be954b3b7e4d05163771fedfa1",
+      "device/units/readings.lsrk": "0dc60c18c668d61c23b521a09c06dd65216af03dcbb05d23ea096955957d40e8",
+      "device/units/events.lsrk": "887312dff9b4a0b91e61af1a31f34dd87fcd8cdbddec68d93bd39d51c9c6cb2d",
+      "media/units/debug.lsrk": "1e743a72e8e81f4ca1a4f5b922c00d6c4525086c3ae071f4cae22b24a3b809a0",
+      "device/units/pair.lsrk": "ad6b39410273418385911ca1875109fd13d943ea030f9c92dfe25e432b77a5ce",
       "media": "623194af209470fcb2e3d81047261a9c4fb070d461190c049c3d0a45d584485f",
+      "media/units/edge.lsrk": "21a2cbc3ee4beb9663eaaee180688abe2a9b468c0e2a42f6b40dfc789d3ba004",
+      "media/units/tap.lsrk": "7d7f7eed210a17d70d1ee327a745a61f2ccac88dda1d831068059f6731737a00",
       "photos": "c9e5cfe746554927bd8943ee10f5973dedd559483adead54bc7bcb5221ae66f3",
-      "sign-in": "5ae7fec66f29851a5f0df5260b585d84f69118d46f9645df0707f96ea103a63d"
+      "photos/units/assets.lsrk": "502a835f87ed3efcdeb42fcadb264ae35599c939e48c43a0a7e7786d02a801e3",
+      "photos/units/uri.lsrk": "e192c30ef631f6e7d5783acf30d2cf236bb1239a860d59082678c96835e0a61d",
+      "sign-in": "5ae7fec66f29851a5f0df5260b585d84f69118d46f9645df0707f96ea103a63d",
+      "sign-in/units/grants.lsrk": "32377cab7e0e417c01b9c7f1a44e9e15ce3c0925f0e0d8b10ed0541bbd21aa01",
+      "sign-in/units/provider.lsrk": "4e3d684a0a4452a8024024b19f62bfa8889bddb5722e9a60c5765d364f403cdd",
+      "sign-in/units/store.lsrk": "18f33b8082492e1b5b46aec0aa1c6f26065f4f3bf5c22a72d4a88586f1e6a8c4"
     },
-    "definitions": 250,
-    "source_sha256": "e3ee0a845c5f7621d9da04df285a757f27982587239a1b8bfc10a36d13f11c87",
+    "definitions": 286,
+    "source_sha256": "c464b5061efc5e25133d019b92a1843ec9480d8d63fefc2cb25327ae6f691e60",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 1724,
-    "residual": 720
+    "approved": 1903,
+    "residual": 801
   },
   "integration": {
     "commands": [
