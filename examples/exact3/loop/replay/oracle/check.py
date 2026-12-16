@@ -9,7 +9,7 @@ laser = os.environ['LASER']
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
 cases = ['hourly::schedule::checks::replay::','checks::tests::hourly_timings::']
 vectors = Path('oracle/vectors.jsonl')
-stage = work/'build'
+stage = work/'library'
 
 
 def run(args, cwd=root, reject=False, **env):
@@ -23,13 +23,12 @@ def run(args, cwd=root, reject=False, **env):
 
 def overlay(kind):
     dst = work/kind
-    dst.mkdir(exist_ok=True)
-    for p in tree.iterdir():
-        if p.name not in ('.git','target','loop') and not (dst/p.name).is_symlink():
-            (dst/p.name).symlink_to(p)
-    if (dst/'loop').exists():
-        shutil.rmtree(dst/'loop')
-    shutil.copytree(tree/'loop',dst/'loop',symlinks=True)
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(tree,dst,symlinks=True,ignore=shutil.ignore_patterns('.git','target'),
+                    copy_function=shutil.copy)
+    run(['git','init','-q'],cwd=dst)
+    run(['git','add','-N','-f','--all'],cwd=dst)
     return dst
 
 
@@ -43,7 +42,10 @@ def harvest():
                     '\n'+Path('oracle/locations.rs').read_text())
     log = work/'calls'
     log.unlink(missing_ok=True)
-    args = cargo+['timing_paths_replay_names_the_relocated_input_on_parse_errors']+['oracle_presence','--test-threads=2']
+    path = src/'replay.rs'
+    path.write_text(path.read_text().replace('fn simulate(', 'fn original_simulate(')+
+                    '\n'+Path('oracle/packet.rs').read_text()+Path('oracle/simulate.rs').read_text())
+    args = cargo+cases+['oracle_presence','oracle_schedules','--test-threads=2']
     p = subprocess.run(args,cwd=folder,env=dict(os.environ,REPLAY_LOG=str(log),
                        CARGO_TARGET_DIR=str(work/'capture-target')),text=True,
                        stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -63,8 +65,8 @@ def build():
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir()
-    shutil.copy('../types.lsrk',stage)
-    (stage/'replay.lsrk').write_text('\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines()))
+    from stage import assemble
+    assemble(stage,Path('order').read_text().splitlines())
     result = {}
     for name, extra in [('native',['--emit-abi','abi','--static-lib','libreplay.a']),
                         ('wasm',['--target=wasm32','-o','replay.wasm'])]:
@@ -77,15 +79,10 @@ def build():
 
 
 def test(reject=False):
-    lines=['from "replay.lsrk" import lo_replay_resolve']
-    for i, line in enumerate(sorted({json.dumps(json.loads(s)[1]) for s in vectors.read_text().splitlines()})):
-        name, flags, code = json.loads(line)
-        assert name=='resolve'
-        a,b,c=map(json.dumps,flags)
-        lines += [f'pub fn test_lo_replay_{i}() -> bool:',
-                  f'\treturn lo_replay_resolve(old: {a}, new: {b}, required: {c})=={code}']
+    from vectors import load, generate
+    lines=list(generate(load(vectors)))
     (stage/'cases.lsrk').write_text('\n'.join(lines)+'\n')
-    args=['test','cases.lsrk','--json']
+    args=['test','cases.lsrk','--json','--pilot-fuel=3000000000','--native-timeout-ms','3600000']
     report=json.loads(run([laser]+args,cwd=stage,reject=reject))
     if reject:
         assert report['failed'] and not report['ok']
@@ -100,8 +97,9 @@ def test(reject=False):
 
 if __name__=='__main__':
     if 'capture' in sys.argv:
-        print(harvest())
-        sys.exit()
+        status=harvest()
+        print(status)
+        sys.exit(status['exit'])
     if 'bench' in sys.argv:
         import bench
         build()
@@ -113,13 +111,15 @@ if __name__=='__main__':
     try:
         result['rung1']=build()
         result['rung2']=test()
-        file=stage/'replay.lsrk'
-        file.write_text(file.read_text().replace('if required:', 'if not required:'))
-        test(True)
-        result['rung2']['mutations']=1
+        import faults,integration
+        result['rung2']['wasm']=faults.wasm(run,stage,vectors)
+        result['rung2']['mutations']=faults.named(run,laser,stage,vectors)
         result['capture']=harvest()
-        result['rung3']=dict(claimed=False,reason='No dependent')
-        result['passed']=result['capture']['exit']==0
+        folder=overlay('stock')
+        stock,log=integration.run_cases(folder,work,'stock',cargo+cases+['--test-threads=2'])
+        result['stock']=stock
+        result['rung3']=integration.compare(folder,work,stage,cargo,cases,stock)
+        result['passed']=result['capture']['exit']==0 and not stock['exit']
     finally:
         Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result)

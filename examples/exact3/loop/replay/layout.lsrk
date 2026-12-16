@@ -1,0 +1,78 @@
+// Presence bits in order: unit, publishes, prebuilt, prepare, builds,
+// build_prepare, tool_build, workspace check, shell preparation,
+// undeclared, artifact key, quiet job, shared writer, pool slot, warm.
+fn lo_replay_product(flags: u32) -> bool:
+	return (flags&6)!=0
+
+fn lo_replay_artifact(flags: u32) -> bool:
+	if (flags&1024)==0: return false
+	if (flags&1)==0: return true
+	if (flags&8)!=0 or (flags&512)!=0: return false
+	return (flags&128)!=0 or (flags&16)==0 or (flags&96)!=0 or lo_replay_product(flags)
+
+fn lo_replay_early(flags: u32) -> bool:
+	if (flags&1)==0 or (flags&2048)!=0 or (flags&4096)!=0: return false
+	if (flags&128)!=0 or lo_replay_product(flags): return false
+	return (flags&16)!=0 or lo_replay_artifact(flags)
+
+fn lo_replay_shared(flags: u32, early: bool) -> bool:
+	return not early and (flags&96)==0
+
+// Return the caller-visible decisions together: product, filtered key,
+// early, append pool resource, include in compilation, then target kind
+// in bits 5 and 6 (none, row digest, workspace).
+@export_abi
+pub fn lo_replay_layout(flags: u32) -> u32:
+	if flags>=32768: return 0xffffffff
+	let product=lo_replay_product(flags)
+	let key=lo_replay_artifact(flags)
+	let early=lo_replay_early(flags)
+	let pooled=early and (flags&1280)!=0
+	let shared=lo_replay_shared(flags:, early:)
+	var decisions: u32=0
+	if product: decisions+=1
+	if key: decisions+=2
+	if early: decisions+=4
+	if pooled: decisions+=8
+	if shared and not product and key: decisions+=16
+	if pooled or (flags&8192)!=0: return decisions
+	if (flags&128)!=0 and key: return decisions+64
+	let declared=(flags&16)!=0 and (flags&512)==0
+	if (product and (flags&8)==0) or (flags&256)!=0 or (early and (flags&1024)!=0) or (not declared and shared and key):
+		return decisions+32
+	return decisions
+
+// The explicit estimate wins even when it is zero. An absent reading
+// and a recorded zero are different inputs.
+fn lo_replay_ms(ms: u64) -> f64:
+	if ms<0x8000000000000000: return i64_to_f64(as_i64(ms))/1000.0
+	let half=(ms>>1)|(ms&1)
+	return (i64_to_f64(as_i64(half))*2.0)/1000.0
+
+@export_abi
+pub fn lo_replay_priority(present: u32, linux: bool, hourly, budget, measured: u64, recorded: bool, reading: u64) -> u64:
+	if (present&1)!=0: return hourly
+	if linux and (present&4)!=0: return f64_to_bits(lo_replay_ms(budget))
+	if recorded: return reading
+	if not linux and (present&8)!=0: return f64_to_bits(lo_replay_ms(measured))
+	return 0
+
+// Emit real target indices in command order and the size of the first
+// pooled row's reservation. A slot is named only after its index is known.
+@export_abi
+pub fn lo_replay_targets(kinds: Slice[u8], pools: Slice[u64], edit ids: Slice[u32], edit slots: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if kinds.len!=pools.len or ids.len<kinds.len or slots.len==0: return LO_REPLAY_NONE
+	var pooled=false
+	var n: u32=0
+	slots[0]=0
+	for i in 0..<kinds.len:
+		if kinds[i]>3: return LO_REPLAY_NONE
+		if kinds[i]==3:
+			if not pooled: slots[0]=pools[i]
+			pooled=true
+		else:
+			if kinds[i]!=0:
+				ids[n]=i
+				n+=1
+	return n

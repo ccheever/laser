@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/hourly/layout.rs,240,src,untouched,0,,Interface specified.
-loop/src/hourly/replay.rs,236,src,untouched,0,,Interface specified.
-loop/src/hourly/replay_tests.rs,928,test,untouched,0,,Interface specified.
-loop/src/hourly/timings.rs,481,src,partial,2,timings.lsrk,Locations selection only.
-loop/src/checks/tests/hourly_timings.rs,709,test,untouched,0,,Interface specified.
+loop/src/hourly/layout.rs,240,src,partial,1,layout.lsrk jobs.lsrk targets.lsrk,Catalog jobs and decisions and digests. Rust still composes Dispatch and invokes artifacts.
+loop/src/hourly/replay.rs,236,src,partial,1,simulate.lsrk projection.lsrk,Admission and projection. Rust retains message formatting and overrun orchestration.
+loop/src/hourly/replay_tests.rs,928,test,partial,0,oracle,Original inputs harvested. End-to-end overlay pending.
+loop/src/hourly/timings.rs,481,src,partial,1,timings.lsrk decode.lsrk index.lsrk,Record decoding and selection. Rust retains audit and conflict flow.
+loop/src/checks/tests/hourly_timings.rs,709,test,partial,0,oracle,Original inputs harvested. End-to-end overlay pending.

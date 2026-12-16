@@ -1,0 +1,94 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+from "text.lsrk" import base_validate
+
+const LO_REPLAY_ABSENT: u64=0xffffffffffffffff
+const LO_REPLAY_PHASE: f64=86400.0
+
+fn lo_replay_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn lo_replay_field(key: Slice[u8]) -> u32:
+	if lo_replay_eq(a: key,b: b"command"): return 0
+	if lo_replay_eq(a: key,b: b"build_prepare"): return 1
+	if lo_replay_eq(a: key,b: b"seconds"): return 2
+	if lo_replay_eq(a: key,b: b"build_seconds"): return 3
+	if lo_replay_eq(a: key,b: b"evidence"): return 4
+	return 5
+
+fn lo_replay_number(tag: u32, bits: u64) -> u64:
+	if tag==11: return bits
+	if tag==9 and bits>=0x8000000000000000:
+		let reduced=(bits>>1)|(bits&1)
+		return f64_to_bits(i64_to_f64(as_i64(reduced))*2.0)
+	return f64_to_bits(i64_to_f64(as_i64(bits)))
+
+// Decode keys in source order. Strings, including escaped keys, fit
+// in the unconsumed line budget. Only command and preparation advance
+// the publication cursor. The raw row is also used by append checks,
+// which ignore schema errors but do not apply duration limits.
+fn lo_replay_decode_row(s: Slice[u8], start: u32, edit bytes: Slice[u8], edit row: Slice[u64], edit info: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if row.len<5 or info.len<2 or start>bytes.len or s.len>bytes.len-start: return 3
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var event=base_pull(s:, edit state: st.as_mut_slice())
+	info[0]=st[0]
+	if event>=16: return event
+	if event!=3 and event!=1: return 40
+	let sequence=event==1
+	var seen: u32=0
+	var used=start
+	var column: u32=0
+	row[1]=LO_REPLAY_ABSENT
+	row[4]=0
+	while true:
+		event=base_pull(s:, edit state: st.as_mut_slice())
+		info[0]=st[0]
+		if event>=16: return event
+		if event==2 or event==4: break
+		var field=column
+		if not sequence:
+			if event!=5: return 40
+			let count=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: bytes.tail_mut(used))
+			if count<0: return 41
+			field=lo_replay_field(bytes.tail(used).take(as_u32(count)))
+			if field>4: return 42
+			if (seen&(1<<field))!=0: return 43
+			event=base_pull(s:, edit state: st.as_mut_slice())
+			info[0]=st[0]
+			if event>=16: return event
+		if field>4: return 44
+		seen=seen|(1<<field)
+		column+=1
+		if field==2 or field==3:
+			if event<9 or event>11: return 45
+			let bits=as_u64(st[5])|(as_u64(st[6])<<32)
+			row[field]=lo_replay_number(tag: event, bits:)
+			continue
+		if field==1 and event==7: continue
+		if event!=6: return 46
+		let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: bytes.tail_mut(used))
+		if n<0: return 41
+		let size=as_u32(n)
+		if field==4:
+			let kind=bytes.tail(used).take(size)
+			if lo_replay_eq(a: kind, b: b"apportioned"):
+				row[4]=1
+			else:
+				if not lo_replay_eq(a: kind, b: b"measured"): return 47
+		else:
+			row[field]=lo_replay_span(start: used, count: size)
+			used+=size
+	if (seen&13)!=13: return 48
+	event=base_pull(s:, edit state: st.as_mut_slice())
+	info[0]=st[0]
+	if event!=0: return event
+	info[1]=used
+	return 0
+
+@export_abi
+pub fn lo_replay_decode(s: Slice[u8], edit bytes: Slice[u8], edit row: Slice[u64], edit info: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 49
+	return lo_replay_decode_row(s:, start: 0, edit bytes:, edit row:, edit info:)

@@ -1,0 +1,116 @@
+// Keys compare as UTF-8 bytes. None sorts before Some(""), and never
+// aliases an empty preparation string.
+fn lo_replay_compare(text: Slice[u8], span: u64, needle: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let item=text.tail(as_u32(span>>32)).take(as_u32(span))
+	for i in 0..<item.len:
+		if i==needle.len or item[i]>needle[i]: return 2
+		if item[i]<needle[i]: return 0
+	if item.len<needle.len: return 0
+	return 1
+
+fn lo_replay_compare_key(text: Slice[u8], rows: Slice[u64], id: u32, command, prepare: Slice[u8], present: bool) -> u32:
+	facets no_gc, fuel
+	let cmp=lo_replay_compare(text:, span: rows[id*5], needle: command)
+	if cmp!=1: return cmp
+	let opt=rows[id*5+1]
+	if opt==LO_REPLAY_ABSENT:
+		if present: return 0
+		return 1
+	if not present: return 2
+	return lo_replay_compare(text:, span: opt, needle: prepare)
+
+// Slot words are effective, last measured and last apportioned row IDs.
+fn lo_replay_search(text: Slice[u8], rows, slots: Slice[u64], command, prepare: Slice[u8], present: bool) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=slots.len/3
+	while low<high:
+		let mid=low+(high-low)/2
+		let id=as_u32(slots[mid*3])
+		let order=lo_replay_compare_key(text:, rows:, id:, command:, prepare:, present:)
+		if order==1: return mid
+		if order==2:
+			high=mid
+		else:
+			low=mid+1
+	return low|0x80000000
+
+@export_abi
+pub fn lo_replay_lookup(text: Slice[u8], rows, slots: Slice[u64], command, prepare: Slice[u8], present: bool) -> u32:
+	facets no_gc, fuel
+	let pos=lo_replay_search(text:, rows:, slots:, command:, prepare:, present:)
+	if (pos&0x80000000)!=0: return LO_REPLAY_NONE
+	return as_u32(slots[pos*3])
+
+fn lo_replay_insert(text: Slice[u8], rows: Slice[u64], id, count: u32, edit slots: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let name=rows[id*5]
+	let command=text.tail(as_u32(name>>32)).take(as_u32(name))
+	var opt=rows[id*5+1]
+	let present=opt!=LO_REPLAY_ABSENT
+	if not present: opt=0
+	let prepare=text.tail(as_u32(opt>>32)).take(as_u32(opt))
+	let found=lo_replay_search(text:, rows:, slots: slots.take(count*3), command:, prepare:, present:)
+	let pos=(found&0x7fffffff)*3
+	var size=count
+	if (found&0x80000000)!=0:
+		var end=count*3
+		while end>pos:
+			end-=1
+			slots[end+3]=slots[end]
+		slots[pos+1]=LO_REPLAY_ABSENT
+		slots[pos+2]=LO_REPLAY_ABSENT
+		size+=1
+	slots[pos+1+as_u32(rows[id*5+4])]=as_u64(id)
+	let measured=slots[pos+1]
+	let apportioned=slots[pos+2]
+	slots[pos]=measured
+	if apportioned!=LO_REPLAY_ABSENT and (measured==LO_REPLAY_ABSENT or f64_from_bits(rows[as_u32(measured)*5+2])<=0.0):
+		slots[pos]=apportioned
+	return size
+
+fn lo_replay_line(text: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	for i in start..<text.len:
+		if text[i]==10: return i
+	return text.len
+
+// Four progress words: lines charged, identities, decoded bytes, column.
+// A failure publishes no index. The input is a validated Rust str or
+// the equivalent checked slice. Resize on 3 and restart without charging.
+@export_abi
+pub fn lo_replay_parse(text: Slice[u8], narrow: bool, edit bytes: Slice[u8], edit rows: Slice[u64], edit slots: Slice[u64], edit progress: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if progress.len<4 or bytes.len<text.len: return 3
+	for i in 0..<4: progress[i]=0
+	if base_validate(text)!=as_u64(text.len): return 49
+	var info: FixedArray[u32,2]=fixed_new()
+	var at: u32=0
+	var n: u32=0
+	var count: u32=0
+	var total: f64=0.0
+	var cap: f64=4503599627370496.0
+	if narrow: cap=2147483648.0
+	while at<text.len:
+		if n>=rows.len/5 or count>=slots.len/3: return 3
+		progress[0]=n+1
+		let stop=lo_replay_line(text:, start: at)
+		var end=stop
+		if stop<text.len and end>at and text[end-1]==13: end-=1
+		let line=text.tail(at).take(end-at)
+		let status=lo_replay_decode_row(s: line,start: progress[2],edit bytes:, edit row: rows.tail_mut(n*5),edit info: info.as_mut_slice())
+		progress[3]=info[0]
+		if status!=0: return status
+		for j in 0..<2:
+			let seconds=f64_from_bits(rows[n*5+2+j])
+			if seconds<0.0 or seconds>LO_REPLAY_PHASE: return 50+j
+			total+=seconds
+		if total>cap: return 52
+		progress[2]=info[1]
+		count=lo_replay_insert(text: bytes.take(progress[2]), rows: rows.take(n*5+5), id: n, count:, edit slots:)
+		n+=1
+		at=stop
+		if at<text.len: at+=1
+	progress[1]=count
+	return 0
