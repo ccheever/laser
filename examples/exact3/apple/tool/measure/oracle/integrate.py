@@ -58,3 +58,68 @@ def suites(work,root,tag):
         answer["dependent"]=suite(work,root,"exact-session-ios",tag+"dependent",["--lib"],[])
     (work/(tag+".json")).write_text(json.dumps(answer,indent=2))
     return answer
+
+def replace_between(s,start,end,body):
+    i=s.index(start)
+    j=s.index(end,i+len(start))
+    return s[:i]+body+s[j:]
+
+def adapted(path):
+    text=path.read_text()
+    header,*parts=(Path("oracle/adapter")/path.name).read_text().split("// -- ")
+    for part in parts:
+        sig,body=part.split("\n",1)
+        i=text.index("{",text.index(sig))
+        indent=re.match(r" *",text[text.rfind("\n",0,text.index(sig))+1:])[0]
+        j=text.index("\n"+indent+"}",i)
+        text=text[:i+1]+"\n"+body+text[j:]
+    return text+"\n"+header
+
+def install(work,root):
+    tool=root/"apple/tool"
+    src=tool/"src"
+    shutil.copy("oracle/adapter/build.rs",tool)
+    with (src/"lib.rs").open("a") as f:
+        f.write('\n#[allow(unused)] mod measure_ffi {include!(concat!(env!("MEASURE_WORK"),"/abi/measure.rs"));}\n')
+    path=src/"launch.rs"
+    s=adapted(path)
+    s=replace_between(s,"        let words = &template","        match self {",'''        let arg=|i:usize|args.get(i).map(|s|s.as_bytes()).unwrap_or_default();
+        match k::at_measure_run(self as u32,args.len() as u64,arg(0),arg(1),arg(2),arg(3),arg(4)).unwrap(){
+            1=>return usage(ids::CLI_MISSING_ARGUMENT),
+            2=>return usage(ids::CLI_UNEXPECTED_ARGUMENT),
+            3=>return Err(Failure::usage(ids::CLI_UNEXPECTED_ARGUMENT,"the two products are two bundle identifiers; name the core's, then the core-seed's")),
+            0=>(),_=>unreachable!()
+        }
+''')
+    s=replace_between(s,"    if core == seed","    let phone =","")
+    s=replace_between(s,"        match (marks.into_iter().next(), ended)","\n    }\n}",'''        let status=match ended {None=>0,Some(false)=>1,Some(true)=>2};
+        match k::at_measure_end(0,u32::try_from(seen).unwrap(),status,whole).unwrap(){
+            7=>Ok(marks.into_iter().next().unwrap()),
+            code=>Err(mark_failure(code)),
+        }''')
+    s=replace_between(s,"    let bundle = |at: &Path|","    Ok(to)", """
+    for path in to.ancestors(){
+        let ext=path.extension().unwrap_or_default().as_encoded_bytes();
+        if k::at_measure_destination(true,ext,path.join("Info.plist").exists(),false,false).unwrap()==2{
+            return refuse("is inside an application bundle")
+        }
+    }
+    let exists=to.exists();
+    let empty=exists && fs::read_dir(&to).is_ok_and(|mut held|held.next().is_none());
+    if k::at_measure_destination(true,b"",false,exists,empty).unwrap()==3{return refuse("holds something")}
+""")
+    s=replace_between(s,"    fs::create_dir_all(directory).map_err","    let [core, current]",Path("oracle/adapter/stage.rs").read_text())
+    path.write_text(s)
+    path=src/"ratchets.rs"
+    s=adapted(path).replace('ceiling == 0 || ceiling % step != 0','!k::at_measure_aligned(if step==EXECUTABLE_PAGE {0}else{1},ceiling).unwrap()')
+    s=s.replace('(ceiling % step != 0).then_some','(!k::at_measure_aligned(2,ceiling).unwrap()).then_some')
+    s=replace_between(s,"        .filter(|path| path.extension()", "    for (name, files, limit)","""        .filter(|p| k::at_measure_scope(p.file_name().unwrap().as_encoded_bytes()).unwrap()!=0)
+        .collect();
+    let applier_files:Vec<_>=swift_files.iter().filter(|p|k::at_measure_scope(p.file_name().unwrap().as_encoded_bytes()).unwrap()==2).cloned().collect();
+""")
+    s=s.replace("s.lines().count()","k::at_measure_lines(s.as_bytes()).unwrap() as usize")
+    s=s.replace("if lines > limit {","if k::at_ratchets_check(0,lines as u64,0,limit as u64,0).unwrap()!=0 {")
+    s=s.replace('"pass": failures.is_empty()', '"pass": k::at_ratchets_check(failures.len() as u64,0,0,0,0).unwrap()==0')
+    path.write_text(s)
+    path=src/"ratchets/recording.rs"
+    path.write_text(adapted(path))

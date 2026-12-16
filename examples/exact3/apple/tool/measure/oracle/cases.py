@@ -67,4 +67,11 @@ var keys: FixedArray[u8,{len(row)}]=fixed_new()
 var span: FixedArray[u32,2]=fixed_new()
 let tag=at_measure_record_device_product(s: {b(s)},after: {b(after)},app: {b(app)},row: {b(row)},edit old: old.as_mut_slice(),edit old_keys: text.as_mut_slice(),edit fresh: fresh.as_mut_slice(),edit new_keys: keys.as_mut_slice(),edit span: span.as_mut_slice())
 return tag=={code} and span[0]=={lo} and span[1]=={hi}"""
+    if op in ("name","template"):
+        call=f"at_measure_read(index: {a[0]},nonce: {a[1]}," if op=="name" else f"at_measure_template(tag: {a[0]},"
+        return f"""var dst: FixedArray[u8,128]=fixed_new()
+let n={call}edit dst: dst.as_mut_slice())
+return n=={len(a[-1])} and dst.as_slice().eq_at(0,{b(a[-1])})"""
+    if op=="end":
+        return f"return at_measure_end(first_error: 0,count: {a[0]},status: {a[1]},whole: {str(a[2]).lower()})=={a[3]}"
     raise ValueError(op)

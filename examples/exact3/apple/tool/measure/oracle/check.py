@@ -16,7 +16,7 @@ if sys.platform == "darwin":
 
 def run(args, cwd=None, env=None):
     p = subprocess.run(args, cwd=cwd or work, env=env, text=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT)
+                       stderr=subprocess.STDOUT,timeout=5 if mode=="mutant" and args[0]=="node" else None)
     if p.returncode:
         raise RuntimeError(str(args[:3])+"\n"+p.stdout[-3500:])
     return p.stdout
@@ -53,6 +53,11 @@ def harvest():
     def section(start,end):
         return launch[launch.index(start):launch.index(end,launch.index(start))]
     (work/"private_launch.rs").write_text(section("const CUT:","/// The two products")+section("fn mark_in(","/// The phone a person")+section("fn is_identifier(","/// The phone's identifier")+section("fn is_bundle_identifier(","/// The phone's two commands"))
+    with (work/"private_launch.rs").open("a") as f:
+        f.write(section("const FAILED:","/// The refusal of a console"))
+        f.write("use exact_apple_tool::launch::{Arm,REFUSED};\n")
+        f.write("fn request(round:usize,arm:Arm,nonce:&str)->String{"+section("let asked = format!","let mark = launch(")+"asked}\n")
+        f.write("fn finish_marks(marks:Vec<Result<Mark>>,ended:Option<bool>,whole:bool)->Result<Mark>{"+section("let seen = marks.len();","\n    }\n}")+"}\n")
     shutil.copy(src/"tests/fixtures/launch-console.txt",work/"console.txt")
     for name in ["reference.rs","phone.rs"]: shutil.copy(Path("oracle")/name,work)
     run(["rustc","--edition=2021","-O","reference.rs",*flags,"-o","reference"])
@@ -76,7 +81,7 @@ def main():
     source=joined()
     (work/"measure.lsrk").write_text(source)
     args=["build","measure.lsrk","--release","--lean","--static-lib","libmeasure.a","--emit-abi","abi"]
-    if mode!="mutant":
+    if mode not in ("mutant","mutate"):
         log=run([laser,*args],env=native)
         print(log[:300],flush=True)
         approved,total=map(int,re.search(r"(?:LEAN |(?=\d+/\d+ CheckIr))(\d+)/(\d+)",log).groups())
@@ -84,6 +89,10 @@ def main():
         if mode=="bench":
             from bench import bench
             return bench(run,work,rust(True))
+    if mode=="mutate":
+        from mutations import sweep
+        sweep(work,run([laser,"--version"]).strip())
+        return
     file=Path("oracle/vectors.jsonl")
     if mode in ("check","harvest"):
         actual=harvest()
@@ -91,18 +100,24 @@ def main():
         if file.read_text()!=actual: raise RuntimeError("Rust oracle differs from recorded vectors")
     rows=list(map(json.loads,file.read_text().splitlines()))
     tests="".join(f"\n@export_abi\npub fn test_measure_{i}() -> bool:\n\tfacets no_gc, fuel\n\t"+case(row).replace("\n","\n\t")+"\n" for i,row in enumerate(rows))
-    (work/"suite.lsrk").write_text(source+tests)
+    extra=Path("oracle/private.lsrk").read_text()
+    count=len(rows)+extra.count("pub fn test_")
+    (work/"suite.lsrk").write_text(source+tests+extra)
+    if mode=="mutant":
+        try:
+            run([laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"])
+            run(["node",str(root/"oracle/wasm.js"),str(count)])
+        finally:
+            shutil.rmtree(work)
+        return
     cmd=["test","suite.lsrk","--json"]
     result=json.loads(run([laser,*cmd],env=native))
-    assert result["ok"] and result["passed"]==len(rows) and len(result["entries"])==1
+    assert result["ok"] and result["passed"]==count and len(result["entries"])==1
     assert result["entries"][0]["status"]=="complete"
     print("three arms",len(rows),flush=True)
-    if mode=="mutant":
-        shutil.rmtree(work)
-        return
     wasm=["build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"]
     run([laser,*wasm])
-    print(run(["node",str(root/"oracle/wasm.js"),str(len(rows))]))
+    print(run(["node",str(root/"oracle/wasm.js"),str(count)]))
     if mode in ("replay","harvest"): return
     version=run([laser,"--version"]).strip()
     from mutations import sweep
@@ -112,7 +127,7 @@ def main():
               rung1=dict(command="laser "+" ".join(args),approved=approved,residual=total-approved),
               rung2=dict(commands=[" ".join(cargo),"rustc -O oracle/reference.rs","laser "+" ".join(cmd),
                                   "laser "+" ".join(wasm),"node oracle/wasm.js"],
-                         mutations={k:v["sample"] for k,v in survey.items()},vectors=len(rows),native=result["passed"],wasm=len(rows)))
+                         mutations={k:v["sample"] for k,v in survey.items()},vectors=len(rows),native=result["passed"],wasm=count,private=count-len(rows)))
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 
 if __name__=="__main__": main()

@@ -1,0 +1,59 @@
+@export_abi
+pub fn test_measure_credit() -> bool:
+	facets fuel
+	var small: FixedArray[u8,1]=fixed_new()
+	small[0]=55
+	if at_measure_read(index: 22,nonce: 0,edit dst: small.as_mut_slice())!=0: return false
+	if at_measure_read(index: 0,nonce: 0,edit dst: small.as_mut_slice())!= -31: return false
+	if at_measure_template(tag: 0,edit dst: small.as_mut_slice())>=0: return false
+	return small[0]==55
+
+@export_abi
+pub fn test_measure_storage() -> bool:
+	facets fuel
+	var x: FixedArray[u64,36]=fixed_new()
+	var y: FixedArray[u64,36]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	if at_measure_distribution(values: x.as_slice().take(9),edit dst: y.as_mut_slice()): return false
+	if at_measure_distribution(values: x.as_slice().take(10),edit dst: y.as_mut_slice().take_mut(11)): return false
+	if at_statistics(times: x.as_slice().take(22),edit dst: y.as_mut_slice().take_mut(35)): return false
+	if at_ratchets_check_product(field: 2,now: 0,ceiling: 0,edit next: y.as_mut_slice())!=3: return false
+	if at_ratchets_check_product(field: 0,now: 0,ceiling: 0,edit next: y.as_mut_slice().take_mut(0))!=3: return false
+	if at_measure_debt(present: true,interim: false,owed: 0,measured: 0,edit magnitude: y.as_mut_slice().take_mut(0))!=4: return false
+	if at_measure_console(line: b"exact-launch-mark {}\n",asked: b"",edit scratch: buf.as_mut_slice(),edit dst: y.as_mut_slice())!=8: return false
+	return at_measure_lines(b"\xff")==0xffffffffffffffff
+
+@export_abi
+pub fn test_measure_staging() -> bool:
+	if at_measure_destination(resolved: false,ext: b"",plist: false,exists: false,empty: false)!=1: return false
+	if at_measure_destination(resolved: true,ext: b"APP",plist: false,exists: false,empty: false)!=2: return false
+	if at_measure_destination(resolved: true,ext: b"app",plist: false,exists: true,empty: true)!=2: return false
+	if at_measure_destination(resolved: true,ext: b"",plist: true,exists: true,empty: false)!=2: return false
+	if at_measure_destination(resolved: true,ext: b"apk",plist: false,exists: true,empty: false)!=3: return false
+	if at_measure_destination(resolved: true,ext: b"ap",plist: false,exists: true,empty: true)!=0: return false
+	if at_measure_destination(resolved: true,ext: b"appx",plist: false,exists: false,empty: false)!=0: return false
+	for i in 0..<5:
+		if at_measure_put(action: i,success: true)!=i+1: return false
+		if i!=3 and at_measure_put(action: i,success: false)!=7: return false
+	if at_measure_put(action: 3,success: false)!=6: return false
+	if at_measure_put(action: 6,success: true)!=7 or at_measure_put(action: 6,success: false)!=7: return false
+	return at_measure_put(action: 5,success: true)==0 and at_measure_put(action: 5,success: false)==7
+
+@export_abi
+pub fn test_measure_precedence() -> bool:
+	if at_measure_wait(exited: true,deadline: true)!=0: return false
+	if at_measure_wait(exited: false,deadline: true)!=2: return false
+	if at_measure_wait(exited: false,deadline: false)!=1: return false
+	if at_measure_end(first_error: 5,count: 2,status: 1,whole: false)!=5: return false
+	if at_ratchets_check(failures: 1,applier: 3,swift: 2,applier_limit: 2,swift_limit: 2)!=3: return false
+	if at_ratchets_check(failures: 0,applier: 2,swift: 2,applier_limit: 2,swift_limit: 2)!=0: return false
+	return at_ratchets_check(failures: 2,applier: 3,swift: 3,applier_limit: 2,swift_limit: 2)==7
+
+@export_abi
+pub fn test_measure_cli_order() -> bool:
+	facets fuel
+	if at_measure_run(tag: 1,count: 4,verb: b"other",device: b"",core: b"",first: b"",second: b"")!=1: return false
+	if at_measure_run(tag: 1,count: 6,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"c.d")!=2: return false
+	if at_measure_run(tag: 0,count: 4,verb: b"stage",device: b"device",core: b"core",first: b"",second: b"")!=0: return false
+	if at_measure_run(tag: 1,count: 5,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"a.b")!=3: return false
+	return at_measure_run(tag: 1,count: 5,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"c.d")==0

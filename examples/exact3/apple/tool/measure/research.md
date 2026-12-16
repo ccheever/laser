@@ -40,3 +40,13 @@ locations. Reusing base 007 sorted events required a scratch source join
 to preserve the reader's no_alloc certification. The K archive imports
 the original AtSpan and AtLedgerEntry types. It includes three unchanged
 symbols files for standalone use. The lead join already supplies these.
+
+The first overlay kept the exact original test sources. The library passed
+419, ignored 43, excluded one PID 1 test and failed five both ways.
+The only difference between normalized outputs was libtest time.
+All six launch integrations, eight active ratchet integrations and 128
+macOS tests passed both ways. One Swift-only integration exercises no K.
+The first 72 sampled mutations exposed a missing truncated array and an
+equivalent guard on a two-byte section. Two infinite loops were stopped by
+their individual child PIDs. These initial results are superseded by the
+bounded replay. No stopped process counts as evidence for the final sweep.

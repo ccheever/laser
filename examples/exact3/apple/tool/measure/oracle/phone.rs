@@ -26,7 +26,7 @@ pub fn harvest() {
         mark.replace("\"launchProxyMs\":","\"launchProxyMs\":9"),mark.replace(asked,"core-cold-4"),
         mark.replace("launchProxyMs","ms"),mark.replace("presentTargetUnix","t"),mark.replace("processStartUnix","s"),
         mark.replace("\"product\":\"core\"","\"product\":7"),mark.replace("core\"","co\\u0072e\""),
-        format!("{whole} trailing\n"),"exact-launch-mark []\n".into(), "exact-launch-mark {\n".into()]);
+        format!("{whole} trailing\n"),"exact-launch-mark [\n".into(),"exact-launch-mark []\n".into(), "exact-launch-mark {\n".into()]);
     let base=r#"{"launch":"core-cold-3","product":"core","processStartUnix":1,"presentTargetUnix":2,"launchProxyMs":1000}"#;
     for v in ["1000","999.9","0","null","false","-2","[1000]","1e3","1e400","18446744073709551615","{}","\"1000\""] {
         lines.push(format!("prefix {MARK}{}\n",base.replace("1000",v)));
@@ -46,5 +46,29 @@ pub fn harvest() {
             }
         };
         println!("{}",json!(["console",line,asked,code,words,product]));
+    }
+}
+
+pub fn driver() {
+    use exact_apple_tool::launch::*;
+    for cmd in [Command::Stage,Command::Launch] {
+        println!("{}",json!(["template",cmd as u32,cmd.template().join(" ")]));
+    }
+    for nonce in [0u64,0x0123456789abcdef] {
+        let name=format!("{nonce:016x}");
+        for (i,(round,arm)) in schedule().into_iter().enumerate() {
+            println!("{}",json!(["name",i,nonce,request(round,arm,&name)]));
+        }
+    }
+    for count in 0..=3{
+        for (status,ended) in [None,Some(false),Some(true)].into_iter().enumerate(){
+            for whole in [false,true]{
+                let marks=(0..count).map(|_|Ok(Mark{product:"core".into(),launch:"test".into(),process_start:1.,present_target:2.,ms:1000.})).collect();
+                let expected=match finish_marks(marks,ended,whole).map_err(String::from) {
+                    Ok(_)=>7,Err(e)=>8+[REFUSED,SECOND,FAILED,UNENDED].iter().position(|s|*s==e).unwrap()
+                };
+                println!("{}",json!(["end",count,status,whole,expected]));
+            }
+        }
     }
 }

@@ -1,1 +1,2 @@
 file	line	was	became	reason
+recording.lsrk	41	>=	>	Two bytes could match only the line [] with an empty key. The sorted TOML reader rejects [] as a table header. A quoted empty key has four bytes.
