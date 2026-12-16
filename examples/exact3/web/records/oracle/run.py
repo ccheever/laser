@@ -65,10 +65,13 @@ def finish(evidence,output):
     entries=set(re.findall(r'^@export_abi\n(?:pub )?fn (web_\w+)\(',join(),re.M))
     abi=evidence['negative_controls']
     assert entries==set(abi['rejected']) and len(entries)==abi['passed']
+    carriers=result['carriers']
+    answers={'plan','table','inputs'}
+    assert carriers['seams-marked']==dict.fromkeys(answers,'ok')
+    assert carriers['seams-original']==dict.fromkeys(answers,'FAILED')
     if rust:
         source=(rust/'web/src/diagnostic.rs').read_text()
         api=set(re.findall(r'^pub(?:\(crate\))? fn (\w+)\(',source,re.M))
-        carriers=result['carriers']
         assert api and api==set(carriers['rejected_rust_bypasses'])
         assert carriers['marked']==dict.fromkeys(api,'ok')
         assert carriers['discard']==dict.fromkeys(api,'FAILED')

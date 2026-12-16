@@ -8,20 +8,21 @@ precedence. Bytes from a rejected write are scratch.
 The group check currently joins the reachable vendor declarations from
 base 007, cli/op, session/host and diag. Coalesce them once in the
 combined scratch unit as in oracle/join.py. Use a single copy of WebSpan
-from types.lsrk. No change to a shared declaration is needed.
+from types.lsrk. The two imports use the published shared modules.
 
 The plan-view import now supplies baked-arm membership. K walks
 node parents, crosses regions and reads the binding rows in shared
 order. It emits the filtered CSS object. The scratch adapter imports
 shared/adapter/plan_view.rs by path. The provenance and Range writers
 already use base_quote and base_digits through the host writer.
-They retain struct declaration order.
+They retain struct declaration order. The shared file and plan modules
+are staged unchanged as siblings in scratch.
 
 For provenance.rs the current view lacks contract node-to-source
 locations, theme and mode rows, selection keys, the typed selection
 program and its candidate, input, guard and read-set rows. To remove
 the remaining walk, please expose those tables indexed by node,
-style and mode tuple, plus the expression lowerer for a Code span
+style and mode tuple, the component-use ranges and the expression lowerer for a Code span
 and WebScope in the same generation. The original source map and
 selection program stay in the test host until those facts are available.
 K still tokenizes before typed validation, so nested error precedence
@@ -43,10 +44,12 @@ helpers from oracle/owners.py. Listing them here too caused a duplicate
 dg_boundary after merging 74a884c05. Run python3 -B oracle/join.py in
 this group to regenerate the list and the private declarations.
 
-After merging 03cc742837, both the eight-group join through records and
-the 42-group join of available directories check with zero diagnostics on
-3214567e. Both use the lead's oracle/join.py. The earlier NumWidth
-conflict did not recur. This verifies assembly only.
+After merging aa4e82d684, the lead's eight-group join through records
+checked on 3214567e across four modules with zero diagnostics.
+The 42-group assembly and the same check without records both stop
+at ten conflicting declarations. The first is `rtQuoted` in
+`bindings/vendor/engine/core-eval/vendor/route/codec.lsrk` versus
+`routing/vendor/route/routing_route.lsrk`. Neither belongs to records.
 
 The scratch publisher now calls web_records_table. Each borrowed
 map row carries two end offsets, then start, end, line and column as

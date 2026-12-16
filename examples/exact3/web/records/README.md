@@ -17,10 +17,10 @@ the length or -1 for no space, -2 for malformed text and -3 for invalid tags.
 | range, write, declared, binding, command, location | web_records_location, web_records_binding, web_records_write_key | source map supplies spans, K resolves endpoints and byte key |
 | key, input, consulted_input, read_input | web_records_key, web_records_path, web_records_path_end, web_records_consulted, web_records_input_error | K chooses names and errors. The host performs reads and existence probes |
 | NodeRanges new and range, Lines | web_records_source, web_records_lines, web_records_indexed | K builds line starts, projection retains per-source index until document ends |
-| Selections, site_css, sites, selection_expression | web_records_site_css, web_records_sites, web_records_expression | K produces site JSON, chooses origins and emits expressions. Rust retains table walks and program rows |
+| Selections, site_css, sites, selection_expression | web_records_plan, web_records_site_css, web_records_sites, web_records_expression | K walks the shared plan, selects baked sites and styles, chooses origins and emits expressions. Rust retains the selection program |
 | build_record Recording { toolchain, previous }, Receipt | WebRecording, WebReceipt | publication owns one attempt and drops rejected candidates |
 | build_record refusal, why | web_records_build_refusal, web_build_record_why | K checks toolchain, app, directory, target and step in order |
-| Receipt new and stage | web_records_build_fields, web_records_inputs, web_records_stage, web_records_step | K builds ordered changes and sidecar, host executes clock and file requests, output owns persisted guard |
+| Receipt new and stage | web_records_build_fields, web_records_inputs, web_records_stage, web_records_step | K loads WebFile maps and builds ordered changes and sidecar. Host executes clock and file requests, output owns persisted guard |
 
 The contributor tools stay in Rust for the package runs. The separate
 fixture comparison exercises these K operations on the original inputs.
@@ -30,6 +30,16 @@ fixture comparison exercises these K operations on the original inputs.
 | inline_scripts | web_records_inline | K concatenates the script bodies and reports -3 for the Rust missing-close panic |
 | filename | web_records_filename | K escapes percent and slash and appends the extension |
 | byte_failures | web_records_ceiling | K compares and renders one column for a matched or absent row |
+
+## Shared modules
+
+The group imports [the plan view](../shared/plan_view.lsrk) and
+[the publication file map](../shared/file_map.lsrk). Laser resolves
+modules beside the importing source. The build stages the published
+files unchanged beside the scratch root. Their hashes and individual
+IR digests are recorded in evidence.json. The installed Rust
+adapter imports the lead's conversion routines by path. Shared code
+is counted only by its owner.
 
 ## Running and interpreting the checks
 
@@ -60,7 +70,10 @@ K implementation. They also substitute the original Rust return for
 each of the three calls in turn and require the trace check to reject
 the substitution even when the value is correct. They then change a
 field in each K response and check that the caller receives it. A dummy
-K call followed by a Rust answer must fail each assertion. The large
+K call followed by a Rust answer must fail each assertion. Additional
+caller tests require marked K answers for baked CSS, provenance table
+encoding and publication inputs. A second run with ordinary answers
+must fail all three marker assertions. The large
 refusal test allocates a final u32::MAX-byte buffer. Allow several GiB
 of available memory for that test. The changes are confined to scratch. See [the audit response](AUDIT-RESPONSE.md).
 
@@ -106,7 +119,7 @@ delivery is outside this synchronous boundary.
 ## Remaining Rust ownership
 
 * Compiler node-to-span lookups, selection
-  program lifetime, table walks, mode and token maps, CSS names and
+  program lifetime, selection walks, mode and token maps and
   expression lowering remain in Rust. K identifies sources by index
   and builds the line offsets. Rust lends immutable text and ordered map entries to K.
   K serializes the table in declaration order. K accepts both object and positional provenance values.
@@ -127,11 +140,11 @@ Keep the shipping Rust build. See [research](research.md),
 
 ## Scaffolding
 
-The adapter has 962 Rust lines including fields.rs and 481 Python
+The adapter has 960 Rust lines including fields.rs and 520 Python
 lines for installation, integration and failure comparison. Rust
-harvesting, differential tests and diagnostic probes have 1191 lines.
+harvesting, differential tests and diagnostic probes have 1360 lines.
 The benchmark adds 49 Rust lines. The remaining Python scripts total
-1013 lines. K test helpers have 472 lines and the two JavaScript helpers
+1079 lines. K test helpers have 576 lines and the two JavaScript helpers
 have 31. Generated ABI declarations, the test-only sources, dependency
 copies and scaffolding are excluded from coverage.
 

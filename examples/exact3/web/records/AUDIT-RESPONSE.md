@@ -1,5 +1,8 @@
 # Web records audit response, round 2
 
+The counts below refer to the audit run. See [the latest checks](research.md)
+for the subsequent plan and publication file imports.
+
 The [coverage table](coverage.csv) lists the seven assigned files. The
 first-round response is in commit 34d31a5e4. Its regression cases remain
 in the main replay. All builds below use Update 7, compiler 3214567e,
