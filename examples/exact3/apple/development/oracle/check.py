@@ -47,6 +47,8 @@ def source():
             print(f.name,snap.name)
     joined='\n'.join(f.read_text() for f in files)
     tests=(root/'oracle/tests.lsrk').read_text()
+    for extra in sorted(root.glob('oracle/*_tests.lsrk')):
+        tests+='\n'+extra.read_text()
     vectors=(root/'oracle/vectors').read_text().splitlines()
     report['vectors']=len(vectors)
     for i,v in enumerate(vectors):
@@ -70,6 +72,10 @@ def build(s,tests):
     report['wasm']=wasm(s+tests)
     result=json.loads(run(laser,'test','replay.lsrk','--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==report['wasm']['tests'] and not result['fuel_exhausted']
+    assert result['test_report_version']==2 and not result['entry_errors']
+    entry,=result['entries']
+    assert entry['path']=='replay.lsrk' and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
     report['laser_test']=result
     for line in (root/'oracle/faults').read_text().splitlines():
         orig,mut=line.replace(r'\n','\n').split(' => ')
@@ -162,6 +168,8 @@ import integration
 from integration import observe, omit
 def save():
     import csv
+    pins=json.loads((root/'oracle/samples.json').read_text())
+    assert set(pins)=={p.name for p in root.glob('*.lsrk')}
     report['mutation_samples']={}
     for f in sorted(root.glob('*.lsrk')):
         table=root/'oracle'/(f.stem+'.tsv')
@@ -173,7 +181,12 @@ def save():
         if survivors:
             explanations=(root/'mutation-survivors.tsv').read_text()
             for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
-        report['mutation_samples'][f.name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        pin=pins[f.name]
+        inputs=[f,table,root/'oracle/vectors',root/'oracle/tests.lsrk']
+        extra=root/'oracle'/(f.stem+'_tests.lsrk')
+        if extra.exists(): inputs.append(extra)
+        assert pin['sha256']=={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},f
+        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
@@ -196,10 +209,11 @@ original=(src/'selections.rs').read_text()
 with (src/'lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
 deps='exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2'
 compile_rs(src/'lib.rs','mixed_test',deps,'--test')
-report['integrated']=observe(work,report,'listener','history_cancellations history_search history_retire history_retired dev_bind dev_candidate dev_missing dev_disposition dev_design dev_submit dev_plan_status',lambda:tests('./mixed_test'))
+report['integrated']=observe(work,report,'listener','history_cancellations history_search history_retire history_retired history_issue history_locate dev_bind dev_missing dev_disposition dev_design dev_submit dev_plan_status',lambda:tests('./mixed_test'))
 omit(report,run,'dev_submit','./mixed_test','--exact','reply_tests::plan_flags_derive_runtime_bits_without_info_plist')
 omit(report,run,'history_cancellations','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
-omit(report,run,'dev_candidate','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
+omit(report,run,'history_issue','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
+omit(report,run,'history_locate','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
 assert any('checked_metadata' in case for case in report['integrated'])
 assert sorted(report['integrated'])==sorted(report['stock'])
 import adapter.calls

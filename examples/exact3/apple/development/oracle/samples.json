@@ -18,10 +18,11 @@
     }
   },
   "history.lsrk": {
-    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": {
-      "history.lsrk": "f95e282c14d922ce9eaeae7200c1e3dbca76a14ccc9f5fc297ba21b69c40d78f",
-      "oracle/history.tsv": "ae9f96fb9579b6f9bd8944ac7aca953116399e175ace3f982c2a7f9c904fe097",
+      "history.lsrk": "f3ad3c3e95fd5622c34117df63eb1c1a06445589cf70d0bc3ba0a582bc6079dc",
+      "oracle/history.tsv": "3f0ea12d6b5e89c1b424e0dc5e10f0ddb2963349e06173da35115042f0d66671",
+      "oracle/history_tests.lsrk": "6f9dba5acc2d6d9f811a67013ae4bba3f23e749f1dfda06b06326347c4ecfddc",
       "oracle/tests.lsrk": "22721b60ea235ea5b89d81efcb0d8a5bd3d53ce6f73cd49969ea8a5e08fe3a4d",
       "oracle/vectors": "fe71698fd234e02a4e4f9aaa2c25fe54b94c43e5a883b01ddc86e9da5abb53ac"
     }

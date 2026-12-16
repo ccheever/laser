@@ -19,3 +19,4 @@ if not result(notification: true,ok: sent): return false => if not result(notifi
 return (scan>>32)==0 => return (scan>>31)==0
 if last:\n    for i in 0..<32: => if true:\n    for i in 0..<32:
 if dst.len>=ended.len: => if dst.len>ended.len:
+if state==2: return ((as_u64(i)+1)<<32)|2 => if state==1: return ((as_u64(i)+1)<<32)|2
