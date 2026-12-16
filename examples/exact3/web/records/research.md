@@ -120,27 +120,28 @@ K helper for binding endpoints reads the line and byte column from a
 borrowed source. The adapter supplies the selected file. Windows drive
 prefixes and non-Unix host file identities were not integrated.
 
-## Verification on Update 5
+## Verification on Update 7
 
-The audit added 33 vectors before changing K. The old code failed 22
-tests, including the compiler refusal for a path ending in a slash.
+The first audit added 33 vectors before changing K. The old code failed
+22 tests including the compiler refusal for a path ending in a slash.
 The fixed path helper finds the end of the last retained component
 without rebuilding interior bytes. For a failed match the diagnostic
 keeps the original full name. The display helper preserves exact:
 identifiers. The checks compare both relative and display bytes.
 
-The 233-vector build passed 306 tests per arm including Wasm. The
-installed adapter independently matched 158 Rust results and eleven
-staging outcomes. Lean approved 757 of 1,486 native production sites.
-The Wasm test unit includes the replay and its constrained-arena copy.
-Wasm has 2,690 approvals among 3,588 sites. The 729 residual native
-and 898 residual Wasm sites include input-dependent token indices, output offsets
-and pool boundaries. The corpus includes short buffers, truncated frames
-and rejected completions. No fuel was exhausted on the unchanged replays.
+The second audit exposed an adapter retry at 2^32 bytes, an unchecked
+exact-fit branch and a call trace that could accept discarded results.
+See [the repair and checks](AUDIT-RESPONSE.md). The K writer now
+also emits the public provenance struct and nested Range fields in
+declaration order. It reads six u64 words per ordered entry, checks
+both end offsets before narrowing and validates the key and file as
+separate UTF-8 strings. The publisher lends the two byte pools and map
+rows for one invocation. The original derive supplies the expected
+bytes. Deserialize in the overlay is enabled only for the test module.
 
 ## Differential evidence
 
-The Rust oracle produced 233 vector groups. The build fixture includes
+The Rust oracle produced 293 vector groups. The build fixture includes
 a missing range that becomes an explicit JSON null in the Rust result.
 The initial raw object copy omitted the field. The reader now reinserts
 it before returning the selected object. Additional cases check signed
@@ -150,9 +151,10 @@ invalid UTF-8, unavailable buffers and all four directory words.
 
 Native generated inputs use seed 0x5eed. The independent example borrows
 the pinned Rust declarations and post-read code in scratch. One million
-cases matched on each of six paths, covering lossy keys, provenance
-queries, receipt queries, compiler refusals, plain refusals and usage
-envelopes. Compiler cases compare the actual Diagnostic against the
+cases matched on each of ten paths, covering lossy keys, provenance
+queries, receipt queries, compiler refusals, plain refusals, usage
+envelopes, fixture filenames, inline scripts, byte ceilings and
+provenance table encoding. Compiler cases compare the actual Diagnostic against the
 original body on present, missing and invalid files. A separate grid
 covers 20 file choices, five app roots, four passes and seven spans,
 including a 100,000-line file and the largest u32 column. Receipt successes also compare the typed K field tape. The generator varies raw bytes, lengths,
@@ -168,7 +170,7 @@ Nine unmodified provenance cases passed including the hourly example.
 The generated test binding logged 14,289 completed calls under their
 test thread names. The log checks that every case reached K. Separate
 native negative controls replace one generated entry at a time with an
-immediate default result. Each of the 33 controls is required to fail its
+immediate default result. Each of the 37 controls is required to fail its
 own output assertion. The full package suites use the installed adapter
 without the bypass switch. A separate set of tests exercises refusal,
 compiler refusal and usage. Each invokes the installed adapter and
@@ -180,7 +182,7 @@ still contain Rust code outside these checks.
 
 ## Joining and compiler friction
 
-The 91ed8193 assembly checks both dynamic needles with an explicit
+The 3214567e assembly checks both dynamic needles with an explicit
 length guard. The interior-mismatch test fails if the needle is treated
 as an unconditional match. The full joined production text has no f32
 type or Slice[i64]. Its largest fixed array has 135 elements. No

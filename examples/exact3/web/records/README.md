@@ -13,7 +13,7 @@ the length or -1 for no space, -2 for malformed text and -3 for invalid tags.
 |---|---|---|
 | diagnostic STATIC, REGION_FALLBACK, REPEATED, CREDENTIAL_ADDRESS, INPUT, URL_CONTINUITY, IO, USAGE | WEB_RECORDS_* and web_records_catalog | K constant catalogue in declaration order |
 | diagnostic refusal, compiler_refusal, usage | web_records_refusal, web_records_compiler_refusal, web_usage, web_records_step, web_records_leaves | K selects fields, remedy and range, receiver owns diagnostic and envelope |
-| provenance Provenance { version, inputs_sha256, elements }, why | WebProvenance, web_why | K checks version and searches ordered ranges, reader drops input bytes |
+| provenance Provenance { version, inputs_sha256, elements }, why | WebProvenance, web_records_table, web_why | K emits ordered fields, checks version and searches ranges. The caller drops input rows |
 | range, write, declared, binding, command, location | web_records_location, web_records_binding, web_records_write_key | source map supplies spans, K resolves endpoints and byte key |
 | key, input, consulted_input, read_input | web_records_key, web_records_path, web_records_path_end, web_records_consulted, web_records_input_error | K chooses names and errors. The host performs reads and existence probes |
 | NodeRanges new and range, Lines | web_records_source, web_records_lines, web_records_indexed | K builds line starts, projection retains per-source index until document ends |
@@ -101,11 +101,11 @@ delivery is outside this synchronous boundary.
 
 ## Remaining Rust ownership
 
-* Provenance serialization, compiler node-to-span lookups, selection
+* Compiler node-to-span lookups, selection
   program lifetime, table walks, mode and token maps, CSS names and
   expression lowering remain in Rust. K identifies sources by index
-  and builds the line offsets. The host supplies immutable text and
-  storage. K accepts both object and positional provenance values.
+  and builds the line offsets. Rust lends immutable text and ordered map entries to K.
+  K serializes the table in declaration order. K accepts both object and positional provenance values.
   Some malformed typed values still lack exact serde messages.
 * Receipt uses Rust path and temporary-file handles. K controls the
   sequence of reads, stamp checks, clock samples and writes. Rust
@@ -123,14 +123,13 @@ Keep the shipping Rust build. See [research](research.md),
 
 ## Scaffolding
 
-The handwritten adapter has 916 Rust lines including fields.rs and 308
-Python lines for installation and integration. The independent Rust
-harvest, receipt tests, staging trace, diagnostic probes and generated
-input harness have 950 lines, plus
-49 benchmark lines. The other Python harness scripts total 865 lines.
-The K test helpers have 400 lines and the two JavaScript helpers have 31.
-The generated Rust ABI, test-only source, dependency copies and
-scaffolding are excluded from coverage.
+The adapter has 962 Rust lines including fields.rs and 430 Python
+lines for installation, integration and failure comparison. Rust
+harvesting, differential tests and diagnostic probes have 1191 lines.
+The benchmark adds 49 Rust lines. The remaining Python scripts total
+979 lines. K test helpers have 472 lines and the two JavaScript helpers
+have 31. Generated ABI declarations, the test-only sources, dependency
+copies and scaffolding are excluded from coverage.
 
 The two [reduced cases](repro/) for null provenance and positional
 receipts now run in the full replay. Run `python3 -B repro/run.py --rust`
