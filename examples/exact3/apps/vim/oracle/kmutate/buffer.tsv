@@ -1,715 +1,729 @@
 file	line	class	was	became	result	seconds	source
-buffer.lsrk	6	1	<	<=	refused	3	while i<s.len:
-buffer.lsrk	6	1	i<s.len	false	refused	4	while i<s.len:
-buffer.lsrk	8	1	==	!=	refused	4	if as_u32(next)==0xffffffff: return 0xffffffff
+buffer.lsrk	6	1	<	<=	refused	5	while i<s.len:
+buffer.lsrk	6	1	i<s.len	false	refused	5	while i<s.len:
 buffer.lsrk	8	1	as_u32(next)==0xffffffff	true	refused	5	if as_u32(next)==0xffffffff: return 0xffffffff
-buffer.lsrk	8	1	as_u32(next)==0xffffffff	false	refused	19	if as_u32(next)==0xffffffff: return 0xffffffff
-buffer.lsrk	9	2	>>	<<	refused	21	i=as_u32(next>>32)
-buffer.lsrk	16	1	x<y	false	refused	4	if x<y: return x
-buffer.lsrk	16	1	<	<=	SURVIVED	4	if x<y: return x
-buffer.lsrk	16	1	x<y	true	refused	5	if x<y: return x
-buffer.lsrk	20	1	!=	==	refused	4	return (c&192)!=128
+buffer.lsrk	8	1	==	!=	refused	5	if as_u32(next)==0xffffffff: return 0xffffffff
+buffer.lsrk	8	1	as_u32(next)==0xffffffff	false	refused	21	if as_u32(next)==0xffffffff: return 0xffffffff
+buffer.lsrk	9	2	>>	<<	refused	20	i=as_u32(next>>32)
+buffer.lsrk	16	1	<	<=	SURVIVED	5	if x<y: return x
+buffer.lsrk	16	1	x<y	false	refused	6	if x<y: return x
+buffer.lsrk	16	1	x<y	true	refused	7	if x<y: return x
+buffer.lsrk	20	1	!=	==	refused	9	return (c&192)!=128
 buffer.lsrk	20	2	&	|	refused	6	return (c&192)!=128
 buffer.lsrk	24	1	<	<=	refused	0	for i in 0..<n:
-buffer.lsrk	25	1	row==r	true	refused	4	if row==r: return i
-buffer.lsrk	25	1	==	!=	refused	4	if row==r: return i
-buffer.lsrk	25	1	row==r	false	refused	5	if row==r: return i
-buffer.lsrk	26	1	d[i]==255	false	refused	3	if d[i]==255: row+=1
-buffer.lsrk	26	1	d[i]==255	true	refused	4	if d[i]==255: row+=1
-buffer.lsrk	26	1	==	!=	refused	3	if d[i]==255: row+=1
+buffer.lsrk	25	1	row==r	true	refused	6	if row==r: return i
+buffer.lsrk	25	1	==	!=	refused	8	if row==r: return i
+buffer.lsrk	25	1	row==r	false	refused	7	if row==r: return i
+buffer.lsrk	26	1	d[i]==255	false	refused	4	if d[i]==255: row+=1
+buffer.lsrk	26	1	==	!=	refused	5	if d[i]==255: row+=1
+buffer.lsrk	26	1	d[i]==255	true	refused	6	if d[i]==255: row+=1
 buffer.lsrk	30	1	<	<=	refused	0	for i in start..<n:
-buffer.lsrk	31	1	==	!=	refused	3	if d[i]==255: return i
-buffer.lsrk	31	1	d[i]==255	true	refused	6	if d[i]==255: return i
-buffer.lsrk	31	1	d[i]==255	false	refused	5	if d[i]==255: return i
+buffer.lsrk	31	1	d[i]==255	false	refused	6	if d[i]==255: return i
+buffer.lsrk	31	1	==	!=	refused	6	if d[i]==255: return i
+buffer.lsrk	31	1	d[i]==255	true	refused	7	if d[i]==255: return i
 buffer.lsrk	36	1	<	<=	refused	0	for i in a..<z:
-buffer.lsrk	37	1	vim_lead(c: d[i])	false	refused	4	if vim_lead(c: d[i]):
-buffer.lsrk	37	1	vim_lead(c: d[i])	true	refused	4	if vim_lead(c: d[i]):
-buffer.lsrk	38	1	c==col	true	refused	4	if c==col: return i
-buffer.lsrk	38	1	c==col	false	refused	3	if c==col: return i
+buffer.lsrk	37	1	vim_lead(c: d[i])	false	refused	5	if vim_lead(c: d[i]):
+buffer.lsrk	37	1	vim_lead(c: d[i])	true	refused	6	if vim_lead(c: d[i]):
+buffer.lsrk	38	1	c==col	true	refused	5	if c==col: return i
+buffer.lsrk	38	1	c==col	false	refused	6	if c==col: return i
 buffer.lsrk	38	1	==	!=	refused	5	if c==col: return i
 buffer.lsrk	44	1	<	<=	refused	0	for i in a..<z:
-buffer.lsrk	45	1	vim_lead(c: d[i])	false	refused	4	if vim_lead(c: d[i]): c+=1
 buffer.lsrk	45	1	vim_lead(c: d[i])	true	refused	6	if vim_lead(c: d[i]): c+=1
-buffer.lsrk	50	1	==	!=	refused	3	if lines==0: return 0
-buffer.lsrk	50	1	lines==0	false	refused	6	if lines==0: return 0
-buffer.lsrk	50	1	lines==0	true	refused	4	if lines==0: return 0
+buffer.lsrk	45	1	vim_lead(c: d[i])	false	refused	5	if vim_lead(c: d[i]): c+=1
+buffer.lsrk	50	1	==	!=	refused	5	if lines==0: return 0
+buffer.lsrk	50	1	lines==0	true	refused	5	if lines==0: return 0
+buffer.lsrk	50	1	lines==0	false	refused	5	if lines==0: return 0
 buffer.lsrk	52	1	!=	==	refused	4	if not insert and len!=0: limit-=1
-buffer.lsrk	52	1	not insert and len!=0	false	refused	3	if not insert and len!=0: limit-=1
-buffer.lsrk	52	1	not	(removed)	refused	3	if not insert and len!=0: limit-=1
-buffer.lsrk	52	1	not insert and len!=0	true	refused	5	if not insert and len!=0: limit-=1
-buffer.lsrk	52	1	and	or	refused	4	if not insert and len!=0: limit-=1
-buffer.lsrk	53	2	<<	>>	refused	4	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
-buffer.lsrk	53	2	|	&	refused	3	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
-buffer.lsrk	53	2	-	+	refused	8	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
-buffer.lsrk	53	3	1	0	refused	5	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
-buffer.lsrk	63	1	<=	<	refused	3	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
-buffer.lsrk	63	1	false	true	refused	4	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
-buffer.lsrk	63	1	m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len)	false	refused	4	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
-buffer.lsrk	63	1	m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len)	true	refused	4	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
-buffer.lsrk	63	1	or	and	refused	3	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	52	1	not	(removed)	refused	5	if not insert and len!=0: limit-=1
+buffer.lsrk	52	1	not insert and len!=0	true	refused	6	if not insert and len!=0: limit-=1
+buffer.lsrk	52	1	and	or	refused	6	if not insert and len!=0: limit-=1
+buffer.lsrk	52	1	not insert and len!=0	false	refused	6	if not insert and len!=0: limit-=1
+buffer.lsrk	53	2	|	&	refused	9	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
+buffer.lsrk	53	2	<<	>>	refused	7	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
+buffer.lsrk	53	2	-	+	refused	7	return (as_u64(vim_min(x: row, y: lines-1))<<32)|as_u64(vim_min(x: col, y: limit))
+buffer.lsrk	63	1	m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len)	true	refused	6	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	63	1	<=	<	refused	7	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	63	1	m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len)	false	refused	6	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	63	1	or	and	refused	5	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	63	1	false	true	refused	6	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
 buffer.lsrk	63	1	<	<=	refused	5	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
-buffer.lsrk	63	1	or	and	refused	4	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
-buffer.lsrk	63	1	!=	==	refused	4	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	63	1	or	and	refused	5	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
+buffer.lsrk	63	1	!=	==	refused	9	if m.len<2576 or d.len<=s.len or base_validate(s)!=as_u64(s.len): return false
 buffer.lsrk	64	1	<	<=	refused	0	for i in 0..<16:
 buffer.lsrk	68	1	<	<=	refused	0	for i in 0..<s.len:
-buffer.lsrk	70	1	c==10	false	refused	3	if c==10:
-buffer.lsrk	70	1	c==10	true	refused	4	if c==10:
-buffer.lsrk	70	1	==	!=	refused	4	if c==10:
+buffer.lsrk	70	1	==	!=	refused	5	if c==10:
+buffer.lsrk	70	1	c==10	false	refused	5	if c==10:
+buffer.lsrk	70	1	c==10	true	refused	5	if c==10:
 buffer.lsrk	71	1	==	!=	refused	5	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	71	1	and	or	refused	5	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	71	1	n>0 and d[n-1]==13	true	refused	7	if n>0 and d[n-1]==13: n-=1
 buffer.lsrk	71	1	n>0 and d[n-1]==13	false	refused	5	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	71	1	n>0 and d[n-1]==13	true	refused	4	if n>0 and d[n-1]==13: n-=1
 buffer.lsrk	71	1	>	>=	refused	5	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	71	1	and	or	refused	4	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	71	2	-	+	refused	6	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	77	1	==	!=	refused	4	if n==0 or d[n-1]!=255:
-buffer.lsrk	77	1	n==0 or d[n-1]!=255	false	refused	3	if n==0 or d[n-1]!=255:
-buffer.lsrk	77	1	n==0 or d[n-1]!=255	true	refused	3	if n==0 or d[n-1]!=255:
-buffer.lsrk	77	1	or	and	refused	3	if n==0 or d[n-1]!=255:
-buffer.lsrk	77	1	!=	==	refused	5	if n==0 or d[n-1]!=255:
-buffer.lsrk	77	2	-	+	refused	7	if n==0 or d[n-1]!=255:
-buffer.lsrk	78	1	n>0 and d[n-1]==13	false	refused	3	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	78	1	n>0 and d[n-1]==13	true	refused	4	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	78	1	>	>=	refused	5	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	78	1	==	!=	refused	5	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	71	2	-	+	refused	5	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	77	1	==	!=	refused	5	if n==0 or d[n-1]!=255:
+buffer.lsrk	77	1	n==0 or d[n-1]!=255	false	refused	4	if n==0 or d[n-1]!=255:
+buffer.lsrk	77	1	or	and	refused	5	if n==0 or d[n-1]!=255:
+buffer.lsrk	77	1	n==0 or d[n-1]!=255	true	refused	7	if n==0 or d[n-1]!=255:
+buffer.lsrk	77	1	!=	==	refused	8	if n==0 or d[n-1]!=255:
+buffer.lsrk	77	2	-	+	refused	6	if n==0 or d[n-1]!=255:
+buffer.lsrk	77	3	255	254	refused	5	if n==0 or d[n-1]!=255:
+buffer.lsrk	78	1	n>0 and d[n-1]==13	false	refused	5	if n>0 and d[n-1]==13: n-=1
 buffer.lsrk	78	1	and	or	refused	5	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	78	2	-	+	refused	4	if n>0 and d[n-1]==13: n-=1
-buffer.lsrk	84	1	true	false	refused	4	return true
+buffer.lsrk	78	1	n>0 and d[n-1]==13	true	refused	5	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	78	1	==	!=	refused	5	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	78	1	>	>=	refused	6	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	78	2	-	+	refused	8	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	78	3	13	12	refused	6	if n>0 and d[n-1]==13: n-=1
+buffer.lsrk	84	1	true	false	refused	6	return true
 buffer.lsrk	88	1	or	and	refused	5	if n==0 or n>d.len or b.len<n: return 0xffffffff
-buffer.lsrk	88	1	n==0 or n>d.len or b.len<n	false	refused	4	if n==0 or n>d.len or b.len<n: return 0xffffffff
-buffer.lsrk	88	1	<	<=	refused	4	if n==0 or n>d.len or b.len<n: return 0xffffffff
-buffer.lsrk	88	1	>	>=	refused	4	if n==0 or n>d.len or b.len<n: return 0xffffffff
-buffer.lsrk	88	1	==	!=	refused	5	if n==0 or n>d.len or b.len<n: return 0xffffffff
-buffer.lsrk	88	1	or	and	refused	4	if n==0 or n>d.len or b.len<n: return 0xffffffff
-buffer.lsrk	88	1	n==0 or n>d.len or b.len<n	true	refused	5	if n==0 or n>d.len or b.len<n: return 0xffffffff
+buffer.lsrk	88	1	n==0 or n>d.len or b.len<n	true	refused	7	if n==0 or n>d.len or b.len<n: return 0xffffffff
+buffer.lsrk	88	1	or	and	refused	6	if n==0 or n>d.len or b.len<n: return 0xffffffff
+buffer.lsrk	88	1	<	<=	refused	7	if n==0 or n>d.len or b.len<n: return 0xffffffff
+buffer.lsrk	88	1	==	!=	refused	6	if n==0 or n>d.len or b.len<n: return 0xffffffff
+buffer.lsrk	88	1	>	>=	refused	5	if n==0 or n>d.len or b.len<n: return 0xffffffff
+buffer.lsrk	88	1	n==0 or n>d.len or b.len<n	false	refused	6	if n==0 or n>d.len or b.len<n: return 0xffffffff
 buffer.lsrk	89	1	<	<=	refused	0	for i in 0..<n:
-buffer.lsrk	91	1	==	!=	refused	3	if c==255: c=10
-buffer.lsrk	91	1	c==255	true	refused	5	if c==255: c=10
-buffer.lsrk	91	1	c==255	false	refused	4	if c==255: c=10
+buffer.lsrk	91	1	==	!=	refused	6	if c==255: c=10
+buffer.lsrk	91	1	c==255	true	refused	6	if c==255: c=10
+buffer.lsrk	91	1	c==255	false	refused	6	if c==255: c=10
+buffer.lsrk	93	1	newline	true	refused	5	if newline: return n
 buffer.lsrk	93	1	newline	false	refused	6	if newline: return n
-buffer.lsrk	93	1	newline	true	refused	6	if newline: return n
-buffer.lsrk	94	2	-	+	refused	5	return n-1
-buffer.lsrk	94	3	1	0	refused	5	return n-1
-buffer.lsrk	94	3	1	2	refused	7	return n-1
-buffer.lsrk	99	1	q.len==0	false	refused	3	if q.len==0: return 0
-buffer.lsrk	99	1	q.len==0	true	refused	3	if q.len==0: return 0
-buffer.lsrk	99	1	==	!=	refused	5	if q.len==0: return 0
-buffer.lsrk	101	1	==	!=	refused	3	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
-buffer.lsrk	101	1	chars==0xffffffff or n>d.len	true	refused	3	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
+buffer.lsrk	94	2	-	+	refused	8	return n-1
+buffer.lsrk	99	1	q.len==0	true	refused	5	if q.len==0: return 0
+buffer.lsrk	99	1	q.len==0	false	refused	5	if q.len==0: return 0
+buffer.lsrk	99	1	==	!=	refused	7	if q.len==0: return 0
+buffer.lsrk	101	1	>	>=	refused	5	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
+buffer.lsrk	101	1	chars==0xffffffff or n>d.len	true	refused	5	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
+buffer.lsrk	101	1	==	!=	refused	7	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
 buffer.lsrk	101	1	chars==0xffffffff or n>d.len	false	refused	5	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
-buffer.lsrk	101	1	or	and	refused	4	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
-buffer.lsrk	101	1	>	>=	refused	4	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
-buffer.lsrk	108	1	p<n	false	refused	3	while p<n:
-buffer.lsrk	108	1	<	<=	refused	3	while p<n:
+buffer.lsrk	101	1	or	and	refused	6	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
+buffer.lsrk	101	3	0xffffffff	0x100000000	refused	0	if chars==0xffffffff or n>d.len: return 0xffffffffffffffff
+buffer.lsrk	108	1	p<n	false	refused	6	while p<n:
+buffer.lsrk	108	1	<	<=	refused	5	while p<n:
 buffer.lsrk	109	1	==	!=	refused	5	if d[p]==255:
-buffer.lsrk	109	1	d[p]==255	true	refused	3	if d[p]==255:
-buffer.lsrk	109	1	d[p]==255	false	refused	3	if d[p]==255:
-buffer.lsrk	115	1	q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0	true	refused	3	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
-buffer.lsrk	115	1	<=	<	refused	4	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
-buffer.lsrk	115	1	q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0	false	refused	4	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
-buffer.lsrk	115	1	==	!=	refused	3	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
-buffer.lsrk	115	1	and	or	refused	5	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
-buffer.lsrk	115	2	-	+	refused	4	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
-buffer.lsrk	116	1	count>=hits.len/3	true	refused	3	if count>=hits.len/3: return 0xffffffffffffffff
-buffer.lsrk	116	1	>=	>	refused	4	if count>=hits.len/3: return 0xffffffffffffffff
-buffer.lsrk	116	1	count>=hits.len/3	false	refused	4	if count>=hits.len/3: return 0xffffffffffffffff
-buffer.lsrk	116	3	0xffffffffffffffff	0x10000000000000000	refused	1	if count>=hits.len/3: return 0xffffffffffffffff
-buffer.lsrk	116	3	3	4	refused	7	if count>=hits.len/3: return 0xffffffffffffffff
-buffer.lsrk	118	2	+	-	refused	3	hits[3*count+1]=col
-buffer.lsrk	119	2	+	-	refused	4	hits[3*count+2]=col+chars
-buffer.lsrk	119	2	+	-	refused	4	hits[3*count+2]=col+chars
-buffer.lsrk	126	1	vim_lead(c: d[p])	true	refused	4	if vim_lead(c: d[p]): col+=1
+buffer.lsrk	109	1	d[p]==255	true	refused	5	if d[p]==255:
+buffer.lsrk	109	1	d[p]==255	false	refused	4	if d[p]==255:
+buffer.lsrk	115	1	q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0	false	refused	5	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
+buffer.lsrk	115	1	and	or	refused	6	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
+buffer.lsrk	115	1	<=	<	refused	5	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
+buffer.lsrk	115	1	q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0	true	refused	5	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
+buffer.lsrk	115	1	==	!=	refused	4	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
+buffer.lsrk	115	2	-	+	refused	9	if q.len<=n-p and base_compare(a: d.tail(p).take(q.len),b: q)==0:
+buffer.lsrk	116	1	count>=hits.len/3	true	refused	5	if count>=hits.len/3: return 0xffffffffffffffff
+buffer.lsrk	116	1	count>=hits.len/3	false	refused	6	if count>=hits.len/3: return 0xffffffffffffffff
+buffer.lsrk	116	1	>=	>	refused	5	if count>=hits.len/3: return 0xffffffffffffffff
+buffer.lsrk	117	3	3	2	refused	5	hits[3*count]=row
+buffer.lsrk	118	2	+	-	refused	6	hits[3*count+1]=col
+buffer.lsrk	119	2	+	-	refused	9	hits[3*count+2]=col+chars
+buffer.lsrk	119	2	+	-	refused	6	hits[3*count+2]=col+chars
+buffer.lsrk	126	1	vim_lead(c: d[p])	true	refused	8	if vim_lead(c: d[p]): col+=1
 buffer.lsrk	126	1	vim_lead(c: d[p])	false	refused	5	if vim_lead(c: d[p]): col+=1
-buffer.lsrk	129	2	|	&	refused	4	return (as_u64(prefix)<<32)|as_u64(count)
-buffer.lsrk	129	2	<<	>>	refused	4	return (as_u64(prefix)<<32)|as_u64(count)
-buffer.lsrk	134	1	==	!=	refused	3	if n==0: return 0xffffffff
+buffer.lsrk	129	2	|	&	refused	7	return (as_u64(prefix)<<32)|as_u64(count)
+buffer.lsrk	129	2	<<	>>	refused	5	return (as_u64(prefix)<<32)|as_u64(count)
+buffer.lsrk	134	1	==	!=	refused	8	if n==0: return 0xffffffff
+buffer.lsrk	134	1	n==0	false	refused	6	if n==0: return 0xffffffff
 buffer.lsrk	134	1	n==0	true	refused	5	if n==0: return 0xffffffff
-buffer.lsrk	134	1	n==0	false	refused	5	if n==0: return 0xffffffff
+buffer.lsrk	134	3	0	1	refused	5	if n==0: return 0xffffffff
 buffer.lsrk	135	1	<	<=	refused	0	for i in 0..<n:
-buffer.lsrk	137	1	not forward	true	refused	3	if not forward: j=n-1-i
-buffer.lsrk	137	1	not	(removed)	refused	4	if not forward: j=n-1-i
-buffer.lsrk	137	1	not forward	false	refused	5	if not forward: j=n-1-i
-buffer.lsrk	137	2	-	+	refused	5	if not forward: j=n-1-i
+buffer.lsrk	137	1	not	(removed)	refused	5	if not forward: j=n-1-i
+buffer.lsrk	137	1	not forward	false	refused	6	if not forward: j=n-1-i
+buffer.lsrk	137	1	not forward	true	refused	9	if not forward: j=n-1-i
 buffer.lsrk	137	2	-	+	refused	6	if not forward: j=n-1-i
-buffer.lsrk	139	2	+	-	refused	6	let c=hits[j*3+1]
-buffer.lsrk	140	1	and	or	refused	4	if forward and (r>row or (r==row and c>col)): return j
-buffer.lsrk	140	1	>	>=	refused	2	if forward and (r>row or (r==row and c>col)): return j
-buffer.lsrk	140	1	and	or	refused	4	if forward and (r>row or (r==row and c>col)): return j
-buffer.lsrk	140	1	or	and	refused	3	if forward and (r>row or (r==row and c>col)): return j
-buffer.lsrk	140	1	forward and (r>row or (r==row and c>col))	false	refused	3	if forward and (r>row or (r==row and c>col)): return j
+buffer.lsrk	137	2	-	+	refused	6	if not forward: j=n-1-i
+buffer.lsrk	139	2	+	-	refused	8	let c=hits[j*3+1]
+buffer.lsrk	140	1	or	and	refused	5	if forward and (r>row or (r==row and c>col)): return j
+buffer.lsrk	140	1	and	or	refused	7	if forward and (r>row or (r==row and c>col)): return j
 buffer.lsrk	140	1	==	!=	refused	5	if forward and (r>row or (r==row and c>col)): return j
-buffer.lsrk	140	1	>	>=	refused	4	if forward and (r>row or (r==row and c>col)): return j
-buffer.lsrk	140	1	forward and (r>row or (r==row and c>col))	true	refused	4	if forward and (r>row or (r==row and c>col)): return j
-buffer.lsrk	141	1	not forward and (r<row or (r==row and c<col))	true	refused	4	if not forward and (r<row or (r==row and c<col)): return j
-buffer.lsrk	141	1	not	(removed)	refused	4	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	140	1	>	>=	refused	5	if forward and (r>row or (r==row and c>col)): return j
+buffer.lsrk	140	1	and	or	refused	6	if forward and (r>row or (r==row and c>col)): return j
+buffer.lsrk	140	1	forward and (r>row or (r==row and c>col))	true	refused	7	if forward and (r>row or (r==row and c>col)): return j
+buffer.lsrk	140	1	forward and (r>row or (r==row and c>col))	false	refused	7	if forward and (r>row or (r==row and c>col)): return j
+buffer.lsrk	140	1	>	>=	refused	8	if forward and (r>row or (r==row and c>col)): return j
 buffer.lsrk	141	1	not forward and (r<row or (r==row and c<col))	false	refused	4	if not forward and (r<row or (r==row and c<col)): return j
-buffer.lsrk	141	1	and	or	refused	4	if not forward and (r<row or (r==row and c<col)): return j
-buffer.lsrk	141	1	<	<=	refused	4	if not forward and (r<row or (r==row and c<col)): return j
-buffer.lsrk	141	1	or	and	refused	4	if not forward and (r<row or (r==row and c<col)): return j
-buffer.lsrk	141	1	<	<=	refused	4	if not forward and (r<row or (r==row and c<col)): return j
-buffer.lsrk	141	1	==	!=	refused	4	if not forward and (r<row or (r==row and c<col)): return j
 buffer.lsrk	141	1	and	or	refused	5	if not forward and (r<row or (r==row and c<col)): return j
-buffer.lsrk	142	1	forward	false	refused	4	if forward: return 0
+buffer.lsrk	141	1	<	<=	refused	7	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	141	1	not	(removed)	refused	5	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	141	1	not forward and (r<row or (r==row and c<col))	true	refused	5	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	141	1	<	<=	refused	6	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	141	1	or	and	refused	7	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	141	1	==	!=	refused	6	if not forward and (r<row or (r==row and c<col)): return j
+buffer.lsrk	141	1	and	or	refused	7	if not forward and (r<row or (r==row and c<col)): return j
 buffer.lsrk	142	1	forward	true	refused	5	if forward: return 0
+buffer.lsrk	142	1	forward	false	refused	6	if forward: return 0
 buffer.lsrk	143	2	-	+	refused	5	return n-1
-buffer.lsrk	143	3	1	2	refused	8	return n-1
-buffer.lsrk	146	1	>	>=	SURVIVED	4	if fresh>old:
-buffer.lsrk	146	1	fresh>old	true	refused	3	if fresh>old:
-buffer.lsrk	146	1	fresh>old	false	refused	4	if fresh>old:
+buffer.lsrk	143	3	1	2	refused	5	return n-1
+buffer.lsrk	143	3	1	0	refused	6	return n-1
+buffer.lsrk	146	1	fresh>old	true	refused	5	if fresh>old:
+buffer.lsrk	146	1	fresh>old	false	refused	7	if fresh>old:
+buffer.lsrk	146	1	>	>=	SURVIVED	8	if fresh>old:
 buffer.lsrk	147	1	<	<=	refused	0	for i in 0..<n-p-old:
-buffer.lsrk	147	2	-	+	refused	4	for i in 0..<n-p-old:
-buffer.lsrk	147	2	-	+	refused	3	for i in 0..<n-p-old:
+buffer.lsrk	147	2	-	+	refused	10	for i in 0..<n-p-old:
+buffer.lsrk	147	2	-	+	refused	6	for i in 0..<n-p-old:
+buffer.lsrk	148	2	-	+	refused	7	d[n-1-i+(fresh-old)]=d[n-1-i]
+buffer.lsrk	148	2	-	+	refused	6	d[n-1-i+(fresh-old)]=d[n-1-i]
+buffer.lsrk	148	2	+	-	refused	8	d[n-1-i+(fresh-old)]=d[n-1-i]
 buffer.lsrk	148	2	-	+	refused	5	d[n-1-i+(fresh-old)]=d[n-1-i]
-buffer.lsrk	148	2	-	+	refused	4	d[n-1-i+(fresh-old)]=d[n-1-i]
-buffer.lsrk	148	2	+	-	refused	3	d[n-1-i+(fresh-old)]=d[n-1-i]
-buffer.lsrk	148	2	-	+	refused	4	d[n-1-i+(fresh-old)]=d[n-1-i]
 buffer.lsrk	148	2	-	+	refused	5	d[n-1-i+(fresh-old)]=d[n-1-i]
-buffer.lsrk	148	2	-	+	refused	5	d[n-1-i+(fresh-old)]=d[n-1-i]
-buffer.lsrk	149	1	old>fresh	false	refused	4	else if old>fresh:
-buffer.lsrk	149	1	old>fresh	true	SURVIVED	4	else if old>fresh:
+buffer.lsrk	148	2	-	+	refused	7	d[n-1-i+(fresh-old)]=d[n-1-i]
 buffer.lsrk	149	1	>	>=	SURVIVED	6	else if old>fresh:
+buffer.lsrk	149	1	old>fresh	false	refused	6	else if old>fresh:
+buffer.lsrk	149	1	old>fresh	true	SURVIVED	6	else if old>fresh:
 buffer.lsrk	150	1	<	<=	refused	0	for i in p+old..<n:
-buffer.lsrk	150	2	+	-	refused	4	for i in p+old..<n:
-buffer.lsrk	151	2	-	+	refused	4	d[i-(old-fresh)]=d[i]
+buffer.lsrk	150	2	+	-	refused	7	for i in p+old..<n:
 buffer.lsrk	151	2	-	+	refused	5	d[i-(old-fresh)]=d[i]
-buffer.lsrk	152	1	true	false	SURVIVED	4	return true
-buffer.lsrk	158	1	(mode&1)!=0	true	refused	5	if (mode&1)!=0: fresh+=1
-buffer.lsrk	158	1	(mode&1)!=0	false	refused	6	if (mode&1)!=0: fresh+=1
-buffer.lsrk	158	1	!=	==	refused	4	if (mode&1)!=0: fresh+=1
-buffer.lsrk	158	2	&	|	refused	4	if (mode&1)!=0: fresh+=1
-buffer.lsrk	162	1	used<m[5]	false	SURVIVED	3	if used<m[5]: p=m[16+10*used+6]
-buffer.lsrk	162	1	used<m[5]	true	refused	4	if used<m[5]: p=m[16+10*used+6]
-buffer.lsrk	162	1	<	<=	refused	5	if used<m[5]: p=m[16+10*used+6]
-buffer.lsrk	162	2	+	-	refused	3	if used<m[5]: p=m[16+10*used+6]
-buffer.lsrk	162	2	+	-	refused	4	if used<m[5]: p=m[16+10*used+6]
-buffer.lsrk	162	3	6	5	refused	6	if used<m[5]: p=m[16+10*used+6]
+buffer.lsrk	151	2	-	+	refused	6	d[i-(old-fresh)]=d[i]
+buffer.lsrk	152	1	true	false	SURVIVED	5	return true
+buffer.lsrk	158	1	(mode&1)!=0	false	refused	5	if (mode&1)!=0: fresh+=1
+buffer.lsrk	158	1	(mode&1)!=0	true	refused	7	if (mode&1)!=0: fresh+=1
+buffer.lsrk	158	1	!=	==	refused	7	if (mode&1)!=0: fresh+=1
+buffer.lsrk	158	2	&	|	refused	5	if (mode&1)!=0: fresh+=1
+buffer.lsrk	162	1	used<m[5]	true	refused	5	if used<m[5]: p=m[16+10*used+6]
+buffer.lsrk	162	1	used<m[5]	false	refused	6	if used<m[5]: p=m[16+10*used+6]
+buffer.lsrk	162	1	<	<=	refused	8	if used<m[5]: p=m[16+10*used+6]
+buffer.lsrk	162	2	+	-	refused	8	if used<m[5]: p=m[16+10*used+6]
+buffer.lsrk	162	2	+	-	refused	8	if used<m[5]: p=m[16+10*used+6]
 buffer.lsrk	167	1	<	<=	refused	0	for i in 0..<pos:
-buffer.lsrk	168	1	d[i]==255	true	refused	3	if d[i]==255:
-buffer.lsrk	168	1	==	!=	refused	3	if d[i]==255:
-buffer.lsrk	168	1	d[i]==255	false	refused	4	if d[i]==255:
-buffer.lsrk	169	2	+	-	refused	4	first=i+1
-buffer.lsrk	175	1	mode==5	false	refused	4	if mode==5: tag=1
-buffer.lsrk	175	1	mode==5	true	refused	4	if mode==5: tag=1
-buffer.lsrk	175	1	==	!=	refused	4	if mode==5: tag=1
-buffer.lsrk	176	1	==	!=	refused	3	else if mode==8: tag=2
-buffer.lsrk	176	1	mode==8	true	refused	4	else if mode==8: tag=2
-buffer.lsrk	176	1	mode==8	false	SURVIVED	4	else if mode==8: tag=2
-buffer.lsrk	177	1	or	and	refused	4	else if mode==1 or mode==3 or mode==32: tag=3
-buffer.lsrk	177	1	mode==1 or mode==3 or mode==32	false	refused	3	else if mode==1 or mode==3 or mode==32: tag=3
-buffer.lsrk	177	1	==	!=	refused	3	else if mode==1 or mode==3 or mode==32: tag=3
-buffer.lsrk	177	1	==	!=	refused	4	else if mode==1 or mode==3 or mode==32: tag=3
-buffer.lsrk	177	1	==	!=	refused	3	else if mode==1 or mode==3 or mode==32: tag=3
-buffer.lsrk	177	1	mode==1 or mode==3 or mode==32	true	refused	4	else if mode==1 or mode==3 or mode==32: tag=3
-buffer.lsrk	177	1	or	and	refused	4	else if mode==1 or mode==3 or mode==32: tag=3
-buffer.lsrk	178	1	mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0)	true	refused	4	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
+buffer.lsrk	168	1	d[i]==255	true	refused	5	if d[i]==255:
+buffer.lsrk	168	1	d[i]==255	false	refused	5	if d[i]==255:
+buffer.lsrk	168	1	==	!=	refused	6	if d[i]==255:
+buffer.lsrk	169	2	+	-	refused	8	first=i+1
+buffer.lsrk	175	1	mode==5	true	refused	5	if mode==5: tag=1
+buffer.lsrk	175	1	mode==5	false	refused	5	if mode==5: tag=1
+buffer.lsrk	175	1	==	!=	refused	5	if mode==5: tag=1
+buffer.lsrk	176	1	==	!=	refused	6	else if mode==8: tag=2
+buffer.lsrk	176	1	mode==8	false	refused	5	else if mode==8: tag=2
+buffer.lsrk	176	1	mode==8	true	refused	7	else if mode==8: tag=2
+buffer.lsrk	176	3	2	3	refused	5	else if mode==8: tag=2
+buffer.lsrk	177	1	==	!=	refused	5	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	177	1	or	and	refused	5	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	177	1	mode==1 or mode==3 or mode==32	true	refused	5	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	177	1	==	!=	refused	5	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	177	1	==	!=	refused	6	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	177	1	mode==1 or mode==3 or mode==32	false	refused	7	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	177	1	or	and	refused	8	else if mode==1 or mode==3 or mode==32: tag=3
+buffer.lsrk	178	1	mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0)	false	refused	6	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
 buffer.lsrk	178	1	and	or	refused	5	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
-buffer.lsrk	178	1	==	!=	refused	6	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
-buffer.lsrk	178	1	or	and	refused	6	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
-buffer.lsrk	178	1	==	!=	refused	6	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
-buffer.lsrk	178	1	>=	>	refused	4	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
-buffer.lsrk	178	1	mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0)	false	refused	5	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
-buffer.lsrk	178	3	0	1	SURVIVED	6	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
-buffer.lsrk	181	2	-	+	refused	5	size=vim_endline(d:,n:,start: pos+old)+1-first
-buffer.lsrk	181	2	+	-	refused	5	size=vim_endline(d:,n:,start: pos+old)+1-first
-buffer.lsrk	181	2	+	-	refused	9	size=vim_endline(d:,n:,start: pos+old)+1-first
-buffer.lsrk	182	2	-	+	refused	5	span=size-old+fresh
-buffer.lsrk	182	2	+	-	refused	4	span=size-old+fresh
-buffer.lsrk	183	1	fresh>d.len-(n-old) or size>h.len-p	false	refused	4	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	1	>	>=	SURVIVED	5	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	1	or	and	refused	4	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	1	fresh>d.len-(n-old) or size>h.len-p	true	refused	4	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	1	false	true	refused	4	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	1	>	>=	SURVIVED	4	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	2	-	+	SURVIVED	3	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	2	-	+	SURVIVED	3	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	183	2	-	+	SURVIVED	5	if fresh>d.len-(n-old) or size>h.len-p: return false
-buffer.lsrk	184	1	used==256	false	refused	4	if used==256:
-buffer.lsrk	184	1	==	!=	refused	2	if used==256:
-buffer.lsrk	184	1	used==256	true	refused	4	if used==256:
+buffer.lsrk	178	1	mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0)	true	refused	6	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
+buffer.lsrk	178	1	==	!=	refused	5	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
+buffer.lsrk	178	1	==	!=	refused	5	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
+buffer.lsrk	178	1	>=	>	refused	5	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
+buffer.lsrk	178	1	or	and	refused	8	else if mode==16 or (mode==2 and base_find(s:,needle: b"\n",start: 0)>=0):
+buffer.lsrk	181	2	-	+	refused	8	size=vim_endline(d:,n:,start: pos+old)+1-first
+buffer.lsrk	181	2	+	-	refused	6	size=vim_endline(d:,n:,start: pos+old)+1-first
+buffer.lsrk	181	2	+	-	refused	6	size=vim_endline(d:,n:,start: pos+old)+1-first
+buffer.lsrk	182	2	-	+	refused	8	span=size-old+fresh
+buffer.lsrk	182	2	+	-	refused	9	span=size-old+fresh
+buffer.lsrk	183	1	>	>=	refused	5	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	1	fresh>d.len-(n-old) or size>h.len-p	false	refused	6	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	1	or	and	refused	6	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	1	fresh>d.len-(n-old) or size>h.len-p	true	refused	6	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	1	false	true	refused	6	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	1	>	>=	refused	7	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	2	-	+	refused	7	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	2	-	+	refused	7	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	183	2	-	+	refused	6	if fresh>d.len-(n-old) or size>h.len-p: return false
+buffer.lsrk	184	1	==	!=	refused	4	if used==256:
+buffer.lsrk	184	1	used==256	false	refused	5	if used==256:
+buffer.lsrk	184	1	used==256	true	refused	7	if used==256:
 buffer.lsrk	186	1	<	<=	refused	0	for i in drop_len..<p:
-buffer.lsrk	187	2	-	+	refused	6	h[i-drop_len]=h[i]
+buffer.lsrk	187	2	-	+	refused	8	h[i-drop_len]=h[i]
 buffer.lsrk	188	1	<	<=	refused	0	for i in 16..<2566:
-buffer.lsrk	189	2	+	-	refused	5	m[i]=m[i+10]
+buffer.lsrk	189	2	+	-	refused	6	m[i]=m[i+10]
 buffer.lsrk	190	1	<	<=	refused	0	for j in 0..<255:
-buffer.lsrk	191	2	+	-	refused	4	m[22+10*j]=m[22+10*j]-drop_len
-buffer.lsrk	191	2	+	-	refused	3	m[22+10*j]=m[22+10*j]-drop_len
-buffer.lsrk	191	2	-	+	SURVIVED	5	m[22+10*j]=m[22+10*j]-drop_len
+buffer.lsrk	191	2	+	-	refused	6	m[22+10*j]=m[22+10*j]-drop_len
+buffer.lsrk	191	2	-	+	refused	8	m[22+10*j]=m[22+10*j]-drop_len
+buffer.lsrk	191	2	+	-	refused	12	m[22+10*j]=m[22+10*j]-drop_len
 buffer.lsrk	194	2	+	-	refused	5	let base=16+m[6]*10
-buffer.lsrk	195	2	-	+	refused	5	m[base]=from-first
-buffer.lsrk	196	2	+	-	refused	5	m[base+1]=size
-buffer.lsrk	197	2	+	-	refused	4	m[base+2]=span
-buffer.lsrk	198	2	+	-	refused	3	m[base+3]=row
-buffer.lsrk	199	2	+	-	refused	6	m[base+4]=col
+buffer.lsrk	195	2	-	+	refused	9	m[base]=from-first
+buffer.lsrk	196	2	+	-	refused	9	m[base+1]=size
+buffer.lsrk	197	2	+	-	refused	5	m[base+2]=span
+buffer.lsrk	198	2	+	-	refused	7	m[base+3]=row
+buffer.lsrk	199	2	+	-	refused	5	m[base+4]=col
 buffer.lsrk	200	2	+	-	refused	5	m[base+5]=m[2]
-buffer.lsrk	201	2	+	-	refused	4	m[base+6]=p
-buffer.lsrk	202	2	+	-	refused	8	m[base+7]=line
-buffer.lsrk	203	2	+	-	refused	7	m[base+8]=tag
-buffer.lsrk	204	2	+	-	refused	5	m[base+9]=0
-buffer.lsrk	205	2	+	-	refused	5	m[7]=p+size
+buffer.lsrk	201	2	+	-	refused	6	m[base+6]=p
+buffer.lsrk	202	2	+	-	refused	6	m[base+7]=line
+buffer.lsrk	203	2	+	-	refused	6	m[base+8]=tag
+buffer.lsrk	204	2	+	-	refused	6	m[base+9]=0
+buffer.lsrk	205	2	+	-	refused	10	m[7]=p+size
 buffer.lsrk	206	1	<	<=	refused	0	for i in 0..<size:
-buffer.lsrk	207	2	+	-	refused	4	h[p+i]=d[from+i]
+buffer.lsrk	207	2	+	-	refused	8	h[p+i]=d[from+i]
 buffer.lsrk	207	2	+	-	refused	5	h[p+i]=d[from+i]
 buffer.lsrk	209	1	<	<=	refused	0	for i in 0..<s.len:
-buffer.lsrk	211	1	and	or	refused	4	if (mode&2)!=0 and c==10: c=255
-buffer.lsrk	211	1	!=	==	refused	4	if (mode&2)!=0 and c==10: c=255
-buffer.lsrk	211	1	(mode&2)!=0 and c==10	false	refused	4	if (mode&2)!=0 and c==10: c=255
-buffer.lsrk	211	1	(mode&2)!=0 and c==10	true	refused	4	if (mode&2)!=0 and c==10: c=255
-buffer.lsrk	211	1	==	!=	refused	4	if (mode&2)!=0 and c==10: c=255
-buffer.lsrk	211	2	&	|	refused	4	if (mode&2)!=0 and c==10: c=255
+buffer.lsrk	211	1	(mode&2)!=0 and c==10	true	refused	6	if (mode&2)!=0 and c==10: c=255
+buffer.lsrk	211	1	and	or	refused	5	if (mode&2)!=0 and c==10: c=255
+buffer.lsrk	211	1	!=	==	refused	6	if (mode&2)!=0 and c==10: c=255
+buffer.lsrk	211	1	(mode&2)!=0 and c==10	false	refused	7	if (mode&2)!=0 and c==10: c=255
+buffer.lsrk	211	1	==	!=	refused	6	if (mode&2)!=0 and c==10: c=255
+buffer.lsrk	211	2	&	|	refused	6	if (mode&2)!=0 and c==10: c=255
 buffer.lsrk	212	2	+	-	refused	5	d[pos+i]=c
-buffer.lsrk	213	1	(mode&1)!=0	true	refused	4	if (mode&1)!=0: d[pos+s.len]=255
-buffer.lsrk	213	1	!=	==	refused	4	if (mode&1)!=0: d[pos+s.len]=255
-buffer.lsrk	213	1	(mode&1)!=0	false	refused	4	if (mode&1)!=0: d[pos+s.len]=255
-buffer.lsrk	213	2	&	|	refused	5	if (mode&1)!=0: d[pos+s.len]=255
-buffer.lsrk	213	2	+	-	refused	4	if (mode&1)!=0: d[pos+s.len]=255
-buffer.lsrk	214	1	==	!=	refused	4	if tag==3:
-buffer.lsrk	214	1	tag==3	true	SURVIVED	4	if tag==3:
+buffer.lsrk	213	1	(mode&1)!=0	false	refused	6	if (mode&1)!=0: d[pos+s.len]=255
+buffer.lsrk	213	1	(mode&1)!=0	true	refused	6	if (mode&1)!=0: d[pos+s.len]=255
+buffer.lsrk	213	1	!=	==	refused	6	if (mode&1)!=0: d[pos+s.len]=255
+buffer.lsrk	213	2	&	|	refused	9	if (mode&1)!=0: d[pos+s.len]=255
+buffer.lsrk	213	2	+	-	refused	6	if (mode&1)!=0: d[pos+s.len]=255
+buffer.lsrk	214	1	==	!=	refused	8	if tag==3:
 buffer.lsrk	214	1	tag==3	false	refused	5	if tag==3:
+buffer.lsrk	214	1	tag==3	true	SURVIVED	6	if tag==3:
+buffer.lsrk	214	3	3	2	refused	6	if tag==3:
 buffer.lsrk	216	1	<	<=	refused	0	for i in from..<from+span:
-buffer.lsrk	216	2	+	-	refused	4	for i in from..<from+span:
-buffer.lsrk	217	1	d[i]==255	false	refused	4	if d[i]==255: count+=1
-buffer.lsrk	217	1	d[i]==255	true	refused	4	if d[i]==255: count+=1
-buffer.lsrk	217	1	==	!=	refused	5	if d[i]==255: count+=1
-buffer.lsrk	218	2	+	-	refused	3	m[base+9]=count
-buffer.lsrk	219	2	+	-	refused	3	m[0]=n-old+fresh
+buffer.lsrk	216	2	+	-	refused	6	for i in from..<from+span:
+buffer.lsrk	217	1	==	!=	refused	6	if d[i]==255: count+=1
+buffer.lsrk	217	1	d[i]==255	true	refused	6	if d[i]==255: count+=1
+buffer.lsrk	217	1	d[i]==255	false	refused	8	if d[i]==255: count+=1
+buffer.lsrk	218	2	+	-	refused	9	m[base+9]=count
+buffer.lsrk	219	2	+	-	refused	7	m[0]=n-old+fresh
 buffer.lsrk	219	2	-	+	refused	5	m[0]=n-old+fresh
-buffer.lsrk	220	2	+	-	refused	4	m[6]=m[6]+1
-buffer.lsrk	221	3	6	7	refused	8	m[5]=m[6]
-buffer.lsrk	222	2	+	-	refused	5	m[4]=m[4]+1
-buffer.lsrk	227	1	true	false	refused	3	return true
-buffer.lsrk	232	1	and	or	refused	4	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	232	1	==	!=	refused	3	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	232	1	==	!=	refused	4	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	232	1	not	(removed)	refused	3	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	232	1	(redo and i==m[5]) or (not redo and i==0)	false	refused	4	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	232	1	(redo and i==m[5]) or (not redo and i==0)	true	refused	4	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	232	1	or	and	refused	4	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	232	1	and	or	refused	4	if (redo and i==m[5]) or (not redo and i==0):
-buffer.lsrk	234	1	true	false	refused	4	return true
-buffer.lsrk	235	1	not redo	false	refused	4	if not redo: i-=1
-buffer.lsrk	235	1	not	(removed)	refused	4	if not redo: i-=1
-buffer.lsrk	235	1	not redo	true	refused	4	if not redo: i-=1
-buffer.lsrk	236	2	+	-	refused	7	let t=16+10*i
-buffer.lsrk	236	3	10	11	refused	5	let t=16+10*i
-buffer.lsrk	236	3	16	15	refused	7	let t=16+10*i
-buffer.lsrk	237	2	+	-	refused	5	let line=m[t+7]
-buffer.lsrk	238	2	+	-	refused	5	let tag=m[t+8]
-buffer.lsrk	240	2	+	-	refused	7	var p=first+m[t]
-buffer.lsrk	241	2	+	-	refused	4	let fresh=m[t+1]
-buffer.lsrk	242	2	+	-	refused	5	var old=m[t+2]
-buffer.lsrk	243	1	==	!=	refused	4	if tag==1:
-buffer.lsrk	243	1	tag==1	false	SURVIVED	4	if tag==1:
-buffer.lsrk	243	1	tag==1	true	refused	4	if tag==1:
-buffer.lsrk	245	1	==	!=	refused	4	else if tag==3:
-buffer.lsrk	245	1	tag==3	false	refused	5	else if tag==3:
-buffer.lsrk	245	1	tag==3	true	refused	4	else if tag==3:
-buffer.lsrk	245	3	3	2	refused	9	else if tag==3:
-buffer.lsrk	246	2	+	-	refused	5	let stop=vim_start(d:,n: m[0],r: line+m[t+9])
-buffer.lsrk	246	2	+	-	refused	4	let stop=vim_start(d:,n: m[0],r: line+m[t+9])
-buffer.lsrk	247	2	-	+	refused	4	old=stop-first
-buffer.lsrk	252	1	tag==0 or tag==2	false	refused	3	if tag==0 or tag==2:
-buffer.lsrk	252	1	==	!=	refused	5	if tag==0 or tag==2:
-buffer.lsrk	252	1	tag==0 or tag==2	true	refused	4	if tag==0 or tag==2:
-buffer.lsrk	252	1	==	!=	refused	5	if tag==0 or tag==2:
-buffer.lsrk	252	1	or	and	refused	5	if tag==0 or tag==2:
-buffer.lsrk	253	1	line>=rows	false	refused	5	if line>=rows: return false
-buffer.lsrk	253	1	false	true	refused	4	if line>=rows: return false
-buffer.lsrk	253	1	line>=rows	true	refused	4	if line>=rows: return false
-buffer.lsrk	253	1	>=	>	refused	4	if line>=rows: return false
-buffer.lsrk	255	1	or	and	SURVIVED	3	if m[t]>z-first or not vim_lead(c: d[p]): return false
-buffer.lsrk	255	1	>	>=	refused	3	if m[t]>z-first or not vim_lead(c: d[p]): return false
-buffer.lsrk	255	1	m[t]>z-first or not vim_lead(c: d[p])	false	SURVIVED	4	if m[t]>z-first or not vim_lead(c: d[p]): return false
-buffer.lsrk	255	1	not	(removed)	refused	4	if m[t]>z-first or not vim_lead(c: d[p]): return false
-buffer.lsrk	255	1	false	true	SURVIVED	5	if m[t]>z-first or not vim_lead(c: d[p]): return false
-buffer.lsrk	255	1	m[t]>z-first or not vim_lead(c: d[p])	true	refused	5	if m[t]>z-first or not vim_lead(c: d[p]): return false
-buffer.lsrk	255	2	-	+	SURVIVED	3	if m[t]>z-first or not vim_lead(c: d[p]): return false
-buffer.lsrk	256	1	tag==0 and (old>z-p or not vim_lead(c: d[p+old]))	false	refused	4	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	1	tag==0 and (old>z-p or not vim_lead(c: d[p+old]))	true	refused	3	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	1	or	and	refused	3	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	1	and	or	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	1	==	!=	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	1	not	(removed)	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	1	false	true	refused	4	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	1	>	>=	refused	4	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	2	+	-	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	256	2	-	+	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
-buffer.lsrk	257	1	tag==1	false	refused	5	else if tag==1:
-buffer.lsrk	257	1	==	!=	refused	7	else if tag==1:
-buffer.lsrk	257	1	tag==1	true	refused	5	else if tag==1:
-buffer.lsrk	258	1	or	and	refused	4	if rows<2 or line>rows-2: return false
-buffer.lsrk	258	1	rows<2 or line>rows-2	true	refused	4	if rows<2 or line>rows-2: return false
-buffer.lsrk	258	1	rows<2 or line>rows-2	false	refused	4	if rows<2 or line>rows-2: return false
-buffer.lsrk	258	1	>	>=	refused	5	if rows<2 or line>rows-2: return false
-buffer.lsrk	258	1	<	<=	refused	5	if rows<2 or line>rows-2: return false
-buffer.lsrk	258	1	false	true	refused	4	if rows<2 or line>rows-2: return false
-buffer.lsrk	258	2	-	+	refused	4	if rows<2 or line>rows-2: return false
-buffer.lsrk	259	1	==	!=	refused	3	else if tag==3:
-buffer.lsrk	259	1	tag==3	true	SURVIVED	4	else if tag==3:
-buffer.lsrk	259	1	tag==3	false	refused	5	else if tag==3:
-buffer.lsrk	260	1	false	true	refused	4	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	260	1	line>rows or m[t+9]>rows-line	true	refused	4	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	260	1	>	>=	refused	3	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	260	1	>	>=	refused	5	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	260	1	or	and	refused	4	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	260	1	line>rows or m[t+9]>rows-line	false	refused	4	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	260	2	+	-	refused	4	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	260	2	-	+	refused	6	if line>rows or m[t+9]>rows-line: return false
-buffer.lsrk	261	1	p>m[0] or old>m[0]-p	true	refused	5	if p>m[0] or old>m[0]-p: return false
-buffer.lsrk	261	1	>	>=	refused	4	if p>m[0] or old>m[0]-p: return false
-buffer.lsrk	261	1	>	>=	refused	3	if p>m[0] or old>m[0]-p: return false
-buffer.lsrk	261	1	p>m[0] or old>m[0]-p	false	SURVIVED	3	if p>m[0] or old>m[0]-p: return false
-buffer.lsrk	261	1	or	and	SURVIVED	5	if p>m[0] or old>m[0]-p: return false
-buffer.lsrk	261	1	false	true	SURVIVED	5	if p>m[0] or old>m[0]-p: return false
-buffer.lsrk	261	2	-	+	SURVIVED	5	if p>m[0] or old>m[0]-p: return false
-buffer.lsrk	262	2	+	-	refused	5	let offset=m[t+6]
-buffer.lsrk	263	1	false	true	SURVIVED	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	1	or	and	SURVIVED	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	1	or	and	SURVIVED	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	1	>	>=	SURVIVED	3	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	1	tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh)	true	refused	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	1	<	<=	SURVIVED	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	1	tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh)	false	SURVIVED	5	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	1	>	>=	SURVIVED	5	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	2	-	+	SURVIVED	3	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	2	-	+	SURVIVED	5	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	2	-	+	SURVIVED	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	263	2	-	+	SURVIVED	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
-buffer.lsrk	264	1	tag==1	false	refused	3	if tag==1:
-buffer.lsrk	264	1	==	!=	refused	3	if tag==1:
-buffer.lsrk	264	1	tag==1	true	refused	4	if tag==1:
-buffer.lsrk	265	2	-	+	refused	4	m[t]=p-first
-buffer.lsrk	266	2	+	-	refused	5	m[t+8]=2
-buffer.lsrk	267	1	==	!=	refused	4	else if tag==2: m[t+8]=1
-buffer.lsrk	267	1	tag==2	false	SURVIVED	4	else if tag==2: m[t+8]=1
-buffer.lsrk	267	1	tag==2	true	refused	5	else if tag==2: m[t+8]=1
-buffer.lsrk	267	2	+	-	SURVIVED	4	else if tag==2: m[t+8]=1
-buffer.lsrk	267	3	8	9	SURVIVED	6	else if tag==2: m[t+8]=1
-buffer.lsrk	268	1	tag==3	true	SURVIVED	5	else if tag==3:
-buffer.lsrk	268	1	==	!=	refused	3	else if tag==3:
-buffer.lsrk	268	1	tag==3	false	refused	4	else if tag==3:
-buffer.lsrk	270	1	<	<=	refused	0	for j in 0..<fresh:
-buffer.lsrk	271	1	h[offset+j]==255	true	refused	3	if h[offset+j]==255: count+=1
-buffer.lsrk	271	1	==	!=	refused	3	if h[offset+j]==255: count+=1
-buffer.lsrk	271	1	h[offset+j]==255	false	refused	6	if h[offset+j]==255: count+=1
-buffer.lsrk	271	2	+	-	refused	5	if h[offset+j]==255: count+=1
-buffer.lsrk	271	3	255	256	refused	0	if h[offset+j]==255: count+=1
-buffer.lsrk	272	2	+	-	refused	4	m[t+9]=count
-buffer.lsrk	273	1	<	<=	refused	0	for j in 0..<old:
-buffer.lsrk	274	2	+	-	refused	4	tmp[j]=d[p+j]
-buffer.lsrk	275	3	0	1	refused	7	let _=vim_gap(edit d:, n: m[0], p:, old:, fresh:)
-buffer.lsrk	276	1	<	<=	refused	0	for j in 0..<fresh:
-buffer.lsrk	277	2	+	-	refused	4	d[p+j]=h[offset+j]
-buffer.lsrk	277	2	+	-	refused	6	d[p+j]=h[offset+j]
-buffer.lsrk	279	1	<	<=	refused	0	for j in 0..<old:
-buffer.lsrk	280	2	+	-	refused	6	h[offset+j]=tmp[j]
-buffer.lsrk	281	2	+	-	refused	3	m[7]=m[7]-fresh+old
-buffer.lsrk	281	2	-	+	refused	3	m[7]=m[7]-fresh+old
-buffer.lsrk	283	1	<	<=	refused	0	for j in i+1..<stop:
-buffer.lsrk	283	2	+	-	refused	3	for j in i+1..<stop:
-buffer.lsrk	284	2	+	-	refused	5	let a=22+10*j
-buffer.lsrk	285	2	+	-	refused	3	m[a]=m[a]-fresh+old
-buffer.lsrk	285	2	-	+	SURVIVED	6	m[a]=m[a]-fresh+old
-buffer.lsrk	286	2	+	-	refused	4	m[t+1]=old
-buffer.lsrk	286	3	1	0	refused	5	m[t+1]=old
-buffer.lsrk	287	2	+	-	refused	10	m[t+2]=fresh
-buffer.lsrk	288	2	+	-	refused	4	m[8]=m[t+3]
-buffer.lsrk	289	2	+	-	refused	4	m[9]=m[t+4]
-buffer.lsrk	290	2	+	-	refused	3	m[t+3]=row
-buffer.lsrk	291	2	+	-	refused	4	m[t+4]=col
-buffer.lsrk	293	2	+	-	refused	4	m[2]=m[t+5]
-buffer.lsrk	293	3	2	3	refused	5	m[2]=m[t+5]
-buffer.lsrk	293	3	5	4	refused	6	m[2]=m[t+5]
-buffer.lsrk	294	2	+	-	refused	4	m[t+5]=rev
-buffer.lsrk	294	3	5	4	refused	6	m[t+5]=rev
-buffer.lsrk	295	2	-	+	refused	4	m[0]=m[0]-old+fresh
-buffer.lsrk	295	2	+	-	refused	6	m[0]=m[0]-old+fresh
-buffer.lsrk	295	3	0	1	refused	6	m[0]=m[0]-old+fresh
-buffer.lsrk	297	1	redo	true	refused	4	if redo: m[6]=i+1
-buffer.lsrk	297	1	redo	false	refused	4	if redo: m[6]=i+1
-buffer.lsrk	297	2	+	-	refused	4	if redo: m[6]=i+1
-buffer.lsrk	300	3	15	14	SURVIVED	6	m[15]=fresh
-buffer.lsrk	301	1	true	false	refused	5	return true
-buffer.lsrk	306	2	-	+	refused	3	let last=m[1]-1
-buffer.lsrk	311	1	<=	<	refused	5	let insert=op<=4
-buffer.lsrk	320	1	==	!=	refused	4	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	320	1	op==1	true	refused	4	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	320	1	op==1	false	refused	3	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	321	1	op==2	false	refused	3	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
-buffer.lsrk	321	1	op==2	true	refused	3	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
-buffer.lsrk	321	1	==	!=	refused	4	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
-buffer.lsrk	322	1	op==3	true	refused	3	if op==3:
-buffer.lsrk	322	1	==	!=	refused	3	if op==3:
-buffer.lsrk	322	1	op==3	false	refused	4	if op==3:
-buffer.lsrk	323	1	==	!=	refused	3	if p==0:
-buffer.lsrk	323	1	p==0	false	refused	3	if p==0:
-buffer.lsrk	323	1	p==0	true	refused	4	if p==0:
-buffer.lsrk	325	1	true	false	refused	3	return true
-buffer.lsrk	326	2	-	+	refused	4	var prev=p-1
-buffer.lsrk	327	1	prev>0	false	refused	4	while prev>0:
-buffer.lsrk	327	1	>	>=	SURVIVED	4	while prev>0:
-buffer.lsrk	328	1	vim_lead(c: d[prev])	true	refused	3	if vim_lead(c: d[prev]): break
-buffer.lsrk	328	1	vim_lead(c: d[prev])	false	refused	4	if vim_lead(c: d[prev]): break
-buffer.lsrk	330	1	c>0	false	refused	3	if c>0: m[9]=c-1
-buffer.lsrk	330	1	c>0	true	refused	4	if c>0: m[9]=c-1
-buffer.lsrk	330	1	>	>=	refused	4	if c>0: m[9]=c-1
-buffer.lsrk	330	2	-	+	refused	4	if c>0: m[9]=c-1
-buffer.lsrk	332	2	-	+	refused	3	m[8]=r-1
-buffer.lsrk	333	2	-	+	refused	8	m[9]=vim_len(d:, a: vim_start(d:, n:, r: r-1), z: prev)
-buffer.lsrk	335	1	c==0	false	SURVIVED	3	if c==0: mode=8
-buffer.lsrk	335	1	==	!=	refused	5	if c==0: mode=8
-buffer.lsrk	335	1	c==0	true	refused	4	if c==0: mode=8
-buffer.lsrk	335	3	0	1	refused	7	if c==0: mode=8
-buffer.lsrk	336	2	-	+	refused	4	return vim_commit(edit m:, edit d:, edit h:, pos: prev, old: p-prev, s: b"", mode: mode, row: r, col: c)
-buffer.lsrk	337	1	or	and	refused	3	if op==4 or op==5:
-buffer.lsrk	337	1	op==4 or op==5	false	refused	3	if op==4 or op==5:
-buffer.lsrk	337	1	==	!=	refused	4	if op==4 or op==5:
-buffer.lsrk	337	1	==	!=	refused	4	if op==4 or op==5:
-buffer.lsrk	337	1	op==4 or op==5	true	refused	4	if op==4 or op==5:
-buffer.lsrk	338	1	p==q	false	refused	4	if p==q:
-buffer.lsrk	338	1	p==q	true	refused	4	if p==q:
-buffer.lsrk	338	1	==	!=	refused	5	if p==q:
-buffer.lsrk	339	3	12	11	SURVIVED	5	m[12]=2
-buffer.lsrk	340	1	true	false	refused	4	return true
-buffer.lsrk	341	1	op==5	true	refused	3	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	341	1	op==5	false	refused	3	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	341	1	==	!=	refused	3	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	341	2	-	+	refused	4	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	341	3	5	4	refused	5	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
-buffer.lsrk	342	1	false	true	refused	3	if tmp.len<q-p: return false
-buffer.lsrk	342	1	tmp.len<q-p	false	refused	4	if tmp.len<q-p: return false
-buffer.lsrk	342	1	tmp.len<q-p	true	refused	5	if tmp.len<q-p: return false
-buffer.lsrk	342	1	<	<=	SURVIVED	6	if tmp.len<q-p: return false
-buffer.lsrk	342	2	-	+	SURVIVED	8	if tmp.len<q-p: return false
-buffer.lsrk	343	1	<	<=	refused	0	for i in p..<q:
-buffer.lsrk	344	2	-	+	refused	6	tmp[i-p]=d[i]
-buffer.lsrk	346	2	-	+	refused	7	m[11]=q-p
-buffer.lsrk	347	2	-	+	refused	8	return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: b"", mode: 0, row: r, col: c)
-buffer.lsrk	348	1	op==6	false	refused	4	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
-buffer.lsrk	348	1	op==6	true	refused	4	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
-buffer.lsrk	348	1	==	!=	refused	4	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
-buffer.lsrk	348	2	+	-	refused	8	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
-buffer.lsrk	349	1	op==7	true	refused	3	if op==7: return vim_commit(edit m:, edit d:, edit h:, pos: a, old: 0, s: b"", mode: 1, row: r, col: 0)
-buffer.lsrk	349	1	op==7	false	refused	3	if op==7: return vim_commit(edit m:, edit d:, edit h:, pos: a, old: 0, s: b"", mode: 1, row: r, col: 0)
-buffer.lsrk	349	1	==	!=	refused	6	if op==7: return vim_commit(edit m:, edit d:, edit h:, pos: a, old: 0, s: b"", mode: 1, row: r, col: 0)
-buffer.lsrk	350	1	!=	==	refused	4	let linewise=(flags&1)!=0
-buffer.lsrk	350	2	&	|	refused	3	let linewise=(flags&1)!=0
-buffer.lsrk	351	1	!=	==	refused	4	let after=(flags&2)!=0
-buffer.lsrk	351	2	&	|	refused	3	let after=(flags&2)!=0
-buffer.lsrk	352	1	==	!=	refused	4	if op==8 or op==9:
-buffer.lsrk	352	1	or	and	refused	3	if op==8 or op==9:
-buffer.lsrk	352	1	op==8 or op==9	false	refused	4	if op==8 or op==9:
-buffer.lsrk	352	1	==	!=	refused	4	if op==8 or op==9:
-buffer.lsrk	352	1	op==8 or op==9	true	refused	5	if op==8 or op==9:
-buffer.lsrk	354	1	<	<=	SURVIVED	3	if endrow<r: endrow=r
-buffer.lsrk	354	1	endrow<r	false	refused	3	if endrow<r: endrow=r
-buffer.lsrk	354	1	endrow<r	true	refused	6	if endrow<r: endrow=r
-buffer.lsrk	359	1	<	<=	SURVIVED	3	if right<left: right=left
-buffer.lsrk	359	1	right<left	true	refused	3	if right<left: right=left
-buffer.lsrk	359	1	right<left	false	refused	5	if right<left: right=left
-buffer.lsrk	361	1	linewise	false	refused	2	if linewise:
-buffer.lsrk	361	1	linewise	true	refused	5	if linewise:
-buffer.lsrk	365	1	right-left>tmp.len	true	refused	4	if right-left>tmp.len: return false
-buffer.lsrk	365	1	right-left>tmp.len	false	SURVIVED	3	if right-left>tmp.len: return false
-buffer.lsrk	365	1	>	>=	refused	3	if right-left>tmp.len: return false
-buffer.lsrk	365	1	false	true	SURVIVED	4	if right-left>tmp.len: return false
-buffer.lsrk	365	2	-	+	refused	6	if right-left>tmp.len: return false
-buffer.lsrk	366	1	<	<=	refused	0	for i in left..<right:
-buffer.lsrk	368	1	ch==255	false	refused	3	if ch==255: ch=10
-buffer.lsrk	368	1	ch==255	true	refused	5	if ch==255: ch=10
-buffer.lsrk	368	1	==	!=	refused	4	if ch==255: ch=10
-buffer.lsrk	369	2	-	+	refused	5	tmp[i-left]=ch
-buffer.lsrk	370	2	-	+	refused	6	m[11]=right-left
-buffer.lsrk	371	1	op==8	true	refused	4	if op==8:
-buffer.lsrk	371	1	==	!=	refused	3	if op==8:
-buffer.lsrk	371	1	op==8	false	refused	4	if op==8:
-buffer.lsrk	373	2	+	-	refused	4	m[8]=endrow-r+1
-buffer.lsrk	373	2	-	+	SURVIVED	4	m[8]=endrow-r+1
-buffer.lsrk	374	1	true	false	refused	4	return true
-buffer.lsrk	376	1	linewise	false	refused	5	if linewise:
-buffer.lsrk	376	1	linewise	true	refused	5	if linewise:
-buffer.lsrk	378	1	==	!=	refused	3	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
-buffer.lsrk	378	1	==	!=	refused	4	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
-buffer.lsrk	378	1	or	and	refused	5	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
-buffer.lsrk	378	1	and	or	refused	4	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
-buffer.lsrk	378	1	after or (r==0 and endrow==last)	false	refused	4	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
-buffer.lsrk	378	1	after or (r==0 and endrow==last)	true	refused	5	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
-buffer.lsrk	378	2	-	+	refused	4	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
-buffer.lsrk	379	2	+	-	refused	7	return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left+1, s: b"", mode: 32, row: r, col:)
-buffer.lsrk	379	2	-	+	refused	7	return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left+1, s: b"", mode: 32, row: r, col:)
-buffer.lsrk	381	1	!=	==	refused	4	if endrow!=r: mode=16
-buffer.lsrk	381	1	endrow!=r	false	refused	4	if endrow!=r: mode=16
-buffer.lsrk	381	1	endrow!=r	true	refused	4	if endrow!=r: mode=16
-buffer.lsrk	382	2	-	+	refused	5	return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: mode, row: r, col:)
-buffer.lsrk	383	1	==	!=	refused	3	if op==10:
-buffer.lsrk	383	1	op==10	false	refused	3	if op==10:
-buffer.lsrk	383	1	op==10	true	refused	4	if op==10:
-buffer.lsrk	384	1	linewise	true	refused	4	if linewise:
-buffer.lsrk	384	1	linewise	false	refused	4	if linewise:
-buffer.lsrk	386	1	after	true	refused	4	if after:
-buffer.lsrk	386	1	after	false	refused	5	if after:
-buffer.lsrk	387	2	+	-	refused	7	dest=z+1
-buffer.lsrk	388	2	+	-	refused	3	m[8]=r+1
-buffer.lsrk	390	3	3	2	refused	10	return vim_commit(edit m:, edit d:, edit h:, pos: dest, old: 0, s: text, mode: 3, row: r, col: c)
-buffer.lsrk	391	1	==	!=	refused	3	if text.len==0:
-buffer.lsrk	391	1	text.len==0	false	refused	6	if text.len==0:
-buffer.lsrk	391	1	text.len==0	true	refused	5	if text.len==0:
-buffer.lsrk	395	1	true	false	refused	6	return true
-buffer.lsrk	397	1	after and length>0	false	refused	4	if after and length>0:
-buffer.lsrk	397	1	>	>=	refused	5	if after and length>0:
-buffer.lsrk	397	1	and	or	refused	4	if after and length>0:
-buffer.lsrk	397	1	after and length>0	true	refused	5	if after and length>0:
-buffer.lsrk	399	2	+	-	refused	3	m[9]=c+1
-buffer.lsrk	400	1	base_find(s: text,needle: b"\n",start: 0)<0	true	refused	3	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
-buffer.lsrk	400	1	<	<=	refused	4	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
-buffer.lsrk	400	1	base_find(s: text,needle: b"\n",start: 0)<0	false	refused	4	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
-buffer.lsrk	400	2	+	-	refused	4	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
-buffer.lsrk	400	2	-	+	refused	11	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
-buffer.lsrk	400	3	0	1	refused	5	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
-buffer.lsrk	401	3	2	3	refused	5	return vim_commit(edit m:, edit d:, edit h:, pos: dest, old: 0, s: text, mode: 2, row: r, col: c)
-buffer.lsrk	402	1	==	!=	refused	3	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
-buffer.lsrk	402	1	op==11 or op==12	false	refused	4	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
-buffer.lsrk	402	1	==	!=	refused	3	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
-buffer.lsrk	402	1	==	!=	refused	4	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
-buffer.lsrk	402	1	op==11 or op==12	true	SURVIVED	4	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
-buffer.lsrk	402	1	or	and	refused	4	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
-buffer.lsrk	403	1	false	true	SURVIVED	4	return false
-buffer.lsrk	408	1	<	<=	refused	3	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	408	1	or	and	refused	4	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	408	1	m.len<2576 or m[0]>d.len or m[7]>h.len	false	refused	4	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	408	1	>	>=	refused	3	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	408	1	false	true	refused	4	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	408	1	m.len<2576 or m[0]>d.len or m[7]>h.len	true	refused	4	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	408	1	or	and	refused	4	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	408	1	>	>=	refused	5	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
-buffer.lsrk	409	1	base_validate(text)!=as_u64(text.len)	false	refused	3	if base_validate(text)!=as_u64(text.len): return false
-buffer.lsrk	409	1	false	true	refused	4	if base_validate(text)!=as_u64(text.len): return false
-buffer.lsrk	409	1	!=	==	refused	4	if base_validate(text)!=as_u64(text.len): return false
-buffer.lsrk	409	1	base_validate(text)!=as_u64(text.len)	true	refused	4	if base_validate(text)!=as_u64(text.len): return false
-buffer.lsrk	412	1	m[0]==0 or m[1]==0	false	refused	4	if m[0]==0 or m[1]==0:
-buffer.lsrk	412	1	or	and	refused	4	if m[0]==0 or m[1]==0:
-buffer.lsrk	412	1	==	!=	refused	3	if m[0]==0 or m[1]==0:
-buffer.lsrk	412	1	==	!=	refused	4	if m[0]==0 or m[1]==0:
-buffer.lsrk	412	1	m[0]==0 or m[1]==0	true	refused	4	if m[0]==0 or m[1]==0:
-buffer.lsrk	413	1	m[0]!=m[1]	false	refused	4	if m[0]!=m[1]: return false
-buffer.lsrk	413	1	false	true	refused	4	if m[0]!=m[1]: return false
-buffer.lsrk	413	1	m[0]!=m[1]	true	refused	4	if m[0]!=m[1]: return false
-buffer.lsrk	413	1	!=	==	refused	4	if m[0]!=m[1]: return false
-buffer.lsrk	419	1	==	!=	refused	4	if op==3 or op==4 or op==5: return true
-buffer.lsrk	419	1	==	!=	refused	5	if op==3 or op==4 or op==5: return true
-buffer.lsrk	419	1	true	false	refused	6	if op==3 or op==4 or op==5: return true
-buffer.lsrk	419	1	or	and	refused	5	if op==3 or op==4 or op==5: return true
-buffer.lsrk	419	1	or	and	refused	4	if op==3 or op==4 or op==5: return true
-buffer.lsrk	419	1	op==3 or op==4 or op==5	true	refused	4	if op==3 or op==4 or op==5: return true
-buffer.lsrk	419	1	op==3 or op==4 or op==5	false	refused	6	if op==3 or op==4 or op==5: return true
-buffer.lsrk	419	1	==	!=	refused	4	if op==3 or op==4 or op==5: return true
-buffer.lsrk	420	1	and	or	refused	4	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	420	1	and	or	refused	4	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	420	1	==	!=	refused	5	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	420	1	op==10 and (flags&1)==0 and text.len==0	false	refused	4	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	420	1	op==10 and (flags&1)==0 and text.len==0	true	refused	4	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	420	1	==	!=	refused	5	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	420	1	==	!=	refused	5	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	420	2	&	|	refused	4	if op==10 and (flags&1)==0 and text.len==0:
-buffer.lsrk	423	1	true	false	refused	4	return true
-buffer.lsrk	424	1	op==11 or op==12	true	refused	4	if op==11 or op==12:
-buffer.lsrk	424	1	==	!=	refused	3	if op==11 or op==12:
-buffer.lsrk	424	1	or	and	refused	4	if op==11 or op==12:
-buffer.lsrk	424	1	op==11 or op==12	false	refused	4	if op==11 or op==12:
-buffer.lsrk	424	1	==	!=	refused	4	if op==11 or op==12:
-buffer.lsrk	425	1	==	!=	refused	4	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
-buffer.lsrk	425	1	false	true	refused	3	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
-buffer.lsrk	425	1	not	(removed)	refused	4	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
-buffer.lsrk	425	1	not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:)	false	refused	4	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
-buffer.lsrk	425	1	not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:)	true	refused	5	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
-buffer.lsrk	426	1	m[0]==0	true	refused	5	if m[0]==0: return true
-buffer.lsrk	426	1	true	false	refused	4	if m[0]==0: return true
-buffer.lsrk	426	1	==	!=	refused	4	if m[0]==0: return true
-buffer.lsrk	426	1	m[0]==0	false	refused	4	if m[0]==0: return true
-buffer.lsrk	429	1	!=	==	refused	3	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	429	1	false	true	refused	3	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	429	1	!=	==	refused	4	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	429	1	or	and	refused	5	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	429	1	and	or	refused	5	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	429	1	!=	==	refused	3	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	429	1	op!=7 and (op!=10 or flags!=1)	false	refused	4	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	429	1	op!=7 and (op!=10 or flags!=1)	true	refused	5	if op!=7 and (op!=10 or flags!=1): return false
-buffer.lsrk	430	1	not	(removed)	refused	3	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
-buffer.lsrk	430	1	not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0)	false	refused	3	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
-buffer.lsrk	430	1	false	true	refused	3	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
-buffer.lsrk	430	1	not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0)	true	refused	5	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
-buffer.lsrk	432	1	not	(removed)	refused	4	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
-buffer.lsrk	432	1	not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:)	false	refused	4	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
-buffer.lsrk	432	1	false	true	refused	4	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
-buffer.lsrk	432	1	not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:)	true	refused	4	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
-buffer.lsrk	433	1	m[12]==2	true	refused	4	if m[12]==2: return true
-buffer.lsrk	433	1	==	!=	refused	4	if m[12]==2: return true
-buffer.lsrk	433	1	true	false	refused	4	if m[12]==2: return true
-buffer.lsrk	433	1	m[12]==2	false	SURVIVED	6	if m[12]==2: return true
-buffer.lsrk	436	1	<	<=	refused	0	for i in 0..<stop:
-buffer.lsrk	437	1	==	!=	refused	3	if d[i]==255: rows+=1
-buffer.lsrk	437	1	d[i]==255	false	refused	4	if d[i]==255: rows+=1
-buffer.lsrk	437	1	d[i]==255	true	refused	6	if d[i]==255: rows+=1
-buffer.lsrk	439	1	and	or	refused	4	if rows>0 and (op==9 or op>=11):
-buffer.lsrk	439	1	>	>=	refused	3	if rows>0 and (op==9 or op>=11):
-buffer.lsrk	439	1	>=	>	refused	5	if rows>0 and (op==9 or op>=11):
-buffer.lsrk	439	1	rows>0 and (op==9 or op>=11)	true	refused	5	if rows>0 and (op==9 or op>=11):
-buffer.lsrk	439	1	==	!=	refused	4	if rows>0 and (op==9 or op>=11):
-buffer.lsrk	439	1	rows>0 and (op==9 or op>=11)	false	refused	5	if rows>0 and (op==9 or op>=11):
-buffer.lsrk	439	1	or	and	refused	4	if rows>0 and (op==9 or op>=11):
-buffer.lsrk	440	2	-	+	refused	3	let r=vim_min(x: m[8], y: rows-1)
-buffer.lsrk	445	1	==	!=	refused	3	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
-buffer.lsrk	445	1	and	or	refused	3	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
-buffer.lsrk	445	1	!=	==	refused	5	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
-buffer.lsrk	445	2	&	|	refused	7	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
-buffer.lsrk	445	3	0	1	refused	8	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
-buffer.lsrk	445	3	9	10	refused	6	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
-buffer.lsrk	446	1	true	false	refused	4	return true
-buffer.lsrk	450	1	success	true	refused	3	if success: m[3]=m[2]
-buffer.lsrk	450	1	success	false	refused	4	if success: m[3]=m[2]
-buffer.lsrk	451	1	!=	==	refused	3	return m[2]!=m[3]
-buffer.lsrk	451	3	2	1	refused	5	return m[2]!=m[3]
-buffer.lsrk	457	1	<	<=	refused	0	for i in 0..<stop:
-buffer.lsrk	458	1	!=	==	refused	3	if h[i]!=255: n+=1
-buffer.lsrk	458	1	h[i]!=255	true	refused	5	if h[i]!=255: n+=1
-buffer.lsrk	458	1	h[i]!=255	false	refused	4	if h[i]!=255: n+=1
-buffer.lsrk	466	1	>	>=	refused	4	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
-buffer.lsrk	466	1	data.len>d.len or ends.len>d.len-data.len	true	refused	3	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
-buffer.lsrk	466	1	or	and	refused	5	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
-buffer.lsrk	466	1	data.len>d.len or ends.len>d.len-data.len	false	refused	4	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
-buffer.lsrk	466	1	>	>=	SURVIVED	5	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
-buffer.lsrk	466	2	-	+	refused	3	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
-buffer.lsrk	468	1	<	<=	refused	0	for i in 0..<ends.len:
-buffer.lsrk	470	1	<	<=	refused	4	if z<p or z>data.len: return 0xffffffff
-buffer.lsrk	470	1	>	>=	refused	4	if z<p or z>data.len: return 0xffffffff
-buffer.lsrk	470	1	z<p or z>data.len	true	refused	4	if z<p or z>data.len: return 0xffffffff
-buffer.lsrk	470	1	z<p or z>data.len	false	refused	5	if z<p or z>data.len: return 0xffffffff
-buffer.lsrk	470	1	or	and	refused	4	if z<p or z>data.len: return 0xffffffff
-buffer.lsrk	471	1	base_validate(data.tail(p).take(z-p))!=as_u64(z-p)	true	refused	4	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
-buffer.lsrk	471	1	base_validate(data.tail(p).take(z-p))!=as_u64(z-p)	false	refused	4	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
-buffer.lsrk	471	1	!=	==	refused	6	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
-buffer.lsrk	471	2	-	+	refused	3	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
-buffer.lsrk	471	2	-	+	refused	5	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
-buffer.lsrk	472	1	<	<=	refused	0	for j in p..<z:
-buffer.lsrk	473	2	+	-	refused	4	d[i+j]=data[j]
-buffer.lsrk	474	2	+	-	refused	7	d[i+z]=255
-buffer.lsrk	476	1	p!=data.len	true	refused	4	if p!=data.len: return 0xffffffff
-buffer.lsrk	476	1	!=	==	refused	4	if p!=data.len: return 0xffffffff
-buffer.lsrk	476	1	p!=data.len	false	refused	4	if p!=data.len: return 0xffffffff
-buffer.lsrk	477	2	+	-	refused	14	return p+ends.len
-buffer.lsrk	483	1	cancel	true	refused	4	if cancel: return 0
-buffer.lsrk	483	1	cancel	false	refused	4	if cancel: return 0
-buffer.lsrk	484	1	ok	true	refused	4	if ok:
-buffer.lsrk	484	1	ok	false	refused	4	if ok:
-buffer.lsrk	485	1	write	true	refused	4	if write:
-buffer.lsrk	485	1	write	false	refused	5	if write:
-buffer.lsrk	486	1	<	<=	refused	3	if m.len<4: return 0
-buffer.lsrk	486	1	m.len<4	false	refused	5	if m.len<4: return 0
-buffer.lsrk	486	1	m.len<4	true	refused	5	if m.len<4: return 0
-buffer.lsrk	487	1	true	false	refused	5	let _=vim_saved(edit m:,success: true)
-buffer.lsrk	489	1	false	true	refused	3	var w=VimWriter(pos: 0,failed: false)
-buffer.lsrk	490	1	write	false	refused	3	if write:
-buffer.lsrk	490	1	write	true	refused	4	if write:
-buffer.lsrk	497	1	w.failed	false	refused	3	if w.failed: return 0
-buffer.lsrk	497	1	w.failed	true	refused	4	if w.failed: return 0
-buffer.lsrk	504	1	>=	>	refused	4	if row>=lines: return 0xffffffff
-buffer.lsrk	504	1	row>=lines	false	refused	3	if row>=lines: return 0xffffffff
-buffer.lsrk	504	1	row>=lines	true	refused	3	if row>=lines: return 0xffffffff
+buffer.lsrk	220	2	+	-	refused	7	m[6]=m[6]+1
+buffer.lsrk	220	3	6	7	refused	5	m[6]=m[6]+1
+buffer.lsrk	222	2	+	-	refused	6	m[4]=m[4]+1
+buffer.lsrk	222	3	1	0	refused	6	m[4]=m[4]+1
+buffer.lsrk	224	3	13	12	refused	7	m[13]=pos
+buffer.lsrk	227	1	true	false	refused	5	return true
+buffer.lsrk	234	2	+	-	refused	6	let t=16+10*i
+buffer.lsrk	235	2	+	-	refused	7	let size=m[t+1]
+buffer.lsrk	236	2	+	-	refused	6	let _=vim_gap(edit d: h, n: m[7], p: m[t+6], old: size, fresh: 0)
+buffer.lsrk	237	2	-	+	refused	6	m[7]=m[7]-size
+buffer.lsrk	237	3	7	8	refused	7	m[7]=m[7]-size
+buffer.lsrk	239	1	<	<=	refused	0	for j in i+1..<stop:
+buffer.lsrk	239	2	+	-	refused	5	for j in i+1..<stop:
+buffer.lsrk	240	2	+	-	refused	7	let a=16+10*j
+buffer.lsrk	241	1	<	<=	refused	0	for k in 0..<10:
+buffer.lsrk	242	2	+	-	refused	8	m[a-10+k]=m[a+k]
+buffer.lsrk	242	2	-	+	refused	6	m[a-10+k]=m[a+k]
+buffer.lsrk	242	2	+	-	refused	6	m[a-10+k]=m[a+k]
+buffer.lsrk	243	2	-	+	refused	7	m[a-4]=m[a-4]-size
+buffer.lsrk	243	2	-	+	refused	6	m[a-4]=m[a-4]-size
+buffer.lsrk	243	2	-	+	refused	6	m[a-4]=m[a-4]-size
+buffer.lsrk	244	2	-	+	refused	6	m[5]=stop-1
+buffer.lsrk	245	1	m[6]>i	true	SURVIVED	7	if m[6]>i: m[6]=i
+buffer.lsrk	245	1	>	>=	SURVIVED	5	if m[6]>i: m[6]=i
+buffer.lsrk	245	1	m[6]>i	false	refused	5	if m[6]>i: m[6]=i
+buffer.lsrk	246	1	false	true	refused	9	return false
+buffer.lsrk	251	1	or	and	refused	5	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	251	1	(redo and i==m[5]) or (not redo and i==0)	true	refused	5	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	251	1	==	!=	refused	6	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	251	1	==	!=	refused	7	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	251	1	and	or	refused	6	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	251	1	and	or	refused	5	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	251	1	not	(removed)	refused	6	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	251	1	(redo and i==m[5]) or (not redo and i==0)	false	refused	6	if (redo and i==m[5]) or (not redo and i==0):
+buffer.lsrk	253	1	true	false	refused	9	return true
+buffer.lsrk	254	1	not	(removed)	refused	4	if not redo: i-=1
+buffer.lsrk	254	1	not redo	true	refused	5	if not redo: i-=1
+buffer.lsrk	254	1	not redo	false	refused	8	if not redo: i-=1
+buffer.lsrk	255	2	+	-	refused	6	let t=16+10*i
+buffer.lsrk	256	2	+	-	refused	6	let line=m[t+7]
+buffer.lsrk	257	2	+	-	refused	7	let tag=m[t+8]
+buffer.lsrk	259	2	+	-	refused	6	var p=first+m[t]
+buffer.lsrk	260	2	+	-	refused	6	let fresh=m[t+1]
+buffer.lsrk	261	2	+	-	refused	5	var old=m[t+2]
+buffer.lsrk	262	1	==	!=	refused	4	if tag==1:
+buffer.lsrk	262	1	tag==1	true	refused	7	if tag==1:
+buffer.lsrk	262	1	tag==1	false	refused	6	if tag==1:
+buffer.lsrk	264	1	tag==3	false	refused	6	else if tag==3:
+buffer.lsrk	264	1	==	!=	refused	6	else if tag==3:
+buffer.lsrk	264	1	tag==3	true	refused	6	else if tag==3:
+buffer.lsrk	265	2	+	-	refused	9	let stop=vim_start(d:,n: m[0],r: line+m[t+9])
+buffer.lsrk	265	2	+	-	refused	6	let stop=vim_start(d:,n: m[0],r: line+m[t+9])
+buffer.lsrk	266	2	-	+	refused	9	old=stop-first
+buffer.lsrk	272	1	==	!=	refused	6	if tag==0 or tag==2:
+buffer.lsrk	272	1	or	and	refused	6	if tag==0 or tag==2:
+buffer.lsrk	272	1	tag==0 or tag==2	true	refused	7	if tag==0 or tag==2:
+buffer.lsrk	272	1	tag==0 or tag==2	false	refused	5	if tag==0 or tag==2:
+buffer.lsrk	272	1	==	!=	refused	7	if tag==0 or tag==2:
+buffer.lsrk	273	1	line>=rows	true	refused	6	if line>=rows: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	273	1	>=	>	refused	6	if line>=rows: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	273	1	line>=rows	false	refused	10	if line>=rows: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	275	1	>	>=	refused	5	if m[t]>z-first or not vim_lead(c: d[p]): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	275	1	or	and	refused	6	if m[t]>z-first or not vim_lead(c: d[p]): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	275	1	m[t]>z-first or not vim_lead(c: d[p])	false	refused	6	if m[t]>z-first or not vim_lead(c: d[p]): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	275	1	not	(removed)	refused	6	if m[t]>z-first or not vim_lead(c: d[p]): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	275	1	m[t]>z-first or not vim_lead(c: d[p])	true	refused	6	if m[t]>z-first or not vim_lead(c: d[p]): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	275	2	-	+	refused	8	if m[t]>z-first or not vim_lead(c: d[p]): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	1	and	or	refused	6	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	1	tag==0 and (old>z-p or not vim_lead(c: d[p+old]))	true	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	1	>	>=	refused	6	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	1	not	(removed)	refused	6	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	1	or	and	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	1	==	!=	refused	6	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	1	tag==0 and (old>z-p or not vim_lead(c: d[p+old]))	false	refused	6	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	2	+	-	refused	7	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	2	-	+	refused	5	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	276	3	0	1	refused	6	if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	277	1	tag==1	false	refused	6	else if tag==1:
+buffer.lsrk	277	1	tag==1	true	refused	6	else if tag==1:
+buffer.lsrk	277	1	==	!=	refused	5	else if tag==1:
+buffer.lsrk	278	1	>	>=	refused	5	if rows<2 or line>rows-2: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	278	1	rows<2 or line>rows-2	true	refused	6	if rows<2 or line>rows-2: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	278	1	rows<2 or line>rows-2	false	refused	6	if rows<2 or line>rows-2: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	278	1	or	and	refused	5	if rows<2 or line>rows-2: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	278	1	<	<=	refused	7	if rows<2 or line>rows-2: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	278	2	-	+	refused	6	if rows<2 or line>rows-2: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	279	1	tag==3	false	refused	4	else if tag==3:
+buffer.lsrk	279	1	==	!=	refused	5	else if tag==3:
+buffer.lsrk	279	1	tag==3	true	SURVIVED	7	else if tag==3:
+buffer.lsrk	280	1	>	>=	refused	5	if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	280	1	line>rows or m[t+9]>rows-line	true	refused	6	if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	280	1	or	and	refused	6	if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	280	1	line>rows or m[t+9]>rows-line	false	refused	6	if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	280	1	>	>=	refused	5	if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	280	2	-	+	refused	6	if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	280	2	+	-	refused	6	if line>rows or m[t+9]>rows-line: return vim_drop(edit m:, edit h:, i:)
+buffer.lsrk	281	1	p>m[0] or old>m[0]-p	true	refused	5	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	281	1	p>m[0] or old>m[0]-p	false	SURVIVED	6	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	281	1	false	true	SURVIVED	7	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	281	1	or	and	SURVIVED	6	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	281	1	>	>=	refused	5	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	281	1	>	>=	refused	6	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	281	2	-	+	SURVIVED	7	if p>m[0] or old>m[0]-p: return false
+buffer.lsrk	282	2	+	-	refused	8	let offset=m[t+6]
+buffer.lsrk	283	1	or	and	refused	5	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	1	<	<=	refused	6	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	1	>	>=	refused	4	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	1	or	and	refused	6	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	1	>	>=	refused	7	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	1	tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh)	true	refused	5	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	1	false	true	refused	10	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	1	tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh)	false	refused	7	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	2	-	+	refused	7	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	2	-	+	refused	8	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	2	-	+	refused	11	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	283	2	-	+	refused	5	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
+buffer.lsrk	284	1	==	!=	refused	5	if tag==1:
+buffer.lsrk	284	1	tag==1	true	refused	5	if tag==1:
+buffer.lsrk	284	1	tag==1	false	refused	6	if tag==1:
+buffer.lsrk	284	3	1	2	refused	6	if tag==1:
+buffer.lsrk	285	2	-	+	refused	7	m[t]=p-first
+buffer.lsrk	286	2	+	-	refused	7	m[t+8]=2
+buffer.lsrk	287	1	tag==2	false	refused	5	else if tag==2: m[t+8]=1
+buffer.lsrk	287	1	tag==2	true	refused	5	else if tag==2: m[t+8]=1
+buffer.lsrk	287	1	==	!=	refused	7	else if tag==2: m[t+8]=1
+buffer.lsrk	287	2	+	-	refused	6	else if tag==2: m[t+8]=1
+buffer.lsrk	288	1	==	!=	refused	6	else if tag==3:
+buffer.lsrk	288	1	tag==3	false	refused	6	else if tag==3:
+buffer.lsrk	288	1	tag==3	true	SURVIVED	6	else if tag==3:
+buffer.lsrk	290	1	<	<=	refused	0	for j in 0..<fresh:
+buffer.lsrk	291	1	==	!=	refused	5	if h[offset+j]==255: count+=1
+buffer.lsrk	291	1	h[offset+j]==255	false	refused	6	if h[offset+j]==255: count+=1
+buffer.lsrk	291	1	h[offset+j]==255	true	refused	6	if h[offset+j]==255: count+=1
+buffer.lsrk	291	2	+	-	refused	9	if h[offset+j]==255: count+=1
+buffer.lsrk	292	2	+	-	refused	5	m[t+9]=count
+buffer.lsrk	293	1	<	<=	refused	0	for j in 0..<old:
+buffer.lsrk	294	2	+	-	refused	8	tmp[j]=d[p+j]
+buffer.lsrk	296	1	<	<=	refused	0	for j in 0..<fresh:
+buffer.lsrk	297	2	+	-	refused	7	d[p+j]=h[offset+j]
+buffer.lsrk	297	2	+	-	refused	5	d[p+j]=h[offset+j]
+buffer.lsrk	299	1	<	<=	refused	0	for j in 0..<old:
+buffer.lsrk	300	2	+	-	refused	7	h[offset+j]=tmp[j]
+buffer.lsrk	301	2	+	-	refused	9	m[7]=m[7]-fresh+old
+buffer.lsrk	301	2	-	+	refused	6	m[7]=m[7]-fresh+old
+buffer.lsrk	303	1	<	<=	refused	0	for j in i+1..<stop:
+buffer.lsrk	303	2	+	-	refused	8	for j in i+1..<stop:
+buffer.lsrk	304	2	+	-	refused	6	let a=22+10*j
+buffer.lsrk	305	2	+	-	refused	6	m[a]=m[a]-fresh+old
+buffer.lsrk	305	2	-	+	refused	7	m[a]=m[a]-fresh+old
+buffer.lsrk	306	2	+	-	refused	9	m[t+1]=old
+buffer.lsrk	306	3	1	0	refused	5	m[t+1]=old
+buffer.lsrk	307	2	+	-	refused	5	m[t+2]=fresh
+buffer.lsrk	308	2	+	-	refused	6	m[8]=m[t+3]
+buffer.lsrk	308	3	8	7	refused	5	m[8]=m[t+3]
+buffer.lsrk	309	2	+	-	refused	6	m[9]=m[t+4]
+buffer.lsrk	309	3	9	8	refused	7	m[9]=m[t+4]
+buffer.lsrk	310	2	+	-	refused	7	m[t+3]=row
+buffer.lsrk	311	2	+	-	refused	6	m[t+4]=col
+buffer.lsrk	313	2	+	-	refused	5	m[2]=m[t+5]
+buffer.lsrk	314	2	+	-	refused	6	m[t+5]=rev
+buffer.lsrk	315	2	+	-	refused	8	m[0]=m[0]-old+fresh
+buffer.lsrk	315	2	-	+	refused	9	m[0]=m[0]-old+fresh
+buffer.lsrk	317	1	redo	true	refused	7	if redo: m[6]=i+1
+buffer.lsrk	317	1	redo	false	refused	4	if redo: m[6]=i+1
+buffer.lsrk	317	2	+	-	refused	6	if redo: m[6]=i+1
+buffer.lsrk	321	1	true	false	refused	8	return true
+buffer.lsrk	326	2	-	+	refused	7	let last=m[1]-1
+buffer.lsrk	331	1	<=	<	refused	5	let insert=op<=4
+buffer.lsrk	335	3	8	7	refused	5	m[8]=r
+buffer.lsrk	340	1	==	!=	refused	5	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	340	1	op==1	true	refused	6	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	340	1	op==1	false	refused	5	if op==1: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	341	1	op==2	false	refused	5	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
+buffer.lsrk	341	1	op==2	true	refused	4	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
+buffer.lsrk	341	1	==	!=	refused	6	if op==2: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: 0, s: b"", mode: 5, row: r, col: c)
+buffer.lsrk	342	1	==	!=	refused	7	if op==3:
+buffer.lsrk	342	1	op==3	false	refused	6	if op==3:
+buffer.lsrk	342	1	op==3	true	refused	6	if op==3:
+buffer.lsrk	343	1	==	!=	refused	5	if p==0:
+buffer.lsrk	343	1	p==0	false	refused	4	if p==0:
+buffer.lsrk	343	1	p==0	true	refused	5	if p==0:
+buffer.lsrk	344	3	12	11	SURVIVED	5	m[12]=2
+buffer.lsrk	345	1	true	false	refused	7	return true
+buffer.lsrk	346	2	-	+	refused	5	var prev=p-1
+buffer.lsrk	347	1	>	>=	SURVIVED	6	while prev>0:
+buffer.lsrk	347	1	prev>0	false	refused	7	while prev>0:
+buffer.lsrk	348	1	vim_lead(c: d[prev])	true	refused	5	if vim_lead(c: d[prev]): break
+buffer.lsrk	348	1	vim_lead(c: d[prev])	false	refused	5	if vim_lead(c: d[prev]): break
+buffer.lsrk	349	3	1	2	refused	7	prev-=1
+buffer.lsrk	350	1	>	>=	refused	6	if c>0: m[9]=c-1
+buffer.lsrk	350	1	c>0	true	refused	6	if c>0: m[9]=c-1
+buffer.lsrk	350	1	c>0	false	refused	8	if c>0: m[9]=c-1
+buffer.lsrk	350	2	-	+	refused	9	if c>0: m[9]=c-1
+buffer.lsrk	352	2	-	+	refused	6	m[8]=r-1
+buffer.lsrk	353	2	-	+	refused	7	m[9]=vim_len(d:, a: vim_start(d:, n:, r: r-1), z: prev)
+buffer.lsrk	355	1	c==0	true	refused	5	if c==0: mode=8
+buffer.lsrk	355	1	==	!=	refused	5	if c==0: mode=8
+buffer.lsrk	355	1	c==0	false	refused	8	if c==0: mode=8
+buffer.lsrk	356	2	-	+	refused	6	return vim_commit(edit m:, edit d:, edit h:, pos: prev, old: p-prev, s: b"", mode: mode, row: r, col: c)
+buffer.lsrk	357	1	op==4 or op==5	true	refused	5	if op==4 or op==5:
+buffer.lsrk	357	1	op==4 or op==5	false	refused	6	if op==4 or op==5:
+buffer.lsrk	357	1	==	!=	refused	6	if op==4 or op==5:
+buffer.lsrk	357	1	==	!=	refused	6	if op==4 or op==5:
+buffer.lsrk	357	1	or	and	refused	7	if op==4 or op==5:
+buffer.lsrk	358	1	p==q	false	refused	4	if p==q:
+buffer.lsrk	358	1	p==q	true	refused	5	if p==q:
+buffer.lsrk	358	1	==	!=	refused	5	if p==q:
+buffer.lsrk	360	1	true	false	refused	7	return true
+buffer.lsrk	361	1	op==5	false	refused	5	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	361	1	op==5	true	refused	5	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	361	1	==	!=	refused	5	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	361	2	-	+	refused	5	if op==5: return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: text, mode: 0, row: r, col: c)
+buffer.lsrk	362	1	<	<=	refused	5	if tmp.len<q-p: return false
+buffer.lsrk	362	1	false	true	refused	5	if tmp.len<q-p: return false
+buffer.lsrk	362	1	tmp.len<q-p	false	refused	5	if tmp.len<q-p: return false
+buffer.lsrk	362	1	tmp.len<q-p	true	refused	5	if tmp.len<q-p: return false
+buffer.lsrk	362	2	-	+	refused	6	if tmp.len<q-p: return false
+buffer.lsrk	363	1	<	<=	refused	0	for i in p..<q:
+buffer.lsrk	364	2	-	+	refused	9	tmp[i-p]=d[i]
+buffer.lsrk	366	2	-	+	refused	5	m[11]=q-p
+buffer.lsrk	367	2	-	+	refused	5	return vim_commit(edit m:, edit d:, edit h:, pos: p, old: q-p, s: b"", mode: 0, row: r, col: c)
+buffer.lsrk	368	1	op==6	true	refused	5	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
+buffer.lsrk	368	1	==	!=	refused	5	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
+buffer.lsrk	368	1	op==6	false	refused	6	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
+buffer.lsrk	368	2	+	-	refused	9	if op==6: return vim_commit(edit m:, edit d:, edit h:, pos: z+1, old: 0, s: b"", mode: 1, row: r, col: 0)
+buffer.lsrk	369	1	op==7	true	refused	5	if op==7: return vim_commit(edit m:, edit d:, edit h:, pos: a, old: 0, s: b"", mode: 1, row: r, col: 0)
+buffer.lsrk	369	1	==	!=	refused	6	if op==7: return vim_commit(edit m:, edit d:, edit h:, pos: a, old: 0, s: b"", mode: 1, row: r, col: 0)
+buffer.lsrk	369	1	op==7	false	refused	6	if op==7: return vim_commit(edit m:, edit d:, edit h:, pos: a, old: 0, s: b"", mode: 1, row: r, col: 0)
+buffer.lsrk	370	1	!=	==	refused	8	let linewise=(flags&1)!=0
+buffer.lsrk	370	2	&	|	refused	6	let linewise=(flags&1)!=0
+buffer.lsrk	371	1	!=	==	refused	6	let after=(flags&2)!=0
+buffer.lsrk	371	2	&	|	refused	6	let after=(flags&2)!=0
+buffer.lsrk	372	1	==	!=	refused	5	if op==8 or op==9:
+buffer.lsrk	372	1	op==8 or op==9	true	refused	4	if op==8 or op==9:
+buffer.lsrk	372	1	==	!=	refused	6	if op==8 or op==9:
+buffer.lsrk	372	1	or	and	refused	5	if op==8 or op==9:
+buffer.lsrk	372	1	op==8 or op==9	false	refused	8	if op==8 or op==9:
+buffer.lsrk	374	1	endrow<r	false	refused	4	if endrow<r: endrow=r
+buffer.lsrk	374	1	endrow<r	true	refused	5	if endrow<r: endrow=r
+buffer.lsrk	374	1	<	<=	SURVIVED	5	if endrow<r: endrow=r
+buffer.lsrk	379	1	<	<=	SURVIVED	6	if right<left: right=left
+buffer.lsrk	379	1	right<left	true	refused	5	if right<left: right=left
+buffer.lsrk	379	1	right<left	false	refused	5	if right<left: right=left
+buffer.lsrk	381	1	linewise	false	refused	6	if linewise:
+buffer.lsrk	381	1	linewise	true	refused	6	if linewise:
+buffer.lsrk	385	1	right-left>tmp.len	true	refused	6	if right-left>tmp.len: return false
+buffer.lsrk	385	1	false	true	refused	4	if right-left>tmp.len: return false
+buffer.lsrk	385	1	right-left>tmp.len	false	refused	6	if right-left>tmp.len: return false
+buffer.lsrk	385	1	>	>=	refused	7	if right-left>tmp.len: return false
+buffer.lsrk	385	2	-	+	refused	5	if right-left>tmp.len: return false
+buffer.lsrk	386	1	<	<=	refused	0	for i in left..<right:
+buffer.lsrk	388	1	ch==255	false	refused	5	if ch==255: ch=10
+buffer.lsrk	388	1	ch==255	true	refused	6	if ch==255: ch=10
+buffer.lsrk	388	1	==	!=	refused	7	if ch==255: ch=10
+buffer.lsrk	389	2	-	+	refused	7	tmp[i-left]=ch
+buffer.lsrk	390	2	-	+	refused	5	m[11]=right-left
+buffer.lsrk	391	1	op==8	false	refused	6	if op==8:
+buffer.lsrk	391	1	==	!=	refused	6	if op==8:
+buffer.lsrk	391	1	op==8	true	refused	6	if op==8:
+buffer.lsrk	393	2	-	+	refused	8	m[8]=endrow-r+1
+buffer.lsrk	393	2	+	-	refused	6	m[8]=endrow-r+1
+buffer.lsrk	394	1	true	false	refused	6	return true
+buffer.lsrk	395	3	9	10	refused	5	m[9]=col
+buffer.lsrk	396	1	linewise	true	refused	6	if linewise:
+buffer.lsrk	396	1	linewise	false	refused	8	if linewise:
+buffer.lsrk	398	1	or	and	refused	5	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	398	1	==	!=	refused	6	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	398	1	and	or	refused	5	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	398	1	==	!=	refused	5	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	398	1	after or (r==0 and endrow==last)	false	refused	6	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	398	1	after or (r==0 and endrow==last)	true	refused	7	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	398	2	-	+	refused	10	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	398	3	16	17	refused	7	if after or (r==0 and endrow==last): return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: 16, row: r, col:)
+buffer.lsrk	399	2	-	+	refused	8	return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left+1, s: b"", mode: 32, row: r, col:)
+buffer.lsrk	399	2	+	-	refused	6	return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left+1, s: b"", mode: 32, row: r, col:)
+buffer.lsrk	401	1	!=	==	refused	6	if endrow!=r: mode=16
+buffer.lsrk	401	1	endrow!=r	true	refused	6	if endrow!=r: mode=16
+buffer.lsrk	401	1	endrow!=r	false	refused	6	if endrow!=r: mode=16
+buffer.lsrk	402	2	-	+	refused	5	return vim_commit(edit m:, edit d:, edit h:, pos: left, old: right-left, s: b"", mode: mode, row: r, col:)
+buffer.lsrk	403	1	op==10	false	refused	4	if op==10:
+buffer.lsrk	403	1	==	!=	refused	6	if op==10:
+buffer.lsrk	403	1	op==10	true	refused	7	if op==10:
+buffer.lsrk	404	1	linewise	true	refused	6	if linewise:
+buffer.lsrk	404	1	linewise	false	refused	6	if linewise:
+buffer.lsrk	406	1	after	false	refused	6	if after:
+buffer.lsrk	406	1	after	true	refused	9	if after:
+buffer.lsrk	407	2	+	-	refused	6	dest=z+1
+buffer.lsrk	408	2	+	-	refused	7	m[8]=r+1
+buffer.lsrk	408	3	1	2	refused	8	m[8]=r+1
+buffer.lsrk	409	3	0	1	refused	6	m[9]=0
+buffer.lsrk	411	1	text.len==0	true	refused	5	if text.len==0:
+buffer.lsrk	411	1	==	!=	refused	6	if text.len==0:
+buffer.lsrk	411	1	text.len==0	false	refused	6	if text.len==0:
+buffer.lsrk	415	1	true	false	refused	6	return true
+buffer.lsrk	417	1	>	>=	refused	6	if after and length>0:
+buffer.lsrk	417	1	after and length>0	false	refused	7	if after and length>0:
+buffer.lsrk	417	1	after and length>0	true	refused	5	if after and length>0:
+buffer.lsrk	417	1	and	or	refused	5	if after and length>0:
+buffer.lsrk	419	2	+	-	refused	6	m[9]=c+1
+buffer.lsrk	420	1	base_find(s: text,needle: b"\n",start: 0)<0	true	refused	6	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
+buffer.lsrk	420	1	<	<=	refused	6	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
+buffer.lsrk	420	1	base_find(s: text,needle: b"\n",start: 0)<0	false	refused	7	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
+buffer.lsrk	420	2	-	+	refused	7	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
+buffer.lsrk	420	2	+	-	refused	5	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
+buffer.lsrk	420	3	0	1	refused	5	if base_find(s: text,needle: b"\n",start: 0)<0: m[9]=m[9]+vim_chars(s: text)-1
+buffer.lsrk	422	1	==	!=	refused	6	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
+buffer.lsrk	422	1	or	and	refused	5	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
+buffer.lsrk	422	1	op==11 or op==12	false	refused	5	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
+buffer.lsrk	422	1	==	!=	refused	5	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
+buffer.lsrk	422	1	==	!=	refused	7	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
+buffer.lsrk	422	1	op==11 or op==12	true	refused	6	if op==11 or op==12: return vim_history(edit m:, edit d:, edit h:, edit tmp:, redo: op==12, row:, col:)
+buffer.lsrk	423	1	false	true	refused	6	return false
+buffer.lsrk	428	1	>	>=	refused	4	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	428	1	m.len<2576 or m[0]>d.len or m[7]>h.len	false	refused	6	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	428	1	m.len<2576 or m[0]>d.len or m[7]>h.len	true	refused	7	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	428	1	false	true	refused	5	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	428	1	<	<=	refused	6	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	428	1	or	and	refused	5	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	428	1	or	and	refused	6	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	428	1	>	>=	refused	8	if m.len<2576 or m[0]>d.len or m[7]>h.len: return false
+buffer.lsrk	429	1	base_validate(text)!=as_u64(text.len)	true	refused	5	if base_validate(text)!=as_u64(text.len): return false
+buffer.lsrk	429	1	false	true	refused	6	if base_validate(text)!=as_u64(text.len): return false
+buffer.lsrk	429	1	!=	==	refused	5	if base_validate(text)!=as_u64(text.len): return false
+buffer.lsrk	429	1	base_validate(text)!=as_u64(text.len)	false	refused	7	if base_validate(text)!=as_u64(text.len): return false
+buffer.lsrk	432	1	or	and	refused	5	if m[0]==0 or m[1]==0:
+buffer.lsrk	432	1	m[0]==0 or m[1]==0	false	refused	6	if m[0]==0 or m[1]==0:
+buffer.lsrk	432	1	==	!=	refused	5	if m[0]==0 or m[1]==0:
+buffer.lsrk	432	1	m[0]==0 or m[1]==0	true	refused	7	if m[0]==0 or m[1]==0:
+buffer.lsrk	432	1	==	!=	refused	5	if m[0]==0 or m[1]==0:
+buffer.lsrk	433	1	m[0]!=m[1]	false	refused	7	if m[0]!=m[1]: return false
+buffer.lsrk	433	1	false	true	refused	6	if m[0]!=m[1]: return false
+buffer.lsrk	433	1	m[0]!=m[1]	true	refused	7	if m[0]!=m[1]: return false
+buffer.lsrk	433	1	!=	==	refused	6	if m[0]!=m[1]: return false
+buffer.lsrk	439	1	or	and	refused	6	if op==3 or op==4 or op==5: return true
+buffer.lsrk	439	1	==	!=	refused	6	if op==3 or op==4 or op==5: return true
+buffer.lsrk	439	1	==	!=	refused	6	if op==3 or op==4 or op==5: return true
+buffer.lsrk	439	1	op==3 or op==4 or op==5	true	refused	9	if op==3 or op==4 or op==5: return true
+buffer.lsrk	439	1	or	and	refused	11	if op==3 or op==4 or op==5: return true
+buffer.lsrk	439	1	op==3 or op==4 or op==5	false	refused	7	if op==3 or op==4 or op==5: return true
+buffer.lsrk	439	1	true	false	refused	6	if op==3 or op==4 or op==5: return true
+buffer.lsrk	439	1	==	!=	refused	7	if op==3 or op==4 or op==5: return true
+buffer.lsrk	440	1	op==10 and (flags&1)==0 and text.len==0	true	refused	5	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	440	1	and	or	refused	5	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	440	1	and	or	refused	5	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	440	1	==	!=	refused	5	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	440	1	op==10 and (flags&1)==0 and text.len==0	false	refused	5	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	440	1	==	!=	refused	5	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	440	1	==	!=	refused	6	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	440	2	&	|	refused	7	if op==10 and (flags&1)==0 and text.len==0:
+buffer.lsrk	443	1	true	false	refused	6	return true
+buffer.lsrk	444	1	op==11 or op==12	true	refused	6	if op==11 or op==12:
+buffer.lsrk	444	1	==	!=	refused	5	if op==11 or op==12:
+buffer.lsrk	444	1	==	!=	refused	6	if op==11 or op==12:
+buffer.lsrk	444	1	or	and	refused	5	if op==11 or op==12:
+buffer.lsrk	444	1	op==11 or op==12	false	refused	6	if op==11 or op==12:
+buffer.lsrk	445	1	==	!=	refused	5	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
+buffer.lsrk	445	1	false	true	refused	6	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
+buffer.lsrk	445	1	not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:)	false	refused	8	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
+buffer.lsrk	445	1	not	(removed)	refused	7	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
+buffer.lsrk	445	1	not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:)	true	refused	9	if not vim_history(edit m:,edit d:,edit h:,edit tmp:,redo: op==12,row:,col:): return false
+buffer.lsrk	446	1	m[0]==0	true	refused	5	if m[0]==0: return true
+buffer.lsrk	446	1	==	!=	refused	6	if m[0]==0: return true
+buffer.lsrk	446	1	true	false	refused	6	if m[0]==0: return true
+buffer.lsrk	446	1	m[0]==0	false	refused	6	if m[0]==0: return true
+buffer.lsrk	449	1	!=	==	refused	6	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	449	1	!=	==	refused	5	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	449	1	false	true	refused	5	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	449	1	!=	==	refused	6	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	449	1	op!=7 and (op!=10 or flags!=1)	false	refused	8	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	449	1	op!=7 and (op!=10 or flags!=1)	true	refused	6	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	449	1	and	or	refused	7	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	449	1	or	and	refused	6	if op!=7 and (op!=10 or flags!=1): return false
+buffer.lsrk	450	1	not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0)	false	refused	6	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
+buffer.lsrk	450	1	false	true	refused	5	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
+buffer.lsrk	450	1	not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0)	true	refused	5	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
+buffer.lsrk	450	1	not	(removed)	refused	8	if not vim_commit(edit m:,edit d:,edit h:,pos: 0,old: 0,s: text,mode: 3,row: 0,col: 0): return false
+buffer.lsrk	452	1	not	(removed)	refused	5	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
+buffer.lsrk	452	1	false	true	refused	6	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
+buffer.lsrk	452	1	not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:)	false	refused	6	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
+buffer.lsrk	452	1	not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:)	true	refused	7	else if not vim_apply(edit m:, edit d:, edit h:, edit tmp:, op:, row:, col:, er:, ec:, flags:, text:): return false
+buffer.lsrk	453	1	true	false	refused	5	if m[12]==2: return true
+buffer.lsrk	453	1	m[12]==2	true	refused	6	if m[12]==2: return true
+buffer.lsrk	453	1	==	!=	refused	5	if m[12]==2: return true
+buffer.lsrk	453	1	m[12]==2	false	SURVIVED	7	if m[12]==2: return true
+buffer.lsrk	456	1	<	<=	refused	0	for i in 0..<stop:
+buffer.lsrk	457	1	==	!=	refused	5	if d[i]==255: rows+=1
+buffer.lsrk	457	1	d[i]==255	false	refused	5	if d[i]==255: rows+=1
+buffer.lsrk	457	1	d[i]==255	true	refused	6	if d[i]==255: rows+=1
+buffer.lsrk	459	1	or	and	refused	4	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	1	rows>0 and (op==9 or op>=11)	false	refused	5	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	1	>	>=	refused	7	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	1	>=	>	refused	5	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	1	rows>0 and (op==9 or op>=11)	true	refused	7	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	1	and	or	refused	5	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	1	==	!=	refused	6	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	3	0	1	refused	7	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	459	3	9	10	refused	5	if rows>0 and (op==9 or op>=11):
+buffer.lsrk	460	2	-	+	refused	7	let r=vim_min(x: m[8], y: rows-1)
+buffer.lsrk	462	3	0	1	refused	7	let z=vim_endline(d:, n: m[0], start: a)
+buffer.lsrk	465	1	==	!=	refused	5	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
+buffer.lsrk	465	1	and	or	refused	6	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
+buffer.lsrk	465	1	!=	==	refused	6	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
+buffer.lsrk	465	2	&	|	refused	7	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
+buffer.lsrk	465	3	9	8	refused	6	m[9]=as_u32(vim_clamp(row: r, col: m[9], lines: rows, len:, insert: op==9 and (flags&2)!=0))
+buffer.lsrk	466	1	true	false	refused	6	return true
+buffer.lsrk	470	1	success	true	refused	6	if success: m[3]=m[2]
+buffer.lsrk	470	1	success	false	refused	6	if success: m[3]=m[2]
+buffer.lsrk	471	1	!=	==	refused	6	return m[2]!=m[3]
+buffer.lsrk	477	1	<	<=	refused	0	for i in 0..<stop:
+buffer.lsrk	478	1	!=	==	refused	5	if h[i]!=255: n+=1
+buffer.lsrk	478	1	h[i]!=255	true	refused	5	if h[i]!=255: n+=1
+buffer.lsrk	478	1	h[i]!=255	false	refused	6	if h[i]!=255: n+=1
+buffer.lsrk	486	1	data.len>d.len or ends.len>d.len-data.len	false	refused	4	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+buffer.lsrk	486	1	or	and	refused	6	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+buffer.lsrk	486	1	data.len>d.len or ends.len>d.len-data.len	true	refused	7	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+buffer.lsrk	486	1	>	>=	refused	6	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+buffer.lsrk	486	1	>	>=	refused	5	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+buffer.lsrk	486	2	-	+	refused	5	if data.len>d.len or ends.len>d.len-data.len: return 0xffffffff
+buffer.lsrk	488	1	<	<=	refused	0	for i in 0..<ends.len:
+buffer.lsrk	490	1	<	<=	refused	6	if z<p or z>data.len: return 0xffffffff
+buffer.lsrk	490	1	or	and	refused	5	if z<p or z>data.len: return 0xffffffff
+buffer.lsrk	490	1	z<p or z>data.len	true	refused	4	if z<p or z>data.len: return 0xffffffff
+buffer.lsrk	490	1	z<p or z>data.len	false	refused	5	if z<p or z>data.len: return 0xffffffff
+buffer.lsrk	490	1	>	>=	refused	6	if z<p or z>data.len: return 0xffffffff
+buffer.lsrk	491	1	base_validate(data.tail(p).take(z-p))!=as_u64(z-p)	true	refused	5	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
+buffer.lsrk	491	1	base_validate(data.tail(p).take(z-p))!=as_u64(z-p)	false	refused	6	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
+buffer.lsrk	491	1	!=	==	refused	6	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
+buffer.lsrk	491	2	-	+	refused	9	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
+buffer.lsrk	491	2	-	+	refused	7	if base_validate(data.tail(p).take(z-p))!=as_u64(z-p): return 0xffffffff
+buffer.lsrk	492	1	<	<=	refused	0	for j in p..<z:
+buffer.lsrk	493	2	+	-	refused	8	d[i+j]=data[j]
+buffer.lsrk	494	2	+	-	refused	6	d[i+z]=255
+buffer.lsrk	496	1	p!=data.len	false	refused	5	if p!=data.len: return 0xffffffff
+buffer.lsrk	496	1	!=	==	refused	7	if p!=data.len: return 0xffffffff
+buffer.lsrk	496	1	p!=data.len	true	refused	6	if p!=data.len: return 0xffffffff
+buffer.lsrk	497	2	+	-	refused	10	return p+ends.len
+buffer.lsrk	503	1	cancel	false	refused	5	if cancel: return 0
+buffer.lsrk	503	1	cancel	true	refused	5	if cancel: return 0
+buffer.lsrk	504	1	ok	false	refused	7	if ok:
+buffer.lsrk	504	1	ok	true	refused	6	if ok:
+buffer.lsrk	505	1	write	true	refused	6	if write:
+buffer.lsrk	505	1	write	false	refused	6	if write:
+buffer.lsrk	506	1	m.len<4	false	refused	7	if m.len<4: return 0
+buffer.lsrk	506	1	<	<=	refused	6	if m.len<4: return 0
+buffer.lsrk	506	1	m.len<4	true	refused	5	if m.len<4: return 0
+buffer.lsrk	507	1	true	false	refused	5	let _=vim_saved(edit m:,success: true)
+buffer.lsrk	509	1	false	true	refused	5	var w=VimWriter(pos: 0,failed: false)
+buffer.lsrk	510	1	write	false	refused	7	if write:
+buffer.lsrk	510	1	write	true	refused	7	if write:
+buffer.lsrk	517	1	w.failed	true	refused	5	if w.failed: return 0
+buffer.lsrk	517	1	w.failed	false	refused	4	if w.failed: return 0
+buffer.lsrk	524	1	>=	>	refused	6	if row>=lines: return 0xffffffff
+buffer.lsrk	524	1	row>=lines	false	refused	4	if row>=lines: return 0xffffffff
+buffer.lsrk	524	1	row>=lines	true	refused	6	if row>=lines: return 0xffffffff

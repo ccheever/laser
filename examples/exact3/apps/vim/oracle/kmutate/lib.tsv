@@ -1,354 +1,364 @@
 file	line	class	was	became	result	seconds	source
-lib.lsrk	3	1	==	!=	refused	5	return base_compare(a: s,b: t)==0
-lib.lsrk	7	3	1	2	refused	5	var d: u32=1
-lib.lsrk	9	1	>=	>	refused	7	while x>=10:
-lib.lsrk	9	1	x>=10	false	refused	5	while x>=10:
-lib.lsrk	17	1	d<3	false	refused	6	if d<3: return 4
-lib.lsrk	17	1	d<3	true	refused	5	if d<3: return 4
-lib.lsrk	17	1	<	<=	SURVIVED	4	if d<3: return 4
-lib.lsrk	18	2	+	-	refused	5	return d+1
-lib.lsrk	18	3	1	0	refused	8	return d+1
-lib.lsrk	24	1	row<top	false	refused	6	if row<top: return row
-lib.lsrk	24	1	<	<=	SURVIVED	5	if row<top: return row
-lib.lsrk	24	1	row<top	true	refused	4	if row<top: return row
-lib.lsrk	25	1	>=	>	refused	8	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
-lib.lsrk	25	1	row-top>=vim_text_rows(rows:)	false	refused	6	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
-lib.lsrk	25	1	row-top>=vim_text_rows(rows:)	true	refused	5	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
-lib.lsrk	25	2	-	+	refused	4	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
-lib.lsrk	25	2	-	+	refused	4	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
-lib.lsrk	25	2	+	-	refused	5	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
-lib.lsrk	31	1	!=	==	refused	5	if v[4]!=0: return 0xffffffffffffffff
-lib.lsrk	31	1	v[4]!=0	true	refused	5	if v[4]!=0: return 0xffffffffffffffff
-lib.lsrk	31	1	v[4]!=0	false	refused	4	if v[4]!=0: return 0xffffffffffffffff
-lib.lsrk	32	2	+	-	refused	4	var x=vim_gutter(n: v[8])+v[1]
-lib.lsrk	32	3	1	0	refused	4	var x=vim_gutter(n: v[8])+v[1]
-lib.lsrk	34	1	v[0]>=v[5]	true	refused	5	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
-lib.lsrk	34	1	v[0]>=v[5]	false	refused	5	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
-lib.lsrk	34	1	>=	>	SURVIVED	5	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
-lib.lsrk	34	2	-	+	refused	7	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
-lib.lsrk	34	2	-	+	refused	8	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
-lib.lsrk	34	3	5	4	refused	4	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
-lib.lsrk	35	1	vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search")	false	refused	5	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
-lib.lsrk	35	1	or	and	refused	7	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
-lib.lsrk	35	1	vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search")	true	refused	5	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
-lib.lsrk	36	2	+	-	refused	4	x=1+vim_chars(s: cmd)
-lib.lsrk	38	2	<<	>>	refused	4	return (as_u64(vim_min(x:, y: vim_less(n: v[6])))<<32)|as_u64(y)
-lib.lsrk	38	2	|	&	refused	4	return (as_u64(vim_min(x:, y: vim_less(n: v[6])))<<32)|as_u64(y)
-lib.lsrk	41	1	==	!=	refused	8	if v[4]==0 and v[0]==row and v[1]==col: return 1
-lib.lsrk	41	1	and	or	refused	5	if v[4]==0 and v[0]==row and v[1]==col: return 1
-lib.lsrk	41	1	==	!=	refused	5	if v[4]==0 and v[0]==row and v[1]==col: return 1
-lib.lsrk	41	1	and	or	refused	8	if v[4]==0 and v[0]==row and v[1]==col: return 1
-lib.lsrk	41	1	==	!=	refused	7	if v[4]==0 and v[0]==row and v[1]==col: return 1
-lib.lsrk	41	1	v[4]==0 and v[0]==row and v[1]==col	true	refused	5	if v[4]==0 and v[0]==row and v[1]==col: return 1
-lib.lsrk	41	1	v[4]==0 and v[0]==row and v[1]==col	false	refused	5	if v[4]==0 and v[0]==row and v[1]==col: return 1
-lib.lsrk	42	2	<<	>>	refused	4	let a=(as_u64(v[0])<<32)|as_u64(v[1])
-lib.lsrk	42	2	|	&	refused	6	let a=(as_u64(v[0])<<32)|as_u64(v[1])
-lib.lsrk	42	3	32	31	refused	4	let a=(as_u64(v[0])<<32)|as_u64(v[1])
-lib.lsrk	43	2	<<	>>	refused	5	let b=(as_u64(v[2])<<32)|as_u64(v[3])
-lib.lsrk	43	2	|	&	refused	4	let b=(as_u64(v[2])<<32)|as_u64(v[3])
-lib.lsrk	43	3	3	2	refused	7	let b=(as_u64(v[2])<<32)|as_u64(v[3])
-lib.lsrk	44	2	|	&	refused	4	var point=(as_u64(row)<<32)|as_u64(col)
-lib.lsrk	44	2	<<	>>	refused	4	var point=(as_u64(row)<<32)|as_u64(col)
-lib.lsrk	47	1	visual==2	true	refused	5	if visual==2:
-lib.lsrk	47	1	==	!=	refused	5	if visual==2:
-lib.lsrk	47	1	visual==2	false	refused	5	if visual==2:
-lib.lsrk	47	3	2	1	refused	8	if visual==2:
-lib.lsrk	48	2	>>	<<	refused	4	point=point>>32
-lib.lsrk	49	2	>>	<<	refused	6	left=left>>32
-lib.lsrk	50	2	>>	<<	refused	4	right=right>>32
-lib.lsrk	50	3	32	31	refused	5	right=right>>32
-lib.lsrk	51	1	or	and	refused	5	if visual==2 or (visual==1 and not empty):
-lib.lsrk	51	1	not	(removed)	refused	4	if visual==2 or (visual==1 and not empty):
-lib.lsrk	51	1	==	!=	refused	5	if visual==2 or (visual==1 and not empty):
-lib.lsrk	51	1	visual==2 or (visual==1 and not empty)	false	refused	5	if visual==2 or (visual==1 and not empty):
-lib.lsrk	51	1	and	or	refused	5	if visual==2 or (visual==1 and not empty):
-lib.lsrk	51	1	==	!=	refused	5	if visual==2 or (visual==1 and not empty):
-lib.lsrk	51	1	visual==2 or (visual==1 and not empty)	true	refused	4	if visual==2 or (visual==1 and not empty):
-lib.lsrk	52	1	<=	<	refused	5	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	and	or	refused	7	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	and	or	refused	5	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	>=	>	refused	5	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	or	and	refused	4	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	>=	>	refused	5	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	(point>=left and point<=right) or (point>=right and point<=left)	false	refused	4	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	(point>=left and point<=right) or (point>=right and point<=left)	true	refused	4	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	52	1	<=	<	refused	4	if (point>=left and point<=right) or (point>=right and point<=left): return 2
-lib.lsrk	53	1	empty	false	refused	6	if empty: return 0
-lib.lsrk	53	1	empty	true	refused	5	if empty: return 0
-lib.lsrk	55	1	<	<=	refused	0	for i in 0..<count:
-lib.lsrk	56	1	<	<=	refused	8	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	1	==	!=	refused	5	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	1	and	or	refused	5	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	1	and	or	refused	5	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	1	hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]	false	refused	5	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	1	>=	>	refused	4	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	1	hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]	true	refused	4	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	2	+	-	refused	4	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	2	+	-	refused	4	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	3	3	4	refused	7	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	56	3	1	2	refused	4	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
-lib.lsrk	65	1	style==1	true	refused	6	if style==1:
-lib.lsrk	65	1	==	!=	refused	5	if style==1:
-lib.lsrk	65	1	style==1	false	refused	4	if style==1:
-lib.lsrk	67	1	==	!=	refused	6	else if style==2:
-lib.lsrk	67	1	style==2	true	refused	5	else if style==2:
-lib.lsrk	67	1	style==2	false	refused	4	else if style==2:
-lib.lsrk	69	1	style==3	false	refused	7	else if style==3:
-lib.lsrk	69	1	==	!=	refused	5	else if style==3:
-lib.lsrk	69	1	style==3	true	refused	5	else if style==3:
-lib.lsrk	74	3	0	1	refused	5	let _=vim_tag(edit b:, edit w:, v: 0)
-lib.lsrk	75	1	true	false	SURVIVED	7	return true
-lib.lsrk	80	1	false	true	refused	4	var w=VimWriter(pos: 0, failed: false)
-lib.lsrk	81	1	<	<=	refused	5	if v.len<10: return 0
-lib.lsrk	81	1	v.len<10	true	refused	4	if v.len<10: return 0
-lib.lsrk	81	1	v.len<10	false	refused	4	if v.len<10: return 0
-lib.lsrk	84	1	>	>=	refused	7	if v[6]>gw: cols=v[6]-gw
-lib.lsrk	84	1	v[6]>gw	true	refused	5	if v[6]>gw: cols=v[6]-gw
-lib.lsrk	84	1	v[6]>gw	false	refused	5	if v[6]>gw: cols=v[6]-gw
-lib.lsrk	84	2	-	+	refused	4	if v[6]>gw: cols=v[6]-gw
-lib.lsrk	88	1	insert	true	refused	7	if insert:
-lib.lsrk	88	1	insert	false	refused	7	if insert:
-lib.lsrk	90	1	vim_equal(s: mode, t: b"visual")	true	refused	6	else if vim_equal(s: mode, t: b"visual"):
-lib.lsrk	90	1	vim_equal(s: mode, t: b"visual")	false	refused	5	else if vim_equal(s: mode, t: b"visual"):
-lib.lsrk	93	1	vim_equal(s: mode, t: b"visual_line")	true	refused	5	else if vim_equal(s: mode, t: b"visual_line"):
-lib.lsrk	93	1	vim_equal(s: mode, t: b"visual_line")	false	refused	5	else if vim_equal(s: mode, t: b"visual_line"):
-lib.lsrk	96	1	vim_equal(s: mode, t: b"command")	true	refused	5	else if vim_equal(s: mode, t: b"command"):
-lib.lsrk	96	1	vim_equal(s: mode, t: b"command")	false	refused	5	else if vim_equal(s: mode, t: b"command"):
-lib.lsrk	98	1	vim_equal(s: mode, t: b"search")	true	refused	5	else if vim_equal(s: mode, t: b"search"):
-lib.lsrk	98	1	vim_equal(s: mode, t: b"search")	false	refused	5	else if vim_equal(s: mode, t: b"search"):
-lib.lsrk	103	1	!=	==	refused	5	let _=vim_boolean(edit b:, edit w:, flag: v[9]!=0)
-lib.lsrk	105	2	+	-	refused	7	let _=vim_dec(edit b:, edit w:, n: v[0]+1)
-lib.lsrk	107	2	+	-	refused	7	let _=vim_dec(edit b:, edit w:, n: v[1]+1)
-lib.lsrk	109	2	+	-	refused	4	let _=vim_dec(edit b:, edit w:, n: v[0]+1)
-lib.lsrk	110	3	47	48	refused	8	let _=vim_tag(edit b:, edit w:, v: 47)
-lib.lsrk	119	1	vim_equal(s: mode, t: b"command")	true	refused	5	if vim_equal(s: mode, t: b"command"):
-lib.lsrk	119	1	vim_equal(s: mode, t: b"command")	false	refused	4	if vim_equal(s: mode, t: b"command"):
-lib.lsrk	122	1	vim_equal(s: mode, t: b"search")	true	refused	5	else if vim_equal(s: mode, t: b"search"):
-lib.lsrk	122	1	vim_equal(s: mode, t: b"search")	false	refused	6	else if vim_equal(s: mode, t: b"search"):
-lib.lsrk	123	3	47	48	refused	5	let _=vim_tag(edit b:, edit w:, v: 47)
-lib.lsrk	128	1	!=	==	refused	5	let _=vim_boolean(edit b:, edit w:, flag: v[4]!=0)
-lib.lsrk	132	1	<	<=	refused	0	for i in 0..<rows:
-lib.lsrk	133	2	+	-	refused	4	let row=v[5]+i
-lib.lsrk	134	1	>=	>	refused	5	let blank=row>=v[8]
-lib.lsrk	135	3	3	4	refused	6	let _=vim_tag(edit b:, edit w:, v: 3)
-lib.lsrk	141	3	1	0	refused	4	var digits: u32=1
-lib.lsrk	142	1	not	(removed)	refused	6	if not blank: digits=vim_digits(n: row+1)
-lib.lsrk	142	1	not blank	true	refused	5	if not blank: digits=vim_digits(n: row+1)
-lib.lsrk	142	1	not blank	false	refused	6	if not blank: digits=vim_digits(n: row+1)
-lib.lsrk	142	2	+	-	refused	4	if not blank: digits=vim_digits(n: row+1)
-lib.lsrk	143	2	-	+	refused	4	let bound=gw-1
-lib.lsrk	144	1	<	<=	refused	0	for j in digits..<bound:
-lib.lsrk	146	1	blank	true	refused	6	if blank:
-lib.lsrk	146	1	blank	false	refused	5	if blank:
-lib.lsrk	149	2	+	-	refused	4	let _=vim_dec(edit b:, edit w:, n: row+1)
-lib.lsrk	153	1	and	or	refused	5	let _=vim_boolean(edit b:, edit w:, flag: row==v[0] and not blank)
-lib.lsrk	153	1	not	(removed)	refused	6	let _=vim_boolean(edit b:, edit w:, flag: row==v[0] and not blank)
-lib.lsrk	153	1	==	!=	refused	5	let _=vim_boolean(edit b:, edit w:, flag: row==v[0] and not blank)
-lib.lsrk	155	1	not blank	true	refused	5	if not blank:
-lib.lsrk	155	1	not blank	false	refused	5	if not blank:
-lib.lsrk	155	1	not	(removed)	refused	5	if not blank:
-lib.lsrk	157	1	==	!=	refused	7	if z==a:
-lib.lsrk	157	1	z==a	true	refused	4	if z==a:
-lib.lsrk	157	1	z==a	false	refused	5	if z==a:
-lib.lsrk	158	1	true	false	refused	5	let style=vim_style(v:, hits:, row:, col: 0, visual:, empty: true)
-lib.lsrk	166	1	<	<=	refused	5	while p<z and col<cols:
-lib.lsrk	166	1	<	<=	refused	5	while p<z and col<cols:
-lib.lsrk	166	1	and	or	refused	5	while p<z and col<cols:
-lib.lsrk	166	1	p<z and col<cols	false	refused	5	while p<z and col<cols:
-lib.lsrk	167	1	false	true	refused	5	let style=vim_style(v:, hits:, row:, col:, visual:, empty: false)
-lib.lsrk	168	1	!=	==	refused	7	if style!=previous and p>start:
-lib.lsrk	168	1	and	or	refused	5	if style!=previous and p>start:
-lib.lsrk	168	1	style!=previous and p>start	false	refused	5	if style!=previous and p>start:
-lib.lsrk	168	1	>	>=	refused	5	if style!=previous and p>start:
-lib.lsrk	168	1	style!=previous and p>start	true	refused	5	if style!=previous and p>start:
-lib.lsrk	169	2	-	+	refused	4	let _=vim_span(edit b:, edit w:, index: idx, style: previous, text: d.tail(start).take(p-start))
-lib.lsrk	171	3	1	2	refused	4	idx+=1
-lib.lsrk	171	3	1	0	refused	4	idx+=1
-lib.lsrk	175	2	-	+	refused	8	let _=vim_span(edit b:, edit w:, index: idx, style: previous, text: d.tail(start).take(p-start))
-lib.lsrk	176	1	==	!=	refused	5	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	176	1	insert and row==v[0] and v[1]>=col and v[4]==0	true	refused	6	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	176	1	and	or	refused	5	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	176	1	and	or	refused	5	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	176	1	insert and row==v[0] and v[1]>=col and v[4]==0	false	refused	4	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	176	1	>=	>	refused	4	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	176	1	==	!=	refused	4	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	176	1	and	or	refused	5	if insert and row==v[0] and v[1]>=col and v[4]==0:
-lib.lsrk	177	2	+	-	refused	4	let _=vim_span(edit b:, edit w:, index: idx+1, style: 1, text: b" ")
-lib.lsrk	178	2	+	-	refused	4	a=z+1
-lib.lsrk	178	3	1	2	refused	4	a=z+1
-lib.lsrk	181	1	w.failed	false	SURVIVED	7	if w.failed: return 0
-lib.lsrk	181	1	w.failed	true	refused	5	if w.failed: return 0
-lib.lsrk	184	1	w.failed	false	refused	5	if w.failed: return 0
-lib.lsrk	184	1	w.failed	true	refused	5	if w.failed: return 0
-lib.lsrk	190	1	vim_equal(s: kind, t: b"insert_char")	false	refused	5	if vim_equal(s: kind, t: b"insert_char"): return 1
-lib.lsrk	190	1	vim_equal(s: kind, t: b"insert_char")	true	refused	5	if vim_equal(s: kind, t: b"insert_char"): return 1
-lib.lsrk	191	1	vim_equal(s: kind, t: b"insert_newline")	false	refused	5	if vim_equal(s: kind, t: b"insert_newline"): return 2
-lib.lsrk	191	1	vim_equal(s: kind, t: b"insert_newline")	true	refused	4	if vim_equal(s: kind, t: b"insert_newline"): return 2
-lib.lsrk	192	1	vim_equal(s: kind, t: b"backspace")	true	refused	5	if vim_equal(s: kind, t: b"backspace"): return 3
-lib.lsrk	192	1	vim_equal(s: kind, t: b"backspace")	false	refused	5	if vim_equal(s: kind, t: b"backspace"): return 3
-lib.lsrk	193	1	vim_equal(s: kind, t: b"delete_char")	true	refused	4	if vim_equal(s: kind, t: b"delete_char"): return 4
-lib.lsrk	193	1	vim_equal(s: kind, t: b"delete_char")	false	refused	4	if vim_equal(s: kind, t: b"delete_char"): return 4
-lib.lsrk	194	1	vim_equal(s: kind, t: b"replace_char")	true	refused	5	if vim_equal(s: kind, t: b"replace_char"): return 5
-lib.lsrk	194	1	vim_equal(s: kind, t: b"replace_char")	false	refused	4	if vim_equal(s: kind, t: b"replace_char"): return 5
-lib.lsrk	194	3	5	4	refused	4	if vim_equal(s: kind, t: b"replace_char"): return 5
-lib.lsrk	195	1	vim_equal(s: kind, t: b"open_line_below")	true	refused	5	if vim_equal(s: kind, t: b"open_line_below"): return 6
-lib.lsrk	195	1	vim_equal(s: kind, t: b"open_line_below")	false	refused	4	if vim_equal(s: kind, t: b"open_line_below"): return 6
-lib.lsrk	196	1	vim_equal(s: kind, t: b"open_line_above")	true	refused	5	if vim_equal(s: kind, t: b"open_line_above"): return 7
-lib.lsrk	196	1	vim_equal(s: kind, t: b"open_line_above")	false	refused	5	if vim_equal(s: kind, t: b"open_line_above"): return 7
-lib.lsrk	197	1	vim_equal(s: kind, t: b"yank_range")	true	refused	5	if vim_equal(s: kind, t: b"yank_range"): return 8
-lib.lsrk	197	1	vim_equal(s: kind, t: b"yank_range")	false	refused	5	if vim_equal(s: kind, t: b"yank_range"): return 8
-lib.lsrk	197	3	8	7	refused	4	if vim_equal(s: kind, t: b"yank_range"): return 8
-lib.lsrk	198	1	vim_equal(s: kind, t: b"delete_range")	false	refused	5	if vim_equal(s: kind, t: b"delete_range"): return 9
-lib.lsrk	198	1	vim_equal(s: kind, t: b"delete_range")	true	refused	5	if vim_equal(s: kind, t: b"delete_range"): return 9
-lib.lsrk	199	1	vim_equal(s: kind, t: b"paste")	false	refused	5	if vim_equal(s: kind, t: b"paste"): return 10
-lib.lsrk	199	1	vim_equal(s: kind, t: b"paste")	true	refused	4	if vim_equal(s: kind, t: b"paste"): return 10
-lib.lsrk	200	1	vim_equal(s: kind, t: b"undo")	true	refused	5	if vim_equal(s: kind, t: b"undo"): return 11
-lib.lsrk	200	1	vim_equal(s: kind, t: b"undo")	false	refused	4	if vim_equal(s: kind, t: b"undo"): return 11
-lib.lsrk	201	1	vim_equal(s: kind, t: b"redo")	false	refused	6	if vim_equal(s: kind, t: b"redo"): return 12
-lib.lsrk	201	1	vim_equal(s: kind, t: b"redo")	true	refused	4	if vim_equal(s: kind, t: b"redo"): return 12
-lib.lsrk	202	1	vim_equal(s: kind, t: b"search")	false	refused	4	if vim_equal(s: kind, t: b"search"): return 13
-lib.lsrk	202	1	vim_equal(s: kind, t: b"search")	true	refused	5	if vim_equal(s: kind, t: b"search"): return 13
-lib.lsrk	203	1	vim_equal(s: kind, t: b"search_next")	false	refused	5	if vim_equal(s: kind, t: b"search_next"): return 14
-lib.lsrk	203	1	vim_equal(s: kind, t: b"search_next")	true	refused	4	if vim_equal(s: kind, t: b"search_next"): return 14
-lib.lsrk	204	1	vim_equal(s: kind, t: b"ex_command")	true	refused	5	if vim_equal(s: kind, t: b"ex_command"): return 15
-lib.lsrk	204	1	vim_equal(s: kind, t: b"ex_command")	false	refused	4	if vim_equal(s: kind, t: b"ex_command"): return 15
-lib.lsrk	210	1	s.len==0	false	refused	7	if s.len==0: return 0
-lib.lsrk	210	1	s.len==0	true	refused	5	if s.len==0: return 0
-lib.lsrk	210	1	==	!=	refused	8	if s.len==0: return 0
-lib.lsrk	213	1	true	false	refused	5	var numeric=true
-lib.lsrk	214	1	<	<=	refused	1	for i in 0..<s.len:
-lib.lsrk	216	1	and	or	refused	6	if vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i))): break
-lib.lsrk	216	1	vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i)))	true	refused	6	if vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i))): break
-lib.lsrk	216	1	vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i)))	false	refused	5	if vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i))): break
-lib.lsrk	218	1	i==0 and c==43 and s.len>1	true	refused	5	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	218	1	==	!=	refused	5	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	218	1	and	or	refused	5	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	218	1	i==0 and c==43 and s.len>1	false	refused	6	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	218	1	==	!=	refused	5	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	218	1	>	>=	refused	5	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	218	1	and	or	refused	4	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	218	3	0	1	refused	4	if i==0 and c==43 and s.len>1: continue
-lib.lsrk	219	1	>	>=	refused	8	if c<48 or c>57:
-lib.lsrk	219	1	c<48 or c>57	true	refused	5	if c<48 or c>57:
-lib.lsrk	219	1	c<48 or c>57	false	refused	5	if c<48 or c>57:
-lib.lsrk	219	1	<	<=	refused	5	if c<48 or c>57:
-lib.lsrk	219	1	or	and	refused	4	if c<48 or c>57:
-lib.lsrk	220	1	false	true	refused	4	numeric=false
-lib.lsrk	222	2	-	+	refused	4	let digit=as_u64(c)-48
-lib.lsrk	223	1	false	true	refused	7	if n>(0xffffffffffffffff-digit)/10: numeric=false
-lib.lsrk	223	1	n>(0xffffffffffffffff-digit)/10	false	refused	6	if n>(0xffffffffffffffff-digit)/10: numeric=false
-lib.lsrk	223	1	n>(0xffffffffffffffff-digit)/10	true	refused	5	if n>(0xffffffffffffffff-digit)/10: numeric=false
-lib.lsrk	223	1	>	>=	refused	5	if n>(0xffffffffffffffff-digit)/10: numeric=false
-lib.lsrk	223	2	-	+	refused	4	if n>(0xffffffffffffffff-digit)/10: numeric=false
-lib.lsrk	224	2	+	-	refused	4	else: n=n*10+digit
-lib.lsrk	225	1	and	or	refused	5	if numeric and end==s.len:
-lib.lsrk	225	1	numeric and end==s.len	true	refused	5	if numeric and end==s.len:
-lib.lsrk	225	1	numeric and end==s.len	false	refused	4	if numeric and end==s.len:
-lib.lsrk	225	1	==	!=	refused	4	if numeric and end==s.len:
-lib.lsrk	226	1	>	>=	refused	5	if n>0: n-=1
-lib.lsrk	226	1	n>0	true	refused	6	if n>0: n-=1
-lib.lsrk	226	1	n>0	false	refused	5	if n>0: n-=1
-lib.lsrk	227	1	==	!=	refused	7	if lines==0: n=0
-lib.lsrk	227	1	lines==0	true	refused	5	if lines==0: n=0
-lib.lsrk	227	1	lines==0	false	refused	5	if lines==0: n=0
-lib.lsrk	228	1	n>=as_u64(lines)	false	refused	6	else if n>=as_u64(lines): n=as_u64(lines-1)
-lib.lsrk	228	1	n>=as_u64(lines)	true	refused	5	else if n>=as_u64(lines): n=as_u64(lines-1)
-lib.lsrk	228	1	>=	>	refused	5	else if n>=as_u64(lines): n=as_u64(lines-1)
-lib.lsrk	228	2	-	+	refused	9	else if n>=as_u64(lines): n=as_u64(lines-1)
-lib.lsrk	233	1	or	and	refused	8	if vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write"): return 2
-lib.lsrk	233	1	vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write")	true	refused	6	if vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write"): return 2
-lib.lsrk	233	1	vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write")	false	refused	4	if vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write"): return 2
-lib.lsrk	234	1	or	and	refused	4	if vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit"):
-lib.lsrk	234	1	vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit")	false	refused	4	if vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit"):
-lib.lsrk	234	1	vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit")	true	refused	5	if vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit"):
-lib.lsrk	235	1	dirty	true	refused	6	if dirty: return 3
-lib.lsrk	235	1	dirty	false	refused	5	if dirty: return 3
-lib.lsrk	236	3	4	5	refused	6	return 4
-lib.lsrk	237	1	vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!")	true	refused	6	if vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!"): return 4
-lib.lsrk	237	1	or	and	refused	5	if vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!"): return 4
-lib.lsrk	237	1	vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!")	false	refused	4	if vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!"): return 4
-lib.lsrk	238	1	vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x")	false	refused	5	if vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x"): return 5
-lib.lsrk	238	1	or	and	refused	6	if vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x"): return 5
-lib.lsrk	238	1	vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x")	true	refused	5	if vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x"): return 5
-lib.lsrk	239	1	or	and	refused	5	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):
-lib.lsrk	239	1	vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit")	false	refused	6	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):
-lib.lsrk	239	1	vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit")	true	refused	4	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):
-lib.lsrk	240	1	==	!=	refused	5	if end==s.len: return 6
-lib.lsrk	240	1	end==s.len	true	refused	5	if end==s.len: return 6
-lib.lsrk	240	1	end==s.len	false	refused	5	if end==s.len: return 6
-lib.lsrk	241	1	dirty	true	refused	6	if dirty: return 7
-lib.lsrk	241	1	dirty	false	refused	5	if dirty: return 7
-lib.lsrk	243	1	vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch")	true	refused	6	if vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch"): return 9
-lib.lsrk	243	1	vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch")	false	refused	7	if vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch"): return 9
-lib.lsrk	243	1	or	and	refused	6	if vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch"): return 9
-lib.lsrk	250	1	<	<=	SURVIVED	5	if x<10: x=10
-lib.lsrk	250	1	x<10	false	refused	4	if x<10: x=10
-lib.lsrk	250	1	x<10	true	refused	5	if x<10: x=10
-lib.lsrk	250	3	10	9	refused	5	if x<10: x=10
-lib.lsrk	251	1	<	<=	SURVIVED	6	if y<4: y=4
-lib.lsrk	251	1	y<4	true	refused	5	if y<4: y=4
-lib.lsrk	251	1	y<4	false	refused	5	if y<4: y=4
-lib.lsrk	251	3	4	3	refused	7	if y<4: y=4
-lib.lsrk	252	2	|	&	refused	4	return (as_u64(as_u32(x))<<32)|as_u64(as_u32(y))
-lib.lsrk	252	2	<<	>>	refused	6	return (as_u64(as_u32(x))<<32)|as_u64(as_u32(y))
-lib.lsrk	252	3	32	31	refused	7	return (as_u64(as_u32(x))<<32)|as_u64(as_u32(y))
-lib.lsrk	256	1	>	>=	refused	7	return seq>last and chord.len>0
-lib.lsrk	256	1	>	>=	refused	5	return seq>last and chord.len>0
-lib.lsrk	256	1	and	or	refused	4	return seq>last and chord.len>0
-lib.lsrk	263	1	cancel	true	refused	5	if cancel: return 6
-lib.lsrk	263	1	cancel	false	refused	4	if cancel: return 6
-lib.lsrk	263	3	6	7	refused	4	if cancel: return 6
-lib.lsrk	264	1	step==0	false	refused	7	if step==0: return 1
-lib.lsrk	264	1	==	!=	refused	5	if step==0: return 1
-lib.lsrk	264	1	step==0	true	refused	4	if step==0: return 1
-lib.lsrk	265	1	step==1	false	refused	5	if step==1:
-lib.lsrk	265	1	==	!=	refused	5	if step==1:
-lib.lsrk	265	1	step==1	true	refused	4	if step==1:
-lib.lsrk	266	1	not ok	false	refused	6	if not ok: return 4
-lib.lsrk	266	1	not ok	true	refused	5	if not ok: return 4
-lib.lsrk	266	1	not	(removed)	refused	5	if not ok: return 4
-lib.lsrk	267	1	fields<3	true	refused	7	if fields<3: return 3
-lib.lsrk	267	1	fields<3	false	refused	4	if fields<3: return 3
-lib.lsrk	267	1	<	<=	refused	4	if fields<3: return 3
-lib.lsrk	267	3	3	4	refused	4	if fields<3: return 3
-lib.lsrk	269	3	5	4	refused	7	return 5
-lib.lsrk	274	1	fields<10	false	refused	5	if fields<10: return 0
-lib.lsrk	274	1	<	<=	refused	4	if fields<10: return 0
-lib.lsrk	274	1	fields<10	true	refused	4	if fields<10: return 0
-lib.lsrk	279	1	==	!=	refused	5	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
-lib.lsrk	279	1	op==3	true	refused	5	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
-lib.lsrk	279	1	op==3	false	refused	5	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
-lib.lsrk	279	2	<<	>>	refused	4	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
-lib.lsrk	279	2	|	&	refused	8	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
-lib.lsrk	279	3	32	33	refused	4	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
-lib.lsrk	280	1	==	!=	refused	6	if op==2 or op==6: return as_u64(r+1)<<32
-lib.lsrk	280	1	==	!=	refused	5	if op==2 or op==6: return as_u64(r+1)<<32
-lib.lsrk	280	1	op==2 or op==6	true	refused	5	if op==2 or op==6: return as_u64(r+1)<<32
-lib.lsrk	280	1	op==2 or op==6	false	refused	5	if op==2 or op==6: return as_u64(r+1)<<32
-lib.lsrk	280	1	or	and	refused	4	if op==2 or op==6: return as_u64(r+1)<<32
-lib.lsrk	280	2	<<	>>	refused	4	if op==2 or op==6: return as_u64(r+1)<<32
-lib.lsrk	280	2	+	-	refused	4	if op==2 or op==6: return as_u64(r+1)<<32
-lib.lsrk	281	1	==	!=	refused	6	if op==7: return as_u64(r)<<32
-lib.lsrk	281	1	op==7	true	refused	7	if op==7: return as_u64(r)<<32
-lib.lsrk	281	1	op==7	false	refused	4	if op==7: return as_u64(r)<<32
-lib.lsrk	281	2	<<	>>	refused	7	if op==7: return as_u64(r)<<32
-lib.lsrk	282	2	<<	>>	refused	4	return (as_u64(r)<<32)|as_u64(c)
-lib.lsrk	282	2	|	&	refused	5	return (as_u64(r)<<32)|as_u64(c)
-lib.lsrk	291	1	false	true	refused	5	var w=VimWriter(pos: 0,failed: false)
-lib.lsrk	292	1	==	!=	refused	8	if status==3:
-lib.lsrk	292	1	status==3	true	refused	4	if status==3:
-lib.lsrk	292	1	status==3	false	refused	4	if status==3:
-lib.lsrk	294	1	status==4	false	refused	5	else if status==4:
-lib.lsrk	294	1	status==4	true	refused	5	else if status==4:
-lib.lsrk	294	1	==	!=	refused	4	else if status==4:
-lib.lsrk	303	1	w.failed	false	refused	5	if w.failed: return 0
-lib.lsrk	303	1	w.failed	true	refused	5	if w.failed: return 0
-lib.lsrk	310	1	rows<=3	false	refused	5	if rows<=3: return 1
-lib.lsrk	310	1	<=	<	SURVIVED	5	if rows<=3: return 1
-lib.lsrk	310	1	rows<=3	true	refused	6	if rows<=3: return 1
-lib.lsrk	311	2	-	+	refused	4	return rows-2
-lib.lsrk	314	1	n==0	false	refused	6	if n==0: return 0
-lib.lsrk	314	1	==	!=	refused	5	if n==0: return 0
-lib.lsrk	314	1	n==0	true	refused	4	if n==0: return 0
-lib.lsrk	315	2	-	+	refused	4	return n-1
-lib.lsrk	315	3	1	0	refused	4	return n-1
+lib.lsrk	3	1	==	!=	refused	15	return base_compare(a: s,b: t)==0
+lib.lsrk	9	1	>=	>	refused	18	while x>=10:
+lib.lsrk	9	1	x>=10	false	refused	11	while x>=10:
+lib.lsrk	17	1	d<3	true	refused	13	if d<3: return 4
+lib.lsrk	17	1	<	<=	SURVIVED	11	if d<3: return 4
+lib.lsrk	17	1	d<3	false	refused	11	if d<3: return 4
+lib.lsrk	18	2	+	-	refused	7	return d+1
+lib.lsrk	18	3	1	0	refused	11	return d+1
+lib.lsrk	24	1	<	<=	SURVIVED	17	if row<top: return row
+lib.lsrk	24	1	row<top	true	refused	10	if row<top: return row
+lib.lsrk	24	1	row<top	false	refused	13	if row<top: return row
+lib.lsrk	28	1	row-top>=r	true	refused	12	if row-top>=r: return row-(r-1)
+lib.lsrk	28	1	>=	>	refused	13	if row-top>=r: return row-(r-1)
+lib.lsrk	28	1	row-top>=r	false	refused	9	if row-top>=r: return row-(r-1)
+lib.lsrk	28	2	-	+	refused	8	if row-top>=r: return row-(r-1)
+lib.lsrk	28	2	-	+	refused	7	if row-top>=r: return row-(r-1)
+lib.lsrk	28	2	-	+	refused	7	if row-top>=r: return row-(r-1)
+lib.lsrk	34	1	!=	==	refused	11	if v[4]!=0: return 0xffffffffffffffff
+lib.lsrk	34	1	v[4]!=0	true	refused	15	if v[4]!=0: return 0xffffffffffffffff
+lib.lsrk	34	1	v[4]!=0	false	refused	14	if v[4]!=0: return 0xffffffffffffffff
+lib.lsrk	34	3	4	3	refused	10	if v[4]!=0: return 0xffffffffffffffff
+lib.lsrk	36	2	+	-	refused	13	var x=as_u64(vim_gutter(n: v[8]))+as_u64(v[1])
+lib.lsrk	36	3	1	2	refused	11	var x=as_u64(vim_gutter(n: v[8]))+as_u64(v[1])
+lib.lsrk	38	1	v[0]>=v[5]	false	refused	12	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
+lib.lsrk	38	1	>=	>	SURVIVED	11	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
+lib.lsrk	38	1	v[0]>=v[5]	true	refused	7	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
+lib.lsrk	38	2	-	+	refused	9	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
+lib.lsrk	38	2	-	+	refused	8	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
+lib.lsrk	38	3	5	4	refused	11	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
+lib.lsrk	39	1	vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search")	true	refused	7	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
+lib.lsrk	39	1	or	and	refused	12	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
+lib.lsrk	39	1	vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search")	false	refused	8	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
+lib.lsrk	40	2	+	-	refused	8	x=as_u64(vim_chars(s: cmd))+1
+lib.lsrk	43	1	x>right	true	refused	8	if x>right: x=right
+lib.lsrk	43	1	>	>=	SURVIVED	7	if x>right: x=right
+lib.lsrk	43	1	x>right	false	refused	12	if x>right: x=right
+lib.lsrk	44	2	|	&	refused	13	return (x<<32)|as_u64(y)
+lib.lsrk	44	2	<<	>>	refused	8	return (x<<32)|as_u64(y)
+lib.lsrk	47	1	and	or	refused	11	if v[4]==0 and v[0]==row and v[1]==col: return 1
+lib.lsrk	47	1	==	!=	refused	11	if v[4]==0 and v[0]==row and v[1]==col: return 1
+lib.lsrk	47	1	and	or	refused	13	if v[4]==0 and v[0]==row and v[1]==col: return 1
+lib.lsrk	47	1	==	!=	refused	16	if v[4]==0 and v[0]==row and v[1]==col: return 1
+lib.lsrk	47	1	==	!=	refused	11	if v[4]==0 and v[0]==row and v[1]==col: return 1
+lib.lsrk	47	1	v[4]==0 and v[0]==row and v[1]==col	false	refused	7	if v[4]==0 and v[0]==row and v[1]==col: return 1
+lib.lsrk	47	1	v[4]==0 and v[0]==row and v[1]==col	true	refused	8	if v[4]==0 and v[0]==row and v[1]==col: return 1
+lib.lsrk	48	2	|	&	refused	8	let a=(as_u64(v[0])<<32)|as_u64(v[1])
+lib.lsrk	48	2	<<	>>	refused	8	let a=(as_u64(v[0])<<32)|as_u64(v[1])
+lib.lsrk	49	2	<<	>>	refused	7	let b=(as_u64(v[2])<<32)|as_u64(v[3])
+lib.lsrk	49	2	|	&	refused	7	let b=(as_u64(v[2])<<32)|as_u64(v[3])
+lib.lsrk	49	3	2	3	refused	10	let b=(as_u64(v[2])<<32)|as_u64(v[3])
+lib.lsrk	49	3	3	2	refused	10	let b=(as_u64(v[2])<<32)|as_u64(v[3])
+lib.lsrk	50	2	<<	>>	refused	10	var point=(as_u64(row)<<32)|as_u64(col)
+lib.lsrk	50	2	|	&	refused	14	var point=(as_u64(row)<<32)|as_u64(col)
+lib.lsrk	53	1	==	!=	refused	7	if visual==2:
+lib.lsrk	53	1	visual==2	true	refused	12	if visual==2:
+lib.lsrk	53	1	visual==2	false	refused	7	if visual==2:
+lib.lsrk	53	3	2	1	refused	12	if visual==2:
+lib.lsrk	54	2	>>	<<	refused	8	point=point>>32
+lib.lsrk	55	2	>>	<<	refused	8	left=left>>32
+lib.lsrk	56	2	>>	<<	refused	6	right=right>>32
+lib.lsrk	57	1	or	and	refused	12	if visual==2 or (visual==1 and not empty):
+lib.lsrk	57	1	and	or	refused	8	if visual==2 or (visual==1 and not empty):
+lib.lsrk	57	1	visual==2 or (visual==1 and not empty)	false	refused	9	if visual==2 or (visual==1 and not empty):
+lib.lsrk	57	1	==	!=	refused	12	if visual==2 or (visual==1 and not empty):
+lib.lsrk	57	1	==	!=	refused	7	if visual==2 or (visual==1 and not empty):
+lib.lsrk	57	1	visual==2 or (visual==1 and not empty)	true	refused	7	if visual==2 or (visual==1 and not empty):
+lib.lsrk	57	1	not	(removed)	refused	8	if visual==2 or (visual==1 and not empty):
+lib.lsrk	58	1	and	or	refused	8	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	<=	<	refused	10	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	<=	<	refused	10	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	and	or	refused	8	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	(point>=left and point<=right) or (point>=right and point<=left)	false	refused	11	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	>=	>	refused	10	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	>=	>	refused	7	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	or	and	refused	8	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	58	1	(point>=left and point<=right) or (point>=right and point<=left)	true	refused	11	if (point>=left and point<=right) or (point>=right and point<=left): return 2
+lib.lsrk	59	1	empty	true	refused	11	if empty: return 0
+lib.lsrk	59	1	empty	false	refused	12	if empty: return 0
+lib.lsrk	60	3	3	2	refused	11	let count=hits.len/3
+lib.lsrk	61	1	<	<=	refused	1	for i in 0..<count:
+lib.lsrk	62	1	and	or	refused	10	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	1	hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]	true	refused	11	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	1	==	!=	refused	12	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	1	<	<=	refused	9	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	1	and	or	refused	7	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	1	hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]	false	refused	13	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	1	>=	>	refused	11	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	2	+	-	refused	8	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	2	+	-	refused	12	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	62	3	3	2	refused	10	if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+lib.lsrk	71	1	style==1	false	refused	9	if style==1:
+lib.lsrk	71	1	==	!=	refused	10	if style==1:
+lib.lsrk	71	1	style==1	true	refused	7	if style==1:
+lib.lsrk	73	1	style==2	false	refused	13	else if style==2:
+lib.lsrk	73	1	==	!=	refused	16	else if style==2:
+lib.lsrk	73	1	style==2	true	refused	11	else if style==2:
+lib.lsrk	75	1	style==3	false	refused	8	else if style==3:
+lib.lsrk	75	1	==	!=	refused	8	else if style==3:
+lib.lsrk	75	1	style==3	true	refused	9	else if style==3:
+lib.lsrk	81	1	true	false	SURVIVED	12	return true
+lib.lsrk	86	1	false	true	refused	12	var w=VimWriter(pos: 0, failed: false)
+lib.lsrk	87	1	<	<=	refused	8	if v.len<10: return 0
+lib.lsrk	87	1	v.len<10	true	refused	14	if v.len<10: return 0
+lib.lsrk	87	1	v.len<10	false	refused	8	if v.len<10: return 0
+lib.lsrk	89	3	1	2	refused	10	var cols: u32=1
+lib.lsrk	90	1	v[6]>gw	false	refused	11	if v[6]>gw: cols=v[6]-gw
+lib.lsrk	90	1	>	>=	refused	12	if v[6]>gw: cols=v[6]-gw
+lib.lsrk	90	1	v[6]>gw	true	refused	7	if v[6]>gw: cols=v[6]-gw
+lib.lsrk	90	2	-	+	refused	9	if v[6]>gw: cols=v[6]-gw
+lib.lsrk	90	3	6	5	refused	11	if v[6]>gw: cols=v[6]-gw
+lib.lsrk	94	1	insert	true	refused	10	if insert:
+lib.lsrk	94	1	insert	false	refused	8	if insert:
+lib.lsrk	96	1	vim_equal(s: mode, t: b"visual")	false	refused	8	else if vim_equal(s: mode, t: b"visual"):
+lib.lsrk	96	1	vim_equal(s: mode, t: b"visual")	true	refused	19	else if vim_equal(s: mode, t: b"visual"):
+lib.lsrk	97	3	1	0	refused	12	visual=1
+lib.lsrk	99	1	vim_equal(s: mode, t: b"visual_line")	false	refused	10	else if vim_equal(s: mode, t: b"visual_line"):
+lib.lsrk	99	1	vim_equal(s: mode, t: b"visual_line")	true	refused	12	else if vim_equal(s: mode, t: b"visual_line"):
+lib.lsrk	102	1	vim_equal(s: mode, t: b"command")	false	refused	10	else if vim_equal(s: mode, t: b"command"):
+lib.lsrk	102	1	vim_equal(s: mode, t: b"command")	true	refused	6	else if vim_equal(s: mode, t: b"command"):
+lib.lsrk	104	1	vim_equal(s: mode, t: b"search")	false	refused	9	else if vim_equal(s: mode, t: b"search"):
+lib.lsrk	104	1	vim_equal(s: mode, t: b"search")	true	refused	12	else if vim_equal(s: mode, t: b"search"):
+lib.lsrk	109	1	!=	==	refused	15	let _=vim_boolean(edit b:, edit w:, flag: v[9]!=0)
+lib.lsrk	116	3	47	46	refused	9	let _=vim_tag(edit b:, edit w:, v: 47)
+lib.lsrk	125	1	vim_equal(s: mode, t: b"command")	false	refused	13	if vim_equal(s: mode, t: b"command"):
+lib.lsrk	125	1	vim_equal(s: mode, t: b"command")	true	refused	13	if vim_equal(s: mode, t: b"command"):
+lib.lsrk	126	3	58	59	refused	11	let _=vim_tag(edit b:, edit w:, v: 58)
+lib.lsrk	128	1	vim_equal(s: mode, t: b"search")	true	refused	14	else if vim_equal(s: mode, t: b"search"):
+lib.lsrk	128	1	vim_equal(s: mode, t: b"search")	false	refused	11	else if vim_equal(s: mode, t: b"search"):
+lib.lsrk	134	1	!=	==	refused	12	let _=vim_boolean(edit b:, edit w:, flag: v[4]!=0)
+lib.lsrk	134	3	0	1	refused	10	let _=vim_boolean(edit b:, edit w:, flag: v[4]!=0)
+lib.lsrk	138	1	<	<=	refused	1	for i in 0..<rows:
+lib.lsrk	140	1	>=	>	refused	9	let blank=v[5]>=v[8] or i>=v[8]-v[5]
+lib.lsrk	140	1	or	and	refused	6	let blank=v[5]>=v[8] or i>=v[8]-v[5]
+lib.lsrk	140	1	>=	>	SURVIVED	13	let blank=v[5]>=v[8] or i>=v[8]-v[5]
+lib.lsrk	140	2	-	+	refused	9	let blank=v[5]>=v[8] or i>=v[8]-v[5]
+lib.lsrk	142	1	not	(removed)	refused	15	if not blank: row=v[5]+i
+lib.lsrk	142	1	not blank	false	refused	10	if not blank: row=v[5]+i
+lib.lsrk	142	1	not blank	true	refused	7	if not blank: row=v[5]+i
+lib.lsrk	142	2	+	-	refused	9	if not blank: row=v[5]+i
+lib.lsrk	150	1	not blank	false	refused	12	if not blank: digits=vim_digits(n: row+1)
+lib.lsrk	150	1	not	(removed)	refused	10	if not blank: digits=vim_digits(n: row+1)
+lib.lsrk	150	1	not blank	true	SURVIVED	8	if not blank: digits=vim_digits(n: row+1)
+lib.lsrk	150	2	+	-	refused	8	if not blank: digits=vim_digits(n: row+1)
+lib.lsrk	151	2	-	+	refused	7	let bound=gw-1
+lib.lsrk	152	1	<	<=	refused	1	for j in digits..<bound:
+lib.lsrk	154	1	blank	true	refused	8	if blank:
+lib.lsrk	154	1	blank	false	refused	7	if blank:
+lib.lsrk	157	2	+	-	refused	9	let _=vim_dec(edit b:, edit w:, n: row+1)
+lib.lsrk	161	1	not	(removed)	refused	11	let _=vim_boolean(edit b:, edit w:, flag: row==v[0] and not blank)
+lib.lsrk	161	1	==	!=	refused	13	let _=vim_boolean(edit b:, edit w:, flag: row==v[0] and not blank)
+lib.lsrk	161	1	and	or	refused	11	let _=vim_boolean(edit b:, edit w:, flag: row==v[0] and not blank)
+lib.lsrk	163	1	not blank	true	refused	12	if not blank:
+lib.lsrk	163	1	not blank	false	refused	11	if not blank:
+lib.lsrk	163	1	not	(removed)	refused	7	if not blank:
+lib.lsrk	165	1	z==a	false	refused	7	if z==a:
+lib.lsrk	165	1	z==a	true	refused	8	if z==a:
+lib.lsrk	165	1	==	!=	refused	13	if z==a:
+lib.lsrk	166	1	true	false	refused	8	let style=vim_style(v:, hits:, row:, col: 0, visual:, empty: true)
+lib.lsrk	174	1	<	<=	refused	10	while p<z and col<cols:
+lib.lsrk	174	1	and	or	refused	13	while p<z and col<cols:
+lib.lsrk	174	1	p<z and col<cols	false	refused	14	while p<z and col<cols:
+lib.lsrk	174	1	<	<=	refused	8	while p<z and col<cols:
+lib.lsrk	175	1	false	true	refused	11	let style=vim_style(v:, hits:, row:, col:, visual:, empty: false)
+lib.lsrk	176	1	style!=previous and p>start	true	refused	12	if style!=previous and p>start:
+lib.lsrk	176	1	>	>=	refused	10	if style!=previous and p>start:
+lib.lsrk	176	1	style!=previous and p>start	false	refused	10	if style!=previous and p>start:
+lib.lsrk	176	1	!=	==	refused	14	if style!=previous and p>start:
+lib.lsrk	176	1	and	or	refused	10	if style!=previous and p>start:
+lib.lsrk	177	2	-	+	refused	8	let _=vim_span(edit b:, edit w:, index: idx, style: previous, text: d.tail(start).take(p-start))
+lib.lsrk	179	3	1	0	refused	11	idx+=1
+lib.lsrk	179	3	1	2	refused	11	idx+=1
+lib.lsrk	183	2	-	+	refused	9	let _=vim_span(edit b:, edit w:, index: idx, style: previous, text: d.tail(start).take(p-start))
+lib.lsrk	184	1	and	or	refused	14	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	184	1	insert and row==v[0] and v[1]>=col and v[4]==0	false	refused	13	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	184	1	==	!=	refused	10	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	184	1	insert and row==v[0] and v[1]>=col and v[4]==0	true	refused	8	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	184	1	and	or	refused	10	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	184	1	and	or	refused	11	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	184	1	==	!=	refused	12	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	184	1	>=	>	refused	12	if insert and row==v[0] and v[1]>=col and v[4]==0:
+lib.lsrk	185	2	+	-	refused	11	let _=vim_span(edit b:, edit w:, index: idx+1, style: 1, text: b" ")
+lib.lsrk	186	2	+	-	refused	8	a=z+1
+lib.lsrk	186	3	1	2	refused	11	a=z+1
+lib.lsrk	188	3	0	1	refused	10	let _=vim_tag(edit b:, edit w:, v: 0)
+lib.lsrk	189	1	w.failed	true	refused	7	if w.failed: return 0
+lib.lsrk	189	1	w.failed	false	SURVIVED	7	if w.failed: return 0
+lib.lsrk	192	1	w.failed	false	refused	11	if w.failed: return 0
+lib.lsrk	192	1	w.failed	true	refused	14	if w.failed: return 0
+lib.lsrk	192	3	0	1	refused	10	if w.failed: return 0
+lib.lsrk	198	1	vim_equal(s: kind, t: b"insert_char")	false	refused	15	if vim_equal(s: kind, t: b"insert_char"): return 1
+lib.lsrk	198	1	vim_equal(s: kind, t: b"insert_char")	true	refused	8	if vim_equal(s: kind, t: b"insert_char"): return 1
+lib.lsrk	199	1	vim_equal(s: kind, t: b"insert_newline")	false	refused	10	if vim_equal(s: kind, t: b"insert_newline"): return 2
+lib.lsrk	199	1	vim_equal(s: kind, t: b"insert_newline")	true	refused	7	if vim_equal(s: kind, t: b"insert_newline"): return 2
+lib.lsrk	200	1	vim_equal(s: kind, t: b"backspace")	false	refused	9	if vim_equal(s: kind, t: b"backspace"): return 3
+lib.lsrk	200	1	vim_equal(s: kind, t: b"backspace")	true	refused	11	if vim_equal(s: kind, t: b"backspace"): return 3
+lib.lsrk	201	1	vim_equal(s: kind, t: b"delete_char")	true	refused	10	if vim_equal(s: kind, t: b"delete_char"): return 4
+lib.lsrk	201	1	vim_equal(s: kind, t: b"delete_char")	false	refused	8	if vim_equal(s: kind, t: b"delete_char"): return 4
+lib.lsrk	202	1	vim_equal(s: kind, t: b"replace_char")	false	refused	7	if vim_equal(s: kind, t: b"replace_char"): return 5
+lib.lsrk	202	1	vim_equal(s: kind, t: b"replace_char")	true	refused	13	if vim_equal(s: kind, t: b"replace_char"): return 5
+lib.lsrk	203	1	vim_equal(s: kind, t: b"open_line_below")	true	refused	13	if vim_equal(s: kind, t: b"open_line_below"): return 6
+lib.lsrk	203	1	vim_equal(s: kind, t: b"open_line_below")	false	refused	7	if vim_equal(s: kind, t: b"open_line_below"): return 6
+lib.lsrk	204	1	vim_equal(s: kind, t: b"open_line_above")	false	refused	9	if vim_equal(s: kind, t: b"open_line_above"): return 7
+lib.lsrk	204	1	vim_equal(s: kind, t: b"open_line_above")	true	refused	8	if vim_equal(s: kind, t: b"open_line_above"): return 7
+lib.lsrk	205	1	vim_equal(s: kind, t: b"yank_range")	true	refused	11	if vim_equal(s: kind, t: b"yank_range"): return 8
+lib.lsrk	205	1	vim_equal(s: kind, t: b"yank_range")	false	refused	8	if vim_equal(s: kind, t: b"yank_range"): return 8
+lib.lsrk	205	3	8	9	refused	10	if vim_equal(s: kind, t: b"yank_range"): return 8
+lib.lsrk	206	1	vim_equal(s: kind, t: b"delete_range")	true	refused	8	if vim_equal(s: kind, t: b"delete_range"): return 9
+lib.lsrk	206	1	vim_equal(s: kind, t: b"delete_range")	false	refused	7	if vim_equal(s: kind, t: b"delete_range"): return 9
+lib.lsrk	207	1	vim_equal(s: kind, t: b"paste")	true	refused	9	if vim_equal(s: kind, t: b"paste"): return 10
+lib.lsrk	207	1	vim_equal(s: kind, t: b"paste")	false	refused	10	if vim_equal(s: kind, t: b"paste"): return 10
+lib.lsrk	208	1	vim_equal(s: kind, t: b"undo")	true	refused	13	if vim_equal(s: kind, t: b"undo"): return 11
+lib.lsrk	208	1	vim_equal(s: kind, t: b"undo")	false	refused	10	if vim_equal(s: kind, t: b"undo"): return 11
+lib.lsrk	209	1	vim_equal(s: kind, t: b"redo")	false	refused	12	if vim_equal(s: kind, t: b"redo"): return 12
+lib.lsrk	209	1	vim_equal(s: kind, t: b"redo")	true	refused	11	if vim_equal(s: kind, t: b"redo"): return 12
+lib.lsrk	210	1	vim_equal(s: kind, t: b"search")	true	refused	12	if vim_equal(s: kind, t: b"search"): return 13
+lib.lsrk	210	1	vim_equal(s: kind, t: b"search")	false	refused	15	if vim_equal(s: kind, t: b"search"): return 13
+lib.lsrk	211	1	vim_equal(s: kind, t: b"search_next")	false	refused	9	if vim_equal(s: kind, t: b"search_next"): return 14
+lib.lsrk	211	1	vim_equal(s: kind, t: b"search_next")	true	refused	8	if vim_equal(s: kind, t: b"search_next"): return 14
+lib.lsrk	212	1	vim_equal(s: kind, t: b"ex_command")	false	refused	9	if vim_equal(s: kind, t: b"ex_command"): return 15
+lib.lsrk	212	1	vim_equal(s: kind, t: b"ex_command")	true	refused	14	if vim_equal(s: kind, t: b"ex_command"): return 15
+lib.lsrk	218	1	s.len==0	false	refused	10	if s.len==0: return 0
+lib.lsrk	218	1	==	!=	refused	7	if s.len==0: return 0
+lib.lsrk	218	1	s.len==0	true	refused	10	if s.len==0: return 0
+lib.lsrk	221	1	true	false	refused	14	var numeric=true
+lib.lsrk	222	1	<	<=	refused	0	for i in 0..<s.len:
+lib.lsrk	224	1	and	or	refused	9	if vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i))): break
+lib.lsrk	224	1	vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i)))	true	refused	14	if vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i))): break
+lib.lsrk	224	1	vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i)))	false	refused	9	if vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i))): break
+lib.lsrk	225	3	1	0	refused	11	end+=1
+lib.lsrk	226	1	>	>=	refused	10	if i==0 and c==43 and s.len>1: continue
+lib.lsrk	226	1	==	!=	refused	14	if i==0 and c==43 and s.len>1: continue
+lib.lsrk	226	1	==	!=	refused	7	if i==0 and c==43 and s.len>1: continue
+lib.lsrk	226	1	i==0 and c==43 and s.len>1	false	refused	10	if i==0 and c==43 and s.len>1: continue
+lib.lsrk	226	1	and	or	refused	11	if i==0 and c==43 and s.len>1: continue
+lib.lsrk	226	1	i==0 and c==43 and s.len>1	true	refused	12	if i==0 and c==43 and s.len>1: continue
+lib.lsrk	226	1	and	or	refused	10	if i==0 and c==43 and s.len>1: continue
+lib.lsrk	227	1	>	>=	refused	9	if c<48 or c>57:
+lib.lsrk	227	1	c<48 or c>57	true	refused	8	if c<48 or c>57:
+lib.lsrk	227	1	or	and	refused	12	if c<48 or c>57:
+lib.lsrk	227	1	<	<=	refused	10	if c<48 or c>57:
+lib.lsrk	227	1	c<48 or c>57	false	refused	11	if c<48 or c>57:
+lib.lsrk	227	3	57	58	SURVIVED	11	if c<48 or c>57:
+lib.lsrk	228	1	false	true	refused	10	numeric=false
+lib.lsrk	230	2	-	+	refused	9	let digit=as_u64(c)-48
+lib.lsrk	231	1	n>(0xffffffffffffffff-digit)/10	false	refused	15	if n>(0xffffffffffffffff-digit)/10: numeric=false
+lib.lsrk	231	1	>	>=	refused	10	if n>(0xffffffffffffffff-digit)/10: numeric=false
+lib.lsrk	231	1	n>(0xffffffffffffffff-digit)/10	true	refused	11	if n>(0xffffffffffffffff-digit)/10: numeric=false
+lib.lsrk	231	1	false	true	refused	8	if n>(0xffffffffffffffff-digit)/10: numeric=false
+lib.lsrk	231	2	-	+	refused	7	if n>(0xffffffffffffffff-digit)/10: numeric=false
+lib.lsrk	232	2	+	-	refused	7	else: n=n*10+digit
+lib.lsrk	232	3	10	9	refused	11	else: n=n*10+digit
+lib.lsrk	233	1	numeric and end==s.len	true	refused	12	if numeric and end==s.len:
+lib.lsrk	233	1	and	or	refused	17	if numeric and end==s.len:
+lib.lsrk	233	1	numeric and end==s.len	false	refused	9	if numeric and end==s.len:
+lib.lsrk	233	1	==	!=	refused	9	if numeric and end==s.len:
+lib.lsrk	234	1	n>0	false	refused	14	if n>0: n-=1
+lib.lsrk	234	1	>	>=	refused	8	if n>0: n-=1
+lib.lsrk	234	1	n>0	true	refused	7	if n>0: n-=1
+lib.lsrk	235	1	lines==0	true	refused	9	if lines==0: n=0
+lib.lsrk	235	1	lines==0	false	refused	13	if lines==0: n=0
+lib.lsrk	235	1	==	!=	refused	8	if lines==0: n=0
+lib.lsrk	236	1	>=	>	refused	11	else if n>=as_u64(lines): n=as_u64(lines-1)
+lib.lsrk	236	1	n>=as_u64(lines)	false	refused	7	else if n>=as_u64(lines): n=as_u64(lines-1)
+lib.lsrk	236	1	n>=as_u64(lines)	true	refused	7	else if n>=as_u64(lines): n=as_u64(lines-1)
+lib.lsrk	236	2	-	+	refused	10	else if n>=as_u64(lines): n=as_u64(lines-1)
+lib.lsrk	241	1	vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write")	false	refused	14	if vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write"): return 2
+lib.lsrk	241	1	or	and	refused	9	if vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write"): return 2
+lib.lsrk	241	1	vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write")	true	refused	9	if vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write"): return 2
+lib.lsrk	242	1	vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit")	false	refused	12	if vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit"):
+lib.lsrk	242	1	or	and	refused	11	if vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit"):
+lib.lsrk	242	1	vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit")	true	refused	6	if vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit"):
+lib.lsrk	243	1	dirty	false	refused	6	if dirty: return 3
+lib.lsrk	243	1	dirty	true	refused	12	if dirty: return 3
+lib.lsrk	245	1	vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!")	true	refused	9	if vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!"): return 4
+lib.lsrk	245	1	or	and	refused	7	if vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!"): return 4
+lib.lsrk	245	1	vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!")	false	refused	8	if vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!"): return 4
+lib.lsrk	246	1	vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x")	true	refused	13	if vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x"): return 5
+lib.lsrk	246	1	or	and	refused	12	if vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x"): return 5
+lib.lsrk	246	1	vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x")	false	refused	6	if vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x"): return 5
+lib.lsrk	247	1	or	and	refused	10	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):
+lib.lsrk	247	1	vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit")	false	refused	11	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):
+lib.lsrk	247	1	vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit")	true	refused	8	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):
+lib.lsrk	248	1	end==s.len	true	refused	10	if end==s.len: return 6
+lib.lsrk	248	1	==	!=	refused	9	if end==s.len: return 6
+lib.lsrk	248	1	end==s.len	false	refused	7	if end==s.len: return 6
+lib.lsrk	248	3	6	5	refused	9	if end==s.len: return 6
+lib.lsrk	249	1	dirty	true	refused	9	if dirty: return 7
+lib.lsrk	249	1	dirty	false	refused	8	if dirty: return 7
+lib.lsrk	249	3	7	8	refused	8	if dirty: return 7
+lib.lsrk	251	1	vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch")	false	refused	8	if vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch"): return 9
+lib.lsrk	251	1	or	and	refused	9	if vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch"): return 9
+lib.lsrk	251	1	vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch")	true	refused	8	if vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch"): return 9
+lib.lsrk	258	1	<	<=	SURVIVED	13	if x<10: x=10
+lib.lsrk	258	1	x<10	false	refused	9	if x<10: x=10
+lib.lsrk	258	1	x<10	true	refused	10	if x<10: x=10
+lib.lsrk	259	1	<	<=	SURVIVED	8	if y<4: y=4
+lib.lsrk	259	1	y<4	true	refused	13	if y<4: y=4
+lib.lsrk	259	1	y<4	false	refused	9	if y<4: y=4
+lib.lsrk	260	2	<<	>>	refused	8	return (as_u64(as_u32(x))<<32)|as_u64(as_u32(y))
+lib.lsrk	260	2	|	&	refused	7	return (as_u64(as_u32(x))<<32)|as_u64(as_u32(y))
+lib.lsrk	264	1	>	>=	refused	10	return seq>last and chord.len>0
+lib.lsrk	264	1	and	or	refused	14	return seq>last and chord.len>0
+lib.lsrk	264	1	>	>=	refused	8	return seq>last and chord.len>0
+lib.lsrk	271	1	cancel	true	refused	6	if cancel: return 6
+lib.lsrk	271	1	cancel	false	refused	10	if cancel: return 6
+lib.lsrk	272	1	step==0	false	refused	11	if step==0: return 1
+lib.lsrk	272	1	==	!=	refused	8	if step==0: return 1
+lib.lsrk	272	1	step==0	true	refused	10	if step==0: return 1
+lib.lsrk	272	3	1	0	refused	10	if step==0: return 1
+lib.lsrk	273	1	==	!=	refused	9	if step==1:
+lib.lsrk	273	1	step==1	false	refused	11	if step==1:
+lib.lsrk	273	1	step==1	true	refused	9	if step==1:
+lib.lsrk	274	1	not	(removed)	refused	12	if not ok: return 4
+lib.lsrk	274	1	not ok	true	refused	6	if not ok: return 4
+lib.lsrk	274	1	not ok	false	refused	6	if not ok: return 4
+lib.lsrk	275	1	<	<=	refused	10	if fields<3: return 3
+lib.lsrk	275	1	fields<3	true	refused	14	if fields<3: return 3
+lib.lsrk	275	1	fields<3	false	refused	8	if fields<3: return 3
+lib.lsrk	276	3	2	1	refused	11	return 2
+lib.lsrk	282	1	fields<10	true	refused	10	if fields<10: return 0
+lib.lsrk	282	1	fields<10	false	refused	10	if fields<10: return 0
+lib.lsrk	282	1	<	<=	refused	10	if fields<10: return 0
+lib.lsrk	287	1	==	!=	refused	13	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
+lib.lsrk	287	1	op==3	false	refused	11	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
+lib.lsrk	287	1	op==3	true	refused	12	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
+lib.lsrk	287	2	|	&	refused	8	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
+lib.lsrk	287	2	<<	>>	refused	7	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
+lib.lsrk	288	1	op==2 or op==6	false	refused	10	if op==2 or op==6: return as_u64(r+1)<<32
+lib.lsrk	288	1	or	and	refused	8	if op==2 or op==6: return as_u64(r+1)<<32
+lib.lsrk	288	1	==	!=	refused	11	if op==2 or op==6: return as_u64(r+1)<<32
+lib.lsrk	288	1	==	!=	refused	12	if op==2 or op==6: return as_u64(r+1)<<32
+lib.lsrk	288	1	op==2 or op==6	true	refused	9	if op==2 or op==6: return as_u64(r+1)<<32
+lib.lsrk	288	2	+	-	refused	7	if op==2 or op==6: return as_u64(r+1)<<32
+lib.lsrk	288	2	<<	>>	refused	6	if op==2 or op==6: return as_u64(r+1)<<32
+lib.lsrk	289	1	op==7	true	refused	10	if op==7: return as_u64(r)<<32
+lib.lsrk	289	1	==	!=	refused	9	if op==7: return as_u64(r)<<32
+lib.lsrk	289	1	op==7	false	refused	12	if op==7: return as_u64(r)<<32
+lib.lsrk	289	2	<<	>>	refused	8	if op==7: return as_u64(r)<<32
+lib.lsrk	290	2	<<	>>	refused	7	return (as_u64(r)<<32)|as_u64(c)
+lib.lsrk	290	2	|	&	refused	6	return (as_u64(r)<<32)|as_u64(c)
+lib.lsrk	299	1	false	true	refused	11	var w=VimWriter(pos: 0,failed: false)
+lib.lsrk	300	1	status==3	true	refused	7	if status==3:
+lib.lsrk	300	1	==	!=	refused	7	if status==3:
+lib.lsrk	300	1	status==3	false	refused	8	if status==3:
+lib.lsrk	302	1	status==4	true	refused	11	else if status==4:
+lib.lsrk	302	1	status==4	false	refused	12	else if status==4:
+lib.lsrk	302	1	==	!=	refused	9	else if status==4:
+lib.lsrk	311	1	w.failed	true	refused	8	if w.failed: return 0
+lib.lsrk	311	1	w.failed	false	refused	7	if w.failed: return 0
+lib.lsrk	318	1	<=	<	SURVIVED	7	if rows<=3: return 1
+lib.lsrk	318	1	rows<=3	false	refused	10	if rows<=3: return 1
+lib.lsrk	318	1	rows<=3	true	refused	9	if rows<=3: return 1
+lib.lsrk	319	2	-	+	refused	13	return rows-2
+lib.lsrk	319	3	2	1	refused	6	return rows-2
+lib.lsrk	322	1	n==0	true	refused	8	if n==0: return 0
+lib.lsrk	322	1	n==0	false	refused	10	if n==0: return 0
+lib.lsrk	322	1	==	!=	refused	7	if n==0: return 0
+lib.lsrk	323	2	-	+	refused	9	return n-1
+lib.lsrk	328	1	==	!=	refused	12	if n==0xffffffff: return vim_raw(edit b:, edit w:, s: b"4294967296")
+lib.lsrk	328	1	n==0xffffffff	false	refused	12	if n==0xffffffff: return vim_raw(edit b:, edit w:, s: b"4294967296")
+lib.lsrk	328	1	n==0xffffffff	true	refused	8	if n==0xffffffff: return vim_raw(edit b:, edit w:, s: b"4294967296")
+lib.lsrk	328	3	0xffffffff	0xfffffffe	refused	10	if n==0xffffffff: return vim_raw(edit b:, edit w:, s: b"4294967296")
+lib.lsrk	329	2	+	-	refused	11	return vim_dec(edit b:, edit w:, n: n+1)

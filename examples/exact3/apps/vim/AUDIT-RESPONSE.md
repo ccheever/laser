@@ -103,12 +103,34 @@ and the final refusal.
 ### Mutation sweep
 
 The vim vectors and tests changed, so all four K files were sampled again
-under `3214567e`, at seed 2 with the same fault classes. See "Every
-implementation file under kmutate" below for the counts.
-`oracle/kmutate/inputs.tsv` names each sample's compiler and the SHA-256
-of what its replay read. The check fails if those inputs change before the
-file is swept again.
+under `3214567e`, at seed 2 with the same fault classes as before: every
+condition and arithmetic fault and 30 constants.
 
+| File | Seeded | Refused at once | Survived |
+|---|---:|---:|---:|
+| `wire.lsrk` | 60 | 59 | 1 |
+| `buffer.lsrk` | 728 | 709 | 19 |
+| `message.lsrk` | 105 | 105 | 0 |
+| `lib.lsrk` | 363 | 351 | 12 |
+| Total | 1,256 | 1,224 | 32 |
+
+- A first `buffer.lsrk` sample found eight survivors in `vim_drop`. The
+  F4 section above describes the three directed scripts and the K test
+  that refuse six of them. The other two are the same program. That
+  sample was dropped and all four files were sampled again on the new
+  vectors.
+- In the `lib.lsrk` sample, `vim_ex` read `:` as a digit (`c>57` became
+  `c>58`) and no vector saw it. `ex_ops` in `oracle/ref.rs` now also
+  sends `:`, `1:`, `12:3`, `/`, `1/` and `9/9`, the bytes on each side of
+  the digits, as 24 vectors. The generated ex commands in
+  `oracle/generated.rs` draw `/` and `:` too.
+- Those 24 vectors came after the samples. No K file or K test changed,
+  so kmutate's seed 2 picks the same faults, and added vectors can only
+  refuse more of them. `oracle/recheck.py` re-applied every survivor on
+  the final inputs: 1 refused (the `:` fault), 31 the same program, each
+  with a row in `mutation-survivors.tsv` (`oracle/rechecked.tsv`).
+  `oracle/kmutate/inputs.tsv` records this, with the SHA-256 of the
+  final inputs. The rows that moved with their lines keep their reasons.
 ### Rows
 
 `buffer.rs` stays `complete` at rung 2, and `lib.rs` stays `partial` at

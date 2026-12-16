@@ -598,6 +598,8 @@ fn ex_ops() {
         "", "1", "3", "4", "5", "0", "+", "+2", "-1", "18446744073709551615", "18446744073709551616",
         "w", "write", "w a", "q", "quit", "q!", "quit!", "wq", "x", "wq a", "e", "edit", "e a",
         "edit  b ", "noh", "nohlsearch", "bogus", "w\u{3000}a", "e\u{a0}a", "q\tz",
+        // The bytes on each side of the digits, '/' and ':', are not digits.
+        ":", "1:", "12:3", "/", "1/", "9/9",
     ] {
         for (lines, dirty) in [(3u32, false), (3, true), (0, false), (1, true)] {
             let expected = if cmd.is_empty() {

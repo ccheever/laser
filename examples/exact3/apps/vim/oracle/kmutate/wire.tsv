@@ -1,61 +1,61 @@
 file	line	class	was	became	result	seconds	source
-wire.lsrk	6	1	w.pos>=b.len	false	refused	4	if w.pos>=b.len:
+wire.lsrk	6	1	w.pos>=b.len	false	refused	5	if w.pos>=b.len:
 wire.lsrk	6	1	w.pos>=b.len	true	refused	4	if w.pos>=b.len:
-wire.lsrk	6	1	>=	>	refused	7	if w.pos>=b.len:
+wire.lsrk	6	1	>=	>	refused	5	if w.pos>=b.len:
 wire.lsrk	7	1	true	false	refused	4	w.failed=true
-wire.lsrk	8	1	false	true	refused	4	return false
-wire.lsrk	10	3	1	0	refused	5	w.pos+=1
-wire.lsrk	10	3	1	2	refused	4	w.pos+=1
-wire.lsrk	11	1	true	false	refused	4	return true
+wire.lsrk	8	1	false	true	refused	5	return false
+wire.lsrk	10	3	1	0	refused	6	w.pos+=1
+wire.lsrk	10	3	1	2	refused	6	w.pos+=1
+wire.lsrk	11	1	true	false	refused	5	return true
 wire.lsrk	14	1	<	<=	refused	0	for i in 0..<s.len:
 wire.lsrk	15	1	false	true	refused	4	if not vim_tag(edit b:, edit w:, v: s[i]): return false
 wire.lsrk	15	1	not vim_tag(edit b:, edit w:, v: s[i])	false	refused	4	if not vim_tag(edit b:, edit w:, v: s[i]): return false
-wire.lsrk	15	1	not vim_tag(edit b:, edit w:, v: s[i])	true	refused	5	if not vim_tag(edit b:, edit w:, v: s[i]): return false
-wire.lsrk	15	1	not	(removed)	refused	4	if not vim_tag(edit b:, edit w:, v: s[i]): return false
-wire.lsrk	16	1	true	false	refused	4	return true
-wire.lsrk	20	3	1	2	refused	5	var d: u32=1
-wire.lsrk	20	3	1	0	refused	20	var d: u32=1
-wire.lsrk	21	1	d<=n/10	false	refused	4	while d<=n/10:
+wire.lsrk	15	1	not vim_tag(edit b:, edit w:, v: s[i])	true	refused	6	if not vim_tag(edit b:, edit w:, v: s[i]): return false
+wire.lsrk	15	1	not	(removed)	refused	5	if not vim_tag(edit b:, edit w:, v: s[i]): return false
+wire.lsrk	16	1	true	false	refused	5	return true
+wire.lsrk	20	3	1	2	refused	6	var d: u32=1
+wire.lsrk	20	3	1	0	refused	22	var d: u32=1
+wire.lsrk	21	1	d<=n/10	false	refused	5	while d<=n/10:
 wire.lsrk	21	1	<=	<	refused	4	while d<=n/10:
-wire.lsrk	21	3	10	11	refused	4	while d<=n/10:
-wire.lsrk	21	3	10	9	refused	5	while d<=n/10:
-wire.lsrk	22	3	10	11	refused	5	d=d*10
-wire.lsrk	22	3	10	9	refused	5	d=d*10
+wire.lsrk	21	3	10	11	refused	5	while d<=n/10:
+wire.lsrk	21	3	10	9	refused	6	while d<=n/10:
+wire.lsrk	22	3	10	11	refused	6	d=d*10
+wire.lsrk	22	3	10	9	refused	7	d=d*10
 wire.lsrk	23	1	d>0	false	refused	5	while d>0:
 wire.lsrk	23	1	>	>=	refused	4	while d>0:
-wire.lsrk	23	3	0	1	refused	7	while d>0:
-wire.lsrk	24	2	+	-	refused	7	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
-wire.lsrk	24	3	48	49	refused	5	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
-wire.lsrk	24	3	10	9	refused	5	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
-wire.lsrk	24	3	10	11	refused	4	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
-wire.lsrk	24	3	48	47	refused	4	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
-wire.lsrk	25	3	10	11	refused	5	d=d/10
-wire.lsrk	25	3	10	9	refused	6	d=d/10
+wire.lsrk	23	3	0	1	refused	6	while d>0:
+wire.lsrk	24	2	+	-	refused	4	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+wire.lsrk	24	3	48	49	refused	6	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+wire.lsrk	24	3	10	9	refused	6	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+wire.lsrk	24	3	10	11	refused	5	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+wire.lsrk	24	3	48	47	refused	6	let _=vim_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+wire.lsrk	25	3	10	11	refused	6	d=d/10
+wire.lsrk	25	3	10	9	refused	5	d=d/10
 wire.lsrk	26	1	true	false	refused	4	return true
-wire.lsrk	29	3	1	2	refused	8	let _=vim_tag(edit b:, edit w:, v: 1)
-wire.lsrk	29	3	1	0	refused	4	let _=vim_tag(edit b:, edit w:, v: 1)
+wire.lsrk	29	3	1	2	refused	6	let _=vim_tag(edit b:, edit w:, v: 1)
+wire.lsrk	29	3	1	0	refused	5	let _=vim_tag(edit b:, edit w:, v: 1)
 wire.lsrk	31	1	<	<=	refused	0	for i in 0..<4:
-wire.lsrk	31	3	4	3	refused	7	for i in 0..<4:
-wire.lsrk	31	3	4	5	refused	6	for i in 0..<4:
+wire.lsrk	31	3	4	3	refused	5	for i in 0..<4:
+wire.lsrk	31	3	4	5	refused	5	for i in 0..<4:
 wire.lsrk	32	3	0	1	SURVIVED	4	let _=vim_tag(edit b:, edit w:, v: 0)
 wire.lsrk	36	1	w.failed	false	refused	4	if w.failed: return false
 wire.lsrk	36	1	w.failed	true	refused	4	if w.failed: return false
 wire.lsrk	36	1	false	true	refused	4	if w.failed: return false
-wire.lsrk	37	2	-	+	refused	4	let n=w.pos-p-4
-wire.lsrk	37	2	-	+	refused	4	let n=w.pos-p-4
+wire.lsrk	37	2	-	+	refused	5	let n=w.pos-p-4
+wire.lsrk	37	2	-	+	refused	5	let n=w.pos-p-4
 wire.lsrk	37	3	4	3	refused	5	let n=w.pos-p-4
-wire.lsrk	37	3	4	5	refused	3	let n=w.pos-p-4
+wire.lsrk	37	3	4	5	refused	7	let n=w.pos-p-4
 wire.lsrk	38	1	<	<=	refused	0	for i in 0..<4:
-wire.lsrk	38	3	4	3	refused	7	for i in 0..<4:
-wire.lsrk	38	3	4	5	refused	4	for i in 0..<4:
+wire.lsrk	38	3	4	3	refused	6	for i in 0..<4:
+wire.lsrk	38	3	4	5	refused	6	for i in 0..<4:
 wire.lsrk	39	2	>>	<<	refused	5	b[p+i]=as_u8(n>>(8*i))
-wire.lsrk	39	2	+	-	refused	5	b[p+i]=as_u8(n>>(8*i))
-wire.lsrk	39	3	8	7	refused	4	b[p+i]=as_u8(n>>(8*i))
-wire.lsrk	39	3	8	9	refused	5	b[p+i]=as_u8(n>>(8*i))
-wire.lsrk	40	1	true	false	refused	5	return true
+wire.lsrk	39	2	+	-	refused	4	b[p+i]=as_u8(n>>(8*i))
+wire.lsrk	39	3	8	7	refused	5	b[p+i]=as_u8(n>>(8*i))
+wire.lsrk	39	3	8	9	refused	7	b[p+i]=as_u8(n>>(8*i))
+wire.lsrk	40	1	true	false	refused	4	return true
 wire.lsrk	48	1	flag	false	refused	4	if flag: return vim_tag(edit b:, edit w:, v: 6)
 wire.lsrk	48	1	flag	true	refused	5	if flag: return vim_tag(edit b:, edit w:, v: 6)
-wire.lsrk	48	3	6	7	refused	6	if flag: return vim_tag(edit b:, edit w:, v: 6)
-wire.lsrk	48	3	6	5	refused	7	if flag: return vim_tag(edit b:, edit w:, v: 6)
-wire.lsrk	49	3	5	4	refused	6	return vim_tag(edit b:, edit w:, v: 5)
+wire.lsrk	48	3	6	7	refused	8	if flag: return vim_tag(edit b:, edit w:, v: 6)
+wire.lsrk	48	3	6	5	refused	8	if flag: return vim_tag(edit b:, edit w:, v: 6)
+wire.lsrk	49	3	5	4	refused	7	return vim_tag(edit b:, edit w:, v: 5)
 wire.lsrk	49	3	5	6	refused	6	return vim_tag(edit b:, edit w:, v: 5)
