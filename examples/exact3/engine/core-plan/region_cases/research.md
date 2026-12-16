@@ -104,3 +104,45 @@ a maximum of four per test fragment, all 12 sampled mutations failed
 and none timed out. See oracle/mutations.tsv. This samples the checker.
 The gate also changes the actual K implementations in scratch and tests
 the linked adapter with individual returns bypassed.
+
+The 280 family runs cover 224 programs and 56 further plans changed
+by another_kind before boot. The test counts 104 kept, 120 non-finite
+refusals and 56 type refusals. There are also six key precedence cases
+and a single initializer refusal. The observer saves both compile and
+pre-boot plans so the type edits are visible.
+
+## Standalone build
+
+With RUST_TREE unset, check.sh build verified and ran 15 tests on all
+three arms and wasm32. They comprise five division, two retained-number
+and eight lowering tests. Eight seeded provider edits failed. Both
+native verification and wasm32 builds reported the same Lean totals.
+
+| Graph | Approved | Residual |
+|---|---:|---:|
+| Division | 293 | 403 |
+| Retained bits | 14 | 5 |
+| Lowering | 51 | 43 |
+| Native evaluator | 2491 | 1556 |
+| Native redirects | 2217 | 338 |
+| Native mounted regions | 71 | 25 |
+| Native catalogue with selection | 721 | 380 |
+
+The four native owner builds use Lean but print no site counts. Do
+not sum graphs as unique sites. Provider code occurs in more than one.
+
+## Initial integration
+
+[The initial run](trial.json) passed the 73 assigned cases in both
+trees. The five direct bypass controls each caused the expected failure.
+Stock plan passed 457 cases and failed the census. Stock cost passed
+35 and ignored 17. The initial linked trial passed 437 plan tests and
+failed 21 including the census. Cost passed 34, failed one and ignored
+17. Both doc targets reported E0463 during a second build using the
+same linked target. The full gate uses separate targets for its two
+trees and waits for Cargo before requesting the artifacts again.
+
+The first one-row measurement with logging enabled was 156096 bytes.
+Repeating that exact test binary without logging gave 155184, over the
+155000 limit. The original measured 149552. Limit tracing to assigned
+test names, preserve the failing test and compare the next full run.

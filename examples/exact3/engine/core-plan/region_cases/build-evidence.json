@@ -1,0 +1,324 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify division.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 293,
+        "lean_residual": 403
+      },
+      {
+        "command": "$LASER build division.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o division.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 293,
+        "lean_residual": 403
+      },
+      {
+        "command": "$LASER verify nan.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 14,
+        "lean_residual": 5
+      },
+      {
+        "command": "$LASER build nan.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o nan.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 14,
+        "lean_residual": 5
+      },
+      {
+        "command": "$LASER verify steps.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 51,
+        "lean_residual": 43
+      },
+      {
+        "command": "$LASER build steps.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o steps.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 51,
+        "lean_residual": 43
+      },
+      {
+        "command": "$LASER build ce.lsrk --release --lean --symbol-prefix cp_ce_ --emit-abi out --static-lib out/libce.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 2491,
+        "lean_residual": 1556
+      },
+      {
+        "command": "$LASER build redirect.lsrk --release --lean --symbol-prefix cp_redirect_ --emit-abi out --static-lib out/libredirect.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 2217,
+        "lean_residual": 338
+      },
+      {
+        "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --symbol-prefix cpi_ --emit-abi abi --static-lib abi/libcpindex.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build timer.lsrk --release --lean --owner CpTimerStore --symbol-prefix cpt_ --emit-abi timer_abi --static-lib timer_abi/libtimer.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build live.lsrk --release --lean --owner CpLiveStore --symbol-prefix cpl_ --emit-abi live_abi --static-lib live_abi/liblive.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build session.lsrk --release --lean --owner CpSession --symbol-prefix cps_ --emit-abi session_abi --static-lib session_abi/libsession.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build regions.lsrk --release --lean --symbol-prefix cpr_ --emit-abi regions_abi --static-lib regions_abi/libregions.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 71,
+        "lean_residual": 25
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name regions_k --crate-type rlib regions_abi/regions.rs -L regions_abi -lstatic=regions -o regions_abi/libregions_k.rlib",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build catalogue.lsrk --release --lean --emit-abi abi --static-lib abi/libcatalogue.a",
+        "cwd": "$BUILD/catalogue",
+        "exit": 0,
+        "lean_approved": 721,
+        "lean_residual": 380
+      }
+    ],
+    "2": [
+      {
+        "command": "$LASER test division.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 5,
+        "tests": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "node $PLAN/oracle/wasm.js division.wasm --suite division.lsrk 5",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 5
+      },
+      {
+        "command": "$LASER test division_accept_nonfinite.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "accept_nonfinite",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_division",
+          "test_cp_region_cases_division_bad_84",
+          "test_cp_region_cases_division_bad_92",
+          "test_cp_region_cases_division_bad_100"
+        ]
+      },
+      {
+        "command": "$LASER test division_skip_commit.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "skip_commit",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_division"
+        ]
+      },
+      {
+        "command": "$LASER test division_skip_action.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "skip_action",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_division",
+          "test_cp_region_cases_division_bad_84",
+          "test_cp_region_cases_division_bad_92",
+          "test_cp_region_cases_division_bad_100"
+        ]
+      },
+      {
+        "command": "$LASER test nan.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "node $PLAN/oracle/wasm.js nan.wasm --suite nan.lsrk 2",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "command": "$LASER test nan_wrong_boundary.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "wrong_boundary",
+        "exit": 1,
+        "passed": 1,
+        "tests": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_nan"
+        ]
+      },
+      {
+        "command": "$LASER test nan_lose_sign.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "lose_sign",
+        "exit": 1,
+        "passed": 1,
+        "tests": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_nan"
+        ]
+      },
+      {
+        "command": "$LASER test steps.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 8,
+        "tests": 8,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "node $PLAN/oracle/wasm.js steps.wasm --suite steps.lsrk 8",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 8
+      },
+      {
+        "command": "$LASER test steps_wrong_pc.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "wrong_pc",
+        "exit": 1,
+        "passed": 2,
+        "tests": 8,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_steps_bad_87",
+          "test_cp_region_cases_steps_96",
+          "test_cp_region_cases_steps_186",
+          "test_cp_region_cases_steps_218",
+          "test_cp_region_cases_steps_252",
+          "test_cp_region_cases_steps_281"
+        ]
+      },
+      {
+        "command": "$LASER test steps_lost_operand.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "lost_operand",
+        "exit": 1,
+        "passed": 3,
+        "tests": 8,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_steps_96",
+          "test_cp_region_cases_steps_186",
+          "test_cp_region_cases_steps_218",
+          "test_cp_region_cases_steps_252",
+          "test_cp_region_cases_steps_281"
+        ]
+      },
+      {
+        "command": "$LASER test steps_jump_origin.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "jump_origin",
+        "exit": 1,
+        "passed": 3,
+        "tests": 8,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_steps_96",
+          "test_cp_region_cases_steps_186",
+          "test_cp_region_cases_steps_218",
+          "test_cp_region_cases_steps_252",
+          "test_cp_region_cases_steps_281"
+        ]
+      }
+    ],
+    "3": []
+  },
+  "division_turns": 18,
+  "retained_numbers": 256,
+  "lowering": {
+    "distinct": 282,
+    "instructions": 2275
+  }
+}
