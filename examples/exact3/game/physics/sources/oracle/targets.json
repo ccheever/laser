@@ -86,5 +86,8 @@
   ["test_ps_saved_cursor"],
   ["test_ps_saved_cursor"],
   ["test_ps_audit_w9"],
-  ["test_ps_audit_w9"]
+  ["test_ps_audit_w9"],
+  ["test_ps_mover_frontier"],
+  ["test_ps_mover_frontier"],
+  ["test_ps_mover_frontier"]
 ]

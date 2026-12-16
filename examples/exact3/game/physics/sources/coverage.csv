@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/sources/src/candidates.rs,466,src,partial,1,prepare.lsrk terrain.lsrk transaction.lsrk windows.lsrk index.lsrk slots.lsrk owners.lsrk rows.lsrk,K owns path extensions retries and sweep ranges. Rust retains spatial queries and live proxy geometry
+game/physics/sources/src/candidates.rs,466,src,partial,1,prepare.lsrk terrain.lsrk transaction.lsrk windows.lsrk index.lsrk slots.lsrk owners.lsrk rows.lsrk frontier.lsrk,K stores sorted sweeps and chooses and fills each mover list. Rust retains live spatial and geometry queries
 game/physics/sources/src/contact_world.rs,410,src,partial,1,terrain.lsrk hooks.lsrk windows.lsrk index.lsrk owners.lsrk rows.lsrk,K builds sorts deduplicates and searches typed invalidation rows. Rust visits the live World and Derived broadphase
 game/physics/sources/src/hooks.rs,101,src,complete,2,hooks.lsrk,Ordinary ground empty effects and handle projections with ordered shape requests
 game/physics/sources/src/kind.rs,152,src,complete,2,providers.lsrk interface.lsrk,Specialization and producer requests with prior selection and completion validation

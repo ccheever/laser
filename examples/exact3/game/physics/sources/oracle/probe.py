@@ -31,7 +31,7 @@ def probe(run):
             times.append(dict(zip(names,map(int,fields))))
     assert [r['n'] for r in times]==[200,1000,4000,16000]
     import os,subprocess
-    entries=re.findall(r'^@export_abi\npub fn (ps_\w+)\(', (root.parent/'owners.lsrk').read_text(), re.M)
+    entries=re.findall(r'^@export_abi\npub fn (ps_\w+)\(', '\n'.join((root.parent/file).read_text() for file in ['owners.lsrk','frontier.lsrk']), re.M)
     assert entries and len(entries)==len(set(entries))
     driver=(root/'owned_probe.rs').read_text()
     assert set(entries)==set(re.findall(r'k::(ps_\w+)\(',driver))-{'ps_validate'}

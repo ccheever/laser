@@ -29,7 +29,7 @@ def challenges(game,log,evidence):
         assert p.returncode==0 and 'test result: ok.' in p.stdout
     for entry in ('ps_handle','ps_tag','ps_failure','ps_open','ps_answer','ps_settle','ps_install','ps_tick','ps_register','ps_kernel','ps_empty','ps_ends','ps_persistent','ps_depth','ps_ground',
                   'ps_begin','ps_revise','ps_publish','ps_order','ps_lookup','ps_field','ps_saved_step','ps_intern','ps_valid',
-                  'ps_travel','ps_travel_bound','ps_reverse','ps_reverse_picks','ps_add_polygon','ps_directions',
+                  'ps_frontier','ps_travel','ps_travel_bound','ps_reverse','ps_reverse_picks','ps_add_polygon','ps_directions',
                   'ps_feature','ps_tile','ps_pair_index','ps_pair_swaps','ps_first','ps_lowest','ps_unique'):
         for path in ([probe,*reversed(paths)] if entry in ('ps_persistent','ps_ground') else reversed(paths)):
             p=execute(path,entry)
