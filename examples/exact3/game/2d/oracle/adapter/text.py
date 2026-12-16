@@ -9,7 +9,6 @@ def patch(src):
         s=s[:i]+t+'\n'+s[s.index(b,i):]
     sub('pub(crate) struct PreparedSet {','pub(crate) struct Prepared {',"""
 pub(crate) struct PreparedSet {
-    pub id: GlyphSetId,
     pub line_height: f32,
     pub baseline: f32,
     pub replacement: u32,

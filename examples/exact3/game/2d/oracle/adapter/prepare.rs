@@ -79,7 +79,6 @@ pub(crate) fn prepare(source: &[GlyphSet]) -> Prepared {
             refusal::glyph_replacement(set.id.get(), set.replacement as u32);
         }
         sets.push(PreparedSet {
-            id: set.id,
             line_height: set.line_height,
             baseline: set.baseline,
             replacement,

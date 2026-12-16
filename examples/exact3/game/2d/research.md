@@ -897,3 +897,13 @@ The debug count uses row capacity plus the injected index allocation.
 A nine-edit trace from the original methods uses u32 ranks for token
 order and verifies every intermediate digest. The first incremental
 Rust probe ran before the library existed. It passed on retry.
+
+### pictures.rs
+
+The prepared rows no longer duplicate the set id. One K operation
+checks computed and picture-backed conflicts, inserts the key and
+ordinal and returns the placement. Both kinds now search their
+directories with the same lower bound. This removes the per-picture
+allocation and scan of all prior ids. The actual Shelf can still
+change between upload and placement. Retaining a copy of its entries
+would lose that transition.
