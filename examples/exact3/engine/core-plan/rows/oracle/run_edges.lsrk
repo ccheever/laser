@@ -1,0 +1,63 @@
+
+fn cp_rows_structure_edge(mode: u32) -> u32:
+	facets fuel
+	var r: FixedArray[u32,6]=fixed_new()
+	var add: FixedArray[u32,2]=fixed_new()
+	var sorted: FixedArray[u32,9]=fixed_new()
+	var by_old: FixedArray[u32,9]=fixed_new()
+	var fresh: FixedArray[u32,2]=fixed_new()
+	var gaps: FixedArray[u32,8]=fixed_new()
+	var flags: FixedArray[u8,3]=fixed_new()
+	var counts: FixedArray[u32,4]=fixed_new()
+	r[2]=1
+	r[3]=1
+	r[4]=1
+	r[5]=1
+	add[0]=2
+	add[1]=CP_ROWS_NONE
+	if mode==9: r[0]=3
+	if mode==10: r[0]=2
+	if mode==11: r[4]=4
+	if mode==12: r[4]=3
+	if mode==13: r[4]=0
+	if mode==14: r[5]=0
+	if mode==15: r[3]=0
+	if mode==16: add[0]=3
+	return cp_rows_structure_runs(old_len: 2, length: 3, runs: r.as_slice().take(6-as_u32(mode==1)), keyed: add.as_slice().take(2-as_u32(mode==2)), edit sorted: sorted.as_mut_slice().take_mut(9-as_u32(mode==3)), edit by_old: by_old.as_mut_slice().take_mut(9-as_u32(mode==4)), edit inserted: fresh.as_mut_slice().take_mut(2-as_u32(mode==5)), edit gone: gaps.as_mut_slice().take_mut(8-as_u32(mode==6)), edit flags: flags.as_mut_slice().take_mut(3-as_u32(mode==7)), edit counts: counts.as_mut_slice().take_mut(4-as_u32(mode==8)))
+
+pub fn test_cp_rows_run_edges() -> u32:
+	facets fuel
+	for i in 0..<17:
+		var want: u32=1
+		if i==0: want=0
+		if i>=3 and i<=7: want=2
+		if cp_rows_structure_edge(mode: i)!=want: return i+1
+	var r: FixedArray[u32,3]=fixed_new()
+	var g: FixedArray[u32,2]=fixed_new()
+	var f: FixedArray[u8,1]=fixed_new()
+	var c: FixedArray[u32,5]=fixed_new()
+	r[2]=2
+	if cp_rows_steady(runs: r.as_slice().take(1), edit flags: f.as_mut_slice())!=1: return 18
+	if cp_rows_steady(runs: r.as_slice(), edit flags: f.as_mut_slice().take_mut(0))!=1: return 19
+	if cp_rows_identities(runs: r.as_slice().take(2), inserted: g.as_slice(), old_len: 0, edit selectors: c.as_mut_slice())!=1: return 20
+	if cp_rows_identities(runs: r.as_slice(), inserted: g.as_slice(), old_len: CP_ROWS_NONE, edit selectors: c.as_mut_slice())!=1: return 21
+	if cp_rows_identities(runs: r.as_slice(), inserted: g.as_slice(), old_len: 2, edit selectors: c.as_mut_slice())!=1: return 22
+	if cp_rows_identities(runs: r.as_slice(), inserted: g.as_slice().take(0), old_len: 2, edit selectors: c.as_mut_slice().take_mut(1))!=1: return 23
+	for i in 0..<9:
+		c[0]=0
+		c[1]=0
+		g[0]=as_u32(i==4)
+		r[0]=0
+		r[1]=0
+		if i==3: c[0]=3
+		if i==5: r[1]=2
+		if i==6:
+			r[1]=1
+			c[0]=1
+			c[1]=1
+		if i==7:
+			r[0]=CP_ROWS_NONE
+			c[0]=1
+			c[1]=1
+		if cp_rows_edit(runs: r.as_slice().take(3-as_u32(i==0)), gone: g.as_slice().take(2-as_u32(i==1)), flags: f.as_slice().take(1-as_u32(i==2)), length: 2, added: 2*as_u32(i==8), edit cursor: c.as_mut_slice())!=3: return 24+i
+	return 0

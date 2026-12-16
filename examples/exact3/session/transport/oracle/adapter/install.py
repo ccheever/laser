@@ -15,7 +15,7 @@ edition = "2021"
 [lib]
 path = "lib.rs"
 """)
-    shutil.copyfile(dest/"transport.rs",bindings/"lib.rs")
+    (bindings/"lib.rs").write_text((dest/"transport.rs").read_text()+Path("oracle/adapter/send.rs").read_text())
     # Several disposable workspaces share a Cargo target. A cached build
     # script must never point into a previous workspace or link its K.
     archive=dest/"libtransport.a"

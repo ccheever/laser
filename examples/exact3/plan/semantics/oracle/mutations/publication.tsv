@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+semantics/publication.lsrk	6	1	>	>=	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
+semantics/publication.lsrk	6	1	or	and	refused	3	if span.offset>data.len or span.len>data.len-span.offset: return false
+semantics/publication.lsrk	6	1	span.offset>data.len or span.len>data.len-span.offset	false	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
+semantics/publication.lsrk	6	1	false	true	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
+semantics/publication.lsrk	6	1	>	>=	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
+semantics/publication.lsrk	6	1	span.offset>data.len or span.len>data.len-span.offset	true	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
+semantics/publication.lsrk	14	1	dst.len!=0 or index.len!=0	true	refused	2	if dst.len!=0 or index.len!=0: return false
+semantics/publication.lsrk	14	1	or	and	refused	3	if dst.len!=0 or index.len!=0: return false
+semantics/publication.lsrk	14	1	!=	==	refused	2	if dst.len!=0 or index.len!=0: return false
+semantics/publication.lsrk	14	1	false	true	refused	2	if dst.len!=0 or index.len!=0: return false
+semantics/publication.lsrk	14	1	dst.len!=0 or index.len!=0	false	refused	2	if dst.len!=0 or index.len!=0: return false
+semantics/publication.lsrk	16	1	==	!=	refused	3	if n==0: n=left.len
+semantics/publication.lsrk	16	1	n==0	false	refused	3	if n==0: n=left.len
+semantics/publication.lsrk	16	1	n==0	true	refused	1	if n==0: n=left.len
+semantics/publication.lsrk	19	1	!=	==	refused	2	if selection.len!=0: pick=selection[i]
+semantics/publication.lsrk	19	1	selection.len!=0	true	refused	2	if selection.len!=0: pick=selection[i]
+semantics/publication.lsrk	20	1	pick==18446744073709551615	false	refused	2	if pick==18446744073709551615: break
+semantics/publication.lsrk	20	1	pick==18446744073709551615	true	refused	3	if pick==18446744073709551615: break
+semantics/publication.lsrk	20	1	==	!=	refused	3	if pick==18446744073709551615: break
+semantics/publication.lsrk	23	1	==	!=	refused	2	if (pick>>32)==0:
+semantics/publication.lsrk	23	1	(pick>>32)==0	false	refused	2	if (pick>>32)==0:
+semantics/publication.lsrk	23	1	(pick>>32)==0	true	refused	3	if (pick>>32)==0:
+semantics/publication.lsrk	24	1	false	true	refused	2	if id>=left.len: return false
+semantics/publication.lsrk	24	1	id>=left.len	false	refused	2	if id>=left.len: return false
+semantics/publication.lsrk	24	1	>=	>	refused	2	if id>=left.len: return false
+semantics/publication.lsrk	25	1	not plan_publish_word(data: old, span: left.at(id), edit dst:)	false	refused	2	if not plan_publish_word(data: old, span: left.at(id), edit dst:): return false
+semantics/publication.lsrk	25	1	false	true	refused	2	if not plan_publish_word(data: old, span: left.at(id), edit dst:): return false
+semantics/publication.lsrk	25	1	not plan_publish_word(data: old, span: left.at(id), edit dst:)	true	refused	2	if not plan_publish_word(data: old, span: left.at(id), edit dst:): return false
+semantics/publication.lsrk	25	1	not	(removed)	refused	3	if not plan_publish_word(data: old, span: left.at(id), edit dst:): return false
+semantics/publication.lsrk	27	1	false	true	refused	2	if id>=right.len: return false
+semantics/publication.lsrk	27	1	id>=right.len	false	refused	2	if id>=right.len: return false
+semantics/publication.lsrk	27	1	id>=right.len	true	refused	3	if id>=right.len: return false
+semantics/publication.lsrk	28	1	not plan_publish_word(data: next, span: right.at(id), edit dst:)	false	refused	2	if not plan_publish_word(data: next, span: right.at(id), edit dst:): return false
+semantics/publication.lsrk	28	1	not plan_publish_word(data: next, span: right.at(id), edit dst:)	true	refused	2	if not plan_publish_word(data: next, span: right.at(id), edit dst:): return false
+semantics/publication.lsrk	28	1	not	(removed)	refused	2	if not plan_publish_word(data: next, span: right.at(id), edit dst:): return false
+semantics/publication.lsrk	28	1	false	true	refused	3	if not plan_publish_word(data: next, span: right.at(id), edit dst:): return false
+semantics/publication.lsrk	29	1	not	(removed)	refused	2	if not index.push(start+4): return false
+semantics/publication.lsrk	29	1	not index.push(start+4)	true	refused	2	if not index.push(start+4): return false
+semantics/publication.lsrk	29	1	false	true	refused	2	if not index.push(start+4): return false
+semantics/publication.lsrk	29	1	not index.push(start+4)	false	refused	2	if not index.push(start+4): return false

@@ -1,3 +1,5 @@
 file	line	was	became	reason
 quote.lsrk	19	<	<=	With two bytes remaining even the shortest escape needs a third byte for the closing quote. Both branches return -1 and the destination is unpublished.
 evaluator.lsrk	210	value==CE_BAD	false	ce_end first rejects every at >= s.len. CE_BAD is u32::MAX. Both paths return zero without publishing.
+alias.lsrk	15	>	>=	At start equal to the byte length, a positive size is refused by the remaining length test. A zero size is refused by size<2. Both paths return zero.
+alias.lsrk	26	>=	>	Only a wrapper ending exactly at size differs. The final byte is Return (40). Some consumes no operand so it cannot reach size from before size-1. A List ending there has 40 as its high arity byte and fails arity one. All other opcodes fail constructor matching.

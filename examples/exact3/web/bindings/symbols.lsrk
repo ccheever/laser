@@ -1,0 +1,143 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+// The compiler supplies JSON objects. Keep byte offsets into a disjoint
+// decoded string pool. Key and value spans never overlap in the input.
+record WebBindingsLocation:
+	start: u32
+	count: u32
+	line: u32
+	col: u32
+	target: u64
+	call: u32
+
+fn web_bindings_symbol_string(s: Slice[u8], st: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: text.tail_mut(st[3]))
+	if next[0]!=st[4]: return -2
+	return n
+
+fn web_bindings_symbol_key(key: Slice[u8]) -> u32:
+	facets fuel
+	if base_compare(a: key, b: b"file")==0: return 1
+	if base_compare(a: key, b: b"line")==0: return 2
+	if base_compare(a: key, b: b"col")==0: return 4
+	if base_compare(a: key, b: b"kind")==0: return 8
+	if base_compare(a: key, b: b"to")==0: return 16
+	if base_compare(a: key, b: b"definitions")==0: return 32
+	if base_compare(a: key, b: b"references")==0: return 64
+	return 0
+
+fn web_bindings_symbol_field(s: Slice[u8], edit st: Slice[u32], edit text: Slice[u8]) -> u32:
+	facets fuel
+	let tag=base_pull(s:, edit state: st)
+	if tag==4: return 128
+	if tag!=5: return 255
+	let n=web_bindings_symbol_string(s:, st:, edit text:)
+	if n<0: return 255
+	return web_bindings_symbol_key(key: text.tail(st[3]).take(as_u32(n)))
+
+fn web_bindings_symbol_skip(s: Slice[u8], edit st: Slice[u32]) -> bool:
+	facets fuel
+	let depth=st[1]
+	while true:
+		let tag=base_pull(s:, edit state: st)
+		if tag==0 or tag>=16: return false
+		if st[1]==depth: return true
+	return false
+
+fn web_bindings_location(s: Slice[u8], tag: u32, reference: bool, edit st: Slice[u32], edit text: Slice[u8], edit row: WebBindingsLocation) -> bool:
+	facets fuel
+	if tag!=3 and (tag!=1 or reference): return false
+	var wanted: u32=7
+	if reference: wanted=31
+	var seen: u32=0
+	while true:
+		var key: u32=0
+		if tag==1:
+			if seen==7: return base_pull(s:, edit state: st)==2
+			key=seen+1
+		else:
+			key=web_bindings_symbol_field(s:, edit st:, edit text:)
+			if key==128: return seen==wanted
+			if key==255: return false
+			if (key&wanted)==0:
+				if not web_bindings_symbol_skip(s:, edit st:): return false
+				continue
+		if (seen&key)!=0: return false
+		seen=seen|key
+		let value=base_pull(s:, edit state: st)
+		if key==1 or key==8:
+			if value!=6: return false
+			let n=web_bindings_symbol_string(s:, st:, edit text:)
+			if n<0: return false
+			if key==1:
+				row.start=st[3]
+				row.count=as_u32(n)
+			else if base_compare(a: text.tail(st[3]).take(as_u32(n)), b: b"fn")==0:
+				row.call=1
+		else:
+			if value!=9: return false
+			if key==16:
+				row.target=as_u64(st[5])|(as_u64(st[6])<<32)
+			else:
+				if st[6]!=0: return false
+				if key==2: row.line=st[5]
+				if key==4: row.col=st[5]
+	return false
+
+// Each lookup retains definitions in declaration order. A later function
+// reference replaces an earlier one at the same source position.
+fn web_bindings_symbol_list(s, file: Slice[u8], line, col: u32, reference: bool, edit st: Slice[u32], edit text: Slice[u8], edit defs: Arena[WebBindingsLocation], edit target: u64) -> i64:
+	facets fuel
+	if base_pull(s:, edit state: st)!=1: return -2
+	while true:
+		let tag=base_pull(s:, edit state: st)
+		if tag==2: return 0
+		var row=WebBindingsLocation(start: 0, count: 0, line: 0, col: 0, target: 0, call: 0)
+		if not web_bindings_location(s:, tag:, reference:, edit st:, edit text:, edit row:): return -2
+		if not reference:
+			if not defs.push(row): return -1
+		else if row.call==1 and row.line==line and row.col==col:
+			if base_compare(a: text.tail(row.start).take(row.count), b: file)==0: target=row.target
+	return -2
+
+// Returns decoded path length and [offset, line, column] on success.
+// -1 storage, -2 invalid document, -3 no resolved edge. Only a complete
+// document publishes an answer, including when references precede definitions.
+@export_abi
+pub fn web_bindings_symbol(s, file: Slice[u8], line, col: u32, edit text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if text.len<s.len or dst.len<3: return -1
+	var state: FixedArray[u32,135]=fixed_new()
+	let tag=base_pull(s:, edit state: state.as_mut_slice())
+	if tag!=3 and tag!=1: return -2
+	var defs: Arena[WebBindingsLocation]=arena_new(0)
+	var target: u64=0xffffffffffffffff
+	var seen: u32=0
+	while true:
+		var key: u32=0
+		if tag==1:
+			if seen==96:
+				if base_pull(s:, edit state: state.as_mut_slice())!=2: return -2
+				break
+			key=seen+32
+		else:
+			key=web_bindings_symbol_field(s:, edit st: state.as_mut_slice(), edit text:)
+			if key==128: break
+			if key==255: return -2
+			if key!=32 and key!=64:
+				if not web_bindings_symbol_skip(s:, edit st: state.as_mut_slice()): return -2
+				continue
+		if (seen&key)!=0: return -2
+		seen=seen|key
+		let status=web_bindings_symbol_list(s:, file:, line:, col:, reference: key==64, edit st: state.as_mut_slice(), edit text:, edit defs:, edit target:)
+		if status!=0: return status
+	if seen!=96 or base_pull(s:, edit state: state.as_mut_slice())!=0: return -2
+	if target>=as_u64(defs.len): return -3
+	let row=defs.at(as_u32(target))
+	dst[0]=row.start
+	dst[1]=row.line
+	dst[2]=row.col
+	return as_i64(row.count)

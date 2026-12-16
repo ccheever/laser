@@ -61,10 +61,12 @@ fn reads<'a>(c: &'a Component, ct: Option<&ComponentTypes>, names: &mut BTreeSet
         book.add(name.as_bytes())
     };
     let mut events = Vec::new();
+    let mut spans = crate::components::Occurrences::default();
     let mut emit = |origin: u32, e: &'a Expr| {
         for n in e.walk() {
             if let Expr::Ident(s, _) | Expr::Call(s, _, _) = n {
                 events.extend([origin, lend(s)]);
+                spans.span(n.span());
             }
         }
     };
@@ -126,13 +128,25 @@ fn reads<'a>(c: &'a Component, ct: Option<&ComponentTypes>, names: &mut BTreeSet
         }
     }
     let (keys, reps) = book.resolve(false);
-    for key in events.iter_mut().skip(1).step_by(2).chain(&mut props) {
+    let mut visits = vec![0; events.len()];
+    let used = cl_ffi::ffi::cl_components_frame_visits(
+        0,
+        &events,
+        &keys,
+        &spans.resolve(false).0,
+        &mut vec![0; events.len() * 2],
+        &mut visits,
+    )
+    .unwrap();
+    assert_ne!(used, u32::MAX);
+    let events = &visits[..used as usize * 2];
+    for key in &mut props {
         if *key != u32::MAX {
             *key = keys[*key as usize];
         }
     }
     let mut mask = vec![0; reps.len()];
-    let rc = cl_ffi::ffi::cl_components_reads(&events, &props, ct.is_some(), &mut mask).unwrap();
+    let rc = cl_ffi::ffi::cl_components_reads(events, &props, ct.is_some(), &mut mask).unwrap();
     assert!(rc <= 1);
     names.extend(
         reps.into_iter()

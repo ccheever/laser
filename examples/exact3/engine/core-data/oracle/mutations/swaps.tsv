@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+swaps.lsrk	5	1	false	true	refused	3	if current.len!=order.len: return false
+swaps.lsrk	6	1	<	<=	refused	1	for i in 0..<order.len:
+swaps.lsrk	8	1	j<current.len and current[j]!=order[i]	false	refused	4	while j<current.len and current[j]!=order[i]: j+=1
+swaps.lsrk	8	1	!=	==	refused	4	while j<current.len and current[j]!=order[i]: j+=1
+swaps.lsrk	9	1	==	!=	refused	4	if j==current.len: return false
+swaps.lsrk	9	1	j==current.len	false	refused	5	if j==current.len: return false
+swaps.lsrk	9	1	j==current.len	true	refused	3	if j==current.len: return false
+swaps.lsrk	14	1	true	false	refused	4	return true

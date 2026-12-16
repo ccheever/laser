@@ -1,0 +1,106 @@
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_begin, cl_cli_plan_reply
+from "cli_app.lsrk" import ClCliApp, cl_cli_app_begin, cl_cli_app_reply, cl_cli_app_root, cl_cli_app_writes, cl_cli_app_init, cl_cli_app_warnings
+
+pub fn test_cl_cli_app_admission() -> bool:
+  facets fuel
+  var job=cl_cli_plan_begin(generation: 3, checked: 1, wrapper: true, flags: 0)
+  if not cl_cli_plan_reply(edit state: job, generation: 3, phase: 1, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 3, phase: 4, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 3, phase: 8, ok: true, value: 4294967295): return false
+  var app=cl_cli_app_begin(job:, builder: 8, stop: 0)
+  if cl_cli_app_reply(edit app:, edit job:, generation: 4, phase: 1, ok: true, errors: false, value: 0): return false
+  for i in 1..<42:
+    if i==31: continue
+    if i==37 and cl_cli_app_reply(edit app:, edit job:, generation: 3, phase: i, ok: true, errors: false, value: 4294967295): return false
+    if not cl_cli_app_reply(edit app:, edit job:, generation: 3, phase: i, ok: true, errors: false, value: i): return false
+    if i<41 and job.phase!=13: return false
+  return app.phase==42 and job.phase==14 and job.pending==37 and job.result==4294967295
+
+pub fn test_cl_cli_app_stops() -> bool:
+  facets fuel
+  for i in 0..<7:
+    var stop=i
+    if i>=4: stop=0
+    var flags: u32=0
+    if stop==1: flags=128
+    var job=cl_cli_plan_begin(generation: 8, checked: 1, wrapper: false, flags:)
+    if not cl_cli_plan_reply(edit state: job, generation: 8, phase: 1, ok: true, value: 0): return false
+    if not cl_cli_plan_reply(edit state: job, generation: 8, phase: 4, ok: true, value: 0): return false
+    if not cl_cli_plan_reply(edit state: job, generation: 8, phase: 8, ok: true, value: 7): return false
+    var app=cl_cli_app_begin(job:, builder: 0, stop:)
+    var last: u32=32
+    if i==1 or i==3: last=4
+    if i==2: last=29
+    if i==4: last=35
+    if i==5: last=37
+    if i==6: last=41
+    for phase in 1..<42:
+      let errors=((i==0 or i==3) and phase==2) or (i==4 and phase==34)
+      let ok=not ((i==5 or i==6) and phase==last)
+      if not cl_cli_app_reply(edit app:, edit job:, generation: 8, phase:, ok:, errors:, value: 3): return false
+      if phase==last: break
+    if app.phase!=0 or app.plan!=4294967295 or job.phase!=14 or job.refused!=1 or job.pending!=4294967295: return false
+  return true
+
+pub fn test_cl_cli_app_view() -> bool:
+  facets fuel
+  var tree: FixedArray[u32,72]=fixed_new()
+  for i in 0..<6:
+    tree[i*12+1]=6
+    if i!=0: tree[i*12+2]=i-1
+    if i%2==0: tree[i*12]=13
+  tree[2]=4294967295
+  tree[12]=9
+  tree[36]=10
+  if cl_cli_app_root(tree: tree.as_slice())!=5: return false
+  tree[60]=5
+  if cl_cli_app_root(tree: tree.as_slice())!=0x300000005: return false
+  tree[13]=4
+  if cl_cli_app_root(tree: tree.as_slice())!=0x200000004: return false
+  tree[1]=1
+  if cl_cli_app_root(tree: tree.as_slice().take(12))!=0x1ffffffff: return false
+  if cl_cli_app_root(tree: tree.as_slice())!=0x5ffffffff: return false
+  if cl_cli_app_init(owner: 0, ordinal: 0, routes: true, early: false, after_view: false, arm: 0)!=0: return false
+  if cl_cli_app_init(owner: 0, ordinal: 1, routes: true, early: false, after_view: false, arm: 0)!=0x100000001: return false
+  if cl_cli_app_init(owner: 0, ordinal: 1, routes: false, early: true, after_view: true, arm: 0)!=0: return false
+  if cl_cli_app_init(owner: 1, ordinal: 2, routes: false, early: true, after_view: true, arm: 0)!=0x200000002: return false
+  if cl_cli_app_init(owner: 1, ordinal: 2, routes: false, early: false, after_view: true, arm: 0)!=0x300000002: return false
+  if cl_cli_app_init(owner: 2, ordinal: 2, routes: false, early: false, after_view: false, arm: 9)!=0: return false
+  if cl_cli_app_init(owner: 2, ordinal: 2, routes: false, early: false, after_view: true, arm: 4294967295)!=0x5ffffffff: return false
+  return cl_cli_app_init(owner: 2, ordinal: 2, routes: false, early: false, after_view: true, arm: 9)==0x400000009
+
+pub fn test_cl_cli_app_writes() -> bool:
+  facets fuel
+  var effects: FixedArray[u32,3]=fixed_new()
+  var local: FixedArray[u32,2]=fixed_new()
+  var bits: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,4]=fixed_new()
+  effects[0]=33
+  effects[1]=31
+  local[0]=33
+  local[1]=7
+  if cl_cli_app_writes(effects: effects.as_slice(), local: local.as_slice(), count: 34, edit bits: bits.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+  if dst[0]!=0 or dst[1]!=7 or dst[2]!=31 or dst[3]!=33: return false
+  if cl_cli_app_writes(effects: effects.as_slice(), local: local.as_slice(), count: 33, edit bits: bits.as_mut_slice(), edit dst: dst.as_mut_slice())!=4294967295: return false
+  local[0]=34
+  return cl_cli_app_writes(effects: effects.as_slice(), local: local.as_slice(), count: 34, edit bits: bits.as_mut_slice(), edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_cl_cli_app_warnings() -> bool:
+  facets fuel
+  let data=b"otherlower-header-unplaced"
+  var raw: FixedArray[u32,27]=fixed_new()
+  var shown: FixedArray[u32,27]=fixed_new()
+  var scratch: FixedArray[u32,27]=fixed_new()
+  var order: FixedArray[u32,3]=fixed_new()
+  var result: FixedArray[u32,3]=fixed_new()
+  raw[1]=5
+  raw[9]=5
+  raw[10]=26
+  raw[19]=5
+  shown[1]=5
+  shown[10]=5
+  shown[17]=7
+  shown[19]=5
+  shown[22]=1
+  let n=cl_cli_app_warnings(data:, raw: raw.as_slice(), shown: shown.as_slice(), ranked: 2, edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit result: result.as_mut_slice())
+  return n==2 and result[0]==1 and result[1]==2

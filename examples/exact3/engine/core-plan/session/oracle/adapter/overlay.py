@@ -1,6 +1,7 @@
 """Replace the selected bodies in an isolated copy. Keep test sources intact."""
 from pathlib import Path
 import shutil
+import re
 
 
 def replace(path, start, end, code):
@@ -377,6 +378,19 @@ impl Session {
     install_region_loans(state, directory, replace)
     from .live_overlay import install_snapshot
     install_snapshot(root, replace)
+    from .write_overlay import install_writers
+    install_writers(state, directory, replace)
+    from .state_overlay import install_state
+    install_state(state, directory, replace)
+    from .before_overlay import install_before
+    install_before(directory / "settlement.rs", replace)
+    # include! resolves from the declaring file, even for modules
+    # whose other sources live one directory below it.
+    for source in (root / "src").rglob("*.rs"):
+        for name in re.findall(r'include!\("([^"]*bridge.rs)"\)', source.read_text()):
+            if not (source.parent / name).is_file():
+                raise FileNotFoundError(f"{source} includes missing {name}")
+
 
 def install_timers(path, handle):
     """Mount the clocks adapter in the session module, retaining the pinned tests."""

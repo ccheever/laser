@@ -1,0 +1,102 @@
+from "rows.lsrk" import CeRoutesVisit
+from "routing.lsrk" import ce_routes_entry, ce_routes_pair, ce_routes_placeholder, ce_routes_place_inspector, ce_attach_inspector, ce_routes_keep_inspector
+
+// A sorted, initialized prefix is the authoritative visit map. Duplicate
+// keys replace the earlier row. The publication mirror uses the same order.
+fn ce_routes_lower(edit rows: Slice[CeRoutesVisit], count: u32, visit: u64) -> u32:
+	requires count<=rows.len
+	var lo: u32=0
+	var hi=count
+	for probe in 0..<count:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if rows[mid].id<visit: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn ce_routes_put(edit rows: Slice[CeRoutesVisit], count: u32, item: CeRoutesVisit) -> u32:
+	requires count<rows.len
+	let p=ce_routes_lower(edit rows:, count:, visit: item.id)
+	if p<count and rows[p].id==item.id:
+		rows[p]=item
+		return count
+	for step in 0..<count-p:
+		let j=count-step
+		rows[j]=rows[j-1]
+	rows[p]=item
+	return count+1
+
+// Return one past the front visit, or zero without a predecessor.
+fn ce_routes_tail(start, end: u64, count: u32) -> u32:
+	if end>as_u64(count) or end<2 or start>end-2: return 0
+	return as_u32(end)
+
+// Control words hold count, pair presence, detail, visit, attached,
+// slot and generation. Successful publication replaces all seven.
+@export_abi
+pub fn ce_routes_index(native: bool, packet: Slice[u64], inspectors: Slice[u32], edit groups: Slice[u32], edit rows: Slice[CeRoutesVisit], edit state: Slice[u64]) -> bool:
+	if packet.len<6 or state.len<7: return false
+	if packet[5]>as_u64((packet.len-6)/8): return false
+	let n=as_u32(packet[5])
+	if n>rows.len or n>groups.len: return false
+	if packet[3]!=0 and n==rows.len: return false
+	var count: u32=0
+	var fields: FixedArray[u32,5]=fixed_new()
+	let tab=native and packet[0]!=0
+	for i in 0..<n:
+		let p=6+i*8
+		if not ce_routes_entry(native:, tab:, ordinal: i, presentation: as_u32(packet[p+6]), grouped: packet[p+7]!=0, root: packet[p+5], local: as_u32(packet[p+3]), stack: as_u32(packet[p+2]), prior: groups.take(i), edit row: fields.as_mut_slice()): return false
+		groups[i]=fields[2]
+		let item=CeRoutesVisit(id: packet[p], origin: i+1, route: as_u32(packet[p+1]), order: fields[0], column: as_u32(packet[p+4]), group: fields[2], presentation: fields[1], stack: fields[3], pushed: fields[4])
+		count=ce_routes_put(edit rows:, count:, item:)
+	if packet[3]!=0:
+		let route=as_u32(packet[3])
+		var stack: u32=0
+		if tab: stack=as_u32(packet[0])
+		let item=CeRoutesVisit(id: ce_routes_placeholder(route), origin: 0, route:, order: 0, column: as_u32(packet[4]), group: 0, presentation: 0, stack:, pushed: 0)
+		count=ce_routes_put(edit rows:, count:, item:)
+	for i in 0..<7: state[i]=0
+	state[0]=as_u64(count)
+	let end=ce_routes_tail(start: packet[1], end: packet[2], count: n)
+	if end==0: return true
+	let detail=packet[6+(end-2)*8]
+	let visit=packet[6+(end-1)*8]
+	let a=ce_routes_lower(edit rows:, count:, visit: detail)
+	let b=ce_routes_lower(edit rows:, count:, visit:)
+	if a==count or b==count: return false
+	if ce_routes_pair(group: rows[a].group, column: rows[a].column, route: rows[b].route, inspectors:):
+		var panel=rows[b]
+		panel.presentation=4
+		rows[b]=panel
+		state[1]=1
+		state[2]=detail
+		state[3]=visit
+	return true
+
+// Return the one-based changed position for the scene publisher.
+// 0 controller report, 1 restore a live pair, 2 expire a removed slot.
+@export_abi
+pub fn ce_routes_inspector(op: u32, visit, detail: u64, node, shown: u32, present, attach: bool, slot, generation: u32, edit rows: Slice[CeRoutesVisit], edit state: Slice[u64]) -> u32:
+	if state.len<7 or state[1]==0 or state[0]>as_u64(rows.len): return 0
+	let same=state[4]!=0 and state[5]==as_u64(slot) and state[6]==as_u64(generation)
+	if op==0:
+		if not ce_attach_inspector(visit:, top: state[3], node:, presented: shown, mounted: present, attached: attach, same:): return 0
+	else if op==1:
+		if not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present): return 0
+	else if op!=2 or not same or visit!=state[3]: return 0
+	let count=as_u32(state[0])
+	let pos=ce_routes_lower(edit rows:, count:, visit:)
+	if pos==count or rows[pos].id!=visit: return 0
+	let placement=ce_routes_place_inspector(visit:, attach:)
+	var panel=rows[pos]
+	panel.column=as_u32(placement>>32)
+	panel.group=as_u32(placement)
+	rows[pos]=panel
+	state[4]=0
+	state[5]=0
+	state[6]=0
+	if attach:
+		state[4]=1
+		state[5]=as_u64(slot)
+		state[6]=as_u64(generation)
+	return pos+1

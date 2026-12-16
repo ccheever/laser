@@ -84,6 +84,6 @@ Run sequentially. Each invocation shares the ios-check target directory.
 
 The local implementation has 1,020 K lines. Excluded scaffolding comprises
 1,226 adapter lines, 1,157 Python, JavaScript and Rust driver and harness
-lines directly under oracle, 600 K test lines and 5 shell lines. Vectors,
+lines directly under oracle, 601 K test lines and 5 shell lines. Vectors,
 generated bindings and vendored code are separate. See [research](research.md)
 for the oracle boundary, sampled faults, failures and pending dependencies.

@@ -1,0 +1,34 @@
+# Game post
+
+The interface below is the implementation plan. See coverage.csv for the
+evidence actually obtained. The prefix for K functions is gp_. Effect values
+use declaration order and raw u32 lanes (binary32 bits, integers, or packed
+little-endian RGBA). Static strings are borrowed UTF-8.
+
+| Rust surface | K counterpart and ownership |
+| --- | --- |
+| ParameterKind (Blend, Step), SnippetField (name, blend) | gp_field metadata, borrowed by render-core |
+| Parameters::default, f32, vec3, colour, step, vec4 | gp_parameter writes four lanes per field, gp_pack owns the two generations and step mask |
+| Effect (NAME, DEPTH, SCENE_COVERAGE, GLOBALS, TIME, STEPS, WGSL, FIELDS, parameters) | gp_effect, gp_field, gp_shader, gp_parameter. The game supplies custom look data and shader definitions |
+| ViewPost::post | gp_channel requests ordered publication from ViewTick |
+| EffectStep (fragment, reads, target, level, filtered, blend), EffectSteps (single, vertex, steps) | gp_step describes immutable variants, gp_validate, gp_variant and gp_expand plan registration and passes |
+| Vignette (strength, radius, softness, colour), list, default, subtle, cinematic | gp_values effect 0 |
+| Grade (exposure, contrast, saturation, lift, gain), grade_list, default, exposed, daylight, golden_hour, twilight, night | gp_values effect 1 |
+| ToneCurve (None, Reinhard, Filmic), default, map | gp_tone with discriminants 0, 1, 2 |
+| ToneMap (curve), tone_map_list, default, filmic, reinhard | gp_values effect 2 |
+| Outline (width, colour, threshold), outline_list, default | gp_values effect 3 |
+| AerialPerspective (sun_dir_mie_g, sun_colour_strength, haze_colour_density, shadow_haze_falloff, height_range, shafts, shaft_samples), aerial_list, default | gp_values effect 4 |
+| AgX (exposure, contrast, saturation), agx_list, default, punchy, map_rgb | gp_values effect 5, gp_agx |
+| AmbientOcclusion (intensity, radius, bias, samples), ao_list, default, low, medium, high | gp_values effect 6 |
+| Bloom (threshold, intensity, radius), bloom_list, default, subtle, lanterns | gp_values effect 7 |
+| ContactShadows (sun_direction, max_distance, thickness, strength, fade_start, fade_end, steps), contact_shadows_list, default, sun, max_distance, thickness, strength, fade, steps | gp_values effect 8, gp_contact edits owned lanes |
+| LookPreset (ao, contact_shadows, grade, bloom, tone_map, vignette), daylight, golden_hour, twilight, night, ao, without_ao, contact_shadows, without_contact_shadows, bloom, without_bloom, without_vignette, apply_builtins, apply | gp_preset, gp_edit, gp_apply own optional membership, values and emission order |
+| PostSeed (TransfersDropped, NarrowTargets, Unscoped, DepthRequirementIgnored, ProducerChoosesDepth, PayloadFreeSkipped, PayloadCopied, TimeDeadlineDropped, SingleFallbackDropsDepth), Post::seeded | gp_seed, per-producer debug selection |
+| Post::new, default, builtins, lit, effect, declare, registered, post! | gp_declare, gp_register own registry and mode. Rust bridges type identity and boxing |
+| Post Producer::into_boxed, step_pipelines, register, scene, sync, schedule, draw, view_moving, until, forget_view, report | gp_register, gp_sync, gp_schedule, gp_draw, gp_until, gp_report. Post owns the view cache, ordered active rows and payload leases. Renderer owns device objects and consumes requests |
+| scene_scale_list, scene_scale, ScaledScene::default, Producer::register, sync, schedule, draw, forget_view, report | gp_scale and gp_scaled own validation, sizes and view cache. Renderer owns the batch |
+| lit_wasm::lit_frames | gp_frames length framing, fixture and device encoder external |
+
+The Rust component list and Data derives bridge game-core type registration.
+The game owns input values. No shader or parameter reference should outlive
+its owner. A forgotten post view drains payloads on its next sync.

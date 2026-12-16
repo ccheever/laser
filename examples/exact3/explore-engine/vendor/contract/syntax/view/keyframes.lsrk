@@ -78,7 +78,8 @@ fn cs_p_keyframes_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
         n=cs_bytes(edit dst:, pos: n, src: b"` appears twice in one keyframe")
         return cs_view_error(edit f:, status: CS_VIEW_REPEAT, id: id, size: n)
     if end>=rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
-    rows[at+1]+=1
+    // Replaying the same attribute after a short loan must be idempotent.
+    rows[at+1]=end-first+1
     rows[end]=id
     f[13]=end+1
   while f[0]!=3:

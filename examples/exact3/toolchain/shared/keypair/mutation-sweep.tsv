@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/keypair/xtc_keypair.lsrk	10	1	>	>=	refused	1	requires slot>0 and generation>0
+shared/keypair/xtc_keypair.lsrk	14	1	>	>=	refused	1	requires message>0
+shared/keypair/xtc_keypair.lsrk	16	1	==	!=	refused	1	if row.slot==0 or row.message!=0 or row.ticket==0xffffffffffffffff: return 0
+shared/keypair/xtc_keypair.lsrk	25	1	row.message==0 or row.ticket!=ticket or row.slot!=slot or row.generation!=generation	false	refused	1	if row.message==0 or row.ticket!=ticket or row.slot!=slot or row.generation!=generation: return 0
+shared/keypair/xtc_keypair.lsrk	25	1	row.message==0 or row.ticket!=ticket or row.slot!=slot or row.generation!=generation	true	refused	1	if row.message==0 or row.ticket!=ticket or row.slot!=slot or row.generation!=generation: return 0
+shared/keypair/xtc_keypair.lsrk	32	1	row.message!=0	true	refused	1	if row.message!=0: return 0

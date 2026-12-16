@@ -1,0 +1,51 @@
+// The import owns the theme name even when it adds no axis. The
+// first named target adds the default and its own first occurrence.
+pub record FormaThemeAxis:
+	values: u32
+	end: u32
+
+fn forma_axis_word(edit dst: Slice[u8],p,n: u32) -> u32:
+	requires p+4<=dst.len
+	dst[p]=as_u8(n)
+	dst[p+1]=as_u8(n>>8)
+	dst[p+2]=as_u8(n>>16)
+	dst[p+3]=as_u8(n>>24)
+	return p+4
+
+fn forma_axis_put(edit dst: Slice[u8],p: u32,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires p+4+name.len<=dst.len
+	let start=forma_axis_word(edit dst:,p:,n: name.len)
+	for i in 0..<name.len:
+		dst[start+i]=name[i]
+	return start+name.len
+
+pub fn forma_theme_axis_create(edit dst: Slice[u8]) -> FormaThemeAxis:
+	requires dst.len>=13
+	let p=forma_axis_put(edit dst:,p: 0,name: b"theme")
+	let end=forma_axis_word(edit dst:,p:,n: 0)
+	return FormaThemeAxis(values: 0,end:)
+
+pub fn forma_theme_axis_append(edit axis: FormaThemeAxis,name: Slice[u8],edit dst: Slice[u8]) -> bool:
+	requires axis.end<=dst.len
+	var p=axis.end
+	var size: u64=4+as_u64(name.len)
+	if axis.values==0: size+=15
+	if size>as_u64(dst.len-p): return false
+	if axis.values==0:
+		let first=forma_axis_word(edit dst:,p: 9,n: 1)
+		p=forma_axis_put(edit dst:,p: first+4,name: b"default")
+		axis.values=1
+	axis.end=forma_axis_put(edit dst:,p:,name:)
+	axis.values+=1
+	let saved=forma_axis_word(edit dst:,p: 13,n: axis.values)
+	return true
+
+pub fn forma_theme_axis_find(axis: FormaThemeAxis,data: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	requires axis.end<=data.len
+	if i>=axis.values: return 0
+	var p: u32=17
+	for j in 0..<i:
+		p+=4+data.read_u32_le(p)
+	return p

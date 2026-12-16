@@ -2,6 +2,10 @@
 // Included in the same private fixture module for both builds.
 pub fn adapter_scenario() {
     std::panic::set_hook(Box::new(|_| {}));
+    let mut scalar = Sim::new::<Scalar>(false, 0, Identity::default()).unwrap();
+    scalar.set_args(true);
+    let mut loaded = Sim::load::<Scalar>(&scalar.save()).unwrap();
+    loaded.step(1);
     let mut switched = Sim::new::<SwitchGame>(Switch::default(), 0, Identity::default()).unwrap();
     switched.set_args(Switch { paused: true });
     assert!(switched.is_paused());
@@ -57,4 +61,12 @@ impl Game for SwitchGame {
     fn registration() -> Registration { Registration::new().pause("paused") }
     fn setup(_: &mut World, _: &Switch) {}
     fn tick(_: &mut World, _: &Input, _: &Switch) {}
+}
+
+struct Scalar;
+impl Game for Scalar {
+    type Args = bool;
+    fn registration() -> Registration { Registration::new() }
+    fn setup(_: &mut World, _: &bool) {}
+    fn tick(_: &mut World, _: &Input, value: &bool) { assert!(*value); }
 }

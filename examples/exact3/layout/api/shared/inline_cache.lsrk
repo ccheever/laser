@@ -1,0 +1,52 @@
+// Include beside text/intern.lsrk. The session owns one optional slot.
+// No provider allocation is required until the first with_or_init.
+pub record LaInlineOwner:
+	session: u64
+	generation: u64
+	arena: u32
+	slot: u32
+
+record LaInlineService:
+	owner: LaInlineOwner
+	slot: LaInlineCacheSlot
+
+fn la_inline_new(owner: LaInlineOwner) -> LaInlineService:
+	let table=LaInlineCacheTable(kind: 0, handle: 0)
+	return LaInlineService(owner:, slot: LaInlineCacheSlot(present: false, table:))
+
+fn la_inline_matches(service: LaInlineService, owner: LaInlineOwner) -> bool:
+	let key=service.owner
+	return key.session==owner.session and key.generation==owner.generation and key.arena==owner.arena and key.slot==owner.slot
+
+// 0 absent, 1 visited, 2 mismatched initialization type, 3 wrong
+// owner, 4 constructor needs storage. The visit result is independent
+// of these statuses. The exclusive loan ends before returning.
+fn la_inline_with(edit service: LaInlineService, owner: LaInlineOwner, kind: u64, initialize: bool, request: Slice[u8], edit table: Slice[u64], edit events: Slice[u32], edit result: u32, visit: fn(action: u32, handle: u32, request: Slice[u8], edit table: Slice[u64], edit events: Slice[u32]) -> u64) -> u32:
+	facets fuel
+	if not la_inline_matches(service:, owner:): return 3
+	var slot=service.slot
+	var found=la_inline_cache_slot_with_if_present(slot:, kind:)
+	if not found.present:
+		if not initialize: return 0
+		if slot.present: return 2
+		let made=visit(action: 0, handle: 0, request:, edit table:, edit events:)
+		let handle=as_u32(made)
+		result=as_u32(made>>32)
+		if result!=0: return 4
+		found=la_inline_cache_slot_with_or_init(edit slot:, table: LaInlineCacheTable(kind:, handle:))
+		service.slot=slot
+	result=as_u32(visit(action: 1, handle: found.id, request:, edit table:, edit events:))
+	return 1
+
+// Reserve retirement space before the call. Detach first, then pass the
+// handle and fragment arena to the provider exactly once. A false result
+// performs no transfer and leaves the supplied count unchanged.
+fn la_inline_close(edit service: LaInlineService, owner: LaInlineOwner, kind: u64, edit table: Slice[u64], edit retire: Slice[u32], edit count: u32, close: fn(handle: u32, arena: u32, edit table: Slice[u64], edit retire: Slice[u32]) -> u32) -> bool:
+	facets fuel
+	if not la_inline_matches(service:, owner:): return false
+	var slot=service.slot
+	if not la_inline_cache_slot_with_if_present(slot:, kind:).present: return false
+	let detached=la_inline_cache_table_close(edit slot:)
+	service.slot=slot
+	count=close(handle: detached.id, arena: owner.arena, edit table:, edit retire:)
+	return true
