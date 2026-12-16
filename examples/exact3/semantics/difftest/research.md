@@ -429,3 +429,24 @@ input comparison and the control that exposed a changed Rust slice.
 The live compiler and session requirements remain. The upstream
 `cp_live_times_due` selects a deadline from prepared clock rows.
 It cannot produce session events or execute the due work.
+
+### Detecting substituted answers
+
+The [probe generator](oracle/substitute.py) now checks 35 more entries
+in driver, scripts, properties, semantics, verification and commands.
+It wraps the same entry list used for early returns. The normal probe
+compares Rust with K. Poisoning the selected reply must break that
+comparison. A second run keeps the poison and returns the original
+Rust answer after the adapter finishes. The comparison must then
+succeed, with a witness inside the selected call. A real substitution
+in the adapter would make the first poisoned comparison pass and
+fail the gate. The second run keeps fixed cases and uses the first
+256 generated iterations. It has no effect on harvested vectors.
+
+Mutable state needs the input to the call. The control saves the
+original RNG or digest limbs and restores the corresponding Rust
+transition. For the mutation clock it copies the pending driver
+and cursor. For property frames it rebuilds steps from the original
+lines. These controls live only in the probe, outside the installed
+adapter. The verification input drawer uses the same fixed fixture
+as the two callers in its probe.
