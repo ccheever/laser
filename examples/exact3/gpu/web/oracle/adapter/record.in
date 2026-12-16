@@ -1,0 +1,10 @@
+impl crate::flat::Flat for $name {
+    fn pack(&self,w:&mut Vec<u32>)->u32{
+        let fields=[$(crate::flat::Flat::pack(&self.$field,w)),*];
+        crate::flat::append(w,&fields)
+    }
+    fn read(w:&[u32],p:u32)->Self{
+        let mut it=w[p as usize..].iter();
+        Self{$($field:crate::flat::Flat::read(w,*it.next().unwrap())),*}
+    }
+}

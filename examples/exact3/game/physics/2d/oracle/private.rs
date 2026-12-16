@@ -27,6 +27,13 @@ macro_rules! case {($name:literal,[$($x:expr),*],[$($y:expr),*])=>{
     println!(r#"["{}",{:?},{:?}]"#,$name,words!($($x),*),words!($($y),*));
 }}
 fn main() {
+    // Check the target descriptor independently of the K implementation.
+    let x=std::hint::black_box(-0.0f32);
+    let y=std::hint::black_box(0.0f32);
+    let ieee=cfg!(target_arch="aarch64");
+    assert_eq!(x.min(y).to_bits(), if ieee {x.to_bits()}else{y.to_bits()});
+    assert_eq!(y.min(x).to_bits(), x.to_bits());
+    println!("@minimum {} {}", std::env::consts::ARCH, ieee);
     let p=V::new;
     for (i,spin) in include!(concat!(env!("S"),"/spins.rs")).into_iter().chain([0.,-0.,1e-8,400.]).enumerate() {
         let mut b=Body::default();

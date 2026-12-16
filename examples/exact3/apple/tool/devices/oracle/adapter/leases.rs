@@ -81,11 +81,21 @@ pub fn leases(root: &std::path::Path) -> std::result::Result<Vec<Value>, String>
 }
 
 fn lease_part(raw: &[u8], done: bool, list: &mut Vec<u8>) -> std::result::Result<(), String> {
-    let mut d = vec![0; raw.len() + 256];
+    let mut d = Vec::new();
+    let initial = raw.len().saturating_add(256).min(u32::MAX as usize);
+    d.try_reserve_exact(initial)
+        .map_err(|_| "lease storage refused")?;
+    d.resize(initial, 0);
     loop {
         let code = device_ffi::at_lease_output(raw, list.is_empty(), done, &mut d).unwrap();
         if code == u64::MAX {
-            d.resize(d.len().checked_mul(2).ok_or("lease storage refused")?, 0);
+            let next = d.len().saturating_mul(2).min(u32::MAX as usize);
+            if next == d.len() {
+                return Err("lease storage refused".into());
+            }
+            d.try_reserve_exact(next - d.len())
+                .map_err(|_| "lease storage refused")?;
+            d.resize(next, 0);
             continue;
         }
         d.truncate(code as u32 as usize);

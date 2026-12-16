@@ -1,0 +1,38 @@
+from "lock.lsrk" import AtStoreLock
+from "resident_wait.lsrk" import AtResidentWait, at_resident_wait_new, at_resident_wait_step
+
+@export_abi
+pub fn test_at_resident_wait_once() -> bool:
+	let last: u32=4294967294
+	var loan=AtStoreLock(path: 8, file: last, held: 0)
+	var call=at_resident_wait_new(file: last, observe: true)
+	if call.file!=last or call.phase!=0 or call.provider!=1 or call.error!=0: return false
+	if at_resident_wait_step(edit call:, edit loan:, blocking: true, would_block: false, error: 0)!=0: return false
+	if at_resident_wait_step(edit call:, edit loan:, blocking: false, would_block: true, error: 3)!=0: return false
+	if at_resident_wait_step(edit call:, edit loan:, blocking: false, would_block: true, error: 0)!=3: return false
+	if call.phase!=1 or loan.held!=0: return false
+	if at_resident_wait_step(edit call:, edit loan:, blocking: false, would_block: true, error: 0)!=0: return false
+	if at_resident_wait_step(edit call:, edit loan:, blocking: true, would_block: true, error: 0)!=0: return false
+	if at_resident_wait_step(edit call:, edit loan:, blocking: true, would_block: false, error: 0)!=1: return false
+	return loan.held==1 and call.phase==2 and call.error==0
+
+@export_abi
+pub fn test_at_resident_wait_quiet() -> bool:
+	var loan=AtStoreLock(path: 8, file: 0, held: 0)
+	var call=at_resident_wait_new(file: 0, observe: false)
+	if call.provider!=0: return false
+	var bad=call
+	bad.provider=2
+	if at_resident_wait_step(edit call: bad, edit loan:, blocking: false, would_block: false, error: 0)!=0: return false
+	loan.file=5
+	if at_resident_wait_step(edit call:, edit loan:, blocking: false, would_block: false, error: 0)!=0: return false
+	loan.file=0
+	loan.held=1
+	if at_resident_wait_step(edit call:, edit loan:, blocking: false, would_block: false, error: 0)!=0: return false
+	loan.held=0
+	var immediate=call
+	if at_resident_wait_step(edit call:, edit loan:, blocking: false, would_block: true, error: 0)!=2: return false
+	if at_resident_wait_step(edit call:, edit loan:, blocking: true, would_block: false, error: 9)!=4: return false
+	if call.error!=9 or call.phase!=3 or loan.held!=0: return false
+	if at_resident_wait_step(edit call: immediate, edit loan:, blocking: false, would_block: false, error: 0)!=1: return false
+	return loan.held==1 and immediate.phase==2

@@ -8,7 +8,7 @@ impl Outcome {
             }
         }
         let mut dst =
-            vec![0; self.name.len() + self.awaits.len() + self.fails.len() + pairs.len() + 128];
+            vec![0; (self.name.len() + self.awaits.len() + self.fails.len() + pairs.len() + 128).min(u32::MAX as usize)];
         loop {
             let n = k::slice_message(
                 self.holds,
@@ -21,7 +21,8 @@ impl Outcome {
             )
             .unwrap();
             if n == -1 {
-                dst.resize(dst.len() * 2, 0);
+                assert!(dst.len() < u32::MAX as usize, "K output exceeds one loan");
+                dst.resize((dst.len() * 2).min(u32::MAX as usize), 0);
                 continue;
             }
             assert!(n >= 0);

@@ -68,7 +68,14 @@ def replay(wasm=False):
         result=json.loads(subprocess.check_output(['node',root/'oracle/wasm.mjs','replay.wasm',str(count)],cwd=work))
     else:
         result=json.loads(r.stdout)
-        assert result['ok'] and len(result['arms'])==3
+        assert result['ok'] and result['test_report_version']==2 and not result['entry_errors']
+        assert set(result['arms'])=={'pilot','native-o3','native-asan-ubsan'}
+        entry,=result.pop('entries')
+        assert entry['path']==file and entry['status']=='complete' and not entry['error']
+        names=re.findall(r'^pub fn (test_web_design_\w+)\(',src,re.M)
+        assert sorted(names)==sorted(t['name'] for t in entry['tests'])
+        assert all(t['status']=='passed' for t in entry['tests'])
+        result['entry']=dict(path=file,status=entry['status'],tests=len(names))
     assert result['passed']==count
     print(result,flush=True)
     return dict(command='laser '+' '.join(cmd), **result)

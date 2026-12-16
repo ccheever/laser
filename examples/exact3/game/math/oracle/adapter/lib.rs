@@ -59,7 +59,9 @@ macro_rules! scalar {
                 k::$one(self, to, t).unwrap()
             }
             fn array<const N: usize>(mut a: [Self; N], b: [Self; N], t: f32) -> [Self; N] {
-                assert!(k::$many(&mut a, &b, t).unwrap());
+                for (left,right) in a.chunks_mut(4096).zip(b.chunks(4096)) {
+                    assert!(k::$many(left, right, t).unwrap());
+                }
                 a
             }
         }
@@ -79,7 +81,9 @@ macro_rules! rows {
         fn array<const N: usize>(a: [Self; N], b: [Self; N], t: f32) -> [Self; N] {
             let mut left = a.map($pack);
             let right = b.map($pack);
-            assert!(k::$call(left.as_flattened_mut(), right.as_flattened(), t).unwrap());
+            for (l,r) in left.chunks_mut(4096).zip(right.chunks(4096)) {
+                assert!(k::$call(l.as_flattened_mut(), r.as_flattened(), t).unwrap());
+            }
             left.map($unpack)
         }
     };
@@ -439,7 +443,9 @@ macro_rules! data {
             }
             fn decode(r: &mut Reader) -> Result<Self, DecodeError> {
                 let mut words = [0; 10];
-                let read = k::gm_decode($kind, r.rest(), &mut words).unwrap();
+                let bytes = r.rest();
+                let window = &bytes[..bytes.len().min(4 * $kind)];
+                let read = k::gm_decode($kind, window, &mut words).unwrap();
                 r.take(read.at as usize)?;
                 if read.status != 0 {
                     return Err(DecodeError::End {

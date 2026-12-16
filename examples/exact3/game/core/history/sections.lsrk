@@ -1,0 +1,75 @@
+// Body IDs are in name order. Registration order is a separate,
+// immutable index and is the only order used by callbacks on load.
+fn gc_history_cap_slot(edit rows: Arena[GcCapability], body: u32) -> u32:
+	for i in 0..<rows.len:
+		if rows.at(i).body==body: return i
+	return GD_NONE
+
+fn gc_history_cap_make(edit rows: Arena[GcCapability], bodies: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<bodies.len:
+		let body=as_u32(bodies[i])
+		if gc_capability_make(edit rows:, body:)==GD_NONE: return i
+	return bodies.len
+
+// The save writer holds the names separately. A section is published
+// only after its full payload has been encoded. Empty writes are omitted.
+record GcHistorySection:
+	body: u32
+	start: u32
+	end: u32
+
+fn gc_history_cap_save(edit rows: Arena[GcCapability], edit dst: Slice[u8], edit index: Arena[GcHistorySection]) -> u32:
+	facets fuel
+	var pos: u32=0
+	for i in 0..<6:
+		let body=i+1
+		let slot=gc_history_cap_slot(edit rows:, body:)
+		if slot==GD_NONE: continue
+		let end=gc_capability_save(edit rows:, slot:, edit dst:, at: pos)
+		if end==GD_NONE: return GD_NONE
+		if end!=pos:
+			if not index.push(GcHistorySection(body:, start: pos, end:)): return GD_NONE
+			pos=end
+	return pos
+
+// The destination is detached. Validate the entire name directory
+// before invoking any callback. Failed loads never publish this arena.
+fn gc_history_cap_load(edit rows: Arena[GcCapability], src: Slice[u8], edit index: Arena[GcHistorySection]) -> GcCapabilityLoad:
+	facets fuel
+	let bad=GcCapabilityLoad(status: 3, pos: 0, at: 0)
+	var mask: u32=0
+	for i in 0..<index.len:
+		let s=index.at(i)
+		let slot=gc_history_cap_slot(edit rows:, body: s.body)
+		if slot==GD_NONE or s.start>s.end or s.end>src.len: return bad
+		let bit: u32=1<<slot
+		if (mask&bit)!=0: return bad
+		mask=mask|bit
+	for i in 0..<rows.len:
+		var start: u32=0
+		var size: u32=0
+		for j in 0..<index.len:
+			let s=index.at(j)
+			if s.body==rows.at(i).body:
+				start=s.start
+				size=s.end-s.start
+		let result=gc_capability_load(edit rows:, slot: i, src: src.tail(start).take(size))
+		if result.status!=0: return result
+	return GcCapabilityLoad(status: 0, pos: src.len, at: src.len)
+
+// Decode into an isolated slot. Retain the intermediate word even
+// when the section's final length check rejects a trailing byte.
+record GcHistoryCapRead:
+	status: u32
+	at: u32
+	word: u64
+
+@export_abi
+pub fn gc_history_cap_read(body: u32, initial: u64, src: Slice[u8]) -> GcHistoryCapRead:
+	facets fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows:, body:)==GD_NONE: return GcHistoryCapRead(status: 3, at: 0, word: initial)
+	let seeded=gc_capability_write(edit rows:, slot: 0, word: initial)
+	let result=gc_capability_load(edit rows:, slot: 0, src:)
+	return GcHistoryCapRead(status: result.status, at: result.at, word: rows.at(0).value)

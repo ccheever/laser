@@ -92,4 +92,3 @@ pub fn cs_apply_edits(src: Slice[u8], spans: Slice[u32], text: Slice[u8], visit:
   var rows: Arena[CsRepairRange]=arena_new(0)
   if not cs_mg_edit(src:, spans:, text:, clip: false, edit rows:): return CS_NONE
   return cs_mg_copy(src:, text:, rows:, visit:, edit marks:, edit dst:)
-

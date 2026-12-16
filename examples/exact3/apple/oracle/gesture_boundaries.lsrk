@@ -1,0 +1,62 @@
+
+// Lead integration tests. Appended only to the disposable gesture client.
+@export_abi
+pub fn test_gesture_lead_exact_queues() -> bool:
+	facets fuel
+	var h: FixedArray[u64,5]=fixed_new()
+	var cues: FixedArray[u64,1]=fixed_new()
+	var commits: FixedArray[u64,1]=fixed_new()
+	var x: FixedArray[u64,1]=fixed_new()
+	var y: FixedArray[u64,1]=fixed_new()
+	var tags: FixedArray[u32,2]=fixed_new()
+	var batch: FixedArray[u64,2]=fixed_new()
+	tags[0]=5
+	tags[1]=6
+	batch[0]=84
+	batch[1]=37
+	if not apple_gesture_session_create(edit h: h.as_mut_slice(), engine: 1, runtime: 2): return false
+	let status=apple_gesture_record(edit h: h.as_mut_slice(), edit cues: cues.as_mut_slice(), edit commits: commits.as_mut_slice(), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: tags.as_slice(), batch: batch.as_slice(), detach: false, node: 0)
+	if status<0 or h[2]!=2 or h[3]!=1 or h[4]!=1: return false
+	if x[0]!=4294967296 or y[0]!=4294967297: return false
+	return cues[0]==84 and commits[0]==37
+
+@export_abi
+pub fn test_gesture_lead_publication() -> bool:
+	let r=AppleRequest(operation: 310, session: 2, generation: 3, ticket: 4, handle: 5, start: 0, len: 7, flags: 0)
+	let c=AppleCompletion(operation: 310, session: 2, generation: 3, ticket: 4, status: 0, handle: 5, count: 7)
+	let done=apple_gesture_reply(r:, c:)
+	return done.status==0 and done.consumed==1 and done.published==7 and done.remaining==0
+
+@export_abi
+pub fn test_gesture_lead_visitor_bounds() -> bool:
+	facets fuel
+	var grid: FixedArray[f64,10]=fixed_new()
+	grid[2]=31.0
+	grid[3]=17.0
+	if not apple_gesture_viewport(ok: true, g: grid.as_slice().take(9)): return false
+	if apple_gesture_viewport(ok: false, g: grid.as_slice().take(9)): return false
+	if apple_gesture_viewport(ok: true, g: grid.as_slice()): return false
+	var rows: FixedArray[u32,10]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	order[0]=77
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: false, edit order: order.as_mut_slice())!= -2: return false
+	return order[0]==77
+
+// Only the wasm client supplies a loan larger than its remaining heap.
+// A failed append must leave the same node available for a short retry.
+@export_abi
+pub fn gesture_lead_append(text: Slice[u8]) -> u32:
+	facets no_gc
+	var s: AppleGestureStore=AppleGestureStore()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var ops: FixedArray[u64,1]=fixed_new()
+	var words: FixedArray[u64,8]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	ids[0]=12
+	ops[0]=0x100000000
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!=0: return 0
+	if s.append_commit(node: 12, byte_limit: text.len, words: words.as_slice().take(7), text: text): return 1
+	if not s.append_commit(node: 12, byte_limit: 1, words: words.as_slice().take(7), text: b"z"): return 0
+	if s.read_commit(index: 0, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())!=1: return 0
+	if words[0]!=12 or bytes[0]!=122: return 0
+	return 2

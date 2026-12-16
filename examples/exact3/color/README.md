@@ -80,7 +80,7 @@ Provide Clang (Apple Clang 21 in this run), Node and Python 3 on
 PATH. The full run also needs `RUST_TREE` pointing to the pinned
 Exact3 checkout or source archive, rustc and Cargo matching its
 rust-toolchain.toml and the cached dependencies. The recorded run used
-K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` and
+K `3214567e49a7c269f30b969994aa3e2fde1541a2` and
 `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 The runner checks compiler-artifact messages for rlibs and dependency
 directories. The optional benchmark uses the same discovery step.
@@ -124,10 +124,31 @@ from the declared revision. Set `LASER_SHA256` and
 on another build. The binding's Git banner identifies the build
 directory and cannot authenticate the compiler.
 
+## Generated comparisons
+
+The native [generator](oracle/generated.rs) uses seed `0x5eeda11c`.
+Each of one million iterations compares a CSS input through parse,
+refusal and parse_profiled, a word list through Interpolation::parse,
+a keyword through named and a number token through number. The public
+calls use the unmodified Rust library. The private comparisons use its
+named.rs and the original number and scans bodies. Counts include
+repeated inputs. Invalid UTF-8 has no Rust `&str` equivalent. The
+driver separately checks refusals at the K byte boundary.
+
+The replay uses one joined file. [parity.py](oracle/parity.py) checks
+the version 2 test report against every test name in that file, the
+selected path, all three arms, completion and fuel. The normal run
+requires exit 0 and an affirmative report. A mutation requires exit 1
+and a test that returned false in all three arms. Wasm counts come from
+the exported functions and the ABI calls made by [Node](oracle/wasm.js).
+
 ## Mutation checks
 
 The full check runs the regression seeds under three-arm parity. The
-separate audit sweep used the default 40-fault sample (or all candidates
+separate audit sweep ran under K
+`378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`. Update 7 preserved
+the implementation, replay vectors and K tests from that audit.
+The sweep used the default 40-fault sample (or all candidates
 if fewer) for each implementation file. Run it from the crate directory
 with the following command. Replace common.lsrk with the desired file.
 Use `python3 oracle/sweep.py --x86` for the x86-64 data on arm64.
@@ -153,6 +174,14 @@ constructor, names, messages, space mappings and all color algorithms.
 It retains the backing storage needed for static string references.
 Only Rust constants use build-time answers from K.
 
+A separate [adapter check](oracle/observe.rs) compares each of the
+24 public entries and two private test probes with Rust. It observes
+successful K calls in a scratch copy of the generated bindings.
+For each entry it then returns the same value early. The missing calls
+must cause the trace comparison to fail even when the values match.
+This includes the calls that fill the storage for static strings.
+Neither integration suite uses the instrumented copy.
+
 The foreign call means the adapter's Wide::new is callable at runtime
 only. The unmodified color and motion tests need no const invocation.
 Input and scratch lengths must fit u32. In particular, the adapter's
@@ -165,7 +194,7 @@ Physical counts include blank lines and comments.
 
 | Area | Lines |
 |---|---:|
-| Oracle code, runners, benchmark and probes under oracle/ excluding adapter and generated blocks | 2,088 |
+| Oracle code, runners, benchmark and probes under oracle/ excluding adapter and generated blocks | 2,615 |
 | check.sh and the K-only tests | 187 |
 | oracle/adapter/ including the table generator | 255 |
 | Data in cases.txt and names.txt | 479 |

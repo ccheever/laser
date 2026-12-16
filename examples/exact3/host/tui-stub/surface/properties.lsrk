@@ -40,3 +40,30 @@ pub fn tui_surface_field(group,cursor: u32, edit dst: Slice[u8]) -> u64:
 		if cursor==3: return tui_surface_property(key: b"lastFlushMs",slot: 23,edit dst:)
 	else: return 0xffffffffffffffff
 	return 0
+
+// Install on fresh boot and snapshot restore. The high halfword selects
+// the VM effect, the next holds capacity or native opcode. A successful
+// global lookup replaces creation with a root of the existing object.
+// Only step 18 may publish the three persistent roots.
+@export_abi
+pub fn tui_surface_setup(step: u32, exists: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if step==0: return tui_surface_property(key: b"exact-tui-stub/surface",slot: 0x10000,edit dst:)
+	if step==1: return 0x2000400000000
+	if step==2: return tui_surface_property(key: b"caps",slot: 0x30000,edit dst:)
+	if step==3: return tui_surface_property(key: b"resize",slot: 0x40004,edit dst:)
+	if step==4: return tui_surface_property(key: b"presented",slot: 0x40004,edit dst:)
+	if step==5: return 0x5000600000000
+	if step<=11:
+		let field=tui_surface_field(group: 2,cursor: step-5,edit dst:)
+		return 0x6000000000000|field
+	if step==12: return tui_surface_property(key: b"__tuiUnsub",slot: 0x7000a,edit dst:)
+	if step==13: return tui_surface_property(key: b"tui",slot: 0x80000,edit dst:)
+	if step==14:
+		if exists: return 0x9000000000000
+		return tui_surface_property(key: b"tui",slot: 0xa0004,edit dst:)
+	if step<=17:
+		let field=tui_surface_field(group: 1,cursor: step-15,edit dst:)
+		return 0xb000000000000|field
+	if step==18: return 0
+	return 0xffffffffffffffff

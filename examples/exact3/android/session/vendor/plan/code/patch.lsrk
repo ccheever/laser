@@ -1,0 +1,3 @@
+pub record PlanCodePatch:
+	at: u32
+	label: u32

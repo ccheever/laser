@@ -1,0 +1,60 @@
+fn labi_draw(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let kind=labi_num(edit r:, b:, width: 1)
+	let canvas=labi_num(edit r:, b:, width: 8)
+	let _=labi_emit(edit r:, edit fields:, v: canvas)
+	if kind==1:
+		let _=labi_emit(edit r:, edit fields:, v: 1)
+		return r.error==0
+	let _=labi_emit(edit r:, edit fields:, v: 0)
+	let generation=labi_num(edit r:, b:, width: 4)
+	let seq=labi_num(edit r:, b:, width: 8)
+	let surface=labi_read_span(edit r:, b:, text: true)
+	let args=labi_value(edit r:, b:, list: true)
+	let _=labi_emit(edit r:, edit fields:, v: generation)
+	let _=labi_emit(edit r:, edit fields:, v: seq)
+	let _=labi_emit(edit r:, edit fields:, v: surface)
+	let _=labi_emit(edit r:, edit fields:, v: args)
+	if not labi_many(edit r:,b:,edit fields:,kind: 0): return false
+	let time=labi_num(edit r:, b:, width: 8)
+	let mounted=labi_num(edit r:, b:, width: 8)
+	let cause=labi_num(edit r:, b:, width: 1)
+	let width=labi_num(edit r:, b:, width: 8)
+	let height=labi_num(edit r:, b:, width: 8)
+	let px=labi_num(edit r:, b:, width: 4)
+	let py=labi_num(edit r:, b:, width: 4)
+	let scale=labi_num(edit r:, b:, width: 8)
+	let _=labi_emit(edit r:, edit fields:, v: time)
+	let _=labi_emit(edit r:, edit fields:, v: mounted)
+	let _=labi_emit(edit r:, edit fields:, v: cause)
+	let _=labi_emit(edit r:, edit fields:, v: width)
+	let _=labi_emit(edit r:, edit fields:, v: height)
+	let _=labi_emit(edit r:, edit fields:, v: px)
+	let _=labi_emit(edit r:, edit fields:, v: py)
+	let _=labi_emit(edit r:, edit fields:, v: scale)
+	let color=labi_num(edit r:, b:, width: 1)
+	let _=labi_emit(edit r:, edit fields:, v: color)
+	if color!=0:
+		for i in 0..<3:
+			let channel=labi_num(edit r:, b:, width: 1)
+			let _=labi_emit(edit r:, edit fields:, v: channel)
+		let alpha=labi_num(edit r:, b:, width: 8)
+		let _=labi_emit(edit r:, edit fields:, v: alpha)
+	let flags=labi_num(edit r:, b:, width: 1)
+	let _=labi_emit(edit r:, edit fields:, v: flags&1)
+	let _=labi_emit(edit r:, edit fields:, v: (flags>>1)&1)
+	return r.error==0
+
+fn labi_lists(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not labi_many(edit r:,b:,edit fields:,kind: 4): return false
+	let wants=labi_num(edit r:, b:, width: 1)
+	if wants==1:
+		let _=labi_emit(edit r:, edit fields:, v: 1)
+	else:
+		let _=labi_emit(edit r:, edit fields:, v: 0)
+	let threw=labi_num(edit r:, b:, width: 1)
+	var message=LABI_ABSENT
+	if threw!=0: message=labi_read_span(edit r:, b:, text: true)
+	let _=labi_emit(edit r:, edit fields:, v: message)
+	return r.error==0

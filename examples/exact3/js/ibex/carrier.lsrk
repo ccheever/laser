@@ -39,6 +39,11 @@ pub fn ibx_invoke(edit counter: Slice[u64], done: u32, success, replaced: bool) 
 		if replaced and counter[0]==18446744073709551615: return 8
 		if replaced: counter[0]+=1
 		return 4
+	// Step 8 resumes only if the Rust overflow operation returned.
+	if done==8:
+		if not replaced or counter[0]!=18446744073709551615: return 0
+		counter[0]=0
+		return 4
 	if done==4: return 5
 	return 0
 

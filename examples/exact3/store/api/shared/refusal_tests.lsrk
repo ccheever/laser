@@ -1,0 +1,37 @@
+from "refusal.lsrk" import SapiRefusal, sapi_refusal, sapi_refusal_has_reason, sapi_refusal_valid
+
+@export_abi
+pub fn test_sapi_refusal_kinds() -> bool:
+	for i in 1..<14:
+		let r=sapi_refusal(kind: i, reason: 0)
+		if r.kind!=i or r.reason!=0 or not sapi_refusal_valid(r): return false
+		let text=i==7 or i==8 or i==13
+		if sapi_refusal_has_reason(i)!=text: return false
+		let raw=SapiRefusal(kind: i, reason: 4294967295)
+		if sapi_refusal_valid(raw)!=text: return false
+		let coded=sapi_refusal(kind: i, reason: raw.reason)
+		if text:
+			if coded.kind!=i or coded.reason!=4294967295: return false
+		else:
+			if coded.kind!=0 or coded.reason!=0: return false
+	return true
+
+@export_abi
+pub fn test_sapi_refusal_domain() -> bool:
+	let empty=sapi_refusal(kind: 0, reason: 0)
+	if sapi_refusal_valid(empty) or empty.kind!=0 or empty.reason!=0: return false
+	if sapi_refusal_valid(SapiRefusal(kind: 14, reason: 0)): return false
+	if sapi_refusal(kind: 14, reason: 0).kind!=0: return false
+	if sapi_refusal_valid(SapiRefusal(kind: 4294967295, reason: 0)): return false
+	let unknown=sapi_refusal(kind: 4294967295, reason: 1)
+	if unknown.kind!=0 or unknown.reason!=0: return false
+	let extra=sapi_refusal(kind: 6, reason: 1)
+	return extra.kind==0 and extra.reason==0 and not sapi_refusal_valid(extra)
+
+@export_abi
+pub fn test_sapi_refusal_reason_identity() -> bool:
+	let host=sapi_refusal(kind: 7, reason: 1)
+	let denied=sapi_refusal(kind: 8, reason: 1)
+	let recovery=sapi_refusal(kind: 13, reason: 131073)
+	if host.kind!=7 or denied.kind!=8 or recovery.kind!=13: return false
+	return host.reason==1 and denied.reason==1 and recovery.reason==131073

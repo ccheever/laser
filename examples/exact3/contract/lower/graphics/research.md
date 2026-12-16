@@ -14,19 +14,23 @@ against the fixture and table vocabulary, malformed boundaries and
 seeded prefixes. Four answers per word give 1,760 predicate results.
 The scratch Cargo harness keeps the Rust bodies and adds probes for
 private functions. It visits the expanded input of all four condition
-tests, including the modified owner set. Its 2,669 rows comprise 347
+tests, including the modified owner set. Its 2,684 rows comprise 347
 tree traces, 448 ink rows, 144 tint rows, 188 schema and symbol cases,
-1,232 placement and conversion cases, 144 expression walks and 166
-motion and keyframe cases. Repeated contexts stay in the corpus. The
-driver shares identical replay calls for the 2,376 distinct JSON rows.
+1,232 placement and conversion cases, 144 expression walks, 15 visit
+budget boundaries and 166 motion and keyframe cases. Repeated contexts
+stay in the corpus. The driver shares identical replay calls for the
+2,391 distinct JSON rows.
 It compares emitted bytes, ordering, mask, first failure and indices
 where present. Stock Cargo tests remain separate.
 
-[Observed] Native optimized, forced sanitizer, Pilot and Wasm passed
-499 grouped tests. The production Lean build approved 3,687 of 5,963
-sites, leaving 2,276 residual checks. The lead's separate joined build
-of 334 paths approved 19,033 of 30,177. These totals describe different
-programs. The nine local base modules match snapshot 006. The pinned
+[Observed] On compiler 3214567e native optimized, forced sanitizer,
+Pilot and Wasm passed 504 grouped tests. The production Lean build
+approved 3,720 of 6,039 sites, leaving 2,319 residual checks. That
+program now includes styles' K fold traversal and the shared occurrence
+rows, which its adapter calls. Before that addition the same graphics
+source gave 3,692 of 5,964 on 3214567e, against 3,685 of 5,961 on
+335a4d45. Approvals rose by seven and residual checks fell by four.
+The nine local base modules match snapshot 007. The pinned
 adapter invokes styles' fold modes 0 and 3 using its own projection
 service, with the original callback boundary for shared memoization.
 
@@ -107,15 +111,43 @@ Improving diagnostics for these loops would help more than new syntax.
 No language change is proposed. The Astra 6.3, Fable and Neon review
 seats stayed open under the explicit prohibition on other reviewers.
 
+## Visit budgets on 3214567e
+
+[Observed] Rust stops `each_literal` after 4,096 visits and the length
+checks after 4,096 shared charges. No earlier case reached either bound,
+so an off-by-one in the K budget went undetected. Six Rust vectors nest
+nine or ten shared `let` choices under zero to four ascriptions. They
+reach 1,024 literals at nine levels and 1,357 to 1,359 at ten. Nine
+vectors wrap 2 or 1,362 to 1,365 template parts in up to two
+ascriptions. The `refX` refusal appears up to 1,364 parts with no
+wrapper and disappears at 1,364 with one wrapper or at 1,365. The
+harness checks the adapter's template rows against the regular layout,
+then K rebuilds them in a 5,472-word local array. Changing the K bound
+to 4,095 visits failed three of these cases. Setting the length budget
+to 4,097 failed one. All 504 tests pass with the true bounds. The
+resampled choices file rejected three of three faults.
+
+[Observed] The first full run on the merged tree failed to build the
+integration crate with `error[E0425]: cannot find function
+cl_styles_fold_next in crate cl_ffi`. The styles adapter now drives its
+fold traversal in K over `shared/occurrences.lsrk`. The dependency
+selector had a fixed list of styles entries and took only top-level
+styles files. Adding the entry gave `[LSR0101] unknown type
+ClOccurrence`. The selector now exports every `cl_ffi` call made by
+the installed styles adapter. It also takes the shared modules that the
+dependency groups import, keeping only reachable definitions.
+
 ## Performance and adoption
 
 [Observed] `bash check.sh bench` runs optimized Rust and K in alternating
-order on the same 440 words, 100 passes per arm. All six pairs returned
-4,500 hits. [Raw samples](baseline.txt) give medians of 68,208.5 ns
-for Rust and 2,999,416.5 ns for K. The median paired K/Rust ratio was
-43.99. Every pair lost, with ratios from 17.69 to 44.27. The first
-pair was particularly slow on this shared machine. Peak RSS for the
-combined process was 2,588,672 bytes. It cannot isolate either arm.
+order on the same 440 words, 100 passes per arm. On 3214567e all six
+pairs returned 4,500 hits. [Raw samples](baseline.txt) give medians of
+77,750 ns for Rust and 3,472,854 ns for K. The median paired K/Rust
+ratio was 44.90. Every pair lost, with ratios from 42.32 to 52.54. On
+335a4d45 the ratio was 43.99. Peak RSS for the combined process was
+2,113,536 bytes. `oracle/rss.py` ran each arm in its own process. Both
+arms showed 2,129,920 bytes in all six pairs. That is the process
+floor and does not resolve the lookup tables.
 
 [Inferred] The comparison includes a checked ABI call and linear word
 scans for each K lookup. It measures this boundary, with no isolated
@@ -151,7 +183,7 @@ four unchanged SVG cases. Cargo ignored three full-width operand tests.
 All 25 exact-core-eval tests and all 18 tests in the separate explorer
 findings target passed. A fresh marker after `cl_svg_in_svg` confirmed
 at least one successful K return in each run. Fourteen private probes
-on each side then produced 2,669 identical JSON lines, including the
+on each side then produced 2,684 identical JSON lines, including the
 order in which the SVG conditions were requested. Re-reading the logs,
 the original test file, the joined programs, and all recorded checksums
 confirmed the evidence. A zsh wrapper assignment to the reserved name

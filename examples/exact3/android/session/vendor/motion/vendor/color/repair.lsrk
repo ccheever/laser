@@ -1,0 +1,198 @@
+// Malformed numbers can be mended only when the entire numeric
+// spelling has at most one exponent and no interior sign outside it.
+fn color_malformed(s: Slice[u8],lo,hi: u32) -> u32:
+	facets no_gc, fuel
+	if hi<=lo or hi>s.len: return lo
+	var end=hi
+	let n=hi-lo
+	if as_u32(s[hi-1])==37: end=hi-1
+	else if n>=4 and color_spells(s:,lo: hi-%4,hi:,word: b"grad"): end=hi-%4
+	else if n>=4 and color_spells(s:,lo: hi-%4,hi:,word: b"turn"): end=hi-%4
+	else if n>=3 and color_spells(s:,lo: hi-%3,hi:,word: b"deg"): end=hi-%3
+	else if n>=3 and color_spells(s:,lo: hi-%3,hi:,word: b"rad"): end=hi-%3
+	if end<=lo: return lo
+	var first=true
+	var exp=false
+	var sign=true
+	for i in lo..<end:
+		if i>=s.len: return lo
+		let b=as_u32(s[i])
+		if sign and (b==43 or b==45):
+			sign=false
+			continue
+		if first and not color_digit(b:) and b!=46: return lo
+		first=false
+		sign=false
+		if b==101 or b==69:
+			if exp: return lo
+			exp=true
+			sign=true
+		else if not color_digit(b:) and b!=46: return lo
+	if first or color_scans(s:,lo:,hi: end): return lo
+	return end
+
+fn color_issue(kind,count: u32) -> u64:
+	facets no_gc
+	if count==COLOR_FULL: return 0
+	return color_span(lo: kind,hi: count)
+
+fn color_replace_numbers(body: Slice[u8],edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=0
+	var start=0
+	var copied=0
+	for i in 0..<body.len:
+		let b=as_u32(body[i])
+		if b==44 or b==47 or b==32 or b==9 or b==10:
+			let end=color_malformed(s: body,lo: start,hi: i)
+			if end>start:
+				at=color_copy_range(s: body,lo: copied,hi: start,edit output:,at:)
+				at=color_put(s: b"0",edit output:,at:)
+				copied=end
+			start=i+1
+	let end=color_malformed(s: body,lo: start,hi: body.len)
+	if end>start:
+		at=color_copy_range(s: body,lo: copied,hi: start,edit output:,at:)
+		at=color_put(s: b"0",edit output:,at:)
+		copied=end
+	if copied==0: return 0
+	return color_copy_range(s: body,lo: copied,hi: body.len,edit output:,at:)
+
+fn color_repair_slash(body: Slice[u8],color: bool,edit output: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var count=0
+	var last=0
+	var gap=true
+	for i in 0..<body.len:
+		let b=as_u32(body[i])
+		if b==47: return 0
+		if color_space_byte(b:):
+			gap=true
+			continue
+		if gap:
+			count=count+%1
+			last=i
+			gap=false
+	if color and count!=5: return 0
+	if not color and count!=4: return 0
+	var at=color_copy_range(s: body,lo: 0,hi: last,edit output:,at: 0)
+	at=color_put(s: b"/ ",edit output:,at:)
+	at=color_copy_range(s: body,lo: last,hi: body.len,edit output:,at:)
+	return color_issue(kind: 3,count: at)
+
+fn color_repair_commas(body: Slice[u8],space,commas: u32,edit output: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var lo=0
+	var missing=false
+	var pct=0
+	var at=0
+	// A nonempty function's body is shorter than its input by at
+	// least two parentheses, so the end sentinel fits.
+	if body.len>4294967294: return 0
+	let limit=body.len+1
+	for i in 0..<limit:
+		if i<body.len and as_u32(body[i])!=44: continue
+		let start=color_skip(s: body,lo:,hi: i)
+		let end=color_end_trim(s: body,lo: start,hi: i)
+		if color_spells(s: body,lo: start,hi: end,word: b"none"): missing=true
+		if at<3 and end>start and end<=body.len:
+			if as_u32(body[end-1])==37: pct=pct|(1<<at)
+		lo=i+%1
+		at=at+%1
+	var kind=4
+	if space==COLOR_SRGB or space==COLOR_HSL:
+		if missing: kind=5
+		else if commas<2: return 0
+		else if space==COLOR_SRGB and pct!=0 and pct!=7: kind=6
+		else if space==COLOR_HSL and (pct&6)!=6: kind=7
+		else: return 0
+	lo=0
+	at=0
+	var slot=0
+	for j in 0..<limit:
+		if j<body.len and as_u32(body[j])!=44: continue
+		let begin=color_skip(s: body,lo:,hi: j)
+		let stop_at=color_end_trim(s: body,lo: begin,hi: j)
+		if slot!=0:
+			if kind==7 or kind==6: at=color_put(s: b", ",edit output:,at:)
+			else if slot==3 and commas==3: at=color_put(s: b" / ",edit output:,at:)
+			else: at=color_put(s: b" ",edit output:,at:)
+		// Repair is observed only through parse success. A finite RGB
+		// number always reads, regardless of its clamped value.
+		if kind==6 and slot<3 and (pct&(1<<slot))!=0:
+			if not color_scans(s: body,lo: begin,hi: stop_at-1): return 0
+			let value=color_amount(s: body,span: color_span(lo: begin,hi: stop_at-1))
+			if color_magnitude(value*255.0/100.0)>=f64_from_bits(0x7ff0000000000000): return 0
+			at=color_put(s: b"0",edit output:,at:)
+		else:
+			at=color_copy_range(s: body,lo: begin,hi: stop_at,edit output:,at:)
+		if kind==7 and (slot==1 or slot==2) and (pct&(1<<slot))==0:
+			at=color_put(s: b"%",edit output:,at:)
+		slot=slot+%1
+		lo=j+%1
+	return color_issue(kind:,count: at)
+
+// A diagnostic is conditional on parsing the entire repaired function.
+
+fn color_repair(name,body: Slice[u8],edit output: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let end=color_end_trim(s: name,lo: 0,hi: name.len)
+	let color=color_spells(s: name,lo: 0,hi: end,word: b"color")
+	let space=color_function_space(s: name,hi: end)
+	if not color and space==COLOR_INVALID: return 0
+	if end!=name.len: return color_issue(kind: 1,count: 0)
+	if color:
+		let first=color_skip(s: body,lo: 0,hi: body.len)
+		if body.len>=2 and first<=body.len-%2:
+			if color_spells(s: body,lo: first,hi: first+%2,word: b"--"): return 0
+	let repaired=color_replace_numbers(body:,edit output:)
+	if repaired!=0: return color_issue(kind: 2,count: repaired)
+	var commas=0
+	for i in 0..<body.len:
+		if as_u32(body[i])==44: commas=commas+%1
+	if commas==0: return color_repair_slash(body:,color:,edit output:)
+	return color_repair_commas(body:,space:,commas:,edit output:)
+
+// The longest repair adds two '%' signs and a space per comma.
+// Only four comma fields can pass that repair. Other repairs grow by
+// at most two bytes. Reserve eight extra bytes for the function.
+@export_abi
+fn color_refusal(input: Slice[u8],edit scratch: Slice[u8]) -> u32:
+	certify no_alloc
+	if not color_utf8(input): return 0
+	let original=color_parse(input)
+	if original.tag!=0: return 0
+	let lo=color_skip(s: input,lo: 0,hi: input.len)
+	let hi=color_end_trim(s: input,lo:,hi: input.len)
+	if hi<=lo or as_u32(input[hi-1])!=41: return 0
+	let tail=input.tail(lo)
+	let s=tail.take(hi-lo-1)
+	var open=s.len
+	for i in 0..<s.len:
+		if as_u32(s[i])==40:
+			open=i
+			break
+	if open==s.len: return 0
+	if scratch.len<8 or s.len>scratch.len-8: return COLOR_FULL
+	let name=s.take(open)
+	let body=s.tail(open+1)
+	let end=color_end_trim(s: name,lo: 0,hi: name.len)
+	let n=color_copy_range(s: name,lo: 0,hi: end,edit output: scratch,at: 0)
+	scratch[n]=40
+	var issue: u64=0
+	if true:
+		let dst=scratch.tail_mut(n+1)
+		issue=color_repair(name:,body:,edit output: dst)
+	if issue==0: return 0
+	let kind=as_u32(issue>>32)
+	var count=as_u32(issue)
+	if kind==1:
+		let dst=scratch.tail_mut(n+1)
+		count=color_put(s: body,edit output: dst,at: 0)
+	let close=n+1+count
+	scratch[close]=41
+	let repaired=scratch.take(close+1)
+	let result=color_parse(repaired)
+	if result.tag==0: return 0
+	return kind

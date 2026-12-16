@@ -1,0 +1,53 @@
+fn xtc_parent_case(path: Slice[u8], root,dir,pos,len: u32) -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32,4]=fixed_new()
+	for i in 0..<5:
+		let ok=xtc_win_parent(path:,root:,edit span: span.as_mut_slice().take_mut(i))
+		if ok!=(i==3 and len!=0): return false
+		if ok and (span[0]!=dir or span[1]!=pos or span[2]!=len): return false
+	return true
+
+fn xtc_nt_visit_case(prefix,leaf,expected: Slice[u8], got,d,f: bool, tag: u32) -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8,32]=fixed_new()
+	for i in 0..<31:
+		for j in 0..<32: name[j]=99
+		let op=xtc_win_entry(prefix:,leaf:,observed: got,directory: d,regular: f,edit name: name.as_mut_slice().take_mut(i))
+		if i<expected.len:
+			if op!=5 or name[0]!=99: return false
+		else:
+			if op!=tag or name[expected.len]!=99 or not name.as_slice().eq_at(0,expected): return false
+	return true
+
+pub fn test_xtc_ntcache() -> bool:
+	facets no_gc, fuel
+	if not xtc_parent_case(path: b"",root: 0,dir: 0,pos: 0,len: 0): return false
+	if not xtc_parent_case(path: b"x",root: 2,dir: 0,pos: 0,len: 0): return false
+	if not xtc_parent_case(path: b".",root: 0,dir: 0,pos: 0,len: 0): return false
+	if not xtc_parent_case(path: b"x/../",root: 0,dir: 0,pos: 0,len: 0): return false
+	if not xtc_parent_case(path: b"x/.",root: 0,dir: 0,pos: 0,len: 1): return false
+	if not xtc_parent_case(path: b"a",root: 0,dir: 0,pos: 0,len: 1): return false
+	if not xtc_parent_case(path: b"ab",root: 0,dir: 0,pos: 0,len: 2): return false
+	if not xtc_parent_case(path: b"./a",root: 0,dir: 1,pos: 2,len: 1): return false
+	if not xtc_parent_case(path: b"C:\x5ca",root: 3,dir: 3,pos: 3,len: 1): return false
+	if not xtc_parent_case(path: b"C:\x5c",root: 3,dir: 0,pos: 0,len: 0): return false
+	if not xtc_parent_case(path: b"C:\x5c.",root: 3,dir: 0,pos: 0,len: 0): return false
+	if not xtc_parent_case(path: b"p/./a.b//",root: 0,dir: 1,pos: 4,len: 3): return false
+	if not xtc_parent_case(path: b"p\x5cq\x5c.\x5cxy",root: 0,dir: 3,pos: 6,len: 2): return false
+	if not xtc_nt_visit_case(prefix: b"a/",leaf: b"",expected: b"a/",got: false,d: false,f: false,tag: 1): return false
+	for i in 0..<8:
+		let got=(i&4)!=0
+		let d=(i&2)!=0
+		let f=(i&1)!=0
+		if not xtc_nt_visit_case(prefix: b"",leaf: b".complete.json",expected: b"",got:,d:,f:,tag: 0): return false
+		if got and d:
+			if not xtc_nt_visit_case(prefix: b"a/",leaf: b"b",expected: b"a/b/",got:,d:,f:,tag: 2): return false
+		else:
+			var tag: u32=1
+			if got:
+				tag=4
+				if f: tag=3
+			if not xtc_nt_visit_case(prefix: b"a/",leaf: b".complete.json",expected: b"a/.complete.json",got:,d:,f:,tag:): return false
+			if not xtc_nt_visit_case(prefix: b"",leaf: b".complete.jsonx",expected: b".complete.jsonx",got:,d:,f:,tag:): return false
+			if not xtc_nt_visit_case(prefix: b"",leaf: b".complete.jsom",expected: b".complete.jsom",got:,d:,f:,tag:): return false
+	return true

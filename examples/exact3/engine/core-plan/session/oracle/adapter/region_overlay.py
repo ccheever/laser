@@ -47,3 +47,90 @@ impl MountedRegion {
     rewrite(feedback, "region.rows.as_ref().map(", "region.kept().map(")
     rewrite(feedback, "links: region\n                .rows\n                .as_ref()",
             "links: region.kept()")
+
+    install_region_dispatch(state.parent, replace, rewrite)
+
+
+def install_region_dispatch(src, replace, rewrite):
+    links = src / "links.rs"
+    replace(links, "pub(crate) fn forest(", "pub type RegionRender =", """fn forest_loan(
+    program: &dyn core::any::Any, op: u32,
+) -> Result<Option<&exact_core_regions::template::Forest>, exact_core_eval::Trap> {
+    let typed = program.downcast_ref();
+    match state::region_abi::cp_session_kept_target(op, typed.is_some()).unwrap() {
+        0 => Ok(Some(typed.unwrap())),
+        1 => Ok(None),
+        2 => Err(exact_core_eval::Trap::Malformed { pc: 0 }),
+        code => panic!("unknown forest dispatch {code}"),
+    }
+}
+
+pub(crate) fn forest(
+    program: &dyn core::any::Any,
+) -> Result<&exact_core_regions::template::Forest, exact_core_eval::Trap> {
+    Ok(forest_loan(program, 0)?.unwrap())
+}
+
+""")
+    replace(links, "        let forest: &exact_core_regions::template::Forest = program",
+            "        forest.render(", "        let forest = forest(program)?;\n")
+    rewrite(links, "forest(program).ok()?.rows_region()", "forest_loan(program, 1).unwrap()?.rows_region()")
+    rewrite(links, "forest(program)?.occurrences(", "forest_loan(program, 2)?.unwrap().occurrences(")
+    rewrite(links, "forest(program)?.occurrence(", "forest_loan(program, 3)?.unwrap().occurrence(")
+    rewrite(src / "state.rs", "pub(crate) use port::native::ffi as clock_abi;",
+            "pub(crate) use port::native::ffi as clock_abi;\npub(crate) use port::native::ffi as region_abi;")
+
+    inspection = src / "inspection.rs"
+    replace(inspection, "                    let edge_missing = SELECT & BOUND_STYLE",
+            "                    // The entry's own selection", """                    let style_edge = rule.style();
+                    let edge_table: Vec<u8> = links.product.into_iter()
+                        .flat_map(|product| product.bound_edges.iter().flat_map(|id| id.to_le_bytes()))
+                        .collect();
+                    let edge_missing = match crate::state::region_abi::cp_session_edge(
+                        SELECT, b.id.into(), links.product.is_some(),
+                        style_edge.is_some_and(|p| p.border_width_side().is_some()),
+                        style_edge.is_some_and(|p| p.border_style_side().is_some()),
+                        &edge_table,
+                    ).unwrap() {
+                        0 => false,
+                        1 => true,
+                        _ => panic!("bad edge loan"),
+                    };
+""")
+    field = src / "field.rs"
+    replace(field, "    let descriptions = descriptions.filter(", "\n}", """    move |field, turn, node, value| {
+        let semantic = matches!(field, Field::String(exact_core::scene_delta::StringProperty::SemanticTag));
+        let style = match field {
+            Field::HostStyle(id) => Some(id),
+            _ => None,
+        };
+        let mut decl = None;
+        let mut failure = None;
+        let mut phase = 0;
+        loop {
+            phase = crate::state::region_abi::cp_repeated_step(
+                SELECT, phase, semantic, style.is_some(), descriptions.is_some(),
+                decl.is_some(), paint.is_some(), value.is_some(), failure.is_some(),
+            ).unwrap();
+            let result = match phase {
+                1 => (descriptions.unwrap().mount)(plan, turn, node, value),
+                2 => {
+                    decl = turn.declaration(node);
+                    continue;
+                }
+                3 | 4 => {
+                    let none = Value::Option(None);
+                    let val = if phase == 3 { value.unwrap() } else { &none };
+                    paint.unwrap().publish_host_style(plan, decl.unwrap(), style.unwrap(), val, turn, node)
+                }
+                5 => publish::<SELECT>(
+                    columns, field, turn, &mut Default::default(), node, value, None,
+                ),
+                6 => return Ok(()),
+                7 => return Err(CoreFault::InvalidPlan),
+                8 => return Err(failure.unwrap()),
+                _ => panic!("invalid repeated field request"),
+            };
+            failure = result.err();
+        }
+    }""")

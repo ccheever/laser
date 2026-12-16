@@ -86,6 +86,11 @@ fn lo_entry_witness() {
         assert!(watch.is_some());
         drop(watch);
     }
+    if enabled("log_prefix") {
+        let script=r"printf '%08191d' 0; printf '\342\202\254\377'";
+        let want=format!("{}€�","0".repeat(8191));
+        assert_eq!(capture_lossy(dir,&["sh","-c",script],&[],None).unwrap(),want);
+    }
     if enabled("step_run") || enabled("lossy") || enabled("capture_text") {
         assert_eq!(capture_lossy(dir,&["sh","-c","printf '\\377'"],&[],None).unwrap(),"�");
     }

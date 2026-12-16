@@ -179,7 +179,7 @@ pub fn cases() {
                 };
                 let events = SCRIPT.with(|s| s.borrow().events.clone());
                 let mut replies = events.iter();
-                let tag = driver::deadline(mode, |op| {
+                let tag = driver::deadline(mode, |op, _| {
                     let &(expected, status) = replies.next().unwrap();
                     assert_eq!(expected, op, "mode {mode} {expire} {outcome}");
                     status

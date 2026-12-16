@@ -1085,7 +1085,10 @@ request and response are tested separately in shared/writes_tests.
 ## Action hooks
 
 `cp_session_hook_mode` selects plain or marked dispatch from the
-provider loan and marker presence. A provider with an empty marker
+provider loan and marker presence. Start with answer 0. Request 1
+borrows markers and needs answer 1 for None or 2 for Some. Request
+6 selects plain execution. Request 7 carries the public slot count
+in the high word. A provider with an empty marker
 list still selects marked dispatch. `cp_session_hook_commit` consumes
 one settlement outcome. Its high word identifies the provider. The
 low word is 1 on acceptance and 2 on refusal. Zero skips the call.
@@ -1116,3 +1119,190 @@ missing target and the callback result. It checks callback and target
 lookup counts as well as which refusal reaches the caller. In the
 overlay the cursor lives only for that core turn. A failed callback
 returns the original CoreFault and skips every command.
+
+## Installing a prepared turn
+
+The native bridge lends accepted typed products to K. It supplies
+nine stack slots to `cp_session_install_order` and applies only the
+returned prefix. The K cursor selects each request once. In
+particular, timers depend on selection, resource work depends on
+DATA and the provider sees settled failures even without new work.
+Deferred effects remain behind a single optional pointer in Rust.
+The shared K preparation path keeps an empty effects arena for a
+turn without commands, timers or live values.
+
+## Marked action results
+
+Operation 152 compares the number of marker calls, dispatch and
+snapshot width with stock Rust. Operation 151 accepts separate
+scope and hook loans. Its first five input words count ordinary
+writes, journal entries, demand words and commands and carry the
+reset flag. Words 5 and 6 count extra writes and lines. The payload
+holds ordinary slot ids, extra slot ids, demand pairs and send ids.
+
+K appends hook loans to the same arena before sealing the batch.
+Returned tags 6 and 7 index the hook's values and strings. They
+follow all ordinary writes and ordinary journal entries respectively.
+A failed callback publishes neither list.
+
+## Completion preflight
+
+Call `cp_session_door` with the selection, DATA flag, offer tag
+and a private four-word cursor. Keep the typed answer until the
+destination or error arrives. Reply with `cp_session_door_reply`
+only for the current request. Operation 153 replays destinations,
+account notification and the provider call sequence from the pin.
+
+| Request | Provider answer |
+|---|---|
+| 1 | Mounted state absent or present |
+| 2 | No data book, unknown identity, mutation, resource or member (0 through 4) |
+| 3 | Resolve the target's type, reply 0 |
+| 4 | Type check status 0 or 4 |
+| 5 | Reserve failure storage, 0 on success |
+| 6 | Resource source bytes |
+
+Statuses 10 through 13 report missing router, invalid identity,
+wrong class and exhausted capacity. Status 14 drops the offer.
+Statuses 15 through 17 route the accepted answer to mutations,
+resources or members. Word 3 enables account publication after a
+successful turn. A failed answer obtains its type and skips value
+checking. It still needs a reservation.
+
+## Concluding the turn
+
+Pass the core verdict and the presence of the typed products to
+`cp_session_conclude` with nine words of stack storage. The reply
+is a sequence with exactly one terminal instruction. Operation 154
+replays every combination of the eleven flags with the root font
+selection on and off.
+
+| Request | Action |
+|---|---|
+| 1 | Restore prior pane styles |
+| 2, 3 | Notify the action hook of success or refusal |
+| 4, 5 | Return the specific refusal or the core verdict |
+| 6 | Install the staged root font size |
+| 7, 8 | Clear pending writes and publish the account answer |
+| 9, 10 | Clear or set the last reset bit |
+| 11, 12 | Publish guard resources and install the prepared turn |
+| 13 | Save changed persistent roots |
+| 14 | Rest and return the changed slots |
+
+## Scope loans
+
+Operation 155 reads back the packed last-write site after a hook
+returns. Its pc is a full target-sized integer. On a 64-bit target
+a provider can pass high bits that overlap the action id. K uses
+the bitwise union from Image.store. The explicit two-part input
+for operation 39 still accepts only two u32 words.
+
+Operation 156 compares a router refusal line byte for byte, including
+NULs, line breaks and Unicode. The first call supplies one byte too
+little and leaves the buffer intact. Operation 157 returns the
+one-based argument loan, or zero to return BadParam with the
+original index and pc.
+
+## Data access from Image
+
+Image supplies callbacks for mutation, mutation_failure,
+resource_failure and resource through the K cursor in image.lsrk.
+See EXPORTS.md in the crate root for request and result tags.
+The mutation flag is true only for a present Option payload.
+Ordinary graph reads use full-width cell ids. Resource parts go
+through a u32 SlotsId, with the original pc carried into a refusal.
+The aggregate loan follows the slot read so a projected value keeps
+its subscription. The adapter lends typed values and question maps.
+Oracle op 158 checks both the answer and ordered provider calls.
+
+## Long live keys
+
+For a compact key the owner sends and lends one complete buffer.
+For a key larger than 65,536 bytes the session requests a bank of
+CpLiveStore owners. K checks the separator on the containing page
+and validates the total, index and width of later loans. Only the
+head holds the compact presentation table. A clone shares the
+sealed bank. Speculative failure drops the whole candidate. See
+EXPORTS.md for ops 5 through 7.
+
+## Curried component arguments
+
+After cp_session_forward supplies a target and range, lend a
+zeroed 21-word buffer to cp_session_curry. Keep the buffer for
+the entire invocation. Start each range with request zero, the
+first argument id and the width. Status 1 requests lowering.
+Status 2 requests evaluation in the caller's context. Respond
+with that status, the id in word 1 and one on success or zero
+on failure. Status 3 reports malformed lowering, 4 propagates
+the evaluator trap and 8 rejects an invalid transition. Status
+zero finishes a range. Append successful loans in evaluation
+order, then append the initial event payload. For each output
+position use cp_session_curry_loan with the original payload
+size. Results are one-based. Zero refuses an invalid selection.
+Oracle op 159 checks the failure, output order and provider calls.
+
+## Guard bank lifetime
+
+The sorted settled-resource set belongs to CpSession. Boot uses
+op 160. Immediately before staging the mutations, begin a turn
+with op 161. Add both owed and delivered resource ids through
+op 162. GuardView resolves live or candidate membership using
+op 163. A redirect reset clears the candidate through op 165.
+Conclusion request 11 publishes via op 164. The Rust turn loan
+also sends op 164 on abandonment, including failures between
+the last guard evaluation and installation. See EXPORTS.md.
+
+## Derive table
+
+Ops 166 through 169 initialize, install, read and visit aliases
+as described in EXPORTS.md. K selects the alias class once the
+graph has returned a cell. It retains a separate row for every
+plan derive. Root declarations can install in dependency order.
+The alias traversal still follows declaration order. The unit
+test adapter projects successful rows for state_work_tests.rs
+and state/data_work_tests.rs, which inspect the private field.
+
+## Binding results
+
+Use cp_session_binding_scope before lending the body. The resource
+request is 2^32. Otherwise the result is the deriving id, with
+u32::MAX for absent. Give cp_session_binding the target, field
+tag, string property, outer trap number and theme presence.
+The evaluator supplies a value or a trap. K selects the property,
+unset, theme, style, derive or error operation. The adapter exposes
+the journal and reads on acceptance and supplies the typed payload
+to the requested provider. On publication error, pass the Links
+property mask during boot or the product mask during settlement to
+cp_session_property_error. True propagates the error.
+
+## Mounted action declarations
+
+Ops 173 through 176 hold the write ranges in one arena per session.
+A load names both counts and accepts consecutive pages of the two
+plan tables. An action can share a range with another action. Its
+scope keeps an action id instead of a copy of the slot ids. K checks
+the whole image before exposing a page or authorizing a store,
+send, command or demand. The scalar and value interpreters read
+their declaration prefixes from that same image. The provider
+retains the plan, typed parameters and general evaluator callbacks.
+
+## Combined tables and evaluator calls
+
+The session packs the two guard sets, derive rows and write
+declarations into the arena that also stores delivered commands,
+attachments, document walks and the settlement agenda. K reserves
+space before transferring a page or inserting a key. On release
+it moves the suffix in place. The active agenda offset accounts
+for each change. The length of each table belongs to CpSessionMeta.
+The guard evaluator can still inspect live membership while a
+candidate is open. An accepted candidate replaces the live range
+in place and an abandoned candidate releases only its own words.
+
+The bounded action evaluator uses the core-eval text and list
+helpers for fresh results. These include trimming, case mapping,
+escaping, encoding, slicing, replacement, splitting, decimal input,
+list membership and index, numeric sums and joins. The host can
+still receive unsupported operations, exhausted scratch space
+and calls that must preserve shared child identities. The call
+generator checks values, failure, program counters and store
+counts with seed 0xda7a55c01507.

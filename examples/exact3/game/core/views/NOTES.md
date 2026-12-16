@@ -29,12 +29,8 @@ closed contracts in [SEAMS.tsv](../SEAMS.tsv).
   semantics. A comparison can unwind after earlier rows become visible.
   Keep the committed camera across retry as observed by
   overlay_retry_keeps_the_completed_rig_step.
-* Frames needs a detached proof snapshot of the live Looks and
-  Scopes, retaining storage layout, clearing settings and proof
-  faults, capturing PendingBreaks before publication and returning
-  the first differing owner and look id through first_unlike. The
-  immutable GcPresent banks do not expose this loan. See
-  [the scope probe](repro/presentation.lsrk).
+* The detached read bank is now supplied by shared/proof.lsrk.
+  The remaining frame operations are detailed below.
 * The game owner needs typed present and view operations for Calls
   and a RigSlot specialization per game, including factory, mutable
   access, clone, step, reframe, cut and release. A compile-time
@@ -65,19 +61,42 @@ game type and that comparison on the open path. The current borrowed
 Rust index also supplies publication order, logs and restart state
 to consumers. Please expose those loans from the common Looks owner.
 
-* For sim/presentation.rs the live scalar snapshot now imports the
-  shared buffer and box providers in snapshot.lsrk. The K snapshot
-  takes one claim for the borrowed source projection and a second for
-  the proof via gc_box_clone. It unwinds through gc_box_clear in
-  reverse order. A caller lends current and previous occupied values
-  in physical order to preserve storage and holes. The open source,
-  the simulation's detached scope table, PendingBreaks, first_unlike
-  and the bake and LookRows loans still require a common provider.
-  Please expose physical row traversal, including before values and
-  holes, and an operation to construct the compatible projection at
-  the same slot and birth. The live adapter currently projects the
-  borrowed Indexed layout in scratch. Arbitrary Erased payloads need
-  a lossless conversion and their own clone, drop and equality rules.
+### Detached presentation through aa4e82d684
+
+Views imports GcProofSnapshot, gc_proof_empty, gc_proof_snapshot
+and gc_proof_retire from shared/proof.lsrk in snapshot.lsrk. The
+private bank carries the pending entity notifications, clocks,
+sequence and restart flags, stage and epoch per scope, masks and
+tagged reads for each scope and the outside reader. The detached
+consumer has its own cursor. K returns absent settings and zero
+faults. The retained scalar claims include hidden previous boxes.
+The owner unpins all captured references before unwinding box claims.
+
+For src/sim/presentation.rs the typed frame provider still needs
+the following operations.
+
+* Please lend the live and detached PreparedMap and sparse scope
+  roots together with staging, group order, user directories,
+  declaration keys and publication epochs to the Frames driver.
+  GcProofSnapshot takes a flat four-word read bank. It cannot
+  publish changes into the real game's typed groups. The adapter
+  still projects group shape and concrete keys and clones the
+  PreparedMap of readers. No independent map update is staged in
+  Views. The shared banks and meter belong at the point where
+  Frames mutates that directory.
+* Supply the concrete current and previous Erased types with
+  their clone, release and equality callbacks, plus the borrowed
+  Indexed layout, projection and log. The current K comparison
+  resolves the registered Token by type and word, and requests
+  game equality for open payloads only after comparing keys and
+  changed serials. An open operation may panic or observe its own
+  history. A numeric slot alone cannot implement that callback.
+* Supply the real game Read, producer, LookRows and bake loans
+  on each branch. The current tag 4 only handles resize. See the
+  [scope probe](repro/presentation.lsrk). Please also expose a
+  segmented capture API. The native owner ABI currently requires
+  each input loan to fit i32::MAX elements before capture, even
+  though a consumer can resume a page at a time.
 
 ### Instance, typed read and Scene providers through 03cc742837
 
@@ -105,8 +124,7 @@ to consumers. Please expose those loans from the common Looks owner.
   proof frame. Please expose the actual History root and a detached
   Frames loan. A locally reconstructed Field would miss the game's
   real updates. Other games need their own typed producers and scope
-  effects, including refusal and panic state. The proof, pending
-  breaks and bake requests above still apply.
+  effects, including refusal and panic state. The typed loan and bake requests above still apply.
 
 ## Compiler 335a4d45
 
@@ -117,3 +135,13 @@ The Tree report probe now supplies a boolean current-node flag.
 The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
 propagation. Views owns the proof order, the audit cursor and both
 finding payloads, and decides whether each visit steps a rig.
+
+## For the lead on instance key limits
+
+The native owner binding emits a per-slice i32::MAX check on the key
+and the returned canonical bytes. The shared GcInstanceKey also uses
+one u32-indexed GcPayloadPool. To accept a larger key or a larger
+aggregate live set, please expose a paged key claim and an operation
+to compare and read its pieces. The scope, key and ordinal must still
+have one identity across pieces. Independent chunk interning would
+change the order and could alias different complete keys.

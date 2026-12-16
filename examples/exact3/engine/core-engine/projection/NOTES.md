@@ -2,12 +2,9 @@
 
 ## For the lead
 
-At 03cc742837 the whole combined assembly stops before projection.
-The snapshot owner in snapshot/mount.lsrk line 9 is named CeProjection,
-which collides with the public record in types.lsrk. Please coordinate
-a rename of that owner and its generated binding. Assembly omitting
-only snapshot passed laser check with 223 inputs. No other group's
-files were edited.
+The private snapshot owner rename in the lead's join resolves the
+CeProjection collision reported at 03cc742837. At aa4e82d684 the
+253-input production graph passed laser check with zero diagnostics.
 
 ### Publication
 
@@ -38,6 +35,22 @@ build link both native owners separately with unique symbol prefixes.
 The bridge uses the lead link helper in that environment. Keep the
 scratch epoch field with PublicationState and keep image_intrinsics
 with the host. The K imports use the same public records in both builds.
+
+The latest bridge consumes the routes group's VisitRows and the
+ce_routes_publication spans directly. Reuse the lead's sizes binding
+when it exists and link the ledger once. Run the publish transform
+after projection. Both fallible encoders keep their publisher hooks.
+The structural path finishes the publisher loan before refreshing
+the epoch page and installing numbers.
+
+At aa4e82d684 the lead's oracle/adapter/landed.py stopped at the
+publish branch with LSR0101 for CeShown and CeSpan. The queue source
+needs the shared definitions from types.lsrk, shared/shown.lsrk
+and shared/epochs.lsrk. Use publish/oracle/run.py source_code() for
+the queue. In scratch that let the owner build and the adjacent
+source transforms run. The publisher's services also need its
+CePublishView binding and state::Loans installation. The scratch
+probe checked source order only and did not link the whole engine.
 
 ### Structure
 

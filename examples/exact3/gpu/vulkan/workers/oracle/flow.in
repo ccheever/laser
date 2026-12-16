@@ -1,0 +1,16 @@
+// Expose the result of a real Rust API call. Both controls return the
+// answer harvested in the stock process for this input. The second runs
+// the changed implementation all the way through before discarding it.
+#[test]
+fn gv_flow() {
+    let entry = std::env::var("GV_ENTRY").unwrap();
+    let answer = match std::env::var("GV_CONTROL").as_deref() {
+        Ok("skip") => std::env::var("GV_STOCK").unwrap(),
+        Ok("replace") => {
+            std::hint::black_box(probe(&entry));
+            std::env::var("GV_STOCK").unwrap()
+        }
+        _ => probe(&entry),
+    };
+    println!("GV_ANSWER={answer}");
+}

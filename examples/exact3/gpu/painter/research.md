@@ -2,12 +2,13 @@
 
 These observations follow the commits in order. Later sections update
 earlier ownership notes. See [the final file ledger](coverage.csv)
-for current status.
+for current status and [the latest comparison](#compiler-3214567e)
+for the current measurements.
 
 All 26 tags including the operators in gpu_tests.rs agreed on both predicates.
 The oracle uses the entire Rust enumeration in declaration order. The two
 threshold mutations fail the same replay. No bounds or overflow obligations.
-[Paired times](oracle/bench.csv) for 1.3 million unbounded calls after one warmup
+The initial paired times for 1.3 million unbounded calls after one warmup
 give medians of 1.65 ms for Rust and 2.35 ms for K. The second Rust control
 takes 1.66 ms. Both predicates have zero heap and retained bytes and a
 one-byte result. K includes a foreign call per tag. This microbenchmark
@@ -537,3 +538,140 @@ The adapter passed 46 regular painter tests, all seven ignored tests run
 explicitly and 51 dependent tests. Six painter tests failed at the same
 GPU discovery step as stock Rust. All 72 native frame hashes and
 763,664 wire bytes agreed. The check wrote evidence and exited 1.
+
+## Compiler 3214567e
+
+The independent review of 03cc742837 found that the newest shared
+snapshot included an updated index. The old check exited before
+compilation. All nine vendored files match 007 in this run. The new
+compiler's structured test report distinguishes failed test bodies,
+invalidated executions and rejected entries. The check accepts only
+complete runs with all requested entries accounted for. It also checks
+the actual test count, all three arms and the process exit status.
+
+### Hand-built masks
+
+The rasterizer produces sorted spans whose endpoints fit in u32.
+Callers can construct a SparseStripMask without either property. The
+first replay of 19 new release inputs against the earlier K code found
+five addition traps and two wrong bytes. The arithmetic issue and the
+probe order interacted because Rust computes the endpoint before
+comparing even the y coordinate. For a checked build, probing a
+different element can change whether the operation panics.
+
+Rust's partition_point on this toolchain starts with a base and the
+full length. For each size above one it probes base + floor(size/2),
+advances base to the probe if the predicate holds, and subtracts
+floor(size/2) from the size in both branches. A last comparison can
+advance by one. On the six unsorted spans in the audit, query (5, 9)
+visits zero-based indices 3, 4, 4 and 3. The final index is 4, giving
+byte 7. Implementing this sequence in K also removes the old u32
+conversion of the mask length. A cursor test uses 8,589,934,593 spans
+without materializing the backing store. Individual ABI byte loans are
+still bounded by u32 lengths.
+
+[The profile probe](oracle/lookup.rs) compares stock Rust with the
+public method on the adapter. Each build runs six overflow queries,
+the unsorted case and 8,192 generated probes on masks of 0 to 64 rows.
+Lengths, endpoints, solid spans and byte payloads vary. The generator
+sorts every second mask by the same tuple used in the predicate.
+It compares the returned byte or panic on each invocation. It does
+not compare panic formatting or source locations.
+
+| Rust build | Matched | Panics on each side |
+|---|---:|---:|
+| Unoptimized | 8,199 | 1,247 |
+| Unoptimized, checks off | 8,199 | 0 |
+| Optimized | 8,199 | 0 |
+| Optimized, checks on | 8,199 | 1,247 |
+
+The test binding flips a result bit after the comparison and checks
+that the public result changes. Signed zero gets a separate ordering
+test in K because ordinary mask bytes can be identical even when the
+ordering is wrong. The [audit response](AUDIT-RESPONSE.md) lists the
+corresponding mutation failures.
+
+### Remaining storage and calls
+
+Mutable views of fixed record arrays now work from K. The inbox accepts
+a row array along with the payload bytes and writes the next slot after
+checking both capacities. Tile publication similarly advances the K row
+count together with the halo cursor. The Rust side resizes the backing
+loans and converts the public device types. K reads the packed cache
+coordinates, dimensions, signed bearing bits and shelf from the chosen
+bank, including on a hit with different supplied bitmap dimensions.
+The three files remain partial for the retained host operations in the
+[ledger](coverage.csv).
+
+The four modified units were swept again on 3214567e. All 40 raster
+and all 40 inbox mutations were rejected. Cache rejected 38 and the
+tile journal rejected 39. The sample retains 735 faults from 22 files
+on 9d7587d8 and 160 from five files on 335a4d45. The [raw data](oracle/kmutate.tsv)
+and [equivalence arguments](mutation-survivors.tsv) cover all 1,055.
+These samples are distinct from the deliberate changes in check.sh.
+
+### Timing and memory
+
+The latest [nine timed repetitions](oracle/bench.csv) have medians
+of 4.770 ms for the first Rust control, 6.185 ms for K and 3.639 ms
+for the second Rust control. The checksum was 250,000 throughout.
+Both [process peaks](oracle/memory.csv) were 2,304 KiB. These numbers
+cover the operator microbenchmark. Host contention is visible even
+between the two Rust controls. The measurements do not establish an
+end-to-end performance ratio.
+
+### Verification on 3214567e
+
+I ran ./check.sh in a Git archive of 0a6077c977 containing the painter
+and all base snapshots, with fresh Cargo and Laser directories. The
+implementation, checks and input vectors in that archive match this
+checkout. All six regenerated vector files matched the committed bytes.
+The five standalone K libraries built with the Rust tree variables
+unset, and their source joins matched the check after blank lines were
+removed. The [evidence](evidence.json) includes the complete compiler
+and Exact3 pins.
+
+| Library | Fixed vectors | Changes refused | Wasm | Lean approved | Residual |
+|---|---:|---:|---:|---:|---:|
+| Predicates and geometry | 453 | 40 | 453 | 832 | 381 |
+| EXGL | 318 | 8 | 318 | 226 | 80 |
+| Engine | 583 | 46 | 583 | 586 | 419 |
+| Copies and refusal text | 30 | 9 | 30 | 116 | 121 |
+| Driver and producer | 156 | 26 | 156 | 268 | 96 |
+| Boundary controls | 0 | 28 | 0 | — | — |
+| Total | 1,540 | 157 | 1,540 | 2,028 | 1,097 |
+
+All 74 additional boundary tests from 27 files passed under native
+optimization, sanitizers and Pilot. Wasm ran 19 additional tests across
+color, inbox, cache, journal and raster. No archive lost Lean approvals
+relative to 335a4d45. The remaining sites use runtime checks.
+
+For generated EXGL inputs the encoder matched 1,200,000 times and
+the decoder matched 472,833 accepted and 727,167 refused inputs. Each
+of sin, cos, hypot and exp matched libm 0.2.16 on 200,000 comparisons
+with NaNs compared by class. Against the platform functions the counts
+of differences were 1,360, 1,302, 2,544 and 17,859 respectively, all
+within one ULP. The descending-edge masks agreed on all 103,010 words
+at each size. The single-run timings have the same limits as above.
+
+| Edges | Rust ms | K ms |
+|---:|---:|---:|
+| 2,000 | 4.894 | 15.879 |
+| 8,000 | 19.295 | 53.834 |
+| 20,000 | 50.649 | 150.486 |
+
+Tracing found all 119 sites and 110 distinct bindings. Unit tests
+exercised 86 bindings, and the API probe exercised 65. The single Rust
+reversion lost only gp_ink at gpu_blur.rs:122:17 while retaining the
+same binding set. Restoring five modules removed 13 required bindings.
+The stock and adapted paths agreed on 20 refusal messages, 512 cache
+operations, 72 scenes with 763,664 wire bytes and 256 generated
+submissions including 24 refusals. All scene hashes match the earlier
+run. The comparisons stop at the device interface.
+
+The painter passed 46 regular tests and all seven ignored unit tests
+when explicitly selected. The dependent exact-canvas-painter passed
+51 tests. The same six GPU tests failed in stock Rust and through the
+adapter at WgpuDevice::new_native_comparison. The full command wrote
+evidence and exited 1. This host has no suitable graphics adapter.
+The ledger remains at rung 2.

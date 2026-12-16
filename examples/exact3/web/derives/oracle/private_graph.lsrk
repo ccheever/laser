@@ -1,0 +1,16 @@
+// Appended to the refusal image only. Its helpers take the injection
+// site as their first argument. Zero means normal arena operations.
+fn web_derives_graph_guards() -> bool:
+	facets fuel
+	var nodes: Arena[WebDerivesVertex]=arena_new(0)
+	var edges: Arena[WebDerivesEdge]=arena_new(0)
+	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return false
+	if web_derives_edge(fault: 0, edit nodes:, edit edges:, clean: 0, src: 0, dest: 1): return false
+	if web_derives_edge(fault: 0, edit nodes:, edit edges:, clean: 1, src: 1, dest: 0): return false
+	var seeds: FixedArray[u32,2]=fixed_new()
+	var marked: FixedArray[u8,1]=fixed_new()
+	seeds[0]=1
+	if web_derives_close(fault: 0, edit nodes:, edges:, seeds: seeds.as_slice(), edit marked: marked.as_mut_slice())!=-3: return false
+	seeds[0]=0
+	if web_derives_close(fault: 1062, edit nodes:, edges:, seeds: seeds.as_slice(), edit marked: marked.as_mut_slice())!=1: return false
+	return marked[0]==1

@@ -1,0 +1,39 @@
+from "types.lsrk" import AtResidentInputs
+from "lock.lsrk" import AtStoreLock, at_lock_new, at_lock_opened, at_lock_acquired
+from "resident_inputs.lsrk" import AtResidentRelease, at_resident_hold, at_resident_find, at_resident_reopen, at_resident_configure, at_resident_release
+
+@export_abi
+pub fn test_at_resident_hold() -> bool:
+	facets fuel
+	let missing: u32=4294967295
+	let last: u32=4294967294
+	var loan=at_lock_new(path: 7)
+	if not at_lock_opened(edit loan:, file: last): return false
+	let pending=at_resident_hold(edit loan:, directory: 8, empty: last)
+	if pending._lock!=missing or loan.file!=last: return false
+	if not at_lock_acquired(edit loan:): return false
+	var row=at_resident_hold(edit loan:, directory: last, empty: last)
+	if loan.held!=0 or loan.file!=missing or row._lock!=last or row.configuration!=last or row.directory!=last: return false
+	if at_resident_reopen(row:, error: 0)!=1 or at_resident_reopen(row:, error: 2)!=2: return false
+	if at_resident_reopen(row:, error: 1)!=3 or at_resident_reopen(row:, error: 3)!=3: return false
+	if at_resident_configure(edit row:, configuration: 2, lists: 2): return false
+	if not at_resident_configure(edit row:, configuration: 1, lists: 2) or row.configuration!=1: return false
+	var rows: Arena[AtResidentInputs]=arena_new(0)
+	if not rows.push(pending) or not rows.push(row): return false
+	if at_resident_find(rows:, directory: 8)!=missing or at_resident_find(rows:, directory: last)!=1: return false
+	if at_resident_find(rows:, directory: 1)!=missing: return false
+	let done=at_resident_release(edit row:, verify: true)
+	if done.file!=last or done.mark!=last or row._lock!=missing: return false
+	if at_resident_configure(edit row:, configuration: 0, lists: 1): return false
+	if at_resident_reopen(row:, error: 0)!=0: return false
+	let again=at_resident_release(edit row:, verify: true)
+	return again.file==missing and again.mark==missing
+
+@export_abi
+pub fn test_at_resident_drop() -> bool:
+	var row=AtResidentInputs(directory: 7, configuration: 2, _lock: 0)
+	let dropped=at_resident_release(edit row:, verify: false)
+	if dropped.file!=0 or dropped.mark!=4294967295: return false
+	row._lock=4
+	let marked=at_resident_release(edit row:, verify: true)
+	return marked.file==4 and marked.mark==7
