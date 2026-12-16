@@ -9,6 +9,6 @@
     "p2_auth_js_expires_stale_leave_fence_and_caps_commit_refused_retries"
   ],
   "absent_script_exit": 101,
-  "approved": 10990,
-  "residual": 5388
+  "approved": 11362,
+  "residual": 5626
 }

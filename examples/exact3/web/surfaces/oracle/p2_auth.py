@@ -2,9 +2,9 @@
 import json, os, re, subprocess as sp, sys, tempfile
 from pathlib import Path
 
-def check():
+def check(out=None):
     root=Path(os.environ['RUST_TREE']).resolve()
-    out=Path(os.environ['TMPDIR']).resolve()
+    if out is None: out=Path(os.environ['TMPDIR']).resolve()
     with tempfile.TemporaryDirectory(prefix='p2-auth-',dir=out) as folder:
         work=Path(folder)
         # Use the providers in active/oracle/joint.py and the lead's join.
@@ -52,4 +52,6 @@ fn main() {
                       command='./check.sh p2-auth',provider='web_active_account_script(0, 0)',
                       bytes=script.stat().st_size,passed=passed,absent_script_exit=skip.returncode,
                       approved=result['lean_approved'],residual=result['lean_total']-result['lean_approved'])
+        (out/'active-auth.js').write_bytes(script.read_bytes())
         (out/'p2-auth.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        return evidence

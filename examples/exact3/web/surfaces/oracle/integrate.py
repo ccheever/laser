@@ -12,6 +12,8 @@ def install(d,tree):
     root=d/'workspace'
     if not root.exists(): shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     src=root/'web/src'
+    # Use only the verified output of active's K provider in the P2 read.
+    shutil.copyfile(d/'active-auth.js',src/'auth.js')
     ref=tree/'web/src'
     mod=(ref/'sdui.rs').read_text()
     mod=mod[:mod.index('pub fn emit_module_js')]+(adapter/'module.rs').read_text()+mod[mod.index('/// Compresses'):]
@@ -37,6 +39,8 @@ def verify_sources(tree,root):
     original=tree/'web'
     adapted=root/'web'
     counts={}
+    assert (adapted/'src/auth.js').read_bytes()==(original/'src/auth.js').read_bytes()
+    counts['active_auth_bytes']=(adapted/'src/auth.js').stat().st_size
     for name,pattern in [('assets','src/sdui/*.mjs'),('rust_tests','tests/**/*.rs')]:
         files=list(original.glob(pattern))
         assert files
@@ -85,5 +89,7 @@ def full(d,tree):
 if __name__=='__main__':
     import json
     d=P(os.environ['CARGO_TARGET_DIR'])/'surfaces'
+    import p2_auth
+    p2_auth.check(d)
     results=full(d,P(os.environ['RUST_TREE']))
     (d/'integrated.json').write_text(json.dumps(results,indent=2))

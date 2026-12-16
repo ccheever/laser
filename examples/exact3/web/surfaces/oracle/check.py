@@ -137,6 +137,8 @@ def main():
     save('differential.json')
     if mode in ('differential','mutant'):
         return
+    import p2_auth
+    evidence['p2_auth']=p2_auth.check(d)
     evidence['integration']=integrate.full(d,tree)
     evidence['control']=control.diagnostic(d,tree,evidence['integration'])
     control.compare_locations(d,evidence['control'])
