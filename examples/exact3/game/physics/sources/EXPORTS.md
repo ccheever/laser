@@ -30,3 +30,36 @@ The caller still owns live lookup, geometry production and persistent
 Data encoding. The shared map uses the nonzero rigid patch kind and
 the two words of Patch::words in their original order. Keep each far
 index attached to the same name for the duration of the gather.
+
+## Faces, Triangle and PartFeature
+
+Vendor `shared/faces.lsrk` alone. The four tests in
+`shared/check_faces.lsrk` show how to borrow the feature and ghost
+tables. Keep the tables and triangle arena alive and unchanged while
+reading a published group.
+
+1. Use `ps_faces_create` with the full collider key, both rigid patch
+   words, saved patch slot, platform flag, current triangle length and
+   initial ghost point offset. Publish complete groups with
+   `ps_faces_store`. `ps_faces_find` searches by collider generation
+   and both patch words and returns the arena length on absence. An
+   edit cannot reassign a saved slot.
+2. A PsTriangle contains three binary32 PsSourcePoint values, a
+   three-bit neighbor mask, three fan lengths, a ghost offset and a
+   feature offset. Its seven PsPartFeature rows are vertices 0–2,
+   edges 0–2, then face. The ordinal is the saved name, with 0x80000000
+   for FACE. Exposed is 0 or 1. At each corner store the optional
+   opposite point before that corner's fan. `ps_faces_append` checks
+   both loans and tail continuity before editing. False leaves the
+   group and arena unchanged.
+3. Use `ps_faces_facet` with the local facet index. Only indices below
+   visible enter the contact tree. Role 0 is visible, 1 is an edge
+   neighbor, 2 is a fan ghost and 3 is absent. A ghost carries its
+   visible triangle and corner, with the anchor repeated in the
+   first two positions. `ps_faces_ghost` returns the first ghost index
+   for a corner. Read the mask and fan count to determine the extent.
+4. `ps_faces_interior` gives the six nonexposed bits.
+   `ps_faces_name` translates the raw feature number to its u32
+   ordinal, widened to u64. The absence value 0x100000000 distinguishes
+   a missing name from a valid 0xffffffff. Use the group owner,
+   kind, plane and slot alongside the ordinal for saved contact identity.
