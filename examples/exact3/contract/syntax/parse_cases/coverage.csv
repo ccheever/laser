@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/ast/extent_tests.rs,329,test,untouched,0,,Awaiting replay
+contract/syntax/src/parser/collections_tests.rs,125,test,untouched,0,,Awaiting replay
+contract/syntax/tests/extents.rs,74,test,untouched,0,,Awaiting replay
+contract/syntax/tests/it/main.rs,6,test,untouched,0,,Awaiting replay
+contract/syntax/tests/it/parse.rs,1196,test,untouched,0,,Awaiting replay
+contract/syntax/tests/llp1248_slate.rs,348,test,untouched,0,,Awaiting replay
+contract/syntax/tests/llp1254_ergonomics.rs,169,test,untouched,0,,Awaiting replay
+contract/syntax/tests/llp1259_ergonomics.rs,60,test,untouched,0,,Awaiting replay
+contract/syntax/tests/origin_collections.rs,131,test,untouched,0,,Awaiting replay
