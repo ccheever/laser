@@ -7,11 +7,18 @@ fn ses_edit_place_case(start,mode: u32) -> u32:
 	var links: Arena[CsAstEdge]=arena_new(0)
 	var files: Arena[SesSourceFile]=arena_new(0)
 	var errors: FixedArray[u32,1]=fixed_new()
+	if mode==12: cells[{member_field}]=4294967295
 	var lease=cs_ast_open(generation: 5,edit entries:,edit links:,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds:,edges: edges.as_slice(),text: b"A")
 	if lease.generation!=5: return 100
 	if mode!=5:
 		if not cs_file_publish(edit lease:,edit entries:,edit links:,cells: cells.as_slice(),root: {root},diagnostics: errors.as_slice().take(0)): return 101
 	let pool=b"XY\xc3\xa9abc\r\n  root\nx"
+	// A broken child range makes the visitor report failure. Do not
+	// search the next component, which contains a matching element.
+	if mode==11:
+		var broken=entries.at({first})
+		broken.first=links.len
+		entries[{first}]=broken
 	var tree: u32=5
 	if mode==1: tree=6
 	if mode!=2:
@@ -43,6 +50,9 @@ pub fn test_ses_edit_place_bytes() -> bool:
 	return ses_edit_place_case(start: 4294967295,mode: 0)==4294967295
 
 pub fn test_ses_edit_place_generation() -> bool:
+	if ses_edit_place_case(start: 9,mode: 11)!=4294967295: return false
+	if ses_edit_place_case(start: 14,mode: 12)!=4294967295: return false
+	if ses_edit_place_case(start: 9,mode: 12)!={later}: return false
 	for i in 1..<10:
 		if ses_edit_place_case(start: 0,mode: i)!=4294967295: return false
 	return true

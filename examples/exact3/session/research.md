@@ -750,3 +750,11 @@ node ID so that cs_ast_span can recover its exact authored span.
 The separate consumer has three portable tests and a bad rank call.
 These cases exercise the K lookup on supplied trees. They do not
 establish end-to-end parsing or complete edit.rs.
+
+Removing the failure check after cs_visit_next survived the first
+mutation sample. I broke a child range in the earlier component while
+leaving a later matching element in the second. The new case rejects
+a search that continues after visitor failure. The repeated sample
+caught 23 of 24 changes. An absent members component is already
+rejected by cs_component_view. Both member-free cases pass with the
+extra provider call. The original early exit remains.

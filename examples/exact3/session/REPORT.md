@@ -114,6 +114,9 @@ No file reached rung 3.
   21 sites in the test entry and left six residual checks per target.
   The lookup consumes a published Contract file and walks component
   views in order. The full parser and edit proof still run in Rust.
+  The sample caught 23 of 24 changes. Omitting an early exit when
+  the file has no members leaves the same absence check in the
+  syntax provider.
 
 ### Group reproductions
 

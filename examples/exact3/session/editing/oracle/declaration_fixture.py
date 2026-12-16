@@ -57,7 +57,7 @@ def document():
             data+=f'\tfor i in 0..<{len(items)}: {label}[i]=raw_{label}.read_u{size}_le(i*{size//8})\n'
     template=Path(__file__).with_name("declaration_test.lsrk.in").read_text()
     return template.format(data=data,root=root,first=first,child=child,later=later,
-                           member=member,after=after,second=second)
+                           member=member,after=after,member_field=len(cells)-2)
 
 
 if __name__=="__main__":
