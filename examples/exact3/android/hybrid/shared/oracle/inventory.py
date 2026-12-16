@@ -20,7 +20,8 @@ def check(root):
     assert rows and len({r["seam"] for r in rows}) == len(rows)
     previous = sum(sizes.values())
     waiting = set()
-    for row, (name, readers, module) in zip(rows, links, strict=True):
+    assert len(rows) == len(links)
+    for row, (name, readers, module) in zip(rows, links):
         assert name == row["seam"], row
         paths = row["rows waiting"].split(",")
         assert len(set(paths)) == len(paths), row

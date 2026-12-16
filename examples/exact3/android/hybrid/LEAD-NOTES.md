@@ -1088,3 +1088,12 @@ Preserve these dialog stores across incremental turns. On refusal
 use the dialog cache reset operation. The session frame is a
 different frame loan. Do not clear the open stack when discarding
 a pending frame.
+
+## Unstaffed group pass
+
+The new assignment supersedes the earlier staffing handoff. The
+lead takes one open group at a time in manifest order. Existing
+directories contain the earlier implementation. Preserve their
+tests and their group-relative coverage rows. There is no parent
+coverage table. The combined checker now rejects extra ledgers,
+including copies of a group row at the root.

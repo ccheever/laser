@@ -22,28 +22,13 @@ def groups():
                 if (ROOT / r["group"]).is_dir()]
 
 
-def publish_coverage(landed):
-    # The per-group ledgers are authoritative. Rebase each K path for
-    # readers at the crate root and retain one row per Rust path.
-    fields = "rust_path rust_lines kind status rung k_paths notes".split()
-    rows = {}
-    for group in landed:
-        folder = ROOT / group
-        with (folder / "coverage.csv").open() as fp:
-            reader = csv.DictReader(fp)
-            assert reader.fieldnames == fields, group
-            for row in reader:
-                path = row["rust_path"]
-                if path in rows:
-                    raise ValueError(f"{path} claimed by multiple groups")
-                row["k_paths"] = " ".join(
-                    str((folder / k).resolve(strict=True).relative_to(ROOT))
-                    for k in row["k_paths"].split())
-                rows[path] = row
-    with (ROOT / "coverage.csv").open("w", newline="") as fp:
-        out = csv.DictWriter(fp, fieldnames=fields, lineterminator="\n")
-        out.writeheader()
-        out.writerows(rows.values())
+def validate_coverage(landed):
+    import check
+    ledgers = {ROOT / group / "coverage.csv" for group in landed}
+    actual = set(ROOT.rglob("coverage.csv"))
+    if actual != ledgers:
+        raise ValueError(f"unexpected or missing group ledgers: {actual ^ ledgers}")
+    return check.assignments()
 
 
 def inputs(group):
@@ -239,6 +224,7 @@ def main():
         cache = Independent(ROOT, WORK)
         mode = "check"
     landed = groups()
+    assignment = validate_coverage(landed)
     print("Combined hybrid release", *landed, flush=True)
     with (ROOT / "GROUPS.tsv").open() as manifest:
         owned = {r["group"] for r in csv.DictReader(manifest,delimiter="\t")
@@ -309,7 +295,7 @@ def main():
     info["seams"] = shared_report
     path = ROOT / "evidence.json"
     data = json.loads(path.read_text())
-    publish_coverage(landed)
+    assert data['assignment'] == json.loads(json.dumps(assignment))
     data["combined"] = info
     path.write_text(json.dumps(data, indent=2)+"\n")
 

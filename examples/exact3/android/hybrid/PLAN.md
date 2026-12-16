@@ -9,8 +9,9 @@ and navigation groups. The group named lead holds the field sources.
 The field port is done at rung 2. Each group maintains its own oracle,
 check, evidence and coverage rows inside its named subdirectory.
 The combined check validates these ledgers against the pinned tree
-and regenerates the parent coverage.csv with crate-relative K paths. Read "needs" as integration
-dependencies. Groups marked ready can start against settled input rows,
+and records only totals in the parent evidence. Keep one coverage.csv
+per group with K paths relative to that directory. Read "needs" as
+integration dependencies. Groups marked ready can start against settled input rows,
 recorded engine replies and the shared declarations. Downstream tests
 use the real providers before claiming integration. Keep test fixtures
 out of the release graph.

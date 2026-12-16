@@ -3,9 +3,9 @@
 This is the experimental Android hybrid port. [PLAN.md](PLAN.md) defines
 the lifetime of each store and the handoffs between writers.
 [GROUPS.tsv](GROUPS.tsv) partitions the reference. Each group owns
-its coverage rows, including [fields](lead/coverage.csv). The combined
-check rebuilds [coverage.csv](coverage.csv) from the group ledgers.
-Count each Rust path once across the tree.
+its [coverage rows](lead/coverage.csv) in its own directory. The root
+check rejects duplicate paths or additional coverage tables and
+records the totals in the assignment section of [evidence.json](evidence.json).
 
 ## Verified scope
 
