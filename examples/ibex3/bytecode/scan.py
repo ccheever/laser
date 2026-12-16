@@ -6,6 +6,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -127,6 +128,16 @@ def run(args, work):
     cmd += ["scan.rs", "-o", exe]
     subprocess.run(cmd, cwd=work, check=True)
     inspect(exe, names, libs["hybrid"])
+    if args.prove:
+        # @ref LLP 0046.019#revision — bind model evidence to these
+        # linked occurrences before executing the scanner.
+        for name in ("direct", "replay"):
+            subprocess.run([sys.executable, "-B", DIRECT / "prove.py", work / f"{name}.lsrk",
+                            "high16", "high64", "--exe", exe, "--symbol", f"_{name}_scan"],
+                           check=True)
+        subprocess.run([sys.executable, "-B", DIRECT / "prove.py", work / "bad.lsrk",
+                        "high64", "--exe", exe, "--symbol", "_bad_scan", "--witness",
+                        *(["0"] * 7), "0x8000000000000000"], check=True)
     subprocess.run([exe, "check", *apps], check=True)
     if args.bench:
         for i in range(9):
@@ -142,5 +153,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("ibex", type=Path)
     p.add_argument("--bench", action="store_true")
+    p.add_argument("--prove", action="store_true")
     with tempfile.TemporaryDirectory(prefix="laser-scan-") as wd:
         run(p.parse_args(), Path(wd))

@@ -1,0 +1,247 @@
+"""Prove selected K and Arm64 model results. No build or verification cache."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LASER = ROOT / "target/release/laser"
+LEAN = ROOT / "lean/LaserCheck"
+MODEL = LEAN / "LaserCheck/MachineResult.lean"
+ALLOWED = {"propext", "Quot.sound", "Classical.choice"}
+
+
+# Keep the public conclusion apart from the decoder and proof tactics.
+# Its equivalence to the internal predicate must hold for every program.
+CLAIM = """
+def claim (p : Program) : Prop :=
+  match portable p, machine p with
+  | some k, some a => ∀ w : Nat → BitVec 64, eval w k = eval w a
+  | _, _ => False
+
+theorem asClaim (p : Program) : Equivalent p ↔ claim p := by
+  unfold Equivalent claim
+  cases portable p <;> cases machine p <;> rfl
+"""
+
+
+def require(test, msg):
+    if not test:
+        raise ValueError(msg)
+
+
+def nat(n, bound=1 << 64):
+    require(type(n) is int and 0 <= n < bound, "invalid numeric field")
+    return str(n)
+
+
+def reg(s, kind):
+    match = re.fullmatch(kind + r"([0-9]+)", s)
+    require(match is not None, "invalid register")
+    return int(nat(int(match[1]), 8 if kind == "v" else 16))
+
+
+def node(data):
+    # Only closed tags and checked decimal integers enter the theorem.
+    tag, *args = data
+    if tag in ("arg", "read", "lit") and len(args) == 1:
+        return f".{tag} {nat(args[0])}"
+    if tag in ("left", "right") and len(args) == 2:
+        return f".{tag} {nat(args[0], 256)} {nat(args[1], 64)}"
+    if ((tag == "binary" and len(args) == 3 and args[0] in ("add", "sub", "mul", "band", "bor", "xor"))
+            or (tag == "select" and len(args) == 5 and args[0] in ("eq", "ne", "lt", "le", "gt", "ge"))):
+        return f".{tag} .{args[0]} " + " ".join(nat(a, 256) for a in args[1:])
+    raise ValueError("unsupported typed operation")
+
+
+def words(p):
+    values = [op["expected_word"] for op in p["code"]]
+    require(1 <= len(values) <= 64 and all(re.fullmatch("0x[0-9a-f]{8}", s) for s in values),
+            "expected one through 64 complete Arm64 words")
+    return values
+
+
+def literal(p):
+    ref = p["proof_input"]
+    require(ref["version"] == 1 and p["target"] == "arm64" and p["scope"] in ("leaf", "block")
+            and p["write_bytes"] == p["stack_bytes"] == 0 and 1 <= len(ref["nodes"]) <= 256,
+            "unsupported proof input")
+    size = nat(p["read_bytes"], 65)
+    registers = [reg(s, "x") for s in (arg.split(":")[0] for arg in p["inputs"])]
+    suffix = "base" if p["read_bytes"] else "u64"
+    require(p["inputs"] == [f"x{r}:{suffix}" for r in registers], "input type mismatch")
+    kind = "Slice[u8]" if p["read_bytes"] else "u64"
+    require(ref["params"] == [kind] * len(registers) and ref["returns"] == "u64",
+            "K signature mismatch")
+    result = reg(p["output"].removesuffix(":u64"), "x")
+    require(p["output"] == f"x{result}:u64", "result type mismatch")
+    masks = {"x": 0, "v": 0}
+    for name in p["register_writes"]:
+        masks[name[0]] |= 1 << reg(name, name[0])
+    require(all(type(p[k]) is bool for k in ["reads_nzcv", "writes_nzcv"]), "missing flag effects")
+    fields = [str(registers), str(result), size, str(masks["x"]), str(masks["v"]),
+              str(p["reads_nzcv"]).lower(), str(p["writes_nzcv"]).lower(), str(p["scope"] == "leaf").lower(),
+              "[" + ",".join(words(p)) + "]",
+              "[" + ",".join(map(node, ref["nodes"])) + "]", nat(ref["result"], 256)]
+    return "⟨" + ", ".join(fields) + "⟩"
+
+
+def theorem(p, index):
+    return f"""
+def packet{index} : Program := {literal(p)}
+set_option linter.unusedSimpArgs false in
+theorem result{index} : claim packet{index} := by
+  apply (asClaim _).mp
+  decode_closed
+  simp only [agree, eval, Rel.test, Op.apply, top, larger_lt, peak_lt]
+  all_goals try (intros; rfl)
+  all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
+  all_goals simp [highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
+    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm]
+  all_goals intros; rfl
+#print axioms result{index}
+"""
+
+
+def query(path, name):
+    p = json.loads(subprocess.check_output([LASER, "query", "machine", path, name, "--proof-input"]))
+    require(p["function"] == name and p["equivalence"] == "unverified" and not p["linked"],
+            "unexpected source report")
+    return p
+
+
+def script(model, packets, witness=None):
+    if witness is None:
+        body = CLAIM + "".join(theorem(p, i) for i, p in enumerate(packets))
+    else:
+        require(len(packets) == 1 and 1 <= len(witness) <= 8, "provide 1 to 8 words for one function")
+        values = ",".join(nat(x) for x in witness)
+        body = f"""
+def packet0 : Program := {literal(packets[0])}
+theorem result0 : disagrees packet0 [{values}] = true := by decide +kernel
+#print axioms result0
+"""
+    return model + "\nnamespace Laser.Machine\n" + body + "\nend Laser.Machine\n"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def check_axioms(output, count):
+    lines = output.strip().splitlines()
+    require(len(lines) == count, "incomplete Lean axiom report")
+    reports = []
+    for i, line in enumerate(lines):
+        if line == f"'Laser.Machine.result{i}' does not depend on any axioms":
+            reports.append([])
+            continue
+        match = re.fullmatch(rf"'Laser\.Machine\.result{i}' depends on axioms: \[([^]]+)\]", line)
+        require(match is not None, f"unexpected axiom report for result{i}")
+        names = match[1].split(", ")
+        require(set(names) <= ALLOWED, f"disallowed axiom in result{i}")
+        reports.append(names)
+    return reports
+
+
+def proof(packets, witness=None):
+    require(1 <= len(packets) <= 32, "request 1 to 32 proofs")
+    require(len({p["source_blake3"] for p in packets}) == 1, "inconsistent source snapshots")
+    model = MODEL.read_text()
+    src = script(model, packets, witness)
+    version = subprocess.check_output(["lean", "--version"], cwd=LEAN, text=True, timeout=15).strip()
+    out = subprocess.run(["lean", "-DwarningAsError=true", "--stdin"], input=src, text=True,
+                         capture_output=True, cwd=LEAN, timeout=60)
+    if out.returncode:
+        log = out.stderr + out.stdout
+        for msg in ("invalid portable computation", "unsupported machine computation or effects"):
+            if msg in log:
+                raise ValueError(msg)
+        raise ValueError("Lean did not close the requested theorem\n" + log[:1200])
+    axioms = check_axioms(out.stdout, len(packets))
+    results = []
+    for p, deps in zip(packets, axioms):
+        raw = json.dumps(p, sort_keys=True, separators=(",", ":")).encode()
+        results.append({"function": p["function"], "packet_sha256": digest(raw),
+                        "words": words(p), "axioms": deps})
+    return {"evidence": "model_equivalence" if witness is None else "model_counterexample",
+            "coverage": "valid inputs, selected computation only", "witness_u64": witness,
+            "source_blake3": packets[0]["source_blake3"], "model_sha256": digest(model.encode()),
+            "extractor_sha256": digest(LASER.read_bytes()), "driver_sha256": digest(Path(__file__).read_bytes()),
+            "theorems_sha256": digest(src.encode()), "lean": version, "results": results,
+            "linked_observation": None, "caller_verified": False}
+
+
+def observe(data, packets, symbol):
+    # llvm-objdump reads the same snapshot whose digest is reported. Require
+    # contiguous instruction addresses. Inlining can create multiple sites.
+    require(data[:8] == bytes.fromhex("cffaedfe0c000001") and data[12:16] == bytes([2, 0, 0, 0]),
+            "expected a thin Arm64 Mach-O executable")
+    labels = []
+    for p in packets:
+        if p["scope"] == "leaf":
+            label = "_laser___k_fixed_" + p["function"]
+        elif symbol:
+            label = symbol
+        else:
+            label = "_laser_" + p["function"]
+        require(re.fullmatch(r"[A-Za-z_]\w*", label), "expected a symbol name")
+        labels.append(label)
+    text = subprocess.check_output(["llvm-objdump", "--disassemble-zeroes", "--section=__text",
+                                    "--disassemble-symbols=" + ",".join(sorted(set(labels))), "-"],
+                                   input=data, timeout=30).decode()
+    entries = re.findall(r"^[ \t]*([0-9a-f]+) <(_?\w+)>:\n((?:[ \t]*[0-9a-f]+:.*\n)+)", text, re.M)
+    rows = {}
+    for start, name, listing in entries:
+        require(name not in rows and int(start, 16) % 4 == 0, "ambiguous or unaligned symbol")
+        body = []
+        for line in listing.splitlines():
+            m = re.fullmatch(r"\s*([0-9a-f]+):\s+([0-9a-f]{8})\s+.*", line)
+            require(m and int(m[1], 16) == int(start, 16) + len(body)*4, "noncontiguous words")
+            body.append("0x" + m[2])
+        rows[name] = (int(start, 16), body)
+    require(set(rows) == set(labels), "missing or unexpected symbol")
+    sites = []
+    for name, packet in zip(labels, packets):
+        start, body = rows[name]
+        expected = words(packet)
+        hits = [i*4 for i in range(len(body)) if body[i:i+len(expected)] == expected]
+        require(hits and (packet["scope"] == "block" or hits == [0]),
+                f"missing requested sequence for {packet['function']} at {name}")
+        sites.append({"symbol": name, "function": packet["function"], "offsets": hits,
+                      "addresses": [hex(start + i) for i in hits], "words": expected})
+    return {"sha256": digest(data), "word_matches": sites}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("functions", nargs="+")
+    parser.add_argument("--exe", type=Path)
+    parser.add_argument("--symbol", help="linked symbol for inline blocks, including platform prefix")
+    parser.add_argument("--witness", nargs="+", type=lambda s: int(s, 0),
+                        help="prove these input words distinguish one function")
+    parser.add_argument("--emit-lean", action="store_true", help="print the proof attempt without running Lean")
+    args = parser.parse_args()
+    if args.symbol and not args.exe or args.exe and args.emit_lean:
+        parser.error("--symbol requires --exe, --emit-lean excludes --exe")
+    require(1 <= len(args.functions) <= 32, "request 1 to 32 functions")
+    packets = [query(args.source, fn) for fn in args.functions]
+    require(len({p["source_blake3"] for p in packets}) == 1, "source changed between queries")
+    if args.emit_lean:
+        print(script(MODEL.read_text(), packets, args.witness), end="")
+        return
+    report = proof(packets, args.witness)
+    if args.exe:
+        report["linked_observation"] = observe(args.exe.read_bytes(), packets, args.symbol)
+    print(json.dumps(report))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
+        sys.exit(f"no evidence: {error}")

@@ -137,6 +137,7 @@ them. Pull one P2 check forward to make exactness falsifiable.
 - P1 [Schedule a bounded set of reads](0046.017-read-windows.rfc.md)
 - P1 [Combine and reduce byte vectors](0046.018-byte-vectors.rfc.md)
 - P2 [Check exact words in the linked routine](0046.009-words.rfc.md)
+- P2 [Prove selected results against typed K](0046.019-machine-equivalence.rfc.md)
 
 ## Decision rule
 
@@ -709,6 +710,79 @@ from a K caller, a checked inline wrapper and batches of strings with
 real dynamic frequencies before drawing conclusions about the VM.
 An exact implementation needs its own equivalence evidence. Imposing
 a call per short string can dominate the work inside it.
+
+## Relating selected words to current K
+
+[observed] The [four scalar proofs](../lean/LaserCheck/LaserCheck/FixedFields.lean)
+compare word lists with handwritten mathematics. Their inputs do
+not depend on the current K expression. The incorrect OR in the
+[scanner trial](../examples/ibex3/bytecode/scan.py) passed instruction
+and footprint validation. Differential execution caught it only with
+a distinguishing input. In trusted mode that instruction is the
+author's choice.
+
+[inferred] An engineer needs an optional proof that follows edits to
+either implementation. Derive a closed computation from the actual
+typed K body and independently decode the words under the requested
+register map. Quantify over all input words of a valid call. Require
+successful execution and equality. Keep the ISA model, portable
+translation, linked bytes, ABI and actual execution distinct. The
+[proof proposal](0046.019-machine-equivalence.rfc.md) starts at a
+single selected routine. A useful first result would reject changes
+to either the high-bit mask or the final vector OR without needing a
+test case. No broadening of certification follows from a model proof.
+
+## Proof results
+
+[observed] On 2026-12-16 the [offline checks](../examples/direct/proof_cases.py)
+proved result equality for seven fixed leaves, six mapped or inline
+blocks and both scanner blocks. A new base register and a reordered
+load pair still proved. A leaf containing only a return also proved.
+Changing the K mask, swapping the first two input registers, reversing
+the unsigned condition, or dropping one input of the last vector OR
+each prevented a proof. Lean established distinct results for a
+specific input in each case. For the last case that input was 63 zero
+bytes followed by 0x80. Changing the internal comparison to always
+succeed, to compare a result with itself, or to accept failed
+executions broke its required equivalence with the public statement.
+
+[observed] [The Ibex driver](../examples/ibex3/bytecode/scan.py)
+with `--prove` checked two fresh links on Darwin Arm64, Rust at
+59ad00ab and the hybrid at 3b2d0647. The 64-byte computation matched
+at byte offset 96 of `_direct_scan` and 192 of `_replay_scan`.
+The 16-byte computation matched twice in each, at 248 and 496,
+and at 392 and 480 respectively. Both images also contained the
+incorrect sequence at 192 in the deliberate negative control.
+Both passed the Rust comparisons on application strings, alignment,
+length, byte position, and failure behavior. This verifies neither
+the enclosing loop nor control reaching those sites. The
+[previous timing results](#ascii-results) still govern adoption.
+These changes add no runtime code to the scanner.
+
+[observed] A single proof invocation on `high16` and `high64` took
+3.62 s. The 14,548 bytes of Lean replayed in 3.34 s with Lean 4.36.0.
+Darwin time reported 861,470,720 bytes maximum resident and 183,082,664
+bytes peak footprint for Lean. Both transitive axiom reports contained
+only `propext`, `Classical.choice` and `Quot.sound`. The driver uses
+standard input and writes no proof cache. Ordinary builds never run it.
+
+[observed] Relative to e9556102 the release CLI grew 17,424 bytes
+to 5,002,688. For 60 alternating fresh-process pairs, median new/old
+time ratios for checking the Ibex decoder and querying population
+were 1.054 [0.987, 1.089] and 0.963 [0.924, 1.007]. A further 240
+pairs gave 1.005 [0.966, 1.031] and 0.995 [0.970, 1.015].
+The second run's check medians were 13.55 and 13.45 ms and query
+medians were 6.90 and 6.76 ms. Brackets give the central 95% of
+10,000 paired bootstrap resamples. No clear latency change emerged.
+The workspace passed 575 tests with seven ignored.
+
+[inferred] Keep [0046.019](0046.019-machine-equivalence.rfc.md)
+for explicit evidence about the selected computation. A well-typed
+program can still return a wrong answer. Keep the independent Rust
+oracle and the separate observation of linked words. For the next
+Ibex section, measure the walk together with the first consumer of
+decoded operands. Check every result and error before interpreting
+the cost of materializing intermediate rows.
 
 ## Remaining work
 

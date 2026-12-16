@@ -70,6 +70,74 @@ fn physical_layout_is_checked_after_resolution_and_in_bindings() {
 }
 
 #[test]
+fn proof_inputs_track_portable_edits_and_never_claim_a_proof() {
+    let t = Trial::new("machine-proof");
+    let query = ["query", "machine", "bits.lsrk", "shape", "--proof-input"];
+    t.write("bits.lsrk", BITS);
+    let plain = t.run(
+        LASER,
+        &["query", "machine", "bits.lsrk", "shape", "--json"],
+        true,
+    );
+    assert!(!plain.contains("proof_input"));
+    for mask in [15, 14] {
+        t.write(
+            "bits.lsrk",
+            &BITS.replace("(desc>>4)&15", &format!("(desc>>4)&{mask}")),
+        );
+        let log = t.run(LASER, &query, true);
+        assert!(log.contains(r#""equivalence":"unverified","linked":false"#));
+        assert!(log.contains("0xd3441c00"));
+        assert!(log.contains(&format!(
+            r#""proof_input":{{"version":1,"params":["u64"],"returns":"u64","nodes":[["arg",0],["right",0,4],["lit",{mask}],["binary","band",1,2]],"result":3}}"#
+        )), "{log}");
+    }
+    for f in ["reverse", "population"] {
+        let msg = t.run(
+            LASER,
+            &["query", "machine", "bits.lsrk", f, "--proof-input"],
+            false,
+        );
+        assert!(msg.contains("straight-line"), "{msg}");
+    }
+    t.write("bits.lsrk", WINDOWS);
+    let log = t.run(
+        LASER,
+        &[
+            "query",
+            "machine",
+            "bits.lsrk",
+            "high64",
+            "--proof-input",
+            "--json",
+        ],
+        true,
+    );
+    for field in [
+        r#""params":["Slice[u8]"],"returns":"u64""#,
+        r#"["read",48],["read",56]"#,
+        r#"["lit",9259542123273814144]"#,
+        r#"["select","eq",16,17,18,19]"#,
+        r#""result":20"#,
+    ] {
+        assert!(log.contains(field), "{log}");
+    }
+    let body = "fn shape(x:u64) -> u64:\n  unsafe asm arm64 block \"add x0, x0, x0\"\n  facets no_gc\n  var s=x\n  s=s+%s\n  return s\n";
+    t.write("bits.lsrk", body);
+    let log = t.run(LASER, &query, true);
+    assert!(
+        log.contains(r#"[["arg",0],["binary","add",0,0]],"result":1"#),
+        "{log}"
+    );
+    let narrow = body.replace("var s=x", "let unused:u32=0\n  var s=x");
+    t.write("bits.lsrk", &narrow);
+    assert!(t.run(LASER, &query, false).contains("u64"));
+    let huge = body.replace("  s=s+%s\n", &"  s=s+%s\n".repeat(256));
+    t.write("bits.lsrk", &huge);
+    assert!(t.run(LASER, &query, false).contains("256 nodes"));
+}
+
+#[test]
 fn machine_reports_source_evidence_and_refuses_unsupported_effects() {
     let t = Trial::new("machine-query");
     let command = ["query", "machine", "bits.lsrk", "population", "--json"];

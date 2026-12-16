@@ -134,3 +134,12 @@ The separate memory run tracks Rust allocation during each traversal.
 The linked comparison reads instruction words at named symbols outside
 the timed region. See [the findings](../../../llp/0046-direct-control.research.md#ascii-results)
 for scope and the adoption decision.
+
+Run `python3 -B scan.py /path/to/59ad00ab --prove` to check the
+selected computations and linked words before the differential tests.
+The same option works on `3b2d0647`. It checks `high16` and `high64` in
+both the trusted and replay builds, then proves a distinguishing input
+for an intentionally incorrect reduction in the replay test. The
+[model proof](../../direct/README.md#proving-a-selected-result)
+covers the selected blocks on valid input. The loop, tails, argument
+passing and return status still need the Rust comparison.

@@ -127,3 +127,40 @@ trusts the implementation. Both require a standalone module without
 certification. The Python comparison driver adds a separate offline
 linked check. A successful standalone build or query does not establish
 linked identity, semantic equivalence or a machine proof.
+
+## Proving a selected result
+
+From the repository root with a release compiler, run the following.
+The [driver](prove.py) invokes `lean` from `lean/LaserCheck` so elan
+selects the repository toolchain. The linked tests need Darwin Arm64,
+Rust, Clang and LLVM objdump.
+
+```sh
+target/release/laser query machine examples/direct/bits.lsrk shape --proof-input
+python3 -B examples/direct/prove.py examples/direct/windows.lsrk high16 high64
+python3 -B examples/direct/prove.py examples/direct/placement.lsrk difference --emit-lean
+python3 -B examples/direct/proof_cases.py
+```
+
+`--proof-input` adds a typed expression and signature to source JSON.
+Use it for straight-line u64 bindings, constant shifts and a final
+unsigned selection. A byte view needs ordered little-endian u64 reads.
+A program can be valid K and still be outside this proof fragment.
+Loops, `rev`, `rbit`, `clz`, `cnt` and `addv` remain outside it.
+
+`prove.py` asks Lean to prove that both computations succeed and
+agree on every valid input under the [model](../../lean/LaserCheck/LaserCheck/MachineResult.lean).
+`--emit-lean` prints the proposed proof without checking it. A failed
+proof gives no verdict. To confirm a suspected difference, use
+`--witness` followed by all input words, in argument or little-endian
+memory order. The [test cases](proof_cases.py) include four examples.
+
+Add `--exe FILE` to check for the same contiguous words in the linked
+Arm64 Mach-O image. For an inline block, add `--symbol _caller_name`.
+The driver reports every match in that symbol and requires the start
+of the selected leaf for a fixed routine. A match alone says nothing
+about whether control reaches those words with the right operands.
+The [Ibex experiment](../ibex3/bytecode/README.md#ascii-scanners)
+also tests the enclosing function against Rust. See
+[LLP 0046.019](../../llp/0046.019-machine-equivalence.rfc.md)
+for the evidence boundary.

@@ -1,9 +1,11 @@
 //! @ref LLP 0046.003#revision — validate the module through native
 //! selection. A source query has no executable to inspect.
+mod portable;
+
 use laser_emit_c::{EmitOptions, emit_assembly};
 use laser_syntax::compact::lower_with_asm;
 
-fn report(file: &str, name: &str, json: bool) -> Result<String, String> {
+fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, String> {
     let input = std::fs::read_to_string(file).map_err(|e| e.to_string())?;
     let (beam, variants) = lower_with_asm(&input)?;
     let module = laser_ir::elaborate_k("inspect", &beam, &[], None).0;
@@ -25,6 +27,16 @@ fn report(file: &str, name: &str, json: bool) -> Result<String, String> {
         emit_assembly(&module, &variants, "arm64", check, EmitOptions::default())?;
     }
     let read = leaf.read_bytes();
+    let packet = if proof {
+        let f = module
+            .functions
+            .iter()
+            .find(|f| f.name == name)
+            .ok_or("no typed body for proof input")?;
+        portable::packet(f, read)?
+    } else {
+        String::new()
+    };
     let kind = if read > 0 { "base" } else { "u64" };
     let inputs = leaf
         .input_registers()
@@ -55,7 +67,7 @@ fn report(file: &str, name: &str, json: bool) -> Result<String, String> {
     let digest = laser_sunfish::blake3_hex(input.as_bytes());
     if json {
         Ok(format!(
-            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},"output":"x{output}:u64","inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"write_bytes":0,"stack_bytes":0,"pinned":{pinned},"code":[{}]}}"#,
+            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},"output":"x{output}:u64","inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"write_bytes":0,"stack_bytes":0,"pinned":{pinned},"code":[{}]{packet}}}"#,
             code.join(",")
         ))
     } else {
@@ -67,20 +79,21 @@ fn report(file: &str, name: &str, json: bool) -> Result<String, String> {
 }
 
 pub(super) fn query(args: &[String], json: bool) -> i32 {
+    let proof = args.iter().any(|a| a == "--proof-input");
     let args = args
         .iter()
-        .filter(|s| s.as_str() != "--json")
+        .filter(|s| !matches!(s.as_str(), "--json" | "--proof-input"))
         .map(String::as_str)
         .collect::<Vec<_>>();
     let [file, name] = args.as_slice() else {
-        eprintln!("usage: laser query machine <file.lsrk> <function> [--json]");
+        eprintln!("usage: laser query machine <file.lsrk> <function> [--json] [--proof-input]");
         return 2;
     };
     if !file.ends_with(".lsrk") || file.starts_with('-') || name.starts_with('-') {
         eprintln!("expected a .lsrk path and function name");
         return 2;
     }
-    match report(file, name, json) {
+    match report(file, name, json || proof, proof) {
         Ok(s) => {
             println!("{s}");
             0
