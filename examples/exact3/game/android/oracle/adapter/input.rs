@@ -53,7 +53,7 @@ fn replaced_moves(
     (drop != 3).then_some(drop as usize)
 }
 
-fn event(e: &k::GaEvent) -> AndroidEvent {
+pub(crate) fn event(e: &k::GaEvent) -> AndroidEvent {
     let at = HostTime(e.time);
     let device = e.device;
     let down = e.value != 0;
@@ -166,6 +166,11 @@ impl AndroidInputAdapter {
     }
     fn events(&self) -> Vec<AndroidEvent> {
         self.queue[..self.pending.len()].iter().map(event).collect()
+    }
+    pub(crate) fn drain_rows(&mut self) -> ([k::GaEvent; 65], usize) {
+        let result = (self.queue, self.pending.len());
+        self.focus(4, false, 0, 0);
+        result
     }
     pub fn drain(&mut self) -> Vec<AndroidEvent> {
         let result = self.events();

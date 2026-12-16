@@ -132,10 +132,6 @@ impl Pictured {''')
     code=swap(code,'''edge.edge != Lifecycle::Destroy
                     && (edge.input_ns < at || (!loss && edge.input_ns == at))''',
               '''crate::k::ga_edge(edge.edge == Lifecycle::Destroy,edge.input_ns,at,loss).unwrap()''')
-    code=code.replace('while self.posted < NOTICES {','while crate::k::ga_room(self.posted as u32).unwrap() {')
-    code=swap(code,'if !self.idle() && self.saves == loss {','''let decision=crate::k::ga_flush(self.idle(),self.saves as u64,loss as u64,matches!(value,Posted::Focus{focused:true,..})).unwrap();
-                        if decision==0 {''')
-    code=swap(code,'if matches!(value, Posted::Focus { focused: true, .. }) {','if decision==2 {')
     code=swap(code,'held.shell.end_requested() && !held.ending','crate::k::ga_lease(held.shell.end_requested(),held.ending).unwrap()')
     code=swap(code,'!self.stopped && !self.destroyed && !self.held.is_empty()','crate::k::ga_drive(self.stopped,self.destroyed,!self.held.is_empty()).unwrap()')
     a=code.index('            let deadline = match next')
@@ -282,21 +278,42 @@ def counters(code):
         self.state=crate::k::ga_carrier(&self.state,op).unwrap();
     }
     /// `api_level` chooses''')
-    for old,new in [
-        ('self.destroyed = true;\n                self.saves += 1;', 'self.charge(3);'),
-        ('self.next += 1;', 'self.charge(1);'),
-        ('self.saves += 1;', 'self.charge(2);'),
-        ('self.posted += 1;', 'self.charge(4);'),
-        ('self.dropped += 1;', 'self.charge(5);'),
-        ('self.saves -= loss;', 'if loss!=0 {self.charge(6);}'),
-        ('self.saves -= 1;', 'self.charge(6);'),
-        ('self.saves = 0;', 'self.charge(7);'),
-        ('self.posted = 0;', 'self.charge(8);'),
-        ('self.stopped = false;', 'self.charge(9);'),
-        ('self.stopped = true;', 'self.charge(10);')
-    ]:
-        assert old in code,old
-        code=code.replace(old,new)
+    code=swap(code,'self.next += 1;', 'self.charge(1);')
+    code=swap(code,'self.posted = 0;', 'self.charge(8);')
+    a=code.index('/// One thing for the mount')
+    b=code.index('/// Carries each',a)
+    code=code[:a]+"""use crate::k::{GaNotice,GaDispatch,ga_post,ga_front,ga_finish};
+""" +code[b:]
+    a=code.index('    outbox: VecDeque')
+    b=code.index('    /// Set by every wake',a)
+    code=code[:a]+"""    index: GaDispatch,
+    rows:Vec<GaNotice>,
+    retry:Vec<GaNotice>,
+    pads:Vec<u32>,
+"""+code[b:]
+    a=code.index('            outbox: VecDeque')
+    b=code.index('            woken:',a)
+    code=code[:a]+"""            index: Default::default(),rows:Vec::new(),retry:Vec::new(),pads:Vec::new(),
+"""+code[b:]
+    a=code.index('    /// Moves the adapter')
+    b=code.index('    /// The batch',a)
+    code=code[:a]+(here/'dispatch.in').read_text()+code[b:]
+    code=swap(code,'self.outbox.len()','(self.index.output.end-self.index.output.first) as usize')
+    code=swap(code,'self.removals.len()','(self.index.retry.end-self.index.retry.first) as usize')
+    code=swap(code,'!self.outbox.is_empty()','self.index.output.first!=self.index.output.end')
+    code=swap(code,'!self.removals.is_empty()','self.index.retry.first!=self.index.retry.end')
+    a=code.index('                self.outbox')
+    b=code.index('            }',a)
+    code=code[:a]+"""                let f=host_facts(derived);
+                let mut row=GaNotice::default();
+                row.op=2;
+                row.item.time=held.id.0;
+                [row.item.x,row.item.y]=f.points;
+                row.scale=f.scale;
+                [row.top,row.right,row.bottom,row.left]=f.safe;
+                self.queue(row);
+"""+code[b:]
+    code=code.replace('use std::collections::{BTreeSet, VecDeque};','').replace('use exact_game_session::Pad;','')
     code=re.sub(r'self\.(next|saves|posted|destroyed|stopped|dropped)\b',r'self.state.\1',code)
     a=code.index('            let Turn::Wait(next) = turn else {')
     b=code.index('            let audio_retry',a)

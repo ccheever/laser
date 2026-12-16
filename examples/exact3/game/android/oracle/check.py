@@ -20,10 +20,11 @@ dependencies['hosted']+=dependencies['save']
 dependencies['readings']=dependencies['save']+['vendor/base/text','vendor/game/data/text']
 dependencies['pump']=['carrier']
 dependencies['carrier']=['pump']
+dependencies['dispatch']=['pump','carrier']
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','host','input','hosted','readings','bake']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212}
+modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','host','input','hosted','readings','bake']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212,'dispatch':4}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -89,7 +90,20 @@ def rust(mixed=False):
         evidence['native_oracle']=answers.splitlines()
 
 def join(names):
-    return ''.join(re.sub('^from "fields.lsrk" import .*','',(root/(name+'.lsrk')).read_text())+'\n' for name in names)
+    out=[]
+    if 'types' in names:
+        types=(root/'types.lsrk').read_text()
+        (work/'types.lsrk').write_text(types)
+    for name in names:
+        if name=='types': continue
+        text=(root/(name+'.lsrk')).read_text()
+        out.append(re.sub(r'^from "(fields|types)\.lsrk" import .*','',text,flags=re.M))
+    if 'types' in names:
+        used=set(re.findall(r'\bGa\w+', '\n'.join(out)))
+        if 'GaDispatch' in used: used.add('GaQueue')
+        if 'GaNotice' in used: used.add('GaEvent')
+        if used: out.insert(0,'from "types.lsrk" import '+', '.join(sorted(used)))
+    return '\n'.join(out)+'\n'
 
 def replay(names):
     src=join(names)
@@ -107,6 +121,9 @@ def replay(names):
 def test(src,refusal=False):
     (work/'test.lsrk').write_text(src)
     j=json.loads(run(laser,'test','test.lsrk','--native-timeout-ms','30000','--json',refusal=refusal))
+    assert j['test_report_version']==2 and j['entry_errors']==0
+    assert [entry['path'] for entry in j['entries']]==['test.lsrk']
+    assert all(entry['status']=='complete' for entry in j['entries']),j['entries']
     if refusal:
         assert j['failed'] and not j['entry_errors'], j
     else:
@@ -119,18 +136,21 @@ if mode=='replay':
     sys.exit()
 def vendor():
     seen=[]
+    latest=max((root.parents[1]/'base/snapshot').glob('[0-9][0-9][0-9]'))
+    evidence['base_snapshot']=latest.name
     for path in sorted((root/'vendor').rglob('*')):
         if not path.is_file(): continue
         rel=path.relative_to(root/'vendor')
         source=root.parents[1]/rel
         if rel.parent==Path('base'):
-            source=source.parent/'snapshot/007'/source.name
+            source=latest/source.name
+            print(rel,'checking snapshot',latest.name)
         assert source.read_bytes()==path.read_bytes(),rel
         seen.append(str(rel))
     return seen
 
 evidence['vendor']=vendor()
-evidence['base_snapshot']='007'
+
 api=join(modules)
 (work/'api.lsrk').write_text(api)
 evidence['laser']=run(laser,'--version').strip()
@@ -170,7 +190,7 @@ if mode in ['integrate','all']:
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
     rust(mixed=True)
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1
@@ -186,7 +206,9 @@ evidence['rungs']={
 if mode=='all':
     import csv
     import collections
+    from sweep_hash import verify
     sweeps={}
+    evidence['sweep_inputs']={}
     for name in mutants:
         with (oracle/'sweeps'/(name+'.tsv')).open() as f:
             entries=list(csv.DictReader(f,delimiter='\t'))
@@ -198,6 +220,7 @@ if mode=='all':
             if row['result']=='SURVIVED':
                 reason=row['file']+'\t'+row['line']+'\t'
                 assert reason in (root/'mutation-survivors.tsv').read_text(),row
+        evidence['sweep_inputs'][name]=verify(name,env['LASER_PIN'])
         sweeps[name]=counts
     evidence['archived_kmutate_sweeps']=sweeps
     evidence['sweep_recipe']='kmutate FILE.lsrk --root . --run "./check.sh replay FILE" --out FILE.tsv'

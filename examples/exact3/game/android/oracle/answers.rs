@@ -56,7 +56,9 @@ mod pump;
 mod readings;
 mod save;
 mod vulkan;
+mod dispatch;
 fn main() {
+    dispatch::answers();
     readings::answers();
     hosted::answers();
     input::answers();
