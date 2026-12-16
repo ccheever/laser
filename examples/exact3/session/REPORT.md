@@ -106,7 +106,14 @@ comparison completed. No file reached rung 3.
   67 host traces. Its 337 tests passed on native O3, ASan/UBSan, Pilot
   and wasm32. Lean approved 288 sites with 90 residual checks per
   target. The tests detected 130 targeted changes, 11 omitted calls
-  and 11 substituted answers.
+  and 11 substituted answers. The [first step
+  sample](commands/oracle/history/step.tsv) detected 39 of 40 changes.
+  The survivor treated a successful filter retaining zero rows as
+  a storage failure. I added a transition with no free ordinal slots
+  and identical work before and after the operation. It checks the next
+  request and resets a previous nonzero count. On the full native replay
+  337 cases passed. Replacing the line 45 comparison with `n<=0`
+  then failed test_ses_cli_step_loans and passed the other 336.
 * The first repaired seven-adapter comparison used one test thread
   while other groups were running. It reported 427 passes, 16 failures
   and 73 ignored for the linked session. The five additional failures
@@ -313,7 +320,8 @@ comparison completed. No file reached rung 3.
 * The 11 paired samples for owned failure messages gave a median
   paired overhead of 54.6% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
-* The source suite regenerated 245 stock vectors and ran 250 cases
+* The 18-group rerun reproduced sources/evidence.json byte for byte.
+  The source suite regenerated 245 stock vectors and ran 250 cases
   per arm, including wasm32. Lean approved 195 sites and retained
   157 residual checks per target. The check rejected 45 seeded
   faults, 23 dropped calls and 23 substituted results. The ranked
