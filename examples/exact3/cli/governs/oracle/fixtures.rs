@@ -81,12 +81,7 @@ impl Fixture {
         self.emit(10, json!(path), result);
     }
     fn targets(&self) {
-        let targets = discover::targets(&self.dir).unwrap();
-        let data:Vec<_>=targets.iter().map(|t|{
-            let tests:Vec<_>=t.tests.iter().map(|v|json!({"name":v.name,"ignored":v.ignored})).collect();
-            json!({"kind":format!("{:?}",t.kind).to_lowercase(),"name":t.name,"harness":t.harness,"tests":tests})
-        }).collect();
-        self.emit(12, json!("/repo"), json!(data));
+        self.emit(12, json!("/repo"), target_data(&discover::targets(&self.dir).unwrap()));
     }
     /// `discover::targets` where the manifest may be refused.
     fn targets_or_error(&self) {
@@ -101,6 +96,23 @@ impl Fixture {
         fs::write(dest, bytes).unwrap();
         self.files[path] = json!(bytes);
     }
+}
+fn target_data(targets: &[discover::Target]) -> Value {
+    let data:Vec<_>=targets.iter().map(|t|{
+        let tests:Vec<_>=t.tests.iter().map(|v|json!({"name":v.name,"ignored":v.ignored})).collect();
+        json!({"kind":format!("{:?}",t.kind).to_lowercase(),"name":t.name,"harness":t.harness,"tests":tests})
+    }).collect();
+    json!(data)
+}
+/// Runs `f` with the fixture as the working directory, so that Rust is
+/// given the same relative paths as K (the runners serve a relative path
+/// from the fixture).
+fn inside<T>(dir: &Path, f: impl FnOnce() -> T) -> T {
+    let back = std::env::current_dir().unwrap();
+    std::env::set_current_dir(dir).unwrap();
+    let out = f();
+    std::env::set_current_dir(back).unwrap();
+    out
 }
 /// Workspace::read's private package map, as K publishes it for op 15:
 /// each name and its directory from the fixture's root; or its error.
@@ -777,6 +789,33 @@ pub fn audit() {
         "[a]\npath='x'\n[b]\npath='x/'\n'$__toml_private_datetime'='nope'\n",
         "path='x'\nw={ '$__toml_private_datetime'='x' }\nn=99999999999999999999\n",
         "path='x'\nn=99999999999999999999\nw={ '$__toml_private_datetime'='x' }\n",
+        // toml_datetime's `FromStr` reads the string with its own lexer, so
+        // text a TOML document never tokenizes this way is still its input.
+        "path='x'\nw={ '$__toml_private_datetime'='19+7-05-27T07:32:00Z' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27 junk' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32:00Zjunk' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='07:32:00Z' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27t07:32z' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32:00.000' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32-00:00' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32+05:45:00' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='-1979-05-27' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T25:00' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='07:60' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='07:32:00.' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32:00.1234567891Z' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27_07:32' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='2100-02-29' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='2000-02-29' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27 07' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32+5:45' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32+24:00' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-05-27T07:32:5' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='7:32' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='07:3' }\n",
+        "path='x'\nw={ '$__toml_private_datetime'='1979-5-27' }\n",
     ] {
         let f = Fixture::new(&[("owners.toml", text)]);
         f.owner("x");
@@ -1090,5 +1129,88 @@ pub fn real() {
             answers.push(json!(got.err().map(|e| e.replace(&dir, "/repo"))));
         }
         println!("{}", json!(["trace", {"disk": true, "each": true, "ops": ops}, answers]));
+    }
+}
+
+/// kmutate on path.lsrk: `Path` semantics where only relative roots, roots
+/// of several components, `.` and `..` inside them, or names like `a.` and
+/// `.a` tell a fault apart.
+pub fn paths() {
+    let manifest = "[package]\nname='p'\n";
+    let test = "#[test] fn t(){}\n";
+    // Target roots compare as `PathBuf`s: `a.` and `.a` are names, not `..`,
+    // and from a manifest in `""` the first component `a` is not `.`.
+    for (dir, lib, bin) in [("/repo", "a.", "b."), ("/repo", ".a", ".b"), ("", "a", "b")] {
+        let text = format!("{manifest}[lib]\npath='{lib}'\n[[bin]]\nname='q'\npath='{bin}'\n");
+        let f = Fixture::new(&[("Cargo.toml", &text), (lib, test), (bin, "#[test] fn u(){}\n")]);
+        if dir == "" {
+            let data = inside(&f.dir, || target_data(&discover::targets(Path::new("")).unwrap()));
+            f.emit(12, json!(""), data);
+        } else {
+            f.targets();
+        }
+    }
+    // `--manifest-path` from relative roots: the error names the path
+    // stripped of the root by components.
+    {
+        let ws = "[workspace]\nmembers=['p']\n";
+        let mut files = vec![];
+        for root in ["", "w/", "w/v/"] {
+            files.push((format!("{root}Cargo.toml"), ws));
+            files.push((format!("{root}p/Cargo.toml"), manifest));
+            files.push((format!("{root}p/src/lib.rs"), test));
+            files.push((format!("{root}bad/Cargo.toml"), "[workspace\n"));
+        }
+        let files: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), *b)).collect();
+        let f = Fixture::new(&files);
+        for (root, cmd) in [
+            ("", "cargo test --manifest-path ./bad/Cargo.toml/. -p p"),
+            ("", "cargo test --manifest-path bad/./Cargo.toml -p p"),
+            ("w/v", "cargo test --manifest-path bad/Cargo.toml -p p"),
+            ("w/./v", "cargo test --manifest-path bad/Cargo.toml -p p"),
+            ("w//v/", "cargo test --manifest-path bad/Cargo.toml -p p"),
+            ("./w/v", "cargo test --manifest-path bad/Cargo.toml -p p"),
+            ("w", "cargo test --manifest-path /w/bad/Cargo.toml -p p"),
+            ("w", "cargo test --manifest-path ../w/bad/Cargo.toml -p p"),
+        ] {
+            let (map, answer) = inside(&f.dir, || {
+                let map = match crate::stock_checks::oracle_packages(Path::new(root)) {
+                    Ok(list) => Value::Object(list.into_iter().map(|(k, v)| (k, json!(v.to_str().unwrap()))).collect()),
+                    Err(e) => json!(e),
+                };
+                (map, Workspace::read(Path::new(root)).unwrap().resolve_piece(cmd).err())
+            });
+            println!("{}", json!(["trace", {"files": f.files, "ops": [[15, root], [105, cmd]], "each": true}, [map, answer]]));
+        }
+    }
+    // The same from an absolute root of three components (`/repo` is the
+    // fixture): a manifest path equal to the root, one with `..` where the
+    // root has a name, and one that differs in its last name.
+    {
+        let f = Fixture::new(&[("r/s/Cargo.toml", "[workspace]\nmembers=['p']\n"), ("r/s/p/Cargo.toml", manifest), ("r/s/p/src/lib.rs", test)]);
+        let dir = f.dir.display().to_string();
+        let ws = Workspace::read(&f.dir.join("r/s")).unwrap();
+        let shown: Value = match packages(&f.dir, "r/s") {
+            Value::Object(m) => Value::Object(m.into_iter().map(|(k, v)| (k, json!(format!("/repo/{}", v.as_str().unwrap())))).collect()),
+            v => v,
+        };
+        for path in ["/repo/r/s", "/repo/r/../q/Cargo.toml", "/repo/r/q/Cargo.toml", "/repo/r/s/../s/bad"] {
+            let cmd = format!("cargo test --manifest-path {path} -p p");
+            let answer = ws.resolve_piece(&cmd.replace("/repo", &dir)).err().map(|e| e.replace(&dir, "/repo"));
+            println!("{}", json!(["trace", {"files": f.files, "ops": [[15, "/repo/r/s"], [105, cmd]], "each": true}, [shown, answer]]));
+        }
+    }
+    // `find_root` climbs `Path::parent` from relative and absolute starts.
+    {
+        let f = Fixture::new(&[("llp/x.md", ""), ("a/b/c/x", ""), ("a/b/llp/y.md", ""), ("d/e/x", "")]);
+        for start in ["a/b/c", "a/./b//c/", "./a/b/c/..", "a/b/../b/c", "d/e", "d/./e/", "./d", "", ".", "d/e/..", "a/b/llp/..", "/repo/d/e", "/repo/./a/b/c/"] {
+            let answer = if let Some(rest) = start.strip_prefix("/repo") {
+                tree::find_root(Path::new(&format!("{dir}{rest}", dir = f.dir.display())))
+                    .map(|p| p.to_str().unwrap().replace(&*f.dir.to_string_lossy(), "/repo"))
+            } else {
+                inside(&f.dir, || tree::find_root(Path::new(start))).map(|p| p.to_str().unwrap().to_string())
+            };
+            f.emit(4, json!(start), json!(answer));
+        }
     }
 }

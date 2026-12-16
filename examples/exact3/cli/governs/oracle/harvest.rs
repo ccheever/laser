@@ -89,6 +89,8 @@ fn main() {
     #[cfg(not(bench))]
     fixtures::audit();
     #[cfg(not(bench))]
+    fixtures::paths();
+    #[cfg(not(bench))]
     fixtures::real();
     #[cfg(bench)]
     {

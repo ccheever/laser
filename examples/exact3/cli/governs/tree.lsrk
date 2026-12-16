@@ -123,7 +123,11 @@ fn gv_files(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stag
 	let list=as_u32(t[f+8])
 	if stage==4:
 		if rc==2:
-			if t[f+9]!=0: return gv_ask(edit t:, f:, stage: 5, op: 6, path:)
+			if t[f+9]!=0:
+				// git's pathspec: the directory, or `.` for the root.
+				var spec=path
+				if dg_len(a: path)==0: spec=gv_str(edit p:, edit b:, v: b".")
+				return gv_ask(edit t:, f:, stage: 5, op: 6, path: spec)
 			return gv_ask(edit t:, f:, stage: 7, op: 1, path: gv_str(edit p:, edit b:, v: b".gitignore"))
 		if rc!=0: let wrote115=gv_node(edit p:, edit t:, parent: list, kind: 1, val: path)
 	if stage==5 or stage==6:

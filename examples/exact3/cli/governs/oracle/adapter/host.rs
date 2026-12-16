@@ -61,7 +61,7 @@ fn io(root: &Path, op: u32, name: &[u8]) -> (u32, Vec<u8>, Option<std::io::Error
                 5 => git.args(["check-ignore", "-q", "."]),
                 _ => git
                     .args(["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"])
-                    .arg(if name.is_empty() { Path::new(".") } else { os_path(name) }),
+                    .arg(os_path(name)),
             };
             return match git.output() {
                 Ok(o) => (o.status.code().unwrap_or(-1) as u32, o.stdout, None),
