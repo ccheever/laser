@@ -70,6 +70,8 @@ def compare(run, work, rust, tree, target):
     trace = set()
     controls = {}
     result = {}
+    vectors=(here/'vectors.txt').read_bytes()
+    (work/'vectors.txt').write_bytes(vectors)
     for profile in ['development','delivery']:
         for variant, folder in [('stock',rust),('adapter',tree)]:
             src = folder/'game/render-core/src'
@@ -92,7 +94,9 @@ def compare(run, work, rust, tree, target):
             if variant=='stock':
                 expected=p.stdout
                 continue
-            assert expected==p.stdout, next((a,b) for a,b in zip(expected.splitlines(),p.stdout.splitlines()) if a!=b)
+            if expected!=p.stdout:
+                from itertools import zip_longest
+                raise AssertionError(next((a,b) for a,b in zip_longest(expected.splitlines(),p.stdout.splitlines()) if a!=b))
             seen=set(re.findall(r'ENTERED (rc_\w+)',p.stderr))
             trace.update(seen)
             for entry in sorted(seen-controls.keys()):
@@ -101,6 +105,9 @@ def compare(run, work, rust, tree, target):
                 wrong=probe('replace_'+entry)
                 assert 'REPLACED '+entry in wrong.stderr and (wrong.returncode or wrong.stdout!=expected), entry
                 controls[entry]=profile
+            views=len(re.findall('^view_refusal ',expected,re.M))
+            assert views==len(re.findall(b'^bad_lens ',vectors,re.M))>0
+            result[profile+'_view_refusals']=views
             result[profile]=len(re.findall('^'+profile+' ',expected,re.M))
             result['sink_stops']=len(re.findall('^sink ',expected,re.M))
     assert trace == entries == set(controls), (trace,entries)

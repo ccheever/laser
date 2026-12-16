@@ -57,6 +57,50 @@ fn sink() {
     }
 }
 
+// Feed the same failing requests through the two Rust interfaces. The K
+// replay compares status codes. Here the panic type and contents must agree.
+fn view_refusals() {
+    use exact_game_core::math::Vec2;
+    fn endpoint(v: &[u32]) -> Camera {
+        let mut c = Camera::new(Pose::IDENTITY, Lens::orthographic(1.));
+        let f = |i: usize| f32::from_bits(v[i]);
+        c.lens = match v[10] {
+            0 => Lens::orthographic(f(11)),
+            1 => Lens::perspective(f(11), f(12)),
+            _ => unreachable!(),
+        };
+        match &mut c.lens {
+            Lens::Orthographic { shift, .. } | Lens::Perspective { shift, .. } => {
+                *shift = Vec2::new(f(13), f(14))
+            }
+            _ => unreachable!(),
+        }
+        c
+    }
+    for line in include_str!("vectors.txt").lines() {
+        let Some(words) = line.strip_prefix("bad_lens ") else { continue };
+        let v: Vec<u32> = words.split_whitespace().map(|n| n.parse().unwrap()).collect();
+        let now = endpoint(&v);
+        let before = endpoint(&v[15..]);
+        let size = [v[31], v[32]];
+        let phase = f32::from_bits(v[30]);
+        let pixel = (v[33] == 2).then_some(producer::PixelView {
+            virtual_size: [v[34], v[35]],
+            integer_scale: v[36] != 0,
+            bars: [0; 4],
+            snapping: v[37] != 0,
+        });
+        print!("view_refusal ");
+        capture(v[39], || {
+            if v[33] == 0 {
+                view::ViewMath::new::<0>(&now, Some(&before), size, phase);
+            } else {
+                view::ViewMath::new_pixel::<0>(&now, Some(&before), size, phase, pixel);
+            }
+        });
+    }
+}
+
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     let list = looks::list();
@@ -94,6 +138,7 @@ fn main() {
         );
     }
     println!("active {}", mask(1, 0));
+    view_refusals();
     sink();
     diagnostics();
 }
