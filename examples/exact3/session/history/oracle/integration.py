@@ -55,6 +55,14 @@ def compare(report):
     for p in ["exact-session","exact-session-host-engine"]:
         b[p]["matches_stock"]=all(b[p].get(k)==a[p].get(k) for k in
             ["passed","failed","ignored","cases_failed","assigned"])
+    for step in ("dialogs","constructor_control"):
+        def diagnostic(arm):
+            r=arm.get(step,{})
+            # Do not compare scratch paths, timing, or the thread id.
+            errors=re.findall(r"^error\[.*|^expected .*publication$|dialog_replay_tests.rs:\d+:\d+",
+                              r.get("output",""),re.M)
+            return (r.get("exit"),r.get("cases"),errors)
+        assert diagnostic(a)==diagnostic(b),(step,diagnostic(a),diagnostic(b))
     from audit import record_text
     left,right=record_text(a),record_text(b)
     assert left==right,"first notes record diverged from stock"
