@@ -8,15 +8,24 @@ and the test support they and 24 other web test files use
 | K | Ports |
 | --- | --- |
 | support.lsrk | script_bytes.rs: the inline script bodies of a document and `script_failures`' messages (Brotli stays with the host); collections.rs: `unpublished`, with Rust's `Path` equality by components, and `port`. |
+| sensitive.lsrk | routes.rs `sensitive` (with `prop` and `ops`): password types and credential, payment and one-time autocomplete tokens over shared/plan_view.lsrk's tables, and kept_controls' any-node guard. |
+| kept.lsrk | routes.rs `visit_frame` and `kept_controls`: the visit-owned editors a history step restores, each with its slot and stack region. It also reads each slot's owner arm and the router slot. |
 
-`./check.sh` checks support.lsrk under Lean on native64 and wasm32, runs
-support_tests.lsrk on the three native arms and on Wasm, and runs
-oracle/differential.rs. That harness includes the pinned
-script_bytes.rs and collections.rs unchanged and compares them with the K
-on edge cases, the repository's HTML fixtures and 3,000 generated cases
-per function. Seeded faults in oracle/check.py must be refused by the
-tests or by the differential. Evidence is in evidence.json and coverage
-in coverage.csv.
+`./check.sh` checks each K file under Lean on native64 and wasm32, runs
+its tests on the three native arms and on Wasm, and runs a differential.
+oracle/differential.rs includes the pinned script_bytes.rs and
+collections.rs unchanged. It compares them with the K on edge cases, the
+repository's HTML fixtures and 3,000 generated cases per function.
+oracle/plans.rs cuts routes.rs from `type KeptRow` to the end of
+`kept_controls` verbatim. It compiles every route, app and corpus
+contract with the unmodified contract compiler, plus about 2,000 variants
+that add `type` and `autocomplete` attributes to their inputs. On each
+plan it compares every node, every slot's visit frame and the kept
+controls with the K. It also asserts routes.rs's
+tabs_own_editors_follow_plan_eligibility counts on the K. The plan tables
+come from shared/adapter/plan_view.rs. Seeded faults in oracle/check.py
+must be refused by the tests or by a differential. Evidence is in
+evidence.json and coverage in coverage.csv.
 
 The turn tests drive exact-core-engine (another crate, partial at rung 2)
 through support/core_engine.rs. They are not started.

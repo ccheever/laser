@@ -1,7 +1,10 @@
-"""oracle_turns: support.lsrk under Lean on native64 and wasm32, its tests
-on every native arm and on Wasm, a differential against the unmodified
-web/tests/support/script_bytes.rs and collections.rs, and seeded faults
-that the tests or the differential must refuse."""
+"""oracle_turns: support.lsrk, sensitive.lsrk and kept.lsrk under Lean on
+native64 and wasm32, their tests on every native arm and on Wasm,
+differentials against the unmodified Rust they port (script_bytes.rs and
+collections.rs on generated cases; routes.rs `sensitive`, `visit_frame`
+and `kept_controls` on compiled plans), and seeded faults that the tests
+or the differential must refuse. sensitive.lsrk and kept.lsrk import
+shared/plan_view.lsrk, staged beside them."""
 import json
 import os
 from pathlib import Path
@@ -17,8 +20,8 @@ rust = Path(env.get('RUST_TREE') or env['EXACT3_BASE'])
 here = Path.cwd()
 evidence = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], rust_pin=env.get('EXACT3_PIN'),
                 host=platform.platform(), failures=[], commands=[])
-# (label, good, bad): the good text occurs exactly once in support.lsrk.
-FAULTS = [
+# (label, good, bad): the good text occurs exactly once in its file.
+SUPPORT_FAULTS = [
     ('script open', 'let piece=at+7', 'let piece=at+8'),
     ('empty body', 'if stop>close+1:', 'if stop>=close+1:'),
     ('body start', 'dst[n*2]=close+1', 'dst[n*2]=close'),
@@ -38,6 +41,59 @@ FAULTS = [
      'if not web_turns_at(s: id, at: 0, want:): return false'),
     ('second source', 'b"apps/notebook-auth/app.contract"', 'b"apps/notebook-auth/app.contracts"'),
 ]
+SENSITIVE_FAULTS = [
+    ('text input type', 'const WEB_TURNS_TEXT_INPUT: u32=5', 'const WEB_TURNS_TEXT_INPUT: u32=4'),
+    ('control type', 'const WEB_TURNS_CONTROL: u32=8', 'const WEB_TURNS_CONTROL: u32=9'),
+    ('type property', 'const WEB_TURNS_PROP_TYPE: u32=15', 'const WEB_TURNS_PROP_TYPE: u32=16'),
+    ('autocomplete property', 'const WEB_TURNS_PROP_AUTOCOMPLETE: u32=252', 'const WEB_TURNS_PROP_AUTOCOMPLETE: u32=251'),
+    ('vertical tab', 'return c==32 or c==9 or c==10 or c==12 or c==13', 'return c==32 or c==9 or c==10 or c==11 or c==12 or c==13'),
+    ('form feed', 'or c==12 or c==13', 'or c==13'),
+    ('case fold', 'if c>=65 and c<=90: c+=32', 'if c>=65 and c<=90: c+=31'),
+    ('lower bound', 'if c>=65 and c<=90:', 'if c>=66 and c<=90:'),
+    ('cc prefix', 'if t.len>=3 and web_turns_caseless(s: t.take(3), want: b"cc-"): return true',
+     'if t.len>=3 and web_turns_caseless(s: t.take(3), want: b"cc_"): return true'),
+    ('off token', 'want: b"off"): return true', 'want: b"of"): return true'),
+    ('last token', 'return value.len>start and web_turns_autofill_token(t: value.tail(start))',
+     'return false'),
+    ('token start', 'start=i+1', 'start=i'),
+    ('non-literal', 'if s==web_view_none(): return 1', 'if s==web_view_none(): return 0'),
+    ('string table', 'if s>=strs.len/2: return -2', 'if s>=strs.len/2: return 0'),
+    ('password word', 'hit=web_turns_caseless(s: value, want: b"password")', 'hit=web_turns_caseless(s: value, want: b"passwd")'),
+    ('type first', 'if typed!=0: return typed', 'if typed==-2: return typed'),
+    ('control autocomplete', 'if input or kind==WEB_TURNS_CONTROL:', 'if input:'),
+    ('any first', '		if s!=0: return s', '		if s==1: return s'),
+]
+KEPT_FAULTS = [
+    ('each kind', 'const WEB_TURNS_EACH: u32=2', 'const WEB_TURNS_EACH: u32=1'),
+    ('input event', 'const WEB_TURNS_INPUT_EVENT: u32=37', 'const WEB_TURNS_INPUT_EVENT: u32=36'),
+    ('value property', 'const WEB_TURNS_PROP_VALUE: u32=17', 'const WEB_TURNS_PROP_VALUE: u32=15'),
+    ('stack verb', 'const WEB_TURNS_STACK: u8=15', 'const WEB_TURNS_STACK: u8=14'),
+    ('visit key', 'want: b"\\x0a\\x00\\x00\\x0c\\x00\\x00\\x28")', 'want: b"\\x0a\\x00\\x00\\x0c\\x01\\x00\\x28")'),
+    ('router byte', 'want[2]=as_u8((router/256)%256)', 'want[2]=as_u8(router%256)'),
+    ('field operand', '		want[7]=0\n', '		want[7]=1\n'),
+    ('no router', '	if router==WEB_TURNS_ABSENT: return -1\n', '\n'),
+    ('first each', '				if eaches==0:\n					stack=id', '				if eaches<=1:\n					stack=id'),
+    ('second each', '				if eaches==1: second=id', '				if eaches==0: second=id'),
+    ('frame count', '			frames+=1\n', '\n'),
+    ('only each', '		if eaches==1: return as_i64(stack)', '		if eaches>=1: return as_i64(stack)'),
+    ('tab depth', 'let tab_at=depth+1+', 'let tab_at=depth+'),
+    ('second frame', 'if eaches!=2 or second!=tab or', 'if eaches!=2 or'),
+    ('tab key', 'or not web_turns_keyed(regions:, code:, r: tab): return -1', ': return -1'),
+    ('tab subject', 'if not web_turns_router_subject(regions:, code:, r: tab, router:, op: 12, arg: 1): return -1',
+     'if not web_turns_router_subject(regions:, code:, r: tab, router:, op: 12, arg: 2): return -1'),
+    ('cycle', '	if arm!=WEB_TURNS_ABSENT: return -2\n', '\n'),
+    ('owned guard', 'if owners[s]!=WEB_TURNS_ABSENT: owned=true', 'if owners[s]==WEB_TURNS_ABSENT: owned=true'),
+    ('sensitive guard', '	if guard==1: return 0\n', '\n'),
+    ('guard panic', '	if guard==-2: return -2\n', '\n'),
+    ('text input', 'if nodes[i*8]==5 and', 'if nodes[i*8]!=8 and'),
+    ('value slot', 'let slot=web_turns_word(code:, at: off+1)', 'let slot=web_turns_word(code:, at: off)'),
+    ('value return', 'code[off]==6 and code[off+5]==40', 'code[off]==6'),
+    ('frame panic', '					if f==-2: return -2\n', '\n'),
+    ('triple region', 'dst[n*3+2]=as_u32(f)', 'dst[n*3+2]=slot'),
+]
+FAULTS = {'support': SUPPORT_FAULTS, 'sensitive': SENSITIVE_FAULTS, 'kept': KEPT_FAULTS}
+FILES = ('support', 'sensitive', 'kept')
+shared = (here/'..'/'shared').resolve()
 
 
 def clean(text):
@@ -58,8 +114,22 @@ def run(*cmd, cwd=None, extra=None):
     return p.stdout
 
 
-def test(folder):
-    cmd = [laser, 'test', str(folder/'support_tests.lsrk'), '--json', '--native-timeout-ms', '3600000']
+def stage(folder, edits=None):
+    """The group's K files and shared/plan_view.lsrk in folder, with
+    edits {file: text} applied."""
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    for other in here.glob('*.lsrk'):
+        shutil.copyfile(other, folder/other.name)
+    shutil.copyfile(shared/'plan_view.lsrk', folder/'plan_view.lsrk')
+    for name, text in (edits or {}).items():
+        (folder/name).write_text(text)
+    return folder
+
+
+def test(folder, name):
+    cmd = [laser, 'test', str(folder/(name+'_tests.lsrk')), '--json', '--native-timeout-ms', '3600000']
     p = subprocess.run(cmd, capture_output=True, text=True)
     evidence['commands'].append(clean(shlex.join(cmd)))
     result = json.loads(p.stdout)
@@ -103,63 +173,108 @@ exact-diag = {{ path = "{rust/'diag'}" }}
     return pkg
 
 
-def differential(folder):
-    abi = work/'abi'
+def routes_cut():
+    """routes.rs from `type KeptRow` to the end of `kept_controls`, cut
+    verbatim."""
+    text = (rust/'web'/'tests'/'support'/'routes.rs').read_text()
+    start = text.index('\ntype KeptRow')
+    end = text.index('\n#[test]\nfn tabs_own_editors_follow_plan_eligibility')
+    return text[start+1:end]
+
+
+def plans_harness():
+    """The cargo package of oracle/plans.rs, linked to the K library built
+    from kept.lsrk (with sensitive.lsrk and plan_view.lsrk) in
+    work/abi-routes."""
+    pkg = work/'sensitive-differential'
+    abi = work/'abi-routes'
+    (pkg/'src').mkdir(parents=True, exist_ok=True)
+    (pkg/'Cargo.toml').write_text(f'''[package]
+name = "turns-sensitive"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+contract = {{ path = "{rust/'contract'/'cli'}" }}
+exact-kernel-style = {{ path = "{rust/'kernel'/'style'}" }}
+exact-plan = {{ path = "{rust/'plan'}" }}
+
+[workspace]
+''')
+    if not (pkg/'Cargo.lock').exists():
+        shutil.copyfile(rust/'Cargo.lock', pkg/'Cargo.lock')
+    (pkg/'build.rs').write_text(f'''fn main() {{
+    println!("cargo:rustc-link-search=native={abi}");
+    println!("cargo:rustc-link-lib=static=kept");
+    println!("cargo:rerun-if-changed={abi/'libkept.a'}");
+}}
+''')
+    main = (here/'oracle'/'plans.rs').read_text()
+    main = main.replace('@RUST@', str(rust)).replace('@ABI@', str(abi)).replace('@SHARED@', str(shared))
+    (pkg/'src'/'main.rs').write_text(main.replace('@ROUTES@', routes_cut()))
+    return pkg
+
+
+def differential(folder, name):
+    """support.lsrk's harness, or for sensitive and kept the plans harness
+    over the library built from kept.lsrk."""
+    plans = name != 'support'
+    abi = work/('abi-routes' if plans else 'abi')
     if abi.exists():
         shutil.rmtree(abi)
     abi.mkdir()
-    run(laser, 'build', folder/'support.lsrk', '--release', '--lean', '--static-lib', abi/'libsupport.a', '--emit-abi', abi)
-    pkg = harness()
+    top = 'kept' if plans else 'support'
+    run(laser, 'build', folder/(top+'.lsrk'), '--release', '--lean', '--static-lib', abi/('lib'+top+'.a'), '--emit-abi', abi)
+    pkg = plans_harness() if plans else harness()
     cmd = ['cargo', 'run', '--release', '--offline', '--quiet', '--manifest-path', str(pkg/'Cargo.toml')]
     evidence['commands'].append(clean(shlex.join(cmd)))
+    target = 'sensitive-target' if plans else 'differential-target'
     p = subprocess.run(cmd, capture_output=True, text=True,
-                       env={**env, 'CARGO_TARGET_DIR': str(work/'differential-target'),
+                       env={**env, 'CARGO_TARGET_DIR': str(work/target),
                             'TURNS_SCRATCH': str(work/'docs')})
     return p
 
 
 def main():
-    row = evidence['support.lsrk'] = {}
-    for target in ('native64', 'wasm32'):
-        data = json.loads(run(laser, 'verify', 'support.lsrk', '--lean', '--target='+target, '--json'))
-        assert data['ok'] and data['lean_certify_ok'] and data['verification_mode'] == 'lean4', data
-        row[target] = dict(approved=data['lean_approved_sites'],
-                           residual=data['lean_total_sites']-data['lean_approved_sites'])
-    result = test(here)
-    declared = Path('support_tests.lsrk').read_text().count('pub fn test_')
-    assert result['ok'] and result['exit'] == 0 and result['passed'] == declared and result['failed'] == 0, result
-    assert result['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot'], result['arms']
-    row.update(tests=result['passed'], arms=result['arms'])
-    wasm = work/'support_tests.wasm'
-    run(laser, 'build', 'support_tests.lsrk', '--release', '--lean', '--target=wasm32', '-o', wasm)
-    row['wasm_tests'] = int(run('node', '../shared/oracle/wasm.mjs', wasm, str(declared)))
-    assert row['wasm_tests'] == declared
-    p = differential(here)
-    if p.returncode:
-        raise RuntimeError(clean('differential failed on the unchanged K\n'+p.stdout[-2000:]+p.stderr[-3000:]))
-    row['differential'] = json.loads(p.stdout.strip().splitlines()[-1])
-    print('differential', row['differential'], flush=True)
-    source = Path('support.lsrk').read_text()
-    seeded = work/'seeded'
-    row['refused'] = {}
-    for label, good, bad in FAULTS:
-        assert source.count(good) == 1, (label, good)
-        if seeded.exists():
-            shutil.rmtree(seeded)
-        seeded.mkdir()
-        for other in Path('.').glob('*.lsrk'):
-            shutil.copyfile(other, seeded/other.name)
-        (seeded/'support.lsrk').write_text(source.replace(good, bad))
-        refused = test(seeded)
-        if not refused['ok'] and refused['exit'] == 1 and refused['failed'] > 0:
-            row['refused'][label] = 'tests'
-            continue
-        d = differential(seeded)
-        assert d.returncode == 1 and 'MISMATCH' in d.stderr, (label, 'survived', d.returncode, d.stderr[-500:])
-        row['refused'][label] = 'differential'
-    # Leave the unchanged library in work/abi for later runs.
-    differential(here)
-    print('support.lsrk', row['tests'], 'tests,', row['wasm_tests'], 'on wasm,', len(row['refused']), 'faults refused', flush=True)
+    staged = stage(work/'stage')
+    for name in FILES:
+        file = name+'.lsrk'
+        row = evidence[file] = {}
+        for target in ('native64', 'wasm32'):
+            data = json.loads(run(laser, 'verify', staged/file, '--lean', '--target='+target, '--json'))
+            assert data['ok'] and data['lean_certify_ok'] and data['verification_mode'] == 'lean4', data
+            row[target] = dict(approved=data['lean_approved_sites'],
+                               residual=data['lean_total_sites']-data['lean_approved_sites'])
+        result = test(staged, name)
+        declared = (here/(name+'_tests.lsrk')).read_text().count('pub fn test_')
+        assert result['ok'] and result['exit'] == 0 and result['passed'] == declared and result['failed'] == 0, result
+        assert result['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot'], result['arms']
+        row.update(tests=result['passed'], arms=result['arms'])
+        wasm = work/(name+'_tests.wasm')
+        run(laser, 'build', staged/(name+'_tests.lsrk'), '--release', '--lean', '--target=wasm32', '-o', wasm)
+        row['wasm_tests'] = int(run('node', here/'..'/'shared'/'oracle'/'wasm.mjs', wasm, str(declared)))
+        assert row['wasm_tests'] == declared
+        p = differential(staged, name)
+        if p.returncode:
+            raise RuntimeError(clean(f'{name} differential failed on the unchanged K\n'+p.stdout[-2000:]+p.stderr[-3000:]))
+        row['differential'] = json.loads(p.stdout.strip().splitlines()[-1])
+        print(name, 'differential', row['differential'], flush=True)
+        source = (here/file).read_text()
+        row['refused'] = {}
+        for label, good, bad in FAULTS[name]:
+            assert source.count(good) == 1, (label, good)
+            seeded = stage(work/'seeded', {file: source.replace(good, bad)})
+            refused = test(seeded, name)
+            if not refused['ok'] and refused['exit'] == 1 and refused['failed'] > 0:
+                row['refused'][label] = 'tests'
+                continue
+            d = differential(seeded, name)
+            assert d.returncode == 1 and 'MISMATCH' in d.stderr, (label, 'survived', d.returncode, d.stderr[-500:])
+            row['refused'][label] = 'differential'
+        # Leave the unchanged library in its abi folder for later runs.
+        differential(staged, name)
+        print(file, row['tests'], 'tests,', row['wasm_tests'], 'on wasm,', len(row['refused']), 'faults refused', flush=True)
 
 
 try:

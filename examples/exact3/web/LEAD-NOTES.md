@@ -894,6 +894,11 @@ sites and 21,542 residual run-time checks. native64 took 777 s, wasm32
 200. On the branch itself `./check.sh build` stops at history's conflict
 until history renames.
 
+At 08:31, with oracle_turns (its `order` file) added, the same scratch
+copy joined 43 groups, none held. Both targets verified and built with
+Lean: 49,701 approved and 21,598 residual each. native64 took 716 s and
+wasm32 690 s, for 12 min 1 s wall clock.
+
 ### Plan view version 2 (published): shared/plan_view_more.lsrk
 
 The accepted columns are published. Layouts are at the top of the file,
@@ -931,3 +936,15 @@ script bodies and `script_failures`; Brotli stays with the host) and
 collections.rs (`unpublished` with `Path` equality by components, and
 `port`). No group needs to change anything for it. Its names are
 `web_turns_*`.
+
+Second slice (2026-12-16, 09:00 CET): routes.rs `sensitive` (with `prop`
+and `ops`) is oracle_turns/sensitive.lsrk, and `visit_frame` and
+`kept_controls` are oracle_turns/kept.lsrk. Both read shared/plan_view.lsrk's
+tables. kept.lsrk also takes each slot's owner arm and the router slot
+as host inputs, because plan view has no slot table. No group needs to
+change anything. A group that needs the visit-owned editors (history)
+can import `web_turns_kept_controls` and `web_turns_visit_frame` from
+kept.lsrk instead of porting them again. derives/visit.lsrk already
+ports the same password and autofill-token test for visit_writes.rs,
+which the Rust also keeps twice. Both stay as they are: the derives copy
+also validates UTF-8, and plan strings need no such check.

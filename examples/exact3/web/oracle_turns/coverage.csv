@@ -8,4 +8,4 @@ web/tests/support/script_bytes.rs,47,test,partial,2,support.lsrk,K finds the inl
 web/tests/turn.rs,225,test,untouched,0,,Not started.
 web/tests/turn-journey.rs,467,test,untouched,0,,Not started.
 web/tests/turn-correctness.rs,1085,test,untouched,0,,Not started.
-web/tests/support/routes.rs,882,test,untouched,0,,Not started.
+web/tests/support/routes.rs,882,test,partial,2,sensitive.lsrk kept.lsrk,"prop, ops, sensitive, visit_frame and kept_controls (about 130 lines) in K over plan view tables; differential on compiled plans (oracle/plans.rs). The engine trace runner (Trace, own_editors, restore_rows, admission) is not started."
