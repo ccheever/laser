@@ -8,15 +8,25 @@ the backing before retrying the record operation. A trap invalidates it.
 
 ## For the lead
 
-No shared schema change requested. The group needs synchronous artifact
-leases from the parser, graph, Forma and lowering passes at integration.
+For session.rs the shared call now holds policy, watch, cache and design
+state across callbacks. The stage 10 and 11 driver selects read, mapped
+output and error limits for compile_path and compile_path_all. Please
+supply typed producer leases for Plan, SourceMap, CompileError fields,
+graph tails, symbol results and the FnOnce publish callback. The current
+CliCompileCall has no admission, target, profile, provenance or capture
+argument for collection and build. The map producer returns already
+ranked warnings. I need the unsorted warnings, ranks and syntax-failure
+bit at that boundary. CliOverlay stores path IDs and has no byte arena
+or iterator for resolve.rs. The extra view still needs a map loan.
+retained_mut exposes &mut Option<Kept> beyond any K call. It needs a
+host borrow and writeback contract before replacing the field.
 
 ## Call interface
 
 Read the modules in `order`. Hoist imports once when joining groups,
 using shared.lsrk once. `cli_session_request` reserves the next sequence
-on an idle CliRequest. Its handle is a pinned argument tuple. Pass the
-fresh context from cli_compile_session_with_cx. Flags 0 and 1 select the
+on an idle CliRequest. Its handle is a pinned argument tuple. Use cli_scope_open and cli_scope_finish
+for the fresh context and reply. Flags 0 and 1 select the
 mapped, editor or development option for the appropriate call, and bit
 1 enables warning capture for op 24. For 25, bits 0 through 3 select
 admission, diagnostic source capture, non-Android lowering and explicit

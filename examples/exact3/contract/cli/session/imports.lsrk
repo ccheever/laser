@@ -1,5 +1,13 @@
 from "digest.lsrk" import base_sha256
 from "text.lsrk" import base_validate, base_compare
-from "shared.lsrk" import CliFileLoad, CliRange, CliStore, CliCacheStats, CliCompileCx, CliCompileSession, CliRetentionState, CliKept, CliCheck, CliRetained, CliRequest, CliCompletion, CliResult
+from "shared.lsrk" import CliFileLoad, CliRange, CliStore, CliCacheStats, CliCompileCx, CliCompileSession, CliRetentionState, CliKept, CliCheck, CliRetained, CliRequest, CliCompletion, CliResult, CliActivePolicy, CliWorkspacePolicy, CliCompileError
 from "overlay_rows.lsrk" import cli_overlay_open_pair
 from "root.lsrk" import cli_parent, cli_end
+from "context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty
+from "bulk.lsrk" import CliOverlayInput, cli_overlays_replace
+from "session_state.lsrk" import cli_session_new, cli_session_policy, cli_session_contract, cli_session_design
+from "session_callbacks.lsrk" import cli_session_resume
+from "with_context.lsrk" import CliSessionCall, cli_call_new, cli_call_open, cli_call_resume
+from "policy_config.lsrk" import cli_policy_find
+from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write

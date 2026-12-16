@@ -186,12 +186,86 @@ fn staged_requests() {
         4
     );
     assert_eq!(req.flags, 3);
-    let mut req = k::CliRequest::default();
-    assert_eq!(k::cli_compile_session_source_graph(&mut req, 0).unwrap(), 4);
+    assert_eq!(GraphSession.source_graph(Path::new("ok")), 41);
+    assert_eq!(GraphSession.source_graph(Path::new("no")), 42);
+    for start in [
+        k::cli_compile_session_compile_path as fn(&mut k::CliRequest, u32) -> _,
+        k::cli_compile_session_compile_path_for_build,
+        k::cli_compile_session_compile_path_mapped,
+        k::cli_compile_session_compile_path_ported,
+        k::cli_compile_session_compile_path_ported_for_target,
+        k::cli_compile_session_edit_design_token,
+        k::cli_compile_session_editor_symbols_json,
+        k::cli_compile_session_params_of,
+        k::cli_compile_session_retention_build,
+        k::cli_compile_session_source_graph_base,
+        k::cli_compile_session_symbols_json,
+        k::cli_compile_session_check_path_source,
+    ] {
+        assert_eq!(start(&mut k::CliRequest::default(), 0).unwrap(), 4);
+    }
+    let mut request = k::CliRequest::default();
+    assert_eq!(
+        k::cli_compile_session_check_path_reusing(&mut request, 0, 1).unwrap(),
+        4
+    );
+    let mut session = k::cli_compile_session_new(7, 0).unwrap();
+    assert_eq!(session.cache, 7);
+    assert_eq!(
+        k::cli_compile_session_workspace_policy(&session).unwrap(),
+        u32::MAX
+    );
+    assert_eq!(
+        k::cli_compile_session_set_workspace_policy(&mut session, 0).unwrap(),
+        u32::MAX
+    );
+    assert!(k::cli_scope_clear(&mut session).unwrap());
+    assert!(k::cli_scope_design(&mut session, true).unwrap());
+    let mut active = k::CliActivePolicy::default();
+    let mut call = k::cli_scope_open(
+        &mut session,
+        &Default::default(),
+        true,
+        &request,
+        &mut active,
+    )
+    .unwrap();
+    assert!(call.open);
     let reply = k::CliCompletion {
-        sequence: req.sequence,
+        sequence: request.sequence,
         ..Default::default()
     };
-    assert_eq!(k::cli_session_resume(&mut req, &reply).unwrap().status, 4);
-    assert_eq!(req.op, 28);
+    assert_eq!(
+        k::cli_scope_finish(&mut call, &mut session, &active, &reply)
+            .unwrap()
+            .progress,
+        1
+    );
+    assert!(!call.open);
+    let mut turn = k::cli_driver_start(3, true).unwrap();
+    assert_eq!(turn.stage, 10);
+    assert!(k::cli_driver_step(&mut turn, 10, 0, false).unwrap());
+    assert_eq!(turn.stage, 11);
+    assert_eq!(k::cli_driver_error(0).unwrap(), u32::MAX);
 }
+
+use ffi as k;
+use std::path::Path;
+type SourceGraph = u32;
+struct GraphSession;
+struct GraphBase;
+impl GraphBase {
+    fn tail(self) -> SourceGraph {
+        41
+    }
+}
+impl GraphSession {
+    fn source_graph_base(&mut self, path: &Path) -> Result<GraphBase, SourceGraph> {
+        if path == Path::new("ok") {
+            Ok(GraphBase)
+        } else {
+            Err(42)
+        }
+    }
+}
+include!(concat!(env!("TMPDIR"), "/probe_graph.rs"));

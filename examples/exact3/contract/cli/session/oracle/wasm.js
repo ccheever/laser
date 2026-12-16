@@ -2,7 +2,7 @@ const fs = require("node:fs")
 const assert = require("node:assert/strict")
 const [modulePath, ...tests] = process.argv.slice(2)
 const wasm = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(modulePath))).exports
-const result = wasm.memory.grow(1) * 65536
+const result = wasm.memory.grow(3) * 65536
 const value = new Uint8Array(wasm.memory.buffer)
 assert.ok(tests.length)
 for (const test of tests) {
@@ -10,7 +10,13 @@ for (const test of tests) {
   assert.equal(wasm["laser_"+test](result), 0, test)
   assert.equal(value[result], 1, test)
 }
-console.log(tests.length+" wasm replays passed")
+const tableArg = new DataView(wasm.memory.buffer, result + 8, 8)
+tableArg.setUint32(0, result + 65536, true)
+tableArg.setUint32(4, 12297, true)
+value[result] = 0
+assert.equal(wasm.laser_cli_production_table(result + 8, result), 0)
+assert.equal(value[result], 1)
+console.log((tests.length+1)+" wasm replays passed")
 
 // Wasm represents each by-value slice argument with a descriptor in
 // linear memory. All loan areas below are disjoint in the fresh page.

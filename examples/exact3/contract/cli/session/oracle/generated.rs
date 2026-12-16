@@ -16,6 +16,8 @@ fn main() {
     let mut rows = [ffi::CliRange::default(); 32];
     let mut text = [0u8; 4096];
     let mut reference = std::collections::BTreeMap::<std::path::PathBuf, Vec<u8>>::new();
+    let mut pairs = [0u64; 5];
+    let mut entries = [0u64; 3];
     let mut good = 0;
     let mut bad = 0;
     for i in 0..1_000_000 {
@@ -50,6 +52,7 @@ fn main() {
             expected as i32,
             "{i} {a:?} {b:?}"
         );
+        pairs[0] += 1;
         // One existing file key, then an arbitrary second lookup. Two
         // generation IDs can be equal only when Unix Path agrees.
         let mut ends = [0u32; 4];
@@ -63,6 +66,7 @@ fn main() {
             ffi::cli_cache_path(&path_table, 1, true, b, &mut pool, &mut ends).unwrap(),
             u32::from(!expected.is_eq())
         );
+        pairs[1] += 1;
         let valid = std::str::from_utf8(src).is_ok();
         if i % 8 == 0 {
             reference.clear();
@@ -105,6 +109,7 @@ fn main() {
                 assert_eq!(&out[..request.progress as usize], a);
             }
         }
+        pairs[3] += 1;
         if valid {
             assert_eq!(r.status, 0, "overlay {i}");
             if pa != pb {
@@ -137,6 +142,7 @@ fn main() {
                 .map(Vec::as_slice),
             "lookup {i}"
         );
+        pairs[2] += 1;
         let mut frame_state = ffi::CliStore::default();
         let frame = ffi::cli_watch_begin(&mut frame_state).unwrap();
         let mut ids = [0; 2];
@@ -152,6 +158,7 @@ fn main() {
         let n = ffi::cli_watch_end(&mut frame_state, frame, &mut ids, &offsets, &pool).unwrap();
         assert_eq!(n, if pa == pb { 1 } else { 2 });
         assert_eq!(ids[0], u32::from(pa > pb));
+        pairs[4] += 1;
         if valid {
             good += 1
         } else {
@@ -187,13 +194,16 @@ fn main() {
             }
             assert_eq!(table[0], u64::from(valid));
             assert_eq!(table[3], 0);
+            entries[kind] += 1;
         }
     }
     for i in 0..3 {
         assert_eq!(stats[i * 2 + 1], good + bad);
     }
     assert_eq!(stats[6], 3 * good);
-    println!("per entry {good} accepted {bad} refused");
+    println!(
+        "{{\"pairs\":{pairs:?},\"entries\":{entries:?},\"accepted\":{good},\"refused\":{bad}}}"
+    );
 }
 // Native-only boundary. The system allocator supplies demand-zero pages.
 // The join must return before copying any payload. Only the last byte of
