@@ -944,3 +944,12 @@ event is observable even when the candidate text would be empty.
 The graph compiler is borrowed separately for each preimage. Its
 K request includes the next source index so skipping a file cannot
 be mistaken for omitting the design overlay.
+
+### Stable target selection
+
+Two declarations can start at the same location in the compiler map.
+A comparison of surviving spans alone would miss exchanges between
+them. The retention probes give every input a separate ordinal in
+its otherwise unused diagnostic position and compare those ordinals
+after the original retain expression. The adapted path uses the same
+inputs and calls the live K compactor.

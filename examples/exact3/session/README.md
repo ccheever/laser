@@ -38,7 +38,7 @@ are registered per session. A synchronous read borrows for one call.
 | Client as Engine::{Capability,info,post,run,sync,deliver,take_work,take_cancelled,resize,refuse,acknowledge,take_revision,open,url,turns} | SesCapability, ses_client_* | client projects engine replies without retaining engine state |
 | cli::{authored_test,open,press,type_text,scroll,clock,clock_time,back,show,requests,answer,wait,inspect,set_token,set_style,undo,reopen,style,close,turns_recorded,why,leases,verify,handles} | ses_cli_* | commands own operation and response until printed |
 | cli::{lookup,provenance,select,deselect,checkpoint,studio} | ses_* | inspect borrows one publication |
-| edit::Refusal::{Type,Target,TargetAt,Compile,Expectation,message,diagnostic}, no_selection | SesRefusal, ses_edit_message, ses_edit_diagnostic, ses_edit_no_selection | editing retains first diagnostic and range |
+| edit::Refusal::{Type,Target,TargetAt,Compile,Expectation,message,diagnostic}, no_selection | SesRefusal, ses_refusal_write, ses_edit_diagnostic | editing retains first diagnostic and range |
 | edit::Edit {path,before,after,diff,at}, Edit::entry_only | SesEdit, ses_edit_entry_only | edit owns candidate until commit or rollback |
 | edit::{apply,check,check_in_capture,locate_in,locate_in_capture_with_design,locate_in_capture,locate_in_with_design,locate_at_with_design,locate_at} | ses_edit_* | editing checks site against source graph |
 | edit::{mapped_with_design,mapped,mapped_source_with_design,mapped_source,mapped_source_in,restored_token_value,compile_refusal,input_refusal} | ses_edit_* | editing owns overlays and compilation result |
@@ -157,7 +157,7 @@ excluded.
 | checks | 766 | 996 | 522 | 633 | 261 | 15 |
 | sources | 453 | 858 | 498 | 431 | 222 | 0 |
 | jobs | 289 | 441 | 406 | 320 | 111 | 0 |
-| editing | 2566 | 4143 | 3370 | 1919 | 1870 | 0 |
+| editing | 2583 | 4168 | 3385 | 1932 | 1882 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 

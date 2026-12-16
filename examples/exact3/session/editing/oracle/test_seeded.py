@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
             Path(directory).mkdir()
         for name in ("sources.order","../types.lsrk","../oracle/replay_result.py",
                      "../shared/import.lsrk","vendor/ref.lsrk","oracle/reader.py",
-                     "oracle/replay.lsrk","oracle/vectors.jsonl"):
+                     "oracle/replay.lsrk","oracle/restore.lsrk","oracle/vectors.jsonl"):
             Path(name).write_text("")
         Path("oracle/seeds.tsv").write_text("return x+1\treturn x+2\n")
         assert "edit_other" not in subset(source,tests.split("pub fn test_edit_other")[0])

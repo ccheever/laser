@@ -244,6 +244,17 @@ pub fn test_ses_edit_overlay_{i}() -> bool:
 	return ses_edit_overlay_case(path: {lit(path)},names: {lit(names)},data: {words(spans)},expected: {words(pairs)},mapped: {b(mapped)})
 """
             continue
+        if row[0]=="retain":
+            _,name,flags,kept=row
+            s+=f"""
+pub fn test_ses_edit_graph_retain_{i}() -> bool:
+	var kept: FixedArray[u32,{max(1,len(flags))}]=fixed_new()
+	if ses_edit_retain(excluded: {lit(bytes(flags))},edit kept: kept.as_mut_slice().take_mut({len(kept)}))!={len(kept)}: return false
+"""
+            for at,slot in enumerate(kept):
+                s+=f"\tif kept[{at}]!={slot}: return false\n"
+            s+="\treturn true\n"
+            continue
         if row[0]=="exclude":
             _,p,raw,derives,slots,text,cases=row
             def words(items):

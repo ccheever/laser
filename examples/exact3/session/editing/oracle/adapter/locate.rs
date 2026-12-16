@@ -217,9 +217,7 @@ fn locate_in_with<'a>(
                 let (plan, map) = build.as_ref().unwrap();
                 let compiled = Compiled { plan, map };
                 let slots = IdSlots::new(&compiled, &files);
-                targets
-                    .computed
-                    .retain(|t| !compiled.excludes_id(&t.path, t.head, test_id, &slots));
+                edit_retain(&mut targets, &compiled, test_id, &slots);
                 compiled.component_targets(calls(), &files, test_id, &slots, &mut targets);
                 components = targets
                     .computed
@@ -410,4 +408,21 @@ fn locate_in_with<'a>(
         overlays,
         sources: graph,
     })
+}
+
+fn edit_retain(targets: &mut Targets, compiled: &Compiled<'_>, id: &str, slots: &IdSlots) {
+    let rows = &mut targets.computed;
+    let flags: Vec<_> = rows
+        .iter()
+        .map(|t| u8::from(compiled.excludes_id(&t.path, t.head, id, slots)))
+        .collect();
+    let mut kept = vec![0; rows.len()];
+    let n: usize = k::ses_edit_retain(&flags, &mut kept)
+        .unwrap()
+        .try_into()
+        .unwrap();
+    for (dst, src) in kept[..n].iter().enumerate() {
+        rows.swap(dst, *src as usize);
+    }
+    rows.truncate(n);
 }

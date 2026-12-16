@@ -150,6 +150,31 @@ fn exclusion_cases(compiled: &Compiled<'_>, domain: &IdSlots, path: &Path, deriv
             heads.push(head);
         }
     }
+    for test_id in ["one", "other", "save"] {
+        let slots = domain;
+        let mut targets = Targets::default();
+        for (i, &head) in heads.iter().enumerate() {
+            targets.computed.push(Target {
+                path: path.into(),
+                head,
+                at: Span::point(i as u32 + 1, 1),
+                argument: None,
+                component: None,
+            });
+        }
+        let flags: Vec<_> = heads
+            .iter()
+            .map(|&head| u8::from(compiled.excludes_id(path, head, test_id, slots)))
+            .collect();
+        #[cfg(not(adapted))]
+        {
+            // STOCK_RETAIN
+        }
+        #[cfg(adapted)]
+        edit_retain(&mut targets, compiled, test_id, slots);
+        let kept: Vec<_> = targets.computed.iter().map(|t| t.at.line - 1).collect();
+        println!("{}", serde_json::json!(["retain", test_id, flags, kept]));
+    }
     for head in heads {
         let sites = edit_sites(compiled, path, head);
         let answers: Vec<_> = sites

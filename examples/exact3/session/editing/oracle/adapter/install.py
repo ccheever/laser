@@ -236,7 +236,9 @@ def prepare_calls(tree):
     (examples/"style.rs").write_text(Path("oracle/style.rs").read_text())
     (examples/"theme.rs").write_text(Path("oracle/adapter/theme.rs").read_text())
     (examples/"views.rs").write_text(Path("oracle/adapter/views.rs").read_text())
-    (examples/"domains.rs").write_text(Path("oracle/domains.rs").read_text())
+    keep=parent[parent.index("        targets\n            .computed\n            .retain("):]
+    keep=keep[:keep.index("        compiled.component_targets(")]
+    (examples/"domains.rs").write_text(Path("oracle/domains.rs").read_text().replace("// STOCK_RETAIN",keep))
     (examples/"stock_calls.rs").write_text(original)
     (examples/"resolution.rs").write_text(Path("oracle/resolution.rs").read_text())
 

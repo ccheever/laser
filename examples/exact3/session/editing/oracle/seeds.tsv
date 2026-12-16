@@ -198,3 +198,6 @@ if not accepted: return 0	if not accepted: return 1
 if op==4 and row[9]==0 and row[14]!=0: return 5	if op==4 and row[9]!=0 and row[14]!=0: return 5
 if sent<count: return (as_u64(sent)<<32)|1	if sent<count: return 1
 if sent!=count or not design: return 0	if sent!=count and not design: return 0
+if excluded[i]>1: return -2	if excluded[i]>2: return -2
+if count>kept.len: return -1	if count>=kept.len: return -1
+kept[at]=i	kept[at]=at

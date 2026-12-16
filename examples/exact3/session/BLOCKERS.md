@@ -469,3 +469,7 @@ The 1,235-vector omission check timed out after 60 seconds when
 ses_edit_open was skipped. The untouched request still said start.
 The adapter now checks for an unchanged operation and slot after
 each successful return. A short loan can retry with the same reply.
+
+The seed cache fixture initially reported FileNotFoundError for
+oracle/restore.lsrk. The miniature tree now includes that replay file.
+Fresh rejection, reuse and invalidation on every input passed.

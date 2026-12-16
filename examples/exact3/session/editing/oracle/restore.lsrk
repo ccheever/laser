@@ -204,3 +204,15 @@ pub fn test_ses_edit_before_bad() -> bool:
 	if ses_edit_before(count: 1,sent: 1,previous: 2,design: false,failed: false)!=0: return false
 	if ses_edit_before(count: 1,sent: 0,previous: 3,design: true,failed: false)!=0: return false
 	return ses_edit_before(count: 1,sent: 1,previous: 4,design: true,failed: false)==0
+
+pub fn test_ses_edit_graph_retain_bad() -> bool:
+	var kept: FixedArray[u32,2]=fixed_new()
+	kept[0]=23
+	kept[1]=31
+	if ses_edit_retain(excluded: b"\x00\x01\x02",edit kept: kept.as_mut_slice())!= -2: return false
+	if ses_edit_retain(excluded: b"\x00\x01\x00",edit kept: kept.as_mut_slice().take_mut(1))!= -1: return false
+	if ses_edit_retain(excluded: b"",edit kept: kept.as_mut_slice())!=0: return false
+	if ses_edit_retain(excluded: b"\x01\x01",edit kept: kept.as_mut_slice().take_mut(0))!=0: return false
+	if kept[0]!=23 or kept[1]!=31: return false
+	if ses_edit_retain(excluded: b"\x01\x00\x01\x00\x01",edit kept: kept.as_mut_slice())!=2: return false
+	return kept[0]==1 and kept[1]==3
