@@ -1,0 +1,112 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "leaves": 4096,
+  "queries": 512,
+  "driver": "bea3e5700f1047398869dbf08127e2e9f2839482bed076d57ce6e017bf90a5c9",
+  "before": {
+    "production": "e046dc36e8c756099bc1f81ce2d944c98a9eb55b0b39928abce9c5a0e37f191e",
+    "object": "a419d0a61abec74d1e84ec970f40214c9ec0917a4179e8603b1b1bec9ac9c18b",
+    "samples": [
+      {
+        "ns": 562407,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19402752
+      },
+      {
+        "ns": 638280,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 450057,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 172163,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 361280,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 382770,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 529115,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      }
+    ],
+    "owner": "d9c06c59016e92d4db9de73b75946ad0d7f466ce3fd943a63655193d16c6b749",
+    "owner_source": "e17cb52a9855fcb40a2759c639ee76a56d7031c5c81735e74313e0c7f2c54131",
+    "median_ns": 450057,
+    "median_process_peak_bytes": 19648512
+  },
+  "after": {
+    "production": "b8f5d8b6e5bda39ae23c63a737cd9465afbb0a824fc1889b1e0a728ffb7ab3c4",
+    "object": "f1c103d82fd21283647e7a3458cfb420b5e870fea6cfc371433f69e579a98ab8",
+    "samples": [
+      {
+        "ns": 442632,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 401586,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 570694,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 353996,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 475534,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 463291,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      },
+      {
+        "ns": 455807,
+        "visits": 25088,
+        "checksum": 17095096060162228480,
+        "process_peak_bytes": 19648512
+      }
+    ],
+    "owner": "91be34adaefa8b8539b6cdf207258ad2e05eeae7259fcc7f89db78ba339e2ce5",
+    "owner_source": "a9781eac62cfeb4e55622c5dcdfcdbc2f3f3234e38e7d7a32a0515d59a2c3ffc",
+    "median_ns": 455807,
+    "median_process_peak_bytes": 19648512
+  }
+}

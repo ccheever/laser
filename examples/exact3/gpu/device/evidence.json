@@ -11,10 +11,10 @@
       "laser verify device.lsrk --lean --target=native64",
       "laser build device.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libgd.a"
     ],
-    "approved": 2023,
-    "residual": 1787,
-    "sites": 3810,
-    "source_sha256": "fb8b9f51d805518a5f263fdcff394f68041653e4e24c25fe5dd6a61b1b9335b3"
+    "approved": 2032,
+    "residual": 1795,
+    "sites": 3827,
+    "source_sha256": "f7f487ee2e4d9ba3127707c188f9d1f874d0ab1b95675fe9d33b36aea551e74a"
   },
   "rung2": {
     "commands": [
@@ -31,6 +31,7 @@
       "node oracle/wasm.js"
     ],
     "reference_tests": 94,
+    "reference_failures": [],
     "capture_tests": 95,
     "vector_sha256": "20813bb6e6abb1ff8455144ef0ddb2cc57f05e8de43d21c80103286d6ee662b0",
     "cases_sha256": "702e9503f5c4288cd86004c2e2325c43d7399b4ab50d43d16c47359a340cec77",
@@ -209,12 +210,26 @@
       "bash oracle/adapter/native.sh",
       "python3 oracle/adapter/bypass.py"
     ],
-    "k_entries_detected_when_perturbed": "40 of 40",
+    "k_entries_detected_when_perturbed": "49 of 49: return values of 40 entries and byte buffers of 9",
     "device_tests": 94,
     "dependent": "exact-gpu-web-fixture",
     "dependent_tests": 2,
     "extra_native_callback_traces": 5,
+    "large_frames": [
+      "300000000 bytes at 0: accepted",
+      "300000000 bytes at 4: refused",
+      "299999996 bytes at 4: accepted"
+    ],
     "exclusions": "Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv."
+  },
+  "sweeps": {
+    "command": "python3 oracle/sweeps.py",
+    "ledger": "mutation-sweeps.tsv",
+    "current": [
+      "sweep current: shared/handle.lsrk seed 8: 40 faults, 37 refused, 0 timed out, 3 survived, under 3214567e",
+      "sweep current: view.lsrk seed 9: 40 faults, 39 refused, 0 timed out, 1 survived, under 3214567e",
+      "2 recorded sweeps current"
+    ]
   },
   "published": {
     "command": "bash shared/check.sh",
@@ -224,15 +239,17 @@
       "shared/command.lsrk"
     ],
     "results": [
-      "10 of 10 shared tests passed on native-asan-ubsan, native-o3, pilot",
-      "Lean native64: 558 approved, 133 residual over 4 files",
-      "Lean wasm32: 558 approved, 133 residual over 4 files",
-      "10 of 10 shared tests passed in Wasm",
+      "generated pushes are current",
+      "12 of 12 shared tests passed on native-asan-ubsan, native-o3, pilot",
+      "Lean native64: 567 approved, 133 residual over 4 files",
+      "Lean wasm32: 567 approved, 133 residual over 4 files",
+      "12 of 12 shared tests passed in Wasm",
       "commands: 200827 single commands of all 41 variants at exact and short loans, 20000 frames equal to encode and encode_live",
-      "handles: 239867 operations answered as Rust's validator answers ({\"accepted\": 94022, \"cancel\": 14994, \"commit\": 29937, \"refused 38\": 6570, \"refused 39\": 93999, \"refused 39 before creation\": 1855, \"refused 40\": 7029, \"refused 41\": 36392, \"reset\": 1937}); rows grew 5 times",
+      "grow and cancel: 1280064 uses after 20001 cancelled frames and 41518 grows answered as Rust's validator answers",
+      "handles: 239856 operations answered as Rust's validator answers ({\"accepted\": 96143, \"cancel\": 15043, \"commit\": 30253, \"refused 38\": 6463, \"refused 39\": 102448, \"refused 39 before creation\": 1436, \"refused 40\": 6988, \"refused 41\": 26378, \"reset\": 1854}); rows grew 3992 times",
       "type boundaries: 162 fields take their last valid value and refuse the first invalid one",
-      "handle values: 100026 orders, texts and preconditions as Rust's types give them",
-      "keys: 200000 key pairs ordered as Rust orders them; 9424 rebuilds kept the key order"
+      "handle values: 103400 orders, texts and preconditions as Rust's types give them",
+      "keys: 200000 key pairs ordered as Rust orders them; 9638 rebuilds kept the key order"
     ]
   }
 }

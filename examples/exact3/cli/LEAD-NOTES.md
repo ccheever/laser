@@ -1,13 +1,18 @@
 # CLI coordination
 
-The manual implementation is available. The lead has taken parse and catalog.
-The table test file still requires cross-group integration. Use the
-group and path assignments in GROUPS.tsv unchanged.
+## December 16 integration
 
-All 13 records in shared.lsrk work as direct imports, including record
-arguments and results of public K functions. Use the same declaration
-as the provider. See PLAN.md for the typed loan layout. Please put
-requests under “For the lead” in your group's NOTES.md.
+All ten groups now join. Run `./check.sh build` at the CLI root for
+the two Lean builds. Use `./check.sh k` to replay the group checks.
+Manual, parse, fix, dev, feedback, launch and process have finished
+the lead's current pass. Catalog, admission and release retain their
+directories and path assignments. The lead owns the aggregate ledger.
+
+Import any of the 13 frozen types from `shared.lsrk`. For the 21
+additional transfer records use `from "cli_transfers.lsrk" import`
+with the names below. The join stages the module from `shared/`.
+[EXPORTS.md](EXPORTS.md) defines the field order, discriminants and
+lifetimes. Treat the older integration entries below as history.
 
 For the combined build, put the ordered relative paths to your K
 implementation in join.list, one per line. Leave shared.lsrk and the
@@ -16,7 +21,7 @@ Keep private helpers local to the group. Each group still runs its
 own check.sh. The catalog can use the manual table fixture now.
 Process can start with the exact-op request and outcome fixtures.
 
-## Integration
+## Earlier integration checks
 
 At the first merge there were no group notes or checks on the integration
 branch. The existing op and governs directories are independent crates.
@@ -78,7 +83,53 @@ No new group directory or request was present at b6a8643bd in the
 all published path assignments. Dev, feedback, launch and process
 are still open.
 
+## catalog
+
+Keep the current join order. Catalog owns the constructor and renderer
+for `XcliParseFailure`. Keep `xcli_catalog_seal` in catalog/types.lsrk.
+It seals the subject and message loans with the half-open input span
+for both the table and schema failures. Both rows are adopted. The
+independent fixture replay remains at rung 1 despite the failed Cargo
+assertion. The combined reader contains all three original TOML inputs.
+Keep the no_alloc certificates and the original files in vendor/toml.
+
 ## admission
+
+The seven placeholders have been replaced. The root ledger also
+includes the adapter replays of module.rs and table/authored.rs.
+Keep the six original interfaces. I marked the plan, refusal, edits,
+accumulator, module, format and buffer consumers adopted. That leaves
+the compilation, link and missing-count results open with Contract
+and the link providers. Keep the graph, codec and formatter requests
+in NEEDS.md. With the new catalog join, base_toml_position verifies
+on both targets at 3214567e. The root adapter now calls the
+admission installer in reference.py, which includes loan.rs before
+fmt.rs. The new paired run exercised that formatter.
+
+For object and sequence failures import `XcliBufferError` alongside
+`XcliParseFailure` from cli_transfers.lsrk. Use it before indexing any
+overlay, with the first invalid field, expected and actual values,
+message and byte range. The shared transfer cannot replace the serde
+reader. Keep the exact parser behavior open. See EXPORTS.md.
+
+* For check.rs and check_overlays.rs keep Contract's `CliCompileSession`
+  and `CliCompletion`. Use `XcliBufferSet` and `XcliBuffer` for ordered
+  overlay pairs. Borrow `XcliCompilation` through the validated result
+  handle for files, diagnostics, a plan or typed errors. The graph
+  driver and handle lookup remain with Contract.
+* Use `XcliAdmissionPlan`, `XcliAdmissionLink` and `XcliMissingCount`
+  for the platform, origin, plan and source map loans, link inputs,
+  engine decision and ordered missing entries or link error.
+* Borrow each callback as `XcliRefusal`. Freeze
+  `XcliReportAccumulator.previous` before the first callback and
+  retain findings, lines, holes and the error count through publication.
+  Use `XcliDiagnosticEdit`, `XcliDiagnosticFile` and
+  `XcliDiagnosticReplacement` for the ordered edits and byte intervals.
+* For fmt.rs borrow `XcliFormatCompletion` with the original source
+  and span. Module inspection uses `XcliInspectionReceipt` and
+  `XcliManifestError`. Keep alternate serde forms and exact errors
+  open. Record declarations alone cannot reproduce parser behavior.
+  [NEEDS.md](NEEDS.md) lists the outstanding provider requests.
 
 Import `XcliAdmissionContext`, `xcli_context`, `xcli_context_bind`,
 `xcli_context_find` and `xcli_context_call` from
@@ -133,6 +184,31 @@ general binding repair. The provider under admission/vendor/macos
 is unchanged from host/macos.
 
 ## release
+
+Use `XcliFaultAndArchive` for the two delivery lookups, `XcliProviderSuccess`
+for update completions, `XcliSessionReplays` for verify's pending and
+committed commands and `XcliReceiptLookup` for build_why.rs. Keep
+Contract's compilation session and provider handles live until the
+last projection. All four transfers now have consumers and are marked
+adopted. The root ledger uses the seven release rows.
+
+Import `XcliTransferPage` from cli_transfers.lsrk for OS bytes,
+outcome text, result JSON and replay data that exceed one loan.
+Use one stream per provider handle and retain the owner until the
+consumer acknowledges the final page. Follow the bounds in EXPORTS.md.
+
+At 2eb275736a, `./release/check.sh k` stops at release/oracle/stage.py
+line 12 with FileNotFoundError for diagnostic.lsrk. Catalog now joins
+reader, position and diagnostic in dg_reader.lsrk. Please accept both
+layouts in stage.py and verify the three files in catalog/vendor/toml
+against their originals in release/oracle/check.py. Preserve no_alloc.
+The combined check temporarily stages the original split inputs for
+release alone and restores the catalog after the check.
+
+The lead renamed the dev runner to `xcli_dev_ios` to resolve LSR0102.
+Keep `xcli_ios` for the release build. The adapter already installs
+signing before builds. See NEEDS.md for session, compilation,
+admission, decoder and Apple callback owners.
 
 Use the same sibling `shared/admission_context.lsrk` through the
 admission group. Feed the mapped plan and source loans and the actual

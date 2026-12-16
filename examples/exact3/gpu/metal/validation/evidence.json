@@ -3,12 +3,12 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
-      "command": "$LASER build $TMPDIR/gm_validation.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "command": "$LASER build $TMPDIR/link.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
       "exit": 0
     },
     {
@@ -24,40 +24,132 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $TMPDIR/challenge/link.lsrk --release --lean --emit-abi $TMPDIR/challenge/abi --static-lib $TMPDIR/challenge/libvariants.a",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -O -Awarnings $TMPDIR/compare.rs -L $TMPDIR/challenge -lstatic=variants -o $TMPDIR/compare",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/compare",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $TMPDIR/challenge/link.lsrk --release --lean --static-lib $TMPDIR/challenge/libchallenge.a",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
     },
     {
       "command": "rustc --version",
@@ -70,26 +162,52 @@
   },
   "rung2": {
     "vectors": {
-      "validation": 238
+      "validation": 284
     },
     "generated": {},
     "refused": {
       "levels==1 -> levels==2": 1,
       "clear and discard -> clear or discard": 7,
       "<=as_u64(width) -> <as_u64(width)": 1,
-      "x>a -> x>=a": 4,
-      "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
+      "x>a -> x>=a": 5,
+      "<=cap/as_u64(z) -> <cap/as_u64(z)": 3,
       "bytes>size -> bytes>=size": 9,
-      "width>room-offset -> width>=room-offset": 9,
+      "width>room-offset -> width>=room-offset": 10,
       "last=as_u64(instances) -> last=as_u64(end)": 6,
-      "rows.len/4 -> rows.len/5": 1
+      "rows.len/4 -> rows.len/5": 1,
+      "if held: -> if not held:": 1,
+      "if not vertex: -> if vertex:": 1,
+      "if reflected: -> if not reflected:": 1,
+      "size>=minimum -> size>minimum": 3,
+      "and buffer and -> and not buffer and": 4,
+      "binding==actual -> binding!=actual": 4
     },
+    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 24,
-    "failed": 0
+    "passed": 29,
+    "failed": 0,
+    "adapter_controls": {
+      "entries": 13,
+      "refused": [
+        "descriptor",
+        "color",
+        "resolve",
+        "depth",
+        "present",
+        "clip",
+        "threads",
+        "draw",
+        "stage",
+        "minimum",
+        "key_bytes",
+        "first_layout",
+        "exact_layout"
+      ],
+      "variant_queries": 3158
+    }
   }
 }

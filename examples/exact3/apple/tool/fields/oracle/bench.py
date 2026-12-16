@@ -26,4 +26,4 @@ def bench():
         samples.append(sample)
     data=dict(workload="500000 checked 64-row field budgets",pairs=samples)
     print(json.dumps(data))
-    Path("benchmark.json").write_text(json.dumps(data,indent=2)+"\n")
+    (work/"reports"/"benchmark.json").write_text(json.dumps(data,indent=2)+"\n")

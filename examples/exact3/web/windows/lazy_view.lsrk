@@ -1,18 +1,20 @@
 from "plan_view.lsrk" import web_view_event, web_view_binding, web_view_nodes, web_view_regions
 
 // Walk the same raw node, handler and binding columns as the pitch
-// check. The provider supplies only form, drawing and world facts.
+// check. Form requires TextInput with Submit. Drawing and world require
+// Canvas. These are already outside the four recyclable node types,
+// and Submit is also excluded by the non-Press handler check.
 @export_abi
-pub fn web_window_view_lazy(nodes, regions, arms, bindings, handlers, inputs, compact, walk, facts, owners, access: Slice[u32], root, site, mask: u32, pages: bool, key: Slice[u8], edit parents: Slice[u32], edit states: Slice[u32]) -> i32:
+pub fn web_window_view_lazy(nodes, regions, arms, bindings, handlers, inputs, compact, walk, owners: Slice[u32], scope, root, site, mask: u32, pages: bool, key: Slice[u8], edit parents: Slice[u32], edit states: Slice[u32]) -> i32:
 	facets fuel
-	if walk.len%2!=0 or facts.len!=walk.len/2+1 or root>=arms.len: return -2
-	if parents.len!=arms.len or states.len!=facts.len: return -1
+	if walk.len%2!=0 or root>=arms.len: return -2
+	if parents.len!=arms.len or states.len!=walk.len/2+1: return -1
 	for i in 0..<arms.len:
 		if arms[i]>=web_view_regions(regions): return -2
 		let arm=regions[10*arms[i]+2]
 		parents[i]=0
 		if arm!=0xffffffff: parents[i]=arm+1
-	for j in 0..<facts.len:
+	for j in 0..<states.len:
 		var id=site
 		if j!=0: id=walk[(j-1)*2]
 		if id>=web_view_nodes(nodes): return -2
@@ -21,9 +23,33 @@ pub fn web_window_view_lazy(nodes, regions, arms, bindings, handlers, inputs, co
 		let count=nodes[p+7]
 		if first>handlers.len/4 or count>handlers.len/4-first: return -2
 		var value=nodes[p]
-		if facts[j]!=0 or count>1: value=value|256
+		if count>1: value=value|256
 		if count==1 and web_view_event(handlers:,inputs:,h: first)!=0: value=value|256
 		if web_view_binding(nodes:,bindings:,site: id,kind: 0,id: 112)!=0xffffffff: value=value|256
 		if web_view_binding(nodes:,bindings:,site: id,kind: 0,id: 170)!=0xffffffff: value=value|256
 		states[j]=value
-	return web_window_lazy_policy(root: root+1,site:,arm: nodes[site*8+2],regions: compact,parents:,owners:,nodes: states,pages:,key:,access:,mask:)
+	var access: FixedArray[u32,4]=fixed_new()
+	access[0]=scope&1
+	return web_window_lazy_policy(root: root+1,site:,arm: nodes[site*8+2],regions: compact,parents:,owners:,nodes: states,pages:,key:,access: access.as_slice(),mask:)
+
+// Requests to the plan group's plan_code_project. A nonnegative result
+// is the derive index, -3 asks for a flat projection of this body.
+// -2 admits a resource directly and -1 denotes no page view.
+@export_abi
+pub fn web_window_page_source(body: Slice[u8], pages, resources, types: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if pages.len==0: return -1
+	var words: FixedArray[u64,6]=fixed_new()
+	if plan_code_decode(data: body,pos: 0,edit dst: words.as_mut_slice())!=0: return -1
+	let end=as_u32(words[0])
+	if end>=body.len: return -1
+	let index=as_u32(words[2])
+	if words[1]==8:
+		if not plan_code_paged(pages:,index:): return -1
+		if body[end]==48: return -3
+		if body.len-end!=1 or body[end]!=40 or index>=resources.len/5: return -1
+		let ty=resources[index*5]
+		if ty>=types.len/4 or types[ty*4+1]==0xffffffff: return -1
+		return -2
+	if words[1]==7 and body.len-end==1 and body[end]==40: return as_i64(index)
+	return -1

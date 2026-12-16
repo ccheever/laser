@@ -13,8 +13,15 @@ CHANGES = {
         13 => dst[4]^=1,
         _ => dst[0]^=1,
     }""",
-    "pair": "out_ret=0;",
+    "pair": "out_ret=if out_ret==0 {1} else {0};",
     "defaults": "if matches!(op,9|11|12|13) {out_ret=0;} else {out_ret^=1;}",
+    "paged_check": "out_ret=!out_ret;",
+    "paged_glyph": "out_ret=!out_ret;",
+    "page": "out_ret=!out_ret;",
+    "rebase": "out_ret=!out_ret;",
+    "context": "out_ret=!out_ret;",
+    "slice": "out_ret=!out_ret;",
+    "fallback": "out_ret=!out_ret;",
     "validate": "out_ret=!out_ret;",
     "order_request": "out_ret=0;",
     "equal": "out_ret=!out_ret;",
@@ -25,6 +32,7 @@ CHANGES = {
     "owned_append": "out_ret=0;",
     "owned_load": "out_ret=0;",
     "owned_copy": "out_ret^=1;",
+    "owned_resume": "out_ret=false;",
     "owned_hash": "out_ret^=1;",
     "owned_line_op": "out_ret=u32::MAX;",
     "owned_records": "out_ret=0;",
@@ -88,5 +96,5 @@ def owner_hooks(source, register):
                 "        Ok(out_ret)\n    }")
     pattern=r"(    pub fn r#(\w+)\(.*?\n(?:        .*\n)*?        status\(.*?\)\?;\n)        (.*)\n    }"
     result,n=re.subn(pattern,hook,source)
-    assert n==source.count("    pub fn r#")==10
+    assert n==source.count("    pub fn r#")==11
     return result

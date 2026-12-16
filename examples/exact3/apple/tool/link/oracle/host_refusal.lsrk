@@ -1,0 +1,10 @@
+pub fn test_link_host_refusal() -> bool:
+	facets fuel
+	var flags: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if at_link_hosts(stage: 5, canvas: false, resident: false, dynamic: false, facts: 0, edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	let reason: Slice[u8]=b"plans combining Canvas and pull-to-refresh are not yet supported on Apple"
+	let n=at_link_hosts(stage: 3, canvas: true, resident: true, dynamic: true, facts: 3, edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(reason.len) or flags[0]!=0x80000000 or not dst.as_slice().eq_at(0,reason): return false
+	if at_link_hosts(stage: 3, canvas: false, resident: false, dynamic: true, facts: 0, edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	return flags[0]==1

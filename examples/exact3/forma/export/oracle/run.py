@@ -1,6 +1,7 @@
 """Check the in-progress reader without claiming integration for the group."""
 from pathlib import Path
 import json
+import os
 import hashlib
 import re
 import shutil
@@ -18,6 +19,11 @@ mirror = c.work / "source"
 if mirror.exists():
     shutil.rmtree(mirror)
 shutil.copytree(Path.cwd(), mirror, ignore=shutil.ignore_patterns("__pycache__"))
+# Freeze adapters along with the K sources so all gates use one revision.
+checkout=Path.cwd()
+os.chdir(mirror)
+c.root=mirror
+c.oracle=mirror/"oracle"
 for path, digest in c.identity["source_sha256"].items():
     assert hashlib.sha256((c.rust / path).read_bytes()).hexdigest() == digest, path
 c.run(sys.executable, "oracle/group.py", "export", "harvest", cwd=mirror)
@@ -35,7 +41,7 @@ c.verify(c.work/"forma.lsrk","wasm32")
 if sys.argv[1:]==["bench"]:
     import bench
     c.stage=c.report["bench"]={}
-    bench.run(local)
+    bench.run(checkout/local)
     sys.exit(0)
 c.stage = c.report["rung2"]
 if (local/"mutation-audit.tsv").exists(): c.stage["recorded_independent_audit"]=json.loads(c.run(sys.executable,"oracle/group_audit.py","export","recorded",cwd=mirror))
@@ -56,12 +62,13 @@ actual = json.loads(c.run("node",c.oracle/"wasm.mjs",dest))
 assert len(actual)==r["passed"]
 c.stage.update(approved=b["lean_approved"],residual=b["lean_total"]-b["lean_approved"],tests=actual)
 assert c.report["compiler_pin"]==c.compiler_pin() and c.report["tool_sha256"]==c.tools()
-for p in list(group.glob("*.lsrk")) + list(local.glob("*.rs")) + list(local.glob("*.lsrk")) + [vectors]:
-    assert p.read_bytes()==(mirror/p).read_bytes(),p
+c.report["inputs"]={str(p):hashlib.sha256(p.read_bytes()).hexdigest()
+    for p in sorted(group.rglob("*")) if p.is_file() and
+    (p.suffix in (".lsrk",".rs",".py",".tsv",".txt") or p.name=="PROVIDERS")}
 c.report["scope"]="Export subgroup, substitutions in rung3.bypassed"
 if sys.argv[1:]!=["differential"]:
     import integrate
     integrate.run()
 
-c.write((c.work if sys.argv[1:]==["differential"] else group)/"evidence.json",json.dumps(c.report,indent=2)+"\n")
+c.write((c.work if sys.argv[1:]==["differential"] else checkout/group)/"evidence.json",json.dumps(c.report,indent=2)+"\n")
 print("Export",c.report["rung2"]["vectors"],"vectors",r["passed"],"tests",len(c.report["rung2"]["refused"]),"faults")

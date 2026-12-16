@@ -14,11 +14,11 @@ objects and lends admitted command data through recording.
 | render · pass | gv_commands_scopes, gv_commands_render, gv_commands_viewport | A pass owns changed bindings, layout, dynamic constants, draws and counters. Objects lends attachment and pipeline data |
 | compute · pass | gv_commands_compute | One pass owns descriptor and pipeline state and requests hazard operations from access before each dispatch |
 | ffi/commands · SharedPool, new, handle, PoolCache, InFlight, (), DedicatedPools, take, hold, recycle, destroy_cached | gv_commands_pool, GvEncoderLease | Context keeps shared cache, paced queue keeps dedicated pairs. Each encoder takes one loan until drop |
-| ffi/commands · Context::command_pool_info, begin, destroy_cached_commands, Encoder, cmd, cx, OwnedEncoder, commands, Drop | gv_commands_encoder, gv_commands_retire | K requests creation, allocation, reset, begin and release. A flight holds a submitted encoder through completion |
+| ffi/commands · Context::command_pool_info, begin, destroy_cached_commands, Encoder, cmd, cx, OwnedEncoder, commands, Drop | gv_commands_encoder, gv_commands_retire, gv_commands_session | K requests creation, allocation, reset, begin and release. A flight holds a submitted encoder through completion |
 | ffi/compute · Context::compute_pipeline, Encoder::bind_compute_pipeline, bind_compute_group, dispatch, dispatch_indirect | gv_commands_pipeline, gv_commands_compute | Publish success or destroy failed non-null pipeline. Dispatch borrows bound sets and native buffers |
-| ffi/encode · Encoder::barrier, zero_buffer, zero_image, start_pass, start_legacy_pass, end_pass, viewport, blend_constants, scissor, bind_pipeline, bind_set, bind_vertex, bind_index | gv_commands_native, gv_commands_render | K selects call and arguments from profile and pass. Host dispatch borrows the encoder |
-| ffi/copies · Encoder::copy_buffer, write_image, read_image, blit_window, copy_image, draw, draw_indexed, draw_indirect | gv_commands_native, gv_commands_render | K owns lowering and range arithmetic. Vulkan borrows region and draw arguments synchronously |
-| ffi/borrowed · VulkanDevice::submit_to_image, drain_images, Target, draw | gv_commands_borrowed, gv_commands_classify, gv_record_step | Queue keeps the destination view through retirement. Lender retains the image even on failure |
+| ffi/encode · Encoder::barrier, zero_buffer, zero_image, start_pass, start_legacy_pass, end_pass, viewport, blend_constants, scissor, bind_pipeline, bind_set, bind_vertex, bind_index | gv_commands_graphics, gv_commands_barriers, gv_commands_native, gv_commands_render | K selects call and arguments from profile and pass. Host dispatch borrows the encoder |
+| ffi/copies · Encoder::copy_buffer, write_image, read_image, blit_window, copy_image, draw, draw_indexed, draw_indirect | gv_commands_regions, gv_commands_native, gv_commands_render | K owns lowering and range arithmetic. Vulkan borrows region and draw arguments synchronously |
+| ffi/borrowed · VulkanDevice::submit_to_image, drain_images, Target, draw | gv_commands_borrowed, gv_commands_classify, gv_record_step, gv_commands_view_retire | K holds destination views through the completed queue prefix. Lender retains the image even on failure |
 | tests/support/draw_states · SHADER, WIDTH, DENSE, SPARSE, GROUPS, SMALL, launch_in, pipeline, group, vertices, instances, narrow, wide, draw, indexed, indirect, start, frame, launch, changes, Change, Invalid, name, change, pass, refusal, invalid | Rust fixture → gv_commands_render | Test owns the generated frames. Admission owns validation of invalid draws |
 | tests/support/tests · clear, ffi/borrowed/tests · source | Rust fixtures → gv_commands_frame, gv_commands_scopes, gv_commands_classify | Oracle owns the frame and the driver pixel check |
 
@@ -53,6 +53,15 @@ vectors exercise the additional entry points and K admission.
 - `./check.sh bench` prints raw viewport timings. Linux also reports
   process peak resident size. See [research.md](research.md).
 
+The generated checker uses fixed seeds and actual Rust function bodies.
+It instruments the generated native binding immediately after the foreign
+call. For each export it substitutes the correct Rust result once per
+comparison and requires a missing-call diagnostic. These controls cover
+the differential interface. The live adapter reports its own reached
+subset separately. Arithmetic NaNs compare by class and every other
+float compares by bits. The snapshot check compares the shared radix
+file to the newest published contents at run time.
+
 ## Boundaries
 
 The production files take borrowed u64 word spans. Command indexes,
@@ -66,14 +75,15 @@ original three exports retain their lead-defined short-input results.
 A pass contains a twelve-word header followed by seven-word rows.
 The input end and output event count occupy words zero and one.
 The render walk receives pipeline and binding metadata. The scopes
-walk receives resolved attachments, sampled reads and per-group
-dependencies. Dispatch the draw trace inside the scopes begin/end
-pair. Compute uses the same event width. The frame planner takes a
-thirteen-word header, ordered picture rows and command rows, each
-twelve words, and emits four-word events. It uses consumed counts
-from the isolated upload and pass walkers. The oracle lends these
-counts from sinks for the corresponding Rust helper calls. This
-checks composition order separately from individual walker behavior.
+walk resolves unsorted view loans, sampled reads and per-group
+dependencies. Word 8 counts view rows and word 9 optionally points
+to the draw span. The combined walk emits the draw trace after the
+default scissor and before ending the pass. Compute uses the same event width. The frame planner takes a
+thirteen-word header, unsorted picture rows and command rows, each
+twelve words, and emits four-word events. K builds a sorted GvPictureEntry arena
+and retains acquisition ordinals for readback. It scans for matching
+pass ends and consecutive writes. The optional length hint is checked
+when present. A value of u32::MAX skips the hint.
 
 Frame word 2 identifies a failed command. Word 3 is the error token.
 A missing attachment view produces 1 and a nonfilterable borrowed
@@ -99,6 +109,32 @@ is for cleanup and diagnosis only. It must never be executed twice.
 | 1805 | Held view awaiting release, an internal suspension state |
 | 1806 | Free one command buffer in the shared pool |
 
+Graphics requests carry family, path, extension, encoder and six input
+words. Words 10 to 20 hold the dispatch and arguments. Rendering info
+is a synchronous foreign loan. The barrier path takes profile, extension,
+encoder, buffer count, image count and the legacy provider result.
+Its eight returned words precede the input rows. Buffer rows have nine
+words, image rows fourteen, and output rows add the Vulkan type.
+
+Copy requests carry family 7 to 11, profile, extension presence,
+region count, encoder and both handles. Words 7 to 16 return the
+operation, loader, layouts, filter, handles, region count and Vulkan
+structure type. Input rows start at 17 and outputs follow the input.
+Widths are 3 for buffers, 13 for buffer/image, 17 for image/image
+and 6 for blit. Each output begins with the region structure type.
+Legacy rows have type zero. Blits expand to two equal ten-word ends.
+The host supplies the native pointers during the call.
+
+A complete queue session takes mode, shared handle, family, generation,
+input end, event count and outstanding count. Seven-word rows carry
+action, loan index or flags, serial, failure point, pool reply, buffer
+reply and returned buffer. Action 0 begins a loan. Action 1 retires
+the indexed acquisition on completion. Action 2 drains cached pools
+and action 3 requests the context pool with the supplied flags. Events
+carry operation, target, argument and outstanding count. The session
+checks closed histories with supplied native replies. For live requests
+use the individual begin continuation and retire on completion.
+
 The encoder and borrowed view continuations check generation and ticket
 before resuming. Keep the error payload through rollback. The retired
 encoder uses generation and completed serial. The synchronous queue
@@ -109,21 +145,35 @@ Device operations use device wire tags. See the Rust logging methods
 in [frame.in](oracle/frame.in) and [scopes.in](oracle/scopes.in) for
 the ordered access, transfer, timestamp and presentation arguments.
 
+Borrowed stage 0 accepts either a presentation verdict or the command
+count plus two at word 5, followed by command triples at word 11.
+Stage 7 checks presentation alone. On a reap error word 1 holds the
+raw result bits. K writes the complete error in the word 11 byte span.
+Foreign run, wait and surface errors return unchanged. A 96-word
+output accommodates every named result and any signed 32-bit fallback.
+
+View retirement uses a count, completed serial and number released.
+Fourteen-word rows contain serial, submission, descriptor, pool, source
+view, destination view, framebuffer, held flag and six returned arguments.
+Only the ordered completed prefix may be removed. The queue dispatches
+the returned drops and retains the other rows. The caller's image is
+never one of the returned release arguments.
+
 ## Ownership still outside this group
 
 The shared GvWork and GvRecording are target exchange types. Current
 entry points use projections and explicit continuation storage. Queue
 and objects must lend resource records and keep the live device,
-pool storage, flight payloads and native error tokens. Access must
+native pool handles, flight payloads and native error tokens. Access must
 allocate and map the staging chunks, track subresources and publish
 reads. Ash must bind the native structs and execute driver calls.
-The K tests import the lead's slots, device geometry, view and encoder
-leases and the admission pass checks. No new dependency snapshot is
+The K tests import the lead's slots, device geometry, flight and picture
+records, view and encoder leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,070 production K lines. Scaffolding consists of 1,564 Rust
-oracle template lines, 37 Rust benchmark lines, 226 adapter lines,
-390 K guard lines, 378 Python lines, 26 shell lines, 20 Rust archive
-replay lines and 24 JavaScript replay lines. These counts
-exclude generated bindings, extracted Rust, vector data, saved reports
-and the parent harness. None of the scaffolding earns coverage.
+There are 1,600 production K lines. Scaffolding includes
+2,091 Rust fixture lines, 301 generator lines, 238 adapter lines,
+109 other Rust lines including the benchmark, 646 K guard lines,
+515 Python lines, 24 JavaScript lines and 26 shell lines.
+These counts exclude generated bindings, extractions, reproducers,
+vectors, saved reports and the parent harness.

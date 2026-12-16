@@ -4,7 +4,117 @@ The group owns three Rust paths. The production file remains partial at
 rung 1. The two test files have input replays at rung 0. No claim depends
 on a failed stock test counting as a pass.
 
-## F1 and F2. Byte positions and guard coverage
+## Second audit
+
+### F1. Replacement accounting
+
+[The two store probes](oracle/audit_scripts.lsrk) replace the one-byte
+script in `fxfyyy` with three bytes and reverse it in `fyyyfx`. With
+two submissions and comparison disabled, the expected work triples are
+(1, 3, 3) and (1, 1, 1). The probes check the count, live bytes and
+stored bytes. Both python3 -B oracle/fast.py scripts and ./check.sh
+replay include them. The [local negative check](oracle/faults.py)
+requires both test names when N7 subtracts the incoming length.
+
+### F2. Range module
+
+The original range fast build stopped at LSR0102 because base_validate
+was supplied by an unrelated import. [range.lsrk](range.lsrk) now
+imports the validator. The repaired fast command passed the unchanged
+copy, refused 39 mutations and passed one to replay, which rejected it.
+
+### F3. Joined build
+
+The [group check](oracle/group.py) resolves embed, edits, publication
+and design with the lead's assembler. See group_build in the
+[evidence](evidence.json) for both target reports, exact source hashes,
+exports, embed bytes and calls. The auditor's 8,159 approvals preceded
+the extracted style suffix guard and its boundary test. The current
+native64 and wasm32 builds each record 8,161 approvals and 4,573
+runtime checks. The embed ran 189 calls in 1,061,933 bytes. The
+webjoined.lsrk digest starts with 08e6bcdb04ac.
+
+### F4. Consuming the native answer
+
+[The challenge](oracle/challenge.py) exercises the installed adapter.
+A test-only generated binding logs the call after a successful return
+and changes one operation's return when requested. Each selected Cargo
+test must first pass on its real answer. The same test must then fail
+when the named return changes. Each operation has a recorded binary and
+case. Different call sites for the same operation share the challenge.
+Site traces and a post-run inventory check remain separate.
+
+The links reached 14 of 14 broad, 23 of 23 Forma and 37 of 37 owner
+sites. They rejected return changes for 13, 20 and 30 operations,
+covering all 38 distinct operations in the combined inventory. Two
+import checks share a single loop over bounded byte chunks. This
+accounts for one fewer call site in each extended link.
+
+For a second negative control the harness splices the pinned Rust decision
+into pair_color after calling K. The ordinary paired-sheet case passed
+with that change. With the K decision changed to a refusal the original
+adapter propagated it, while the modified adapter returned success. The
+[Cargo failure](oracle/failures/probe-discarded.txt) identifies the
+discarded return. The native trace includes the call. This check runs
+before fingerprint verification. The scratch copy is restored afterward.
+
+### F5. Storage limits and JSON
+
+Generated owner methods bound individual lengths at i32::MAX. The bridge
+keeps each loan smaller and passes fields in parts. [Scripts](oracle/adapter/pages.rs)
+migrate to independent K tables, [imports](oracle/adapter/imports.rs)
+preserve Unix path spelling and stable reads, and
+[styles](oracle/adapter/styles.rs) use K to evaluate the summary of
+cross-page differences. [Edit tables](oracle/adapter/table.rs) count the
+input before packing it. Oversize fields fill a K envelope from bounded
+K results. Diagnostic names follow the same UTF-8 boundary rule. No
+individual arena or reader cursor was widened.
+
+Rust maintains page directories, assembles results, compares across
+pages and aggregates work. Small injected limits exercise migration,
+repeated replacement, clones, errors, split Unicode and quoted names.
+The tests never allocated a 4 GiB object. The regular dial range rewrite
+still needs a contiguous source and result in the portable u32 ABI.
+The native owner still cannot return a borrowed slice. These limits and
+the remaining integration work keep the source row partial.
+
+The adapter now uses float tag 11 for exact quarter steps in [−1, 1],
+including negative zero. The value probe checks ordinary and paged
+typed inputs, original float bits and deep structure. Other typed
+floats, nulls and subtrees at depth 120 remain Rust leaves. The
+[payload survivor](mutation-survivors.tsv) compares two offsets
+computed by the same escape grammar. It remains classified by inspection.
+
+### Current-pin sweep and clean checkout
+
+[The manifest](oracle/mutations/inputs.json) now covers all 13
+implementations at 3214567e. The eight old-pin files and scripts and
+range were sampled again. Lookup, storage and payload retained their
+verified current-pin receipts. Of 520 sampled changes, 519 were refused
+and one is the equivalent JSON change above. The first samples also
+identified missing checks for fresh revisions, dot-prefixed path
+components, exact import room, style row and byte budgets, unknown
+style tags, dump dimensions, partially paired sheets, verdict loans
+and overlapping diagnostic codes. The focused tests now cover those
+branches.
+
+[Development failures and rerun output](oracle/failures/audit-repairs.txt)
+are retained separately. During development the replay rejected an incorrect one-byte arena
+budget for a 12-byte style row. No faults were counted against that
+baseline. The corrected test permits the first row and denies a second.
+The clean Rust vector harness also exposed a missing script page include.
+The local fault injector initially matched both byte-subtraction sites.
+It now targets only the portable branch. On the corrected sparse
+checkout the release build succeeded without RUST_TREE, all 292 tests
+passed on four arms, and the five named negative controls failed as
+expected. Both base directories matched snapshot 007 byte for byte.
+
+## First audit record
+
+The following sections describe the earlier revision and its counts.
+Use the second audit and REPORT.md for current results.
+
+### F1 and F2. Byte positions and guard coverage
 
 I committed the failing position cases before changing range.lsrk. On
 3214567e, 257 of 259 tests passed in the first replay. Pilot, O3 and the
@@ -35,7 +145,7 @@ written to the output.
   successes, 967,751 refusals and 9,865 panics. Neither result depended
   on debug assertions. No difference remained.
 
-## F3 and F4. Storage and scaling
+### F3 and F4. Storage and scaling
 
 The reviewer measured 66 and 514 MiB of extra peak RSS for 64 and 512
 replacements of a one-MiB script, against 3 and 6 MiB in Rust. The old
@@ -61,7 +171,7 @@ work counters, copy-on-write and table equality against Rust. The
 and adversarial hash collisions. The separate streaming adapter still
 walks its borrowed packed log on each lookup. Keep shipping Rust.
 
-## F5. Joined evidence
+### F5. Joined evidence
 
 `./check.sh joined` calls the lead's assembler for embed, edits, publication
 and design. The group_build record comes from that build, including the
@@ -71,7 +181,7 @@ K_PIN. The replay requires a complete version-2 report with the expected
 test names. The base refresh compares the vendored bytes to published
 snapshots. The build mode needs no Exact3 Rust tree.
 
-## F6. Variable needle
+### F6. Variable needle
 
 [Reproducer](repro/eq_at.lsrk) and [arm results](repro/eq_at.json)
 reconstruct the seven cases described in the audit. Run
@@ -82,7 +192,7 @@ failure remains open. Production sites establish the lengths before
 calling eq_at. The separate probe is intentionally outside the passing
 port replay.
 
-## F7. Calls and return values
+### F7. Calls and return values
 
 [Inventory](oracle/entries.json) distinguishes individual calls even
 when two paths share one K symbol. The harness checks the staged sources
@@ -107,14 +217,14 @@ Cargo call traces are separate evidence. The check does not rebuild
 the whole web crate 38 times. Host allocations, Arc identity, file and
 compiler calls, publication and serde conversions remain Rust work.
 
-## Mutation sample provenance
+### Mutation sample provenance
 
 The current run samples the changed K files only. Each new sample
 runs the committed replay on an unchanged copy before any injection.
 The optional fast stage selects a subset of the same K tests. Each
 accepted fault then runs the entire three-arm replay.
 
-The [old receipts](oracle/mutations/previous.json) preserve the
+The historical manifest at revision 827a13850c preserved the
 original input and output hashes from e356060ea9 for eight unchanged
 files. These 80 observations belong to compiler 335a4d45. They earn
 no current-compiler credit. The new manifest also fingerprints the

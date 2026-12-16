@@ -1,0 +1,28 @@
+from "types.lsrk" import KsColorValue
+from "api.lsrk" import KsPaintRow, KsPackedColor, ks_color_pack, ks_color_resolve, ks_color_parse_light_dark, ks_theme_table
+
+// Borrow the typed registry only for references. The session owns
+// reports, scope reads and overrides. Once a reference has produced
+// its final fallback, it cannot issue a second lookup.
+@export_abi
+fn ks_rows_session(v: KsColorValue,dark: bool,phase: u32) -> u64:
+	facets fuel
+	if phase>=4 or (v.tag>=2 and v.tag<=4):
+		return ks_rows_resolve_color(v:,dark:,phase:)
+	let p=ks_color_pack(tag: v.tag,a: v.a,b: v.b,c: v.c,d: v.d)
+	if p.tag==7: return 0
+	var entries: FixedArray[KsPaintRow,1]=fixed_new()
+	let absent=KsPackedColor(tag: 7,bits: 0)
+	return as_u64(ks_color_resolve(v: p,accent: absent,rows: entries.as_slice(),dark:,neutral: false))
+
+// Called after the outer resolver has offered its replacement. No
+// nested lookup can see an outer table. Only role IDs are portable
+// here. Platform, profiled and wide tokens must be interned by their
+// own registry. The exact pair grammar runs before the wide lookup.
+@export_abi
+fn ks_rows_named(text: Slice[u8],edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	var rows: FixedArray[u32,1]=fixed_new()
+	let selected=ks_color_parse_light_dark(table: ks_theme_table(0),rows: rows.as_slice(),pool: text,query: text,profiles: b"",inside: true,edit scratch:)
+	if selected.status!=0 or selected.tag!=2: return 256
+	return as_u32(selected.bits)

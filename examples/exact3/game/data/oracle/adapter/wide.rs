@@ -62,6 +62,24 @@ fn main() {
         dropped(1).rewrite(&mut whole, &mut Writer::new()),
         whole.position()
     );
+    // F5: a long valid path beside a large unused name. The path's text
+    // is short; its buffer must not scale with the name table.
+    for (depth, name) in [(255usize, 1usize << 24), (63, 1 << 26)] {
+        let mut inner = Shape::Bool;
+        for _ in 0..depth {
+            inner = Shape::Array(Box::new(inner), 1);
+        }
+        let big: &'static str = Box::leak("n".repeat(name).into_boxed_str());
+        let field = |tag, name, shape| Field { tag, name, shape, default: None };
+        let s = Shape::Record(Record {
+            id: 5,
+            name: "Deep",
+            fields: vec![field(0, "x", inner), field(1, big, Shape::U8)],
+            retired: Retired::default(),
+        });
+        let text = s.path_names(&vec![0; depth + 1]);
+        println!("path {depth} {} {}", text.len(), text);
+    }
     let mut r = Reader::new(&data);
     r.take(edge).unwrap();
     println!("audit step {:?} {}", step(&mut r, 1, &SLOT), r.position());

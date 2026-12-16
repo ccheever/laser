@@ -158,6 +158,8 @@
       "$LASER test $TMPDIR/mutant117.lsrk --json",
       "$LASER test $TMPDIR/mutant118.lsrk --json",
       "$LASER test $TMPDIR/mutant119.lsrk --json",
+      "$LASER test $TMPDIR/mutant120.lsrk --json",
+      "$LASER test $TMPDIR/mutant121.lsrk --json",
       "python3 -B oracle/sweep.py all",
       "python3 -B oracle/entry.py"
     ],
@@ -165,7 +167,7 @@
     "private_module_vectors": 27,
     "vectors": 614,
     "audit": {
-      "symbols": 989,
+      "symbols": 991,
       "max_local_array_bytes": 973,
       "unresolved": 0,
       "duplicates": 0
@@ -175,7 +177,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 687,
+    "passed": 689,
     "refused": [
       "operation mask",
       "second operand",
@@ -296,7 +298,9 @@
       "G constant stat charge",
       "D1 and D3 destination before source",
       "D2 lost directory kind",
-      "D4 directory equality"
+      "D4 directory equality",
+      "X3 path exhausted",
+      "X5 left balance"
     ],
     "kmutate": {
       "app_fs.lsrk": {
@@ -304,8 +308,8 @@
         "failed_tests": 39,
         "invalid": 0,
         "survived": 1,
-        "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "app_fs_create.lsrk": {
         "seeded": 40,
@@ -313,15 +317,15 @@
         "invalid": 1,
         "survived": 0,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": true
+        "retained": false
       },
       "app_fs_publish.lsrk": {
         "seeded": 40,
         "failed_tests": 40,
         "invalid": 0,
         "survived": 0,
-        "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "app_fs_unix.lsrk": {
         "seeded": 40,
@@ -329,7 +333,7 @@
         "invalid": 0,
         "survived": 0,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": true
+        "retained": false
       },
       "documents.lsrk": {
         "seeded": 40,
@@ -337,7 +341,7 @@
         "invalid": 0,
         "survived": 1,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": true
+        "retained": false
       },
       "fs.lsrk": {
         "seeded": 40,
@@ -345,7 +349,7 @@
         "invalid": 1,
         "survived": 0,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": true
+        "retained": false
       },
       "fs_more.lsrk": {
         "seeded": 40,
@@ -353,15 +357,15 @@
         "invalid": 0,
         "survived": 4,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": true
+        "retained": false
       },
       "fs_roots.lsrk": {
         "seeded": 40,
         "failed_tests": 39,
         "invalid": 0,
         "survived": 1,
-        "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "lib.lsrk": {
         "seeded": 40,
@@ -369,55 +373,55 @@
         "invalid": 0,
         "survived": 0,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": true
+        "retained": false
       },
       "wide.lsrk": {
         "seeded": 40,
         "failed_tests": 40,
         "invalid": 0,
         "survived": 0,
-        "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "windows_path.lsrk": {
         "seeded": 40,
         "failed_tests": 38,
         "invalid": 2,
         "survived": 0,
-        "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "windows/app_fs_windows.lsrk": {
         "seeded": 40,
         "failed_tests": 40,
         "invalid": 0,
         "survived": 0,
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "windows/fs_known_windows.lsrk": {
         "seeded": 40,
         "failed_tests": 40,
         "invalid": 0,
         "survived": 0,
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "windows/windows_directory.lsrk": {
         "seeded": 40,
         "failed_tests": 39,
         "invalid": 1,
         "survived": 0,
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "retained": true
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       },
       "windows/windows_fs.lsrk": {
         "seeded": 40,
-        "failed_tests": 40,
+        "failed_tests": 39,
         "invalid": 0,
-        "survived": 0,
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "retained": true
+        "survived": 1,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": false
       }
     },
     "entry_bypass": {
@@ -469,7 +473,7 @@
       "efs_grant_spelling": "test_efs_private_prefix_spelling",
       "efs_known": "test_efs_private_dispatch_edges",
       "efs_namespace": "test_efs_private_app_parse",
-      "efs_native_prefix": "test_efs_rows",
+      "efs_native_prefix": "test_efs_private_exhausted_prefix",
       "efs_protect": "test_efs_guard",
       "efs_resolve": "test_efs_resolve_0",
       "efs_resolver_status": "test_efs_private_root_effects",
@@ -575,7 +579,7 @@
     "approved": 1602,
     "residual": 741,
     "linker": "wasm-ld on PATH",
-    "passed": 687
+    "passed": 689
   },
   "integration": {
     "commands": [
@@ -627,7 +631,7 @@
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_argument EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_argument EFS_VALUE=0 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_atomic EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_atomic EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_atomic EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_budget EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_budget EFS_VALUE=16777216 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_busy EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -677,7 +681,7 @@
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_lease_store EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_lease_store EFS_VALUE=true EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_limit EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_limit EFS_VALUE=3 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_limit EFS_VALUE=12582900 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_lock_count EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_lock_count EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_lock_error EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -689,9 +693,9 @@
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_mode_bits EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_mode_bits EFS_VALUE=493 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_modified EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_modified EFS_VALUE=1797387530600 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_modified EFS_VALUE=1797409626263 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_namespace EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_namespace EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_namespace EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_native_operand EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_native_operand EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_offset EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -719,7 +723,7 @@
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_stat_bytes EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_stat_bytes EFS_VALUE=3 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_step EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_step EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_step EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_stream EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_stream EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_temp EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -870,34 +874,52 @@
     "growth": [
       {
         "entries": 2000,
-        "insert_ns": 36214,
-        "take_ns": 138067,
-        "drain_ns": 26870,
-        "guard_ns": 789686,
+        "insert_ns": 33300,
+        "take_ns": 143065,
+        "drain_ns": 26500,
+        "guard_ns": 769125,
         "height": 11
       },
       {
         "entries": 4000,
-        "insert_ns": 43154,
-        "take_ns": 229745,
-        "drain_ns": 7066437,
-        "guard_ns": 2226913,
+        "insert_ns": 55814,
+        "take_ns": 278568,
+        "drain_ns": 52569,
+        "guard_ns": 1759571,
         "height": 12
       },
       {
         "entries": 8000,
-        "insert_ns": 231257,
-        "take_ns": 564086,
-        "drain_ns": 89864,
-        "guard_ns": 10174743,
+        "insert_ns": 252188,
+        "take_ns": 617357,
+        "drain_ns": 97186,
+        "guard_ns": 6486767,
         "height": 13
       },
       {
         "entries": 16000,
-        "insert_ns": 6506887,
-        "take_ns": 1532721,
-        "drain_ns": 186000,
-        "guard_ns": 26335752,
+        "insert_ns": 466330,
+        "take_ns": 1180383,
+        "drain_ns": 194722,
+        "guard_ns": 17623884,
+        "height": 14
+      }
+    ],
+    "descending_heights": [
+      {
+        "entries": 2000,
+        "height": 11
+      },
+      {
+        "entries": 4000,
+        "height": 12
+      },
+      {
+        "entries": 8000,
+        "height": 13
+      },
+      {
+        "entries": 16000,
         "height": 14
       }
     ],
@@ -972,6 +994,127 @@
         "efs_win_located",
         "efs_win_name",
         "efs_windows_prefix"
+      ],
+      "required_direct": [
+        "efs_access_mode",
+        "efs_acquire",
+        "efs_admit",
+        "efs_admit_operation",
+        "efs_algorithm",
+        "efs_app_error",
+        "efs_app_root",
+        "efs_append_name",
+        "efs_argument",
+        "efs_atomic",
+        "efs_below",
+        "efs_budget",
+        "efs_busy",
+        "efs_capacity",
+        "efs_copy",
+        "efs_copy_detail",
+        "efs_copy_error",
+        "efs_create_io",
+        "efs_decimal_part",
+        "efs_decode_part",
+        "efs_detail",
+        "efs_digest_error",
+        "efs_digest_part",
+        "efs_directory_step",
+        "efs_dispatch",
+        "efs_dispatch_error",
+        "efs_doc_atomic",
+        "efs_doc_failure",
+        "efs_doc_kind",
+        "efs_document_display",
+        "efs_document_error",
+        "efs_entropy",
+        "efs_extend",
+        "efs_failure_view",
+        "efs_finish",
+        "efs_follow",
+        "efs_from_io",
+        "efs_grant_components",
+        "efs_grant_spelling",
+        "efs_grow",
+        "efs_guard_alias",
+        "efs_guard_check",
+        "efs_guard_insert",
+        "efs_guard_lookup",
+        "efs_guard_refresh",
+        "efs_guard_route",
+        "efs_guest",
+        "efs_guest_status",
+        "efs_handle",
+        "efs_host_parts",
+        "efs_io_error",
+        "efs_known",
+        "efs_known_effect",
+        "efs_leaf_check",
+        "efs_lease_request",
+        "efs_lease_store",
+        "efs_limit",
+        "efs_line_error",
+        "efs_link_owner",
+        "efs_link_step",
+        "efs_locate_next",
+        "efs_located",
+        "efs_lock_count",
+        "efs_lock_error",
+        "efs_locks",
+        "efs_message",
+        "efs_mode",
+        "efs_mode_bits",
+        "efs_modified",
+        "efs_namespace",
+        "efs_native_operand",
+        "efs_normalize",
+        "efs_normalize_window",
+        "efs_offset",
+        "efs_open_known",
+        "efs_open_mode",
+        "efs_open_policy",
+        "efs_path_error",
+        "efs_perform",
+        "efs_perform_message",
+        "efs_permission_result",
+        "efs_permit",
+        "efs_protected_tail",
+        "efs_provider",
+        "efs_publish_diagnostic",
+        "efs_publish_source",
+        "efs_quote_size",
+        "efs_reach_action",
+        "efs_reach_next",
+        "efs_read",
+        "efs_realize",
+        "efs_realized",
+        "efs_remove",
+        "efs_remove_drive",
+        "efs_replaceable",
+        "efs_required",
+        "efs_resolve",
+        "efs_resolver_status",
+        "efs_root_target",
+        "efs_route",
+        "efs_second",
+        "efs_select",
+        "efs_single",
+        "efs_snapshot",
+        "efs_sort_names",
+        "efs_sqlite",
+        "efs_sqlite_app",
+        "efs_stat_bytes",
+        "efs_stat_size",
+        "efs_step",
+        "efs_stream",
+        "efs_temp",
+        "efs_timeout",
+        "efs_transfer",
+        "efs_unix_detail",
+        "efs_unlock_error",
+        "efs_validate_name",
+        "efs_walk",
+        "efs_windows_path"
       ]
     },
     "wrong_answers": {
@@ -1268,6 +1411,8 @@
       "$LASER build $TMPDIR/windows/client.lsrk --target=wasm32 --lean --release -o $TMPDIR/windows/client.wasm",
       "node oracle/wasm.js $TMPDIR/windows/client.wasm",
       "$LASER test $TMPDIR/windows/client.lsrk --json",
+      "$LASER test $TMPDIR/windows/client.lsrk --json",
+      "$LASER test $TMPDIR/windows/client.lsrk --json",
       "$LASER build $TMPDIR/windows/fs_known_windows.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/windows/fs_known_windows",
       "rustc --edition=2021 $TMPDIR/windows/fs_known_windows.rs -o $TMPDIR/windows/reference",
       "$TMPDIR/windows/reference",
@@ -1276,6 +1421,7 @@
       "$LASER verify $TMPDIR/windows/fs_known_windows.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/windows/client.lsrk --target=wasm32 --lean --release -o $TMPDIR/windows/client.wasm",
       "node oracle/wasm.js $TMPDIR/windows/client.wasm",
+      "$LASER test $TMPDIR/windows/client.lsrk --json",
       "$LASER test $TMPDIR/windows/client.lsrk --json",
       "$LASER test $TMPDIR/windows/client.lsrk --json",
       "$LASER build $TMPDIR/windows/windows_directory.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/windows/windows_directory",
@@ -1288,6 +1434,7 @@
       "node oracle/wasm.js $TMPDIR/windows/client.wasm",
       "$LASER test $TMPDIR/windows/client.lsrk --json",
       "$LASER test $TMPDIR/windows/client.lsrk --json",
+      "$LASER test $TMPDIR/windows/client.lsrk --json",
       "$LASER build $TMPDIR/windows/windows_fs.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/windows/windows_fs",
       "rustc --edition=2021 $TMPDIR/windows/windows_fs.rs -o $TMPDIR/windows/reference",
       "$TMPDIR/windows/reference",
@@ -1297,6 +1444,7 @@
       "$LASER build $TMPDIR/windows/client.lsrk --target=wasm32 --lean --release -o $TMPDIR/windows/client.wasm",
       "node oracle/wasm.js $TMPDIR/windows/client.wasm",
       "$LASER test $TMPDIR/windows/client.lsrk --json",
+      "$LASER test $TMPDIR/windows/client.lsrk --json",
       "$LASER test $TMPDIR/windows/client.lsrk --json"
     ],
     "app_fs_windows": {
@@ -1304,25 +1452,31 @@
         [
           423,
           489
+        ],
+        [
+          367,
+          387
         ]
       ],
-      "passed": 28,
+      "passed": 51,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 0,
-        "residual": 1
+        "approved": 7,
+        "residual": 6
       },
       "wasm32": {
-        "approved": 0,
-        "residual": 1
+        "approved": 7,
+        "residual": 6
       },
-      "node": 28,
+      "node": 51,
       "bypass": {
-        "efs_win_stage": 26
+        "efs_win_stage": 26,
+        "efs_win_sqlite": 20,
+        "efs_win_sidecar": 18
       }
     },
     "fs_known_windows": {
@@ -1330,26 +1484,31 @@
         [
           68,
           116
+        ],
+        [
+          14,
+          64
         ]
       ],
-      "passed": 27,
+      "passed": 117,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 4,
-        "residual": 1
+        "approved": 5,
+        "residual": 3
       },
       "wasm32": {
-        "approved": 4,
-        "residual": 1
+        "approved": 5,
+        "residual": 3
       },
-      "node": 27,
+      "node": 117,
       "bypass": {
         "efs_win_mkdir": 13,
-        "efs_win_exclusive": 8
+        "efs_win_exclusive": 8,
+        "efs_win_create": 89
       }
     },
     "windows_directory": {
@@ -1365,9 +1524,17 @@
         [
           628,
           660
+        ],
+        [
+          329,
+          335
+        ],
+        [
+          340,
+          350
         ]
       ],
-      "passed": 64,
+      "passed": 78,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1375,16 +1542,17 @@
       ],
       "native64": {
         "approved": 2,
-        "residual": 1
+        "residual": 2
       },
       "wasm32": {
         "approved": 2,
-        "residual": 1
+        "residual": 2
       },
-      "node": 64,
+      "node": 78,
       "bypass": {
         "efs_win_access": 32,
-        "efs_win_write": 30
+        "efs_win_write": 30,
+        "efs_win_document": 12
       }
     },
     "windows_fs": {
@@ -1396,26 +1564,31 @@
         [
           208,
           229
+        ],
+        [
+          35,
+          48
         ]
       ],
-      "passed": 71,
+      "passed": 106,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 2,
-        "residual": 0
+        "approved": 4,
+        "residual": 1
       },
       "wasm32": {
-        "approved": 2,
-        "residual": 0
+        "approved": 4,
+        "residual": 1
       },
-      "node": 71,
+      "node": 106,
       "bypass": {
         "efs_win_retry": 60,
-        "efs_win_final": 7
+        "efs_win_final": 7,
+        "efs_win_pin": 29
       }
     }
   }

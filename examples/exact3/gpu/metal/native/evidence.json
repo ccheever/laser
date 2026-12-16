@@ -3,7 +3,7 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
@@ -32,11 +32,35 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $GM_NATIVE/native_sdk.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libnative_sdk.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/native_stamp.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libnative_stamp.a",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 $GM_NATIVE/limits.rs -o $GM_NATIVE/limits",
       "exit": 0
     },
     {
       "command": "$GM_NATIVE/limits",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 $GM_NATIVE/stamp.rs -o $GM_NATIVE/stamp",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/stamp",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 $GM_NATIVE/sdk.rs -o $GM_NATIVE/sdk",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/sdk",
       "exit": 0
     },
     {
@@ -88,100 +112,412 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $GM_NATIVE/native_stamp.lsrk --release --lean --target=wasm32 -o $GM_NATIVE/stamp.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "node oracle/stamp.mjs $GM_NATIVE/stamp.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $GM_NATIVE/challenge.lsrk --release --lean --static-lib $GM_NATIVE/libchallenge.a",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/probe.rs -L $GM_NATIVE -lstatic=challenge -o $GM_NATIVE/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/probe.rs -L $GM_NATIVE -lstatic=challenge -o $GM_NATIVE/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $GM_NATIVE/challenge.lsrk --release --lean --static-lib $GM_NATIVE/libchallenge.a",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/probe.rs -L $GM_NATIVE -lstatic=challenge -o $GM_NATIVE/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/probe.rs -L $GM_NATIVE -lstatic=challenge -o $GM_NATIVE/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $GM_NATIVE/effects.lsrk --release --lean --static-lib $GM_NATIVE/libeffects.a",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/effects.lsrk --release --lean --static-lib $GM_NATIVE/libeffects.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/effects.rs -L $GM_NATIVE -lstatic=effects -o $GM_NATIVE/effects_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/effects_probe",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/gm_callbacks.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libordinary.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/gm_callbacks.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libalternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=ordinary -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/callback_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/callback_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/callback_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/classifier.rs -L $GM_NATIVE -lstatic=ordinary -o $GM_NATIVE/classifier",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/classifier",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/classifier.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/classifier",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/classifier",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/classifier.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/classifier",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/classifier",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/pipeline_probe.rs -L $GM_NATIVE -lstatic=ordinary -o $GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/pipeline_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/pipeline_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/pipeline_probe",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/gm_owners.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libclaims_ordinary.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/gm_owners.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libclaims_alternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_ordinary -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/copy/gm_copy.lsrk --release --lean --emit-abi $GM_NATIVE/copy/abi --static-lib $GM_NATIVE/copy/libordinary.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/copy/gm_copy.lsrk --release --lean --emit-abi $GM_NATIVE/copy/abi --static-lib $GM_NATIVE/copy/libalternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=ordinary -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=alternate -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=alternate -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=alternate -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/host_alternate.lsrk --release --lean --static-lib $GM_NATIVE/libhost_alternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/host_probe.rs -L $GM_NATIVE -lstatic=native_host -o $GM_NATIVE/host_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host_probe ordinary none",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/host_probe.rs -L $GM_NATIVE -lstatic=host_alternate -o $GM_NATIVE/host_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate none",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate native",
+      "exit": 101
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate error_text",
+      "exit": 101
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate os_build",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/errors_alternate.lsrk --release --lean --static-lib $GM_NATIVE/liberrors_alternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/error_probe.rs -L $GM_NATIVE -lstatic=native_errors -o $GM_NATIVE/error_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/error_probe ordinary",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/error_probe.rs -L $GM_NATIVE -lstatic=errors_alternate -o $GM_NATIVE/error_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/error_probe alternate",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/error_probe stock",
+      "exit": 101
     },
     {
       "command": "rustc --version",
@@ -212,9 +548,50 @@
     "native_draw": {
       "approved": 1,
       "residual": 13
+    },
+    "native_sdk": {
+      "approved": 9,
+      "residual": 9
+    },
+    "native_stamp": {
+      "approved": 10,
+      "residual": 0
     }
   },
   "rung2": {
+    "added_adapter_controls": {
+      "entries": 28,
+      "refused": [
+        "gm_native_sdk",
+        "gm_compute_stamp",
+        "write",
+        "read",
+        "read_bytes",
+        "private_buffer",
+        "compute_set_bytes",
+        "draw",
+        "texture",
+        "load_clamp_pipeline",
+        "on_presented",
+        "record_presented",
+        "presented_handler",
+        "presenting_completion",
+        "on_completed",
+        "on_main",
+        "session_state",
+        "command_buffer_error",
+        "compile_pipeline",
+        "swap_claim",
+        "claim_layer",
+        "release_layer",
+        "TextureCopy::encode/upload",
+        "TextureCopy::encode/readback",
+        "native",
+        "error_text",
+        "os_build",
+        "consumed_payload_refusal"
+      ]
+    },
     "vectors": {
       "span": 103,
       "row": 72,
@@ -232,7 +609,9 @@
       "draw": 133,
       "clamped": 4,
       "texture": 128,
-      "clamp": 5
+      "clamp": 5,
+      "sdk": 1250,
+      "stamp": 64
     },
     "generated": {
       "os_build": 1000000,
@@ -241,6 +620,12 @@
       "failed": 124876
     },
     "refused": {
+      "stamp: packet[7]=start -> packet[7]=end": 6,
+      "stamp: packet[9]=end -> packet[9]=start": 6,
+      "stamp: packet[4]=3 -> packet[4]=2": 6,
+      "sdk: vendor.len!=5 -> vendor.len==5": 85,
+      "sdk: if catalyst or -> if catalyst and": 21,
+      "sdk: if packet.len>=data.len -> if packet.len>data.len": 21,
       "draw: instances!=0 -> instances==0": 10,
       "draw: if wide: stride=4 -> if wide: stride=2": 5,
       "draw: if attach or multi -> if attach": 8,
@@ -266,12 +651,17 @@
       "limits: if bytes>limit -> if bytes>=limit": 6,
       "limits: if not present: return 3 -> if present: return 3": 8
     },
-    "passed": 99,
+    "seeded": "verified",
+    "passed": 210,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "compute_wasm": {
+      "traces": 64,
+      "short": 10
+    }
   }
 }

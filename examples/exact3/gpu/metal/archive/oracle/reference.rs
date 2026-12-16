@@ -1,9 +1,16 @@
 include!("original.rs");
+include!("stream_cases.rs");
 #[allow(dead_code, unused_imports)]
 mod candidate {
     include!("abi/gm_archive.rs");
 }
 
+mod streamed {
+    mod gm_digest {
+        include!("abi/digest.rs");
+    }
+    include!("wide.rs");
+}
 fn literal(bytes: &[u8]) -> String {
     let mut out = String::from("b\"");
     for x in bytes {
@@ -18,6 +25,8 @@ fn main() {
         return generate();
     }
     io_cases();
+    revisions();
+    stream_cases();
     // A valid checksum cannot repair the wrong magic, nor a header
     // that aliases the first checksum byte with the last key byte.
     for n in [39, 40] {
@@ -101,6 +110,33 @@ fn generate() {
         seed
     };
     let mut counts = [0; 4];
+    let block: Vec<_> = (0..65536).map(|i| (i * 7 + 5) as u8).collect();
+    let repeats = 65536;
+    let mut loans = vec![block.as_slice(); repeats];
+    let tail = &block[..129];
+    loans.push(tail);
+    let streamed_bytes = loans.iter().map(|s| s.len() as u64).sum::<u64>();
+    assert_eq!(
+        streamed::stream_hash(&loans),
+        repeated_hash(&block, repeats, tail)
+    );
+    let mut boundaries = 0;
+    for n in [65535, 65536, 65537, 131071, 131072, 131073, 1048577] {
+        let data: Vec<_> = (0..n).map(|i| (i * 91 + 17) as u8).collect();
+        let name = "g".repeat(n);
+        let seals = &data[..n / 32 * 32];
+        let key = key_for(
+            &data,
+            &name,
+            0x12ab,
+            seals.chunks_exact(32).map(|s| s.try_into().unwrap()),
+        );
+        assert_eq!(streamed::wide_key(&data, &name, 0x12ab, seals), key);
+        let record = envelope(key, data.clone());
+        assert_eq!(streamed::wide_envelope(key, data), record);
+        assert_eq!(streamed::wide_payload(&record, key), payload(&record, key));
+        boundaries += 1;
+    }
     for i in 0..1_000_000 {
         let mut bytes = [0; 264];
         for c in bytes.chunks_exact_mut(8) {
@@ -131,11 +167,21 @@ fn generate() {
             n as usize == 74 + seals.len() && result == key,
             "key {i} {build:?} {gpu:?} {f} {seals:?}"
         );
+        assert_eq!(
+            streamed::wide_key(build, gpu, f, seals),
+            key,
+            "streamed key {i}"
+        );
         counts[0] += 1;
         let mut record = envelope(key, data.to_vec());
         let mut encoded = [0; 329];
         let n = candidate::gm_archive_seal(&key, data, &mut encoded).unwrap();
         assert_eq!(record, &encoded[..n as usize], "seal {i} {key:?} {data:?}");
+        assert_eq!(
+            streamed::wide_envelope(key, data.to_vec()),
+            record,
+            "streamed envelope {i}"
+        );
         counts[1] += 1;
         let mut k = key;
         let j = rng() as usize;
@@ -153,12 +199,17 @@ fn generate() {
         let end = candidate::gm_archive_payload(&record, &k).unwrap() as usize;
         let got = (end != 0).then(|| &record[40..end]);
         assert_eq!(got, want, "payload {i} {k:?} {record:?}");
+        assert_eq!(
+            streamed::wide_payload(&record, k),
+            want,
+            "streamed payload {i}"
+        );
         counts[2] += 1;
         counts[3] += usize::from(want.is_none());
     }
     println!(
-        "{{\"keys\":{},\"envelopes\":{},\"payloads\":{},\"misses\":{}}}",
-        counts[0], counts[1], counts[2], counts[3]
+        "{{\"keys\":{},\"envelopes\":{},\"payloads\":{},\"misses\":{},\"streamed_bytes\":{streamed_bytes},\"chunk_boundaries\":{boundaries},\"streamed\":{}}}",
+        counts[0], counts[1], counts[2], counts[3], counts[2]
     );
 }
 
@@ -178,13 +229,13 @@ fn event(op: u64) -> std::io::Result<()> {
         _ => Err(std::io::ErrorKind::PermissionDenied.into()),
     }
 }
-struct Metadata;
+struct Metadata([u64; 8]);
 impl Metadata {
     fn dev(&self) -> u64 {
-        SCRIPT.get()[3]
+        self.0[0]
     }
     fn ino(&self) -> u64 {
-        SCRIPT.get()[4]
+        self.0[1]
     }
 }
 fn hold(_: &Path) -> std::io::Result<()> {
@@ -194,7 +245,7 @@ mod fs {
     use super::*;
     pub fn metadata(_: &Path) -> std::io::Result<Metadata> {
         event(if START.get() == 0 { 2 } else { 8 })?;
-        Ok(Metadata)
+        Ok(Metadata(WORDS.get()))
     }
     pub fn rename(_: &Path, _: &Path) -> std::io::Result<()> {
         event(7)
@@ -215,6 +266,7 @@ fn io_cases() {
             START.set(start);
             TRACE.set(0);
             SCRIPT.set([a, b, c, d, i]);
+            WORDS.set([d, i, 0, 0, 0, 0, 0, 0]);
             let terminal = if start == 5 {
                 match publish(&origin.path, &origin.path) {
                     Ok(_) => 0,
@@ -237,5 +289,74 @@ fn io_cases() {
                 TRACE.get() * 100 + terminal
             );
         }
+    }
+}
+
+thread_local! {
+    static WORDS: Cell<[u64;8]>=Cell::new([0;8]);
+}
+impl Metadata {
+    fn len(&self) -> u64 {
+        self.0[2]
+    }
+    fn modified(&self) -> Result<std::time::SystemTime, ()> {
+        use std::time::{Duration, UNIX_EPOCH};
+        let d = Duration::new(self.0[4], self.0[5] as u32);
+        match self.0[3] {
+            1 => Ok(UNIX_EPOCH + d),
+            2 => Ok(UNIX_EPOCH - d),
+            _ => Err(()),
+        }
+    }
+    fn ctime(&self) -> i64 {
+        self.0[6] as i64
+    }
+    fn ctime_nsec(&self) -> i64 {
+        self.0[7] as i64
+    }
+}
+fn revisions() {
+    let mut original = [17, 43, 2050, 1, 8, 9, 125, 23];
+    for case in 0..17 {
+        let mut now = original;
+        let mut key = [5; 32];
+        match case {
+            0..=7 => now[case] += 1,
+            8 => key[0] ^= 1,
+            9 => key[31] ^= 1,
+            13 => now[3] = 0,
+            14 => {
+                original[3] = 0;
+                now[3] = 0;
+            }
+            15 => {
+                original[3] = 2;
+                now[3] = 2;
+            }
+            16 => now[3] = 1,
+            _ => (),
+        }
+        let saved = Saved {
+            path: "test".into(),
+            file: Metadata(original),
+            key: [5; 32],
+        };
+        let path = Path::new(if case == 10 { "other" } else { "test" });
+        START.set(0);
+        TRACE.set(0);
+        WORDS.set(now);
+        SCRIPT.set([0, u64::from(case == 11), 0, now[0], now[1]]);
+        let hit = saved.matches(path, key);
+        let field = if case < 8 { case } else { 3 };
+        println!(
+            "gm_test_revision(first: {}, last: {}, same: {}, missing: {}, field: {field}, prior: {}, value: {}, stat: {}, hit: {hit})",
+            key[0],
+            key[31],
+            path == saved.path,
+            case == 11,
+            original[field],
+            now[field],
+            TRACE.get() != 0
+        );
     }
 }

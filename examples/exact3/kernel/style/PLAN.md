@@ -3,12 +3,12 @@
 [GROUPS.tsv](GROUPS.tsv) assigns all 80 Rust files to 16 writers.
 The lead owns the frozen [types](types.lsrk), [public map](README.md),
 shared interfaces, vendor snapshots and combined checks. GROUPS.tsv
-records current availability. The root coverage.csv projects the sixteen
-group ledgers once each. Storage owns storage/coverage.csv and its
-new modules in storage/. The lead maintains the root foundations
-and adapter under oracle/adapter.
-Storage combines the
-finished value parsers, schema and error work, and final integration.
+records current availability. [aggregate.csv](aggregate.csv) projects the sixteen assignments once
+each. Storage keeps its twelve paths at the root in coverage.csv.
+Its local ledger has only a header. Every other group maintains
+its own ledger. The lead maintains the root foundations and adapter
+under oracle/adapter. Storage combines the value parsers, schema
+and error work with final integration.
 Its foundations come first. Its reexports and regression suite run last,
 after tree. Properties and text share a writer. These assignments supersede
 the previous numbered groups.
@@ -127,9 +127,14 @@ evidence. This shared-machine experiment makes no replacement decision.
 
 ## Import recipe on 3214567e
 
-The lead is assigned to storage. GROUPS.tsv retains every published
-path. Tree is available for further work on typed storage and borrows.
-Its existing directory, evidence, callbacks and tests stay in the join.
+All sixteen group directories have landed. Separate branches supplied
+storage, shapes, environment and calc. The other twelve have earlier lead
+implementations open for staffing. The lead released the storage claim
+in 28fd386599. Leave an open row with a directory to its writer.
+After a merge, run `python3 -B oracle/style_ledger.py` at this root to
+rebuild coverage and reconcile SEAMS.tsv, NEEDS.md and the type
+index in EXPORTS.md. Review new requests and the last user of each
+shared operation before changing its state. The command keeps every published group path fixed.
 
 The five-module client in oracle/layouts.py now exercises all 125
 frozen records and all 17 supplementary records. All 488 fields

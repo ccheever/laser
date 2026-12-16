@@ -1,5 +1,8 @@
+from "gm_revision.lsrk" import gm_revision
 from "gm_archive.lsrk" import gm_archive_payload
 
 pub fn gm_archive_link() -> bool:
 	facets fuel
+	let empty: FixedArray[u64, 1]=fixed_new()
+	if gm_revision(previous: b"", key: b"", same_path: false, saved: empty.as_slice(), current: empty.as_slice())!=0: return false
 	return gm_archive_payload(bytes: b"", key: b"")==0

@@ -90,3 +90,14 @@ coordinate the full-window call with the origin and transport writers.
 After 46 shared tests pass, k-only stops at "selection has no joined
 vector renderer". Register selection/oracle/render.py replay() in
 oracle/suite.py cases() and check the later groups in GROUPS.tsv too.
+
+## Audit follow-up
+
+The Rust channel trace now includes 20 streams with 2,040 events and
+the renderer provides 36 carrier tests. The largest local backing is
+4,096 u64 words, with an initial loan of 16. The tests run within the
+existing Pilot budget. The channel now releases its host backing on
+retire after preserving the K header. The engine/API EaReply descriptor
+in engine/api/types.lsrk is private and refers to ranges. It supplies
+no shared owned reply pool or cancellation release. The request under
+For the lead remains open.

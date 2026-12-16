@@ -1,8 +1,8 @@
 from pathlib import Path
-import os, shutil, subprocess, csv
+import os, shutil, subprocess, csv, re
 root=Path.cwd()
 rust=Path(os.environ['RUST_TREE']).resolve()
-tree=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'reference'
+tree=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'navigation-reference'
 tool=tree/'apple/tool'
 tests=tool/'tests'
 cargo=['cargo','test','--offline','--locked','-p','exact-apple-tool']
@@ -12,7 +12,7 @@ def stock():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     if not (tree/'.git').exists(): subprocess.run(['git','init','-q'],cwd=tree,check=True)
-    for name in ('src/lib.rs','src/selection.rs'):
+    for name in ('src/lib.rs','src/selection.rs','src/build/window_hooks.rs'):
         orig=rust/'apple/tool'/name
         if orig.read_bytes()!=(tool/name).read_bytes(): shutil.copyfile(orig,tool/name)
     for name in ('src/at_bridge.rs','src/selection/at_views.rs','build.rs'):
@@ -22,11 +22,14 @@ def stock():
 
 def inventory():
     rows=list(csv.DictReader(open('coverage.csv')))
-    assert len(rows)==len(set(r['rust_path'] for r in rows))==18
+    with open('../GROUPS.tsv') as groups:
+        paths = next(row['paths'] for row in csv.DictReader(groups, delimiter='\t') if row['group']=='navigation')
+    assert sorted(r['rust_path'] for r in rows)==sorted(paths.split(','))
+    assert all(r['kind']=='test' and r['status'] in ('replayed','untouched') for r in rows)
     for row in rows:
         path=row['rust_path']
         data=(rust/path).read_bytes()
-        assert (tree/path).read_bytes()==data and len(data.splitlines())==int(row['rust_lines'])
+        assert (tree/path).read_bytes()==data and data.count(b'\n')==int(row['rust_lines'])
 
 def harvest(run,work):
     def function(name,signature):
@@ -42,21 +45,32 @@ def harvest(run,work):
     run(*cargo,'--test','navigation_vectors','--','--exact','harvest_navigation',cwd=tree,env=dict(os.environ,NAV_ROWS=str(dest)))
     return dest.read_bytes()
 
+def checked_lengths(source):
+    # The provider stores u32 offsets. Reject unrepresentable spans before
+    # projecting the caller's plan into the temporary ABI representation.
+    return re.sub(r'([a-zA-Z_][.\w]*\.len\(\)) as u32',
+                  r'u32::try_from(\1).expect("plan length exceeds u32")',source)
+
+def views():
+    src=Path('../selection/oracle/adapter/views.rs').read_text().split('// cp_ancestor_nodes')[0]
+    return checked_lengths(src)
+
 def policy(run,work):
     win=tool/'src/build/window_hooks.rs'
     orig=(rust/'apple/tool/src/build/window_hooks.rs').read_bytes()
-    views=Path('../selection/oracle/adapter/views.rs').read_bytes().split(b'// cp_ancestor_nodes')[0]
-    views+=b'}\n#[cfg(test)] mod navigation_core { extern crate alloc;\n'+Path('../vendor/engine/core_plan/bytecode/oracle/adapter/tables.rs').read_bytes()
+    tables=Path('../vendor/engine/core_plan/bytecode/oracle/adapter/tables.rs').read_text()
+    projection=views()+'}\n#[cfg(test)] mod navigation_core { extern crate alloc;\n'+checked_lengths(tables)
     dest=work/'policy.jsonl'
     try:
-        win.write_bytes(orig+b'\n#[cfg(test)] mod navigation_views {\n'+views+b'}\n'+Path('oracle/policy.rs').read_bytes())
+        win.write_bytes(orig+b'\n#[cfg(test)] mod navigation_views {\n'+projection.encode()+b'}\n'+Path('oracle/policy.rs').read_bytes())
         run(*cargo,'--lib','--','navigation_policy_vectors',cwd=tree,env=dict(os.environ,NAV_POLICY=str(dest)))
         return dest.read_bytes()
     finally:
         win.write_bytes(orig)
 
 def launch_helpers():
-    import re
+    tool = rust/'apple/tool'
+    tests = tool/'tests'
     phase=(tests/'navigation_phase.rs').read_text()
     resident=(tests/'tab_observation.rs').read_text()
     modal=(tests/'navigation/modal_sheet_bounds.rs').read_text()

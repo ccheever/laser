@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+assistive.lsrk	20	1	and	or	refused	1	if s.len>=2 and c==194 and (s[1]==133 or s[1]==160): return 2
+assistive.lsrk	20	1	==	!=	refused	1	if s.len>=2 and c==194 and (s[1]==133 or s[1]==160): return 2
+assistive.lsrk	24	1	c==225 and d==154 and e==128	true	refused	1	if c==225 and d==154 and e==128: return 3
+assistive.lsrk	26	1	and	or	refused	3	if c==226 and d==129 and e==159: return 3
+assistive.lsrk	26	1	c==226 and d==129 and e==159	true	refused	1	if c==226 and d==129 and e==159: return 3
+assistive.lsrk	39	1	first==s.len	false	refused	1	if first==s.len: first=i
+assistive.lsrk	53	1	false	true	refused	1	if key==head.len: return false
+assistive.lsrk	85	1	==	!=	refused	1	if api>=30 and (seen&32)==0: return seen
+assistive.lsrk	85	1	api>=30 and (seen&32)==0	false	refused	1	if api>=30 and (seen&32)==0: return seen
+assistive.lsrk	97	1	ah_ax_eq(s:,q:b"bounds")	true	refused	0	if ah_ax_eq(s:,q:b"bounds"): return 14
+assistive.lsrk	113	1	k<18	true	refused	3	if k<18:
+assistive.lsrk	149	1	<	<=	refused	0	for j in 0..<4:
+assistive.lsrk	155	1	and	or	refused	0	while i<s.len and s[i]>=48 and s[i]<=57:
+assistive.lsrk	157	1	x>2147483647+as_u64(neg)	true	refused	1	if x>2147483647+as_u64(neg): return false
+assistive.lsrk	159	1	i==first or i>=s.len	true	refused	0	if i==first or i>=s.len: return false
+assistive.lsrk	159	1	false	true	refused	3	if i==first or i>=s.len: return false
+assistive.lsrk	160	1	neg and x!=0	false	refused	1	if neg and x!=0: x=4294967296-x
+assistive.lsrk	162	1	!=	==	refused	1	if j%2==0 and s[i]!=44: return false
+assistive.lsrk	162	1	and	or	refused	1	if j%2==0 and s[i]!=44: return false
+assistive.lsrk	163	1	==	!=	refused	1	if j%2==1 and s[i]!=93: return false
+assistive.lsrk	163	1	and	or	refused	0	if j%2==1 and s[i]!=93: return false
+assistive.lsrk	166	1	or	and	refused	3	if i>=s.len or s[i]!=91: return false
+assistive.lsrk	166	1	false	true	refused	3	if i>=s.len or s[i]!=91: return false
+assistive.lsrk	177	1	not	(removed)	refused	1	if not paint and not ah_ax_eq(s:tag.tail(fields[16]).take(fields[17]),q:b"org.exact.axprobe"): return false
+assistive.lsrk	186	1	<	<=	refused	1	if j<4:
+assistive.lsrk	192	1	ah_ax_bounds(s:decoded,edit row:)	false	refused	1	if ah_ax_bounds(s:decoded,edit row:): row[8]=row[8]|8
+assistive.lsrk	211	1	false	true	refused	1	var quoted=false
+assistive.lsrk	216	1	==	!=	refused	1	if i==xml.len: break
+assistive.lsrk	221	1	depth>0	false	refused	5	if depth>0: depth=depth-1
+assistive.lsrk	224	1	==	!=	refused	1	let closed=paint or tag[tag.len-1]==47
+assistive.lsrk	257	1	i>=r.len or r[i+13]==0	true	refused	5	if i>=r.len or r[i+13]==0: return r.len
+assistive.lsrk	267	1	==	!=	refused	3	if stage==4:
+assistive.lsrk	275	1	or	and	refused	1	if ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.paintprobe:id/home-beacon") or ah_ax_has(s:text,q:b"INACTIVE HOME BEACON"): return false
+assistive.lsrk	278	1	ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.axprobe:id/hidden-secret") or ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.axprobe:id/hidden-field")	false	refused	5	if ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.axprobe:id/hidden-secret") or ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.axprobe:id/hidden-field"): return false
+assistive.lsrk	287	1	box==r.len or r[box+5]!=0 or r[box+7]!=0	false	refused	3	if box==r.len or r[box+5]!=0 or r[box+7]!=0: return false
+assistive.lsrk	287	1	or	and	refused	3	if box==r.len or r[box+5]!=0 or r[box+7]!=0: return false
+assistive.lsrk	293	1	not ah_ax_is(d:,r:,i:bar,k:2,q:b"android.widget.ProgressBar")	true	refused	3	if not ah_ax_is(d:,r:,i:bar,k:2,q:b"android.widget.ProgressBar"): return false
+assistive.lsrk	294	1	!=	==	refused	4	if not ah_ax_is(d:,r:,i:chk,k:2,q:b"android.widget.CheckBox") or not ah_ax_is(d:,r:,i:chk,k:6,q:b"Accept terms") or (r[chk+8]&7)!=5: return false
+assistive.lsrk	294	1	false	true	refused	4	if not ah_ax_is(d:,r:,i:chk,k:2,q:b"android.widget.CheckBox") or not ah_ax_is(d:,r:,i:chk,k:6,q:b"Accept terms") or (r[chk+8]&7)!=5: return false
+assistive.lsrk	295	1	and	or	refused	3	return ah_ax_is(d:,r:,i:sw,k:2,q:b"android.widget.Switch") and (r[sw+8]&3)==3

@@ -165,6 +165,13 @@ fn fonts() {
     for s in inputs {
         for axes in [false, true] {
             let (n, data, text, lookup) = font(&s, axes);
+            if axes {
+                if let Some(v) = FontVariations::parse(&s) {
+                    assert_eq!(v.is_empty(), n == 0);
+                }
+            } else if let Some(v) = FontFeatures::parse(&s) {
+                assert_eq!(v.is_empty(), n == 0);
+            }
             let mut w = vec![n];
             pair(&mut w, lookup);
             w.extend(data);
@@ -454,7 +461,7 @@ fn mono() {
             " x\n\n ",
         ] {
             let (m, p, width, runs) = layout(text, seed);
-            let (meta, s, data) = pack(&m, &runs, &p, width);
+            let (meta, s, data) = pack_fields(true, &m, &runs, &p, width);
             let actual = m.measure(&runs, &p, width);
             let mut w = floats(actual).to_vec();
             w.extend(meta);
@@ -526,14 +533,344 @@ fn changes() {
         emit(13, "", "", &[], &w);
     }
 }
+include!("pt_fields.inc");
+
+fn text_rows() {
+    use exact_kernel_style::mono_text::{FromStyleRows, Markup};
+    let font = Monospace::default();
+    emit(
+        16,
+        "",
+        "",
+        &[],
+        &[
+            font.advance_em.to_bits(),
+            font.line_height_em.to_bits(),
+            font.baseline_frac.to_bits(),
+        ],
+    );
+    let mut parent = StyleProps::default();
+    parent.font_size = 22.;
+    parent.font_weight = 670;
+    parent.font_style = FontStyle::Italic;
+    parent.font_stretch = 83.5;
+    parent.font_variation_settings = FontVariations::parse("'wght' 870,'wdth' 70").unwrap();
+    parent.font_optical_sizing = FontOpticalSizing::None;
+    parent.font_family = 123;
+    parent.line_height = LineHeight::Number(1.75);
+    parent.letter_spacing = -1.25;
+    parent.font_variant_numeric = 3;
+    parent.font_variant_ligatures = 5;
+    parent.font_feature_settings = FontFeatures::parse("'liga' off,'tnum'").unwrap();
+    parent.direction = Direction::Rtl;
+    parent.text_align = TextAlign::End;
+    parent.line_clamp = 5;
+    parent.text_overflow = TextOverflow::Ellipsis;
+    parent.overflow_wrap = OverflowWrap::Anywhere;
+    parent.white_space = WhiteSpace::PreLine;
+    parent.text_wrap_style = TextWrapStyle::Balance;
+    parent.text_indent = 2.5;
+    parent.hyphens = Hyphens::Auto;
+    parent.text_box_trim = TextBoxTrim::TrimBoth;
+    parent.text_box_edge = TextBoxEdge::CapAlphabetic;
+    let mut last = StyleProps::default();
+    last.font_size = 9.;
+    last.line_height = LineHeight::Length(0.);
+    let mut own = StyleProps::default();
+    for i in 0..36 {
+        own.text_align = TextAlign::ALL[i % 6];
+        own.direction = Direction::ALL[(i / 6) % 2];
+        own.line_height = [
+            LineHeight::Normal,
+            LineHeight::Number(0.75),
+            LineHeight::Length(17.5),
+        ][i % 3];
+        let mut mask = StyleMask::EMPTY;
+        let mut second = StyleMask::EMPTY;
+        if i >= 12 {
+            mask = StyleMask::ALL;
+            if i >= 13 && i < 25 {
+                mask = StyleMask::EMPTY;
+                mask.set(TextStyle::ROWS[i - 13]);
+            }
+            if i >= 25 {
+                second.set(
+                    [
+                        StyleId::FontSize,
+                        StyleId::LineHeight,
+                        StyleId::Direction,
+                        StyleId::TextAlign,
+                        StyleId::FontVariationSettings,
+                        StyleId::FontFeatureSettings,
+                        StyleId::LineClamp,
+                        StyleId::WhiteSpace,
+                        StyleId::TextBoxTrim,
+                        StyleId::TextIndent,
+                        StyleId::TextBoxEdge,
+                    ][i - 25],
+                );
+            }
+        }
+        for para in [false, true] {
+            let mut request = None;
+            let inherit = |m, apply: &mut dyn FnMut(&StyleProps, StyleMask)| {
+                assert!(request.replace(m).is_none());
+                apply(&parent, mask);
+                apply(&last, second);
+            };
+            let mut output = StyleProps::default();
+            let t = if para {
+                let p = Paragraph::from_rows(&own, inherit);
+                if i < 12 {
+                    assert_eq!(p, Paragraph::from_style(&own));
+                }
+                assert_eq!(p.markup, Markup::None);
+                output.direction = p.direction;
+                output.text_align = p.text_align;
+                output.line_clamp = p.line_clamp;
+                output.text_overflow = p.text_overflow;
+                output.overflow_wrap = p.overflow_wrap;
+                output.white_space = p.white_space;
+                output.text_wrap_style = p.text_wrap_style;
+                output.text_indent = p.text_indent;
+                output.hyphens = p.hyphens;
+                output.text_box_trim = p.text_box_trim;
+                output.text_box_edge = p.text_box_edge;
+                p.strut
+            } else {
+                let t = TextStyle::from_rows(&own, inherit);
+                if i < 12 {
+                    assert_eq!(t, TextStyle::from_style(&own));
+                }
+                t
+            };
+            assert!(!t.bold_text);
+            output.font_size = t.font_size;
+            output.font_weight = t.font_weight;
+            output.font_style = t.font_style;
+            output.font_stretch = t.font_stretch;
+            output.font_variation_settings = t.font_variations;
+            output.font_optical_sizing = t.font_optical_sizing;
+            output.font_family = t.font_family;
+            output.line_height = t.line_height.map_or(LineHeight::Normal, LineHeight::Number);
+            output.letter_spacing = t.letter_spacing;
+            output.font_variant_numeric = t.font_variant_numeric;
+            output.font_variant_ligatures = t.font_variant_ligatures;
+            output.font_feature_settings = t.font_features;
+            let mut result = fields(&output);
+            if !para {
+                result[12..23].fill(0);
+            }
+            let mut words = vec![para as u32];
+            for v in request
+                .unwrap()
+                .words
+                .into_iter()
+                .chain(mask.words)
+                .chain(second.words)
+                .chain(fields(&own))
+                .chain(fields(&parent))
+                .chain(fields(&last))
+                .chain(result)
+            {
+                pair(&mut words, v);
+            }
+            emit(17, "", "", &[], &words);
+        }
+    }
+}
+
+fn extra_controls() {
+    use style::metrics::{set_column, Column};
+    for column in [
+        Column::Web,
+        Column::Ios,
+        Column::Mac,
+        Column::Neutral,
+        Column::Material,
+        Column::Terminal,
+    ] {
+        set_column(column);
+        use ControlKind::*;
+        for kind in [
+            Checkbox,
+            Switch,
+            Radio,
+            File,
+            Select,
+            Range,
+            Date,
+            Time,
+            DateTimeLocal,
+            Button,
+            Progress,
+            ProgressBar,
+        ] {
+            for em in [0., 13.25, 32.] {
+                let (x, y) = ctl::default_control_size(kind, em);
+                emit(
+                    19,
+                    "",
+                    "",
+                    &[],
+                    &[
+                        kind as u32,
+                        column as u32,
+                        em.to_bits(),
+                        x.to_bits(),
+                        y.to_bits(),
+                    ],
+                );
+            }
+        }
+    }
+    set_column(Column::Web);
+}
+
+fn typed_props() {
+    let long = "界".repeat(1024);
+    let mut list = PropList::new();
+    for s in [
+        "",
+        "a",
+        "界é",
+        "12345678901234567890123",
+        "123456789012345678901234",
+        &long,
+    ] {
+        let v = PropValue::from(s);
+        let PropValue::Str(ref text) = v else {
+            unreachable!()
+        };
+        let cloned = v.clone();
+        let heap = text.is_heap_allocated();
+        if heap {
+            assert_eq!(
+                v.as_str().unwrap().as_ptr(),
+                cloned.as_str().unwrap().as_ptr()
+            );
+        }
+        assert_eq!(PropValue::from(s.to_string()), v);
+        drop(v);
+        emit(20, s, cloned.as_str().unwrap(), &[], &[heap as u32]);
+    }
+    let mut values = vec![
+        PropValue::from("x"),
+        true.into(),
+        false.into(),
+        3i64.into(),
+        i64::MIN.into(),
+        i64::MAX.into(),
+        1.5f64.into(),
+        (-0.0f64).into(),
+        f64::from_bits(0x7ff8000012345678).into(),
+    ];
+    for v in values.drain(..) {
+        let (tag, bits) = match &v {
+            PropValue::Str(s) => (0, s.len() as u64),
+            PropValue::Bool(b) => (1, *b as u64),
+            PropValue::Int(i) => (2, *i as u64),
+            PropValue::Float(f) => (3, f.to_bits()),
+        };
+        let mut words = vec![tag, v.kind() as u32];
+        pair(&mut words, bits);
+        for answer in [
+            v.as_str().map(|s| s.len() as u64),
+            v.as_bool().map(u64::from),
+            v.as_int().map(|i| i as u64),
+            v.as_float().map(f64::to_bits),
+        ] {
+            words.push(answer.is_some() as u32);
+            pair(&mut words, answer.unwrap_or_default());
+        }
+        emit(21, "", "", &[], &words);
+    }
+    for (id, v) in [
+        (PropId::TestId, "b".into()),
+        (PropId::Text, "a".into()),
+        (PropId::Disabled, true.into()),
+    ] {
+        list.set(id, v);
+    }
+    assert_eq!(list.str(PropId::Text), Some("a"));
+    assert_eq!(list.bool(PropId::Disabled), Some(true));
+    assert_eq!(list.set(PropId::Text, "c".into()), Some("a".into()));
+    assert_eq!(list.remove(PropId::Disabled), Some(true.into()));
+    assert_eq!(list.remove(PropId::Disabled), None);
+    for clear in [false, true, true] {
+        let count = list.len();
+        if clear {
+            list.clear();
+        }
+        emit(
+            22,
+            "",
+            "",
+            &[],
+            &[
+                count as u32,
+                clear as u32,
+                list.len() as u32,
+                list.is_empty() as u32,
+            ],
+        );
+    }
+}
+
+fn zero_lines() {
+    for a in [0.0f32, -0.0] {
+        for b in [0.0f32, -0.0] {
+            let mut style = TextStyle::initial();
+            style.line_height = Some(std::hint::black_box(a));
+            let paragraph = Paragraph::initial(style);
+            style.line_height = Some(std::hint::black_box(b));
+            let run = TextRun::new("x", style);
+            let actual = Monospace::default().measure(&[run], &paragraph, AxisOffer::MaxContent);
+            println!("{}", actual.first_baseline.unwrap().to_bits());
+        }
+    }
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--zeros") {
+        return zero_lines();
+    }
+    for disabled in [true, false] {
+        let c = ctl::Choice {
+            view: u32::MAX,
+            value: "界  text".to_owned(),
+            label: "a different label".to_owned(),
+            disabled,
+        };
+        let copy = c.clone();
+        assert_eq!(copy, c);
+        assert_ne!(copy.value.as_ptr(), c.value.as_ptr());
+        assert_ne!(copy.label.as_ptr(), c.label.as_ptr());
+    }
     changes();
     invalid_bounds();
     vocab();
     fonts();
+
     edits();
     numeric();
     controls();
     keys();
     mono();
+    text_rows();
+    for text in [
+        "bad",
+        "'bad'",
+        "'a\nbb'",
+        "'wght' -1",
+        &(0..17)
+            .map(|i| format!("'a{i:03}'"))
+            .collect::<Vec<_>>()
+            .join(","),
+    ] {
+        let error = FontFeatures::check(text).unwrap_err();
+        emit(18, text, error, &[], &[font(text, false).0]);
+    }
+    extra_controls();
+    typed_props();
 }

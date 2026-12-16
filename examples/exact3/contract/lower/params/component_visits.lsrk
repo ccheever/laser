@@ -1,0 +1,46 @@
+from "document.lsrk" import CsAstEntry, CsAstEdge
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index
+from "param_visit.lsrk" import ClParamPart, ClParamAt, ClParamIssue, cl_param_source_parts, cl_param_at, cl_param_visit, cl_param_message
+
+// A positional expression gets its own lease. Resolve callback roots
+// against that revision, preserving URL reads for the all-reads pass.
+@export_abi
+pub fn cl_params_callbacks(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], actions: Slice[u32], edit parts: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  if lease.generation==0 or not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses:, generation: lease.generation, root: lease.root): return CL_NONE
+  var selected: Arena[ClParamPart]=arena_new(0)
+  if not cl_param_source_parts(lease:, entries:, uses:, start: 0, actions:, everything: true, edit parts: selected): return CL_NONE
+  if selected.len>parts.len: return CL_NONE
+  let count=selected.len
+  for i in 0..<count:
+    let row=selected.at(i)
+    let id=row.first
+    let at=cl_param_at(lease:, uses:, part: row, component: lease.root, id:, edge: 1, flags: 0)
+    if at.generation==0: return CL_NONE
+    parts[i]=1
+    if at.value: parts[i]=2
+    else if id!=0 and uses.at(id).parent==id-1: parts[i]=0
+  return count
+
+// One leaf from the sealed occurrence stream. Keep the original bytes
+// for rendering issues, even when earlier references grew in the output.
+@export_abi
+pub fn cl_params_component(identity, label, names: Slice[u8], ends: Slice[u32], text: Slice[u8], flags, edge: u32, edit hits: Slice[u32], edit place: Slice[u8], edit dst: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if rows.len==0 or edge>3: return CL_NONE
+  let at=ClParamAt(generation: 1, component: 0, node: 0, span: 0, flags:, value: (edge&1)!=0, quoted: (edge&2)!=0)
+  var issues: Arena[ClParamIssue]=arena_new(0)
+  var n=cl_param_visit(at:, generation: 1, component: 0, identity:, names:, ends:, text:, edit hits:, edit dst:, edit issues:)
+  if n==CL_NONE or issues.len>=rows.len: return CL_NONE
+  rows[0]=n
+  let count=issues.len
+  for i in 0..<count:
+    let m=cl_param_message(issue: issues.at(i), generation: 1, component: 0, text:, label:, names:, ends:, edit place:, edit dst: dst.tail_mut(n))
+    if m==CL_NONE: return CL_NONE
+    n+=m
+    rows[i+1]=n
+  return count

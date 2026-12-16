@@ -1232,3 +1232,29 @@ from the layout produced by terrain/source_patch.lsrk. Direct checks
 are in shared/check_source_views.lsrk. A borrowed window must end
 before the next segment is loaded. The typed triangle callback remains
 with the external Rust caller.
+
+## Tree and family owners for Step and Commit
+
+The Broad projection at bc42611851 uses two generated host sessions.
+Keep one P3ResidentTree and one P3ResidentFamilies for the lifetime
+of each Derived. A clone needs fresh sessions. In particular, a
+failed step can retire its own lists without changing the accepted
+state. The Rust projection is in broad/oracle/adapter/tree.rs and
+broad/oracle/adapter/families.rs. The portable join uses pages.lsrk
+and children.lsrk with the shared node and child records.
+
+Step can query the tree in batches. Carry the three cursor words
+through every batch and stop at the all-ones node, including when
+the last batch was exactly full. Pair listing starts once, then
+repeats the batch call until zero pairs remain. Each pair takes
+two output words. When a cache overflows, the owner still emits
+the rest of the callbacks.
+
+Commit can read a family once per body. Call count and collect
+before writing the root, then visit those physical child indices
+in the returned order. Release the temporary list after the last
+write. Detach a child before attaching its new parent. A child
+can itself have a list that must survive changing its own parent.
+Membership uses a physical slot and the proxy key supplies the
+generation. The shared child helpers remain available for clients
+that have a single temporary list.

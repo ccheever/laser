@@ -57,3 +57,13 @@
 [observed] Archive 5bcbdb2670 on 3214567e passed 63 reference and 20 supplemental K cases per arm. Lean approved 411 sites and kept checks at 204 per target. The full check rejected 34 fixed changes, matched 5,000,000 generated cases and passed 2 original, 10 registry and 4 supplemental tests. All 20 operation probes rejected the original Rust bypass and detected an altered K result. The ignored-result control failed as required.
 
 [observed] Seven alternating release pairs for 100,000 share validations had median times of Rust 5.708 ms and K 14.758 ms. Median peak RSS was 2,129,920 and 2,146,304 bytes. The host was shared.
+
+## Round 4 replay
+
+[observed] Export 81a3c761ff on 3214567e passed 63 Rust-derived and 20 supplemental K tests on each native arm and Wasm. Lean approved 411 sites and retained 204 checks per target. All 34 fixed edits produced named test failures. The release differential compared 5,000,000 generated cases and observed 15,159 changed public answers on sampled repeats. Its partial Rust fallback failed with `missing K call bi_scheme in open`. The ordinary overlay passed 2 crate, 10 registry and 4 supplemental tests. All 20 fixed probes detected bypasses and changed answers. The separate discard control failed as required.
+
+[observed] The generated bindings differed only in the command comment across two scratch directories on this Mac. Replacing the source path made the watched digests equal. The Linux reviewer ran the preceding revision’s native stages. This comparison did not test the revised probes on Linux.
+
+[observed] For 100,000 share validations, the seven-pair release medians were Rust 5.964 ms and K 14.092 ms. Median peak RSS was 2,162,688 and 2,129,920 bytes respectively on the shared host.
+
+[observed] In an additional scratch trial the selective fallback called K first with the generated arguments, discarded that result and returned the original Rust answer. The comparison failed with `ignored K result bi_scheme in open at 0`. This trial is separate from the automatic selective bypass and fixed discard controls.

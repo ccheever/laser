@@ -130,6 +130,40 @@ fn te_generated() {
 #[test]
 fn te_limits() {
     use std::panic::{catch_unwind, AssertUnwindSafe};
+    #[cfg(target_pointer_width="64")]
+    for first in [u32::MAX as usize-1, u32::MAX as usize, 1usize<<32, usize::MAX-3] {
+        let range=first..first+3;
+        let b=r::resolve("",None).line(range.clone());
+        let a=k::resolve("",None).line(range);
+        assert_eq!((a.levels,a.order),(b.levels,b.order));
+    }
+    let joined=format!("{}\u{2067}\n\u{2067}\n\u{2069}\u{2069}","\u{202b}".repeat(63));
+    let mut x=crate::work::Work::default();
+    x.can_wait_for_shaping=true;
+    let mut y=crate::work::Work::default();
+    y.can_wait_for_shaping=true;
+    let a=crate::work::finish(k::resolve_steps(&joined,Some(0),None,false,false,&mut x));
+    let b=crate::work::finish(r::resolve_steps(&joined,Some(0),None,false,false,&mut y));
+    compare(&a,&b);
+    assert_eq!((x.steps,y.steps),(164,164));
+    for suffix in ["a é","a א","\u{2066}z\u{2069}א"] {
+        let text=format!("{}({suffix})z","a".repeat((1<<20)-2));
+        for (base,checkpoints,compact) in [(Some(0),true,false),(None,false,true)] {
+            let mut x=crate::work::Work::default();
+            x.can_wait_for_shaping=true;
+            let mut y=crate::work::Work::default();
+            y.can_wait_for_shaping=true;
+            let a=crate::work::finish(k::resolve_steps(&text,base,None,checkpoints,compact,&mut x));
+            let b=crate::work::finish(r::resolve_steps(&text,base,None,checkpoints,compact,&mut y));
+            compare(&a,&b);
+            assert_eq!(x.steps,y.steps);
+        }
+    }
+    let text=format!("{}ก{}ข !>","x".repeat(65535),"\u{301}".repeat(65536));
+    let mut a=Words(vec![65535],0);
+    let mut b=Words(vec![65535],0);
+    breaks(css::css_breaks(&text,Default::default(),&mut a),stock::css_breaks(&text,Default::default(),&mut b));
+    assert_eq!((a.1,b.1),(1,1));
     for text in ["","abc","café","א","a\u{301}","\u{2068}"] {
         for base in [0,1,2,254,255] {
             let a=catch_unwind(||k::resolve(text,Some(base)));

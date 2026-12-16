@@ -1,5 +1,4 @@
 file	line	was	became	source	reason
-admission.lsrk	20	<	<=	if align<256: align=256	At equality the additional assignment writes the existing value 256.
 draw.lsrk	33	0	1	var size: u64=0	A missing vertex slot supplies zero bytes. One byte is also smaller than every supported width (at least four), so no attribute fits.
 draw.lsrk	49	1	2	var fmt: FixedArray[u64,1]=fixed_new()	The format helper reads only word zero of every nonempty slice. The extra fixed-array element is unused.
 draw.lsrk	53	255	254	let width=as_u64(info&255)	Widths are 4, 8, 12 or 16. Clearing the low bit preserves every width.

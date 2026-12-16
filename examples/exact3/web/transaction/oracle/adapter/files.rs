@@ -13,10 +13,10 @@ pub(crate) fn with_tx_files<T>(files:&mut tx_file_map::Files,
 
 pub(crate) fn file_output(size:usize,mut call:impl FnMut(&mut [u8])->Result<i64,transaction_k::LaserError>)
     ->Result<Vec<u8>,i64>{
-    let mut out=vec![0;size+64];
+    let mut out=vec![0;size.saturating_add(64).min(u32::MAX as usize)];
     loop{
         let n=call(&mut out).unwrap();
-        if n==-1{out.resize(out.len().checked_mul(2).unwrap(),0);continue}
+        if n==-1{out.resize(tx_grow(out.len()).map_err(|_|-1i64)?,0);continue}
         if n<0{return Err(n)}
         out.truncate(usize::try_from(n).unwrap());
         return Ok(out)

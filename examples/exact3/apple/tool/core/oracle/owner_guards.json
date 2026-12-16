@@ -1,0 +1,19 @@
+{
+  "sha256": "5535238f68a000d5b4cb0393792b053a3f37464d728b3a7f5fccef1f7a0dd649",
+  "refused": [
+    {
+      "line": "45",
+      "test": "empty"
+    },
+    {
+      "line": "87",
+      "test": "root"
+    }
+  ],
+  "equivalent": [
+    {
+      "line": "77",
+      "reason": "n == 0 has already returned and n is immutable"
+    }
+  ]
+}

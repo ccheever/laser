@@ -1,3 +1,3 @@
-line	was	became	source	reason
-45	<=	<	if gv_processor_key(bits: q[j-1])<=gv_processor_key(bits: x): break	Equal sort keys have identical u64 payloads. Moving one past the other leaves the entire column identical.
-54	median!=median	false	if median!=median: q[0]=9221120237041090560	Only changes a computed NaN payload. Both results are NaN under R4 and all non-NaN bits and all input payloads agree.
+file	line	was	became	source	reason
+processor.lsrk	60	median!=median	false	if median!=median: q[0]=9221120237041090560	f64_to_bits already canonicalizes computed NaNs. The assignment repeats the same quiet NaN and preserves every non-NaN bit.
+record.lsrk	77	not agree	true	if not agree:	Running the mismatch checks even on agreement cannot reject either matched presence bit. An unknown process has both opens clear and agrees only on two absent readings. The ran versus enabled check still runs in both versions.

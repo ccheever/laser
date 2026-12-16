@@ -62,6 +62,7 @@
     "holds/notice.lsrk": "74996582da93254ed3660fd5bed011b3d12d5eb5fdb1100f757b9cf0b90f7599",
     "holds/oracle/delivery/replay.lsrk": "82c89944314a0e10fb33dc1199e7212d1cc6a5761abc274ccdfa757b981cbc96",
     "holds/oracle/replay.lsrk": "bed3a71420e0dd5641296c9223ccda4524193704bbd3b73315950318f80bb1c7",
+    "holds/oracle/review/lending.lsrk": "8314aeea3dd5d2fed20837978b938bffd7e2ecd00363ac2584898e72cb80adf2",
     "holds/oracle/review/notice.lsrk": "12d61cd6400666c7f7524466093f7db438876266d807c364f85751fc732b40f7",
     "holds/oracle/review/offset.lsrk": "65d7b2f8dfa07c6f1fff9ef38d1f673a359d06986070399749fcffd9f7a190b5",
     "holds/oracle/review/slots.lsrk": "0f7e0ee15069a9f2f24782f4853afbf6db8c877f95d4b210fcceaeabe9664716",
@@ -76,23 +77,23 @@
   "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
   "rung1": {
     "native64": {
-      "approved": 534,
+      "approved": 535,
       "residual": 186,
-      "functions": 220
+      "functions": 221
     },
     "wasm32": {
-      "approved": 534,
+      "approved": 535,
       "residual": 186,
-      "functions": 220
+      "functions": 221
     }
   },
   "joined": {
-    "declarations": 558,
-    "source_sha256": "74adcdd43e21aa6b438f0b6a5e1ae80dd9507b0fa1ff979c77d0cad3b8f5f1ee",
+    "declarations": 559,
+    "source_sha256": "e71a804db5a36a90048589e56e1e8a611a701cf50e4ee6ad7c8804863eb4c16b",
     "native64": {
-      "approved": 594,
+      "approved": 595,
       "residual": 221,
-      "functions": 252
+      "functions": 253
     },
     "imports": [
       "GsSpan",
@@ -144,41 +145,31 @@
         "hold_lending",
         "hold_rollback",
         "hold_pending",
-        "hold_restart"
+        "hold_restart",
+        "hold_single_term",
+        "hold_end"
       ],
       "pairs": 288,
       "vectors_sha256": "bd1c04fdc220333deb5f807b8eb6a7b386c3e314d88ca6f963c54843d739a453",
-      "tests": 7,
+      "tests": 10,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "source_sha256": "24f832047bb1fb0cce554bdbfe4bec2a4b4927fae2800f0d0137b2a66146f3b0",
-      "verified_inputs": [
-        "hold_conflict",
-        "hold_reads",
-        "hold_disjoint",
-        "hold_term",
-        "hold_fallback",
-        "hold_retire",
-        "hold_writer",
-        "hold_lending",
-        "hold_rollback",
-        "hold_pending",
-        "hold_restart"
-      ],
+      "verified_inputs": [],
       "native_session": "passed",
       "native": {
         "approved": 30,
         "residual": 17
       },
       "wasm32": {
-        "approved": 101,
+        "approved": 123,
         "residual": 16,
-        "functions": 17
+        "functions": 20
       },
-      "wasm_tests": 7,
+      "wasm_tests": 10,
       "bounded": {
         "source_sha256": "8ae107dea31ee41073897254943c5a7ab70b4325aaee834f4b2c4b80ae02c3b9",
         "arms": [
@@ -186,13 +177,13 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "tests": 9,
+        "tests": 12,
         "wasm32": {
-          "approved": 167,
+          "approved": 199,
           "residual": 56,
-          "functions": 23
+          "functions": 26
         },
-        "wasm_tests": 9
+        "wasm_tests": 12
       }
     }
   },
@@ -465,6 +456,15 @@
         "inputs": 1000000,
         "accepted": 294837,
         "refused": 705163
+      },
+      "direct_lookup": {
+        "checked": 35,
+        "wrapping": 35
+      },
+      "component_audit": {
+        "seeded": 40,
+        "refused": 39,
+        "audit_sha256": "013443051e03d86db181cf93b425d4d1f0ee3a1710dc1e2dcb84cdd71ac452b6"
       }
     },
     "case_replay": {
@@ -501,1248 +501,1248 @@
             "store.gs_notice",
             "store.gs_query_covers"
           ],
-          "reached": 57
+          "reached": 59
         },
         "fallback/a_hold_on_every_row_is_told_to_end_the_first": {
           "rejected": [
             "store.gs_notice",
             "store.gs_query_covers"
           ],
-          "reached": 66
+          "reached": 68
         },
         "fallback/a_read_of_every_row_through_the_fallback_names_both_columns": {
           "rejected": [
             "store.gs_notice",
             "store.gs_guard_new"
           ],
-          "reached": 58
+          "reached": 60
         },
         "fallback/a_with_filter_through_the_fallback_is_told_to_write_without_it_and_that_writes_the_same_rows": {
           "rejected": [
             "store.gs_notice",
             "store.gs_guard_new"
           ],
-          "reached": 60
+          "reached": 62
         },
         "fallback/a_without_filter_through_the_fallback_is_told_the_query_writes_nothing": {
           "rejected": [
             "store.gs_notice",
             "holds.gs_acquire"
           ],
-          "reached": 56
+          "reached": 58
         },
         "fallback/fallback_holds_conflict_with_source_writes_and_allow_disjoint_shapes": {
           "rejected": [
             "store.gs_query_covers",
             "store.gs_guard_new"
           ],
-          "reached": 65
+          "reached": 67
         },
         "fallback/fallback_marks_and_captures_follow_both_columns": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 65
         },
         "fallback/pure_and_mixed_fallback_reads_match_across_page_sizes": {
           "rejected": [
             "store.gs_query_covers",
             "store.gs_guard_new"
           ],
-          "reached": 67
+          "reached": 69
         },
         "fallback/the_coverage_scan_is_counted_as_words_inspected": {
           "rejected": [
             "store.gs_query_covers",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/begun::derived_item::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/begun::derived_item::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 55
+          "reached": 57
         },
         "lent/begun::guard::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 55
+          "reached": 57
         },
         "lent/begun::guard::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/begun::item::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 52
+          "reached": 54
         },
         "lent/begun::item::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/begun::pages::checked": {
           "rejected": [
             "holds.gs_acquire"
           ],
-          "reached": 50
+          "reached": 52
         },
         "lent/begun::pages::unchecked": {
           "rejected": [
             "holds.gs_acquire"
           ],
-          "reached": 51
+          "reached": 53
         },
         "lent/each::ahead::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/each::ahead::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/each::derived_pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/each::derived_pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::derived_query::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/each::derived_query::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::derived_row::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/each::derived_row::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/each::other_page::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/each::other_page::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/each::outside::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 61
+          "reached": 63
         },
         "lent/each::outside::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/each::pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::passed::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/each::passed::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/each::presence::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/each::presence::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::relation::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::relation::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/each::same::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/each::same::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/each::second_read::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::second_read::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/each::second_write::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/each::second_write::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/entity::ahead::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/entity::ahead::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/entity::derived_pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/entity::derived_pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::derived_query::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/entity::derived_query::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::derived_row::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/entity::derived_row::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/entity::other_page::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/entity::other_page::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/entity::outside::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 61
+          "reached": 63
         },
         "lent/entity::outside::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/entity::pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::passed::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/entity::passed::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/entity::presence::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/entity::presence::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::relation::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::relation::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/entity::same::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/entity::same::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/entity::second_read::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::second_read::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/entity::second_write::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/entity::second_write::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/guard::ahead::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/guard::ahead::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/guard::derived_pages::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/guard::derived_pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/guard::derived_query::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/guard::derived_query::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/guard::derived_row::checked": {
           "rejected": [
             "holds.gs_acquire"
           ],
-          "reached": 52
+          "reached": 54
         },
         "lent/guard::derived_row::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/guard::other_page::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/guard::other_page::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/guard::outside::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/guard::outside::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/guard::pages::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 52
+          "reached": 53
         },
         "lent/guard::pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/guard::passed::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/guard::passed::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/guard::presence::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 52
+          "reached": 54
         },
         "lent/guard::presence::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/guard::relation::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 53
+          "reached": 55
         },
         "lent/guard::relation::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/guard::same::checked": {
           "rejected": [
             "holds.gs_acquire"
           ],
-          "reached": 52
+          "reached": 54
         },
         "lent/guard::same::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/guard::second_read::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/guard::second_read::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 61
+          "reached": 63
         },
         "lent/guard::second_write::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/guard::second_write::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 61
+          "reached": 63
         },
         "lent/iter::ahead::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/iter::ahead::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/iter::derived_pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/iter::derived_pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::derived_query::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/iter::derived_query::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::derived_row::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/iter::derived_row::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/iter::other_page::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/iter::other_page::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/iter::outside::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 61
+          "reached": 63
         },
         "lent/iter::outside::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/iter::pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::passed::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/iter::passed::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/iter::presence::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/iter::presence::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::relation::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::relation::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/iter::same::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/iter::same::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/iter::second_read::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::second_read::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/iter::second_write::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/iter::second_write::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/run::ahead::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/run::ahead::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 60
+          "reached": 62
         },
         "lent/run::derived_pages::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/run::derived_pages::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/run::derived_query::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/run::derived_query::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/run::derived_row::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/run::derived_row::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 60
+          "reached": 62
         },
         "lent/run::other_page::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/run::other_page::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 60
+          "reached": 62
         },
         "lent/run::outside::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/run::outside::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 60
+          "reached": 62
         },
         "lent/run::pages::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 55
+          "reached": 57
         },
         "lent/run::pages::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/run::passed::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/run::passed::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 60
+          "reached": 62
         },
         "lent/run::presence::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 54
+          "reached": 56
         },
         "lent/run::presence::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 55
+          "reached": 57
         },
         "lent/run::relation::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/run::relation::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/run::same::checked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/run::same::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 60
+          "reached": 62
         },
         "lent/run::second_read::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 55
+          "reached": 57
         },
         "lent/run::second_read::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/run::second_write::checked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 55
+          "reached": 57
         },
         "lent/run::second_write::unchecked": {
           "rejected": [
             "holds.gs_acquire",
             "store.gs_query_matching"
           ],
-          "reached": 56
+          "reached": 58
         },
         "lent/seeded_a_run_whose_hold_is_not_on_its_whole_column_is_refused_by_its_cell": {
           "rejected": [
             "holds.gs_acquire",
             "holds.gs_probe"
           ],
-          "reached": 61
+          "reached": 63
         },
         "lent/with::ahead::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/with::ahead::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/with::derived_pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/with::derived_pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::derived_query::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/with::derived_query::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::derived_row::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/with::derived_row::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/with::other_page::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/with::other_page::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/with::others_current::checked": {
           "rejected": [
             "store.gs_lend_read",
             "store.gs_guard_new"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/with::others_current::unchecked": {
           "rejected": [
             "store.gs_lend_read",
             "store.gs_guard_new"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::others_other::checked": {
           "rejected": [
             "store.gs_lend_read",
             "store.gs_guard_new"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/with::others_other::unchecked": {
           "rejected": [
             "store.gs_lend_read",
             "store.gs_guard_new"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::outside::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/with::outside::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/with::pages::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::pages::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::passed::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/with::passed::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/with::presence::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/with::presence::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::relation::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::relation::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 59
+          "reached": 61
         },
         "lent/with::same::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 63
+          "reached": 65
         },
         "lent/with::same::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 62
+          "reached": 64
         },
         "lent/with::second_read::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::second_read::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "lent/with::second_write::checked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 58
+          "reached": 60
         },
         "lent/with::second_write::unchecked": {
           "rejected": [
             "store.gs_guard_new",
             "holds.gs_acquire"
           ],
-          "reached": 57
+          "reached": 59
         },
         "shapes/every_refusal_through_the_fallback_is_a_row_whose_advice_writes_what_was_meant": {
           "rejected": [
             "store.gs_notice"
           ],
-          "reached": 71,
+          "reached": 73,
           "changed_verdicts": {
             "store.gs_notice": {
               "holds: E0485": 386,
@@ -1770,13 +1770,13 @@
           "rejected": [
             "holds.gs_acquire"
           ],
-          "reached": 66
+          "reached": 68
         },
         "shapes/wide": {
           "rejected": [
             "holds.gs_acquire"
           ],
-          "reached": 71,
+          "reached": 73,
           "verdicts": {
             "holds: E0485": 20541,
             "holds: E0487": 189,
@@ -1919,8 +1919,73 @@
     "rung2": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --json --native-timeout-ms 3600000"
     ],
-    "controls": [],
-    "mutants": [],
+    "controls": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_address.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_advice.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_alloc.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_backing.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_binding.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_charges.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_columns.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_counter.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_cursor.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_dense.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_deriveops.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_distance.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_edits.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_entity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_equalstats.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_foreigncap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_freeze.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_generations.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_geometry.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_guardops.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_identity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxcontract.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxdense.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxmap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxpage.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxslot.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxstage.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_layout.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_lendops.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_lifecycle.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_lifesteps.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_list.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marker.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marks.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_page_bits.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagebytes.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_paged.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pageseq.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagetext.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagewalk.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_permute.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_planops.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_poisoned.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_presence.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_present.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_present_tags.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_published.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_query.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_registry.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_restore.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_roots.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_rounded.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_routing.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_schema.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_slotdata.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_spanruns.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_statlabels.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_stats.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_table.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_visible.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_walk.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_watchops.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_wide.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_windows.lsrk --json --native-timeout-ms 3600000"
+    ],
     "wasm32": [
       "$LASER build $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/replay.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/replay.wasm"
@@ -1953,6 +2018,19 @@
     ],
     "holds": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_conflict.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_reads.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_disjoint.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_term.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_fallback.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_retire.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_writer.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_lending.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_rollback.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_pending.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_restart.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_single_term.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_end.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/holds.lsrk --owner GsHolds --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/loans --static-lib $LANE_ROOT/scratch/store-joined-check/libholds.a --json",
       "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/loans/holds.rs rustc --edition=2021 oracle/holds/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=holds -o $LANE_ROOT/scratch/store-joined-check/holds-session",
       "$LANE_ROOT/scratch/store-joined-check/holds-session",
@@ -1986,6 +2064,13 @@
       "rustc --edition=2021 oracle/identity/escape.rs -Ldependency=$LANE_ROOT/scratch/target/debug -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-device/1dd7af741600e006/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-manifest/3cf7ae9c89ea5c72/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libm/100a30c001581d04/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/5d0491ce451299ca/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_store=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out/libexact_game_store-6235fc066400dbc6.rlib --crate-type=lib --emit=metadata -o $LANE_ROOT/scratch/store-joined-check/escape.rmeta",
       "cargo rustc --manifest-path oracle/Cargo.toml --offline --locked --release --target-dir $LANE_ROOT/scratch/target --bin store-generated -- -L native=$LANE_ROOT/scratch/store-joined-check -l static=gs -l static=directory -l static=slab",
       "$LANE_ROOT/scratch/target/release/store-generated 1000000",
+      "rustc --edition=2021 $LANE_ROOT/scratch/store-overlay/game/store/build.rs -o $LANE_ROOT/scratch/store-joined-check/lookup_flags",
+      "env PROFILE=release 'CARGO_ENCODED_RUSTFLAGS=-C\u001foverflow-checks=yes\u001f-C\u001fdebug-assertions=no' $LANE_ROOT/scratch/store-joined-check/lookup_flags",
+      "rustc --edition=2021 $LANE_ROOT/scratch/store-joined-check/direct_lookup.rs -C overflow-checks=yes -C debug-assertions=no -L $LANE_ROOT/scratch/store-joined-check -lstatic=gs -o $LANE_ROOT/scratch/store-joined-check/lookup-yes",
+      "$LANE_ROOT/scratch/store-joined-check/lookup-yes",
+      "env PROFILE=release 'CARGO_ENCODED_RUSTFLAGS=-C\u001foverflow-checks=no\u001f-C\u001fdebug-assertions=yes' $LANE_ROOT/scratch/store-joined-check/lookup_flags",
+      "rustc --edition=2021 $LANE_ROOT/scratch/store-joined-check/direct_lookup.rs -C overflow-checks=no -C debug-assertions=yes --cfg store_wrapping -L $LANE_ROOT/scratch/store-joined-check -lstatic=gs -o $LANE_ROOT/scratch/store-joined-check/lookup-no",
+      "$LANE_ROOT/scratch/store-joined-check/lookup-no",
       "cd $LANE_ROOT/scratch/store-overlay/game && cargo check --locked --offline --release -p exact-game-store -p exact-game-core",
       "cargo build --locked --offline --manifest-path oracle/Cargo.toml --target-dir $LANE_ROOT/scratch/target --bin store-boundaries",
       "$LANE_ROOT/scratch/target/debug/store-boundaries",
@@ -2052,6 +2137,7 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_projected $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_snapshot $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_install_settings $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_listed_slot_mode $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_debug $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_dense $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
@@ -2079,7 +2165,6 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_restore_charge $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_advance $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_change $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_bind $LANE_ROOT/scratch/store-integrated-target/debug/examples/store_boundaries",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/226574abc05637d9/out/dense-226574abc05637d9 --test-threads=1 --nocapture --exact a_written_column_is_held_whole_and_an_unrelated_one_is_not",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=holds.gs_resume $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/226574abc05637d9/out/dense-226574abc05637d9 --test-threads=1 --nocapture --exact a_written_column_is_held_whole_and_an_unrelated_one_is_not",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_entity_display $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/226574abc05637d9/out/dense-226574abc05637d9 --test-threads=1 --nocapture --exact a_written_column_is_held_whole_and_an_unrelated_one_is_not",
@@ -2109,10 +2194,11 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_page_hash $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_root $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_row_hash $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=history.gs_history_announce $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact derive_marked_preserves_hashes_restores_and_last_word_presence",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_dense_next $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_batch $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=history.gs_history_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_dense_piece $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_guard_read $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
@@ -2125,6 +2211,7 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_marked_next $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_marked_span $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_marked_word $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=history.gs_history_read $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_changed_page_is_given_with_the_span_of_its_marked_rows",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_count $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_page_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/ec52f0db249add3c/out/sound-ec52f0db249add3c --test-threads=1 --nocapture --exact a_refused_load_leaves_the_store_as_it_was_made",
@@ -2157,6 +2244,27 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_copy $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_header $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_party $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=schema.gs_schema_bind $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=schema.gs_schema_edge $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_route $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=history.gs_history_init $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=history.gs_history_mark $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=history.gs_history_turn $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_accepts $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_settle $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_erase $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_first $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_prepare $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_detach $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_ready $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_shared_event $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_side_event $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_register $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_register $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
@@ -2168,22 +2276,6 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_write $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_accepts $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_settle $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_erase $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_first $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_prepare $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_detach $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_turn $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_mark $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_ready $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_shared_event $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_side_event $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
@@ -2193,12 +2285,308 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_route $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_writable $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_len $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_find $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes"
+    ],
+    "mutants": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/address_end.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/address_exact.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/address_offset.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_absent.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_fresh.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_keep.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_lowest.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_match.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_retire.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_reuse.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/amplification.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/arrival_ceiling.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/arrival_floor.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/arrival_quotient.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_first.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_hole.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_second.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_switch.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/band_count.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/band_limit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_capture.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_class.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_dst.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_graph.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_identity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_layout.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_target.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_descriptor.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_edges.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_kind.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_shape.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_enter.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_forget.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_refuse.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_return.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/clone_policy.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/clone_predecessor.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_copy.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_each.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_first.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_floor.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_mask.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_overflow.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_prepare.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_recent.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_reclaim.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_remove.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_skip.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_stamp.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_wrap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/contract_limit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/contract_publish.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/contract_retain.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/contract_threshold.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_overflow.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_read.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_reset.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_snapshot.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/cursor_end.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/cursor_first.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/cursor_gap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_merge.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_mixed.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_next_step.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_piece_step.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_primary.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_skip.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/derive_old.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/derive_pick.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/derive_watch.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/distance_axes.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/drop_policy.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_display.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_order.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_shape.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_short.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_match.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_peak.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_publish.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_rebuild.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/fault_high.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/fault_privilege.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/finite.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/generation_exact.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/generation_short.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_cache.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_close.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_detach.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_extra.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_query.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_release.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_reuse.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_seed.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_skip.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_watch.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_ceil.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_component.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_empty.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_entity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_fold.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_page.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_tail.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_default.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_gen.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_hash.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_tie.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/index_limit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/index_reuse.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_half.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_mask.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_payload.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_rows.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_wide.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_iter.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_iter_refusal.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_refuse.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_stale.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_writer.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/list_lookup.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/list_max_base.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/list_mode.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/list_overflow.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/list_wrapping.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_commit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_lookup.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_marks.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_prepare.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/location_flags.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/location_line.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_before.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_deaths.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_floor.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_old.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_order.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_quarter.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_span.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/marker_equal.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/marker_prior.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/marker_slot.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_count.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_lookup.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_publish.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_step.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/meta_clock.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/meta_find.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/meta_hash.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/meta_poison.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/meta_reset.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/meta_row.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/mode_copy.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/name_bytes.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/name_length.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/negative_order.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/number_match.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/occupancy.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_byte_length.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_children.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_equal.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_height.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_identity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_key.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_length.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_limit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_missing.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_path.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_present.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_sharing.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_tail.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_value.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/permutation.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_capacity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_exclude.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_filters.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_last_filter.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_offset.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_order.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_required.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_term.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_writes.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/present_default.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/present_equality.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/present_tag.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/projection.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_charge.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_complement.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_covers.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_every.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_exclude.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_fallback.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_high.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_page.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_seed.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_bytes.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_capacity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_empty.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_generation.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_plan.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_prior.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_query.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_row.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_whole.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/refuse_nan.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_class.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_clone.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_copy.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_drops.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_id.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_layout.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/release_predecessor.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/restore_allocator.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/restore_max.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/rev_limit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/rev_write.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/round_toward_zero.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/rounding.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/route_missing.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/route_shadow.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/row_progress.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/runner_up.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/saturation.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_codec.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_default.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_name.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_order.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_retired.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_window.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_words.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_cap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_check.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_full.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/seq_text.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_occupancy.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_payload.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_removal.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_bit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_bytes.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_empty.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_size.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_start.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_add.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_root.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_row.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_underflow.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_capacity.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_compact.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_contract.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_ratio.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_bytes.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_distinct.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_epoch.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_labels.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_page.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_population.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_snapshot.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_word.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_write.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/store_len.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/store_readonly.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/store_width.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_ceiling.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_empty.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_generation.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_headers.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_overlap.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_reverse.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_rows.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_single.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_slots.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/term_fallback.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/term_filter.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/term_whole.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/term_window.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/tied_winner.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/upcoming_limit.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/upcoming_reuse.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/upcoming_skip.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_empty.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_end.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_first.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_poison.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_repeat.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_live.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_max.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_product.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_rows.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_base.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_first.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_last.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_missing.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_page.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_split.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_step.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_width.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_word.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/winner.lsrk --json --native-timeout-ms 3600000"
     ]
   }
 }

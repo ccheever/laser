@@ -48,8 +48,8 @@ owns accepted definitions, selectors and window deltas.
 
 | Rust item | K counterpart and current split |
 |---|---|
-| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings and builds the sorted site table in a borrowed arena. web_shapes_plan uses the shared view for child chains and handler arity. Rust resolves binding and slot identities and walks list ancestry |
-| Shapes::action, row, text | web_shapes_action, web_shapes_row and web_shapes_text write templates. web_shapes_intern assigns names from the lookup result. The published BTreeMap and outer text wrapper remain Rust |
+| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings and builds the sorted site table in a borrowed arena. web_shapes_plan uses the shared view for child chains and handler arity. web_shapes_in_list walks node and arm ancestry and resolves nested router frames. Rust resolves binding and slot identities |
+| Shapes::action, row, text | web_shapes_action, web_shapes_row and web_shapes_text write templates. web_shapes_index owns key search, ID assignment and publication. Rust holds opaque state bytes and the outer text wrapper |
 | Shapes::data, runtime | web_shapes_runtime writes runtime and data vectors. web_shapes_record and web_shapes_groups write the JSON. Rust retains the guarded HTML sink and stores the result bytes |
 | ViewFunctions, constant, declare, declare_named | web_shapes_constant, web_shapes_declare and web_shapes_named write names, mirrored route constants and declarations. The host applies the requested appends |
 | ViewFunctions::callback, compute, read, read_with | web_shapes_reader writes parameters, lexical locals and reader bodies. Rust supplies expression bytes and publishes the declaration |
@@ -61,9 +61,9 @@ owns accepted definitions, selectors and window deltas.
 | tests::collect_function_spans | Rust test helper using OXC. The joined probe separately checks web_check_chunk_ratchets with K declarations |
 | view-arms::emit | web_shapes_requests decides key, tab, gate and route requests. web_shapes_arms performs inherited-scope checks and writes framed declarations, route selectors, lazy deltas or the diagnostic. Rust forwards callbacks on the requested scope |
 | markup::row, Readers, inspect, deferred_refusal, check_baked, is_empty | web_shapes_path, web_shapes_frame, web_markup_row, web_shapes_authored, web_shapes_live, web_shapes_element and web_shapes_refusal select the reader or diagnostic. web_shapes_defer and web_shapes_bake order deferred and live changes. Rust still parses the authored tree, extracts plan facts and stores the maps |
-| Bake, prepare, deferred_refusal, content | web_shapes_project reads baked sources and writes positional JSON keys. web_shapes_entries emits key and child pairs and table arrays. web_shapes_content_index decides hits and insertion points. Rust retrieves the derive answer and retains the parsed documents |
+| Bake, prepare, deferred_refusal, content | web_shapes_project reads baked sources and writes positional JSON keys. web_shapes_entries emits key and child pairs and table arrays. web_shapes_index manages the composite (site, source) key and allocates stable handles. Rust retrieves the derive answer and retains the parsed documents |
 | source_binding, children, subject, tables, finish | web_shapes_entries and web_shapes_tables write subject names, children and the ordered script. Rust supplies binding facts, selected IDs and activation references |
-| markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_link rejects atoms, trims references and chooses allowed schemes. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and resolves references outside the K relative path subset |
+| markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_piece combines flags, atom rejection, reference trimming, link requests and CSS. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and resolves the remaining references, including contact URLs with authorities |
 | Content::links_allowed, html, rows | web_shapes_content and web_shapes_metrics format style values, visit links and emit keyed preorder HTML and JS. Rust applies link predicates and records accepted hrefs |
 
 ## Baked row projection
@@ -92,7 +92,9 @@ completed projection call. row/linked.py restores the staged source
 after the probe.
 
 The linked application still gets the original derive value and keeps
-the content cache. The plan crate's reader owns decoding. K owns the
+the documents in an append-only vector for the original borrowed
+reference API. K owns the composite lookup state. A failed parse never
+installs the pending state. The plan crate's reader owns decoding. K owns the
 loan lifetime, record projections, list and source checks, key JSON
 and ordering. The cache reader enforces a depth limit of 64. Record
 this limit when comparing a live value with the encoded view.
@@ -173,6 +175,22 @@ distinct from the uninstrumented stock controls.
 | 65 | Previous bytes and a name fragment to the escaped suffix with inline script protection |
 | 66–70 | Plan candidates, JSON literals, records, groups and property signatures |
 | 72 | Wide name lists, forwarded or direct curry expressions and ordered callback requests |
+| 73 | An opaque ordered index, mode and key to an interned name, new state, published functions or a document handle |
+| 74 | Shared node, arm and region links, type ranges, decoded operands and names to the list exclusion decision |
+| 75 | Atom, role, style bits, IEEE values and link response to a service request or a complete piece |
+
+In operation 75 the initial reply P requests sanitizer policy for
+the raw href. Q carries a trimmed reference to the general URL resolver.
+R carries the flags, scale, indentation and trimmed href. E is an atom
+error. Simple relative links and lower-case mailto: and tel: paths
+without an authority can complete in K after policy admission.
+
+`./check.sh index` builds both release targets and compares 4,096
+transitions with the original Rust functions. `./check.sh index-bench`
+adds the 128-call comparison. The full check compares a million
+transitions. The plan accessors in oracle/ancestry.rs are synthetic.
+They expose the same rows to the original in_list function and to the
+adapter. Only the linked cases use full application plans.
 
 In 10 the bits above the release flag in word 22 extend word 14. In 23
 the bits above the flat flag in word 7 extend word 8. Both are declaration
@@ -193,7 +211,10 @@ Use `./check.sh focused` for the 17 assigned linked cases after a
 differential build. After a full run, `python3 -B oracle/gates.py`
 checks the recorded outcomes against the current sample hashes and
 pins. The focused run requires all factory and arm operations exercised
-by those apps. The full web gate also requires numeric CSS output.
+by those apps. Those cases must also record first reads for the body index,
+ancestry and Markdown pieces. A positive baked application exercises
+five document index requests. The full web gate also requires numeric
+CSS output.
 The default check runs the full suites and verifies the
 mutation sample. Per-file compiler pins and digests for the source,
 operation vectors, test driver and raw sample live in oracle/kmutate/inputs.json.

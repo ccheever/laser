@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/calls_tests.rs,543,test,untouched,0,,Some answers go directly to Rust State and journal replay. Hostless startup and one ignored Caltrain case failed in both builds.
-session/src/captured_calls_tests.rs,154,test,untouched,0,,Both cases exercise resident clock and journal state directly in Rust.
-session/src/carried.rs,634,src,partial,1,wake.lsrk channel.lsrk startup.lsrk factory.lsrk,K selects startup and submits module calls. K owns notice handles and observer counts. Rust retains callbacks and Heard values. The host provides storage and process I/O. Each loan uses u32 indices. Linked package failed.
-session/src/carried_tests.rs,358,test,replayed,1,channel.lsrk wake.lsrk factory.lsrk startup.lsrk,All seven unmodified tests passed in the linked package and optimized projection. Stock missed the repeated-answer deadline.
+session/src/calls_tests.rs,543,test,untouched,0,,Some answers go directly to Rust State and journal replay. Resident reply admission and replay entries still use Rust.
+session/src/captured_calls_tests.rs,154,test,untouched,0,,Both cases use State directly. Engine replies and the captured journal still live in Rust.
+session/src/carried.rs,634,src,partial,1,wake.lsrk channel.lsrk startup.lsrk factory.lsrk,K owns requests and mailbox cells and notice lifetimes. Rust keeps Heard replies and captured callbacks. Host lends u32-indexed storage and runs condition waits plus timing and file probes and engine and process effects.
+session/src/carried_tests.rs,358,test,replayed,1,channel.lsrk wake.lsrk factory.lsrk startup.lsrk,All seven unmodified cases exercise K in the linked package. The repeated-answer deadline has varied between runs.
 session/tests/calls_cli.rs,418,test,untouched,0,,CLI fixtures require absolute /tmp paths outside the lane. Process and resident routes still use Rust.

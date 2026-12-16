@@ -1,0 +1,42 @@
+pub fn test_web_windows_boundary_neutral_marks() -> bool:
+	facets fuel
+	var ops: FixedArray[u32,12]=fixed_new()
+	var marks: FixedArray[u8,4]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	if web_grouped_remap(removed: ops.as_slice().take(0),at: 1)!=1: return false
+	if web_grouped_metric(name: b"",edit bits: bits.as_mut_slice(),edit dst: marks.as_mut_slice())!= -1: return false
+	if web_grouped_operands(ops: ops.as_slice().take(11),edit marks: marks.as_mut_slice())!= -1: return false
+	if web_grouped_operands(ops: ops.as_slice(),edit marks: marks.as_mut_slice().tail_mut(1))!= -1: return false
+	ops[1]=2
+	ops[3]=5
+	ops[4]=29
+	ops[5]=10
+	ops[6]=10
+	ops[7]=39
+	ops[9]=11
+	ops[10]=40
+	if web_grouped_operands(ops: ops.as_slice(),edit marks: marks.as_mut_slice())!=0 or not marks.as_slice().eq_at(0,b"\x02\x01\x01\x01"): return false
+	ops[5]=9
+	return web_grouped_operands(ops: ops.as_slice(),edit marks: marks.as_mut_slice())==0 and marks.as_slice().eq_at(0,b"\x00\x00\x01\x01")
+
+pub fn test_web_windows_boundary_neutral_jumps() -> bool:
+	facets fuel
+	var ops: FixedArray[u32,12]=fixed_new()
+	var values: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,24]=fixed_new()
+	let original=b"\x1d\x0a\x00\x00\x00\x02\x00\x00\x00\x00\x02\x01\x00\x00\x00\x28"
+	ops[1]=29
+	ops[2]=10
+	ops[3]=5
+	ops[4]=2
+	ops[6]=10
+	ops[7]=2
+	ops[9]=15
+	ops[10]=40
+	values[2]=1
+	values[4]=1
+	if web_grouped_neutral(original:,ops: ops.as_slice(),values: values.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!= -1: return false
+	ops[2]=15
+	if web_grouped_neutral(original:,ops: ops.as_slice(),values: values.as_slice(),edit dst: dst.as_mut_slice())!=24 or dst[1]!=23: return false
+	ops[2]=10
+	return web_grouped_neutral(original:,ops: ops.as_slice(),values: values.as_slice(),edit dst: dst.as_mut_slice())==24 and dst[0]==29 and dst[1]==14 and dst[23]==40

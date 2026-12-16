@@ -8,7 +8,7 @@ import subprocess
 root=Path(os.environ["D"])
 copy=root/"skipped"
 (copy/"k").mkdir(exist_ok=True,parents=True)
-for name in ['mw.rs','mx.rs']:
+for name in ['mw.rs','mx.rs','pg.rs']:
     shutil.copy(root/'k'/name,copy/'k'/name)
 source=(root/"k/md.rs").read_text()
 names={"request","video","range","caret","empty"}
@@ -50,7 +50,8 @@ before='''
             21 => (22,a,b,s,arg,kinds),
             9 => (op,a,b,s,b"6:italic".as_slice(),kinds),
             20 => (op,a,b,s,b"1:z0:".as_slice(),kinds),
-            18 | 39 => (op,a,b,s,arg,kinds),
+            39 => (op,2,b,s,arg,kinds),
+            18 => (op,a,b,s,arg,kinds),
             _ => (op,a,b,b"z".as_slice(),arg,kinds),
         }
     } else { (op,a,b,s,arg,kinds) };
@@ -62,8 +63,8 @@ for name,tag in dict(request="original",argument=17,json_part=11,video=0,range=4
     record=f'crate::VISITS.with(|v| v.borrow_mut().push({tag}));'
     if name=='request':
         record+='''
-    if alter && out_ret==0 && (op==18 || op==39) {
-        let (from,to)=if op==18 {(53,52)} else {(121,89)};
+    if alter && out_ret==0 && op==18 {
+        let (from,to)=(53,52);
         let (start,end)=(w[2] as usize,w[0] as usize);
         *w[start..end].iter_mut().find(|v| **v==from).unwrap()=to;
     }'''
@@ -75,7 +76,7 @@ for name,tag in dict(request="original",argument=17,json_part=11,video=0,range=4
 
 test=root/'visits'
 (test/'k').mkdir(parents=True,exist_ok=True)
-for name in ['mw.rs','mx.rs']:
+for name in ['mw.rs','mx.rs','pg.rs']:
     shutil.copy(root/'k'/name,test/'k'/name)
 (test/'k/md.rs').write_text(binding)
 def build(body):

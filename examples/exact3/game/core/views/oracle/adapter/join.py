@@ -10,7 +10,14 @@ from shared import joined, with_meter
 from base.wire_provider import source as wire
 seen = set()
 with open("combined.lsrk", "w") as out:
-    print(joined(meter=True), file=out)
+    # Expose the published function bodies directly in the native ABI.
+    shared = joined(meter=True, views=True)
+    for row in Path(__file__).with_name("shared.tsv").read_text().splitlines():
+        name = row.split()[1]
+        marker = "\nfn " + name + "("
+        assert shared.count(marker) == 1, name
+        shared = shared.replace(marker, "\n@export_abi\npub fn " + name + "(")
+    print(shared, file=out)
     print(wire(core, False), file=out)
     for folder, manifest in [(core, "base/join"), (core, "base/data.join"),
                              (core/"world", "join"), (core/"pose", "join"),

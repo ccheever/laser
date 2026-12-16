@@ -1,3 +1,4 @@
+from "gm_revision.lsrk" import gm_revision
 from "gm_archive.lsrk" import gm_archive_key, gm_archive_seal, gm_archive_payload, gm_archive_io
 
 fn gm_test_key(build, gpu: Slice[u8], families: u32, seals, expected: Slice[u8]) -> bool:
@@ -35,3 +36,37 @@ fn gm_test_io(start, a, b, c: u32, d, i, expected: u64) -> bool:
 		if j==0: reply=a
 		if j==1: reply=b
 	return false
+
+fn gm_test_revision(first, last: u8, same, missing: bool, field: u32, prior, value: u64, stat, hit: bool) -> bool:
+	facets fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	var input: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<32:
+		key[i]=5
+		input[i]=5
+	input[0]=first
+	input[31]=last
+	var saved: FixedArray[u64,8]=fixed_new()
+	var now: FixedArray[u64,8]=fixed_new()
+	for j in 0..<8:
+		var word: u64=17
+		if j==1: word=43
+		if j==2: word=2050
+		if j==3: word=1
+		if j==4: word=8
+		if j==5: word=9
+		if j==6: word=125
+		if j==7: word=23
+		saved[j]=word
+		now[j]=word
+	saved[field]=prior
+	now[field]=value
+	let empty=saved.as_slice().take(0)
+	let op=gm_revision(previous: key.as_slice(), key: input.as_slice(), same_path: same, saved: empty, current: empty)
+	if (op==1)!=stat: return false
+	if not stat: return op==0 and not hit
+	var n: u32=8
+	if missing: n=0
+	let action=gm_revision(previous: key.as_slice(), key: input.as_slice(), same_path: same, saved: saved.as_slice(), current: now.as_slice().take(n))
+	if hit: return action==2
+	return action==0

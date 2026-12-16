@@ -105,11 +105,14 @@ unsafe fn copy_text(ptr:*const c_char)->String {
     replace('    for id in ["list", "row-1", "row-2", "title", "save", "error"] {','''    for i in 0.. {
         let id=render(|dst|at_probe(i,dst).unwrap());
         if id.is_empty(){break}''')
-    replace('test_id: id.into()', 'test_id: id.clone()')
+    replace('let mut texts = BTreeMap::new();', 'let mut texts: [Vec<u8>;6]=Default::default();')
+    replace('texts.insert(id, t);','texts[i as usize]=serde_json::to_vec(&t).unwrap();')
     section('    let value = serde_json::json!', '    let bytes = s.output(value);', '''    use serde_json::json;
-    let fields=[json!(texts),json!(e.turns(0)),json!(e.url())].map(|v|v.to_string());
-    let [t,r,u]=fields.each_ref().map(|s|s.as_bytes());
-    let value=render(|dst|at_state(t,r,u,dst).unwrap());
+    let [a,b,c,d,f,g]=texts.each_ref().map(Vec::as_slice);
+    let encoded=render(|dst|at_texts(a,b,c,d,f,g,dst).unwrap());
+    let fields=[json!(e.turns(0)),json!(e.url())].map(|v|v.to_string());
+    let [r,u]=fields.each_ref().map(|s|s.as_bytes());
+    let value=render(|dst|at_state(encoded.as_bytes(),r,u,dst).unwrap());
 ''')
     file.write_text(s+'''
 fn render(fill:impl Fn(&mut [u8])->u64)->String{

@@ -3,12 +3,12 @@ from collections import Counter
 import csv, json, os
 
 def audit():
-    from sweep import inputs, identity, sweep
+    from fast import stamp, sweep
     results={}
     for name in Path('order').read_text().splitlines():
         if name.startswith('vendor/'): continue
         sidecar=Path('oracle/'+name+'.json')
-        current=identity(*inputs(name))
+        current=stamp(name,json.loads(sidecar.read_text()) if sidecar.exists() else {})
         if not sidecar.exists() or not matches(json.loads(sidecar.read_text()),current):
             sweep(name)
         body=json.loads(sidecar.read_text())

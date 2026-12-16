@@ -23,6 +23,32 @@
       "outcome.lsrk": "25501df21487c9420558070afe19ca8eaeb9679438e26f9266d691f442a97281"
     }
   },
+  "3214567e49a7c269f30b969994aa3e2fde1541a2/round3": {
+    "inputs": {
+      "driver.lsrk": "8aba002697173024eb0f875c1a77bf49d9182ec2b3a33c6354da696a47e5e17e",
+      "labels.lsrk": "a1516991a8735df1d9247971e31b39726181cdbc51377a826071757ea85aa826",
+      "observe.lsrk": "1ce8c6ce12284c786ee12c0f22c9b6062b66fe8ae33a19f27ac9eed22633ee9b",
+      "oracle/fast.py": "d83b02e34681e451b38d42a8dbe3641e5f3cc1097f0118b3c5c02c7ff247a058",
+      "oracle/private.lsrk": "bf7ca8bbfa5db109a5c8b60364480769baaf08c89c673a686a6caee5643e56f7",
+      "oracle/replay.lsrk": "b9e06d829217025c626c1eb4cd813f883a28be27ee647ac7882456b8c6aef897",
+      "oracle/replay.py": "82bbc37fea1b5c4aec46065a9d348fb7866b9c05f46767e1a60ecd2d67825b49",
+      "oracle/vectors.txt": "697658c4481e26ae4670458f276e8453b9fae5b49e1186a1ceb9428828759632",
+      "oracle/wasm.js": "51cd58a946e19c5871eb595a06ef01fb3663f55652e202844302e16be5f5b517",
+      "outcome.lsrk": "9d135524d1aeb11e48f80da49b83bdca06914a5d3dc2062db2cee2718316441e",
+      "slice_parts.lsrk": "9df2407cfdcd5d4b9f4f82af0d3447914610b8654d4119beb2167e4901b06a27",
+      "toml.lsrk": "16c020809d8a988e12bbfaafac3a9fd6d50ba46f2d6900398c544e2059b46135",
+      "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/007/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+      "vendor/base/007/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+      "vendor/engine/model.lsrk": "e29ea8490cbd743dffde92db4eced4d6bd4a58c6bcb890ed3f662472d19b7c75"
+    },
+    "replay_sha256": "dfe0d855125b0f492359eca1f140064fd82b123a97891aad9a9b661d8d87797c",
+    "samples_sha256": {
+      "slice_parts.lsrk": "11ec15b0003a3b1b91e12d218dcb1dff30f089aca3a57980571ed3a0d7ee5b75"
+    }
+  },
   "91ed8193ec878057442a32463ff2c33e4a7b57be": {
     "inputs": {
       "driver.lsrk": "8aba002697173024eb0f875c1a77bf49d9182ec2b3a33c6354da696a47e5e17e",

@@ -1,0 +1,39 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "refused": {
+    "if op==2: loan.serial=serial -> if op==1: loan.serial=serial": {
+      "module": "gm_pacing_store",
+      "stage": "cases.lsrk",
+      "failed": 3,
+      "mutant_sha256": "b80de5222749bc58d378a0141fb38f3838e66c1db3e29b1a233ef252bba42262",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b",
+      "vectors_sha256": "7138204c377f77106540a0fbca7383d0def19f37dbed42e06af046accbbef372",
+      "tests_sha256": "66dfa853baa37d4557cd1b31f9bec5bef37d6dc86ee03aa1937ceaf54648584b",
+      "inputs_sha256": "110e486700087c32ccd0addc835e09bed63868ca31fdf0deca424b09381f1c5b"
+    },
+    "if old.run==0: return 0 -> if old.run==0: return 1": {
+      "module": "gm_pacing_store",
+      "stage": "cases.lsrk",
+      "failed": 3,
+      "mutant_sha256": "3ec407566f8ff5d914402e52f49501919d7e1f2584961fd5448890913b54664b",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b",
+      "vectors_sha256": "7138204c377f77106540a0fbca7383d0def19f37dbed42e06af046accbbef372",
+      "tests_sha256": "66dfa853baa37d4557cd1b31f9bec5bef37d6dc86ee03aa1937ceaf54648584b",
+      "inputs_sha256": "110e486700087c32ccd0addc835e09bed63868ca31fdf0deca424b09381f1c5b"
+    },
+    "if retained: next.drawable=1 -> if retained: next.drawable=0": {
+      "module": "gm_pacing_store",
+      "stage": "cases.lsrk",
+      "failed": 2,
+      "mutant_sha256": "52d2489a600a6b68ba45476ca30fcd5d02832f18c54e824b90a4baf9893831a9",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "1e140c88d6723643177fae8c0f88e296eed63b2667e156da559023bb7d6b109b",
+      "vectors_sha256": "7138204c377f77106540a0fbca7383d0def19f37dbed42e06af046accbbef372",
+      "tests_sha256": "66dfa853baa37d4557cd1b31f9bec5bef37d6dc86ee03aa1937ceaf54648584b",
+      "inputs_sha256": "110e486700087c32ccd0addc835e09bed63868ca31fdf0deca424b09381f1c5b"
+    }
+  },
+  "sha256": "7a14c4102b893bfcaf696df2a5d7f69598d156bd799431f532a23bd79ae65638"
+}

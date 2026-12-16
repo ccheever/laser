@@ -6,12 +6,21 @@ def inventory(rust):
     rows=list(csv.DictReader(Path("coverage.csv").open()))
     paths={str(r.relative_to(rust)) for r in (rust/"apple/tool/tests/typography").glob("*.rs")}
     assert len(rows)==len(paths) and {r["rust_path"] for r in rows}==paths
+    # Check the entire port, including the lead's rollup, for duplicates.
+    found={p:[] for p in paths}
+    base=Path("../../..").resolve()
+    for file in base.rglob("coverage.csv"):
+        with file.open(encoding="utf-8-sig") as table:
+            for row in csv.reader(table):
+                if row and row[0] in found: found[row[0]].append(str(file.relative_to(base)))
+    for path,owners in found.items():
+        assert owners==[str(Path("coverage.csv").resolve().relative_to(base))],(path,owners)
     result={}
     for row in rows:
         src=(rust/row["rust_path"]).read_bytes()
-        assert len(src.splitlines())==int(row["rust_lines"])
+        assert src.count(b"\n")==int(row["rust_lines"])
         assert all(Path(name).is_file() for name in row["k_paths"].split())
-        result[row["rust_path"]]=dict(lines=len(src.splitlines()),sha256=hashlib.sha256(src).hexdigest(),
+        result[row["rust_path"]]=dict(lines=src.count(b"\n"),sha256=hashlib.sha256(src).hexdigest(),
                                       tests=src.count(b"#[test]"),ignored=src.count(b"#[ignore"))
     return result
 
@@ -25,27 +34,21 @@ def stock(rust,run,cargo):
     return dict(command=" ".join(args),passed=len(names),failed=int(match[2]),ignored=int(match[3]),cases=names)
 
 def host(mode,work):
-    failures=[]
-    def task(args):
-        p=subprocess.run([sys.executable,"-B",*args])
-        if p.returncode: failures.append(args)
-    if mode==["full"]:
-        task(["oracle/join.py"])
-        if sys.platform=="darwin":
-            task(["oracle/probes.py"])
-            task(["oracle/adapter/linked.py"])
-            if (work/"linked/stock.log").exists():
-                task(["oracle/adapter/isolate.py"])
-                task(["oracle/adapter/device.py"])
-        else: return dict(skipped="macOS AppKit and iOS SDK"),failures
-    # These experiments are not coverage gates for the partial K rows.
+    destination=Path(os.environ["TYPO_OUT"])
     report=dict(claimed=False,command="./check.sh full",ran_this_check=mode==["full"])
-    for name in ["join","swift","integration","isolation","device"]:
-        p=Path("oracle/"+name+".json")
-        if p.exists():
-            data=json.loads(p.read_text())
-            if name=="swift":
-                data=dict(sdk=data.get("sdk"),command=data.get("command"),compiled=sum(r["exit"]==0 for r in data.get("results",[])),
-                          failed=sum(r["exit"]!=0 for r in data.get("results",[])))
-            report[name]=data
+    failures=[]
+    if mode!=["full"]:
+        report["skipped"]="supplemental join, Swift, selection overlay and device checks require full mode"
+        return report,failures
+    scripts={"join":"join","swift":"probes","integration":"adapter/linked",
+             "isolation":"adapter/isolate","device":"adapter/device"}
+    for name,driver in scripts.items():
+        if sys.platform!="darwin" and name!="join":
+            report[name]=dict(skipped="requires macOS AppKit or the Apple SDK")
+            continue
+        target=destination/(name+".json")
+        if target.exists(): target.unlink()
+        p=subprocess.run([sys.executable,"-B","oracle/"+driver+".py"])
+        if p.returncode or not target.exists(): failures.append(name)
+        if target.exists(): report[name]=json.loads(target.read_text())
     return report,failures

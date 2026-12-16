@@ -1,0 +1,57 @@
+{
+  "commit": "4c21e9ff6e86ac1b42a5331a19478a540d4a77da",
+  "archive": "git archive HEAD | tar -x -C \"$audit\"",
+  "unchanged_blobs": 76912,
+  "group_files": 54,
+  "group_sha256_list": "577fb410a4436a8147dcb03496869165c5f887851b3d143dd705bb2a838d503b",
+  "command": "env -u LANE_ROOT -u LANE -u KPORT ./check.sh",
+  "no_rust": "env -u LANE_ROOT -u LANE -u KPORT -u RUST_TREE ./check.sh build",
+  "k_only": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "native": {
+      "command": "laser build appearance.lsrk --release --lean --static-lib libappearance.a --emit-abi abi",
+      "approved": 121,
+      "residual": 70
+    },
+    "replay": {
+      "command": "laser test cases.lsrk --json",
+      "passed": 1047,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "wasm": {
+      "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+      "approved": 1726,
+      "residual": 217,
+      "passed": 1047,
+      "runtime": "node ../oracle/wasm.js cases.wasm 1047"
+    },
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "vectors": {
+      "contract": 18,
+      "plan": 20,
+      "reference": 63,
+      "colour": 64,
+      "observe": 65,
+      "plain": 42,
+      "census": 30,
+      "style": 51,
+      "video": 113,
+      "raster": 128,
+      "blur": 180,
+      "corner": 153,
+      "clamp": 77,
+      "radius": 32
+    },
+    "source_sha256": "6feb622b6c1af056164e3add4fb24cb6b693a4ab6ce0861ce7ee4e90e471e8bb",
+    "vector_sha256": "54b2010bb465ef9eeba3fa7cea823d1bba9a871b32f5ff1638e4e874736666bc",
+    "base_snapshot": "007"
+  },
+  "full_evidence_sha256": "e95721f2f63df23dc40ab2a1a629c91d3cf8c4d56abc9237a065b452cde76101"
+}

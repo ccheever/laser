@@ -1,0 +1,94 @@
+// Each native arena has a signed 31-bit row limit. A directory page
+// stores three logical entries, so even u32::MAX entries fit. The
+// first page holds entry zero and the exact published length. That
+// length can be smaller than the capacity of the final page.
+record P3NodePage:
+	size: u32
+	a: P3TreeSlot
+	b: P3TreeSlot
+	c: P3TreeSlot
+
+record P3PairPage:
+	size: u32
+	a: P3CacheBlock
+	b: P3CacheBlock
+	c: P3CacheBlock
+
+fn p3_tree_page(index: u32) -> u32:
+	return as_u32((as_u64(index)+2)/3)
+
+@export_abi
+fn p3_tree_pages(count: u64) -> u32:
+	requires count<=0xffffffff
+	if count==0: return 0
+	return as_u32((count+1)/3)+1
+
+fn p3_slot_count(s: Arena[P3NodePage]) -> u32:
+	if s.len==0: return 0
+	return s[0].size
+
+fn p3_pair_count(pairs: Arena[P3PairPage]) -> u32:
+	if pairs.len==0: return 0
+	return pairs[0].size
+
+fn p3_slot_read(s: Arena[P3NodePage], index: u32) -> P3TreeSlot:
+	let page=s[p3_tree_page(index)]
+	if index%3==1: return page.a
+	if index%3==2: return page.b
+	return page.c
+
+fn p3_slot_write(edit s: Arena[P3NodePage], index: u32, slot: P3TreeSlot) -> bool:
+	let at=p3_tree_page(index)
+	var page=s[at]
+	if index%3==1: page.a=slot
+	else if index%3==2: page.b=slot
+	else: page.c=slot
+	s[at]=page
+	return true
+
+fn p3_block_read(pairs: Arena[P3PairPage], index: u32) -> P3CacheBlock:
+	let page=pairs[p3_tree_page(index)]
+	if index%3==1: return page.a
+	if index%3==2: return page.b
+	return page.c
+
+fn p3_block_write(edit pairs: Arena[P3PairPage], index: u32, block: P3CacheBlock) -> bool:
+	let at=p3_tree_page(index)
+	var page=pairs[at]
+	if index%3==1: page.a=block
+	else if index%3==2: page.b=block
+	else: page.c=block
+	pairs[at]=page
+	return true
+
+// Only the native owner needs heap accounting. Inline storage belongs
+// to the fixed owner instance. The native probe checks these growth
+// steps against each actual arena, including capacity retained by clear.
+fn p3_native_rows(peak: u32, movement: bool) -> u64:
+	facets fuel
+	var cap: u64=64
+	if movement:
+		if peak<=256: return 0
+		cap=512
+	else if peak<=2: return 0
+	for bit in 0..<26:
+		if cap>=as_u64(peak): return cap
+		if cap>=1073741824: return 2147483647
+		cap=cap*2
+	return cap
+
+record P3TreeHeap:
+	pairs: u64
+	moves: u64
+	bytes: u64
+
+fn p3_tree_heap(nodes, changes, cache, prior: u32) -> P3TreeHeap:
+	facets fuel
+	var peak=cache
+	if prior>peak: peak=prior
+	let slots=p3_native_rows(peak: nodes, movement: false)
+	let moves=p3_native_rows(peak: changes, movement: true)
+	let pages=p3_native_rows(peak:, movement: false)
+	var pairs: u64=0
+	if pages!=0: pairs=(3*pages-2)*17
+	return P3TreeHeap(pairs:, moves:, bytes: (slots+pages)*416+moves*4)

@@ -7,14 +7,14 @@
             let draft = crate::shapes_bridge::project(&paths, &value.to_bytes());
             let mut reply = draft.as_slice();
             let mut rows = Vec::new();
-            let contents = baked.content.entry(site).or_default();
+            let contents = &mut baked.content;
             while let Some((&tag, tail)) = reply.split_first() {
                 if tag == b'E' {
                     return Err(std::str::from_utf8(tail).unwrap().to_owned());
                 }
                 assert_eq!(tag, b'S');
                 let (source, next) = projected_field(tail);
-                let content = contents.load(source)?;
+                let content = contents.load(site, source)?;
                 let (&tag, tail) = next.split_first().unwrap();
                 if tag == b'E' {
                     return Err(std::str::from_utf8(tail).unwrap().to_owned());

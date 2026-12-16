@@ -1,3 +1,0 @@
-// The test-step cases need the parser's typed step list before JSON projection.
-pub fn cli_repro_steps(source: u32) -> u32:
-	return cli_tests(source)

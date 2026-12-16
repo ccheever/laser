@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 face_read.lsrk	13	1	i>=end	true	refused	4	if i>=end: break
 face_read.lsrk	15	1	rows[i+2]-rows[i+1]==stop-key and buf.eq_at(rows[i+1],buf.tail(key).take(stop-key))	false	refused	3	if rows[i+2]-rows[i+1]==stop-key and buf.eq_at(rows[i+1],buf.tail(key).take(stop-key)):
-face_read.lsrk	15	1	and	or	refused	4	if rows[i+2]-rows[i+1]==stop-key and buf.eq_at(rows[i+1],buf.tail(key).take(stop-key)):
-face_read.lsrk	18	1	j<end	false	refused	4	while j<end:
-face_read.lsrk	18	1	<	<=	refused	2	while j<end:
+face_read.lsrk	15	1	and	or	refused	3	if rows[i+2]-rows[i+1]==stop-key and buf.eq_at(rows[i+1],buf.tail(key).take(stop-key)):
+face_read.lsrk	18	1	j<end	false	refused	2	while j<end:
+face_read.lsrk	18	1	<	<=	refused	1	while j<end:
 face_read.lsrk	19	1	<	<=	refused	1	for k in 0..<5:
-face_read.lsrk	33	1	used.len<2	false	refused	4	if used.len<2: return -2
-face_read.lsrk	33	1	<	<=	refused	4	if used.len<2: return -2
-face_read.lsrk	33	1	used.len<2	true	refused	4	if used.len<2: return -2
+face_read.lsrk	33	1	used.len<2	false	refused	2	if used.len<2: return -2
+face_read.lsrk	33	1	<	<=	refused	3	if used.len<2: return -2
+face_read.lsrk	33	1	used.len<2	true	refused	2	if used.len<2: return -2
 face_read.lsrk	34	1	<	<=	refused	4	if buf.len<s.len: return -1
-face_read.lsrk	34	1	buf.len<s.len	false	refused	4	if buf.len<s.len: return -1
-face_read.lsrk	44	1	event>=16	true	refused	3	if event>=16: return cli_json_error(s:, code: event, cursor: state[0], edit dst: err)
-face_read.lsrk	44	1	event>=16	false	refused	4	if event>=16: return cli_json_error(s:, code: event, cursor: state[0], edit dst: err)
+face_read.lsrk	34	1	buf.len<s.len	false	refused	5	if buf.len<s.len: return -1
+face_read.lsrk	44	1	event>=16	true	refused	2	if event>=16: return cli_json_error(s:, code: event, cursor: state[0], edit dst: err)
+face_read.lsrk	44	1	event>=16	false	refused	2	if event>=16: return cli_json_error(s:, code: event, cursor: state[0], edit dst: err)
 face_read.lsrk	44	1	>=	>	refused	3	if event>=16: return cli_json_error(s:, code: event, cursor: state[0], edit dst: err)
 face_read.lsrk	45	1	event==0	false	refused	4	if event==0:
-face_read.lsrk	49	1	or	and	refused	4	if event==2 or event==4:
-face_read.lsrk	49	1	==	!=	refused	4	if event==2 or event==4:
-face_read.lsrk	49	1	event==2 or event==4	false	refused	4	if event==2 or event==4:
+face_read.lsrk	49	1	or	and	refused	2	if event==2 or event==4:
 face_read.lsrk	49	1	==	!=	refused	3	if event==2 or event==4:
-face_read.lsrk	49	1	event==2 or event==4	true	refused	6	if event==2 or event==4:
-face_read.lsrk	56	1	==	!=	refused	4	if event==5 or event==6:
+face_read.lsrk	49	1	event==2 or event==4	false	refused	3	if event==2 or event==4:
+face_read.lsrk	49	1	==	!=	refused	4	if event==2 or event==4:
+face_read.lsrk	49	1	event==2 or event==4	true	refused	4	if event==2 or event==4:
+face_read.lsrk	56	1	==	!=	refused	2	if event==5 or event==6:
 face_read.lsrk	56	1	or	and	refused	3	if event==5 or event==6:
-face_read.lsrk	56	1	event==5 or event==6	false	refused	3	if event==5 or event==6:
-face_read.lsrk	56	1	event==5 or event==6	true	refused	3	if event==5 or event==6:
-face_read.lsrk	58	1	<	<=	refused	4	if amount<0: return -2
-face_read.lsrk	58	1	amount<0	true	refused	4	if amount<0: return -2
-face_read.lsrk	60	1	event==5	false	refused	5	if event==5:
-face_read.lsrk	66	1	<	<=	refused	3	if rows.len-at<6: return -1
-face_read.lsrk	69	1	event==8	true	refused	4	if event==8: tag=2
+face_read.lsrk	56	1	event==5 or event==6	false	refused	2	if event==5 or event==6:
+face_read.lsrk	56	1	event==5 or event==6	true	refused	2	if event==5 or event==6:
+face_read.lsrk	58	1	<	<=	refused	2	if amount<0: return -2
+face_read.lsrk	58	1	amount<0	true	refused	5	if amount<0: return -2
+face_read.lsrk	60	1	event==5	false	refused	2	if event==5:
+face_read.lsrk	66	1	<	<=	refused	2	if rows.len-at<6: return -1
+face_read.lsrk	69	1	event==8	true	refused	3	if event==8: tag=2
 face_read.lsrk	70	1	event==12	true	refused	4	if event==12: tag=1
 face_read.lsrk	70	1	event==12	false	refused	3	if event==12: tag=1
 face_read.lsrk	71	1	event>=9 and event<=11	true	refused	3	if event>=9 and event<=11:
-face_read.lsrk	71	1	>=	>	refused	2	if event>=9 and event<=11:
-face_read.lsrk	71	1	<=	<	refused	4	if event>=9 and event<=11:
-face_read.lsrk	75	1	==	!=	refused	4	if event==1 or event==3:
-face_read.lsrk	75	1	==	!=	refused	3	if event==1 or event==3:
-face_read.lsrk	75	1	event==1 or event==3	true	refused	5	if event==1 or event==3:
-face_read.lsrk	77	1	event==3	false	refused	4	if event==3: tag=8
-face_read.lsrk	77	1	==	!=	refused	7	if event==3: tag=8
-face_read.lsrk	77	1	event==3	true	refused	3	if event==3: tag=8
+face_read.lsrk	71	1	>=	>	refused	3	if event>=9 and event<=11:
+face_read.lsrk	71	1	<=	<	refused	3	if event>=9 and event<=11:
+face_read.lsrk	75	1	==	!=	refused	1	if event==1 or event==3:
+face_read.lsrk	75	1	==	!=	refused	2	if event==1 or event==3:
+face_read.lsrk	75	1	event==1 or event==3	true	refused	1	if event==1 or event==3:
+face_read.lsrk	77	1	event==3	false	refused	2	if event==3: tag=8
+face_read.lsrk	77	1	==	!=	refused	4	if event==3: tag=8
+face_read.lsrk	77	1	event==3	true	refused	2	if event==3: tag=8

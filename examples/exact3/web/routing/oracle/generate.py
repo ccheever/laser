@@ -56,7 +56,7 @@ fn finish(source:String,flags:u32,root:u32,blur:&str)->Result<String,String>{
         for line in run(w/'generated').splitlines():
             label,*nums=line.split()
             results.setdefault(label,[]).append(list(map(int,nums)))
-        assert set(results)=={'url','record','resolve'} and all(len(rows)==15 for rows in results.values())
+        assert set(results)=={'url','record','resolve','window_href','window_template','window_list','duplicate'} and all(len(rows)==15 for rows in results.values())
         return results
     stage['generated']=json.loads(run(w/'generated'))
     skipped=[]

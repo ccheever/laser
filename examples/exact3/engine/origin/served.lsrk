@@ -119,9 +119,23 @@ pub fn eo_account(edit totals: EoFlight, bytes, numbers, reread, converted, insp
 	totals.inspections=totals.inspections+%inspections
 	return true
 
-// Zero is a missing field. Field numbers and key positions use different
-// bases. A missing second key can never make a non-key diagnostic a key.
+// The admitted plan names absolute fields. All origin consumers use the
+// same zero-based offsets. No optional field is encoded as a valid slot.
+pub record EoSlots:
+	primary: u32
+	second: u32
+	projected: u32
+
+fn eo_slot_offset(first, count, id: u32) -> u32:
+	if id<first or id-first>=count: return 0xffffffff
+	return id-first
+
 @export_abi
-pub fn eo_key_error(field, key, second: u32) -> bool:
+pub fn eo_slots(first, count, key, second, projected: u32) -> EoSlots:
+	return EoSlots(primary: eo_slot_offset(first:, count:, id: key), second: eo_slot_offset(first:, count:, id: second), projected: eo_slot_offset(first:, count:, id: projected))
+
+// A missing diagnostic field cannot refer to either key.
+@export_abi
+pub fn eo_key_error(field: u32, slots: EoSlots) -> bool:
 	if field==0: return false
-	return field-1==key or field-1==second
+	return field-1==slots.primary or field-1==slots.second

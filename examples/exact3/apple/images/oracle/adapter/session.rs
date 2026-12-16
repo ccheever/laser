@@ -14,7 +14,19 @@
             return run_captured(&mut self.base, Engine::run);
         }
         let engine = self.base.engine()?;
-        let mut parked = (action != 3).then(|| engine.engine.take_posted_events());
+        let parked = if action == 3 {
+            None
+        } else {
+            let posted = engine.engine.take_posted_events();
+            #[cfg(test)]
+            let duplicate = match (action, front) {
+                (4, Some(Pending::Shown(_, _, event, ..))) => Some(event.clone()),
+                _ => None,
+            };
+            #[cfg(not(test))]
+            let duplicate: Option<Event> = None;
+            store::Queue::park(duplicate.into_iter().chain(posted))
+        };
         let result = match (action,front.unwrap()) {
             (1|3,Pending::Engine(event)) => {
                 let v = engine.post(event.clone());
@@ -38,10 +50,6 @@
                     self.pending.pop_front();
                     return run_captured(&mut self.base, Engine::run);
                 }
-                #[cfg(test)]
-                if action == 4 {
-                    parked.as_mut().unwrap().insert(0, event.clone());
-                }
                 run_captured(&mut self.base, |loaded| {
                     dispatch.unwrap()(
                         &self.images,
@@ -56,10 +64,10 @@
             }
             _=>unreachable!("inconsistent queue operation"),
         };
-        if let Some(mut later) = parked {
+        if action != 3 {
             let engine = &mut self.base.engine()?.engine;
-            later.extend(engine.take_posted_events());
-            engine.restore_posted_events(later);
+            let events = store::Queue::restore(parked, engine.take_posted_events());
+            engine.restore_posted_events(events);
         }
         if k::aim_retire(result.is_ok(), result.as_ref().map_or(0, |r| r.0 as u32)).unwrap() {
             self.pending.pop_front();

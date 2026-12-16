@@ -205,82 +205,82 @@
       {
         "name": "wasm_build_values",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/values_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_value_order --wasm-export laser_test_cli_tree_capacity --wasm-export laser_test_cli_tree_small_loans --wasm-export laser_test_cli_independent_loan_guards --wasm-export laser_test_cli_value_22 --wasm-export laser_test_cli_value_24 --wasm-export laser_test_cli_value_26 --wasm-export laser_test_cli_value_28 --wasm-export laser_test_cli_value_30 --wasm-export laser_test_cli_value_32 --wasm-export laser_test_cli_value_34 --wasm-export laser_test_cli_value_36 --wasm-export laser_test_cli_value_38 --wasm-export laser_test_cli_value_40 --wasm-export laser_test_cli_value_42 --wasm-export laser_test_cli_value_44 --wasm-export laser_test_cli_value_46 --wasm-export laser_test_cli_value_48 --wasm-export laser_test_cli_value_50 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/values.wasm",
+        "command": "$LASER build $WORK/values_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_value_order --wasm-export laser_test_cli_tree_capacity --wasm-export laser_test_cli_tree_small_loans --wasm-export laser_test_cli_independent_loan_guards --wasm-export laser_test_cli_value_22 --wasm-export laser_test_cli_value_24 --wasm-export laser_test_cli_value_26 --wasm-export laser_test_cli_value_28 --wasm-export laser_test_cli_value_30 --wasm-export laser_test_cli_value_32 --wasm-export laser_test_cli_value_34 --wasm-export laser_test_cli_value_36 --wasm-export laser_test_cli_value_38 --wasm-export laser_test_cli_value_40 --wasm-export laser_test_cli_value_42 --wasm-export laser_test_cli_value_44 --wasm-export laser_test_cli_value_46 --wasm-export laser_test_cli_value_48 --wasm-export laser_test_cli_value_50 --wasm-export laser_test_cli_value_52 --wasm-export laser_test_cli_value_54 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/values.wasm",
         "exit": 0,
-        "approved": 1028,
+        "approved": 1030,
         "residual": 668
       },
       {
         "name": "wasm_build_faces",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/faces_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_plan_capacity --wasm-export laser_test_cli_face_0 --wasm-export laser_test_cli_face_1 --wasm-export laser_test_cli_face_2 --wasm-export laser_test_cli_face_3 --wasm-export laser_test_cli_face_4 --wasm-export laser_test_cli_face_5 --wasm-export laser_test_cli_face_6 --wasm-export laser_test_cli_face_7 --wasm-export laser_test_cli_face_8 --wasm-export laser_test_cli_face_9 --wasm-export laser_test_cli_face_10 --wasm-export laser_test_cli_face_11 --wasm-export laser_test_cli_face_12 --wasm-export laser_test_cli_face_13 --wasm-export laser_test_cli_face_14 --wasm-export laser_test_cli_face_15 --wasm-export laser_test_cli_face_16 --wasm-export laser_test_cli_face_17 --wasm-export laser_test_cli_face_18 --wasm-export laser_test_cli_face_19 --wasm-export laser_test_cli_face_20 --wasm-export laser_test_cli_face_21 --wasm-export laser_test_cli_face_23 --wasm-export laser_test_cli_face_25 --wasm-export laser_test_cli_face_27 --wasm-export laser_test_cli_face_29 --wasm-export laser_test_cli_face_31 --wasm-export laser_test_cli_face_33 --wasm-export laser_test_cli_face_35 --wasm-export laser_test_cli_face_37 --wasm-export laser_test_cli_face_39 --wasm-export laser_test_cli_face_41 --wasm-export laser_test_cli_face_43 --wasm-export laser_test_cli_face_45 --wasm-export laser_test_cli_face_47 --wasm-export laser_test_cli_face_49 --wasm-export laser_test_cli_face_51 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/faces.wasm",
+        "command": "$LASER build $WORK/faces_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_plan_capacity --wasm-export laser_test_cli_face_0 --wasm-export laser_test_cli_face_1 --wasm-export laser_test_cli_face_2 --wasm-export laser_test_cli_face_3 --wasm-export laser_test_cli_face_4 --wasm-export laser_test_cli_face_5 --wasm-export laser_test_cli_face_6 --wasm-export laser_test_cli_face_7 --wasm-export laser_test_cli_face_8 --wasm-export laser_test_cli_face_9 --wasm-export laser_test_cli_face_10 --wasm-export laser_test_cli_face_11 --wasm-export laser_test_cli_face_12 --wasm-export laser_test_cli_face_13 --wasm-export laser_test_cli_face_14 --wasm-export laser_test_cli_face_15 --wasm-export laser_test_cli_face_16 --wasm-export laser_test_cli_face_17 --wasm-export laser_test_cli_face_18 --wasm-export laser_test_cli_face_19 --wasm-export laser_test_cli_face_20 --wasm-export laser_test_cli_face_21 --wasm-export laser_test_cli_face_23 --wasm-export laser_test_cli_face_25 --wasm-export laser_test_cli_face_27 --wasm-export laser_test_cli_face_29 --wasm-export laser_test_cli_face_31 --wasm-export laser_test_cli_face_33 --wasm-export laser_test_cli_face_35 --wasm-export laser_test_cli_face_37 --wasm-export laser_test_cli_face_39 --wasm-export laser_test_cli_face_41 --wasm-export laser_test_cli_face_43 --wasm-export laser_test_cli_face_45 --wasm-export laser_test_cli_face_47 --wasm-export laser_test_cli_face_49 --wasm-export laser_test_cli_face_51 --wasm-export laser_test_cli_face_53 --wasm-export laser_test_cli_face_55 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/faces.wasm",
         "exit": 0,
-        "approved": 1079,
+        "approved": 1081,
         "residual": 782
       },
       {
         "name": "wasm_build_manifest_value",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/manifest_value_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_manifest_value_5 --wasm-export laser_test_cli_manifest_value_6 --wasm-export laser_test_cli_manifest_value_8 --wasm-export laser_test_cli_manifest_value_13 --wasm-export laser_test_cli_manifest_value_14 --wasm-export laser_test_cli_manifest_value_15 --wasm-export laser_test_cli_manifest_value_16 --wasm-export laser_test_cli_manifest_value_17 --wasm-export laser_test_cli_manifest_value_18 --wasm-export laser_test_cli_manifest_value_20 --wasm-export laser_test_cli_manifest_value_24 --wasm-export laser_test_cli_manifest_value_25 --wasm-export laser_test_cli_manifest_value_27 --wasm-export laser_test_cli_manifest_value_31 --wasm-export laser_test_cli_manifest_value_32 --wasm-export laser_test_cli_manifest_value_34 --wasm-export laser_test_cli_manifest_value_38 --wasm-export laser_test_cli_manifest_value_39 --wasm-export laser_test_cli_manifest_value_41 --wasm-export laser_test_cli_manifest_value_45 --wasm-export laser_test_cli_manifest_value_46 --wasm-export laser_test_cli_manifest_value_48 --wasm-export laser_test_cli_manifest_value_52 --wasm-export laser_test_cli_manifest_value_53 --wasm-export laser_test_cli_manifest_value_55 --wasm-export laser_test_cli_manifest_value_59 --wasm-export laser_test_cli_manifest_value_60 --wasm-export laser_test_cli_manifest_value_62 --wasm-export laser_test_cli_manifest_value_66 --wasm-export laser_test_cli_manifest_value_67 --wasm-export laser_test_cli_manifest_value_69 --wasm-export laser_test_cli_manifest_value_73 --wasm-export laser_test_cli_manifest_value_74 --wasm-export laser_test_cli_manifest_value_76 --wasm-export laser_test_cli_manifest_value_80 --wasm-export laser_test_cli_manifest_value_81 --wasm-export laser_test_cli_manifest_value_83 --wasm-export laser_test_cli_manifest_value_87 --wasm-export laser_test_cli_manifest_value_88 --wasm-export laser_test_cli_manifest_value_90 --wasm-export laser_test_cli_manifest_value_94 --wasm-export laser_test_cli_manifest_value_95 --wasm-export laser_test_cli_manifest_value_97 --wasm-export laser_test_cli_manifest_value_101 --wasm-export laser_test_cli_manifest_value_102 --wasm-export laser_test_cli_manifest_value_104 --wasm-export laser_test_cli_manifest_value_108 --wasm-export laser_test_cli_manifest_value_109 --wasm-export laser_test_cli_manifest_value_111 --wasm-export laser_test_cli_manifest_value_115 --wasm-export laser_test_cli_manifest_value_116 --wasm-export laser_test_cli_manifest_value_118 --wasm-export laser_test_cli_manifest_value_122 --wasm-export laser_test_cli_manifest_value_123 --wasm-export laser_test_cli_manifest_value_125 --wasm-export laser_test_cli_manifest_value_129 --wasm-export laser_test_cli_manifest_value_130 --wasm-export laser_test_cli_manifest_value_132 --wasm-export laser_test_cli_manifest_value_136 --wasm-export laser_test_cli_manifest_value_137 --wasm-export laser_test_cli_manifest_value_139 --wasm-export laser_test_cli_manifest_value_143 --wasm-export laser_test_cli_manifest_value_144 --wasm-export laser_test_cli_manifest_value_146 --wasm-export laser_test_cli_manifest_value_150 --wasm-export laser_test_cli_manifest_value_151 --wasm-export laser_test_cli_manifest_value_153 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/manifest_value.wasm",
+        "command": "$LASER build $WORK/manifest_value_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_manifest_value_5 --wasm-export laser_test_cli_manifest_value_6 --wasm-export laser_test_cli_manifest_value_8 --wasm-export laser_test_cli_manifest_value_13 --wasm-export laser_test_cli_manifest_value_14 --wasm-export laser_test_cli_manifest_value_15 --wasm-export laser_test_cli_manifest_value_16 --wasm-export laser_test_cli_manifest_value_17 --wasm-export laser_test_cli_manifest_value_18 --wasm-export laser_test_cli_manifest_value_20 --wasm-export laser_test_cli_manifest_value_24 --wasm-export laser_test_cli_manifest_value_25 --wasm-export laser_test_cli_manifest_value_27 --wasm-export laser_test_cli_manifest_value_31 --wasm-export laser_test_cli_manifest_value_32 --wasm-export laser_test_cli_manifest_value_34 --wasm-export laser_test_cli_manifest_value_38 --wasm-export laser_test_cli_manifest_value_39 --wasm-export laser_test_cli_manifest_value_41 --wasm-export laser_test_cli_manifest_value_45 --wasm-export laser_test_cli_manifest_value_46 --wasm-export laser_test_cli_manifest_value_48 --wasm-export laser_test_cli_manifest_value_52 --wasm-export laser_test_cli_manifest_value_53 --wasm-export laser_test_cli_manifest_value_55 --wasm-export laser_test_cli_manifest_value_59 --wasm-export laser_test_cli_manifest_value_60 --wasm-export laser_test_cli_manifest_value_62 --wasm-export laser_test_cli_manifest_value_66 --wasm-export laser_test_cli_manifest_value_67 --wasm-export laser_test_cli_manifest_value_69 --wasm-export laser_test_cli_manifest_value_73 --wasm-export laser_test_cli_manifest_value_74 --wasm-export laser_test_cli_manifest_value_76 --wasm-export laser_test_cli_manifest_value_80 --wasm-export laser_test_cli_manifest_value_81 --wasm-export laser_test_cli_manifest_value_83 --wasm-export laser_test_cli_manifest_value_87 --wasm-export laser_test_cli_manifest_value_88 --wasm-export laser_test_cli_manifest_value_90 --wasm-export laser_test_cli_manifest_value_94 --wasm-export laser_test_cli_manifest_value_95 --wasm-export laser_test_cli_manifest_value_97 --wasm-export laser_test_cli_manifest_value_101 --wasm-export laser_test_cli_manifest_value_102 --wasm-export laser_test_cli_manifest_value_104 --wasm-export laser_test_cli_manifest_value_108 --wasm-export laser_test_cli_manifest_value_109 --wasm-export laser_test_cli_manifest_value_111 --wasm-export laser_test_cli_manifest_value_115 --wasm-export laser_test_cli_manifest_value_116 --wasm-export laser_test_cli_manifest_value_118 --wasm-export laser_test_cli_manifest_value_122 --wasm-export laser_test_cli_manifest_value_123 --wasm-export laser_test_cli_manifest_value_125 --wasm-export laser_test_cli_manifest_value_129 --wasm-export laser_test_cli_manifest_value_130 --wasm-export laser_test_cli_manifest_value_132 --wasm-export laser_test_cli_manifest_value_136 --wasm-export laser_test_cli_manifest_value_137 --wasm-export laser_test_cli_manifest_value_139 --wasm-export laser_test_cli_manifest_value_143 --wasm-export laser_test_cli_manifest_value_144 --wasm-export laser_test_cli_manifest_value_146 --wasm-export laser_test_cli_manifest_value_150 --wasm-export laser_test_cli_manifest_value_151 --wasm-export laser_test_cli_manifest_value_153 --wasm-export laser_test_cli_manifest_value_158 --wasm-export laser_test_cli_manifest_value_159 --wasm-export laser_test_cli_manifest_value_161 --wasm-export laser_test_cli_manifest_value_166 --wasm-export laser_test_cli_manifest_value_167 --wasm-export laser_test_cli_manifest_value_169 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/manifest_value.wasm",
         "exit": 0,
-        "approved": 1121,
+        "approved": 1127,
         "residual": 755
       },
       {
         "name": "wasm_build_projection",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/projection_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_projection_1 --wasm-export laser_test_cli_projection_2 --wasm-export laser_test_cli_projection_3 --wasm-export laser_test_cli_projection_9 --wasm-export laser_test_cli_projection_10 --wasm-export laser_test_cli_projection_11 --wasm-export laser_test_cli_projection_21 --wasm-export laser_test_cli_projection_22 --wasm-export laser_test_cli_projection_23 --wasm-export laser_test_cli_projection_28 --wasm-export laser_test_cli_projection_29 --wasm-export laser_test_cli_projection_30 --wasm-export laser_test_cli_projection_35 --wasm-export laser_test_cli_projection_36 --wasm-export laser_test_cli_projection_37 --wasm-export laser_test_cli_projection_42 --wasm-export laser_test_cli_projection_43 --wasm-export laser_test_cli_projection_44 --wasm-export laser_test_cli_projection_49 --wasm-export laser_test_cli_projection_50 --wasm-export laser_test_cli_projection_51 --wasm-export laser_test_cli_projection_56 --wasm-export laser_test_cli_projection_57 --wasm-export laser_test_cli_projection_58 --wasm-export laser_test_cli_projection_63 --wasm-export laser_test_cli_projection_64 --wasm-export laser_test_cli_projection_65 --wasm-export laser_test_cli_projection_70 --wasm-export laser_test_cli_projection_71 --wasm-export laser_test_cli_projection_72 --wasm-export laser_test_cli_projection_77 --wasm-export laser_test_cli_projection_78 --wasm-export laser_test_cli_projection_79 --wasm-export laser_test_cli_projection_84 --wasm-export laser_test_cli_projection_85 --wasm-export laser_test_cli_projection_86 --wasm-export laser_test_cli_projection_91 --wasm-export laser_test_cli_projection_92 --wasm-export laser_test_cli_projection_93 --wasm-export laser_test_cli_projection_98 --wasm-export laser_test_cli_projection_99 --wasm-export laser_test_cli_projection_100 --wasm-export laser_test_cli_projection_105 --wasm-export laser_test_cli_projection_106 --wasm-export laser_test_cli_projection_107 --wasm-export laser_test_cli_projection_112 --wasm-export laser_test_cli_projection_113 --wasm-export laser_test_cli_projection_114 --wasm-export laser_test_cli_projection_119 --wasm-export laser_test_cli_projection_120 --wasm-export laser_test_cli_projection_121 --wasm-export laser_test_cli_projection_126 --wasm-export laser_test_cli_projection_127 --wasm-export laser_test_cli_projection_128 --wasm-export laser_test_cli_projection_133 --wasm-export laser_test_cli_projection_134 --wasm-export laser_test_cli_projection_135 --wasm-export laser_test_cli_projection_140 --wasm-export laser_test_cli_projection_141 --wasm-export laser_test_cli_projection_142 --wasm-export laser_test_cli_projection_147 --wasm-export laser_test_cli_projection_148 --wasm-export laser_test_cli_projection_149 -o $WORK/projection.wasm",
+        "command": "$LASER build $WORK/projection_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_projection_1 --wasm-export laser_test_cli_projection_2 --wasm-export laser_test_cli_projection_3 --wasm-export laser_test_cli_projection_9 --wasm-export laser_test_cli_projection_10 --wasm-export laser_test_cli_projection_11 --wasm-export laser_test_cli_projection_21 --wasm-export laser_test_cli_projection_22 --wasm-export laser_test_cli_projection_23 --wasm-export laser_test_cli_projection_28 --wasm-export laser_test_cli_projection_29 --wasm-export laser_test_cli_projection_30 --wasm-export laser_test_cli_projection_35 --wasm-export laser_test_cli_projection_36 --wasm-export laser_test_cli_projection_37 --wasm-export laser_test_cli_projection_42 --wasm-export laser_test_cli_projection_43 --wasm-export laser_test_cli_projection_44 --wasm-export laser_test_cli_projection_49 --wasm-export laser_test_cli_projection_50 --wasm-export laser_test_cli_projection_51 --wasm-export laser_test_cli_projection_56 --wasm-export laser_test_cli_projection_57 --wasm-export laser_test_cli_projection_58 --wasm-export laser_test_cli_projection_63 --wasm-export laser_test_cli_projection_64 --wasm-export laser_test_cli_projection_65 --wasm-export laser_test_cli_projection_70 --wasm-export laser_test_cli_projection_71 --wasm-export laser_test_cli_projection_72 --wasm-export laser_test_cli_projection_77 --wasm-export laser_test_cli_projection_78 --wasm-export laser_test_cli_projection_79 --wasm-export laser_test_cli_projection_84 --wasm-export laser_test_cli_projection_85 --wasm-export laser_test_cli_projection_86 --wasm-export laser_test_cli_projection_91 --wasm-export laser_test_cli_projection_92 --wasm-export laser_test_cli_projection_93 --wasm-export laser_test_cli_projection_98 --wasm-export laser_test_cli_projection_99 --wasm-export laser_test_cli_projection_100 --wasm-export laser_test_cli_projection_105 --wasm-export laser_test_cli_projection_106 --wasm-export laser_test_cli_projection_107 --wasm-export laser_test_cli_projection_112 --wasm-export laser_test_cli_projection_113 --wasm-export laser_test_cli_projection_114 --wasm-export laser_test_cli_projection_119 --wasm-export laser_test_cli_projection_120 --wasm-export laser_test_cli_projection_121 --wasm-export laser_test_cli_projection_126 --wasm-export laser_test_cli_projection_127 --wasm-export laser_test_cli_projection_128 --wasm-export laser_test_cli_projection_133 --wasm-export laser_test_cli_projection_134 --wasm-export laser_test_cli_projection_135 --wasm-export laser_test_cli_projection_140 --wasm-export laser_test_cli_projection_141 --wasm-export laser_test_cli_projection_142 --wasm-export laser_test_cli_projection_147 --wasm-export laser_test_cli_projection_148 --wasm-export laser_test_cli_projection_149 --wasm-export laser_test_cli_projection_154 --wasm-export laser_test_cli_projection_155 --wasm-export laser_test_cli_projection_156 --wasm-export laser_test_cli_projection_162 --wasm-export laser_test_cli_projection_163 --wasm-export laser_test_cli_projection_164 -o $WORK/projection.wasm",
         "exit": 0,
-        "approved": 1211,
+        "approved": 1217,
         "residual": 814
       },
       {
         "name": "wasm_build_web",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/web_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_web_7 --wasm-export laser_test_cli_web_19 --wasm-export laser_test_cli_web_26 --wasm-export laser_test_cli_web_33 --wasm-export laser_test_cli_web_40 --wasm-export laser_test_cli_web_47 --wasm-export laser_test_cli_web_54 --wasm-export laser_test_cli_web_61 --wasm-export laser_test_cli_web_68 --wasm-export laser_test_cli_web_75 --wasm-export laser_test_cli_web_82 --wasm-export laser_test_cli_web_89 --wasm-export laser_test_cli_web_96 --wasm-export laser_test_cli_web_103 --wasm-export laser_test_cli_web_110 --wasm-export laser_test_cli_web_117 --wasm-export laser_test_cli_web_124 --wasm-export laser_test_cli_web_131 --wasm-export laser_test_cli_web_138 --wasm-export laser_test_cli_web_145 --wasm-export laser_test_cli_web_152 -o $WORK/web.wasm",
+        "command": "$LASER build $WORK/web_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_web_7 --wasm-export laser_test_cli_web_19 --wasm-export laser_test_cli_web_26 --wasm-export laser_test_cli_web_33 --wasm-export laser_test_cli_web_40 --wasm-export laser_test_cli_web_47 --wasm-export laser_test_cli_web_54 --wasm-export laser_test_cli_web_61 --wasm-export laser_test_cli_web_68 --wasm-export laser_test_cli_web_75 --wasm-export laser_test_cli_web_82 --wasm-export laser_test_cli_web_89 --wasm-export laser_test_cli_web_96 --wasm-export laser_test_cli_web_103 --wasm-export laser_test_cli_web_110 --wasm-export laser_test_cli_web_117 --wasm-export laser_test_cli_web_124 --wasm-export laser_test_cli_web_131 --wasm-export laser_test_cli_web_138 --wasm-export laser_test_cli_web_145 --wasm-export laser_test_cli_web_152 --wasm-export laser_test_cli_web_160 --wasm-export laser_test_cli_web_168 -o $WORK/web.wasm",
         "exit": 0,
-        "approved": 1218,
+        "approved": 1220,
         "residual": 891
       },
       {
         "name": "wasm_build_mcp",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/mcp_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_mcp_0 --wasm-export laser_test_cli_mcp_4 --wasm-export laser_test_cli_mcp_12 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/mcp.wasm",
+        "command": "$LASER build $WORK/mcp_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_mcp_0 --wasm-export laser_test_cli_mcp_4 --wasm-export laser_test_cli_mcp_12 --wasm-export laser_test_cli_mcp_157 --wasm-export laser_test_cli_mcp_165 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/mcp.wasm",
         "exit": 0,
-        "approved": 1091,
+        "approved": 1093,
         "residual": 755
       },
       {
         "name": "wasm_build_web_rows",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/web_rows_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_web_rows_0 --wasm-export laser_test_cli_web_rows_1 --wasm-export laser_test_cli_web_rows_2 --wasm-export laser_test_cli_web_rows_3 --wasm-export laser_test_cli_web_rows_4 --wasm-export laser_test_cli_web_rows_5 --wasm-export laser_test_cli_web_rows_6 --wasm-export laser_test_cli_web_rows_7 --wasm-export laser_test_cli_web_rows_8 --wasm-export laser_test_cli_web_rows_9 --wasm-export laser_test_cli_web_rows_10 --wasm-export laser_test_cli_web_rows_11 --wasm-export laser_test_cli_web_rows_12 --wasm-export laser_test_cli_web_rows_13 --wasm-export laser_test_cli_web_rows_14 --wasm-export laser_test_cli_web_rows_15 --wasm-export laser_test_cli_web_rows_16 --wasm-export laser_test_cli_web_rows_17 --wasm-export laser_test_cli_web_rows_18 --wasm-export laser_test_cli_web_rows_19 --wasm-export laser_test_cli_web_rows_20 -o $WORK/web_rows.wasm",
+        "command": "$LASER build $WORK/web_rows_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_web_rows_0 --wasm-export laser_test_cli_web_rows_1 --wasm-export laser_test_cli_web_rows_2 --wasm-export laser_test_cli_web_rows_3 --wasm-export laser_test_cli_web_rows_4 --wasm-export laser_test_cli_web_rows_5 --wasm-export laser_test_cli_web_rows_6 --wasm-export laser_test_cli_web_rows_7 --wasm-export laser_test_cli_web_rows_8 --wasm-export laser_test_cli_web_rows_9 --wasm-export laser_test_cli_web_rows_10 --wasm-export laser_test_cli_web_rows_11 --wasm-export laser_test_cli_web_rows_12 --wasm-export laser_test_cli_web_rows_13 --wasm-export laser_test_cli_web_rows_14 --wasm-export laser_test_cli_web_rows_15 --wasm-export laser_test_cli_web_rows_16 --wasm-export laser_test_cli_web_rows_17 --wasm-export laser_test_cli_web_rows_18 --wasm-export laser_test_cli_web_rows_19 --wasm-export laser_test_cli_web_rows_20 --wasm-export laser_test_cli_web_rows_21 --wasm-export laser_test_cli_web_rows_22 -o $WORK/web_rows.wasm",
         "exit": 0,
-        "approved": 1212,
+        "approved": 1214,
         "residual": 858
       },
       {
         "name": "wasm_build_face_read",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/face_read_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_json_bounds --wasm-export laser_test_cli_face_read_0 --wasm-export laser_test_cli_face_read_1 --wasm-export laser_test_cli_face_read_2 --wasm-export laser_test_cli_face_read_3 --wasm-export laser_test_cli_face_read_4 --wasm-export laser_test_cli_face_read_5 --wasm-export laser_test_cli_face_read_6 --wasm-export laser_test_cli_face_read_7 --wasm-export laser_test_cli_face_read_8 --wasm-export laser_test_cli_face_read_9 --wasm-export laser_test_cli_face_read_10 --wasm-export laser_test_cli_face_read_11 --wasm-export laser_test_cli_face_read_12 --wasm-export laser_test_cli_face_read_13 --wasm-export laser_test_cli_face_read_14 --wasm-export laser_test_cli_face_read_15 --wasm-export laser_test_cli_face_read_16 --wasm-export laser_test_cli_face_read_17 --wasm-export laser_test_cli_face_read_18 --wasm-export laser_test_cli_face_read_19 --wasm-export laser_test_cli_face_read_20 --wasm-export laser_test_cli_face_read_21 --wasm-export laser_test_cli_face_read_22 --wasm-export laser_test_cli_face_read_23 --wasm-export laser_test_cli_face_read_24 --wasm-export laser_test_cli_face_read_25 --wasm-export laser_test_cli_face_read_26 --wasm-export laser_test_cli_face_read_27 --wasm-export laser_test_cli_face_read_28 --wasm-export laser_test_cli_face_read_29 --wasm-export laser_test_cli_face_read_30 --wasm-export laser_test_cli_face_read_31 --wasm-export laser_test_cli_face_read_32 --wasm-export laser_test_cli_face_read_33 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/face_read.wasm",
+        "command": "$LASER build $WORK/face_read_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_json_bounds --wasm-export laser_test_cli_face_read_0 --wasm-export laser_test_cli_face_read_1 --wasm-export laser_test_cli_face_read_2 --wasm-export laser_test_cli_face_read_3 --wasm-export laser_test_cli_face_read_4 --wasm-export laser_test_cli_face_read_5 --wasm-export laser_test_cli_face_read_6 --wasm-export laser_test_cli_face_read_7 --wasm-export laser_test_cli_face_read_8 --wasm-export laser_test_cli_face_read_9 --wasm-export laser_test_cli_face_read_10 --wasm-export laser_test_cli_face_read_11 --wasm-export laser_test_cli_face_read_12 --wasm-export laser_test_cli_face_read_13 --wasm-export laser_test_cli_face_read_14 --wasm-export laser_test_cli_face_read_15 --wasm-export laser_test_cli_face_read_16 --wasm-export laser_test_cli_face_read_17 --wasm-export laser_test_cli_face_read_18 --wasm-export laser_test_cli_face_read_19 --wasm-export laser_test_cli_face_read_20 --wasm-export laser_test_cli_face_read_21 --wasm-export laser_test_cli_face_read_22 --wasm-export laser_test_cli_face_read_23 --wasm-export laser_test_cli_face_read_24 --wasm-export laser_test_cli_face_read_25 --wasm-export laser_test_cli_face_read_26 --wasm-export laser_test_cli_face_read_27 --wasm-export laser_test_cli_face_read_28 --wasm-export laser_test_cli_face_read_29 --wasm-export laser_test_cli_face_read_30 --wasm-export laser_test_cli_face_read_31 --wasm-export laser_test_cli_face_read_32 --wasm-export laser_test_cli_face_read_33 --wasm-export laser_test_cli_face_read_34 --wasm-export laser_test_cli_face_read_35 --wasm-export laser_test_cli_face_read_36 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/face_read.wasm",
         "exit": 0,
-        "approved": 1130,
+        "approved": 1133,
         "residual": 801
       },
       {
         "name": "wasm_build_effects",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/effects_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_effect_ordinal_loan --wasm-export laser_test_cli_effect_0 --wasm-export laser_test_cli_effect_1 --wasm-export laser_test_cli_effect_2 --wasm-export laser_test_cli_effect_3 --wasm-export laser_test_cli_effect_4 --wasm-export laser_test_cli_effect_5 --wasm-export laser_test_cli_effect_6 --wasm-export laser_test_cli_effect_7 --wasm-export laser_test_cli_effect_8 --wasm-export laser_test_cli_effect_9 --wasm-export laser_test_cli_effect_10 --wasm-export laser_test_cli_effect_11 --wasm-export laser_test_cli_effect_12 --wasm-export laser_test_cli_effect_13 --wasm-export laser_test_cli_effect_14 --wasm-export laser_test_cli_effect_15 --wasm-export laser_test_cli_effect_16 --wasm-export laser_test_cli_effect_17 --wasm-export laser_test_cli_effect_18 --wasm-export laser_test_cli_effect_19 --wasm-export laser_test_cli_effect_20 --wasm-export laser_test_cli_effect_21 --wasm-export laser_test_cli_effect_22 --wasm-export laser_test_cli_effect_23 --wasm-export laser_test_cli_effect_24 --wasm-export laser_test_cli_effect_25 --wasm-export laser_test_cli_effect_26 --wasm-export laser_test_cli_effect_27 --wasm-export laser_test_cli_effect_28 --wasm-export laser_test_cli_effect_29 --wasm-export laser_test_cli_effect_30 --wasm-export laser_test_cli_effect_31 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/effects.wasm",
+        "command": "$LASER build $WORK/effects_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_effect_ordinal_loan --wasm-export laser_test_cli_effect_0 --wasm-export laser_test_cli_effect_1 --wasm-export laser_test_cli_effect_2 --wasm-export laser_test_cli_effect_3 --wasm-export laser_test_cli_effect_4 --wasm-export laser_test_cli_effect_5 --wasm-export laser_test_cli_effect_6 --wasm-export laser_test_cli_effect_7 --wasm-export laser_test_cli_effect_8 --wasm-export laser_test_cli_effect_9 --wasm-export laser_test_cli_effect_10 --wasm-export laser_test_cli_effect_11 --wasm-export laser_test_cli_effect_12 --wasm-export laser_test_cli_effect_13 --wasm-export laser_test_cli_effect_14 --wasm-export laser_test_cli_effect_15 --wasm-export laser_test_cli_effect_16 --wasm-export laser_test_cli_effect_17 --wasm-export laser_test_cli_effect_18 --wasm-export laser_test_cli_effect_19 --wasm-export laser_test_cli_effect_20 --wasm-export laser_test_cli_effect_21 --wasm-export laser_test_cli_effect_22 --wasm-export laser_test_cli_effect_23 --wasm-export laser_test_cli_effect_24 --wasm-export laser_test_cli_effect_25 --wasm-export laser_test_cli_effect_26 --wasm-export laser_test_cli_effect_27 --wasm-export laser_test_cli_effect_28 --wasm-export laser_test_cli_effect_29 --wasm-export laser_test_cli_effect_30 --wasm-export laser_test_cli_effect_31 --wasm-export laser_test_cli_effect_32 --wasm-export laser_test_cli_effect_33 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/effects.wasm",
         "exit": 0,
-        "approved": 332,
+        "approved": 334,
         "residual": 194
       },
       {
         "name": "wasm_build_agent_manifest",
         "cwd": "$WORK",
-        "command": "$LASER build $WORK/agent_manifest_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_schema_loans --wasm-export laser_test_cli_schema_labels --wasm-export laser_test_cli_schema_walk --wasm-export laser_test_cli_output_short_rows --wasm-export laser_test_cli_manifest_loans --wasm-export laser_test_cli_schema_nested_rows --wasm-export laser_test_cli_tool_frames --wasm-export laser_test_cli_manifest_empty_plan --wasm-export laser_test_cli_transaction_refusal --wasm-export laser_test_cli_plan_0 --wasm-export laser_test_cli_plan_1 --wasm-export laser_test_cli_plan_2 --wasm-export laser_test_cli_plan_3 --wasm-export laser_test_cli_plan_4 --wasm-export laser_test_cli_plan_5 --wasm-export laser_test_cli_plan_6 --wasm-export laser_test_cli_plan_7 --wasm-export laser_test_cli_plan_8 --wasm-export laser_test_cli_plan_9 --wasm-export laser_test_cli_plan_10 --wasm-export laser_test_cli_plan_11 --wasm-export laser_test_cli_plan_12 --wasm-export laser_test_cli_plan_13 --wasm-export laser_test_cli_plan_14 --wasm-export laser_test_cli_plan_15 --wasm-export laser_test_cli_plan_16 --wasm-export laser_test_cli_plan_17 --wasm-export laser_test_cli_plan_18 --wasm-export laser_test_cli_plan_19 --wasm-export laser_test_cli_plan_20 --wasm-export laser_test_cli_plan_21 --wasm-export laser_test_cli_plan_22 --wasm-export laser_test_cli_plan_23 --wasm-export laser_test_cli_plan_24 --wasm-export laser_test_cli_plan_25 --wasm-export laser_test_cli_plan_26 --wasm-export laser_test_cli_plan_27 --wasm-export laser_test_cli_plan_28 --wasm-export laser_test_cli_plan_29 -o $WORK/agent_manifest.wasm",
+        "command": "$LASER build $WORK/agent_manifest_test.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_schema_loans --wasm-export laser_test_cli_schema_labels --wasm-export laser_test_cli_schema_walk --wasm-export laser_test_cli_output_short_rows --wasm-export laser_test_cli_manifest_loans --wasm-export laser_test_cli_schema_nested_rows --wasm-export laser_test_cli_tool_frames --wasm-export laser_test_cli_manifest_empty_plan --wasm-export laser_test_cli_transaction_refusal --wasm-export laser_test_cli_plan_0 --wasm-export laser_test_cli_plan_1 --wasm-export laser_test_cli_plan_2 --wasm-export laser_test_cli_plan_3 --wasm-export laser_test_cli_plan_4 --wasm-export laser_test_cli_plan_5 --wasm-export laser_test_cli_plan_6 --wasm-export laser_test_cli_plan_7 --wasm-export laser_test_cli_plan_8 --wasm-export laser_test_cli_plan_9 --wasm-export laser_test_cli_plan_10 --wasm-export laser_test_cli_plan_11 --wasm-export laser_test_cli_plan_12 --wasm-export laser_test_cli_plan_13 --wasm-export laser_test_cli_plan_14 --wasm-export laser_test_cli_plan_15 --wasm-export laser_test_cli_plan_16 --wasm-export laser_test_cli_plan_17 --wasm-export laser_test_cli_plan_18 --wasm-export laser_test_cli_plan_19 --wasm-export laser_test_cli_plan_20 --wasm-export laser_test_cli_plan_21 --wasm-export laser_test_cli_plan_22 --wasm-export laser_test_cli_plan_23 --wasm-export laser_test_cli_plan_24 --wasm-export laser_test_cli_plan_25 --wasm-export laser_test_cli_plan_26 --wasm-export laser_test_cli_plan_27 --wasm-export laser_test_cli_plan_28 --wasm-export laser_test_cli_plan_29 --wasm-export laser_test_cli_plan_30 --wasm-export laser_test_cli_plan_31 -o $WORK/agent_manifest.wasm",
         "exit": 0,
-        "approved": 1661,
-        "residual": 1426
+        "approved": 1663,
+        "residual": 1428
       }
     ],
     "2": [
@@ -313,7 +313,7 @@
         "cwd": "$WORK",
         "command": "./vectors",
         "exit": 0,
-        "cases": 52
+        "cases": 56
       },
       {
         "name": "generate_faces",
@@ -326,8 +326,8 @@
         "cwd": "$WORK",
         "command": "$LASER test values_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 19,
-        "tests": 19,
+        "passed": 21,
+        "tests": 21,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -337,10 +337,10 @@
       {
         "name": "wasm_replay_values",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/values.wasm test_cli_value_order test_cli_tree_capacity test_cli_tree_small_loans test_cli_independent_loan_guards test_cli_value_22 test_cli_value_24 test_cli_value_26 test_cli_value_28 test_cli_value_30 test_cli_value_32 test_cli_value_34 test_cli_value_36 test_cli_value_38 test_cli_value_40 test_cli_value_42 test_cli_value_44 test_cli_value_46 test_cli_value_48 test_cli_value_50",
+        "command": "node wasm.js $WORK/values.wasm test_cli_value_order test_cli_tree_capacity test_cli_tree_small_loans test_cli_independent_loan_guards test_cli_value_22 test_cli_value_24 test_cli_value_26 test_cli_value_28 test_cli_value_30 test_cli_value_32 test_cli_value_34 test_cli_value_36 test_cli_value_38 test_cli_value_40 test_cli_value_42 test_cli_value_44 test_cli_value_46 test_cli_value_48 test_cli_value_50 test_cli_value_52 test_cli_value_54",
         "exit": 0,
-        "passed": 19,
-        "tests": 19,
+        "passed": 21,
+        "tests": 21,
         "target": "wasm32"
       },
       {
@@ -348,8 +348,8 @@
         "cwd": "$WORK",
         "command": "$LASER test faces_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 38,
-        "tests": 38,
+        "passed": 40,
+        "tests": 40,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -359,10 +359,10 @@
       {
         "name": "wasm_replay_faces",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/faces.wasm test_cli_plan_capacity test_cli_face_0 test_cli_face_1 test_cli_face_2 test_cli_face_3 test_cli_face_4 test_cli_face_5 test_cli_face_6 test_cli_face_7 test_cli_face_8 test_cli_face_9 test_cli_face_10 test_cli_face_11 test_cli_face_12 test_cli_face_13 test_cli_face_14 test_cli_face_15 test_cli_face_16 test_cli_face_17 test_cli_face_18 test_cli_face_19 test_cli_face_20 test_cli_face_21 test_cli_face_23 test_cli_face_25 test_cli_face_27 test_cli_face_29 test_cli_face_31 test_cli_face_33 test_cli_face_35 test_cli_face_37 test_cli_face_39 test_cli_face_41 test_cli_face_43 test_cli_face_45 test_cli_face_47 test_cli_face_49 test_cli_face_51",
+        "command": "node wasm.js $WORK/faces.wasm test_cli_plan_capacity test_cli_face_0 test_cli_face_1 test_cli_face_2 test_cli_face_3 test_cli_face_4 test_cli_face_5 test_cli_face_6 test_cli_face_7 test_cli_face_8 test_cli_face_9 test_cli_face_10 test_cli_face_11 test_cli_face_12 test_cli_face_13 test_cli_face_14 test_cli_face_15 test_cli_face_16 test_cli_face_17 test_cli_face_18 test_cli_face_19 test_cli_face_20 test_cli_face_21 test_cli_face_23 test_cli_face_25 test_cli_face_27 test_cli_face_29 test_cli_face_31 test_cli_face_33 test_cli_face_35 test_cli_face_37 test_cli_face_39 test_cli_face_41 test_cli_face_43 test_cli_face_45 test_cli_face_47 test_cli_face_49 test_cli_face_51 test_cli_face_53 test_cli_face_55",
         "exit": 0,
-        "passed": 38,
-        "tests": 38,
+        "passed": 40,
+        "tests": 40,
         "target": "wasm32"
       },
       {
@@ -413,12 +413,23 @@
         "exit": 0
       },
       {
+        "name": "binding_boundaries",
+        "cwd": "$WORK",
+        "command": "./projections boundaries",
+        "exit": 0,
+        "capacity": 10,
+        "finite_bits": 5,
+        "nonfinite_null": 3,
+        "paged": 25,
+        "large_bytes": 8388612
+      },
+      {
         "name": "projection_answers",
         "cwd": "$WORK",
         "command": "./projections",
         "exit": 0,
-        "public_tuples": 21,
-        "cases": 154
+        "public_tuples": 23,
+        "cases": 170
       },
       {
         "name": "generate_projects",
@@ -431,8 +442,8 @@
         "cwd": "$WORK",
         "command": "$LASER test manifest_value_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 67,
-        "tests": 67,
+        "passed": 73,
+        "tests": 73,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -442,10 +453,10 @@
       {
         "name": "wasm_replay_manifest_value",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/manifest_value.wasm test_cli_manifest_value_5 test_cli_manifest_value_6 test_cli_manifest_value_8 test_cli_manifest_value_13 test_cli_manifest_value_14 test_cli_manifest_value_15 test_cli_manifest_value_16 test_cli_manifest_value_17 test_cli_manifest_value_18 test_cli_manifest_value_20 test_cli_manifest_value_24 test_cli_manifest_value_25 test_cli_manifest_value_27 test_cli_manifest_value_31 test_cli_manifest_value_32 test_cli_manifest_value_34 test_cli_manifest_value_38 test_cli_manifest_value_39 test_cli_manifest_value_41 test_cli_manifest_value_45 test_cli_manifest_value_46 test_cli_manifest_value_48 test_cli_manifest_value_52 test_cli_manifest_value_53 test_cli_manifest_value_55 test_cli_manifest_value_59 test_cli_manifest_value_60 test_cli_manifest_value_62 test_cli_manifest_value_66 test_cli_manifest_value_67 test_cli_manifest_value_69 test_cli_manifest_value_73 test_cli_manifest_value_74 test_cli_manifest_value_76 test_cli_manifest_value_80 test_cli_manifest_value_81 test_cli_manifest_value_83 test_cli_manifest_value_87 test_cli_manifest_value_88 test_cli_manifest_value_90 test_cli_manifest_value_94 test_cli_manifest_value_95 test_cli_manifest_value_97 test_cli_manifest_value_101 test_cli_manifest_value_102 test_cli_manifest_value_104 test_cli_manifest_value_108 test_cli_manifest_value_109 test_cli_manifest_value_111 test_cli_manifest_value_115 test_cli_manifest_value_116 test_cli_manifest_value_118 test_cli_manifest_value_122 test_cli_manifest_value_123 test_cli_manifest_value_125 test_cli_manifest_value_129 test_cli_manifest_value_130 test_cli_manifest_value_132 test_cli_manifest_value_136 test_cli_manifest_value_137 test_cli_manifest_value_139 test_cli_manifest_value_143 test_cli_manifest_value_144 test_cli_manifest_value_146 test_cli_manifest_value_150 test_cli_manifest_value_151 test_cli_manifest_value_153",
+        "command": "node wasm.js $WORK/manifest_value.wasm test_cli_manifest_value_5 test_cli_manifest_value_6 test_cli_manifest_value_8 test_cli_manifest_value_13 test_cli_manifest_value_14 test_cli_manifest_value_15 test_cli_manifest_value_16 test_cli_manifest_value_17 test_cli_manifest_value_18 test_cli_manifest_value_20 test_cli_manifest_value_24 test_cli_manifest_value_25 test_cli_manifest_value_27 test_cli_manifest_value_31 test_cli_manifest_value_32 test_cli_manifest_value_34 test_cli_manifest_value_38 test_cli_manifest_value_39 test_cli_manifest_value_41 test_cli_manifest_value_45 test_cli_manifest_value_46 test_cli_manifest_value_48 test_cli_manifest_value_52 test_cli_manifest_value_53 test_cli_manifest_value_55 test_cli_manifest_value_59 test_cli_manifest_value_60 test_cli_manifest_value_62 test_cli_manifest_value_66 test_cli_manifest_value_67 test_cli_manifest_value_69 test_cli_manifest_value_73 test_cli_manifest_value_74 test_cli_manifest_value_76 test_cli_manifest_value_80 test_cli_manifest_value_81 test_cli_manifest_value_83 test_cli_manifest_value_87 test_cli_manifest_value_88 test_cli_manifest_value_90 test_cli_manifest_value_94 test_cli_manifest_value_95 test_cli_manifest_value_97 test_cli_manifest_value_101 test_cli_manifest_value_102 test_cli_manifest_value_104 test_cli_manifest_value_108 test_cli_manifest_value_109 test_cli_manifest_value_111 test_cli_manifest_value_115 test_cli_manifest_value_116 test_cli_manifest_value_118 test_cli_manifest_value_122 test_cli_manifest_value_123 test_cli_manifest_value_125 test_cli_manifest_value_129 test_cli_manifest_value_130 test_cli_manifest_value_132 test_cli_manifest_value_136 test_cli_manifest_value_137 test_cli_manifest_value_139 test_cli_manifest_value_143 test_cli_manifest_value_144 test_cli_manifest_value_146 test_cli_manifest_value_150 test_cli_manifest_value_151 test_cli_manifest_value_153 test_cli_manifest_value_158 test_cli_manifest_value_159 test_cli_manifest_value_161 test_cli_manifest_value_166 test_cli_manifest_value_167 test_cli_manifest_value_169",
         "exit": 0,
-        "passed": 67,
-        "tests": 67,
+        "passed": 73,
+        "tests": 73,
         "target": "wasm32"
       },
       {
@@ -453,8 +464,8 @@
         "cwd": "$WORK",
         "command": "$LASER test projection_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 63,
-        "tests": 63,
+        "passed": 69,
+        "tests": 69,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -464,10 +475,10 @@
       {
         "name": "wasm_replay_projection",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/projection.wasm test_cli_projection_1 test_cli_projection_2 test_cli_projection_3 test_cli_projection_9 test_cli_projection_10 test_cli_projection_11 test_cli_projection_21 test_cli_projection_22 test_cli_projection_23 test_cli_projection_28 test_cli_projection_29 test_cli_projection_30 test_cli_projection_35 test_cli_projection_36 test_cli_projection_37 test_cli_projection_42 test_cli_projection_43 test_cli_projection_44 test_cli_projection_49 test_cli_projection_50 test_cli_projection_51 test_cli_projection_56 test_cli_projection_57 test_cli_projection_58 test_cli_projection_63 test_cli_projection_64 test_cli_projection_65 test_cli_projection_70 test_cli_projection_71 test_cli_projection_72 test_cli_projection_77 test_cli_projection_78 test_cli_projection_79 test_cli_projection_84 test_cli_projection_85 test_cli_projection_86 test_cli_projection_91 test_cli_projection_92 test_cli_projection_93 test_cli_projection_98 test_cli_projection_99 test_cli_projection_100 test_cli_projection_105 test_cli_projection_106 test_cli_projection_107 test_cli_projection_112 test_cli_projection_113 test_cli_projection_114 test_cli_projection_119 test_cli_projection_120 test_cli_projection_121 test_cli_projection_126 test_cli_projection_127 test_cli_projection_128 test_cli_projection_133 test_cli_projection_134 test_cli_projection_135 test_cli_projection_140 test_cli_projection_141 test_cli_projection_142 test_cli_projection_147 test_cli_projection_148 test_cli_projection_149",
+        "command": "node wasm.js $WORK/projection.wasm test_cli_projection_1 test_cli_projection_2 test_cli_projection_3 test_cli_projection_9 test_cli_projection_10 test_cli_projection_11 test_cli_projection_21 test_cli_projection_22 test_cli_projection_23 test_cli_projection_28 test_cli_projection_29 test_cli_projection_30 test_cli_projection_35 test_cli_projection_36 test_cli_projection_37 test_cli_projection_42 test_cli_projection_43 test_cli_projection_44 test_cli_projection_49 test_cli_projection_50 test_cli_projection_51 test_cli_projection_56 test_cli_projection_57 test_cli_projection_58 test_cli_projection_63 test_cli_projection_64 test_cli_projection_65 test_cli_projection_70 test_cli_projection_71 test_cli_projection_72 test_cli_projection_77 test_cli_projection_78 test_cli_projection_79 test_cli_projection_84 test_cli_projection_85 test_cli_projection_86 test_cli_projection_91 test_cli_projection_92 test_cli_projection_93 test_cli_projection_98 test_cli_projection_99 test_cli_projection_100 test_cli_projection_105 test_cli_projection_106 test_cli_projection_107 test_cli_projection_112 test_cli_projection_113 test_cli_projection_114 test_cli_projection_119 test_cli_projection_120 test_cli_projection_121 test_cli_projection_126 test_cli_projection_127 test_cli_projection_128 test_cli_projection_133 test_cli_projection_134 test_cli_projection_135 test_cli_projection_140 test_cli_projection_141 test_cli_projection_142 test_cli_projection_147 test_cli_projection_148 test_cli_projection_149 test_cli_projection_154 test_cli_projection_155 test_cli_projection_156 test_cli_projection_162 test_cli_projection_163 test_cli_projection_164",
         "exit": 0,
-        "passed": 63,
-        "tests": 63,
+        "passed": 69,
+        "tests": 69,
         "target": "wasm32"
       },
       {
@@ -475,8 +486,8 @@
         "cwd": "$WORK",
         "command": "$LASER test web_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 21,
-        "tests": 21,
+        "passed": 23,
+        "tests": 23,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -486,10 +497,10 @@
       {
         "name": "wasm_replay_web",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/web.wasm test_cli_web_7 test_cli_web_19 test_cli_web_26 test_cli_web_33 test_cli_web_40 test_cli_web_47 test_cli_web_54 test_cli_web_61 test_cli_web_68 test_cli_web_75 test_cli_web_82 test_cli_web_89 test_cli_web_96 test_cli_web_103 test_cli_web_110 test_cli_web_117 test_cli_web_124 test_cli_web_131 test_cli_web_138 test_cli_web_145 test_cli_web_152",
+        "command": "node wasm.js $WORK/web.wasm test_cli_web_7 test_cli_web_19 test_cli_web_26 test_cli_web_33 test_cli_web_40 test_cli_web_47 test_cli_web_54 test_cli_web_61 test_cli_web_68 test_cli_web_75 test_cli_web_82 test_cli_web_89 test_cli_web_96 test_cli_web_103 test_cli_web_110 test_cli_web_117 test_cli_web_124 test_cli_web_131 test_cli_web_138 test_cli_web_145 test_cli_web_152 test_cli_web_160 test_cli_web_168",
         "exit": 0,
-        "passed": 21,
-        "tests": 21,
+        "passed": 23,
+        "tests": 23,
         "target": "wasm32"
       },
       {
@@ -497,8 +508,8 @@
         "cwd": "$WORK",
         "command": "$LASER test mcp_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 3,
-        "tests": 3,
+        "passed": 5,
+        "tests": 5,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -508,10 +519,10 @@
       {
         "name": "wasm_replay_mcp",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/mcp.wasm test_cli_mcp_0 test_cli_mcp_4 test_cli_mcp_12",
+        "command": "node wasm.js $WORK/mcp.wasm test_cli_mcp_0 test_cli_mcp_4 test_cli_mcp_12 test_cli_mcp_157 test_cli_mcp_165",
         "exit": 0,
-        "passed": 3,
-        "tests": 3,
+        "passed": 5,
+        "tests": 5,
         "target": "wasm32"
       },
       {
@@ -525,8 +536,8 @@
         "cwd": "$WORK",
         "command": "$LASER test web_rows_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 21,
-        "tests": 21,
+        "passed": 23,
+        "tests": 23,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -536,10 +547,10 @@
       {
         "name": "wasm_replay_web_rows",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/web_rows.wasm test_cli_web_rows_0 test_cli_web_rows_1 test_cli_web_rows_2 test_cli_web_rows_3 test_cli_web_rows_4 test_cli_web_rows_5 test_cli_web_rows_6 test_cli_web_rows_7 test_cli_web_rows_8 test_cli_web_rows_9 test_cli_web_rows_10 test_cli_web_rows_11 test_cli_web_rows_12 test_cli_web_rows_13 test_cli_web_rows_14 test_cli_web_rows_15 test_cli_web_rows_16 test_cli_web_rows_17 test_cli_web_rows_18 test_cli_web_rows_19 test_cli_web_rows_20",
+        "command": "node wasm.js $WORK/web_rows.wasm test_cli_web_rows_0 test_cli_web_rows_1 test_cli_web_rows_2 test_cli_web_rows_3 test_cli_web_rows_4 test_cli_web_rows_5 test_cli_web_rows_6 test_cli_web_rows_7 test_cli_web_rows_8 test_cli_web_rows_9 test_cli_web_rows_10 test_cli_web_rows_11 test_cli_web_rows_12 test_cli_web_rows_13 test_cli_web_rows_14 test_cli_web_rows_15 test_cli_web_rows_16 test_cli_web_rows_17 test_cli_web_rows_18 test_cli_web_rows_19 test_cli_web_rows_20 test_cli_web_rows_21 test_cli_web_rows_22",
         "exit": 0,
-        "passed": 21,
-        "tests": 21,
+        "passed": 23,
+        "tests": 23,
         "target": "wasm32"
       },
       {
@@ -664,7 +675,7 @@
         "cwd": "$WORK",
         "command": "./reader_vectors",
         "exit": 0,
-        "cases": 34
+        "cases": 37
       },
       {
         "name": "generate_reader",
@@ -677,8 +688,8 @@
         "cwd": "$WORK",
         "command": "$LASER test face_read_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 35,
-        "tests": 35,
+        "passed": 38,
+        "tests": 38,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -688,10 +699,10 @@
       {
         "name": "wasm_replay_face_read",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/face_read.wasm test_cli_json_bounds test_cli_face_read_0 test_cli_face_read_1 test_cli_face_read_2 test_cli_face_read_3 test_cli_face_read_4 test_cli_face_read_5 test_cli_face_read_6 test_cli_face_read_7 test_cli_face_read_8 test_cli_face_read_9 test_cli_face_read_10 test_cli_face_read_11 test_cli_face_read_12 test_cli_face_read_13 test_cli_face_read_14 test_cli_face_read_15 test_cli_face_read_16 test_cli_face_read_17 test_cli_face_read_18 test_cli_face_read_19 test_cli_face_read_20 test_cli_face_read_21 test_cli_face_read_22 test_cli_face_read_23 test_cli_face_read_24 test_cli_face_read_25 test_cli_face_read_26 test_cli_face_read_27 test_cli_face_read_28 test_cli_face_read_29 test_cli_face_read_30 test_cli_face_read_31 test_cli_face_read_32 test_cli_face_read_33",
+        "command": "node wasm.js $WORK/face_read.wasm test_cli_json_bounds test_cli_face_read_0 test_cli_face_read_1 test_cli_face_read_2 test_cli_face_read_3 test_cli_face_read_4 test_cli_face_read_5 test_cli_face_read_6 test_cli_face_read_7 test_cli_face_read_8 test_cli_face_read_9 test_cli_face_read_10 test_cli_face_read_11 test_cli_face_read_12 test_cli_face_read_13 test_cli_face_read_14 test_cli_face_read_15 test_cli_face_read_16 test_cli_face_read_17 test_cli_face_read_18 test_cli_face_read_19 test_cli_face_read_20 test_cli_face_read_21 test_cli_face_read_22 test_cli_face_read_23 test_cli_face_read_24 test_cli_face_read_25 test_cli_face_read_26 test_cli_face_read_27 test_cli_face_read_28 test_cli_face_read_29 test_cli_face_read_30 test_cli_face_read_31 test_cli_face_read_32 test_cli_face_read_33 test_cli_face_read_34 test_cli_face_read_35 test_cli_face_read_36",
         "exit": 0,
-        "passed": 35,
-        "tests": 35,
+        "passed": 38,
+        "tests": 38,
         "target": "wasm32"
       },
       {
@@ -721,7 +732,7 @@
         "cwd": "$WORK",
         "command": "./effects_cases vectors",
         "exit": 0,
-        "cases": 32
+        "cases": 34
       },
       {
         "name": "generate_effects",
@@ -734,8 +745,8 @@
         "cwd": "$WORK",
         "command": "$LASER test effects_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 33,
-        "tests": 33,
+        "passed": 35,
+        "tests": 35,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -745,10 +756,10 @@
       {
         "name": "wasm_replay_effects",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/effects.wasm test_cli_effect_ordinal_loan test_cli_effect_0 test_cli_effect_1 test_cli_effect_2 test_cli_effect_3 test_cli_effect_4 test_cli_effect_5 test_cli_effect_6 test_cli_effect_7 test_cli_effect_8 test_cli_effect_9 test_cli_effect_10 test_cli_effect_11 test_cli_effect_12 test_cli_effect_13 test_cli_effect_14 test_cli_effect_15 test_cli_effect_16 test_cli_effect_17 test_cli_effect_18 test_cli_effect_19 test_cli_effect_20 test_cli_effect_21 test_cli_effect_22 test_cli_effect_23 test_cli_effect_24 test_cli_effect_25 test_cli_effect_26 test_cli_effect_27 test_cli_effect_28 test_cli_effect_29 test_cli_effect_30 test_cli_effect_31",
+        "command": "node wasm.js $WORK/effects.wasm test_cli_effect_ordinal_loan test_cli_effect_0 test_cli_effect_1 test_cli_effect_2 test_cli_effect_3 test_cli_effect_4 test_cli_effect_5 test_cli_effect_6 test_cli_effect_7 test_cli_effect_8 test_cli_effect_9 test_cli_effect_10 test_cli_effect_11 test_cli_effect_12 test_cli_effect_13 test_cli_effect_14 test_cli_effect_15 test_cli_effect_16 test_cli_effect_17 test_cli_effect_18 test_cli_effect_19 test_cli_effect_20 test_cli_effect_21 test_cli_effect_22 test_cli_effect_23 test_cli_effect_24 test_cli_effect_25 test_cli_effect_26 test_cli_effect_27 test_cli_effect_28 test_cli_effect_29 test_cli_effect_30 test_cli_effect_31 test_cli_effect_32 test_cli_effect_33",
         "exit": 0,
-        "passed": 33,
-        "tests": 33,
+        "passed": 35,
+        "tests": 35,
         "target": "wasm32"
       },
       {
@@ -761,6 +772,12 @@
         "sends": 129016
       },
       {
+        "name": "witness_bindings",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/witness.py",
+        "exit": 0
+      },
+      {
         "name": "compile_manifest_cases",
         "cwd": "$WORK",
         "command": "rustc @manifest_cases.args",
@@ -771,8 +788,12 @@
         "cwd": "$WORK",
         "command": "./manifest_cases",
         "exit": 0,
-        "cases": 30,
-        "refusals": 9
+        "k_digests": 21,
+        "k_refusals": 11,
+        "changed_digests": 21,
+        "changed_refusals": 11,
+        "cases": 32,
+        "refusals": 11
       },
       {
         "name": "generate_manifests",
@@ -785,8 +806,8 @@
         "cwd": "$WORK",
         "command": "$LASER test agent_manifest_test.lsrk --pilot-fuel 200000000 --json",
         "exit": 0,
-        "passed": 39,
-        "tests": 39,
+        "passed": 41,
+        "tests": 41,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -796,11 +817,71 @@
       {
         "name": "wasm_replay_agent_manifest",
         "cwd": "$WORK",
-        "command": "node wasm.js $WORK/agent_manifest.wasm test_cli_schema_loans test_cli_schema_labels test_cli_schema_walk test_cli_output_short_rows test_cli_manifest_loans test_cli_schema_nested_rows test_cli_tool_frames test_cli_manifest_empty_plan test_cli_transaction_refusal test_cli_plan_0 test_cli_plan_1 test_cli_plan_2 test_cli_plan_3 test_cli_plan_4 test_cli_plan_5 test_cli_plan_6 test_cli_plan_7 test_cli_plan_8 test_cli_plan_9 test_cli_plan_10 test_cli_plan_11 test_cli_plan_12 test_cli_plan_13 test_cli_plan_14 test_cli_plan_15 test_cli_plan_16 test_cli_plan_17 test_cli_plan_18 test_cli_plan_19 test_cli_plan_20 test_cli_plan_21 test_cli_plan_22 test_cli_plan_23 test_cli_plan_24 test_cli_plan_25 test_cli_plan_26 test_cli_plan_27 test_cli_plan_28 test_cli_plan_29",
+        "command": "node wasm.js $WORK/agent_manifest.wasm test_cli_schema_loans test_cli_schema_labels test_cli_schema_walk test_cli_output_short_rows test_cli_manifest_loans test_cli_schema_nested_rows test_cli_tool_frames test_cli_manifest_empty_plan test_cli_transaction_refusal test_cli_plan_0 test_cli_plan_1 test_cli_plan_2 test_cli_plan_3 test_cli_plan_4 test_cli_plan_5 test_cli_plan_6 test_cli_plan_7 test_cli_plan_8 test_cli_plan_9 test_cli_plan_10 test_cli_plan_11 test_cli_plan_12 test_cli_plan_13 test_cli_plan_14 test_cli_plan_15 test_cli_plan_16 test_cli_plan_17 test_cli_plan_18 test_cli_plan_19 test_cli_plan_20 test_cli_plan_21 test_cli_plan_22 test_cli_plan_23 test_cli_plan_24 test_cli_plan_25 test_cli_plan_26 test_cli_plan_27 test_cli_plan_28 test_cli_plan_29 test_cli_plan_30 test_cli_plan_31",
         "exit": 0,
-        "passed": 39,
-        "tests": 39,
+        "passed": 41,
+        "tests": 41,
         "target": "wasm32"
+      },
+      {
+        "name": "reject_m5",
+        "cwd": "$WORK/audit-m5",
+        "command": "$LASER test agent_manifest_test.lsrk --pilot-fuel 200000000 --json",
+        "exit": 1,
+        "refused": true,
+        "failed_tests": [
+          "test_cli_plan_5",
+          "test_cli_plan_6"
+        ],
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "name": "reject_bypass_vectors",
+        "cwd": "$WORK",
+        "command": "./manifest_cases",
+        "env": {
+          "CLI_MANIFEST_FAULT": "bypass"
+        },
+        "exit": 8,
+        "refused": true,
+        "reason": "missing start"
+      },
+      {
+        "name": "reject_bypass_sweep",
+        "cwd": "$WORK",
+        "command": "./manifest_cases sweep",
+        "env": {
+          "CLI_MANIFEST_FAULT": "bypass"
+        },
+        "exit": 8,
+        "refused": true,
+        "reason": "missing start"
+      },
+      {
+        "name": "reject_discard_vectors",
+        "cwd": "$WORK",
+        "command": "./manifest_cases",
+        "env": {
+          "CLI_MANIFEST_FAULT": "discard"
+        },
+        "exit": 8,
+        "refused": true,
+        "reason": "discarded answer"
+      },
+      {
+        "name": "reject_discard_sweep",
+        "cwd": "$WORK",
+        "command": "./manifest_cases sweep",
+        "env": {
+          "CLI_MANIFEST_FAULT": "discard"
+        },
+        "exit": 8,
+        "refused": true,
+        "reason": "discarded answer"
       },
       {
         "name": "control_manifest",
@@ -841,6 +922,10 @@
         "cwd": "$WORK",
         "command": "./manifest_cases sweep",
         "exit": 0,
+        "k_digests": 749906,
+        "k_refusals": 250094,
+        "changed_digests": 764,
+        "changed_refusals": 276,
         "seed": "da7a17c9",
         "cases": 1000000,
         "errors": 250094,
@@ -991,13 +1076,37 @@
       {
         "name": "audit_values",
         "cwd": "$WORK/faults/values",
-        "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py values'",
+        "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values && python3 audit_full.py values'",
         "exit": 1,
-        "inputs_sha256": "a7f17175c0800dbd9416c84f0d45f8b154acabf3e03d54bc95940276c24cdd90",
-        "table_sha256": "fdadbd502037502e1365209c4718d5c7891b256d3e45e69cac24537942ce315f",
+        "inputs": {
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py values && python3 audit_full.py values'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "faces.tsv": "765b25a6773e7f37fe023ef17c5b9d30deef37f212bcd78e75fe39c46afcae82",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "values_test.lsrk": "4abe0ade836c0b975a8cf2eba3146815d87f2ef4dcd742b8c27fa4d1b23dee3f",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d"
+        },
+        "replay_sha256": "9f83cb5fc6d60e997dd9da17d847b2d495cf398139de4664b095b1510a6e14c2",
+        "table_sha256": "305d0d8900d35738fa1ceb2bfa3330220a49250eb4c91412443118e524245a10",
         "possible": 450,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 39,
+        "full_attempts": 1,
         "refused": 39,
         "survivors": [
           {
@@ -1007,27 +1116,47 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "30",
             "source": "if k<0: return k"
           }
         ],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "b4098ac77418ca2a79af2042a9ee3cf526ad92941c36227c7ae39682b4277a8d"
+        "timeouts": []
       },
       {
         "name": "audit_faces",
         "cwd": "$WORK/faults/faces",
-        "command": "kmutate faces.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/faces-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py faces'",
+        "command": "kmutate faces.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/faces-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py faces' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py faces && python3 audit_full.py faces'",
         "exit": 1,
-        "inputs_sha256": "eb98def139accc749726b6ec041ee2e50f308ac37c4a708719bbda90af057897",
-        "table_sha256": "7988b4743b4556e43e837eb464f4338cb8250c9c7541622ce40e5018490693f1",
+        "inputs": {
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate faces.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/faces-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py faces' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py faces && python3 audit_full.py faces'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "faces.lsrk": "27eb0f65c935afc7c1ca835bf4e97b218c2f86db5a8fe2d9d2034135da7978f3",
+          "faces.tsv": "765b25a6773e7f37fe023ef17c5b9d30deef37f212bcd78e75fe39c46afcae82",
+          "faces_test.lsrk": "786f78d75a5a7b7b130bb5e2c799ebf843ae842d7c356ad214d7a319cc471366",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d"
+        },
+        "replay_sha256": "6f7f68f5127a901843fb47b50a1b8affe1dca87a82f6dbc024ae52a2bcec4173",
+        "table_sha256": "1726d5b8d113591141e2025b9f81a239acdbb009884fc4873ba163d5c18e4e3b",
         "possible": 356,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 35,
+        "full_attempts": 5,
         "refused": 35,
         "survivors": [
           {
@@ -1037,7 +1166,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "19",
             "source": "if plan.len<8 or plan[7]!=plan.len: return -2"
           },
           {
@@ -1047,7 +1176,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "19",
             "source": "if plan.len<8 or plan[7]!=plan.len or used.len<3: return -2"
           },
           {
@@ -1057,7 +1186,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "19",
             "source": "if n<0: return n"
           },
           {
@@ -1067,7 +1196,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "15",
             "source": "if a<0: return a"
           },
           {
@@ -1077,65 +1206,131 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "21",
             "source": "let b=cli_canonical(skip_digest: false, rows: signature, buf: fields, edit stack:, edit order:, edit tmp:, edit dst: body.tail_mut(n))"
           }
         ],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "6bc1a473fd39fb8b16854bdca6610060c082b35f8be758b533130e0ec303b543"
+        "timeouts": []
       },
       {
         "name": "audit_manifest_value",
         "cwd": "$WORK/faults/manifest_value",
-        "command": "kmutate manifest_value.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/manifest_value-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py manifest_value'",
+        "command": "kmutate manifest_value.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/manifest_value-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py manifest_value' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py manifest_value && python3 audit_full.py manifest_value'",
         "exit": 0,
-        "inputs_sha256": "45bbc422be1523d30b6e3d84f66306a5f005008c364153551d9df4319f85ac28",
-        "table_sha256": "7c051fa5ce7c80af145d6ef95df1f26263d060948617d550647529479011e6e0",
+        "inputs": {
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate manifest_value.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/manifest_value-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py manifest_value' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py manifest_value && python3 audit_full.py manifest_value'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "manifest_value_test.lsrk": "5f58408b082599993c494acc8dd51e979d16d8e51a367530a3452baa8a25c4ce",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "projections.tsv": "c5ec3199c6d7057a17019089e208f97512ff71fbf21813c2f75222088227b722",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d"
+        },
+        "replay_sha256": "388ec45b0a3a8eb7e0bc9f262be5cd26667fa009f21c6fac36a1ffaf887f8dd9",
+        "table_sha256": "4581ff740570815043e92ec68442b8675df2d40b253342a726514f1e014edab2",
         "possible": 458,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 40,
+        "full_attempts": 0,
         "refused": 40,
         "survivors": [],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "6e2e9bc5ce1079352519489e3c7106af750ac24f06f5d4da7f2a31029209a340"
+        "timeouts": []
       },
       {
         "name": "audit_projection",
         "cwd": "$WORK/faults/projection",
-        "command": "kmutate projection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/projection-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py projection'",
+        "command": "kmutate projection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/projection-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py projection' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py projection && python3 audit_full.py projection'",
         "exit": 0,
-        "inputs_sha256": "36e376046e56316d48141ab07e00fbd3fd2d5344ee0d389fdb57d0cf490bba9c",
-        "table_sha256": "c02dc17719147b56df3d59f509a672283164b0ac16b7ca67feb12c2af88a2882",
+        "inputs": {
+          "arena_wasm.py": "a3f15c198458da01569449696243d5d73b3709c98cfef6508f63db267a84733e",
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate projection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/projection-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py projection' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py projection && python3 audit_full.py projection'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest_tools.lsrk": "9233c9b2c4ee6393c85811686e0c9d02279ee35463bcdfdf0b4eba9a42350e3a",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "projection.lsrk": "c51dd2c019ea3b5aac95befb65046ae9883476271b46ee5e1211c35b3317c450",
+          "projection_test.lsrk": "84761d238046004115ca784099b471514bb1902e461d4c8efb4514a32ab1cfcf",
+          "projections.tsv": "c5ec3199c6d7057a17019089e208f97512ff71fbf21813c2f75222088227b722",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "tool_entry.lsrk": "90ee6b163f19524eaa10be5ee4a49ae5044020fcb8925dedf286bbd879530dfc",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d"
+        },
+        "replay_sha256": "7ce6a592b9c64edd3ed4646722b49bb9c894b75cfeb2e93ab45daedf1520e6a7",
+        "table_sha256": "e851c2e7573731b1181ef9a2a4f2762ee48e160c8cbe3a955586e1879d62e475",
         "possible": 356,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 40,
+        "full_attempts": 0,
         "refused": 40,
         "survivors": [],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "c5a0b21e4efa0062cca5d6f160168343fa3f623bbb6ed940962c9c29e7db001d"
+        "timeouts": []
       },
       {
         "name": "audit_mcp",
         "cwd": "$WORK/faults/mcp",
-        "command": "kmutate mcp.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/mcp-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py mcp'",
+        "command": "kmutate mcp.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/mcp-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py mcp' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py mcp && python3 audit_full.py mcp'",
         "exit": 1,
-        "inputs_sha256": "1a9a38342ce11942ffdc73e86ccc65345e518237191b26f5de5d2f6a829cd307",
-        "table_sha256": "03f1e26c773dad888bf3234287e2ba3e1713573e9a14d3b871f034f1b4e18b5b",
+        "inputs": {
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate mcp.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/mcp-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py mcp' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py mcp && python3 audit_full.py mcp'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "mcp.lsrk": "5af8db3d2daf2b8f9e02ac950635deca553389e026ada66a87cfd4a30584281d",
+          "mcp_test.lsrk": "5f398540928542f6b789f67a4facc6139830036b16267f21004fa852fd5086bd",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "projections.tsv": "c5ec3199c6d7057a17019089e208f97512ff71fbf21813c2f75222088227b722",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d"
+        },
+        "replay_sha256": "c75f8f16822bb7922f946f30eb859466e47440c1747fa976b94f728a584e0a8b",
+        "table_sha256": "7afe7dc2fd5fcfaefab70c46cc46797ecbb9b90b2feaa8f8db2ab75afed8b57b",
         "possible": 576,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 35,
+        "full_attempts": 5,
         "refused": 35,
         "survivors": [
           {
@@ -1145,7 +1340,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "15",
             "source": "if not cli_finish_value(at: item26, used:, edit rows:): return false"
           },
           {
@@ -1155,7 +1350,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "15",
             "source": "if not cli_finish_value(at: item2, used:, edit rows:): return false"
           },
           {
@@ -1165,7 +1360,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "15",
             "source": "if not cli_finish_value(at: item43, used:, edit rows:): return false"
           },
           {
@@ -1175,7 +1370,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "17",
             "source": "if not cli_finish_value(at: item71, used:, edit rows:): return false"
           },
           {
@@ -1185,27 +1380,53 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "20",
             "source": "if not cli_finish_value(at: item121, used:, edit rows:): return false"
           }
         ],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "2c71ae0b66960559bbf2078a9ca855841f12ef6430fc2e02bdf8e7b616f18fb8"
+        "timeouts": []
       },
       {
         "name": "audit_web",
         "cwd": "$WORK/faults/web",
-        "command": "kmutate web.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/web-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py web'",
+        "command": "kmutate web.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/web-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py web' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py web && python3 audit_full.py web'",
         "exit": 1,
-        "inputs_sha256": "bd05ba43efd0ed768c3ec710c5ba78532405cf5e1c6080cab44b1f6afdff49a7",
-        "table_sha256": "6b0b7632bc5e70301de004f7a99d4044a2f92d115a98e3ee5e12f9b5b206c380",
+        "inputs": {
+          "arena_wasm.py": "a3f15c198458da01569449696243d5d73b3709c98cfef6508f63db267a84733e",
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate web.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/web-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py web' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py web && python3 audit_full.py web'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest_tools.lsrk": "9233c9b2c4ee6393c85811686e0c9d02279ee35463bcdfdf0b4eba9a42350e3a",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "projection.lsrk": "c51dd2c019ea3b5aac95befb65046ae9883476271b46ee5e1211c35b3317c450",
+          "projections.tsv": "c5ec3199c6d7057a17019089e208f97512ff71fbf21813c2f75222088227b722",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "tool_entry.lsrk": "90ee6b163f19524eaa10be5ee4a49ae5044020fcb8925dedf286bbd879530dfc",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d",
+          "web.lsrk": "b284b71c10e7522caa68789f19cd2dcf5f90ae73b93f79934d98ae286e720b27",
+          "web_test.lsrk": "2e422e35e266fc60ccfe48f3b7dc2abe0da94ba0d176268c7cb0ff7d767dd682"
+        },
+        "replay_sha256": "a564042c7f226a12dc2d807955fd50d0b199478aa5364fe492b3a65a70afa873",
+        "table_sha256": "327238d83d0c4d8c8cbcae75eb3743cec611c88a4ad9d1049d33964bc400cc68",
         "possible": 314,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 39,
+        "full_attempts": 1,
         "refused": 39,
         "survivors": [
           {
@@ -1215,46 +1436,81 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "20",
             "source": "while i<src[shapes+5]:"
           }
         ],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "b7bb87d60cf67868a52310956bee1898472dfa461d5b576a133ed4ab33ca5bc9"
+        "timeouts": []
       },
       {
         "name": "audit_face_read",
         "cwd": "$WORK/faults/face_read",
-        "command": "kmutate face_read.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/face_read-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py face_read'",
+        "command": "kmutate face_read.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/face_read-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py face_read' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py face_read && python3 audit_full.py face_read'",
         "exit": 0,
-        "inputs_sha256": "4844f970efaae06b2e03cc4aa166ccc4c30f6688c342e47e98135808fd378153",
-        "table_sha256": "e843ed93bb48569307780af0594629f09315f51a05cd779c77483cfe35f73f4c",
+        "inputs": {
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate face_read.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/face_read-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py face_read' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py face_read && python3 audit_full.py face_read'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "exports.lsrk": "bbe20a326c4396fa26c21c0e91a334ed852fa54ae62c822f0aa7c57e1d5e187a",
+          "face_read.lsrk": "d9afe0ea9a4825b8b8b6166236ab8b868d4afbe3bd02d2c2255352edaafcae3a",
+          "face_read_test.lsrk": "452d3dd9903177b10d944e0a1f82dfabccce7d1c9e842692f6877709d15720d0",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "reader.tsv": "3f8be23f4400aa70655926a229c3d83fab5cd8ff3792d142af76774f968a73ef",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043"
+        },
+        "replay_sha256": "f8d20767eb6e87186548066f32e168b2ed857a60faabe7736abc43c673768646",
+        "table_sha256": "1d8b95b2a1dcb7662bbfa0250aa81de9c7a3e3c671bbf1bd36ac96ba48fa3506",
         "possible": 213,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 40,
+        "full_attempts": 0,
         "refused": 40,
         "survivors": [],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "49294ea9e332797151ff8f3b2c04d232b0be2899deddaf938e205bb24b481a4b"
+        "timeouts": []
       },
       {
         "name": "audit_effects",
         "cwd": "$WORK/faults/effects",
-        "command": "kmutate effects.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/effects-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py effects'",
+        "command": "kmutate effects.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/effects-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py effects' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py effects && python3 audit_full.py effects'",
         "exit": 1,
-        "inputs_sha256": "2d1869fe698ab67bf4220f39eefc1c60f968696b4fe26574d7ef18126a9c51d9",
-        "table_sha256": "61b6d4ddc27172d8da9205418b750d07d66c40f9844906afe9c3cbeeba14aec1",
+        "inputs": {
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "command": "kmutate effects.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/effects-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py effects' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 wasm.py effects && python3 audit_full.py effects'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "effects.lsrk": "55da96706ae751376020d1ae4b2f9b40e5c8b097045bcea450bd61b2ed3c189d",
+          "effects.tsv": "60b50f4d9d917ad0fa1c029bdc819420c09f2967ff72ca9b703a587f092b8617",
+          "effects_test.lsrk": "d677dd2a11d20feb3df175a18cd1fb16de7eabc70511c5aa1bf6fa8e0b678138",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d"
+        },
+        "replay_sha256": "1002bd3f53424e4e6243fb29b7949e587b12c77f2f20fa75be23b473a60230b7",
+        "table_sha256": "b903a1dd2c930cdd4aa408bf76bc5ed69f95ca185da087c143c777b63dc127f7",
         "possible": 35,
         "seeded": 35,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 33,
+        "full_attempts": 2,
         "refused": 33,
         "survivors": [
           {
@@ -1264,7 +1520,7 @@
             "was": "1",
             "became": "2",
             "result": "SURVIVED",
-            "seconds": "2",
+            "seconds": "8",
             "source": "var d: FixedArray[u8, 1]=fixed_new()"
           },
           {
@@ -1274,48 +1530,113 @@
             "was": "1",
             "became": "2",
             "result": "SURVIVED",
-            "seconds": "2",
+            "seconds": "7",
             "source": "var w: FixedArray[u32, 1]=fixed_new()"
           }
         ],
-        "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "fa9287ad53245475c5518bc6a69f940b5ff8ac1ddf664825de8abb59c3ad5d21"
+        "timeouts": []
       },
       {
         "name": "audit_schema",
         "cwd": "$WORK/faults/schema",
-        "command": "kmutate schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/schema-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py schema'",
+        "command": "kmutate schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/schema-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py schema' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py schema && python3 audit_full.py schema'",
         "exit": 0,
-        "inputs_sha256": "e3d8b54ba5fee8e91f6f0b5850ecb7882cf6c4c72946c6f1b9467a605ce299ba",
-        "table_sha256": "2ce12e21b019cb4ebc6a7ed84e1813ba269ed1eebcbccd2de72c31164c91d689",
+        "inputs": {
+          "agent_manifest.lsrk": "ac735d887c32eb0526dbe7b1944a5ef31c654fb99f4e5358e639462337b7b607",
+          "arena_wasm.py": "a3f15c198458da01569449696243d5d73b3709c98cfef6508f63db267a84733e",
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/schema-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py schema' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py schema && python3 audit_full.py schema'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "effects.lsrk": "55da96706ae751376020d1ae4b2f9b40e5c8b097045bcea450bd61b2ed3c189d",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "exports.lsrk": "bbe20a326c4396fa26c21c0e91a334ed852fa54ae62c822f0aa7c57e1d5e187a",
+          "face_read.lsrk": "d9afe0ea9a4825b8b8b6166236ab8b868d4afbe3bd02d2c2255352edaafcae3a",
+          "faces.lsrk": "27eb0f65c935afc7c1ca835bf4e97b218c2f86db5a8fe2d9d2034135da7978f3",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest.tsv": "b85bfcea96b5ef2d4bb4ba1ca5d626ee98ce76ce0a154c00ba3da00eff9a3d4b",
+          "manifest_tools.lsrk": "9233c9b2c4ee6393c85811686e0c9d02279ee35463bcdfdf0b4eba9a42350e3a",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "routes.lsrk": "031b20ad26c0caa08eac15e1ce6bef6c61d734b4f49c0b61b59cb5baaf5a27ad",
+          "schema.lsrk": "6068e9933f534f3d61315caf7ecbd2bb9304ad11e5e99fb8e5edbd70f68b278c",
+          "schema_test.lsrk": "028dcb2447c31d9b1a0b062a5eebacde73ecac0a106ae3df1b6376cea09b408c",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "tool_entry.lsrk": "90ee6b163f19524eaa10be5ee4a49ae5044020fcb8925dedf286bbd879530dfc",
+          "tool_schema.lsrk": "2c47cbeff300aa5a30eb7a85baf6003a103a89483cda04466789756791ce699c",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043"
+        },
+        "replay_sha256": "f1c2e0d5bcaf8af8d7c1bdf56f542470b5c6b466edce4c8d297839f144b7913c",
+        "table_sha256": "687d2159260ff946a4c54323e27ac60f8de17ffb472887cc73038b1dcb09e68f",
         "possible": 431,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 40,
+        "full_attempts": 0,
         "refused": 40,
         "survivors": [],
         "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [
-          "agent_manifest.lsrk"
-        ],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "c013c4dc1b2617660bf17dca53975bf61c35d979859b460ec0bee0bc45360bfd"
+        "reused": true
       },
       {
         "name": "audit_tool_schema",
         "cwd": "$WORK/faults/tool_schema",
-        "command": "kmutate tool_schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tool_schema-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py tool_schema'",
+        "command": "kmutate tool_schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tool_schema-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py tool_schema' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py tool_schema && python3 audit_full.py tool_schema'",
         "exit": 1,
-        "inputs_sha256": "5e4a672246f38af2e8bb2b14bc0951e1451838705d807dfad0cb6228cd9d328b",
-        "table_sha256": "453de9cfc25f4c107910bcfd116f63e9672fcb74dbce826b1124ba269bd50b5b",
+        "inputs": {
+          "agent_manifest.lsrk": "ac735d887c32eb0526dbe7b1944a5ef31c654fb99f4e5358e639462337b7b607",
+          "arena_wasm.py": "a3f15c198458da01569449696243d5d73b3709c98cfef6508f63db267a84733e",
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate tool_schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tool_schema-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py tool_schema' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py tool_schema && python3 audit_full.py tool_schema'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "effects.lsrk": "55da96706ae751376020d1ae4b2f9b40e5c8b097045bcea450bd61b2ed3c189d",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "exports.lsrk": "bbe20a326c4396fa26c21c0e91a334ed852fa54ae62c822f0aa7c57e1d5e187a",
+          "face_read.lsrk": "d9afe0ea9a4825b8b8b6166236ab8b868d4afbe3bd02d2c2255352edaafcae3a",
+          "faces.lsrk": "27eb0f65c935afc7c1ca835bf4e97b218c2f86db5a8fe2d9d2034135da7978f3",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest.tsv": "b85bfcea96b5ef2d4bb4ba1ca5d626ee98ce76ce0a154c00ba3da00eff9a3d4b",
+          "manifest_tools.lsrk": "9233c9b2c4ee6393c85811686e0c9d02279ee35463bcdfdf0b4eba9a42350e3a",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "routes.lsrk": "031b20ad26c0caa08eac15e1ce6bef6c61d734b4f49c0b61b59cb5baaf5a27ad",
+          "schema.lsrk": "6068e9933f534f3d61315caf7ecbd2bb9304ad11e5e99fb8e5edbd70f68b278c",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "tool_entry.lsrk": "90ee6b163f19524eaa10be5ee4a49ae5044020fcb8925dedf286bbd879530dfc",
+          "tool_schema.lsrk": "2c47cbeff300aa5a30eb7a85baf6003a103a89483cda04466789756791ce699c",
+          "tool_schema_test.lsrk": "028dcb2447c31d9b1a0b062a5eebacde73ecac0a106ae3df1b6376cea09b408c",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043"
+        },
+        "replay_sha256": "6413204af7ef09e578fcb14fad5929e878d3dbed4fe0750205c3d056f8db7544",
+        "table_sha256": "4bce5d791834199cdaee8352c0b34b3032259b1ff36e739c121399e87b80632c",
         "possible": 395,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 38,
+        "full_attempts": 2,
         "refused": 38,
         "survivors": [
           {
@@ -1325,7 +1646,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "69",
             "source": "if n<0: return n"
           },
           {
@@ -1335,29 +1656,61 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "70",
             "source": "if n<0: return n"
           }
         ],
         "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [
-          "agent_manifest.lsrk"
-        ],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "fc9273c3f16358b9733f0863543dd7bb4b3fc98d7f2824eb496d1740e4662aa3"
+        "reused": true
       },
       {
         "name": "audit_routes",
         "cwd": "$WORK/faults/routes",
-        "command": "kmutate routes.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/routes-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py routes'",
+        "command": "kmutate routes.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/routes-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py routes' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py routes && python3 audit_full.py routes'",
         "exit": 1,
-        "inputs_sha256": "a59b08e0b3d7bd017d6d7f9442750c226176f843625aaa389f8ba3b6d863ac5f",
-        "table_sha256": "1c08cbe9d5310bae51796973bc86d1af58cf70f1c57041aa6780cb0d62a1aeee",
+        "inputs": {
+          "agent_manifest.lsrk": "ac735d887c32eb0526dbe7b1944a5ef31c654fb99f4e5358e639462337b7b607",
+          "arena_wasm.py": "a3f15c198458da01569449696243d5d73b3709c98cfef6508f63db267a84733e",
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate routes.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/routes-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py routes' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py routes && python3 audit_full.py routes'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "effects.lsrk": "55da96706ae751376020d1ae4b2f9b40e5c8b097045bcea450bd61b2ed3c189d",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "exports.lsrk": "bbe20a326c4396fa26c21c0e91a334ed852fa54ae62c822f0aa7c57e1d5e187a",
+          "face_read.lsrk": "d9afe0ea9a4825b8b8b6166236ab8b868d4afbe3bd02d2c2255352edaafcae3a",
+          "faces.lsrk": "27eb0f65c935afc7c1ca835bf4e97b218c2f86db5a8fe2d9d2034135da7978f3",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest.tsv": "b85bfcea96b5ef2d4bb4ba1ca5d626ee98ce76ce0a154c00ba3da00eff9a3d4b",
+          "manifest_tools.lsrk": "9233c9b2c4ee6393c85811686e0c9d02279ee35463bcdfdf0b4eba9a42350e3a",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "routes.lsrk": "031b20ad26c0caa08eac15e1ce6bef6c61d734b4f49c0b61b59cb5baaf5a27ad",
+          "routes_test.lsrk": "028dcb2447c31d9b1a0b062a5eebacde73ecac0a106ae3df1b6376cea09b408c",
+          "schema.lsrk": "6068e9933f534f3d61315caf7ecbd2bb9304ad11e5e99fb8e5edbd70f68b278c",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "tool_entry.lsrk": "90ee6b163f19524eaa10be5ee4a49ae5044020fcb8925dedf286bbd879530dfc",
+          "tool_schema.lsrk": "2c47cbeff300aa5a30eb7a85baf6003a103a89483cda04466789756791ce699c",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043"
+        },
+        "replay_sha256": "7680749f1afff65f386b70a87e3bfefaadb8711332a2d4969fd5d7f3188ed556",
+        "table_sha256": "e2b53d16dd5a4c82bb3ae0336ee2319e1705c203880ead215875bb304dd2acfa",
         "possible": 460,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 39,
+        "full_attempts": 1,
         "refused": 39,
         "survivors": [
           {
@@ -1367,29 +1720,61 @@
             "was": "end==pattern.len",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "77",
             "source": "if end==pattern.len: break"
           }
         ],
         "timeouts": [],
-        "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
-        "changed_imports": [
-          "agent_manifest.lsrk"
-        ],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "f1a4c161e4606429f086d0068fab0870e748eb504e9c08474ff6633a524c9a9f"
+        "reused": true
       },
       {
         "name": "audit_agent_manifest",
         "cwd": "$WORK/faults/agent_manifest",
-        "command": "kmutate agent_manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/agent_manifest-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py agent_manifest'",
+        "command": "kmutate agent_manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/agent_manifest-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py agent_manifest' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py agent_manifest && python3 audit_full.py agent_manifest'",
         "exit": 1,
-        "inputs_sha256": "88f5ec34f5f24b0357503fd9616989b280c205f48958122b503c555359d504af",
-        "table_sha256": "6835c073aed54117730f73b1fe085119b88c19b863844a1cb898fb105dd85d69",
+        "inputs": {
+          "agent_manifest.lsrk": "ac735d887c32eb0526dbe7b1944a5ef31c654fb99f4e5358e639462337b7b607",
+          "agent_manifest_test.lsrk": "482e5791ec725f24c56391c784b9d11d670cb337e520fff1b88db902f2b82547",
+          "arena_wasm.py": "a3f15c198458da01569449696243d5d73b3709c98cfef6508f63db267a84733e",
+          "audit_full.py": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+          "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+          "command": "kmutate agent_manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/agent_manifest-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py agent_manifest' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 arena_wasm.py agent_manifest && python3 audit_full.py agent_manifest'",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+          "effects.lsrk": "55da96706ae751376020d1ae4b2f9b40e5c8b097045bcea450bd61b2ed3c189d",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "exports.lsrk": "bbe20a326c4396fa26c21c0e91a334ed852fa54ae62c822f0aa7c57e1d5e187a",
+          "face_read.lsrk": "d9afe0ea9a4825b8b8b6166236ab8b868d4afbe3bd02d2c2255352edaafcae3a",
+          "faces.lsrk": "27eb0f65c935afc7c1ca835bf4e97b218c2f86db5a8fe2d9d2034135da7978f3",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "manifest.tsv": "b85bfcea96b5ef2d4bb4ba1ca5d626ee98ce76ce0a154c00ba3da00eff9a3d4b",
+          "manifest_tools.lsrk": "9233c9b2c4ee6393c85811686e0c9d02279ee35463bcdfdf0b4eba9a42350e3a",
+          "manifest_value.lsrk": "2909fab2246a36161429e9bf2798693fd848563bbea546c43bb4b98cd59bc0f9",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "routes.lsrk": "031b20ad26c0caa08eac15e1ce6bef6c61d734b4f49c0b61b59cb5baaf5a27ad",
+          "schema.lsrk": "6068e9933f534f3d61315caf7ecbd2bb9304ad11e5e99fb8e5edbd70f68b278c",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "b539aca47b83723cb1e72c92ea535c2643769933112ad2d65ddd13ac68885665",
+          "tool_entry.lsrk": "90ee6b163f19524eaa10be5ee4a49ae5044020fcb8925dedf286bbd879530dfc",
+          "tool_schema.lsrk": "2c47cbeff300aa5a30eb7a85baf6003a103a89483cda04466789756791ce699c",
+          "values.lsrk": "bcb72c128b0803f7678825d6790725c4ed3c7edc60da560c76591696f6b6b741",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+          "wasm.py": "1d106f431cb057b7d037c9fd78b7fe30502e0ae44626536e935390fc1795a38d",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043"
+        },
+        "replay_sha256": "4002b24b263f0528d541f875b18109c275c4d42d82c797a57c5e507b47048885",
+        "table_sha256": "bd7c3339d595cb0cb6fc247d639e87908aadf2316305de44654c873e3f831a92",
         "possible": 497,
         "seeded": 40,
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "native_runner_sha256": "e493f8d78e807071281d74525cfb1ba627f60a76276639404eae486fc05df2a5",
+        "kmutate_sha256": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+        "fast_refused": 37,
+        "full_attempts": 3,
         "refused": 37,
         "survivors": [
           {
@@ -1399,7 +1784,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "65",
             "source": "if ns<0: return ns"
           },
           {
@@ -1409,7 +1794,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "79",
             "source": "if nd<0: return nd"
           },
           {
@@ -1419,14 +1804,12 @@
             "was": "id==4294967295",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "8",
+            "seconds": "58",
             "source": "if id==4294967295: return -2"
           }
         ],
         "timeouts": [],
-        "reused": true,
-        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
-        "replay_sha256": "238fac7bfed0516397d9ac4bf8c14ffe716c763455bf2cb963654f677f56b168"
+        "reused": true
       }
     ],
     "3": [
@@ -2089,8 +2472,8 @@
         "live_time::a_formatted_live_time_is_as_wide_without_its_fallback": "FAILED",
         "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover": "FAILED",
         "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits": "FAILED",
-        "live_time::live_time_advances_without_evaluating_the_app": "FAILED",
         "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward": "FAILED",
+        "live_time::live_time_advances_without_evaluating_the_app": "FAILED",
         "miswiring::a_template_location_names_its_path": "FAILED",
         "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer": "FAILED",
         "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit": "FAILED",
@@ -2109,8 +2492,8 @@
         "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands": "FAILED",
         "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered": "FAILED",
         "refreshes::an_argument_change_keeps_the_identical_request_in_flight": "FAILED",
-        "rem::a_root_font_size_rescales_rem_and_em_in_one_commit": "FAILED",
         "rem::the_apps_percentage_follows_the_hosts_size": "FAILED",
+        "rem::a_root_font_size_rescales_rem_and_em_in_one_commit": "FAILED",
         "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts": "FAILED",
         "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not": "FAILED",
         "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them": "FAILED",
@@ -2180,6 +2563,7 @@
         "borders::an_empty_font_family_keeps_its_written_bit": "FAILED",
         "borders::two_value_shorthands_split_into_their_rows": "FAILED",
         "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers": "FAILED",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete": "FAILED",
         "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere": "FAILED",
         "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state": "FAILED",
         "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder": "FAILED",
@@ -2190,7 +2574,6 @@
         "current::a_refresh_and_a_with_value_leave_it_current": "FAILED",
         "current::new_arguments_are_not_current_until_their_answer_lands": "FAILED",
         "current::the_placeholder_is_not_current_and_the_answer_is": "FAILED",
-        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete": "FAILED",
         "diagnostics::authored::authored_refusals_name_the_fix": "FAILED",
         "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct": "FAILED",
         "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order": "FAILED",
@@ -2225,15 +2608,15 @@
         "named_windows::a_window_opened_at_a_route_is_rooted_there": "FAILED",
         "named_windows::the_pages_name_is_the_windows_from_the_first_settle": "FAILED",
         "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows": "FAILED",
-        "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit": "FAILED",
         "packages::exact_content_draws_round_buttons_and_answer_tiles": "FAILED",
+        "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit": "FAILED",
         "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing": "FAILED",
         "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none": "FAILED",
         "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse": "FAILED",
         "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored": "FAILED",
         "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept": "FAILED",
-        "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands": "FAILED",
         "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit": "FAILED",
+        "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands": "FAILED",
         "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered": "FAILED",
         "refreshes::an_argument_change_keeps_the_identical_request_in_flight": "FAILED",
         "rem::a_root_font_size_rescales_rem_and_em_in_one_commit": "FAILED",
@@ -2290,6 +2673,5 @@
     },
     "differences": {}
   },
-  "failed_steps": [],
-  "baseline_revision": "1533982b426967a62f601d733ebb42809b22a831"
+  "failed_steps": []
 }

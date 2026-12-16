@@ -9,9 +9,9 @@ import subprocess
 import sys
 
 cli = Path(__file__).resolve().parents[3]
-adapter = cli/'oracle/adapter'
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work = target/'contract-check'
+adapter = work/'driver/oracle/adapter'
 tree = work/'tree'
 rust = Path(os.environ['RUST_TREE']).resolve()
 fixtures = target.parent/'contract-fixtures'

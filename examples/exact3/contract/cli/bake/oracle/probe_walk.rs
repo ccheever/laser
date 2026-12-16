@@ -173,6 +173,30 @@ pub fn lint_boundaries(r: &mut BakedSession) {
             }
         }
     }
+    // Provide the post-layout frames directly. A NaN in the middle must
+    // neither erase 100 nor allow the later 40 to become the maximum.
+    r.tree = StyleTree::new();
+    r.tree.apply(&[
+        StyleOp::CreateView { id: 1, node_type: NodeType::ScrollView },
+        StyleOp::CreateView { id: 2, node_type: NodeType::View },
+        StyleOp::CreateView { id: 3, node_type: NodeType::View },
+        StyleOp::CreateView { id: 4, node_type: NodeType::View },
+        StyleOp::SetChildren { id: 1, children: vec![2, 3, 4] },
+        StyleOp::AttachRoot { id: 1 },
+    ]).unwrap();
+    let vp = (320., 480.);
+    for (middle, height, warn) in [(f32::NAN, 100., true), (f32::NAN, 40., false),
+                                   (120., 100., false), (120., 120., true)] {
+        for (id, h) in [(1, height), (2, 100.), (3, middle), (4, 40.)] {
+            r.frames.insert(id, Frame { height: h, ..Frame::default() });
+        }
+        let mut trace = crate::sample_lint::Replay(r, vec![]);
+        let got = crate::sample_lint::lint_at(&mut trace, vp, true);
+        assert_eq!(matches!(got, Err(crate::BakeError::Lint { id: "bake-scroll-unbounded", .. })), warn);
+        crate::lint_result(r, vp, true, got);
+    }
+    let missing = crate::lint_loan::pack_ids(r, vp, true, [99, 1, 2, 77, 3, 4, 55]);
+    assert_eq!(missing, crate::lint_loan::pack(r, vp, true));
 }
 
 // A view ID is not a bound on the number of views in a projection.

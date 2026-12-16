@@ -1,12 +1,13 @@
 // Compiled into the disposable binding only. Record successful calls by
 // test, then challenge one answer in an isolated run of that same test.
 mod witness {
-    use std::{cell::RefCell, collections::BTreeSet, env, fs, io::Write, path::PathBuf};
+    use std::{cell::RefCell, collections::{BTreeMap, BTreeSet}, panic::Location, env, fs, io::Write, path::PathBuf};
 
     #[derive(Default)]
     struct State {
         hits: Option<PathBuf>,
-        seen: BTreeSet<&'static str>,
+        seen: BTreeSet<(&'static str, &'static Location<'static>)>,
+        calls: BTreeMap<&'static str, usize>,
         selected: String,
         occurrence: usize,
         after: usize,
@@ -22,7 +23,12 @@ mod witness {
             ..State::default()
         });
     }
-    pub fn enter(name: &'static str, args: impl FnOnce() -> String) -> String {
+    fn label(site: &Location<'_>) -> String {
+        let file = site.file().rsplit('/').next().unwrap();
+        format!("{file}:{}", site.line())
+    }
+
+    pub fn enter(name: &'static str, site: &Location<'_>, args: impl FnOnce() -> String) -> String {
         STATE.with_borrow_mut(|s| {
             if s.selected.is_empty() {return String::new()}
             if s.after > 0 {
@@ -39,20 +45,22 @@ mod witness {
                 s.occurrence-=1;
                 if s.occurrence==0 {
                     s.after=1;
-                    eprintln!("JOB-ENTER {name}");
+                    eprintln!("JOB-ENTER {name} {}", label(site));
                     return s.mode.clone();
                 }
             }
             String::new()
         })
     }
-    pub fn record(name: &'static str) {
+    pub fn record(name: &'static str, site: &'static Location<'static>) {
         STATE.with_borrow_mut(|s| {
             if let Some(dir)=&s.hits {
-                if s.seen.insert(name) {
+                let occurrence = s.calls.entry(name).or_default();
+                *occurrence += 1;
+                if s.seen.insert((name, site)) {
                     let mut f=fs::OpenOptions::new().create(true).append(true).open(dir.join(name)).unwrap();
-                    let row=format!("{}\t{}\n",env::current_exe().unwrap().display(),
-                                    std::thread::current().name().unwrap_or(""));
+                    let row=format!("{}\t{}\t{}\t{}\n",env::current_exe().unwrap().display(),
+                                    std::thread::current().name().unwrap_or(""), label(site), occurrence);
                     f.write_all(row.as_bytes()).unwrap();
                 }
             }

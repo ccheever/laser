@@ -4,7 +4,7 @@ from pathlib import Path
 from source import plan,groups
 from records import probe
 from preflight import validate
-from scope import scope,check_receipt,seam_table,mirrored,mirror_path
+from scope import scope,check_receipt,seam_table,mirrored,mirror_path,group_receipt
 
 root=Path.cwd()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'xtc'
@@ -112,7 +112,7 @@ def main():
                 # Leave the owner's copy intact, forcing both stages in scratch.
                 (group/'oracle/seed-receipt.json').unlink(missing_ok=True)
         try:
-            file=group/'evidence.json'
+            file=group_receipt(group,work)
             before=file.stat().st_mtime_ns if file.is_file() else None
             invoke('group-'+name,['./check.sh'],group,item)
             if item['exit'] and file.is_file() and file.stat().st_mtime_ns!=before:
@@ -121,7 +121,7 @@ def main():
                 item['failed_evidence_sha256']=sha(file)
                 item['coverage_sha256']=sha(group/'coverage.csv')
             if item['exit']==0:
-                item['evidence_sha256']=check_receipt(group,before,out['compiler'],out['rust'],counts.get(name))
+                item['evidence_sha256']=check_receipt(group,before,out['compiler'],out['rust'],counts.get(name),file)
                 item['coverage_sha256']=sha(group/'coverage.csv')
         except (OSError,KeyError,ValueError,TypeError) as exc:
             print('Group check failed',name,exc,flush=True)

@@ -166,3 +166,149 @@ fn generated() {
     }
     println!("compared {compared} generations");
 }
+
+macro_rules! gather_edit {
+    ($table:ident, $key:expr, $value:expr) => {{
+        let key: &[u8] = $key;
+        let value: Option<&[u8]> = $value;
+        let i = $table.room(key.len() + value.map_or(0, <[u8]>::len));
+        $table.buffers[i].extend(key);
+        $table.buffers[i].extend(value.unwrap_or_default());
+        $table.gather(i, key.len(), value.map(<[u8]>::len));
+    }};
+}
+
+macro_rules! compare_order {
+    ($rust:ident, $port:ident) => {{
+        macro_rules! snapshot {
+            ($t:ident) => {{
+                let forward = $t.range(Unbounded, Unbounded).collect::<Vec<_>>();
+                let backward = $t.range(Unbounded, Unbounded).rev().collect::<Vec<_>>();
+                (totals!($t), forward, backward, &$t.buffers)
+            }};
+        }
+        assert_eq!(snapshot!($rust), snapshot!($port));
+    }};
+}
+
+#[test]
+fn order_after_apply() {
+    let mut rust = rows::Rows::default();
+    let mut port = adapter::Rows::default();
+    macro_rules! run {
+        ($t:ident) => {{
+            $t.apply(b"m", Some(b"1"));
+            gather_edit!($t, b"a", Some(b"2"));
+            $t.order();
+            ($t.get(b"m"), $t.get(b"a"))
+        }};
+    }
+    let expected = run!(rust);
+    let actual = run!(port);
+    assert_eq!(totals!(rust), (2, 1, 1, 16, [0, 0, 6, 3, 0]));
+    compare_order!(rust, port);
+    assert_eq!(expected, actual);
+}
+
+#[test]
+fn order_twice() {
+    let mut rust = rows::Rows::default();
+    let mut port = adapter::Rows::default();
+    gather_edit!(rust, b"b", Some(b"1"));
+    gather_edit!(port, b"b", Some(b"1"));
+    gather_edit!(rust, b"a", None);
+    gather_edit!(port, b"a", None);
+    for _ in 0..2 {
+        rust.order();
+        port.order();
+        compare_order!(rust, port);
+    }
+    assert_eq!(rust.get(b"b"), Some(Some(b"1".as_slice())));
+    assert_eq!(port.get(b"b"), Some(Some(b"1".as_slice())));
+    assert_eq!((port.put_bytes, port.max_key()), (8, 1));
+    compare_order!(rust, port);
+}
+
+#[test]
+fn split_boundary() {
+    for descending in [false, true] {
+        let mut rust = rows::Rows::default();
+        let mut port = adapter::Rows::default();
+        for i in 0..=512u16 {
+            let key = (if descending { 512 - i } else { i }).to_be_bytes();
+            rust.apply(&key, Some(&key));
+            port.apply(&key, Some(&key));
+            if i >= 254 {
+                assert_eq!(rust.get(&key), port.get(&key));
+                assert_eq!(
+                    totals!(rust),
+                    totals!(port),
+                    "insert {i}, descending {descending}"
+                );
+                compare_order!(rust, port);
+            }
+        }
+        // Append enough rows for two pages after a nontrivial directory.
+        for i in (0..=256u16).rev() {
+            let key = (513 + i).to_be_bytes();
+            gather_edit!(rust, &key, Some(b"v"));
+            gather_edit!(port, &key, Some(b"v"));
+        }
+        rust.order();
+        port.order();
+        compare_order!(rust, port);
+        gather_edit!(rust, b"z", None);
+        gather_edit!(port, b"z", None);
+        rust.order();
+        port.order();
+        compare_order!(rust, port);
+        for i in 0..770u16 {
+            let key = i.to_be_bytes();
+            rust.apply(&key, None);
+            port.apply(&key, None);
+        }
+        compare_order!(rust, port);
+    }
+}
+
+#[test]
+fn varied_batches() {
+    let mut state = 0x68a1cf3a08abe335;
+    // Repeated order calls interleaved with applies and further gathers,
+    // including duplicates and unsorted boundaries between batches.
+    for case in 0..128 {
+        let mut rust = rows::Rows::default();
+        let mut port = adapter::Rows::default();
+        for batch in 0..12usize {
+            let count = [255, 0, 256, 257, 1, 0, 513, 255, 1, 256, 0, 0][batch];
+            for i in 0..count {
+                let b = next(&mut state).to_be_bytes();
+                let key = &b[..(i + case + batch) % 9];
+                let v = match i % 4 {
+                    0 => None,
+                    1 => Some(&b[..0]),
+                    _ => Some(&b[3..]),
+                };
+                if batch % 3 == 0 {
+                    rust.apply(key, v);
+                    port.apply(key, v);
+                } else {
+                    gather_edit!(rust, key, v);
+                    gather_edit!(port, key, v);
+                }
+            }
+            rust.order();
+            port.order();
+            for _ in 0..8 {
+                let b = next(&mut state).to_be_bytes();
+                let key = &b[..(b[0] as usize) % 9];
+                assert_eq!(
+                    rust.get(key),
+                    port.get(key),
+                    "case {case}, batch {batch}, key {key:?}"
+                );
+            }
+            compare_order!(rust, port);
+        }
+    }
+}

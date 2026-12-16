@@ -1,0 +1,108 @@
+// Project the original app.json once. The world reader owns the event
+// layout and its ordered AtWorldName rows. A missing file means {}.
+fn at_products_blank(s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(scalar)): return false
+		i=as_u32(scalar>>32)
+	return true
+
+fn at_products_issue(message: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_put(edit d:, edit n:, s: message)
+	return at_world_done(n:, limit: d.len, bad: true)
+
+// Contacts first, then alternating surface and package frames. The
+// trailing offset separates the two ranges. The last byte is launchLink.
+fn at_products_project(e: Slice[u32], t: Slice[u8], edit keys: Slice[u8], edit d: Slice[u8], edit stage: u32) -> i64:
+	facets fuel
+	let apple=at_world_key(e:, t:, parent: 4, key: b"apple")
+	if apple!=0 and e[apple]!=3:
+		return at_products_issue(message: b"apple must be an object; use {\"launchLink\": false} to opt out", edit d:)
+	let link=at_world_key(e:, t:, parent: apple, key: b"launchLink")
+	var launch: u8=1
+	if link!=0:
+		if e[link]==12: launch=0
+		else:
+			if e[link]!=8:
+				return at_products_issue(message: b"apple.launchLink must be true or false; use false to opt out", edit d:)
+	stage=31
+	let obj=at_world_key(e:, t:, parent: 4, key: b"worlds")
+	var rows: Arena[AtWorldName]=arena_new(0)
+	if obj!=0:
+		if e[obj]!=3:
+			return at_products_issue(message: b"worlds must be an object mapping canvas surface names to world package names", edit d:)
+		var i=obj+4
+		while i<e[obj+3]:
+			var stop: u32=0
+			if e[i+4]==6: stop=e[i+6]
+			if at_world_add(s: t, edit rows:, start: e[i+1], end: e[i+2], value: e[i+5], stop:)==2: return -4294967296
+			i=e[i+7]
+	// Validate after duplicate replacement and in Rust map order.
+	var used: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let key=t.take(row.end).tail(row.start)
+		if at_products_blank(key):
+			return at_products_issue(message: b"worlds surface name must not be empty", edit d:)
+		if row.stop==0 or at_products_blank(t.take(row.stop).tail(row.value)):
+			var size: u32=0
+			at_world_put(edit d:, edit n: size, s: b"worlds.")
+			at_world_put(edit d:, edit n: size, s: key)
+			at_world_put(edit d:, edit n: size, s: b" must be a non-empty world package name")
+			return at_world_done(n: size, limit: d.len, bad: true)
+		at_world_frame(edit d: keys, edit n: used, s: key)
+	if used>keys.len: return -4294967296
+	stage=32
+	let status=at_world_surfaces(e:, t:, keys: keys.take(used), edit d:)
+	// Every surface error carries a nonempty diagnostic. A valid
+	// contact list fits the original source with its object envelope.
+	if status<0 or status>4294967295: return status
+	let split=as_u32(status)
+	var n=split
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		at_world_frame(edit d:, edit n:, s: t.take(row.end).tail(row.start))
+		at_world_frame(edit d:, edit n:, s: t.take(row.stop).tail(row.value))
+	at_world_word(edit d:, edit n:, v: split)
+	at_world_byte(edit d:, edit n:, v: launch)
+	return at_world_done(n:, limit: d.len, bad: false)
+
+// Apply the local completions together. Short output windows never
+// consume the outstanding request. Failures unwind through operation 33.
+fn at_products_complete(edit j: Slice[u64], stage: u32, bad: bool) -> bool:
+	facets fuel
+	requires j.len==23
+	var c: FixedArray[u64,8]=fixed_new()
+	for i in 30..<33:
+		if j[11]!=as_u64(i): return false
+		for word in 0..<4: c[word]=j[9+word]
+		c[6]=as_u64(i-28)
+		if bad and stage==i: c[5]=1
+		let status=at_products_inputs(edit j:, c: c.as_slice())
+		if c[5]!=0: return status==1
+		if i==32: return status==0 and j[8]==j[18]
+		// The next iteration verifies the exact request, including a stall.
+	return false
+
+@export_abi
+pub fn at_products_manifest(edit j: Slice[u64], s: Slice[u8], edit e: Slice[u32], edit t: Slice[u8], edit keys: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if j.len!=23 or j[11]!=30 or j[7]<3 or j[5]!=0: return -4294967296
+	var stage: u32=30
+	var result: i64=0
+	if s.len==0:
+		var n: u32=0
+		at_world_word(edit d:, edit n:, v: 0)
+		at_world_byte(edit d:, edit n:, v: 1)
+		result=at_world_done(n:, limit: d.len, bad: false)
+	else:
+		result=at_world_json(s:, edit e:, edit t:, edit d:)
+		if result==0:
+			result=at_products_project(e:, t:, edit keys:, edit d:, edit stage:)
+	if result<0: return result
+	if not at_products_complete(edit j:, stage:, bad: result>=4294967296): return -4294967296
+	return result

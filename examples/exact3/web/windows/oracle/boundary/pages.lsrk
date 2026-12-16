@@ -1,0 +1,13 @@
+pub fn test_web_windows_boundary_page_index() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8192]=fixed_new()
+	for i in 0..<2:
+		let size=web_windows_lazy(edit dst: dst.as_mut_slice(),at: 0,selection: 9437184+i*16777216,options: 0,tag: 0,before: 0,after: 0)
+		if size<=0: return false
+		var found=false
+		for j in 0..<as_u32(size):
+			if dst[j]!=99: continue
+			if i==0 and dst.as_slice().eq_at(j,b"const item=view.at(i),key=keyFn(item,site)"): found=true
+			if i==1 and dst.as_slice().eq_at(j,b"const item=[view.at(i),i],key=keyFn(item,site)"): found=true
+		if not found: return false
+	return true

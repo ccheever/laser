@@ -1,0 +1,10 @@
+{
+  "tests/support/ffi_faults.rs": {
+    "target":"lib", "prefix":"ffi::tests::", "default":[],
+    "require":{
+      "seeded_pipeline_callback_delivers_one_error_when_error_description_throws":["gm_native_message"],
+      "seeded_two_close_failures_end_the_session_without_repeated_retains":["gm_scope_event"],
+      "a_failed_presenting_buffer_sets_no_first_picture":["gm_signal_open","gm_signal_finish"]
+    }
+  }
+}

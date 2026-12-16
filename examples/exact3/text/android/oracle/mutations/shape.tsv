@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-shape.lsrk	21	1	v[0]==12	false	refused	6	if v[0]==12:
-shape.lsrk	22	1	text.len==0	false	refused	4	if text.len==0: return reply.push(0)
-shape.lsrk	25	1	not	(removed)	refused	5	if not ta_valid(v:, text:): return reply.push(0) and reply.push(v[1]) and reply.push(v[2])
-shape.lsrk	35	1	kind==1 and ta_hit(edit cache: singles, v:, key:, window: false, edit reply:)	false	refused	4	if kind==1 and ta_hit(edit cache: singles, v:, key:, window: false, edit reply:): return true
-shape.lsrk	35	1	and	or	refused	4	if kind==1 and ta_hit(edit cache: singles, v:, key:, window: false, edit reply:): return true
-shape.lsrk	38	1	kind==2 and ta_hit(edit cache: words, v:, key:, window: false, edit reply:)	false	refused	4	if kind==2 and ta_hit(edit cache: words, v:, key:, window: false, edit reply:): return true
-shape.lsrk	46	1	!=	==	SURVIVED	6	if v[0]!=12 or stored>weight: weight=stored
+shape.lsrk	21	1	v[0]==12	false	refused	5	if v[0]==12:
+shape.lsrk	22	1	text.len==0	false	refused	6	if text.len==0: return reply.push(0)
+shape.lsrk	25	1	not	(removed)	refused	6	if not ta_valid(v:, text:): return reply.push(0) and reply.push(v[1]) and reply.push(v[2])
+shape.lsrk	35	1	kind==1 and ta_hit(edit cache: singles, v:, key:, window: false, edit reply:)	false	refused	6	if kind==1 and ta_hit(edit cache: singles, v:, key:, window: false, edit reply:): return true
+shape.lsrk	35	1	and	or	refused	6	if kind==1 and ta_hit(edit cache: singles, v:, key:, window: false, edit reply:): return true
+shape.lsrk	38	1	kind==2 and ta_hit(edit cache: words, v:, key:, window: false, edit reply:)	false	refused	6	if kind==2 and ta_hit(edit cache: words, v:, key:, window: false, edit reply:): return true
+shape.lsrk	46	1	!=	==	refused	7	if v[0]!=12 or stored>weight: weight=stored
 shape.lsrk	47	1	not reply.push(1) or not reply.push(left) or not reply.push(right)	true	refused	6	if not reply.push(1) or not reply.push(left) or not reply.push(right): return false
-shape.lsrk	48	1	not	(removed)	refused	7	if not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl): return false
-shape.lsrk	48	1	or	and	refused	4	if not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl): return false
-shape.lsrk	48	1	not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl)	false	refused	5	if not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl): return false
-shape.lsrk	49	1	not	(removed)	refused	6	if not reply.push(faces[pos]) or not ta_tag(names: faces, id:, edit reply:): return false
-shape.lsrk	56	1	false	true	SURVIVED	5	if not reply.push(0) or not reply.push(face) or not reply.push(v[2]): return false
-shape.lsrk	61	1	not clusters.push(origin+ta_at(map: units, index:))	false	refused	7	if not clusters.push(origin+ta_at(map: units, index:)): return false
-shape.lsrk	71	1	not reply.push(v[offset+i*6+j])	true	refused	8	if not reply.push(v[offset+i*6+j]): return false
-shape.lsrk	71	1	false	true	SURVIVED	7	if not reply.push(v[offset+i*6+j]): return false
-shape.lsrk	78	1	!=	==	refused	7	if v.len>10 and v[15]!=0:
-shape.lsrk	87	1	kind==1	true	refused	4	if kind==1: return ta_save(edit cache: singles, v:, key:, glyphs: reply, kind:)
-shape.lsrk	88	1	and	or	refused	8	if kind==2 and face==v[1]: return ta_save(edit cache: words, v:, key:, glyphs: reply, kind:)
-shape.lsrk	92	1	>=	>	refused	3	if start>=end: return true
-shape.lsrk	92	1	start>=end	true	refused	5	if start>=end: return true
-shape.lsrk	94	1	n>1 and reply[n-1]==face	true	refused	6	if n>1 and reply[n-1]==face:
+shape.lsrk	48	1	not	(removed)	refused	4	if not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl): return false
+shape.lsrk	48	1	or	and	refused	6	if not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl): return false
+shape.lsrk	48	1	not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl)	false	refused	6	if not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl): return false
+shape.lsrk	49	1	not	(removed)	refused	4	if not reply.push(faces[pos]) or not ta_tag(names: faces, id:, edit reply:): return false
+shape.lsrk	56	1	false	true	refused	5	if not reply.push(0) or not reply.push(face) or not reply.push(v[2]): return false
+shape.lsrk	61	1	not clusters.push(origin+ta_at(map: units, index:))	false	refused	6	if not clusters.push(origin+ta_at(map: units, index:)): return false
+shape.lsrk	71	1	not reply.push(v[offset+i*6+j])	true	refused	6	if not reply.push(v[offset+i*6+j]): return false
+shape.lsrk	71	1	false	true	refused	6	if not reply.push(v[offset+i*6+j]): return false
+shape.lsrk	78	1	!=	==	refused	6	if v.len>10 and v[15]!=0:
+shape.lsrk	87	1	kind==1	true	refused	6	if kind==1: return ta_save(edit cache: singles, v:, key:, glyphs: reply, kind:)
+shape.lsrk	88	1	and	or	refused	5	if kind==2 and face==v[1]: return ta_save(edit cache: words, v:, key:, glyphs: reply, kind:)
+shape.lsrk	92	1	>=	>	refused	6	if start>=end: return true
+shape.lsrk	92	1	start>=end	true	refused	6	if start>=end: return true
+shape.lsrk	94	1	n>1 and reply[n-1]==face	true	refused	5	if n>1 and reply[n-1]==face:
 shape.lsrk	94	1	>	>=	refused	5	if n>1 and reply[n-1]==face:
-shape.lsrk	94	1	==	!=	refused	4	if n>1 and reply[n-1]==face:
-shape.lsrk	94	1	and	or	refused	5	if n>1 and reply[n-1]==face:
-shape.lsrk	97	1	and	or	refused	7	return reply.push(start) and reply.push(end) and reply.push(face)
+shape.lsrk	94	1	==	!=	refused	6	if n>1 and reply[n-1]==face:
+shape.lsrk	94	1	and	or	refused	6	if n>1 and reply[n-1]==face:
 shape.lsrk	97	1	and	or	refused	6	return reply.push(start) and reply.push(end) and reply.push(face)
-shape.lsrk	108	1	not	(removed)	refused	7	if not reply.push(0): return false
-shape.lsrk	108	1	false	true	SURVIVED	7	if not reply.push(0): return false
+shape.lsrk	97	1	and	or	refused	6	return reply.push(start) and reply.push(end) and reply.push(face)
+shape.lsrk	108	1	not	(removed)	refused	6	if not reply.push(0): return false
+shape.lsrk	108	1	false	true	refused	6	if not reply.push(0): return false
 shape.lsrk	109	1	==	!=	refused	5	if v.len==6: return ta_range(edit reply:, start: 0, end: text.len, face: requested)
-shape.lsrk	111	1	false	true	SURVIVED	5	if not ta_graphemes(text:, edit snap:): return false
-shape.lsrk	114	1	not table.push(0)	true	refused	4	if not table.push(0): return false
-shape.lsrk	119	1	<	<=	refused	4	while i<v.len:
-shape.lsrk	127	1	<	<=	SURVIVED	6	if byte<first:
-shape.lsrk	127	1	byte<first	true	SURVIVED	5	if byte<first:
+shape.lsrk	111	1	false	true	refused	7	if not ta_graphemes(text:, edit snap:): return false
+shape.lsrk	114	1	not table.push(0)	true	refused	8	if not table.push(0): return false
+shape.lsrk	119	1	<	<=	refused	6	while i<v.len:
+shape.lsrk	127	1	<	<=	refused	5	if byte<first:
+shape.lsrk	127	1	byte<first	true	refused	6	if byte<first:
 shape.lsrk	135	1	!=	==	refused	6	if table[j]!=0:
 shape.lsrk	140	1	<=	<	refused	6	if reply.len==4 and text.len<=4096:
-shape.lsrk	140	1	==	!=	refused	6	if reply.len==4 and text.len<=4096:
-shape.lsrk	142	1	not ta_glyphs(v:, offset: 6, face: reply[3], origin: 0, rtl: false, units:, edit reply: run)	true	refused	4	if not ta_glyphs(v:, offset: 6, face: reply[3], origin: 0, rtl: false, units:, edit reply: run): return false
-shape.lsrk	144	1	true	false	refused	4	return true
+shape.lsrk	140	1	==	!=	refused	5	if reply.len==4 and text.len<=4096:
+shape.lsrk	142	1	not ta_glyphs(v:, offset: 6, face: reply[3], origin: 0, rtl: false, units:, edit reply: run)	true	refused	6	if not ta_glyphs(v:, offset: 6, face: reply[3], origin: 0, rtl: false, units:, edit reply: run): return false
+shape.lsrk	144	1	true	false	refused	8	return true

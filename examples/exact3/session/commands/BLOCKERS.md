@@ -109,3 +109,85 @@ Rust under the group plan.
 The real browser CLI in session/web/tests/cli.rs:144 also stops at
 "lookup what is not mounted" after 79 commands on both binaries.
 web.json contains that failure and the two successful interface walks.
+
+## File limits after the batch port
+
+### session/src/cli.rs (1,453 lines, partial)
+
+Full replacement needs a live typed invocation shared with the client,
+driver, waits and inspection code. Without that contract a K row cannot
+identify a Rust-owned operation, receive its typed answer, release its
+payload and publish a complete outcome on every exit. The count is the
+size of the blocked coverage row. The [callback](repro/callback.lsrk) and
+[outcome](repro/outcome.lsrk) probes above illustrate the boundary.
+Named operations now handle noncapturing predicates such as the work
+filters. They cannot retain the driver's borrowed client. A numeric key
+is sufficient once the producer and consumer publish and release the
+same typed store. See [the requested interface](NOTES.md).
+
+Rust still builds JSON and typed diagnostics, holds the live work and
+reply payloads, dispatches Client::call, performs std::fs and process
+calls, and runs the Contract callbacks. Multi-gigabyte text is also
+unverified. A single byte loan ends at u32::MAX. In particular a reason
+plus all close messages must fit one output loan. The work selector can
+span multiple key pages and the turn scans have no 64-turn limit.
+
+## Additional friction
+
+* A bool field in an ordinary record slice produces LSR1003. Run
+  `"$LASER" check repro/flags.lsrk`. I used u32 for occupied and warning.
+  The desired K is a boolean field in the same row.
+* `turns.as_slice().tail(1)` and `.take(0)` on a record slice produced
+  LSR0107 (unknown method). The Rust caller lends subslices. A K test
+  writes a new first row before its second scan.
+* [The small clock projection](repro/clock.lsrk) optimized a no-op into
+  an addition of negative zero on x86-64. Building it with
+  `--release --lean --emit-abi . --static-lib libold.a` and passing
+  (0x7ff6746e449a7ced as f64 bits, 1, 11, 1.0) returned bits
+  0x7ffe746e449a7ced. The initial million-input run stopped at
+  row_inputs.rs:21 with 9222937103847554285 versus 9220685304033869037.
+  Moving the addition guard first preserved the idle value. With two
+  different NaNs on an accepted seek, native K then returned the second
+  payload and Rust returned the first. [The fix](clock.lsrk) quiets the
+  accumulator explicitly on this branch. I want a returned argument to
+  retain its bits without guard reordering. Both probes now pass on the
+  lane host. Other architectures have not been compared for NaN payloads.
+
+### session/tests/support/mod.rs (937 lines, untouched)
+
+The missing capability for full replay is a real Apple simulator host.
+The test at handles_ios.rs:39 uses Scratch and exact_binary to run the
+Notes and Hello opens, then measures an actual handle deadline and
+checks the host lease. This machine is Linux x86-64 without xcrun.
+Run `./repro/handles.sh` for the [minimal portable part](repro/handles.lsrk).
+It stages the real K options module in scratch. The three engine,
+blocking iOS and handled iOS choices pass. This does not start a device.
+
+The group plan keeps the test fixture in Rust. UnixListener::bind,
+UnixStream::connect, std::thread::spawn and the Engine stub also serve
+tests that make no command call. For example engine_client.rs:436 takes
+a revision twice through Client. The transport group reports separate
+coverage for that test. The commands group cannot claim those calls.
+
+### session/tests/support/walk.rs (816 lines, untouched)
+
+This walk needs a successful lookup for the unmounted declaration.
+At lines 349–352 the Rust fixture requires verdict pass, turn 13, an
+empty nodes array and declaration line 80. The [recorded command](oracle/notes_cli.jsonl)
+returned findings, turn 13 and session.no-target instead. Run
+`"$LASER" test repro/walk.lsrk --json` for the first distinguishing
+guard. The K probe accepts the intended verdict and rejects the actual
+one. The separate suffix experiment only covers the engine. A full
+carrier comparison also needs the real iOS host described above.
+
+### session/tests/support/walk-fixtures.rs (82 lines, untouched)
+
+The missing input is a command invocation for a rejected fixture.
+interfaces_cli.rs:184–222 calls feed or notes inside catch_unwind for
+zero and two occurrences of an anchor. The assertion ends each case
+before a CLI can start. Rust owns those fixture assertions under PLAN.
+Run `"$LASER" test repro/anchors.lsrk --json` to reproduce the first
+guard with zero, one and two columns. The guard checks remaining bytes
+before eq_at, which otherwise traps on a short suffix. The test only
+isolates the condition. It cannot turn a caught Rust panic into a
+command replay. No compiler feature is needed for these three helpers.

@@ -39,27 +39,25 @@ Run from examples/exact3/web/resources. All builds go under CARGO_TARGET_DIR.
 The Cargo commands use the locked graph offline. Node executes the Wasm
 probes. The web tests also use Bun and the Rust wasm32 target.
 
-* `./check.sh` refreshes evidence.json. It rebuilds the Rust expression
-  harnesses, compares the committed vectors, verifies and builds both K
-  targets, runs the Wasm probes, runs laser test and rejects seeded edits. It also compares generated
-  streams with the pinned exact-plan decoder and requires the comparison
-  to fail on skipped and replaced walk and pane answers.
-* `./check.sh harvest` deliberately replaces the extracted fixture vectors.
-  `./check.sh plans` records compiled-plan vectors from the original
-  private modules with an extra Rust test beside them in scratch.
-* `./check.sh integrate` checks compiled-plan vectors before the K replay,
-  then installs the experimental adapter in that scratch copy and runs
-  the resource seam comparison, library resource tests, four integration targets with ignored cases,
-  the dependent and the full package. Inspect integration.json and the
-  logs under web_resources. The last step preserves panic excerpts in
-  oracle/failures.txt. When scheduling the same commands separately,
-  use `./check.sh record` after all suites finish to collect the existing
-  integration and audit receipts into evidence.json. The overlay is partial even on a green run.
-* `./check.sh audit` runs kmutate serially, sampling one seed per source.
-  Optional file arguments restrict it to named implementation files.
-  Use `./check.sh audit closure.lsrk heading.lsrk` for the shared queries.
-  These two runs isolate the changed module and its real providers.
-  `./check.sh bench` measures the flat, scoped each hook on resource.js.
+* `./check.sh` regenerates all vector families, compares vendored base
+  bytes with the newest snapshot, verifies and builds both targets,
+  runs Wasm probes and the three-arm replay, and tests separate faults.
+  It compares generated text and bytecode streams with Rust, runs the
+  original and overlay bar tests, requires a K observation in every
+  overlay test and validates mutation receipts in evidence.json.
+* `./check.sh replay` uses the Laser checkout, tools and committed
+  vectors only. The harvest and plans modes deliberately refresh
+  extracted fixtures and compiled-plan records respectively.
+* `./check.sh integrate` additionally compares original and overlay
+  outcomes by name for resource library tests, feed, source state,
+  reuse, the dependent and the package. It runs the private seam test
+  and writes integration.json. Matching failures do not earn rung 3.
+* `./check.sh audit` uses kmutate with 40 edits per changed file and
+  two jobs. File arguments restrict the sweep. Each command reads K
+  in the copy and compares it with committed vectors through Pilot.
+  The record mode validates and attaches mutation receipts after an
+  independently scheduled check. The bench mode measures the flat,
+  scoped each hook on resource.js.
 
 ## Ownership today
 

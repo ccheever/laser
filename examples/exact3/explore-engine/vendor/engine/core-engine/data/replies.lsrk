@@ -83,10 +83,29 @@ pub fn ce_data_call_write(http, committed, member, paged, resource: bool) -> u32
 	if paged or not resource: return 0
 	return 1
 
+// Two sequential usize stores. Return one overflow bit per store so
+// the host can honor its checked arithmetic setting in publication order.
 @export_abi
-pub fn ce_data_call_visits(visits, settled: u64, keep: bool) -> u64:
-	if keep: return visits+1+settled
-	return visits+1
+pub fn ce_data_call_visits(edit counts: Slice[u64], keep, wide: bool) -> u32:
+	if counts.len<2: return 4
+	var limit: u64=0xffffffff
+	if wide: limit=0xffffffffffffffff
+	let visits=counts[0]
+	let settled=counts[1]
+	if visits>limit or settled>limit: return 4
+	var extra: u64=0
+	if keep: extra=settled
+	var flags: u32=0
+	let room=limit-visits
+	if extra>=room:
+		counts[0]=extra-room
+		flags=1
+	else: counts[0]=visits+1+extra
+	if settled==limit:
+		counts[1]=0
+		flags=flags|2
+	else: counts[1]=settled+1
+	return flags
 
 @export_abi
 pub fn ce_released_calls(data: bool) -> bool:

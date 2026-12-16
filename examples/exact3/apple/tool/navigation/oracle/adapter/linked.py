@@ -2,7 +2,7 @@
 from pathlib import Path
 import re,os,subprocess,shutil,json,sys
 from collections import Counter
-import workspace as ws
+
 
 names=('native','navigation_chrome','viewport','hrefs','appearance')
 
@@ -32,32 +32,40 @@ def rustbody(text,name):
     return text[start:text.index('\n}',start)+2]
 
 def install(work,skip=None):
+    import workspace as ws
     orig=(ws.rust/'apple/tool/src/selection.rs').read_text()
     scripts=Path('../selection/oracle/adapter')
     shims=(scripts/'queries.rs').read_text()
     for name in names:
         if name==skip: continue
         body=rustbody(shims,name)
-        # Log only after the K call succeeded. The binding's result goes
-        # straight back to the unmodified caller. No decision is duplicated.
-        body=body.replace('    crate::at_bridge::','    let answer=crate::at_bridge::')
-        body=body[:-2]+f''';
-    if let Ok(log)=std::env::var("NAV_CALLS") {{
-        use std::io::Write;
-        std::fs::OpenOptions::new().create(true).append(true).open(log).unwrap().write_all(b"{name}\\n").unwrap();
-    }}
-    answer
-}}'''
         orig=orig.replace(rustbody(orig,name),body)
     target=ws.tool/'src'
     (target/'selection.rs').write_text(orig+'\nmod at_views;\n')
-    (target/'selection/at_views.rs').write_text((scripts/'views.rs').read_text().split('// cp_ancestor_nodes')[0])
+    (target/'selection/at_views.rs').write_text(ws.views())
     (target/'lib.rs').write_text((ws.rust/'apple/tool/src/lib.rs').read_text()+'\nmod at_bridge;\n')
     (target/'at_bridge.rs').write_text('include!(concat!(env!("NAV_LIB"), "/abi/linked.rs"));\n')
     shutil.copyfile('oracle/adapter/build.rs',ws.tool/'build.rs')
     ws.inventory()
 
+def instrument(work):
+    # Log after the generated wrapper checks the actual K status.
+    abi=work/'abi/linked.rs'
+    code=abi.read_text()
+    for name in names:
+        start=code.index('pub fn at_selection_'+name+'(')
+        pos=code.index('    Ok(out_ret)',start)
+        assert pos<code.index('\n}',start)
+        code=code[:pos]+f'''
+    if let Ok(log)=std::env::var("NAV_CALLS") {{
+        use std::io::Write;
+        std::fs::OpenOptions::new().create(true).append(true).open(log).unwrap().write_all(b"{name}\\n").unwrap();
+    }}
+'''+code[pos:]
+    abi.write_text(code)
+
 def suite(work,side,dependent=False,skip=None):
+    import workspace as ws
     args=ws.cargo+ws.targets
     if dependent: args=ws.cargo[:-1]+['exact-macos','--no-fail-fast']
     args+=['--','--test-threads=1']
@@ -87,9 +95,11 @@ def suite(work,side,dependent=False,skip=None):
     return dict(counts=counts,calls=calls,command=' '.join(args),outcomes=sorted(outcomes))
 
 def integration(work,build):
+    import workspace as ws
     source=(work/'navigation.lsrk').read_text().replace('import base_find, base_validate','import base_compare, base_find, base_validate')+'\n'+selection()
     (work/'linked.lsrk').write_text(source)
     lean=build('linked.lsrk','--static-lib','liblinked.a','--emit-abi','abi')
+    instrument(work)
     results={}
     try:
         for side in ['stock','linked']:
@@ -107,6 +117,6 @@ def integration(work,build):
             assert n not in result['calls']
             result.pop('outcomes')
             bypass[n]=result
-        return dict(lean=lean,comparison=results,bypass=bypass)
+        return dict(lean=lean,comparison=results,bypass=bypass,entries=len(names),refused=len(bypass))
     finally:
         ws.stock()

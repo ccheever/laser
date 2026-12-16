@@ -1,0 +1,203 @@
+[
+  {
+    "mode": "",
+    "seed": "",
+    "expected_success": false,
+    "refusal": "RowRecycle.swift: expected one row-recycle anchor '        (views[new], view.tag) = (view, Int(new))', found 0",
+    "edits": [
+      "3eaccd0bfe9ad9608da9144a07a536acbe6a7ee8c958f33ff9e38fdd34af9557",
+      "99a78bfad577bae148128e31c600ea35335a3dd291515065fa9c4dbce7b178f9"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "no-recycle",
+    "seed": "",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "3815acce73b0c838d5c4ddfe7dca1438549c94d90bd10359c08b7108e556510f",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "field-pair",
+    "seed": "",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "73a4e6610830b34d8c6925f0c21e93c7289602caafcd5966fe5711908ec1fb93",
+      "0638b2a6a9388389427b444fad654e1ea144ef8d402122bb3c1dee615a32f851",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "press",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "27dce5de13e264f10c17af66e91f24c8a128d9260747035cd19c8bd6c2c36352",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "highlight",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "5c445d478acc972afc771f006284d7e82aaa04450424845ca7096734df516e78",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "access",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "9e7b7685a2165cd60fc70ec175bc2f39b0a5b63a767455b09c6b9ef8a8275056",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "adopt-rebuilt",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "f0e3b66ef5dda4e5547f9f4a5fd8bd4d49c58ff008949f751f3aa5eb8c8569b8",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "unchecked-index",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "0e9bceb8a2930758d5637a82fd4f2c335b274fee6c67530a6bdd737aa94d8aab",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "early-mutation",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "f15647bd038cc184ecffb2b2da88fffcaca9ab78c81b9d773cc8928ab3089342",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "scroll",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "hover",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "image",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  },
+  {
+    "mode": "",
+    "seed": "image-asks",
+    "expected_success": true,
+    "refusal": "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+    "edits": [
+      "8fc08a7c1bfd194024af7d9e40f588622678680da2631af646710f201ad06b6d",
+      "829441946cc5e97d44821f700bfc125a887ddfeb94ae3daa2beaed48ad950db9",
+      "0094d9e4fc7b13a016ac88b3d7e647ef9b16217e42b3a5ab2e3492063f822f5b",
+      "0d3e12bd53cb73251b9d2a4ab3fc3e7c7b4e01d6318cfe20f5cd3914f045506b",
+      "8bbbb4cb6a4f37128fc4305d9bc892ea1e00875babbb611392727a73cc92aafd",
+      "01af74087a8a43272efb203d1a7ddcd8dd8fcffa45b4cd3108b5548228d3a9f6"
+    ]
+  }
+]

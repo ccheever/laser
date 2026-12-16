@@ -22,3 +22,45 @@ pub fn test_ci_closure() -> bool:
 	if at_catalogue_closure(root: 0,ends: ends.as_slice(),edges: edges.as_slice(),dev: skip,edit order: order.as_mut_slice().take_mut(4),edit visited: seen.as_mut_slice())!=-5: return false
 	edges[5]=5
 	return at_catalogue_closure(root: 0,ends: ends.as_slice(),edges: edges.as_slice(),dev: skip,edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())==0
+
+pub fn test_ci_scope_bounds() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=5
+	ends[1]=6
+	ends[2]=9
+	let paths=b"a/b/daa/b"
+	if at_catalogue_scope(name: b"a/b/d",paths:,ends: ends.as_slice(),flags: b"\x01\x01\x01")!=12884901889: return false
+	if at_catalogue_scope(name: b"a/b/d",paths:,ends: ends.as_slice(),flags: b"\x01\x01\x02")!=1: return false
+	if at_catalogue_scope(name: b"a/b/d",paths:,ends: ends.as_slice(),flags: b"\x01\x01")!=0: return false
+	ends[2]=10
+	if at_catalogue_scope(name: b"a/b/d",paths:,ends: ends.as_slice(),flags: b"\x01\x01\x01")!=0: return false
+	ends[2]=5
+	if at_catalogue_scope(name: b"a/b/d",paths:,ends: ends.as_slice(),flags: b"\x01\x01\x01")!=0: return false
+	ends[0]=0
+	if at_catalogue_scope(name: b"_tests.rs",paths: b"",ends: ends.as_slice().take(1),flags: b"\x01")!=0: return false
+	if at_catalogue_scope(name: b"tests.rs",paths: b"",ends: ends.as_slice().take(1),flags: b"\x01")!=1: return false
+	return at_catalogue_scope(name: b"target",paths: b"",ends: ends.as_slice().take(1),flags: b"\x01")==0
+
+pub fn test_ci_scope_ties() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=5
+	if at_catalogue_scope(name: b"a/b",paths: b"aaa/b",ends: ends.as_slice(),flags: b"\x01\x02\x01")!=4294967299: return false
+	ends[0]=3
+	ends[1]=4
+	if at_catalogue_scope(name: b"a/b",paths: b"a/baa",ends: ends.as_slice(),flags: b"\x01\x01\x02")!=8589934593: return false
+	ends[0]=1
+	if at_catalogue_scope(name: b"a/q//.",paths: b"a",ends: ends.as_slice().take(1),flags: b"\x01")!=1: return false
+	if at_catalogue_scope(name: b"a/q/tests/",paths: b"a",ends: ends.as_slice().take(1),flags: b"\x01")!=0: return false
+	var edges: FixedArray[u32,1]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var seen: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	if at_catalogue_closure(root: 1,ends: ends.as_slice().take(2),edges: edges.as_slice(),dev: b"",edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())!=0: return false
+	if at_catalogue_closure(root: 2,ends: ends.as_slice().take(2),edges: edges.as_slice(),dev: b"\x00",edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())!=0: return false
+	let n=at_catalogue_closure(root: 1,ends: ends.as_slice().take(2),edges: edges.as_slice(),dev: b"\x00",edit order: order.as_mut_slice(),edit visited: seen.as_mut_slice())
+	return n==1 and order[0]==1 and seen[0]==0

@@ -54,7 +54,13 @@ Schema, Events and Tree. This includes the caller-stack version
 of gd_traverse needed by Game Data's wire fixture. Its sibling
 gd_skip still uses Delivery's bounded stack. Both manifests use
 paths relative to core.
-Skip those exact paths when reading Delivery's standalone manifest.
+Then read [shared/join](shared/join) in order, including the Game
+Derive modules after their Game Data dependencies. See the
+[provider index](PROVIDERS.md) for the corresponding operations.
+The combined projection gives private Data and Derive helpers
+module-specific names. Use oracle/shared.py for a group build
+that consumes the same modules.
+Skip those exact prelude paths when reading Delivery's standalone manifest.
 All other duplicates are errors. Append group libraries in GROUPS.tsv
 order, then test functions only in their own test builds. List production
 K source paths in `<group>/join`, one per line relative to the group.
@@ -64,7 +70,7 @@ its directory. Prefix types with `Gc`, constants with `GC_`, operations with
 `gc_` and test entries with `test_gc_`. Qualify internal helpers with
 their group too. Keep owner-private records private. Use named arguments,
 `edit` for one exclusive loan, and scalar/slice entry points for separate
-modules. Record calls stay inside the join
+modules. Keep sum-dependent calls inside the join
 ([LLP 0040.001](../../../../llp/0040.001-game-workspace.research.md#canonical-data-and-chance)).
 Use the source file to resolve extensions, e.g. history writes Sim.advance_views,
 views writes Sim.present, frames writes the underlying frame transaction.
@@ -394,8 +400,8 @@ its lines once within a seam and once across the union. The totals use
 the inventory above, including the final empty line. The first inventory
 used every landed coverage ledger, the group notes, Content's blocker
 file and the corresponding declarations in the pinned Rust source.
-Tools and Integration have no group ledger yet. Their untouched rows are
-outside this inventory. Check the current table with
+Tools and Integration joined at 2eb275736a. All 19 group ledgers now
+contribute to the inventory. No path awaits a ledger. Check the current table with
 `python3 oracle/ledger.py --groups | python3 oracle/seams.py`.
 
 An open entry needs a K provider. Published means consumers can import

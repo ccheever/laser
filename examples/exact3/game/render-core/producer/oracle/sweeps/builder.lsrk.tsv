@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+builder.lsrk	10	1	field==0	false	refused	1	if field==0:
+builder.lsrk	10	1	field==0	true	refused	0	if field==0:
+builder.lsrk	10	1	==	!=	refused	0	if field==0:
+builder.lsrk	12	1	true	false	refused	1	return true
+builder.lsrk	13	1	field==1	true	refused	0	if field==1:
+builder.lsrk	16	1	==	!=	refused	0	if field==2:
+builder.lsrk	16	1	field==2	true	refused	1	if field==2:
+builder.lsrk	16	1	field==2	false	refused	0	if field==2:
+builder.lsrk	18	1	true	false	refused	0	return true
+builder.lsrk	19	1	field==3	true	refused	1	if field==3:
+builder.lsrk	19	1	field==3	false	refused	1	if field==3:
+builder.lsrk	19	1	==	!=	refused	1	if field==3:
+builder.lsrk	21	1	true	false	refused	1	return true
+builder.lsrk	22	1	field==4	false	refused	0	if field==4:
+builder.lsrk	25	1	true	false	refused	0	return true
+builder.lsrk	26	1	==	!=	refused	0	if field==5 and value<=2:
+builder.lsrk	26	1	and	or	refused	1	if field==5 and value<=2:
+builder.lsrk	26	1	field==5 and value<=2	false	refused	0	if field==5 and value<=2:
+builder.lsrk	26	1	field==5 and value<=2	true	refused	1	if field==5 and value<=2:
+builder.lsrk	29	1	<=	<	refused	0	if field==6 and value<=1:
+builder.lsrk	29	1	field==6 and value<=1	false	refused	0	if field==6 and value<=1:
+builder.lsrk	29	1	and	or	refused	1	if field==6 and value<=1:
+builder.lsrk	31	1	true	false	refused	1	return true
+builder.lsrk	36	1	<	<=	refused	0	for i in 0..<rows.len:
+builder.lsrk	37	1	rows[i].role==role	true	refused	1	if rows[i].role==role: return true
+builder.lsrk	38	1	false	true	refused	0	return false
+builder.lsrk	49	1	or	and	refused	0	if end>as_u64(rows.len) or value.color_only>1 or value.has_filter>1: return 0xffffffffffffffff
+builder.lsrk	49	1	>	>=	refused	1	if end>as_u64(rows.len) or value.color_only>1 or value.has_filter>1: return 0xffffffffffffffff
+builder.lsrk	49	1	or	and	refused	0	if end>as_u64(rows.len) or value.color_only>1 or value.has_filter>1: return 0xffffffffffffffff
+builder.lsrk	49	1	>	>=	refused	1	if end>as_u64(rows.len) or value.color_only>1 or value.has_filter>1: return 0xffffffffffffffff
+builder.lsrk	49	1	end>as_u64(rows.len) or value.color_only>1 or value.has_filter>1	true	refused	0	if end>as_u64(rows.len) or value.color_only>1 or value.has_filter>1: return 0xffffffffffffffff
+builder.lsrk	51	1	>=	>	refused	1	if at>=as_u64(rows.len): return at+1
+builder.lsrk	51	1	at>=as_u64(rows.len)	false	refused	0	if at>=as_u64(rows.len): return at+1
+builder.lsrk	53	1	id>=table.count	true	refused	0	if id>=table.count:
+builder.lsrk	53	1	>=	>	refused	1	if id>=table.count:
+builder.lsrk	54	1	<	<=	refused	0	for i in as_u32(end)..<pos:
+builder.lsrk	62	1	id>=table.count	true	refused	0	if id>=table.count: return rc_producer_empty_step()
+builder.lsrk	62	1	>=	>	refused	1	if id>=table.count: return rc_producer_empty_step()
+builder.lsrk	64	1	pos>=as_u64(rows.len)	false	refused	0	if pos>=as_u64(rows.len): return rc_producer_empty_step()
+builder.lsrk	64	1	pos>=as_u64(rows.len)	true	refused	0	if pos>=as_u64(rows.len): return rc_producer_empty_step()

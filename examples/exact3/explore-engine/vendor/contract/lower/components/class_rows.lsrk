@@ -1,0 +1,67 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_bind, cl_classes_find, cl_classes_attr
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+from "expansion.lsrk" import ClExpansionOwner, cl_expansion_add
+
+// Frame family lookup uses the file's declarations before inheritance
+// filtering. Thus every raw row is kept, including repeated names.
+// Input triples are consecutive name handle, span, exclusive attr end.
+// Return 0 on miss, otherwise the declaration and its ordered handles.
+@export_abi
+pub fn cl_components_class_rows(generation: u64, handle: u32, declarations, attributes: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if declarations.len%3!=0: return CL_NONE
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<declarations.len/3:
+    let name=declarations[3*i]
+    let span=declarations[3*i+1]
+    let end=declarations[3*i+2]
+    if span==CL_NONE or end<start or end>attributes.len: return CL_NONE
+    let part=attributes.tail(start).take(end-start)
+    let id=cl_classes_add(edit sources:,edit attrs:,generation:,declaration: i,span:,raw: part,kept: part,omitted: part.take(0))
+    if not cl_classes_bind(sources:,edit slots:,generation:,handle: name,id:): return CL_NONE
+    start=end
+  if start!=attributes.len: return CL_NONE
+  let current=cl_classes_find(sources:,slots:,generation:,handle:)
+  if current==CL_NONE: return 0
+  if dst.len==0: return CL_NONE
+  dst[0]=sources.at(current).declaration
+  var used: u32=1
+  while true:
+    let attr=cl_classes_attr(sources:,attrs:,generation:,id: current,part: 1,ordinal: used-1)
+    if attr==CL_NONE: break
+    if used>=dst.len: return CL_NONE
+    dst[used]=attr
+    used+=1
+  return used
+
+// Distinguish a call or identifier's origin even if the same syntax
+// is visited as a handler and a value. A repeated read of the same
+// name at one span in the same role contributes just one set member.
+@export_abi
+pub fn cl_components_frame_visits(generation: u64, events, names, spans: Slice[u32], edit slots: Slice[u64], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if events.len%2!=0 or events.len/2!=spans.len: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var seen: Arena[ClExpansionOwner]=arena_new(0)
+  for j in 0..<slots.len: slots[j]=0
+  var used: u32=0
+  for i in 0..<spans.len:
+    let scope=events[2*i]
+    let node=events[2*i+1]
+    if scope>6 or node>=names.len or spans[i]==CL_NONE: return CL_NONE
+    let id=cl_occ_add(edit rows: visits,generation:,node:,parent: CL_NONE,scope:)
+    if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return CL_NONE
+    let row=visits.at(id)
+    let name=names[row.node]
+    if name==CL_NONE: return CL_NONE
+    let link=cl_expansion_add(edit rows: seen,edit slots:,generation:,context: row.scope,subject: spans[i],owner_id: name,expression: CL_NONE,original: id)
+    if link==CL_NONE: return CL_NONE
+    if seen.at(link).original!=id: continue
+    if used>=dst.len/2: return CL_NONE
+    dst[used*2]=row.scope
+    dst[used*2+1]=name
+    used+=1
+  return used

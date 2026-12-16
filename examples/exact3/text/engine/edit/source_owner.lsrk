@@ -1,0 +1,95 @@
+from "shared.lsrk" import TeItem
+from "item_rows.lsrk" import te_item_add, te_item_atomic
+
+record TeEditAlignment:
+	tag: u32
+	word: u32
+	authored: u32
+
+record TeEditStyle:
+	value: u64
+
+record TeEditBanks:
+	active: u32
+	pending: u32
+	sealed: u32
+
+owner TeEditSource:
+	alignments: Arena[TeEditAlignment]=arena_new(0)
+	styles: Arena[TeEditStyle]=arena_new(0)
+	boxes: Arena[TeEditBox]=arena_new(0)
+	cells: Arena[TeAtomicCell]=arena_new(0)
+	left: Arena[TeSourcePiece]=arena_new(0)
+	right: Arena[TeSourcePiece]=arena_new(0)
+	banks: TeEditBanks=TeEditBanks(active: 0, pending: 0, sealed: 0)
+
+	fn collect(text, flat: Slice[u8], a,b,style: u64, kind: u32, fields: Slice[u32], tag,word: u32) -> u32:
+		facets no_gc, fuel
+		if banks.sealed!=0 or fields.len!=8: return 3
+		if kind==3: return 0
+		var data: FixedArray[u32,8]=fixed_new()
+		for i in 0..<8:
+			data[i]=fields[i]
+		if kind==1 or kind==4:
+			if tag>13 or (tag==13 and word>4): return 3
+			data[5]=alignments.len
+			if not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5])): return 3
+		// Style zero is the default even when the source has no items.
+		if styles.len==0 and not styles.push(TeEditStyle(value: 0)): return 3
+		let id=styles.len
+		if not styles.push(TeEditStyle(value: style)): return 3
+		var raw: Arena[TeSourcePiece]=arena_new(0)
+		let code=te_edit_item(edit rows: raw, edit boxes:, edit cells:, text:, flat:, a:, b:, style: id, kind:, fields: data.as_slice())
+		if code!=0: return code
+		let p=raw.at(0)
+		// The input is one item with a batch-local flat text loan.
+		var items: Arena[TeItem]=arena_new(0)
+		let item=TeItem(kind: p.kind, payload: p.payload, start: 0, end: flat.len, source_start: p.start, source_end: p.end, style: p.style)
+		if not te_item_add(edit rows: items, cells:, item:): return 3
+		let r=items.at(0)
+		var payload=r.payload
+		if r.kind==4:
+			payload=te_item_atomic(rows: items, cells:, index: 0)
+			if payload>=cells.len: return 3
+		if r.kind>8: return 3
+		if not te_source_piece(edit rows: left, start: r.source_start, end: r.source_end, style: r.style, kind: r.kind, payload:): return 3
+		return 0
+
+	fn stage(start, stop, length: u32) -> bool:
+		facets no_gc, fuel
+		if banks.pending!=0: return false
+		banks.sealed=1
+		var ok=false
+		if banks.active==0: ok=te_edit_splice(rows: left, edit dst: right, start:, stop:, length:)
+		else: ok=te_edit_splice(rows: right, edit dst: left, start:, stop:, length:)
+		if ok: banks.pending=1
+		return ok
+
+	fn window(index,start,end,size: u32, edit dst: Slice[u32]) -> i64:
+		facets no_gc, fuel
+		if dst.len!=16: return -1
+		var raw: FixedArray[u32,13]=fixed_new()
+		var next: i64=0
+		if banks.active==banks.pending: next=te_edit_project(rows: left, boxes:, cells:, index:, start:, end:, size:, edit dst: raw.as_mut_slice())
+		else: next=te_edit_project(rows: right, boxes:, cells:, index:, start:, end:, size:, edit dst: raw.as_mut_slice())
+		if next<=0: return next
+		for i in 0..<13:
+			dst[i]=raw[i]
+		if raw[3]==1 or raw[3]==4:
+			let align=alignments.at(raw[10])
+			dst[10]=align.authored
+			dst[13]=align.tag
+			dst[14]=align.word
+		var style: u64=0
+		if raw[2]!=0: style=styles.at(raw[2]).value
+		dst[2]=as_u32(style)
+		dst[15]=as_u32(style>>32)
+		return next
+
+	fn finish(accept: bool) -> bool:
+		facets no_gc, fuel
+		if banks.pending==0: return false
+		if accept: banks.active=1-banks.active
+		banks.pending=0
+		if banks.active==0: return te_edit_clear(edit rows: right)
+		return te_edit_clear(edit rows: left)

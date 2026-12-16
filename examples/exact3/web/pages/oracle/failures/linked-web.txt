@@ -74,22 +74,8 @@ test std_site ... FAILED
 thread 'seeded_text_geometry' (thread) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
-web/tests/browser.test.mjs:
-   Compiling ring v0.17.14
-   Compiling exact-trust v0.1.0 ($TMPDIR/workspace/trust)
-   Compiling exact-delivery v0.1.0 ($TMPDIR/workspace/delivery)
-   Compiling exact-static-web v0.1.0 ($TMPDIR/workspace/web)
-killed 1 dangling process
-(fail) (unnamed) [60003.20ms]
-  ^ a beforeEach/afterEach hook timed out for this test.
-
- 0 pass
- 1 fail
-Ran 1 test across 1 file. [60.06s]
-
-  left: false
- right: true
-
+running 1 test
+test std_site ... FAILED
 
 
 ---- cold_entry_browser_subset stdout ----
@@ -266,6 +252,18 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
+---- every_mechanism_and_pair_publishes stdout ----
+MATRIX mechanisms=73 pairs=2628 accepted=2692/2701 documents=6480 wall_ms=96014
+
+thread 'every_mechanism_and_pair_publishes' (thread) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: native-range+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 215, end: 220, line: 9, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:12)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+owned-delayed-state+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 419, end: 424, line: 16, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:21)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2699
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
 ---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
 
 thread 'inherited_rows_awaiting_live_pin_projection_are_named' (thread) panicked at web/tests/mode_pins.rs:1190:69:
@@ -288,6 +286,15 @@ thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (thread) pani
 4/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
 
 
+---- repairs::total_pin_publications stdout ----
+
+thread 'repairs::total_pin_publications' (thread) panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+
+
 ---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
 
 thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (thread) panicked at web/tests/mode_pins.rs:1000:5:
@@ -302,15 +309,6 @@ selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29
 
 thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (thread) panicked at web/tests/mode_pins.rs:111:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
-
-
----- repairs::total_pin_publications stdout ----
-
-thread 'repairs::total_pin_publications' (thread) panicked at web/tests/mode-pins/repairs.rs:108:5:
-total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
-total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
-total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
-total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
 
 
 ---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
@@ -380,14 +378,14 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpLklmmf/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpPH0CZq/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpRTbu8O/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp3SRKFw/resource-both-refused/app.contract"), related: [] }
 
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -405,7 +403,7 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpyBds9X/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmphLzl7K/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -420,16 +418,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' (thread) panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpcpOvur/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpcpOvur/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpcpOvur/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpcpOvur/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpcpOvur/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpcpOvur/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpcpOvur/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpcpOvur/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpcpOvur/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpcpOvur/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmpUTN9N6/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpUTN9N6/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpUTN9N6/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpUTN9N6/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpUTN9N6/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpUTN9N6/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpUTN9N6/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpUTN9N6/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpUTN9N6/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpUTN9N6/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -534,6 +532,8 @@ error: test failed, to rerun pass `-p exact-static-web --lib`
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
 error: browser_fixture exited before readiness: 101
 error: expect(received).toBe(expected)
+error: browser_fixture exited before readiness: 101
+error: expect(received).toBe(expected)
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
 error: Failed to start server. Is port 0 in use?
 error: Failed to start server. Is port 0 in use?
@@ -552,6 +552,7 @@ error: Expected ";" but found ":"
 error: Expected "}" but found ";"
 error: Unexpected }
 error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
+error: test failed, to rerun pass `-p exact-static-web --test mechanism_matrix`
 error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
 error: test failed, to rerun pass `-p exact-static-web --test omitted`
 error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
@@ -564,4 +565,4 @@ error: test failed, to rerun pass `-p exact-static-web --test scope_publications
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
-error: 25 targets failed:
+error: 26 targets failed:

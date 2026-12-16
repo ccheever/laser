@@ -23,18 +23,22 @@ def run(directory,files):
         w=Path(folder)/'recheck'
         shutil.copytree(home,w,ignore=shutil.ignore_patterns('.git','__pycache__'))
         env=dict(os.environ,KMUTATE_ROOT=str(w))
-        def attempt():
-            p=subprocess.run([sys.executable,'-B','oracle/mutate.py'],cwd=w,env=env,
+        def trial(extra):
+            p=subprocess.run([sys.executable,'-B','oracle/mutate.py',*extra],cwd=w,env=env,
                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
             if not p.returncode:return 'SURVIVED'
             if 'AssertionError' in p.stdout or 'RuntimeError:' in p.stdout:return 'refused'
             if 'LSR0' in p.stdout or 'Lean certify gate failed' in p.stdout:return 'rejected'
             raise RuntimeError(p.stdout[-1300:])
-        assert attempt()=='SURVIVED','control failed'
+        def attempt():
+            first=trial(['fast'])
+            return trial([]) if first=='SURVIVED' else first
         for key in files:
             src=home/(key+'.lsrk')
+            env['ROUTING_FOCUS']=src.name
+            assert attempt()=='SURVIVED','control failed'
             pin,digest=(directory/(key+'.pin')).read_text().split()
-            assert hashlib.sha256(src.read_bytes()).hexdigest()==digest
+            assert pin==os.environ['K_PIN'] and hashlib.sha256(src.read_bytes()).hexdigest()==digest
             path=w/src.name
             lines=src.read_text().splitlines(keepends=True)
             rows=list(csv.DictReader((directory/(key+'.tsv')).open(),delimiter='\t'))

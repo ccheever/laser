@@ -33,7 +33,13 @@ fn capture_resize(
         y.extend(&loan::resize(viewport, edges, 0., None, false)[..7]);
         y.extend([bottom.to_bits(), gap.to_bits()]);
     }
-    emit(3, &narrow(x), &narrow(&y));
+    // Only the two different-sign zero ties in the corpus depend on
+    // the target. Keep the other records portable.
+    let mut sample = x.to_vec();
+    if x[5] | x[7] != 0x80000000 || x[5] == x[7] {
+        sample[9] &= 1;
+    }
+    emit(3, &narrow(&sample), &narrow(&y));
 }
 pub(crate) fn fold_words(f: ViewportFold) -> Vec<u32> {
     let mut y = vec![
@@ -56,4 +62,13 @@ pub(crate) fn fold_words(f: ViewportFold) -> Vec<u32> {
         ]);
     }
     y
+}
+
+fn trace_error(stage: u8, code: u8, text: &str, fix: &str, result: String) -> String {
+    let mut input = vec![stage, code];
+    input.extend((text.len() as u32).to_le_bytes());
+    input.extend(text.as_bytes());
+    input.extend(fix.as_bytes());
+    emit(22, &input, result.as_bytes());
+    result
 }

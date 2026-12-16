@@ -1,0 +1,8 @@
+// A recursive provider receives one mutable view of the caller's
+// current cache through its context and can edit it before returning.
+record ColdLoan:
+	cache: Slice[u64]
+
+fn lookup(c: ColdLoan, i: u32) -> u64:
+	requires i<c.cache.len
+	return c.cache[i]

@@ -169,6 +169,38 @@ keep their original snapshots. The common join verifies the hashes
 of those older modules before selecting the shared copy.
 Nested Exact3 crates such as plan/observe have their own owners and gates.
 
+## Record imports at 3214567e
+
+The import experiment above now accepts all 131 shared records, as
+`pub record` declarations: flat, nested, with bool fields, as
+parameters and as results, on native64 and on wasm32. It previously
+accepted 48. oracle/records.py runs the experiment on every combined
+check and `./check.sh build` (evidence.json, `imports`). It removes
+each record declaration from the joined source and imports it from a
+provider module, then builds the result (imported.lsrk, 118 records in
+use) on both targets with the Lean check. The combined check also
+replays the 10,521 entry cases against imported.wasm, as it does
+against all.wasm. Layouts and names do not change: the provider is
+types.lsrk's declarations with `pub` added. shared/records.lsrk is the
+same set, published.
+
+The recipe:
+
+- A group's own K and its tests import every shared record from
+  shared/records.lsrk, `from "records.lsrk" import PlanBytes, ...`,
+  rather than joining types.lsrk. Its Plan operations come from
+  shared/rows.lsrk, tables.lsrk, plan.lsrk, builder.lsrk, values.lsrk
+  and stdlib.lsrk. semantics (oracle/shared_join.py) and schema
+  (oracle/imported.lsrk) do this now.
+- The crate's joined build stays a join for what cannot cross a file:
+  - constants, because `pub const` is refused;
+  - private sums, because `pub sum` is refused;
+  - functions that pass a `Slice` of a record with a bool field;
+  - each group's private records and functions.
+
+  BLOCKERS.md, "## Friction", "What still forces a join at 3214567e",
+  has a minimal K file for each.
+
 ## Joining generated accessors
 
 After schema/wire.lsrk and schema/rows.lsrk include generated/constants.lsrk

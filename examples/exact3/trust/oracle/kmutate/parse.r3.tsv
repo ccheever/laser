@@ -1,0 +1,185 @@
+file	line	class	was	became	result	seconds	source
+parse.lsrk	5	1	or	and	SURVIVED	20	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	or	and	SURVIVED	20	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	or	and	SURVIVED	20	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	false	true	SURVIVED	20	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	2	-	+	SURVIVED	20	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	2	-	+	SURVIVED	20	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	x>a.len or n>a.len-x or y>b.len or n>b.len-y	false	SURVIVED	20	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	13	1	<	<=	SURVIVED	20	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	13	2	+	-	SURVIVED	20	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	13	2	+	-	SURVIVED	20	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	13	2	+	-	SURVIVED	20	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	14	1	false	true	refused	20	return false
+parse.lsrk	27	1	!=	==	refused	18	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	1	false	true	refused	20	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	1	not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58	false	refused	21	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	95	96	SURVIVED	19	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	95	94	SURVIVED	19	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	47	48	SURVIVED	19	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	47	46	SURVIVED	19	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	58	59	refused	18	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	58	57	refused	18	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	41	3	0	1	refused	19	var p: u32=0
+parse.lsrk	51	1	<	<=	refused	20	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	51	1	or	and	refused	20	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	51	2	-	+	refused	20	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	51	1	end-p<4 or not s.eq_at(p,b"sig ")	false	refused	20	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	51	3	4	5	refused	19	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	51	3	4	3	refused	19	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	51	3	5	6	refused	19	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	51	3	5	4	refused	19	if end-p<4 or not s.eq_at(p,b"sig "): return 5
+parse.lsrk	54	1	space==end	false	refused	21	if space==end: return 6
+parse.lsrk	54	3	6	7	refused	19	if space==end: return 6
+parse.lsrk	54	3	6	5	refused	19	if space==end: return 6
+parse.lsrk	55	1	or	and	refused	20	if space-p!=64 or not trust_hex_valid(s:,at: p,n: 64): return 7
+parse.lsrk	56	1	or	and	refused	20	if end-space!=129 or not trust_hex_valid(s:,at: space+1,n: 128): return 8
+parse.lsrk	56	1	end-space!=129 or not trust_hex_valid(s:,at: space+1,n: 128)	false	refused	20	if end-space!=129 or not trust_hex_valid(s:,at: space+1,n: 128): return 8
+parse.lsrk	56	3	128	127	refused	18	if end-space!=129 or not trust_hex_valid(s:,at: space+1,n: 128): return 8
+parse.lsrk	56	3	8	9	refused	18	if end-space!=129 or not trust_hex_valid(s:,at: space+1,n: 128): return 8
+parse.lsrk	56	3	8	7	refused	18	if end-space!=129 or not trust_hex_valid(s:,at: space+1,n: 128): return 8
+parse.lsrk	63	1	<	<=	SURVIVED	20	if p<s.len: p+=1
+parse.lsrk	63	1	p<s.len	true	SURVIVED	20	if p<s.len: p+=1
+parse.lsrk	74	1	>=	>	refused	20	if p>=stop: return 12
+parse.lsrk	74	1	p>=stop	false	refused	21	if p>=stop: return 12
+parse.lsrk	74	3	12	13	refused	19	if p>=stop: return 12
+parse.lsrk	74	3	12	11	refused	19	if p>=stop: return 12
+parse.lsrk	77	1	space==end	false	refused	20	if space==end: return 13
+parse.lsrk	77	3	13	14	refused	19	if space==end: return 13
+parse.lsrk	77	3	13	12	refused	19	if space==end: return 13
+parse.lsrk	88	1	<	<=	SURVIVED	20	if i<end and s[i]==43: i+=1
+parse.lsrk	89	1	false	true	refused	20	if i==end: return false
+parse.lsrk	89	1	i==end	false	refused	20	if i==end: return false
+parse.lsrk	107	1	>	>=	refused	20	if small and (not valid or m[slot]>255): return 16
+parse.lsrk	107	1	or	and	refused	20	if small and (not valid or m[slot]>255): return 16
+parse.lsrk	107	1	small and (not valid or m[slot]>255)	false	refused	20	if small and (not valid or m[slot]>255): return 16
+parse.lsrk	107	3	255	256	refused	19	if small and (not valid or m[slot]>255): return 16
+parse.lsrk	107	3	255	254	refused	18	if small and (not valid or m[slot]>255): return 16
+parse.lsrk	107	3	16	17	refused	18	if small and (not valid or m[slot]>255): return 16
+parse.lsrk	107	3	16	15	refused	19	if small and (not valid or m[slot]>255): return 16
+parse.lsrk	114	1	first!=0	false	refused	20	if first!=0: return first
+parse.lsrk	118	1	second!=0	false	refused	20	if second!=0: return second
+parse.lsrk	122	1	not trust_ident(s:,at: as_u32(m[27]),n: as_u32(m[28]))	false	refused	20	if not trust_ident(s:,at: as_u32(m[27]),n: as_u32(m[28])): return invalid
+parse.lsrk	128	1	true	false	refused	20	let a=trust_number(s:,name: t,edit m:,slot:,small: true)
+parse.lsrk	129	1	a!=0	false	refused	20	if a!=0: return a
+parse.lsrk	131	1	b!=0	false	refused	21	if b!=0: return b
+parse.lsrk	135	1	or	and	refused	20	if threshold>m[slot+1] or (threshold==0 and (not optional or count!=0)):
+parse.lsrk	135	1	or	and	refused	20	if threshold>m[slot+1] or (threshold==0 and (not optional or count!=0)):
+parse.lsrk	135	2	+	-	refused	20	if threshold>m[slot+1] or (threshold==0 and (not optional or count!=0)):
+parse.lsrk	135	1	threshold>m[slot+1] or (threshold==0 and (not optional or count!=0))	false	refused	20	if threshold>m[slot+1] or (threshold==0 and (not optional or count!=0)):
+parse.lsrk	135	3	1	0	refused	19	if threshold>m[slot+1] or (threshold==0 and (not optional or count!=0)):
+parse.lsrk	136	1	optional	true	refused	20	if optional: return 20
+parse.lsrk	136	1	optional	false	refused	20	if optional: return 20
+parse.lsrk	136	3	20	21	refused	19	if optional: return 20
+parse.lsrk	136	3	20	19	refused	19	if optional: return 20
+parse.lsrk	137	3	21	22	refused	19	return 21
+parse.lsrk	137	3	21	20	refused	19	return 21
+parse.lsrk	141	1	>=	>	SURVIVED	20	if p>=stop: return 22
+parse.lsrk	141	1	p>=stop	false	refused	20	if p>=stop: return 22
+parse.lsrk	141	3	22	23	refused	19	if p>=stop: return 22
+parse.lsrk	141	3	22	21	refused	19	if p>=stop: return 22
+parse.lsrk	144	1	space==end	false	refused	20	if space==end: return 23
+parse.lsrk	144	3	23	24	refused	18	if space==end: return 23
+parse.lsrk	144	3	23	22	refused	18	if space==end: return 23
+parse.lsrk	147	3	24	25	refused	19	if end-space!=65 or not trust_read_hex(s:,at: space+1,n: 32,edit bin:,pos: pos+32): return 24
+parse.lsrk	147	3	24	23	refused	19	if end-space!=65 or not trust_read_hex(s:,at: space+1,n: 32,edit bin:,pos: pos+32): return 24
+parse.lsrk	148	3	25	26	refused	18	if space-p!=64 or not trust_read_hex(s:,at: p,n: 32,edit bin:,pos:): return 25
+parse.lsrk	148	3	25	24	refused	18	if space-p!=64 or not trust_read_hex(s:,at: p,n: 32,edit bin:,pos:): return 25
+parse.lsrk	152	1	not trust_equal(a: all,x: pos,b: hash.as_slice(),y: 0,n: 32)	false	refused	20	if not trust_equal(a: all,x: pos,b: hash.as_slice(),y: 0,n: 32): return 25
+parse.lsrk	152	3	32	31	SURVIVED	18	if not trust_equal(a: all,x: pos,b: hash.as_slice(),y: 0,n: 32): return 25
+parse.lsrk	152	3	25	26	refused	18	if not trust_equal(a: all,x: pos,b: hash.as_slice(),y: 0,n: 32): return 25
+parse.lsrk	152	3	25	24	refused	18	if not trust_equal(a: all,x: pos,b: hash.as_slice(),y: 0,n: 32): return 25
+parse.lsrk	153	2	-	+	refused	21	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	153	1	i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32)	false	refused	20	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	153	3	0	1	refused	19	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	153	3	32	33	SURVIVED	19	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	153	3	32	31	SURVIVED	19	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	153	3	26	27	refused	19	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	153	3	26	25	refused	12	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	160	1	err!=0	false	SURVIVED	20	if err!=0: return err
+parse.lsrk	163	1	>=	>	refused	20	if n>=10 and s.eq_at(p,b"automated:"):
+parse.lsrk	163	3	10	11	refused	9	if n>=10 and s.eq_at(p,b"automated:"):
+parse.lsrk	163	3	10	9	SURVIVED	17	if n>=10 and s.eq_at(p,b"automated:"):
+parse.lsrk	165	3	30	31	refused	17	if not trust_decimal(s:,at: p+10,n: n-10,edit m:,slot: 11): return 30
+parse.lsrk	165	3	30	29	refused	16	if not trust_decimal(s:,at: p+10,n: n-10,edit m:,slot: 11): return 30
+parse.lsrk	166	3	11	10	refused	16	if m[11]==0 or m[11]>TRUST_DEFAULT_AUTOMATED_MAX_AGE: return 31
+parse.lsrk	166	3	0	1	refused	17	if m[11]==0 or m[11]>TRUST_DEFAULT_AUTOMATED_MAX_AGE: return 31
+parse.lsrk	167	1	>=	>	refused	20	else if n>=12 and s.eq_at(p,b"signed-head:"):
+parse.lsrk	167	1	and	or	refused	20	else if n>=12 and s.eq_at(p,b"signed-head:"):
+parse.lsrk	167	1	n>=12 and s.eq_at(p,b"signed-head:")	true	refused	19	else if n>=12 and s.eq_at(p,b"signed-head:"):
+parse.lsrk	167	3	12	13	refused	17	else if n>=12 and s.eq_at(p,b"signed-head:"):
+parse.lsrk	167	3	12	11	SURVIVED	19	else if n>=12 and s.eq_at(p,b"signed-head:"):
+parse.lsrk	169	3	32	33	refused	19	if not trust_decimal(s:,at: p+12,n: n-12,edit m:,slot: 11): return 32
+parse.lsrk	169	3	32	31	refused	19	if not trust_decimal(s:,at: p+12,n: n-12,edit m:,slot: 11): return 32
+parse.lsrk	170	3	11	10	refused	19	if m[11]==0 or m[11]>TRUST_MAX_SIGNED_HEAD_AGE: return 33
+parse.lsrk	170	3	0	1	refused	18	if m[11]==0 or m[11]>TRUST_MAX_SIGNED_HEAD_AGE: return 33
+parse.lsrk	172	3	34	35	refused	18	return 34
+parse.lsrk	172	3	34	33	refused	17	return 34
+parse.lsrk	174	1	validity!=0	false	refused	20	if validity!=0: return validity
+parse.lsrk	175	3	12	11	refused	17	if m[12]==0 or m[12]>TRUST_MAX_SIGNED_HEAD_AGE: return 35
+parse.lsrk	175	3	0	1	refused	16	if m[12]==0 or m[12]>TRUST_MAX_SIGNED_HEAD_AGE: return 35
+parse.lsrk	176	1	false	true	refused	20	let r=trust_keys(s:,t: b"root_threshold",k: b"root_keys",role: 0,optional: false,edit m:,edit bin:)
+parse.lsrk	178	1	false	true	refused	20	let t=trust_keys(s:,t: b"targets_threshold",k: b"targets_keys",role: 1,optional: false,edit m:,edit bin:)
+parse.lsrk	186	1	err!=0	false	refused	20	if err!=0: return err
+parse.lsrk	187	3	17	18	refused	16	if m[28]!=64 or not trust_read_hex(s:,at: as_u32(m[27]),n: 32,edit bin:,pos: 0): return 17
+parse.lsrk	187	3	17	16	refused	16	if m[28]!=64 or not trust_read_hex(s:,at: as_u32(m[27]),n: 32,edit bin:,pos: 0): return 17
+parse.lsrk	192	3	36	37	refused	16	let ids=trust_names(s:,a: b"target",b: b"commit",edit m:,slot: 19,invalid: 36)
+parse.lsrk	192	3	36	35	refused	16	let ids=trust_names(s:,a: b"target",b: b"commit",edit m:,slot: 19,invalid: 36)
+parse.lsrk	193	1	ids!=0	false	refused	19	if ids!=0: return ids
+parse.lsrk	195	1	hash!=0	false	refused	20	if hash!=0: return hash
+parse.lsrk	199	1	<	<=	SURVIVED	20	while m[26]<m[1]:
+parse.lsrk	202	1	>=	>	SURVIVED	20	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	202	2	-	+	SURVIVED	21	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	202	3	12	13	SURVIVED	16	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	202	3	12	11	SURVIVED	16	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	203	1	or	and	refused	20	if m[24]!=0 or m[25]!=0: return 37
+parse.lsrk	203	1	m[24]!=0 or m[25]!=0	false	refused	20	if m[24]!=0 or m[25]!=0: return 37
+parse.lsrk	203	3	24	25	refused	16	if m[24]!=0 or m[25]!=0: return 37
+parse.lsrk	203	3	25	24	refused	16	if m[24]!=0 or m[25]!=0: return 37
+parse.lsrk	203	3	37	38	refused	16	if m[24]!=0 or m[25]!=0: return 37
+parse.lsrk	203	3	37	36	refused	17	if m[24]!=0 or m[25]!=0: return 37
+parse.lsrk	204	3	38	39	refused	17	if end-p!=76 or not trust_read_hex(s:,at: p+12,n: 32,edit bin:,pos: 32): return 38
+parse.lsrk	204	3	38	37	refused	17	if end-p!=76 or not trust_read_hex(s:,at: p+12,n: 32,edit bin:,pos: 32): return 38
+parse.lsrk	205	3	1	2	SURVIVED	17	m[24]=1
+parse.lsrk	206	1	>=	>	refused	20	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	206	1	and	or	refused	20	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	206	2	-	+	SURVIVED	20	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	206	1	end-p>=21 and s.eq_at(p,b"qualification_sha256 ")	true	refused	20	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	206	3	21	22	refused	18	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	206	3	21	20	SURVIVED	18	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	207	1	m[25]!=0	false	refused	20	if m[25]!=0: return 39
+parse.lsrk	207	3	39	40	refused	18	if m[25]!=0: return 39
+parse.lsrk	207	3	39	38	refused	18	if m[25]!=0: return 39
+parse.lsrk	208	3	40	41	refused	18	if end-p!=85 or not trust_read_hex(s:,at: p+21,n: 32,edit bin:,pos: 64): return 40
+parse.lsrk	208	3	40	39	refused	18	if end-p!=85 or not trust_read_hex(s:,at: p+21,n: 32,edit bin:,pos: 64): return 40
+parse.lsrk	209	3	1	2	SURVIVED	18	m[25]=1
+parse.lsrk	211	3	41	42	refused	18	return 41
+parse.lsrk	211	3	41	40	refused	17	return 41
+parse.lsrk	218	3	0	1	SURVIVED	18	let end=trust_find(s:,start: 0,end: as_u32(m[1]),byte: 10)
+parse.lsrk	219	1	or	and	refused	20	if end!=header.len or not trust_equal(a: s,x: 0,b: header,y: 0,n: end): return 11
+parse.lsrk	219	1	end!=header.len or not trust_equal(a: s,x: 0,b: header,y: 0,n: end)	false	refused	19	if end!=header.len or not trust_equal(a: s,x: 0,b: header,y: 0,n: end): return 11
+parse.lsrk	219	3	11	12	refused	18	if end!=header.len or not trust_equal(a: s,x: 0,b: header,y: 0,n: end): return 11
+parse.lsrk	219	3	11	10	refused	17	if end!=header.len or not trust_equal(a: s,x: 0,b: header,y: 0,n: end): return 11
+parse.lsrk	224	1	version!=0	false	refused	20	if version!=0: return version
+parse.lsrk	225	1	role==1 and m[7]==0	false	refused	20	if role==1 and m[7]==0: return 28
+parse.lsrk	225	3	1	0	refused	18	if role==1 and m[7]==0: return 28
+parse.lsrk	225	3	7	6	refused	18	if role==1 and m[7]==0: return 28
+parse.lsrk	225	3	28	29	refused	18	if role==1 and m[7]==0: return 28
+parse.lsrk	225	3	28	27	refused	18	if role==1 and m[7]==0: return 28
+parse.lsrk	227	1	issued!=0	false	refused	20	if issued!=0: return issued
+parse.lsrk	230	1	<=	<	refused	20	if m[9]<=m[8]: return 29
+parse.lsrk	230	1	m[9]<=m[8]	false	refused	19	if m[9]<=m[8]: return 29
+parse.lsrk	230	3	29	30	refused	18	if m[9]<=m[8]: return 29
+parse.lsrk	230	3	29	28	refused	18	if m[9]<=m[8]: return 29
+parse.lsrk	231	3	0	1	SURVIVED	19	var err: u32=0
+parse.lsrk	238	1	err==0	true	refused	20	if err==0: err=trust_hash_field(s:,name: b"targets_sha256",edit m:,edit bin:)
+parse.lsrk	239	1	err!=0	true	refused	20	if err!=0: return err
+parse.lsrk	239	3	0	1	refused	19	if err!=0: return err
+parse.lsrk	240	1	<	<=	SURVIVED	20	if m[26]<m[1]: return 18
+parse.lsrk	240	1	m[26]<m[1]	false	refused	19	if m[26]<m[1]: return 18
+parse.lsrk	240	3	1	2	refused	20	if m[26]<m[1]: return 18
+parse.lsrk	240	3	1	0	refused	20	if m[26]<m[1]: return 18
+parse.lsrk	240	3	18	19	refused	20	if m[26]<m[1]: return 18
+parse.lsrk	240	3	18	17	refused	20	if m[26]<m[1]: return 18
+parse.lsrk	241	3	32	31	SURVIVED	19	for i in 26..<32:
+parse.lsrk	266	3	3	4	SURVIVED	19	return trust_metadata(s:,header: b"exact-trust-v1:timestamp",seq: b"timestamp_seq",role: 3,edit m:,edit bin:)

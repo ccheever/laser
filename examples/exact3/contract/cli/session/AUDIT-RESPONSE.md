@@ -84,3 +84,18 @@ and 494,282 refused per cache entry. The 32-bit observation and
 overlay bounds still differ from unbounded Rust allocation on this
 host. Status 7 is exposed by the K tests and the adapter can panic at
 that boundary. This remains an R12 blocker.
+
+## F7. Observed spelling of equal paths
+
+Reproduced with audit seed 2. Rust's sort_unstable and dedup can keep
+a different spelling of component-equal paths than the earliest one,
+and K kept the earliest. session.rs was lowered to rung 1.
+observe.lsrk now follows ipnsort's decisions for this element size.
+These are the run detection, the pivot tree, the cyclic partition with
+an equal-ancestor branch, the stable small sort and the heap fallback.
+The Rust oracle records the audit frame, six tie partitions and five
+inputs built to reach the heap fallback and a broken descending run.
+Fresh Rust output matched all committed vectors. K passed all 79 group
+tests on native O3, ASan/UBSan, Pilot and Wasm. Of 40 sampled faults
+in the new sort, 36 were refused and four are equivalent (see
+mutation-survivors.tsv). session.rs returned to partial rung 2.

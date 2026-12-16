@@ -1,0 +1,109 @@
+pub fn test_gv_objects_encoder() -> bool:
+	facets fuel
+	var encoders: Arena[GvEncoderLease]=arena_new(0)
+	var tiny: Arena[GvEncoderLease]=arena_new(1)
+	var objects: Arena[GvObjectEntry]=arena_new(0)
+	var cx=GvContextLease(generation: 2, instance: 1, physical: 2, device: 3, queue: 4, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
+	var loan=GvEncoderLease(buffer: 4294967297, device: 2, pool: 44, serial: 9, dedicated: 1, held: 1)
+	if gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)!=4: return false
+	var view=GvObjectEntry(namespace: 2, id: 5, generation: 1, native: 8, payload: 0, retained: 0, staged: 0)
+	if not objects.push(view): return false
+	if gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)!=4: return false
+	view.generation=2
+	objects[0]=view
+	if gv_objects_return_encoder(edit encoders:, device: cx, buffer: loan.buffer, completed: 9): return false
+	if gv_objects_recording(edit encoders: tiny, objects:, device: cx, loan:, view: 5)!=3: return false
+	loan.held=0
+	if gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)!=4: return false
+	loan.held=1
+	cx.generation=1
+	if gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)!=4: return false
+	cx.generation=2
+	if gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)!=0: return false
+	if gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)!=4: return false
+	cx.idle=1
+	if gv_objects_return_encoder(edit encoders:, device: cx, buffer: loan.buffer, completed: 9): return false
+	cx.idle=0
+	cx.generation=1
+	if gv_objects_return_encoder(edit encoders:, device: cx, buffer: loan.buffer, completed: 9): return false
+	cx.generation=2
+	if gv_objects_return_encoder(edit encoders:, device: cx, buffer: loan.buffer, completed: 8): return false
+	if not gv_objects_return_encoder(edit encoders:, device: cx, buffer: loan.buffer, completed: 9): return false
+	if gv_objects_return_encoder(edit encoders:, device: cx, buffer: loan.buffer, completed: 9): return false
+	if gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)!=0: return false
+	if not gv_objects_return_encoder(edit encoders:, device: cx, buffer: loan.buffer, completed: 10): return false
+	let pass=gv_objects_pass_error(edit device: cx, framebuffer: false, code: 2)
+	if pass.point!=15 or pass.error.native!=2 or cx.lost!=0: return false
+	let fb=gv_objects_pass_error(edit device: cx, framebuffer: true, code: -4)
+	if fb.point!=7 or fb.error.native!=-4 or cx.lost!=1: return false
+	return gv_objects_recording(edit encoders:, objects:, device: cx, loan:, view: 5)==4
+
+pub fn test_gv_objects_live_header() -> bool:
+	facets fuel
+	var q: FixedArray[u64,13]=fixed_new()
+	if gv_objects_live(edit q: q.as_mut_slice().take_mut(6))!=3: return false
+	q[0]=6
+	if gv_objects_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=0
+	q[1]=2
+	if gv_objects_live(edit q: q.as_mut_slice())!=2: return false
+	q[1]=1
+	q[3]=7
+	if gv_objects_live(edit q: q.as_mut_slice())!=3: return false
+	q[3]=1
+	q[4]=6
+	if gv_objects_live(edit q: q.as_mut_slice())!=3: return false
+	q[3]=0
+	q[4]=5
+	if gv_objects_live(edit q: q.as_mut_slice())!=3: return false
+	q[4]=6
+	if gv_objects_live(edit q: q.as_mut_slice())!=2: return false
+	q[8]=42
+	for i in 0..<4:
+		let at=7+i
+		if i==1 or i==2: continue
+		q[at]=2
+		if gv_objects_live(edit q: q.as_mut_slice())!=2: return false
+		q[at]=0
+	q[11]=2
+	if gv_objects_live(edit q: q.as_mut_slice())!=2: return false
+	q[11]=0
+	q[12]=1
+	if gv_objects_live(edit q: q.as_mut_slice())!=3: return false
+	q[12]=0
+	q[10]=1
+	q[0]=2
+	if gv_objects_live(edit q: q.as_mut_slice())!=3: return false
+	q[4]=0
+	q[0]=1
+	if gv_objects_live(edit q: q.as_mut_slice())!=2: return false
+	q[2]=1
+	return gv_objects_live(edit q: q.as_mut_slice().take_mut(12))==3
+
+pub fn test_gv_objects_mixed_loan() -> bool:
+	facets fuel
+	var q: FixedArray[u64,28]=fixed_new()
+	if gv_objects_live(edit q: q.as_mut_slice().take_mut(7))!=0: return false
+	q[0]=2
+	q[2]=9
+	q[4]=20
+	for i in 0..<2:
+		let at=7+i*10
+		q[at]=1
+		q[at+1]=41+as_u64(i)
+		q[at+2]=7
+		q[at+3]=as_u64(i)
+		q[at+4]=as_u64(i)
+		q[at+5]=4
+		q[at+6]=1
+		q[at+7]=123
+		q[at+8]=1
+		q[at+9]=20+as_u64(i)
+	if gv_objects_live(edit q: q.as_mut_slice())!=0: return false
+	if q[5]!=1 or q[27]!=1 or q[9]!=7 or q[19]!=9: return false
+	q[0]=4
+	q[2]=123
+	if gv_objects_live(edit q: q.as_mut_slice())!=0: return false
+	if q[5]!=41 or q[6]!=0 or q[4]!=10: return false
+	if gv_objects_live(edit q: q.as_mut_slice())!=0: return false
+	return q[5]==42 and q[4]==0

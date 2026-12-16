@@ -1,0 +1,62 @@
+fn fixture_missing(i: u32) -> u32:
+	return 0
+
+fn fixture_seven(i: u32) -> u32:
+	return 7
+
+fn fixture_fill(edit hulls: Arena[FixtureHull], plating: fn(u32) -> u32) -> bool:
+	for i in 0..<3:
+		if not hulls.push(FixtureHull(armor: i, plating: plating(i))): return false
+	return true
+
+// The caller selects one of the four concrete Ship registrations.
+// First has no plating and other registers Mast without spawning.
+pub fn fixture_ship(edit hulls: Arena[FixtureHull], game: u32) -> bool:
+	if game<5 or game>8: return false
+	if game==8: return true
+	if game==5: return fixture_fill(edit hulls:, plating: fixture_missing)
+	return fixture_fill(edit hulls:, plating: fixture_seven)
+
+pub fn fixture_orbit(edit rows: Arena[GcTransform], bodies, movers, ticks: u32) -> bool:
+	facets fuel
+	let q=GcQuat(x: 0.0, y: 0.0, z: 0.0, w: 1.0)
+	let scale=GcVec3(x: 1.0, y: 1.0, z: 1.0)
+	for i in 0..<bodies:
+		let p=GcVec3(x: f64_to_f32(u32_to_f64(i)), y: 0.0, z: 0.0)
+		if not rows.push(GcTransform(pose: GcPose(translation: p, rotation: q, scale:))): return false
+	for t in 0..<ticks:
+		for i in 0..<rows.len:
+			if movers>0 and i%movers==0:
+				var row=rows.at(i)
+				var pose=row.pose
+				var point=pose.translation
+				point.y+=1.0
+				pose.translation=point
+				row.pose=pose
+				rows[i]=row
+	return true
+
+pub fn fixture_tuned(edit pulses: Arena[FixturePulse], first, next: u32) -> bool:
+	var args=gc_args_new(value: as_u64(first), paused: false, limit: 1)
+	var queue: Arena[GcQueuedArgs]=arena_new(0)
+	if gc_args_insert(edit state: args, edit rows: queue, now: 0, tick: 2, value: as_u64(next), paused: false)!=0: return false
+	for i in 0..<3:
+		let t=as_u64(i)
+		let plan=gc_args_preview(state: args, edit rows: queue, now: t, folded: false)
+		if plan.folded: return false
+		if not gc_args_admit(edit state: args, edit rows: queue, now: t, due: plan.due): return false
+		if not pulses.push(FixturePulse(tick: t, speed: as_u32(args.current.value))): return false
+	return true
+
+pub fn fixture_bell(player, tap, release, hold, end: u32) -> FixtureBell:
+	var wind=FixtureBell(taps: 0, gusts: 0)
+	if player>=2: return wind
+	var held=false
+	// These scripts enqueue a tap press before its release. On a tie
+	// the final input is released, so both edges imply not held.
+	for t in 0..<12:
+		if t==hold: held=true
+		if t==end: held=false
+		if t==tap and t==release: wind.taps=wind.taps|(as_u32(1)<<t)
+		if held and t!=hold: wind.gusts+=1
+	return wind

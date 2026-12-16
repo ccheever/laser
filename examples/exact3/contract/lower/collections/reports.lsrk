@@ -1,0 +1,34 @@
+from "messages.lsrk" import ClMessage, cl_messages_write
+from "collection_args.lsrk" import ClCollectionArgs, cl_collection_args, cl_collection_report
+
+// Main and flow checks already return the packed argument. The later
+// checks have local result codes. Resolve nested attribute positions in
+// the authored list, independently of any expanded class rows.
+fn cl_col_reason(kind: u32, result: u64, attrs: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if kind==0: return result
+  if result==0 or result>3: return 0
+  if kind==1: return 26+result
+  if kind==3 and result<=2: return 32+result
+  if kind!=2: return 0
+  if result==3: return 32
+  var name: u32=1
+  if result==2: name=8
+  let at=cl_col_first(attrs:, name:)
+  if at==CL_NONE: return 0
+  return cl_col_problem(code: 29+as_u32(result), at:)
+
+// The syntax handles in spans are local to the loan. Return the handle
+// one-based, or zero without publishing a partial row on refusal.
+@export_abi
+pub fn cl_col_report(generation: u64, kind: u32, result: u64, row: bool, key, keep: u32, attrs, spans: Slice[u32], names: Slice[u8], ends: Slice[u32], tag, ty: Slice[u8], edit scratch: Slice[u8], edit words: Slice[u32], edit bytes: Slice[u8]) -> u32:
+  facets fuel
+  let reason=cl_col_reason(kind:, result:, attrs:)
+  var args=cl_collection_args(generation:, result: reason, row:, key:, keep:)
+  if args.code==CL_NONE: return 0
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  let index=cl_collection_report(edit args:, generation:, spans:, names:, ends:, tag:, ty:, edit scratch:, edit rows:, edit data:)
+  if index==CL_NONE: return 0
+  if not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:): return 0
+  return rows.at(index).origin+1

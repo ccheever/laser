@@ -1,0 +1,15 @@
+from "api.lsrk" import KsRequest, ks_diagnostic_arguments, ks_diagnostic_start, ks_diagnostic_stderr
+
+// Host ABI for the published diagnostic renderer and locked transaction.
+// Keep the body stable until the provider returns the stop request.
+@export_abi
+pub fn ks_storage_render(kind: u32,text: Slice[u8],a,b: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_diagnostic_arguments(kind:,text:,a:,b:,edit dst:)
+
+@export_abi
+pub fn ks_storage_stderr(text: Slice[u8],previous: KsRequest,completion,written: u32) -> KsRequest:
+	facets fuel
+	var state=previous
+	if state.op==0: state=ks_diagnostic_start()
+	return ks_diagnostic_stderr(text:,previous: state,completion:,written:)

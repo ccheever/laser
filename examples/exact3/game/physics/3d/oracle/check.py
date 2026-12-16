@@ -37,7 +37,7 @@ def group_bridge(cmd):
     evidence["resident"]=compile_owner(production,name)
     at=cmd.index("-lstatic=group")+1
     joined=tuple("bindings.rs" if arg==binding else arg for arg in cmd)
-    return joined[:at]+("-lstatic=resident",)+joined[at:]
+    return joined[:at]+("-lstatic=resident","-lstatic=families")+joined[at:]
 
 def run(*cmd, cwd=build, reject=False, binary=False):
     if cmd[0]=="rustc" and "--crate-name=group_bridge" in cmd and "-lstatic=group" in cmd:

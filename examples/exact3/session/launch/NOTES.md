@@ -8,8 +8,17 @@ Private socket paths and response channels stay with the host adapter.
 
 ## For the lead
 
-No layout change requested. The live integration still needs the
-resident, hosting and origin implementations in the group table.
+No layout change requested. With the 16 groups from 3225fb7484, launch
+built as the seventeenth group. On 31a620780c checks rejected
+vendor/contract/syntax/members/test_steps.lsrk. Refreshing stale
+providers only in scratch then exposed two SesHostOffer definitions.
+Please disambiguate hosting/operations.lsrk and host_edits/style.lsrk
+when staging the combined library. Neither belongs to launch.
+
+The engine registry supplies a repeatable protocol with explicit
+release. It still needs the concrete engine factory and typed pools.
+The partial resident, hosting and origin groups retain the native
+resources and payloads listed in BLOCKERS.md.
 
 The current lead suite renderer enumerates groups explicitly.
 Add launch to the tuple that uses oracle/render.py in
@@ -47,3 +56,21 @@ SesCompiled indexes mapped nodes for editing. Its schema alone cannot
 supply Contract compilation, diagnostics or the encoded Plan that
 inline Ibex consumes. Origin also needs to take a prepared collection
 once and report readiness through the owning session.
+
+After privately renaming the conflicting hosting type, the assembler
+also reported a CliRange conflict in cli_shared.lsrk. Both editing
+and inspect currently carry declarations of this provider record.
+
+The wait scan has moved from the Rust retain callback to ses_launch_poll.
+The exchange is local and synchronous. Pass event 0 at slot zero to
+start, then 1 for an available host or 2 for a busy host. A pending
+probe uses event 3. Event 4 retires the delivered slot even after a
+failed send. Only the returned successor may be resumed. The caller
+must not admit new rows or save a cursor across scans. The existing
+record layouts are unchanged.
+
+For the crate owner, both single changes to the failing launcher
+fixture reach the expected refusal. Removing app.ts alone or adding
+data/Cargo.toml alone works on both binaries. The original test and
+the pinned startup condition disagree on the inline route. See
+origin-control.json for the two supplementary cases.

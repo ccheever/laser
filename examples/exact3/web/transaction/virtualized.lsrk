@@ -1,0 +1,9 @@
+// A row is one binding with its owning node type. Kernel schema List=4,
+// Virtualized=37 and plan BindingKind.Prop=0 are checked against Rust.
+@export_abi
+pub fn web_transaction_virtualized(nodes, kinds: Slice[u8], ids: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if nodes.len!=kinds.len or nodes.len!=ids.len: return false
+	for i in 0..<nodes.len:
+		if nodes[i]==4 and kinds[i]==0 and ids[i]==37: return true
+	return false

@@ -388,6 +388,75 @@ impl Session {
 }
 """)
     shutil.copy(Path(__file__).with_name("guard_view.rs"),work/"guard_view.rs")
+    marker="    for (i, row) in p.slots.iter().enumerate() {"
+    assert mount_pin.count(marker)==2
+    for late, first in enumerate((mount_pin.index(marker),mount_pin.rindex(marker))):
+        end=mount_pin.index("\n    }",first)+6
+        (work/f"original_init_step_{late}.rs").write_text("{\n"+mount_pin[first:end]+"\n}")
+    for i,(start,end) in enumerate((
+        ("    for (i, row) in p.derives.iter().enumerate().filter", "    for (i, row) in p.slots.iter().enumerate()"),
+        ("    for row in &p.actions {","    let mut links = links;"),
+    )):
+        first=mount_pin.index(start)
+        code=mount_pin[first:mount_pin.index(end,first)].replace("crate::TIMERS","exact_core_plan::TIMERS")
+        (work/f"original_program_{i}.rs").write_text("{"+code+"}")
+    region_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/regions.rs").read_text()
+    first=region_pin.index("impl crate::Links {",region_pin.index("fn check<"))
+    code=region_pin[first:region_pin.index("\n}",first)+2]
+    (work/"original_regboot_links.rs").write_text(code.replace("crate::","").replace("vocab::","exact_core_plan::vocab::"))
+    first=mount_pin.index("        let link = links\n            .selected_regions")
+    code=mount_pin[first:mount_pin.index("        let base = link.kept.map",first)]
+    (work/"original_regboot_mount.rs").write_text("{"+code.replace("crate::","")+
+        "Ok([(link.shape)().into(),link.direct.into(),keyed.is_some().into(),windows.is_some().into(),positions.into()])}")
+    first=mount_pin.index("            let b = p.binding(index);",mount_pin.index("    let mut fields = Vec::with_capacity(order.len());"))
+    code=mount_pin[first:mount_pin.index("\n        }\n        fields.push(bindings);",first)]
+    (work/"original_fieldboot.rs").write_text("{"+code.replace("crate::","")+"}")
+    first=mount_pin.index("                let target = if let Some(forms) = forms {")
+    code=mount_pin[first:mount_pin.index("\n            }\n            if let Some((parent, cut, ..)) = &region",first)]
+    (work/"original_publish_step.rs").write_text("{"+code.replace("crate::","")+"}")
+    first=mount_pin.index("            if let Some((parent, cut, ..)) = &region {")
+    code=mount_pin[first:mount_pin.index("\n            Ok(())",first)]
+    (work/"original_attach_loop.rs").write_text("{"+code+"}")
+    first=mount_pin.index("            let parent = owner.ok_or(CoreFault::InvalidPlan)?;",first)
+    code=mount_pin[first:mount_pin.index("                    let (mut windows, landing) =",first)]
+    # Stop at the requested provider. The window path also needs its kept link.
+    first=mount_pin.index("region_links.kept.ok_or(",first)
+    kept=mount_pin[first:mount_pin.index(",",first)]
+    (work/"original_attach_finish.rs").write_text("{"+code.replace("crate::WINDOWS","WINDOWS")+
+        kept+"; 3 }, _=>2 }; Ok((program,parent))}")
+    first=mount_pin.index("        if let Some(columns) = links.selected_columns::<SELECT>() {")
+    body=mount_pin[first:mount_pin.index("\n    };",first)]
+    (work/"original_bootfinish_stage.rs").write_text("{"+body.replace("Ok((work, live_times))","Ok::<_,u32>((work, live_times))")+"}")
+    first=mount_pin.index("    if let Some(live_times) = live_times {",first)
+    (work/"original_bootfinish_install.rs").write_text("{"+mount_pin[first:mount_pin.index("    session.state = if const",first)]+"}")
+    links_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/links.rs").read_text()
+    first=links_pin.index("impl RouteLinks {")
+    code=links_pin[first:links_pin.index("\n}",first)+2]
+    (work/"original_router_admits.rs").write_text(code.replace("exact_core_eval::routes::Routes","Routes").replace("exact_plan::Value","u32"))
+    first=mount_pin.index("    let (routes, router) = if p.router.is_some() {")
+    code=mount_pin[first:mount_pin.index("    let lower = links.body;",first)]
+    (work/"original_router_launch.rs").write_text("{"+code+
+        "assert_eq!(routes.is_some(),check.is_some());Ok([routes.is_some().into(),router.unwrap_or_default().into(),journal.len() as u64])}")
+    admission_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/admission_support.rs").read_text()
+    first=admission_pin.index("pub fn needs_data(")
+    (work/"original_sourcegate.rs").write_text(admission_pin[first:admission_pin.index("\n}",admission_pin.index("pub fn uses_data("))+2])
+    first=mount_pin.index("        data: if !DATA || !crate::uses_data(p, used) {")
+    code=mount_pin[first:mount_pin.index("    let changes = BTreeMap::new();",first)]
+    (work/"original_seed_step.rs").write_text("{let mut state=State{"+code.replace("crate::","")+"Ok(state)}")
+    reload_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/terminal_reload.rs").read_text()
+    first=reload_pin.index("pub(super) fn filter_open_modals(")
+    (work/"original_modal_step.rs").write_text(reload_pin[first:reload_pin.index("\n}",first)+2].replace("crate::literal_value","literal_value"))
+    shutil.copy(Path(__file__).with_name("modal_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("seed_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("sourcegate_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("router_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("bootfinish_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("attach_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("publish_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("fieldboot_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("regboot_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("program_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("init_step.rs"),work)
     first = mount_pin.index("        let value = if CARRY {")
     last = mount_pin.index("\n        state\n            .graph", first)
     (work / "original_carry_slot.rs").write_text("""
@@ -793,6 +862,12 @@ use exact_core_plan::AdmissionSite;
     end=state.index("    fn invocation(",start)
     (work/"original_event_step.rs").write_text("impl Session {\n"+state[start:end]+"\n}")
     shutil.copy(Path(__file__).with_name("event_step.rs"),work)
+    methods=[]
+    for signature in ("    fn position(", "    pub fn for_each_test_identifier("):
+        start=state.index(signature)
+        methods.append(state[start:state.index("\n    }",start)+6].replace("exact_core::keyed::text::named", "named"))
+    (work/"original_region_position.rs").write_text("impl Session {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("region_position.rs"),work)
     edits=[]
     for name in ("resize_sample_using","resize_env_sample"):
         pos=turns.index("    pub fn "+name+"(")
@@ -832,7 +907,77 @@ use exact_core_plan::AdmissionSite;
     (work / "original_font_command.rs").write_text(
         command + "\nimpl Size {\n" + font_pin[b:c] + "}\nimpl RootFont {\n" + stage + "\n}\n")
     shutil.copy(Path(__file__).with_name("font_store.rs"), work)
+    hooks=(pin/"engine/core-plan/src/state/hooks.rs").read_text()
+    cells=(pin/"engine/core-plan/src/state/data.rs").read_text()
+    start=cells.index("pub(super) fn mutation_cell(")
+    original="mod data {\n"+cells[start:cells.index("\n}",start)+2]+"\n}\n"
+    original+="impl<const DATA:bool> Session<DATA> {\n"
+    for name in ("resource_snapshot","mutation_snapshot","resource_tail"):
+        start=hooks.index("    pub fn "+name+"(")
+        original+=hooks[start:hooks.index("\n    }",start)+6]+"\n"
+    (work/"original_snapshot_step.rs").write_text(original+"}\n")
+    shutil.copy(Path(__file__).with_name("snapshot_step.rs"),work)
+    start=cells.index("    pub(super) fn failure_cell(")
+    original="impl State {\n"+cells[start:cells.index("\n    }",start)+6]+"\n}\n"
+    original+="impl<const DATA:bool,const SELECT:u32> Session<DATA,SELECT> {\n"
+    start=hooks.index("    fn failed_resource(")
+    last=hooks.index("    pub fn failed_resources(",start)
+    original+=hooks[start:hooks.index("\n    }",last)+6].replace("crate::PAGINATED","exact_core_plan::PAGINATED")
+    (work/"original_failure_step.rs").write_text(original+"\n}\n")
+    shutil.copy(Path(__file__).with_name("failure_step.rs"),work)
+    methods=[]
+    for name in ("resource_asked_by_name","resource_by_name","resource_settled_value","enable_accounts","account_seal"):
+        start=hooks.index("    pub fn "+name+"(")
+        methods.append(hooks[start:hooks.index("\n    }",start)+6])
+    (work/"original_book_step.rs").write_text("impl<const DATA:bool> Session<DATA> {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("book_step.rs"),work)
+    start=cells.index("pub(super) fn mutation_cell(")
+    original="mod data {\n"+cells[start:cells.index("\n}",start)+2]+"\n}\n"
+    start=hooks.index("    pub fn failure_read_target(")
+    method=hooks[start:hooks.index("\n    }",start)+6].replace("crate::vocab","exact_core_plan::vocab")
+    (work/"original_read_step.rs").write_text(original+"impl<const DATA:bool> Session<DATA> {\n"+method+"\n}\n")
+    shutil.copy(Path(__file__).with_name("read_step.rs"),work)
+    methods=[]
+    for name in ("component_prop","derive"):
+        start=hooks.index("    fn "+name+"(",hooks.index("impl<S: Scope> Scope for FailureObserver"))
+        methods.append(hooks[start:hooks.index("\n    }",start)+6])
+    start=hooks.index("fn eval_reads_failure<")
+    (work/"original_observer_step.rs").write_text("impl<const D:bool> FailureObserver<'_,D> {\n"
+        +"\n".join(methods)+"\n}\n"+hooks[start:hooks.index("\n}",start)+2])
+    shutil.copy(Path(__file__).with_name("observer_step.rs"),work)
+    start=hooks.index("                if DATA {",hooks.index("    pub fn canonical_encode("))
+    end=hooks.index("                out.extend_from_slice(&(state.open_modals.len()",start)
+    (work/"original_encode_step.rs").write_text("{\n"+hooks[start:end]+"}\n")
+    shutil.copy(Path(__file__).with_name("encode_step.rs"),work)
+    methods=[]
+    for name in ("set_action_hook","needs_geometry"):
+        start=hooks.index("    pub fn "+name+"(")
+        methods.append(hooks[start:hooks.index("\n    }",start)+6].replace("crate::Counts","Counts"))
+    (work/"original_hook_step.rs").write_text("impl Session {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("hook_step.rs"),work)
+    start=hooks.index("        for (slot, node_id, ctx) in &mounted_slots {")
+    end=hooks.index("        let baked = next_styles",start)
+    scan=hooks[start:end].replace("crate::","").replace("exact_plan::BindingKind","BindingKind")
+    (work/"original_design_scan.rs").write_text("{\n"+scan+"}\n")
+    shutil.copy(Path(__file__).with_name("design_scan.rs"),work)
+    start=hooks.index("    pub fn set_slots_direct(")
+    method=hooks[start:hooks.index("\n    }",start)+6]
+    (work/"original_batch_step.rs").write_text("impl Session {\n"+method+"\n}")
+    shutil.copy(Path(__file__).with_name("batch_step.rs"),work)
+    start=hooks.index("                let slot_count = p.slots.len();",hooks.index("    pub fn canonical_encode("))
+    end=hooks.index("                if let (Some(routes), Some(r_slot))",start)
+    (work/"original_header_step.rs").write_text("{\n"+hooks[start:end]+"}\n")
+    shutil.copy(Path(__file__).with_name("header_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
+    start=splits.index("    fn apply(")
+    apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")
+    start=splits.index("    plan.str(route.detents)")
+    fit=splits[start:splits.index("\n}",start)].replace("plan.str(route.detents)", "text")
+    units,=re.findall(r"^            let units = (.*);$",splits,re.M)
+    (work/"original_pane_props.rs").write_text(
+        "impl Pane {\n"+apply+"\n}\nfn fit(text:&str)->bool{\n"+fit+"\n}\n"+
+        "fn units(w:u32)->i32{"+units+"}\n")
+    shutil.copy(Path(__file__).with_name("pane_props.rs"),work)
     a = splits.index("    let active_groups: alloc::collections::BTreeSet<u32> = projected")
     b = splits.index("    let sites = turn.split_sites",a)
     (work / "original_pane_prune.rs").write_text("{ extern crate alloc;\n" + splits[a:b] + "}")

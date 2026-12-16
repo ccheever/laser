@@ -1,3 +1,6 @@
+from "types.lsrk" import ClTyping, ClAttrTarget
+from "pool.lsrk" import ClPool, cl_pool_begin, cl_pool_add
+from "element_scope.lsrk" import ClElementScope, ClTargetFrame, ClTargetChoice, cl_target_begin, cl_target_enter, cl_target_leave, cl_target_current, cl_target_select, cl_target_placeholder
 from "records.lsrk" import PlanAsm, PlanLabel, PlanCodePatch, PlanTable, PlanRange, PlanBindingsRow, PlanCode
 from "asm.lsrk" import plan_asm_new, plan_asm_label, plan_asm_place, plan_asm_each_item, plan_asm_finish, plan_asm_call, plan_asm_load_local, plan_asm_str, plan_asm_simple
 from "admission.lsrk" import cl_admit_bindings
@@ -37,7 +40,6 @@ pub fn cl_check_owner_clearance(a: Slice[u8], edit dst: Slice[u8]) -> u64:
 
 // Explicit binding dispatch before valued target lookup. The editor uses
 // the same special cases as the builder. Zero continues to tag resolution.
-@export_abi
 pub fn cl_attrs(tag,name: Slice[u8]) -> u32:
   if not cl_text(tag) or not cl_text(name): return CL_NONE
   if cl_same(a:name,b:b"decorations"): return 1
@@ -284,7 +286,7 @@ pub fn cl_attrs_validate(tag,name,control: Slice[u8],present,module,svg,only: bo
   var start=prefix.len
   if start>dst.len: start=dst.len
   var n=cl_styles_text_box_trim_refusal(name:,tag:,module:native,edit dst:dst.tail_mut(start))
-  if n==0: n=cl_fields_placeholder_refusal(name:,tag:,control:,present:,edit dst:dst.tail_mut(start))
+  if n==0: n=cl_attributes_placeholder(name:,tag:,control:,present:,edit dst:dst.tail_mut(start))
   if n!=0:
     if n==CL_NONE or start!=prefix.len: return CL_TAGS_BAD
     if cl_put(edit dst:dst.take_mut(start),pos:0,part:prefix)!=start: return CL_TAGS_BAD
@@ -346,7 +348,6 @@ fn cl_attributes_stage(kind,id,offset,length: u32,written: bool,edit row: Slice[
 
 // Borrowed catalogue entries have static storage in the caller. A
 // nonzero answer names the selected descriptor plus one.
-@export_abi
 pub fn cl_attrs_target(name,text: Slice[u8],nodes: Slice[u32]) -> u32:
   facets fuel
   let selected=cl_tags_attr_valued(name:,text:,nodes:)
@@ -467,3 +468,47 @@ pub fn cl_attrs_fragment(program: Slice[u8],start,local,nl,empty: u32,edit dst: 
   if not plan_asm_finish(edit state:,edit dst:bytes,labels:,patches:): return CL_NONE
   for i in 0..<size: dst[i]=bytes.at(i)
   return size
+
+// The scalar adapter borrows one element, one typing context and a
+// single existing binding prefix. No Plan rows are allocated here.
+fn cl_attributes_enter(edit scope: ClElementScope,edit frames: Arena[ClTargetFrame],edit pool: ClPool,edit bytes: Arena[u8],edit spans: Arena[u32],tag,control: Slice[u8],present: bool,instance,fonts,count: u32) -> u32:
+  facets fuel
+  let key=cl_pool_add(edit pool:,generation:scope.generation,edit bytes:,edit spans:,word:tag)
+  if key==CL_NONE: return CL_NONE
+  var role=CL_NONE
+  if present:
+    role=cl_pool_add(edit pool:,generation:scope.generation,edit bytes:,edit spans:,word:control)
+    if role==CL_NONE: return CL_NONE
+  if not present and control.len!=0: return CL_NONE
+  let typing=ClTyping(scope:0,shapes:0)
+  return cl_target_enter(edit scope:,edit frames:,generation:1,builder:0,parent:CL_NONE,element:0,instance:,fonts:,typing:,tag:key,control:role,first:0,count:)
+
+// The high word identifies the route, the low word the catalogue
+// ordinal. An empty reset is complete before inherited-row handling.
+@export_abi
+pub fn cl_attrs_select(tag,control: Slice[u8],present: bool,instance,fonts,count: u32,name,text: Slice[u8],nodes: Slice[u32],edit descriptor: Slice[u8]) -> u64:
+  facets fuel
+  var scope=cl_target_begin(generation:1,builder:0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  var pool=cl_pool_begin(generation:1)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  let id=cl_attributes_enter(edit scope:,edit frames:,edit pool:,edit bytes:,edit spans:,tag:,control:,present:,instance:,fonts:,count:)
+  if id==CL_NONE: return CL_TAGS_BAD
+  let choice=cl_target_select(scope:,frames:,builder:0,id:,pool:,bytes:,spans:,tag:,control:,name:,text:,nodes:,edit descriptor:)
+  if choice.frame!=id or not cl_target_current(scope:,frames:,builder:0,id:,pool:,bytes:,spans:,tag:,control:): return CL_TAGS_BAD
+  if not cl_target_leave(edit scope:,frames:,generation:1,builder:0,id:): return CL_TAGS_BAD
+  return (as_u64(choice.action)<<32)|as_u64(choice.target.payload)
+
+fn cl_attributes_placeholder(name,tag,control: Slice[u8],present: bool,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var scope=cl_target_begin(generation:1,builder:0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  var pool=cl_pool_begin(generation:1)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  let id=cl_attributes_enter(edit scope:,edit frames:,edit pool:,edit bytes:,edit spans:,tag:,control:,present:,instance:CL_NONE,fonts:CL_NONE,count:0)
+  if id==CL_NONE: return CL_NONE
+  let n=cl_target_placeholder(scope:,frames:,builder:0,id:,pool:,bytes:,spans:,tag:,control:,name:,edit dst:)
+  if not cl_target_leave(edit scope:,frames:,generation:1,builder:0,id:): return CL_NONE
+  return n

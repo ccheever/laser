@@ -85,3 +85,50 @@ pub fn ses_driver_measured(pair: bool, first, other: f64) -> f64:
 pub fn ses_driver_no_requests(count: u32) -> u32:
 	if count==0: return 0
 	return 33
+
+// A declaration may span loans. First scan the launch prefix and request
+// flag. Then reuse the same command cursor on each page. Op 13 asks the
+// caller for the loan at base. Location and index are absolute.
+pub record SesDriverWindow:
+	base: u64
+	launch: u64
+	location: u64
+	index: u64
+	ready: u32
+	opened: u32
+
+pub fn ses_driver_window(edit w: SesDriverWindow, edit cursor: SesDriverCursor, tags: Slice[u32], last: bool) -> u32:
+	let end=w.base+as_u64(tags.len)
+	if w.ready==0:
+		var skip: u32=0
+		if w.launch==w.base:
+			skip=ses_driver_launch(tags:)
+			w.launch+=as_u64(skip)
+		if ses_driver_requests(tags: tags.tail(skip)): cursor.requests=1
+		w.base=end
+		if last:
+			w.ready=1
+			w.base=0
+		return 13
+	if w.ready==1:
+		cursor.phase=w.opened
+		cursor.at=0
+		cursor.location=0
+		cursor.launch=0
+		if w.launch>=end: cursor.launch=tags.len
+		else if w.launch>w.base: cursor.launch=as_u32(w.launch-w.base)
+		w.ready=2
+	let cmd=ses_driver_next(tags:,edit cursor:)
+	let op=as_u32(cmd>>32)
+	if cursor.location!=0: w.location=w.base+as_u64(cursor.location)
+	if op==12 and w.launch<=end:
+		w.opened=1
+		w.index=w.location
+		return 12
+	if op==0 or op==12:
+		if last: return 0
+		w.base=end
+		w.ready=1
+		return 13
+	w.index=w.base+as_u64(as_u32(cmd))
+	return op

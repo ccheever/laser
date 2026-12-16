@@ -1,0 +1,101 @@
+from "api.lsrk" import ks_roles_unbound, ks_roles_unbound_message
+from "types.lsrk" import KsRoles, KsRolesScope, KsInstalled, KsWideMark, KsHolder, KsKeep
+
+// Mark each slot once even when two generations of its id occur.
+// The compact prefix is the loan to the wide table's registration call.
+@export_abi
+fn ks_roles_mark(staged: KsRoles,edit ids: Slice[u32]) -> KsWideMark:
+	let bad=KsWideMark(first: 0xffffffff,count: 0)
+	if staged.first!=0 or staged.kept>ids.len or staged.kept>staged.count: return bad
+	var bits: FixedArray[u64,64]=fixed_new()
+	var n: u32=0
+	for i in 0..<staged.kept:
+		let id=ids[i]
+		if id>65535: return bad
+		if ks_wide_held(mark: bits.as_slice(),i: id&4095): continue
+		if not ks_wide_mark(id:,edit mark: bits.as_mut_slice()): return bad
+		ids[n]=id&4095
+		n+=1
+	return KsWideMark(first: 0,count: n)
+
+// Local handle 1 retains this snapshot's one unscoped registration.
+// Its id is the publication ticket, independent of the opaque host id.
+@export_abi
+fn ks_roles_commit(staged: KsRoles,mark: KsWideMark,ticket: u64,edit holder: KsHolder,edit keep: KsKeep) -> KsRoles:
+	let bad=KsRoles(first: 0xffffffff,count: 0,kept: 0,generation: 0)
+	if mark.first!=0 or mark.count>staged.kept or (mark.count==0)!=(staged.kept==0): return bad
+	keep.holder=0
+	holder.id=0
+	holder.thread=0
+	holder.mark=0
+	if mark.count!=0:
+		keep.holder=1
+		holder.id=ticket
+		holder.mark=1
+	let next=KsRoles(first: staged.first,count: staged.count,kept: keep.holder,generation: 0)
+	return ks_roles_new(staged: next,ticket:)
+
+// Current reference is 1 and the incoming or saved reference is 2.
+@export_abi
+fn ks_roles_scope(edit slot: KsInstalled,saved: KsRolesScope,restore: bool) -> KsRolesScope:
+	if restore and (saved.thread!=slot.thread or saved.previous>1): return KsRolesScope(previous: 0xffffffff,thread: slot.thread)
+	let action=ks_style_roles_session_bind(current: slot.roles!=0,incoming: not restore or saved.previous==1,restore:)
+	slot.roles=action>>8
+	return KsRolesScope(previous: action&1,thread: slot.thread)
+
+// Each output row indexes the borrowed weak handles followed by target.
+@export_abi
+fn ks_roles_order(handles: Slice[u64],live: Slice[u8],target,thread: u64,installing: bool,edit order: Slice[u32],edit rows: Slice[KsInstalled]) -> u32:
+	let n=ks_style_roles_session_install(handles:,live:,target:,installing:,edit order:)
+	if n>rows.len: return 0xffffffff
+	for i in 0..<n:
+		rows[i]=KsInstalled(roles: order[i],thread:)
+	return n
+
+pub record KsRoleDiagnostic:
+	sites: u32
+	files: u32
+	bytes: u32
+	message: u64
+	assertion: u64
+
+// Reached only for an ambiguous selection from ks_style_roles_session_bound.
+// Intern files by content. Columns affect both messages but never the key.
+@export_abi
+fn ks_roles_diagnostic(edit sites: Slice[u64],edit ends: Slice[u32],edit names: Slice[u8],count,files,used: u32,file: Slice[u8],line,column: u32,available,debug: bool,edit note: Slice[u8],edit panic: Slice[u8]) -> KsRoleDiagnostic:
+	let bad=KsRoleDiagnostic(sites: 0xffffffff,files: 0,bytes: 0,message: 0,assertion: 0)
+	if files>ends.len or used>names.len or not num_utf8(file): return bad
+	var first: u32=0
+	var id: u32=0
+	for i in 0..<files:
+		let end=ends[i]
+		if end<first or end>used: return bad
+		if end-first==file.len and ks_role_match_file(data: names.take(used),first:,file:): id=i+1
+		first=end
+	if first!=used: return bad
+	let fresh=id==0 and available
+	if fresh:
+		if files==ends.len or file.len>names.len-used: return bad
+		id=files+1
+	let action=ks_roles_unbound(bound: false,live: 2,file: id,line:,debug:,locked: available,used: count,edit seen: sites)
+	if action==4: return bad
+	var n=count
+	var m=files
+	var size=used
+	var message: u64=0
+	var assertion: u64=0
+	if (action&1)!=0:
+		message=ks_roles_unbound_message(file:,line:,column:,debug: false,edit dst: note)
+		n+=1
+		if fresh:
+			for i in 0..<file.len:
+				names[used+i]=file[i]
+			size+=file.len
+			ends[files]=size
+			m+=1
+	if (action&2)!=0:
+		assertion=ks_roles_unbound_message(file:,line:,column:,debug: true,edit dst: panic)
+	return KsRoleDiagnostic(sites: n,files: m,bytes: size,message:,assertion:)
+
+fn ks_role_match_file(data: Slice[u8],first: u32,file: Slice[u8]) -> bool:
+	return data.eq_at(first,file)

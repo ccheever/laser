@@ -1,10 +1,11 @@
-Compiling exact-static-web v0.1.0 ($WORK/oracle-tree/web)
-    Finished `test` profile [unoptimized] target(s) in 18.63s
+Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized] target(s) in 24.57s
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
 
 running 1 test
 test every_browser_fixture_script_parses_without_a_browser ...
-thread 'every_browser_fixture_script_parses_without_a_browser' (4191870) panicked at web/tests/authored_data.rs:663:5:
+thread 'every_browser_fixture_script_parses_without_a_browser' (4075944) panicked at web/tests/authored_data.rs:663:5:
 error: Cannot find module 'rolldown/parseAst' from '$WORK/oracle-tree/web/[eval]'
 
 Bun v1.3.12 (Linux x64)
@@ -17,19 +18,19 @@ failures:
 failures:
     every_browser_fixture_script_parses_without_a_browser
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 6.20s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 28.52s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
      Running tests/caltrain-home.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d)
 
 running 1 test
-test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 8.324089ms
-depth 3, development=true: 5.246991ms
-depth 30, development=false: 7.051445ms
-depth 30, development=true: 6.476063ms
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 9.2622ms
+depth 3, development=true: 7.125141ms
+depth 30, development=false: 7.824456ms
+depth 30, development=true: 7.464378ms
 ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 1.67s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.63s
 
 error: 1 target failed:
     `-p exact-static-web --test authored_data`

@@ -1,29 +1,38 @@
 // Allocate complete typed slots before changing a link. On refusal
 // the caller can retry with a fresh arena and the same tree.
-fn p3_reserve_slots(edit s: Arena[P3TreeSlot], need: u64) -> bool:
+fn p3_reserve_slots(edit s: Arena[P3NodePage], need: u64) -> bool:
 	facets fuel
 	if need>0xffffffff: return false
-	if need<=as_u64(s.len): return true
+	if need<=as_u64(p3_slot_count(s)): return true
 	let zero=gm_v3_zero()
 	let empty=P3TreeBranch(box: P3Box(lo: zero, hi: zero), parent: 0, left: 0, right: 0, height: 0, first: 0)
 	let slot=P3TreeSlot(even: empty, odd: empty, first: 0, second: 0, leaf: 0xffffffffffffffff)
 	let start=s.len
-	while as_u64(s.len)<need:
-		if not s.push(slot):
+	let pages=p3_tree_pages(need)
+	while s.len<pages:
+		if not s.push(P3NodePage(size: 0, a: slot, b: slot, c: slot)):
 			while s.len>start: s.pop()
 			return false
+	var head=s[0]
+	head.size=as_u32(need)
+	s[0]=head
 	return true
 
-fn p3_reserve_pairs(edit pairs: Arena[P3CacheBlock], capacity: u64) -> bool:
+fn p3_reserve_pairs(edit pairs: Arena[P3PairPage], capacity: u64) -> bool:
 	facets fuel
 	let blocks=p3_tree_cache_blocks(capacity)
 	if blocks>0xffffffff: return false
+	if blocks<=as_u64(p3_pair_count(pairs)): return true
 	let empty=P3CacheBlock(p0: 0, p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0, p8: 0, p9: 0, p10: 0, p11: 0, p12: 0, p13: 0, p14: 0, p15: 0, p16: 0)
 	let start=pairs.len
-	while as_u64(pairs.len)<blocks:
-		if not pairs.push(empty):
+	let pages=p3_tree_pages(blocks)
+	while pairs.len<pages:
+		if not pairs.push(P3PairPage(size: 0, a: empty, b: empty, c: empty)):
 			while pairs.len>start: pairs.pop()
 			return false
+	var head=pairs[0]
+	head.size=as_u32(blocks)
+	pairs[0]=head
 	return true
 
 fn p3_reserve_moves(edit moves: Arena[u32], need: u32) -> bool:

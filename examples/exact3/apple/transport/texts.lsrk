@@ -1,0 +1,25 @@
+// Engine lookups must run in probe order. Serialize successful results
+// in key order without a host map. Empty loans denote missing members.
+fn at_member(index: u32, item: Slice[u8], at: u64, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if item.len==0: return at
+  var name: FixedArray[u8,5]=fixed_new()
+  let n=at_probe(index:,edit dst: name.as_mut_slice())
+  var p=at
+  if p>1: p=at_copy(edit dst:,pos: p,value: b",")
+  p=at_copy(edit dst:,pos: p,value: b"\x22")
+  p=at_copy(edit dst:,pos: p,value: name.as_slice().take(as_u32(n)))
+  p=at_copy(edit dst:,pos: p,value: b"\x22:")
+  return at_copy(edit dst:,pos: p,value: item)
+
+@export_abi
+pub fn at_texts(list,first,second,title,save,error: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p=at_copy(edit dst:,pos: 0,value: b"{")
+  p=at_member(index: 5,item: error,at: p,edit dst:)
+  p=at_member(index: 0,item: list,at: p,edit dst:)
+  p=at_member(index: 1,item: first,at: p,edit dst:)
+  p=at_member(index: 2,item: second,at: p,edit dst:)
+  p=at_member(index: 4,item: save,at: p,edit dst:)
+  p=at_member(index: 3,item: title,at: p,edit dst:)
+  return at_copy(edit dst:,pos: p,value: b"}")

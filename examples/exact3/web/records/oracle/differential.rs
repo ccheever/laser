@@ -17,7 +17,7 @@ fn main() {
     let mut out = [0; 4096];
     let mut st = [0];
     let mut raw = [0; 80];
-    let mut counts = [0; 11];
+    let mut counts = [0; 12];
     let mut failed = [false; 6];
     let dir = tempfile::tempdir().unwrap();
     let app = dir.path().join("app");
@@ -73,20 +73,22 @@ fn main() {
         for base in &apps {
             for pass in passes {
                 for (line, col, stop) in spans {
-                    let error = || contract::CompileError {
-                        pass,
-                        id: "x".into(),
-                        message: "/a: b".into(),
-                        span: contract_syntax::Span::at(line, col, stop, 0),
-                        file: file.clone().map(PathBuf::into_boxed_path),
-                        related: Box::new([]),
-                    };
-                    assert_eq!(
-                        original::compiler_refusal(error(), &entry, base),
-                        via_k::compiler_refusal(error(), &entry, base),
-                        "{file:?} {base:?} {pass:?} {line} {col} {stop}"
-                    );
-                    grid += 1;
+                    for id in ["x", "contract-module-target-unsupportedx"] {
+                        let error = || contract::CompileError {
+                            pass,
+                            id: id.into(),
+                            message: "/a: b".into(),
+                            span: contract_syntax::Span::at(line, col, stop, 0),
+                            file: file.clone().map(PathBuf::into_boxed_path),
+                            related: Box::new([]),
+                        };
+                        assert_eq!(
+                            original::compiler_refusal(error(), &entry, base),
+                            via_k::compiler_refusal(error(), &entry, base),
+                            "{file:?} {base:?} {pass:?} {line} {col} {stop}"
+                        );
+                        grid += 1;
+                    }
                 }
             }
         }
@@ -236,10 +238,11 @@ fn main() {
         counts[10] += 1;
         let error = || contract::CompileError {
             pass: passes[(x as usize >> 26) % passes.len()],
-            id: if x & 512 == 0 {
-                "contract-module-target-unsupported".into()
-            } else {
-                format!("input-{x}")
+            id: match (x >> 9) % 4 {
+                0 => "contract-module-target-unsupported".into(),
+                1 => "contract-module-target-unsupportedx".into(),
+                2 => "contract-module-target-unsupporte".into(),
+                _ => format!("input-{x}"),
             },
             message: match (x >> 10) % 3 {
                 0 => format!("/{name}: {x}: {}", String::from_utf8_lossy(bytes)),
@@ -254,6 +257,39 @@ fn main() {
             file: file.clone().map(PathBuf::into_boxed_path),
             related: Box::new([]),
         };
+        // A byte boundary may cut a multibyte scalar or the separator
+        // itself. Compare the spans and every output byte with Rust.
+        let sample = error();
+        let data = sample.message.as_bytes();
+        let split = (x as usize >> 3) % (data.len() + 1);
+        let mut state = [0; 4];
+        for (start, end) in [(0, split), (split, data.len())] {
+            let n = k::web_records_diag_part(
+                sample.pass.as_bytes(),
+                &data[start..end],
+                &mut state,
+                &mut out[start..end],
+            )
+            .unwrap();
+            assert_eq!(n, (end - start) as i64, "part {index} {data:?}");
+        }
+        assert_eq!(&out[..data.len()], data, "part bytes {index}");
+        assert_eq!(state[0], data.len() as u64);
+        assert_eq!(state[1] != 0, sample.pass == "app");
+        let cut = if sample.pass == "app" && data.starts_with(b"/") {
+            sample
+                .message
+                .split_once(": ")
+                .map(|(prefix, _)| prefix.len() as u64)
+        } else {
+            None
+        };
+        assert_eq!(
+            (state[2], state[3]),
+            cut.map(|i| (i, i + 2)).unwrap_or_default(),
+            "part {index} {split} {data:?}"
+        );
+        counts[11] += 1;
         let expected = original::compiler_refusal(error(), &entry, base);
         let actual = via_k::compiler_refusal(error(), &entry, base);
         if actual == expected {
@@ -333,6 +369,22 @@ fn main() {
                 src[i] = (x >> 24) as u8;
             }
             2 => src.push(0xff),
+            4 => {
+                let field = [
+                    r#""open_reused":null"#,
+                    r#""reinstalled":false"#,
+                    r#""plan_replaced_in_place":null"#,
+                    r#""live_plan_revision":7"#,
+                ][(x as usize >> 15) % 4];
+                src.truncate(src.len() - 2);
+                src.extend_from_slice(br#","publication":{"selection":{},"cache_key":"k","executable_bytes":1,"bundle_bytes":2,"#);
+                src.extend_from_slice(field.as_bytes());
+                if x & 256 != 0 {
+                    src.push(b',');
+                    src.extend_from_slice(field.as_bytes());
+                }
+                src.extend_from_slice(b"}}}");
+            }
             _ => {}
         }
         let expected = rust_record(&src);

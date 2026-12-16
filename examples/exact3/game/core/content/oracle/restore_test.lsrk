@@ -1,0 +1,23 @@
+pub fn test_gc_content_start_budget() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 6]=fixed_new()
+	var p: FixedArray[u64, 6]=fixed_new()
+	var pairs: FixedArray[u64, 4]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	d[0]=7
+	d[4]=268435456
+	p[0]=23
+	p[2]=1
+	pairs[0]=23
+	pairs[1]=7
+	pairs[2]=23
+	pairs[3]=7
+	let plan=p.as_slice()
+	let starts=pairs.as_slice()
+	let pending=starts.take(0)
+	if gc_content_start_budget(source: true, rows: d.as_slice(), plan:, starts:, pending:, edit seen: seen.as_mut_slice())!=0: return false
+	if seen[0]!=1: return false
+	d[4]=268435457
+	if gc_content_start_budget(source: false, rows: d.as_slice(), plan:, starts:, pending:, edit seen: seen.as_mut_slice())!=0: return false
+	if gc_content_start_budget(source: true, rows: d.as_slice(), plan:, starts:, pending:, edit seen: seen.as_mut_slice())!=121: return false
+	return gc_content_start_budget(source: true, rows: d.as_slice().take(5), plan:, starts:, pending:, edit seen: seen.as_mut_slice())==8

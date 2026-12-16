@@ -1,0 +1,39 @@
+// Restart asks the caller for the scoped observer first, then the optional
+// world observer. Never open the cursor for a removed view. The caller keeps
+// the actual history objects, whose Restore tick can be any u64.
+@export_abi
+pub fn rc_changes_restart(gone, own_read, world, world_read, restored: bool) -> u32:
+	if gone: return 1
+	if not own_read: return 2
+	if world:
+		if not world_read: return 3
+		if restored: return 4
+	return 0
+
+// The typed value must still be borrowed on a removed view. A seeded
+// key search is observable through the engine's work counters.
+@export_abi
+pub fn rc_changes_of(look, wanted: u64, gone: bool) -> u32:
+	if look!=wanted: return 0
+	if gone: return 2
+	return 1
+
+@export_abi
+pub fn rc_ordered_change_pair(gone, known: bool) -> bool:
+	return not gone and not known
+
+// Signatures distinguish a missing token from a live, unused run. The
+// caller has already checked renderer, producer and generation.
+@export_abi
+pub fn rc_records_release(held: bool, users: u32, freeing: bool) -> u32:
+	if not held: return 1
+	if freeing and users!=0: return 2
+	return 0
+
+@export_abi
+pub fn rc_records_payloads(len: u32, stride: u64) -> bool:
+	return len!=0 and stride!=0
+
+@export_abi
+pub fn rc_records_poses(len: u32) -> bool:
+	return len!=0

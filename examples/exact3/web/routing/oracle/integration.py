@@ -122,6 +122,10 @@ def integrate(w,rust,run,stage,clean,full):
         control(w,rust,stage,clean)
     if full and 'web' in stage and 'dependent' in stage:
         stage['stock']=run_stock(w,rust,clean)
-        compare(w,stage['stock'],stage)
+        unmatched=compare(w,stage['stock'],stage)
+        stage['matching_failures']=[key for key in bad if key in stage['stock'] and stage[key]['matches_stock']]
+        stage['unmatched']=sorted(set(unmatched)|set(bad).difference(stage['stock']))
     stage['complete']=full and not bad
-    if bad: raise RuntimeError('failed integration: '+str(bad))
+    stage['suite_failures']=bad
+    if stage.get('unmatched',bad):
+        raise RuntimeError('unmatched integration: '+str(stage.get('unmatched',bad)))

@@ -60,3 +60,53 @@ one means success and 256 through 511 names the first failing ID.
 Discard the snapshot on completion or failure. The caller keeps all
 typed handles immutable for this scan. ks_rows_action maps RowValue
 ordinals into the scalar or nested request for ks_rows_finite.
+
+### Waiting ledger
+
+The shared oracle failed in shared.waiting with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Recompute SEAMS.tsv from the partial rows in the current group ledgers.
+Use 1087, 163, 49, 85 and 219 lines for the five rows paths in ledger
+order, matching the assignment. No change to types.lsrk requested.
+
+The joined overlay produced E0061 in env.rs and cells.rs. The environment
+adapter calls flattened(n, None) or flattened(n, Some(env)) while the
+calc adapter exposes flattened(n). In the disposable build only, rows
+supplies rows_projection to call flattened and the newly separate
+ks_calc_resolve with projected fields for Some(env). Remove this glue
+when the two groups agree on one signature.
+
+## For the lead
+
+At 2eb275736a the root check and shared/vendor.py stop at
+`AssertionError: storage` in oracle/groups.py. Please populate the
+header-only storage/coverage.csv from the twelve root assignments
+or let groups.py read those twelve paths from coverage.csv. The rows
+runner verifies that subset against the root table and uses every
+group manifest in GROUPS order. The root join now adapts both old
+environment calls. The earlier local rows_projection is gone.
+
+The new rows code consumes the linked value, dimension, calculation,
+insets and paint declarations in the production join. The scoped
+borrow uses key 1 for one call. To retain it across calls we need a
+lease from the calc owner with an entry kind, real registration key,
+immutable pair range or authored text and release after a snapshot
+swap. Expose the corresponding theme table, palette and report rows
+for the current thread plus holds for platform, wide and profile IDs.
+The plain color functions cannot recreate that state from an ID.
+The generated snapshot needs a typed get, detach and commit interface
+for ordinary, cold, rare and animation blocks, including the default
+payload and both masks. The grid parser consumes external tokens
+and comparison references. Please expose the token pool, track and
+placement holds and canonical row spans together with the live wire
+cursor. The row-local code cannot mint those handles. No extra copy
+of a shared declaration is needed.
+
+### CSS payloads
+
+The renderer takes KsLineHeight and KsRelativeEntry, calls the shared
+environment hooks and borrows tree pairs through ks_comparison_find.
+The text arm of a comparison still needs an immutable authored string
+view. The current public accessor copies through Comparison::css.
+Please expose a single borrow of either the text span or the tree for
+the lifetime of a render operation.

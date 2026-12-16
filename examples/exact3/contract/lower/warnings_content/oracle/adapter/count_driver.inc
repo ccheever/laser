@@ -44,6 +44,43 @@ impl Loans {
             pairs.extend([self.name(&p.name),args.get(i).map(|t|self.ty(t)).unwrap_or(NONE)]);
         }
     }
+    // The checked module accepts declarations in source order, including
+    // duplicate names. K assigns Ref tags, indices and synthetic visibility.
+    fn declarations(&mut self,c:&Checked<'_>)->Vec<u32>{
+        let root=&c.expanded.root;
+        let mut rows=vec![self.name(&root.name),0,0,0,0,0,0];
+        let Some(ct)=c.types.components.first() else{
+            rows.extend([NONE,0,NONE,0]);
+            return rows
+        };
+        let shapes=&c.types.shapes;
+        for (group,n) in [root.props.len()+root.injects.len(),root.states.len(),root.derives.len(),
+                          root.resources.len(),root.mutations.len(),root.actions.len()].into_iter().enumerate(){
+            rows[group+1]=n.try_into().unwrap();
+        }
+        for (i,name) in root.props.iter().map(|p|&p.name).chain(root.injects.iter().map(|p|&p.name)).enumerate(){
+            rows.extend([self.name(name),self.ty(&ct.props[i])]);
+        }
+        for (i,v) in root.states.iter().enumerate(){rows.extend([self.name(&v.name),self.ty(&ct.slots[i])]);}
+        for (i,v) in root.derives.iter().enumerate(){rows.extend([self.name(&v.name),self.ty(&ct.derives[i])]);}
+        for (i,v) in root.resources.iter().enumerate(){rows.extend([self.name(&v.name),self.ty(&ct.resources[i])]);}
+        for (i,v) in root.mutations.iter().enumerate(){
+            rows.extend([self.name(&v.name),self.ty(&Ty::Option(Box::new(ct.mutations[i].clone())))]);
+        }
+        use contract_syntax::{EXACT_RM_RESOURCE,EXACT_RM_SHAPE};
+        if shapes.map.contains_key(EXACT_RM_SHAPE){
+            rows.extend([self.name(EXACT_RM_RESOURCE),self.ty(&Ty::Record(EXACT_RM_SHAPE.into()))]);
+        }else{rows.extend([NONE,0]);}
+        if let Some(n)=shapes.route_slot.as_ref().filter(|_|shapes.route_components.contains(&root.name)){
+            rows.extend([self.name(n),self.ty(&Ty::Record("Router".into()))]);
+        }else{rows.extend([NONE,0]);}
+        for (i,a) in root.actions.iter().enumerate(){
+            rows.extend([self.name(&a.name),self.ty(&Ty::Action(Some(ct.actions[i].clone())))]);
+        }
+        rows
+    }
+    // Only a computed expression can need private native capture and
+    // pagination metadata. An identifier never rebuilds this scope.
     fn scope(&self,c:&Checked<'_>,mut id:u32,action:bool,scopes:&[u32],bindings:&[u32])->Scope{
         let mut path=vec![];
         while id>1{
@@ -55,7 +92,17 @@ impl Loans {
             id=parent;
         }
         let mut scope=if id==0{Scope::default()}else{
-            c.types.component_scope(&c.expanded.root,&c.types.components[0])
+            let start=4*scopes[9] as usize;
+            let rows=&bindings[start..start+4*scopes[10] as usize];
+            let names=rows.chunks_exact(4).map(|r|{
+                let reference=match r[1]{
+                    0=>Ref::Slot(r[2]),1=>Ref::Derive(r[2]),2=>Ref::Resource(r[2]),
+                    3=>Ref::Mutation(r[2]),4=>Ref::Action(r[2]),5=>Ref::Prop(r[2]),
+                    _=>panic!("invalid component binding"),
+                };
+                (self.spellings[r[0] as usize].clone(),reference,self.native[r[3] as usize].clone())
+            }).collect();
+            Scope::wc_component(&c.expanded.root,names)
         };
         if action{scope.enter_action();}
         for (kind,rows) in path.into_iter().rev(){
@@ -95,6 +142,9 @@ impl Tree{
         let mut store=Loans::default();
         assert_eq!(store.ty(&Ty::Unknown),0);
         assert_eq!(store.ty(&Ty::Number),1);
+        let declarations=store.declarations(c);
+        let mut reads=vec![1];
+        for site in shapes.wc_read_sites(){reads.extend(position::<true>(site));}
         let mut pairs=vec![];
         let mut events=vec![];
         let mut expressions=vec![];
@@ -147,17 +197,30 @@ impl Tree{
             events.extend([cmd[0],cmd[1],name,first.try_into().unwrap(),(pairs.len()-first).try_into().unwrap()]);
         }
         let mut scopes=vec![0;11+4*expressions.len()];
-        let mut bindings=vec![0;2*pairs.len()];
+        let words=(declarations.len()-7+pairs.len()).checked_mul(2).unwrap();
+        let mut bindings=vec![0;words];
         let mut entries=vec![0;9*expressions.len()];
         let mut answers=vec![];
-        let mut ask=[0;2];
+        let mut ask=vec![0;3+2*pairs.len()];
         loop{
-            let next=api::cl_warnings_count_walk(&mut tree.data,&events,&store.types,&answers,&mut pairs,
+            let next=api::cl_warnings_count_walk(&mut tree.data,&reads,&events,&store.types,&answers,&declarations,&mut pairs,
                 &mut scopes,&mut bindings,&mut entries,&mut ask).unwrap();
             if next==0{return tree}
             assert!(next as usize<=expressions.len() && answers.len()/3<expressions.len(),"invalid count walk {next}");
             let x=expressions[next as usize-1].unwrap();
-            let scope=store.scope(c,ask[0],ask[1]!=0,&scopes,&bindings);
+            let scope=if let Expr::Ident(name,_)=x{
+                // The shared resolver has selected a binding or a miss.
+                // The native checker checks the private collection read
+                // set, depth and unbound static/collection names.
+                let mut selected=Scope::default();
+                if ask[2]!=NONE {
+                    selected.push(vec![(name.clone(),Ref::Local(0),store.native[ask[2] as usize].clone())]);
+                }
+                selected
+            }else{
+                assert_eq!(ask[2],NONE);
+                store.scope(c,ask[0],ask[1]!=0,&scopes,&bindings)
+            };
             let ty=infer(x,&scope,shapes).map(|t|store.ty(&t)).unwrap_or(NONE-1);
             answers.extend([next-1,ask[0],ty]);
         }

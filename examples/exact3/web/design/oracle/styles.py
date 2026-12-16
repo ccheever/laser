@@ -23,4 +23,4 @@ def probe():
     shutil.copyfile(root/'oracle/adapter/styles.rs',work/'styles_adapter.rs')
     shutil.copyfile(root/'oracle/style_probe.rs',work/'style_probe.rs')
     count,refused=checked('design_styles','styleabi/styles.rs','style_probe.rs',['add','dump','assess','document','fork','size'])
-    return dict(command='./probe sweep',comparisons=count,pair_edits=count,refused_bypasses=refused)
+    return dict(command='./probe sweep',small_budget_rechecks=16384,comparisons=count,pair_edits=count,refused_bypasses=refused)

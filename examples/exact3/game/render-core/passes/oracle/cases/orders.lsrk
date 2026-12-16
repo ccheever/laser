@@ -1,0 +1,68 @@
+fn rc_test_deferred(p: u32, revision: u64) -> RcDeferredKey:
+	return RcDeferredKey(producer: p,pipeline: 1,geometry: 2,first: 3,count: 4,base: -1,scope: 0,begin: 5,end: 6,revision:)
+
+pub fn test_rc_order_wrap() -> bool:
+	var rows: FixedArray[RcDeferredKey,2]=fixed_new()
+	var high: FixedArray[u64,2]=fixed_new()
+	var now: FixedArray[u64,2]=fixed_new()
+	rows[0]=rc_test_deferred(p: 0,revision: 12)
+	rows[1]=rc_test_deferred(p: 2,revision: 4)
+	if rc_order_keep(edit high: high.as_mut_slice(),rows: rows.as_slice()) or high[0]!=0: return false
+	if not rc_order_expired(high: high.as_slice(),now: now.as_slice(),rows: rows.as_slice()): return false
+	if not rc_order_expired(high: high.as_slice().take(1),now: now.as_slice(),rows: rows.as_slice()): return false
+	rows[1]=rc_test_deferred(p: 1,revision: 4)
+	if not rc_order_expired(high: high.as_slice().take(1),now: now.as_slice(),rows: rows.as_slice()): return false
+	if not rc_order_expired(high: high.as_slice(),now: now.as_slice().take(1),rows: rows.as_slice()): return false
+	rows[1]=rc_test_deferred(p: 0,revision: 4)
+	if not rc_order_keep(edit high: high.as_mut_slice(),rows: rows.as_slice()): return false
+	if high[0]!=12 or high[1]!=0: return false
+	now[0]=12
+	if rc_order_wrap(edit high: high.as_mut_slice(),now: now.as_slice(),reset: false,across: false,force: false): return false
+	if not rc_order_wrap(edit high: high.as_mut_slice(),now: now.as_slice(),reset: false,across: false,force: true): return false
+	if rc_order_expired(high: high.as_slice(),now: now.as_slice(),rows: rows.as_slice()): return false
+	now[0]=11
+	now[1]=1
+	if rc_order_wrap(edit high: high.as_mut_slice(),now: now.as_slice(),reset: true,across: true,force: true): return false
+	if not rc_order_wrap(edit high: high.as_mut_slice(),now: now.as_slice(),reset: false,across: false,force: false): return false
+	if not rc_order_expired(high: high.as_slice(),now: now.as_slice(),rows: rows.as_slice()): return false
+	if not rc_order_wrap(edit high: high.as_mut_slice(),now: now.as_slice(),reset: true,across: false,force: false): return false
+	return high[0]==11 and high[1]==0
+
+pub fn test_rc_order_match() -> bool:
+	var a: FixedArray[RcDeferredKey,2]=fixed_new()
+	var b: FixedArray[RcDeferredKey,2]=fixed_new()
+	var x: FixedArray[u32,16]=fixed_new()
+	var y: FixedArray[u32,16]=fixed_new()
+	a[1]=rc_test_deferred(p: 3,revision: 8)
+	y[15]=0x80000000
+	for i in 0..<20:
+		var row=a[1]
+		if i==1: row.producer+=1
+		if i==2: row.pipeline+=1
+		if i==3: row.geometry+=1
+		if i==4: row.first+=1
+		if i==5: row.count+=1
+		if i==6: row.base=0
+		if i==7: row.scope=0x100000000
+		if i==8: row.begin+=1
+		if i==9: row.end+=1
+		if i==10: row.revision+=1
+		b[1]=row
+		var active: u8=1
+		if i==11: active=2
+		var tick: u64=1
+		if i==12 or i==13: tick=2
+		if i==13: active=0
+		var phase: u32=0
+		if i==14: phase=1
+		var n: u32=16
+		if i==15: n=15
+		var m: u32=16
+		if i==16: m=15
+		if i==17: x[0]=1
+		if i==18: x[0]=0
+		if i==19: x[15]=0x7fc00000
+		let motion=RcMotion(active:,tick:,phase:)
+		let ok=rc_order_matches(matrix: x.as_slice().take(n),prior: y.as_slice().take(m),motion:,tick: 1,phase: 0x80000000,saved: a.as_slice(),current: b.as_slice())
+		if ok!=(i==0 or i==13 or i==18): return false
+	return true

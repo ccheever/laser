@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-packet.lsrk	12	1	c.word>=src.len	true	refused	5	if c.word>=src.len:
-packet.lsrk	21	1	n>as_u64(src.len-c.word)	true	refused	5	if n>as_u64(src.len-c.word):
-packet.lsrk	28	1	>	>=	refused	5	if width>as_u64(bytes.len-c.byte):
-packet.lsrk	29	1	true	false	refused	5	c.invalid=true
+packet.lsrk	12	1	c.word>=src.len	true	refused	9	if c.word>=src.len:
+packet.lsrk	21	1	n>as_u64(src.len-c.word)	true	refused	9	if n>as_u64(src.len-c.word):
+packet.lsrk	28	1	>	>=	refused	9	if width>as_u64(bytes.len-c.byte):
+packet.lsrk	29	1	true	false	refused	11	c.invalid=true
 packet.lsrk	45	1	<	<=	refused	0	for i in 0..<n:
-packet.lsrk	54	1	parent!=0	false	refused	5	if parent!=0:
-packet.lsrk	54	1	!=	==	refused	5	if parent!=0:
-packet.lsrk	99	1	false	true	refused	5	if c.word>=output.len: return false
-packet.lsrk	99	1	c.word>=output.len	true	refused	5	if c.word>=output.len: return false
-packet.lsrk	106	1	false	true	refused	8	if n>dst.len-c.byte or not ce_routes_emit(edit c:, value: as_u64(n), edit output:): return false
-packet.lsrk	106	1	n>dst.len-c.byte or not ce_routes_emit(edit c:, value: as_u64(n), edit output:)	false	refused	5	if n>dst.len-c.byte or not ce_routes_emit(edit c:, value: as_u64(n), edit output:): return false
-packet.lsrk	112	1	false	true	SURVIVED	4	var c=CeRoutesCursor(word: 0, byte: 0, invalid: false)
-packet.lsrk	120	1	not	(removed)	refused	5	if not ce_routes_emit_text(edit c:, a: rtName(row: tab, h:), h:, edit output:, edit dst:): return 0
+packet.lsrk	54	1	parent!=0	false	refused	10	if parent!=0:
+packet.lsrk	54	1	!=	==	refused	9	if parent!=0:
+packet.lsrk	99	1	false	true	refused	9	if c.word>=output.len: return false
+packet.lsrk	99	1	c.word>=output.len	true	refused	9	if c.word>=output.len: return false
+packet.lsrk	106	1	false	true	refused	11	if n>dst.len-c.byte or not ce_routes_emit(edit c:, value: as_u64(n), edit output:): return false
+packet.lsrk	106	1	n>dst.len-c.byte or not ce_routes_emit(edit c:, value: as_u64(n), edit output:)	false	refused	10	if n>dst.len-c.byte or not ce_routes_emit(edit c:, value: as_u64(n), edit output:): return false
+packet.lsrk	112	1	false	true	SURVIVED	23	var c=CeRoutesCursor(word: 0, byte: 0, invalid: false)
+packet.lsrk	120	1	not	(removed)	refused	9	if not ce_routes_emit_text(edit c:, a: rtName(row: tab, h:), h:, edit output:, edit dst:): return 0
 packet.lsrk	124	1	<	<=	refused	0	for j in 0..<count:
-packet.lsrk	127	1	not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:)	false	refused	7	if not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:): return 0
-packet.lsrk	127	1	not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:)	true	refused	5	if not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:): return 0
-packet.lsrk	128	1	not ce_routes_emit_text(edit c:, a: rtUrl(e: entry, h:), h:, edit output:, edit dst:)	false	refused	5	if not ce_routes_emit_text(edit c:, a: rtUrl(e: entry, h:), h:, edit output:, edit dst:): return 0
-packet.lsrk	130	1	not ce_routes_emit_text(edit c:, a: rtFrag(e: entry, h:), h:, edit output:, edit dst:)	true	refused	5	if not ce_routes_emit_text(edit c:, a: rtFrag(e: entry, h:), h:, edit output:, edit dst:): return 0
-packet.lsrk	133	1	not ce_routes_emit(edit c:, value: as_u64(fields/2), edit output:)	true	refused	5	if not ce_routes_emit(edit c:, value: as_u64(fields/2), edit output:): return 0
-packet.lsrk	135	1	not ce_routes_emit_text(edit c:, a: rtAt(a: params, i: k, h:), h:, edit output:, edit dst:)	true	refused	4	if not ce_routes_emit_text(edit c:, a: rtAt(a: params, i: k, h:), h:, edit output:, edit dst:): return 0
-packet.lsrk	140	1	op==2	false	refused	5	if op==2:
-packet.lsrk	140	1	==	!=	refused	5	if op==2:
-packet.lsrk	140	1	op==2	true	refused	4	if op==2:
-packet.lsrk	141	1	>	>=	refused	5	if queries>0: return rtStr(s: b"replace_entity", edit h:)
-packet.lsrk	146	1	op==6	false	refused	5	if op==6: return rtStr(s: b"dismiss_group", edit h:)
-packet.lsrk	162	1	rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: rtTab(r:, h:), h:)	true	refused	5	if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: rtTab(r:, h:), h:):
-packet.lsrk	162	1	and	or	refused	5	if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: rtTab(r:, h:), h:):
-packet.lsrk	180	1	not rtInit(edit h:)	true	refused	4	if not rtInit(edit h:): return 0
-packet.lsrk	187	1	op==6	true	refused	5	if op==6: arg=rtNum(n: root, edit h:)
-packet.lsrk	197	1	<	<=	refused	0	for i in 0..<size:
-packet.lsrk	199	1	<	<=	refused	0	for j in 0..<3:
-packet.lsrk	205	1	or	and	refused	5	if c.invalid or c.word!=src.len or c.byte!=bytes.len: return 1
-packet.lsrk	211	1	!=	==	refused	5	let e=rtPut(a: req, key: b"placeholder", v: rtBool(v: placeholder!=0, edit h:), edit h:)
-packet.lsrk	213	1	!=	==	refused	5	if h[5]!=0: return 0
-packet.lsrk	221	1	op==3	false	refused	5	if op==3: draft=rtFresh(next: rtNext(r:, h:), edit h:)
-packet.lsrk	221	1	==	!=	refused	4	if op==3: draft=rtFresh(next: rtNext(r:, h:), edit h:)
-packet.lsrk	223	1	h[5]!=0	false	SURVIVED	5	if h[5]!=0: return 0
-packet.lsrk	224	1	false	true	refused	8	let error=rtApply(t:, r: draft, step: req, checked: false, edit h:)
-packet.lsrk	225	1	h[5]!=0	false	refused	5	if h[5]!=0: return 0
-packet.lsrk	227	1	error!=0	true	refused	4	if error!=0: draft=r
+packet.lsrk	127	1	not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:)	false	refused	9	if not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:): return 0
+packet.lsrk	127	1	not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:)	true	refused	8	if not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:): return 0
+packet.lsrk	128	1	not ce_routes_emit_text(edit c:, a: rtUrl(e: entry, h:), h:, edit output:, edit dst:)	false	refused	9	if not ce_routes_emit_text(edit c:, a: rtUrl(e: entry, h:), h:, edit output:, edit dst:): return 0
+packet.lsrk	130	1	not ce_routes_emit_text(edit c:, a: rtFrag(e: entry, h:), h:, edit output:, edit dst:)	true	refused	9	if not ce_routes_emit_text(edit c:, a: rtFrag(e: entry, h:), h:, edit output:, edit dst:): return 0
+packet.lsrk	133	1	not ce_routes_emit(edit c:, value: as_u64(fields/2), edit output:)	true	refused	9	if not ce_routes_emit(edit c:, value: as_u64(fields/2), edit output:): return 0
+packet.lsrk	135	1	not ce_routes_emit_text(edit c:, a: rtAt(a: params, i: k, h:), h:, edit output:, edit dst:)	true	refused	25	if not ce_routes_emit_text(edit c:, a: rtAt(a: params, i: k, h:), h:, edit output:, edit dst:): return 0
+packet.lsrk	140	1	op==2	false	refused	12	if op==2:
+packet.lsrk	140	1	==	!=	refused	10	if op==2:
+packet.lsrk	140	1	op==2	true	refused	9	if op==2:
+packet.lsrk	141	1	>	>=	refused	10	if queries>0: return rtStr(s: b"replace_entity", edit h:)
+packet.lsrk	146	1	op==6	false	refused	11	if op==6: return rtStr(s: b"dismiss_group", edit h:)
+packet.lsrk	162	1	rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: rtTab(r:, h:), h:)	true	refused	25	if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: rtTab(r:, h:), h:):
+packet.lsrk	162	1	and	or	refused	29	if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: rtTab(r:, h:), h:):
+packet.lsrk	180	1	not rtInit(edit h:)	true	refused	9	if not rtInit(edit h:): return 0
+packet.lsrk	187	1	op==6	true	refused	22	if op==6: arg=rtNum(n: root, edit h:)
+packet.lsrk	197	1	<	<=	refused	1	for i in 0..<size:
+packet.lsrk	199	1	<	<=	refused	1	for j in 0..<3:
+packet.lsrk	205	1	or	and	refused	29	if c.invalid or c.word!=src.len or c.byte!=bytes.len: return 1
+packet.lsrk	211	1	!=	==	refused	24	let e=rtPut(a: req, key: b"placeholder", v: rtBool(v: placeholder!=0, edit h:), edit h:)
+packet.lsrk	213	1	!=	==	refused	9	if h[5]!=0: return 0
+packet.lsrk	221	1	op==3	false	refused	23	if op==3: draft=rtFresh(next: rtNext(r:, h:), edit h:)
+packet.lsrk	221	1	==	!=	refused	9	if op==3: draft=rtFresh(next: rtNext(r:, h:), edit h:)
+packet.lsrk	223	1	h[5]!=0	false	SURVIVED	23	if h[5]!=0: return 0
+packet.lsrk	224	1	false	true	refused	28	let error=rtApply(t:, r: draft, step: req, checked: false, edit h:)
+packet.lsrk	225	1	h[5]!=0	false	refused	24	if h[5]!=0: return 0
+packet.lsrk	227	1	error!=0	true	refused	8	if error!=0: draft=r

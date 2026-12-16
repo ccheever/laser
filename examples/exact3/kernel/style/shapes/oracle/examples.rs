@@ -192,6 +192,7 @@ fn draw(s: &str, a: [f32; 16], inner: bool) {
 }
 fn main() {
     corner::link();
+    exact_kernel_style::style::link_effects();
     assert!(CornerShape::default().is_round());
     assert_eq!(
         ShapeOutside::default(),

@@ -136,6 +136,14 @@
       "status": 1
     },
     {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
       "command": "rustc --edition=2021 -O probe.rs  --extern [] -lstatic=port",
       "status": 0
     },
@@ -164,19 +172,103 @@
       "status": 0
     },
     {
+      "command": "OMIT=at_arg ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_base ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_binding ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_build ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_ceiling ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_change ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_debug ./skip control",
+      "status": 101
+    },
+    {
       "command": "OMIT=at_debug_body ./skip control",
       "status": 101
     },
     {
-      "command": "OMIT=at_window_body ./skip control",
+      "command": "OMIT=at_fragment ./skip control",
       "status": 101
     },
     {
-      "command": "OMIT=at_write_body ./skip control",
+      "command": "OMIT=at_free ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_kept ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_launch ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_link ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_location ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_lossy ./skip control",
       "status": 101
     },
     {
       "command": "OMIT=at_open_error ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_pair ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_piece ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_poll ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_probe ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_reply ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_span ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_specimen ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_state ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_texts ./skip control",
       "status": 101
     },
     {
@@ -188,31 +280,11 @@
       "status": 101
     },
     {
-      "command": "OMIT=at_binding ./skip control",
-      "status": 101
-    },
-    {
       "command": "OMIT=at_window ./skip control",
       "status": 101
     },
     {
-      "command": "OMIT=at_fragment ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_span ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_base ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_piece ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_build ./skip control",
+      "command": "OMIT=at_window_body ./skip control",
       "status": 101
     },
     {
@@ -220,67 +292,7 @@
       "status": 101
     },
     {
-      "command": "OMIT=at_arg ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_specimen ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_lossy ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_pair ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_free ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_location ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_launch ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_ceiling ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_reply ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_poll ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_change ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_kept ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_link ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_probe ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_debug ./skip control",
-      "status": 101
-    },
-    {
-      "command": "OMIT=at_state ./skip control",
+      "command": "OMIT=at_write_body ./skip control",
       "status": 101
     },
     {
@@ -374,6 +386,10 @@
     {
       "command": "APPLE_OMIT=at_debug_body ./live",
       "status": -6
+    },
+    {
+      "command": "APPLE_OMIT=at_texts ./live",
+      "status": 101
     }
   ],
   "sources": {
@@ -385,19 +401,20 @@
     "carrier.lsrk": "8d7b0595e49a95e4c7282175d6d806b0b8332652e9cf9622108aabf57d9e05a8",
     "debug_body.lsrk": "c75752a67c999b13827a2a1a96c8b76be83b9404d90de5286a1823acc1e5e278",
     "links.lsrk": "3e60a0e50853e974e84777a5b630af3261b6f552cf0fefb18466d300ca230bbf",
+    "texts.lsrk": "360a85f17db4041ffe536815698212108ad0e9aee413fc751af81f1c26e593b2",
     "transfer.lsrk": "68c39c6916a4360027b73d2a9903a5401917e2af8f7b6f45fe12b833dda326f1"
   },
   "base": "007",
   "vectors": 7,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "201/296 CheckIr sites approved by Lean, 95 residual",
+  "lean": "215/311 CheckIr sites approved by Lean, 96 residual",
   "wasm": {
-    "tests": 35,
-    "lean": "557/661"
+    "tests": 36,
+    "lean": "579/684"
   },
   "laser_test": {
     "ok": true,
-    "passed": 35,
+    "passed": 36,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -407,7 +424,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3412.863,
+    "elapsed_ms": 3519.749,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -528,6 +545,10 @@
             "status": "passed"
           },
           {
+            "name": "test_at_texts",
+            "status": "passed"
+          },
+          {
             "name": "test_case_0",
             "status": "passed"
           },
@@ -571,138 +592,172 @@
     ],
     "pairs": [
       [
-        838416,
-        3881042,
+        559625,
+        4028209,
         543000
       ],
       [
-        538375,
-        3858833,
-        544833
+        2319042,
+        8117042,
+        567250
       ],
       [
-        544625,
-        3878625,
-        537541
+        545292,
+        4054583,
+        542250
       ],
       [
-        534208,
-        3877459,
-        535709
+        537000,
+        7317625,
+        597750
       ],
       [
-        525750,
-        3803542,
-        534833
+        544000,
+        6846792,
+        546041
       ],
       [
-        539583,
-        5200625,
-        536167
+        546250,
+        3908292,
+        555458
       ],
       [
-        405917,
-        3782709,
-        403125
+        545542,
+        3897000,
+        551875
       ],
       [
-        481708,
-        3774208,
-        407792
+        548042,
+        3906459,
+        557625
       ],
       [
-        537500,
-        3795958,
-        542834
+        547250,
+        3914083,
+        547292
       ],
       [
-        522083,
-        3790458,
-        531500
+        538625,
+        3906666,
+        539208
       ],
       [
-        533417,
-        3788416,
-        527459
+        543375,
+        3899542,
+        544000
       ],
       [
-        1741583,
-        4841708,
-        3345708
+        548000,
+        3907417,
+        549334
       ],
       [
-        547417,
-        3786083,
-        553417
+        543166,
+        3903250,
+        554000
       ],
       [
-        400417,
-        3791000,
-        401250
+        539584,
+        3906375,
+        551541
       ],
       [
-        401209,
-        3786542,
-        402750
+        539000,
+        3904333,
+        535417
       ]
     ],
-    "median_ratio": 7.23450689491203,
+    "median_ratio": 7.186108850701259,
     "range": [
-      2.78006158764756,
-      9.63822989234279
+      3.500170328954801,
+      13.626862197392924
     ]
   },
+  "adapter_entries": [
+    "at_arg",
+    "at_base",
+    "at_binding",
+    "at_build",
+    "at_ceiling",
+    "at_change",
+    "at_debug",
+    "at_debug_body",
+    "at_fragment",
+    "at_free",
+    "at_kept",
+    "at_launch",
+    "at_link",
+    "at_location",
+    "at_lossy",
+    "at_open_error",
+    "at_pair",
+    "at_piece",
+    "at_poll",
+    "at_probe",
+    "at_reply",
+    "at_span",
+    "at_specimen",
+    "at_state",
+    "at_texts",
+    "at_transfer",
+    "at_verdict",
+    "at_window",
+    "at_window_body",
+    "at_word",
+    "at_write_body"
+  ],
   "bounded_abi": {
     "limit": 65536,
-    "guards": 50,
+    "guards": 57,
     "comparisons": 22
   },
   "skips_refused": [
+    "at_arg",
+    "at_base",
+    "at_binding",
+    "at_build",
+    "at_ceiling",
+    "at_change",
+    "at_debug",
     "at_debug_body",
-    "at_window_body",
-    "at_write_body",
+    "at_fragment",
+    "at_free",
+    "at_kept",
+    "at_launch",
+    "at_link",
+    "at_location",
+    "at_lossy",
     "at_open_error",
+    "at_pair",
+    "at_piece",
+    "at_poll",
+    "at_probe",
+    "at_reply",
+    "at_span",
+    "at_specimen",
+    "at_state",
+    "at_texts",
     "at_transfer",
     "at_verdict",
-    "at_binding",
     "at_window",
-    "at_fragment",
-    "at_span",
-    "at_base",
-    "at_piece",
-    "at_build",
+    "at_window_body",
     "at_word",
-    "at_arg",
-    "at_specimen",
-    "at_lossy",
-    "at_pair",
-    "at_free",
-    "at_location",
-    "at_launch",
-    "at_ceiling",
-    "at_reply",
-    "at_poll",
-    "at_change",
-    "at_kept",
-    "at_link",
-    "at_probe",
-    "at_debug",
-    "at_state"
+    "at_write_body"
   ],
   "test_processes": [
     {
       "binary": "exact_apple_transport-df277b6c734b8523",
-      "peak_rss_bytes": 6471680,
+      "peak_rss_bytes": 6422528,
       "ignored": 0
     },
     {
       "binary": "exact_apple_inputs-d308683daa5860ae",
-      "peak_rss_bytes": 25935872,
+      "peak_rss_bytes": 25804800,
       "ignored": 1
     },
     {
       "binary": "input_tests",
-      "peak_rss_bytes": 25919488,
+      "peak_rss_bytes": 25690112,
       "ignored": 1
     }
   ],
@@ -750,6 +805,7 @@
       "at_probe",
       "at_reply",
       "at_state",
+      "at_texts",
       "at_transfer",
       "at_verdict",
       "at_window_body",
@@ -761,7 +817,8 @@
     "at_window_body",
     "at_write_body",
     "at_location",
-    "at_debug_body"
+    "at_debug_body",
+    "at_texts"
   ],
   "carrier": [
     "1048576",
@@ -857,58 +914,94 @@
   ],
   "live_stock": "unknown location exact3:///missing-\u00e9: Refusal { reason: Table, detail: \"session is already open\", fix: \"call open\" }; open exact3:///\nlaunch bytes, foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed",
   "live": "unknown location exact3:///missing-\u00e9: Refusal { reason: Table, detail: \"session is already open\", fix: \"call open\" }; open exact3:///\nlaunch bytes, foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed",
+  "mutation_inputs": {
+    "check.sh": "e0043fa94fada4fba35256c8eb1635b7968f5bd36cb206b2b9a4b2d02c502417",
+    "oracle/check.py": "4cf1f456190f0fab4f1e352540fa7951b9c82c8ee66cf9398a508646a1c44a5b",
+    "oracle/sweep.py": "3ef24ca9b7eb40f1573614cd3c401ea4e46a10f674148b4355cbc74f011ce36e",
+    "oracle/wasm.js": "7ee67c923de856d0770ba2ecbf2acc97e160c86c46736e906a5f5e89a7b5f0de",
+    "oracle/vectors": "f93678120aa2a65bcd4d2d355500c9f720365aae675e6ab2312b467ae5db9830",
+    "body.lsrk": "19fc901a21ad264130a5d8693caa8a3cbd44ec69cc39188b631e43f0c87ca827",
+    "bridge.lsrk": "c050a665ca16c17beb910b2b959b1f8d79fb4a3a2f7d31cdf729b9c6cfeb3f9a",
+    "build.lsrk": "3577de0921f70074c6d171342d5103c98f4d9bef0def470de09e9d3b2005c84f",
+    "carrier.lsrk": "8d7b0595e49a95e4c7282175d6d806b0b8332652e9cf9622108aabf57d9e05a8",
+    "debug_body.lsrk": "c75752a67c999b13827a2a1a96c8b76be83b9404d90de5286a1823acc1e5e278",
+    "links.lsrk": "3e60a0e50853e974e84777a5b630af3261b6f552cf0fefb18466d300ca230bbf",
+    "texts.lsrk": "360a85f17db4041ffe536815698212108ad0e9aee413fc751af81f1c26e593b2",
+    "transfer.lsrk": "68c39c6916a4360027b73d2a9903a5401917e2af8f7b6f45fe12b833dda326f1",
+    "oracle/body_tests.lsrk": "6efa54a315c06a3ac540135135999b0c451f92905e8ec30c3efe022a352b8f25",
+    "oracle/debug_body_tests.lsrk": "9783c53ac0e57c12f62948173ad898bf35e436effd2b9ba2076b4fee42b1a8fa",
+    "oracle/tests.lsrk": "25568671e4a251b2cb5ac0d1b12cf6d78899eddda9f5fc4b1615c4e6a2bc0b78",
+    "oracle/texts_tests.lsrk": "d1ca585bb3fa12bcee13696eb2f52839e6ccf848b7c49f63ddcb12996db7b393",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
   "mutation_samples": {
     "body.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "af586e95dfa9c62a99fe1fa827d534ae3b8b385c19dd997b6831f33d34a36ef6",
       "seeded": 23,
       "refused": 20,
       "survived": 3,
       "sha256": "ad78715c18fa96f932aeb21b005e968b28ee4db1ae82be6f4912cc2d76c23422"
     },
     "bridge.lsrk": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "c05634fd3a702799f5cacfa62f1b8e42b8bde91590833fa340b2af50c66cecb4",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "1256a9d60919502f3fa27e894f9622fe2778771a389ab9e2abd7b0f20e7f2455"
+      "sha256": "3a0cd97716102d7c8255b5f7cfbadd001d7f24879974660c5189ea6458e0b909"
     },
     "build.lsrk": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "53ec9c3ebd94268c6ef19726397eede2ef568982bc0dd751c62a1b91b20c41b8",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "b0b566efb7af7501ae929e6b80a6c4769987bcae6f930fe9b7a6f76ae34119fa"
+      "sha256": "6c25850abc09459fdaa1f52b6ab5d634a73ed4bcf326b571fde3042eb40531c0"
     },
     "carrier.lsrk": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "f2ec5727e5194b11e8c7226e415936847bffe40301e550963c0c02326063b4ee",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "b823f48630a3fe078894c3410d41da1eb4c1f50ef2856e358391bd4036209957"
+      "sha256": "be1aaedac7c70d163e4b10d500875a1689b824c5cdc4a86ebc72cad38b3dd4f8"
     },
     "debug_body.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "e2b319a428207632e9f9ff73203c850b3856495579adc3af7e01de63966eaa6a",
       "seeded": 12,
       "refused": 9,
       "survived": 3,
       "sha256": "deb60edc4f7c2223a20ce14474f9a92cb91ecce23b85dffac8aa075e77456fa6"
     },
     "links.lsrk": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "d025cd9c5325f47a9b2cfec7d4a0e2bab56b40da2efc4b37821f62d878196de3",
       "seeded": 9,
       "refused": 9,
       "survived": 0,
-      "sha256": "a0572e9c56d7fa58951ca7cc487d4bb32b31f42fd2f6961a884096f68efb3ebe"
+      "sha256": "88b2a31a4b39e4c33cbd1edbfa57f21c6d565c749333e5320cf6e77acf3f1813"
+    },
+    "texts.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "aaf5906f0ede137d5c547560f89a6430ea961866ea4b40cfc7de356662ee3cc1",
+      "seeded": 23,
+      "refused": 21,
+      "survived": 2,
+      "sha256": "4dbc56e4b142f062878b3f9b801276947f9ca9ad49358acbf558ed63849ca9d6"
     },
     "transfer.lsrk": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fingerprint": "65766d412ae2c3bff8f0f7287c4267be230ac5d5561c1846494a91ad8595c178",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "a14f7d713b356f020bfa5097df9b8ae3e2612160a3adf4f5dc6fd42bcc1c527c"
+      "sha256": "c887c2d63081589b4ba8f7370c229fb5335e2e66efafefb96e42bd1fb8083dc7"
     }
   },
-  "seeded_faults": 14,
+  "seeded_faults": 15,
   "lines": {
     "body.lsrk": 22,
     "bridge.lsrk": 52,
@@ -919,19 +1012,22 @@
     "links.lsrk": 6,
     "oracle/adapter/build.rs": 172,
     "oracle/adapter/deliver.rs": 18,
-    "oracle/adapter/overlay.py": 120,
+    "oracle/adapter/overlay.py": 123,
     "oracle/adapter/poll.rs": 19,
     "oracle/body_tests.lsrk": 26,
-    "oracle/carrier_probe.rs": 40,
-    "oracle/check.py": 269,
-    "oracle/debug.rs": 19,
+    "oracle/carrier_probe.rs": 41,
+    "oracle/check.py": 280,
+    "oracle/debug.rs": 33,
     "oracle/debug_body_tests.lsrk": 11,
     "oracle/exercise.rs": 40,
     "oracle/integration.py": 58,
     "oracle/live.rs": 114,
     "oracle/probe.rs": 188,
+    "oracle/sweep.py": 39,
     "oracle/tests.lsrk": 421,
+    "oracle/texts_tests.lsrk": 13,
     "oracle/wasm.js": 14,
+    "texts.lsrk": 25,
     "transfer.lsrk": 57,
     "vendor/base/radix.lsrk": 58,
     "vendor/base/text.lsrk": 229

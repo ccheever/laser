@@ -1,0 +1,44 @@
+// Compiled from the same pinned macro separately in all four profiles.
+#[test]
+fn accounting(){
+    let checked=cfg!(gv_checked);
+    let debug=cfg!(debug_assertions);
+    let mut count=0;
+    for (column,op,a,b,old,delta) in [
+        (2,2,1,0,u64::MAX-1,1),(2,2,1,0,u64::MAX,1),(2,2,9,1,0,u64::MAX),
+        (2,0,4,5,1,0),(2,0,u64::MAX,u64::MAX,7,0),(2,2,2,3,1,1),
+        (0,2,u64::MAX,0,8,1),(1,2,1,u64::MAX,2,1),(1,2,4,4,2,1),
+        (2,1,1,2,8,0)
+    ]{
+        let mut q=[0u64;32];
+        q[..7].copy_from_slice(&[op,column,delta,88,a,b,old]);
+        q[31]=if !debug {2}else{checked as u64};
+        let mut out=q;
+        let mut c=Counters::default();
+        #[cfg(debug_assertions)] {
+            c.validation_entries=a;
+            c.validation_entries_kept=b;
+            c.command_buffers=old;
+        }
+        let result=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{
+            if op==1 {c=Counters::default();}
+            if op==2 {
+                if column==2 {c.command_buffers(delta);}
+                #[cfg(debug_assertions)] {
+                    if column==0 {c.validation_entries+=delta;}
+                    if column==1 {c.validation_entries_kept+=delta;}
+                }
+            }
+            #[cfg(debug_assertions)] {out[3]=c.validation_entries_read();}
+        }));
+        #[cfg(debug_assertions)] {
+            out[4]=c.validation_entries;
+            out[5]=c.validation_entries_kept;
+            out[6]=c.command_buffers;
+        }
+        #[cfg(not(debug_assertions))] {assert_eq!(std::mem::size_of_val(&c),0);}
+        compare!(gv_queue_counters,q,out,if result.is_err(){5}else{0});
+        count+=1;
+    }
+    println!("profile {debug} {checked} {count}");
+}

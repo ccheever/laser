@@ -51,7 +51,7 @@
     "command": "cargo test --offline --locked -p exact-loop --no-fail-fast -- --test-threads=1",
     "exit": 101,
     "targets": 12,
-    "passed": 586,
+    "passed": 585,
     "ignored": 12,
     "failures": [
       "a_changed_path_without_a_history_match_is_reported",
@@ -86,6 +86,7 @@
       "qualification_refuses_receipts_for_changed_inputs_and_commands",
       "qualification_reuses_each_kind_of_same_tree_edit",
       "queue_work_after_main_moves_is_bounded_by_changed_inputs",
+      "runner::an_hourly_kill_reaps_nested_candidates",
       "tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict",
       "tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared",
       "tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations",
@@ -95,6 +96,8 @@
       "unreadable_provenance_does_not_bounce"
     ]
   },
-  "only_adapter": [],
+  "only_adapter": [
+    "runner::an_hourly_kill_reaps_nested_candidates"
+  ],
   "only_stock": []
 }

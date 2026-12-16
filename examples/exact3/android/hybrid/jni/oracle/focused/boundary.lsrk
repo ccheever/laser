@@ -1,0 +1,20 @@
+@export_abi
+pub fn test_ah_boundary_trace() -> bool:
+	facets fuel
+	if ah_jni_prefix(wide:true,src:b"ab",limit:3)!=2: return false
+	let s=b"a\xf0\x9f\xa7\xadb"
+	if ah_jni_prefix(wide:false,src:s,limit:0)!=0: return false
+	for i in 1..<5:
+		if ah_jni_prefix(wide:false,src:s,limit:i)!=1: return false
+	if ah_jni_prefix(wide:false,src:s,limit:5)!=5: return false
+	if ah_jni_prefix(wide:false,src:s,limit:6)!=6: return false
+	if ah_jni_prefix(wide:false,src:b"\x80\x80",limit:1)!=0: return false
+	if ah_jni_prefix(wide:false,src:b"a\xbf",limit:1)!=0: return false
+	if ah_jni_prefix(wide:false,src:b"a\xc0",limit:1)!=1: return false
+	if ah_jni_prefix(wide:true,src:s,limit:1)!=0: return false
+	if ah_jni_prefix(wide:true,src:s,limit:3)!=2: return false
+	if ah_jni_prefix(wide:true,src:b"\x00\xd7ab",limit:2)!=2: return false
+	if ah_jni_prefix(wide:true,src:b"\x00\xd8ab",limit:2)!=0: return false
+	if ah_jni_prefix(wide:true,src:b"ab\x00\xdbcd",limit:4)!=2: return false
+	if ah_jni_prefix(wide:true,src:b"\x00\xdcab",limit:2)!=2: return false
+	return ah_jni_prefix(wide:true,src:b"\x00\xd8",limit:2)==2

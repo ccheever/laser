@@ -288,17 +288,21 @@ def implementation():
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     chunks.append(order[order.index("fn base_less64("):order.index("@export_abi\npub fn base_lower64")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_CONTROLS"]:
+    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_NONE", "CP_LINKS_PROPERTY_WORDS", "CP_LINKS_LISTS", "CP_LINKS_IMAGES", "CP_LINKS_CONTROLS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
     # fixture only needs the binding predicate and its table offsets.
     import re
-    for name in ("cp_links_forest", "cp_links_kept"):
+    region_select = (root.parent / "links/regions.lsrk").read_text()
+    for name in ("cp_links_selected_regions", "cp_links_selects_list"):
+        block, = re.findall(r"^pub fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", region_select, re.M)
+        chunks.append(block)
+    for name in ("cp_links_forest", "cp_links_kept", "cp_links_admits", "cp_links_route"):
         block, = re.findall(r"^(?:pub )?fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", "\n".join(links), re.M)
         chunks.append(block)
     for module, names in [
-        ("keys", "CP_LISTS_VIRTUALIZED"),
+        ("keys", "CP_LISTS_VIRTUALIZED CP_LISTS_SEMANTIC_TAG"),
         ("options", "cp_lists_node cp_lists_binding cp_lists_first cp_lists_end cp_lists_true cp_lists_enabled"),
     ]:
         source = (root.parent / "lists" / (module + ".lsrk")).read_text()
@@ -308,7 +312,7 @@ def implementation():
     # The full join contains the data group. The session ABI needs
     # only its carry eligibility and structural type declarations.
     reload = (root.parent / "data/terminal_reload.lsrk").read_text()
-    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot"):
+    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot", "cp_data_modals"):
         block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", reload, re.M)
         chunks.append(block)
     # The complete graph already links the styles group. Session
@@ -317,6 +321,11 @@ def implementation():
         ("vendor/engine/core/fonts/range", "CORE_FONT_SIZE_END CORE_FONT_REFUSED core_range_font_size"),
         ("vendor/num/lib", "num_is_css_number num_css num_css_f64 num_css_percent"),
         ("styles/resolve", "cp_styles_exact"),
+        ("admission/support", "cp_needs_data cp_uses_data"),
+        ("admission/links", "cp_sets_root_font"),
+        ("data/delivered", "CP_DATA_DELIVERED"),
+        ("data/data", "cp_data_mutation_cell cp_data_failure_cell"),
+        ("styles/splits", "cp_styles_fit_content cp_styles_column_units cp_styles_pane_apply"),
         ("styles/root_font", "cp_styles_readers cp_styles_effective cp_styles_resized cp_styles_font_new cp_styles_stage cp_styles_commands"),
     ]:
         source = (root.parent / (module + ".lsrk")).read_text()
@@ -347,7 +356,7 @@ def implementation():
 def private_tests():
     sample = Path("../shared/mounted_state_tests.lsrk").read_text()
     helper = sample[sample.index("fn cp_sample_state("):sample.index("pub fn test_cp_state_products(")]
-    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "boot_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
+    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "boot_trace.lsrk", "program_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
 
 
 def tests(data):

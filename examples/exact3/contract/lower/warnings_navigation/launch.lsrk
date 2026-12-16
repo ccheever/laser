@@ -91,9 +91,74 @@ fn cl_wn_identity_msg(w: Slice[u32], t: Slice[u8], name,arg,ordinal:u32, edit d:
 
   return cl_wn_end(edit r:, count:, pos:p)
 
+// One index for the generation, ordered by declaration kind and UTF-8
+// name. Ties preserve the first declaration in preorder. Resolve all
+// uses once, outside both the fixed point and function expansion.
+fn cl_wn_name_cmp(w:Slice[u32], t:Slice[u8], i,kind,name:u32) -> i32:
+  if w[i]<kind: return -1
+  if w[i]>kind: return 1
+  return base_compare(a:t.tail(w[i+3]).take(w[i+4]), b:t.tail(w[name+3]).take(w[name+4]))
+
+fn cl_wn_resolve(w:Slice[u32], t:Slice[u8], names:Arena[u32], kind,name:u32) -> u32:
+  facets fuel
+  var lo:u32=0
+  var hi=names.len
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if cl_wn_name_cmp(w:, t:, i:names[mid], kind:, name:)<0: lo=mid+1
+    else: hi=mid
+  if lo==names.len: return 0
+  let i=names[lo]
+  if w[i]==kind and cl_wn_same(w:, t:, a:i, b:name): return i
+  return 0
+
+fn cl_wn_index(w:Slice[u32], t:Slice[u8], edit links:Arena[u32]) -> bool:
+  facets fuel
+  var names:Arena[u32]=arena_new(0)
+  var temp:Arena[u32]=arena_new(0)
+  var i=w[13]
+  while i<w.len:
+    let k=w[i]
+    if k==50 or k==51 or k==53 or k==55:
+      if not names.push(i) or not temp.push(0): return false
+    i=w[i+1]
+  // Stable bottom-up merge. There is at most one entry per 12 words.
+  var width:u32=1
+  while width<names.len:
+    var left:u32=0
+    while left<names.len:
+      var mid=left+width
+      if mid>names.len: mid=names.len
+      var end=mid+width
+      if end>names.len: end=names.len
+      var a=left
+      var b=mid
+      for j in left..<end:
+        if b==end or (a<mid and cl_wn_name_cmp(w:, t:, i:names[a], kind:w[names[b]], name:names[b])<=0):
+          temp[j]=names[a]
+          a+=1
+        else:
+          temp[j]=names[b]
+          b+=1
+      left=end
+    for j in 0..<names.len:
+      names[j]=temp[j]
+    width=width*2
+  for j in 0..<(w.len/12):
+    let x=j*12
+    var target:u32=0
+    if w[x]==31 or w[x]==63:
+      target=cl_wn_resolve(w:, t:, names:, kind:50, name:x)
+      if w[x]==31:
+        if target==0: target=cl_wn_resolve(w:, t:, names:, kind:51, name:x)
+        if target==0: target=cl_wn_resolve(w:, t:, names:, kind:53, name:x)
+    if w[x]==36: target=cl_wn_resolve(w:, t:, names:, kind:55, name:x)
+    if not links.push(target): return false
+  return true
+
 // Expression bits are clock, launch and initial zero. Evaluate children
 // before their parent, with a separate value plane for each fn expansion.
-fn cl_wn_eval(w: Slice[u32], t: Slice[u8], root:u32, facts:Arena[u32], edit values:Arena[u32]) -> u32:
+fn cl_wn_eval(w: Slice[u32], t: Slice[u8], root:u32, facts,links:Arena[u32], edit values:Arena[u32]) -> u32:
   facets fuel
   let n=w.len/12
   var starts:FixedArray[u32,5]=fixed_new()
@@ -118,9 +183,7 @@ fn cl_wn_eval(w: Slice[u32], t: Slice[u8], root:u32, facts:Arena[u32], edit valu
     let right=values[base+y/12]
     var flags:u32=0
     if k==31:
-      var b=cl_wn_find(w:, t:, kind:50, name:i)
-      if b==0: b=cl_wn_find(w:, t:, kind:51, name:i)
-      if b==0: b=cl_wn_find(w:, t:, kind:53, name:i)
+      let b=links[i/12]
       flags=facts[b/12]
       if level>0:
         let call=resume[level-1]
@@ -147,7 +210,7 @@ fn cl_wn_eval(w: Slice[u32], t: Slice[u8], root:u32, facts:Arena[u32], edit valu
         flags=flags|(values[base+item/12]&2)
         item=cl_wn_next(w:, i:item)
     if k==36 and level<4:
-      let function=cl_wn_find(w:, t:, kind:55, name:i)
+      let function=links[i/12]
       if function!=0:
         var body=cl_wn_first(w:, i:function)
         while w[body]==56:
@@ -162,6 +225,8 @@ fn cl_wn_eval(w: Slice[u32], t: Slice[u8], root:u32, facts:Arena[u32], edit valu
 
 fn cl_warnings_launch_identity(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], edit r: Slice[u32]) -> u32:
   facets fuel
+  var links:Arena[u32]=arena_new(0)
+  if not cl_wn_index(w:, t:, edit links:): return CL_NONE
   var facts:Arena[u32]=arena_new(0)
   var pending:Arena[u32]=arena_new(0)
   var values:Arena[u32]=arena_new(0)
@@ -184,10 +249,10 @@ fn cl_warnings_launch_identity(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], e
       var target=j
       var mask:u32=7
       if w[i]==63:
-        target=cl_wn_find(w:, t:, kind:50, name:i)/12
+        target=links[j]/12
         if target==0: continue
         mask=2
-      let v=cl_wn_eval(w:, t:, root:cl_wn_first(w:, i:i), facts:, edit values:)
+      let v=cl_wn_eval(w:, t:, root:cl_wn_first(w:, i:i), facts:, links:, edit values:)
       let next=pending[target]|(mask&v)
       if next!=pending[target]: changed=true
       pending[target]=next
@@ -205,10 +270,15 @@ fn cl_warnings_launch_identity(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], e
       // Validate it before formatting, even when the output loan is short.
       var last=arg
       for j in 0..<total:
-        if last==0: return CL_NONE-1
+        if last==0:
+          // On a panic Rust retains warnings from earlier resources.
+          // The first ID starts at byte zero. Borrow that word to report
+          // the prefix count, including CL_NONE if the prefix needs retry.
+          if r.len>0: r[0]=count
+          return CL_NONE-1
         last=cl_wn_next(w:, i:last)
       for j in 0..<total:
-        let v=cl_wn_eval(w:, t:, root:arg, facts:, edit values:)
+        let v=cl_wn_eval(w:, t:, root:arg, facts:, links:, edit values:)
         if (v&2)!=0:
           count=cl_wn_identity_msg(w:, t:, name:i, arg:, ordinal:j, edit d:, edit r:, count:)
         arg=cl_wn_next(w:, i:arg)

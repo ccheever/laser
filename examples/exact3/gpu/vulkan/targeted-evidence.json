@@ -26,7 +26,7 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
         "prefix": "62632d916a71db9e26844d9800bea806002c8c3c435199e551d59f8c9fb13eda",
-        "source": "d68b20039ae4740cc48af37eb610ad96d71bb4b38dd1aad8e54af70e5e65da58",
+        "source": "b51cbde42d102f81ef805d64a02f9eda92aaacbdf5a8ac10c4a4cf9f8f1cc9d2",
         "tests": "8d00a2cf135fb696d1ab528bf5d3dca8511ce6d7fdc7f093b78a898f9ddbf2d9"
       },
       "edits": "0d2927845cb3227f56f2325e94f0df663144ee55e19e38768f9feab811c4d53b"
@@ -45,7 +45,7 @@
       "files": {
         "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "source": "c0d2d622b57dae3144e7475ef28d1e5f3cd2803e6383dae78be0e54cc9c10b0b",
-        "tests": "f052d51f7fad71caefd9b5df7e495e0a92c81809dbc4c737eae55824cebe93cd"
+        "tests": "ef6c3e34f8edd08141ab125e49eb787fa880543579b504e906fdbda7720df8f3"
       },
       "edits": "6fd7fae406d7e9042e9fa6a80c130be0e37d4130d694aca0d0156c46ede074aa"
     },
@@ -104,7 +104,82 @@
       "edits": "7efde008ff93fe8c83ad29f6f4c9b82c5dc6cb1ba376cbdfbe8bdf9dc6887c44"
     }
   },
-  "explicit_records": {},
+  "explicit_records": {
+    "admission": {
+      "files": {
+        "prefix": "62632d916a71db9e26844d9800bea806002c8c3c435199e551d59f8c9fb13eda",
+        "source": "b51cbde42d102f81ef805d64a02f9eda92aaacbdf5a8ac10c4a4cf9f8f1cc9d2",
+        "tests": "8d00a2cf135fb696d1ab528bf5d3dca8511ce6d7fdc7f093b78a898f9ddbf2d9",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "edits": "0d2927845cb3227f56f2325e94f0df663144ee55e19e38768f9feab811c4d53b",
+      "scripts": {
+        "runner": "a3f60bb8b763dbacc0238b4a1edff15ec42081490419e0daaa5cab813d3101a0",
+        "report": "25561d9afcd29f9ff4bc15bc810f1a8b7140b40b8b96edec8e6ef7141015eca5"
+      },
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "results": {
+        "admission_compute": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "admission_binding": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "admission_footprint": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "admission_image": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "admission_index": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        }
+      },
+      "sha256": "d8def91b811f212af1765d027b4a89fdc2598e9dea62ea597e6eea6d4548e3c9"
+    },
+    "commands": {
+      "files": {
+        "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "c0d2d622b57dae3144e7475ef28d1e5f3cd2803e6383dae78be0e54cc9c10b0b",
+        "tests": "ef6c3e34f8edd08141ab125e49eb787fa880543579b504e906fdbda7720df8f3",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "edits": "6fd7fae406d7e9042e9fa6a80c130be0e37d4130d694aca0d0156c46ede074aa",
+      "scripts": {
+        "runner": "a3f60bb8b763dbacc0238b4a1edff15ec42081490419e0daaa5cab813d3101a0",
+        "report": "25561d9afcd29f9ff4bc15bc810f1a8b7140b40b8b96edec8e6ef7141015eca5"
+      },
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "results": {
+        "commands_classify": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "commands_zero": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        },
+        "commands_viewport": {
+          "failed": 1,
+          "exit": 1,
+          "stage": "wasm32"
+        }
+      },
+      "sha256": "3b69481b5349a7575f37d39d3a6441f9de7f5067c2acd424ff644118f6ba9ed5"
+    }
+  },
   "refused": {
     "access_enter": {
       "was": "let src=q[1] | q[4]",
@@ -169,32 +244,37 @@
     "admission_compute": {
       "was": "q[0]*q[1]>q[6]",
       "became": "q[0]*q[1]>=q[6]",
+      "failed": 1,
       "exit": 1,
-      "failed": 4
+      "stage": "wasm32"
     },
     "admission_binding": {
       "was": "q[2]>limit",
       "became": "q[2]>=limit",
+      "failed": 1,
       "exit": 1,
-      "failed": 10
+      "stage": "wasm32"
     },
     "admission_footprint": {
       "was": "row>q[3]/rows",
       "became": "row>=q[3]/rows",
+      "failed": 1,
       "exit": 1,
-      "failed": 8
+      "stage": "wasm32"
     },
     "admission_image": {
       "was": "left-=rows*row",
       "became": "left-=0",
+      "failed": 1,
       "exit": 1,
-      "failed": 7
+      "stage": "wasm32"
     },
     "admission_index": {
       "was": "q[0]==2",
       "became": "q[0]==1",
+      "failed": 1,
       "exit": 1,
-      "failed": 1
+      "stage": "wasm32"
     },
     "clock_target": {
       "was": "q[5]=p",
@@ -223,20 +303,23 @@
     "commands_classify": {
       "was": "tail=as_u64(i)+1",
       "became": "tail=as_u64(i)",
+      "failed": 1,
       "exit": 1,
-      "failed": 9
+      "stage": "wasm32"
     },
     "commands_zero": {
       "was": "q[1]=192",
       "became": "q[1]=193",
+      "failed": 1,
       "exit": 1,
-      "failed": 1
+      "stage": "wasm32"
     },
     "commands_viewport": {
       "was": "f32_to_bits(-height)",
       "became": "f32_to_bits(height)",
+      "failed": 1,
       "exit": 1,
-      "failed": 3
+      "stage": "wasm32"
     },
     "objects_evict": {
       "was": "q[i]<q[pick]",

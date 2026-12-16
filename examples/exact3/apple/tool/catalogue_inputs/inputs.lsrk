@@ -47,6 +47,12 @@ fn at_ci_profile(value: Slice[u8]) -> bool:
 	if base_find(s: value,needle: b"llvm-profdata",start: 0)>=0: return true
 	return false
 
+// base_scalar returns width zero for an incomplete final sequence.
+fn at_ci_response_next(scalar, start, width, limit: u32) -> u32:
+	if scalar!=0xffffffff: return width
+	if width==0: return limit
+	return start+width
+
 fn at_ci_response(value: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i: u32=0
@@ -60,11 +66,7 @@ fn at_ci_response(value: Slice[u8]) -> bool:
 		if pending and not split: return true
 		pending=start and x==64
 		start=split
-		if x==0xffffffff:
-			if end==0: break
-			i+=end
-		else:
-			i=end
+		i=at_ci_response_next(scalar: x,start: i,width: end,limit: value.len)
 	return false
 
 @export_abi

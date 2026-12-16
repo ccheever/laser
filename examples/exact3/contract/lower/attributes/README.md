@@ -11,18 +11,19 @@ storage. No pointers survive return.
 | Rust in contract/lower/src | K | State owner |
 |---|---|---|
 | attrs::compile_positional_prop | compile_positional_prop | Expression assembler, attribute conversion and builder code |
-| Lowerer::attr | attrs | Attribute dispatch and ordered explicit binding rows, job owns surface and font handles |
+| Lowerer::attr | attrs_select, attrs_validate | Attribute dispatch and ordered explicit binding rows, job owns surface and font handles |
 | attrs::check_owner_clearance, check_layout_pan | check_owner_clearance, check_layout_pan | First conflicting attribute and source occurrence |
-| handlers::unheard_toggle, Lowerer::handler | unheard_toggle, handlers | Handler validation and argument order, job lends action and signature tables |
+| handlers::unheard_toggle, Lowerer::handler | unheard_toggle, handlers, handlers_kind, handlers_event | Handler validation and argument order, job lends action and signature tables |
 | tables::tag, is_div | tables_tag, tables_is_div | Static tag descriptors and wrapper classification |
 | tables::check, implied_bodies | tables, tables_implied_bodies | Content errors and synthetic body ranges, caller retains child trees |
 | scroll_bounds::check, stacks, insets_bound, shrinking_scroll, bounded_column | scroll_bounds, scroll_bounds_stacks, scroll_bounds_insets_bound, scroll_bounds_shrinking_scroll, scroll_bounds_bounded_column | Per-element fold and parent flags, values supplies numeric and flex semantics |
 | routes::DeclaredRoutesMeta {slot, back, scrolls}, from_file, scroll_expr | ClDeclaredRoutesMeta, routes_from_file, routes_scroll_expr | Job owns slot, back and ordered scroll expression handles |
 | routes::top_id_expr, entry_id_expr, is_stack_list, route_arm_match | top_id_expr, entry_id_expr, is_stack_list, route_arm_match | Synthetic syntax and route arm recognition |
-| Lowerer::declare_routes, compile_route_guards, compile_path | declare_routes, routes_guards, routes_expand, routes_fragment | Checked path pieces and guard requests use the current typed file and builder |
+| Lowerer::declare_routes, compile_route_guards, compile_path | declare_routes, routes_guard_names, routes_guards, routes_expand, routes_fragment | Checked path pieces and guard requests use the current typed file and builder |
 | routes::NavPlace {Outside, RootChild, TabbedRootChild, PanelChild, InRoot, InRoute} | ClNavPlace | Element stack owns path, tab links and primary id |
 | routes::split_placeholder, matches_id | split_placeholder, matches_id | First index and closed choice fold |
 | NavPlace::unnamed, grouped_page, sheet_page, primary_scroll, is_route, enter | routes_unnamed, routes_grouped_page, routes_sheet_page, routes_primary_scroll, routes_is_route, routes_enter | Implied rows, navigation transitions and refusal, elements restores ancestor state |
+| Scope::lookup, infer for subjects and arguments | attributes_scope | K interns spellings and types, builds frames and reads the scoped check. The checker supplies misses. |
 | match_view::MatchSubject {Resource, Mutation, TaggedEnum, StringEnum}, classify_subject | ClMatchSubject, classify_subject | Subject kind and payload in checked scope |
 | match_view::ArmBindingSource {Subject, MutationOk, ResourceFailure, MutationFailure, EnumField}, resolve_arm_bindings | ClArmBindingSource, resolve_arm_bindings | Ordered bindings and field operands |
 | match_view::emit_pattern_cond, emit_guarded_unwrap, emit_arm_binding_value | emit_pattern_cond, emit_guarded_unwrap, emit_arm_binding_value | Per-body labels and assembly requests |
@@ -46,6 +47,8 @@ six Rust paths. Only tables and scroll bounds are complete.
   determines the runs that need a body. The caller reconstructs the
   selected nodes. Scroll calculations use the values group's flex
   expansion and basis checks, including invalid shorthand fallback.
+  The paging protocol and large-field tests are in
+  [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 * Attributes dispatch special names, rewrite link targets and tab
   accessories, parse literal and template inset geometry, select drag
   instructions, check transfer fields in order and publish the
@@ -60,17 +63,19 @@ six Rust paths. Only tables and scroll bounds are complete.
   context, checks   style and font rules, compiles typed values and applies
   Plan edits.
 * Handlers index unordered action names with open addressing. Lifted
-  action properties use binary search on ascending action IDs. K runs   the
+  action properties use binary search on ascending action IDs. K runs the
   event checks, selects the signature, validates arity before payload,
   renders type names, emits errors and commits the action when all code
   ranges are present. K classifies raw parameter tags, records diagnostic
-  inference replies by occurrence and emits closed literal bodies   through
-  cl_checked_emit. K calls cl_admit_pending with a projection   of the
-  current code pool and active body index. The host applies the   K-selected
-  append or reuses the admitted range. K creates the ordered   PlanArgsRow
+  inference replies by occurrence and emits closed literal bodies through
+  cl_checked_emit. K calls cl_admit_pending with a projection of the
+  current code pool and active body index. The host applies the K-selected
+  append or reuses the admitted range. K creates the ordered PlanArgsRow
   values and one PlanHandlersRow. Rust supplies the sharing and inline
-  budget decisions,   scoped inference, general expression compilation and
-  event IDs.
+  budget decisions, scoped inference, general expression compilation and
+  node attachment. K looks up the event in a committed copy of the
+  Plan wire roster. The adapter converts the returned wire ID to the
+  corresponding Rust enum variant.
 * Routes select metadata, sort and deduplicate query keys, map redirect
   names and select split settings. K builds ClViewRow links from raw
   subtree widths and walks the sealed tree to link tabs. K schedules
@@ -150,7 +155,9 @@ Rust workspace from PORTING.md. It reharvests the vectors in a private
 copy, checks exact equality, runs all three test arms and Wasm, verifies
 and builds the static library, then runs the Rust suites and bypass
 probes. The geometry comparison regenerates a million cases in both
-the reference and control runs. The binary answers stay in scratch.
+the reference and control runs. The test binary also compares the two
+complete modules to their original Rust on a million generated inputs
+each, including public errors, spans and full edited forests. The binary answers stay in scratch.
 NaN numeric results compare by class. Other numbers compare by bits,
 including signed zero. A splice compares by original ordinal.
 Logs and fresh evidence go to
@@ -168,15 +175,17 @@ and rustc versions, hashes, Lean counts, vector families and runtime hits.
 * `./check.sh harvest` writes candidate vectors in scratch. After harvest,
   `./check.sh probe` runs just the integrated observations and bypasses.
 * `./check.sh sweep` checks recorded samples and sweeps changed modules.
-  An explicit filename forces a new sample. The driver binds each
-  eight-edit sample at seed 1153 to its compiler pin, source, test helpers
-  and vector cases in [mutation-pins.json](mutation-pins.json).
+  Optional filenames assert the exact set of stale samples. Both full and
+  K-only checks verify the ledger and [input hashes](mutation-pins.json).
+  Changed files use seed 1153, up to 40 edits and two workers. See
+  [equivalent edits](mutation-survivors.tsv). Run `./check.sh audit-edits`
+  for the four independent audit mutations and their passing controls.
 * `./check.sh bench` records six alternating optimized pairs with
   uninstrumented bindings under `$CARGO_TARGET_DIR/lower_attributes_check/bench`.
   See [baseline.json](oracle/baseline.json) for the published run.
 
-The oracle has 4,111 lines of Rust, Python, K and JavaScript including
-the four repros. The adapter adds 1,949 lines including the installer
-and forwarding fragments. The ledger contains 1,536 vector rows.
+The oracle has 4,884 lines of Rust, Python, K and JavaScript including
+the four repros. The adapter adds 2,182 lines including the installer
+and forwarding fragments. The ledger contains 1,689 vector rows.
 Counts exclude generated bindings, data files, vendored code and the
 shell launcher. None contributes to ported Rust coverage.

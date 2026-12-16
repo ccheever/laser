@@ -1,0 +1,122 @@
+from "forma_inputs.lsrk" import FormaDesignRows, forma_design_create, forma_design_merge, forma_materialize
+from "forma_inputs.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_refuse, forma_folds_error, forma_probe_fold
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_probe
+from "bind.lsrk" import cl_theme_synthetic, cl_theme_fold
+
+// Token overlays use Forma's grammar layout. The application already
+// owns the parsed design. This book contains its name and only the
+// additions for this check, so the borrowed declarations keep their
+// metadata, conditional arms, aliases and original source locations.
+fn cl_dr_put32(edit dst: Slice[u8],p,v: u32) -> u32:
+  if p>dst.len or dst.len-p<4: return CL_NONE
+  dst[p]=as_u8(v)
+  dst[p+1]=as_u8(v>>8)
+  dst[p+2]=as_u8(v>>16)
+  dst[p+3]=as_u8(v>>24)
+  return p+4
+
+fn cl_dr_header(edit dst: Slice[u8],p,tag,line,n: u32,name: Slice[u8]) -> u32:
+  var pos=cl_dr_put32(edit dst:,p:,v: n)
+  pos=cl_dr_put32(edit dst:,p: pos,v: tag)
+  pos=cl_dr_put32(edit dst:,p: pos,v: line)
+  pos=cl_dr_put32(edit dst:,p: pos,v: 1)
+  pos=cl_dr_put32(edit dst:,p: pos,v: name.len)
+  return cl_put(edit dst:,pos:,part: name)
+
+fn cl_dr_append(edit dst: Slice[u8],p,i: u32,value: Slice[u8]) -> u32:
+  var label: FixedArray[u8,16]=fixed_new()
+  let key=cl_theme_synthetic(i:,edit text: label.as_mut_slice())
+  if key==18446744073709551615: return CL_NONE
+  let size=as_u32(key&4294967295)
+  if as_u64(value.len)+as_u64(size)+32>4294967295: return CL_NONE
+  var pos=cl_dr_header(edit dst:,p:,tag: 4,line: as_u32(key>>32),n: 32+size+value.len,name: label.as_slice().take(size))
+  pos=cl_dr_put32(edit dst:,p: pos,v: CL_NONE)
+  pos=cl_dr_put32(edit dst:,p: pos,v: 1)
+  pos=cl_dr_put32(edit dst:,p: pos,v: value.len)
+  return cl_put(edit dst:,pos:,part: value)
+
+// A failed callback publishes only errors. Read their original lines
+// from the sealed response and let the theme owner decide which
+// synthetic inputs survive. The quiet sink discards the said list.
+fn cl_dr_rejected(designs: Arena[FormaDesign],candidate: u32,strict,diagnostics: Slice[u8],errors: Slice[u32],edit reply: Slice[u8],edit lines: Slice[u32],edit said: Slice[u32],edit keep: Slice[u32]) -> u32:
+  if reply.len<24 or errors.len%4!=0 or lines.len<errors.len/4: return CL_NONE
+  var book=forma_folds_create()
+  var folds: Arena[FormaFolding]=arena_new(0)
+  let h=forma_folds_begin(edit book:,design: candidate,probe: 0,tuples: 0,edit dst: reply)
+  if h==0: return CL_NONE
+  var p: u32=0
+  for i in 0..<errors.len/4:
+    let j=i*4
+    let mid=errors[j+2]
+    let end=errors[j+3]
+    if mid<p or end<mid or end>diagnostics.len: return CL_NONE
+    if not forma_folds_refuse(edit book:,line: errors[j],col: errors[j+1],id: diagnostics.take(mid).tail(p),message: diagnostics.take(end).tail(mid),edit dst: reply): return CL_NONE
+    p=end
+  if p!=diagnostics.len: return CL_NONE
+  if forma_probe_fold(designs:,design: candidate,probe: 0,warnings: 0,fallbacks: 0,dials: 0,edit book:,edit dst: reply,edit folds:)!=h or folds.len!=0: return CL_NONE
+  var cursor=forma_folds_error(data: reply,h:,i: 0)
+  for i in 0..<errors.len/4:
+    if cursor==0 or cursor>book.end or book.end-cursor<20: return CL_NONE
+    lines[i]=reply.read_u32_le(cursor+4)
+    cursor=reply.read_u32_le(cursor)
+  if cursor!=book.end: return CL_NONE
+  let answer=cl_theme_fold(strict:,lines: lines.take(errors.len/4),edit said:,edit kept: keep)
+  if answer==18446744073709551615: return CL_NONE
+  let n=as_u32(answer&4294967295)
+  if n==CL_NONE: return CL_NONE-1
+  return n
+
+// A plan row holds line, name start, name end, value start and value
+// end in the materialized loan. keep maps these to the current input
+// list. A checker refusal triggers a fresh compact numbering from zero.
+@export_abi
+pub fn cl_rows_preview(generation: u64,name,text,strict: Slice[u8],ends: Slice[u32],diagnostics: Slice[u8],errors: Slice[u32],edit grammar: Slice[u8],edit source: Slice[u8],edit rows: Slice[u8],edit reply: Slice[u8],edit lines: Slice[u32],edit said: Slice[u32],edit keep: Slice[u32],edit plan: Slice[u32]) -> u32:
+  facets fuel
+  if name.len>CL_NONE-20 or ends.len!=strict.len or keep.len<ends.len or source.len<4 or rows.len<4: return CL_NONE
+  var prev: u32=0
+  for i in 0..<ends.len:
+    if strict[i]>1 or ends[i]<prev or ends[i]>text.len: return CL_NONE
+    keep[i]=i
+    prev=ends[i]
+  if prev!=text.len or (errors.len==0 and diagnostics.len!=0): return CL_NONE
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var book=forma_design_create()
+  var p=cl_dr_header(edit dst: grammar,p: 0,tag: 1,line: 1,n: 20+name.len,name:)
+  if p==CL_NONE or forma_design_merge(edit book:,s: grammar.take(p),home: b"",source: 0,band: 0,edit dst: source)!=0: return CL_NONE
+  let base=forma_materialize(data: source.take(book.end),chosen: ends.take(0),stem: b"",at: 4,edit dst: rows,edit designs:)
+  if base==0: return CL_NONE
+  var state=cl_design_note(generation:,design: 0,packages: CL_NONE,theme: CL_NONE)
+  if not cl_design_prepare(edit state:,generation:,designs:,parsed: 0,merged: 0,has_params: false): return CL_NONE
+  var count=ends.len
+  if errors.len!=0:
+    count=cl_dr_rejected(designs:,candidate: state.merged,strict:,diagnostics:,errors:,edit reply:,edit lines:,edit said:,edit keep:)
+    if count==CL_NONE or count==CL_NONE-1: return count
+  if count>plan.len/5: return CL_NONE
+  for i in 0..<count:
+    let j=keep[i]
+    var lo: u32=0
+    if j>0: lo=ends[j-1]
+    p=cl_dr_append(edit dst: grammar,p:,i:,value: text.take(ends[j]).tail(lo))
+    if p==CL_NONE: return CL_NONE
+  book=forma_design_create()
+  if forma_design_merge(edit book:,s: grammar.take(p),home: b"",source: 0,band: 0,edit dst: source)!=0: return CL_NONE
+  let end=forma_materialize(data: source.take(book.end),chosen: ends.take(0),stem: b"",at: base,edit dst: rows,edit designs:)
+  if end==0: return CL_NONE
+  let selected=designs.at(1)
+  let id=cl_design_probe(state:,generation:,edit designs:,params: selected.params,tokens: selected.tokens)
+  if id==CL_NONE: return CL_NONE
+  var cursor=designs.at(id).tokens
+  for i in 0..<count:
+    if cursor==0 or cursor>end or end-cursor<52: return CL_NONE
+    let n=rows.read_u32_le(cursor+36)
+    let start=cursor+40
+    let value=start+n+12
+    plan[5*i]=rows.read_u32_le(cursor+28)
+    plan[5*i+1]=start
+    plan[5*i+2]=start+n
+    plan[5*i+3]=value
+    plan[5*i+4]=value+rows.read_u32_le(value-4)
+    cursor=rows.read_u32_le(cursor)
+  if cursor!=0: return CL_NONE
+  return count

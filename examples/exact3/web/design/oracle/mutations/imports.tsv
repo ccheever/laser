@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-imports.lsrk	17	1	path[start]==46	true	refused	13	if path[start]==46:
-imports.lsrk	34	1	x.rank<y.rank	true	refused	9	if x.rank<y.rank: return -1
-imports.lsrk	36	1	==	!=	refused	11	if x.rank==0: return 0
-imports.lsrk	40	1	a[i]<b[j]	true	refused	9	if a[i]<b[j]: return -1
-imports.lsrk	47	1	last.rank>0	true	refused	13	if last.rank>0: return -1
-imports.lsrk	59	1	==	!=	refused	11	if order==0: return as_i64(mid)
-imports.lsrk	90	1	slot>=rows.len or span.len<3	false	refused	11	if slot>=rows.len or span.len<3: return false
-imports.lsrk	110	1	checked and web_design_path_cmp(a: entry, b: key)==0	true	refused	9	if checked and web_design_path_cmp(a: entry, b: key)==0: return -2
+imports.lsrk	8	1	i==0 and path.len>0	false	refused	6	if i==0 and path.len>0:
+imports.lsrk	10	1	<	<=	refused	6	while i<path.len:
+imports.lsrk	17	1	path[start]==46	true	refused	7	if path[start]==46:
+imports.lsrk	17	1	path[start]==46	false	refused	6	if path[start]==46:
+imports.lsrk	18	1	i-start==1	false	refused	11	if i-start==1:
+imports.lsrk	19	1	==	!=	refused	6	if start==0: return WebDesignComponent(rank: 2, start:, end: i)
+imports.lsrk	19	1	start==0	true	refused	5	if start==0: return WebDesignComponent(rank: 2, start:, end: i)
+imports.lsrk	21	1	and	or	refused	7	if i-start==2 and path[start+1]==46:
+imports.lsrk	21	1	==	!=	refused	10	if i-start==2 and path[start+1]==46:
+imports.lsrk	21	1	i-start==2 and path[start+1]==46	true	refused	7	if i-start==2 and path[start+1]==46:
+imports.lsrk	34	1	x.rank<y.rank	true	refused	7	if x.rank<y.rank: return -1
+imports.lsrk	34	1	<	<=	refused	7	if x.rank<y.rank: return -1
+imports.lsrk	36	1	==	!=	refused	8	if x.rank==0: return 0
+imports.lsrk	36	1	x.rank==0	true	refused	7	if x.rank==0: return 0
+imports.lsrk	40	1	a[i]<b[j]	true	refused	6	if a[i]<b[j]: return -1
+imports.lsrk	41	1	>	>=	refused	6	if a[i]>b[j]: return 1
+imports.lsrk	45	1	<	<=	refused	19	if j<y.end: return -1
+imports.lsrk	47	1	last.rank>0	true	refused	6	if last.rank>0: return -1
+imports.lsrk	55	1	lo<hi	false	refused	7	while lo<hi:
+imports.lsrk	59	1	==	!=	refused	8	if order==0: return as_i64(mid)
+imports.lsrk	59	1	order==0	false	refused	9	if order==0: return as_i64(mid)
+imports.lsrk	60	1	order<0	true	refused	9	if order<0:
+imports.lsrk	90	1	slot>=rows.len or span.len<3	false	refused	8	if slot>=rows.len or span.len<3: return false
+imports.lsrk	90	1	or	and	refused	7	if slot>=rows.len or span.len<3: return false
+imports.lsrk	90	1	slot>=rows.len or span.len<3	true	refused	6	if slot>=rows.len or span.len<3: return false
+imports.lsrk	90	1	>=	>	refused	8	if slot>=rows.len or span.len<3: return false
+imports.lsrk	109	1	used>data.len	false	refused	9	if used>data.len: return -1
+imports.lsrk	110	1	checked and web_design_path_cmp(a: entry, b: key)==0	true	refused	6	if checked and web_design_path_cmp(a: entry, b: key)==0: return -2
 imports.lsrk	117	1	pos<0	true	refused	11	if pos<0:
-imports.lsrk	145	1	>	>=	refused	11	while n>slot:
+imports.lsrk	117	1	pos<0	false	refused	7	if pos<0:
+imports.lsrk	117	1	<	<=	refused	5	if pos<0:
+imports.lsrk	131	1	not checked	false	refused	9	if not checked:
+imports.lsrk	132	1	>	>=	refused	7	if key.len>data.len-start: return -1
+imports.lsrk	132	1	key.len>data.len-start	false	refused	10	if key.len>data.len-start: return -1
+imports.lsrk	134	1	value.len>data.len-body	false	refused	5	if value.len>data.len-body: return -1
+imports.lsrk	134	1	value.len>data.len-body	true	refused	6	if value.len>data.len-body: return -1
+imports.lsrk	141	1	not	(removed)	refused	7	if not checked:
+imports.lsrk	145	1	>	>=	refused	8	while n>slot:
+imports.lsrk	145	1	n>slot	false	refused	6	while n>slot:
+imports.lsrk	147	1	pos<0	true	refused	6	if pos<0: src-=1

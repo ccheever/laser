@@ -1,6 +1,88 @@
 # Replay audit response
 
-## After the three reviews
+## Review of 31a620780c
+
+The reviewer found no differing answer in the unchanged port across
+42 hand cases and 1,200,000 generated capsule texts. The reviewer
+confirmed text, rule, cause and refusal. The other three implementation
+claims retain their earlier evidence. This round did not include a new
+full review of keeper, search or the example.
+
+### F1. Stale contacts provider
+
+I reproduced the unedited stop in oracle/providers.py at the comparison
+of vendor/core/events/contacts.lsrk with game/core/events/contacts.lsrk.
+Commit 280764053b copies the provider with the row API introduced at
+2b71811ebc. Replay had no call to any of the three removed functions.
+All 28 files pass the strict check, including the four base files at 007.
+The standalone build checks the same files without a Rust source tree.
+
+### F2. Leading plus and overlapping separators
+
+Commit c6432d97b5 adds 19 Rust token vectors. Eight replace the arguments
+line of the decoded legacy fixture before calling Capsule::from_text.
+They retain the spelling, acceptance, decoded bytes or error code.
+They cover ordinary hex, plus in different byte positions, misplaced
+and doubled signs, a bad digit and a short token. Eleven bodies compare
+the frame count with Rust's nonoverlapping string matches, including
+empty, absent, adjacent and overlapping separators.
+
+* M3 disables the leading plus in a hex pair. Both +b000000 and 0b0000+0
+  decode to the original four bytes. The new token batch passes unchanged
+  and fails with M3. The generated comparison is also rebuilt with a new
+  native K library, bindings and overlay. Each of those two arguments
+  succeeds normally and yields E0952 with M3. The regular generated
+  comparison fails on unhex("+f") with the same refusal.
+* M5 advances two bytes after a three-byte separator. Rust counts two
+  frames for `a ; ; b` and three for `a ;  ; b`. The mutant miscounts
+  the first. Testing this before event parsing prevents a later refusal
+  from hiding the error.
+
+The check runs each mutation against the entire 83-batch three-arm
+suite and requires test_gr_token_0 to fail. See audit_mutations and
+generated_plus_control in [evidence](evidence.json). M1, M2, M4 and
+M6 through M10 already failed the reviewer's line, token, field and
+pause batches. There was no production text change.
+
+### Review observations and remaining work
+
+The call-site pattern catches a literal discarded result. A different
+fallback can still make a visible K call. The separate reviewed-source
+check pins every generated Rust body, the example and binding wrapper,
+and the stock controls require an observed call from each selected test.
+The text bridges still take valid Rust strings. No 4 GiB loan was tried.
+The public binary and text limits precede narrowing into K slices.
+
+The partial codec now gives K a reusable page of part rows and the
+header table for the whole decode. Tests check page boundaries, retained
+offsets and the first malformed row. The overlay uses those spans into
+the original input. Rust still constructs the public typed header, event
+and record objects. No partial or untouched row was promoted.
+
+### Independent samples
+
+All 40 text mutations failed the fast vector comparison. The first
+codec sample missed three faults. A K test now rejects a repeated hash
+within one tick and accepts it on the following tick. A separate native
+ABI test reaches the size gate inside gr_next at 16 MiB and one byte
+over it. It also requires a contract violation for an empty part window,
+an undersized header table or an out-of-range starting offset. This
+second stage runs on the unmodified library in check.sh and on any codec
+mutation accepted by the vector stage during sampling. The rerun refused
+all 40 codec mutations, 38 in the fast stage and two in the ABI check.
+The 640 lines for unchanged files retain their original pins.
+
+### Verification at 2d95baad7e
+
+The unedited check passed in a clean archive with both lane variables
+unset. All 145 crate files were unchanged. The evidence records the two
+83-batch failures, the rebuilt comparator and the new codec contracts.
+All 184 targeted edits were rejected. Replay and scenario passed in
+release and debug, and the two-contact library passed 99 tests. All
+188 skipped calls and all 188 stock substitutions failed their checks.
+The [research log](research.md) gives the full counts and limitations.
+
+## State after the previous three reviews
 
 The following review sections preserve the scope and counts at their
 respective revisions. The [current evidence](evidence.json) supersedes
@@ -10,7 +92,7 @@ capsule, codec and history paths. Those three files still retain live or
 typed Rust objects. See [the research log](research.md) for the ownership
 changes, generated inspection cases and independent samples.
 
-The current check verifies 231 call sites. It rejects 187 early returns,
+That check verified 231 call sites. It rejected 187 early returns,
 187 substitutions from successful stock runs, four private text bypasses,
 the discarded equality result, both altered frame comparisons and three
 altered text answers. Stock substitutions reuse one compiled test suite

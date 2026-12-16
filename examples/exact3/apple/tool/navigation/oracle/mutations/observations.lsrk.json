@@ -8,12 +8,20 @@
   "40",
   "--jobs",
   "2",
+  "--fast",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat observations.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--run",
-  ". \"$LANE_ROOT/lane-env.sh\" && cat observations.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat observations.lsrk cases.inc guards.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--out",
   "results.tsv"
  ],
- "sha256": "fcdb1b3634e8966683a7bc3f67f99b116d5783dbe55d683b4a0a76ba703b74d6",
+ "sha256": "a3f1c77424409b9582ea31b7f31648a899dbdacc312d9720788dea32b9010b19",
+ "inputs": {
+  "cases.inc": "4a6d07e90082fc115b53a41314d782687bfe37e22766769474aed01498c0a971",
+  "guards.inc": "633bb1d91c03bf96bfacdf8943280a4e2060b81cec4ecc51267a777984ea3c2f",
+  "observations.lsrk": "817b5e8e12076d2f86700e0c15432fc7680383d2a5ae338083432227e1cafd1f",
+  "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+ },
  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
  "rows": [
   {
@@ -363,7 +371,7 @@
    "was": "points.len<14 or not (y>=0.0 and bar>=30.0)",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if points.len<14 or not (y>=0.0 and bar>=30.0): return false"
   },
   {
@@ -373,7 +381,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if points.len<14 or not (y>=0.0 and bar>=30.0): return false"
   },
   {

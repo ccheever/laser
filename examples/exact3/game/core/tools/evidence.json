@@ -3,16 +3,18 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rungs": {
     "1": {
       "lean": {
         "native64": {
-          "approved": 918,
-          "residual": 659
+          "approved": 1063,
+          "residual": 776
         },
         "wasm32": {
-          "approved": 918,
-          "residual": 659
+          "approved": 1063,
+          "residual": 776
         }
       },
       "commands": [
@@ -27,6 +29,13 @@
       "base": "007"
     },
     "2": {
+      "owners": {
+        "detail": 29,
+        "subscriptions": 4,
+        "sites": 4,
+        "activity": 3,
+        "trial": 4
+      },
       "mutations": 17,
       "commands": [
         "cargo build --offline --locked --message-format=json -p exact-game-core -p exact-game-drift",
@@ -35,6 +44,21 @@
         "laser test tests.lsrk --json",
         "laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm",
         "node $TOOLS/oracle/wasm.mjs 138",
+        "laser build fast.lsrk --target=wasm32 --dev --lean -o tests.wasm",
+        "node $TOOLS/oracle/wasm.mjs 29",
+        "laser test targeted.lsrk --json",
+        "laser build fast.lsrk --target=wasm32 --dev --lean -o tests.wasm",
+        "node $TOOLS/oracle/wasm.mjs 4",
+        "laser test targeted.lsrk --json",
+        "laser build fast.lsrk --target=wasm32 --dev --lean -o tests.wasm",
+        "node $TOOLS/oracle/wasm.mjs 4",
+        "laser test targeted.lsrk --json",
+        "laser build fast.lsrk --target=wasm32 --dev --lean -o tests.wasm",
+        "node $TOOLS/oracle/wasm.mjs 3",
+        "laser test targeted.lsrk --json",
+        "laser build fast.lsrk --target=wasm32 --dev --lean -o tests.wasm",
+        "node $TOOLS/oracle/wasm.mjs 4",
+        "laser test targeted.lsrk --json",
         "cargo build --offline --locked --message-format=json -p exact-game-core -p exact-game-drift",
         "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=tools generated.rs -o generated",
         "./generated",
@@ -69,63 +93,93 @@
       "sweeps": {
         "clip": {
           "inputs": "28935a2cb8fa6f9e48df0ae33c8cff296f300da2c47fb78caf08bcdf71b26e77",
+          "refused": 38,
           "results": "92021db32b5e443999310d3d06807ef003fd1643baf6a45d0a345d4a62d1e301",
-          "tried": 40,
-          "refused": 38
-        },
-        "why": {
-          "inputs": "deb3c94356f96c8e8167db6de9e38c995a19248fd82a6dfc3fcd6296a8f85743",
-          "results": "7d13fe9a4b11959ca2e2a9eebb71efe6d407f1c5a03f4445181e7638f13e95f1",
-          "tried": 40,
-          "refused": 39
-        },
-        "order": {
-          "inputs": "4d586b7430bb60e08dc2e82714b9a8cc18fbe3d65b9a0e4794c72ed006dc6ff1",
-          "results": "b4e3a863a537d0eb78acaac53d03517da4fc0a67480b54bb3b87e93ac1888e4e",
-          "tried": 40,
-          "refused": 40
-        },
-        "text": {
-          "inputs": "1802be0f1a1450eb3cbcae486bf686bb761e9d2fc83d3e7c110cd53e62076afa",
-          "results": "f6177951030b766b2d2d91e80b29ceb02ece480a1ffc41fd034d8231bdb5ec16",
-          "tried": 10,
-          "refused": 10
-        },
-        "view": {
-          "inputs": "01d46258014369a5e21e5314b7f07990bc3deedbb044eb268d7eca129284892e",
-          "results": "9dff99493ad08b89ac626b896708f24c924a4fd4b6c4dd4d05d69fb10a6173c9",
-          "tried": 10,
-          "refused": 10
-        },
-        "warn": {
-          "inputs": "45819090048eaccd28e249a02131a31465cc52ec98dcb2059d7f6dc00b587561",
-          "results": "3d4532157b4d7cf378428481ba390aee09566f2e7787510aab43f96541fd7c54",
-          "tried": 40,
-          "refused": 36
-        },
-        "watch": {
-          "inputs": "8ec733c74f1e2550a88c2b57f7c796613a420a931451dff6723a2c13cbe2f173",
-          "results": "6cd92823499e0b89fdc9d8e4e52a3c73666980579e78f2a3f90ae67713d361e7",
-          "tried": 40,
-          "refused": 38
+          "tried": 40
         },
         "diff": {
           "inputs": "2d57a1ad80fd3b26bd6438917bb147736bb045027191ce7ae5e8d32bbeab6cb4",
+          "refused": 6,
           "results": "3a640e4dfa3d4262e13e8dc4d49675068a230a09bc3d3086630628021cc08997",
-          "tried": 10,
-          "refused": 6
+          "tried": 10
         },
-        "value": {
-          "inputs": "d58fcc3a4af19cba583b14a981be3b712a38c7e8ad48a29490d910d3df82a3c5",
-          "results": "1b70afd6db38e2ebdb2e5665ba5194223ddb065ceda1ea023485fb342e480372",
-          "tried": 10,
-          "refused": 10
+        "order": {
+          "inputs": "4d586b7430bb60e08dc2e82714b9a8cc18fbe3d65b9a0e4794c72ed006dc6ff1",
+          "refused": 40,
+          "results": "b4e3a863a537d0eb78acaac53d03517da4fc0a67480b54bb3b87e93ac1888e4e",
+          "tried": 40
         },
         "rows": {
           "inputs": "192519c00a245750d455c4a137c67f95a6f542cbf4b0e5ec8439c7b60fd7fbba",
+          "refused": 10,
           "results": "f0fb05459b20950401de84e2477380eb720886ca158f66cd87197ddfa43f37a8",
-          "tried": 10,
-          "refused": 10
+          "tried": 10
+        },
+        "text": {
+          "inputs": "1802be0f1a1450eb3cbcae486bf686bb761e9d2fc83d3e7c110cd53e62076afa",
+          "refused": 10,
+          "results": "f6177951030b766b2d2d91e80b29ceb02ece480a1ffc41fd034d8231bdb5ec16",
+          "tried": 10
+        },
+        "value": {
+          "inputs": "d58fcc3a4af19cba583b14a981be3b712a38c7e8ad48a29490d910d3df82a3c5",
+          "refused": 10,
+          "results": "1b70afd6db38e2ebdb2e5665ba5194223ddb065ceda1ea023485fb342e480372",
+          "tried": 10
+        },
+        "view": {
+          "inputs": "01d46258014369a5e21e5314b7f07990bc3deedbb044eb268d7eca129284892e",
+          "refused": 10,
+          "results": "9dff99493ad08b89ac626b896708f24c924a4fd4b6c4dd4d05d69fb10a6173c9",
+          "tried": 10
+        },
+        "warn": {
+          "inputs": "45819090048eaccd28e249a02131a31465cc52ec98dcb2059d7f6dc00b587561",
+          "refused": 36,
+          "results": "3d4532157b4d7cf378428481ba390aee09566f2e7787510aab43f96541fd7c54",
+          "tried": 40
+        },
+        "watch": {
+          "inputs": "8ec733c74f1e2550a88c2b57f7c796613a420a931451dff6723a2c13cbe2f173",
+          "refused": 38,
+          "results": "6cd92823499e0b89fdc9d8e4e52a3c73666980579e78f2a3f90ae67713d361e7",
+          "tried": 40
+        },
+        "why": {
+          "inputs": "deb3c94356f96c8e8167db6de9e38c995a19248fd82a6dfc3fcd6296a8f85743",
+          "refused": 39,
+          "results": "7d13fe9a4b11959ca2e2a9eebb71efe6d407f1c5a03f4445181e7638f13e95f1",
+          "tried": 40
+        },
+        "detail": {
+          "inputs": "83b36e12686db59ca44fb7cb17fd938971f72ae25112c24540428af49f243cc3",
+          "refused": 10,
+          "results": "e9fb194970d390db5ffe812254e24931342b5a801a719abb0da710bd7a8eb9cf",
+          "tried": 10
+        },
+        "subscriptions": {
+          "inputs": "f9c1be817659d18c4de006746ca0b8c32171baa1d21211cdf2a19739011f312a",
+          "refused": 15,
+          "results": "cc89e65fcc020eeaf60efe6498f32f31f4c6d08a441447a628213547bdfb10dd",
+          "tried": 16
+        },
+        "sites": {
+          "inputs": "342aa8fce6e2f39ec8ed67d28e29496366586490688b4cd202bfb2e9b6a92d3e",
+          "refused": 16,
+          "results": "809adc83e714858208f274b9288139887729ae03d59e736bc5d26275143c8b2c",
+          "tried": 16
+        },
+        "activity": {
+          "inputs": "8160f66a0f2cbf15d9599e3d12ed15d1d47b5a64c5582431c7ef117465b27c5a",
+          "refused": 16,
+          "results": "ae81a12490507d90fb7bf8f12734cbc6eb072b55cbd73b9ccfedb6c31bb8a285",
+          "tried": 16
+        },
+        "trial": {
+          "inputs": "6b60482ea86bf58ede8c6ca9bed2305f8e328a09566b05a1fb082e9bc8e0f8bc",
+          "refused": 16,
+          "results": "c2489c4c32244e0c9d3daffca22bd456c56e0fefd27156bd1d84525c1cb9c953",
+          "tried": 16
         }
       },
       "selector_followup": {
@@ -147,9 +201,12 @@
           "laser test changed.lsrk --json (diff.lsrk line 34)",
           "laser test changed.lsrk --json (diff.lsrk line 79)",
           "laser test changed.lsrk --json (diff.lsrk line 110)",
-          "laser test changed.lsrk --json (diff.lsrk line 126)"
+          "laser test changed.lsrk --json (diff.lsrk line 126)",
+          "rustc --edition=2021 -O unicode.rs -o unicode",
+          "./unicode"
         ]
-      }
+      },
+      "unicode_boundaries": 1831
     },
     "3": {
       "exact-game-core": {
@@ -162,47 +219,42 @@
         "ignored": 0,
         "suites": 11
       },
+      "live": 256,
       "controls": {
         "gc_tools_watch_slot": "tools::a_watch_shows_a_restore",
-        "gc_sim_watch": "tools::a_watch_shows_a_restore",
+        "gc_tools_codec": "tools::a_watch_shows_a_restore",
+        "gc_tools_subscribe": "tools::a_watch_shows_a_restore",
         "gc_tools_began": "tools::a_watch_shows_a_restore",
         "gc_tools_tick": "tools::a_watch_shows_a_restore",
-        "gc_tools_match": "tools::a_watch_shows_a_restore",
+        "gc_tools_visit": "tools::a_watch_shows_a_restore",
         "gc_tools_accept": "tools::a_watch_shows_a_restore",
-        "gc_tools_enter": "tools::a_watch_shows_a_restore",
-        "gc_tools_streak": "tools::a_watch_shows_a_restore",
+        "gc_tools_change": "tools::a_watch_shows_a_restore",
+        "gc_tools_next_write": "tools::a_watch_shows_a_restore",
         "gc_tools_restored": "tools::a_watch_shows_a_restore",
         "gc_sim_watched": "tools::a_watch_shows_a_restore",
-        "gc_sim_unwatch": "tools::a_watch_records_the_tick",
-        "gc_tools_large": "tools::a_large_resource_written",
-        "gc_tools_note": "tools::a_large_resource_written",
+        "gc_tools_unsubscribe": "tools::a_watch_records_the_tick",
+        "gc_tools_issue": "tools::a_large_resource_written",
         "gc_sim_warnings": "tools::a_large_resource_written",
         "gc_tools_since": "tools::input_alone",
-        "gc_sim_why_awake": "tools::input_alone",
+        "gc_tools_activity": "tools::input_alone",
         "gc_awake_is_empty": "tools::rows_marked_alone",
-        "gc_sim_permuted": "tools::the_order_test_finds_a_message",
-        "gc_first_order_dependence": "tools::the_order_test_finds_a_message",
-        "gc_first_difference": "tools::the_order_test_finds_a_message",
-        "gc_tools_value": "tools::the_order_test_finds_a_message",
+        "gc_tools_twin": "tools::the_order_test_finds_a_message",
+        "gc_tools_batch": "tools::the_order_test_finds_a_message",
+        "gc_tools_explain": "tools::the_order_test_finds_a_message",
         "gc_difference_at": "tools::the_order_test_finds_a_message",
-        "gc_first_difference_shallow": "content_difference::computed_content",
-        "gc_sim_first_difference": "content_difference::computed_content",
-        "gc_tools_outside": "present_fixes::repeated_outside",
-        "gc_tools_column": "capability_and_allocator",
-        "gc_difference_describe": "capability_and_allocator",
-        "gc_sim_first_difference_except": "capability_and_allocator",
-        "gc_tools_pair_text": "capability_and_allocator",
-        "gc_tools_cap_text": "capability_and_allocator",
-        "gc_tools_pointer": "capability_and_allocator",
-        "gc_tools_allocator": "capability_and_allocator"
+        "gc_tools_binding": "capability_and_allocator",
+        "gc_tools_description": "capability_and_allocator",
+        "gc_tools_pointer": "capability_and_allocator"
       },
-      "omissions": 32,
+      "omissions": 24,
+      "stock_substitutions": 24,
       "assigned": 41,
       "focused": 42,
       "commands": [
         "bash $TOOLS/oracle/adapter/test.sh $TOOLS/oracle",
         "/usr/bin/python3 -B $TOOLS/oracle/adapter/integration.py"
-      ]
+      ],
+      "presentation_site": "SITE Warning { kind: PresentOutside, at: Location { file: \"core/src/warn.rs\", line: 134, column: 17 }, name: \"Ledger\", count: 1, text: \"present reruns every scope on consecutive ticks after reading Ledger Resource(0); read it inside the scopes that use it\" }"
     }
   }
 }

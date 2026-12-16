@@ -62,6 +62,24 @@ The published signatures leave these cases open.
   sizes and context endpoints inside a scalar. These cases use the
   original K shape entry. Preserve a direct operation for this contract.
 
+### Long paragraphs in the native overlay
+
+Keep the original text and paragraph slot for the full request.
+The private native bridge borrows a valid str. It passes endpoint
+bytes to K with u64 offsets. For paragraphs over 1 MiB K selects
+the next scalar-aligned page in visual order. A posting on that
+page uses page-local ranges, a page-local digest and a temporary
+slot. The original source stays borrowed throughout. Before the
+adapter materializes any glyphs K checks and restores their absolute
+cluster offsets. Public run validation requires target.end to fit
+u32. Direct shape checks each emitted cluster instead. An empty
+target beyond the cluster limit remains a valid direct shape.
+
+The shared job wire still uses LaRange and LaSpan. These native
+exports do not widen persisted job ranges. A consumer needing
+longer persisted inputs would need page identity and 64-bit offsets
+on the shared wire. The text group has kept SOURCES unchanged.
+
 ## Graph handoff
 
 The session initializes two zeroed u32 loans. Pass an index of at least
@@ -123,7 +141,8 @@ line, and intern bodies. That build exposes only session methods.
 The K index maps each live ID to a reusable slot. Native users keep
 an optional typed Rc at that slot to meet LineTable's return contract.
 No Rust map participates in lookup. A paragraph holds its UTF-8 bytes
-and rolling hash in a separate session. A stable Rust String view holds
+and rolling hash in one K session per page. Each fresh owner resumes
+the previous page's hash. Rust stores the session handles in order. A stable Rust String view holds
 the bytes K copies out at construction, followed by any suffix K emits.
 The owner cannot lend a borrowed reference across the return boundary.
 

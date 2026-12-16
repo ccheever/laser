@@ -41,11 +41,17 @@ def model(name, net, helpers):
 
 def lifecycle(src, text, span):
     controller = Path("serve/oracle/adapter/lifecycle.rs").read_text()
+    outbound = Path("serve/oracle/adapter/outbound.rs").read_text()
+    send = "    fn handle_op_ws_send("
     stop = "    fn stop_server("
     next_fn = "    fn build_js_request("
     dispose = "    pub fn dispose_serve_for_gen("
     end = '\n}\n\n#[cfg(not(feature = "net"))]'
-    original = text[text.index(stop):text.index(next_fn)]
+    original = text[text.index(send):text.index(next_fn)]
+    original = original.replace("    fn handle_op_ws_", "    pub(super) fn handle_op_ws_")
+    # Use the same stock VM conversions in both arms of the channel test.
+    helpers = (src / "serve_js/helpers.rs").read_text()
+    helpers = helpers[:helpers.index("pub(super) fn opt_str_prop")]
     original += text[text.index(dispose):text.index(end)]
     # Only the probe includes the original implementations. It uses
     # actual watch, oneshot, unbounded and Ibex root handles.
@@ -57,9 +63,13 @@ def lifecycle(src, text, span):
 mod tui_abi { include!(env!("TUI_ABI")); }
 #[path="../src/serve_js/net_rt.rs"] mod net_rt;
 use net_rt::*;
-""" + imports + types + "mod stock { use super::*;\n" +
+mod helpers {
+""" + helpers + "}\nuse helpers::read_bytes_val;\n" + imports + types + "mod stock { use super::*;\n" +
                      original.replace("    fn stop_server(", "    pub(super) fn stop_server(") +
-                     "\n}\n" + controller + Path("serve/oracle/retirement.rs").read_text())
+                     "\n}\n" + controller + outbound +
+                     Path("serve/oracle/outbound.rs").read_text() +
+                     Path("serve/oracle/retirement.rs").read_text())
+    text = span(text, send, stop, outbound)
     text = span(text, stop, next_fn, controller)
     text = span(text, dispose, end, "")
     text = span(text, "        if staging {", "        // Accept either", "")

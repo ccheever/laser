@@ -6,16 +6,15 @@ four image and collection records from types.lsrk. For the generated
 native Rust interface select --owner CeSnapshotMount on the scratch join.
 The ordinary engine join resolves the same imports through join.list.
 
-For the combined adapter, oracle/adapter/groups.py already rewrites
-snapshot_abi::mount::host to ce_bindings::host. The ordinary combined
-archive does not emit host. In oracle/check.py keep --target=native64
-for verify. For the combined native build only, when the source contains
-owner CeSnapshotMount, pass --lean --owner CeSnapshotMount in place of
---lean --target=native64. Keep --release, --emit-abi and --static-lib.
-3214567e refuses --target with --owner. Wasm is unchanged. At 03cc742837 the 232-file production
-join built in scratch with the owner flag. The generated combined.rs and
-libcombined.a passed the same 13 native vector replays as the separate
-snapshot archives.
+At 31a620780c the combined driver already selects the owner for its
+native archive. Keep that selection and all five shared layouts.
+Verification still uses native64. The ordinary target flag and --owner
+are mutually exclusive on Update 7.
+
+The two visit queries now pass a flat u64 ID column to K. Stack starts
+come from the router's tab boundaries. K chooses the visit or the
+predecessor and returns its one-based URL handle. Decoding the router
+Value and retaining the URL strings still require the route provider.
 
 The 488-line builder now uses the same CeSnapshotMount session for
 CeDevBuilder and CeEvalState. All seven evaluation sites lend their
@@ -33,8 +32,11 @@ icon_source, atom_face_paint, pinned, theme_table_at, set_binding_style
 and KeyframesTable.resolve with ordered errors. exact-kernel-style must
 supply StyleProps and the tuple-scoped theme recorder, including missing
 token reads. The published CLI KsTreeBatch updates graph columns and action
-destinations. It leaves the typed patches with the caller. KsThemeBinding
-restores a table but does not report token reads. The snapshot needs
+destinations. It leaves the typed patches with the caller. The new computed
+entry reads Direction and FontSize for CLI layout. The snapshot needs
+a node's type, parent, children, property payloads, selected option
+and test ID. The new relative and resolve entries do not expose those
+fields. KsThemeBinding restores a table but does not report token reads. The snapshot needs
 ks_style_tree_node with a borrowed computed node, ks_style_theme_recorded
 with ordered names, and the conversion providers above. Keep builder.rs
 partial.
@@ -86,6 +88,8 @@ The base refresh and Python 3.9 zip issue in LEAD-NOTES are addressed.
 The group check compares complete vendor files before the join. Mutation
 copies use the committed support files and the supplied CE_TYPES path.
 
-The pinned core-link fixture fails to supply Links.clipboard. Keep the
-nonzero exit of the full engine command and the stock control. See
-evidence.json for the actual commands and results.
+The pinned core-link fixture fails to supply Links.clipboard. Both
+commands retain their nonzero exits in evidence.json. The driver also
+records comparison_passed, which requires the same diagnostic on stock
+and the same failing test names and messages for the Lean oracle. A
+matching failure set leaves rung 3 unclaimed.

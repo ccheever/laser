@@ -80,3 +80,6 @@ shared/audit_wire.lsrk	11	>=	>	A matching quoted reason occupies 23 bytes and a 
 shared/audit_wire.lsrk	11	23	24	A matching quoted reason occupies 23 bytes and a canonical object always has at least one more byte for the closing brace.
 shared/audit_wire.lsrk	18	1	2	Only next[0] is written by base_unquote. The local array is discarded immediately after decoding.
 shared/audit_wire.lsrk	19	4294967295	4294967294	All four supported selectors overwrite the initial offset or return early. For an unknown selector even the last byte at maximum slice length cannot start a complete quoted string.
+shared/byte_pages.lsrk	15	>	>=	Every inserted page has positive length. A next start equal to the previous start already fails the contiguity comparison.
+shared/byte_pages.lsrk	33	>=	>	At the exclusive end the remaining page length is zero, so the later minimum returns zero too.
+shared/byte_pages.lsrk	35	<	<=	Equal remaining and available counts have the same u32 value and both fit.

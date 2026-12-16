@@ -11,11 +11,11 @@ The host supplies the JNI function tables. See [coverage](coverage.csv) and [evi
 | HostShapedRun { glyphs, total_advance }, Default | ta_decode result or host completion | Owned K output, Rust projects the public vector and f32 |
 | HostShapeRequest { context, target_utf16_start, target_utf16_len, face_key, size, weight, rtl, lang_tag } | ta_begin request | K chooses ranges, language, face and style. Host borrows the request for one call. |
 | AndroidShaperBridge::{shape_run, font_metrics, word_boundaries, provider_version} | ta_begin, ta_metrics, ta_words and completions | K selects operations and consumes replies. Rust invokes the supplied bridge. |
-| Utf16Map::{default, fill, unit, byte, unit_len} | ta_fill, ta_at, ta_units | K owns both offset arrays, including the sentinel |
+| Utf16Map::{default, fill, unit, byte, unit_len} | ta_fill, ta_at, ta_units, page_at | K owns both offset arrays, including the sentinel |
 | AndroidFonts::{default, new, register_custom_stack, intern, resolve_font} | ta_init, ta_register, ta_intern, ta_resolve | K owns ordered keys, weights, stack replacement, style suffixes and stable IDs |
 | AndroidFonts::{face_key, faces, lang, lang_tag, clear_environment_caches} | ta_face, ta_names, ta_lang, ta_tag, ta_clear | K owns catalogue, locale IDs and metrics. Rust retains projections for borrowed str and tuple slices. |
-| AndroidShaper::{new, bridge, fonts, reset_session_caches} | TaSession, ta_reset | Separate K owners for runs and the replaceable font catalogue. Rust retains the bridge and public fonts handle. |
-| Shaper::{shape, metrics, fallback, word_boundaries, capabilities} | ta_begin, ta_finish, ta_metrics, ta_fallback, ta_words, ta_capabilities | K owns validation, cache lookup, one-shot windows, eviction, normalization, segmentation and publication |
+| AndroidShaper::{new, bridge, fonts, reset_session_caches} | TaSession, ta_reset | One live K owner. A font exchange rebinds cached runs and catalogue state separately. |
+| Shaper::{shape, metrics, fallback, word_boundaries, capabilities} | ta_begin, ta_finish, ta_metrics, ta_fallback, ta_words, ta_capabilities, page_request, page_offsets, page_ranges, page_marks | K owns validation, cache lookup, one-shot windows, eviction, normalization, segmentation and publication |
 | monotone_clusters | ta_monotone | K edits the caller's cluster column |
 | decode_packed_run | ta_decode | K validates counts, lengths, UTF-8 and indices before publishing |
 | jni::JniAndroidShaperBridge::{new, drop} | TaJni.turn, method | K owns VM, object and method tokens, class lookup, exception handling and reference release. Rust calls JNI. |
@@ -46,11 +46,32 @@ An already resolved face survives. A subsequent request can proceed. The
 Rust driver owns the synchronous call frame and lends its original text
 and argument words again on completion. The protocol is private, with
 one driver and no externally supplied completion handles. No cancellation
-API exists in the original trait. A catalogue snapshot crosses between
-K owners on shape and fallback so exchanging two public fonts fields leaves
-the run caches in their original shapers. Metrics follow the catalogue.
+API exists in the original trait. The shaper and its public fonts normally share one K owner.
+After an exchange, the next operation using the shaper's caches binds a
+fresh owner to the old run caches and the incoming catalogue and metrics.
+The source owners remain valid for the other party to the exchange.
+K finds a name by hash and byte equality, and looks up its row by index.
+Only newly interned rows cross into the public Rust view.
 Generated owner destruction releases the arenas. Rust materializes the
 public return types and borrowed face and language views.
+
+## Long strings
+
+[The page methods](parts.lsrk) use 64-bit positions across bounded
+UTF-8 loans. The driver chooses scalar-aligned cuts at up to 4 MiB.
+K retains per-page maps for public offset queries. For a long shape
+context it counts UTF-16 units before the callback, then translates
+glyph offsets one page at a time. Grapheme state crosses those cuts.
+K orders wide fallback positions by stable radix passes and merges
+adjacent ranges. A short context inside a large paragraph runs through
+the ordinary caches before K restores the paragraph origin.
+
+For long names the host holds backing strings and K compares their
+pages. A compact handle identifies the exact string in the catalogue.
+A literal name starting with NUL also takes this path. K selects the
+family prefix, separators, weight and style when projecting stack
+members. JNI converts pages to UTF-16 before making one NewString call.
+Packed wire buffers and non-string columns still use single ABI loans.
 
 ## JNI boundary
 
@@ -92,6 +113,8 @@ files to this Laser checkout. The K-only build needs no Rust tree.
 | `./check.sh build` | Build and verify the portable library and both native owners from K alone. |
 | `./check.sh replay` | Replay the portable and shaper cases with the three Laser test builds. |
 | `./check.sh recover` | Check abandoned calls and distinct map, face and language indices with session vectors. |
+| `./check.sh pages` | Run the session and page probes under Wasm. |
+| `./check.sh page-replay` | Run those probes on all three Laser test arms. |
 | `./check.sh entries` | Compare all public operations with stock and require a successful runtime binding call for each. Includes caught host panics and retries. |
 | `./check.sh jni-replay` | Replay the JNI vectors and refusal probes with all three Laser builds. |
 | `./check.sh jni` | Build and verify the JNI owner, replay vectors, compare 10,000 generated sessions and check JNI bypasses. |
@@ -107,7 +130,12 @@ The audit instruments a scratch copy of the generated bindings. It checks
 30 public entry points, including constructors, borrowed views and drop.
 A separate client uses the original Rust implementations with identical
 session prefixes. Each stock substitution must produce the same output
-and fail the binding check for the selected call. Fallback arithmetic
+and fail the binding check for the selected call. A second K archive
+omits a valid interior word boundary. The adapter must publish the changed
+answer. A scratch adapter that recomputes the stock answer after both K
+calls fails this comparison. The gate also checks every Rust adapter
+file against [its reviewed digest](oracle/adapter-hashes.json).
+Fallback arithmetic
 compares NaNs by class. Other values, including both signs of zero, and
 copied wire, JNI and glyph payloads are checked bit for bit.
 
@@ -118,9 +146,9 @@ the pin, replaces both implementation files and leaves test files byte-identical
 
 ### Scaffolding excluded from coverage
 
-There are 970 implementation lines of K, 2,098 unchanged vendor lines,
-593 Rust adapter lines including its link script, and 1,645 other Rust
+There are 1,274 implementation lines of K, 2,098 unchanged vendor lines,
+1,021 Rust adapter lines including its link script, and 1,999 other Rust
 harness and benchmark lines. The scratch overlay copies 47 lines of
 public constants, data types and the bridge trait. The oracle also
-uses 426 K test lines, 785 Python lines and 60 JavaScript lines.
+uses 631 K test lines, 904 Python lines and 60 JavaScript lines.
 Generated bindings, vectors and mutation logs are excluded from those counts.

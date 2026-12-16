@@ -39,6 +39,24 @@ def join_cell_tree(dest):
                 out.write(Path("oracle/adapter/cell_tree.rs").read_text())
         cells.write_text(body.replace(old,old.replace("flattened","cell_tree").replace("Some(env)","env")))
 
+def join_child_comparison(root):
+    """Use the shared typed loan comparison only in the combined overlay."""
+    path=root/'k_build/mask_overlay.rs'
+    old="self.{field} != other.{field}"
+    body=path.read_text()
+    if old not in body:
+        assert '/* compare */' not in body, 'check changed storage comparison template'
+    else:
+        assert body.count(old)==1
+        path.write_text(body.replace(old,'typed_child::different(&self.{field}, &other.{field})'))
+    diff=root/'k_build/diff_adapter.inc'
+    old='self.get(id) != patch.get(id)'
+    body=diff.read_text()
+    assert body.count(old)==1
+    body=body.replace(old, 'typed_child::row_changed(self.get(id), patch.get(id))')
+    diff.write_text(body+'\n'+Path('oracle/adapter/typed_child.rs').read_text())
+    shutil.copy('shared/oracle/equivalence.rs',root/'examples/typed_inherited.rs')
+
 def install(dest,integrated=False):
     root=dest/"kernel/style"
     for folder in entries():
@@ -57,6 +75,7 @@ def install(dest,integrated=False):
 
     if integrated:
         join_cell_tree(dest)
+        join_child_comparison(root)
         # Late binding for storage after the unit provider has been installed.
         path = root/"src/style/k_relative.rs"
         text = path.read_text()
@@ -67,6 +86,7 @@ def install(dest,integrated=False):
         end = text.index("#[cfg(test)]", start)
         adapter = Path("oracle/adapter/relative.rs").read_text()
         path.write_text(text[:start]+adapter+"\n"+text[end:])
+        runpy.run_path("storage/oracle/overlay.py")["bind_resolved"](dest)
 
 def compare(cargo,folder,stage,env=None):
     tests={}

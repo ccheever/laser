@@ -44,18 +44,17 @@ The following interfaces still need changes from their owners.
   shared slot still exposes paused, awaiting_resize, frame_thread and
   fault directly to frame_executor.rs. Keep the slot mutex across the
   callback decision and release retains after it unlocks.
-* Route the executor's GmPacedSource and GmExecutorSlot through a
-  shared pending exchange with the same retain token and raw clock bits.
-  The executor takes through PendingLoan.take today, then consumes a
-  Rust Pending. It still installs a separate Arc and Mutex at handoff.
-  The operation must accept an empty drawable while retaining the update.
-* surface.rs defines Presentations as a concrete VecDeque and calls
-  pop_front and push_back in the presented handler. Change the alias and
-  those two calls together. Expose a GmPresentationLog write operation
-  over GmPresented rows and owned error bytes, plus an ordered snapshot
-  operation, preserving 600 entries. Use gm_signal_open and finish where
-  the handler is registered. The current accessors only exchange the log
-  header. Neither the registration nor the deque producer is in this group.
+* Resolved at b055591f52. The executor and surface now share an
+  ExecutorSlot holding a GmPacingCell. The direct source uses the same
+  K exchange under its own exclusive borrow. A tick without a drawable
+  remains occupied. The host retains the Arc and mutex for the slot
+  lifetime. See [the contract](../EXPORTS.md#pending-display-updates).
+* Resolved at afb487de6a. The joined overlay installs the allocator,
+  callback and snapshot reader together. gm_history_target and
+  gm_history_push use the live header for 600 GmPresented rows and
+  their owned error bytes. gm_history_snapshot returns oldest-first
+  indices. The original lock spans selection, publication and storage
+  replacement. The native callback uses gm_signal_open and finish.
 * The native overlay still checks the Objective-C associated object with
   gm_native_claim. Provide one gm_layer_claim operation under that same
   monitor with ownership of the retained claim, including deferred orphan

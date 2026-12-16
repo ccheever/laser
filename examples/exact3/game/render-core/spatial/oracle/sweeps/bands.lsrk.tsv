@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bands.lsrk	19	1	or	and	refused	1	if id>=count or used>queue.len: return 0
+bands.lsrk	19	1	>	>=	refused	2	if id>=count or used>queue.len: return 0
+bands.lsrk	19	1	id>=count or used>queue.len	true	refused	1	if id>=count or used>queue.len: return 0
+bands.lsrk	19	1	id>=count or used>queue.len	false	refused	2	if id>=count or used>queue.len: return 0
+bands.lsrk	19	1	>=	>	refused	1	if id>=count or used>queue.len: return 0
+bands.lsrk	20	1	clean	true	refused	2	if clean:
+bands.lsrk	23	1	!=	==	refused	2	let action=rc_spatial_touch(id:,count:,row:,dirty: head.dirty!=0)
+bands.lsrk	25	1	(action>>33)!=0	true	refused	2	if (action>>33)!=0:
+bands.lsrk	26	1	used==queue.len	true	refused	2	if used==queue.len: return 0
+bands.lsrk	26	1	used==queue.len	false	refused	1	if used==queue.len: return 0
+bands.lsrk	36	1	or	and	refused	4	if n>512 or n>rows.len: return 0
+bands.lsrk	36	1	n>512 or n>rows.len	false	refused	1	if n>512 or n>rows.len: return 0
+bands.lsrk	36	1	>	>=	refused	2	if n>512 or n>rows.len: return 0
+bands.lsrk	36	1	>	>=	SURVIVED	4	if n>512 or n>rows.len: return 0
+bands.lsrk	38	1	<	<=	refused	0	for i in 0..<n:
+bands.lsrk	41	1	count!=0	true	refused	4	if count!=0: current=rows[count-1]
+bands.lsrk	41	1	count!=0	false	refused	2	if count!=0: current=rows[count-1]
+bands.lsrk	42	1	!=	==	refused	2	let action=rc_spatial_refit(at: i,previous: current.key,key: sample.key,bounded: current.present!=0,present: sample.present!=0)
+bands.lsrk	44	1	op<=2	true	refused	4	if op<=2:
+bands.lsrk	44	1	op<=2	false	refused	1	if op<=2:
+bands.lsrk	47	1	op==3	true	SURVIVED	4	else if op==3:
+bands.lsrk	60	1	>	>=	refused	2	if n>rows.len or n>512 or planes.len<54 or dst.len<2*n: return 0
+bands.lsrk	60	1	or	and	refused	2	if n>rows.len or n>512 or planes.len<54 or dst.len<2*n: return 0
+bands.lsrk	60	1	n>rows.len or n>512 or planes.len<54 or dst.len<2*n	true	refused	2	if n>rows.len or n>512 or planes.len<54 or dst.len<2*n: return 0
+bands.lsrk	60	1	>	>=	SURVIVED	6	if n>rows.len or n>512 or planes.len<54 or dst.len<2*n: return 0
+bands.lsrk	60	1	n>rows.len or n>512 or planes.len<54 or dst.len<2*n	false	refused	2	if n>rows.len or n>512 or planes.len<54 or dst.len<2*n: return 0
+bands.lsrk	60	1	<	<=	refused	2	if n>rows.len or n>512 or planes.len<54 or dst.len<2*n: return 0
+bands.lsrk	66	1	true	false	refused	1	while true:
+bands.lsrk	68	1	==	!=	refused	2	if op==0: break
+bands.lsrk	69	1	==	!=	refused	22	if op==4: return 0
+bands.lsrk	69	1	op==4	false	refused	27	if op==4: return 0
+bands.lsrk	72	1	op!=3	true	refused	2	if op!=3:
+bands.lsrk	72	1	!=	==	refused	2	if op!=3:
+bands.lsrk	78	1	<	<=	SURVIVED	7	let visible=lo<hi and (row.present==0 or not rc_outside(planes:,b: row.bounds))
+bands.lsrk	80	1	!=	==	refused	2	if as_u32(step)!=0:
+bands.lsrk	80	1	as_u32(step)!=0	false	refused	1	if as_u32(step)!=0:
+bands.lsrk	80	1	as_u32(step)!=0	true	refused	1	if as_u32(step)!=0:
+bands.lsrk	85	1	run!=0	false	refused	2	if run!=0:
+bands.lsrk	85	1	run!=0	true	refused	2	if run!=0:
+bands.lsrk	85	1	!=	==	refused	2	if run!=0:

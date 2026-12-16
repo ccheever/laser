@@ -42,6 +42,8 @@ faults += [
 
 # These must run independently. A bounds trap in M9 must not mask M10.
 audit_faults = [
+    ('web_records_eq(a: id, b: b"contract-module-target-unsupported")',
+     'id.len>=34 and id.eq_at(0,b"contract-module-target-unsupported")','compiler_id'),
     ('s.len>dst.len-w.at','s.len>=dst.len-w.at','diagnostic_capacity'),
     ('file.tail(begin).take(limit-begin)', 'file.tail(begin)', 'compiler_edge'),
     ('found=read_ok and dg_utf(bytes)', 'found=read_ok', 'compiler_edge'),

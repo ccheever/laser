@@ -1,0 +1,87 @@
+// Row bytes carry the Rust values in schema field order. The adapter
+// lends them only for this call. K builds the sparse wire directory.
+fn plan_adapter_table(id, rows, at: u32) -> PlanTable:
+	facets no_gc, fuel
+	let fields=plan_codec_fields(id)
+	var width: u32=0
+	for i in 0..<fields.len:
+		width+=plan_schema_width(as_u32(PLAN_CODEC_LAYOUT[fields.start+i*2]))
+	let source=PlanBytes(offset: at, len: rows*width)
+	return PlanTable(first: 0, rows:, width: fields.len, lent: true, source:, wire_size: width)
+
+@export_abi
+pub fn plan_adapter_masks(counts: Slice[u32], edit flags: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if counts.len!=PLAN_TABLE_COUNT or flags.len<4: return 0
+	var tables: Arena[PlanTable]=arena_new(0)
+	for id in 0..<counts.len:
+		var t=plan_adapter_table(id:, rows: 0, at: 0)
+		t.rows=counts[id]
+		if not tables.push(t): return 0
+	let mask=plan_populated_tables_mask(tables)
+	flags[0]=mask.low
+	flags[1]=mask.high
+	flags[2]=0
+	flags[3]=0
+	if plan_uses_components_format(tables): flags[2]=1
+	if plan_uses_frames_format(tables): flags[3]=1
+	var pairs: Arena[u8]=arena_new(0)
+	if not plan_optional_table_digests(mask:, edit dst: pairs): return 0
+	if not plan_codec_loan(src: pairs, edit dst:): return 0
+	return pairs.len+1
+
+fn plan_adapter_load(data: Slice[u8], edit tables: Arena[PlanTable]) -> bool:
+	facets no_gc, fuel
+	for id in 0..<PLAN_TABLE_COUNT:
+		if not tables.push(plan_adapter_table(id:, rows: 0, at: 0)): return false
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let id=as_u32(plan_reader_u8(edit r:, data:))
+		let rows=plan_reader_u32(edit r:, data:)
+		if plan_sticky_failed(r) or id>=tables.len or rows==0: return false
+		let width=tables.at(id).wire_size
+		if as_u64(width)*as_u64(rows)>as_u64(data.len-r.pos): return false
+		tables[id]=plan_adapter_table(id:, rows:, at: r.pos)
+		r.pos+=width*rows
+	return true
+
+fn plan_adapter_header(fields: Slice[u64], text: Slice[u8], edit h: PlanHeader, edit spans: Arena[PlanText]) -> bool:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	h.kernel_schema_digest=fields[0]
+	h.compiler_identity=fields[1]
+	h.router=as_u32(fields[2])
+	h.locale=as_u32(fields[3])
+	h.format=as_u32(fields[4])
+	h.snapshot_refresh=as_u32(fields[5])
+	h.app_id=plan_codec_text(edit r:, data: text, field: 0)
+	h.snapshot_entry=plan_codec_text(edit r:, data: text, field: 0)
+	h.surface=plan_codec_text(edit r:, data: text, field: 0)
+	while r.pos<text.len and not plan_sticky_failed(r):
+		let s=plan_codec_text(edit r:, data: text, field: 0)
+		if not spans.push(s): return false
+	if plan_sticky_failed(r): return false
+	return true
+
+@export_abi
+pub fn plan_adapter_image(fields: Slice[u64], data, text, bytes, code, present: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if fields.len!=6: return 0
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	if not plan_adapter_load(data:, edit tables:): return 0
+	var h=plan_codec_empty_header()
+	if not plan_adapter_header(fields:, text:, edit h:, edit spans:): return 0
+	var image: Arena[u8]=arena_new(0)
+	if structure:
+		if not plan_structure_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, edit values:, present:): return 0
+	else:
+		if not plan_encode_options(header: h, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: image, present:):
+			// A refused row count identifies the first offending table.
+			for id in 0..<tables.len:
+				if tables.at(id).rows>PLAN_MAX_TABLE_ROWS: return as_u64(id+1)<<32
+			return 0
+	let n=image.len
+	if n<=dst.len and not plan_codec_loan(src: image, edit dst:): return 0
+	return as_u64(n)

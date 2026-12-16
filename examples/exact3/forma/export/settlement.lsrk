@@ -1,0 +1,67 @@
+// Classify plan replies before and after a dial fallback. An undecided
+// candidate owns its place in source order, even when the corresponding
+// literal proposal already has a refusal.
+@export_abi
+pub fn forma_export_disposition(tag: u32,dial,why,literal: bool) -> u32:
+	if tag==0: return 1
+	if tag==1: return 2
+	if tag==2: return 3
+	if tag!=3: return 0
+	if dial and not literal: return 4
+	if not why: return 3
+	if literal and dial: return 5
+	return 1
+
+// Merge late reports back at the number of earlier refusals recorded
+// for each candidate. Preserve the callback order at equal positions.
+@export_abi
+pub fn forma_export_reports(earlier: u32,places: Slice[u32],edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
+	var p: u32=0
+	for i in 0..<earlier+1:
+		for j in 0..<places.len:
+			if places[j]==i:
+				ids[p]=earlier+j
+				p+=1
+		if i<earlier:
+			ids[p]=i
+			p+=1
+	if p!=places.len+earlier: return FORMA_SHORT
+	return p
+
+// Fold the final judgement into the accepted members, skipping empty
+// operation lists when consuming member numbers. A failed application
+// rejects all nonempty members and retains the original diagnostics.
+@export_abi
+pub fn forma_export_reimport_against(nonempty: Slice[u8],kept: u32,from_counts,refused: Slice[u32],applied: bool,edit actions: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if actions.len<nonempty.len: return FORMA_SHORT
+	var mapped=kept
+	for i in 0..<from_counts.len: mapped+=from_counts[i]
+	var member: u32=0
+	var j: u32=0
+	for i in 0..<nonempty.len:
+		actions[i]=0
+		if nonempty[i]!=0:
+			let k=member
+			member+=1
+			if not applied:
+				actions[i]=FORMA_SHORT
+				continue
+			if j<refused.len and refused[j]==k:
+				j+=1
+				actions[i]=j
+				continue
+		mapped+=1
+	if applied and j!=refused.len: return FORMA_SHORT
+	return mapped
+
+@export_abi
+pub fn forma_export_joint_error(id,message: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var p=forma_add(edit dst:,pos: 0,s: b"the design would refuse it with the rest of the proposal (")
+	if id.len!=0:
+		p=forma_add(edit dst:,pos: p,s: id)
+		p=forma_add(edit dst:,pos: p,s: b": ")
+		p=forma_add(edit dst:,pos: p,s: message)
+	return forma_add(edit dst:,pos: p,s: b")")

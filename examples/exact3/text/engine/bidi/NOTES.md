@@ -27,3 +27,18 @@ shared/breaks with separate history IDs. The session exports UTF-8 for
 Shaper and returns the restored offsets for each received segment.
 The combined adapter converts the three u32 history fields with the
 parent's te_lb_restore. The full group check writes evidence to scratch.
+
+## For the lead on wide inputs
+
+The group now feeds independent UTF-8 loans to a single job. Aggregate byte
+positions for direction checkpoints and direct CSS are u64. Visual loans
+use a host origin and K offsets. A Flow still uses the pinned items
+representation with u32 cell starts and source ranges.
+
+For mixed paragraphs exceeding the native per-arena bound, the shared
+TeLevelRow, TeIsolateLink, TeBidiStatus and sequence APIs would need a
+paged store with u64 indices, including u64 cell and mate fields and a
+distinct absent value. The current owner cannot nest an Arena in an
+Arena. See BLOCKERS.md. The parent runtime_calls audit should retain the
+verify(expected,observed) check and remove missing_return_refused. This
+group records observed calls and runs separate adapter controls.

@@ -41,7 +41,7 @@ def focused(work,ws,run,section,focus):
     src=ws/"session/src/record.rs"
     original=src.read_text()
     try:
-        src.write_text(original+"\n"+Path("oracle/adapter/probe.rs").read_text())
+        src.write_text(original+"\n"+Path("oracle/short.rs").read_text()+"\n"+Path("oracle/adapter/probe.rs").read_text())
         tests=["state::record::probe::history_binding_probe"]
         if focus in ("record","replies"):
             tests.append("state::tests::abort_tests::")

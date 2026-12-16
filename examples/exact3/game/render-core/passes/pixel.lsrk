@@ -38,3 +38,105 @@ pub fn rc_pixel_raster(first,tile,screen,scene,colour_only,clear,same_depth,same
 @export_abi
 pub fn rc_pixel_option(enabled,allowed: bool) -> bool:
 	return enabled and allowed
+
+from "types.lsrk" import RcPixelView
+
+// Grid storage belongs to one pixel runtime. Each key has a high
+// word tag 0 empty, 1 live, 2 tombstone. Removal keeps the chain.
+// Return the slot (or first reusable slot) and actual key comparisons.
+@export_abi
+pub fn rc_pixel_lookup(keys: Slice[u64], view: u32) -> u64:
+	facets no_gc, fuel
+	let cap=keys.len
+	if cap==0: return 0
+	var slot=(view*%2654435761)%cap
+	var hole=cap
+	var comparisons: u64=0
+	for step in 0..<cap:
+		let tag=keys[slot]>>32
+		if tag!=1:
+			if hole==cap: hole=slot
+			if tag==0: break
+		else:
+			comparisons+=1
+			if as_u32(keys[slot]&0xffffffff)==view: return (comparisons<<32)|as_u64(slot)
+		slot+=1
+		if slot==cap: slot=0
+	return (comparisons<<32)|as_u64(hole)
+
+// 0 unchanged, 1 replaced, 2 inserted, 3 removed. A full table
+// requests the next capacity in the high word, with low status 4.
+// No failure path changes the live table.
+@export_abi
+pub fn rc_pixel_prepare(edit keys: Slice[u64], edit grids: Slice[RcPixelView], used,view: u32, grid: RcPixelView, remove: bool, width,height: u32) -> u64:
+	facets no_gc, fuel
+	let cap=keys.len
+	if cap!=grids.len or used>cap: return 5
+	if not remove:
+		if grid.width==0 or grid.height==0: return 6
+		if grid.integer_scale>1 or grid.snapping>1: return 5
+		if width!=0 and height!=0 and grid.integer_scale==1:
+			if width<grid.width or height<grid.height: return 272
+	let at=as_u32(rc_pixel_lookup(keys:,view:)&0xffffffff)
+	if at<cap and (keys[at]>>32)==1:
+		let prior=grids[at]
+		if remove:
+			if used==0: return 5
+			keys[at]=0x200000000
+			grids[at]=RcPixelView(width: 0,height: 0,integer_scale: 0,bars: 0,snapping: 0)
+			return (as_u64(used-1)<<32)|3
+		if prior.width==grid.width and prior.height==grid.height and prior.integer_scale==grid.integer_scale and prior.bars==grid.bars and prior.snapping==grid.snapping: return 0
+		grids[at]=grid
+		return 1
+	if remove: return 0
+	if used>=cap/2 and cap!=0xffffffff:
+		var size: u64=as_u64(cap)*2
+		if size<8: size=8
+		if size>0xffffffff: size=0xffffffff
+		return (size<<32)|4
+	if at>=cap or used==cap: return 5
+	keys[at]=0x100000000|as_u64(view)
+	grids[at]=grid
+	return (as_u64(used+1)<<32)|2
+
+// The destination is unpublished scratch. The old table remains live
+// until every retained row has been inserted and the count agrees.
+@export_abi
+pub fn rc_pixel_resize(keys: Slice[u64], grids: Slice[RcPixelView], used: u32, edit ids: Slice[u64], edit dst: Slice[RcPixelView]) -> bool:
+	facets no_gc, fuel
+	if keys.len!=grids.len or ids.len!=dst.len or ids.len<=keys.len: return false
+	let empty=RcPixelView(width: 0,height: 0,integer_scale: 0,bars: 0,snapping: 0)
+	for i in 0..<dst.len:
+		ids[i]=0
+		dst[i]=empty
+	var n: u32=0
+	for i in 0..<keys.len:
+		let row=grids[i]
+		if (keys[i]>>32)!=1: continue
+		let action=rc_pixel_prepare(edit keys: ids,edit grids: dst,used: n,view: as_u32(keys[i]&0xffffffff),grid: row,remove: false,width: 0,height: 0)
+		if (action&0xffffffff)!=2: return false
+		n+=1
+	return n==used
+
+// Encode the clear without converting the binary32 payload to a float.
+@export_abi
+pub fn rc_pixel_clear(colour: Slice[u32], edit bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if colour.len!=4 or bytes.len<16: return false
+	for i in 0..<4:
+		for j in 0..<4:
+			bytes[i*4+j]=as_u8((colour[i]>>(j*8))&255)
+	return true
+
+// Keep, load, or clear to the bars. A clear belongs to the first
+// clearing scene for this colour attachment, even across depth aliases.
+@export_abi
+pub fn rc_pixel_bars(scene,colour,clear,earlier: bool, rgba: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not scene or not colour: return 0
+	if not clear or earlier: return 1
+	if dst.len<4: return 3
+	let scale: f32=255.0
+	for i in 0..<4:
+		dst[i]=f32_to_bits(f64_to_f32(u32_to_f64((rgba>>(i*8))&255))/scale)
+	return 2

@@ -2,22 +2,22 @@ failures:
 
 ---- hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo stdout ----
 hourly: dispatch deadline bound 33180 s (32400 s for commands plus helper waits); cold replay estimate 759.629 s (18 workers)
-hourly: 2 passed, 3 failed (0 timed out), 0 refused, 0 skipped; makespan 100.786 s; processor 3.898 s; quiet 0.000 s
-hourly: failed "cargo test --workspace --no-fail-fast" log $CARGO_TARGET_DIR/artifacts/tmp/.tmpsv79hX/hourly/c26e2350b5aab8b19e83c91ccfe154a68925d983/@workspace-test.log
-hourly: failed "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact" log $CARGO_TARGET_DIR/artifacts/tmp/.tmpsv79hX/hourly/c26e2350b5aab8b19e83c91ccfe154a68925d983/row-000.log
-hourly: failed "cargo test -p leaf" log $CARGO_TARGET_DIR/artifacts/tmp/.tmpsv79hX/hourly/c26e2350b5aab8b19e83c91ccfe154a68925d983/default:leaf.log
+hourly: 2 passed, 3 failed (0 timed out), 0 refused, 0 skipped; makespan 7.088 s; processor 2.727 s; quiet 0.000 s
+hourly: failed "cargo test --workspace --no-fail-fast" log $CARGO_TARGET_DIR/artifacts/tmp/.tmpTpqTKu/hourly/ca2939f42bd1c85e98d2a47ea0914d391c76e22b/@workspace-test.log
+hourly: failed "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact" log $CARGO_TARGET_DIR/artifacts/tmp/.tmpTpqTKu/hourly/ca2939f42bd1c85e98d2a47ea0914d391c76e22b/row-000.log
+hourly: failed "cargo test -p leaf" log $CARGO_TARGET_DIR/artifacts/tmp/.tmpTpqTKu/hourly/ca2939f42bd1c85e98d2a47ea0914d391c76e22b/default:leaf.log
 hourly: 0 Apple simulator rows have no trace entry
 
-thread 'hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo' (1061379366) panicked at loop/src/tests/artifacts.rs:64:5:
-assertion `left == right` failed: Command { apple_trace_request: None, apple_trace: None, dispatch_work: DispatchWork { artifact_runs: 1, build_requests: 2, source_inventories: 4, shared_builds: 0, denied_builds: 0, undeclared_builds: 0, artifact_write_overlaps: 0, scheduler_visits: 0 }, units: ["row-000"], command: "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact", exit_code: Some(101), status: "failed", seconds: 31.565812834, timeout: None, start_offset_seconds: 33.785945125, worker: 1, processor_seconds: 0.733, log_tail: Some("     Running tests/environment.rs ($CARGO_TARGET_DIR/artifacts/tmp/.tmpZhVU7K/target/hourly/e3370345bc16976b1bfdff4965c38442d981a59ed7c6f37e80dbe7f62a45839a/debug/build/leaf/6e75449d59148c2b/out/environment-6e75449d59148c2b)\n\nrunning 1 test\ntest environment ... FAILED\n\nfailures:\n\n---- environment stdout ----\n\nthread 'environment' (1061419328) panicked at leaf/tests/environment.rs:14:5:\nCargo profile ancestry is preserved\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    environment\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.07s\n\n"), log_file: Some("c26e2350b5aab8b19e83c91ccfe154a68925d983/row-000.log"), capture: Capture { spool: None, bytes: None }, refused_by: None, readings_ms: [], budget_judged: false, execution: "artifacts", resources: ["early-target"], shared_resources: [], simulator_slots: None, build_seconds: 33.725658917, build_start_offset_seconds: 0.060286042, build_preparation: None, test_cases: 1 }
+thread 'hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo' (1071621276) panicked at loop/src/tests/artifacts.rs:64:5:
+assertion `left == right` failed: Command { apple_trace_request: None, apple_trace: None, dispatch_work: DispatchWork { artifact_runs: 1, build_requests: 2, source_inventories: 4, shared_builds: 0, denied_builds: 0, undeclared_builds: 0, artifact_write_overlaps: 0, scheduler_visits: 0 }, units: ["row-000"], command: "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact", exit_code: Some(101), status: "failed", seconds: 1.1678389999999998, timeout: None, start_offset_seconds: 3.640084208, worker: 1, processor_seconds: 0.518, log_tail: Some("     Running tests/environment.rs ($CARGO_TARGET_DIR/artifacts/tmp/.tmpxOvuK5/target/hourly/e3370345bc16976b1bfdff4965c38442d981a59ed7c6f37e80dbe7f62a45839a/debug/build/leaf/6e75449d59148c2b/out/environment-6e75449d59148c2b)\n\nrunning 1 test\ntest environment ... FAILED\n\nfailures:\n\n---- environment stdout ----\n\nthread 'environment' (1071633397) panicked at leaf/tests/environment.rs:14:5:\nCargo profile ancestry is preserved\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    environment\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s\n\n"), log_file: Some("ca2939f42bd1c85e98d2a47ea0914d391c76e22b/row-000.log"), capture: Capture { spool: None, bytes: None }, refused_by: None, readings_ms: [], budget_judged: false, execution: "artifacts", resources: ["early-target"], shared_resources: [], simulator_slots: None, build_seconds: 3.612938792, build_start_offset_seconds: 0.027144958, build_preparation: None, test_cases: 1 }
   left: "failed"
  right: "passed"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths stdout ----
-FIXED_TOOL_AUDIT inventory=16068 reads=9096 bytes=115252385 sources=8946 exceptions=25 elapsed_us=7665930
+FIXED_TOOL_AUDIT inventory=16068 reads=9096 bytes=115255195 sources=8946 exceptions=25 elapsed_us=7539888
 
-thread 'units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths' (1064172239) panicked at loop/src/tool_paths_tests.rs:325:5:
+thread 'units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths' (1074524943) panicked at loop/src/tool_paths_tests.rs:325:5:
 
 contract/cli/tests/llp1245_wave2.rs: unlisted fixed lookup "target/debug/out.js"
 toolchain/tests/pack_test.py: unlisted fixed lookup "\"release/exact-web-bake"
@@ -38,6 +38,6 @@ failures:
     hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo
     units::table_checks::tool_paths::unit_commands_open_only_declared_tool_paths
 
-test result: FAILED. 49 passed; 2 failed; 0 ignored; 0 measured; 455 filtered out; finished in 2544.69s
+test result: FAILED. 49 passed; 2 failed; 0 ignored; 0 measured; 455 filtered out; finished in 2543.95s
 
 error: test failed, to rerun pass `-p exact-loop --lib`

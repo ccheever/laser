@@ -1,739 +1,805 @@
 file	line	class	was	became	result	seconds	source
-verify.lsrk	3	2	+	-	refused	5	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
-verify.lsrk	3	2	<<	>>	refused	5	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
 verify.lsrk	3	2	|	&	refused	4	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
-verify.lsrk	3	3	32	31	SURVIVED	4	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+verify.lsrk	3	2	<<	>>	refused	3	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+verify.lsrk	3	2	+	-	refused	3	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+verify.lsrk	3	3	32	33	refused	3	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
 verify.lsrk	3	3	4	5	refused	4	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
-verify.lsrk	3	3	4	3	refused	6	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
-verify.lsrk	3	3	32	33	refused	5	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
-verify.lsrk	10	1	false	true	refused	5	if data.len<22 or row.len<3: return false
-verify.lsrk	10	1	<	<=	refused	4	if data.len<22 or row.len<3: return false
-verify.lsrk	10	1	<	<=	refused	6	if data.len<22 or row.len<3: return false
-verify.lsrk	10	1	data.len<22 or row.len<3	false	refused	7	if data.len<22 or row.len<3: return false
-verify.lsrk	10	1	or	and	refused	6	if data.len<22 or row.len<3: return false
-verify.lsrk	10	1	data.len<22 or row.len<3	true	refused	4	if data.len<22 or row.len<3: return false
-verify.lsrk	10	3	3	2	SURVIVED	5	if data.len<22 or row.len<3: return false
-verify.lsrk	10	3	22	23	refused	6	if data.len<22 or row.len<3: return false
-verify.lsrk	10	3	3	4	refused	5	if data.len<22 or row.len<3: return false
-verify.lsrk	10	3	22	21	refused	7	if data.len<22 or row.len<3: return false
-verify.lsrk	11	2	-	+	refused	5	let end=data.len-22
-verify.lsrk	11	3	22	23	refused	4	let end=data.len-22
-verify.lsrk	11	3	22	21	refused	4	let end=data.len-22
-verify.lsrk	12	1	not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:)	true	refused	5	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
-verify.lsrk	12	1	not	(removed)	refused	6	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
-verify.lsrk	12	1	false	true	refused	6	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
+verify.lsrk	3	3	4	3	refused	3	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+verify.lsrk	3	3	32	31	refused	3	return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+verify.lsrk	10	1	data.len<22 or row.len<3	false	refused	4	if data.len<22 or row.len<3: return false
+verify.lsrk	10	1	false	true	refused	3	if data.len<22 or row.len<3: return false
+verify.lsrk	10	1	<	<=	refused	3	if data.len<22 or row.len<3: return false
+verify.lsrk	10	1	or	and	refused	3	if data.len<22 or row.len<3: return false
+verify.lsrk	10	1	data.len<22 or row.len<3	true	refused	3	if data.len<22 or row.len<3: return false
+verify.lsrk	10	1	<	<=	refused	3	if data.len<22 or row.len<3: return false
+verify.lsrk	10	3	22	23	refused	3	if data.len<22 or row.len<3: return false
+verify.lsrk	10	3	3	4	refused	4	if data.len<22 or row.len<3: return false
+verify.lsrk	10	3	3	2	SURVIVED	4	if data.len<22 or row.len<3: return false
+verify.lsrk	10	3	22	21	refused	3	if data.len<22 or row.len<3: return false
+verify.lsrk	11	2	-	+	refused	3	let end=data.len-22
+verify.lsrk	11	3	22	23	refused	3	let end=data.len-22
+verify.lsrk	11	3	22	21	refused	3	let end=data.len-22
 verify.lsrk	12	1	not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:)	false	refused	4	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
-verify.lsrk	13	3	0	1	refused	8	row[0]=end
-verify.lsrk	14	1	true	false	refused	5	return true
-verify.lsrk	20	1	or	and	refused	6	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	1	rec.len!=22 or row.len<3	false	refused	5	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	1	false	true	refused	4	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	1	<	<=	refused	6	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	1	!=	==	refused	6	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	1	rec.len!=22 or row.len<3	true	refused	4	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	3	3	2	refused	4	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	3	22	21	refused	4	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	3	22	23	refused	8	if rec.len!=22 or row.len<3: return false
-verify.lsrk	20	3	3	4	refused	7	if rec.len!=22 or row.len<3: return false
-verify.lsrk	21	1	false	true	refused	4	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
-verify.lsrk	21	1	not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00")	false	refused	5	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
-verify.lsrk	21	1	not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00")	true	refused	5	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
-verify.lsrk	21	1	not	(removed)	refused	4	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
-verify.lsrk	21	3	0	1	refused	5	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
-verify.lsrk	22	3	10	9	refused	4	let n=at_half(data: rec,i: 10)
-verify.lsrk	22	3	10	11	refused	7	let n=at_half(data: rec,i: 10)
-verify.lsrk	23	1	or	and	refused	6	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	1	>	>=	refused	6	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	1	n<low or n>high or n!=at_half(data: rec,i: 8)	true	refused	5	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	1	n<low or n>high or n!=at_half(data: rec,i: 8)	false	refused	5	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	1	<	<=	refused	5	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	1	!=	==	refused	5	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	1	or	and	refused	4	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	1	false	true	refused	4	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	3	8	7	refused	4	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	23	3	8	9	refused	4	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
-verify.lsrk	24	3	16	15	refused	8	let start=rec.read_u32_le(16)
-verify.lsrk	24	3	16	17	refused	7	let start=rec.read_u32_le(16)
-verify.lsrk	25	3	12	11	refused	4	let size=rec.read_u32_le(12)
-verify.lsrk	25	3	12	13	refused	5	let size=rec.read_u32_le(12)
-verify.lsrk	26	1	!=	==	refused	4	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	1	as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0	true	refused	5	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	1	false	true	refused	6	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	1	!=	==	refused	5	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	1	or	and	refused	4	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	1	as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0	false	refused	4	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	2	+	-	refused	4	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	3	0	1	refused	4	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	3	20	19	refused	4	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	26	3	20	21	refused	5	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
-verify.lsrk	27	3	0	1	refused	5	row[0]=size
-verify.lsrk	28	3	1	2	refused	4	row[1]=start
-verify.lsrk	28	3	1	0	refused	4	row[1]=start
-verify.lsrk	29	3	2	3	refused	4	row[2]=n
-verify.lsrk	29	3	2	1	refused	5	row[2]=n
-verify.lsrk	30	1	true	false	refused	4	return true
-verify.lsrk	34	1	directory<32 or directory>data.len	false	refused	4	if directory<32 or directory>data.len: return 0
-verify.lsrk	34	1	<	<=	refused	5	if directory<32 or directory>data.len: return 0
-verify.lsrk	34	1	directory<32 or directory>data.len	true	refused	4	if directory<32 or directory>data.len: return 0
-verify.lsrk	34	1	or	and	refused	4	if directory<32 or directory>data.len: return 0
-verify.lsrk	34	1	>	>=	refused	4	if directory<32 or directory>data.len: return 0
-verify.lsrk	34	3	0	1	refused	4	if directory<32 or directory>data.len: return 0
-verify.lsrk	34	3	32	31	SURVIVED	6	if directory<32 or directory>data.len: return 0
-verify.lsrk	34	3	32	33	refused	7	if directory<32 or directory>data.len: return 0
-verify.lsrk	35	2	-	+	refused	4	let n=at_wide(data:, i: directory-24)
-verify.lsrk	35	3	24	25	refused	5	let n=at_wide(data:, i: directory-24)
-verify.lsrk	35	3	24	23	refused	6	let n=at_wide(data:, i: directory-24)
-verify.lsrk	36	1	n<24 or n>as_u64(directory-8)	false	refused	5	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	1	>	>=	refused	4	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	1	n<24 or n>as_u64(directory-8)	true	refused	4	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	1	or	and	refused	4	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	1	<	<=	refused	5	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	2	-	+	refused	6	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	3	8	7	refused	5	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	3	8	9	refused	7	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	3	24	23	SURVIVED	8	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	3	24	25	refused	6	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	36	3	0	1	refused	7	if n<24 or n>as_u64(directory-8): return 0
-verify.lsrk	37	2	+	-	refused	4	let size=as_u32(n)+8
-verify.lsrk	37	3	8	9	refused	4	let size=as_u32(n)+8
-verify.lsrk	37	3	8	7	refused	5	let size=as_u32(n)+8
-verify.lsrk	38	1	not data.eq_at(directory-16,b"APK Sig Block 42")	false	refused	5	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-verify.lsrk	38	1	not	(removed)	refused	4	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-verify.lsrk	38	1	not data.eq_at(directory-16,b"APK Sig Block 42")	true	refused	4	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-verify.lsrk	38	2	-	+	refused	4	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-verify.lsrk	38	3	16	17	refused	5	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-verify.lsrk	38	3	16	15	refused	7	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-verify.lsrk	38	3	0	1	refused	5	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-verify.lsrk	39	1	!=	==	refused	6	if at_wide(data:, i: directory-size)!=n: return 0
-verify.lsrk	39	1	at_wide(data:, i: directory-size)!=n	false	refused	4	if at_wide(data:, i: directory-size)!=n: return 0
-verify.lsrk	39	1	at_wide(data:, i: directory-size)!=n	true	refused	5	if at_wide(data:, i: directory-size)!=n: return 0
-verify.lsrk	39	2	-	+	refused	4	if at_wide(data:, i: directory-size)!=n: return 0
-verify.lsrk	39	3	0	1	refused	7	if at_wide(data:, i: directory-size)!=n: return 0
-verify.lsrk	44	1	false	true	refused	5	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	1	or	and	refused	7	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	1	>	>=	refused	6	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	1	row.len<6 or limit>data.len or central.len<46	false	refused	7	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	1	row.len<6 or limit>data.len or central.len<46	true	refused	5	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	1	or	and	refused	4	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	1	<	<=	refused	4	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	1	<	<=	refused	4	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	3	6	7	refused	4	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	3	46	47	refused	4	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	3	6	5	refused	4	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	44	3	46	45	refused	7	if row.len<6 or limit>data.len or central.len<46: return false
-verify.lsrk	45	3	28	27	refused	4	let names=at_half(data: central,i: 28)
-verify.lsrk	45	3	28	29	refused	8	let names=at_half(data: central,i: 28)
-verify.lsrk	46	2	+	-	refused	4	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	2	+	-	refused	4	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	2	+	-	refused	4	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	3	46	45	refused	4	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	3	30	31	refused	4	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	3	46	47	refused	6	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	3	30	29	refused	8	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	3	32	31	refused	6	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	46	3	32	33	refused	6	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-verify.lsrk	47	3	42	43	refused	4	let pos=central.read_u32_le(42)
-verify.lsrk	47	3	42	41	refused	4	let pos=central.read_u32_le(42)
-verify.lsrk	48	1	>	>=	SURVIVED	6	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	1	or	and	refused	5	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	1	>	>=	refused	5	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	1	<	<=	refused	5	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	1	false	true	refused	4	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	1	next>central.len or pos>limit or limit-pos<30	true	refused	4	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	1	or	and	refused	4	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	1	next>central.len or pos>limit or limit-pos<30	false	refused	4	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	2	-	+	refused	6	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	3	30	31	refused	4	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	48	3	30	29	refused	4	if next>central.len or pos>limit or limit-pos<30: return false
-verify.lsrk	49	2	-	+	refused	4	let local=data.tail(pos).take(limit-pos)
-verify.lsrk	50	1	not	(removed)	refused	6	if not local.eq_at(0,b"PK\x03\x04"): return false
-verify.lsrk	50	1	false	true	refused	6	if not local.eq_at(0,b"PK\x03\x04"): return false
-verify.lsrk	50	1	not local.eq_at(0,b"PK\x03\x04")	true	refused	5	if not local.eq_at(0,b"PK\x03\x04"): return false
-verify.lsrk	50	1	not local.eq_at(0,b"PK\x03\x04")	false	refused	5	if not local.eq_at(0,b"PK\x03\x04"): return false
-verify.lsrk	50	3	0	1	refused	7	if not local.eq_at(0,b"PK\x03\x04"): return false
-verify.lsrk	51	3	8	9	refused	4	let flags=at_half(data: central,i: 8)
-verify.lsrk	51	3	8	7	refused	5	let flags=at_half(data: central,i: 8)
-verify.lsrk	52	3	10	11	refused	4	let method=at_half(data: central,i: 10)
-verify.lsrk	52	3	10	9	refused	4	let method=at_half(data: central,i: 10)
-verify.lsrk	53	3	20	21	refused	4	let size=central.read_u32_le(20)
-verify.lsrk	53	3	20	19	refused	5	let size=central.read_u32_le(20)
-verify.lsrk	54	3	24	25	refused	4	let plain=central.read_u32_le(24)
-verify.lsrk	54	3	24	23	refused	7	let plain=central.read_u32_le(24)
-verify.lsrk	55	1	(flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain)	true	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	false	true	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	!=	==	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	(flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain)	false	refused	6	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	and	or	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	!=	==	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	==	!=	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	!=	==	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	and	or	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	or	and	refused	6	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	or	and	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	1	!=	==	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	2	&	|	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	3	1	2	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	3	8	9	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	3	1	0	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	3	0	1	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	3	0	1	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	3	0	1	refused	7	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	55	3	8	7	refused	5	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
-verify.lsrk	56	1	at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method	false	refused	6	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	1	!=	==	refused	4	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	1	!=	==	refused	5	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	1	or	and	refused	5	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	1	false	true	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	1	at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method	true	refused	4	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	3	8	7	refused	4	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	3	6	7	refused	6	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	3	6	5	refused	7	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	56	3	8	9	refused	6	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
-verify.lsrk	57	1	not local.eq_at(14,central.tail(16).take(12))	false	refused	6	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	1	not local.eq_at(14,central.tail(16).take(12))	true	refused	6	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	1	not	(removed)	refused	4	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	1	false	true	refused	4	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	3	14	15	refused	4	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	3	16	15	refused	4	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	3	12	11	refused	4	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	3	16	17	refused	5	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	3	12	13	SURVIVED	10	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	57	3	14	13	refused	7	if not local.eq_at(14,central.tail(16).take(12)): return false
-verify.lsrk	58	1	at_half(data: local,i: 26)!=names	true	refused	5	if at_half(data: local,i: 26)!=names: return false
-verify.lsrk	58	1	!=	==	refused	6	if at_half(data: local,i: 26)!=names: return false
-verify.lsrk	58	1	at_half(data: local,i: 26)!=names	false	refused	5	if at_half(data: local,i: 26)!=names: return false
-verify.lsrk	58	1	false	true	refused	4	if at_half(data: local,i: 26)!=names: return false
-verify.lsrk	58	3	26	27	refused	5	if at_half(data: local,i: 26)!=names: return false
-verify.lsrk	58	3	26	25	refused	7	if at_half(data: local,i: 26)!=names: return false
-verify.lsrk	59	2	+	-	refused	4	let start=30+names+at_half(data: local,i: 28)
-verify.lsrk	59	2	+	-	refused	4	let start=30+names+at_half(data: local,i: 28)
-verify.lsrk	59	3	30	31	refused	4	let start=30+names+at_half(data: local,i: 28)
-verify.lsrk	59	3	28	29	refused	4	let start=30+names+at_half(data: local,i: 28)
-verify.lsrk	59	3	28	27	refused	7	let start=30+names+at_half(data: local,i: 28)
-verify.lsrk	59	3	30	29	refused	7	let start=30+names+at_half(data: local,i: 28)
-verify.lsrk	60	1	start>local.len or size>local.len-start	false	refused	5	if start>local.len or size>local.len-start: return false
-verify.lsrk	60	1	start>local.len or size>local.len-start	true	refused	5	if start>local.len or size>local.len-start: return false
-verify.lsrk	60	1	>	>=	refused	5	if start>local.len or size>local.len-start: return false
-verify.lsrk	60	1	>	>=	refused	5	if start>local.len or size>local.len-start: return false
-verify.lsrk	60	1	or	and	refused	5	if start>local.len or size>local.len-start: return false
-verify.lsrk	60	1	false	true	refused	4	if start>local.len or size>local.len-start: return false
-verify.lsrk	60	2	-	+	refused	4	if start>local.len or size>local.len-start: return false
-verify.lsrk	61	3	46	45	refused	4	let name=central.tail(46).take(names)
-verify.lsrk	61	3	46	47	refused	7	let name=central.tail(46).take(names)
-verify.lsrk	62	1	or	and	refused	6	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	62	1	not	(removed)	refused	5	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	62	1	!=	==	refused	5	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	62	1	false	true	refused	4	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	62	1	not local.eq_at(30,name) or base_validate(name)!=as_u64(names)	true	refused	4	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	62	1	not local.eq_at(30,name) or base_validate(name)!=as_u64(names)	false	refused	4	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	62	3	30	29	refused	5	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	62	3	30	31	refused	4	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
-verify.lsrk	63	3	0	1	refused	4	row[0]=names
-verify.lsrk	64	3	1	0	refused	5	row[1]=method
-verify.lsrk	64	3	1	2	refused	8	row[1]=method
-verify.lsrk	65	3	2	3	refused	4	row[2]=plain
-verify.lsrk	65	3	2	1	refused	4	row[2]=plain
-verify.lsrk	66	2	+	-	refused	4	row[3]=pos+start
-verify.lsrk	66	3	3	4	refused	7	row[3]=pos+start
-verify.lsrk	66	3	3	2	refused	8	row[3]=pos+start
-verify.lsrk	67	3	4	3	refused	4	row[4]=size
-verify.lsrk	67	3	4	5	refused	4	row[4]=size
-verify.lsrk	68	3	5	6	refused	4	row[5]=next
-verify.lsrk	68	3	5	4	refused	7	row[5]=next
-verify.lsrk	69	1	true	false	refused	5	return true
-verify.lsrk	75	1	data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01")	true	refused	5	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	1	<	<=	refused	6	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	1	data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01")	false	refused	6	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	1	not	(removed)	refused	4	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	1	or	and	refused	4	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	3	1	0	refused	4	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	3	1	2	refused	4	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	3	64	65	refused	5	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	3	0	1	refused	3	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	75	3	64	63	refused	9	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
-verify.lsrk	76	1	at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56	false	refused	5	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	1	!=	==	refused	6	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	1	!=	==	refused	5	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	1	!=	==	refused	5	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	1	or	and	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	1	or	and	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	1	at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56	true	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	18	19	refused	5	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	18	17	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	16	15	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	56	55	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	3	2	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	3	4	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	54	55	refused	6	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	54	53	refused	6	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	16	17	refused	8	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	56	57	refused	6	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	1	2	refused	7	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	1	0	refused	9	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	183	182	refused	8	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	76	3	183	184	refused	7	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
-verify.lsrk	77	3	32	31	refused	4	let start=at_wide(data:,i: 32)
-verify.lsrk	77	3	32	33	refused	4	let start=at_wide(data:,i: 32)
-verify.lsrk	78	3	56	55	refused	4	let count=at_half(data:,i: 56)
-verify.lsrk	78	3	56	57	refused	6	let count=at_half(data:,i: 56)
-verify.lsrk	79	1	>	>=	refused	6	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	1	start>as_u64(data.len) or count*56>data.len-as_u32(start)	false	refused	4	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	1	>	>=	refused	7	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	1	or	and	refused	4	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	1	start>as_u64(data.len) or count*56>data.len-as_u32(start)	true	refused	4	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	2	-	+	refused	4	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	3	1	2	refused	5	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	3	56	57	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	3	56	55	refused	4	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	79	3	1	0	refused	7	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
-verify.lsrk	80	1	false	true	refused	5	var loaded=false
-verify.lsrk	81	1	<	<=	refused	0	for j in 0..<count:
-verify.lsrk	82	2	+	-	refused	5	let header=data.tail(as_u32(start)+j*56)
-verify.lsrk	82	3	56	57	refused	4	let header=data.tail(as_u32(start)+j*56)
-verify.lsrk	82	3	56	55	refused	4	let header=data.tail(as_u32(start)+j*56)
-verify.lsrk	83	1	header.read_u32_le(0)!=1	true	refused	6	if header.read_u32_le(0)!=1: continue
-verify.lsrk	83	1	!=	==	refused	5	if header.read_u32_le(0)!=1: continue
-verify.lsrk	83	1	header.read_u32_le(0)!=1	false	refused	5	if header.read_u32_le(0)!=1: continue
-verify.lsrk	83	3	0	1	refused	4	if header.read_u32_le(0)!=1: continue
-verify.lsrk	83	3	1	0	refused	4	if header.read_u32_le(0)!=1: continue
-verify.lsrk	83	3	1	2	refused	3	if header.read_u32_le(0)!=1: continue
-verify.lsrk	84	1	true	false	refused	4	loaded=true
-verify.lsrk	85	3	8	7	refused	5	let offset=at_wide(data: header,i: 8)
-verify.lsrk	85	3	8	9	refused	7	let offset=at_wide(data: header,i: 8)
-verify.lsrk	86	3	16	17	refused	4	let address=at_wide(data: header,i: 16)
-verify.lsrk	86	3	16	15	refused	6	let address=at_wide(data: header,i: 16)
-verify.lsrk	87	3	32	33	refused	4	let file=at_wide(data: header,i: 32)
-verify.lsrk	87	3	32	31	refused	7	let file=at_wide(data: header,i: 32)
-verify.lsrk	88	3	40	41	refused	4	let mem=at_wide(data: header,i: 40)
-verify.lsrk	88	3	40	39	refused	8	let mem=at_wide(data: header,i: 40)
-verify.lsrk	89	3	48	47	refused	4	let align=at_wide(data: header,i: 48)
-verify.lsrk	89	3	48	49	refused	8	let align=at_wide(data: header,i: 48)
-verify.lsrk	90	1	align<16384 or (align&(align-1))!=0 or offset%align!=address%align	true	refused	6	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	1	or	and	refused	5	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	1	<	<=	refused	5	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	1	align<16384 or (align&(align-1))!=0 or offset%align!=address%align	false	refused	5	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	1	!=	==	refused	5	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	1	!=	==	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	1	or	and	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	2	&	|	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	2	-	+	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	2	+	-	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	3	16384	16383	SURVIVED	6	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	3	3	2	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	3	3	4	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	3	16384	16385	refused	6	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	3	1	0	refused	7	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	3	1	2	SURVIVED	9	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	90	3	0	1	refused	7	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-verify.lsrk	91	1	>	>=	refused	6	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	1	>	>=	refused	5	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	1	or	and	refused	5	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	1	or	and	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	1	>	>=	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	1	file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset	false	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	1	file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset	true	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	2	+	-	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	2	-	+	refused	5	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	3	3	4	refused	7	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	91	3	3	2	refused	6	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
-verify.lsrk	92	1	not loaded	true	refused	5	if not loaded: return 2
-verify.lsrk	92	1	not	(removed)	refused	6	if not loaded: return 2
-verify.lsrk	92	1	not loaded	false	refused	5	if not loaded: return 2
-verify.lsrk	92	3	2	1	refused	8	if not loaded: return 2
-verify.lsrk	92	3	2	3	refused	9	if not loaded: return 2
-verify.lsrk	93	3	0	1	refused	5	return 0
-verify.lsrk	96	1	and	or	refused	4	return a.len==b.len and a.eq_at(0,b)
-verify.lsrk	96	1	==	!=	refused	4	return a.len==b.len and a.eq_at(0,b)
-verify.lsrk	96	3	0	1	refused	6	return a.len==b.len and a.eq_at(0,b)
-verify.lsrk	99	1	at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so")	false	refused	5	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
-verify.lsrk	99	1	at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so")	true	refused	5	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
-verify.lsrk	99	3	1	2	refused	4	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
-verify.lsrk	99	3	1	0	refused	6	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
-verify.lsrk	100	1	at_eq(a: name,b: b"classes.dex")	false	refused	6	if at_eq(a: name,b: b"classes.dex"): return 2
-verify.lsrk	100	1	at_eq(a: name,b: b"classes.dex")	true	refused	5	if at_eq(a: name,b: b"classes.dex"): return 2
-verify.lsrk	100	3	2	3	refused	4	if at_eq(a: name,b: b"classes.dex"): return 2
-verify.lsrk	100	3	2	1	refused	4	if at_eq(a: name,b: b"classes.dex"): return 2
-verify.lsrk	101	1	at_eq(a: name,b: b"AndroidManifest.xml")	true	refused	4	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
-verify.lsrk	101	1	at_eq(a: name,b: b"AndroidManifest.xml")	false	refused	4	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
-verify.lsrk	101	3	3	4	refused	4	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
-verify.lsrk	101	3	3	2	refused	7	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
-verify.lsrk	102	1	at_eq(a: name,b: b"assets/hello.plan")	true	refused	5	if at_eq(a: name,b: b"assets/hello.plan"): return 4
-verify.lsrk	102	1	at_eq(a: name,b: b"assets/hello.plan")	false	refused	4	if at_eq(a: name,b: b"assets/hello.plan"): return 4
-verify.lsrk	102	3	4	5	refused	4	if at_eq(a: name,b: b"assets/hello.plan"): return 4
-verify.lsrk	102	3	4	3	refused	6	if at_eq(a: name,b: b"assets/hello.plan"): return 4
-verify.lsrk	103	1	at_eq(a: name,b: b"resources.arsc")	true	refused	6	if at_eq(a: name,b: b"resources.arsc"): return 5
-verify.lsrk	103	1	at_eq(a: name,b: b"resources.arsc")	false	refused	5	if at_eq(a: name,b: b"resources.arsc"): return 5
-verify.lsrk	103	3	5	6	refused	3	if at_eq(a: name,b: b"resources.arsc"): return 5
-verify.lsrk	103	3	5	4	refused	4	if at_eq(a: name,b: b"resources.arsc"): return 5
-verify.lsrk	104	1	at_eq(a: name,b: b"assets/delivery.json")	false	refused	6	if at_eq(a: name,b: b"assets/delivery.json"): return 6
-verify.lsrk	104	1	at_eq(a: name,b: b"assets/delivery.json")	true	refused	6	if at_eq(a: name,b: b"assets/delivery.json"): return 6
-verify.lsrk	104	3	6	7	refused	4	if at_eq(a: name,b: b"assets/delivery.json"): return 6
-verify.lsrk	104	3	6	5	refused	5	if at_eq(a: name,b: b"assets/delivery.json"): return 6
-verify.lsrk	105	3	0	1	refused	5	return 0
-verify.lsrk	112	1	<	<=	refused	5	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	1	or	and	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	1	sizes.len<7 or problem.len<2	true	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	1	sizes.len<7 or problem.len<2	false	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	1	<	<=	refused	5	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	3	7	6	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	3	7	8	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	3	2	3	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	3	8	9	refused	6	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	3	8	7	refused	7	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	112	3	2	1	refused	8	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	113	3	6	7	SURVIVED	6	var row: FixedArray[u32,6]=fixed_new()
-verify.lsrk	113	3	6	5	SURVIVED	5	var row: FixedArray[u32,6]=fixed_new()
-verify.lsrk	114	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	false	refused	5	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	true	refused	5	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	1	not	(removed)	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	3	1	2	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	3	3	2	SURVIVED	5	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	3	6	5	refused	6	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	3	1	0	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	3	6	7	SURVIVED	5	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	114	3	3	4	refused	5	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-verify.lsrk	115	3	1	0	refused	4	let start=row[1]
-verify.lsrk	115	3	1	2	refused	7	let start=row[1]
-verify.lsrk	116	2	-	+	refused	5	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
-verify.lsrk	116	3	2	3	refused	4	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
-verify.lsrk	116	3	0	1	refused	4	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
-verify.lsrk	116	3	2	1	refused	4	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
-verify.lsrk	117	1	or	and	refused	6	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	1	==	!=	refused	7	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	1	status==4 or status==6	false	refused	6	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	1	==	!=	refused	5	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	1	status==4 or status==6	true	SURVIVED	6	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	3	4	5	refused	6	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	3	0	1	refused	4	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	3	6	5	refused	4	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	3	4	3	refused	9	if status==4 or status==6: problem[0]+=start
-verify.lsrk	117	3	6	7	refused	7	if status==4 or status==6: problem[0]+=start
-verify.lsrk	125	1	<	<=	refused	5	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	1	<	<=	refused	5	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	1	sizes.len<7 or problem.len<2	true	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	1	sizes.len<7 or problem.len<2	false	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	1	or	and	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	3	2	1	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	3	8	9	refused	3	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	3	8	7	refused	4	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	3	7	8	refused	5	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	3	2	3	refused	6	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	125	3	7	6	refused	6	if sizes.len<7 or problem.len<2: return 8
-verify.lsrk	126	1	count<3 or count>6	true	refused	5	if count<3 or count>6: return 1
-verify.lsrk	126	1	>	>=	refused	5	if count<3 or count>6: return 1
-verify.lsrk	126	1	<	<=	refused	5	if count<3 or count>6: return 1
-verify.lsrk	126	1	or	and	refused	5	if count<3 or count>6: return 1
-verify.lsrk	126	1	count<3 or count>6	false	refused	4	if count<3 or count>6: return 1
-verify.lsrk	126	3	3	2	refused	4	if count<3 or count>6: return 1
-verify.lsrk	126	3	3	4	refused	4	if count<3 or count>6: return 1
-verify.lsrk	126	3	1	2	refused	5	if count<3 or count>6: return 1
-verify.lsrk	126	3	6	5	refused	5	if count<3 or count>6: return 1
-verify.lsrk	126	3	1	0	refused	6	if count<3 or count>6: return 1
-verify.lsrk	126	3	6	7	refused	5	if count<3 or count>6: return 1
-verify.lsrk	127	3	6	5	refused	4	var row: FixedArray[u32,6]=fixed_new()
-verify.lsrk	127	3	6	7	SURVIVED	9	var row: FixedArray[u32,6]=fixed_new()
-verify.lsrk	129	1	block==0	true	refused	5	if block==0: return 2
-verify.lsrk	129	1	block==0	false	refused	5	if block==0: return 2
-verify.lsrk	129	1	==	!=	refused	4	if block==0: return 2
-verify.lsrk	129	3	2	3	refused	4	if block==0: return 2
-verify.lsrk	129	3	2	1	refused	4	if block==0: return 2
-verify.lsrk	129	3	0	1	refused	5	if block==0: return 2
-verify.lsrk	130	2	-	+	refused	4	let limit=data.len-block
-verify.lsrk	131	3	0	1	refused	5	var index: u32=0
-verify.lsrk	132	1	false	true	refused	7	var plan=false
-verify.lsrk	133	3	0	1	refused	7	var seen: u32=0
-verify.lsrk	134	3	7	6	refused	4	var parts: FixedArray[u64,7]=fixed_new()
-verify.lsrk	134	3	7	8	SURVIVED	9	var parts: FixedArray[u64,7]=fixed_new()
-verify.lsrk	135	1	<	<=	refused	0	for j in 0..<count:
-verify.lsrk	137	1	<	<=	refused	6	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02")	true	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	1	or	and	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	1	not	(removed)	refused	5	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02")	false	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	3	46	45	SURVIVED	5	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	3	0	1	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	3	1	2	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	3	46	47	refused	7	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	137	3	1	0	refused	6	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-verify.lsrk	138	1	!=	==	refused	5	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	1	(at_half(data: central,i: 8)&8)!=0	true	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	1	(at_half(data: central,i: 8)&8)!=0	false	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	2	&	|	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	3	3	2	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	3	8	7	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	3	3	4	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	3	8	9	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	3	8	9	refused	6	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	3	0	1	refused	7	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	138	3	8	7	refused	8	if (at_half(data: central,i: 8)&8)!=0: return 3
-verify.lsrk	139	1	not	(removed)	refused	5	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-verify.lsrk	139	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	false	refused	4	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-verify.lsrk	139	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	true	refused	4	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-verify.lsrk	139	3	1	0	refused	4	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-verify.lsrk	139	3	1	2	refused	4	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-verify.lsrk	140	3	46	45	refused	4	let kind=at_component(central.tail(46).take(row[0]))
-verify.lsrk	140	3	46	47	refused	5	let kind=at_component(central.tail(46).take(row[0]))
-verify.lsrk	140	3	0	1	refused	6	let kind=at_component(central.tail(46).take(row[0]))
-verify.lsrk	141	2	+	-	refused	4	problem[0]=index+46
-verify.lsrk	141	3	0	1	refused	4	problem[0]=index+46
-verify.lsrk	141	3	46	45	refused	4	problem[0]=index+46
-verify.lsrk	141	3	46	47	refused	4	problem[0]=index+46
-verify.lsrk	142	3	1	0	refused	5	problem[1]=row[0]
-verify.lsrk	142	3	0	1	refused	5	problem[1]=row[0]
-verify.lsrk	142	3	1	2	refused	8	problem[1]=row[0]
-verify.lsrk	143	3	5	6	refused	4	index+=row[5]
-verify.lsrk	143	3	5	4	refused	3	index+=row[5]
-verify.lsrk	144	2	<<	>>	refused	4	let bit: u32=1<<kind
-verify.lsrk	144	3	1	2	refused	4	let bit: u32=1<<kind
-verify.lsrk	144	3	1	0	refused	5	let bit: u32=1<<kind
-verify.lsrk	145	1	(seen&bit)!=0	true	refused	6	if (seen&bit)!=0: return 4
-verify.lsrk	145	1	!=	==	refused	5	if (seen&bit)!=0: return 4
-verify.lsrk	145	1	(seen&bit)!=0	false	refused	5	if (seen&bit)!=0: return 4
-verify.lsrk	145	2	&	|	refused	4	if (seen&bit)!=0: return 4
-verify.lsrk	145	3	4	3	refused	5	if (seen&bit)!=0: return 4
-verify.lsrk	145	3	0	1	refused	4	if (seen&bit)!=0: return 4
-verify.lsrk	145	3	4	5	refused	8	if (seen&bit)!=0: return 4
-verify.lsrk	146	2	|	&	refused	5	seen=seen|bit
-verify.lsrk	147	1	==	!=	refused	6	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	==	!=	refused	5	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	or	and	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	or	and	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	kind==0 or ((kind==1 or kind==4 or kind==6) and not hello)	false	refused	5	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	==	!=	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	kind==0 or ((kind==1 or kind==4 or kind==6) and not hello)	true	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	==	!=	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	not	(removed)	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	and	or	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	1	or	and	refused	5	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	4	5	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	1	2	refused	5	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	6	5	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	4	3	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	0	1	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	6	7	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	6	7	refused	7	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	6	5	refused	8	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	147	3	1	0	refused	8	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
-verify.lsrk	148	1	and	or	refused	6	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	==	!=	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	==	!=	refused	5	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	and	or	refused	5	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	!=	==	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	(kind==6 and not delivery) or (kind==5 and row[1]!=0)	true	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	(kind==6 and not delivery) or (kind==5 and row[1]!=0)	false	refused	5	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	or	and	refused	6	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	1	not	(removed)	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	0	1	refused	5	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	1	0	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	5	4	refused	5	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	6	7	refused	5	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	6	5	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	5	6	refused	5	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	1	2	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	6	5	refused	8	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	148	3	6	7	refused	10	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
-verify.lsrk	149	1	kind==1	false	refused	5	if kind==1:
-verify.lsrk	149	1	kind==1	true	refused	4	if kind==1:
-verify.lsrk	149	1	==	!=	refused	4	if kind==1:
-verify.lsrk	149	3	1	0	refused	4	if kind==1:
-verify.lsrk	149	3	1	2	refused	4	if kind==1:
-verify.lsrk	150	1	row[1]!=0	false	refused	4	if row[1]!=0: return 5
-verify.lsrk	150	1	row[1]!=0	true	refused	4	if row[1]!=0: return 5
-verify.lsrk	150	1	!=	==	refused	4	if row[1]!=0: return 5
-verify.lsrk	150	3	1	0	refused	4	if row[1]!=0: return 5
-verify.lsrk	150	3	1	2	refused	4	if row[1]!=0: return 5
-verify.lsrk	150	3	0	1	refused	5	if row[1]!=0: return 5
-verify.lsrk	150	3	5	4	refused	6	if row[1]!=0: return 5
-verify.lsrk	150	3	5	6	refused	8	if row[1]!=0: return 5
-verify.lsrk	151	3	3	4	refused	4	let code=at_elf(data.tail(row[3]).take(row[4]))
-verify.lsrk	151	3	3	2	refused	6	let code=at_elf(data.tail(row[3]).take(row[4]))
-verify.lsrk	151	3	4	3	refused	6	let code=at_elf(data.tail(row[3]).take(row[4]))
-verify.lsrk	151	3	4	5	refused	10	let code=at_elf(data.tail(row[3]).take(row[4]))
-verify.lsrk	152	1	code!=0	true	refused	5	if code!=0: return 8+code
-verify.lsrk	152	1	code!=0	false	refused	7	if code!=0: return 8+code
-verify.lsrk	152	1	!=	==	refused	6	if code!=0: return 8+code
-verify.lsrk	152	2	+	-	refused	5	if code!=0: return 8+code
-verify.lsrk	152	3	0	1	refused	4	if code!=0: return 8+code
-verify.lsrk	152	3	8	9	refused	5	if code!=0: return 8+code
-verify.lsrk	152	3	8	7	refused	5	if code!=0: return 8+code
-verify.lsrk	154	1	==	!=	refused	5	if kind==5: slot=3
-verify.lsrk	154	1	kind==5	false	refused	6	if kind==5: slot=3
-verify.lsrk	154	1	kind==5	true	refused	4	if kind==5: slot=3
-verify.lsrk	154	3	3	2	refused	4	if kind==5: slot=3
-verify.lsrk	154	3	5	6	refused	4	if kind==5: slot=3
-verify.lsrk	154	3	5	4	refused	4	if kind==5: slot=3
-verify.lsrk	154	3	3	4	refused	4	if kind==5: slot=3
-verify.lsrk	155	1	kind==4	true	refused	6	if kind==4: plan=row[4]!=0
-verify.lsrk	155	1	kind==4	false	refused	5	if kind==4: plan=row[4]!=0
-verify.lsrk	155	1	!=	==	refused	6	if kind==4: plan=row[4]!=0
-verify.lsrk	155	1	==	!=	refused	6	if kind==4: plan=row[4]!=0
-verify.lsrk	155	3	4	3	refused	6	if kind==4: plan=row[4]!=0
-verify.lsrk	155	3	4	5	refused	6	if kind==4: plan=row[4]!=0
-verify.lsrk	155	3	4	5	refused	6	if kind==4: plan=row[4]!=0
-verify.lsrk	155	3	4	3	refused	5	if kind==4: plan=row[4]!=0
-verify.lsrk	155	3	0	1	refused	9	if kind==4: plan=row[4]!=0
-verify.lsrk	156	1	kind==6	true	refused	5	if kind==6: slot=4
-verify.lsrk	156	1	kind==6	false	refused	5	if kind==6: slot=4
-verify.lsrk	156	1	==	!=	refused	4	if kind==6: slot=4
-verify.lsrk	156	3	4	3	refused	6	if kind==6: slot=4
-verify.lsrk	156	3	6	7	refused	5	if kind==6: slot=4
-verify.lsrk	156	3	4	5	refused	6	if kind==6: slot=4
-verify.lsrk	156	3	6	5	refused	7	if kind==6: slot=4
-verify.lsrk	157	3	4	5	refused	4	parts[slot]+=as_u64(row[4])
-verify.lsrk	157	3	4	3	refused	7	parts[slot]+=as_u64(row[4])
-verify.lsrk	158	1	index!=table.len	true	refused	6	if index!=table.len: return 1
-verify.lsrk	158	1	!=	==	refused	4	if index!=table.len: return 1
-verify.lsrk	158	1	index!=table.len	false	refused	6	if index!=table.len: return 1
-verify.lsrk	158	3	1	2	refused	5	if index!=table.len: return 1
-verify.lsrk	158	3	1	0	refused	5	if index!=table.len: return 1
-verify.lsrk	159	1	or	and	refused	8	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	1	(seen&40)!=40 or parts[2]==0	false	refused	6	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	1	(seen&40)!=40 or parts[2]==0	true	refused	5	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	1	==	!=	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	1	!=	==	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	2	&	|	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	40	41	SURVIVED	6	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	40	39	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	2	1	refused	5	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	7	8	refused	6	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	40	39	refused	7	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	0	1	refused	9	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	7	6	refused	7	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	2	3	refused	9	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	159	3	40	41	refused	7	if (seen&40)!=40 or parts[2]==0: return 7
-verify.lsrk	160	1	==	!=	refused	6	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	1	or	and	refused	6	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	1	hello and (parts[1]==0 or not plan)	true	refused	7	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	1	not	(removed)	refused	6	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	1	and	or	refused	4	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	1	hello and (parts[1]==0 or not plan)	false	refused	6	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	3	1	2	refused	5	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	3	7	8	refused	4	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	3	1	0	refused	3	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	3	0	1	refused	9	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	160	3	7	6	refused	8	if hello and (parts[1]==0 or not plan): return 7
-verify.lsrk	161	1	delivery and (seen&64)==0	true	refused	5	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	1	delivery and (seen&64)==0	false	refused	5	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	1	and	or	refused	5	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	1	==	!=	refused	4	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	2	&	|	refused	4	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	3	64	65	SURVIVED	6	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	3	7	8	refused	4	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	3	7	6	refused	4	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	3	0	1	refused	4	if delivery and (seen&64)==0: return 7
-verify.lsrk	161	3	64	63	refused	5	if delivery and (seen&64)==0: return 7
-verify.lsrk	162	2	+	-	refused	4	parts[0]=as_u64(data.len)+as_u64(table.len)+22
-verify.lsrk	162	2	+	-	refused	4	parts[0]=as_u64(data.len)+as_u64(table.len)+22
-verify.lsrk	162	3	0	1	refused	4	parts[0]=as_u64(data.len)+as_u64(table.len)+22
-verify.lsrk	162	3	22	21	refused	3	parts[0]=as_u64(data.len)+as_u64(table.len)+22
-verify.lsrk	162	3	22	23	refused	4	parts[0]=as_u64(data.len)+as_u64(table.len)+22
-verify.lsrk	163	3	5	4	refused	4	parts[5]=as_u64(block)
-verify.lsrk	163	3	5	6	refused	5	parts[5]=as_u64(block)
-verify.lsrk	164	2	+	-	refused	4	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	2	+	-	refused	4	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	2	+	-	refused	4	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	2	+	-	refused	4	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	3	2	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	4	3	refused	4	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	3	4	refused	4	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	2	1	refused	5	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	1	0	refused	5	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	1	2	refused	6	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	5	6	refused	7	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	2	3	refused	8	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	5	4	refused	7	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	164	3	4	5	refused	7	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
-verify.lsrk	165	1	used>parts[0]	true	refused	4	if used>parts[0]: return 1
-verify.lsrk	165	1	used>parts[0]	false	refused	5	if used>parts[0]: return 1
-verify.lsrk	165	1	>	>=	refused	5	if used>parts[0]: return 1
-verify.lsrk	165	3	0	1	refused	4	if used>parts[0]: return 1
-verify.lsrk	165	3	1	2	refused	5	if used>parts[0]: return 1
-verify.lsrk	165	3	1	0	refused	7	if used>parts[0]: return 1
-verify.lsrk	166	2	-	+	refused	4	parts[6]=parts[0]-used
-verify.lsrk	166	3	6	7	refused	3	parts[6]=parts[0]-used
-verify.lsrk	166	3	6	5	refused	5	parts[6]=parts[0]-used
-verify.lsrk	166	3	0	1	refused	6	parts[6]=parts[0]-used
-verify.lsrk	167	1	<	<=	refused	0	for i in 0..<7:
-verify.lsrk	167	3	7	6	refused	5	for i in 0..<7:
-verify.lsrk	167	3	7	8	refused	8	for i in 0..<7:
-verify.lsrk	169	3	0	1	refused	6	return 0
-verify.lsrk	176	1	request==0 or request>11	true	refused	6	if request==0 or request>11: return 31
-verify.lsrk	176	1	==	!=	refused	4	if request==0 or request>11: return 31
-verify.lsrk	176	1	>	>=	refused	4	if request==0 or request>11: return 31
-verify.lsrk	176	1	request==0 or request>11	false	refused	5	if request==0 or request>11: return 31
-verify.lsrk	176	1	or	and	refused	4	if request==0 or request>11: return 31
-verify.lsrk	176	3	0	1	refused	4	if request==0 or request>11: return 31
-verify.lsrk	176	3	11	12	refused	4	if request==0 or request>11: return 31
-verify.lsrk	176	3	31	32	refused	3	if request==0 or request>11: return 31
-verify.lsrk	176	3	31	30	refused	7	if request==0 or request>11: return 31
-verify.lsrk	176	3	11	10	refused	7	if request==0 or request>11: return 31
-verify.lsrk	177	1	not ok	false	refused	5	if not ok: return request+16
-verify.lsrk	177	1	not	(removed)	refused	5	if not ok: return request+16
-verify.lsrk	177	1	not ok	true	refused	4	if not ok: return request+16
-verify.lsrk	177	2	+	-	refused	4	if not ok: return request+16
-verify.lsrk	177	3	16	17	refused	4	if not ok: return request+16
-verify.lsrk	177	3	16	15	refused	5	if not ok: return request+16
-verify.lsrk	178	1	==	!=	refused	6	if request==6 or request==11: return 0
-verify.lsrk	178	1	==	!=	refused	5	if request==6 or request==11: return 0
-verify.lsrk	178	1	or	and	refused	5	if request==6 or request==11: return 0
-verify.lsrk	178	1	request==6 or request==11	true	refused	5	if request==6 or request==11: return 0
-verify.lsrk	178	1	request==6 or request==11	false	refused	5	if request==6 or request==11: return 0
-verify.lsrk	178	3	0	1	refused	4	if request==6 or request==11: return 0
-verify.lsrk	178	3	11	12	refused	3	if request==6 or request==11: return 0
-verify.lsrk	178	3	6	5	refused	4	if request==6 or request==11: return 0
-verify.lsrk	178	3	6	7	refused	7	if request==6 or request==11: return 0
-verify.lsrk	178	3	11	10	refused	7	if request==6 or request==11: return 0
-verify.lsrk	179	2	+	-	refused	4	return request+1
-verify.lsrk	179	3	1	0	refused	6	return request+1
-verify.lsrk	179	3	1	2	refused	6	return request+1
-verify.lsrk	183	1	op==7	true	refused	6	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
-verify.lsrk	183	1	==	!=	refused	5	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
-verify.lsrk	183	1	op==7	false	refused	4	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
-verify.lsrk	183	3	7	6	refused	4	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
-verify.lsrk	183	3	7	8	refused	6	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
-verify.lsrk	184	1	op==8	true	refused	5	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
-verify.lsrk	184	1	op==8	false	refused	4	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
-verify.lsrk	184	1	==	!=	refused	4	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
-verify.lsrk	184	3	8	7	refused	4	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
-verify.lsrk	184	3	8	9	refused	5	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
-verify.lsrk	185	1	op==10	false	refused	5	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
-verify.lsrk	185	1	==	!=	refused	5	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
-verify.lsrk	185	1	op==10	true	refused	5	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
-verify.lsrk	185	3	10	11	refused	8	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
-verify.lsrk	185	3	10	9	refused	6	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
-verify.lsrk	186	1	==	!=	refused	6	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
-verify.lsrk	186	1	op==11	false	refused	6	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
-verify.lsrk	186	1	op==11	true	refused	4	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
-verify.lsrk	186	3	11	12	refused	4	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
-verify.lsrk	186	3	11	10	refused	4	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
-verify.lsrk	187	2	-	+	refused	0	return -2
-verify.lsrk	187	3	2	3	refused	4	return -2
-verify.lsrk	187	3	2	1	refused	4	return -2
-verify.lsrk	191	3	1	0	refused	0	var slot: FixedArray[u64,1]=fixed_new()
-verify.lsrk	191	3	1	2	SURVIVED	5	var slot: FixedArray[u64,1]=fixed_new()
-verify.lsrk	192	1	false	true	refused	5	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
-verify.lsrk	192	1	at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1	false	refused	6	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
-verify.lsrk	192	1	!=	==	refused	6	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
-verify.lsrk	192	1	at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1	true	refused	4	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
-verify.lsrk	192	3	1	2	refused	5	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
-verify.lsrk	192	3	1	0	refused	7	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
-verify.lsrk	193	2	>>	<<	refused	4	let start=as_u32(slot[0]>>32)
-verify.lsrk	193	3	32	31	refused	4	let start=as_u32(slot[0]>>32)
-verify.lsrk	193	3	32	33	refused	5	let start=as_u32(slot[0]>>32)
-verify.lsrk	193	3	0	1	refused	5	let start=as_u32(slot[0]>>32)
-verify.lsrk	194	3	0	1	refused	5	let end=as_u32(slot[0])
-verify.lsrk	195	1	==	!=	refused	5	return end-start==5 and tree.eq_at(start,b"false")
-verify.lsrk	195	1	and	or	refused	4	return end-start==5 and tree.eq_at(start,b"false")
-verify.lsrk	195	2	-	+	refused	4	return end-start==5 and tree.eq_at(start,b"false")
-verify.lsrk	195	3	5	4	refused	4	return end-start==5 and tree.eq_at(start,b"false")
-verify.lsrk	195	3	5	6	refused	4	return end-start==5 and tree.eq_at(start,b"false")
-verify.lsrk	199	1	<	<=	refused	6	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	1	>=	>	SURVIVED	6	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	1	offset>=data.len or data.len-offset<2	false	refused	3	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	1	or	and	refused	5	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	1	offset>=data.len or data.len-offset<2	true	refused	4	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	2	-	+	refused	4	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	3	2	1	refused	4	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	3	65536	65537	refused	4	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	3	65536	65535	refused	8	if offset>=data.len or data.len-offset<2: return 65536
-verify.lsrk	199	3	2	3	refused	8	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	12	1	not	(removed)	refused	3	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
+verify.lsrk	12	1	false	true	refused	4	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
+verify.lsrk	12	1	not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:)	true	refused	3	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
+verify.lsrk	13	3	0	1	refused	3	row[0]=end
+verify.lsrk	14	1	true	false	refused	4	return true
+verify.lsrk	20	1	!=	==	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	1	rec.len!=22 or row.len<3	false	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	1	<	<=	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	1	false	true	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	1	or	and	refused	4	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	1	rec.len!=22 or row.len<3	true	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	3	3	2	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	3	3	4	refused	4	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	3	22	21	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	20	3	22	23	refused	3	if rec.len!=22 or row.len<3: return false
+verify.lsrk	21	1	false	true	refused	3	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
+verify.lsrk	21	1	not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00")	false	refused	3	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
+verify.lsrk	21	1	not	(removed)	refused	3	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
+verify.lsrk	21	1	not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00")	true	refused	3	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
+verify.lsrk	21	3	0	1	refused	3	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
+verify.lsrk	22	3	10	9	refused	3	let n=at_half(data: rec,i: 10)
+verify.lsrk	22	3	10	11	refused	3	let n=at_half(data: rec,i: 10)
+verify.lsrk	23	1	!=	==	refused	4	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	1	<	<=	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	1	false	true	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	1	>	>=	refused	5	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	1	n<low or n>high or n!=at_half(data: rec,i: 8)	true	refused	4	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	1	or	and	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	1	or	and	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	1	n<low or n>high or n!=at_half(data: rec,i: 8)	false	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	3	8	9	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	23	3	8	7	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	24	3	16	17	refused	3	let start=rec.read_u32_le(16)
+verify.lsrk	24	3	16	15	refused	3	let start=rec.read_u32_le(16)
+verify.lsrk	25	3	12	13	refused	3	let size=rec.read_u32_le(12)
+verify.lsrk	25	3	12	11	refused	3	let size=rec.read_u32_le(12)
+verify.lsrk	26	1	!=	==	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	1	as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0	true	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	1	or	and	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	1	false	true	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	1	as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0	false	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	1	!=	==	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	2	+	-	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	3	0	1	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	3	20	19	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	26	3	20	21	refused	3	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+verify.lsrk	27	3	0	1	refused	3	row[0]=size
+verify.lsrk	28	3	1	2	refused	3	row[1]=start
+verify.lsrk	28	3	1	0	refused	3	row[1]=start
+verify.lsrk	29	3	2	3	refused	3	row[2]=n
+verify.lsrk	29	3	2	1	refused	3	row[2]=n
+verify.lsrk	30	1	true	false	refused	3	return true
+verify.lsrk	37	1	footer.len!=24 or directory<32	false	refused	4	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	1	<	<=	refused	3	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	1	!=	==	refused	4	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	1	footer.len!=24 or directory<32	true	refused	4	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	1	or	and	refused	3	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	3	24	23	refused	3	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	3	32	33	refused	3	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	3	32	31	SURVIVED	4	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	3	0	1	refused	3	if footer.len!=24 or directory<32: return 0
+verify.lsrk	37	3	24	25	refused	3	if footer.len!=24 or directory<32: return 0
+verify.lsrk	38	3	0	1	refused	3	let n=at_wide(data: footer,i: 0)
+verify.lsrk	39	1	>	>=	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	1	n<24 or n>directory-8	true	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	1	<	<=	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	1	n<24 or n>directory-8	false	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	1	or	and	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	2	-	+	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	3	8	9	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	3	0	1	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	3	24	23	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	3	24	25	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	39	3	8	7	refused	3	if n<24 or n>directory-8: return 0
+verify.lsrk	40	1	not	(removed)	refused	4	if not footer.eq_at(8,b"APK Sig Block 42"): return 0
+verify.lsrk	40	1	not footer.eq_at(8,b"APK Sig Block 42")	true	refused	3	if not footer.eq_at(8,b"APK Sig Block 42"): return 0
+verify.lsrk	40	1	not footer.eq_at(8,b"APK Sig Block 42")	false	refused	3	if not footer.eq_at(8,b"APK Sig Block 42"): return 0
+verify.lsrk	40	3	8	9	refused	3	if not footer.eq_at(8,b"APK Sig Block 42"): return 0
+verify.lsrk	40	3	8	7	refused	3	if not footer.eq_at(8,b"APK Sig Block 42"): return 0
+verify.lsrk	40	3	0	1	refused	3	if not footer.eq_at(8,b"APK Sig Block 42"): return 0
+verify.lsrk	41	2	+	-	refused	3	return n+8
+verify.lsrk	41	3	8	7	refused	3	return n+8
+verify.lsrk	41	3	8	9	refused	3	return n+8
+verify.lsrk	45	1	and	or	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	1	and	or	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	1	>=	>	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	1	==	!=	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	1	==	!=	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	2	-	+	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	3	32	33	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	3	8	7	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	3	8	9	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	3	0	1	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	3	8	9	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	3	8	7	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	45	3	32	31	refused	3	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+verify.lsrk	49	1	directory<32 or directory>data.len	false	refused	3	if directory<32 or directory>data.len: return 0
+verify.lsrk	49	1	>	>=	refused	3	if directory<32 or directory>data.len: return 0
+verify.lsrk	49	1	<	<=	refused	3	if directory<32 or directory>data.len: return 0
+verify.lsrk	49	1	directory<32 or directory>data.len	true	refused	5	if directory<32 or directory>data.len: return 0
+verify.lsrk	49	1	or	and	refused	3	if directory<32 or directory>data.len: return 0
+verify.lsrk	49	3	32	31	SURVIVED	4	if directory<32 or directory>data.len: return 0
+verify.lsrk	49	3	32	33	refused	3	if directory<32 or directory>data.len: return 0
+verify.lsrk	49	3	0	1	refused	3	if directory<32 or directory>data.len: return 0
+verify.lsrk	50	2	-	+	refused	3	let len=at_signature_footer(footer: data.tail(directory-24).take(24),directory: as_u64(directory))
+verify.lsrk	50	3	24	25	refused	3	let len=at_signature_footer(footer: data.tail(directory-24).take(24),directory: as_u64(directory))
+verify.lsrk	50	3	24	25	refused	3	let len=at_signature_footer(footer: data.tail(directory-24).take(24),directory: as_u64(directory))
+verify.lsrk	50	3	24	23	refused	3	let len=at_signature_footer(footer: data.tail(directory-24).take(24),directory: as_u64(directory))
+verify.lsrk	50	3	24	23	refused	3	let len=at_signature_footer(footer: data.tail(directory-24).take(24),directory: as_u64(directory))
+verify.lsrk	51	1	len==0	true	refused	3	if len==0: return 0
+verify.lsrk	51	1	==	!=	refused	4	if len==0: return 0
+verify.lsrk	51	1	len==0	false	refused	3	if len==0: return 0
+verify.lsrk	51	3	0	1	refused	3	if len==0: return 0
+verify.lsrk	51	3	0	1	refused	3	if len==0: return 0
+verify.lsrk	52	2	-	+	refused	3	let start=directory-as_u32(len)
+verify.lsrk	53	1	not at_signature_head(head: data.tail(start).take(8),len:)	false	refused	4	if not at_signature_head(head: data.tail(start).take(8),len:): return 0
+verify.lsrk	53	1	not at_signature_head(head: data.tail(start).take(8),len:)	true	refused	3	if not at_signature_head(head: data.tail(start).take(8),len:): return 0
+verify.lsrk	53	1	not	(removed)	refused	3	if not at_signature_head(head: data.tail(start).take(8),len:): return 0
+verify.lsrk	53	3	0	1	refused	3	if not at_signature_head(head: data.tail(start).take(8),len:): return 0
+verify.lsrk	53	3	8	7	refused	3	if not at_signature_head(head: data.tail(start).take(8),len:): return 0
+verify.lsrk	53	3	8	9	refused	3	if not at_signature_head(head: data.tail(start).take(8),len:): return 0
+verify.lsrk	60	1	<	<=	refused	3	if central.len<46: return 0x100000000
+verify.lsrk	60	1	central.len<46	true	refused	3	if central.len<46: return 0x100000000
+verify.lsrk	60	1	central.len<46	false	refused	3	if central.len<46: return 0x100000000
+verify.lsrk	60	3	46	47	refused	3	if central.len<46: return 0x100000000
+verify.lsrk	60	3	0x100000000	0x100000001	refused	3	if central.len<46: return 0x100000000
+verify.lsrk	60	3	46	45	refused	3	if central.len<46: return 0x100000000
+verify.lsrk	60	3	0x100000000	0xffffffff	refused	3	if central.len<46: return 0x100000000
+verify.lsrk	61	3	42	43	refused	3	return as_u64(central.read_u32_le(42))
+verify.lsrk	61	3	42	41	refused	3	return as_u64(central.read_u32_le(42))
+verify.lsrk	68	1	or	and	refused	4	if row.len<6 or central.len<46: return false
+verify.lsrk	68	1	row.len<6 or central.len<46	false	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	1	<	<=	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	1	false	true	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	1	row.len<6 or central.len<46	true	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	1	<	<=	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	3	6	5	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	3	6	7	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	3	46	47	refused	3	if row.len<6 or central.len<46: return false
+verify.lsrk	68	3	46	45	SURVIVED	4	if row.len<6 or central.len<46: return false
+verify.lsrk	69	3	28	29	refused	3	let names=at_half(data: central,i: 28)
+verify.lsrk	69	3	28	27	refused	3	let names=at_half(data: central,i: 28)
+verify.lsrk	70	2	+	-	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	2	+	-	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	2	+	-	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	3	30	29	refused	4	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	3	46	47	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	3	32	33	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	3	32	31	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	3	30	31	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	70	3	46	45	refused	3	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
+verify.lsrk	71	1	or	and	refused	4	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	1	false	true	refused	3	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	1	next>central.len or available<30 or local.len<30	true	refused	3	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	1	<	<=	refused	4	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	1	or	and	refused	3	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	1	<	<=	refused	4	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	1	>	>=	refused	3	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	1	next>central.len or available<30 or local.len<30	false	refused	4	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	3	30	29	SURVIVED	4	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	3	30	31	refused	3	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	3	30	31	refused	3	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	71	3	30	29	refused	3	if next>central.len or available<30 or local.len<30: return false
+verify.lsrk	72	1	false	true	refused	4	if not local.eq_at(0,b"PK\x03\x04"): return false
+verify.lsrk	72	1	not local.eq_at(0,b"PK\x03\x04")	false	refused	3	if not local.eq_at(0,b"PK\x03\x04"): return false
+verify.lsrk	72	1	not local.eq_at(0,b"PK\x03\x04")	true	refused	3	if not local.eq_at(0,b"PK\x03\x04"): return false
+verify.lsrk	72	1	not	(removed)	refused	3	if not local.eq_at(0,b"PK\x03\x04"): return false
+verify.lsrk	72	3	0	1	refused	3	if not local.eq_at(0,b"PK\x03\x04"): return false
+verify.lsrk	73	3	8	9	refused	3	let flags=at_half(data: central,i: 8)
+verify.lsrk	73	3	8	7	refused	3	let flags=at_half(data: central,i: 8)
+verify.lsrk	74	3	10	11	refused	3	let method=at_half(data: central,i: 10)
+verify.lsrk	74	3	10	9	refused	3	let method=at_half(data: central,i: 10)
+verify.lsrk	75	3	20	21	refused	3	let size=central.read_u32_le(20)
+verify.lsrk	75	3	20	19	refused	3	let size=central.read_u32_le(20)
+verify.lsrk	76	3	24	23	refused	3	let plain=central.read_u32_le(24)
+verify.lsrk	76	3	24	25	refused	3	let plain=central.read_u32_le(24)
+verify.lsrk	77	1	and	or	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	!=	==	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	!=	==	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	!=	==	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	false	true	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	!=	==	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	(flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain)	true	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	or	and	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	and	or	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	==	!=	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	or	and	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	1	(flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain)	false	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	2	&	|	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	3	1	0	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	3	8	7	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	3	8	9	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	3	1	2	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	3	0	1	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	3	0	1	refused	4	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	77	3	0	1	refused	3	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	78	1	or	and	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	1	at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method	true	refused	4	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	1	false	true	refused	4	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	1	!=	==	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	1	!=	==	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	1	at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method	false	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	3	8	7	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	3	8	9	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	3	6	7	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	78	3	6	5	refused	3	if at_half(data: local,i: 6)!=flags or at_half(data: local,i: 8)!=method: return false
+verify.lsrk	79	1	false	true	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	1	not local.eq_at(14,central.tail(16).take(12))	true	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	1	not local.eq_at(14,central.tail(16).take(12))	false	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	1	not	(removed)	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	3	16	17	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	3	12	11	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	3	12	13	SURVIVED	4	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	3	14	15	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	3	16	15	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	79	3	14	13	refused	3	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	80	1	at_half(data: local,i: 26)!=names	false	refused	3	if at_half(data: local,i: 26)!=names: return false
+verify.lsrk	80	1	!=	==	refused	3	if at_half(data: local,i: 26)!=names: return false
+verify.lsrk	80	1	at_half(data: local,i: 26)!=names	true	refused	3	if at_half(data: local,i: 26)!=names: return false
+verify.lsrk	80	1	false	true	refused	3	if at_half(data: local,i: 26)!=names: return false
+verify.lsrk	80	3	26	27	refused	3	if at_half(data: local,i: 26)!=names: return false
+verify.lsrk	80	3	26	25	refused	3	if at_half(data: local,i: 26)!=names: return false
+verify.lsrk	81	2	+	-	refused	3	let start=30+names+at_half(data: local,i: 28)
+verify.lsrk	81	2	+	-	refused	3	let start=30+names+at_half(data: local,i: 28)
+verify.lsrk	81	3	30	31	refused	3	let start=30+names+at_half(data: local,i: 28)
+verify.lsrk	81	3	28	27	refused	3	let start=30+names+at_half(data: local,i: 28)
+verify.lsrk	81	3	30	29	refused	3	let start=30+names+at_half(data: local,i: 28)
+verify.lsrk	81	3	28	29	refused	3	let start=30+names+at_half(data: local,i: 28)
+verify.lsrk	82	1	or	and	refused	4	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
+verify.lsrk	82	1	>	>=	refused	3	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
+verify.lsrk	82	1	as_u64(start)>available or as_u64(size)>available-as_u64(start)	false	refused	3	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
+verify.lsrk	82	1	>	>=	refused	3	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
+verify.lsrk	82	1	false	true	refused	3	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
+verify.lsrk	82	1	as_u64(start)>available or as_u64(size)>available-as_u64(start)	true	refused	4	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
+verify.lsrk	82	2	-	+	refused	3	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
+verify.lsrk	83	3	46	47	refused	3	let name=central.tail(46).take(names)
+verify.lsrk	83	3	46	45	refused	3	let name=central.tail(46).take(names)
+verify.lsrk	84	1	not local.eq_at(30,name) or base_validate(name)!=as_u64(names)	true	refused	4	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	84	1	not local.eq_at(30,name) or base_validate(name)!=as_u64(names)	false	refused	3	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	84	1	not	(removed)	refused	4	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	84	1	false	true	refused	3	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	84	1	!=	==	refused	3	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	84	1	or	and	refused	3	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	84	3	30	31	refused	3	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	84	3	30	29	refused	3	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	85	3	0	1	refused	3	row[0]=names
+verify.lsrk	86	3	1	0	refused	3	row[1]=method
+verify.lsrk	86	3	1	2	refused	3	row[1]=method
+verify.lsrk	87	3	2	1	refused	3	row[2]=plain
+verify.lsrk	87	3	2	3	refused	3	row[2]=plain
+verify.lsrk	88	3	3	4	refused	3	row[3]=start
+verify.lsrk	88	3	3	2	refused	3	row[3]=start
+verify.lsrk	89	3	4	3	refused	3	row[4]=size
+verify.lsrk	89	3	4	5	refused	3	row[4]=size
+verify.lsrk	90	3	5	4	refused	3	row[5]=next
+verify.lsrk	90	3	5	6	refused	3	row[5]=next
+verify.lsrk	91	1	true	false	refused	3	return true
+verify.lsrk	95	1	<	<=	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	1	<	<=	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	1	row.len<6 or limit>data.len or central.len<46	true	refused	5	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	1	>	>=	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	1	or	and	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	1	or	and	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	1	row.len<6 or limit>data.len or central.len<46	false	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	1	false	true	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	3	46	47	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	3	6	7	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	3	46	45	refused	3	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	95	3	6	5	SURVIVED	4	if row.len<6 or limit>data.len or central.len<46: return false
+verify.lsrk	96	3	42	43	refused	3	let pos=central.read_u32_le(42)
+verify.lsrk	96	3	42	41	refused	3	let pos=central.read_u32_le(42)
+verify.lsrk	97	1	false	true	refused	3	if pos>limit: return false
+verify.lsrk	97	1	>	>=	SURVIVED	6	if pos>limit: return false
+verify.lsrk	97	1	pos>limit	false	refused	3	if pos>limit: return false
+verify.lsrk	97	1	pos>limit	true	refused	3	if pos>limit: return false
+verify.lsrk	98	1	not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:)	false	refused	4	if not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:): return false
+verify.lsrk	98	1	not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:)	true	refused	3	if not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:): return false
+verify.lsrk	98	1	not	(removed)	refused	4	if not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:): return false
+verify.lsrk	98	1	false	true	refused	3	if not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:): return false
+verify.lsrk	98	2	-	+	refused	3	if not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:): return false
+verify.lsrk	98	2	-	+	refused	3	if not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:): return false
+verify.lsrk	99	2	+	-	refused	3	row[3]=pos+row[3]
+verify.lsrk	99	3	3	4	refused	3	row[3]=pos+row[3]
+verify.lsrk	99	3	3	4	refused	3	row[3]=pos+row[3]
+verify.lsrk	99	3	3	2	refused	3	row[3]=pos+row[3]
+verify.lsrk	99	3	3	2	refused	3	row[3]=pos+row[3]
+verify.lsrk	100	1	true	false	refused	3	return true
+verify.lsrk	106	1	not	(removed)	refused	4	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	1	<	<=	refused	5	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	1	data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01")	false	refused	3	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	1	data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01")	true	refused	3	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	1	or	and	refused	3	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	3	64	63	refused	4	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	3	1	2	refused	3	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	3	64	65	refused	4	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	3	1	0	refused	3	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	106	3	0	1	refused	3	if data.len<64 or not data.eq_at(0,b"\x7fELF\x02\x01\x01"): return 1
+verify.lsrk	107	1	at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56	true	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	1	at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56	false	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	1	!=	==	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	1	or	and	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	1	or	and	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	1	!=	==	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	1	!=	==	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	183	182	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	1	0	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	16	17	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	3	2	refused	4	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	16	15	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	54	55	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	3	4	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	56	57	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	18	17	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	1	2	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	18	19	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	183	184	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	56	55	refused	3	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	107	3	54	53	refused	2	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	108	3	32	31	refused	3	let start=at_wide(data:,i: 32)
+verify.lsrk	108	3	32	33	refused	3	let start=at_wide(data:,i: 32)
+verify.lsrk	109	3	56	55	refused	3	let count=at_half(data:,i: 56)
+verify.lsrk	109	3	56	57	refused	3	let count=at_half(data:,i: 56)
+verify.lsrk	110	1	or	and	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	1	>	>=	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	1	>	>=	refused	4	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	1	start>as_u64(data.len) or count*56>data.len-as_u32(start)	false	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	1	start>as_u64(data.len) or count*56>data.len-as_u32(start)	true	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	2	-	+	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	3	56	55	refused	4	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	3	56	57	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	3	1	0	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	110	3	1	2	refused	3	if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	111	1	false	true	refused	3	var loaded=false
+verify.lsrk	112	1	<	<=	refused	0	for j in 0..<count:
+verify.lsrk	113	2	+	-	refused	3	let header=data.tail(as_u32(start)+j*56)
+verify.lsrk	113	3	56	55	refused	4	let header=data.tail(as_u32(start)+j*56)
+verify.lsrk	113	3	56	57	refused	3	let header=data.tail(as_u32(start)+j*56)
+verify.lsrk	114	1	header.read_u32_le(0)!=1	false	refused	3	if header.read_u32_le(0)!=1: continue
+verify.lsrk	114	1	!=	==	refused	3	if header.read_u32_le(0)!=1: continue
+verify.lsrk	114	1	header.read_u32_le(0)!=1	true	refused	3	if header.read_u32_le(0)!=1: continue
+verify.lsrk	114	3	1	2	refused	3	if header.read_u32_le(0)!=1: continue
+verify.lsrk	114	3	1	0	refused	3	if header.read_u32_le(0)!=1: continue
+verify.lsrk	114	3	0	1	refused	3	if header.read_u32_le(0)!=1: continue
+verify.lsrk	115	1	true	false	refused	3	loaded=true
+verify.lsrk	116	3	8	9	refused	3	let offset=at_wide(data: header,i: 8)
+verify.lsrk	116	3	8	7	refused	3	let offset=at_wide(data: header,i: 8)
+verify.lsrk	117	3	16	17	refused	3	let address=at_wide(data: header,i: 16)
+verify.lsrk	117	3	16	15	refused	3	let address=at_wide(data: header,i: 16)
+verify.lsrk	118	3	32	31	refused	3	let file=at_wide(data: header,i: 32)
+verify.lsrk	118	3	32	33	refused	3	let file=at_wide(data: header,i: 32)
+verify.lsrk	119	3	40	39	refused	4	let mem=at_wide(data: header,i: 40)
+verify.lsrk	119	3	40	41	refused	3	let mem=at_wide(data: header,i: 40)
+verify.lsrk	120	3	48	47	refused	3	let align=at_wide(data: header,i: 48)
+verify.lsrk	120	3	48	49	refused	3	let align=at_wide(data: header,i: 48)
+verify.lsrk	121	1	align<16384 or (align&(align-1))!=0 or offset%align!=address%align	false	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	1	or	and	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	1	<	<=	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	1	or	and	refused	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	1	!=	==	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	1	!=	==	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	1	align<16384 or (align&(align-1))!=0 or offset%align!=address%align	true	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	2	-	+	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	2	&	|	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	2	+	-	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	3	3	2	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	3	0	1	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	3	1	0	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	3	16384	16383	SURVIVED	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	3	3	4	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	3	1	2	SURVIVED	4	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	121	3	16384	16385	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	122	1	>	>=	refused	5	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	1	or	and	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	1	file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset	true	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	1	>	>=	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	1	file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset	false	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	1	>	>=	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	1	or	and	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	2	+	-	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	2	-	+	refused	4	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	3	3	2	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	122	3	3	4	refused	3	if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	123	1	not	(removed)	refused	4	if not loaded: return 2
+verify.lsrk	123	1	not loaded	true	refused	3	if not loaded: return 2
+verify.lsrk	123	1	not loaded	false	refused	3	if not loaded: return 2
+verify.lsrk	123	3	2	3	refused	3	if not loaded: return 2
+verify.lsrk	123	3	2	1	refused	3	if not loaded: return 2
+verify.lsrk	124	3	0	1	refused	3	return 0
+verify.lsrk	127	1	and	or	refused	3	return a.len==b.len and a.eq_at(0,b)
+verify.lsrk	127	1	==	!=	refused	3	return a.len==b.len and a.eq_at(0,b)
+verify.lsrk	127	3	0	1	refused	3	return a.len==b.len and a.eq_at(0,b)
+verify.lsrk	130	1	at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so")	false	refused	3	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
+verify.lsrk	130	1	at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so")	true	refused	3	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
+verify.lsrk	130	3	1	2	refused	3	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
+verify.lsrk	130	3	1	0	refused	3	if at_eq(a: name,b: b"lib/arm64-v8a/libhello_android.so"): return 1
+verify.lsrk	131	1	at_eq(a: name,b: b"classes.dex")	true	refused	3	if at_eq(a: name,b: b"classes.dex"): return 2
+verify.lsrk	131	1	at_eq(a: name,b: b"classes.dex")	false	refused	3	if at_eq(a: name,b: b"classes.dex"): return 2
+verify.lsrk	131	3	2	3	refused	3	if at_eq(a: name,b: b"classes.dex"): return 2
+verify.lsrk	131	3	2	1	refused	3	if at_eq(a: name,b: b"classes.dex"): return 2
+verify.lsrk	132	1	at_eq(a: name,b: b"AndroidManifest.xml")	true	refused	4	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
+verify.lsrk	132	1	at_eq(a: name,b: b"AndroidManifest.xml")	false	refused	3	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
+verify.lsrk	132	3	3	2	refused	3	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
+verify.lsrk	132	3	3	4	refused	3	if at_eq(a: name,b: b"AndroidManifest.xml"): return 3
+verify.lsrk	133	1	at_eq(a: name,b: b"assets/hello.plan")	true	refused	4	if at_eq(a: name,b: b"assets/hello.plan"): return 4
+verify.lsrk	133	1	at_eq(a: name,b: b"assets/hello.plan")	false	refused	3	if at_eq(a: name,b: b"assets/hello.plan"): return 4
+verify.lsrk	133	3	4	3	refused	3	if at_eq(a: name,b: b"assets/hello.plan"): return 4
+verify.lsrk	133	3	4	5	refused	3	if at_eq(a: name,b: b"assets/hello.plan"): return 4
+verify.lsrk	134	1	at_eq(a: name,b: b"resources.arsc")	false	refused	3	if at_eq(a: name,b: b"resources.arsc"): return 5
+verify.lsrk	134	1	at_eq(a: name,b: b"resources.arsc")	true	refused	3	if at_eq(a: name,b: b"resources.arsc"): return 5
+verify.lsrk	134	3	5	4	refused	3	if at_eq(a: name,b: b"resources.arsc"): return 5
+verify.lsrk	134	3	5	6	refused	3	if at_eq(a: name,b: b"resources.arsc"): return 5
+verify.lsrk	135	1	at_eq(a: name,b: b"assets/delivery.json")	true	refused	4	if at_eq(a: name,b: b"assets/delivery.json"): return 6
+verify.lsrk	135	1	at_eq(a: name,b: b"assets/delivery.json")	false	refused	3	if at_eq(a: name,b: b"assets/delivery.json"): return 6
+verify.lsrk	135	3	6	5	refused	3	if at_eq(a: name,b: b"assets/delivery.json"): return 6
+verify.lsrk	135	3	6	7	refused	3	if at_eq(a: name,b: b"assets/delivery.json"): return 6
+verify.lsrk	136	3	0	1	refused	4	return 0
+verify.lsrk	143	1	<	<=	refused	4	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	1	sizes.len<7 or problem.len<2	true	refused	4	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	1	<	<=	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	1	sizes.len<7 or problem.len<2	false	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	1	or	and	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	3	2	1	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	3	8	9	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	3	7	6	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	3	7	8	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	3	2	3	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	143	3	8	7	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	144	3	6	7	SURVIVED	5	var row: FixedArray[u32,6]=fixed_new()
+verify.lsrk	144	3	6	5	SURVIVED	4	var row: FixedArray[u32,6]=fixed_new()
+verify.lsrk	145	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	true	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	false	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	1	not	(removed)	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	3	1	0	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	3	1	2	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	3	3	2	SURVIVED	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	3	6	5	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	3	3	4	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	145	3	6	7	SURVIVED	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	146	3	1	2	refused	3	let start=row[1]
+verify.lsrk	146	3	1	0	refused	3	let start=row[1]
+verify.lsrk	147	2	-	+	refused	3	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
+verify.lsrk	147	3	2	3	refused	3	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
+verify.lsrk	147	3	0	1	refused	3	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
+verify.lsrk	147	3	2	1	refused	3	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
+verify.lsrk	148	1	status==4 or status==6	false	refused	3	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	1	or	and	refused	3	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	1	==	!=	refused	4	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	1	==	!=	refused	3	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	1	status==4 or status==6	true	SURVIVED	4	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	3	6	7	refused	3	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	3	6	5	refused	3	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	3	0	1	refused	3	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	3	4	3	refused	4	if status==4 or status==6: problem[0]+=start
+verify.lsrk	148	3	4	5	refused	4	if status==4 or status==6: problem[0]+=start
+verify.lsrk	156	1	<	<=	refused	4	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	1	<	<=	refused	4	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	1	sizes.len<7 or problem.len<2	false	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	1	or	and	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	1	sizes.len<7 or problem.len<2	true	refused	2	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	3	7	8	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	3	2	1	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	3	8	7	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	3	7	6	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	3	8	9	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	156	3	2	3	refused	3	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	157	1	count<3 or count>6	false	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	1	<	<=	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	1	or	and	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	1	>	>=	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	1	count<3 or count>6	true	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	3	6	7	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	3	6	5	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	3	1	0	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	3	3	4	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	3	3	2	refused	3	if count<3 or count>6: return 1
+verify.lsrk	157	3	1	2	refused	3	if count<3 or count>6: return 1
+verify.lsrk	158	3	6	5	refused	3	var row: FixedArray[u32,6]=fixed_new()
+verify.lsrk	158	3	6	7	SURVIVED	4	var row: FixedArray[u32,6]=fixed_new()
+verify.lsrk	160	1	block==0	true	refused	4	if block==0: return 2
+verify.lsrk	160	1	==	!=	refused	3	if block==0: return 2
+verify.lsrk	160	1	block==0	false	refused	3	if block==0: return 2
+verify.lsrk	160	3	2	1	refused	3	if block==0: return 2
+verify.lsrk	160	3	2	3	refused	3	if block==0: return 2
+verify.lsrk	160	3	0	1	refused	3	if block==0: return 2
+verify.lsrk	161	2	-	+	refused	3	let limit=data.len-block
+verify.lsrk	162	3	0	1	refused	3	var index: u32=0
+verify.lsrk	163	1	false	true	refused	5	var plan=false
+verify.lsrk	164	3	0	1	refused	4	var seen: u32=0
+verify.lsrk	165	3	7	8	SURVIVED	4	var parts: FixedArray[u64,7]=fixed_new()
+verify.lsrk	165	3	7	6	refused	3	var parts: FixedArray[u64,7]=fixed_new()
+verify.lsrk	166	1	<	<=	refused	0	for j in 0..<count:
+verify.lsrk	168	1	not	(removed)	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	1	or	and	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	1	<	<=	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02")	false	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02")	true	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	3	1	2	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	3	46	47	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	3	0	1	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	3	1	0	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	168	3	46	45	SURVIVED	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+verify.lsrk	169	1	(at_half(data: central,i: 8)&8)!=0	true	refused	4	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	1	(at_half(data: central,i: 8)&8)!=0	false	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	1	!=	==	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	2	&	|	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	3	8	9	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	3	8	7	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	3	3	4	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	3	0	1	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	3	8	7	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	3	8	9	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	169	3	3	2	refused	3	if (at_half(data: central,i: 8)&8)!=0: return 3
+verify.lsrk	170	1	not	(removed)	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+verify.lsrk	170	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	true	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+verify.lsrk	170	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	false	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+verify.lsrk	170	3	1	2	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+verify.lsrk	170	3	1	0	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+verify.lsrk	171	3	46	47	refused	3	let kind=at_component(central.tail(46).take(row[0]))
+verify.lsrk	171	3	46	45	refused	3	let kind=at_component(central.tail(46).take(row[0]))
+verify.lsrk	171	3	0	1	refused	3	let kind=at_component(central.tail(46).take(row[0]))
+verify.lsrk	172	2	+	-	refused	3	problem[0]=index+46
+verify.lsrk	172	3	0	1	refused	3	problem[0]=index+46
+verify.lsrk	172	3	46	45	refused	3	problem[0]=index+46
+verify.lsrk	172	3	46	47	refused	3	problem[0]=index+46
+verify.lsrk	173	3	1	0	refused	3	problem[1]=row[0]
+verify.lsrk	173	3	0	1	refused	3	problem[1]=row[0]
+verify.lsrk	173	3	1	2	refused	3	problem[1]=row[0]
+verify.lsrk	174	3	5	4	refused	3	index+=row[5]
+verify.lsrk	174	3	5	6	refused	3	index+=row[5]
+verify.lsrk	175	2	<<	>>	refused	3	let bit: u32=1<<kind
+verify.lsrk	175	3	1	2	refused	3	let bit: u32=1<<kind
+verify.lsrk	175	3	1	0	refused	3	let bit: u32=1<<kind
+verify.lsrk	176	1	!=	==	refused	4	if (seen&bit)!=0: return 4
+verify.lsrk	176	1	(seen&bit)!=0	true	refused	4	if (seen&bit)!=0: return 4
+verify.lsrk	176	1	(seen&bit)!=0	false	refused	4	if (seen&bit)!=0: return 4
+verify.lsrk	176	2	&	|	refused	3	if (seen&bit)!=0: return 4
+verify.lsrk	176	3	4	3	refused	4	if (seen&bit)!=0: return 4
+verify.lsrk	176	3	4	5	refused	4	if (seen&bit)!=0: return 4
+verify.lsrk	176	3	0	1	refused	3	if (seen&bit)!=0: return 4
+verify.lsrk	177	2	|	&	refused	3	seen=seen|bit
+verify.lsrk	178	1	or	and	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	==	!=	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	==	!=	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	==	!=	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	and	or	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	or	and	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	not	(removed)	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	kind==0 or ((kind==1 or kind==4 or kind==6) and not hello)	false	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	or	and	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	==	!=	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	1	kind==0 or ((kind==1 or kind==4 or kind==6) and not hello)	true	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	1	0	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	0	1	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	1	2	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	6	5	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	6	5	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	4	3	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	4	5	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	6	7	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	178	3	6	7	refused	4	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	179	1	not	(removed)	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	==	!=	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	(kind==6 and not delivery) or (kind==5 and row[1]!=0)	false	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	and	or	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	or	and	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	!=	==	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	(kind==6 and not delivery) or (kind==5 and row[1]!=0)	true	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	==	!=	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	1	and	or	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	6	5	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	6	5	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	1	0	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	6	7	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	1	2	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	0	1	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	5	6	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	5	4	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	179	3	6	7	refused	4	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	180	1	kind==1	false	refused	3	if kind==1:
+verify.lsrk	180	1	kind==1	true	refused	4	if kind==1:
+verify.lsrk	180	1	==	!=	refused	3	if kind==1:
+verify.lsrk	180	3	1	0	refused	3	if kind==1:
+verify.lsrk	180	3	1	2	refused	3	if kind==1:
+verify.lsrk	181	1	row[1]!=0	false	refused	4	if row[1]!=0: return 5
+verify.lsrk	181	1	row[1]!=0	true	refused	4	if row[1]!=0: return 5
+verify.lsrk	181	1	!=	==	refused	4	if row[1]!=0: return 5
+verify.lsrk	181	3	0	1	refused	3	if row[1]!=0: return 5
+verify.lsrk	181	3	5	6	refused	3	if row[1]!=0: return 5
+verify.lsrk	181	3	1	2	refused	3	if row[1]!=0: return 5
+verify.lsrk	181	3	1	0	refused	3	if row[1]!=0: return 5
+verify.lsrk	181	3	5	4	refused	3	if row[1]!=0: return 5
+verify.lsrk	182	3	3	2	refused	3	let code=at_elf(data.tail(row[3]).take(row[4]))
+verify.lsrk	182	3	3	4	refused	3	let code=at_elf(data.tail(row[3]).take(row[4]))
+verify.lsrk	182	3	4	3	refused	3	let code=at_elf(data.tail(row[3]).take(row[4]))
+verify.lsrk	182	3	4	5	refused	3	let code=at_elf(data.tail(row[3]).take(row[4]))
+verify.lsrk	183	1	code!=0	true	refused	4	if code!=0: return 8+code
+verify.lsrk	183	1	code!=0	false	refused	4	if code!=0: return 8+code
+verify.lsrk	183	1	!=	==	refused	3	if code!=0: return 8+code
+verify.lsrk	183	2	+	-	refused	4	if code!=0: return 8+code
+verify.lsrk	183	3	0	1	refused	3	if code!=0: return 8+code
+verify.lsrk	183	3	8	7	refused	4	if code!=0: return 8+code
+verify.lsrk	183	3	8	9	refused	4	if code!=0: return 8+code
+verify.lsrk	185	1	kind==5	true	refused	3	if kind==5: slot=3
+verify.lsrk	185	1	==	!=	refused	3	if kind==5: slot=3
+verify.lsrk	185	1	kind==5	false	refused	3	if kind==5: slot=3
+verify.lsrk	185	3	3	2	refused	3	if kind==5: slot=3
+verify.lsrk	185	3	3	4	refused	3	if kind==5: slot=3
+verify.lsrk	185	3	5	4	refused	3	if kind==5: slot=3
+verify.lsrk	185	3	5	6	refused	3	if kind==5: slot=3
+verify.lsrk	186	1	==	!=	refused	4	if kind==4: plan=row[4]!=0
+verify.lsrk	186	1	!=	==	refused	3	if kind==4: plan=row[4]!=0
+verify.lsrk	186	1	kind==4	true	refused	4	if kind==4: plan=row[4]!=0
+verify.lsrk	186	1	kind==4	false	refused	3	if kind==4: plan=row[4]!=0
+verify.lsrk	186	3	4	5	refused	4	if kind==4: plan=row[4]!=0
+verify.lsrk	186	3	4	3	refused	4	if kind==4: plan=row[4]!=0
+verify.lsrk	186	3	4	3	refused	3	if kind==4: plan=row[4]!=0
+verify.lsrk	186	3	4	5	refused	4	if kind==4: plan=row[4]!=0
+verify.lsrk	186	3	0	1	refused	4	if kind==4: plan=row[4]!=0
+verify.lsrk	187	1	kind==6	false	refused	5	if kind==6: slot=4
+verify.lsrk	187	1	kind==6	true	refused	3	if kind==6: slot=4
+verify.lsrk	187	1	==	!=	refused	3	if kind==6: slot=4
+verify.lsrk	187	3	4	5	refused	4	if kind==6: slot=4
+verify.lsrk	187	3	6	5	refused	3	if kind==6: slot=4
+verify.lsrk	187	3	6	7	refused	4	if kind==6: slot=4
+verify.lsrk	187	3	4	3	refused	4	if kind==6: slot=4
+verify.lsrk	188	3	4	3	refused	3	parts[slot]+=as_u64(row[4])
+verify.lsrk	188	3	4	5	refused	3	parts[slot]+=as_u64(row[4])
+verify.lsrk	189	1	!=	==	refused	3	if index!=table.len: return 1
+verify.lsrk	189	1	index!=table.len	true	refused	4	if index!=table.len: return 1
+verify.lsrk	189	1	index!=table.len	false	refused	4	if index!=table.len: return 1
+verify.lsrk	189	3	1	2	refused	4	if index!=table.len: return 1
+verify.lsrk	189	3	1	0	refused	4	if index!=table.len: return 1
+verify.lsrk	190	1	(seen&40)!=40 or parts[2]==0	true	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	1	==	!=	refused	3	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	1	or	and	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	1	!=	==	refused	3	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	1	(seen&40)!=40 or parts[2]==0	false	refused	6	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	2	&	|	refused	3	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	40	39	refused	3	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	7	8	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	2	1	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	0	1	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	7	6	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	40	39	refused	3	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	2	3	refused	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	40	41	refused	3	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	190	3	40	41	SURVIVED	4	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	191	1	==	!=	refused	4	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	1	not	(removed)	refused	4	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	1	hello and (parts[1]==0 or not plan)	false	refused	5	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	1	and	or	refused	3	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	1	or	and	refused	5	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	1	hello and (parts[1]==0 or not plan)	true	refused	3	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	3	1	0	refused	3	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	3	0	1	refused	4	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	3	1	2	refused	4	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	3	7	8	refused	3	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	191	3	7	6	refused	3	if hello and (parts[1]==0 or not plan): return 7
+verify.lsrk	192	1	delivery and (seen&64)==0	false	refused	4	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	1	==	!=	refused	4	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	1	delivery and (seen&64)==0	true	refused	3	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	1	and	or	refused	3	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	2	&	|	refused	3	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	3	7	8	refused	3	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	3	7	6	refused	3	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	3	64	63	refused	3	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	3	0	1	refused	3	if delivery and (seen&64)==0: return 7
+verify.lsrk	192	3	64	65	SURVIVED	4	if delivery and (seen&64)==0: return 7
+verify.lsrk	193	2	+	-	refused	3	parts[0]=as_u64(data.len)+as_u64(table.len)+22
+verify.lsrk	193	2	+	-	refused	3	parts[0]=as_u64(data.len)+as_u64(table.len)+22
+verify.lsrk	193	3	22	21	refused	4	parts[0]=as_u64(data.len)+as_u64(table.len)+22
+verify.lsrk	193	3	22	23	refused	4	parts[0]=as_u64(data.len)+as_u64(table.len)+22
+verify.lsrk	193	3	0	1	refused	3	parts[0]=as_u64(data.len)+as_u64(table.len)+22
+verify.lsrk	194	3	5	6	refused	3	parts[5]=as_u64(block)
+verify.lsrk	194	3	5	4	refused	3	parts[5]=as_u64(block)
+verify.lsrk	195	2	+	-	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	2	+	-	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	2	+	-	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	2	+	-	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	3	4	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	4	5	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	4	3	refused	4	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	2	1	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	3	2	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	5	6	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	1	2	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	1	0	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	2	3	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	195	3	5	4	refused	3	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
+verify.lsrk	196	1	>	>=	refused	5	if used>parts[0]: return 1
+verify.lsrk	196	1	used>parts[0]	false	refused	5	if used>parts[0]: return 1
+verify.lsrk	196	1	used>parts[0]	true	refused	3	if used>parts[0]: return 1
+verify.lsrk	196	3	0	1	refused	3	if used>parts[0]: return 1
+verify.lsrk	196	3	1	0	refused	4	if used>parts[0]: return 1
+verify.lsrk	196	3	1	2	refused	4	if used>parts[0]: return 1
+verify.lsrk	197	2	-	+	refused	3	parts[6]=parts[0]-used
+verify.lsrk	197	3	0	1	refused	3	parts[6]=parts[0]-used
+verify.lsrk	197	3	6	5	refused	3	parts[6]=parts[0]-used
+verify.lsrk	197	3	6	7	refused	3	parts[6]=parts[0]-used
+verify.lsrk	198	1	<	<=	refused	0	for i in 0..<7:
+verify.lsrk	198	3	7	6	refused	3	for i in 0..<7:
+verify.lsrk	198	3	7	8	refused	3	for i in 0..<7:
+verify.lsrk	200	3	0	1	refused	3	return 0
+verify.lsrk	207	1	==	!=	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	1	or	and	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	1	request==0 or request>11	true	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	1	request==0 or request>11	false	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	1	>	>=	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	3	11	12	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	3	31	32	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	3	0	1	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	3	11	10	refused	3	if request==0 or request>11: return 31
+verify.lsrk	207	3	31	30	refused	3	if request==0 or request>11: return 31
+verify.lsrk	208	1	not ok	false	refused	4	if not ok: return request+16
+verify.lsrk	208	1	not	(removed)	refused	3	if not ok: return request+16
+verify.lsrk	208	1	not ok	true	refused	3	if not ok: return request+16
+verify.lsrk	208	2	+	-	refused	3	if not ok: return request+16
+verify.lsrk	208	3	16	15	refused	3	if not ok: return request+16
+verify.lsrk	208	3	16	17	refused	3	if not ok: return request+16
+verify.lsrk	209	1	or	and	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	1	==	!=	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	1	request==6 or request==11	true	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	1	==	!=	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	1	request==6 or request==11	false	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	3	0	1	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	3	6	5	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	3	11	10	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	3	6	7	refused	3	if request==6 or request==11: return 0
+verify.lsrk	209	3	11	12	refused	3	if request==6 or request==11: return 0
+verify.lsrk	210	2	+	-	refused	3	return request+1
+verify.lsrk	210	3	1	2	refused	3	return request+1
+verify.lsrk	210	3	1	0	refused	3	return request+1
+verify.lsrk	214	1	op==7	true	refused	4	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
+verify.lsrk	214	1	==	!=	refused	4	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
+verify.lsrk	214	1	op==7	false	refused	3	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
+verify.lsrk	214	3	7	8	refused	3	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
+verify.lsrk	214	3	7	6	refused	3	if op==7: return at_write(s: b"verify APK ZIP alignment\x00-c\x00-P\x0016\x00-v\x004",edit dst:)
+verify.lsrk	215	1	op==8	false	refused	3	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
+verify.lsrk	215	1	==	!=	refused	3	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
+verify.lsrk	215	1	op==8	true	refused	3	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
+verify.lsrk	215	3	8	9	refused	3	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
+verify.lsrk	215	3	8	7	refused	3	if op==8: return at_write(s: b"verify APK signature\x00verify\x00--verbose\x00--Werr",edit dst:)
+verify.lsrk	216	1	op==10	false	refused	3	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
+verify.lsrk	216	1	==	!=	refused	4	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
+verify.lsrk	216	1	op==10	true	refused	3	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
+verify.lsrk	216	3	10	11	refused	3	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
+verify.lsrk	216	3	10	9	refused	3	if op==10: return at_write(s: b"verify Android manifest badging\x00dump\x00badging",edit dst:)
+verify.lsrk	217	1	op==11	false	refused	3	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
+verify.lsrk	217	1	==	!=	refused	3	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
+verify.lsrk	217	1	op==11	true	refused	4	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
+verify.lsrk	217	3	11	10	refused	3	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
+verify.lsrk	217	3	11	12	refused	3	if op==11: return at_write(s: b"read the signed Android manifest\x00dump\x00xmltree\x00--file\x00AndroidManifest.xml",edit dst:)
+verify.lsrk	218	2	-	+	refused	0	return -2
+verify.lsrk	218	3	2	1	refused	3	return -2
+verify.lsrk	218	3	2	3	refused	3	return -2
+verify.lsrk	222	3	1	0	refused	0	var slot: FixedArray[u64,1]=fixed_new()
+verify.lsrk	222	3	1	2	SURVIVED	4	var slot: FixedArray[u64,1]=fixed_new()
+verify.lsrk	223	1	at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1	false	refused	4	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
+verify.lsrk	223	1	!=	==	refused	3	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
+verify.lsrk	223	1	at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1	true	refused	3	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
+verify.lsrk	223	1	false	true	refused	3	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
+verify.lsrk	223	3	1	0	refused	3	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
+verify.lsrk	223	3	1	2	refused	4	if at_attribute(tree:,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: slot.as_mut_slice())!=1: return false
+verify.lsrk	224	2	>>	<<	refused	3	let start=as_u32(slot[0]>>32)
+verify.lsrk	224	3	32	31	refused	3	let start=as_u32(slot[0]>>32)
+verify.lsrk	224	3	0	1	refused	3	let start=as_u32(slot[0]>>32)
+verify.lsrk	224	3	32	33	refused	3	let start=as_u32(slot[0]>>32)
+verify.lsrk	225	3	0	1	refused	3	let end=as_u32(slot[0])
+verify.lsrk	226	1	and	or	refused	3	return end-start==5 and tree.eq_at(start,b"false")
+verify.lsrk	226	1	==	!=	refused	4	return end-start==5 and tree.eq_at(start,b"false")
+verify.lsrk	226	2	-	+	refused	3	return end-start==5 and tree.eq_at(start,b"false")
+verify.lsrk	226	3	5	6	refused	3	return end-start==5 and tree.eq_at(start,b"false")
+verify.lsrk	226	3	5	4	refused	3	return end-start==5 and tree.eq_at(start,b"false")
+verify.lsrk	230	1	offset>=data.len or data.len-offset<2	true	refused	4	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	1	<	<=	refused	3	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	1	offset>=data.len or data.len-offset<2	false	refused	3	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	1	>=	>	SURVIVED	4	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	1	or	and	refused	4	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	2	-	+	refused	3	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	3	65536	65537	refused	3	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	3	65536	65535	refused	3	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	3	2	3	refused	3	if offset>=data.len or data.len-offset<2: return 65536
+verify.lsrk	230	3	2	1	refused	3	if offset>=data.len or data.len-offset<2: return 65536

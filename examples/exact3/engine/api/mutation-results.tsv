@@ -12,7 +12,7 @@ model.lsrk	40	40	0	0
 reply_authority.lsrk	40	40	0	0
 clock.lsrk	40	40	0	0
 arrival.lsrk	34	28	0	6
-viewport.lsrk	40	40	0	0
+viewport.lsrk	40	38	0	2
 drawing.lsrk	40	39	0	1
 scene.lsrk	40	39	0	1
 codec.lsrk	40	40	0	0

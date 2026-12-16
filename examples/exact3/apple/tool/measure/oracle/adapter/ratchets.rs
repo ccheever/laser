@@ -11,41 +11,44 @@ fn framed(dst:&mut Vec<u8>,s:&[u8]){
     dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     dst.extend(s);
 }
-fn symbol_errors(app:&str,m:&Ledger,r:&Ledger,exe:u64,bundle:u64)->Vec<String>{
-    let mut input=Vec::new();
-    framed(&mut input,app.as_bytes());
-    framed(&mut input,&encoded_rows(m));
-    input.extend(encoded_rows(r));
-    let mut dst=Vec::new();
-    let n=k::at_ledger_check(&input,exe,bundle,&mut dst).unwrap();
-    if n<0 {
-        dst.resize(u32::try_from(-n).unwrap() as usize,0);
-        assert_eq!(k::at_ledger_check(&input,exe,bundle,&mut dst).unwrap(),-n);
-    }
-    let mut data=dst.as_slice();
-    let mut failures=vec![];
-    while !data.is_empty(){
-        let size=u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
-        failures.push(String::from_utf8(data[4..4+size].into()).unwrap());
-        data=&data[4+size..];
-    }
-    failures
+fn pack_product(dst:&mut Vec<u8>,app:&str,exe:Option<u64>,bundle:Option<u64>,rows:Option<Vec<u8>>){
+    framed(dst,app.as_bytes());
+    dst.push(exe.is_some() as u8 | (bundle.is_some() as u8)<<1 | (rows.is_some() as u8)<<2);
+    dst.extend(exe.unwrap_or_default().to_le_bytes());
+    dst.extend(bundle.unwrap_or_default().to_le_bytes());
+    framed(dst,&rows.unwrap_or_default());
 }
+fn assess(limits:&[u8],products:&[u8])->Result<SizeCheck>{
+    let mut buf=vec![];
+    let width=k::at_measure_assess(limits,products,&mut buf).unwrap();
+    buf.resize(u32::try_from(-width).map_err(|_|"invalid measurement")? as usize,0);
+    assert_eq!(k::at_measure_assess(limits,products,&mut buf).unwrap(),-width);
+    let mut input=Input(&buf);
+    let mut errors=Input(input.0);
+    let n=input.index();
+    errors.0=input.take(n);
+    let mut result=SizeCheck::default();
+    while !errors.0.is_empty(){result.failures.push(errors.name());}
+    while !input.0.is_empty(){result.advice.push(input.name());}
+    Ok(result)
+}
+// -- pub fn check_product(
+let limits=measure_limits(include_str!("../../ledger.toml"))?;
+let mut products=vec![];
+pack_product(&mut products,app,Some(product.executable_bytes),Some(product.bundle_bytes),Some(encoded_rows(&product.ledger)));
+let result=assess(&limits,&products)?;
+for message in result.advice {eprintln!("{message}")}
+if result.failures.is_empty(){Ok(())}else{Err(result.failures.join("\n").into())}
 // -- fn check_size(
-let mut result=SizeCheck{
-    failures:symbol_errors(app,measured,&limit.groups,actual.executable_bytes,actual.bundle_bytes),
-    advice:vec![]
-};
-for (i,((field,ceiling,_),now)) in limit.totals().into_iter().zip([actual.executable_bytes,actual.bundle_bytes]).enumerate(){
-    let mut next=[0];
-    match k::at_ratchets_check_product(i as u32,now,ceiling,&mut next).unwrap(){
-        0=>(),
-        1=>result.failures.push(format!("{app} {field}: measured {now} bytes exceeds ceiling {ceiling} bytes. Remove bytes.")),
-        2=>result.advice.push(format!("{app} {field}: measured {now} bytes against ceiling {ceiling} bytes. Lower the ceiling to {} bytes in apple/ledger.toml.",next[0])),
-        _=>unreachable!()
-    }
-}
-result
+let mut limits=vec![0];
+framed(&mut limits,app.as_bytes());
+limits.extend(limit.executable_bytes.to_le_bytes());
+limits.extend(limit.bundle_bytes.to_le_bytes());
+limits.extend((limit.groups.len() as u32).to_le_bytes());
+limits.extend(encoded_rows(&limit.groups));
+let mut products=vec![];
+pack_product(&mut products,app,Some(actual.executable_bytes),Some(actual.bundle_bytes),Some(encoded_rows(measured)));
+assess(&limits,&products).unwrap()
 // -- fn component_step(
 k::at_measure_page(2,bytes).unwrap()
 // -- fn byte_debt(

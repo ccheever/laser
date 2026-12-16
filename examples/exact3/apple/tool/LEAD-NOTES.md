@@ -1,6 +1,6 @@
 # Apple tool integration
 
-Catalogue is done at rung 2. The lead now owns dialogs. Selection’s
+Catalogue, dialogs and forms have rung 2 input coverage. Selection’s
 20 downstream groups may use the public names in PLAN.md. Group paths
 and the 97 layouts are frozen. The native and Wasm import probe passed
 for all 646 fields. Import the shared declarations by name. Do not fork
@@ -18,6 +18,197 @@ in group directories.
 The Update 6 import probe passed all 97 mutable record calls on
 native and Wasm. Import the same frozen types in the caller and callee.
 See PLAN.md for the edit syntax and publication rule.
+
+## Decisions after 2eb275736a
+
+The 97 frozen types remain unchanged. See EXPORTS.md for the new shared
+imports, request tags, lifetime rules and release calls. These decisions
+supersede earlier availability notes. The build mode compiles only the
+joined graph. Run the target checks separately for import and ABI tests.
+
+## products
+
+Use shared/link_job.lsrk for the ordered Swift input loan, AtBuildAction
+and optional AtProduct or original failure. Keep tag 7 test-only and
+the original operation numbers 28 through 33. Hand the output lock to
+one owner at a time. at_build_at still returns decisions only.
+
+## link
+
+Consume the selected inputs and source span with at_link_submit.
+Report completion before releasing the job. No provider can acquire
+the same lock twice. Keep RecordSwift and PrepareAndLink distinct.
+
+## publication
+
+Publish the stamp result via shared/output_stamp.lsrk. A failed try_lock
+still owns the opened file. Transfer it once for cleanup. Use
+shared/resident_tree.lsrk for the copy_dir boundary. Preserve the
+original component resolution and ordered recursive copy behavior.
+
+## prebuilt
+
+Keep symbols and catalogue providers before prebuilt. Use AtOutputStamp
+for the output claim and stamp completion. Retain delivery and auth
+through staging. A provider failure keeps the previous publication live.
+
+## origin
+
+Accepted the compilation loan. Import shared/compiled_origin.lsrk.
+The session owns the underlying handles and ordered handler bytes.
+Bind generation to AtJob through link and cleanup. Standalone keeps
+the app directory and compile-only bit. Account errors take precedence.
+Catalogue inputs, selection, admission and symbols precede origin.
+
+## packages
+
+Use AtProviderSession and AtProviderSelection from provider_session.lsrk.
+Call at_provider_select, at_provider_find, at_provider_commit and
+at_provider_release with one ordered plan loan. Keep receipt spans and
+bytes alive. NEEDS.md names the external owners. For framework and SDK
+copies use at_resident_tree with skip_exact zero and the source and
+destination handles. For device qualification use AtSimulatorSet from
+device_set.lsrk. The live service is still unavailable. Earlier decimal
+and TOML duplicates are resolved by the joined projection.
+
+## distribution
+
+Accepted the signed bootstrap projection in signed_bootstrap.lsrk.
+Use at_signed_begin, at_signed_reply and at_signed_release. Keep the
+clock, provider validation, text bytes and cuts live. Do not treat
+structural checks as a signature check. NEEDS.md names the outstanding
+Delivery, Loader and Plan operations. Keep AtDistributionArgument local.
+
+## devices
+
+Keep the 27-word lifecycle and 18-word child wait. Use host_child.lsrk
+for capture acquisition, failures, retirement, null output and transfer.
+Use byte_pages.lsrk for wide byte storage and device_set.lsrk for
+the private set handle. The host still owns pipes, producer threads,
+OS calls and lease file objects. Do not use the default device set.
+
+## capture
+
+Accepted CpClipboardSite. The lead compares capture/vendor/site.lsrk
+against the original provider before projecting CpClipboardSite beside
+CpInstruction. Only the lead join omits the standalone site copy.
+
+## navigation
+
+The incoming group directory is unchanged. The earlier lead recorder
+is isolated in lead_navigation. Use windows/policy.lsrk at_owner_policy
+with sites, 33-byte nodes, 12-byte bindings, events, derives, codes, pool,
+spans, text and a mutable scratch loan. Successful output is 14 bytes.
+Header search runs within that provider. Products exposes at_build_app_from
+and at_build_resident_from as initial requests only. Completing SDK builds,
+observing screens and leasing a private service remain outstanding.
+
+## windows
+
+Keep the frozen owner row. The joined graph uses region.lsrk once.
+Expose the existing policy projection above to the navigation writer.
+
+## access
+
+Keep admission and devices ahead of access. The join provides the full
+number and JSON helpers. Products supplies initial dispatch only. No
+shared layout change or live simulator run.
+
+## typography
+
+Accepted the seven production entries after selection, products and
+devices. Checkpoint names come from at_simulator_tree. Retain the
+isolated AppKit failures and distinguish device measurements.
+
+## fields
+
+Keep budget.lsrk in production and the fixtures in the oracle. The
+navigation writer needs the original field_turn wake observations when
+a private service becomes available.
+
+## catalogue_inputs
+
+Regenerated aggregate.csv including cargo_config.lsrk. Preserve framed
+archive words, token windows and flag continuation arguments. For
+process completion, use shared/host_child.lsrk with the retained
+AtCommand and HostInputs handles. Keep the snapshot 007 TOML reader.
+
+## controls
+
+Keep controls/coverage.csv as the sole writer table. The launcher and
+root helpers already follow this split. Retain the shared plan loan.
+
+## selection
+
+Keep handoff.lsrk, the updated adapters, paged image state and vector
+ID stack. The selection source order includes the handoff. Keep the
+AppKit control and ignored suspension failures visible.
+
+## admission
+
+Keep the selection projections, shared AtIosAdmissionRefusal and
+guidance_parts.rs adapter. Simulation probes stay outside the graph.
+
+## canvas
+
+Keep AtCanvasProduct with the original nine-byte configuration order.
+The join still compares decimal definitions before sharing them.
+
+## core
+
+Retain the 19 recipe bits, Mac store bit and cumulative extra-name ends.
+AtLinkJob holds the resulting input handle. The counted-loader fixture
+remains outside the production graph.
+
+## sources
+
+Retain AtImageEvents and both event bits. Keep the existing selection
+columns and use a fresh output window after a short write.
+
+## swift
+
+Keep the two separate job loans and at_swift_row_job completion.
+Use the windows provider where the exports match. The reference lists
+omit LinkMenu.swift although ApplierApply.swift calls bindLinkMenu.
+Preserve this original failure. Use AtBytePage for long text storage.
+
+## diagnostics
+
+Keep the failed Swift size control and the safe process boundary.
+The original signal test targets PID 1 and cannot run in this lane.
+
+## haptics
+
+The 16-word TOML reader and PLAN_HAPTIC_KINDS are present once.
+No shared layout change. Keep selection private until successful completion.
+
+## measure
+
+Preserve the credit, eight request words and 40-byte name loan.
+Use one callback per accepted request. No change to the shared layout.
+
+## ordering
+
+Keep the stage error selector in cell 13 and the process-local ticket.
+Retain the stock and linked Swift failures.
+
+## seeds
+
+Keep the 64-bit read offset and operation 13 for paged selection.
+No additional type change. Never select an existing human device.
+
+## symbols
+
+Regenerated the lead aggregate from the current symbols table.
+AtSpan and AtLedgerEntry are imported unchanged. Preserve the
+stock size failure in the integration report.
+
+## world
+
+Both Lean count formats are accepted. Keep the lock, ordered world map
+and verification bytes live until the archive audit finishes.
+
+## Earlier decisions
 
 ## controls
 

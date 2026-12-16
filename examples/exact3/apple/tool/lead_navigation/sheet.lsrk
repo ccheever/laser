@@ -1,0 +1,122 @@
+// Product slots follow the 13 bounds builds, three presenter builds and
+// six chain builds. Only the directory, SDK and host architecture are loans.
+fn at_navigation_tag(slot: u32, edit d: Slice[u8], p: u32) -> u32:
+	if slot==0 or slot==13 or slot==16: return at_devices_put(edit d:, p:, s: b"control")
+	if slot==1: return at_devices_put(edit d:, p:, s: b"gap-seed")
+	if slot==2: return at_devices_put(edit d:, p:, s: b"flat-seed")
+	if slot==3: return at_devices_put(edit d:, p:, s: b"merge-seed")
+	if slot==4: return at_devices_put(edit d:, p:, s: b"late-seed")
+	if slot==5: return at_devices_put(edit d:, p:, s: b"present-seed")
+	if slot==6: return at_devices_put(edit d:, p:, s: b"layout-seed")
+	if slot==7: return at_devices_put(edit d:, p:, s: b"push-seed")
+	if slot==8: return at_devices_put(edit d:, p:, s: b"pop-seed")
+	if slot==9: return at_devices_put(edit d:, p:, s: b"swipe-seed")
+	if slot==10: return at_devices_put(edit d:, p:, s: b"interactive-seed")
+	if slot==11: return at_devices_put(edit d:, p:, s: b"modal-anim-seed")
+	if slot==12: return at_devices_put(edit d:, p:, s: b"post-lift-seed")
+	if slot==14: return at_devices_put(edit d:, p:, s: b"commits-declined")
+	if slot==15: return at_devices_put(edit d:, p:, s: b"never-retries")
+	if slot==17: return at_devices_put(edit d:, p:, s: b"chain-loses-fullscreen-window")
+	if slot==18: return at_devices_put(edit d:, p:, s: b"chain-records-declined")
+	if slot==19: return at_devices_put(edit d:, p:, s: b"chain-no-reconcile")
+	if slot==20: return at_devices_put(edit d:, p:, s: b"chain-retire-dismisses-presented")
+	return at_devices_put(edit d:, p:, s: b"chain-unrecorded-not-waiting")
+
+fn at_navigation_nav_file(slot: u32, edit d: Slice[u8], p: u32) -> u32:
+	if slot==5: return at_devices_put(edit d:, p:, s: b"NavigationSeed")
+	if slot==7: return at_devices_put(edit d:, p:, s: b"PushSeed")
+	if slot==8: return at_devices_put(edit d:, p:, s: b"PopSeed")
+	if slot==9: return at_devices_put(edit d:, p:, s: b"SwipeSeed")
+	if slot==10: return at_devices_put(edit d:, p:, s: b"InteractiveSeed")
+	if slot==12: return at_devices_put(edit d:, p:, s: b"PostLiftSeed")
+	return at_devices_put(edit d:, p:, s: b"Navigation")
+
+fn at_navigation_bounds(slot: u32, dir: Slice[u8], edit d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=at_devices_put(edit d:, p: start, s: b"-swift-version\x005\x00-D\x00NAVIGATION\x00-module-name\x00ModalBoundsProbe\x00")
+	for i in 0..<6:
+		p=at_devices_put(edit d:, p:, s: dir)
+		p=at_devices_put(edit d:, p:, s: b"/")
+		if i==0: p=at_devices_put(edit d:, p:, s: b"AnimHelpers")
+		else if i==1: p=at_devices_put(edit d:, p:, s: b"DepartingMethods")
+		else if i==2: p=at_navigation_nav_file(slot:, edit d:, p:)
+		else if i==3:
+			if slot==11: p=at_devices_put(edit d:, p:, s: b"ModalAnimSeed")
+			else: p=at_devices_put(edit d:, p:, s: b"ModalPresent")
+		else if i==4:
+			if slot==6: p=at_devices_put(edit d:, p:, s: b"SceneContentSeed")
+			else: p=at_devices_put(edit d:, p:, s: b"SceneContent")
+		else if slot>=1 and slot<=4: p=at_devices_put(edit d:, p:, s: b"CollapseSeed")
+		else: p=at_devices_put(edit d:, p:, s: b"Harness")
+		p=at_devices_put(edit d:, p:, s: b".swift\x00")
+	return p
+
+fn at_navigation_present(slot: u32, dir,root: Slice[u8], edit d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=at_devices_put(edit d:, p: start, s: b"-swift-version\x006\x00-warnings-as-errors\x00-module-name\x00Probe\x00")
+	for i in 0..<2:
+		p=at_devices_put(edit d:, p:, s: dir)
+		if i==0: p=at_devices_put(edit d:, p:, s: b"/AnimHelpers-")
+		else: p=at_devices_put(edit d:, p:, s: b"/ModalPresent-")
+		p=at_navigation_tag(slot:, edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: b".swift\x00")
+	p=at_devices_put(edit d:, p:, s: root)
+	p=at_devices_put(edit d:, p:, s: b"/apple/tool/tests/navigation/")
+	if slot<16: return at_devices_put(edit d:, p:, s: b"ModalPresentProbe.swift\x00")
+	return at_devices_put(edit d:, p:, s: b"ModalChainProbe.swift\x00")
+
+@export_abi
+pub fn at_navigation_sheet(slot: u32, arm: bool, dir,root,sdk: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if slot>=22 or dir.len==0 or root.len==0 or sdk.len==0: return at_devices_bad
+	if not at_devices_arg(dir) or not at_devices_arg(root) or not at_devices_arg(sdk): return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"xcrun\x00--sdk\x00iphonesimulator\x00--show-sdk-path\x00swiftc\x00")
+	if slot<13: p=at_devices_put(edit d:, p:, s: b"-parse-as-library\x00")
+	p=at_devices_put(edit d:, p:, s: b"-sdk\x00")
+	p=at_devices_put(edit d:, p:, s: sdk)
+	p=at_devices_put(edit d:, p:, s: b"\x00-target\x00")
+	if arm or slot>=13: p=at_devices_put(edit d:, p:, s: b"arm64-apple-ios17.0-simulator\x00")
+	else: p=at_devices_put(edit d:, p:, s: b"x86_64-apple-ios17.0-simulator\x00")
+	if slot<13: p=at_navigation_bounds(slot:, dir:, edit d:, start: p)
+	else: p=at_navigation_present(slot:, dir:, root:, edit d:, start: p)
+	p=at_devices_put(edit d:, p:, s: b"-o\x00")
+	for i in 0..<2:
+		p=at_devices_put(edit d:, p:, s: dir)
+		if slot<13: p=at_devices_put(edit d:, p:, s: b"/ModalBoundsProbe-")
+		else: p=at_devices_put(edit d:, p:, s: b"/ModalProbe-")
+		p=at_navigation_tag(slot:, edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: b".app")
+		if i==0:
+			if slot<13: p=at_devices_put(edit d:, p:, s: b"/ModalBoundsProbe")
+			else: p=at_devices_put(edit d:, p:, s: b"/ModalProbe")
+			p=at_devices_put(edit d:, p:, s: b"\x00/usr/bin/codesign\x00--force\x00--sign\x00-\x00")
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+// With an older runtime the control reports "requires iOS 26". Skip
+// just the four inspector variants, then continue at the push probe.
+const AT_NAVIGATION_PROBES: Slice[u8]=b"\x00\x01\x02\x03\x04\x00\x07\x00\x00\x0a\x0c\x00\x07\x08\x09\x00\x05\x06\x0b"
+
+@export_abi
+pub fn at_navigation_sheet_run(index: u32, collapse: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var n=index
+	if index>=28: return at_devices_bad
+	if not collapse and index>0: n+=4
+	if n>=28: return at_devices_bad
+	if n>=19:
+		let a=at_devices_put(edit d:, p: 0, s: b"org.exact.modal-probe.")
+		let b=at_navigation_tag(slot: n-6, edit d:, p: a)
+		if n<22: return at_devices_put(edit d:, p: b, s: b"\x00modal-present.json\x00")
+		return at_devices_put(edit d:, p: b, s: b"\x00modal-chain.json\x00")
+	let a=at_devices_put(edit d:, p: 0, s: b"org.exact.modal-bounds-probe.")
+	let b=at_navigation_tag(slot: as_u32(AT_NAVIGATION_PROBES[n]), edit d:, p: a)
+	let p=at_devices_put(edit d:, p: b, s: b"\x00modal-sheet-bounds.json\x00")
+	if n<5: return at_devices_put(edit d:, p:, s: b"--only=collapse\x00")
+	if n<7: return at_devices_put(edit d:, p:, s: b"--only=push\x00")
+	if n==7: return at_devices_put(edit d:, p:, s: b"--only=sheet_drag\x00")
+	if n<11: return at_devices_put(edit d:, p:, s: b"--only=interactive\x00")
+	if n<15: return at_devices_put(edit d:, p:, s: b"--only=pop\x00")
+	if n==15: return p
+	if n==16: return at_devices_put(edit d:, p:, s: b"--only=present\x00")
+	if n==17: return at_devices_put(edit d:, p:, s: b"--only=detent_layout\x00")
+	return at_devices_put(edit d:, p:, s: b"--only=animated_modal\x00")
