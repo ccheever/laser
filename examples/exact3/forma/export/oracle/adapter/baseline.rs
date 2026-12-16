@@ -10,7 +10,7 @@ fn baseline_for(incoming:&Value,explicit:Option<&Value>,kept:&[String],fresh:&st
     let mut positions=vec![];
     if explicit.is_none(){
         for tape in kept.iter().map(|b|crate::import::read_json(b,false)).chain([current.clone()]){
-            rows.extend((tape.len() as u32).to_le_bytes());
+            rows.extend((u32::try_from(tape.len()).unwrap()).to_le_bytes());
             positions.push(rows.len());
             rows.extend(tape)
         }
@@ -19,7 +19,7 @@ fn baseline_for(incoming:&Value,explicit:Option<&Value>,kept:&[String],fresh:&st
     let mut right=vec![0;256];
     let buf=refs::receive(|dst|{
         let n=laser_forma::forma_export_choose(&s,&provided,&current,&rows,&mut left,&mut right,dst).unwrap();
-        if n==u32::MAX{left.resize(left.len()*2,0);right.resize(right.len()*2,0)}
+        if n==u32::MAX{let size=(left.len()*2).min(u32::MAX as usize);left.resize(size,0);right.resize(size,0)}
         n
     });
     let mut v=crate::View(&buf);

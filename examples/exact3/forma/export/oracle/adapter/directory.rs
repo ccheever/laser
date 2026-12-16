@@ -1,7 +1,7 @@
 pub(crate) fn directory(names:&[&str],queries:&[&str],last:bool)->Vec<usize>{
     let pack=|rows:&[&str]|{
         let mut out=vec![];
-        for v in rows{out.extend((v.len() as u32).to_le_bytes());out.extend(v.as_bytes())}
+        for v in rows{out.extend((u32::try_from(v.len()).unwrap()).to_le_bytes());out.extend(v.as_bytes())}
         out
     };
     let mut table=vec![0;3*(2*names.len()+1)];
@@ -25,7 +25,7 @@ fn impacts(cur:&Folding,current:&str,changes:&mut [DialChange],vocab:&Vocab){
         let mut equal=vec![];
         for (t,&id) in cur.tokens.iter().zip(&ids){
             let moved=id.checked_sub(1).map_or(&[][..],|n|after.tokens[n].values.as_slice());
-            equal.extend((t.values.len().min(moved.len()) as u32).to_le_bytes());
+            equal.extend((u32::try_from(t.values.len().min(moved.len())).unwrap()).to_le_bytes());
             equal.extend(t.values.iter().zip(moved).map(|(a,b)|equality::value(a,b) as u8));
         }
         let out=receive(|dst|k::forma_export_impacts(&equal,dst).unwrap());

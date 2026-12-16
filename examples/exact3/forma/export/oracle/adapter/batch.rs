@@ -25,7 +25,7 @@ fn judged_on(base:&str,folding:Folding,members:&[&[Op]],vocab:&Vocab)->Judged{
                             for op in members[i as usize]{
                                 if let Op::SetToken{name,..}|Op::SetDial{name,..}=op{
                                     keys.extend((i+1).to_le_bytes());
-                                    keys.extend((name.len() as u32).to_le_bytes());
+                                    keys.extend((u32::try_from(name.len()).unwrap()).to_le_bytes());
                                     keys.extend(name.as_bytes());
                                 }
                             }

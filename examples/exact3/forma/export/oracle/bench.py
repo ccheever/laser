@@ -18,17 +18,16 @@ def run(local):
         order=["stock","k","control"]
         order=order[i%3:]+order[:i%3]
         for key in (order if i%2 else reversed(order)):
-            cmd=["/usr/bin/time","-l" if sys.platform=="darwin" else "-v",str(binary),key]
-            p=subprocess.run(cmd,capture_output=True,text=True,check=True,env=dict(os.environ,LC_ALL="C"))
-            ns,count,digest=map(int,p.stdout.split())
+            with subprocess.Popen([binary,key],stdout=subprocess.PIPE,text=True) as child:
+                answer=child.stdout.read()
+                _,status,usage=os.wait4(child.pid,0)
+                child.returncode=os.waitstatus_to_exitcode(status)
+                assert child.returncode==0
+            ns,count,digest=map(int,answer.split())
             if control is None: control=count,digest
             assert control==(count,digest) and count
-            if sys.platform=="darwin":
-                rss=int(re.search(r"(\d+)\s+maximum resident set size",p.stderr)[1])
-            else:
-                rss=1024*int(re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)",p.stderr)[1])
+            rss=usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024)
             row[key]=dict(ns=ns,rss_bytes=rss)
         samples.append(row)
         print(json.dumps(row),flush=True)
     c.stage.update(workload="context pairs and side tags",samples=samples,operations=count,checksum=digest)
-    c.write(local.parent/"baseline.json",json.dumps(c.report,indent=2)+"\n")

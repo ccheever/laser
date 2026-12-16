@@ -75,7 +75,8 @@ fn split(src:&str)->Vec<u32>{
     loop{
         let n=laser_forma::forma_export_lines(src.as_bytes(),&mut lines).unwrap();
         if n!=u32::MAX{lines.truncate(n as usize);return lines}
-        lines.resize(lines.len()*2,0)
+        assert!(lines.len()<u32::MAX as usize);
+        lines.resize((lines.len()*2).min(u32::MAX as usize),0)
     }
 }
 fn bounds(t:&crate::syntax::Token)->(u32,u32){

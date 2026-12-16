@@ -857,3 +857,45 @@ fn forma_ex_retained(s,rows: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var left: FixedArray[u8,1]=fixed_new()
 	var right: FixedArray[u8,1]=fixed_new()
 	return forma_export_choose(s:,provided: b"",fresh: b"",rows:,edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),edit dst:)
+
+@export_abi
+pub fn test_forma_export_places() -> bool:
+	var routes: FixedArray[u32,12]=fixed_new()
+	var slots: FixedArray[u32,12]=fixed_new()
+	let keys=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00a"
+	var single: FixedArray[u32,1]=fixed_new()
+	let empty=single.as_slice().take(0)
+	if forma_export_schedule(earlier: 0xffffffff,plans: b"\x00",alone: empty,edit route: routes.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_schedule(earlier: 0xfffffffd,plans: b"\x00",alone: empty,edit route: routes.as_mut_slice())!=0xfffffffe: return false
+	if forma_export_schedule(earlier: 0,plans: b"\x07\x02\x07\x07",alone: empty,edit route: routes.as_mut_slice())!=0: return false
+	if forma_export_places(keys:,route: routes.as_slice(),edit slots: slots.as_mut_slice().take_mut(0))!=FORMA_SHORT: return false
+	if forma_export_places(keys:,route: routes.as_slice(),edit slots: slots.as_mut_slice().take_mut(3))!=FORMA_SHORT: return false
+	if forma_export_places(keys: keys.take(13),route: routes.as_slice(),edit slots: slots.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_places(keys: keys.take(14),route: routes.as_slice(),edit slots: slots.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_places(keys:,route: routes.as_slice().take(9),edit slots: slots.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_places(keys:,route: routes.as_slice(),edit slots: slots.as_mut_slice())!=3: return false
+	if forma_export_place(keys:,key: b"a",slots: slots.as_slice())!=4: return false
+	if forma_export_place(keys:,key: b"b",slots: slots.as_slice())!=3: return false
+	if forma_export_place(keys:,key: b"z",slots: slots.as_slice())!=0: return false
+	if forma_export_place(keys:,key: b"a",slots: slots.as_slice().take(0))!=0: return false
+	if forma_export_places(keys:,route: routes.as_slice(),edit slots: slots.as_mut_slice().take_mut(6))!=3: return false
+	if forma_export_place(keys:,key: b"z",slots: slots.as_slice().take(6))!=0: return false
+	let blank=b"\x00\x00\x00\x00"
+	if forma_export_places(keys: blank,route: routes.as_slice().take(3),edit slots: slots.as_mut_slice())!=1: return false
+	if forma_export_place(keys: blank,key: b"",slots: slots.as_slice())!=1: return false
+	if forma_export_places(keys: b"",route: routes.as_slice().take(0),edit slots: slots.as_mut_slice())!=0: return false
+	return forma_export_place(keys:,key: b"a",slots: slots.as_slice())==0
+
+@export_abi
+pub fn test_forma_export_mapped_limit() -> bool:
+	var actions: FixedArray[u32,3]=fixed_new()
+	var counts: FixedArray[u32,1]=fixed_new()
+	counts[0]=2
+	let none=counts.as_slice().take(0)
+	if forma_export_reimport_against(nonempty: b"",kept: 0xfffffffe,from_counts: counts.as_slice(),refused: none,applied: true,edit actions: actions.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_reimport_against(nonempty: b"\x00",kept: 0xfffffffd,from_counts: counts.as_slice(),refused: none,applied: true,edit actions: actions.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_reimport_against(nonempty: b"\x00",kept: 0xfffffffb,from_counts: counts.as_slice(),refused: none,applied: true,edit actions: actions.as_mut_slice())!=0xfffffffe: return false
+	if forma_export_reports(earlier: 1,places: counts.as_slice(),edit ids: actions.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_reports(earlier: 4,places: none,edit ids: actions.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_reports(earlier: 3,places: none,edit ids: actions.as_mut_slice())!=3: return false
+	return forma_export_reports(earlier: 0xffffffff,places: none,edit ids: actions.as_mut_slice())==FORMA_SHORT

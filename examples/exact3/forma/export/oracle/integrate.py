@@ -3,6 +3,8 @@ from pathlib import Path
 import check as c
 import production
 import aggregate
+import controls
+import os
 
 def run():
     c.work=c.target_dir/"forma-export-full"
@@ -20,7 +22,13 @@ def run():
             if hasattr(module,"bypass"):adapters.append((Path(name),module.bypass))
     c.build(production.through("export"))
     stock=c.workspace("stock")
-    c.integrate(stock,adapters)
+    trace=controls.instrument()
+    os.environ["FORMA_EXPORT_TRACE"]=str(trace)
+    try:
+        c.integrate(stock,adapters)
+    finally:
+        del os.environ["FORMA_EXPORT_TRACE"]
+    controls.controls(stock,c.work/"integrated",trace)
 
 if __name__=="__main__":
     run()

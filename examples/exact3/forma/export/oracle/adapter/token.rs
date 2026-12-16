@@ -2,7 +2,7 @@
     let mut reply=0;
     let mut rows=vec![];
     loop{
-        let action=laser_forma::forma_export_walk(contexts.len() as u32,f.tokens.len() as u32,reply,&mut job).unwrap();
+        let action=laser_forma::forma_export_walk(u32::try_from(contexts.len()).unwrap(),u32::try_from(f.tokens.len()).unwrap(),reply,&mut job).unwrap();
         match action{3=>break,4=>return Err(errors),1|2=>{},_=>unreachable!()}
         let c=&contexts[job[0] as usize];
         if action==1{
@@ -39,7 +39,7 @@
             }
             continue
         }
-        let err=refs::receive(|dst|laser_forma::forma_export_complete(c.name.as_bytes(),job[2],f.tokens.len() as u32,dst).unwrap());
+        let err=refs::receive(|dst|laser_forma::forma_export_complete(c.name.as_bytes(),job[2],u32::try_from(f.tokens.len()).unwrap(),dst).unwrap());
         if !err.is_empty(){errors.push(Diagnostic::new("forma-export",String::from_utf8(err).unwrap(),1,1))}
         map.insert(c.name.clone(),tree(std::mem::take(&mut rows))?);
         reply=5;

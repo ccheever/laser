@@ -17,7 +17,7 @@ mod projection {
 pub(crate) fn contexts(f:&Folding)->Vec<Context>{
     let input=projection::axis_packet(f);
     (0..2*f.tuples).map(|i|{
-        let buf=refs::receive(|dst|laser_forma::forma_export_contexts(&input,(i/2) as u32,(i%2) as u32,dst).unwrap());
+        let buf=refs::receive(|dst|laser_forma::forma_export_contexts(&input,u32::try_from((i/2)).unwrap(),(i%2) as u32,dst).unwrap());
         let mut r=crate::View(&buf);
         let name=r.text();
         let mut modes=vec![];
@@ -27,7 +27,7 @@ pub(crate) fn contexts(f:&Folding)->Vec<Context>{
 }
 pub(crate) fn label(f:&Folding,k:usize)->String{
     let input=projection::axis_packet(f);
-    String::from_utf8(refs::receive(|dst|laser_forma::forma_export_contexts(&input,k as u32,2,dst).unwrap())).unwrap()
+    String::from_utf8(refs::receive(|dst|laser_forma::forma_export_contexts(&input,u32::try_from(k).unwrap(),2,dst).unwrap())).unwrap()
 }
 pub(crate) fn branch(t:&Token,under:&[&str],modes:&Modes,dark:bool)->Option<usize>{
     let data=projection::branch_packet(t,under,modes);

@@ -16,7 +16,7 @@
                 if operands.len()==160{values.push(2);values.extend(operands)}else{values.push(1)}
             }
         }
-        let output=refs::receive(|dst|laser_forma::forma_export_verify_colours(taken.unchanged,taken.folding.tokens.get(index).is_some(),taken.rounds as u32,&values,dst).unwrap());
+        let output=refs::receive(|dst|laser_forma::forma_export_verify_colours(taken.unchanged,taken.folding.tokens.get(index).is_some(),taken.rounds,&values,dst).unwrap());
         let mut reply=crate::View(&output);
         match reply.word(){
             4=>return Planned::Cleared,5=>return Planned::Done,

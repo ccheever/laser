@@ -175,7 +175,7 @@ fn written_colour(value:&Value)->Option<String>{
     s=s[:s.index("        if taken.unchanged {")]+(a/"verify.rs").read_text()+s[s.index("    };",s.index("        Planned::Pins(pins)")):]
     c.write(p,s)
     s=s[:s.index("    let alone: std::collections::HashSet")]+(a/"disposition.rs").read_text()+s[s.index("    // Past the budget, nothing more is planned:"):]
-    s=s.replace("let i = place[token].0;","let i = place[token];").replace("alone.contains(&i)", "route[3*i+2]!=0")
+    s=s.replace("let i = place[token].0;","let i = place(token);").replace("alone.contains(&i)", "route[3*i+2]!=0")
     s=s[:s.index("        match &planned[i] {")]+(a/"literal.rs").read_text()+s[s.index("    let dialed = crate::export_dials::dials"):]
     s=s[:s.index("    let mut own: Vec<")]+(a/"settlement.rs").read_text()+s[s.index("    let counted = counted("):]
     c.write(p,s)
@@ -185,4 +185,11 @@ fn written_colour(value:&Value)->Option<String>{
     body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
     body+=(a/"rounds.rs").read_text()
     c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
+    # The borrowed wire encoders have usize positions. Check the u32
+    # offsets here too, before constructing any length-prefixed packet.
+    for path in [src/"export/refs.rs",src/"export.rs",src/"export_dials.rs"]:
+        text=path.read_text().replace("(out.len()+4+name.len()) as u32",
+            "u32::try_from(out.len()+4+name.len()).unwrap()")
+        text=re.sub(r"(\b[\w.]+\.len\(\)) as u32",r"u32::try_from(\1).unwrap()",text)
+        c.write(path,text)
     return ["export_batch.rs (judgement, blame routing, iteration, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON, fallback halves and DTCG colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement, impact join, fallback, pins and resolver winners)", "export_kinds.rs (kind reads and writes, curves, members, edit grouping, verification and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly, declaration lookup, proposal classification and colour branch edits and selector search and corrective pins and final settlement)"]
