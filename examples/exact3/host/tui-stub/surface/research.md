@@ -206,3 +206,9 @@ The binding retains external native registration and the thread-local
 context. A K trace checks both global branches, every key and capacity,
 the first invalid step and short key storage. The existing Object.keys
 vectors check the externally visible order.
+
+The first property mutation run stopped before seeding with
+`kmutate: the command does not pass on the unchanged copy`. The
+focused replay reported `[LSR0010] mixing operator precedence classes
+requires explicit parentheses`. Grouping the shift in the test
+fixed it. The focused run then passed three tests per arm.

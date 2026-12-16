@@ -39,7 +39,7 @@ pub fn test_tui_properties_install() -> bool:
 	var dst: FixedArray[u8, 24]=fixed_new()
 	for i in 0..<effects.len:
 		let r=tui_surface_setup(step: i,exists: false,edit dst: dst.as_mut_slice())
-		if r>>48!=as_u64(effects[i]) or ((r>>32)&65535)!=as_u64(args[i]): return false
+		if (r>>48)!=as_u64(effects[i]) or ((r>>32)&65535)!=as_u64(args[i]): return false
 		let n=as_u32(r)
 		if n>24 or not names.eq_at(pos,dst.as_slice().take(n)): return false
 		pos+=n
