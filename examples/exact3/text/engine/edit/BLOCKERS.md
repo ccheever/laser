@@ -94,8 +94,9 @@ The 64-bit Rust API accepts a larger domain. The binding needs access
 to bounded pages, including a u64 base for the receipt, the incoming
 item, each source piece and each cluster. A position can fall inside a
 multibyte scalar across pages. The terminal boundary must still be legal.
-This blocks a complete claim for both source files under R12. No giant
-allocation was attempted. The checks include high style IDs and shift
+This still blocks src/edit.rs. The updated styled source now accepts
+byte pages and keeps native positions. Its arena row count has the
+separate limit below. No giant allocation was attempted. The checks include high style IDs and shift
 overflows but cannot establish full-domain equivalence.
 
 ## Provider ownership
@@ -138,7 +139,7 @@ native K build: K line 5: a borrowed slice cannot escape an owner method
 The Rust interface returns &str and &[Line]. The adapter materializes
 public text after each publication, and keeps typed Line projections.
 A new view must expire on the next mutable operation, including an edit
-whose un-staged replacement survives a layout refusal. This request is
+whose immediate replacement survives a layout refusal. This request is
 independent of the preparation and selection interfaces in NOTES.md.
 
 ### text/engine/src/edit/source.rs (179 lines)
@@ -159,7 +160,8 @@ if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
 ```
 
 A short byte loan can avoid the second check. It cannot append the
-2,147,483,648th row. An owner that allocates and indexes independent
+2,147,483,648th row. A style arena with one reserved default row
+exhausts its input slots one item sooner. An owner that allocates independent
 pages of rows would permit the whole original input domain. The limit
 was verified in emitted code. No giant allocation was attempted.
 
@@ -172,3 +174,12 @@ The original owner linked, masking the error in the positive control.
 Discarded that sweep. Build each changed library with --dev and link
 its own small observer with the generated binding. An ABI identity
 derived from the method signatures would allow reuse across body edits.
+
+
+## Friction with wide positions
+
+The first wide splice helper used `edit out: Arena[TeEditExtent]`.
+The compiler reported `native K build: K: invalid lowered Beam [LSR0002]
+expected parameter name; found out`. The emitted helper now uses
+`edit staged_spans: Arena[TeEditExtent]`. A reserved-name diagnostic
+at the K parameter would avoid searching the joined Beam unit.

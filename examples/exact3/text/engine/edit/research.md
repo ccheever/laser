@@ -22,8 +22,9 @@ The source session uses the lead's TeSourcePiece, first-deepest split
 and atomic arenas. It holds ordered rows in two banks. Swapping the
 active bank publishes a staged replacement. Popping the other bank
 retains its allocation for retry. Marker definitions are immutable,
-shared across generations and released with the document. The adapter supplies Items as the destination and retains only
-private authored decimals by ID for source pieces. Text arrives as a separate borrow. A source comparison
+shared across generations and released with the document. The adapter
+supplies Items as the destination. Text arrives as a separate borrow.
+K retains the alignment words with the markers. A source comparison
 with eq_at needs an equal-length guard because the operation compares
 a prefix and can trap past the end.
 
@@ -55,8 +56,7 @@ It advances the limit past missing restarts, charges each preparation
 window, and tests a matching suffix against the saved bidi state, both
 break histories, neighboring levels, script, stack and exclusion height.
 K interns three-word break states and projects a seed on request.
-K compares exact canonical frame IDs. The caller supplies alignment IDs
-using the original VerticalAlign comparison.
+K compares frames using the original VerticalAlign equality rule.
 
 An initial hold protects the current preparation until settle. Each
 line acquires a hold before insertion. Retry drops that window's holds.
@@ -100,10 +100,8 @@ the canonical TeInlineBox prefix. The adapter reconstructs one boundary
 when a window starts, rebasing its checkpoint byte to zero for the new
 slice. The Prepared API requires typed BreakState and Checkpoint values.
 K handles matching, invalidation and ownership. VerticalAlign equality
-includes floats and private decimal words. The adapter still identifies
-equal alignment payloads for the stack. It only stores an opaque decimal
-handle for the styled source. All other source alignments use the flow
-codec's tag and raw word. The style table stores u64 values, including
+includes floats and private decimal words. The first integration used
+adapter equality IDs. The Update 7 pass below supersedes them. The style table stores u64 values, including
 usize::MAX, with a reserved local entry for the default style.
 
 K drives the synchronous shape count through TeShapeWait. A second
@@ -197,7 +195,7 @@ import collided with the engine's bench.py and raised `ImportError:
 cannot import name 'prepare_benchmark' from 'bench'`. Loading the local
 path explicitly fixed the collision.
 
-[Release samples](bench.json) use a fresh build, one warmup pair and
+[First integrated release samples](cache-baseline.json) use a fresh build, one warmup pair and
 five alternating measured pairs. GNU time measured each test process
 on Linux. Median elapsed time was 186.9 ms stock and 457.6 ms integrated.
 Median peak RSS was 11.25 MiB stock and 38.25 MiB integrated. The shared
@@ -250,3 +248,58 @@ failed with the selected change and passed on the unchanged owner. No
 K file outside cache_owner.lsrk changed in this pass. The native cache
 build recorded 258 approvals and 89 residual sites, up from 246 and 84.
 The other owner and portable counts were unchanged.
+
+## Styled source after Update 7
+
+The source adapter held a Vec of private AuthoredPercentage values.
+It now passes the original coefficient halves and signed exponent with
+the payload, and decodes the returned words. The source bank retains
+the layout schema's actual LaVerticalAlign rows. The generator compares
+Px and Percent by bits before comparing the rest of each item. It uses
+both zeros, a subnormal, both infinities, finite values and a NaN with
+a nonzero payload. Decimal cases include negative high words and a very
+small exponent. There is no min or max operation on these floats.
+
+Lending the whole paragraph for each item hit a signed limit even when
+the item had one byte. Now the adapter lends at most 1 MiB per array
+and the byte immediately following the source range. K checks the wide
+endpoints, inspects the actual UTF-8 boundaries and requests another
+page only after the current bytes match. It accepts a continuation
+inside a scalar. The test cuts a four-byte scalar after its first byte,
+then changes only the final page. The two constructors raise the same
+public panic message for that mismatch.
+
+TeSourcePiece covers the normal case directly. If an endpoint crosses
+u32::MAX, K attaches a dense TeEditExtent table to that bank. It projects
+equality to the requested point before calling te_source_split, so a
+low-word collision cannot manufacture a box edge. It uses the original
+u64 piece classifier and clipping operations. A compact result drops
+the need for a wide table on the next publication. Reused arena storage
+can still cost memory. The extra preflight scan of a growing compact
+splice detects a suffix that crosses the limit.
+
+A second generator creates sparse ordered piece inputs near 4 GiB.
+The original Rust StyledSource::apply consumes positions without
+reading an entire document. The test compares every resulting source
+span, style, marker and terminator with the K window. These cases
+exercise wide offsets without proving that a single allocation can
+reach that size. The source owner still needs a paged row arena.
+The direct cases also cover an insertion ending at isize::MAX,
+a retry after a staged shift overflow, and an insertion at a run of
+closing and opening markers. Unstyled paragraph admission, preparation
+and publication still require a bounded text loan.
+
+The first focused run compared 5,000 documents. A second run added
+5,000 sparse splices. The development mutation stage caught 33 of 40
+source faults. Seven got through the release observer as well. The
+additional source cases catch changes to ordering, equality, rollback
+and both affected marker decisions. Three changes preserve behavior
+for admissible inputs. See mutation-survivors.tsv. The combined samples
+retain the original timeout on profile_owner.lsrk and its focused result.
+
+[Updated release samples](bench.json) use the same test and measurement
+protocol. The median wall times across five pairs were 89.5 ms stock and 177.8 ms
+integrated, with median maximum RSS of 11.25 and 37.50 MiB respectively.
+Both paths reported 29 maximum retained scalars. The shared machine's
+timing changed considerably even for stock, so differences between runs
+cannot be attributed to the new code.

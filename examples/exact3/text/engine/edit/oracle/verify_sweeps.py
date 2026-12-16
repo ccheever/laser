@@ -9,6 +9,8 @@ def verify(only=None):
     directory=root/"oracle/sweeps"
     paths,tests=snapshot()
     results={}
+    samples=[]
+    pending=[]
     for path in sorted(root.glob("*.lsrk")):
         if only and path.stem not in only: continue
         if path.name=="index.lsrk":
@@ -41,12 +43,23 @@ def verify(only=None):
             rows=list(csv.DictReader(f,delimiter="\t"))
         assert 0<len(rows)<=meta["limit"]
         assert all(r["result"] in {"SURVIVED","refused","timeout"} for r in rows),path
+        for r in rows:
+            assert r["file"]==path.name
+            samples.append(["edit/"+path.name]+[r[k] for k in ("line","class","was","became","result","seconds")])
+            if r["result"]!="refused":
+                pending.append([r[k] for k in ("file","line","was","became","result")])
         timeouts=[int(r["line"]) for r in rows if r["result"]=="timeout"]
         if timeouts:
             assert path.name=="profile_owner.lsrk" and timeouts==[102]
         results[path.name]=dict(seeded=len(rows),timeouts=timeouts,refused=sum(r["result"]=="refused" for r in rows),
                                 stamp=str(result.with_suffix(".json").relative_to(root)))
     if not only:
+        with (root/"mutation-sample.tsv").open() as f:
+            assert list(csv.reader(f,delimiter="\t"))[1:]==samples
+        with (root/"mutation-survivors.tsv").open() as f:
+            dispositions=list(csv.reader(f,delimiter="\t"))[1:]
+        assert [row[:5] for row in dispositions]==pending
+        assert all(r[5] in {"refused","equivalent","mixed"} and r[6] for r in dispositions)
         info=json.loads((directory/"edges.json").read_bytes())
         assert info["inputs"]==edge_inputs()
         results["supplemental"]=info["result"]

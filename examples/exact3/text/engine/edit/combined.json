@@ -60,13 +60,13 @@
       "edit/cache_owner.lsrk",
       "edit/source_owner.lsrk"
     ],
-    "symbols": 1619,
-    "sha256": "ea01839ccd1fdfb3438753ebba7a5187bec421da05d087399e8c0cd9bdb00d46",
-    "approved": 2533,
-    "residual": 1348,
+    "symbols": 1623,
+    "sha256": "d72c6b3e07011cabb1665525f65ab0574eef6dd253268508c366d99bb45e8da8",
+    "approved": 2577,
+    "residual": 1368,
     "wasm32": {
-      "approved": 2533,
-      "residual": 1348
+      "approved": 2577,
+      "residual": 1368
     }
   },
   "paragraph": {

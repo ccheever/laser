@@ -7,7 +7,10 @@ import sys
 
 def changes(tag):
     if tag=="source":
-        return [(34,">",">=",0),(34,">",">=",1),(54,">",">=",0),(75,"<=","<",0),(84,"raw[2]!=0","true",0)]
+        return [(32,">",">=",0),(32,">",">=",1),(32,">",">=",2),
+                (46,"not te_edit_clear(edit rows: dst)","false",0),
+                (55," and "," or ",0),(65,"<=","<",0),
+                (143,">",">=",0),(143,">",">=",1),(176,">",">=",0),(198,"<=","<",0),(211,"raw[2]!=0","true",0)]
     if tag=="cache":
         lines=(root/"cache_owner.lsrk").read_text().splitlines()
         def locate(expr):
@@ -27,12 +30,15 @@ def changes(tag):
     raise ValueError(tag)
 
 def setup(tag):
-    if tag in ("cache",):
+    if tag in ("cache","source"):
         from owner_fast import inputs_for
         name,command,inputs=inputs_for(tag)
     else:
         name,command,inputs=owner_inputs(tag)
     inputs["probe.rs"]=(root/"oracle/owners"/(tag+"_edges.rs")).read_bytes()
+    if tag=="source":
+        inputs["probe.rs"]=inputs["probe.rs"].replace(b"fn main() {",b"fn main() { check_wide();")
+        inputs["probe.rs"]+=(root/"oracle/owners/source_more.rs").read_bytes()
     if tag=="cache":
         inputs["probe.rs"]=inputs["probe.rs"].replace(b"fn main() {",b"fn main() { check_decimals_and_geometry();")
         inputs["probe.rs"]+=(root/"oracle/owners/cache_more.rs").read_bytes()

@@ -6,27 +6,23 @@ use exact_layout::{Direction, LayoutUnit, NodeKey, VerticalAlign};
 
 pub(super) struct StyledSource {
     session: te_edit_source::host::Session,
-    authored: Vec<AuthoredPercentage>,
 }
 
 impl StyledSource {
     pub fn new(source: &str, items: &Items) -> Self {
         let mut session = te_edit_source::host::Session::new(1).unwrap();
         session.create(0).unwrap();
-        let mut authored = Vec::new();
         for item in items.iter() {
             let mut fields = [0; 8];
             let mut tag = 0;
             let mut word = 0;
+            let mut percent = [0; 3];
             let mut align = |v| {
                 let (t, w, p) = encode_alignment(v);
                 tag = t;
                 word = w;
-                p.map_or(u32::MAX, |value| {
-                    let id = authored.len();
-                    authored.push(value);
-                    id.try_into().unwrap()
-                })
+                percent = p.unwrap_or_default().te_edit_words();
+                percent[0]
             };
             use ItemKind::*;
             let kind = match item.kind {
@@ -100,20 +96,40 @@ impl StyledSource {
                     8
                 }
             };
-            let code = session
-                .collect(
-                    0,
-                    source.as_bytes(),
-                    &items.text().as_bytes()[item.bytes.clone()],
-                    item.source.start as u64,
-                    item.source.end as u64,
-                    item.style.try_into().unwrap(),
-                    kind,
-                    &fields,
-                    tag,
-                    word,
-                )
-                .unwrap();
+            let mut row = [0; 10];
+            row[..8].copy_from_slice(&fields);
+            row[8..].copy_from_slice(&percent[1..]);
+            let (a, b) = (item.source.start, item.source.end);
+            let original = source.as_bytes().get(a..b).unwrap_or_default();
+            let flat = &items.text().as_bytes()[item.bytes.clone()];
+            // K requests a continuation only for matching text. A page
+            // boundary is independent of the two UTF-8 endpoints.
+            let mut offset = 0;
+            const PAGE: usize = 1024 * 1024;
+            let code = loop {
+                let page = |data: &[u8]| offset..data.len().min(offset + PAGE);
+                let result = session
+                    .collect(
+                        0,
+                        &original[page(original)],
+                        &flat[page(flat)],
+                        a as u64,
+                        b as u64,
+                        item.style as u64,
+                        kind,
+                        &row,
+                        tag,
+                        word,
+                        source.len() as u64,
+                        flat.len() as u64,
+                        u32::from(source.as_bytes().get(b).copied().unwrap_or(0)),
+                    )
+                    .unwrap();
+                if result != 4 {
+                    break result;
+                }
+                offset += PAGE;
+            };
             match code {
                 0 => (),
                 1 => panic!("item outside UTF-8 source"),
@@ -121,7 +137,7 @@ impl StyledSource {
                 _ => panic!("source storage refused"),
             }
         }
-        Self { session, authored }
+        Self { session }
     }
 
     pub fn apply(&mut self, e: &EditReceipt) {
@@ -129,9 +145,9 @@ impl StyledSource {
             .session
             .stage(
                 0,
-                e.range.start.try_into().unwrap(),
-                e.range.end.try_into().unwrap(),
-                e.new_text.len().try_into().unwrap()
+                e.range.start as u64,
+                e.range.end as u64,
+                e.new_text.len() as u64
             )
             .unwrap());
     }
@@ -143,15 +159,15 @@ impl StyledSource {
     pub fn window(&mut self, result: &mut Items, source: &str, range: Range<usize>) {
         let mut cursor = 0;
         loop {
-            let mut row = [0; 16];
+            let mut row = [0; 20];
             let next = self
                 .session
                 .window(
                     0,
                     cursor,
-                    range.start.try_into().unwrap(),
-                    range.end.try_into().unwrap(),
-                    source.len().try_into().unwrap(),
+                    range.start as u64,
+                    range.end as u64,
+                    source.len() as u64,
                     &mut row,
                 )
                 .unwrap();
@@ -159,15 +175,20 @@ impl StyledSource {
                 break;
             }
             cursor = next.try_into().unwrap();
-            let a = row[0] as usize;
-            let b = row[1] as usize;
+            let a = (u64::from(row[0]) | (u64::from(row[18]) << 32)) as usize;
+            let b = (u64::from(row[1]) | (u64::from(row[19]) << 32)) as usize;
             let style = (u64::from(row[2]) | (u64::from(row[15]) << 32)) as usize;
             let [index, generation, x, y, z, align, flag, bits] = row[5..13].try_into().unwrap();
             let alignment = || {
                 let mut d = [0; 10];
                 d[8] = row[13];
                 d[9] = row[14];
-                decode_alignment(&d, self.authored.get(align as usize).copied())
+                decode_alignment(
+                    &d,
+                    Some(AuthoredPercentage::te_edit_from_words([
+                        align, row[16], row[17],
+                    ])),
+                )
             };
             let node = NodeKey { index, generation };
             let unit = |v: u32| LayoutUnit::from_raw(v as i32);

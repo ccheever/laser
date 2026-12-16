@@ -17,9 +17,9 @@ in join.txt and native.txt. The source rows are partial at rung 3.
 | ParagraphState::set_balance | TeEditCache.balance and policy | K decides whether to lay out again. The adapter holds the policy callback and requests selection. |
 | ParagraphState::text, epoch, lines | TeEditCache.snapshot and epoch, TeEditCache.place and commit | K owns bytes and cache rows. Rust lends contiguous text and Line projections. |
 | ParagraphState::apply, apply_in_environment | te_paragraph_state_apply_in_environment and TeEditCache.begin through commit | apply omits the revision. K chooses edges, windows, retries, convergence and replacement. The environment lends shape and exclusion services. |
-| StyledSource::new | TeEditSource.collect | The session owns ranges, style values, marker identities and atomic payloads. Layout lends private authored decimal values by ID. |
-| StyledSource::apply, insertion_split | TeEditSource.stage and finish, te_edit_splice and te_source_split | A second bank holds pending ordered pieces through publication or refusal. |
-| StyledSource::window | TeEditSource.window and te_edit_project | K orders and clips item calls. Items derives empty boxes and virtual scalars. |
+| StyledSource::new | TeEditSource.collect | The session owns ranges, style values, marker identities and atomic payloads. K retains all three authored decimal words and accepts source bytes in pages. |
+| StyledSource::apply, insertion_split | TeEditSource.stage and finish, te_edit_rewrite, te_edit_splice and te_source_split | A second bank holds pending ordered pieces through publication or refusal. |
+| StyledSource::window | TeEditSource.window, te_edit_read and te_edit_project | K orders and clips item calls. Items derives empty boxes and virtual scalars. |
 
 TeEditProfile stores searchable projections of the immutable data for
 each preparation. The cache acquires each saved line's hold and reports
@@ -39,21 +39,18 @@ inputs. A fresh scratch directory reruns all 29 fixed faults. Run
 `./check.sh bench` to rebuild both release versions and time the 500 and
 4,000 append test. See [research.md](research.md) for results and limits.
 
-To repeat the wider sweeps, set TMPDIR to an existing absolute scratch
-directory with kmutate on PATH. Pass only changed executable files to
-oracle/sweep.py and owner names to oracle/owner_sweep.py. The full set is
+Run `python3 oracle/verify_sweeps.py` with TMPDIR set to an existing
+absolute scratch directory to validate the saved inputs, fault counts
+and dispositions. For a changed native source or cache owner, run
+`python3 oracle/owner_fast.py source` or `python3 oracle/owner_fast.py cache`.
+The driver uses kmutate --fast with two jobs and a maximum of 40 faults.
+Run `python3 oracle/owner_edges.py source` or its cache counterpart
+for the supplemental cases. Inspect the new results before updating
+mutation-sample.tsv and mutation-survivors.tsv. The unmodified portable
+and profile scripts are retained with their original sweep receipts.
 
-```sh
-python3 oracle/sweep.py edit.lsrk source.lsrk pieces.lsrk profile.lsrk driver.lsrk placement.lsrk storage.lsrk
-python3 oracle/owner_sweep.py source profile
-python3 oracle/owner_fast.py cache
-python3 oracle/edges.py
-python3 oracle/owner_edges.py source profile cache
-python3 oracle/verify_sweeps.py
-```
-
-Local production K has 1,211 lines. The five handwritten Rust adapter
-files have 971 lines. The other local harness files have 2,635 lines
+Local production K has 1,338 lines. The five handwritten Rust adapter
+files have 992 lines. The other local harness files have 3,071 lines
 including check.sh, Python, test Rust and K fixtures. Counts use wc -l.
 They exclude the engine harness, generated bindings and reused fragments
 from the engine's flow and bidi adapters and the stock CountShapes shim.

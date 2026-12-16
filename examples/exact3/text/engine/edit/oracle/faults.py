@@ -76,7 +76,7 @@ def generated(run,staged,flags):
     (stock/"text/engine/build.rs").write_bytes((staged/"text/engine/build.rs").read_bytes())
     log=run("cargo","test","--locked","--offline","--release","-p","exact-text",
             "--lib","te_generated_edits","--","--nocapture",env=dict(os.environ,**flags),cwd=stock)
-    row,=re.findall(r"EDIT_GENERATED (\d+) (\d+) (\d+) (\d+)",log)
-    n,rejected,windows,invalid=map(int,row)
-    assert n>=1000000 and rejected>0 and windows==2*n and invalid==128
-    return dict(seed=29,cases=n,refusals=rejected,windows=windows,invalid_single_byte_str=invalid)
+    row,=re.findall(r"EDIT_GENERATED (\d+) (\d+) (\d+) (\d+) (\d+)",log)
+    n,rejected,windows,invalid,wide=map(int,row)
+    assert wide==n and n>=1000000 and rejected>0 and windows==2*n and invalid==128
+    return dict(seed=29,cases=n,wide_splices=wide,refusals=rejected,windows=windows,invalid_single_byte_str=invalid)

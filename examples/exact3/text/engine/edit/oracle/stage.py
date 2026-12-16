@@ -95,7 +95,7 @@ def owners():
         file=tag+"_owner.lsrk"
         (scratch/file).write_text(fragment(folder.parent/file))
         return scratch/file
-    paths = [here/p for p in support if p not in profile_support+driver_support] + members("edit")
+    paths = [here/"vendor/layout/shared.lsrk"] + [here/p for p in support if p not in profile_support+driver_support] + members("edit")
     source = "\n".join(fragment(p) for p in paths)
     counts = build(run,scratch,source,"te_edit_source","TeEditSource",body("source"))
     unit="\n".join(fragment(here/p) for p in ["shared.lsrk",*profile_support,"shared/safety.lsrk"])

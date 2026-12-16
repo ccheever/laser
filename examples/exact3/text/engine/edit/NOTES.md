@@ -30,13 +30,9 @@ loans still need typed projections.
   selection provider sees them today. te_pair_begin, te_pair_ready,
   te_choice_valid and te_band_probe cannot consume the existing
   balanced or next calls, which return finished Lines.
-* Layout owns VerticalAlign::Length(AuthoredPercent). Please expose a
-  stable equality handle or the three private words of AuthoredPercentage
-  for restart comparison. The adapter supplies equality IDs today.
 * The generated owner API tests a slice against i32::MAX. For bigger
   paragraphs we need byte and line page access by u64 offset, including
-  source offsets beyond TeSourcePiece's u32 end. The same issue limits
-  the maximum length of the initial styled source.
+  wide source ranges in receipts, preparation profiles and placements.
 
 ### tests/inline_edits.rs
 
@@ -49,16 +45,16 @@ inventory, name resolution and duplicate checks run on the enlarged list.
 ### src/edit/source.rs
 
 Styled input uses the flow alignment codec from the merged collector.
-The K session owns raw tags, payloads and u64 style IDs. Only private
-AuthoredPercentage values need an opaque layout handle. The shared
-TeItem and TeSourcePiece store a local style ID. Zero remains the
-default for a replacement into empty text.
+The K session owns raw tags, all decimal words and u64 style IDs.
+The shared TeItem and TeSourcePiece store a local style ID. Zero remains
+the default for a replacement into empty text.
 
-The signed length guard is in both generated native owner bindings,
-including collect(text, flat). Like the lead's scan rows, both source
-files remain partial for R12. Please expose u64 source positions or
-a page index plus offset in TeSourcePiece, TeEditReceipt and the
-source columns before accepting larger paragraphs.
+The constructor lends at most 1 MiB per byte slice. The shared
+TeSourcePiece keeps compact ranges. TeEditExtent supplies u64 positions
+when the bank grows beyond u32. For the next shared revision please add
+a page index and offset to the item, piece, style and payload tables.
+The generated C limits each Arena to INT32_MAX rows, so this file is
+still partial. The wide position tests use sparse input around 4 GiB.
 
 ### Update 7 cache follow-up
 

@@ -319,46 +319,46 @@ edit/source.lsrk	51	1	==	!=	refused	9
 edit/source.lsrk	51	1	!=	==	refused	10
 edit/source.lsrk	51	1	<	<=	refused	9
 edit/source.lsrk	53	1	lo<start	true	refused	11
-edit/source_owner.lsrk	28	1	banks.sealed!=0 or fields.len!=8	false	refused	2
-edit/source_owner.lsrk	28	1	banks.sealed!=0 or fields.len!=8	true	refused	3
-edit/source_owner.lsrk	29	1	==	!=	refused	3
-edit/source_owner.lsrk	31	1	<	<=	refused	0
-edit/source_owner.lsrk	33	1	==	!=	refused	2
-edit/source_owner.lsrk	34	1	==	!=	refused	3
-edit/source_owner.lsrk	34	1	tag>13 or (tag==13 and word>4)	true	refused	2
-edit/source_owner.lsrk	34	1	>	>=	SURVIVED	2
-edit/source_owner.lsrk	34	1	or	and	refused	3
-edit/source_owner.lsrk	34	1	tag>13 or (tag==13 and word>4)	false	refused	3
-edit/source_owner.lsrk	34	1	>	>=	SURVIVED	2
-edit/source_owner.lsrk	36	1	not	(removed)	refused	3
-edit/source_owner.lsrk	36	1	not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5]))	true	refused	2
-edit/source_owner.lsrk	36	1	not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5]))	false	refused	3
-edit/source_owner.lsrk	40	1	not styles.push(TeEditStyle(value: style))	true	refused	2
-edit/source_owner.lsrk	40	1	not styles.push(TeEditStyle(value: style))	false	refused	3
-edit/source_owner.lsrk	48	1	not te_item_add(edit rows: items, cells:, item:)	true	refused	2
-edit/source_owner.lsrk	51	1	==	!=	refused	3
-edit/source_owner.lsrk	54	1	>	>=	SURVIVED	3
-edit/source_owner.lsrk	55	1	not	(removed)	refused	3
-edit/source_owner.lsrk	55	1	not te_source_piece(edit rows: left, start: r.source_start, end: r.source_end, style: r.style, kind: r.kind, payload:)	false	refused	2
-edit/source_owner.lsrk	60	1	!=	==	refused	2
-edit/source_owner.lsrk	60	1	banks.pending!=0	false	refused	3
-edit/source_owner.lsrk	62	1	false	true	SURVIVED	2
-edit/source_owner.lsrk	63	1	banks.active==0	false	refused	3
-edit/source_owner.lsrk	63	1	banks.active==0	true	refused	3
-edit/source_owner.lsrk	63	1	==	!=	refused	2
-edit/source_owner.lsrk	65	1	ok	true	refused	3
-edit/source_owner.lsrk	70	1	dst.len!=16	true	refused	2
-edit/source_owner.lsrk	70	1	!=	==	refused	2
-edit/source_owner.lsrk	73	1	==	!=	refused	3
-edit/source_owner.lsrk	73	1	banks.active==banks.pending	false	refused	2
-edit/source_owner.lsrk	73	1	banks.active==banks.pending	true	refused	3
-edit/source_owner.lsrk	75	1	<=	<	SURVIVED	3
-edit/source_owner.lsrk	75	1	next<=0	true	refused	2
-edit/source_owner.lsrk	78	1	==	!=	refused	2
-edit/source_owner.lsrk	84	1	raw[2]!=0	false	refused	3
-edit/source_owner.lsrk	84	1	raw[2]!=0	true	SURVIVED	3
-edit/source_owner.lsrk	91	1	false	true	refused	3
-edit/source_owner.lsrk	94	1	banks.active==0	false	refused	2
+edit/source_owner.lsrk	12	1	spans.len!=0	false	refused	2
+edit/source_owner.lsrk	18	1	>	>=	refused	3
+edit/source_owner.lsrk	18	1	false	true	SURVIVED	4
+edit/source_owner.lsrk	24	1	not	(removed)	refused	2
+edit/source_owner.lsrk	32	1	>	>=	SURVIVED	6
+edit/source_owner.lsrk	37	1	and	or	refused	2
+edit/source_owner.lsrk	44	1	compact	true	refused	2
+edit/source_owner.lsrk	46	1	not te_edit_clear(edit rows: dst)	true	refused	3
+edit/source_owner.lsrk	46	1	not te_edit_clear(edit rows: dst)	false	SURVIVED	8
+edit/source_owner.lsrk	55	1	and	or	SURVIVED	5
+edit/source_owner.lsrk	59	1	<	<=	refused	0
+edit/source_owner.lsrk	63	1	r.b>stop and r.b-stop>0x7fffffffffffffff-finish	true	refused	2
+edit/source_owner.lsrk	63	1	and	or	refused	2
+edit/source_owner.lsrk	65	1	<=	<	SURVIVED	5
+edit/source_owner.lsrk	66	1	i<run.cut	true	refused	2
+edit/source_owner.lsrk	70	1	side==0 and length!=0	false	refused	3
+edit/source_owner.lsrk	74	1	true	false	refused	2
+edit/source_owner.lsrk	80	1	>	>=	refused	2
+edit/source_owner.lsrk	81	1	spans.len==0 and size<=0xffffffff	false	SURVIVED	6
+edit/source_owner.lsrk	88	1	code<0	true	refused	2
+edit/source_owner.lsrk	90	1	!=	==	refused	2
+edit/source_owner.lsrk	125	1	!=	==	refused	2
+edit/source_owner.lsrk	131	1	==	!=	refused	2
+edit/source_owner.lsrk	142	1	==	!=	refused	2
+edit/source_owner.lsrk	143	1	tag>13 or (tag==13 and word>4)	true	refused	3
+edit/source_owner.lsrk	143	1	and	or	refused	2
+edit/source_owner.lsrk	154	1	styles.len==0 and not styles.push(TeEditStyle(value: 0))	false	refused	3
+edit/source_owner.lsrk	154	1	not	(removed)	refused	3
+edit/source_owner.lsrk	156	1	not styles.push(TeEditStyle(value: style))	false	refused	3
+edit/source_owner.lsrk	158	1	progress!=0	true	refused	2
+edit/source_owner.lsrk	158	1	progress!=0	false	refused	2
+edit/source_owner.lsrk	161	1	not	(removed)	refused	2
+edit/source_owner.lsrk	165	1	code!=0	true	refused	2
+edit/source_owner.lsrk	170	1	not te_item_add(edit rows: items, cells:, item:)	false	refused	2
+edit/source_owner.lsrk	176	1	r.kind>8	false	SURVIVED	5
+edit/source_owner.lsrk	182	1	banks.pending!=0 or progress!=0	false	refused	2
+edit/source_owner.lsrk	192	1	dst.len!=20	true	refused	2
+edit/source_owner.lsrk	201	1	==	!=	refused	2
+edit/source_owner.lsrk	211	1	raw[2]!=0	true	refused	2
+edit/source_owner.lsrk	221	1	banks.active==0	true	refused	2
 edit/storage.lsrk	6	1	<	<=	SURVIVED	5
 edit/storage.lsrk	6	1	bytes.len<size	false	refused	9
 edit/storage.lsrk	7	1	not bytes.push(0)	true	refused	5

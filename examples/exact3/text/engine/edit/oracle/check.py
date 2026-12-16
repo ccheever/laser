@@ -70,7 +70,7 @@ if mode=="full":
     from verify_sweeps import verify
     data["rungs"]["2"]["sweeps"]=verify()
     from owner_fast import inputs_for
-    for tag in ("cache",):
+    for tag in ("cache","source"):
         name,command,inputs=inputs_for(tag)
         dest=scratch/("direct_"+tag)
         dest.mkdir(exist_ok=True)
