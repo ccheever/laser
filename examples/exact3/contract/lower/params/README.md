@@ -44,7 +44,8 @@ the actual imports in 25 sibling tests.
 
 The four Rust drivers have 2,799 lines and the adapter Rust files
 2,326. The adapter Python scripts have 460 lines and the other Python
-scripts 829. The K tests have 1,930 lines plus five reproducers.
+scripts 830. The K tests have 1,930 lines plus the extra mutation
+guards in oracle/edge_tests.lsrk and five reproducers.
 There are 780 fixed vector records. Generated checks, joined sources
 and ABI files go to CARGO_TARGET_DIR.
 
@@ -125,7 +126,8 @@ sign of zero.
 * `./oracle/mutations.sh` samples 40 changes per group file with
   seed 1245. Each trial builds against the lead's same foundation.
   Each copy executes the K tests and the additional invalid-document
-  guards in oracle/document_bounds.lsrk with laser run. The CL_TIMEOUT deadline (15 seconds by default)
+  guards in oracle/document_bounds.lsrk with laser run. Future trials also
+  include the short-loan tests in oracle/edge_tests.lsrk. The CL_TIMEOUT deadline (15 seconds by default)
   classifies nontermination separately from a refused mutation.
   Reports under CARGO_TARGET_DIR/cl_params_mutations are separate from the
   behavior-specific mutations in check.sh. The latest incremental

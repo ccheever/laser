@@ -1174,3 +1174,15 @@ the generated ABI inventory. Hiding those helpers restored the
 exact set of exports. The full gate checks projection equality before
 building. The ABI inventory tests each forwarding site, and separate
 negative controls discard or corrupt individual K answers.
+
+The five new implementation files were sampled with kmutate seed
+1245 and 40 edits each. Three revised suites included extra invalid
+wire and short-output cases. Of 200 mutations, 182 were refused and
+18 survived. None timed out. The archive keeps the results actually
+observed. Added tests do not retroactively change them. Appending
+oracle/provider_tests.lsrk and oracle/edge_tests.lsrk to the production
+join passed all four tests on native, sanitizer and Pilot. The edge
+file covers a short header with no requested values, an undersized
+expression loan and an absent first pair. Future sampling includes
+these tests. The full archive retains 16 earlier timeouts. No unchanged
+implementation file was resampled.

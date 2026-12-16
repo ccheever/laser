@@ -1,0 +1,16 @@
+// Extra rejection probes for mutations that survived the first sweep.
+// These loans are deliberately shorter than the adapter's buffers.
+pub fn test_cl_params_short_loans() -> bool:
+  facets fuel
+  var bytes: FixedArray[u8,24]=fixed_new()
+  var words: FixedArray[u32,5]=fixed_new()
+  var dest: FixedArray[u32,1]=fixed_new()
+  if cl_var_tokens_kinds(answers: bytes.as_slice(), h: 5, offsets: words.as_slice(), selected: words.as_slice().take(0), edit kinds: dest.as_mut_slice().take_mut(0))!=0: return false
+  if cl_scale_evaluate(expr: b"calc(2px", column: 0, edit scratch: bytes.as_mut_slice().take_mut(7))!=0: return false
+  let wire=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00app"
+  var data: FixedArray[u8,128]=fixed_new()
+  var rows: FixedArray[u8,128]=fixed_new()
+  var answers: FixedArray[u8,128]=fixed_new()
+  var slots: FixedArray[u32,15]=fixed_new()
+  words[0]=5
+  return cl_params_checked(wire:, fields: b"", meta: words.as_slice(), tuples: 1, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: dest.as_mut_slice(), edit slots: slots.as_mut_slice())==0

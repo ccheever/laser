@@ -1159,3 +1159,203 @@ motion_rows.lsrk	28	1	==	!=	refused	5	if id==CL_NONE or visits.at(id).node!=attr
 motion_rows.lsrk	30	2	+	-	refused	4	n=n+1
 motion_rows.lsrk	30	3	1	2	refused	4	n=n+1
 motion_rows.lsrk	31	2	+	-	refused	5	ordinal=ordinal+1
+material.lsrk	11	1	!=	==	refused	7	if data.len<4 or chosen.len!=values.len: return 0
+material.lsrk	11	1	or	and	refused	9	if data.len<4 or chosen.len!=values.len: return 0
+material.lsrk	11	1	<	<=	SURVIVED	10	if data.len<4 or chosen.len!=values.len: return 0
+material.lsrk	13	1	!=	==	refused	7	"if forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0: return 0"
+material.lsrk	13	1	"forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0"	true	refused	8	"if forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0: return 0"
+material.lsrk	13	1	"forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0"	false	refused	10	"if forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0: return 0"
+material.lsrk	17	1	==	!=	refused	10	if base==0: return 0
+material.lsrk	17	1	base==0	true	refused	8	if base==0: return 0
+material.lsrk	17	1	base==0	false	SURVIVED	10	if base==0: return 0
+material.lsrk	19	1	not	(removed)	refused	8	if not cl_design_prepare(edit state:, generation: 1, designs:, parsed: 0, merged: 0, has_params: true): return 0
+material.lsrk	19	1	not cl_design_prepare(edit state:, generation: 1, designs:, parsed: 0, merged: 0, has_params: true)	true	refused	7	if not cl_design_prepare(edit state:, generation: 1, designs:, parsed: 0, merged: 0, has_params: true): return 0
+material.lsrk	19	1	not cl_design_prepare(edit state:, generation: 1, designs:, parsed: 0, merged: 0, has_params: true)	false	refused	9	if not cl_design_prepare(edit state:, generation: 1, designs:, parsed: 0, merged: 0, has_params: true): return 0
+material.lsrk	19	1	true	false	SURVIVED	8	if not cl_design_prepare(edit state:, generation: 1, designs:, parsed: 0, merged: 0, has_params: true): return 0
+material.lsrk	22	1	!=	==	refused	7	while p!=0:
+material.lsrk	22	1	p!=0	false	refused	7	while p!=0:
+material.lsrk	23	1	n>=chosen.len	true	refused	8	if n>=chosen.len: return 0
+material.lsrk	23	1	>=	>	refused	6	if n>=chosen.len: return 0
+material.lsrk	23	1	n>=chosen.len	false	refused	9	if n>=chosen.len: return 0
+material.lsrk	27	1	next<src.len and src.read_u32_le(next+24)==11	true	refused	6	if next<src.len and src.read_u32_le(next+24)==11: chosen[n]=next
+material.lsrk	27	1	==	!=	refused	10	if next<src.len and src.read_u32_le(next+24)==11: chosen[n]=next
+material.lsrk	27	1	<	<=	refused	9	if next<src.len and src.read_u32_le(next+24)==11: chosen[n]=next
+material.lsrk	27	1	and	or	refused	9	if next<src.len and src.read_u32_le(next+24)==11: chosen[n]=next
+material.lsrk	30	1	n!=chosen.len	false	refused	7	if n!=chosen.len: return 0
+material.lsrk	32	1	end==0	true	refused	7	if end==0: return 0
+material.lsrk	32	1	end==0	false	refused	7	if end==0: return 0
+material.lsrk	35	1	id==CL_NONE	true	refused	9	if id==CL_NONE: return 0
+material.lsrk	35	1	==	!=	refused	9	if id==CL_NONE: return 0
+material.lsrk	38	1	<	<=	refused	1	for i in 0..<n:
+material.lsrk	40	1	!=	==	refused	8	if rows.read_u32_le(p+8)!=rows.read_u32_le(p+12): values[i]=p
+material.lsrk	40	1	rows.read_u32_le(p+8)!=rows.read_u32_le(p+12)	false	refused	8	if rows.read_u32_le(p+8)!=rows.read_u32_le(p+12): values[i]=p
+material.lsrk	44	1	p!=0	false	refused	7	while p!=0:
+material.lsrk	45	1	rows.read_u32_le(p+8)==0	false	refused	8	if rows.read_u32_le(p+8)==0:
+material.lsrk	45	1	==	!=	refused	10	if rows.read_u32_le(p+8)==0:
+material.lsrk	45	1	rows.read_u32_le(p+8)==0	true	refused	9	if rows.read_u32_le(p+8)==0:
+material.lsrk	46	1	count>=dials.len	true	refused	8	if count>=dials.len: return 0
+material.lsrk	46	1	>=	>	refused	8	if count>=dials.len: return 0
+material.lsrk	46	1	count>=dials.len	false	refused	7	if count>=dials.len: return 0
+material.lsrk	50	1	!=	==	refused	6	if count!=dials.len: return 0
+material.lsrk	50	1	count!=dials.len	true	refused	8	if count!=dials.len: return 0
+material.lsrk	50	1	count!=dials.len	false	refused	9	if count!=dials.len: return 0
+checked_values.lsrk	10	1	or	and	refused	8	if data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len: return 0
+checked_values.lsrk	10	1	<	<=	SURVIVED	9	if data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len: return 0
+checked_values.lsrk	10	1	!=	==	refused	8	if data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len: return 0
+checked_values.lsrk	10	1	data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len	true	refused	9	if data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len: return 0
+checked_values.lsrk	10	1	data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len	false	refused	9	if data.len<4 or answers.len<4 or meta.len%5!=0 or meta.len/5!=offsets.len: return 0
+checked_values.lsrk	12	1	!=	==	refused	9	"if forma_design_merge(edit book:, s: wire, home: b"""", source: 0, band: 0, edit dst: data)!=0: return 0"
+checked_values.lsrk	14	1	"forma_materialize(data: data.take(book.end), chosen: meta.take(0), stem: b"""", at: 4, edit dst: rows, edit designs:)==0"	false	refused	6	"if forma_materialize(data: data.take(book.end), chosen: meta.take(0), stem: b"""", at: 4, edit dst: rows, edit designs:)==0: return 0"
+checked_values.lsrk	14	1	==	!=	refused	10	"if forma_materialize(data: data.take(book.end), chosen: meta.take(0), stem: b"""", at: 4, edit dst: rows, edit designs:)==0: return 0"
+checked_values.lsrk	14	1	"forma_materialize(data: data.take(book.end), chosen: meta.take(0), stem: b"""", at: 4, edit dst: rows, edit designs:)==0"	true	refused	7	"if forma_materialize(data: data.take(book.end), chosen: meta.take(0), stem: b"""", at: 4, edit dst: rows, edit designs:)==0: return 0"
+checked_values.lsrk	18	1	==	!=	refused	8	if h==0: return 0
+checked_values.lsrk	18	1	h==0	false	SURVIVED	6	if h==0: return 0
+checked_values.lsrk	18	1	h==0	true	refused	7	if h==0: return 0
+checked_values.lsrk	22	1	==	!=	refused	6	if pair.end==0: return 0
+checked_values.lsrk	22	1	pair.end==0	false	SURVIVED	9	if pair.end==0: return 0
+checked_values.lsrk	29	1	kind==9	true	refused	10	if kind==9:
+checked_values.lsrk	29	1	kind==9	false	refused	9	if kind==9:
+checked_values.lsrk	31	1	extra.end==0	false	SURVIVED	9	if extra.end==0: return 0
+checked_values.lsrk	34	1	not forma_folds_icon(edit book: values, name:, sf: text, material:, svg:, present: variant, edit dst: answers)	true	refused	8	if not forma_folds_icon(edit book: values, name:, sf: text, material:, svg:, present: variant, edit dst: answers): return 0
+checked_values.lsrk	38	1	not	(removed)	refused	9	if not forma_folds_value(edit book: values, name:, css: text, kind:, tuple: meta[i*5+1], variant:, bits:, edit dst: answers): return 0
+checked_values.lsrk	38	1	not forma_folds_value(edit book: values, name:, css: text, kind:, tuple: meta[i*5+1], variant:, bits:, edit dst: answers)	true	refused	9	if not forma_folds_value(edit book: values, name:, css: text, kind:, tuple: meta[i*5+1], variant:, bits:, edit dst: answers): return 0
+checked_values.lsrk	39	1	pos!=fields.len	false	refused	9	if pos!=fields.len: return 0
+checked_values.lsrk	39	1	!=	==	refused	8	if pos!=fields.len: return 0
+checked_values.lsrk	41	1	<	<=	refused	1	for j in 0..<slots.len: slots[j]=0
+checked_values.lsrk	46	1	answers.read_u32_le(at+4)==9	true	refused	8	if answers.read_u32_le(at+4)==9:
+checked_values.lsrk	46	1	==	!=	refused	8	if answers.read_u32_le(at+4)==9:
+checked_values.lsrk	49	1	!=	==	refused	10	else if answers.read_u32_le(at+8)!=0: continue
+checked_values.lsrk	49	1	answers.read_u32_le(at+8)!=0	false	SURVIVED	10	else if answers.read_u32_le(at+8)!=0: continue
+checked_values.lsrk	49	1	answers.read_u32_le(at+8)!=0	true	refused	11	else if answers.read_u32_le(at+8)!=0: continue
+checked_values.lsrk	51	1	cl_params_insert(data: answers, start:, end: start+answers.read_u32_le(posn), domain:, id: j, edit slots:)==CL_NONE	true	refused	6	if cl_params_insert(data: answers, start:, end: start+answers.read_u32_le(posn), domain:, id: j, edit slots:)==CL_NONE: return 0
+checked_values.lsrk	51	1	==	!=	refused	8	if cl_params_insert(data: answers, start:, end: start+answers.read_u32_le(posn), domain:, id: j, edit slots:)==CL_NONE: return 0
+checked_values.lsrk	51	1	cl_params_insert(data: answers, start:, end: start+answers.read_u32_le(posn), domain:, id: j, edit slots:)==CL_NONE	false	refused	8	if cl_params_insert(data: answers, start:, end: start+answers.read_u32_le(posn), domain:, id: j, edit slots:)==CL_NONE: return 0
+checked_values.lsrk	59	1	==	!=	refused	7	if h==0 or h>answers.len or answers.len-h<20: return CL_NONE
+checked_values.lsrk	59	1	or	and	refused	6	if h==0 or h>answers.len or answers.len-h<20: return CL_NONE
+checked_values.lsrk	59	1	or	and	refused	8	if h==0 or h>answers.len or answers.len-h<20: return CL_NONE
+checked_values.lsrk	59	1	h==0 or h>answers.len or answers.len-h<20	false	refused	9	if h==0 or h>answers.len or answers.len-h<20: return CL_NONE
+checked_values.lsrk	60	1	>	>=	refused	9	if answers.read_u32_le(h)>answers.len: return CL_NONE
+checked_values.lsrk	60	1	answers.read_u32_le(h)>answers.len	false	SURVIVED	9	if answers.read_u32_le(h)>answers.len: return CL_NONE
+checked_values.lsrk	62	1	at==CL_NONE or slots[at]==0	false	refused	8	if at==CL_NONE or slots[at]==0: return CL_NONE
+checked_values.lsrk	62	1	==	!=	refused	8	if at==CL_NONE or slots[at]==0: return CL_NONE
+checked_values.lsrk	62	1	at==CL_NONE or slots[at]==0	true	refused	8	if at==CL_NONE or slots[at]==0: return CL_NONE
+packages.lsrk	18	1	wire.len-p<20	true	refused	9	if wire.len-p<20: return false
+packages.lsrk	22	1	size<20 or size>wire.len-p or len>size-20	true	refused	12	if size<20 or size>wire.len-p or len>size-20: return false
+packages.lsrk	22	1	or	and	refused	11	if size<20 or size>wire.len-p or len>size-20: return false
+packages.lsrk	22	1	>	>=	refused	13	if size<20 or size>wire.len-p or len>size-20: return false
+packages.lsrk	24	1	p==0	true	refused	11	if p==0:
+packages.lsrk	25	1	or	and	refused	11	if tag!=1 or not cl_same(a: ns, b: name): return false
+packages.lsrk	27	1	!=	==	refused	12	if tag!=4 and tag!=5: return false
+packages.lsrk	27	1	false	true	refused	12	if tag!=4 and tag!=5: return false
+packages.lsrk	27	1	!=	==	refused	10	if tag!=4 and tag!=5: return false
+packages.lsrk	28	1	size-20-len<4 or wire.read_u32_le(p+size-4)!=n	false	refused	10	if size-20-len<4 or wire.read_u32_le(p+size-4)!=n: return false
+packages.lsrk	29	1	false	true	refused	9	if name.len<=ns.len or name[ns.len]!=46 or not name.eq_at(0,ns): return false
+packages.lsrk	29	1	or	and	refused	9	if name.len<=ns.len or name[ns.len]!=46 or not name.eq_at(0,ns): return false
+packages.lsrk	33	1	==	!=	refused	13	return p!=0 and n==count
+packages.lsrk	33	1	!=	==	refused	10	return p!=0 and n==count
+packages.lsrk	41	1	band>=256 or lines>=1048576 or not cl_var_tokens_admit(package:, wire:, count: ends.len)	true	refused	11	if band>=256 or lines>=1048576 or not cl_var_tokens_admit(package:, wire:, count: ends.len): return 2
+packages.lsrk	45	1	offset==CL_NONE	true	refused	11	if offset==CL_NONE: return 0
+packages.lsrk	45	1	==	!=	refused	11	if offset==CL_NONE: return 0
+packages.lsrk	50	1	==	!=	refused	13	if at==0: return 0
+packages.lsrk	50	1	at==0	false	SURVIVED	11	if at==0: return 0
+packages.lsrk	50	1	at==0	true	refused	11	if at==0: return 0
+packages.lsrk	51	1	!=	==	refused	9	if forma_design_merge(edit book:, s: wire, home:, source: band+1, band: offset, edit dst: data)!=0: return 0
+packages.lsrk	52	1	"forma_materialize(data: data.take(book.end), chosen: ends.take(0), stem: b"""", at:, edit dst: rows, edit designs:)==0"	false	refused	10	"if forma_materialize(data: data.take(book.end), chosen: ends.take(0), stem: b"""", at:, edit dst: rows, edit designs:)==0: return 0"
+packages.lsrk	55	1	<	<=	refused	1	for i in 0..<ends.len:
+packages.lsrk	57	1	end<=start or end>coords.len or end%2!=0	false	refused	12	if end<=start or end>coords.len or end%2!=0: return 0
+packages.lsrk	57	1	<=	<	refused	10	if end<=start or end>coords.len or end%2!=0: return 0
+packages.lsrk	57	1	or	and	refused	11	if end<=start or end>coords.len or end%2!=0: return 0
+packages.lsrk	60	1	start!=coords.len	true	refused	11	if start!=coords.len: return 0
+packages.lsrk	64	1	!=	==	refused	9	while p!=0:
+packages.lsrk	65	1	rows.read_u32_le(p+4)!=0	false	refused	10	if rows.read_u32_le(p+4)!=0:
+packages.lsrk	65	1	!=	==	refused	11	if rows.read_u32_le(p+4)!=0:
+packages.lsrk	74	1	coords[j]==CL_NONE	true	refused	9	if coords[j]==CL_NONE: return 0
+packages.lsrk	74	1	==	!=	refused	9	if coords[j]==CL_NONE: return 0
+packages.lsrk	83	1	!=	==	refused	11	if selected.len%2!=0 or selected.len/2!=kinds.len: return 0
+packages.lsrk	83	1	selected.len%2!=0 or selected.len/2!=kinds.len	true	refused	11	if selected.len%2!=0 or selected.len/2!=kinds.len: return 0
+packages.lsrk	83	1	or	and	refused	9	if selected.len%2!=0 or selected.len/2!=kinds.len: return 0
+packages.lsrk	84	1	>	>=	SURVIVED	13	if h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+packages.lsrk	84	1	or	and	SURVIVED	11	if h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+packages.lsrk	91	1	<	<=	refused	12	while at<offsets.len:
+packages.lsrk	97	1	==	!=	refused	9	if n==want:
+packages.lsrk	102	1	kinds[i]==CL_NONE	true	refused	12	if kinds[i]==CL_NONE: return 0
+timing.lsrk	9	1	==	!=	refused	11	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	<	<=	refused	12	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	or	and	refused	9	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	or	and	refused	9	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	or	and	refused	10	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	>	>=	refused	10	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	>	>=	SURVIVED	10	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len	true	refused	11	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	1	h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len	false	refused	9	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	9	2	-	+	refused	11	if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+timing.lsrk	10	1	ranges.len%4!=0 or ranges.len/4!=selected.len	true	refused	12	if ranges.len%4!=0 or ranges.len/4!=selected.len: return 0
+timing.lsrk	10	1	or	and	refused	12	if ranges.len%4!=0 or ranges.len/4!=selected.len: return 0
+timing.lsrk	10	1	!=	==	refused	10	if ranges.len%4!=0 or ranges.len/4!=selected.len: return 0
+timing.lsrk	10	1	!=	==	refused	10	if ranges.len%4!=0 or ranges.len/4!=selected.len: return 0
+timing.lsrk	10	1	ranges.len%4!=0 or ranges.len/4!=selected.len	false	refused	10	if ranges.len%4!=0 or ranges.len/4!=selected.len: return 0
+timing.lsrk	13	2	+	-	refused	10	var p=h+20
+timing.lsrk	14	1	<	<=	refused	1	for i in 0..<selected.len:
+timing.lsrk	16	1	cursor==0	false	refused	10	if cursor==0: return 0
+timing.lsrk	16	1	cursor==0	true	refused	9	if cursor==0: return 0
+timing.lsrk	16	1	==	!=	refused	10	if cursor==0: return 0
+timing.lsrk	17	1	<	<=	refused	12	while p<cursor:
+timing.lsrk	17	1	p<cursor	false	refused	13	while p<cursor:
+timing.lsrk	18	1	==	!=	refused	11	if answers.read_u32_le(p+8)==0: token=token+1
+timing.lsrk	18	1	answers.read_u32_le(p+8)==0	false	refused	15	if answers.read_u32_le(p+8)==0: token=token+1
+timing.lsrk	18	1	answers.read_u32_le(p+8)==0	true	refused	10	if answers.read_u32_le(p+8)==0: token=token+1
+timing.lsrk	18	2	+	-	refused	10	if answers.read_u32_le(p+8)==0: token=token+1
+timing.lsrk	18	2	+	-	refused	10	if answers.read_u32_le(p+8)==0: token=token+1
+timing.lsrk	20	1	token!=selected[i]	true	refused	12	if token!=selected[i]: return 0
+timing.lsrk	20	1	token!=selected[i]	false	refused	11	if token!=selected[i]: return 0
+timing.lsrk	20	1	!=	==	refused	10	if token!=selected[i]: return 0
+timing.lsrk	21	2	+	-	refused	11	let name=cursor+28
+timing.lsrk	22	2	+	-	refused	10	let css=name+answers.read_u32_le(cursor+24)+4
+timing.lsrk	22	2	+	-	refused	12	let css=name+answers.read_u32_le(cursor+24)+4
+timing.lsrk	22	2	+	-	refused	12	let css=name+answers.read_u32_le(cursor+24)+4
+timing.lsrk	24	2	+	-	refused	10	ranges[4*i+1]=css-4
+timing.lsrk	24	2	-	+	refused	11	ranges[4*i+1]=css-4
+timing.lsrk	25	2	+	-	refused	10	ranges[4*i+2]=css
+timing.lsrk	27	1	forma_folds_timing(data: answers, h:, after: cursor)!=0	false	refused	12	if forma_folds_timing(data: answers, h:, after: cursor)!=0: return 0
+timing.lsrk	27	1	!=	==	refused	12	if forma_folds_timing(data: answers, h:, after: cursor)!=0: return 0
+timing.lsrk	27	1	forma_folds_timing(data: answers, h:, after: cursor)!=0	true	refused	11	if forma_folds_timing(data: answers, h:, after: cursor)!=0: return 0
+kernel.lsrk	11	1	answer.status!=0	false	refused	12	if answer.status!=0: return 0
+kernel.lsrk	11	1	answer.status!=0	true	refused	11	if answer.status!=0: return 0
+kernel.lsrk	11	1	!=	==	refused	9	if answer.status!=0: return 0
+kernel.lsrk	18	1	answer.status!=2	false	refused	11	if answer.status!=2: return cl_params_length(answer)
+kernel.lsrk	18	1	answer.status!=2	true	refused	11	if answer.status!=2: return cl_params_length(answer)
+kernel.lsrk	18	1	!=	==	refused	11	if answer.status!=2: return cl_params_length(answer)
+kernel.lsrk	22	1	<	<=	refused	1	for i in 0..<expr.len:
+kernel.lsrk	23	1	==	!=	refused	11	if expr[i]==40:
+kernel.lsrk	23	1	expr[i]==40	false	refused	10	if expr[i]==40:
+kernel.lsrk	23	1	expr[i]==40	true	refused	12	if expr[i]==40:
+kernel.lsrk	24	1	depth==32	false	SURVIVED	10	if depth==32: return 0
+kernel.lsrk	24	1	depth==32	true	refused	9	if depth==32: return 0
+kernel.lsrk	24	1	==	!=	refused	12	if depth==32: return 0
+kernel.lsrk	26	1	expr[i]==41	false	refused	11	if expr[i]==41:
+kernel.lsrk	26	1	expr[i]==41	true	refused	10	if expr[i]==41:
+kernel.lsrk	26	1	==	!=	refused	10	if expr[i]==41:
+kernel.lsrk	27	1	depth==0	false	refused	13	if depth==0: return 0
+kernel.lsrk	27	1	==	!=	refused	11	if depth==0: return 0
+kernel.lsrk	27	1	depth==0	true	refused	11	if depth==0: return 0
+kernel.lsrk	29	1	depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth	true	refused	12	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	29	1	or	and	refused	12	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	29	1	depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth	false	refused	13	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	29	1	<	<=	SURVIVED	10	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	29	1	or	and	SURVIVED	11	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	29	1	==	!=	refused	11	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	29	1	<	<=	refused	10	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	29	2	-	+	refused	10	if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+kernel.lsrk	30	1	<	<=	refused	1	for i in 0..<expr.len: scratch[i]=expr[i]
+kernel.lsrk	31	1	<	<=	refused	1	for i in 0..<depth: scratch[expr.len+i]=41
+kernel.lsrk	35	1	==	!=	refused	11	if list.status==0: return 0
+kernel.lsrk	35	1	list.status==0	true	refused	11	if list.status==0: return 0
+kernel.lsrk	35	1	list.status==0	false	refused	12	if list.status==0: return 0
+kernel.lsrk	37	1	n==0	true	refused	12	if n==0: return 0xffffffff
+kernel.lsrk	37	1	==	!=	refused	12	if n==0: return 0xffffffff
+kernel.lsrk	37	1	n==0	false	SURVIVED	10	if n==0: return 0xffffffff
+kernel.lsrk	44	1	and	or	refused	12	if tag!=2 and tag!=3: return 0xffffffff
+kernel.lsrk	44	1	tag!=2 and tag!=3	false	SURVIVED	11	if tag!=2 and tag!=3: return 0xffffffff
+kernel.lsrk	44	1	tag!=2 and tag!=3	true	refused	9	if tag!=2 and tag!=3: return 0xffffffff
+kernel.lsrk	44	1	!=	==	refused	12	if tag!=2 and tag!=3: return 0xffffffff
+kernel.lsrk	44	1	!=	==	refused	10	if tag!=2 and tag!=3: return 0xffffffff
