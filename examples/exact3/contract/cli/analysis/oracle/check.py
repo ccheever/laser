@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, finish, laser, oracle, repo, run,
                           rust, wasm_replay, work)
 
-modules = ['termination']
+modules = ['termination','collection','build_advice']
 
 
 def boundaries():
@@ -34,6 +34,13 @@ def compile_oracle():
     cases.into_iter().flat_map(|(_,s,_)| [with_maximum(&s,false),with_maximum(&s,true)]).collect()
 }
 ''')
+    source=(rust/'contract/cli/tests/collection_checks.rs').read_text()
+    with (work/'cases.rs').open('a') as stream:
+        stream.write(source[source.index('const NOTES:'):source.index('/// An app directory')])
+    advice=(rust/'contract/cli/src/build_advice.rs').read_text()
+    cases=advice.split('for source in [',1)[1].split('] {',1)[0]
+    with (work/'cases.rs').open('a') as stream:
+        stream.write('fn advice_cases() -> Vec<&\'static str> {vec!['+cases+']}\n')
     for f in oracle.glob('*.rs'):
         shutil.copyfile(f,work/f.name)
     output = run(2,'cargo',['cargo','test','--offline','--locked','-p','contract',
@@ -52,6 +59,37 @@ def compile_oracle():
     rows = run(2,'answers',['./harvest'])
     assert rows and rows==(oracle/'termination.tsv').read_text()
     evidence['rungs']['2'][-1]['cases']=len(rows.splitlines())
+    result=run(2,'collection_vectors',['./harvest','collection'])
+    assert result==(oracle/'collection/cases.tsv').read_text()
+    plain,diagnostic,collection=result.splitlines()
+    assert plain=='0\t0' and collection=='1\t1'
+    evidence['rungs']['2'][-1]['cases']=3
+    text=diagnostic.replace('\t',r'\x00')
+    with (work/'collection_test.lsrk').open('a') as stream:
+        stream.write(f'''
+pub fn test_cli_collection_refusal() -> bool:
+    let expected=b"{text}"
+    var data: FixedArray[u8,128]=fixed_new()
+    if cli_collection_error(edit dst: data.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+    if cli_collection_error(edit dst: data.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+    return data.as_slice().eq_at(0,expected)
+'''.replace('    ','\t'))
+    advice=run(2,'advice_vectors',['./harvest','advice'])
+    assert advice==(oracle/'build_advice/cases.tsv').read_text()
+    evidence['rungs']['2'][-1]['cases']=len(advice.splitlines())
+    with (work/'build_advice_test.lsrk').open('a') as stream:
+        for line in advice.splitlines():
+            i,errors,surfaces,clocks,ranks,ids=map(json.loads,line.split('\t'))
+            data=''.join(r'\x%02x'%n for n in ranks)
+            conditions=['result[0]=='+str(errors),'result[1]=='+str(surfaces%2**32),'result[2]=='+str(clocks)]
+            conditions.extend(f'ids[{j}]=={v}' for j,v in enumerate(ids))
+            stream.write(f'''
+pub fn test_cli_advice_result_{i}() -> bool:
+    var ids: FixedArray[u32,{max(1,len(ids))}]=fixed_new()
+    var result: FixedArray[u32,3]=fixed_new()
+    if cli_advice_publish(compiled: {errors},surfaces: {surfaces%2**32},clocks: {clocks},syntax: false,ranks: b"{data}",edit ids: ids.as_mut_slice(),edit result: result.as_mut_slice())!=0: return false
+    return {' and '.join(conditions)}
+'''.replace('    ','\t'))
     return rows
 
 
@@ -76,7 +114,7 @@ def main():
     assert 'git='+evidence['compiler_pin'] in evidence['compiler']
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
-    for path in [repo.parent/'shared.lsrk',*repo.glob('*.lsrk')]:
+    for path in [repo.parent/'shared.lsrk',repo.parent/'shared/compile_call.lsrk',repo.parent/'shared/diagnostics.lsrk',*repo.glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
     summary_tests(boundaries()+compile_oracle())
     for m in modules:

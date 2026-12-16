@@ -45,3 +45,18 @@ A producer lending native rows directly could remove it. Keep the
 language unchanged pending a measured producer join. No language
 proposal. Independent review seats Astra 6.3, Fable and Neon are open
 under the brief's local-only, no-reviewer rule.
+
+## Collection publication
+
+[observed] Rust's paired Notes fixture supplies an ordinary plan and a
+collection plan, and the required entry on the ordinary plan supplies
+the refusal text. Both result kinds and the exact text are checked.
+A surviving change applied the session's port flag to every entry. The
+public request tests now supply an opposing flag. The rerun refused all
+40 samples. The small store uses 13 u64 scratch words plus five u32
+request words. It holds plan, map, directory and envelope references,
+never copies of their contents. The shared schema names the payload and
+the variant. Rust still supplies lowered objects and the app root.
+[inferred] Repeated conversions at the handle boundary could dominate
+this small operation. The termination baseline says nothing about that
+cost. No syntax change proposed.

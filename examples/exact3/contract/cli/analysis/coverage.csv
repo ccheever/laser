@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/build_advice.rs,236,src,untouched,0,,analysis
-contract/cli/src/collection.rs,126,src,untouched,0,,analysis
+contract/cli/src/collection.rs,126,src,partial,2,analysis/collection.lsrk,Publication selection and result store and exact refusal. Rust provides compilation and owns external payloads.
 contract/cli/src/lowered.rs,897,src,untouched,0,,analysis
 contract/cli/src/termination.rs,301,src,partial,2,analysis/termination.lsrk,Bounds aggregation only. Check and warning placement remain Rust.
 contract/cli/tests/collection_checks.rs,230,test,untouched,0,,analysis

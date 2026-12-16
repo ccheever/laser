@@ -5,9 +5,18 @@ use std::path::Path;
 include!("columns.rs");
 include!("cases.rs");
 
+include!("collection.rs");
+include!("advice.rs");
+
 fn main() {
     let path = Path::new("fixture/app.contract");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    if std::env::args().nth(1).as_deref() == Some("advice") {
+        return advice_vectors(path);
+    }
+    if std::env::args().len() > 1 {
+        return collection_vectors(path);
+    }
     for (index, source) in programs().iter().enumerate() {
         std::fs::write(path, source).unwrap();
         let plan = contract::compile_path(path).unwrap();
