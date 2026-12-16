@@ -277,6 +277,10 @@ def main():
     compare(code,rows,s)
     compare(code,alternate,s)
     compare(code,boundary,s)
+    from controls import controls,lifetime,zero_probe
+    e['zero_probe']=zero_probe(s,run,code,ieee)
+    e['adapter_controls']=controls(s,run,code,rows)
+    e['arena_lifetime']=lifetime(s,run,code,rows)
     e['native_buffer_refusals']=boundary
     matrix=list(map(json.loads,run(s/'private_vectors','matrix').splitlines()))
     assert matrix
