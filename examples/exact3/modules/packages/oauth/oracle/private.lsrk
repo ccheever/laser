@@ -414,3 +414,23 @@ pub fn test_short_refresh_image() -> bool:
   var s: FixedArray[u64, 12]=fixed_new()
   if oa_begin_refresh(edit state: s.as_mut_slice(), session: 1, generation: 3, request: 9)!=0: return false
   return s[3]==0 and s[4]==0
+
+pub fn test_oa_logout_and_errors() -> bool:
+  var dst: FixedArray[u8, 128]=fixed_new()
+  if oa_redact(tag: 9, edit dst: dst.as_mut_slice())<=0 or not oa_is(s: dst.as_slice(), at: 0, word: b"UngrantedOrigin"): return false
+  if oa_redact(tag: 12, edit dst: dst.as_mut_slice())<=0 or not oa_is(s: dst.as_slice(), at: 0, word: b"InvalidIdToken"): return false
+  if oa_logout(stage: 1, configured: true, refresh: false, access: true, end_session: false, failed: false, denied: false)!=0: return false
+  return oa_logout(stage: 1, configured: true, refresh: false, access: true, end_session: true, failed: false, denied: false)==5
+
+pub fn test_oa_consume_corrupt_or_last() -> bool:
+  var next: FixedArray[u8, 12]=fixed_new()
+  var pending: FixedArray[u8, 12]=fixed_new()
+  var sizes: FixedArray[u32, 2]=fixed_new()
+  let last=b"\x01\x00\x00\x00k\x00\x00\x00\x00"
+  if oa_consume(old: last, key: b"k", present: true, required: false, supplied: false, expected: b"", actual: b"", code: b"Go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=0: return false
+  if sizes[0]!=0 or sizes[1]!=0: return false
+  if oa_consume(old: b"?", key: b"k", present: true, required: false, supplied: false, expected: b"", actual: b"", code: b"Go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=4: return false
+  if sizes[0]!=1 or sizes[1]!=0: return false
+  let corrupt=b"\x01\x00\x00\x00k\x01\x00\x00\x00v?"
+  if oa_consume(old: corrupt, key: b"k", present: true, required: false, supplied: false, expected: b"", actual: b"", code: b"Go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=4: return false
+  return sizes[0]==11 and sizes[1]==0
