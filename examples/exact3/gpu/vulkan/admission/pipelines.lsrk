@@ -1,44 +1,124 @@
-// Inputs are typed descriptor loans. Relative offsets point at counted
-// arrays. Names are byte arrays taken from the checked frame arena.
-// Per entry: stage, name, local size (0 absent), bindings, vertex inputs,
-// interface inputs and interface outputs. Offsets are relative to a.
+from "validation_view.lsrk" import GvEntryView, GvReflectionView
+
+// Counted spans are relative to the immutable loan. Validate the word
+// extent before multiplying by the row width or indexing the first row.
+fn gv_admission_span(a: Slice[u64], offset: u64, stride: u32) -> bool:
+	if offset>=as_u64(a.len) or stride==0: return false
+	let at=as_u32(offset)
+	if a[at]>as_u64((a.len-at-1)/stride): return false
+	return gv_view_span(start: at+1, count: as_u32(a[at])*stride, capacity: a.len)
+
+// Inputs and outputs are distinct spans. The shared entry points at
+// inputs. Its companion output offset and the local-size presence bit
+// stay in the seven-word directory. Names originate in Rust Strings.
+fn gv_admission_entry_view(a: Slice[u64], at: u32) -> GvEntryView:
+	let name=as_u32(a[at+1])
+	let local=as_u32(a[at+2])
+	let bindings=as_u32(a[at+3])
+	let vertices=as_u32(a[at+4])
+	let inputs=as_u32(a[at+5])
+	let layouts=as_u32(a[23])
+	var item=GvEntryView(generation: 1, name: name, name_bytes: 0, stage: as_u32(a[at]), interface: inputs, interface_count: 0, local_x: 0, local_y: 0, local_z: 0, bindings:, binding_count: 0, vertices:, vertex_count: 0, layouts:, layout_count: 0, error: 260)
+	if not gv_admission_span(a:, offset: a[at+1], stride: 1): return item
+	if not gv_admission_span(a:, offset: a[at+3], stride: 4): return item
+	if not gv_admission_span(a:, offset: a[at+4], stride: 1): return item
+	if not gv_admission_span(a:, offset: a[at+5], stride: 3): return item
+	if not gv_admission_span(a:, offset: a[at+6], stride: 3): return item
+	if not gv_admission_span(a:, offset: a[23], stride: 32): return item
+	if a[at+2]>4294967295: return item
+	if local!=0:
+		if not gv_view_span(start: local, count: 3, capacity: a.len): return item
+		item.local_x=as_u32(a[local])
+		item.local_y=as_u32(a[local+1])
+		item.local_z=as_u32(a[local+2])
+	item.name_bytes=as_u32(a[name])
+	item.name=name+1
+	item.interface=inputs+1
+	item.interface_count=3*as_u32(a[inputs])
+	item.binding_count=as_u32(a[bindings])
+	item.vertex_count=as_u32(a[vertices])
+	item.layout_count=as_u32(a[layouts])
+	item.error=0
+	return item
+
 fn gv_admission_entry(a: Slice[u64], name, stage: u32) -> u32:
 	facets fuel
+	if not gv_admission_span(a:, offset: as_u64(name), stride: 1): return 4294967295
 	let len=as_u32(a[name])
 	for i in 0..<len:
 		if a[name+1+i]==0: return 1
+	if not gv_admission_span(a:, offset: a[21], stride: 7): return 4294967295
 	let start=as_u32(a[21])
-	let n=as_u32(a[start])
-	for i in 0..<n:
+	let dir=GvReflectionView(generation: 1, entries: 0, entry_count: as_u32(a[start]), error: 0)
+	var directory=gv_view_open(generation: 1, start: 0, count: 1, capacity: 1, invalid: 260)
+	if gv_view_read(edit cursor: directory, generation: dir.generation, index: 0, error: dir.error, invalid: 260)!=0: return 4294967295
+	var cursor=gv_view_open(generation: dir.generation, start: dir.entries, count: dir.entry_count, capacity: (a.len-start-1)/7, invalid: 260)
+	for i in 0..<dir.entry_count:
 		let at=start+1+i*7
-		if a[at]!=as_u64(stage): continue
-		let other=as_u32(a[at+1])
-		if a[other]!=as_u64(len): continue
+		let row=gv_admission_entry_view(a:, at:)
+		if gv_view_read(edit cursor:, generation: row.generation, index: i, error: row.error, invalid: 260)!=0: return 4294967295
+		if row.stage!=stage or row.name_bytes!=len: continue
 		var same=true
 		for j in 0..<len:
-			if a[name+1+j]!=a[other+1+j]: same=false
+			if a[name+1+j]!=a[row.name+j]: same=false
 		if same: return at
+	return 0
+
+// Recorded frames use a flat layout. In live calls bit 32 of the
+// count selects a directory of just the groups requested so far. Query
+// each missing group in reflection order and retry on the same loan.
+fn gv_admission_match(a: Slice[u64], row: GvReflectedBinding, stage: u32) -> u32:
+	facets fuel
+	let layout=as_u32(a[22])
+	var start=layout
+	if a[layout]>=4294967296:
+		if as_u64(row.group)>=a[layout]-4294967296: return 1
+		if not gv_view_span(start: layout, count: 2, capacity: a.len): return 260
+		var p=layout+2
+		var known=false
+		for i in 0..<as_u32(a[layout+1]):
+			if not gv_view_span(start: p, count: 2, capacity: a.len): return 260
+			if not gv_admission_span(a:, offset: as_u64(p+1), stride: 4): return 260
+			if a[p]==as_u64(row.group):
+				start=p+1
+				known=true
+				break
+			p+=2+4*as_u32(a[p+1])
+		if not known: return 259
+	if not gv_admission_span(a:, offset: as_u64(start), stride: 4): return 260
+	let d=GvDescriptorView(generation: 1, bindings: 0, binding_count: as_u32(a[start]), mips: 0, mip_count: 0, minimums: 0, minimum_count: 0, error: 0)
+	var table=gv_view_open(generation: 1, start: 0, count: 1, capacity: 1, invalid: 260)
+	if gv_view_read(edit cursor: table, generation: d.generation, index: 0, error: d.error, invalid: 260)!=0: return 260
+	var cursor=gv_view_open(generation: 1, start: d.bindings, count: d.binding_count, capacity: (a.len-start-1)/4, invalid: 260)
+	for i in 0..<d.binding_count:
+		let at=start+1+4*i
+		let decl=GvReflectedBinding(group: as_u32(a[at]), binding: as_u32(a[at+1]), visibility: as_u32(a[at+3]), kind: as_u32(a[at+2]), min_bytes: 0, error: 0)
+		if gv_view_read(edit cursor:, generation: d.generation, index: i, error: decl.error, invalid: 260)!=0: return 260
+		if decl.group!=row.group or decl.binding!=row.binding: continue
+		if decl.kind!=row.kind and not (decl.kind==2 and row.kind==11): return 1
+		if decl.visibility!=stage and not (stage!=3 and decl.visibility==2): return 1
+		return 0
+	return 1
+
+fn gv_admission_check_bindings(a: Slice[u64], entry: u32, edit info: Slice[u64]) -> u32:
+	facets fuel
+	if not gv_admission_span(a:, offset: a[entry+3], stride: 4): return 260
+	let start=as_u32(a[entry+3])
+	let count=as_u32(a[start])
+	var cursor=gv_view_open(generation: 1, start: 0, count:, capacity: (a.len-start-1)/4, invalid: 260)
+	for i in 0..<count:
+		let at=start+1+4*i
+		let row=GvReflectedBinding(group: as_u32(a[at]), binding: as_u32(a[at+1]), visibility: as_u32(a[entry]), kind: as_u32(a[at+2]), min_bytes: a[at+3], error: 0)
+		if gv_view_read(edit cursor:, generation: 1, index: i, error: row.error, invalid: 260)!=0: return 260
+		let answer=gv_admission_match(a:, row:, stage: row.visibility)
+		if answer==259: info[6]=as_u64(row.group)
+		if answer!=0: return answer
 	return 0
 
 fn gv_admission_bindings(a: Slice[u64], entry: u32) -> bool:
 	facets fuel
-	let layout=as_u32(a[22])
-	let declared=as_u32(a[layout])
-	let stage=a[entry]
-	let start=as_u32(a[entry+3])
-	let count=as_u32(a[start])
-	for i in 0..<count:
-		let b=start+1+4*i
-		var found=false
-		for j in 0..<declared:
-			let d=layout+1+4*j
-			if a[d]!=a[b] or a[d+1]!=a[b+1]: continue
-			if a[d+2]!=a[b+2] and not (a[d+2]==2 and a[b+2]==11): return false
-			if a[d+3]!=stage and not (stage!=3 and a[d+3]==2): return false
-			found=true
-			break
-		if not found: return false
-	return true
+	var info: FixedArray[u64,7]=fixed_new()
+	return gv_admission_check_bindings(a:, entry:, edit info: info.as_mut_slice())==0
 
 fn gv_admission_pair(a: Slice[u64], vertex, fragment: u32, edit info: Slice[u64]) -> u32:
 	facets fuel
@@ -113,6 +193,7 @@ fn gv_admission_digest(a: Slice[u64], start: u32) -> bool:
 			p+=4
 	var digest: FixedArray[u8,32]=fixed_new()
 	let _=gm_finish(edit h:, at:, edit dst: digest.as_mut_slice())
+	if not gv_admission_span(a:, offset: a[23], stride: 32): return false
 	let first=as_u32(a[23])
 	let count=as_u32(a[first])
 	for i in 0..<count:
@@ -161,20 +242,27 @@ fn gv_admission_decide(a: Slice[u64], edit info: Slice[u64]) -> u32:
 	facets fuel
 	if a[0]==0:
 		if a[20]==0: return 65
+		if a[24]==18446744073709551615: return 261
 		let entry=gv_admission_entry(a:, name: as_u32(a[24]), stage: 3)
+		if entry==4294967295: return 260
 		if entry==1: return 80
 		if entry==0: return 81
-		let size=as_u32(a[entry+2])
-		if size==0: return 82
+		if a[entry+2]==0: return 82
+		let selected=gv_admission_entry_view(a:, at: entry)
 		var q: FixedArray[u64,7]=fixed_new()
-		for i in 0..<3:
-			q[i]=a[size+i]
-			q[3+i]=a[13+i]
+		q[0]=as_u64(selected.local_x)
+		q[1]=as_u64(selected.local_y)
+		q[2]=as_u64(selected.local_z)
+		for i in 0..<3: q[3+i]=a[13+i]
 		q[6]=a[16]
 		if gv_admission_compute(edit q: q.as_mut_slice())!=0:
 			for j in 0..<7: info[j]=q[j]
 			return 83
-		if not gv_admission_bindings(a:, entry:): return 84
+		if a[22]>=as_u64(a.len): return 260
+		if a[as_u32(a[22])]==18446744073709551615: return 258
+		let status=gv_admission_check_bindings(a:, entry:, edit info:)
+		if status==1: return 84
+		if status!=0: return status
 		info[0]=as_u64(entry)
 		return 0
 	let targets=as_u32(a[17])
@@ -211,15 +299,21 @@ fn gv_admission_decide(a: Slice[u64], edit info: Slice[u64]) -> u32:
 	if not gv_admission_digest(a:, start:): return 66
 	if a[17]>a[3] or a[19]>a[4]: return 67
 	if a[5]==0 and different: return 68
+	if a[22]>=as_u64(a.len): return 260
+	if a[as_u32(a[22])]==18446744073709551615: return 258
 	var vertex: u32=0
 	var fragment: u32=0
 	for stage in 0..<2:
+		if a[24+stage]==18446744073709551615: return 261+stage
 		let name=as_u32(a[24+stage])
 		if name==0: continue
 		let entry=gv_admission_entry(a:, name:, stage:)
+		if entry==4294967295: return 260
 		if entry==1: return 69
 		if entry==0: return 70
-		if not gv_admission_bindings(a:, entry:): return 71
+		let status=gv_admission_check_bindings(a:, entry:, edit info:)
+		if status==1: return 71
+		if status!=0: return status
 		if stage==0: vertex=entry
 		else: fragment=entry
 	let err=gv_admission_pair(a:, vertex:, fragment:, edit info:)

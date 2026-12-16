@@ -18,8 +18,12 @@ pub fn run(cx:&ffi::Context)->Vec<Result<(),String>>{
     a.vertex_layouts=vec![exact_gpu_manifest::vertex_layouts_digest(&[])];
     let module=Shader{artifact:a,local_sizes:vec![Some([8,1,1])]};
     let layout=Handle::new(1,1);
+    let set=Handle::new(4,1);
+    let bound=Handle::new(5,1);
     let frame=Frame{bytes:b"csx".to_vec(),commands:vec![
         Command::CreatePipelineLayout(layout,vec![]),
+        Command::CreateBindGroupLayout(set,vec![BindingLayout{binding:9,kind:BindingKind::Uniform,visibility:Stages::Compute}]),
+        Command::CreatePipelineLayout(bound,vec![set]),
         Command::CreateBuffer(Handle::new(2,1),BufferDesc{size:256,usage:BufferUsage::UNIFORM})]};
     let formats=limits::formats(cx);
     let mut p=Preflight{cx,formats:&formats,frame:&frame,module,compute_checked:false,compute_pipeline:None};
@@ -35,6 +39,25 @@ pub fn run(cx:&ffi::Context)->Vec<Result<(),String>>{
             let d=ComputePipelineDesc{layout,shader:Handle::new(3,1),entry:ByteRange{offset:0,length}};
             output.push(p.compute_pipeline(&d,&v).map(|_|()));
         }
+        // Both faulty descriptors and valid group loans must observe
+        // the pinned order of shader, arena, layout and binding errors.
+        let mut extra=vec![];
+        for (id,offset,length) in [(0,7,2),(3,7,2),(3,0,3),(3,0,2)]{
+            let d=ComputePipelineDesc{layout:Handle::new(88,1),shader:Handle::new(id,1),entry:ByteRange{offset,length}};
+            extra.push(p.compute_pipeline(&d,&v).map(|_|()));
+        }
+        for binding in [9,10]{
+            let e=&mut p.module.artifact.reflection.entries[0];
+            e.bindings=vec![ShaderBindingReflection{group:0,binding,visibility:Stages::Compute,
+                kind:BindingKind::Uniform,min_binding_size:37}];
+            let d=ComputePipelineDesc{layout:bound,shader:Handle::new(3,1),entry:ByteRange{offset:0,length:2}};
+            extra.push(p.compute_pipeline(&d,&v).map(|m|{
+                let rows:Vec<_>=(&m).into_iter().map(|(k,n)|(*k,*n)).collect();
+                assert_eq!(rows,[((0,9),37)]);
+            }));
+        }
+        assert!(extra[4].is_ok() && extra[5].is_err());
+        p.module.artifact.reflection.entries[0].bindings.clear();
         let color=|write_mask|ColorTarget{format:Format::Rgba8Unorm,blend:None,write_mask};
         let mut render=PipelineDesc{layout,shader:Handle::new(0,1),vertex_entry:ByteRange{offset:0,length:2},
             fragment_entry:None,vertices:vec![],targets:vec![color(15),color(1)],depth:None,
@@ -49,6 +72,7 @@ pub fn run(cx:&ffi::Context)->Vec<Result<(),String>>{
         p.compute_pipeline=Some(2);
         output.push(p.check_compute_dispatch(&v));
         output.push(p.check_compute_dispatch(&v));
+        output.extend(extra);
         Ok(())
     });
     assert!(result.is_ok() && p.compute_checked);

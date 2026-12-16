@@ -90,6 +90,7 @@ pub fn gv_admission_select(edit q: Slice[u64]) -> u32:
 	if q.len<40: return 255
 	var info: FixedArray[u64,7]=fixed_new()
 	let code=gv_admission_decide(a: q, edit info: info.as_mut_slice())
+	if code==259: q[6]=info[6]
 	if code>=256: return code
 	if code!=0: return gv_admission_refusal(edit q:, code:, info: info.as_slice())
 	var rows: Arena[GvMinimum]=arena_new(0)
@@ -124,6 +125,8 @@ pub fn gv_admission_dispatch(edit q: Slice[u64]) -> u32:
 	// A request with bit 32 asks for the first page. Bit 33
 	// promises another binding page for this same minimum.
 	if q[2]==4294967296: return 30
+	// The shared minimum cursor exhausted a group or found a short buffer.
+	if q[2]==17179869184: return gv_admission_refusal(edit q:, code: 29, info: info.as_slice())
 	let more=q[2]==8589934593
 	var at: u32=3
 	var first: u32=0

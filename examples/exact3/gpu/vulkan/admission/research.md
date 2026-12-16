@@ -71,21 +71,22 @@ The unchanged source runs on all three laser test arms plus Wasm32.
 
 ## Integration limits
 
-The aggregate stages sibling modules and reconstructs just the schema
-and a fixed set of imports. The joined check also compiles a scratch
-aggregate with the imports of the standalone admission owner. See NOTES.md. The flat snapshot follows
-GvFormatSnapshot order. Private pass records stay inside the join. The
-validated input contract includes correct offsets, lengths and enum tags.
-The outer frame bounds checks do not validate nested offsets.
+The aggregate stages sibling modules and merges imports. Its admission
+inventory includes join.txt followed by owner.txt. The joined check uses
+that source directly. See NOTES.md for the scratch manifest repairs. The
+flat snapshot follows GvFormatSnapshot order. Private pass records stay
+inside the join. Valid enum tags, handles and offsets remain part of the
+contract. Pipeline selection checks each reflected component extent.
 
 The driver-free oracle supplies the resolved layout, shader, group, sampler,
-destination and minimum-size inputs. The runtime adapter replaces the limits and pipelines
-modules, index check, pass tables and several staged lookups. Rust
-still traverses commands, resolves the validation view, handles draws
-and retains the staged render and compute minimum tables. The live
-queue, registry and object owners have yet to expose the needed views
-to a single K owner. A callback with frame-local Rust borrows cannot
-retain an arena from a completed K invocation.
+destination and minimum-size inputs. The runtime adapter replaces the limits
+and pipelines modules, index check, pass tables and several staged lookups.
+K maps pipeline IDs to staged minimum payloads, locates declarations,
+checks the resolved mip and scans sampler and texture bindings in order.
+Rust walks commands, supplies immutable borrows and performs the remaining
+integrated draw checks. The object and queue owners still need to lend a
+common generation, payload registry and frame error table. Each current
+loan pins a local generation for one synchronous validation operation.
 
 The first adapter placement failed unsafe_code_stays_in_the_ffi_module.
 Including the generated ABI from ffi.rs fixed confinement. Alternating
@@ -155,7 +156,7 @@ storage loan covers the full set of 22 format queries and at most
 34 usages for each of the 16 image formats. The resource overlay now
 uses the same sorted K triples throughout. A second driver compiles the
 installed adapter fragments against an inert device, compares them to
-the Rust functions, then changes one K answer at a time.
+the Rust functions, then skips and changes one K answer at a time.
 
 Large SPIR-V modules are no longer packed together. Each module streams
 through a window of 65,536 words. K advances to the next opcode and
@@ -167,13 +168,16 @@ at end and lookahead bound led to empty and final-word vectors.
 
 Descriptor sums and minimums now cross the boundary in parts. K
 classifies the binding and computes each stage total. The host retains
-20 running counters between pages and supplies the next pairs. K orders
-and coalesces fixed-size runs and chooses every merge head. Rust holds
+20 running counters between pages and supplies raw reflected rows.
+K advances the view cursor and projects count pairs or minimum triples. K orders
+and coalesces fixed-size runs and chooses each merge and head. Rust holds
 the runs and executes the requested advances. Tests use tiny pages to
 force continuations, repeated keys and release wrapping without allocating
 billions of entries. Overflow probes independently toggle overflow checks
 and debug assertions for the expressions in the original source. No
-32-bit Rust runtime was exercised.
+32-bit Rust runtime was exercised. The footprint ABI now accepts a host
+address bound. K checks both host and buffer limits before publishing
+the byte count. The vectors include a 32-bit bound on a 64-bit host.
 
 ## Pipeline selection and dispatch
 
@@ -196,16 +200,52 @@ The check compares them with the saved data before the mutation step.
 
 The first pipeline sweep missed the absence of a fragment stage and the
 case of two distinct attribute locations. Dispatch also needed the
-wrong slot, a nonbuffer and an exact-size match. The fixed replay can
-share one list across consecutive sorted minimums. The installed bridge
-requests bindings one minimum at a time, in pages of 4,096. A cached
-dispatch skips all view acquisition. A subsequent seed
-removed the framebuffer diagnostic. The three render refusals now test
-that branch, missing shader and independent blending. Selection still
-accepts a view collected in Rust. Eager lookup can change precedence
-if the view itself fails before K gets an earlier descriptor failure.
-The view and large nested reflection loans keep this row partial.
+wrong slot, a nonbuffer and an exact-size match. Render and compute use the same held group and binding cursor.
+K requests the next page only if the minimum is still unresolved. The
+bridge borrows at most 4,096 rows at a time. Cached dispatches skip all
+view acquisition. A subsequent seed removed the framebuffer diagnostic.
+The three render refusals now test that branch, missing shader and
+independent blending.
+
+The recorded oracle supplies the complete layout. The installed bridge
+starts without a layout. K visits a shared reflection directory and
+requests the layout and each needed group in the original order. It
+can decline a shader before consuming a stored arena error. The live
+comparison pairs an invalid layout handle with a missing shader, an
+out-of-range name, an entry mismatch and a valid entry. It also checks
+a successful minimum and a missing binding. The shared entry needs
+companions for interface outputs and local size presence. Nested
+component spans still share one aggregate u32 word bound.
 
 The shared scratch volume filled during one mutation run and the census
 build. The log reported "No space left on device" for both. After clearing
 old lane build outputs the same checks could proceed.
+
+## Validation view results
+
+The 426-line limits row is complete at rung 2. The adapter lends
+buffers and invokes device queries requested by K. K supplies the
+minimum run schedule, row classification, counts, lookup, merge order,
+output prefix, byte bounds and diagnostics. The checks include exact
+and exceeded address limits, multiple descriptor and reflection pages,
+zero minimums, repeated keys and late errors. Native Rust executed on
+Linux x86_64. The smaller host bound was supplied as a parameter.
+
+The release oracle passed 48 tests. Thirty-nine compared K results and
+nine were Rust controls. All 34 exported entries rejected bypass and
+answer substitution. All 26 installed wrapper checks rejected omission
+and altered returns. The six generators compared a million inputs each.
+The 19 arithmetic probes matched for both compiler overflow settings.
+Across the four replay targets, 497 tests passed per target, including
+4,824 vector rows. Six edited K files supplied 240 new mutation results.
+Of those, 238 were refused. The two equivalences concern a zero root
+link and a read of a checked declaration slice. Unchanged files kept
+their previous runs. With a fresh cache the separate reviewer audit
+refused all 17 edits. A first repeat stopped at D2 when the archiver
+could no longer find a shared cache blob.
+
+The stock and installed Vulkan tests each passed 166, ignored 11 and
+failed the same ASTC test for missing Vulkan layers. The overlay made
+52 calls to nine admission functions. Each census suite passed 34 and
+ignored 13. Neither reached the admission ABI. Draw execution, native
+GPU validation and the Darwin arm64 viewport result remain unverified.
