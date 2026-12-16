@@ -1,0 +1,19 @@
+pub fn test_space_impact() -> bool:
+	facets no_gc
+	let o=SpaceWide3(x: 0.0, y: 0.0, z: 1.0)
+	let d=SpaceWide3(x: 1.0, y: 0.0, z: 0.0)
+	let a=SpacePoint3(x: 2.0, y: 0.0, z: 1.0)
+	let empty=SpaceContact(bits: 0, id: 0, face: 4)
+	let miss=game_space_first_offer(best: empty, lo: a, hi: a, id: 7, o:, d:, limit: 1.0, arrival: false)
+	if miss.face!=4: return false
+	let hit=game_space_first_offer(best: miss, lo: a, hi: a, id: 7, o:, d:, limit: 2.0, arrival: false)
+	if hit.face!=0 or hit.id!=7 or hit.bits!=f64_to_bits(2.0): return false
+	let result=game_space_impact(id: hit.id, generation: 5, o:, d:, t: 2.0, face: hit.face, flipped: false)
+	if result.error!=0 or not game_space_equal_point(a: result.point, b: a): return false
+	if f32_to_bits(result.normal.y)!=0x80000000 or result.normal.x!=-1.0: return false
+	let inward=game_space_impact(id: 7, generation: 5, o:, d:, t: 2.0, face: 0, flipped: true)
+	if f32_to_bits(inward.normal.z)!=0 or inward.normal.x!=1.0: return false
+	let inside=game_space_impact(id: 7, generation: 5, o:, d:, t: 0.0, face: 3, flipped: true)
+	if not game_space_equal_point(a: inside.normal, b: game_space_zero()): return false
+	let far=game_space_impact(id: 7, generation: 5, o:, d:, t: 4.0e38, face: 2, flipped: false)
+	return far.error==8
