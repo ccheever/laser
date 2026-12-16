@@ -1,7 +1,7 @@
 # Apple tool lead handoff
 
-Catalogue is done at rung 2. Dialogs is the current lead group.
-The other 32 groups are marked open and ready in GROUPS.tsv. The 97 shared records and 646 fields still match
+Catalogue and dialogs are done at rung 2. Forms is the lead group.
+The other 31 groups are marked open and ready in GROUPS.tsv. The 97 shared records and 646 fields still match
 the frozen interface. Aggregate coverage includes landed writer results.
 The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
@@ -1883,3 +1883,11 @@ I first pointed the joined checker at the scoped read receipt. It
 stopped with "Joined graph: 'shared_interfaces'" because the receipt
 contained no shared tests. The rerun uses the complete 519-source
 receipt for input validation.
+
+## Forms
+
+This group holds eight test and helper files with 5,250 lines. Its
+inputs include keyboard walks, guarded navigation, publication choices,
+XCTest observation and Swift probes. The capture and product groups
+have no published implementations in this checkout. Reuse devices and
+keep any narrower substitute visible in research.md.

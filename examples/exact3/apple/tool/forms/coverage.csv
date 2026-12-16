@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/tests/native_bar_identifiers.rs,985,test,untouched,0,,Original cases: 4. Input replay pending.
+apple/tool/tests/navigation/field_lifetime.rs,1388,test,untouched,0,,Original cases: 7. Input replay pending.
+apple/tool/tests/navigation/field_turn.rs,1472,test,untouched,0,,Original cases: 10. Input replay pending.
+apple/tool/tests/navigation/secure_completions.rs,287,test,untouched,0,,Shared test helper. Input replay pending.
+apple/tool/tests/navigation_forms/commands.rs,731,test,untouched,0,,Original cases: 7. Input replay pending.
+apple/tool/tests/navigation_forms/journey.rs,137,test,untouched,0,,Shared test helper. Input replay pending.
+apple/tool/tests/navigation_forms/observer.rs,64,test,untouched,0,,Shared test helper. Input replay pending.
+apple/tool/tests/navigation_forms/products.rs,186,test,untouched,0,,Shared test helper. Input replay pending.
