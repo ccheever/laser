@@ -4,7 +4,7 @@ game/post/src/aerial.rs,88,src,untouched,0,,
 game/post/src/agx.rs,152,src,untouched,0,,
 game/post/src/ao.rs,127,src,untouched,0,,
 game/post/src/bloom.rs,115,src,untouched,0,,
-game/post/src/builtins.rs,241,src,untouched,0,,
+game/post/src/builtins.rs,241,src,partial,2,builtins.lsrk,ToneCurve::map only
 game/post/src/contact_shadows.rs,154,src,untouched,0,,
 game/post/src/lib.rs,896,src,untouched,0,,
 game/post/src/presets.rs,269,src,untouched,0,,
