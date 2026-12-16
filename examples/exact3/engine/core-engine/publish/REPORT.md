@@ -47,9 +47,9 @@ wasm32 with 787 approved sites and 558 residual checks each. The
 passed laser check with zero diagnostics on integration aa4e82d684.
 
 * The 236 cases passed on native -O3, ASan/UBSan, Pilot and Wasm.
-  The batch rejected 57 directed mutations. Four queue edits and four controller edits failed on targeted
-  replay. The two remaining substitutions preserve results and
-  state as documented in [the equivalence list](mutation-survivors.tsv). See the
+  The batch rejected 57 directed mutations. Four queue edits and
+  four controller edits failed on targeted replay. The two
+  remaining substitutions preserve results and state as documented in [the equivalence list](mutation-survivors.tsv). See the
   [mutation history](oracle/mutation/README.md).
 * The [span comparison](spans.json) matched Rust on a million
   inputs per operation. The copy refused 690441. All typed
@@ -115,3 +115,19 @@ crossed parity, with wide intervals on their Rust controls too.
 The bridge still performs Rust work and the measurement excludes
 full engine installation. No engine-wide parity or adoption claim.
 [Research](research.md) records the paired controls and earlier runs.
+
+## Reproduction checks
+
+An archive of the committed engine directory passed all 236 K cases
+with RUST_TREE, EXACT3_BASE, LANE_ROOT and CE_ENGINE_ROOT unset.
+A scan of 762 tracked coverage tables found each assigned path once.
+The last publisher mutation sample spanned a provider merge. The
+[mutation record](oracle/mutation/README.md) separates those inputs
+from the single-join samples and the ten targeted replays.
+
+The repository wrapper `npm run check` timed out. Its final output
+was “Gate exceeded its 60-second budget. 5 check(s) failed in 60.19s.”
+Running the same four commands independently passed seven budget
+categories, 22 cap tests, issue format and the reference check
+(337 LLP documents, 2371 references, zero errors or unchecked links).
+The combined time limit remains unmet.

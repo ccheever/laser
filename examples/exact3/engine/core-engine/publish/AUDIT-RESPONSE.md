@@ -131,3 +131,14 @@ seed. [All comparisons matched](edges.json). Geometry uses equality
 and raw storage. No floating-point minimum or maximum is computed.
 The Rust-owned payloads, typed operations and callback still needed
 for the production rows are listed in [NOTES.md](NOTES.md).
+
+## Recheck after the route and projection merge
+
+The joined provider build now consumes K visit rows and URL spans
+and finishes the projection epoch with the actual encoding outcome.
+Its call manifest preserves every publication site. It adds four
+route and projection sites and checks the adapted consumer bodies.
+All 17 cases passed. Both incorrect successful results were rejected.
+The complete 254-input K graph passed laser check. The aggregate
+Rust adapter maintained by the lead still needs the changes in
+[the integration notes](NOTES.md). No extra coverage is claimed.

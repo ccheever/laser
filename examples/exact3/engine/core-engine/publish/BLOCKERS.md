@@ -128,7 +128,9 @@ At 03cc742837 the combined assembler reported
 At aa4e82d684 the snapshot owner was renamed. The full 254-input
 join passed laser check. The standalone run in progress during the
 provider change stopped at the native source hash assertion. The
-new run starts from the merged sources.
+failed line was `assert source==(work/'publish.lsrk').read_text()`.
+The fresh run used the merged sources for every stage. The native
+check passed all 13 cases.
 
 The joint projection overlay initially failed with E0609 in
 fuzz_tests/notes.rs and fuzz_tests/routes.rs. Those tests access
