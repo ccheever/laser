@@ -62,4 +62,3 @@ impl FixtureSearch for str {
 ''')
         out.write(cases+'\n}\n')
     return names
-

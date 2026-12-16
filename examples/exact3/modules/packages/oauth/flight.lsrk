@@ -28,4 +28,3 @@ pub fn oa_ticket(edit state: Slice[u64], session, generation, request: u64, edit
   ticket.request=request
   ticket.epoch=state[0]
   return true
-
