@@ -27,7 +27,8 @@
             }
             _=>unreachable!(),
         };
+        let finish=k::eo_delivery(&mut served.flight,phase,http,paged,true).unwrap();
         let verdict=self.deliver_origin(capability.ticket,answer);
-        match k::eo_delivery(&mut served.flight,phase,http,paged,true).unwrap(){
+        match finish {
             6=>verdict,7=>Verdict::ReplyRefused,_=>unreachable!(),
         }

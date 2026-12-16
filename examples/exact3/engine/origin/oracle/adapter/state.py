@@ -23,10 +23,15 @@ def door():
 def source(body):
     span('served','    asked: Option<(Ticket, Asked)>','    /// Rows a reply','    pub(super) flight: k::EoFlight,\n')
     span('served','    /// Replaces released and not yet answered:', '    pub(super) counts:', '')
-    replace('served','    pub(super) counts: ServedCounts,','')
+    # The unmodified test-only convert_each_row injects its own cost here.
+    replace('served','    pub(super) counts: ServedCounts,','    #[cfg(test)]\n    pub(super) counts: ServedCounts,')
     span('served','/// Where the one request stands.', '/// Seeded excess', '')
     span('served','            asked: None,','            counts: ServedCounts', '            flight: Default::default(),\n            rows: None,\n')
-    replace('served','            counts: ServedCounts::default(),','')
+    replace('served','            counts: ServedCounts::default(),','            #[cfg(test)]\n            counts: ServedCounts::default(),')
+    replace('served','return self.convert_each_row(&value);','''let seeded=self.convert_each_row(&value);
+            let n=std::mem::take(&mut self.counts.converted);
+            assert!(k::eo_account(&mut self.flight,0,0,0,n as u64,0).unwrap());
+            return seeded;''')
     span('served','        self.asked = Some((ticket, Asked::Out));','        let line = format!', '''        k::eo_source(&mut self.flight,1,ticket,false).unwrap();
 ''')
     body('served','pub fn close_served(','''        if let Some(s)=self.served.as_mut() {
@@ -38,7 +43,7 @@ def source(body):
                 s.request=None;
             }
         }''')
-    body('served','pub fn unstored_replies(','''        self.served.as_ref().map_or(0,|s|k::eo_unstored_replies(s.flight).unwrap() as usize)''')
+    body('served','pub fn unstored_replies(','''        self.served.as_ref().map_or(0,|s|k::eo_unstored_replies(&s.flight).unwrap() as usize)''')
     replace('served','served.out -= 1;', 'k::eo_source(&mut served.flight,9,0,false).unwrap();')
     replace('served','served.asked.is_some()', 'served.flight.status!=0')
     body('served','pub(crate) fn take_source_work(','''        let s=self.served.as_mut()?;

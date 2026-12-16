@@ -187,13 +187,6 @@ fn fresh(i:u32, mut r:u64)->Schema {
 }
 
 fn main() {
-    for mask in 0..256 {
-        let slots=k::eo_bind(mask).unwrap();
-        assert_eq!((slots.mapped,slots.window,slots.ranked),(mask&1,mask>>1&1,mask>>2&1));
-        assert_eq!(slots.projected,match mask&40 { 8=>1,40=>2,_=>0 });
-        assert_eq!(slots.paging,match mask&80 { 16=>1,80=>2,_=>0 });
-    }
-
     wide_inputs();
     const SEED:u64=0x87a5_2103_433e_d471;
     let mut seed=SEED;
@@ -218,6 +211,11 @@ fn main() {
             _=>{}
         }
         macro_rules! same {($actual:expr,$expected:expr)=>{assert_eq!($actual,$expected,"{} input {i} rng {start:#x} bytes {bytes:?}",stringify!($actual))}}
+        let mask=if i<256 {i} else {r as u32};
+        let slots=k::eo_bind(mask).unwrap();
+        same!((slots.mapped,slots.window,slots.ranked),(mask&1,mask>>1&1,mask>>2&1));
+        same!(slots.projected,match mask&40 {8=>1,40=>2,_=>0});
+        same!(slots.paging,match mask&80 {16=>1,80=>2,_=>0});
         let scheme=if r&1==0 {"http"} else {"https"};
         let host=["","a","a:","[::1]:","a:80","x@y:","a:9","127.0.0.1:"][i as usize%8];
         let control=["","\t","\r","\n","\r\n","\t\t","\t\r","\n\t"][i as usize/8%8];
@@ -244,6 +242,18 @@ fn main() {
         same!(k::eo_unbits(r as u32).unwrap(),c.bits() as u32);
         same!(k::eo_bits(c.wall,c.elapsed,c.wake).unwrap(),c.bits() as u32);
         same!(k::eo_clocks(c.wall,c.elapsed,c.wake).unwrap(),ClockEntries{elapsed:c.elapsed||c.wake,..c}.bits() as u32);
+        // Offered width and font size travel as raw f32 bit patterns.
+        let float_bits=|n:u32,other:u32|match n%16 {
+            0=>0,1=>0x80000000,2=>0x7f800000,3=>0xff800000,4=>0x7fc01234,5=>1,6=>0x80000001,_=>other
+        };
+        let raw=float_bits(i,r as u32);
+        let font=float_bits(i+3,(r>>32) as u32);
+        let offer=i/16%3;
+        let width=match offer {1=>0,2=>f32::INFINITY.to_bits(),_=>raw};
+        let fonts=[font];
+        let sizes=if i%31==0 {&fonts[..0]} else {&fonts[..]};
+        let expected_font=sizes.first().copied().unwrap_or(16f32.to_bits());
+        same!(k::eo_measure(sizes,offer,raw).unwrap(),u64::from(width)<<32|u64::from(expected_font));
         let f=match i%32 {0=>-0.,1=>f64::NAN,2=>f64::INFINITY,3=>9_007_199_254_740_991.,4=>9_007_199_254_740_992.,5=>f64::NEG_INFINITY,6=>f64::from_bits(1),7=>0.,8=>-f64::from_bits(1),_=>f64::from_bits(r)};
         same!(k::eo_launch(f).unwrap().to_bits(),if (0.0..=9_007_199_254_740_991.).contains(&f){f.to_bits()}else{0});
         same!(k::eo_signed(r as i64).unwrap(),(r as i64 as f64).to_bits());

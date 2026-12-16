@@ -53,3 +53,15 @@ pub fn test_eo_distinct_sites() -> bool:
 		if eo_executable(rows: rows.as_slice(), offset: 0xffffffff, size: 3)!=3: return false
 		if eo_executable(rows: rows.as_slice(), offset: 0xffffffff, size: 0)!=0x80000000ffffffff: return false
 	return true
+
+@export_abi
+pub fn test_eo_bad_site_chain() -> bool:
+	var rows: FixedArray[EoSite, 1]=fixed_new()
+	let stored=EoRange(offset: 1, size: 2)
+	let other=EoRange(offset: 2, size: 2)
+	rows[0]=EoSite(code: stored, head: 1, link: 1)
+	if eo_place(edit rows: rows.as_mut_slice(), count: 1, code: other)!=0: return false
+	if eo_executable(rows: rows.as_slice(), offset: 2, size: 2)!=0x8000000000000002: return false
+	rows[0]=EoSite(code: stored, head: 2, link: 0)
+	if eo_place(edit rows: rows.as_mut_slice(), count: 1, code: other)!=0: return false
+	return eo_executable(rows: rows.as_slice(), offset: 2, size: 2)==0x8000000000000002

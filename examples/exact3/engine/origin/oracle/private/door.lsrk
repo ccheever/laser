@@ -8,6 +8,9 @@ pub fn test_eo_ticket_log() -> bool:
 	if a!=281474976710656 or b!=a+1 or c!=b+1: return false
 	if eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
 	if eo_read(log: log.as_slice(), ticket: b)!=9 or eo_read(log: log.as_slice(), ticket: c)!=0: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: c, superseded: false, fits: true)!=EO_MISSING: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: a+256, superseded: false, fits: true)!=EO_MISSING: return false
+	if log[0].spent!=0 or log[2].spent!=0: return false
 	if eo_admit(log: log.as_slice(), ticket: c, owner: 1, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=1: return false
 	if eo_admit(log: log.as_slice(), ticket: a, owner: 0, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=2: return false
 	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 3, has_op: true, epoch: 3, counter: 7)!=4: return false
