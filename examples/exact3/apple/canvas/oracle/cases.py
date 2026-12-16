@@ -57,3 +57,15 @@ def shapes(rows):
                     f'if not apple_canvas_check_parts(jobs: jobs.as_slice(), limit: as_u32(n), parts: parts.as_slice(), expected: expected.as_slice().take({len(expect)}), repeats: {row["repeats"]}, calls: {row["calls"]}): return false',
                     f'if apple_canvas_finish(jobs: jobs.as_slice(), limit: as_u32(n), answers: answers.as_slice().take({len(row["events"])}))!={row["width"]}: return false']
         yield case('shape_'+str(i),lines)
+
+def rosters(rows):
+    for i,(raw,names) in enumerate(rows):
+        n=-1 if names is None else len(names)
+        lines=['var names: FixedArray[AppleSpan,8]=fixed_new()','var text: FixedArray[u8,128]=fixed_new()',
+               f'if apple_canvas_roster(s: {data(raw.encode())}, edit names: names.as_mut_slice(), edit text: text.as_mut_slice())!={n}: return false']
+        start=0
+        for j,name in enumerate(names or []):
+            b=name.encode()
+            lines.append(f'if names[{j}].start!={start} or names[{j}].len!={len(b)} or not text.as_slice().eq_at({start},{data(b)}): return false')
+            start+=len(b)
+        yield case('roster_'+str(i),lines)

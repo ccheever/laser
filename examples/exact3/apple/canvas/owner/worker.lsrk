@@ -9,7 +9,7 @@ owner AppleCanvasWorker:
 	fn open(worker: u64) -> bool:
 		facets fuel
 		if worker==0 or draw.worker!=0: return false
-		while counters.len<5:
+		for i in counters.len..<5:
 			if not counters.push(0): return false
 		draw.worker=worker
 		return true

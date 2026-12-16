@@ -20,21 +20,24 @@ def suite(src,tree,work,flags):
     profiles={
         'lib': ['-p','exact-apple-session','--features','canvas-draw','--lib'],
         'focused':['-p','exact-apple-session','--features','canvas-draw','--lib','--','canvas::session_inputs_tests','min_content_shapes_each_word_once'],
+        'default':['-p','exact-apple-session','--lib'],
         'dependent':['-p','exact-apple-tool','--test','canvas_2d'],
         'inputs':['-p','exact-apple-inputs','--features','exact-apple-session/canvas-draw','--lib','canvas_wake_drains_queued_input'],
     }
     result={}
     for side in ['stock','adapted']:
-        if side=='adapted': install(tree,work)
+        if side=='adapted':
+            install(tree,work)
+            controls(tree,work,flags)
         for name,args in profiles.items():
             cmd=['cargo','test','--offline','--locked',*args]
-            config=flags if name!='dependent' else ''
+            config=flags if name not in ('dependent','default') else ''
             p=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUSTFLAGS=config),text=True,
                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             raw=p.stdout
             (work/(side+'-'+name+'.log')).write_text(raw)
             def names(s):
-                return sorted(re.findall(r'^test (\S+) \.\.\. '+s,raw,re.M))
+                return sorted(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. '+s,raw,re.M))
             data=dict(command=' '.join(cmd),flags=config,exit=p.returncode,passed=names('ok'),
                       failed=names('FAILED'),ignored=names('ignored'),
                       errors=sorted(set(re.findall(r'^error\[.*',raw,re.M))))
@@ -50,5 +53,38 @@ def suite(src,tree,work,flags):
 def validate(results):
     for name,pair in results.items():
         assert pair['stock']==pair['adapted'], name+' stock/adapted divergence'
-    for name,count in [('focused',3),('dependent',2)]:
+    for name,count in [('focused',3),('dependent',3)]:
         assert results[name]['stock']['exit']==0 and len(results[name]['stock']['passed'])==count,name
+
+def controls(tree,work,flags):
+    # Install these omissions only in the standalone disposable comparison.
+    # Never put them in the Apple library or the aggregate adapter.
+    replacements=[
+        ('commands','pub fn records(bytes:&[u8]) -> Result<Vec<Record<\'_>>,String> {','return Ok(Vec::new());'),
+        ('min_content','    let mode=match request.paragraph.white_space {','return 0.;'),
+        ('session','        let action = crate::k_canvas::apple_canvas_run_native(code).unwrap();','return true;')]
+    for name,marker,body in replacements:
+        path=tree/'apple/canvas'/(name+'.rs')
+        raw=path.read_text()
+        assert raw.count(marker)==1
+        guard='if std::env::var_os("CANVAS_SKIP_'+name+'").is_some() {'+body+'}'
+        replacement=marker+guard if name=='commands' else guard+'\n'+marker
+        path.write_text(raw.replace(marker,replacement))
+
+def omissions(tree,work,flags):
+    checks={}
+    for name,tests in [('commands',2),('min_content',1),('session',2)]:
+        tool=name=='commands'
+        args=['-p','exact-apple-tool','--test','canvas_2d'] if tool else [
+            '-p','exact-apple-session','--features','canvas-draw','--lib',
+            'canvas::session_inputs_tests' if name=='session' else 'min_content_shapes_each_word_once']
+        cmd=['cargo','test','--offline','--locked',*args]
+        skip='CANVAS_SKIP_'+name
+        env=dict(os.environ,RUSTFLAGS='' if tool else flags)
+        env[skip]='1'
+        p=subprocess.run(cmd,cwd=tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/('skip-'+name+'.log')).write_text(p.stdout)
+        failed=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
+        assert p.returncode and len(failed)==tests,(name,p.returncode,failed,p.stdout[-600:])
+        checks[name]=dict(command=skip+'=1 '+' '.join(cmd),exit=p.returncode,failed=sorted(failed))
+    return checks

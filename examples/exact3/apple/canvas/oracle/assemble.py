@@ -1,6 +1,6 @@
 from pathlib import Path
 import os, re, shutil, sys
-sys.path.insert(0,str(Path('../oracle').resolve()))
+sys.path.append(str(Path('../oracle').resolve()))
 from join import take
 
 here=Path.cwd()

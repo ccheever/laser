@@ -43,10 +43,10 @@ pub type Interim = CoreDrawing;''')
     replace('            #[cfg(exact_canvas_measure)]\n            work: [0; 5],','')
     for index,n in enumerate(['1','1','frame.drawings.len()','row.commands.len()']):
         replace(f'self.work[{index}] += {n};',f'assert!(self.state.get_mut().charge(0,{index},{n} as u64).unwrap());')
-    span('        let ack = Acknowledgement::new','        Ok(Some(Frame','''        assert!(self.state.get_mut().publish(0,header.session,header.revision,header.generation,1).unwrap());
+    span('        let ack = Acknowledgement::new','        Ok(Some(Frame','''        assert!(self.state.get_mut().publish(0,header.session,header.revision,header.generation as u64,1).unwrap());
         self.acknowledgement=Some(frame.acknowledgement);
 ''')
-    span('    let Some((ack, scoped))','    let engine = &mut session.engine','''    match drawing.state.get_mut().check(0,(*shown).session,(*shown).revision,(*shown).generation).unwrap() {
+    span('    let Some((ack, scoped))','    let engine = &mut session.engine','''    match drawing.state.get_mut().check(0,(*shown).session,(*shown).revision,(*shown).generation as u64).unwrap() {
         1=>return session.record(Err("no Canvas publication awaits presentation".into())),
         2=>return session.record(Err("the Canvas acknowledgement names a different scene".into())),
         _=>{}

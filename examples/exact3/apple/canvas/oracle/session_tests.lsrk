@@ -79,3 +79,21 @@ pub fn test_apple_canvas_inputs() -> bool:
 	for i in 0..<7:
 		if apple_canvas_image_reply(i)!=(i==0 or i==4 or i==5): return false
 	return true
+
+@export_abi
+pub fn test_apple_canvas_names() -> bool:
+	facets fuel
+	var names: FixedArray[AppleSpan,1]=fixed_new()
+	var text: FixedArray[u8,3]=fixed_new()
+	if apple_canvas_roster(s: b"[\x22a\x22,\x22b\x22]", edit names: names.as_mut_slice(), edit text: text.as_mut_slice())!=-2: return false
+	if apple_canvas_roster(s: b"[\x22abcd\x22]", edit names: names.as_mut_slice(), edit text: text.as_mut_slice())!=-2: return false
+	if apple_canvas_roster(s: b"[\x22abc\x22]", edit names: names.as_mut_slice(), edit text: text.as_mut_slice())!=1: return false
+	if not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"abc", has_undrawn: false): return false
+	if apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"ab", has_undrawn: false): return false
+	if apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: true): return false
+	if not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"x", has_undrawn: true): return false
+	if apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"\xff", has_undrawn: true): return false
+	names[0]=AppleSpan(start: 3, len: 0)
+	if not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: false): return false
+	names[0]=AppleSpan(start: 4, len: 0)
+	return not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: false)

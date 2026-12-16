@@ -34,4 +34,46 @@ subprocess.run(["node","wasm.js","test.wasm"],check=True)
         survivors=[r for r in csv.DictReader(dst.open(),delimiter='\t') if r['result']!='refused']
         print(name,survivors,flush=True)
 
-if __name__=='__main__':sweep(sys.argv[1:] or sorted(p.stem for p in Path('src').glob('*.lsrk')))
+def worker():
+    from owners import owner_source
+    root=work/'worker_seeds'
+    root.mkdir(exist_ok=True)
+    shutil.copy('../types.lsrk',root)
+    shutil.copy('owner/worker.lsrk',root)
+    shutil.copy('oracle/worker.rs',root)
+    (root/'shared.inc').write_text(owner_source('worker').split('// Keep the recorder')[0])
+    (root/'test.py').write_text('''from pathlib import Path
+import subprocess,os
+Path("worker.lsrk").write_text(Path("shared.inc").read_text()+Path("worker.lsrk").read_text())
+subprocess.run([os.environ["LASER"],"build","worker.lsrk","--owner","AppleCanvasWorker","--release","--lean","--emit-abi","workerabi","--static-lib","libapple_canvas_worker.a"],check=True)
+subprocess.run(["rustc","--edition=2021","-O","worker.rs","-Lnative=.","-lstatic=apple_canvas_worker","-o","driver"],check=True)
+subprocess.run(["./driver"],check=True)
+''')
+    dst=here/'oracle/worker.tsv'
+    args=['kmutate','worker.lsrk','--root','.','--run','python3 -B test.py','--jobs','1','--seed','1','--max','16','--timeout','120','--out',str(dst)]
+    check=subprocess.run(args,cwd=root)
+    assert check.returncode in (0,1) and dst.exists()
+
+def verify():
+    allowed=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
+    totals={}
+    for name in ['replay','commands','min_content','session','roster','worker']:
+        table=Path('oracle')/('mutations.tsv' if name=='replay' else name+'.tsv')
+        rows=list(csv.DictReader(table.open(),delimiter='\t'))
+        file=Path('replay.lsrk') if name=='replay' else Path('owner' if name=='worker' else 'src')/(name+'.lsrk')
+        source=file.read_text().splitlines()
+        assert rows and all(source[int(r['line'])-1].strip()==r['source'].strip() for r in rows),file
+        for r in rows:
+            if r['result']=='refused':continue
+            assert r['result']=='SURVIVED' and any(a['reason'] and all(a[k]==r[k] for k in ('file','line','was','became')) for a in allowed),r
+        totals[name]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+    return totals
+
+if __name__=='__main__':
+    if sys.argv[1:]:
+        if sys.argv[1]=='worker':worker()
+        else:sweep(sys.argv[1:])
+    else:
+        sweep(sorted(p.stem for p in Path('src').glob('*.lsrk')))
+        worker()
+        print(verify())

@@ -71,7 +71,7 @@ fn main(){
             }
         }
     }
-    for a in [[1.,0.,0.,1.,0.,0.],[1.,0.,0.,f64::from_bits(1),0.,0.],[2.,0.,0.,1.,0.,f64::MAX],[1.,0.,0.,2.,f64::MAX,0.]]{
+    for a in [[f64::from_bits(1),0.,0.,1.,0.,0.],[1.,0.,0.,1.,0.,0.],[1.,0.,0.,f64::from_bits(1),0.,0.],[2.,0.,0.,1.,0.,f64::MAX],[1.,0.,0.,2.,f64::MAX,0.]]{
         let args=a.map(f64::to_bits);case!(apple_canvas_validate,validate_code(4,&args),4,args);
     }
     case!(apple_canvas_validate,validate_code(4,&[]),4,Vec::<u64>::new());

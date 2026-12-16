@@ -15,7 +15,7 @@ def run(cmd,cwd=work,fail=False,log=None):
     if sys.platform=='darwin' and cmd[:2]==[laser,'test']:e['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
     p=subprocess.run(cmd,cwd=cwd,env=e,capture_output=True,text=True)
     if log:(work/log).write_text(p.stderr+p.stdout)
-    events.append(dict(command=' '.join(cmd).replace(laser,'$LASER').replace(str(here.parent),'$APPLE').replace(str(work),'$WORK'),exit=p.returncode))
+    events.append(dict(command=' '.join(cmd).replace(laser,'$LASER').replace(str(here.parent),'$APPLE').replace(str(work),'$WORK').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),exit=p.returncode))
     if bool(p.returncode)!=fail:
         print(p.stderr[-2400:],p.stdout[-900:])
         raise RuntimeError(events[-1])
@@ -35,6 +35,9 @@ def prepare():
     path=here/'oracle/stock.jsonl'
     if mode=='refresh':path.write_text(raw)
     assert raw==path.read_text(),'stock drift'
+    shutil.copyfile(here/'oracle/roster.rs',examples/'canvas_roster.rs')
+    roster=run(['cargo','run','--offline','--locked','-p','exact-apple-session','--features','canvas-draw','--example','canvas_roster'],tree,log='roster.log')
+    assert roster==Path('oracle/roster.jsonl').read_text()
     return list(map(json.loads,raw.splitlines()))
 
 def build():
@@ -48,11 +51,12 @@ def build():
     extra=owners(run,laser,work)
     return dict(owners=extra,approved=result['lean_approved'],residual=result['lean_total']-result['lean_approved'])
 
-from cases import commands, replay, shapes
+from cases import commands, replay, shapes, rosters
 
 def tests(rows):
     text=''.join(shapes(x for x in rows if isinstance(x,dict)))
     rows=[x for x in rows if isinstance(x,list)]
+    text+=''.join(rosters(map(json.loads,Path('oracle/roster.jsonl').read_text().splitlines())))
     return text+replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()+'\n'+Path('oracle/session_tests.lsrk').read_text()
 
 def exercise(rows):
@@ -88,8 +92,16 @@ if __name__=='__main__':
         run(['rustc','--edition=2021','-O','worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','worker'])
         run(['./worker'])
         report['worker_traces']=1024
+        import sweep
         report['commands']+=events
+        report['mutations']=sweep.verify()
+        report['mutation_command']='./check.sh mutate'
         report['integration']=integration.suite(src,tree,work,flags)
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         Path('feature-evidence.json').write_text(json.dumps(report['integration'],indent=2)+'\n')
         integration.validate(report['integration'])
+        report['omissions']=integration.omissions(tree,work,flags)
+        report['rung3']=all(v['adapted']['exit']==0 for v in report['integration'].values())
+        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        print('Cargo omission controls refused:',list(report['omissions']))
+        print('Full integration passed:',report['rung3'])

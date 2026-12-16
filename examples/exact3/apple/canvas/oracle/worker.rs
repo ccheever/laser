@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 fn main() {
     let mut s=worker::host::Session::new(1).unwrap();
     s.create(0).unwrap();
+    assert!(!s.extend(0,&[3]).unwrap());
     assert!(!s.open(0,0).unwrap());
     assert!(s.open(0,1).unwrap());
     assert!(!s.open(0,2).unwrap());
@@ -38,12 +39,15 @@ fn main() {
         assert!(s.charge(0,2,1).unwrap());
     }
     let mut words=[0;5];
+    assert!(!s.charge(0,5,1).unwrap());
+    assert!(!s.charge(0,u32::MAX,1).unwrap());
     assert!(!s.work(0,&mut words[..4]).unwrap());
     assert!(s.work(0,&mut words).unwrap());
     assert_eq!(words,[0,0,1024,0,0]);
     s.destroy(0).unwrap();
     assert!(s.count(0).is_err());
     s.create(0).unwrap();
+    assert!(!s.extend(0,&[3]).unwrap());
     assert_eq!(s.count(0).unwrap(),0);
     s.destroy(0).unwrap();
 }

@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+worker.lsrk	11	1	!=	==	refused	4	if worker==0 or draw.worker!=0: return false
+worker.lsrk	11	1	or	and	refused	3	if worker==0 or draw.worker!=0: return false
+worker.lsrk	11	1	worker==0 or draw.worker!=0	false	refused	3	if worker==0 or draw.worker!=0: return false
+worker.lsrk	12	1	<	<=	refused	0	for i in counters.len..<5:
+worker.lsrk	13	1	not counters.push(0)	false	refused	3	if not counters.push(0): return false
+worker.lsrk	19	1	false	true	refused	4	if draw.worker==0: return false
+worker.lsrk	26	1	==	!=	refused	2	if queue.len==0: return 0
+worker.lsrk	37	1	true	false	refused	4	return true
+worker.lsrk	41	1	or	and	refused	3	if session!=issued.session or revision!=issued.revision or generation!=issued.generation: return 2
+worker.lsrk	45	1	not accepted	false	refused	4	if not accepted: return false
+worker.lsrk	45	1	not	(removed)	refused	4	if not accepted: return false
+worker.lsrk	49	1	index>=counters.len	true	refused	3	if index>=counters.len: return false
+worker.lsrk	49	1	false	true	refused	3	if index>=counters.len: return false
+worker.lsrk	56	1	!=	==	refused	4	if values.len<5 or counters.len!=5: return false
+worker.lsrk	56	1	values.len<5 or counters.len!=5	true	refused	3	if values.len<5 or counters.len!=5: return false
+worker.lsrk	56	1	values.len<5 or counters.len!=5	false	refused	5	if values.len<5 or counters.len!=5: return false
