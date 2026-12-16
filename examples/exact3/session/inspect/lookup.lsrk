@@ -1,3 +1,5 @@
+from "inspect_model.lsrk" import SesInspection
+
 // Private dependency of host/identity. Only the alphabet is needed from host/launch.
 const HOST_HEX: Slice[u8]=b"0123456789abcdef"
 
@@ -46,10 +48,6 @@ pub fn ses_inspect_caller(required, named: bool, file, path: Slice[u8], start, e
 
 // Consume locations in table order. A declared ordinal disambiguates
 // equal extents. No component constraint is distinct from component 0.
-pub record SesInspection:
-	id: u64
-	matches: u32
-
 @export_abi
 pub fn ses_inspect_declaration(prior: SesInspection, id: u64, declared: bool, ordinal: u32, file, path: Slice[u8], start, end, first, last: u32, component, owner: u64) -> SesInspection:
 	if declared and id!=as_u64(ordinal): return prior

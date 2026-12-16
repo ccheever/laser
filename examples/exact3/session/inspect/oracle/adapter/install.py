@@ -84,18 +84,13 @@ fn ios(host:Option<&str>)->bool {
         let text=inspect_string(|dst|k::ses_inspect_located(file.as_bytes(),position[0],position[1],position[2],position[3],&data,dst));
         ''')
     s=s.replace('text.trim_end().to_string() + "\\n"','text')
-    s=replace(s,'    let matches = |id: u64','    Ok(MountedDeclaration',code("declaration"))
+    s=replace(s,') -> Result<contract::DevelopmentTable','fn mapped(',code("development"))
+    s=replace(s,'let table = development(r, None', '.into_iter().map(|(id, at)|', 'development(r, None, None, file, line, col)?'.rstrip())
+    s=s.replace('Some(&mut session))?;', 'Some(&mut session), &at.file, at.line, col)?;')
+    s=s.replace('let declared = table.nodes_at(&at.file, at.line, col);','let declared = table;')
     s=replace(s,'    let changed = ||','    if verify {','''
     let changed=||failure(inspect_string(|dst|k::ses_inspect_failure(0,file.as_bytes(),dst)));''')
-    s=replace(s,'    if (verify || site.contract_revision','    let caller =','''
-    if !k::ses_inspect_revision(verify,site.contract_revision.is_some(),table.contract_revision().is_some(),
-        site.contract_revision.as_deref().unwrap_or_default().as_bytes(),
-        table.contract_revision().unwrap_or_default().as_bytes()).unwrap(){return Err(changed());}
-''')
-    s=replace(s,'                    let file = instance.file.as_deref();','                })\n                .ok_or_else','''
-                    k::ses_inspect_caller(verify,instance.file.is_some(),instance.file.as_deref().unwrap_or_default().as_bytes(),
-                        at.path.as_bytes(),instance.source.start,instance.source.end,at.range[0],at.range[1]).unwrap()
-''')
+    s=replace(s,'    let table = contract::SourceMap::read_development_table','pub(super) fn inspection',code("declaration"))
     s=s.replace('!["text_color", "row_gap"].contains(&property)','!k::ses_inspect_binding(property.as_bytes()).unwrap()')
     s=s.replace('r.host.and_then(|host| host.split(\'#\').next()) == Some("web")',
                 'k::ses_inspect_family(r.host.unwrap_or_default().as_bytes()).unwrap()==2')
@@ -118,9 +113,6 @@ fn ios(host:Option<&str>)->bool {
             return Err(no(inspect_string(|dst| k::ses_inspect_failure(4,subject.as_bytes(),dst))));
         };
         let absent = || no(inspect_string(|dst| k::ses_inspect_failure(5,subject.as_bytes(),dst)));
-""")
-    s=replace(s,'                    failure(\n                        "the component use differs', '                })?;', """
-                    failure(inspect_string(|dst| k::ses_inspect_failure(1,b"",dst)))
 """)
     s=replace(s,'                        failure(format!(\n                            "token ', '                    })?;', """
                         failure(inspect_string(|dst| k::ses_inspect_failure(3,name.as_bytes(),dst)))

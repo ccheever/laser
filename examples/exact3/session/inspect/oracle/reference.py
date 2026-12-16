@@ -69,6 +69,7 @@ def linked(run,tree,dest,report,mode):
     count=int(run("./vectors","fuzz"))
     assert count>=1000000
     report["generated_targets"]=count
+    report["generated_per_table_entry"]=tables(run,tree,dest,libs,1000000)
     bypass(run,dest,args,report)
 
 
@@ -91,3 +92,27 @@ def bypass(run,dest,args,report):
     for name in names:
         run("./bypass",name,negative=True)
     report["missing_bindings_refused"]=names
+
+
+def tables(run,tree,dest,libs,count):
+    from shutil import copyfile
+    src=(tree/"session/src/lookup.rs").read_text()
+    join=src[src.index("    // A same-length source edit"):src.index("    Ok(MountedDeclaration")]
+    (dest/"join.rs").write_text("""
+fn join(table:&contract::DevelopmentTable,site:&Site,file:&str,verify:bool,plan:&Plan,map:&Map)
+    -> Result<(u64,(String,[u32;6]),Option<(String,[u32;6])>),Diagnostic> {
+    let changed = || failure(format!(
+        "{file}: the source differs from the mounted publication; reopen the app"
+    ));
+"""+join+"""
+    Ok((id,place(file,at.range,at.position),caller.map(|(_, at)| at)))
+}
+""")
+    copyfile("oracle/tables.rs",dest/"tables.rs")
+    args=["rustc","--edition=2021","-O","tables.rs","-L",".","-lstatic=inspect","-Ldependency=rustlib"]
+    for name in ("contract","exact_plan","sha2"):
+        args.extend(["--extern",name+"="+str(libs[name])])
+    run(*args)
+    seen=int(run("./tables",str(count)))
+    assert seen==count
+    return seen

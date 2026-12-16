@@ -28,6 +28,7 @@ def run(*args,cwd=dest,data=None,negative=False):
 
 def stage():
     shutil.copyfile(env.get("SES_TYPES","../types.lsrk"),dest/"types.lsrk")
+    shutil.copyfile("inspect_model.lsrk",dest/"inspect_model.lsrk")
     imports={}
     body=[]
     order=Path("sources.order").read_text().splitlines()
@@ -47,7 +48,7 @@ def stage():
                 print(f,latest.name)
                 report.setdefault("base",{})[f.name]=latest.name
             # identity_quote needs the same private base_emit as the session root.
-            body.extend(line for line in f.read_text().splitlines() if not line.startswith("from ") and line!="@export_abi")
+            body.extend(re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),line) for line in f.read_text().splitlines() if not line.startswith("from ") and line!="@export_abi")
             continue
         for line in f.read_text().splitlines():
             if name.startswith("vendor/transport/") and line=="@export_abi": continue
@@ -58,7 +59,7 @@ def stage():
                 imports.setdefault(file,[]).extend(names.split(", "))
             else:
                 body.append(line)
-    imports=[f+" import "+", ".join(dict.fromkeys(names)) for f,names in imports.items() if f in ('from "types.lsrk"','from "board.lsrk"')]
+    imports=[f+" import "+", ".join(dict.fromkeys(names)) for f,names in imports.items() if f in ('from "types.lsrk"','from "board.lsrk"','from "inspect_model.lsrk"')]
     return "\n".join(imports+body)+"\n"
 
 
@@ -150,7 +151,7 @@ def main():
         linked(run,tree,dest,report[phase],mode)
     tests=replay()
     (dest/"suite.lsrk").write_text(source+tests)
-    stats=json.loads(run(laser,"test","suite.lsrk","--json"))
+    stats=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","300000000","--json"))
     assert stats["ok"] and stats["passed"]==tests.count("pub fn test_"), (stats["passed"],tests.count("pub fn test_"))
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert [entry["status"] for entry in stats["entries"]]==["complete"]
@@ -164,11 +165,11 @@ def main():
     report[phase].update(tests=stats["passed"],arms=stats["arms"])
     for old,new in [('b"`; near names: "', 'b"`; Near names: "'),('b"  authored at "', 'b"  authoreD at "'),
                     ('b" keys "', 'b" keyS "'),("line<=4294967295","line<4294967295"),
-                    ("node>4294967295","node>=4294967295"),
+                    ("found.matches>1","found.matches>2"),("node>4294967295","node>=4294967295"),
                     ('b"studio tick"','b"studio tock"')]:
         assert source.count(old)==1
         (dest/"fault.lsrk").write_text(source.replace(old,new)+tests)
-        fault=json.loads(run(laser,"test","fault.lsrk","--json",negative=True))
+        fault=json.loads(run(laser,"test","fault.lsrk","--pilot-fuel","300000000","--json",negative=True))
         assert fault["failed"]>0
         report[phase].setdefault("refused",[]).append(old)
     if mode not in ("replay","k-only","bench"):

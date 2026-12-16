@@ -4,6 +4,14 @@ vendor/base/number.lsrk
 vendor/base/radix.lsrk
 vendor/base/pull.lsrk
 vendor/base/json.lsrk
+vendor/base/digest.lsrk
+contract/shared.lsrk
+contract/development.lsrk
+contract/digest.lsrk
+contract/revision.lsrk
+contract/encode.lsrk
+contract/declarations.lsrk
+contract/table.lsrk
 host/model.lsrk
 host/writer.lsrk
 host/lib.lsrk
@@ -15,6 +23,7 @@ studio.lsrk
 style.lsrk
 host/identity.lsrk
 lookup.lsrk
+development.lsrk
 engine_style/schema/types.lsrk
 engine_style/schema/rom.lsrk
 schema/common.lsrk

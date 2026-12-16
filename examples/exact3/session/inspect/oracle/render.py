@@ -33,6 +33,7 @@ def replay():
         cases.append(case)
     cases.extend(linked_cases())
     cases.append(Path("oracle/state.lsrk").read_text())
+    for p in sorted(Path("oracle").glob("test*.lsrk")): cases.append(p.read_text())
     return "\n".join(cases)
 
 
