@@ -66,6 +66,9 @@ seeds.extend([
 ])
 seeds.extend([('if used>=56:', 'if used>56:'),('if q[16]==4294967295:','if q[16]==4294967294:'),
               ('completion==5: return 6','completion==5: return 5')])
+seeds.extend([('seq==18446744073709551615: return 24','seq==18446744073709551614: return 24'),
+              ('prior+%as_u64(wire.len)','prior+as_u64(wire.len)'),
+              ('pw_idle(why==0 and more)','pw_idle(more)')])
 for before,_ in seeds:assert source.count(before)==1,before
 if mode=='full':
     from concurrent.futures import ThreadPoolExecutor
@@ -94,7 +97,8 @@ for group in ['load','admit','door','queue','post','step','failure','cancel','me
 test=base/'replay.lsrk'
 (base/'vectors.lsrk').write_text(replay)
 test.write_text(source+'\n'+replay)
-result=run(laser,'test',test)
+from laser_test import replay as run_tests
+parity=run_tests(test,commands)
 if mode=='quick':sys.exit()
 wasm=base/'pw.wasm'
 wasm_log=run(laser,'build',test,'--lean','--release','--target=wasm32','-o',wasm)
@@ -104,12 +108,10 @@ for before,after in seeds:
     assert source.count(before)==1
     mutant=base/'fault.lsrk'
     mutant.write_text(source.replace(before,after)+'\n'+replay)
-    rejected=run(laser,'test',mutant,fail=True)
-    assert 'FAIL test_pw_' in rejected,rejected
+    run_tests(mutant,commands,'test_pw_exhausted' if before.endswith('return 24') else '')
 if mode=='full':
     assert hashlib.sha256(P(laser).read_bytes()).hexdigest()==compiler_hash, 'compiler changed during replay'
     from integrate import integrate,counts as cargo_counts
-    parity=int(re.search(r'(\d+)/\d+ passed',result).group(1))
     assert ntests==parity
     rung2=dict(commands=commands.copy(),rust=cargo_counts((base/'stock.log').read_text()),
                capture='fresh',generated=comparison,observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
