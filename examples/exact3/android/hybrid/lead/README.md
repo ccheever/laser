@@ -66,3 +66,37 @@ the Rust overflow-check setting. Status 2 requests an overflow panic
 after publication. These calls use the same four operation numbers.
 The Rust record and its strings remain caller storage. Rust supplies
 the backing allocations and materializes K's chosen values.
+
+## Reproduction
+
+In a Laser checkout, supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
+RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR. Use the pinned Rust
+toolchain. The lane environment supplies these settings and the check
+can locate Rust from LANE_ROOT when RUST_TREE is unset. Run from this
+directory or invoke check.sh by path.
+
+| Command | Result |
+|---|---|
+| `./check.sh` | Refresh evidence.json after offline locked Cargo checks, both Lean builds, replay, integration and mutations |
+| `./check.sh build` | Build native and wasm32 without needing Exact3 sources |
+| `./check.sh replay` | Replay the fixed field vectors and segmented interface without Rust sources |
+| `./check.sh audit` | Also rerun every kmutate edit in scratch |
+| `./check.sh bench` | Print paired pack samples and save bench.tsv in the printed run directory |
+
+The regular check verifies stored mechanical edits against the source
+and survivor ledger. It recomputes them on a compiler or corpus change.
+Directed faults run every time. The integration control substitutes
+the stock body for each adapter method singly, in a separate build.
+Only that control contains Rust field implementations. Rust pack and
+unpack are callable at run time in the adapter. Their original const
+evaluation is unavailable across the ABI. The eleven scalar constants
+are copied from K when assembling the scratch module.
+
+The 287 lines of release K are separate from the scaffolding. The Rust
+oracle has 846 lines across harvest.rs, capture.rs, boundaries.rs and
+compare.rs. The adapter has 196 Rust lines plus 13 lines of Cargo build
+glue. Local replay uses 393 lines of test K and 79 of JavaScript. The
+five local Python drivers total 652 lines and share the parent group's
+workspace, archive composition, suite runner and mutation definitions.
+All these counts exclude generated code. No test fixture is linked into
+the release library.

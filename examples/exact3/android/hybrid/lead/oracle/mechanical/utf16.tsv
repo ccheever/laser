@@ -1,0 +1,109 @@
+file	line	class	was	became	result	seconds	source
+lead/utf16.lsrk	9	1	!=	==	refused	4	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	1	units.len%2!=0	false	refused	3	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	1	units.len%2!=0	true	refused	4	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	2	-	+	refused	0	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	3	2	1	refused	4	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	3	2	1	refused	5	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	3	2	3	refused	3	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	3	2	3	refused	3	if units.len%2!=0: return -2
+lead/utf16.lsrk	9	3	0	1	refused	3	if units.len%2!=0: return -2
+lead/utf16.lsrk	10	1	<	<=	refused	0	for pass in 0..<2:
+lead/utf16.lsrk	10	3	2	3	SURVIVED	3	for pass in 0..<2:
+lead/utf16.lsrk	10	3	2	1	refused	5	for pass in 0..<2:
+lead/utf16.lsrk	11	3	0	1	refused	4	var pos: u32=0
+lead/utf16.lsrk	12	3	0	1	refused	4	var used: u64=0
+lead/utf16.lsrk	13	1	pos<units.len	false	refused	3	while pos<units.len:
+lead/utf16.lsrk	13	1	<	<=	refused	4	while pos<units.len:
+lead/utf16.lsrk	15	3	2	3	refused	5	pos+=2
+lead/utf16.lsrk	15	3	2	1	refused	5	pos+=2
+lead/utf16.lsrk	16	1	>=	>	refused	3	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	1	x>=0xd800 and x<=0xdfff	false	refused	4	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	1	x>=0xd800 and x<=0xdfff	true	refused	4	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	1	and	or	refused	7	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	1	<=	<	refused	4	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	3	0xdfff	0xdffe	refused	4	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	3	0xdfff	0xe000	refused	3	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	3	0xd800	0xd7ff	refused	4	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	16	3	0xd800	0xd801	refused	4	if x>=0xd800 and x<=0xdfff:
+lead/utf16.lsrk	17	1	or	and	refused	3	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	1	x>0xdbff or pos==units.len	false	refused	4	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	1	==	!=	refused	4	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	1	>	>=	refused	4	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	1	x>0xdbff or pos==units.len	true	refused	4	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	2	-	+	refused	0	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	3	0xdbff	0xdbfe	refused	3	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	3	2	3	refused	3	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	3	0xdbff	0xdc00	refused	3	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	17	3	2	1	refused	3	if x>0xdbff or pos==units.len: return -2
+lead/utf16.lsrk	19	1	<	<=	refused	4	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	1	low<0xdc00 or low>0xdfff	false	refused	3	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	1	or	and	refused	3	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	1	>	>=	refused	3	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	1	low<0xdc00 or low>0xdfff	true	refused	4	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	2	-	+	refused	0	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	3	2	3	refused	4	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	3	0xdc00	0xdbff	refused	4	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	3	2	1	refused	3	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	3	0xdfff	0xdffe	refused	5	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	3	0xdc00	0xdc01	refused	3	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	19	3	0xdfff	0xe000	refused	3	if low<0xdc00 or low>0xdfff: return -2
+lead/utf16.lsrk	20	2	+	-	refused	5	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	2	<<	>>	refused	6	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	2	-	+	refused	5	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	2	+	-	refused	6	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	2	-	+	refused	5	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	0xd800	0xd7ff	refused	4	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	10	11	refused	3	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	10	9	refused	4	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	0x10000	0x10001	refused	4	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	0xdc00	0xdc01	refused	3	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	0xd800	0xd801	refused	4	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	0xdc00	0xdbff	refused	3	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	20	3	0x10000	0xffff	refused	4	x=0x10000+((x-0xd800)<<10)+(low-0xdc00)
+lead/utf16.lsrk	21	3	2	3	refused	3	pos+=2
+lead/utf16.lsrk	21	3	2	1	refused	4	pos+=2
+lead/utf16.lsrk	22	1	==	!=	refused	4	if pass==0:
+lead/utf16.lsrk	22	1	pass==0	false	refused	3	if pass==0:
+lead/utf16.lsrk	22	1	pass==0	true	refused	4	if pass==0:
+lead/utf16.lsrk	22	3	0	1	refused	4	if pass==0:
+lead/utf16.lsrk	23	3	1	2	refused	3	used+=1
+lead/utf16.lsrk	23	3	1	0	refused	3	used+=1
+lead/utf16.lsrk	24	1	>=	>	refused	3	if x>=128: used+=1
+lead/utf16.lsrk	24	1	x>=128	true	refused	3	if x>=128: used+=1
+lead/utf16.lsrk	24	1	x>=128	false	refused	5	if x>=128: used+=1
+lead/utf16.lsrk	24	3	128	127	refused	5	if x>=128: used+=1
+lead/utf16.lsrk	24	3	128	129	refused	4	if x>=128: used+=1
+lead/utf16.lsrk	24	3	1	2	refused	3	if x>=128: used+=1
+lead/utf16.lsrk	24	3	1	0	refused	5	if x>=128: used+=1
+lead/utf16.lsrk	25	1	x>=2048	false	refused	4	if x>=2048: used+=1
+lead/utf16.lsrk	25	1	x>=2048	true	refused	3	if x>=2048: used+=1
+lead/utf16.lsrk	25	1	>=	>	refused	6	if x>=2048: used+=1
+lead/utf16.lsrk	25	3	2048	2047	refused	3	if x>=2048: used+=1
+lead/utf16.lsrk	25	3	1	0	refused	3	if x>=2048: used+=1
+lead/utf16.lsrk	25	3	2048	2049	refused	3	if x>=2048: used+=1
+lead/utf16.lsrk	25	3	1	2	refused	4	if x>=2048: used+=1
+lead/utf16.lsrk	26	1	x>=65536	true	refused	3	if x>=65536: used+=1
+lead/utf16.lsrk	26	1	x>=65536	false	refused	3	if x>=65536: used+=1
+lead/utf16.lsrk	26	1	>=	>	refused	5	if x>=65536: used+=1
+lead/utf16.lsrk	26	3	1	2	refused	3	if x>=65536: used+=1
+lead/utf16.lsrk	26	3	1	0	refused	4	if x>=65536: used+=1
+lead/utf16.lsrk	26	3	65536	65535	refused	3	if x>=65536: used+=1
+lead/utf16.lsrk	26	3	65536	65537	refused	5	if x>=65536: used+=1
+lead/utf16.lsrk	29	1	end<0	false	SURVIVED	4	if end<0: return end
+lead/utf16.lsrk	29	1	<	<=	SURVIVED	4	if end<0: return end
+lead/utf16.lsrk	29	1	end<0	true	refused	6	if end<0: return end
+lead/utf16.lsrk	29	3	0	1	SURVIVED	4	if end<0: return end
+lead/utf16.lsrk	31	1	used>as_u64(dst.len)	false	refused	3	if used>as_u64(dst.len): return -1
+lead/utf16.lsrk	31	1	used>as_u64(dst.len)	true	refused	3	if used>as_u64(dst.len): return -1
+lead/utf16.lsrk	31	1	>	>=	refused	4	if used>as_u64(dst.len): return -1
+lead/utf16.lsrk	31	2	-	+	refused	0	if used>as_u64(dst.len): return -1
+lead/utf16.lsrk	31	3	1	2	refused	4	if used>as_u64(dst.len): return -1
+lead/utf16.lsrk	31	3	1	0	refused	3	if used>as_u64(dst.len): return -1
+lead/utf16.lsrk	32	1	pass!=0	true	refused	4	if pass!=0: return as_i64(used)
+lead/utf16.lsrk	32	1	!=	==	refused	3	if pass!=0: return as_i64(used)
+lead/utf16.lsrk	32	1	pass!=0	false	refused	3	if pass!=0: return as_i64(used)
+lead/utf16.lsrk	32	3	0	1	refused	5	if pass!=0: return as_i64(used)
+lead/utf16.lsrk	33	2	-	+	refused	0	return -2
+lead/utf16.lsrk	33	3	2	1	SURVIVED	3	return -2
+lead/utf16.lsrk	33	3	2	3	SURVIVED	3	return -2

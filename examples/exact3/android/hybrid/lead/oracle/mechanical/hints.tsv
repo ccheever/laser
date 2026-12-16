@@ -1,0 +1,115 @@
+file	line	class	was	became	result	seconds	source
+lead/hints.lsrk	8	3	0	1	refused	3	var lo: u32=0
+lead/hints.lsrk	9	3	11	12	refused	4	var hi=rows.len/11
+lead/hints.lsrk	9	3	11	10	refused	4	var hi=rows.len/11
+lead/hints.lsrk	10	1	lo<hi	false	refused	5	while lo<hi:
+lead/hints.lsrk	10	1	<	<=	refused	38	while lo<hi:
+lead/hints.lsrk	11	2	+	-	refused	4	let mid=lo+(hi-lo)/2
+lead/hints.lsrk	11	2	-	+	refused	56	let mid=lo+(hi-lo)/2
+lead/hints.lsrk	11	3	2	1	refused	3	let mid=lo+(hi-lo)/2
+lead/hints.lsrk	11	3	2	3	SURVIVED	3	let mid=lo+(hi-lo)/2
+lead/hints.lsrk	12	3	11	10	refused	4	let at=mid*11
+lead/hints.lsrk	12	3	11	12	refused	3	let at=mid*11
+lead/hints.lsrk	13	1	==	!=	refused	5	if rows[at]==node: return at
+lead/hints.lsrk	13	1	rows[at]==node	false	refused	5	if rows[at]==node: return at
+lead/hints.lsrk	13	1	rows[at]==node	true	refused	6	if rows[at]==node: return at
+lead/hints.lsrk	14	1	rows[at]<node	false	refused	5	if rows[at]<node:
+lead/hints.lsrk	14	1	<	<=	SURVIVED	5	if rows[at]<node:
+lead/hints.lsrk	14	1	rows[at]<node	true	refused	4	if rows[at]<node:
+lead/hints.lsrk	15	2	+	-	refused	4	lo=mid+1
+lead/hints.lsrk	15	3	1	0	refused	33	lo=mid+1
+lead/hints.lsrk	15	3	1	2	refused	4	lo=mid+1
+lead/hints.lsrk	23	1	rows.len%11!=0	false	refused	6	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	1	rows.len%11!=0	true	refused	4	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	1	!=	==	refused	5	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	2	-	+	refused	0	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	3	11	10	refused	4	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	3	2	1	refused	4	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	3	11	12	refused	4	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	3	2	3	refused	4	if rows.len%11!=0: return -2
+lead/hints.lsrk	23	3	0	1	refused	4	if rows.len%11!=0: return -2
+lead/hints.lsrk	24	1	==	!=	refused	5	if dst.len==0: return -1
+lead/hints.lsrk	24	1	dst.len==0	false	refused	5	if dst.len==0: return -1
+lead/hints.lsrk	24	1	dst.len==0	true	refused	6	if dst.len==0: return -1
+lead/hints.lsrk	24	2	-	+	refused	0	if dst.len==0: return -1
+lead/hints.lsrk	24	3	1	0	refused	3	if dst.len==0: return -1
+lead/hints.lsrk	24	3	0	1	refused	4	if dst.len==0: return -1
+lead/hints.lsrk	24	3	1	2	refused	4	if dst.len==0: return -1
+lead/hints.lsrk	26	1	native and not seed_drop	true	refused	5	if native and not seed_drop: at=ah_fields_row(rows:, node:)
+lead/hints.lsrk	26	1	native and not seed_drop	false	refused	4	if native and not seed_drop: at=ah_fields_row(rows:, node:)
+lead/hints.lsrk	26	1	and	or	refused	4	if native and not seed_drop: at=ah_fields_row(rows:, node:)
+lead/hints.lsrk	26	1	not	(removed)	refused	5	if native and not seed_drop: at=ah_fields_row(rows:, node:)
+lead/hints.lsrk	27	1	==	!=	refused	5	if at==rows.len:
+lead/hints.lsrk	27	1	at==rows.len	false	refused	6	if at==rows.len:
+lead/hints.lsrk	27	1	at==rows.len	true	refused	5	if at==rows.len:
+lead/hints.lsrk	28	3	0	1	refused	4	dst[0]=0
+lead/hints.lsrk	28	3	0	1	refused	3	dst[0]=0
+lead/hints.lsrk	29	3	1	0	refused	3	return 1
+lead/hints.lsrk	29	3	1	2	refused	3	return 1
+lead/hints.lsrk	30	1	dst.len<9	false	refused	5	if dst.len<9: return -1
+lead/hints.lsrk	30	1	<	<=	refused	4	if dst.len<9: return -1
+lead/hints.lsrk	30	1	dst.len<9	true	refused	5	if dst.len<9: return -1
+lead/hints.lsrk	30	2	-	+	refused	0	if dst.len<9: return -1
+lead/hints.lsrk	30	3	9	8	refused	3	if dst.len<9: return -1
+lead/hints.lsrk	30	3	1	0	refused	3	if dst.len<9: return -1
+lead/hints.lsrk	30	3	1	2	refused	3	if dst.len<9: return -1
+lead/hints.lsrk	30	3	9	10	refused	4	if dst.len<9: return -1
+lead/hints.lsrk	31	1	!=	==	refused	4	let coloured=rows[at+8]!=0
+lead/hints.lsrk	31	2	+	-	refused	4	let coloured=rows[at+8]!=0
+lead/hints.lsrk	31	3	8	7	refused	4	let coloured=rows[at+8]!=0
+lead/hints.lsrk	31	3	8	9	refused	4	let coloured=rows[at+8]!=0
+lead/hints.lsrk	31	3	0	1	refused	4	let coloured=rows[at+8]!=0
+lead/hints.lsrk	32	1	!=	==	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	1	!=	==	refused	6	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	1	!=	==	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	2	+	-	refused	5	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	2	+	-	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	2	+	-	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	2	+	-	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	2	+	-	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	2	+	-	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	2	+	-	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	0	1	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	4	3	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	6	7	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	5	6	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	1	0	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	4	5	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	1	2	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	7	6	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	3	2	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	0	1	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	2	3	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	0	1	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	2	1	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	5	4	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	7	8	refused	3	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	3	4	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	32	3	6	5	refused	4	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+lead/hints.lsrk	33	3	0xff64748b	0xff64748c	refused	4	var color: u32=0xff64748b
+lead/hints.lsrk	33	3	0xff64748b	0xff64748a	refused	3	var color: u32=0xff64748b
+lead/hints.lsrk	34	1	dark	false	refused	4	if dark: color=0xff94a3b8
+lead/hints.lsrk	34	1	dark	true	refused	5	if dark: color=0xff94a3b8
+lead/hints.lsrk	34	3	0xff94a3b8	0xff94a3b7	refused	4	if dark: color=0xff94a3b8
+lead/hints.lsrk	34	3	0xff94a3b8	0xff94a3b9	refused	4	if dark: color=0xff94a3b8
+lead/hints.lsrk	35	1	dynamic	true	refused	5	if dynamic: color=argb
+lead/hints.lsrk	35	1	dynamic	false	refused	5	if dynamic: color=argb
+lead/hints.lsrk	36	1	coloured	false	refused	4	if coloured:
+lead/hints.lsrk	36	1	coloured	true	refused	5	if coloured:
+lead/hints.lsrk	37	2	+	-	refused	3	var rgba=rows[at+9]
+lead/hints.lsrk	37	3	9	8	refused	4	var rgba=rows[at+9]
+lead/hints.lsrk	37	3	9	10	refused	4	var rgba=rows[at+9]
+lead/hints.lsrk	38	1	dark	true	refused	6	if dark: rgba=rows[at+10]
+lead/hints.lsrk	38	1	dark	false	refused	5	if dark: rgba=rows[at+10]
+lead/hints.lsrk	38	2	+	-	refused	4	if dark: rgba=rows[at+10]
+lead/hints.lsrk	38	3	10	9	refused	3	if dark: rgba=rows[at+10]
+lead/hints.lsrk	38	3	10	11	refused	4	if dark: rgba=rows[at+10]
+lead/hints.lsrk	40	3	0	1	refused	3	dst[0]=1
+lead/hints.lsrk	40	3	1	2	refused	4	dst[0]=1
+lead/hints.lsrk	40	3	1	0	refused	3	dst[0]=1
+lead/hints.lsrk	41	3	1	2	refused	4	let _=scene_put32(edit dst:, i: 1, v: word)
+lead/hints.lsrk	41	3	1	0	refused	4	let _=scene_put32(edit dst:, i: 1, v: word)
+lead/hints.lsrk	42	3	5	6	refused	4	let _=scene_put32(edit dst:, i: 5, v: color)
+lead/hints.lsrk	42	3	5	4	refused	4	let _=scene_put32(edit dst:, i: 5, v: color)
+lead/hints.lsrk	43	3	9	10	refused	3	return 9
+lead/hints.lsrk	43	3	9	8	refused	4	return 9

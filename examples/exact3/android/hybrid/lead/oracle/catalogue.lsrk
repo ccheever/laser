@@ -1,0 +1,23 @@
+// Test-only subset of the pinned scene catalogue. Spaces separate
+// aliases and a bar advances the discriminant.
+const AH_FIELD_CAPITALIZATION: Slice[u8]=b"none off|sentences on|words|characters|"
+const AH_FIELD_KEYBOARD: Slice[u8]=b"text|none|numeric number|decimal|tel|email|url|search|"
+const AH_FIELD_RETURNKEY: Slice[u8]=b"enter|done|go|next|search|send|"
+const AH_FIELD_CONTENT: Slice[u8]=b"on off|name|honorific-prefix|given-name|additional-name|family-name|honorific-suffix|nickname|organization-title|organization|username|current-password|new-password|one-time-code|street-address|address-line1|address-line2|address-level3|address-level2|address-level1|country-name|postal-code|cc-name|cc-given-name|cc-additional-name|cc-family-name|cc-number|cc-exp|cc-exp-month|cc-exp-year|cc-csc|cc-type|bday|bday-day|bday-month|bday-year|tel|email|url|"
+const AH_FIELD_FLAGS: Slice[u8]=b"PRESSABLE|EDITABLE|FOCUSABLE|SCROLLS|DISABLED|FIELDPOLICY|FIELDLITERAL|FIELDCOMPUTED|FIELDEDITABLE|FIELDREADONLY|FIELDINPUT|FIELDCHANGE|FIELDFOCUS|FIELDBLUR|FIELDKEY|NATIVEHOVER|FIELDSUBMIT|"
+
+fn ah_fields_code(table, token: Slice[u8]) -> u32:
+	facets fuel
+	var begin: u32=0
+	var code: u32=0
+	for i in 0..<table.len:
+		if table[i]==32 or table[i]==124:
+			if i-begin==token.len and table.eq_at(begin,token): return code
+			begin=i+1
+			if table[i]==124: code+=1
+	return 0xffffffff
+
+@export_abi
+pub fn test_ah_field_discriminants() -> bool:
+	// SCENE
+	return true

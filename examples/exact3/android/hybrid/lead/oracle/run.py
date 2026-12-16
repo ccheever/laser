@@ -7,6 +7,7 @@ import platform
 import re
 import shutil
 import sys
+import subprocess
 
 root = Path.cwd()
 oracle = root / "oracle"
@@ -176,17 +177,31 @@ def main():
     print("verified",report["rung2"],report["integration"])
 
 
-def mutations_for(module):
-    all_faults = mutations.FAULTS
+def refuse(module, changes, program):
+    path = work/(module+".lsrk")
+    text = path.read_text()
+    rejected = []
     try:
-        mutations.FAULTS = [f for f in all_faults if f[0]==module]
-        return mutations.directed(work,c.LASER)
+        for before, after in changes:
+            assert text.count(before)==1, before
+            path.write_text(text.replace(before,after))
+            cmd = [c.LASER,"test",program,"--json"]
+            c.LOG.append(f"$LASER test {program} --json changing {module} {before}")
+            result = subprocess.run(cmd,cwd=work,capture_output=True,text=True)
+            log = work/f"{module}-{len(rejected)}.json"
+            log.write_text(result.stdout)
+            assert result.returncode==1, (before,result.stderr)
+            outcome = json.loads(result.stdout)
+            assert outcome["failed"]>0 and not outcome["entry_errors"], (before,outcome)
+            assert [e["status"] for e in outcome["entries"]]==["complete"]
+            rejected.append([module,before,after])
+            print("replay refused",module,before,flush=True)
     finally:
-        mutations.FAULTS = all_faults
+        path.write_text(text)
+    return rejected
 
 
 def faults(report):
-    c.LOG.append("$LASER test replay.lsrk for each edit in ../oracle/mutations.py")
     report["directed"] = []
     original = (work/"replay.lsrk").read_text()
     tables = encode()
@@ -198,7 +213,8 @@ def faults(report):
             lines.insert(1, c.literal(tag,tables[tag]))
             (work/"replay.lsrk").write_text("\n".join(lines)+"\n")
             test("replay.lsrk")
-            report["directed"].extend(mutations_for(module))
+            changes = [(a,b) for name,a,b in mutations.FAULTS if name==module]
+            report["directed"].extend(refuse(module,changes,"replay.lsrk"))
     finally:
         (work/"replay.lsrk").write_text(original)
     changes = [
@@ -210,20 +226,7 @@ def faults(report):
         ("if header[4]==0","if header[4]!=0"),
         ("sent[0]=1","sent[0]=2"),
     ]
-    import subprocess
-    path = work/"windows.lsrk"
-    text = path.read_text()
-    try:
-        for before, after in changes:
-            assert text.count(before)==1
-            path.write_text(text.replace(before,after))
-            cmd = [c.LASER,"test","window_cases.lsrk","--json"]
-            c.LOG.append("$LASER test window_cases.lsrk --json changing "+before)
-            result = subprocess.run(cmd,cwd=work,capture_output=True,text=True)
-            assert result.returncode==1 and json.loads(result.stdout)["failed"]>0, (before,result.stdout)
-            report["directed"].append(["windows",before,after])
-    finally:
-        path.write_text(text)
+    report["directed"].extend(refuse("windows",changes,"window_cases.lsrk"))
 
 
 def mechanical(mode):
@@ -235,6 +238,11 @@ def mechanical(mode):
     else:
         assert sweep_fields.audit(recorded)==summary
     summary["windows"] = sweep_windows.audit(mode=="audit")
+    summary["reproduce"] = "./check.sh audit"
+    summary["commands"] = [
+        f"""kmutate lead/{name}.lsrk --root . --max 10000 --jobs 2 --run 'ulimit -t 25 && CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./check.sh replay {name}'"""
+        for name in sweep_fields.sweep.TRIALS
+    ] + ["""kmutate windows.lsrk --root . --max 10000 --jobs 1 --run 'ulimit -t 25 && "$LASER" build window_cases.lsrk --release --lean --target=wasm32 -o cases.wasm && node group.js windows all'"""]
     return summary
 
 

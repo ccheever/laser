@@ -5,7 +5,10 @@ if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then export RUST_TREE="$LAN
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd -P)/fields"
-export TMPDIR="$CARGO_TARGET_DIR/fields"
+mkdir -p "$CARGO_TARGET_DIR/fields"
+TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/fields/run.XXXXXXXX")
+export TMPDIR
+printf "Field run in %s\n" "$TMPDIR"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0
 cd "$(dirname "$0")"

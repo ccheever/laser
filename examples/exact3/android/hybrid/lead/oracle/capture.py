@@ -26,6 +26,15 @@ def generate(package):
     text = text.replace("result.is_err(),", "{refusal(&delta, result.as_ref().unwrap_err().as_ref()); result.is_err()},")
     helper = (oracle/"capture.rs").read_text()
     main = "".join(f'println!("case\\t{n}"); {n}();\n' for n in names)
+    # The fourth inline case reads the scene catalogue directly.
+    fields = (package/"src/fields.rs").read_text()
+    tokens = re.findall(r'exact_scene::field_(\w+)\("([^"]+)"\)\.unwrap\(\)',fields)
+    flags = re.findall(r'exact_scene::flag::(FIELD[A-Z]+)',fields)
+    assert tokens and flags
+    for table, token in tokens:
+        main += f'println!("scene\\t{table}\\t{token}\\t{{}}",exact_scene::field_{table}("{token}").unwrap());\n'
+    for name in flags:
+        main += f'println!("scene\\tflags\\t{name}\\t{{}}",exact_scene::flag::{name});\n'
     wire = (tests/"wire/mod.rs").read_text().replace("exact_android::fields::unpack_traits(", "crate::unpack(")
     examples = package/"examples"
     (examples/"observed_wire").mkdir(exist_ok=True)
@@ -48,6 +57,7 @@ def capture(tree):
 
 def replay():
     sources = []
+    catalogue = []
     calls = []
     seen = {}
     unpack = bytearray()
@@ -58,6 +68,12 @@ def replay():
             data = (Path(os.environ["RUST_TREE"])/path).read_bytes()
             assert hashlib.sha256(data).hexdigest() == digest
             sources.append(c.literal(key.upper(),data))
+        elif tag == "scene":
+            token, want = args
+            expr = f'ah_fields_code(table: AH_FIELD_{key.upper()}, token: b"{token}")'
+            if key=="flags":
+                expr = f"(1<<{expr})"
+            catalogue.append(f"if {expr}!={int(want)}: return false")
         elif tag == "case":
             case = key
             seen[case] = 0
@@ -81,10 +97,12 @@ def replay():
     tests = (oracle/"contracts.lsrk").read_text()
     tests = tests.replace("// SOURCE", "".join(sources))
     tests = tests.replace("// ASSERTIONS", "\n\t".join(f"if {call}: return false" for call in calls))
+    assert catalogue
+    tests += (oracle/"catalogue.lsrk").read_text().replace("// SCENE","\n\t".join(catalogue))
     (work/"contracts.lsrk").write_text(tests)
     cmd = [c.LASER,"test","contracts.lsrk","--pilot-fuel","200000000","--json"]
     report = json.loads(c.run(cmd))
     assert report["ok"] and report["passed"] and [e["status"] for e in report["entries"]]==["complete"]
     c.run([c.LASER,"build","contracts.lsrk","--release","--lean","--target=wasm32","-o","cases.wasm"])
     c.run(["node",str(oracle.parent.parent/"oracle/group.js"),"fields","all"])
-    return dict(observations=seen,tests=report["passed"],wasm=True)
+    return dict(observations=seen,scene=len(catalogue),tests=report["passed"],wasm=True)

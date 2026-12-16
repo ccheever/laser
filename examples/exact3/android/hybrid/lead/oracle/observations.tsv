@@ -48,3 +48,36 @@ unpack	65 4284773515 1 0 1 0 0 0 0 0 4284773515
 unpack	65 4284773515 1 0 1 0 0 0 0 0 4284773515
 case	shop_search_input_projects_exact_field_hints_over_android_wire
 unpack	98616 4284773515 0 7 4 0 1 1 0 0 4284773515
+scene	capitalization	none	0
+scene	capitalization	sentences	1
+scene	capitalization	words	2
+scene	capitalization	characters	3
+scene	keyboard	text	0
+scene	keyboard	none	1
+scene	keyboard	numeric	2
+scene	keyboard	decimal	3
+scene	keyboard	tel	4
+scene	keyboard	email	5
+scene	keyboard	url	6
+scene	keyboard	search	7
+scene	returnkey	enter	0
+scene	returnkey	done	1
+scene	returnkey	go	2
+scene	returnkey	next	3
+scene	returnkey	search	4
+scene	returnkey	send	5
+scene	content	name	1
+scene	content	username	10
+scene	content	current-password	11
+scene	content	new-password	12
+scene	content	one-time-code	13
+scene	content	street-address	14
+scene	content	postal-code	21
+scene	content	tel	36
+scene	content	email	37
+scene	content	url	38
+scene	flags	FIELDSUBMIT	65536
+scene	flags	FIELDPOLICY	32
+scene	flags	FIELDREADONLY	512
+scene	flags	FIELDINPUT	1024
+scene	flags	FIELDCHANGE	2048

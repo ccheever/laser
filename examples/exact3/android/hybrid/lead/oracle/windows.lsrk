@@ -56,6 +56,8 @@ pub fn test_ah_window_limits() -> bool:
 	let max: u64=0xffffffff
 	state[5]=max
 	for i in 0..<4:
+		state[i]=99
+	for i in 0..<4:
 		var op: u32=1
 		var bits: u32=7
 		var ceiling=max
@@ -65,6 +67,8 @@ pub fn test_ah_window_limits() -> bool:
 		if i==3: state[4]=2
 		let status=ah_fields_dispatch(edit state: state.as_mut_slice().take_mut(8), op:, differences: bits, queued: false, ceiling:, checked: true)
 		if status!=-2 or state[5]!=max: return false
+		for j in 0..<4:
+			if state[j]!=99: return false
 	state[4]=0
 	for i in 0..<2:
 		var ceiling=max

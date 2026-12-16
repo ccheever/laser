@@ -7,3 +7,8 @@ lead/utf16.lsrk	33	2	1	Every path exits on malformed input, short storage or pas
 lead/utf16.lsrk	33	2	3	Every path exits on malformed input, short storage or pass one. The final return is unreachable.
 lead/hints.lsrk	14	<	<=	An equal node already returned on line 13. Only unequal keys reach this comparison.
 lead/hints.lsrk	11	2	3	With unique sorted keys either pivot lies in [lo,hi) and both branches exclude it. Changing the split only changes probe count.
+windows.lsrk	39	0	1	The full typing path overwrites this temporary count with the ceiling or zero. Both temporary values allow a single increment.
+windows.lsrk	40	1	2	Only one byte of live identity is ever read or written. Extra scratch capacity is unused.
+windows.lsrk	41	1	2	Only one byte of sent identity is ever read or written. Extra scratch capacity is unused.
+windows.lsrk	42	1	2	Only one byte of applied identity is ever read or written. Extra scratch capacity is unused.
+windows.lsrk	43	1	2	Only one byte of held identity is ever read or written. Extra scratch capacity is unused.

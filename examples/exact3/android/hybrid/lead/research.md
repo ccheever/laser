@@ -66,3 +66,24 @@ digest, then read in full into K test constants. The malformed frame
 probe covers the empty mirror's first unknown node and its precise
 rejection reason. These are test-only observations. They provide no
 evidence for a general K mirror, Android rendering or actual IME delivery.
+
+## Timing and memory
+
+The [raw pairs](oracle/bench.tsv) give operation, calls, pair,
+Rust ns, K ns, Rust bytes, K bytes and the common checksum. On this
+Linux x86-64 host the medians for one million packs were 2,248,756 ns
+in Rust and 9,118,937 ns through the generated K ABI. The median paired
+ratio was 3.91, with a range from 2.20 to 5.49. Both paths requested
+zero bytes from the Rust allocator during every timed batch. The scalar
+K code has no container or heap allocation. The counter cannot see stack,
+RSS or native allocations outside that allocator. This baseline does
+not measure session latency, large string copies or frame growth.
+
+Both pack routines use optimization level 3, identical input generation
+and checksum work. The Cargo dev package override applies to exact-android
+and its example. The dev summary also includes unoptimized dependencies.
+Ordering rotates after one warmup. The shared machine is noisy and there
+is no isolated ABI cost measurement. K lost every pair. Keep Rust in
+production. The first attempt used cargo rustc with the test profile,
+which built a test harness and printed `running 0 tests`. The benchmark
+now requires all nine raw rows and uses the ordinary example entry.
