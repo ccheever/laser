@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/tests/support/core_engine.rs,831,test,untouched,0,,Test runner over exact-core-engine (another crate; core-engine is partial at rung 2). Not started.
+web/tests/support/mod.rs,79,test,untouched,0,,Fixture builders that call exact_static_web::build and write app files. Not started.
+web/tests/support/bun.rs,22,test,untouched,0,,Locates the Bun binary for browser fixtures (host-io). Not started.
+web/tests/support/collections.rs,23,test,complete,2,support.lsrk,unpublished (Rust Path equality by components) and port in K; differential against the unmodified file (oracle/differential.rs).
+web/tests/support/differential.rs,72,test,untouched,0,,Not started.
+web/tests/support/script_bytes.rs,47,test,partial,2,support.lsrk,K finds the inline script bodies and writes script_failures' messages; differential against the unmodified file. Brotli stays with the host (brotli seam).
+web/tests/turn.rs,225,test,untouched,0,,Not started.
+web/tests/turn-journey.rs,467,test,untouched,0,,Not started.
+web/tests/turn-correctness.rs,1085,test,partial,2,fixture_text.lsrk,"The fixture text (about 180 lines): member_selector, replace_fixture, stack_visit_loop, stack_members, window_members, gated_members, distinct_narrow_gates and gate_references in K; differential against those functions cut verbatim (oracle/text.rs). The tests themselves publish through exact-static-web and are not started."
+web/tests/support/routes.rs,882,test,partial,2,sensitive.lsrk kept.lsrk,"prop, ops, sensitive, visit_frame and kept_controls (about 130 lines) in K over plan view tables; differential on compiled plans (oracle/plans.rs). The engine trace runner (Trace, own_editors, restore_rows, admission) is not started."
