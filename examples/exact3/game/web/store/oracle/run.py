@@ -63,8 +63,11 @@ def replay(text, stem="vectors", reject=False):
     else: return int(result)
 
 vectors=P("oracle/vectors.lsrk")
+def recorded():
+    files=[vectors]+[P("oracle/"+f) for f in getattr(c,"more",[])]
+    return "".join(p.read_text() for p in files)
 if mode=="mutant":
-    try: replay(body()+"\n"+vectors.read_text())
+    try: replay(body()+"\n"+recorded())
     finally: shutil.rmtree(work)
     sys.exit()
 
@@ -188,17 +191,18 @@ if mode=="bench":
 if mode!="replay":
     assert env["RUST_TREE"]
     libs=deps() if c.packages else {}
+    if hasattr(c,"reference"): c.reference(globals(),libs)
     env["CARGO_MANIFEST_DIR"]=str(root/rel)
     if hasattr(c,"prepare_source"): c.prepare_source(root,work,env)
     stock=harvest(libs)
     if mode=="record":
         if vectors.exists(): raise RuntimeError("Refuse to replace recorded answers")
         vectors.write_text(stock)
-    assert stock==vectors.read_text(),"Rust answers changed"
+    assert stock==recorded(),"Rust answers changed"
     counts["vector_bytes"]=len(stock)
     evidence["vector_sha256"]=hashlib.sha256(stock.encode()).hexdigest()
     if mode=="record": sys.exit()
-text=body()+"\n"+vectors.read_text()
+text=body()+"\n"+recorded()
 counts["wasm"]=replay(text)
 report=json.loads(run(laser,"test",work/"vectors.lsrk","--json","--pilot-fuel","50000000"))
 assert report["ok"] and report["passed"]==counts["wasm"] and not report["failed"]
@@ -210,7 +214,7 @@ for i,(old,new) in enumerate(c.seeds):
     assert old in body()
     mutant=P(c.name+".lsrk").read_text()
     assert old in mutant
-    replay(c.prefix(read)+"\n"+mutant.replace(old,new,1)+"\n"+vectors.read_text(),"fault"+str(i),True)
+    replay(c.prefix(read)+"\n"+mutant.replace(old,new,1)+"\n"+recorded(),"fault"+str(i),True)
 counts["refused_mutations"]=len(c.seeds)
 if hasattr(c,"stock"): c.stock(globals(),libs)
 else: tests(package,cargo("test",[package],"--lib"))
