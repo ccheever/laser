@@ -10,6 +10,7 @@ def replace(src,start,end,body):
 def install(lower):
     p=lower/'components.rs'
     code=replace(p.read_text(),'    pub(crate) fn def_name','\n}',(here/'name.rs').read_text())
+    code=replace(code,"fn expanded_style_refusals<'a>", "\n#[cfg(test)]", "")
     code=replace(code,'    let mut use_counts =','    if keep.is_empty()', (here/'admit.rs').read_text())
     code=replace(code,'        let mut contexts = use_contexts(', '        }\n        if allow_frames', (here/'group.rs').read_text()+(here/'select.rs').read_text())
     code=replace(code,'fn display_only(', 'fn expr_reads', (here/'display.rs').read_text())
@@ -33,7 +34,7 @@ def install(lower):
                         |(flags,_)|flags);
                     let handler=contract_analyze::is_handler(&a.name,&a.value);
 """).replace('u32::from(ident)+2*u32::from(handler)+4*u32::from(auto)','flags+2*u32::from(handler)')
-    p.write_text(code+'\n'+view+admission(replace)+(here/'forest.rs').read_text()+(here/'checked.rs').read_text())
+    p.write_text(code+'\n'+view+admission(replace)+(here/'forest.rs').read_text()+(here/'checked.rs').read_text()+(here/'component_scope.rs').read_text())
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
     code=replace(code,'pub(crate) fn prune_nested_dag','/// Resolve an action',(here/'graph.rs').read_text())
@@ -84,9 +85,16 @@ def integrate(work,run,stage):
     for name in re.findall(r'pub fn (cl_(?:components|sharing)\w*)\(',code):
         start=code.index('    let st = unsafe { laser_'+name+'(')
         end=code.index('    Ok(out_ret)',start)
+        replacement={
+            'cl_components_scope':'if out_ret==1 && scopes[2]>0 {bindings[2]^=1;}',
+            'cl_components_params':'if out_ret>=2 && out_ret<4294967292 && !params.is_empty() {bindings[4*(scopes[2] as usize)-2]^=1;}',
+            'cl_components_infer':'if out_ret==2 {dst[0]=builtins[4];}',
+        }.get(name)
+        fault='' if not replacement else 'if std::env::var("CL_REPLACE").as_deref()==Ok("'+name+'") {'+replacement+'}'
         code=code[:start]+f'''
     if std::env::var("CL_BYPASS").as_deref()==Ok("{name}") {{return Ok(Default::default())}}
 '''+code[start:end]+f'''
+    {fault}
     static ONCE:std::sync::Once=std::sync::Once::new();
     ONCE.call_once(||{{
         if let Some(dir)=std::env::var_os("CL_TRACE") {{
@@ -133,6 +141,7 @@ def integrate(work,run,stage):
     from .family_check import compare
     results['family_comparison']=compare(work,overlay,run)
     results['shape_comparison']=compare(work,overlay,run,'shape')
+    results['scope_comparison']=compare(work,overlay,run,'scope')
     return results
 
 def bypasses(work,run):

@@ -71,7 +71,7 @@ def providers(parent,paths,isolated=False):
     from cli import reachable
     from join import joined, library
     files=['shared/'+p for p in ('locals','scope_walk','checked_job','messages','views','font_store','filters','facts','syntax_index')]
-    files+=['vendor/contract/types/shared/'+p for p in ('lexical','checked','inferred','checked_shapes','ternaries')]
+    files+=['vendor/contract/types/shared/'+p for p in ('lexical','checked','inferred','checked_shapes','ternaries','component_lookup')]
     files+=['vendor/contract/syntax/shared/document']
     roots=[]
     for path in paths:

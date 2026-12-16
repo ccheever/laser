@@ -5,6 +5,18 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    let types=[1,2,0,3,0,0,0,4,0,0,0];
+    let mut dir=[0;4];
+    let mut frames=[0;15];
+    let mut names=[0;8];
+    assert_eq!(cl_components_scope(1,8,&types,&[1,0,0,0,0,0],&[3,0,u32::MAX,0,u32::MAX,0],
+        &mut dir,&mut frames,&mut names).unwrap(),1);
+    assert_eq!(names[..4],[3,5,0,0]);
+    assert_eq!(cl_components_params(1,8,&dir,&types,&mut frames,&mut names,&mut [3,0,0,1]).unwrap(),2);
+    assert_eq!(names[4..],[3,6,0,1]);
+    let mut result=[0];
+    assert_eq!(cl_components_infer(1,8,2,4,6,3,&dir,&frames,&names,&types,&[0;5],&[],&mut result).unwrap(),2);
+    assert_eq!(result,[1]);
     let mut pair=[0;7];
     assert_eq!(cl_sharing_equality(1,2,3,u32::MAX,u32::MAX,false,&[0;6],
         &mut [0;8],&mut pair,&mut [0;2],&mut [0;2]).unwrap(),1);

@@ -7,6 +7,29 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Scope component lookup and inference for components.rs
+
+The component_lookup provider now supplies the declaration frame,
+synthetic name visibility, action child frames and scoped result lookup.
+component_scope.lsrk uses the shared checked and inferred records.
+The action and expanded style paths consume those frames. No new
+fields are needed for declaration lookup.
+
+For computed misses please expose the checked expression producer
+keyed by generation, expanded visit and lexical frame. It must distinguish
+absence from failure and retain the type table with ordered edges.
+Two occurrences at the same span can require different answers.
+Collection placement and type depth or nested option checks must refer
+to the same Shapes generation. The Rust checker supplies these facts
+today. A finished K consumer also needs component identity, action
+captures, paginated resource indices and collection read sites with the
+scope used for expression, action and style calls. The scratch copy
+of contract/types exposes this private metadata to native consumers
+through oracle/adapter/scope_metadata.rs. It builds no name map.
+
+Selective expansion and the live Plan and site ownership requests
+below still block promotion of the 1,455-line file.
+
 ### Checked names and shapes for components.rs
 
 file_names.lsrk builds the shared ClComponentName arena once for the
@@ -292,3 +315,15 @@ A scratch-only diagnostic joined the missing reachable definitions
 and used private names for those three differing helpers in the linked
 module. That release build passed with 37,364 approvals of 59,368
 sites. This does not change the parent recipe or its failed result.
+
+### Parent join on 6af607bf61
+
+The current 720-path join resolves both builder functions. Five LSR0102
+names remain in collections. Please include plan_bindings_of from
+vendor/plan/shared/tables and ks_scale_lookup, ks_style_value_new,
+ks_style_value_set and ks_style_validate from vendor/kernel/style/linked.
+The linked closure now differs at ks_fx_begin, ks_fx_paint, svg_trim,
+ks_scale_evaluate and ks_shadow_link. A scratch join that included
+the missing declarations and gave the five differing helpers private
+names built with 43,773 approvals in 71,266 Lean sites. No change was
+made to the parent.

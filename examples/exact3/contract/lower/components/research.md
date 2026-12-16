@@ -591,3 +591,48 @@ passed.
 The first repository check reported a 60-second timeout in reference
 validation. The unchanged retry passed 22 tests, checked 2,475
 references in 74,383 files and finished in 57.59 seconds.
+
+## Component declaration scopes and style inference
+
+component_scope.lsrk imports the contract types owner's component
+directory and checked occurrence service. Scratch buffers reserve
+space for both synthetic declarations even when a spelling is already
+visible. K emits the visible bindings in order. The native declaration
+and action consumers receive the frame contents returned by K.
+Parameter widths use the same u16 boundary as the reference.
+
+The expanded style walk gives each non-shorthand occurrence a distinct
+ordinal. K returns literal and lexical types directly. For computed
+operands and unresolved names the overlay requests a result from the
+native checker in the projected scope. Interned roots keep the original
+type prefix. The checked occurrence service rejects a different visit
+or scope and returns failure separately from a missing result.
+Native consumers still depend on private action and pagination metadata,
+collection reads and type limits. The scratch copy exposes the native
+metadata without calling Types::component_scope in the lowered body.
+
+The first mutation run rejected 33 of 40. The survivors exposed missing
+exact capacity cases, a parameter count boundary and no check of the
+borrowed parameter words after an invalid parent. The revised tests
+exercise empty type tables, exact frame sizes, malformed rows, invalid
+parents and both sides of the 65,536 limit. An early minimal frame
+fixture advertised three frames in space for two and failed on all
+three arms. Correcting its header made it a valid minimal loan.
+Only component_scope.lsrk was swept again. The final run rejected
+40 of 40 without timeouts. The other 33 reports remain unchanged.
+
+The first scratch overlay build failed the missing_docs lint on its
+two private metadata accessors. The next failed with E0451 on the
+private ComponentTypes.surfaces field. Documenting the accessors and
+setting public fields on a default value fixed those builds. The
+comparison covers three router spellings including two collisions,
+injected and ordinary props, two sibling actions, a shadowed property,
+eleven visits at one span and a computed option. It requires all three
+bindings and independently runs with each skipped or its payload
+changed. The changed payloads alter an operand or a returned type while
+retaining the successful status.
+
+On the 720-source aggregate, LSR0102 still reports plan_bindings_of and
+four kernel style functions. A diagnostic build in scratch added the
+reachable dependencies and isolated five conflicting helpers. It built
+with 43,773 of 71,266 Lean sites approved. See NOTES.md for the symbols.

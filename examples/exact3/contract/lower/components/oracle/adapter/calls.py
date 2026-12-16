@@ -1,4 +1,4 @@
-"""Replace decision points, leaving the live builder and scopes in the host."""
+"""Replace decision points, leaving the live builder in the host."""
 from pathlib import Path
 here=Path(__file__).resolve().parent
 
@@ -38,6 +38,16 @@ def install_calls(code,replace):
                 let ai=pending.next().unwrap()[1] as usize;
                 let a=&c.actions[ai];
                 let mut inner''')
+    code=code.replace('let scope = self.types.component_scope(c, ct);',
+        'let mut loan=ComponentScope::new(self.types,c,ct,&[]); let scope=loan.native.clone();')
+    code=replace(code,'                let mut inner = scope.clone();', '                    let at: u16 = crate::operand(pi, p.span,', """
+                let Some(inner)=loan.action(ai) else {
+                    let pi=usize::from(u16::MAX)+1;
+                    let p=&a.params[pi];
+""")
+    code=code.replace('let at: u16 = crate::operand(pi, p.span,','let _at: u16 = crate::operand(pi, p.span,')
+    code=replace(code,'                    let ty = ct.actions[ai][pi].clone();',
+        '                self.action_body(def.local_actions[ai]', '                    unreachable!()\n                };\n')
     code=code.replace('let mut body_view = if def.context.a11y_merged {',
         '''let view_job=pending.next().unwrap();
             assert_eq!(view_job[0],5);

@@ -11,6 +11,13 @@ def stage(name='workspace'):
         for sub in (tree/part).iterdir():
             if sub.name in [skip,'.git','target']: continue
             dest=p/sub.name
+            if name == 'workspace' and part == 'contract' and sub.name == 'types':
+                if dest.is_symlink(): dest.unlink()
+                elif dest.exists(): shutil.rmtree(dest)
+                shutil.copytree(sub, dest)
+                with (dest/'src/lib.rs').open('a') as out:
+                    out.write((root/'adapter/scope_metadata.rs').read_text())
+                continue
             if dest.is_symlink() and dest.readlink()==sub: continue
             if dest.is_symlink(): dest.unlink()
             dest.symlink_to(sub)
