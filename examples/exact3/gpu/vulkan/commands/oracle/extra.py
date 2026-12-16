@@ -78,6 +78,7 @@ def sweep(file):
     if name in ("render","compute"):
         files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
+    if name=="image":prefix=join(["../vendor/device/types.lsrk","commands.lsrk"])
     if name=="record":
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
         prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'

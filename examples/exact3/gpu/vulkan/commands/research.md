@@ -83,3 +83,13 @@ combinations. The refusal oracle uses the expected strings in the fixtures,
 translated to the admission group's reason codes. Its K preflight receives
 the actual layouts, sizes and buffer bindings from each generated frame.
 No setup shader text is evaluated and no raster output is inferred.
+
+## Texture staging
+
+For each compressed mip, the Rust recorder reserves one block buffer
+and copies it into all layers. The K staging call uses vendored device
+block geometry, clamps shifted dimensions and emits one region template
+and a repeat count. Padded writes are deinterleaved row by row. Compare
+every byte, offset and dimension against the original loops. Two boundary
+mutations survive with identical results, recorded in mutation-survivors.tsv.
+The comparison lends one word per byte. This measures behavior only.

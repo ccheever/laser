@@ -21,6 +21,18 @@ def stage(crate):
         take("ffi/copies.rs","impl Encoder {","    pub fn draw(")+"}\n"+take("ffi/copies.rs","fn region2"))
     (src/"encoder_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","#[test]"))
     (src/"target_body.rs").write_text(take("ffi/borrowed.rs","pub(crate) struct Target","impl VulkanDevice {")+take("ffi/borrowed.rs","impl Target {","#[cfg(test)]"))
+    (src/"range.rs").write_text(take("resources.rs","impl Texture {","    pub fn new(cx: &Rc<ffi::Context>, desc: &TextureDesc")+"}\n")
+    extent=take("resources.rs","pub(super) fn extent(","pub(super) struct View")
+    clear=take("encode.rs","    fn zero_compressed_image(","    fn write_run(")
+    region=take("encode.rs","fn copy(","#[derive(Debug, PartialEq, Eq)]")
+    zero=take("encode.rs","pub(crate) fn zero_compressed_block","#[cfg(test)]\nmod compressed_zero")
+    write=take("encode.rs","                    let align = texture.desc.format.bytes_per_block()","                    self.access.image(")
+    write_call=take("encode.rs","                    encoder.write_image(","                    count.upload_bytes(len")
+    (src/"images.rs").write_text(extent+region+zero+"impl Recorder {\n"+clear+"""
+        fn write(&mut self,encoder:&ffi::Encoder,texture:&Texture,area:&Rect,bytes:&ByteRange,
+            pitch:&u32,layer:&u32,mip:u32,frame:&Frame,belt:&mut Belt,count:&mut Counters)->Result<(),String>{
+            let fail=|e:String|e;
+    """+write+write_call+"Ok(())\n}\n}\n")
     mods=["use render::model; mod trace { pub use super::native::Seed; }\n"]
     for p in sorted(Path("oracle").glob("*.in")):
         (src/f"gv_{p.stem}.rs").write_text(p.read_text())
