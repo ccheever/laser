@@ -179,3 +179,25 @@ bucket_edges	if used>=table.len/2	if used>table.len/2
 max_grid	grid[3]>2147483647	grid[3]>=2147483647
 max_grid	grid[0]>2147483647	grid[0]>=2147483647
 max_grid	lines>2147483647	lines>=2147483647
+box_style	facts[1]=display	facts[1]=0
+box_words	if position!=0: facts[7]=1	if position>1: facts[7]=1
+box_style	and style!=3: sides=sides|(1<<side)	and style!=2: sides=sides|(1<<side)
+box_style	if want==0 or tag!=want: return false	if want==0: return false
+box_style	if metadata:	if not metadata:
+box_viewport	v>=0.0 and v*64.0+0.5<2147483648.0	v>0.0 and v*64.0+0.5<2147483648.0
+box_style	p: 40+side).a&0xff)<2: return 0	p: 40+side).a&0xff)<1: return 0
+box_words	if core_box_style_grid(row:): facts[6]=columns	if true: facts[6]=columns
+box_apply	for side in 28..<32:	for side in 28..<31:
+box_viewport	facts[8]=constrained+fills	facts[8]=constrained
+box_words	facts[2]=position&0xff	facts[2]=position
+box_words	facts[12]=sides&~fixed	facts[12]=sides
+box_words	facts[9]=(meta>>3)&15	facts[9]=(meta>>3)&7
+box_words	facts[10]=(meta>>7)&3	facts[10]=(meta>>7)&1
+box_words	facts[5]=(meta>>2)&1	facts[5]=(meta>>1)&1
+box_apply	if p>=19 and p<=22:	if p>=19 and p<=21:
+box_viewport	if (meta&3)!=0: return false	if (meta&1)!=0: return false
+box_viewport	CoreStyleValue(tag: 13, a: 0x3f800000, b: 0, c: 0)	CoreStyleValue(tag: 13, a: 0x40000000, b: 0, c: 0)
+box_viewport	core_computed_box(row:, p: 34+axis), tag: 3	core_computed_box(row:, p: 34), tag: 3
+box_viewport	let gap=core_computed_set_box(edit row:, p: 24, v:)	let gap=core_computed_set_box(edit row:, p: 26, v:)
+box_apply	(p>=24 and p<=25)	(p>24 and p<=25)
+box_apply	if tag==13: return core_computed_set_box(edit row:, p:, v: CoreStyleValue(tag: 13, a:, b: 0, c: 0))	if tag==13: return false
