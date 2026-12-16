@@ -1,5 +1,19 @@
 # game-store-lead
 
+## Update 7, pin 3214567e
+
+### Listed component identity
+
+[GsListed](shared/listed.lsrk) carries the macro's list, id, index and class, a schema identity and a separate concrete type key. K registers and binds descriptors. The store now imports the list-base calculation. Rust owns the sealed marker, the TypeId comparison in Store::slot, static names and generic dispatch. A K record by itself cannot establish that a Rust type implements Component. The native adapter still accepts existing manual implementations with the same slot and TypeId.
+
+### Fewer proofs in the root after moving list lookup
+
+Lean reports 518/711 sites on the joined entry and 458/616 on each portable target. I repeated verification after restoring only the body of gs_listed_slot from ce38419cb1 in the staged root and removing its new import. The same compiler then approved 523/718 and 463/623, exactly the Update 6 counts. The seven sites now live in [shared/listed.lsrk, lines 18–25](shared/listed.lsrk#L18). The two residual arithmetic checks on the subtraction and addition moved to lines 24 and 25. The root gained no residual sites. Direct [provider verification](shared/listed-proofs.json) approves 8/12 sites per target, including the five that moved. Line 41 retains two more subtraction checks when comparing bases. All four checks stay enabled.
+
+### Ownership probes on the current compiler
+
+I reran the generic, call, guard and loan examples under [group reproductions](#group-reproductions-on-2f0700f0) and the callback field and empty suffix examples below. A named concrete K callback is supported. A standalone function parameter without a concrete call gives LSR0105, `choose needs a concrete call with a named K function`. The callback field is still rejected with `expected one typed field per line`. The generic signature fails at line 1. LSR1001 still refuses a guard containing a borrowed slice and LSR1002 refuses a returned view without a project root. The mutable suffix still gives LSR0105. Local numeric scratch arrays can now contain nested records. Their loan ends with the call.
+
 ## Update 6, pin 335a4d45
 
 The earlier compiler notes below describe the pins shown at the time. Nested numeric record imports now pass for all 39 eligible records. GsProgress embeds the GsStatus sum and remains private. The four dynamic arena replays build and run inside a Wasm invocation. The shared record and edit operations for table loans are in [shared/loan.lsrk](shared/loan.lsrk). The paged cursor resolves a span by offset and keeps the Rust reference at the ABI.

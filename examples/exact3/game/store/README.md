@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 7,387 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,855 Python and Rust lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 7,471 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,855 Python and Rust lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -254,7 +254,9 @@ The [game/core exports](EXPORTS.md#interfaces-for-gamecore) are standalone K mod
 
 ## Shared operations
 
-[SEAMS.tsv](SEAMS.tsv) counts full Rust file lengths per interface at the start of the Update 6 pass. Different interfaces can block the same file. Published means that a downstream K module can use the tested operation. Adopted means that a production group consumes it and the integration probes cover the change. See [EXPORTS.md](EXPORTS.md) for the public contracts and [NEEDS.md](NEEDS.md) for requests to the data crate.
+[SEAMS.tsv](SEAMS.tsv) counts full Rust file lengths per interface. Store rows use the original inventory. The downstream counts use each requesting crate's latest NEEDS.md at the merge. Different interfaces can block the same file. Published means that a downstream K module can use the tested operation. Adopted means that a production group consumes it and the integration probes cover the change. See [EXPORTS.md](EXPORTS.md) for the public contracts and [NEEDS.md](NEEDS.md) for requests to the data crate.
+
+The [listed provider](shared/listed.lsrk) binds a concrete declaration to its schema. The Rust store adapter uses its base lookup while retaining the typed check. The [Place observer](oracle/listed.rs) verifies the macro constants used by the K client.
 
 The paged cursor uses GsRowLoan in [shared/loan.lsrk](shared/loan.lsrk) through the [cursor entry points](paged/cursor.lsrk). gs_paged_contains guards the leaf lookup, gs_paged_loan validates the mask and range, gs_paged_write selects a private backing or reuse, and gs_paged_publish stamps the span. The ABI projects the resulting range under a Rust borrow. The test runner skips each binding separately, then independently replaces each returned answer while retaining the original call.
 
