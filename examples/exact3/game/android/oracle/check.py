@@ -15,8 +15,11 @@ work = Path(tempfile.mkdtemp(prefix='android-'))
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 laser = env['LASER']
 evidence = {'host': platform.platform(), 'commands': []}
-modules = ['types', 'pressure']
-vectors = {'pressure':13}
+dependencies = {'facts':['vendor/game/host/types','vendor/game/host/view']}
+def parts(name):
+    return dependencies.get(name,[])+['types',name]
+modules = dependencies['facts']+['types','pressure','facts','keys']
+vectors = {'pressure':13,'keys':17,'facts':60}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -46,7 +49,9 @@ def rust():
     program='bench' if mode=='bench' else 'answers'
     subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/(program+'.rs'),'-o',program],cwd=work,check=True)
     evidence['commands'].append('rustc -O -C overflow-checks=yes oracle/'+program+'.rs with Cargo artifacts and libga.a')
-    print(run('./'+program))
+    answers=run('./'+program)
+    print(answers)
+    evidence['native_oracle']=answers.splitlines()
 
 def join(names):
     return ''.join((root/(name+'.lsrk')).read_text()+'\n' for name in names)
@@ -61,7 +66,7 @@ def replay(names):
         counts[name]=len(data)//width
         src+='const ga_'+name+'_data: Slice[u8]=b"'+''.join('\\x%02x'%i for i in data)+'"\n'
         src+=join(['oracle/'+name])
-    evidence['vectors']=counts
+    if names==modules: evidence['vectors']=counts
     return src
 
 def test(src,refusal=False):
@@ -75,7 +80,7 @@ def test(src,refusal=False):
 
 print(work,flush=True)
 if mode=='replay':
-    print(test(replay(['types',sys.argv[2]])))
+    print(test(replay(parts(sys.argv[2]))))
     sys.exit()
 api=join(modules)
 (work/'api.lsrk').write_text(api)
@@ -103,9 +108,9 @@ run(laser,'build','test.lsrk','--target=wasm32','--release','--lean','--wasm-ld-
 evidence['wasm_tests']=int(run('node',oracle/'run.mjs'))
 assert evidence['wasm_tests']==evidence['three_arm_tests']
 if mode=='k': sys.exit()
-mutants={'pressure':('api>=34','api>34')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192')}
 for name,(a,b) in mutants.items():
-    source=replay(['types',name])
+    source=replay(parts(name))
     assert source.count(a)==1
     test(source.replace(a,b),True)
 evidence['mutants_refused']=list(mutants)

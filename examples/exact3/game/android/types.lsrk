@@ -2,3 +2,13 @@ record GaPressure:
 	memory: u32
 	thermal: u32
 	api: u32
+
+record GaFacts:
+	status: u32
+	x: f32
+	y: f32
+	scale: f32
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32

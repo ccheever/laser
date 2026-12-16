@@ -19,3 +19,14 @@ shared host limit what can be inferred. No replacement speed claim.
 Cargo artifact discovery initially missed procedural macro shared libraries
 and rustc reported E0463. Passing their search paths resolved the failure.
 The compiler version comes from the running executable.
+
+## Holder and keys
+
+The Android test's entire 15-density sweep runs natively against Rust.
+The three-arm replay uses sampled extents plus signed zero, nonfinite,
+subnormal, out-of-range and random cases. game/host types and view are
+vendored unchanged. The caller maps refusal tags to public strings.
+The one-ULP adjustment can matter for an infinite quotient near overflow.
+The key test initially expected 53 rows. All arms returned false and
+inspection of the actual public table established 51. The order and
+every byte of every name now come from the reference comparison.
