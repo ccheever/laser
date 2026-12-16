@@ -1,0 +1,43 @@
+# Studio audit response
+
+## F1 · The clean check rejected base 007
+
+The old check required the label 006 even though the six files were
+identical in 007. The vendor directory now records 007. The host and
+Studio API copies were refreshed from the integration branch too.
+The check prints a matched publication for each base file. It compares
+the bytes to the newest publication and the digest to the committed
+index. A later publication of the same bytes is acceptable. A detached
+mutation copy can use the index when it has no siblings.
+
+## F2 · The diagnostic could swap the host for the scenario name
+
+The reviewer's edit at text.lsrk:61 passed the previous replay.
+The old case used the same string twice. The Rust client now asks
+the pinned board for both orderings of `x` and `unavailable`.
+The saved K tests compare both the message and the fix byte for byte.
+The unchanged implementation passes. With the same one-line edit
+the new replay returns 1. The full check changes each field in turn
+and requires a failed comparison for both edits.
+
+## F3 · The server was missing from the inventory
+
+The 1,425-line binary now has its own partial row. It remains the
+unchanged dependent for the board test. A separate build replaces
+nine server helpers with calls into server.lsrk. The adapter passes
+borrowed bytes, translates result types and records calls. The original
+request loop, authentication, routing, JSON processing, scheduler, CLI
+and filesystem operations remain in Rust.
+
+The check compares all nine helpers against the pinned private Rust
+functions on 91 fixed and 1,000,000 generated inputs. It compares
+complete failure responses, tests every header-token byte and rejects
+nine separate adapter bypasses. Run `./check.sh replay-server` for the
+committed K cases. The binary has no tested downstream dependent here.
+
+## F4 · Debug formatting at the boundary
+
+The library row now names the Rust formatting of the host's Record,
+Answered and Verdict values. The adapter supplies these opaque details
+to K. K chooses which diagnostic to issue and assembles the message
+and fix. The public transcript and refusal vectors compare the results.
