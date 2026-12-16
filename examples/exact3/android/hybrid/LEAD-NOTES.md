@@ -724,3 +724,25 @@ aborted Vec. Use the returned prefix once.
 In jni.rs, transfer that prefix to the VM as u64 IDs without
 sorting or deduplication. Retiring a request before dispatch
 does not generate a host cancellation.
+
+## Deferred dialog commands
+
+### Dialogs
+
+Import `shared/invokers_api.lsrk` in dialogs.rs and route
+`ah_dg_pressed` result 2 to `ah_invoker_defer`. Use the live
+prefix from `ah_invoker_view` for pending and dismissal checks.
+Detach once before delivery. This prevents a reentrant command
+from being consumed in the current turn.
+
+### Flight
+
+Use `ah_invoker_view` in flight.rs to populate the pending flag
+on the existing flight loan. Forward the normal flush to the
+dialog owner after advancing the snapshot.
+
+### Session
+
+Hold the queue with DialogHostState in lib.rs. Keep imperative
+close suppression independent of queue storage. Multiple
+commands for a target must survive until the flush.

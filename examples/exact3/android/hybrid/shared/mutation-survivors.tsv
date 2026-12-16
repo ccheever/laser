@@ -84,3 +84,4 @@ shared/packets.lsrk	23	<	<=	An extra iteration at the exact end always breaks be
 shared/packets.lsrk	43	4	3	Three lengths still fail the enforced even count. Four is the smallest admissible count.
 shared/packets_api.lsrk	4	2	1	The public entry points check the two-word header before calling this private save function.
 shared/aborted_api.lsrk	23	not ah_aborts_find(s:,rank:0)	false	The general drain also copies zero IDs, leaves the count at zero and returns zero for an empty queue.
+shared/invokers_api.lsrk	14	false	true	The view passes a temporary record by value and discards it immediately. Detaching that temporary cannot alter the returned length, actual count or words.

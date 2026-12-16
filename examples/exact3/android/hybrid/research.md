@@ -1338,3 +1338,20 @@ passed on all three arms and wasm32. A million comparisons
 with a Vec included 76,816 drains, 184,304 suppressed events
 and 126 requests for more space.
 The wasm32 mutation sweep refused 64 of 65 edits.
+
+## Isolated trial for invokers — Deferred invoker order
+
+The dialog owner now lends a flat pair bank to K for deferred
+commands. K decides how many words to reserve and when to
+detach them. The flush owns its old prefix while the state
+can already accept fresh presses. The original boundary test
+still uses the Vec on the capture path.
+
+The release build rejected an unused test import, LSR0202.
+Importing the rank helper in the harness fixed this. Three tests
+passed on all three arms and wasm32. A million comparisons
+against a Vec included 111,729 detachments, 197,436 repeated
+targets and 91 growth requests. The dialog adapter passed 51
+tests with one ignored and rejected skipping each of the
+three queue operations. Scene and engine actions remain loans.
+The wasm32 mutation sweep refused 86 of 87 edits.

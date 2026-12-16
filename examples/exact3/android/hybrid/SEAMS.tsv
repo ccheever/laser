@@ -23,7 +23,7 @@ DeadlineState arm	storage	android/hybrid/src/deadlines.rs,android/hybrid/src/jni
 PauseableClock	object	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	published
 PendingHttp started	payload	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	published
 QueueTransport aborted	storage	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	published
-PendingInvokerTransition queue	storage	android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2176	open
+PendingInvokerTransition queue	storage	android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2176	published
 JniMeasure bridge	object	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	open
 ScopedEnv release	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	open
 ScopeInvalidations traversal stack	storage	android/hybrid/src/delta.rs,android/hybrid/src/material.rs	1751	open

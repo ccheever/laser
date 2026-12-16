@@ -118,4 +118,17 @@ if (instance.laser_ah_cancel_init !== undefined) {
   assert.equal(instance.laser_ah_cancel_init(slot+8,slot),0);
   assert.equal(bytes[slot],0);
 }
+if (instance.laser_ah_invoker_detach !== undefined) {
+  const view = new DataView(instance.memory.buffer);
+  for (const at of [8,16]) {
+    view.setUint32(slot+at,slot+64+at,true);
+    view.setUint32(slot+at+4,0,true);
+  }
+  assert.equal(instance.laser_ah_invoker_detach(slot+8,0,slot),0);
+  assert.equal(view.getUint32(slot,true),0xffffffff);
+  view.setUint32(slot+12,1,true);
+  view.setUint32(slot+72,0,true);
+  assert.equal(instance.laser_ah_invoker_defer(slot+8,slot+16,33,1,slot),0);
+  assert.equal(view.getBigUint64(slot,true),2n);
+}
 console.log(count);

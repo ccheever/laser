@@ -400,3 +400,18 @@ order. A suppressed notification consumes no space.
 Enqueue returns zero on success or the required bank length.
 Take returns the number written. All ones signals a refused
 operation. A short destination leaves the queue intact.
+
+## Deferred dialog invokers
+
+[shared/invokers.lsrk](shared/invokers.lsrk) exports
+`ah_invokers_room`, `AhInvokerQueue(count: u32)`, `ah_invokers_create`,
+`ah_invokers_find`, `ah_invokers_push` and `ah_invokers_take`.
+Each event uses two u32 words in target and command order.
+Repeated targets remain distinct.
+
+[shared/invokers_api.lsrk](shared/invokers_api.lsrk) exposes
+`ah_invoker_defer`, `ah_invoker_view` and `ah_invoker_detach`.
+Defer returns zero or a required word count. View returns the
+used word count. Detach returns that same count and clears the
+queue before any delivery. All ones indicates invalid input.
+Keep the detached words alive until all callbacks return.
