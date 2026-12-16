@@ -120,8 +120,9 @@ runs last, independently on each side. The runtime controls compile a
 second pair of copies with the same observer and modify only generated
 bindings for the negative runs. Scaffold counts are 684 lines of Rust
 observers and drivers and 253 lines of local Rust adapter sources,
-including the seal-only projection. Borrowed provider adapters and
-generated ABI code are excluded.
+including the seal-only projection. There are also 388 K harness lines,
+98 JavaScript lines and 852 Python lines in oracle/. Borrowed provider
+adapters and generated ABI code are excluded.
 
 The native single-slice limit and the stock save failures keep the
 source partial. See [notes](NOTES.md) and [research](research.md).

@@ -21,3 +21,14 @@ for a native seal beyond u32 word positions. A three-word triangle
 index can still fit while the 33 words per face in the sealed store
 exceed the maximum loan. The reader also needs a segmented byte loan
 and wide positions. No local Rust algorithm substitutes for either.
+
+The Rust query callback receives each triangle in order. The K node
+and corner entries supply the continuation and values. If the caller
+moves to K, expose its visitor with three PcPoint arguments in the
+joined module and a mutable caller state argument. The internal
+shadow-axis loop already writes directions in K. Incident offsets and
+lists reside in the sealed store.
+
+The current ABI projects one view at a time. For many shapes, a batch
+entry that writes an edit Slice[P3MeshView] for all the ordinals in a
+single pass would avoid rescanning the shape directory on every bind.
