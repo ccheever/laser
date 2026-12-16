@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "source_sha256": "a4fe92b266d6e9db22a88f6b3a57b19c68244f81ba5723dff5685c79f4f085ab",
+  "source_sha256": "da5f099ff7687e6ecb4b408cc2e46688a0c25bbd58882fd0fc15611940c4a73b",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -190,6 +190,86 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -197,16 +277,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 76,
-        "lean_total_sites": 362,
-        "lean_approved_sites": 331,
-        "residual_sites": 31
+        "verified_fns": 83,
+        "lean_total_sites": 802,
+        "lean_approved_sites": 609,
+        "residual_sites": 193
       },
       "wasm32": {
-        "verified_fns": 76,
-        "lean_total_sites": 362,
-        "lean_approved_sites": 331,
-        "residual_sites": 31
+        "verified_fns": 83,
+        "lean_total_sites": 802,
+        "lean_approved_sites": 609,
+        "residual_sites": 193
       }
     },
     "2": {
@@ -218,14 +298,15 @@
         "names": 4,
         "formats": 6,
         "equal": 40,
+        "diagnostic": 89,
         "flip": 342,
         "camera": 171,
         "point": 513,
         "bad_lens": 68
       },
       "native_arms": 3,
-      "tests": 22,
-      "wasm": 22,
+      "tests": 26,
+      "wasm": 26,
       "refused": [
         "lens_pi",
         "prior_lens",
@@ -245,7 +326,17 @@
         "depth_name",
         "layout",
         "mirrored",
-        "list_name"
+        "list_name",
+        "virtual_selection",
+        "fault_origin",
+        "catalog_code",
+        "pose_hex",
+        "frame_phase",
+        "signed_argument",
+        "axis_short",
+        "surface_only",
+        "schema_offset",
+        "list_separator"
       ]
     }
   }

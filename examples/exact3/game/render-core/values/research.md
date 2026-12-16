@@ -9,33 +9,36 @@ first build failed with E0639 constructing a non-exhaustive Camera.
 The adapter now fills a caller-provided camera value. This preserves
 the host type without repeating projection or validation in the adapter.
 
-The native and Wasm verification each approved 318 of 349 sites.
-The 31 remaining guards still execute. All 21 tests passed with 1,271
-vectors, including each of the 125 discriminants, every element of a
-pose, both viewport axes and boundaries of the lens domain. Adding a
-half-pixel tie across zero and fractional anchors caught two sign
-mutations that integral translations hid. The code uses game/math
-for explicit libm tangent and pose operations and game/data for the
-wire format, with UTF-8 validation from base snapshot 005.
+## Projection performance
 
-K places the affine matrix, viewport and pixel camera in a 104-byte
-loan. Building uses a 156-byte request and a 60-byte mixed pose/lens
-array. Projection adds 36 query bytes and a 24-byte output. No heap
-allocation is needed there. The shipping Rust projection takes a Vec3
-and borrows its view. On this arm64 host the generated ABI took 26.78%
-longer for 200,000 projections (paired-median 95% bootstrap interval
-+26.57 to +26.85%, 21 pairs after three warmups). This isolates the
-public Rust path and one native call per point, with matching checksums.
-It omits rebuilding the input view for each call. A batched comparison
-and equivalent flat Rust control are still needed before adoption.
-Keep shipping Rust. A panel could not run under the lane's restriction
-on reviewers and remote calls. Astra 6.3, Fable and Neon remain open.
+[Raw measurements](oracle/paired.csv) are nanoseconds on macOS arm64
+with the lane's release K compiler and optimized Rust. The 21 rounds
+after four warmups rotate a shipping Rust projection, the K call,
+a flat slice-based Rust implementation of the plain operation and a
+second shipping run. Timings include query construction and checksum
+consumption. Every checksum was 718829999140493. The medians were
+1.205 ms, 1.486 ms, 2.183 ms and 1.206 ms respectively for 200,000
+points. The K paired median against shipping was +24.25% (bootstrap
+95% interval +22.70% to +191.40%, 10,000 resamples with seed 387).
+Against the flat control it was −31.93% (−35.31% to −29.65%).
+The repeated shipping control changed by −0.04% (−0.07% to +0.02%).
 
-All 191 generated mutations were rejected on the final pass. The
-[per-site results](oracle/kmutate.tsv) exclude the 18 explicit faults
-in seeds.tsv. Use kmutate on each implementation file from the crate
-root with `--root . --run 'python3 oracle/mutate.py values WORK'`,
-substituting an absolute smoke work directory for WORK.
+Large outliers on the shared host make the cost estimate uncertain.
+The flat implementation includes guard and conversion costs, and
+does not implement paired queries. It helps separate those costs
+from the public Rust type. Keep shipping Rust. No whole-frame timing,
+stack high-water mark, resident-set comparison or production parity
+is claimed.
+
+The harness measured 116 bytes for Rust ViewMath and 104 bytes for
+the flat view. The K invocation adds a 36-byte query and a 24-byte
+output. All three projection paths reuse fixed storage with no heap
+allocation in the loop. The camera builder uses a 156-byte request
+and 60-byte mixed endpoint. The digit formatter uses fixed scratch.
+The host owns any allocated panic strings and typed delivery values.
+
+The lane excludes independent reviewers and remote work. No panel or
+rung 4 review took place.
 
 ## Component declaration
 
@@ -93,3 +96,13 @@ from the one-row comparison kept the same cases and passed on all
 four executions. No check was suppressed. The preflight rejected both
 an early return and an altered successful result for each of 11 ABI
 calls. These are test-only changes to generated bindings.
+
+## Checkpoint
+
+The first combined run built the original 38 Cargo test programs and
+passed 736 tests with 10 ignored. The latest group check approved 609
+of 802 sites on both targets. The 193 residual sites retain runtime
+guards. All 26 tests ran on each native arm and Wasm, including 1,361
+Rust vectors. The check rejected all 29 directed faults. The final
+production join also verified on both targets, with 2,107 of 2,759
+sites approved and 652 residual guards.
