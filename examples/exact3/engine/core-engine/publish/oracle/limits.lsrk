@@ -656,6 +656,10 @@ fn test_ce_publish_routes() -> bool:
 	var rows: FixedArray[CeRoutesVisit,3]=fixed_new()
 	var state: FixedArray[u64,7]=fixed_new()
 	var result: FixedArray[u32,9]=fixed_new()
+	// The six-word prefix alone is a complete empty publication.
+	state[0]=9
+	if not ce_publish_visits(native:true,packet:packet.as_slice().take(6),inspectors:lengths.as_slice(),lengths:lengths.as_slice().take(0),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
+	if state[0]!=0: return false
 	// An empty visit list cannot consume an extra URL. A short packet
 	// must fail before reading its declared visit count.
 	if ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
@@ -710,6 +714,7 @@ fn test_ce_publish_internals() -> bool:
 	if v.options_at(i:1)!=8589934594 or v.finish(id:2,accepted:true)!=2: return false
 	if v.offer(generation:2,kind:2,previous:true,native:false,navigation:false,stacking:false)!=3: return false
 	if v.native_at(i:2)!=0 or v.finish(id:3,accepted:true)!=2: return false
+	if v.active()!=3 or not v.retire_projection() or v.active()!=0: return false
 	if not v.unlink_receiver() or v.refuse(revision:3) or v.refused_count()!=0: return false
 	for i in 0..<3:
 		if not v.add(resolved:true,tag:2,target:0,payload:i+1): return false

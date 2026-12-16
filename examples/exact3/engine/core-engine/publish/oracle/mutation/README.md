@@ -156,3 +156,29 @@ four queue edits from the two tables above. All eight non-equivalent
 edits again failed their designated tests. The two equivalent edits
 passed the 236-case driver. The unchanged driver passed from an
 archive with no Rust tree configured.
+
+## Persistent header store on 3214567e
+
+Only publish.lsrk changed in the shared header pass. The sample in
+[slots.tsv](slots.tsv) used seed 1, 40 faults and two jobs. The
+unchanged copy passed the 51 controller cases and the 238-case
+K replay. The controller stage rejected 38 edits. The full replay
+initially accepted two. None timed out. [slots-seeded.json](slots-seeded.json)
+records the original program and script hashes.
+
+* Line 257 changed the packet length check from less than six to
+  less than or equal to six. The routes test now passes a valid
+  six-word empty packet and observes the cleared count, in addition
+  to the five-word refusal. Replaying the edit failed that test.
+* Line 398 removed the active loan check. The internals test now
+  checks the active number, retires the backing loan in the test
+  owner and requires zero while the view still names the old number.
+  Replaying the edit failed that test.
+
+Each replay used the original line and substitution from slots.tsv,
+one at a time, through `./check.sh k`. The additional probes change
+only the test program. [slots-inputs.json](slots-inputs.json) records
+the strengthened driver, still 238 cases. The default check verifies
+this stamp, including the full joined K, vectors and generator hashes.
+The two older equivalent changes from the ordering sample are now at
+lines 378 and 468. Neither is a survivor of the header sample.

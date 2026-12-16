@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	15	1	windows	false	refused	26	if windows: return requested
+publish.lsrk	29	1	<	<=	refused	2	for i in 0..<held.len:
+publish.lsrk	83	1	stacking	false	refused	19	if stacking: return 2
+publish.lsrk	95	1	not native	false	refused	131	if not native:
+publish.lsrk	100	1	commands	false	refused	24	if commands:
+publish.lsrk	115	1	false	true	refused	24	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	126	1	==	!=	refused	15	if i==previous.len or previous[i]!=next[j]:
+publish.lsrk	173	1	!=	==	refused	21	if verdict!=0: return verdict
+publish.lsrk	183	1	or	and	refused	22	if ordered.len<resolved.len or entering.len<resolved.len or counts.len<3: return false
+publish.lsrk	190	1	ce_publish_before(a:resolved[i],b:resolved[i-1])	true	refused	83	if ce_publish_before(a:resolved[i],b:resolved[i-1]): ascending=false
+publish.lsrk	190	1	false	true	refused	52	if ce_publish_before(a:resolved[i],b:resolved[i-1]): ascending=false
+publish.lsrk	202	1	descending	false	refused	15	if descending: at=resolved.len-1-i
+publish.lsrk	239	1	last	true	refused	25	if last: base=previous
+publish.lsrk	244	1	entries>18446744073709551615-base or (native and bytes>9223372036854775807)	true	refused	19	if entries>18446744073709551615-base or (native and bytes>9223372036854775807):
+publish.lsrk	247	1	false	true	refused	83	return false
+publish.lsrk	257	1	<	<=	SURVIVED	152	if packet.len<6 or packet[5]!=as_u64(lengths.len): return false
+publish.lsrk	261	1	lengths[i]>4294967295-bytes	false	refused	132	if lengths[i]>4294967295-bytes: return false
+publish.lsrk	261	1	false	true	refused	28	if lengths[i]>4294967295-bytes: return false
+publish.lsrk	262	1	not urls.push(CeSpan(first:bytes,count:lengths[i]))	true	refused	18	if not urls.push(CeSpan(first:bytes,count:lengths[i])): return false
+publish.lsrk	267	1	!=	==	refused	19	if ce_visit_bind(edit loans:,entries:,capacity:rows.len,urls:urls.len,bytes:,state:)!=1: return false
+publish.lsrk	269	1	false	true	refused	25	if loan.count>result.len/3: return false
+publish.lsrk	274	1	false	true	refused	82	if kind==0: return false
+publish.lsrk	307	1	slots.len<headers.count	true	refused	24	if slots.len<headers.count: return false
+publish.lsrk	316	1	false	true	refused	24	if not ce_headers_edit(edit set:headers,edit slots:,key:,insert:false): return false
+publish.lsrk	329	1	<	<=	refused	4	for i in 0..<headers.count:
+publish.lsrk	331	1	not	(removed)	refused	23	if not ce_headers_replace(edit set:headers,edit slots:,next:ordered.take(n),edit left:,edit joined:): return 0
+publish.lsrk	340	1	views.len!=0	false	refused	52	if views.len!=0: return false
+publish.lsrk	349	1	ce_register_pairs(edit view:,config:CeRowPairConfig(collect:id))!=prior	false	refused	121	if ce_register_pairs(edit view:,config:CeRowPairConfig(collect:id))!=prior: return 0
+publish.lsrk	398	1	not ce_projection_active(view:,edit loans:)	false	SURVIVED	102	if not ce_projection_active(view:,edit loans:): return 0
+publish.lsrk	402	1	receiver.refused!=1	false	refused	110	if receiver.refused!=1: return false
+publish.lsrk	427	1	not ce_cover_save(edit cache:,edit held:held_words,words:bounds.as_slice())	true	refused	79	if not ce_cover_save(edit cache:,edit held:held_words,words:bounds.as_slice()): return 0
+publish.lsrk	427	1	not	(removed)	refused	23	if not ce_cover_save(edit cache:,edit held:held_words,words:bounds.as_slice()): return 0
+publish.lsrk	441	1	>	>=	refused	18	if n>scratch.len: return 0
+publish.lsrk	451	1	true	false	refused	24	return true
+publish.lsrk	468	1	prior.count!=0	false	refused	29	if prior.count!=0:
+publish.lsrk	468	1	!=	==	refused	23	if prior.count!=0:
+publish.lsrk	471	1	not ce_commands_bind(edit queue:,session:,generation:,revision:)	true	refused	79	if not ce_commands_bind(edit queue:,session:,generation:,revision:): return 0
+publish.lsrk	476	1	==	!=	refused	23	if commands.len==0: return false
+publish.lsrk	476	1	false	true	refused	25	if commands.len==0: return false
+publish.lsrk	488	1	commands.len==0	false	refused	19	if commands.len==0: return 0

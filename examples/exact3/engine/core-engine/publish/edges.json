@@ -1,19 +1,25 @@
 {
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "cbd651c2bcec4bf437a4357846811ddc33d2e3c0a74725bb78fb347c49a40890",
+  "sha256": "8b9a54d530441e483e2fde2a3247cbff2d18356168bca5c72e6dec5fa75f7724",
   "seeds": {
     "7": {
       "per_operation": 1000000,
-      "float_equal": 225928,
-      "headers_changed": 869632,
-      "recycled": 578435
+      "float_equal": 225710,
+      "headers_changed": 867282,
+      "recycled": 558078,
+      "lookup_hits": 641918,
+      "removed": 159927,
+      "resets": 8850
     },
     "12345": {
       "per_operation": 1000000,
-      "float_equal": 225890,
-      "headers_changed": 869679,
-      "recycled": 579421
+      "float_equal": 226162,
+      "headers_changed": 867083,
+      "recycled": 556971,
+      "lookup_hits": 640922,
+      "removed": 159650,
+      "resets": 8850
     }
   }
 }
