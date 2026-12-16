@@ -1036,3 +1036,28 @@ saved results, production digests and vector inputs. It does not
 run the Rust integration suites. Coverage remains 14 files and
 4,044 lines on rung 2, 53 and 18,197 on rung 1, 44 and 13,245
 on rung 0.
+
+## Broad follow-up runs
+
+The first family mutation sweep accepted `family_root` and printed
+`p3_fault_10_probe_broad 496` before the checker raised
+`RuntimeError: unexpected exit status`. Calling the shared append
+helper also rejected the invalid root. The new empty-list controls
+separate that case from the highest valid root. The repeated run
+refused all 133 edits, including `slot_root_limit`.
+
+The owner observer first received “Transform is the hierarchy's”
+when it tried to write the component after spawn. Spawning with
+the transform supplied fixed the observer. All 550 vectors matched
+on Wasm, all three test arms and the native comparison. I stopped
+that intermediate mutation pass with `KeyboardInterrupt` because
+its snapshot predated the new family guard test. The expansion
+observer then received E0277, “the trait GameBundle is not
+implemented” for a Transform and RigidBody3D tuple. It now spawns
+with the transform and installs the body through the crate setter.
+Rust recorded 605 vectors and their Wasm and three-arm replays
+passed.
+
+Provider merge aa4e82d684 left the compiler unchanged. The 459
+vendored files match their providers byte for byte. The inventory
+still passed at 9,356 checks on the overlap projection.
