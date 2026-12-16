@@ -1,8 +1,8 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. At e8e8008207 the 41 partial rows
-span 23,274 assigned lines. The coordinator can still track the adopted
+lists the providers outside this crate. At 03cc742837 the 40 partial rows
+span 22,425 assigned lines. The coordinator can still track the adopted
 402-line grant row. Projection's tests_decl and profiles' control_roles
 are now replayed and have left the waiting list. The original 26 partial
 rows covered 17,387 lines. The assignment
@@ -784,6 +784,13 @@ tests/it/docs.rs, tests/it/vocab.rs and tests/it/vocab/entries.rs. Keep
 the file and span of each error on the same lease as the compiled text.
 
 ## agent
+
+The 849-line src/agent_manifest.rs now consumes both interfaces below.
+The agent/commit.lsrk driver checks each full tool tuple before
+committing the cursor. The public web tuple is produced in
+agent/web_rows.lsrk. The group passed 377 native cases, 60 wasm32
+cases and all 22 controls, including a skipped commit, a replaced
+commit and a substituted tool. This closes the source row at rung 2.
 
 For src/agent_manifest.rs import `shared/tool_entry.lsrk` and run
 `cli_tool_extract` on each successful append before committing the

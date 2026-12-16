@@ -971,3 +971,25 @@ All 40 read mutations now fail. Construction publishes both limits on
 a successful open. K handles accounting before UTF-8 conversion. This
 still leaves host directory storage and the choice of captured versus
 on-disk diagnostic input in the adapter.
+
+### Agent manifest publication on 3214567e
+
+The checkpoint is now part of the K tool transaction. It validates
+all 15 fields before advancing the cursor and requires a well-formed
+committed range. Rust supplies loans and copies the K result. The
+first mutation sample exposed missing coverage of a malformed success
+from the producer. With new cases that check the unchanged cursor,
+the commit sample rejected all 37 changes. K also constructs every
+field of the public web tuple. Its replay compares 21 complete Rust
+tuples. Checking a selected tool ID alone would miss field swaps.
+
+The group passed 377 native tests, 39 wasm32 commits, 21 wasm32
+projections and 22 controls. Seed da7a17c9 exercised a million plans
+including 250,094 refusals and 499,840 sends. Of 552 sampled changes,
+529 were rejected and 23 were equivalent. None timed out. Changing
+the web source cursor at end of input could only affect the loop
+after all IDs had been selected. An independent change to the ID
+cursor instead failed 14 of 21 cases. The other new survivor follows
+a latched short-buffer failure through an unsuccessful tuple close.
+Both are recorded in agent/mutation-survivors.tsv. The combined
+unmodified suites remain a separate gate.
