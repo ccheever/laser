@@ -1,0 +1,52 @@
+// A source body is a list of key/word lines. Literals keep their
+// authored kind and numeric spelling, independently of the f64 value.
+fn cs_source_endpoint_line(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], edit msg: Slice[u8], a: Slice[u32], item: u32) -> u32:
+  let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[item+3])
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[item+5]))
+  let first=x.top
+  let last=a[item+4]
+  var word=last
+  while word!=CS_NONE:
+    word=a[word+2]
+    let value=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[word+3])
+    let row=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 63, tag: a[word+1], n: 1, a: value, b: 0, c: 0, d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id: row): return CS_NONE
+    if word==last: break
+  let words=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: first)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 26, tag: 0, n: 3, a: key, b: words, c: span, d: 0, e: 0, g: 0)
+
+fn cs_source_endpoint(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a: Slice[u32]) -> u32:
+  if a.len<12: return cs_ex_full(edit x:)
+  a[0]=12
+  for i in 1..<7: a[i]=0
+  for i in 7..<12: a[i]=CS_NONE
+  let r=cs_p_source_decl(edit p:, tokens:, text:, edit a:, replies: stack.take(0))
+  if r.status!=0: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r:, edit msg:)
+  let root=r.value
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: a[root+8], b: a[root+3], c: 0): return CS_NONE
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+3])
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[root+8]))
+  let mark=x.top
+  let last=a[root+4]
+  var param=last
+  while param!=CS_NONE:
+    param=a[param+2]
+    let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[param+3])
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[param+5]))
+    let ty=cs_source_publish_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a:, root: a[param+4])
+    if ty==CS_NONE: return CS_NONE
+    let row=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: key, b: ty, c: at, d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id: row): return CS_NONE
+    if param==last: break
+  let params=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+  let ty=cs_source_publish_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a:, root: a[root+6])
+  if ty==CS_NONE: return CS_NONE
+  let tail=a[root+7]
+  var item=tail
+  while item!=CS_NONE:
+    item=a[item+2]
+    let line=cs_source_endpoint_line(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:, a:, item:)
+    if not cs_ex_push(edit x:, edit stk: stack, id: line): return CS_NONE
+    if item==tail: break
+  let body=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 25, tag: 0, n: 6, a: name, b: params, c: a[root+5], d: ty, e: body, g: span)

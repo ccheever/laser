@@ -40,8 +40,9 @@ A separate seeded native comparison covered one million maps and one
 million composed or corrupted buffers, including arbitrary float payloads.
 The reference and K agreed on 410,246 successes and 589,754 refusals,
 including order, face bytes, glyph values and advance bits. The large
-face-count boundary is in the fixed suite. The generator uses small
-inputs. It does not measure exhaustion of a host address space.
+face-count boundary is in the fixed suite. The native suite also tests 512 buffers with a 65,535-byte
+name, every final byte value and both complete and truncated glyph records.
+These probes do not measure exhaustion of a host address space.
 
 ## Android JNI follow-up
 
@@ -71,9 +72,10 @@ The generated comparison runs a million sessions, each constructing a
 bridge, requesting version, shape, metrics and word boundaries, and
 dropping it. Seed 0x9cd43210 generates valid Unicode including surrogate
 pairs, embedded NULs, large indices, raw floats, negative and duplicate
-word offsets, and valid and corrupted runs. Every float comparison uses
-bits, including both zero signs, infinities, subnormals and quiet and
-signaling NaNs. K retains raw Java words, flips the sign bit for the
+word offsets, and valid and corrupted runs. The oracle compares arithmetic NaNs by class and all
+other arithmetic results by bits. Both zero signs, infinities, subnormals
+and quiet and signaling NaNs occur in the inputs. Copied data retains the
+exact NaN payload and sign. K retains raw Java words, flips the sign bit for the
 ideographic baseline and quiets NaNs with their original payload for the
 fallback multiplication on this host. The stock version string is built
 at construction and cloned. K instead retains the level and formats it
@@ -115,7 +117,37 @@ arena refusals and out-of-order completions. The step protocol is private
 to a synchronous driver. It assumes a matching request and typed bridge
 completion. A malformed external command packet or continuing after an
 allocation failure is outside that interface. Driver assertions surface
-internal failures. Recovery from a panicking host callback was not tested.
+internal failures. Internal lengths use checked conversions. Larger
+lookup positions are invalid indices and preserve the original sentinel
+behavior. JNI target positions retain the pinned Java int conversion.
+The native probes exercise u32::MAX, one past it and usize::MAX as
+integers without allocating multi-gigabyte buffers.
+
+## Public entry and unwind audit
+
+[The client](oracle/entries.rs) runs the same transactions against stock
+and the linked port. [The driver](oracle/entries.py) discovers the public
+functions and trait methods in both adapters and requires a one-to-one
+match with the observed calls. It counts successful returns from the
+generated bindings in a scratch build, with setup and subsequent calls
+outside the interval. It also repeats the stock transaction for each
+selected entry after running K. The transcript must still be identical,
+and the missing binding for that producer must cause exit 42. This covers
+all 30 entries, including the previously unchecked default constructor
+and the extent of the borrowed face slice. It complements the 17 direct
+skip controls. Counting calls alone cannot establish that every output
+word depends on a binding. The differential and mutation probes test that
+separate question.
+
+A real failure mode was a callback that unwound while a session awaited
+a reply. K now cancels the pending operation. The adapter refreshes the
+public catalogue and resumes the same panic. The unwind-enabled probe
+compares all four paths with the unmodified crate, including the panic
+payload, resolved faces, a capability query and retry. An early probe
+failed with `K refused request 7` because the adapter tried to refresh
+the catalogue while a metrics response was still pending. Completing
+or cancelling the request first resolved that failure. The release
+comparison keeps the reference workspace's abort setting.
 
 ## Dependencies and authoring
 
@@ -139,13 +171,19 @@ The raw K and compiler diagnostics are in the lane BLOCKERS.md.
 [Raw sweeps](oracle/mutations/) used kmutate with seed 1, at most 40
 seeds per implementation file. Use `kmutate FILE.lsrk --root . --run
 './check.sh codec'` for clusters and codec, and `--run './check.sh wasm'`
-for the remaining portable files. Each sweep checked an unchanged copy first. The first
+for cache, fonts, grapheme and shape. Session uses `./check.sh recover`.
+Each sweep checked an unchanged copy first. The first
 codec pass left 14 survivors including the output loan and allocation
 branches. After adding bounded-arena probes and an incomplete second face,
 the codec rerun left two equivalent length changes.
 
-The recorded seven samples contain 257 faults, with 217 refused during
-sampling. The check rebuilds the 36 non-equivalent survivors with stronger
+The first session resweep let two changes through. They confused UTF-8
+and UTF-16 positions and used a language slot for a face. A multibyte
+scalar and a face with no corresponding language distinguish both.
+[The new witnesses](oracle/recovery.lsrk) brought the repeat to 40 of 40.
+
+The seven portable samples contain 257 faults, with 228 refused during
+sampling. The check rebuilds the 25 non-equivalent survivors with stronger
 witnesses. Where the report omits a column, all matching operator
 positions are exercised. The other four changes have [equivalence
 arguments](mutation-survivors.tsv). A separate set exercises specific
@@ -153,7 +191,7 @@ rules such as one-shot reuse, cache eviction, custom weights, surrogate
 width and word-cache reset. Six native adapter bypasses must also fail.
 The new JNI sweep used `./check.sh jni-replay` and refused all 40 faults.
 [Per-file receipts](oracle/mutations/pins.json) retain the compiler pin
-and source and sample hashes for all eight sweeps. The JNI checks reject
+and source, vector, test, vendor and sample hashes for all eight sweeps. The JNI checks reject
 11 more semantic changes and 11 adapter bypasses. Mutated table requests
 run only against the checked K replay. The sweep is sampled and cannot
 prove absence of faults.

@@ -1,0 +1,126 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/ledger.lsrk",
+  "sha256": "59e28907d2ddd35d67186a484c496b9adcdac44e2a4b7a869d3365467b70953b",
+  "command": [
+    "kmutate",
+    "shared/ledger.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit ledger",
+    "--max",
+    "150"
+  ],
+  "tried": 150,
+  "refused": 140,
+  "timed_out": 2,
+  "survivors": [
+    {
+      "line": "39",
+      "was": "2",
+      "became": "3"
+    },
+    {
+      "line": "41",
+      "was": "a.parts>b.parts",
+      "became": "false"
+    },
+    {
+      "line": "41",
+      "was": "2",
+      "became": "1"
+    },
+    {
+      "line": "41",
+      "was": "2",
+      "became": "3"
+    },
+    {
+      "line": "49",
+      "was": "2",
+      "became": "3"
+    },
+    {
+      "line": "72",
+      "was": "-",
+      "became": "+"
+    },
+    {
+      "line": "100",
+      "was": "-",
+      "became": "+"
+    },
+    {
+      "line": "103",
+      "was": "1",
+      "became": "2"
+    }
+  ],
+  "timeouts": [
+    {
+      "line": "50",
+      "was": "1",
+      "became": "0",
+      "result": "timeout",
+      "seconds": "600"
+    },
+    {
+      "line": "123",
+      "was": "1",
+      "became": "0",
+      "result": "interrupted",
+      "seconds": "189"
+    }
+  ],
+  "revision": "47467334ce",
+  "rechecked": {
+    "sha256": "55a368aeab54602a2f2d1307a49679c83b07e1f01bc4894bfe90004f17ae4b40",
+    "replay_sha256": "eab00a9158f1b83d10cbde93fb21d640aef2dcb79633126b05b1cfc380290c7c",
+    "edits": [
+      {
+        "line": 41,
+        "before": "a.parts>b.parts",
+        "after": "false",
+        "exit": 1
+      },
+      {
+        "line": 41,
+        "before": "return 2",
+        "after": "return 1",
+        "exit": 1
+      },
+      {
+        "line": 52,
+        "before": "mid+1",
+        "after": "mid+0",
+        "exit": 1
+      },
+      {
+        "line": 74,
+        "before": "n-j",
+        "after": "n+j",
+        "exit": 1
+      },
+      {
+        "line": 104,
+        "before": "hi-lo",
+        "after": "hi+lo",
+        "exit": 1
+      },
+      {
+        "line": 107,
+        "before": "mid+1",
+        "after": "mid+2",
+        "exit": 1
+      },
+      {
+        "line": 127,
+        "before": "i=i+1",
+        "after": "i=i+0",
+        "exit": 1
+      }
+    ]
+  }
+}

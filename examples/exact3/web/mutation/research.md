@@ -1,173 +1,227 @@
-# Web mutation port research
+# Web mutation research on Update 7
 
-## Scope and result
+This experiment covers eight Rust files at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2. Keep Rust in
+production. The guard baseline does not demonstrate parity. The full
+publisher has upstream owners and failed integration checks.
 
-The experiment covers parts of three implementations and observes the
-Rust inputs of the publication tests. Shipping Rust remains the owner.
-Rung 2 applies to the measured subset of each partial implementation and
-to the collection test. The four other test rows are partial at rung 0.
-A Rust test can pass without any mutation call. In particular, compiling a
-history with the engine alone says nothing about the K web writer.
+## What changed
 
-The development host constructs its JavaScript from fixed K bytes. It
-chooses retained and window variants and checks hook multiplicity. A
-substring replacement may introduce its own anchor, so subsequent
-searches must start past the replacement. A growing suffix moves backwards.
-The writer leaves the first failure in the signed cursor. The caller
-abandons the whole draft before retrying. Activation offsets become valid
-only after the last append succeeds. A byte index between UTF-8 continuation
-bytes cannot be used as an edit endpoint.
+The largest change is in mutation::script. Slot declarations, first-write
+lookup, restoration filtering, scheduling, activation assembly and
+development table generation now run in K. The slot map uses open
+addressing and preserves the first declaration of a repeated slot.
+The activation operation returns byte ranges in the same call as the
+two possible outputs. A negative length leaves the draft unpublished.
+An edit can only use a character boundary. The page owner still has to
+apply the deltas and commit the page in order with the control hooks.
 
-The action decoder finishes an action before classifying its sends and
-stores. This preserves malformed instruction precedence. The private
-worklist marks rows at enqueue time to bound stack space even on cycles.
-It scans the descriptor table for matching derive and resource owners
-on a reference. The cost can be quadratic. Separate indexes into the
-selected plan could replace these scans when that owner is available.
-The K slot writer preserves the first matching mutation in declaration
-order, including duplicate slot IDs.
+The host reads the lead’s action rows directly. It passes plan
+strings to web_view_str_is and compares against a separate pool of app
+exports. No concatenated or renumbered plan strings cross the bridge.
+K resolves fetch source ids, resource names and mutation slot names
+in order. A million generated calls to local_request_rows matched,
+including 947,173 refusals with exact text and short-output retries.
+The host also decodes the original action spans and indexes writes.
+A send followed by a malformed instruction must return the decode error
+before reporting any mixed assignment. Checking exports by string bytes
+preserves aliases between distinct string ids. K scans site keys and
+chains marker validation, drawing, transport wiring and final selection.
+An empty or duplicated hook is observable even when the normal template
+contains it exactly once. Truncating a replacement at its first inserted
+copy could change a later search.
 
-## Dependencies and ownership
+The guard walk selects roots from typed code records. Its seen table
+keys by offset and length, independently of the row's role. It marks
+each range at enqueue time to bound the pending stack on cyclic graphs.
+A derive or resource edge still scans the descriptor table. That can be
+quadratic. An owner-supplied index and a once-per-generation K cache are
+worth measuring. The adapter recomputes the whole-plan predicate.
 
-The order file joins untouched base snapshot 006 declarations for text,
-JSON and dependencies, and the unchanged Exact3 plan types, reader,
-instruction layout and decoder. No generated source from Rust is needed
-to build K. The two inline script escape helpers come from sanitize.
-The private hook matcher and conditional template selector implement the
-required parts of events and routes. Decimal and JavaScript field
-formatting, action selection, the reachability stack, gate logic and
-slot mapping are local to this group.
+K now walks the shared node and region tables directly. For ordinary
+views it follows a node parent before testing an arm. For routed views
+and unread_router it tests enclosing arms before the parent. It uses
+the shared baked-arm test for both the baked and settled route ordinal
+tables. The cold case skips Navigate unless the event override says
+Press. K gathers active handler and resource inputs through the sibling
+helpers, follows curried calls, selects timers and continuations and
+filters slot initializers. Rust still obtains baked and sparse route
+ordinals and joins each component use to its first use frame. Neither
+this join nor the missing cache is expressible through the published
+plan tables. The requested inputs are in NOTES.md.
 
-The Rust bridge still selects upstream rows and lends module source IDs,
-region and handler code ranges, resource inputs and page facts. Rust
-maintains the whole-plan guard cache, allocates the caller's buffers and
-coordinates controls, drawing, transport, source carriers, authorization,
-edits, projection and census. The adapter is too broad for a complete
-ownership claim. See NOTES.md for handoffs and the resolved module error.
+The bridge converts source values to numeric rows and UTF-8 pools.
+K writes JSON punctuation, quoting, field values, CSS defaults and
+sorted schema keys. The 256 immutable default rows are committed K data.
+An independent Rust check calls the kernel formatter and compares the
+whole table, including inheritance and the conditional property ids.
+The runtime adapter contains no kernel formatter. The original synthetic
+schema projection stays in the test harness to vary defaults and flags.
 
-## Evidence
+## Dependencies and limits
 
-The isolated observer preserves Rust bodies and records names, inputs
-and exact success or refusal bytes in a scratch workspace. It captured
-730 calls in 26 cases and retained 157 distinct vectors. Twelve closure
-cases come from the original private Rust gate functions. The additional
-94 cases use the original private emitters with frozen sibling facts.
-The frame harness uses verbatim statements from mutation.rs and simple
-carrier types for 76 slot, declaration and activation cases. Three more
-checks use the constant runtime with captured Rust expectations. Sixteen
-private tests cover refusal, capacity, failure order, graph closure and
-other states that a valid Rust caller cannot express. The resulting
-358 cases run under native optimization, forced checks with ASan and
-UBSan, and Pilot. The wasm runner checks the 157 captured and 94 matrix
-rows. Both release builds report 927 of 1,543 checks approved by Lean.
-The residual 616 stay dynamic.
+The seven base modules in vendor/base/006 match snapshot 007 byte for
+byte. Digest is used by the history witness only. The plan types,
+reader, instruction layout and decoder and the drawing and routing
+files are unmodified copies. The standalone build stages functions
+from sanitize, sources and active. It links the shared plan_view module
+as a sibling for standalone builds and imports it through the lead’s
+join for web. The source owner's request_mount replaced
+the temporary local version when it landed. The adapter translates its
+anchor status from -30 to -37. The join includes the owners themselves.
+The local hook and template selection helpers implement the portions
+of events and routes needed by these writers. The plan reader still
+needs base text joined to preserve its allocation proof.
 
-The optimized native comparison enumerates 4,096 host selections and
-uses seed 5eed147a for one million inputs each to gates, inspector,
-reply, request templates, checkpoint, guard patches and routed turns.
-It also checks 910,917 malformed UTF-8 sequences. These private function
-comparisons use synthetic upstream facts. They do not establish the
-same sample size for full plans, slot graphs, or stateful publications.
+A u32 in WebPage, WebPlan or WebCensus indexes someone else's table.
+The group cannot dereference it without the owner's lookup, lifetime and
+generation rules. NOTES.md and the three failing repros spell out the
+missing accesses. Rust still coordinates the wider script, authorization,
+source carriers and projection, converts plan and census inputs and
+publishes into private page and Edit state. Direct calls to upstream
+Rust here are experimental dependencies. These three files remain partial.
 
-Each public return is changed independently in a cloned K entry and
-one test is redirected to that copy. The unchanged tests remain controls.
-The separate kmutate audit samples five changes per executable source.
-The first audit exposed missing refusals and a local-turn branch. Later
-rounds tested decreasing action offsets, short scratch, independent
-retained and style selections and the fresh initializer path. The final
-sample refused 46 of 50 faults. mutation-survivors.tsv explains the four
-observationally equivalent changes, including redundant early exits whose
-removal can cost additional work. The samples are not exhaustive.
+## Checks and their limits
 
-The final focused bridge recorded 1,671 completed K calls from 26 of 31
-enabled test threads. It passed 15 mutation tests, one collection test and
-15 enabled saves tests. The mount-only template case and the private host
-member-anchor case call sibling helpers. Three saves cases exercise pure
-reference histories. The ignored engine product runs separately and the
-ignored distinct-history census only calls the reference engine.
-The full Cargo comparison uses the offline sandbox. It counts the last
-libtest summary in each target, since nested commands emit three extra
-summaries. The first dependent run failed two cases due to a missing
-target directory. Both passed on retry. The current harness creates it.
+Commit e790c608b records the unchanged trial before the new code. It
+passed 358 three-arm cases, 251 Wasm cases and 28 altered-return controls
+with 927 approved and 616 residual checks on both targets. The unchanged
+linked web run passed 1,037, failed 47 and ignored 250. Stock on the
+affected targets passed 209, failed 46 and ignored 58. The additional
+window-mode failure at window.rs:409 passed five isolated stock trials.
+The dependent passed 85, failed six and ignored 21 on each side.
+A stale Cargo build script lost the bridge search path when the check
+returned from stock to the linked workspace. The first hourly link
+failed with E0463. Its retry after clearing those two cache entries
+matched all 320 stock reports, including 2,916 failed schedules.
+The new bridge uses a distinct build-script path and runs all linked
+targets before switching to stock.
 
-## Performance and memory
+The revised replay passes 556 cases in optimized native, forced
+ASan/UBSan and Pilot. Both release builds have 1,886 approved and 1,022
+residual sites. The Wasm runner replays the 157 captured and 94 matrix
+rows. The native matrix enumerates 4,096 host masks, checks 910,917
+malformed UTF-8 inputs and compares seven writers on a million inputs
+each. There are a million additional cases each for wire, mount, script,
+census tables, schema, action decoding and the guard walk. Several
+comparisons splice the original function into small stand-ins for
+sibling owners. The guard generator uses single spans with aliased
+roles. These trials establish less than full randomized publisher plans.
 
-The paired gate workload constructs 100,000 owned mounted and unmounted
-resource and family closures with optimized Rust and native K, including
-the generated K boundary. It checks every distinct output before timing,
-alternates order and times a repeat of Rust. The function bodies are
-verbatim from the pin. The workload omits full plan admission and
-publication. The shipping implementation remains in place.
+The manifest requires 2,542 post-call returns across 300 test and entry
+pairs on 26 threads. Removing one return from each pair in turn, or
+using an empty Rust-only trace, must be rejected. For every observed
+entry a linked case must fail when its wrapper bypasses the actual
+call. The independent control build discovers all 20 changed functions
+by comparing the patched and original Rust. Its runtime switches
+restore each original function in turn. Each unmodified test still
+passed and the trace check rejected all 20 substitutions. Discarding
+each of the 28 actual FFI results after the call made all 28 selected
+cases fail, as did the pre-call bypass. The harness also changes the result of each of 50 K
+entries
+and requires all altered cases to fail with every original control
+still passing. This detects omissions and wrong results on the exercised
+paths. It cannot prove ownership of a callback never reached by a test.
 
-The first seven pairs on the shared machine had medians of 361 ms Rust
-and 533 ms K. Subsequent runs were much faster. The final baseline has
-medians of 3.21 ms Rust and 3.87 ms K. Median paired K/Rust is 1.172,
-with observed range 0.463–1.217. K was slower on four of seven pairs.
-The Rust control spans 3.17–5.88 ms. This sample cannot establish parity.
-The Rust strings requested a cumulative 5,066,512 bytes of capacity and
-the K caller 13,466,660 bytes. Separate processes running the same
-executable reported peak RSS of 2,670,592 and 2,539,520 bytes on macOS.
-RSS includes the executable and allocator. It cannot isolate the cost of
-a writer. baseline.json retains the raw nanoseconds and capacities.
-A follow-up should compare a K size calculation with reusing a bounded
-draft and separately measure application-level allocation and latency.
+Seed 1 sampled five faults per executable file. The initial run missed
+boundaries in the action, mount, table, history, wire and guard logic,
+among others. The added cases include a colliding probe that wraps to
+zero, equal and decreasing offsets, non-tuple keys and an unrelated CSS
+binding. On a changed file the sweep ran again with its new vectors.
+The first view sweep missed an overlong string span and a short
+diagnostic destination. Both now have explicit refusal cases. A false
+decoder condition could prevent progress, so K also checks that the
+decoder advanced within the current span. A collision case checks the
+pending queue directly. Two gate mutants were rejected before execution,
+one for an invalid range operator and one for an unused import.
+All 15 changes in the three edited files were rejected, 13 by tests and
+two at compile time. Results for 18 untouched K files are archived
+under Update 6. The
+current count covers the three changed files. The cache key now
+includes the exact compiler pin and the individual vendor hashes.
+The earlier mutation-survivors.tsv
+documents four equivalent changes, including a suffix self-copy at
+equal endpoints. The audit is sampled. It does not prove both sides of
+every guard or general absence of panics. The two old column operations
+live under oracle only so their original checks continue to run.
 
-## Authoring notes
+## Save histories and fixture drift
 
-The reader lost its no_alloc proof across a module import. Joining the
-unaltered base declarations with the plan reader restored the proof.
-Imports must precede private declarations. An editable grouped parameter
-did not make the second slice writable. Repeating edit fixed the call.
-The first constant-runtime check provisioned only the compacted result
-plus slack. It failed all three runtime cases because selection begins
-with the full template. The replay now provisions the input length too.
-The original status parser expected a multi-module Lean summary and was
-updated for both formats. These were harness or authoring issues. The
-compiler was left unchanged.
+Rust generates the scenarios and engine observations. K classifies
+blocking and writes replies, projects the fixture's selected product,
+reports declared refusals and identifies equal histories. The additional
+Cargo target preserves the original case data and assertions. Its
+observer compares each K digest to Rust SHA-256 before checking first
+occurrences and the coalesced runs of representatives. The short alias
+tests use full byte strings. All 39,291 candidates enter the observer.
+The blocking result is true on 53 candidates. The response sweep covers
+both list modes for each of the 65,536 status values.
 
-## Hourly saves comparison
+The fixture selects 30,130 schedules in 492 ranges. A separate run of
+the original ignored history test computed 29,482 unique histories in
+546 ranges and 9,809 aliases. It failed its checked-in range assertion.
+The first observed and stock files matched byte for byte. Agreement on
+computed histories cannot make that assertion pass. Both the fixture
+and the ignored assertions are unchanged.
 
-Both versions ran the ignored engine product from the pinned tests.
-Of 30,130 schedules, 20,431 reached the hostless executor in 320 batches.
-The product skips schedules for programs with declared refusals. The
-executor checked 400,077 checkpoints and reported 2,916 failed schedules
-across 74 failing batches. Both runs failed at web/tests/saves.rs line
-209. Their ordered reports have the same SHA-256 after removing elapsed
-time and canonicalizing JSON object keys. No failure names or details
-differed. The first mismatch is a local assignment at frame 4. A GET
-remains pending while the engine expects no release. A separate stock
-rerun of this single schedule produced the same frame. Agreement on a
-failed product leaves the integration gate open.
+## Update 7 integration and repeated trials
 
-## Combined unit
+The full linked suite passed 1,037, failed 47 and ignored 250. The stock
+comparison ran the 24 affected targets, with 209 passes, 46 failures
+and 58 ignored. The additional failure was
+every_browser_fixture_script_parses_without_a_browser. Bun could not
+resolve rolldown/parseAst at authored_data.rs:663. The assertion passed
+in three isolated runs and then five alternating paired trials on
+each side. It remains a discrepancy in the original run. Both dependent
+runs passed 85, failed six and ignored 21, with equal failure names.
 
-The first combined check failed twice with LSR0105 on a u64 shift by
-a u32 in modules/preview.lsrk. The next integration merge supplied
-the fix. On b293dd7b5 the five-group and six-group assemblies both
-check. The six-group release builds for native64 and wasm32 each have
-4,117 approved sites and 4,251 residual. The two joined tests pass
-all three arms. One checks that the source owner's reordering preserves
-the guard already inserted by mutation, including a short-buffer refusal.
-The other uses active reader storage, shapes registration and the modules
-loader to check activation length, view offsets and suffix placement.
-The full Cargo adapter uses the standalone K library. It has not replaced
-Rust orchestration with the entire six-group graph.
+The linked window shape case failed two of the first five repeats.
+Another 20 linked and 20 stock trials gave three and zero failures.
+For the larger comparison oracle/repeats.py ran the same unmodified
+test binaries alternately, switching the starting side every trial.
+In 100 attempts per side the linked build admitted incompatible shapes
+17 times at window.rs:409. The stock build refused compatible shapes
+seven times at mode_pins.rs:43. The outcomes differ in direction.
+The test rewrites app.forma repeatedly. These observations do not
+identify the cause. They do rule out treating the two builds as
+interchangeable on this workload. No retry overwrites the first run.
 
-The mutation sample used the replay available at each step. The final
-76 frame vectors and request and local-row boundary additions ran in
-the independent altered-result controls. The complete checks rerun the
-sample against the expanded suite.
+The ignored publication product produced identical reports in order
+after excluding elapsed times. Both sides processed 320 batches, 20,431
+schedules and 400,077 checkpoints with 2,916 failed schedules. The K
+bridge recorded 3,335 calls in the linked product. The stock product
+recorded none. Neither original test passed.
 
-## Broad trials
+After merging 0f568db698 both group compositions checked. The larger
+composition lists 13 groups and imports shared as a peer. Both targets
+built with 17,078 approved and 7,644 residual sites. All three tests
+passed on the three arms. The older fixed expectation of two tests was
+wrong once test_ce_order joined the two mutation tests. The harness
+now compares the declared and completed sets of names.
 
-The final scratch adapter passed 1,038 web tests, failed 46 and ignored
-250. Its 455 enabled library tests all passed. Running all 24 affected
-targets in an untouched Rust copy passed 209, failed 46 and ignored
-58. The sets of failing names match. The dependent exact-web-routes-check
-passed 85, failed six and ignored 21 in both runs with the workspace
-target directory present. Matching names do not prove that every failure
-has the same cause. The diagnostic extracts include the offline server
-refusals, record and size mismatches and missing hooks. The first adapter
-trial and directory retry are recorded separately. The final evidence
-combines the split Cargo runs and audited mutation logs with fresh direct
-comparisons. Full integration is red and no adoption is proposed.
+The integration record in evidence.json combines the strict resume run
+with the later stock-body controls and the paired reruns. The checks
+used the same K archive. The integration-output.txt file preserves
+the failure diagnostics. The linked-only parser failure keeps the
+stock differential red. The ordered report comparison does not erase
+any fixture failures.
+
+## Gate latency and memory
+
+The gate baseline builds 100,000 owned resource and keyed closures per
+sample. Rust uses the shipping gate bodies compiled with rustc -O. K
+uses the optimized release archive through generated bindings. The
+driver checks all six possible selections, alternates run order and
+times a Rust repeat. The median times were 3.811 ms Rust and 4.061 ms
+K. The median paired K/Rust ratio was 1.066 with a range of 0.202 to
+15.957. Five of seven pairs favored Rust. The repeated Rust control
+spanned 2.843 to 13.024 ms. Shared machine variance is substantial.
+
+Requested capacities totaled 5,066,512 bytes Rust and 13,466,660 bytes
+K. Separate processes reported peak RSS of 2,670,592 and 2,555,904
+bytes respectively on macOS. RSS includes executable and allocator
+costs. baseline.json keeps every pair. The K caller reserves excess
+capacity for each short string. Reusing draft storage and avoiding the
+full descriptor scan are candidates for later profiling. Neither an
+integrated latency comparison nor a parity claim follows from this
+microbenchmark. Failed publication runs cannot support adoption.

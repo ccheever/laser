@@ -1,14 +1,16 @@
 @export_abi
 pub fn test_eo_ticket_log() -> bool:
-	var smalllog: FixedArray[u64, 5]=fixed_new()
-	var log: FixedArray[u64, 16]=fixed_new()
-	if eo_mint(edit log: smalllog.as_mut_slice(), kind: 2, epoch: 3, counter: 7, read: 0)!=0: return false
-	let a=eo_mint(edit log: log.as_mut_slice(), kind: 2, epoch: 3, counter: 7, read: 0)
-	let b=eo_mint(edit log: log.as_mut_slice(), kind: 3, epoch: 0, counter: 0, read: 9)
-	let c=eo_mint(edit log: log.as_mut_slice(), kind: 0, epoch: 0, counter: 0, read: 0)
+	var book=EoDoor(issued: 0)
+	var log: FixedArray[EoIssued, 3]=fixed_new()
+	let a=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: 2, epoch: 3, counter: 7, read: 0)
+	let b=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: 3, epoch: 0, counter: 0, read: 9)
+	let c=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: 0, epoch: 0, counter: 0, read: 0)
 	if a!=281474976710656 or b!=a+1 or c!=b+1: return false
-	if eo_mint(edit log: log.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
+	if eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
 	if eo_read(log: log.as_slice(), ticket: b)!=9 or eo_read(log: log.as_slice(), ticket: c)!=0: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: c, superseded: false, fits: true)!=EO_MISSING: return false
+	if eo_settle(edit log: log.as_mut_slice(), ticket: a+256, superseded: false, fits: true)!=EO_MISSING: return false
+	if log[0].spent!=0 or log[2].spent!=0: return false
 	if eo_admit(log: log.as_slice(), ticket: c, owner: 1, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=1: return false
 	if eo_admit(log: log.as_slice(), ticket: a, owner: 0, kind: 2, answer: 2, has_op: true, epoch: 3, counter: 7)!=2: return false
 	if eo_admit(log: log.as_slice(), ticket: a, owner: 1, kind: 2, answer: 3, has_op: true, epoch: 3, counter: 7)!=4: return false
@@ -25,29 +27,29 @@ pub fn test_eo_ticket_log() -> bool:
 	if eo_settle(edit log: log.as_mut_slice(), ticket: b, superseded: false, fits: true)!=3: return false
 	if eo_settle(edit log: log.as_mut_slice(), ticket: a-1, superseded: false, fits: true)!=1: return false
 	if eo_settle(edit log: log.as_mut_slice(), ticket: c+1, superseded: false, fits: true)!=1: return false
-	return eo_lookup(log: log.as_slice().take(5), ticket: a)==0
+	return eo_lookup(log: log.as_slice(), ticket: a+256)==0
 
 @export_abi
 pub fn test_eo_ticket_capacity() -> bool:
-	var tiny: FixedArray[u64, 1]=fixed_new()
-	var exact: FixedArray[u64, 6]=fixed_new()
-	if eo_mint(edit log: tiny.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
-	let t=eo_mint(edit log: exact.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)
-	if t!=EO_FIRST or eo_lookup(log: exact.as_slice(), ticket: t)!=1: return false
-	if eo_lookup(log: exact.as_slice(), ticket: 0xffffffffffffffff)!=0: return false
-	// Reject the first slot beyond a truncated backing view.
-	exact[0]=11
-	return eo_lookup(log: exact.as_slice(), ticket: t+1)==0
+	var book=EoDoor(issued: 0)
+	var log: FixedArray[EoIssued, 1]=fixed_new()
+	if eo_mint(edit book:, edit log: log.as_mut_slice(), page: 1, kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
+	let t=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: 1, epoch: 0, counter: 0, read: 0)
+	if t!=EO_FIRST or eo_lookup(log: log.as_slice(), ticket: t)!=1: return false
+	if eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: 2, epoch: 4, counter: 5, read: 6)!=0: return false
+	if book.issued!=1 or log[0].kind!=1: return false
+	if eo_lookup(log: log.as_slice(), ticket: 0xffffffffffffffff)!=0: return false
+	return eo_lookup(log: log.as_slice(), ticket: t+1)==0
 
 @export_abi
 pub fn test_eo_ticket_width_and_precedence() -> bool:
-	var log: FixedArray[u64, 6]=fixed_new()
-	log[0]=4294967297
-	if eo_mint(edit log: log.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
-	if log[1]!=0 or log[0]!=4294967297: return false
-	log[0]=1
-	let t=eo_mint(edit log: log.as_mut_slice(), kind: 1, epoch: 0, counter: 0, read: 0)
-	if t!=EO_FIRST: return false
+	var book=EoDoor(issued: 4294967297)
+	var log: FixedArray[EoIssued, 1]=fixed_new()
+	if eo_mint(edit book:, edit log: log.as_mut_slice(), page: 16777216, kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
+	if log[0].number!=0 or book.issued!=4294967297: return false
+	book.issued=4294967296
+	let t=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 16777216, kind: 1, epoch: 0, counter: 0, read: 0)
+	if t!=EO_FIRST+4294967296 or eo_ticket_page(t)!=16777216: return false
 	if eo_settle(edit log: log.as_mut_slice(), ticket: t, superseded: false, fits: true)!=0: return false
 	if eo_admit(log: log.as_slice(), ticket: t+1, owner: 0, kind: 3, answer: 1, has_op: true, epoch: 0, counter: 0)!=1: return false
 	if eo_admit(log: log.as_slice(), ticket: t, owner: 0, kind: 3, answer: 1, has_op: true, epoch: 0, counter: 0)!=2: return false
@@ -55,21 +57,25 @@ pub fn test_eo_ticket_width_and_precedence() -> bool:
 
 @export_abi
 pub fn test_eo_ticket_pages() -> bool:
-	if eo_ticket_page(EO_FIRST-1)!=0xffffffffffffffff or eo_local(EO_FIRST-1)!=0: return false
-	if eo_ticket_page(EO_FIRST)!=0 or eo_local(EO_FIRST)!=EO_FIRST: return false
-	if eo_ticket_page(EO_FIRST+255)!=0 or eo_ticket_page(EO_FIRST+256)!=1: return false
-	if eo_local(EO_FIRST+256)!=EO_FIRST or eo_global(page: 1, local: EO_FIRST)!=EO_FIRST+256: return false
-	if eo_global(page: 0, local: EO_FIRST-1)!=0 or eo_global(page: 0, local: EO_FIRST+256)!=0: return false
-	if eo_global(page: 0xffff0000000000, local: EO_FIRST)!=0: return false
-	if eo_global(page: 0xfffeffffffffff, local: EO_FIRST+255)!=0xffffffffffffffff: return false
-	let n=EO_FIRST+858993460
-	return eo_global(page: eo_ticket_page(n), local: eo_local(n))==n
+	if eo_slot(ticket: 0, extent: 1)!=0: return false
+	let last=EoDoor(issued: 0xfffeffffffffffff)
+	if not eo_can_issue(book: last, page: 0xfffeffffffffff): return false
+	if eo_ticket_page(EO_FIRST-1)!=0xffffffffffffffff or eo_ticket_capacity()!=256: return false
+	if eo_ticket_page(EO_FIRST)!=0 or eo_ticket_page(EO_FIRST+255)!=0 or eo_ticket_page(EO_FIRST+256)!=1: return false
+	if eo_ticket_page(0xffffffffffffffff)!=0xfffeffffffffff: return false
+	var book=EoDoor(issued: 0xffff000000000000)
+	var log: FixedArray[EoIssued, 1]=fixed_new()
+	if eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0xffff0000000000, kind: 1, epoch: 0, counter: 0, read: 0)!=0: return false
+	book.issued=256
+	if eo_reservation(book)!=1: return false
+	let t=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 1, kind: 3, epoch: 0, counter: 0, read: 19)
+	if t!=EO_FIRST+256 or eo_read(log: log.as_slice(), ticket: t)!=19: return false
+	return eo_read(log: log.as_slice(), ticket: EO_FIRST)==0
 
 @export_abi
 pub fn test_eo_unpublished_slot() -> bool:
-	var log: FixedArray[u64, 11]=fixed_new()
-	log[0]=6
-	log[6]=3
+	var log: FixedArray[EoIssued, 2]=fixed_new()
+	log[1]=EoIssued(number: 0, kind: 3, spent: 0, epoch: 0, counter: 0, read: 0)
 	if eo_lookup(log: log.as_slice(), ticket: EO_FIRST+1)!=0: return false
-	log[0]=11
-	return eo_lookup(log: log.as_slice(), ticket: EO_FIRST+1)==6
+	log[1]=EoIssued(number: EO_FIRST+1, kind: 3, spent: 0, epoch: 0, counter: 0, read: 0)
+	return eo_lookup(log: log.as_slice(), ticket: EO_FIRST+1)==2

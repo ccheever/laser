@@ -23,7 +23,7 @@ pub(crate) fn seek<K: Ord, V>(slots: &[(K, V)], key: &K, op: u32) -> (u32, usize
 impl GlyphCache {
     pub(crate) fn get(&self, id: PayloadId) -> Option<&[u8; PAYLOAD]> {
         match seek(&self.slots, &id, 0) {
-            (3, i) => Some(&self.slots[i].1),
+            (3, i) => Some(&self.rows[i]),
             (2, _) => None,
             _ => unreachable!(),
         }
@@ -36,18 +36,40 @@ impl GlyphCache {
                 self.indexed.resize(n.try_into().unwrap(), 0);
             }
         }
-        match seek(&self.slots, &id, 1) {
-            (4, i) => self.slots.insert(i, (id, bytes)),
-            (5, i) => self.slots[i] = (id, bytes),
+        let (action, i) = seek(&self.slots, &id, 1);
+        if action == 4 {
+            self.rows.push([0; PAYLOAD]);
+        }
+        let n = crate::g2::g2_cache_edit(
+            action,
+            i.try_into().unwrap(),
+            &bytes,
+            self.rows.as_flattened_mut(),
+        )
+        .unwrap();
+        assert_eq!(n as usize, self.rows.len());
+        match action {
+            4 => self.slots.insert(i, (id, ())),
+            5 => self.slots[i] = (id, ()),
             _ => unreachable!(),
         }
     }
     pub(crate) fn remove(&mut self, id: PayloadId) {
         let (action, i) = seek(&self.slots, &id, 2);
         if matches!(action, 6 | 7) {
+            let n = crate::g2::g2_cache_edit(
+                action,
+                i.try_into().unwrap(),
+                &[],
+                self.rows.as_flattened_mut(),
+            )
+            .unwrap();
+            assert_eq!(n as usize, self.rows.len() - 1);
+            self.rows.truncate(n as usize);
             self.slots.remove(i);
         }
         if matches!(action, 7 | 8) {
+            self.rows.shrink_to_fit();
             self.slots.shrink_to_fit();
             #[cfg(debug_assertions)]
             {

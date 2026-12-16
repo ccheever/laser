@@ -1,21 +1,19 @@
-fn rc_token_is(s: Slice[u8], t: Slice[u64], at: u32, word: Slice[u8]) -> bool:
+fn rc_token_is(s: Slice[u8], t: Arena[u64], at: u32, word: Slice[u8]) -> bool:
 	if at>=t.len: return false
 	let a=as_u32(t[at]>>32)
 	let b=as_u32(t[at])
 	if b>s.len or a>b or b-a!=word.len: return false
 	return s.eq_at(a,word)
 
-fn rc_named(s: Slice[u8], t: Slice[u64], at: u32) -> u32:
+fn rc_named(s: Slice[u8], t: Arena[u64], at: u32) -> u32:
 	facets no_gc, fuel
 	if rc_token_is(s:,t:,at: at+1,word: b"<"):
 		for i in at+1..<t.len:
 			if rc_token_is(s:,t:,at: i,word: b">"): return i+1
 	return at+1
 
-// The host lends a token-sized array of declaration flags. Byte count
-// and publication are separate, so a short output never escapes.
-@export_abi
-pub fn rc_scope(s,ns: Slice[u8], t: Slice[u64], unscoped: bool, edit flags: Slice[u8], edit dst: Slice[u8]) -> u64:
+// Mark module declarations, then compute the complete prefix plan.
+fn rc_keys_scope(s,ns: Slice[u8], t: Arena[u64], unscoped: bool, edit flags: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if flags.len<t.len: return 0xffffffffffffffff
 	for i in 0..<t.len:
@@ -90,3 +88,21 @@ pub fn rc_scope(s,ns: Slice[u8], t: Slice[u64], unscoped: bool, edit flags: Slic
 		written=gd_copy(edit dst:,at: written,src: b"_")
 		from_at=a
 	return as_u64(gd_copy(edit dst:,at: written,src: s.tail(from_at)))
+
+// The shadow span is an offset pair into the original UTF-8 source.
+// The caller never sees a token list or an unfinished prefix.
+@export_abi
+pub fn rc_scope(s,ns: Slice[u8], unscoped: bool, edit shadow: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if shadow.len==0 or not gd_utf8(s) or not gd_utf8(ns): return RC_KEYS_FULL
+	var t: Arena[u64]=arena_new(0)
+	var flags: Arena[u8]=arena_new(0)
+	var cursor: u32=0
+	while cursor<s.len:
+		let span=rc_next_token(src: s,pos: cursor)
+		if span==0: break
+		if not t.push(span) or not flags.push(0): return RC_KEYS_FULL
+		cursor=as_u32(span)
+	let result=rc_keys_scope(s:,ns:,t:,unscoped:,edit flags: flags.as_mut_slice(),edit dst:)
+	if (result>>63)!=0 and as_u32(result)<t.len: shadow[0]=t[as_u32(result)]
+	return result

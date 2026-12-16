@@ -1,0 +1,107 @@
+// Look up the original schema strings in the validated schema ROM.
+fn ks_role_eq(s: Slice[u8],p: u32) -> bool:
+	if s.len!=sc_len(p): return false
+	for i in 0..<s.len:
+		if color_lower(as_u32(s[i]))!=color_lower(as_u32(SC_ROM[p+5+i])): return false
+	return true
+
+fn ks_role_upper(c: u8) -> bool:
+	return c>=65 and c<=90
+
+fn ks_role_css(name: Slice[u8]) -> bool:
+	return name.len>0 and ks_role_upper(name[0])
+
+@export_abi
+fn ks_role_flags(name,ios,macos: Slice[u8]) -> u32:
+	if not num_utf8(name) or not num_utf8(ios) or not num_utf8(macos): return 0
+	var bits: u32=0
+	if ks_role_css(name): bits=1
+	if sc_eq(a: name,b: b"AccentColor") or sc_eq(a: name,b: b"LinkText") or (bits==0 and sc_eq(a: ios,b: b"@tint")): bits=bits|2
+	if sc_eq(a: ios,b: b"@tint"): bits=bits|4
+	if sc_eq(a: macos,b: b"@tint"): bits=bits|8
+	if (ios.len>=5 and ios.eq_at(0,b"@tint")) or (macos.len>=5 and macos.eq_at(0,b"@tint")): bits=bits|16
+	return bits
+
+fn ks_role_web(row: u32) -> bool:
+	let n=sc_child(p: row,i: 0)
+	return sc_is(p: n,s: b"AccentColor") or sc_is(p: n,s: b"LinkText") or (not ks_role_upper(SC_ROM[n+5]) and sc_is(p: sc_child(p: row,i: 2),s: b"@tint"))
+
+const KS_ROLE_NONE: u32=256
+
+fn ks_role_flat(input: Slice[u8],web: bool) -> u32:
+	let t=ks_shape_trim(input)
+	let s=input.tail(t.first).take(t.count)
+	let variable=ks_word(text: s,first: 0,end: 12,pattern: b"var(--exact-")
+	var start: u32=0
+	var end=s.len
+	if variable:
+		start=12
+		for i in 12..<s.len:
+			if s[i]==44 or s[i]==41:
+				end=i
+				break
+		if end==s.len: return KS_ROLE_NONE
+	else:
+		if ks_word(text: s,first: 0,end: 7,pattern: b"-exact-"): start=7
+	let target=s.tail(start).take(end-start)
+	let rows=sc_group(b"colors")
+	for i in 0..<sc_len(rows):
+		let row=sc_child(p: rows,i:)
+		let name=sc_child(p: row,i: 0)
+		let system=ks_role_upper(SC_ROM[name+5])
+		var found=false
+		if start!=0:
+			found=ks_role_eq(s: target,p: name) and (not system or (variable and ks_role_web(row)))
+		else:
+			let alias=sc_child(p: row,i: 1)
+			found=(system and ks_role_eq(s:,p: name)) or (sc_len(alias)>0 and ks_role_eq(s:,p: alias))
+		if found:
+			if web and not ks_role_web(row): return KS_ROLE_NONE
+			return i
+	return KS_ROLE_NONE
+
+fn ks_role_nospace(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let word=b"var(--exact-accent-text,accentcolortext)"
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let c=base_scalar(s:,at: i)
+		if not base_whitespace(as_u32(c)):
+			if n==word.len or color_lower(as_u32(c))!=as_u32(word[n]): return false
+			n+=1
+		i=as_u32(c>>32)
+	return n==word.len
+
+@export_abi
+fn ks_role(text: Slice[u8]) -> u32:
+	if not num_utf8(text): return KS_ROLE_NONE
+	let t=ks_shape_trim(text)
+	let s=text.tail(t.first).take(t.count)
+	if s.len>=20 and ks_word(text: s,first: 0,end: 19,pattern: b"var(--exact-accent,") and s[s.len-1]==41:
+		return ks_role_flat(input: s.tail(19).take(s.len-20),web: true)
+	if ks_role_nospace(s): return ks_role_flat(input: b"AccentColorText",web: false)
+	return ks_role_flat(input: s,web: false)
+
+fn ks_role_chip(row,col: u32) -> u64:
+	let p=sc_child(p: row,i: col)
+	return as_u64(as_u32(ks_color_parse_hex(SC_ROM.tail(p+5).take(sc_len(p)))))
+
+@export_abi
+fn ks_role_pair(id: u32,neutral: bool) -> u64:
+	let row=sc_child(p: sc_group(b"colors"),i: id)
+	if row==0: return 0
+	var col: u32=4
+	if neutral: col=6
+	return ks_role_chip(row:,col:)|(ks_role_chip(row:,col: col+1)<<32)
+
+@export_abi
+fn ks_theme_property(name: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if not num_utf8(name): return 0
+	var p=ks_append(edit dst:,pos: 0,word: b"--exact-")
+	if sc_eq(a: name,b: b"AccentColor"): return ks_append(edit dst:,pos: p,word: b"accent")
+	if not ks_role_css(name): return ks_append(edit dst:,pos: p,word: name)
+	for i in 0..<name.len:
+		if i>0 and ks_role_upper(name[i]): p=num_byte(edit dst:,pos: p,c: 45)
+		p=num_byte(edit dst:,pos: p,c: color_lower(as_u32(name[i])))
+	return p

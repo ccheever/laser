@@ -1046,3 +1046,23 @@ pub fn test_engine_throw_4() -> bool:
 	return t262_thrown(b"\x01E\x01error\x01!")==2
 pub fn test_engine_throw_5() -> bool:
 	return t262_thrown(b"plain")==0
+pub fn test_realm_global_0() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=12
+	return t262_reference(global:true,name:b"eval",data:b"evalFunction",ends:ends.as_slice())==0
+pub fn test_realm_global_1() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=12
+	return t262_reference(global:false,name:b"eval",data:b"evalFunction",ends:ends.as_slice())==2
+pub fn test_realm_global_2() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=12
+	return t262_reference(global:true,name:b"Function",data:b"evalFunction",ends:ends.as_slice())==1
+pub fn test_realm_global_3() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=12
+	return t262_reference(global:true,name:b"noop",data:b"evalFunction",ends:ends.as_slice())==2

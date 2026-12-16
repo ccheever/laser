@@ -1,0 +1,99 @@
+@export_abi
+pub fn test_apple_canvas_frame() -> bool:
+	facets fuel
+	var sessions: Arena[AppleSession]=arena_new(0)
+	var loans: Arena[AppleRevision]=arena_new(0)
+	var rows: Arena[AppleFrameRow]=arena_new(0)
+	var tiny: Arena[AppleFrameRow]=arena_new(1)
+	var commands: Arena[AppleDrawCommand]=arena_new(0)
+	var error: FixedArray[u8,256]=fixed_new()
+	var item=AppleSession(identity: 7, generation: 3, engine: 0, retention: 0, settler: 0, error: 0, output: 0, clock: 0, window: 0, drawing: 1, modules: 0)
+	if apple_canvas_create(edit sessions:, session: item): return false
+	item.engine=9
+	if not apple_canvas_create(edit sessions:, session: item): return false
+	if apple_canvas_create(edit sessions:, session: item): return false
+	if not apple_canvas_turn(edit sessions:, identity: 7, generation: 3, action: 1): return false
+	var frame=AppleFrame(scene: 0, first: 0, count: 0, drawing_only: 0)
+	var revision=AppleRevision(session: 7, generation: 2, revision: 9, handle: 4)
+	if apple_canvas_take(sessions:, edit loans:, rows:, revision:, whole: true, only: true, edit frame:): return false
+	revision.generation=3
+	if not apple_canvas_take(sessions:, edit loans:, rows:, revision:, whole: false, only: true, edit frame:): return false
+	if apple_canvas_take(sessions:, edit loans:, rows:, revision:, whole: true, only: true, edit frame:): return false
+	if frame.scene!=4 or frame.drawing_only!=1: return false
+	let meta=AppleRowInfo(node: 0, generation: 2, x: 1, y: 2, width: 3, height: 4, scale: 5, reset: 1)
+	let good=b"EC2D\x01\x00\x00\x00(\x00\x00\x00\x00\x00\x00\x00"
+	let bad=b"EC2D\x01\x00\x00\x00(\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	var sizes: FixedArray[u32,1]=fixed_new()
+	sizes[0]=good.len
+	if apple_canvas_row(edit frame:, edit rows: tiny, edit commands:, meta:, bytes: good, lengths: sizes.as_slice(), failure: 0, edit error: error.as_mut_slice())!=-257: return false
+	if commands.len!=0 or frame.count!=0: return false
+	if apple_canvas_row(edit frame:, edit rows:, edit commands:, meta:, bytes: good, lengths: sizes.as_slice(), failure: 0, edit error: error.as_mut_slice())!=1: return false
+	if commands.at(0).op!=40 or rows.at(0).count!=1: return false
+	var other=meta
+	other.node=1
+	sizes[0]=bad.len
+	if apple_canvas_row(edit frame:, edit rows:, edit commands:, meta: other, bytes: bad, lengths: sizes.as_slice(), failure: 0, edit error: error.as_mut_slice())>=0: return false
+	if frame.count!=2 or rows.at(1).count!=0 or commands.len!=1: return false
+	if apple_canvas_row_error(frame:, rows:, node: 1, generation: 2)!=2: return false
+	if apple_canvas_row_error(frame:, rows:, node: 1, generation: 3)!=0: return false
+	if apple_canvas_row(edit frame:, edit rows:, edit commands:, meta:, bytes: bad, lengths: sizes.as_slice(), failure: 7, edit error: error.as_mut_slice())!=0: return false
+	if rows.at(2).error!=7 or commands.len!=1: return false
+	if not apple_canvas_close(edit sessions:, identity: 7, generation: 3, edit detached: item) or item.retention!=2: return false
+	if not apple_canvas_scene(loans:, revision:, frame:): return false
+	revision.generation=4
+	if apple_canvas_free(edit loans:, revision:, edit frame:): return false
+	revision.generation=3
+	if not apple_canvas_free(edit loans:, revision:, edit frame:): return false
+	if apple_canvas_free(edit loans:, revision:, edit frame:) or frame.scene!=0 or frame.count!=0: return false
+	return apple_canvas_row(edit frame:, edit rows:, edit commands:, meta:, bytes: bad, lengths: sizes.as_slice(), failure: 7, edit error: error.as_mut_slice())==-258
+
+@export_abi
+pub fn test_apple_canvas_worker_wake() -> bool:
+	var wake=apple_canvas_wake_open(42)
+	if apple_canvas_signal(edit wake:)!=700 or wake.holds!=2 or wake.handle!=42: return false
+	if apple_canvas_release(edit wake:)!=0 or apple_canvas_release(edit wake:)!=701: return false
+	return apple_canvas_release(edit wake:)==0 and apple_canvas_signal(edit wake:)==0
+
+@export_abi
+pub fn test_apple_canvas_inputs() -> bool:
+	facets fuel
+	if apple_canvas_test_node(id: b"\xff", found: 1)!=0 or apple_canvas_test_node(id: b"field", found: 7)!=7: return false
+	if apple_canvas_field_edit_queued(node: 0xffffffff, generation: 1)!=0xffffffff00000001: return false
+	if not apple_canvas_shown_identity_same(session: 1, generation: 2, other_session: 1, other_generation: 2, same_stamp: true): return false
+	if apple_canvas_shown_identity_same(session: 1, generation: 2, other_session: 3, other_generation: 2, same_stamp: true): return false
+	if apple_canvas_shown_identity_same(session: 1, generation: 2, other_session: 1, other_generation: 3, same_stamp: true): return false
+	if apple_canvas_shown_identity_same(session: 1, generation: 2, other_session: 1, other_generation: 2, same_stamp: false): return false
+	if apple_canvas_apply_drawing(before: 4, after: 7)!=3: return false
+	for i in 0..<4:
+		let a=i>=2
+		let b=i%2==1
+		if apple_canvas_drawing_only(whole: a, only: b)!=(i==1): return false
+		if apple_canvas_appearance(failed: a, changed: b)!=(i!=0): return false
+		if apple_canvas_waiting_on_mount(loaded: a, waiting: b)!=(i==3): return false
+	if apple_canvas_image_sizes(count: 0, snapshot: false, rows: false, arena: false, bytes: 1)!=0: return false
+	if apple_canvas_image_sizes(count: 1, snapshot: false, rows: true, arena: true, bytes: 1)!=2: return false
+	if apple_canvas_image_sizes(count: 1, snapshot: true, rows: false, arena: true, bytes: 1)!=2: return false
+	if apple_canvas_image_sizes(count: 1, snapshot: true, rows: true, arena: false, bytes: 1)!=2: return false
+	if apple_canvas_image_sizes(count: 1, snapshot: true, rows: true, arena: false, bytes: 0)!=1: return false
+	if apple_canvas_image_sizes(count: 1, snapshot: true, rows: true, arena: true, bytes: 1)!=1: return false
+	for i in 0..<7:
+		if apple_canvas_image_reply(i)!=(i==0 or i==4 or i==5): return false
+	return true
+
+@export_abi
+pub fn test_apple_canvas_names() -> bool:
+	facets fuel
+	var names: FixedArray[AppleSpan,1]=fixed_new()
+	var text: FixedArray[u8,3]=fixed_new()
+	if apple_canvas_roster(s: b"[\x22a\x22,\x22b\x22]", edit names: names.as_mut_slice(), edit text: text.as_mut_slice())!=-2: return false
+	if apple_canvas_roster(s: b"[\x22abcd\x22]", edit names: names.as_mut_slice(), edit text: text.as_mut_slice())!=-2: return false
+	if apple_canvas_roster(s: b"[\x22abc\x22]", edit names: names.as_mut_slice(), edit text: text.as_mut_slice())!=1: return false
+	if not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"abc", has_undrawn: false): return false
+	if apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"ab", has_undrawn: false): return false
+	if apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: true): return false
+	if not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"x", has_undrawn: true): return false
+	if apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"\xff", has_undrawn: true): return false
+	names[0]=AppleSpan(start: 3, len: 0)
+	if not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: false): return false
+	names[0]=AppleSpan(start: 4, len: 0)
+	return not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: false)

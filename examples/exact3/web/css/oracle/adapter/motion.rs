@@ -1,4 +1,4 @@
-use crate::{css_sheet::output, plan::Plan, webcss_k as k};
+use crate::{css_sheet::output, file_map, plan::Plan, webcss_k as k};
 use exact_plan::{BindingKind, EventKind};
 use std::{
     collections::BTreeMap,
@@ -62,15 +62,38 @@ impl Motion {
         plan.facts.motion = Self::detect(plan);
         census.motion = plan.facts.motion.clone();
         let flags = census.motion.flags;
-        if flags & 2 != 0 {
-            let wasm = locate_motion_wasm(app, flags & 4 != 0)?;
-            let mut hash = vec![0; 32];
-            assert_eq!(k::web_css_motion_init(flags, &wasm, &mut hash), Ok(32));
-            inputs.insert("\0motion.wasm".into(), hash);
-            assets.insert("exact-motion.mjs".into(), emit(flags, 4).into_bytes());
-            assets.insert("motion.wasm".into(), wasm);
-        }
+        let request = k::web_css_motion_request(flags).unwrap();
+        let wasm = match request {
+            0 => return Ok(()),
+            1 | 2 => locate_motion_wasm(app, request == 2)?,
+            status => panic!("invalid motion request {status}"),
+        };
+        publish(flags, &wasm, assets, inputs);
         Ok(())
+    }
+}
+
+fn publish(flags: u32, wasm: &[u8], assets: &mut file_map::Files, inputs: &mut file_map::Files) {
+    let a = file_map::flat(assets);
+    let b = file_map::flat(inputs);
+    let mut files = vec![0; a.len() + wasm.len() + 32768];
+    let mut hashes = vec![0; b.len() + 64];
+    let mut sizes = [0; 2];
+    loop {
+        let status =
+            k::web_css_motion_publish(flags, wasm, &a, &b, &mut files, &mut hashes, &mut sizes)
+                .unwrap();
+        if status == -1 {
+            files.resize(files.len().checked_mul(2).unwrap(), 0);
+            hashes.resize(hashes.len().checked_mul(2).unwrap(), 0);
+            continue;
+        }
+        assert_eq!(status, 0);
+        (*assets, *inputs) = (
+            file_map::unflat(&files[..sizes[0] as usize]),
+            file_map::unflat(&hashes[..sizes[1] as usize]),
+        );
+        return;
     }
 }
 

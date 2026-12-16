@@ -15,3 +15,5 @@ event_view.lsrk	69	kind==39 to true	An extra scan cannot match event 39 unless a
 event_view.lsrk	73	or to and	The guard skips a scan that either finds no release or can only set an already-set flag.
 event_view.lsrk	73	not release or (flags&64)!=0 to false	A release lookup can only set bit 64 and cannot invent releases or clear pan.
 command_walk.lsrk	66	query==0 to true	Queries 1 and 2 still walk the entire slice on the first iteration and immediately return. For zero roots both versions return zero. Slot queries dispatch before this helper.
+focus_view.lsrk	12	start>=count to false	A counted loop with an empty range falls through to the same -1, including a start of u32::MAX.
+focus_view.lsrk	87	plan_sticky_failed(r) to false	A failed cursor cannot produce the required three complete Number, Call Range, Return instructions. Number and Call need operands, Return cannot truncate and a fourth opcode already disqualifies the range.

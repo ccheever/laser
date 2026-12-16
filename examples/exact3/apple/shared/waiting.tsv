@@ -11,13 +11,11 @@ apple/src/drive.rs	session	exchanges,sessions
 apple/src/gestures.rs	gestures	hooks,queues,reorder
 apple/src/ibex_carrier.rs	calls	calls,sessions
 apple/src/lib.rs	session	calls,exchanges,frames,hooks,labels,reorder,revisions,sessions,wakes,windows
-apple/src/links.rs	lead	hooks
 apple/src/mac_calls.rs	calls	calls,hooks,jobs,mailbox,notices,sessions,wakes
 apple/src/mac_calls/modules.rs	calls	calls,completions,jobs,mailbox,notices
 apple/src/mac_text.rs	text	hooks,labels
 apple/src/native.rs	session	revisions,sessions
 apple/src/observation.rs	snapshot	revisions
-apple/src/revision.rs	lead	revisions
 apple/src/settings.rs	session	hooks
 apple/src/snapshot.rs	snapshot	hooks,reorder,revisions
 apple/src/tests.rs	session	exchanges,hooks,revisions,sessions

@@ -8,7 +8,7 @@ def literal(s):
 
 
 unpack = Path('values_test.in').read_text().split('fn cli_test_value')[0].split('\n',1)[1]
-head = '''from "web_rows.lsrk" import cli_web_rows
+head = '''from "web.lsrk" import cli_web_manifest
 from "values.lsrk" import cli_canonical
 '''
 body = '''
@@ -58,7 +58,7 @@ fn cli_result_web(packed, data, expected: Slice[u8]) -> bool:
 		if @BYTES@!= -1: return false
 	return @USED@== -2
 '''
-call = ('cli_web_rows(src:,data:,edit keep: keep.as_mut_slice(),edit queue: queue.as_mut_slice(),'
+call = ('cli_web_manifest(src:,data:,edit keep: keep.as_mut_slice(),edit queue: queue.as_mut_slice(),'
         'edit ids: ids.as_mut_slice(),edit used: used.as_mut_slice(),edit rows: rows.as_mut_slice(),'
         'edit buf: buf.as_mut_slice())')
 exact = call.replace('rows.as_mut_slice()', 'rows.as_mut_slice().take_mut(nr)').replace(

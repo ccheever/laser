@@ -1,0 +1,57 @@
+fn ls_patch_is(tag: u32, family, port: u64, expected_key, expected_value: Slice[u8]) -> bool:
+	facets fuel
+	var result: FixedArray[u64,3]=fixed_new()
+	result[0]=family
+	result[1]=port
+	var key: FixedArray[u8,20]=fixed_new()
+	var value: FixedArray[u8,64]=fixed_new()
+	let n=ls_patch(tag:, id: 42, closing: 18446744073709551615, result: result.as_slice(), edit key: key.as_mut_slice(), edit value: value.as_mut_slice())
+	if base_compare(a: key.as_slice().take(as_u32(n)), b: expected_key)!=0: return false
+	return base_compare(a: value.as_slice().take(as_u32(n>>32)), b: expected_value)==0
+
+pub fn test_ls_patch() -> bool:
+	facets fuel
+	if not ls_patch_is(tag: 1, family: 4, port: 40042, expected_key: b"42", expected_value: b"http://127.0.0.1:40042"): return false
+	if not ls_patch_is(tag: 1, family: 6, port: 0, expected_key: b"42", expected_value: b"http://[::1]:0"): return false
+	if not ls_patch_is(tag: 2, family: 0, port: 0, expected_key: b"18446744073709551615", expected_value: b""): return false
+	if not ls_patch_is(tag: 3, family: 0, port: 0, expected_key: b"", expected_value: b"NON_LOOPBACK_REFUSED"): return false
+	return ls_patch_is(tag: 0, family: 0, port: 0, expected_key: b"", expected_value: b"")
+
+pub fn test_ls_rule() -> bool:
+	facets fuel
+	var words: FixedArray[u32,2]=fixed_new()
+	var packed: FixedArray[u8,4]=fixed_new()
+	if ls_rule(port: 1, path: b"/long", nonce: b"", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
+	if ls_rule(port: 1, path: b"/cb", nonce: b"ab", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
+	if not ls_rule(port: 1, path: b"/abc", nonce: b"", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
+	var short: FixedArray[u32,1]=fixed_new()
+	if ls_rule(port: 1, path: b"/", nonce: b"", edit words: short.as_mut_slice(), edit data: packed.as_mut_slice()): return false
+	if not ls_rule(port: 8123, path: b"/cb", nonce: b"n", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
+	if words[0]!=8123 or words[1]!=3 or base_compare(a: packed.as_slice(), b: b"/cbn")!=0: return false
+	let head=b"GET /cb?state=n&code=x HTTP/1.1\r\nHost: localhost:8123\r\n\r\n"
+	var m: FixedArray[u32,2]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,192]=fixed_new()
+	var rows: FixedArray[u32,99]=fixed_new()
+	for i in 0..<2:
+		let count=ls_callback_params(head:, words: words.as_slice(), data: packed.as_slice(), captured: i!=0, edit meta: m.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit buf: dst.as_mut_slice(), edit rows: rows.as_mut_slice())
+		if m[1]!=3: return false
+		if i==1: return count==0 and m[0]==8
+		if m[0]!=0 or count!=2: return false
+		if base_compare(a: dst.as_slice().take(11), b: b"statencodex")!=0: return false
+	return false
+
+fn ls_door_error_is(tag: u32, key, value: Slice[u8]) -> bool:
+	facets fuel
+	var code: FixedArray[u8,32]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	let n=ls_door_error(tag:, request: 42, host: b"host", detail: b"reason", edit code: code.as_mut_slice(), edit message: msg.as_mut_slice())
+	if base_compare(a: code.as_slice().take(as_u32(n)), b: key)!=0: return false
+	return base_compare(a: msg.as_slice().take(as_u32(n>>32)), b: value)==0
+
+pub fn test_ls_door_text() -> bool:
+	facets fuel
+	if not ls_door_error_is(tag: 1, key: b"NON_LOOPBACK_REFUSED", value: b"refused non-loopback bind host host"): return false
+	if not ls_door_error_is(tag: 2, key: b"BIND_FAILED", value: b"binding host failed: reason"): return false
+	if not ls_door_error_is(tag: 3, key: b"UNEXPECTED_PENDING", value: b"request 42 is queued behind a held lease"): return false
+	return ls_door_error_is(tag: 4, key: b"expectedState", value: b"OAuth state nonce must not be empty")

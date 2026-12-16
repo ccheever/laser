@@ -1,0 +1,69 @@
+// The schema owner validates targets before emitting compact descriptors.
+// A field needs its codec and one argument (enum cardinality or table ID).
+fn plan_codec_argument(s: Slice[u8], ends: Slice[u32], tables, p, tag: u32) -> u32:
+	facets no_gc, fuel
+	if tag==12: return 2
+	if tag<6 or tag>9: return 0
+	let a=plan_schema_target(s:, ends:, p:)
+	let name=s.tail(a).take(ends[p]-a-1)
+	if tag!=6: return plan_schema_lookup(s:, ends:, arr: tables, name:)
+	let enums=plan_schema_list(s:, ends:, key: b"enums")
+	let options=plan_schema_get(s:, ends:, obj: enums, key: name)
+	return plan_schema_count(s:, ends:, arr: options)
+
+// Byte 0 is the number of tables. Each 12-byte directory entry holds
+// the offset of its name, name length, field count and LE digest.
+// Field descriptors immediately follow their table name.
+fn plan_codec_descriptors(s: Slice[u8], ends: Slice[u32], edit tmp, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let tables=plan_schema_list(s:, ends:, key: b"tables")
+	let ops=plan_schema_list(s:, ends:, key: b"opcodes")
+	let count=plan_schema_count(s:, ends:, arr: tables)
+	if count==0 or count>128: return 0
+	var cursor=1+count*12
+	if cursor>dst.len: return 0
+	dst[0]=as_u8(count)
+	var table=tables+1
+	for id in 0..<count:
+		let name=plan_schema_get(s:, ends:, obj: table, key: b"name")
+		let size=ends[name]-name-2
+		let fields=plan_schema_get(s:, ends:, obj: table, key: b"fields")
+		let n=plan_schema_count(s:, ends:, arr: fields)
+		if size>255 or n>255 or cursor>65535: return 0
+		if size+n*2>dst.len-cursor: return 0
+		let digest=plan_table_digest(s:, ends:, table:, ops:, edit dst: tmp)
+		if not digest.ok: return 0
+		let base=1+12*id
+		dst[base]=as_u8(cursor)
+		dst[base+1]=as_u8(cursor>>8)
+		dst[base+2]=as_u8(size)
+		dst[base+3]=as_u8(n)
+		for j in 0..<8:
+			dst[base+4+j]=as_u8(digest.bits>>(j*8))
+		for j in 0..<size:
+			dst[cursor+j]=s[name+1+j]
+		cursor+=size
+		var field=fields+1
+		for j in 0..<n:
+			let p=plan_schema_get(s:, ends:, obj: field, key: b"codec")
+			let tag=plan_schema_kind(s:, ends:, p:)
+			let arg=plan_codec_argument(s:, ends:, tables:, p:, tag:)
+			if arg>255: return 0
+			dst[cursor]=as_u8(tag)
+			dst[cursor+1]=as_u8(arg)
+			cursor+=2
+			field=ends[field]+1
+		table=ends[table]+1
+	return cursor
+
+@export_abi
+pub fn plan_write_table_ids(input: Slice[u8], edit ends: Slice[u32], edit canonical, edit tmp, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=plan_schema_read(input:, edit ends:, edit dst: canonical)
+	if n<=0: return 0
+	let s=canonical.take(as_u32(n))
+	if plan_schema_validate(s:, ends:)!=0: return 0
+	let header=plan_schema_list(s:, ends:, key: b"header")
+	let count=plan_schema_count(s:, ends:, arr: header)
+	if count==0 or count>7: return 0
+	return plan_codec_descriptors(s:, ends:, edit tmp:, edit dst:)

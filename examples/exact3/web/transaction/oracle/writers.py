@@ -27,6 +27,7 @@ def harvest(src,work):
     weight=region[a:b]
     return '\n'.join([
         'use std::collections::{BTreeMap,HashMap};',
+        'fn verified_script()->String{include_str!("region-verified.js").lines().map(str::trim).collect()}',
         'impl ActivationCache {'+eligible+'}',
         '#[derive(Default)]',body('activation_cache','struct','TxRouteCache'),route,
         'const TX_COLD_NAV_MARK:&str="/*tx.cold.nav*/";',
@@ -54,6 +55,7 @@ def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<=126 and b not in (34,92) else '\\x%02x'%b for b in s.encode())+'"'
 
 def tests():
+    gates_emitted=False
     for i,line in enumerate(Path('oracle/writers.jsonl').read_text().splitlines()):
         kind,raw,flags,expected,path,sri,extra=json.loads(line)
         b=['true' if x else 'false' for x in flags]
@@ -134,7 +136,8 @@ def tests():
                 if extra: check+=f'\tif info[0]!={len(extra.encode())} or not boot.as_slice().eq_at(0,{lit(extra)}): return false\n'
                 call=f'web_transaction_maybe_defer_boot(html: {lit(raw)}, defer_nav: {b[0]}, tabs: {b[1]}, reactive: {b[2]}, handlers: {b[3]}, timers: false, resources: false, events: false, tools: false, sequences: false, drawings: false, media: false, modules: false, window: false, store: b"/xsri", pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit boot: boot.as_mut_slice(), edit path: path.as_mut_slice(), edit sri: sri.as_mut_slice(), edit sizes: info.as_mut_slice())'
             else: raise ValueError(kind)
-        if kind=='wake' and path and not flags[3]:
+        if kind=='wake' and path and not flags[3] and not gates_emitted:
+            gates_emitted=True
             for gate in ['timers','resources','events','tools','sequences','drawings','media','modules','window']:
                 refuse=call.replace(gate+': false',gate+': true')
                 yield f'''pub fn test_web_transaction_wake_{gate}() -> bool:

@@ -10,12 +10,12 @@
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "sha256": {
-    "saves.lsrk": "b8d25cb974463ffd46e9f93d1b971ed7ac7a1d7bee914c8b01e8918749ec0a2e",
-    "libsaves.a": "b9f1f76d8db490a2166c3189d3653c1ae3aabe873e3a9852b81ba9e60d2b82cf",
-    "abi/saves.rs": "56c517fb93db60817774b4a72b9a7c60d3caf9021436fbfcc20d2281ee2fc3b2",
+    "saves.lsrk": "11a3586eba79c34fe20cde6c7fdca9a792ca546f092e85a4fe2a98f591c057ba",
+    "libsaves.a": "6c4621e2cb25548ebeab41f215edcfc7e904e0a94a3f2a4ff0ea5d785174023e",
+    "abi/saves.rs": "311a9f42ce27ffe39d3ee56b70f0d6e1d4e18ff430b07b9c6761e8bbcc5bbcc1",
     "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
-    "saves.wasm": "50faf7298d432cc5fd1a251afa07e5a3c6cafc45b9b2d064b3b6b427523cac68",
-    "vectors.lsrk": "216f8f749bff3e3ece61abb456788e2ef3de52259cd8c5fdcbd139639d43d153"
+    "saves.wasm": "59f74e022bc24e22917f058e000b05d13f7223012793549798952c4b8ed3bab6",
+    "vectors.lsrk": "d3cef2a71ee68aafdd492f6457c9e76321d557df99c83254bc74e7f23633f19f"
   },
   "rung1": {
     "commands": [
@@ -24,12 +24,12 @@
       "laser build saves.lsrk --release --lean --target=wasm32 -o saves.wasm"
     ],
     "native64": {
-      "approved": 1632,
-      "residual": 1207
+      "approved": 2741,
+      "residual": 2243
     },
     "wasm32": {
-      "approved": 1632,
-      "residual": 1207
+      "approved": 2741,
+      "residual": 2243
     }
   },
   "rung2": {
@@ -51,6 +51,46 @@
       "ignored": 0
     },
     "generated": {
+      "fragment": {
+        "inputs": 1000000,
+        "accepted": 800043,
+        "refused": 199957
+      },
+      "hooks": {
+        "inputs": 1000000,
+        "accepted": 750398,
+        "refused": 249602
+      },
+      "loaded": {
+        "inputs": 1000000,
+        "accepted": 299246,
+        "refused": 700754
+      },
+      "observe": {
+        "inputs": 1000000,
+        "accepted": 83063,
+        "refused": 916937
+      },
+      "column": {
+        "inputs": 1000000,
+        "accepted": 753332,
+        "refused": 246668
+      },
+      "wire": {
+        "inputs": 1000000,
+        "accepted": 666814,
+        "refused": 333186
+      },
+      "typed": {
+        "inputs": 1000000,
+        "accepted": 753332,
+        "refused": 246668
+      },
+      "convert": {
+        "inputs": 1000000,
+        "accepted": 502280,
+        "refused": 497720
+      },
       "scalar_bytes": {
         "inputs": 1000000,
         "accepted": 584436,
@@ -153,7 +193,7 @@
       }
     },
     "generator_sha256": "817f4ebec94f9c70f725a4fb1e679571574903618376f4021262beb921e09051",
-    "loans_sha256": "5c8198a1dc105e414116b92e1963e1af632b432547677aa97730996fca33bec2",
+    "loans_sha256": "682a006dc01443e9586c06af92c31b9601710005603d964dbd4c6181aa1a2093",
     "declaration_sha256": "16ce7d22330bc5e60532098ee6f0da7687557a367c1f5cae333343e5811aa6f1",
     "display_sha256": "9f838d384d250c7f975daaeab6f8dab27d9afaeb5214f9ee8b5f933988d80aec",
     "tables": {
@@ -177,20 +217,48 @@
       },
       "directories": {
         "passed": 3,
-        "sha256": "b00da0779697f5a4bc1ff39aaa5b444a01f8c9b0abfd0e5540bd5dc64283d341"
+        "sha256": "57472d4d55f6d122bfc2c74cecaec0ccadd17d39eb9822b4a27829185584bbf9"
+      },
+      "fragments": {
+        "passed": 2,
+        "sha256": "b4346e7cac1615be6297d9ee2b61aa56a609476e98007d46caf9b57140b89885"
+      },
+      "transforms": {
+        "passed": 3,
+        "sha256": "564604248af8ec2ed9de6603e6ed742b299ff89f7f752cb7c15137184e35f208"
+      },
+      "graphs": {
+        "passed": 2,
+        "sha256": "ff20e2d2db25c14a0833fdb4258d3695e08909e37a502cfefca2a521034576c4"
+      },
+      "columns": {
+        "passed": 2,
+        "sha256": "1a3fa9d1abbd496ecf8ab67790f10e30852e84fe215c198b141130a9d179d866"
+      },
+      "hooks": {
+        "passed": 1,
+        "sha256": "f4094cbd2a1f22c156ee71ee6d6fcca8a113285fce6db32ea648e1f3c88f122d"
       }
     },
     "imported_native_and_wasm": 5,
     "imported_sha256": "c26cd50bc4162fe02831534f68c3397f7fd279557ce4c981f1328b69e4e63c15",
-    "passed": 237,
+    "passed": 247,
     "wasm": {
       "heads": 70,
       "cases": 92,
       "cuts": 1918,
       "work": 10
     },
-    "mutations_refused": 44,
+    "mutations_refused": 52,
     "mutation_names": [
+      "fragmenttext",
+      "transfer",
+      "savehook",
+      "loadhook",
+      "probetick",
+      "journal",
+      "wireplan",
+      "typednumber",
       "gamehz",
       "membership",
       "scalarbits",
@@ -239,8 +307,16 @@
     "message_tests": 26
   },
   "rung3": {
-    "migration_shape_controls": 2,
+    "migration_shape_controls": 4,
     "result_faults": [
+      "gc_saves_fragment",
+      "gc_saves_convert",
+      "gc_saves_hooks",
+      "gc_saves_loaded",
+      "gc_saves_observe",
+      "gc_saves_wire",
+      "gc_saves_column",
+      "gc_saves_typed",
       "gc_saves_registered",
       "gc_saves_scalar",
       "gc_saves_scalar_bytes",
@@ -265,6 +341,7 @@
         "status": 8
       }
     },
+    "page_sha256": "8ba95e3dfc620d3daccf983f6be43f8839d623634c2ee8fa0bae9284a2a1738f",
     "provider_rows": 6,
     "provider_sha256": "f8df0425540dbb31f5788905e955b67d4d7bccc5f639e89f32fa4ac9501aff5b",
     "closed_rows": 3,
@@ -291,7 +368,7 @@
     },
     "message_rows": 25,
     "extra_save_check_files": 11,
-    "bypasses_refused": 51,
+    "bypasses_refused": 59,
     "bypass_cases": {
       "gc_events_hash_moves": [
         "probe_integrated",
@@ -302,7 +379,7 @@
         "main"
       ],
       "gc_lz_decompress": [
-        "saves_adoption",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_accepts": [
@@ -322,11 +399,19 @@
         "main"
       ],
       "gc_saves_classes": [
-        "providers_integrated",
+        "pages_integrated",
+        "main"
+      ],
+      "gc_saves_column": [
+        "pages_integrated",
         "main"
       ],
       "gc_saves_content_digest": [
         "closed_integrated",
+        "main"
+      ],
+      "gc_saves_convert": [
+        "providers_integrated",
         "main"
       ],
       "gc_saves_defaulted": [
@@ -350,7 +435,7 @@
         "main"
       ],
       "gc_saves_events": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_field": [
@@ -358,23 +443,31 @@
         "main"
       ],
       "gc_saves_fits": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_flatten": [
         "messages_integrated",
         "main"
       ],
+      "gc_saves_fragment": [
+        "probe_integrated",
+        "main"
+      ],
       "gc_saves_head": [
         "providers_integrated",
         "main"
+      ],
+      "gc_saves_hooks": [
+        "suite",
+        "boundary::the_hook_runs_once_at_each_boundary_after_the_tick_number"
       ],
       "gc_saves_hops": [
         "saves_adoption",
         "main"
       ],
       "gc_saves_input": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_inspect": [
@@ -385,8 +478,12 @@
         "probe_integrated",
         "main"
       ],
+      "gc_saves_loaded": [
+        "suite",
+        "boundary::the_hook_runs_once_at_each_boundary_after_the_tick_number"
+      ],
       "gc_saves_members": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_message": [
@@ -397,8 +494,12 @@
         "suite",
         "save_evolution_017::nested_record_load_report"
       ],
+      "gc_saves_observe": [
+        "suite",
+        "boundary::the_hook_runs_once_at_each_boundary_after_the_tick_number"
+      ],
       "gc_saves_parse": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_payload": [
@@ -418,7 +519,7 @@
         "main"
       ],
       "gc_saves_rate": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_refusal": [
@@ -426,7 +527,7 @@
         "main"
       ],
       "gc_saves_registered": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_removed": [
@@ -434,7 +535,7 @@
         "save::resource_work::dropped_fields_are_counted_through_both_loaders"
       ],
       "gc_saves_restore": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_rewrite": [
@@ -446,15 +547,15 @@
         "main"
       ],
       "gc_saves_scalar": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_scalar_bytes": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_slot": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_step": [
@@ -465,6 +566,10 @@
         "probe_integrated",
         "main"
       ],
+      "gc_saves_typed": [
+        "providers_integrated",
+        "main"
+      ],
       "gc_saves_unpack": [
         "providers_integrated",
         "main"
@@ -473,16 +578,20 @@
         "providers_integrated",
         "main"
       ],
+      "gc_saves_wire": [
+        "pages_integrated",
+        "main"
+      ],
       "gc_saves_words": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_saves_write": [
-        "providers_integrated",
+        "pages_integrated",
         "main"
       ],
       "gc_section_capacity": [
-        "saves_adoption",
+        "pages_integrated",
         "main"
       ],
       "gd_added": [

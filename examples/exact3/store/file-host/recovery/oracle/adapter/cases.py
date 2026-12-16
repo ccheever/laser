@@ -18,26 +18,63 @@ for index in range(4):
     scores=[max64]*4
     scores[index]=2
     samples.append((4,4,4,True,True,True,True,*scores))
-case('fh_head_slot',h,slots,
-     'self.first_head.unwrap_or(4) as u32,durable.unwrap_or(4) as u32,keep.unwrap_or(4) as u32,'+
-     ','.join(f'self.heads[{i}].is_some()' for i in range(4))+','+
-     ','.join(f'self.heads[{i}].map_or(0,|h|h.generation)' for i in range(4)),samples,
+case('fh_head_slot',h,None,'',samples,
      before='''let opt=|i:u32|(i<4).then_some(i as usize);
          let (first,durable,keep)=(opt(anchor),opt(durable),opt(keep));
          let heads=[pa.then_some(ga),pb.then_some(gb),pc.then_some(gc),pd.then_some(gd)];''',
-     answer=slots.replace('self.first_head','first').replace('self.heads','heads').replace('.map(|h| h.generation)','')+' as u32',
-     replace='CALL as usize')
+     answer=slots.replace('self.first_head','first').replace('self.heads','heads').replace('.map(|h| h.generation)','')+' as u32')
 advance=extract(h,'self.head_generation\n','\n    }')
-case('fh_head_generation',h,advance,'self.head_generation,count',p(vals,vals),
-     answer=advance.split('.ok_or_else')[0].replace('self.head_generation','current')+'.unwrap_or(u64::MAX)',
-     replace='match CALL {u64::MAX=>Err(io::ErrorKind::StorageFull.into()), n=>Ok(n)}')
+case('fh_head_generation',h,None,'',p(vals,vals),
+     answer=advance.split('.ok_or_else')[0].replace('self.head_generation','current')+'.unwrap_or(u64::MAX)')
 witness=extract(h,'match former {',';\n        self.put_head(witness')
-case('fh_head_witness',h,witness,'former.unwrap_or(4) as u32,self.first_head.unwrap_or(4) as u32',p(range(5),repeat=2),
+case('fh_head_witness',h,None,'',p(range(5),range(5),range(4)),
      before='let former=(former<4).then_some(former); let first=(first<4).then_some(first);',
-     answer=witness.replace('self.first_head','first').replace('self.spare_head(Some(slot), None)','4'),
-     replace='match CALL {4=>self.spare_head(Some(slot), None),i=>i as usize}')
-case('fh_durable_covers',h,'h.root == self.root.generation && h.ends == ends','h.root,self.root.generation,h.ends[0],h.ends[1],ends[0],ends[1]',
-     p([1,2],repeat=6),answer='generation==root && [a,b]==[x,y]')
+     answer=witness.replace('self.first_head','first').replace('self.spare_head(Some(slot), None)','spare'))
+case('fh_durable_covers',h,None,'',p(*([[1,2]]*6+[b])),
+     answer='present_head.then_some((generation,[a,b])).is_some_and(|(g,e)|g==root && e==[x,y])')
+case('fh_head_offset',h,None,'',[(i,) for i in range(4)],
+     before='const UNIT:usize=4096; const HEADS:usize=3; let slot=slot as usize;',
+     answer=extract(h,'((HEADS + slot) * UNIT) as u64',', &bytes'))
+case('fh_head_protect',h,None,'',p(range(5),b),
+     answer='(durable<4).then_some(durable).filter(|_| !overwrite).unwrap_or(4)')
+case('fh_head_resolved',h,None,'',[(v,) for v in b],answer='pending.then_some(()).is_none()')
+pick=extract(h,'if self.seeded("RestsOnFirstHead")',';\n        let newest')
+case('fh_resolve_slot',h,None,'',list(p(range(4),range(4),range(4),b))+[(4,4,s,r) for s,r in p(range(4),b)],
+     before='if newest==4 {return 4}',
+     answer=pick.replace('self.seeded("RestsOnFirstHead")','rests').replace('Ok(())','4')
+     .replace('class.','').replace('self.spare_head(self.durable_head, Some(oldest))','spare')+';scratch')
+
+adapter=(oracle/'adapter/heads.rs').read_text()
+change(h,source(h),adapter)
+host=(oracle/'volume.rs').read_text()
+support.append((oracle/'compare.rs').read_text())
+for module,body in [('original',source(h)),('candidate',adapter)]:
+    support.append('mod '+module+' {\n'+host.replace('// HEAD_IMPLEMENTATION',body)+'\n}')
+
+# All reachable completion prefixes. The generation observed after the
+# first successful put has advanced by one.
+samples=[]
+for mode,target in p(range(3),range(4)):
+    count=[2,4,3][mode]
+    for completed in range(count+1):
+        for fail in (b if completed else [False]):
+            samples.append((mode,completed,fail,10,False,target))
+    if mode!=2:
+        samples.append((mode,0,False,10,True,target))
+    for n in [max64-3,max64-2,max64-1,max64]:
+        samples.append((mode,int(mode!=2),False,n,False,target))
+samples.append((2,0,False,10,False,4))
+case('fh_head_action',h,None,'',samples,
+     answer='head_action(mode,completed,failed,current,pending,target)',
+     generated='''
+        let mode=(seed>>32) as u32%3;
+        let target=(seed as u32>>4)%4;
+        let current=match i%7 {0..=3=>u64::MAX-(i%7) as u64,_=>seed};
+        head_history(mode,current,seed,i);
+        let pending=false;
+        let completed=if current>u64::MAX-3 {u32::from(mode!=2)}
+                      else {(seed as u32>>7)%[3,5,4][mode as usize]};
+        let failed=completed!=0 && seed&1!=0;''')
 cert=extract(o,'match newer.and_then(|h| names(&h).map(|j| h.ends[j])) {',';\n        }\n        ends')
 end='newer.and_then(|h| names(&h).map(|j| h.ends[j]))'
 floor='l.chain().and_then(|r| r.floor)'

@@ -17,8 +17,11 @@ python3 oracle/base.py
 python3 -u oracle/run.py "$@"
 if [[ $# -eq 0 ]]; then
     python3 oracle/dependents.py
+    python3 -u oracle/controls.py
     python3 oracle/shared_check.py
+    python3 oracle/slots_check.py
     echo "Evidence $TMPDIR/evidence.json"
 elif [[ $1 == k-only ]]; then
     python3 oracle/shared_check.py k-only
+    python3 oracle/slots_check.py k-only
 fi

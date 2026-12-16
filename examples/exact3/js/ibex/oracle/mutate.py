@@ -62,6 +62,8 @@ def main(name):
         if not staged and name in ("web_events", "capsec_carriers", "actor"):
             proc = subprocess.run([os.environ["LASER"], "test", src, "--json"], stdout=subprocess.PIPE)
             result = json.loads(proc.stdout)
+            import results
+            results.complete(result,src)
             if proc.returncode or not result["ok"] or result["passed"] != expected:
                 raise SystemExit(1)
             print(name, result["passed"], "tests")

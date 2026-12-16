@@ -16,7 +16,8 @@ fn round(i:u64, out:&mut String, verbose:bool) {
     let port=pick(&["","","",":0",":443",":65536",":x9"]);
     let end=pick(&["","","\t","\r","\x01","/a*","/","?x","#x"]);
     let start=pick(&["","","","\x01","\n"," "]);
-    let host=format!("{label}.h{i}.example");
+    let user=match i%13 {0=>"@",1=>"x@",2=>"@@",_=>""};
+    let host=format!("{user}{label}.h{i}.example");
     let grant=format!("{start}{scheme}://{host}{port}{end}");
     let line=format!("{} {grant}",if scheme=="wss" {"net.websocket"} else {"net.fetch"});
     let spec=format!("{line}{}",pick(&["","\n# test","\r\nsecret.keep key user-presence","\nenv.launch NAME","\nbad","\n"]));
@@ -25,7 +26,8 @@ fn round(i:u64, out:&mut String, verbose:bool) {
         ephemeral:i%2==0,message:Some(pick(&["","message","雪","\r","\u{0}"]).into())};
     let body=session.to_json();
     let extra=pick(&["",r#","state":"again""#,r#","nested":[{},[]]"#,r#","message":false"#,r#","x":"\uD800""#]);
-    let raw=format!("{}{extra}}}",&body[..body.len()-1]);
+    let start_at=usize::from(i%7==0);
+    let raw=format!("{}{extra}}}",&body[start_at..body.len()-1]);
     let query=format!("state=s{i}&code={}{}",pick(&["x","%ff","+","%00","%20","😀",""]),pick(&["","&code=two","&error=three","#f"]));
     let auth_grants=format!("auth.session {grant}\nauth.callback app:/cb");
     let socket=format!("{}{}",pick(&["","a",".",":","/","..","\0","雪"]),i);

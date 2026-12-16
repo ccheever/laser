@@ -1,3 +1,6 @@
+from "shared.lsrk" import CliToolEntry
+from "manifest_tools.lsrk" import CliToolBatch, cli_tools_begin, cli_tools_find, cli_tools_stage, cli_tools_commit
+from "tool_entry.lsrk" import cli_tool_extract
 from "effects.lsrk" import cli_sends
 from "values.lsrk" import cli_put, cli_value, cli_finish_value
 from "manifest_value.lsrk" import cli_field
@@ -79,12 +82,35 @@ fn cli_doors(destroys: bool, face: Slice[u32], data, digest: Slice[u8], edit use
 		let hash=cli_value(tag: 6, key: b"", s: digest, edit used:, edit rows:, edit buf:)
 	return used[2]==0
 
-// Append the next ordered tool. Larger loans retry the same ordinal
-// from the two cursors saved by the caller before entering this step.
+// Only the tail beyond the published cursors may be dirty on refusal.
+// Validate the complete typed row while its backing tree is still live.
 @export_abi
 pub fn cli_append_tool(plan: Slice[u32], text: Slice[u8], maxima, face: Slice[u32], data, digest: Slice[u8], edit scan: Slice[u8], edit frames: Slice[u32], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if plan.len<8 or plan[7]!=plan.len or used.len<5 or used[4]>=(plan[7]-plan[6])/11: return -2
+	var staged: FixedArray[u32, 5]=fixed_new()
+	if not cli_tools_stage(used:, edit staged: staged.as_mut_slice()): return -2
+	let result=cli_write_tool(plan:, text:, maxima:, face:, data:, digest:, edit scan:, edit frames:, edit used: staged.as_mut_slice(), edit rows:, edit buf:)
+	return cli_commit_checked(edit used:, staged: staged.as_slice(), rows:, result:, has_face: face.len!=0)
+
+// Check the tuple and its end before making any of the five words visible.
+pub fn cli_commit_checked(edit used: Slice[u32], staged, rows: Slice[u32], result: i64, has_face: bool) -> i64:
+	facets no_gc, fuel
+	requires used.len==5
+	requires staged.len==5
+	if result<0: return result
+	var tools: Arena[CliToolEntry]=arena_new(0)
+	var batch=cli_tools_begin(tools)
+	if not cli_tool_extract(edit tools:, edit batch:, rows:, start: used[0]): return -2
+	if rows[used[0]+5]!=staged[0]: return -2
+	let id=cli_tools_find(rows: tools, batch:, name: used[0]+6)
+	if id==4294967295: return -2
+	let entry=tools.at(id)
+	if (entry.face_digest!=4294967295)!=has_face: return -2
+	return cli_tools_commit(edit used:, staged:, result:)
+
+fn cli_write_tool(plan: Slice[u32], text: Slice[u8], maxima, face: Slice[u32], data, digest: Slice[u8], edit scan: Slice[u8], edit frames: Slice[u32], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len or used[4]>=(plan[7]-plan[6])/11: return -2
 	if (face.len==0 and digest.len!=0) or (face.len!=0 and digest.len!=64): return -2
 	let effect=cli_sends(index: used[4], edit scan:)
 	if effect<0: return effect

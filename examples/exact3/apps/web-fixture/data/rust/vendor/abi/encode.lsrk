@@ -1,0 +1,284 @@
+fn labi_outcome(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let kind=labi_next(edit w:, f:)
+	if kind==0:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 2)
+		let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 1)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 10)
+	if kind==1:
+		let failure=labi_next(edit w:, f:)
+		var tag=failure+1
+		if failure>=4: tag=failure+5
+		let _=labi_put(edit w:, edit dst:, width: 1, v: tag)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	if kind==2:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 5)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 10)
+	if kind==3:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 6)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 10)
+	if kind==4:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 7)
+	if kind==5:
+		let binary=labi_next(edit w:, f:)
+		if binary==0:
+			let _=labi_put(edit w:, edit dst:, width: 1, v: 8)
+		else:
+			let _=labi_put(edit w:, edit dst:, width: 1, v: 12)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		if binary==0:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		else:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 10)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 4)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	if kind==6:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 3)
+		let _=labi_reason(edit w:,edit dst:,code: 58,raw: false)
+	if kind==7:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 11)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 2)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 1)
+	return w.error==0
+
+fn labi_send_call(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8], parse: bool) -> bool:
+	facets no_gc, fuel
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
+	let target=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 1, v: target)
+	if target!=0:
+		let index=labi_next(edit w:, f:)
+		if index>4294967295:
+			w.error=56
+			return false
+		let _=labi_put(edit w:, edit dst:, width: 4, v: index)
+	if target==3:
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let _=labi_snapshot(edit w:,edit dst:,f:,b:)
+	if parse:
+		let _=labi_outcome(edit w:,edit dst:,f:,b:)
+	let turn=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 1, v: turn)
+	if turn==2:
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 4)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let raw_buffered=labi_next(edit w:, f:)
+	let buffered=labi_amount(edit w:,n: raw_buffered)
+	if w.error!=0: return false
+	let base=w.index
+	if buffered>(f.len-base)/2:
+		w.error=57
+		return false
+	w.index+=buffered*2
+	let opened=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 4, v: opened)
+	let n=labi_amount(edit w:,n: opened)
+	for i in 0..<n:
+		if w.error!=0: return false
+		let resource=labi_next(edit w:, f:)
+		let _=labi_put(edit w:, edit dst:, width: 4, v: resource)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+		var amount: u64=0
+		for j in 0..<buffered:
+			let slot=base+j*2
+			if f[slot]==resource:
+				amount=f[slot+1]
+				break
+		let _=labi_put(edit w:, edit dst:, width: 8, v: amount)
+	return w.error==0
+
+fn labi_send_effects(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let reads=labi_next(edit w:, f:)
+	let draws=labi_next(edit w:, f:)
+	if reads>draws:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 1)
+	else:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+	let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 0)
+	let _=labi_put(edit w:, edit dst:, width: 4, v: draws)
+	let count=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 4, v: count)
+	let n=labi_amount(edit w:,n: count)
+	for i in 0..<n:
+		if w.error!=0: return false
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		let value=labi_next(edit w:, f:)
+		let durable=labi_next(edit w:, f:)
+		var tag=durable<<1
+		if value!=LABI_ABSENT: tag=tag|1
+		let _=labi_put(edit w:, edit dst:, width: 1, v: tag)
+		if value!=LABI_ABSENT:
+			let _=labi_send(edit w:, edit dst:, b:, s: value, kind: 0)
+	let raw_ops=labi_next(edit w:, f:)
+	let ops=labi_amount(edit w:,n: raw_ops)
+	if w.error!=0: return false
+	let base=w.index
+	if ops>(f.len-base)/4:
+		w.error=57
+		return false
+	var valid: u32=0
+	for i in 0..<ops:
+		let op=f[base+i*4+1]
+		if op<=2: valid+=1
+	let _=labi_put(edit w:, edit dst:, width: 4, v: as_u64(valid))
+	for i in 0..<ops:
+		let resource=labi_next(edit w:, f:)
+		let op=labi_next(edit w:, f:)
+		let code=labi_next(edit w:, f:)
+		let data=labi_next(edit w:, f:)
+		if op>2: continue
+		let _=labi_put(edit w:, edit dst:, width: 4, v: resource)
+		let _=labi_put(edit w:, edit dst:, width: 1, v: op)
+		if op==2:
+			let _=labi_put(edit w:, edit dst:, width: 2, v: code)
+		if op==1:
+			let _=labi_send(edit w:, edit dst:, b:, s: data, kind: 0)
+		else:
+			let _=labi_send(edit w:, edit dst:, b:, s: data, kind: 1)
+	let overload=labi_next(edit w:, f:)
+	if valid!=ops:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 1)
+		let _=labi_reason(edit w:,edit dst:,code: 81,raw: false)
+	else:
+		let _=labi_option(edit w:,edit dst:,b:,s: overload)
+	let locked=labi_next(edit w:, f:)
+	if locked!=LABI_ABSENT:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 4)
+		let _=labi_send(edit w:, edit dst:, b:, s: locked, kind: 1)
+		return w.error==0
+	return labi_answer(edit w:,edit dst:,f:,b:)
+
+fn labi_send_overlay(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
+	let count=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 4, v: count)
+	let n=labi_amount(edit w:,n: count)
+	for i in 0..<n:
+		if w.error!=0: return false
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
+		let reply=labi_next(edit w:, f:)
+		if reply==LABI_ABSENT:
+			let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+		else:
+			let _=labi_put(edit w:, edit dst:, width: 1, v: 1)
+			let _=labi_send(edit w:, edit dst:, b:, s: reply, kind: 2)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 1)
+	return w.error==0
+
+fn labi_send_draw(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 4)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
+	let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 0)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 1)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 4)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 4)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let color=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 1, v: color)
+	if color!=0:
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 1)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 1)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 1)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
+	let rtl=labi_next(edit w:, f:)
+	let p3=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 1, v: rtl|(p3<<1))
+	return w.error==0
+
+fn labi_send_lists(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let later=labi_next(edit w:, f:)
+	if later!=0:
+		let _=labi_put(edit w:, edit dst:, width: 4, v: 0)
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 1)
+		return labi_reason(edit w:,edit dst:,code: 59,raw: false)
+	let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 4)
+	let _=labi_field(edit w:, edit dst:, f:, b:, kind: 1)
+	let message=labi_next(edit w:, f:)
+	if message==LABI_ABSENT:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+	else:
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 1)
+		let _=labi_send(edit w:, edit dst:, b:, s: message, kind: 1)
+	return w.error==0
+
+fn labi_construct(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8], mode: u32) -> bool:
+	facets no_gc, fuel
+	if mode==12: return labi_field(edit w:,edit dst:,f:,b:,kind: 10)
+	if mode==13: return labi_sequence(edit w:,edit dst:,f:,b:,kind: 1)
+	if mode==7: return labi_answer(edit w:,edit dst:,f:,b:)
+	if mode==8: return labi_outcome(edit w:,edit dst:,f:,b:)
+	var op: u64=5
+	if mode==0:
+		let parse=labi_next(edit w:, f:)
+		op=3+parse
+	if mode>=2 and mode<=5: op=as_u64(mode-2)
+	if mode==11: op=labi_next(edit w:, f:)
+	let _=labi_put(edit w:, edit dst:, width: 4, v: as_u64(LABI_VERSION))
+	let _=labi_put(edit w:, edit dst:, width: 1, v: op)
+	if mode==0: return labi_send_call(edit w:,edit dst:,f:,b:,parse: op==4)
+	if mode==1: return labi_send_draw(edit w:,edit dst:,f:,b:)
+	if mode==2:
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	if mode==3:
+		if f.len!=0: return labi_answer(edit w:,edit dst:,f:,b:)
+		let _=labi_put(edit w:,edit dst:,width: 1,v: 0)
+		let _=labi_put(edit w:,edit dst:,width: 1,v: 3)
+	if mode==4: return labi_send_effects(edit w:,edit dst:,f:,b:)
+	if mode==5:
+		let kind=labi_next(edit w:, f:)
+		let _=labi_put(edit w:, edit dst:, width: 1, v: kind)
+		if kind==1:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 12)
+			let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 3)
+		if kind>1:
+			let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
+	if mode==6: return labi_send_lists(edit w:,edit dst:,f:,b:)
+	if mode==9: return labi_send_overlay(edit w:,edit dst:,f:,b:)
+	if mode==10:
+		let _=labi_put(edit w:, edit dst:, width: 4, v: 0)
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+		let _=labi_put(edit w:, edit dst:, width: 1, v: 0)
+	return w.error==0
+
+@export_abi
+pub fn labi_encode(mode: u32, f: Slice[u64], b: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	let ok=labi_construct(edit w:,edit dst:,f:,b:,mode:)
+	if ok and mode!=7 and mode!=8 and not labi_fits(w.pos): w.error=20
+	return labi_span(start: w.pos,size: w.error)
+
+@export_abi
+pub fn labi_grants(f: Slice[u64], b: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	for i in 0..<f.len:
+		if i!=0:
+			let _=labi_put(edit w:, edit dst:, width: 1, v: 10)
+		let _=labi_text(edit w:,edit dst:,text: b"secret.keep ",raw: true)
+		let _=labi_send(edit w:, edit dst:, b:, s: f[i], kind: 2)
+	return w.pos
