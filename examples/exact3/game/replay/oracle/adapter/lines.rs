@@ -111,7 +111,7 @@ impl Capsule {
                 951 => return Err(refusal::text_part()),
                 _ => unreachable!(),
             }
-            cursor = gr_text_update(&cursor, &plan).unwrap();
+            cursor = gr_text_update(cursor, &plan).unwrap();
             let tag = plan.tag as u16;
             let required = plan.required != 0;
             let rest = &line[plan.body as usize..];
