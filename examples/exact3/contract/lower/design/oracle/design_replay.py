@@ -8,7 +8,7 @@ def test(row):
     tag,data=row.split(' ',1)
     if tag=='B':
         b,n,v=data.split()
-        return [f'return cl_package_band_line(band: {b}, line: {n})=={v}']
+        return [f'if cl_package_band_line(band: {b}, line: {n})!={v}: return false',f'return cl_theme_banded(band: {b}, line: {n}, checked: false)=={v}']
     if tag=='L':
         n,v=data.split()
         return [f'return cl_theme_packages_band({n})==0x{int(v):016x}']
@@ -79,6 +79,22 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='role_rows':
+        mode,words,expected=data
+        pool=''.join(words)
+        ends=[len(''.join(words[:i+1]).encode()) for i in range(len(words))]
+        body=array('ends',ends)+['var selected: FixedArray[u32,32]=fixed_new()', 'var dst: FixedArray[u8,512]=fixed_new()']
+        call=f'cl_theme_role_rows(mode: {mode},pool: {literal(pool)},ends: ends.as_slice(),edit selected: selected.as_mut_slice(),edit dst: dst.as_mut_slice())'
+        for bad in (call.replace('dst.as_mut_slice()', 'dst.as_mut_slice().take_mut(0)'),call.replace('selected.as_mut_slice()', 'selected.as_mut_slice().take_mut(1)'),call.replace('ends.as_slice()', 'ends.as_slice().take(1)'),call.replace(f'mode: {mode}','mode: 3')):
+            body.append(f'if {bad}!=CL_NONE: return false')
+        body+=[f'ends[1]=0',f'if {call}!=CL_NONE: return false',f'ends[1]={ends[1]}',
+               'ends[0]=CL_NONE',f'if {call}!=CL_NONE: return false',f'ends[0]={ends[0]}']
+        body.append(f'if {call}!={len(expected)}: return false')
+        text=''
+        for i,(span,name) in enumerate(expected):
+            text+=name
+            body.append(f'if selected[{2*i}]!={span} or selected[{2*i+1}]!={len(text.encode())}: return false')
+        return body+[f'return dst.as_slice().eq_at(0,{literal(text)})']
     if tag=='document':
         rows,cells,ranges,kinds,edges,text,app,theme,packages,tokens=data
         body=array('rows',rows)+array('ranges',ranges)+array('edges',edges)
@@ -246,8 +262,19 @@ def private(case):
         source=fields[0]
         code=0 if source==0 else 2 if source==31 else 3 if source in (11,12) else 1
         want=fields if code==1 else [source-11] if code==3 else [0] if code==2 else []
-        return array('sources',[15,16])+['var span: FixedArray[u32,5]=fixed_new()',
-            f'if cl_theme_token_span(sources: sources.as_slice(), params: 1, tag: {tag}, payload: {payload}, line: {line}, col: 21, edit span: span.as_mut_slice())!={code}: return false']+[f'if span[{i}]!={v}: return false' for i,v in enumerate(want)]+['return true']
+        body=array('sources',[15,16])+['var span: FixedArray[u32,5]=fixed_new()',
+            f'if cl_theme_token_span(sources: sources.as_slice(), params: 1, tag: {tag}, payload: {payload}, line: {line}, col: 21, edit span: span.as_mut_slice())!={code}: return false']+[f'if span[{i}]!={v}: return false' for i,v in enumerate(want)]
+        body+=array('defaults',[0,31,7,2,8,0])+array('lines',[0,11,1,2,4,0,1,12,2,5,9,1])
+        n=payload*6 if tag else 0
+        args=f'sources: sources.as_slice(), defaults: defaults.as_slice(), lines: lines.as_slice().take({n}), tag: {tag}, payload: {payload}, line: {line}, col: 21, edit dst: span.as_mut_slice()'
+        ordinal=want[0] if code in (2,3) else 4294967295
+        body+=[f'if cl_theme_location({args}.take_mut(4))!=0xffffffffffffffff: return false',
+               f'if cl_theme_location({args})!=0x{code:08x}{ordinal:08x}: return false']
+        if tag==0 and source==9:
+            raw=args.replace('payload: 9','payload: CL_NONE')
+            body+=[f'if cl_theme_location({raw})!=0x1ffffffff or span[0]!=CL_NONE: return false',
+                   f'if cl_theme_location({args})!=0x1ffffffff: return false']
+        return body+[f'if span[{i}]!={v}: return false' for i,v in enumerate(fields+[ordinal])]+['return true']
     if tag in ('keys','read'):
         if tag=='keys':
             entries,ids,first=data

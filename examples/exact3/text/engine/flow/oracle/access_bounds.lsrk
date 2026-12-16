@@ -1,0 +1,14 @@
+pub fn test_te_flow_width_changes() -> bool:
+	facets no_gc
+	for i in 0..<3:
+		var cp: u32=0x80
+		if i==1: cp=0x800
+		if i==2: cp=0x10000
+		let width=i+2
+		let pair=te_flow_source_pair(byte: 0, word: cp, start: 0, end: 0, present: false)
+		if pair!=(as_u64(width)<<32): return false
+		if te_flow_raw_plan(byte: 0, cp:, kind: 0, flag: 0, start: 0, end: width, style: 0)!=as_u64(cp): return false
+	return te_flow_raw_plan(byte: 0, cp: 0xdfff, kind: 0, flag: 0, start: 0, end: 3, style: 0)==0xffffffffffffffff
+
+pub fn test_te_item_surrogate_end() -> bool:
+	return te_items_push(kind: 8, payload: 0xdfff)==-2 and te_items_push(kind: 8, payload: 0xe000)==0xe000

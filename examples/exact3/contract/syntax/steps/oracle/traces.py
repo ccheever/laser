@@ -1,7 +1,7 @@
 from pathlib import Path
 import struct,zlib,sys
-def calls():
-    data=Path('calls.bin').read_bytes()
+def calls(path="calls.bin"):
+    data=Path(path).read_bytes()
     i=0
     while i<len(data):
         start=i
@@ -15,9 +15,9 @@ def calls():
             i+=n
         yield header,parts,data[start:i]
     assert i==len(data)
-def unique():
+def unique(path="calls.bin"):
     seen=set()
-    for header,parts,data in calls():
+    for header,parts,data in calls(path):
         if data not in seen:
             seen.add(data)
             yield header,parts,data

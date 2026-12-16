@@ -380,3 +380,23 @@ a bounded allocation and stops growth at the ABI's u32 limit. The K
 workspace still costs one word per byte plus intermediate allocations.
 The four large probes exceed Pilot's fixed workspace and are reported
 separately. Near-gigabyte requests remain untested.
+
+## Round four update (compiler 3214567e)
+
+This file answers the third audit as it stood. Round four changes three
+answers above; research.md (round four) has the evidence.
+
+- R10. The adapter no longer derives serde for `Reason`: overlay.py
+  removes the derive and asserts that it did, and bridge.rs implements
+  `Serialize` and `Deserialize` by converting K's reply (serde.lsrk,
+  operations 93 to 97). A fourth skip-K seed, skip-k-reason-serde,
+  requires the adapter's serde test to fail without K.
+- R11. oracle/fuzz_model.rs compares `Routes::new`,
+  `with_static_pages`, `observed` with path visits,
+  `check_path_patterns`, `destination`, `location`, `validate` and
+  Reason's serde paths with the unmodified crate on generated typed
+  tables and values, a million cases each. It found four K defects,
+  now fixed with tests. `model.rs` is `complete`.
+- R12. A second route into the model.rs:638 panic, through
+  `Routes::checked` validating a default context, is counted and not
+  compared (4 of a million tables); K refuses those tables.

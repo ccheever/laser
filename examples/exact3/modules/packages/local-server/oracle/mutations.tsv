@@ -131,3 +131,8 @@ websocket.lsrk	41	1	i<20	true	refused	if i<20:
 websocket.lsrk	44	1	i<40	false	refused	else if i<40: k=0x6ed9eba1
 websocket.lsrk	44	1	<	<=	refused	else if i<40: k=0x6ed9eba1
 websocket.lsrk	45	1	<	<=	refused	else if i<60:
+projection.lsrk	7	1	==	!=	refused	if tag==3: return as_u64(ls_refusal(non_loopback: true, edit dst: value))<<32
+projection.lsrk	11	1	==	!=	refused	if result[0]==6: start=ls_put(edit dst: value, at: 0, data: b"http://[::1]:")
+projection.lsrk	21	1	>	>=	refused	if words.len<2 or path.len>data.len or nonce.len>data.len-path.len: return false
+projection.lsrk	59	1	tag!=1	true	refused	if tag!=1:
+projection.lsrk	59	1	!=	==	refused	if tag!=1:

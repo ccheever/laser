@@ -1,4 +1,6 @@
 seam	kind	rows waiting	lines waiting	state
-game/core · Shape / About / Wire	object	game/core/src/authoring.rs,game/core/src/publish.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/declarations.rs	4768	published
-game/core · Data::encode / decode	callback	game/core/src/look_rows.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/src/save/autosave.rs,game/core/tests/data.rs	4230	published
+game/core · Shape / About / Wire	object	game/core/src/authoring.rs,game/core/src/publish.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/declarations.rs	5588	published
+game/core · Data::encode / decode	callback	game/core/src/look_rows.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/src/save/autosave.rs,game/core/tests/data.rs	4187	published
+game/render-core · SortScratch	object	game/render-core/src/renderer.rs,game/render-core/src/mirror.rs,game/render-core/src/frame.rs,game/render-core/src/phases.rs	2702	published
 game/core · Fragment / DecodeError	payload	game/core/src/content.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs,game/core/src/staged.rs	1526	published
+game/render-core · Data::shape	object	game/render-core/src/snippet.rs	309	published

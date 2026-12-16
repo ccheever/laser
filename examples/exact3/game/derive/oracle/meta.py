@@ -87,4 +87,5 @@ def replay(vec):
 
 def small():
     from builds import vectors
-    return vectors()+meta()+replay(Path('oracle/tracks.txt').read_text())
+    from ownership import ownership
+    return ownership()+vectors()+meta()+replay(Path('oracle/tracks.txt').read_text())

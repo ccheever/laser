@@ -1,0 +1,20 @@
+EOF while parsing a list
+EOF while parsing an object
+EOF while parsing a string
+EOF while parsing a value
+expected `:`
+expected `,` or `]`
+expected `,` or `}`
+expected ident
+expected value
+invalid escape
+invalid number
+number out of range
+invalid unicode code point
+control character (\u0000-\u001F) found while parsing a string
+key must be a string
+lone leading surrogate in hex escape
+trailing comma
+trailing characters
+unexpected end of hex escape
+recursion limit exceeded

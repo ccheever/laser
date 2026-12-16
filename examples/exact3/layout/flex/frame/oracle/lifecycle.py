@@ -12,6 +12,7 @@ def wire(src,linked,base):
         begin=s.index("    fn new(kind:")
         s=s[:begin]+s[s.index("    #[cold]",begin):]
         s=change(s,"    enable_fast: bool,","    owner: flex_k::FxFrame,")
+        s=change(s,"    children: fn(NodeKey) -> BoxChildren,\n","")
         replace=simple.patch.support.replace
         def edit(name,text):
             nonlocal s

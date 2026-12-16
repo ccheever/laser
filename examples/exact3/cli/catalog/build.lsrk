@@ -129,104 +129,6 @@ fn xcli_b_options(e: Slice[u32], b: Slice[u8], global, flags, args: u32, edit d:
 	return true
 
 // Type check the deserialized structures before applying semantic tests.
-// A field must be recognized, have its declared type and occur at most
-// once. The TOML reader rejects duplicate keys.
-fn xcli_b_key(e: Slice[u32], b: Slice[u8], n: u32, key: Slice[u8]) -> bool:
-	return e[n+4]==key.len and b.eq_at(e[n+2],key)
-
-fn xcli_b_strings(e: Slice[u32], n: u32) -> bool:
-	facets fuel
-	if e[n]!=5 and e[n]!=6: return false
-	var i=e[n+10]
-	while i!=0:
-		if e[i]!=14: return false
-		i=e[i+11]
-	return true
-
-fn xcli_b_object(e: Slice[u32], b: Slice[u8], n, kind: u32) -> bool:
-	facets fuel
-	if e[n]==0 or e[n]>4: return false
-	var count: u32=0
-	var j=e[n+10]
-	while j!=0:
-		let i=j
-		j=e[i+11]
-		if kind==0:
-			if not xcli_b_key(e:, b:, n: i, key: b"verbs") and not xcli_b_key(e:, b:, n: i, key: b"help_bytes"): return false
-			if e[i]!=7 or e[i+9]>=2147483648: return false
-			count+=1
-		else if xcli_b_key(e:, b:, n: i, key: b"name") or xcli_b_key(e:, b:, n: i, key: b"help") or (kind==3 and xcli_b_key(e:, b:, n: i, key: b"type")):
-			if e[i]!=14: return false
-			count+=1
-		else if kind>=2 and xcli_b_key(e:, b:, n: i, key: b"required"):
-			if e[i]!=9: return false
-			count+=1
-		else if kind==3 and xcli_b_key(e:, b:, n: i, key: b"positional"):
-			if e[i]!=9: return false
-		else if kind==3 and (xcli_b_key(e:, b:, n: i, key: b"min") or xcli_b_key(e:, b:, n: i, key: b"max")):
-			if e[i]!=7: return false
-		else: return false
-	if kind<2: return count==2
-	return count==kind+1
-
-fn xcli_b_objects(e: Slice[u32], b: Slice[u8], n, kind: u32) -> bool:
-	facets fuel
-	if e[n]!=5 and e[n]!=6: return false
-	var i=e[n+10]
-	while i!=0:
-		if not xcli_b_object(e:, b:, n: i, kind:): return false
-		i=e[i+11]
-	return true
-
-fn xcli_b_row_type(e: Slice[u32], b: Slice[u8], n: u32) -> bool:
-	facets fuel
-	if e[n]==0 or e[n]>4: return false
-	var count: u32=0
-	var j=e[n+10]
-	while j!=0:
-		let i=j
-		j=e[i+11]
-		if xcli_b_key(e:, b:, n: i, key: b"verb") or xcli_b_key(e:, b:, n: i, key: b"summary") or xcli_b_key(e:, b:, n: i, key: b"description") or xcli_b_key(e:, b:, n: i, key: b"handler") or xcli_b_key(e:, b:, n: i, key: b"progress") or xcli_b_key(e:, b:, n: i, key: b"cancellation") or xcli_b_key(e:, b:, n: i, key: b"output"):
-			if e[i]!=14: return false
-			count+=1
-		else if xcli_b_key(e:, b:, n: i, key: b"hosts") or xcli_b_key(e:, b:, n: i, key: b"refusals") or xcli_b_key(e:, b:, n: i, key: b"side_effects"):
-			if not xcli_b_strings(e:, n: i): return false
-			count+=1
-		else if xcli_b_key(e:, b:, n: i, key: b"refused"):
-			if e[i]!=14: return false
-		else if xcli_b_key(e:, b:, n: i, key: b"engine") or xcli_b_key(e:, b:, n: i, key: b"host_optional"):
-			if e[i]!=9: return false
-		else if xcli_b_key(e:, b:, n: i, key: b"target"):
-			if not xcli_b_object(e:, b:, n: i, kind: 2): return false
-		else if xcli_b_key(e:, b:, n: i, key: b"flags"):
-			if not xcli_b_objects(e:, b:, n: i, kind: 1): return false
-		else if xcli_b_key(e:, b:, n: i, key: b"args"):
-			if not xcli_b_objects(e:, b:, n: i, kind: 3): return false
-		else: return false
-	return count==10
-
-fn xcli_b_types(e: Slice[u32], b: Slice[u8]) -> bool:
-	facets fuel
-	var count: u32=0
-	var i=e[10]
-	while i!=0:
-		if xcli_b_key(e:, b:, n: i, key: b"hosts") or xcli_b_key(e:, b:, n: i, key: b"refusals"):
-			if not xcli_b_strings(e:, n: i): return false
-		else if xcli_b_key(e:, b:, n: i, key: b"budget"):
-			if not xcli_b_object(e:, b:, n: i, kind: 0): return false
-		else if xcli_b_key(e:, b:, n: i, key: b"flag"):
-			if not xcli_b_objects(e:, b:, n: i, kind: 1): return false
-		else if xcli_b_key(e:, b:, n: i, key: b"operation"):
-			if e[i]!=5 and e[i]!=6: return false
-			var row=e[i+10]
-			while row!=0:
-				if not xcli_b_row_type(e:, b:, n: row): return false
-				row=e[row+11]
-		else: return false
-		count+=1
-		i=e[i+11]
-	return count==5
-
 fn xcli_b_row(e: Slice[u32], b: Slice[u8], row, verb, hosts, global, ops: u32, edit d: Slice[u8], edit p: u32) -> bool:
 	facets fuel
 	let part=xcli_b_bad_word(e:, b:, i: verb, verb: true)
@@ -291,7 +193,7 @@ fn xcli_b_row(e: Slice[u32], b: Slice[u8], row, verb, hosts, global, ops: u32, e
 		if j==0: xcli_p_b(edit d:, edit p:, s: b": output")
 		else: xcli_p_b(edit d:, edit p:, s: b": refused")
 		if valid: xcli_p_b(edit d:, edit p:, s: b" must be a JSON schema object")
-		else: xcli_p_b(edit d:, edit p:, s: b" is not JSON")
+		else: xcli_catalog_json_error(s: b.tail(e[k+5]).take(e[k+7]), edit d:, edit p:)
 		return false
 	return true
 
@@ -321,8 +223,10 @@ fn xcli_bg_q(e: Slice[u32], b: Slice[u8], node: u32, trim: bool, edit d: Slice[u
 	facets fuel
 	if trim:
 		let pair=xcli_b_trim(e:, b:, i: node)
-		return xcli_ce_q(b:, a: pair, edit d:, edit p:)
-	return xcli_c_quoted(edit d:, edit p:, s: b.tail(e[node+5]).take(e[node+7]))
+		p=xcli_catalog_debug(edit dst: d, at: p, value: b.tail(as_u32(pair)).take(dg_len(pair)))
+		return p<=d.len
+	p=xcli_catalog_debug(edit dst: d, at: p, value: b.tail(e[node+5]).take(e[node+7]))
+	return p<=d.len
 
 fn xcli_bg_case(e: Slice[u32], b: Slice[u8], n: u32, id: bool, edit d: Slice[u8], edit p: u32) -> unit:
 	var upper=true
@@ -472,10 +376,10 @@ fn xcli_bg_emit(e: Slice[u32], b: Slice[u8], unix: bool, edit d: Slice[u8], edit
 @export_abi
 pub fn xcli_catalog(src: Slice[u8], unix: bool, edit events: Slice[u32], edit bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	let size=base_toml(s: src, edit events:, edit text: bytes)
+	let size=base_toml_sorted(s: src, edit events:, edit text: bytes)
 	if size==-4294967297: return -1
 	if size<0: return -2
-	if not xcli_b_types(e: events, b: bytes): return -3
+	if xcli_catalog_types(s: src, e: events, b: bytes, edit d: dst)!=0: return -3
 	var p: u32=0
 	if xcli_b_valid(e: events, b: bytes, edit d: dst, edit p:):
 		if not xcli_bg_emit(e: events, b: bytes, unix:, edit d: dst, edit p:): return -1

@@ -177,6 +177,10 @@ fn lists() {
         (Op::Image, vec![]),
         (Op::LineJoin, vec![f64::NAN]),
         (Op::ShadowBlur, vec![f64::NEG_INFINITY]),
+        (Op::ShadowBlur, vec![-f64::from_bits(1)]),
+        (Op::ShadowBlur, vec![-0.]),
+        (Op::ShadowBlur, vec![0.]),
+        (Op::ShadowBlur, vec![f64::from_bits(1)]),
         (Op::Pattern, vec![0., 5., 4.]),
         (Op::FillGradient, vec![1.25]),
         (Op::StrokePattern, vec![-1.]),
@@ -187,6 +191,57 @@ fn lists() {
         w.op(Op::Image, &[5.]);
         w.op(op, &values);
         structural(&w.finish(), &[]);
+    }
+    // Records longer than the replay's 80 and 96 byte windows: the
+    // windowed check reads the prefix in one window and the rest in parts.
+    let dash: Vec<f64> = (0..20).map(|i| i as f64 + 0.5).collect();
+    let mut late_nan = dash.clone();
+    late_nan[15] = f64::NAN;
+    let mut early_nan = dash.clone();
+    early_nan[3] = f64::INFINITY;
+    let mut last_nan = dash.clone();
+    last_nan[19] = f64::NEG_INFINITY;
+    let pixels: Vec<f64> = [0., 0., 3., 4.].into_iter().chain((0..12).map(|i| i as f64)).collect();
+    let mut nan_pixel = pixels.clone();
+    nan_pixel[14] = f64::NAN;
+    let long_font = [10., 400., 0., 100., 0., 0., 0., 0., 0., 115., 116., 117.];
+    let long_cases: Vec<Vec<(Op, Vec<f64>)>> = vec![
+        vec![(Op::LineDash, dash.clone()), (Op::StrokeText, vec![0., 1., 2., 3.])],
+        vec![(Op::LineDash, late_nan), (Op::MoveTo, vec![1., 2.])],
+        vec![(Op::LineDash, early_nan)],
+        vec![(Op::LineDash, last_nan)],
+        vec![(Op::PutImageData, pixels.clone())],
+        vec![(Op::PutImageData, pixels[..15].to_vec())],
+        vec![(Op::PutImageData, [pixels.clone(), vec![1.]].concat())],
+        vec![(Op::PutImageData, nan_pixel)],
+        vec![(Op::Font, long_font[..9].to_vec()), (Op::Font, long_font.to_vec())],
+        vec![(Op::Image, vec![5.]), (Op::LineDash, dash.clone()), (Op::DrawImage, vec![5., 0., 0.]), (Op::DrawImage, vec![6., 0., 0.])],
+        vec![(Op::LineDash, dash.clone()), (Op::Pattern, vec![1., 9., 0.])],
+        vec![(Op::FillText, (0..30).map(|i| i as f64).collect()), (Op::ShadowBlur, vec![-1.])],
+        vec![(Op::PutImageData, [vec![0., 0., -3., -4.], pixels[4..].to_vec()].concat())],
+        vec![(Op::Image, (0..12).map(|i| if i == 0 { 5. } else { i as f64 }).collect()), (Op::DrawImage, vec![5., 0., 0., 0., 0., 0., 0., 0., 0.])],
+        vec![(Op::Image, (0..12).map(|i| if i == 0 { 5. } else { i as f64 }).collect()), (Op::DrawImage, vec![4., 0., 0., 0., 0., 0., 0., 0., 0.])],
+    ];
+    for ops in &long_cases {
+        let mut w = Writer::new();
+        for (op, args) in ops {
+            w.op(*op, args);
+        }
+        let b = w.finish();
+        scan(&b);
+        let mut unknown = b.clone();
+        unknown.extend(99u32.to_le_bytes());
+        unknown.extend(0u32.to_le_bytes());
+        structural(&unknown, &[]);
+        // The same list under a wrong magic number, version intact.
+        let mut magic = b.clone();
+        magic[0] ^= 1;
+        scan(&magic);
+        for cut in [b.len() - 8, b.len() - 1, 89, 97] {
+            if cut < b.len() {
+                scan(&b[..cut]);
+            }
+        }
     }
     let bad_cases = include!(env!("BAD_CASES"));
     for (ops, seed_ids) in bad_cases {
@@ -236,6 +291,7 @@ fn seam() {
         "😀", "界",
         r"\ud83d\ud83d",
         r"\ud83d\u0001 tail",
+        r"\u+041", r"\u1+23", r"\u12+3", r"\u123+", r"\u1234",
         r"\ud83dA",
         r"\ud83d\ude00",
         r"\t\n\r\f\b\\",

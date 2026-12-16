@@ -13,6 +13,43 @@ fn audit_reply_tables() {
         }
     }
 }
+#[test]
+fn audit_reply_seek_generated() {
+    use std::io::{Cursor,Seek,SeekFrom::*};
+    let mut seed=0x8c17_513b_091e_2c45u64;
+    let mut next=|| {
+        seed^=seed<<13;
+        seed^=seed>>7;
+        seed^=seed<<17;
+        seed
+    };
+    let mut a=Asset{data:vec![0;64],position:[0]};
+    let mut totals=[0usize;3];
+    let mut refused=[0usize;3];
+    for i in 0..1_000_000 {
+        let n=next()%65;
+        a.data.resize(n as usize,0);
+        let at=match i%5 { 0=>0,1=>n,2=>u64::MAX,_=>next() };
+        let d=match i%8 { 0=>-(n as i64),1=>-1-(n as i64),2=>i64::MIN,
+            3=>i64::MAX,4=>0,_=>next() as i64 };
+        let k=i%3;
+        let op=[Start(d as u64),Current(d),End(d)][k];
+        let mut reference=Cursor::new(&a.data[..]);
+        reference.set_position(at);
+        let result=|r:std::io::Result<u64>| r.map_err(|e|(e.kind(),e.to_string()));
+        let want=result(reference.seek(op));
+        let end=reference.position();
+        a.position[0]=at;
+        let got=result(a.seek(op));
+        assert_eq!((&got,a.position[0]),(&want,end),"{i} {op:?} len={n} at={at}");
+        totals[k]+=1;
+        refused[k]+=got.is_err() as usize;
+    }
+    assert_eq!(refused[0],0);
+    for k in 1..3 { assert!(refused[k]>0 && refused[k]<totals[k]); }
+    std::fs::write(std::env::var_os("DELIVERY_SEEK_COUNTS").unwrap(),
+        format!("[{totals:?},{refused:?}]")).unwrap();
+}
 // module collection
 #[test]
 fn audit_reply_sweep_pages() {
@@ -96,4 +133,18 @@ fn audit_reply_rendering() {
     assert_eq!(symbolicate(&rec,&a).unwrap().summary,"ibex3 exception xyz");
     rec.fault=FaultKind::ContractPlanSite{site_id:43,refusal_code:"E".into()};
     assert!(matches!(symbolicate(&rec,&a),Err(SymbolicationError::UnknownSite(s)) if s=="plan site 43"));
+}
+
+// module lib
+#[test]
+fn audit_reply_large_path() {
+    let mut name="x".repeat(16*1024*1024-1);
+    name.push('\u{a0}');
+    assert!(check_asset_path(&name).is_ok());
+    name.pop();
+    name.push('\u{9f}');
+    assert!(matches!(check_asset_path(&name),Err(Error::AssetPath(s)) if s==name));
+    name.pop();
+    name.push_str("/..");
+    assert!(matches!(check_asset_path(&name),Err(Error::AssetPath(s)) if s==name));
 }

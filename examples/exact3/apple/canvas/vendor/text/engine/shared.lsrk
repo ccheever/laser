@@ -1,0 +1,549 @@
+// Shared values for exact-text. Only fixed-width public fields cross imports.
+// Tags, indices, presence bits and storage domains are specified in PLAN.md.
+// A received descriptor grants no authority over its backing owner.
+pub record TeSpan:
+	start: u32
+	count: u32
+
+pub record TeStatus:
+	tag: u32
+	detail: u32
+	written: u32
+	remaining: u32
+
+pub record TeWork:
+	steps: u8
+	scheduled: u8
+	releases: u32
+
+pub record TeParts:
+	first: u32
+	count: u32
+	full: u32
+	tail: u32
+
+pub record TeGraphemeState:
+	previous: u8
+	ri_odd: u8
+	linker: u8
+	pictographic: u8
+	pictographic_zwj: u8
+
+pub record TeGraphemeCursor:
+	byte: u32
+	written: u32
+	ascii: u8
+	pending: u8
+	done: u8
+
+pub record TeToken:
+	byte: u32
+	cp: u32
+	cls: u32
+	zwj_end: u8
+
+pub record TeBreakState:
+	last_cp: u32
+	last_cls: u32
+	last_zwj: u8
+	before_cp: u32
+	before_cls: u32
+	before_zwj: u8
+	non_space: u32
+	initial_quote_after_prefix: u8
+	numeric: u8
+	numeric_close: u8
+	ri_odd: u8
+
+pub record TeOpportunity:
+	byte: u32
+	forced: u8
+	after_lookahead: u32
+	state: u32
+
+pub record TeCssLineBreakConfig:
+	white_space: u32
+	line_break: u32
+	word_break: u32
+	overflow_wrap: u32
+	lang: u32
+
+pub record TeBreakKind:
+	tag: u32
+
+pub record TeCssBreak:
+	byte: u32
+	kind: u32
+	after_lookahead: u32
+	state: u32
+
+
+// Items, whitespace and directional analysis.
+pub record TeItemKind:
+	tag: u32
+	payload: u32
+
+pub record TePlaceRule:
+	tag: u32
+
+pub record TeItem:
+	kind: u32
+	payload: u32
+	start: u32
+	end: u32
+	source_start: u32
+	source_end: u32
+	style: u32
+
+pub record TeItems:
+	text: u32
+	items: u32
+	utf16: u32
+	open: u32
+	releases: u32
+
+pub record TeAtomicCell:
+	node_index: u32
+	node_generation: u32
+	width: i32
+	height: i32
+	baseline: i32
+	vertical_align: u32
+	out_of_flow: u8
+
+pub record TeCell:
+	byte: u32
+	ch_and_tag: u32
+
+pub record TeFlow:
+	text: u32
+	cells: u32
+	edges: u32
+	sources: u32
+	cell_styles: u32
+	atomics: u32
+	has_paint_positions: u8
+	space_or_hyphen_shapes: u32
+	has_place: u8
+	indices: u32
+
+pub record TeTrailing:
+	tag: u32
+
+pub record TeCheckpoint:
+	byte: u32
+	base: u8
+	strong: u32
+	level: u8
+	resolved: u32
+
+pub record TeParagraph:
+	base: u8
+	original: u32
+	classes: u32
+	levels: u32
+	checkpoints: u32
+
+pub record TeVisualLine:
+	levels: u32
+	order: u32
+
+pub record TeVisualOrder:
+	phase: u32
+	cursor: u32
+	start: u32
+	end: u32
+	base: u8
+	scratch: u32
+	result: u32
+
+
+// Itemization, shaper requests and run storage.
+pub record TeRun:
+	start: u32
+	end: u32
+	level: u8
+	script: u32
+	font_index: u32
+	font_size_bits: u32
+	style: u32
+
+pub record TeItemization:
+	runs: u32
+	committed_through: u32
+	edges: u32
+	boxes: u32
+	contexts: u32
+
+pub record TeInlineBox:
+	parent: u32
+	node_index: u32
+	node_generation: u32
+	align: u32
+	style: u32
+	direction: u32
+	start: u32
+	end: u32
+	boundaries: u8
+	edge_start: u32
+	edge_end: u32
+	culled: u8
+
+pub record TeInlineEdge:
+	decoration: i32
+	margin: i32
+
+pub record TeEdge:
+	byte: u32
+	start: u8
+	width_bits: u64
+	split: u8
+
+pub record TeJoining:
+	tag: u32
+
+pub record TeEdges:
+	join_start: u8
+	join_end: u8
+	hyphen: u8
+
+pub record TeIsolatedShape:
+	stage: u32
+	cursor: u32
+	request: u32
+	reply: u32
+	projected: u32
+
+pub record TeLineSource:
+	tag: u32
+	start: u32
+	end: u32
+	shape: u32
+
+pub record TeSafeBits:
+	tag: u32
+	bits: u64
+	words: u32
+
+pub record TeCachedRun:
+	run: u32
+	glyphs: u32
+	font_index: u32
+	font_size_bits: u32
+	safe: u32
+	clusters: u32
+
+pub record TeCachedRuns:
+	values: u32
+	releases: u32
+
+pub record TeRequest:
+	tag: u32
+	generation: u64
+	payload: u32
+
+pub record TeReply:
+	tag: u32
+	generation: u64
+	payload: u32
+
+
+// Immutable analysis, line offers and edit restart data.
+pub record TeBreakPoint:
+	byte: u32
+	kind: u32
+
+pub record TeBreakFilter:
+	tag: u32
+
+pub record TeLineOffer:
+	width: i32
+	indent: i32
+	filter: u32
+
+pub record TeSettings:
+	width: i32
+	indent: i32
+	tab_size_bits: u64
+	direction: u32
+	joining: u32
+	vertical_calc: u32
+	omitted: u32
+
+pub record TeEditState:
+	checkpoints: u32
+	break_states: u32
+	cluster_starts: u32
+
+pub record TePreparedCore:
+	flow: u32
+	styles: u32
+	bidi: u32
+	breaks: u32
+	itemization: u32
+	runs: u32
+	shape_failure: u32
+	default_base: u8
+	direction: u32
+	joining: u32
+	shaper_caps: u32
+	all_breaks_prefix_exact: u8
+	soft_breaks_prefix_exact: u8
+	plain_prefix_header: u8
+	has_joining_runs: u8
+	estimated_heap_bytes: u32
+	tab_size_bits: u64
+	prefix: u32
+	trim_end: u32
+	trim_start: u32
+	metrics: u32
+	strut: u32
+	rare: u32
+	edit_state: u32
+
+pub record TePrepared:
+	core: u32
+	settings: u32
+	filter: u32
+
+pub record TePreparation:
+	phase: u32
+	cursor: u32
+	inputs: u32
+	scratch: u32
+
+pub record TeTabStop:
+	interval_bits: u64
+	minimum_bits: u64
+
+pub record TeFollowing:
+	tag: u32
+
+pub record TeSpacedHyphen:
+	cell: u32
+	end: u32
+	width_bits: u64
+	glyphs: u32
+	following: u32
+
+
+// Line selection and painting.
+pub record TeExclusions:
+	block: i32
+	height: i32
+	intervals: u32
+
+pub record TeMeasure:
+	start: u32
+	settled: u32
+	next_tab: u32
+	x_bits: u64
+	origin_bits: u64
+
+pub record TeCandidateAction:
+	tag: u32
+	emergency: u8
+	stop: u8
+	wrap_newline: u8
+
+pub record TeLineJob:
+	start: u32
+	block: i32
+	continuation: u8
+	break_cursor: u32
+	scan: u32
+	synchronous: u8
+	render: u32
+	probe_height: i32
+
+pub record TePaintJob:
+	phase: u32
+	start: u32
+	end: u32
+	cursor: u32
+	scratch: u32
+	result: u32
+
+pub record TeExtent:
+	above_bits: u64
+	below_bits: u64
+
+pub record TeAttachment:
+	group: u32
+	relative: u32
+	offset_bits: u64
+
+pub record TeSlot:
+	text_item: u32
+	advance_bits: u64
+	visual_edges: u32
+	opening_box: u32
+	glyphs: u32
+	font: u32
+	source_end: u32
+	extent: u32
+	line_height_bits: u64
+	align: u32
+	attachment: u32
+	measured: u8
+	fits_line: u8
+
+pub record TeLeaf:
+	tag: u32
+	index: u32
+	detail: u32
+
+pub record TePieces:
+	indices: u32
+	members: u32
+	piece: u32
+	run: u32
+
+pub record TeSimpleLtrSlice:
+	ink_end: u32
+	base: u8
+	runs: u32
+
+pub record TePlacedGlyph:
+	glyph: u32
+	source_start: u32
+	source_end: u32
+	font_index: u32
+	font_size_bits: u32
+	inline_pos: i32
+	baseline: i32
+
+pub record TePlacedAtomic:
+	node_index: u32
+	node_generation: u32
+	source_start: u32
+	source_end: u32
+	inline_pos: i32
+	top: i32
+	width: i32
+	height: i32
+
+pub record TePlacedInline:
+	node_index: u32
+	node_generation: u32
+	style: u32
+	inline_pos: i32
+	width: i32
+	baseline: i32
+	edges: u8
+	extent_of: u32
+	atomic: u32
+
+pub record TePlacedTextRange:
+	byte: u32
+	range: u32
+	glyphs_before: u32
+	gap: i32
+	advance: i32
+
+pub record TeLine:
+	start: u32
+	end: u32
+	source_start: u32
+	source_end: u32
+	block: i32
+	origin: i32
+	height: i32
+	baseline: i32
+	used: i32
+	available: i32
+	scrollable_width: i32
+	selection_extension: u32
+	discretionary: u32
+	forced: u8
+	empty_inline_line: u8
+	hanging: u32
+	shifted_baselines: u8
+	glyphs: u32
+	text_ranges: u32
+	atomics: u32
+	pieces: u32
+	shape_failure: u32
+
+pub record TeBalanceSearch:
+	phase: u32
+	request: u32
+	result: u32
+
+pub record TeBalanceSelector:
+	provider: u32
+
+pub record TeBalancePolicy:
+	select: u32
+	max_lines: u32
+
+pub record TeBalancedLines:
+	phase: u32
+	greedy_job: u32
+	greedy: u32
+	candidates: u32
+	search: u32
+	paint: u32
+	output: u32
+	start: u32
+	block: i32
+
+pub record TeLineCursor:
+	cell: u32
+
+pub record TeLineRange:
+	cell_start: u32
+	cell_end: u32
+	byte_start: u32
+	byte_end: u32
+	source_start: u32
+	source_end: u32
+	used: i32
+	height: i32
+	baseline: i32
+	forced: u8
+	next: u32
+
+pub record TeTextBlockMetrics:
+	line_count: u32
+	height: i32
+	max_line_width: i32
+
+pub record TeWalkOutcome:
+	tag: u32
+	value: u32
+
+pub record TeTightWidthNeedsShaper:
+	tag: u32
+
+
+// Paragraph edits.
+pub record TeEditReceipt:
+	start: u32
+	end: u32
+	new_text: u32
+	epoch: u64
+
+pub record TeReflowMetrics:
+	existing_cp_in_windows: u32
+	new_cp_in_windows: u32
+	runs_reshaped: u32
+	existing_lines_revisited: u32
+	new_lines_emitted: u32
+
+pub record TeEditError:
+	tag: u32
+	refusal: u32
+
+pub record TeParagraphState:
+	text: u32
+	styles: u32
+	styled: u32
+	settings: u32
+	epoch: u64
+	lines: u32
+	cache: u32
+	had_exclusions: u8
+	environment: u32
+	balance: u32
+

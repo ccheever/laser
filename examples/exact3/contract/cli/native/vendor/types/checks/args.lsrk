@@ -1,0 +1,58 @@
+// Expression i begins at 6+16*i. Child ranges refer to expression
+// numbers. The selector 0 is the invocation, 1+i an expression.
+fn ct_ck_at(i: u32) -> u32:
+	return 6+16*i
+
+fn ct_ck_word(p: Slice[u32],b: Slice[u8],i: u32,word: Slice[u8]) -> bool:
+	let at=ct_ck_at(i: i)
+	return ct_ag_eq(a: b.tail(p[at+1]).take(p[at+2]),b: word)
+
+fn ct_ck_arg(p: Slice[u32],i: u32) -> u32:
+	let at=ct_ck_at(i:)
+	if p[at]==5: return p[at+5]
+	return i
+
+fn ct_ck_before(p: Slice[u32],b: Slice[u8],i: u32) -> bool:
+	let at=ct_ck_at(i:)
+	let key=b.tail(p[at+1]).take(p[at+2])
+	for j in 0..<i:
+		if p[ct_ck_at(j)]==5 and ct_ck_word(p:,b:,i: j,word: key): return true
+	return false
+
+fn ct_ck_string(k: u32) -> bool:
+	return k==0 or k==4
+
+fn ct_ck_want(k,want: u32) -> bool:
+	return k==12 or k==want or (k==0 and want==4)
+
+fn ct_ck_list(p: Slice[u32],row,want: u32) -> bool:
+	let k=p[row+7]
+	return k==12 or ((k==8 or k==9) and ct_ck_want(k: p[row+10],want:))
+
+fn ct_ck_need(i: u32) -> u64:
+	return (0x80000000|as_u64(i))<<32
+
+fn ct_ck_error(id,site: u32,msg: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ct_ag_result(code: id|(site<<8),n: ct_ag_put(edit dst:,pos: 0,s: msg))
+
+fn ct_ck_format(id,site: u32,fmt,x,y,z: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ct_ag_msg(code: id|(site<<8),fmt:,a: x,b: y,c: z,d: b"",edit dst:)
+
+fn ct_ck_lit(p: Slice[u32],i: u32) -> u64:
+	var at=ct_ck_at(i:)
+	var mask: u64=0
+	while p[at]==3:
+		mask=mask^0x8000000000000000
+		at=ct_ck_at(p[at+5])
+	return (as_u64(p[at+3])|(as_u64(p[at+4])<<32))^mask
+
+fn ct_ck_literal(p: Slice[u32],i: u32) -> bool:
+	var at=ct_ck_at(i:)
+	while p[at]==3: at=ct_ck_at(p[at+5])
+	return p[at]==2
+
+fn ct_ck_double(bits: u64,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len: return 0xffffffff
+	let n=base_display(bits:,single: false,json: false,edit dst: dst.tail_mut(pos))
+	if n<0: return 0xffffffff
+	return pos+as_u32(n)

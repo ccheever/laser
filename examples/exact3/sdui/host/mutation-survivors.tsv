@@ -17,3 +17,5 @@ json.lsrk	143 c.p!=start to true	Value follows the required semantic tag and slo
 ffi.lsrk	74 n>0xffffffff to >=	At equality the saturated maximum and the checked conversion both return 4294967295. All other inputs follow the original path.
 chart.lsrk	211 y<=0.0 to false	All coordinates are finite. The denominator is strictly positive or positive infinity. A nonpositive y yields a nonpositive sweep, so the next cutoff skips it before any state changes.
 chart.lsrk	301 f64_to_bits(x)<f64_to_bits(xmax) to <=	The only additional assignment has identical input and destination bits, including the sign of zero.
+jni.lsrk	31 size<as_u64(n) to size<=as_u64(n)	The extra assignment converts an exactly equal u32 length to itself.
+jni.lsrk	33 n>65535 to n>=65535	The new equality case writes the existing length of 65535.

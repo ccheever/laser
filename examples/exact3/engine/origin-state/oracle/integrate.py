@@ -39,7 +39,7 @@ def create():
     root+=re.sub(r'const (OS_\w+): u32=(\d+)','const \\1:u32=\\2;', '\n'.join(re.findall('const OS_\\w+: u32=\\d+',Path('types.lsrk').read_text())))+'\n'
     messages=re.findall(r'const OS_MSG_(\d+): Slice\[u8\]=b(".*")',Path('messages.lsrk').read_text())
     root+='fn message(n:u32)->&\'static str{match n{'+''.join(i+'=>'+s+',' for i,s in messages)+'_=>panic!("bad status {n}")}}\n'
-    root+='mod audit;\n'+wrap('state')
+    root+='pub mod audit;\n'+wrap('state')
     counts=re.findall(r'pub (\w+): usize,',lines('lib',(200,232)))
     assert len(counts)==18
     root+=witness.instrument('impl OriginState{\n    pub fn counts(&self)->OriginCounts{OriginCounts{'+''.join(('#[cfg(debug_assertions)]' if i in (8,9,10) else '')+k+':self.vm.get('+str(i+64)+') as usize,' for i,k in enumerate(counts))+'}\n    }\n}\n',entries)
@@ -85,6 +85,11 @@ def bypass():
         marker='crate::audit::entry("'+ty+'::'+method+'", || {'
         start=mutant.index(marker)+len(marker)
         end=mutant.index('\n    })',start)
-        mutant=mutant[:start]+answer+mutant[end:]
+        # The same mutant also exercises discarded calls during the
+        # result probes. Place uses the reviewer's unrelated field call.
+        # WallTime discards the correct binding on its actual input.
+        call='b"", true' if ty=='Place' else 'name.as_bytes(), false'
+        discard='if crate::audit::perturb() { let _ = k::os_field('+call+'); }'
+        mutant=mutant[:start]+discard+answer+mutant[end:]
     path.write_text(mutant)
     return dest

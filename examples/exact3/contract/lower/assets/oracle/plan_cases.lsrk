@@ -1,0 +1,204 @@
+@export_abi
+pub fn test_cl_assets_plan_family() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,27]=fixed_new()
+  var result: FixedArray[u32,20]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  for i in 0..<3:
+    let at=9*i
+    rows[at]=i
+    rows[at+1]=i+1
+    rows[at+3]=300+i*200
+    rows[at+4]=300+i*200
+    rows[at+5]=80
+    rows[at+6]=115
+    rows[at+7]=1
+    rows[at+8]=1
+  rows[20]=1
+  if cl_declare_fonts(s: b"aab",edit rows: rows.as_mut_slice())!=2: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=2: return false
+  if not dst.as_slice().eq_at(0,b"abMono") or result[0]!=2 or result[1]!=6 or result[2]!=0 or result[3]!=0: return false
+  if result[4]!=0 or result[5]!=1 or result[6]!=300 or result[7]!=500 or result[8]!=80 or result[9]!=115 or result[10]!=0 or result[11]!=1000: return false
+  if result[12]!=1 or result[13]!=2 or result[14]!=700 or result[15]!=700 or result[18]!=1 or result[19]!=1401: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(5),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice().take_mut(19))!=CL_NONE: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"",merged: rows.as_slice().take(0),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=0 or result[0]!=0 or result[1]!=4: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice().take(8),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_family(name: b"Mono",data: b"aa",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  rows[20]=2
+  if cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  rows[20]=1
+  rows[24]=65536
+  return cl_assets_plan_family(name: b"Mono",data: b"aab",merged: rows.as_slice(),edit dst: dst.as_mut_slice(),edit result: result.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_plan_stacks() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,65]=fixed_new()
+  var pairs: FixedArray[u64,65]=fixed_new()
+  var result: FixedArray[u64,65]=fixed_new()
+  for i in 0..<65:
+    ends[i]=i+1
+    pairs[i]=plan_builder_pair(first: 0,second: i)
+  if cl_assets_plan_stack(ends: ends.as_slice(),members: pairs.as_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(64),members: pairs.as_slice().take(64),edit result: result.as_mut_slice())!=64 or result[63]!=pairs[63]: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(1),members: pairs.as_slice().take(1),edit result: result.as_mut_slice())!=CL_NONE: return false
+  ends[0]=2
+  ends[1]=3
+  pairs[0]=plan_builder_pair(first: 8,second: CL_NONE)
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice())!=2 or result[0]!=pairs[0] or result[1]!=pairs[2]: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(2),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  pairs[0]=plan_builder_pair(first: 0,second: CL_NONE)
+  if cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice())!=CL_NONE: return false
+  pairs[0]=plan_builder_pair(first: 9,second: CL_NONE)
+  return cl_assets_plan_stack(ends: ends.as_slice().take(2),members: pairs.as_slice().take(3),edit result: result.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_plan_retained() -> bool:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var row: FixedArray[u32,9]=fixed_new()
+  row[1]=1
+  row[8]=1
+  for i in 0..<3:
+    let pair=cl_assets_add_family(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name: b"same",data: b"f",merged: row.as_slice())
+    if pair!=cl_assets_span(a: i,b: 8+i): return false
+  if pool.count!=2 or text.len!=5: return false
+  let stacks=plan_stacks_of(tables)
+  let members=plan_stack_members_of(tables)
+  if cl_assets_plan_member(stacks:,members:,cells:,id: 11,offset: 0)!=CL_ASSETS_ABSENT: return false
+  if cl_assets_plan_member(stacks:,members:,cells:,id: 10,offset: 1)!=CL_ASSETS_ABSENT: return false
+  let member=cl_assets_plan_member(stacks:,members:,cells:,id: 10,offset: 0)
+  if member!=plan_builder_pair(first: 0,second: 2): return false
+  let families=plan_families_of(tables)
+  var faces=plan_faces_of(tables)
+  var result: FixedArray[u32,12]=fixed_new()
+  if cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())!=1: return false
+  faces.rows=1
+  if cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())!=CL_NONE: return false
+  faces.rows=2
+  if cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())!=CL_NONE: return false
+  faces.rows=3
+  spans.pop()
+  return cl_assets_plan_family_rows(families:,faces:,cells:,spans:,family: 2,member:,edit result: result.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_plan_sound() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  var wav: FixedArray[u32,3]=fixed_new()
+  var row: FixedArray[u32,7]=fixed_new()
+  var text: FixedArray[u8,80]=fixed_new()
+  let paths=b"firstassets/b.wav"
+  ends[0]=5
+  ends[1]=paths.len
+  let hash=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef-tail"
+  wav[0]=480000
+  wav[1]=48000
+  wav[2]=2
+  if not cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 1,wav: wav.as_slice(),hash:,edit dst: text.as_mut_slice(),edit result: row.as_mut_slice()): return false
+  if row[0]!=0 or row[1]!=12 or row[2]!=12 or row[3]!=76 or row[4]!=480000 or row[5]!=48000 or row[6]!=2: return false
+  if not text.as_slice().eq_at(0,b"assets/b.wav") or not text.as_slice().eq_at(12,hash.take(64)): return false
+  if cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 2,wav: wav.as_slice(),hash:,edit dst: text.as_mut_slice(),edit result: row.as_mut_slice()): return false
+  if cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 1,wav: wav.as_slice().take(2),hash:,edit dst: text.as_mut_slice(),edit result: row.as_mut_slice()): return false
+  if cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 1,wav: wav.as_slice(),hash: hash.take(63),edit dst: text.as_mut_slice(),edit result: row.as_mut_slice()): return false
+  if cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 1,wav: wav.as_slice(),hash:,edit dst: text.as_mut_slice().take_mut(75),edit result: row.as_mut_slice()): return false
+  if cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 1,wav: wav.as_slice(),hash:,edit dst: text.as_mut_slice(),edit result: row.as_mut_slice().take_mut(6)): return false
+  if cl_assets_plan_sound(paths: paths.take(16),ends: ends.as_slice(),ordinal: 1,wav: wav.as_slice(),hash:,edit dst: text.as_mut_slice(),edit result: row.as_mut_slice()): return false
+  ends[1]=3
+  if cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 1,wav: wav.as_slice(),hash:,edit dst: text.as_mut_slice(),edit result: row.as_mut_slice()): return false
+  for channel in 0..<4:
+    wav[2]=channel
+    let accepted=cl_assets_plan_sound(paths:,ends: ends.as_slice(),ordinal: 0,wav: wav.as_slice(),hash: hash.take(64),edit dst: text.as_mut_slice(),edit result: row.as_mut_slice())
+    if accepted!=(channel==1 or channel==2): return false
+    if accepted and (row[0]!=0 or row[1]!=5 or row[6]!=channel): return false
+  return true
+
+@export_abi
+pub fn test_cl_assets_sound_owner() -> bool:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var row: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u8,80]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var wav: FixedArray[u32,3]=fixed_new()
+  let paths=b"assets/c.wav"
+  let hash=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  ends[0]=paths.len
+  wav[0]=8
+  wav[1]=8000
+  wav[2]=1
+  if cl_assets_stage_sound(edit tables:,edit cells:,edit capacity:,paths:,ends: ends.as_slice(),ordinal: 0,wav: wav.as_slice(),hash:,edit dst: dst.as_mut_slice(),edit result: row.as_mut_slice()): return false
+  for i in 0..<2:
+    let id=cl_assets_add_sound(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,paths:,ends: ends.as_slice(),ordinal: 0,wav: wav.as_slice(),hash:)
+    if id!=i or spans.len!=2: return false
+  let sounds=plan_sounds_of(tables)
+  if not cl_assets_sound_row(sounds:,cells:,spans:,id: 1,edit result: row.as_mut_slice()): return false
+  if cl_assets_sound_row(sounds:,cells:,spans:,id: 2,edit result: row.as_mut_slice()): return false
+  spans.pop()
+  if cl_assets_sound_row(sounds:,cells:,spans:,id: 0,edit result: row.as_mut_slice()): return false
+  spans.pop()
+  return not cl_assets_sound_row(sounds:,cells:,spans:,id: 1,edit result: row.as_mut_slice())
+
+@export_abi
+pub fn test_cl_assets_plan_profile() -> bool:
+  facets fuel
+  var state: FixedArray[u64,3]=fixed_new()
+  var handles: FixedArray[u32,3]=fixed_new()
+  let fallback=b"relative-colorimetric"
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"--p",src: b"",written: b"",fallback:,edit handles: handles.as_mut_slice())!=0: return false
+  state[0]=4294967297
+  if cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  state[2]=state[0]
+  for i in 0..<2:
+    let wide=i==1
+    state[1]=0
+    if cl_assets_plan_profile(state: state.as_slice(),wide:,name: b"--p",src: b"assets/a.icc",written: b"",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+    if handles[0]!=0 or handles[1]!=1 or handles[2]!=3: return false
+    state[1]=1
+    if cl_assets_plan_profile(state: state.as_slice(),wide:,name: b"--p",src: b"assets/a.icc",written: b"perceptual",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+    if handles[0]!=0 or handles[1]!=1 or handles[2]!=2: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"abc",src: b"abc",written: b"abd",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+  if handles[0]!=0 or handles[1]!=0 or handles[2]!=2: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"abc",src: b"abd",written: b"abe",fallback:,edit handles: handles.as_mut_slice())!=1: return false
+  if handles[0]!=0 or handles[1]!=1 or handles[2]!=2: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"abc",src: b"",written: b"abd",fallback:,edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  state[1]=state[2]+1
+  if cl_assets_profile_intent(state.as_slice())!=CL_NONE or cl_assets_profile_intent(state.as_slice().take(2))!=CL_NONE: return false
+  if cl_assets_wide_profile(intent: 4,edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  return cl_assets_wide_profile(intent: 2,edit handles: handles.as_mut_slice().take_mut(2))==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_profile_handle_only() -> bool:
+  facets fuel
+  var state: FixedArray[u64,3]=fixed_new()
+  var handles: FixedArray[u32,3]=fixed_new()
+  state[0]=4294967312
+  state[1]=4294967313
+  state[2]=4294967313
+  if cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice())!=1: return false
+  if handles[0]!=0 or handles[1]!=1 or handles[2]!=2: return false
+  // The first two strings were interned before the third was refused.
+  // Reading row zero after that failure would expose the name three times.
+  if cl_assets_plan_profile(state: state.as_slice(),wide: false,name: b"ab",src: b"cd",written: b"\xff",fallback: b"default",edit handles: handles.as_mut_slice())!=CL_NONE: return false
+  state[1]=0
+  return cl_assets_plan_profile(state: state.as_slice(),wide: true,name: b"",src: b"",written: b"",fallback: b"",edit handles: handles.as_mut_slice())==1 and handles[2]==3

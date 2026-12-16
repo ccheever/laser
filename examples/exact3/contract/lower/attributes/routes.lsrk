@@ -1,3 +1,5 @@
+from "records.lsrk" import PlanAsm, PlanCode
+from "asm.lsrk" import plan_asm_new, plan_asm_str, plan_asm_call, plan_asm_simple
 from "views.lsrk" import ClViewRow, cl_view_add, cl_view_find, cl_view_next
 from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin, cl_occ_infer, cl_occ_clear
 
@@ -469,9 +471,11 @@ fn cl_attributes_pending(fields: Slice[u8]) -> u32:
 pub fn cl_routes_guard_row(target,offset,length,form: u32,ident,available,requested,slots,defaults,fields: Slice[u8],edit ledger: Slice[u32],edit result: Slice[u32],edit label: Slice[u8]) -> u32:
   facets fuel
   if ledger.len==0 or ledger[0]>(ledger.len-1)/3 or result.len<4 or form>2 or not cl_text(ident): return CL_NONE
+  let predicate=PlanCode(offset:,len:length)
+  if predicate.len>CL_NONE-predicate.offset: return CL_NONE
   for i in 0..<ledger[0]:
     let k=1+3*i
-    if ledger[k]==target and ledger[k+1]==offset and ledger[k+2]==length: return 0
+    if ledger[k]==target and ledger[k+1]==predicate.offset and ledger[k+2]==predicate.len: return 0
   if ledger[0]==(ledger.len-1)/3: return CL_NONE
   if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
   var p: u32=0
@@ -507,16 +511,15 @@ pub fn cl_routes_guard_row(target,offset,length,form: u32,ident,available,reques
   result[3]=size
   let k=1+3*ledger[0]
   ledger[k]=target
-  ledger[k+1]=offset
-  ledger[k+2]=length
+  ledger[k+1]=predicate.offset
+  ledger[k+2]=predicate.len
   ledger[0]+=1
   return used
 
 // Each call borrows one compiled argument in the current assembler.
 // Index is the part's source position. Literal punctuation has no visit.
 // A type handle here indexes the caller's four carrier classes.
-@export_abi
-pub fn cl_routes_path(kind,index,carrier: u32) -> u32:
+fn cl_routes_path(kind,index,carrier: u32) -> u32:
   facets fuel
   if index==CL_NONE or kind>2: return CL_NONE
   if kind==0:
@@ -531,3 +534,22 @@ pub fn cl_routes_path(kind,index,carrier: u32) -> u32:
   if not cl_occ_clear(edit rows:visits,edit memo:) or row.inference!=2: return CL_NONE
   let tag=row.inferred_type
   return cl_compile_path(kind:,index:row.node,string:tag==1 or tag==2,id_string:tag==3)
+
+// Append only the bytes owned by this path part. The surrounding
+// expression can have live labels. Never finish or intern a fragment.
+@export_abi
+pub fn cl_routes_fragment(kind,index,carrier,text: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let ops=cl_routes_path(kind:,index:,carrier:)
+  if ops==CL_NONE or (kind==0)!=(text!=CL_NONE): return CL_NONE
+  let state=plan_asm_new()
+  var bytes: Arena[u8]=arena_new(0)
+  if kind==0 and not plan_asm_str(state:,edit dst:bytes,value:text): return CL_NONE
+  if (ops&1)!=0 and not plan_asm_call(state:,edit dst:bytes,value:4): return CL_NONE
+  if (ops&2)!=0 and not plan_asm_call(state:,edit dst:bytes,value:21): return CL_NONE
+  if (ops&4)!=0 and not plan_asm_call(state:,edit dst:bytes,value:20): return CL_NONE
+  if (ops&8)!=0 and not plan_asm_simple(state:,edit dst:bytes,op:28): return CL_NONE
+  if bytes.len>dst.len: return CL_NONE
+  for i in 0..<bytes.len:
+    dst[i]=bytes.at(i)
+  return bytes.len

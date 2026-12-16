@@ -1,0 +1,176 @@
+// Compare the full spelling after dispatch, including the length.
+// Literal data is embedded once. CSS names fold only ASCII capitals.
+fn color_lower(b: u32) -> u32:
+	facets no_gc
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn color_spells(s: Slice[u8],lo,hi: u32,word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if hi>s.len or lo>hi: return false
+	if hi-lo!=word.len: return false
+	for i in 0..<word.len:
+		let p=lo+%i
+		if p>=s.len: return false
+		if color_lower(b: as_u32(s[p]))!=as_u32(word[i]): return false
+	return true
+
+// The high byte distinguishes a valid black keyword from no match.
+@export_abi
+fn color_named(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.len
+	if n>20: return 0
+	var h=0
+	for i in 0..<s.len:
+		h=(h*%33)^color_lower(b: as_u32(s[i]))
+	if h==0x17d1ec3c and color_spells(s:,lo: 0,hi: n,word: b"aliceblue"): return 0x01f0f8ff
+	if h==0xfb6f1b34 and color_spells(s:,lo: 0,hi: n,word: b"antiquewhite"): return 0x01faebd7
+	if h==0x0036fb44 and color_spells(s:,lo: 0,hi: n,word: b"aqua"): return 0x0100ffff
+	if h==0x5b8bcf38 and color_spells(s:,lo: 0,hi: n,word: b"aquamarine"): return 0x017fffd4
+	if h==0x071d6579 and color_spells(s:,lo: 0,hi: n,word: b"azure"): return 0x01f0ffff
+	if h==0x07025d6c and color_spells(s:,lo: 0,hi: n,word: b"beige"): return 0x01f5f5dc
+	if h==0xe7975dd9 and color_spells(s:,lo: 0,hi: n,word: b"bisque"): return 0x01ffe4c4
+	if h==0x07071a47 and color_spells(s:,lo: 0,hi: n,word: b"black"): return 0x01000000
+	if h==0xcb4e49ae and color_spells(s:,lo: 0,hi: n,word: b"blanchedalmond"): return 0x01ffebcd
+	if h==0x0036863e and color_spells(s:,lo: 0,hi: n,word: b"blue"): return 0x010000ff
+	if h==0x6463aeb3 and color_spells(s:,lo: 0,hi: n,word: b"blueviolet"): return 0x018a2be2
+	if h==0x07065b86 and color_spells(s:,lo: 0,hi: n,word: b"brown"): return 0x01a52a2a
+	if h==0xe305dd83 and color_spells(s:,lo: 0,hi: n,word: b"burlywood"): return 0x01deb887
+	if h==0xa430d7c9 and color_spells(s:,lo: 0,hi: n,word: b"cadetblue"): return 0x015f9ea0
+	if h==0xc2e874d8 and color_spells(s:,lo: 0,hi: n,word: b"chartreuse"): return 0x017fff00
+	if h==0xc97ce714 and color_spells(s:,lo: 0,hi: n,word: b"chocolate"): return 0x01d2691e
+	if h==0x06f3be33 and color_spells(s:,lo: 0,hi: n,word: b"coral"): return 0x01ff7f50
+	if h==0x8333f00b and color_spells(s:,lo: 0,hi: n,word: b"cornflowerblue"): return 0x016495ed
+	if h==0xed2a618d and color_spells(s:,lo: 0,hi: n,word: b"cornsilk"): return 0x01fff8dc
+	if h==0x991249a7 and color_spells(s:,lo: 0,hi: n,word: b"crimson"): return 0x01dc143c
+	if h==0x00361695 and color_spells(s:,lo: 0,hi: n,word: b"cyan"): return 0x0100ffff
+	if h==0x3007d262 and color_spells(s:,lo: 0,hi: n,word: b"darkblue"): return 0x0100008b
+	if h==0x300b61c9 and color_spells(s:,lo: 0,hi: n,word: b"darkcyan"): return 0x01008b8b
+	if h==0xcfb213ae and color_spells(s:,lo: 0,hi: n,word: b"darkgoldenrod"): return 0x01b8860b
+	if h==0x30095591 and color_spells(s:,lo: 0,hi: n,word: b"darkgray"): return 0x01a9a9a9
+	if h==0x31341747 and color_spells(s:,lo: 0,hi: n,word: b"darkgreen"): return 0x01006400
+	if h==0x30095615 and color_spells(s:,lo: 0,hi: n,word: b"darkgrey"): return 0x01a9a9a9
+	if h==0x30f7c4dc and color_spells(s:,lo: 0,hi: n,word: b"darkkhaki"): return 0x01bdb76b
+	if h==0x45ec95e9 and color_spells(s:,lo: 0,hi: n,word: b"darkmagenta"): return 0x018b008b
+	if h==0xa5f070de and color_spells(s:,lo: 0,hi: n,word: b"darkolivegreen"): return 0x01556b2f
+	if h==0x450bc92c and color_spells(s:,lo: 0,hi: n,word: b"darkorange"): return 0x01ff8c00
+	if h==0x450ef927 and color_spells(s:,lo: 0,hi: n,word: b"darkorchid"): return 0x019932cc
+	if h==0x37c1ea0f and color_spells(s:,lo: 0,hi: n,word: b"darkred"): return 0x018b0000
+	if h==0x3cc4d24e and color_spells(s:,lo: 0,hi: n,word: b"darksalmon"): return 0x01e9967a
+	if h==0x665d1830 and color_spells(s:,lo: 0,hi: n,word: b"darkseagreen"): return 0x018fbc8f
+	if h==0xe45e8e8d and color_spells(s:,lo: 0,hi: n,word: b"darkslateblue"): return 0x01483d8b
+	if h==0xe45c877e and color_spells(s:,lo: 0,hi: n,word: b"darkslategray"): return 0x012f4f4f
+	if h==0xe45c86fa and color_spells(s:,lo: 0,hi: n,word: b"darkslategrey"): return 0x012f4f4f
+	if h==0xe4e918fb and color_spells(s:,lo: 0,hi: n,word: b"darkturquoise"): return 0x0100ced1
+	if h==0x22e0f6d1 and color_spells(s:,lo: 0,hi: n,word: b"darkviolet"): return 0x019400d3
+	if h==0xd57d0e68 and color_spells(s:,lo: 0,hi: n,word: b"deeppink"): return 0x01ff1493
+	if h==0xbc39308b and color_spells(s:,lo: 0,hi: n,word: b"deepskyblue"): return 0x0100bfff
+	if h==0x481ae88d and color_spells(s:,lo: 0,hi: n,word: b"dimgray"): return 0x01696969
+	if h==0x481ae809 and color_spells(s:,lo: 0,hi: n,word: b"dimgrey"): return 0x01696969
+	if h==0x281b0041 and color_spells(s:,lo: 0,hi: n,word: b"dodgerblue"): return 0x011e90ff
+	if h==0x30726609 and color_spells(s:,lo: 0,hi: n,word: b"firebrick"): return 0x01b22222
+	if h==0x8bd886bd and color_spells(s:,lo: 0,hi: n,word: b"floralwhite"): return 0x01fffaf0
+	if h==0x71dafd02 and color_spells(s:,lo: 0,hi: n,word: b"forestgreen"): return 0x01228b22
+	if h==0x16ac4ae3 and color_spells(s:,lo: 0,hi: n,word: b"fuchsia"): return 0x01ff00ff
+	if h==0x439bc0c2 and color_spells(s:,lo: 0,hi: n,word: b"gainsboro"): return 0x01dcdcdc
+	if h==0x4c49bd00 and color_spells(s:,lo: 0,hi: n,word: b"ghostwhite"): return 0x01f8f8ff
+	if h==0x0037faa0 and color_spells(s:,lo: 0,hi: n,word: b"gold"): return 0x01ffd700
+	if h==0x5be87672 and color_spells(s:,lo: 0,hi: n,word: b"goldenrod"): return 0x01daa520
+	if h==0x00382a4d and color_spells(s:,lo: 0,hi: n,word: b"gray"): return 0x01808080
+	if h==0x073d641b and color_spells(s:,lo: 0,hi: n,word: b"green"): return 0x01008000
+	if h==0x832a4b9f and color_spells(s:,lo: 0,hi: n,word: b"greenyellow"): return 0x01adff2f
+	if h==0x003829c9 and color_spells(s:,lo: 0,hi: n,word: b"grey"): return 0x01808080
+	if h==0xf714ab43 and color_spells(s:,lo: 0,hi: n,word: b"honeydew"): return 0x01f0fff0
+	if h==0x5d35554f and color_spells(s:,lo: 0,hi: n,word: b"hotpink"): return 0x01ff69b4
+	if h==0xa6ab6336 and color_spells(s:,lo: 0,hi: n,word: b"indianred"): return 0x01cd5c5c
+	if h==0xfb80a602 and color_spells(s:,lo: 0,hi: n,word: b"indigo"): return 0x014b0082
+	if h==0x07abfc7b and color_spells(s:,lo: 0,hi: n,word: b"ivory"): return 0x01fffff0
+	if h==0x077be780 and color_spells(s:,lo: 0,hi: n,word: b"khaki"): return 0x01f0e68c
+	if h==0x88db65e3 and color_spells(s:,lo: 0,hi: n,word: b"lavender"): return 0x01e6e6fa
+	if h==0xf1d2fc43 and color_spells(s:,lo: 0,hi: n,word: b"lavenderblush"): return 0x01fff0f5
+	if h==0xcae567af and color_spells(s:,lo: 0,hi: n,word: b"lawngreen"): return 0x017cfc00
+	if h==0xbe411386 and color_spells(s:,lo: 0,hi: n,word: b"lemonchiffon"): return 0x01fffacd
+	if h==0xc4d32ee0 and color_spells(s:,lo: 0,hi: n,word: b"lightblue"): return 0x01add8e6
+	if h==0x5fb3baad and color_spells(s:,lo: 0,hi: n,word: b"lightcoral"): return 0x01f08080
+	if h==0xc4d69d4b and color_spells(s:,lo: 0,hi: n,word: b"lightcyan"): return 0x01e0ffff
+	if h==0x00fa2568 and color_spells(s:,lo: 0,hi: n,word: b"lightgoldenrodyellow"): return 0x01fafad2
+	if h==0xc4d4a213 and color_spells(s:,lo: 0,hi: n,word: b"lightgray"): return 0x01d3d3d3
+	if h==0x5f68f385 and color_spells(s:,lo: 0,hi: n,word: b"lightgreen"): return 0x0190ee90
+	if h==0xc4d4a297 and color_spells(s:,lo: 0,hi: n,word: b"lightgrey"): return 0x01d3d3d3
+	if h==0xc4cdb002 and color_spells(s:,lo: 0,hi: n,word: b"lightpink"): return 0x01ffb6c1
+	if h==0x314cf64c and color_spells(s:,lo: 0,hi: n,word: b"lightsalmon"): return 0x01ffa07a
+	if h==0x9dc25432 and color_spells(s:,lo: 0,hi: n,word: b"lightseagreen"): return 0x0120b2aa
+	if h==0x58680d21 and color_spells(s:,lo: 0,hi: n,word: b"lightskyblue"): return 0x0187cefa
+	if h==0xf99be3bc and color_spells(s:,lo: 0,hi: n,word: b"lightslategray"): return 0x01778899
+	if h==0xf99be338 and color_spells(s:,lo: 0,hi: n,word: b"lightslategrey"): return 0x01778899
+	if h==0x190531ab and color_spells(s:,lo: 0,hi: n,word: b"lightsteelblue"): return 0x01b0c4de
+	if h==0x1a03e85a and color_spells(s:,lo: 0,hi: n,word: b"lightyellow"): return 0x01ffffe0
+	if h==0x0039872d and color_spells(s:,lo: 0,hi: n,word: b"lime"): return 0x0100ff00
+	if h==0x5a997396 and color_spells(s:,lo: 0,hi: n,word: b"limegreen"): return 0x0132cd32
+	if h==0x076a81e0 and color_spells(s:,lo: 0,hi: n,word: b"linen"): return 0x01faf0e6
+	if h==0x9d16ecb5 and color_spells(s:,lo: 0,hi: n,word: b"magenta"): return 0x01ff00ff
+	if h==0x04cddc90 and color_spells(s:,lo: 0,hi: n,word: b"maroon"): return 0x01800000
+	if h==0x835cf265 and color_spells(s:,lo: 0,hi: n,word: b"mediumaquamarine"): return 0x0166cdaa
+	if h==0xefdf9ae3 and color_spells(s:,lo: 0,hi: n,word: b"mediumblue"): return 0x010000cd
+	if h==0x4bb7e2a6 and color_spells(s:,lo: 0,hi: n,word: b"mediumorchid"): return 0x01ba55d3
+	if h==0x34eacfd3 and color_spells(s:,lo: 0,hi: n,word: b"mediumpurple"): return 0x019370db
+	if h==0x76ce60b1 and color_spells(s:,lo: 0,hi: n,word: b"mediumseagreen"): return 0x013cb371
+	if h==0x2b8b2eec and color_spells(s:,lo: 0,hi: n,word: b"mediumslateblue"): return 0x017b68ee
+	if h==0x2184ccb7 and color_spells(s:,lo: 0,hi: n,word: b"mediumspringgreen"): return 0x0100fa9a
+	if h==0x037c191a and color_spells(s:,lo: 0,hi: n,word: b"mediumturquoise"): return 0x0148d1cc
+	if h==0x1218cbc3 and color_spells(s:,lo: 0,hi: n,word: b"mediumvioletred"): return 0x01c71585
+	if h==0x05f4d8e2 and color_spells(s:,lo: 0,hi: n,word: b"midnightblue"): return 0x01191970
+	if h==0xb09347a6 and color_spells(s:,lo: 0,hi: n,word: b"mintcream"): return 0x01f5fffa
+	if h==0xa83ce8b1 and color_spells(s:,lo: 0,hi: n,word: b"mistyrose"): return 0x01ffe4e1
+	if h==0x68a76857 and color_spells(s:,lo: 0,hi: n,word: b"moccasin"): return 0x01ffe4b5
+	if h==0xd6ba399a and color_spells(s:,lo: 0,hi: n,word: b"navajowhite"): return 0x01ffdead
+	if h==0x003ce300 and color_spells(s:,lo: 0,hi: n,word: b"navy"): return 0x01000080
+	if h==0x00e12b8c and color_spells(s:,lo: 0,hi: n,word: b"oldlace"): return 0x01fdf5e6
+	if h==0x07c23bb9 and color_spells(s:,lo: 0,hi: n,word: b"olive"): return 0x01808000
+	if h==0x516b5e4c and color_spells(s:,lo: 0,hi: n,word: b"olivedrab"): return 0x016b8e23
+	if h==0x019536f0 and color_spells(s:,lo: 0,hi: n,word: b"orange"): return 0x01ffa500
+	if h==0x339339e3 and color_spells(s:,lo: 0,hi: n,word: b"orangered"): return 0x01ff4500
+	if h==0x019427fb and color_spells(s:,lo: 0,hi: n,word: b"orchid"): return 0x01da70d6
+	if h==0x4a6e0eea and color_spells(s:,lo: 0,hi: n,word: b"palegoldenrod"): return 0x01eee8aa
+	if h==0xa098b283 and color_spells(s:,lo: 0,hi: n,word: b"palegreen"): return 0x0198fb98
+	if h==0x5fa9323f and color_spells(s:,lo: 0,hi: n,word: b"paleturquoise"): return 0x01afeeee
+	if h==0xb16faf66 and color_spells(s:,lo: 0,hi: n,word: b"palevioletred"): return 0x01db7093
+	if h==0x4479ca3e and color_spells(s:,lo: 0,hi: n,word: b"papayawhip"): return 0x01ffefd5
+	if h==0x10f3f33a and color_spells(s:,lo: 0,hi: n,word: b"peachpuff"): return 0x01ffdab9
+	if h==0x003be9d2 and color_spells(s:,lo: 0,hi: n,word: b"peru"): return 0x01cd853f
+	if h==0x003bfc5c and color_spells(s:,lo: 0,hi: n,word: b"pink"): return 0x01ffc0cb
+	if h==0x003c0f64 and color_spells(s:,lo: 0,hi: n,word: b"plum"): return 0x01dda0dd
+	if h==0x450e6225 and color_spells(s:,lo: 0,hi: n,word: b"powderblue"): return 0x01b0e0e6
+	if h==0xfdcd3c4e and color_spells(s:,lo: 0,hi: n,word: b"purple"): return 0x01800080
+	if h==0x1dd0ad1f and color_spells(s:,lo: 0,hi: n,word: b"rebeccapurple"): return 0x01663399
+	if h==0x0001e9d3 and color_spells(s:,lo: 0,hi: n,word: b"red"): return 0x01ff0000
+	if h==0xff238fd1 and color_spells(s:,lo: 0,hi: n,word: b"rosybrown"): return 0x01bc8f8f
+	if h==0x15bd8657 and color_spells(s:,lo: 0,hi: n,word: b"royalblue"): return 0x014169e1
+	if h==0xc05f045d and color_spells(s:,lo: 0,hi: n,word: b"saddlebrown"): return 0x018b4513
+	if h==0x09bd5e12 and color_spells(s:,lo: 0,hi: n,word: b"salmon"): return 0x01fa8072
+	if h==0x056e2227 and color_spells(s:,lo: 0,hi: n,word: b"sandybrown"): return 0x01f4a460
+	if h==0x848567ec and color_spells(s:,lo: 0,hi: n,word: b"seagreen"): return 0x012e8b57
+	if h==0x83b60f09 and color_spells(s:,lo: 0,hi: n,word: b"seashell"): return 0x01fff5ee
+	if h==0x0a49275e and color_spells(s:,lo: 0,hi: n,word: b"sienna"): return 0x01a0522d
+	if h==0x0a452497 and color_spells(s:,lo: 0,hi: n,word: b"silver"): return 0x01c0c0c0
+	if h==0x55dbe23f and color_spells(s:,lo: 0,hi: n,word: b"skyblue"): return 0x0187ceeb
+	if h==0x92acde51 and color_spells(s:,lo: 0,hi: n,word: b"slateblue"): return 0x016a5acd
+	if h==0x92abbe22 and color_spells(s:,lo: 0,hi: n,word: b"slategray"): return 0x01708090
+	if h==0x92abbea6 and color_spells(s:,lo: 0,hi: n,word: b"slategrey"): return 0x01708090
+	if h==0x003eac05 and color_spells(s:,lo: 0,hi: n,word: b"snow"): return 0x01fffafa
+	if h==0x725fc90a and color_spells(s:,lo: 0,hi: n,word: b"springgreen"): return 0x0100ff7f
+	if h==0x6e72e635 and color_spells(s:,lo: 0,hi: n,word: b"steelblue"): return 0x014682b4
+	if h==0x0001e15b and color_spells(s:,lo: 0,hi: n,word: b"tan"): return 0x01d2b48c
+	if h==0x003dfabc and color_spells(s:,lo: 0,hi: n,word: b"teal"): return 0x01008080
+	if h==0x1a9548db and color_spells(s:,lo: 0,hi: n,word: b"thistle"): return 0x01d8bfd8
+	if h==0x081407ac and color_spells(s:,lo: 0,hi: n,word: b"tomato"): return 0x01ff6347
+	if h==0xdae261a7 and color_spells(s:,lo: 0,hi: n,word: b"turquoise"): return 0x0140e0d0
+	if h==0x162fa78d and color_spells(s:,lo: 0,hi: n,word: b"violet"): return 0x01ee82ee
+	if h==0x085dc24f and color_spells(s:,lo: 0,hi: n,word: b"wheat"): return 0x01f5deb3
+	if h==0x085daee7 and color_spells(s:,lo: 0,hi: n,word: b"white"): return 0x01ffffff
+	if h==0xc5ace738 and color_spells(s:,lo: 0,hi: n,word: b"whitesmoke"): return 0x01f5f5f5
+	if h==0x21063284 and color_spells(s:,lo: 0,hi: n,word: b"yellow"): return 0x01ffff00
+	if h==0x914b261f and color_spells(s:,lo: 0,hi: n,word: b"yellowgreen"): return 0x019acd32
+	return 0
+

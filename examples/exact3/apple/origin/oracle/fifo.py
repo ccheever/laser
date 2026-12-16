@@ -13,7 +13,7 @@ def source():
     for tag,_,_ in arrivals:
         tests.append(f'\tif not ao_pop(edit rows:, edit data:, edit head:, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice()) or m[0]!={tag}: return false')
     tests.append('\treturn rows.len==0')
-    return '\n'.join(Path(f+'.lsrk').read_text() for f in ('types','queue','oracle/queue'))+'\n'+'\n'.join(tests)+'\n'
+    return '\n'.join(Path(f+'.lsrk').read_text() for f in ('queue','oracle/queue'))+'\n'+'\n'.join(tests)+'\n'
 
 def owner(work,run):
     shutil.copyfile('oracle/vectors.txt',work/'vectors.txt')

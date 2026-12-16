@@ -1,0 +1,19 @@
+from "types.lsrk" import AtSpan
+
+// Index the five-frame records returned by at_available_rows. Keep
+// the byte loan immutable through ranking. Each original ordinal now
+// directly addresses the entire record, including its field lengths.
+pub fn at_candidate_index(edit rows: Arena[AtSpan], capacity: u32, data: Slice[u8]) -> bool:
+	facets fuel
+	if rows.len!=0: return false
+	var p: u32=0
+	while p<data.len:
+		let start=p
+		for i in 0..<5:
+			if data.len-p<4: return false
+			let size=data.read_u32_le(p)
+			p+=4
+			if size>data.len-p: return false
+			p+=size
+		if rows.len>=capacity or not rows.push(AtSpan(start:, length: p-start)): return false
+	return true

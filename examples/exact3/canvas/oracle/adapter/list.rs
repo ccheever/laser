@@ -1,6 +1,11 @@
 use port_canvas::ffi;
 /// Read the list headers and borrow the validated operand spans.
 pub fn records(bytes: &[u8]) -> Result<Vec<Record<'_>>, Malformed> {
+    if bytes.len() > WINDOW {
+        let mut views = vec![];
+        windows(bytes, 1, &mut vec![], Some(&mut views))?;
+        return Ok(views);
+    }
     let mut offsets = vec![0; bytes.len() / 8];
     let mut message = [0; 768];
     let mut meta = [0; 2];
@@ -34,10 +39,16 @@ pub fn records(bytes: &[u8]) -> Result<Vec<Record<'_>>, Malformed> {
 }
 /// Header-only text scan.
 pub fn draws_text(bytes: &[u8]) -> bool {
+    if bytes.len() > WINDOW {
+        return windows(bytes, 0, &mut vec![], None).unwrap() != 0;
+    }
     ffi::canvas_draws_text(bytes).unwrap()
 }
 /// Validate a generation and retain IDs through the first failure.
 pub fn check(bytes: &[u8], ids: &mut Vec<u32>) -> Result<usize, Malformed> {
+    if bytes.len() > WINDOW {
+        return windows(bytes, 2, ids, None);
+    }
     let initial = ids.len();
     let mut msg = [0; 768];
     let mut meta = [0; 2];
@@ -74,7 +85,7 @@ pub fn describe(bytes: &[u8], max_lines: usize, max_bytes: usize) -> Vec<String>
         if n >= 0 {
             break n as usize;
         }
-        dst.resize(dst.len() * 2, 0);
+        dst.resize({ assert!(dst.len() < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (dst.len() * 2).min(u32::MAX as usize) }, 0);
     };
     let mut p = 0;
     let mut lines = vec![];
@@ -107,4 +118,64 @@ impl std::fmt::Display for Malformed {
         let n = ffi::canvas_malformed(self.0.as_bytes(), &mut buf).unwrap();
         f.write_str(std::str::from_utf8(&buf[..n as usize]).unwrap())
     }
+}
+
+// K returns the next absolute offset, the opcode and the number of live
+// object ids. A view borrows the caller's storage even across windows.
+const WINDOW: usize = 1 << 20;
+fn windows<'a>(
+    bytes: &'a [u8],
+    mode: u32,
+    ids: &mut Vec<u32>,
+    mut views: Option<&mut Vec<Record<'a>>>,
+) -> Result<usize, Malformed> {
+    let mut at = 0;
+    let mut count = 0;
+    let mut msg = [0; 768];
+    let error =
+        |msg: &[u8], n: u32| Malformed(String::from_utf8(msg[..n as usize].to_vec()).unwrap());
+    while at < bytes.len() {
+        let mut info = [0; 4];
+        let used = ids.len();
+        ids.push(0);
+        let end = ffi::canvas_window(
+            &bytes[at..bytes.len().min(at + WINDOW)],
+            at as u64,
+            bytes.len() as u64,
+            mode,
+            ids,
+            used.try_into().unwrap(),
+            &mut msg,
+            &mut info,
+        )
+        .unwrap() as usize;
+        ids.truncate(info[2] as usize);
+        if end == 0 {
+            return if mode == 0 {
+                Ok(info[0] as usize)
+            } else {
+                Err(error(&msg, info[0]))
+            };
+        }
+        if at != 0 {
+            let raw = &bytes[at + 8..end];
+            if info[3] != 0 {
+                for part in raw.chunks(WINDOW) {
+                    let n = ffi::canvas_finite_window(part, info[1], &mut msg).unwrap();
+                    if n != 0 {
+                        return Err(error(&msg, n));
+                    }
+                }
+            }
+            if let Some(v) = views.as_mut() {
+                v.push(Record {
+                    op: Op::from_code(info[1]).unwrap(),
+                    raw,
+                });
+            }
+            count += 1;
+        }
+        at = end;
+    }
+    Ok(if mode == 0 { 0 } else { count })
 }
