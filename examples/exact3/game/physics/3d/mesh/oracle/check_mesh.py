@@ -146,9 +146,9 @@ def main():
         from mesh_bench import bench
         return bench()
     if sys.argv[1:]==["sweep"]:
-        from sweep import sweep,paths
+        from sweep import sweep,paths,record
         for path in paths: sweep(path)
-        return
+        return record()
     body=library(groups=("mesh",))
     probes_body=library(extra=(oracle/"features.lsrk").read_text(),groups=("mesh",))
     if sys.argv[1:]==["cases"]:

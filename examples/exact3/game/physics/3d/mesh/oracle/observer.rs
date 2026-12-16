@@ -29,6 +29,10 @@ fn mesh_runtime_observer() {
     let mut scratch = GeoScratch::default();
     let p = super::contact(&a, &b, V::ZERO, 0.005, &mut scratch);
     println!("M contact {:?} {} {}", p.n, p.count, scratch.triangle_tests);
+    let cuboid = Geometry { kind: Kind::Box(V::new(0.2, 0.2, 0.2)),
+        centre: V::new(0.25, 0.19, 0.25), axes };
+    let clip = super::contact(&a, &cuboid.part(0), V::ZERO, 0.005, &mut scratch);
+    println!("M clip {:?} {} {}", clip.n, clip.count, scratch.triangle_tests);
     let source = super::source_contact(Some(0), &a, &b, (V::ZERO, 0.005), &mut scratch);
     println!("M source {:?} {} {}", source.n, source.count, scratch.triangle_tests);
     let swept = super::sweep_regions(&a, &b, (1., V::ZERO, 0.005), None, &mut scratch,
