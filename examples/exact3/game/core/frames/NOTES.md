@@ -117,6 +117,17 @@ loan for that epoch. The cache has no source for a column's individual
 stamp pages or generation after a World restore. The current live
 adapter receives Store's merged iterators.
 
+For src/tests/present_table.rs the three real sparse-page cases
+now obtain their slot addresses and active list from GcFramePages.
+The page owner reserves before removal, compacts with a shared
+budget and returns the physical slots for freeing the typed boxes.
+The reported byte count is gc_scope_retained for the Rust layout,
+with the host counting all three nested lists. It is not a physical
+measurement of arena capacity, recycled storage or the temporary
+projection. Please expose K capacity, release and repack counters
+through the allocator and the live reverse bank's contraction and
+peak. The Shrinking test still observes PreparedMap directly.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each

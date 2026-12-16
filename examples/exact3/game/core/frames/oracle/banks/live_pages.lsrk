@@ -52,3 +52,18 @@ pub fn test_gc_frames_page_malformed() -> bool:
 	if table.change(id: 0, remove: true, data: data.as_slice().take(9), edit sizes: sizes.as_mut_slice().take_mut(2))!=bad: return false
 	if table.compact(budget: 0, edit freed: sizes.as_mut_slice())!=bad: return false
 	return table.locate(id: 0)==0
+
+pub fn test_gc_frames_sparse_limit() -> bool:
+	facets fuel
+	var table: GcFramePages=GcFramePages()
+	var page: FixedArray[u32,1]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	let high: u32=4294967294
+	if table.change(id: high, remove: false, data: empty.as_slice().take(0), edit sizes: sizes.as_mut_slice())!=510: return false
+	if not table.pages(edit dst: page.as_mut_slice()) or page[0]!=8388607: return false
+	if not table.reserve(n: 1): return false
+	if table.change(id: high, remove: true, data: empty.as_slice().take(0), edit sizes: sizes.as_mut_slice())!=510: return false
+	if sizes[0]!=0 or sizes[1]!=1: return false
+	if table.compact(budget: 0, edit freed: page.as_mut_slice())!=0: return false
+	return page[0]==0 and table.locate(id: high)==4294967295

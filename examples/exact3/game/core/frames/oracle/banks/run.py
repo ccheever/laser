@@ -98,9 +98,25 @@ pub fn test_gc_frames_{name}_check() -> bool:
 	return gc_frames_{name}_check(src: INPUT, expected: EXPECTED)
 ''')
 
+def graphs(name):
+    yield name,parts(name)
+    if name=='live_run':
+        yield 'pressure',parts('pressure')
+    if name in ('live_users','live_pages'):
+        import directories
+        part=name[5:]
+        body=directories.source(part)
+        test=(here/(part+'_pressure.lsrk')).read_text()
+        # A separate build restricts a single native arena to one byte.
+        for field in {'users':['cells','wake'], 'pages':['tables','inactive']}[part]:
+            prefix='\n\t'+field+': Arena['
+            assert body.count(prefix)==1
+            start=body.index('arena_new(0)',body.index(prefix))
+            yield field,body[:start]+body[start:].replace('arena_new(0)','arena_new(1)',1)+'\n'+test
+
 if __name__=='__main__':
     for name in sys.argv[1:]:
         print(name,flush=True)
         os.chdir(tempfile.mkdtemp(prefix='frames-'+name+'.'))
-        replay(parts(name),bool(os.environ.get('KMUTATE_ROOT')))
-        if name=='live_run': replay(parts('pressure'),bool(os.environ.get('KMUTATE_ROOT')))
+        for label,src in graphs(name):
+            replay(src,bool(os.environ.get('KMUTATE_ROOT')))
