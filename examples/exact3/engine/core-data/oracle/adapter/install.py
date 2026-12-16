@@ -28,6 +28,32 @@ def install(src):
     replace("lib.rs","extern crate alloc;","extern crate alloc;\nextern crate cd_bridge as k;")
     with (src/"lib.rs").open("a") as f:
         f.write(Path("oracle/adapter/shapes.rs").read_text())
+    # Keep one K directory per Data. The same fetch row resolves resource
+    # links during lowering and subsequent mutation sends.
+    section("lib.rs","    let fetches: BTreeMap<_, _>", "    let mut samples", "    let live=Directory::from_plan(plan,SENDS)?;\n")
+    section("lib.rs","        let signature = plan", "            .ok_or_else(|| format!(\"declare the source signature",
+            "        let signature = live.signature(row.source.0).map(|i|&plan.sources[i])\n")
+    section("lib.rs","            fetch: fetches", "                .map(|r| {",
+            "            fetch: live.fetch(row.source.0).map(|i|&plan.fetches[i])\n")
+    replace("lib.rs","    mutation_by_slot: BTreeMap<exact_plan::SlotsId, usize>,","")
+    replace("lib.rs","    fetch_by_source: BTreeMap<u32, usize>,","")
+    section("lib.rs","        mutation_by_slot: if SENDS", "        next: 1,", "")
+    section("lib.rs","        fetch_by_source: plan", "        fetch_link: fetch,", "")
+    replace("lib.rs","live: HashMap<u64, (Capability, Target)>,","live: Directory,")
+    replace("lib.rs","live: HashMap::new(),","live,")
+    body("lib.rs","target","self.live.target(cap)")
+    replace("lib.rs","let Some((_, target)) = self.live.remove","let Some(target) = self.live.remove")
+    replace("mutations.rs","self.fetch_by_source.get(&source.0).copied()","self.live.fetch(source.0)")
+    replace("mutations.rs","        assigned: BTreeSet<usize>,","        assigned: impl IntoIterator<Item=usize>,")
+    section("book.rs","        let assigned: alloc::collections::BTreeSet", "        if assigned.is_empty()",
+            "        let assigned=self.live.assignments(writes);\n")
+    replace("book.rs","Data::mutations(self, plan, sends, assigned, head, landed)",
+            "Data::mutations(self, plan, sends, assigned.into_iter().map(|i|i as usize), head, landed)")
+    replace("book.rs","let live: BTreeMap<_, _> = self.live.iter().collect();","let live=&self.live;")
+    section("book.rs","        let mut live_keys:", "        for ticket in live_keys",
+            "        let live_keys=self.live.ids();\n")
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/directory.rs").read_text())
     p=src/"terminal_surface.rs"
     s=p.read_text()
     p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub(super) struct Samples")]+Path("oracle/adapter/terminal.rs").read_text()+Path("oracle/adapter/terminal_store.rs").read_text())
@@ -180,6 +206,9 @@ def overlay_digests(src):
 
 def integrated(run,work,crate,reference,scratch):
     owner=(scratch/"ownerabi/owner.rs").read_text()
+    directory=(scratch/"indexabi/directory.rs").read_text()
+    (scratch/"dirtrace.rs").write_text(instrument(directory,True,"index_"))
+    os.environ["CD_DIRECTORY"]=str(scratch/"dirtrace.rs")
     traced=instrument(owner,True)
     assert traced!=owner
     (scratch/"ownertrace.rs").write_text(traced)
@@ -192,7 +221,7 @@ def integrated(run,work,crate,reference,scratch):
     (scratch/"traced.rs").write_text(trace)
     os.environ["CD_ABI"]=str(scratch/"traced.rs")
     run("rustc","--edition=2021","--crate-type=rlib","--crate-name=cd_bridge",
-        Path("oracle/adapter/bridge.rs").resolve(),"-O","-L",scratch,"-lstatic=cd","-lstatic=owner",
+        Path("oracle/adapter/bridge.rs").resolve(),"-O","-L",scratch,"-lstatic=cd","-lstatic=owner","-lstatic=directory",
         "-o",scratch/"libcd_bridge.rlib",cwd=work)
     for example in ["core_clocks","core_vectors"]:
         (crate/"examples"/(example+".rs")).unlink(missing_ok=True)

@@ -59,7 +59,18 @@ def build():
                          residual=own["lean_total_sites"]-own["lean_approved_sites"])
     run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
     os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    directory=Path("directory.lsrk")
+    index_proof=json.loads(run(laser,"verify",directory,"--lean","--json"))
+    assert index_proof["ok"] and index_proof["lean_certify_ok"]
+    approved_index=index_proof["lean_approved_sites"]
+    report["directory"]=dict(approved=approved_index,residual=index_proof["lean_total_sites"]-approved_index,
+                             sources={p:digest(Path(p).read_text()) for p in ("directory.lsrk","index_types.lsrk")})
+    run(laser,"build",directory,"--owner","CdDirectory","--release","--lean","--emit-abi",scratch/"indexabi","--static-lib",scratch/"libdirectory.a")
+    os.environ["CD_DIRECTORY"]=str(scratch/"indexabi/directory.rs")
     if sys.argv[1:]==["build"]: return
+    run("rustc","--edition=2021",Path("oracle/directory.rs").resolve(),"-L",scratch,"-lstatic=directory","-o",scratch/"dirtest",cwd=work)
+    assert run(scratch/"dirtest").strip()=="CD_DIRECTORY 2"
+    report["directory"]["owner_sessions"]=2
     run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
     released=run(scratch/"session")
     slots=re.findall(r"^CD_DESTROYED (\d+)$",released,re.M)
@@ -79,6 +90,7 @@ def coverage(calls):
     # These are Rust-facing entries. The tagged dispatchers call their
     # internal K projections. Root, poll and owner probes run separately.
     required={
+      "lib.rs":"index_bind_plan index_signature index_fetch_row index_assignments index_reserve_live index_put_live index_get_live index_take_live index_live_len index_live_ids index_live_at",
       "mutations/due.rs":"owner_open owner_set owner_first_at owner_first_kind",
       "members/sweeps.rs":"cd_order cd_need_roots",
       "polls.rs":"cd_beat_after cd_poll_event cd_poll_next cd_poll_find",

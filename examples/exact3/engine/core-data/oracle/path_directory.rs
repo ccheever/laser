@@ -1,0 +1,63 @@
+
+#[test]
+fn cd_path_directory() {
+    use exact_plan::{builder::PlanBuilder, SlotsId};
+    use exact_core::door::{CapabilityClass,OwnerKind,ScopeId};
+    let mut b = PlanBuilder::new(0,0);
+    let ty = b.primitive(TypeKind::String);
+    let source=b.source("read",&[],ty);
+    b.source("read",&[ty],ty);
+    b.resource("feed","read",&[],ty,None);
+    for url in ["/first","/last"] {
+        b.fetch(source,"GET",url,"",&[],&[],"","","");
+    }
+    for id in [7,3,7] { b.mutation("save", SlotsId(id),ty); }
+    let link=FetchLink{request:|_,_,_,_|unreachable!(),reply:|_,_,_,_,_|None,
+                       failure:None,page:None};
+    let plan=b.plan();
+    let loaded=SOURCES(plan,|_|Ok(vec![]),Some(link),vec![],&[],None,None,None);
+    assert!(loaded.is_ok());
+    let book=loaded.unwrap();
+    let data=(book.as_ref() as &dyn core::any::Any).downcast_ref::<Data<true,true,false,false>>().unwrap();
+    assert_eq!(data.resources[0].fetch.as_ref().map(|r|plan.str(r.0.url)),Some("/last"));
+    let writes=[7,7,8,3].map(|i|(SlotsId(i),Value::NONE));
+    let result=book.mutations(plan,vec![],&writes,None,None).unwrap();
+    assert!(result.is_some());
+    let assigned:Vec<_>=result.unwrap().flags.into_iter().map(|(i,_,_)|i).collect();
+    assert_eq!(assigned,[1,2]);
+    assert!(book.mutations(plan,vec![],&writes[2..3],None,None).unwrap().is_none());
+    assert!(SOURCES(plan,|_|Ok(vec![]),None,vec![],&[],None,None,None).is_err());
+
+    let mut data:Data<true,true,true,true>=Data::default();
+    data.next=10;
+    assert!(data.live.try_reserve(3).is_ok());
+    let cap=|ticket| Capability{ticket,record:CapabilityRecord {
+        session_id:u64::MAX,ticket_slot:19,ticket_gen:7,owner_kind:OwnerKind::Durable,
+        scope_id:ScopeId::Durable{session_lineage:1,op_id:u64::MAX},
+        class:CapabilityClass::Subscription,expected_seq:Some(0),
+    }};
+    let targets=[Target::Resource(99),Target::Member{family:8,id:usize::MAX},
+        Target::Mutation{index:7,source:exact_plan::StrId(8),fetch:Some(4)}];
+    for (ticket,t) in [8,1,5].into_iter().zip(targets) {
+        data.live.insert(ticket,(cap(ticket),t));
+        assert_eq!(data.target(cap(ticket)),Some(t));
+        let mut other=cap(ticket);
+        other.record.expected_seq=None;
+        assert_eq!(data.target(other),None);
+    }
+    let mut keys=terminal_reload::drain_live_tickets(&data);
+    keys.sort_unstable();
+    assert_eq!(keys,[1,5,8]);
+    let dump=data.retained_work();
+    assert!(dump.contains("ticket: 8") && dump.contains("op_id: 18446744073709551615"));
+    let mut bytes=vec![];
+    let map=data.canonical_encode(false,&mut bytes);
+    assert_eq!(map.get(&5),Some(&1));
+    assert!(data.live.remove(&5).is_some());
+    assert_eq!(data.target(cap(5)),None);
+    assert!(matches!(data.state(cap(5)),TicketState::Consumed));
+    data.retired.insert(5);
+    assert!(matches!(data.state(cap(5)),TicketState::Cancelled));
+    assert!(matches!(data.state(cap(8)),TicketState::Live));
+    assert!(matches!(data.state(cap(11)),TicketState::Unknown));
+}

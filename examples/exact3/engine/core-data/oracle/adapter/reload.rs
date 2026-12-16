@@ -46,10 +46,7 @@ pub fn extract_settled_resources(book: &dyn Book) -> Vec<SettledResourceArgs> {
 }
 pub fn drain_live_tickets(book: &dyn Book) -> Vec<u64> {
     let data = as_terminal_data(book);
-    let keys: Vec<_> = data
-        .into_iter()
-        .flat_map(|d| d.live.keys().copied())
-        .collect();
+    let keys=data.map_or_else(Vec::new,|d|d.live.ids());
     let mut out = vec![0; keys.len()];
     let n = crate::k::cd_drain_live_tickets(data.is_some(), &keys, &mut out).unwrap();
     out.truncate(n as usize);
