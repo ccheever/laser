@@ -200,12 +200,14 @@ release static library with a caller-owned zeroed vector and checked
 UTF-8 conversion. The latter adds initialization, ABI and validation
 work. The comparison measures that boundary together with the algorithm.
 
-Across eleven pairs the median batch was 10.163 ms in Rust, 17.900 ms
-in K and 10.175 ms for the Rust control. Median paired K/Rust was
-1.877. The second and tenth ordered ratios were 1.729 and 2.202.
+Across eleven pairs the median batch was 10.168 ms in Rust, 40.919 ms
+in K and 10.185 ms for the Rust control. Median paired K/Rust was
+1.727. The second and tenth ordered ratios were 1.445 and 5.410.
 That interval has 98.8% nominal coverage for an independent continuous
 median. Shared-machine contention and serial dependence weaken that
-interpretation. K took longer in all eleven pairs. Output length was 293
+interpretation. K took longer in ten of eleven pairs. The median of the paired
+ratios differs markedly from the ratio of the two medians. The
+second Rust batch took 70.44 ms while its Rust control took 14.07 ms. Output length was 293
 bytes with retained capacity 377 for K and 512 for Rust. These capacities
 exclude peak allocation, stack, code and allocator overhead. No
 integrated timing or memory parity claim is available.
