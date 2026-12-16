@@ -153,6 +153,8 @@ def main():
     combined()
     from mutation_check import counts
     report['mutations']=counts(k)
+    from probecheck import check as motion_fixtures
+    report['motion_fixtures']=motion_fixtures(run,1000000)
     report['rung2']=True
     if 'verify' in sys.argv:
         (work/'verified.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -1,0 +1,107 @@
+// Lengths are deltas over the fixture's borrowed animation documents.
+// Only K builds the span table, chooses the corruptions and assembles Swift.
+record AtProbePart:
+	start: u32
+	size: u32
+
+fn at_probe_index(ends: Slice[u32], size: u32, edit rows: Slice[AtProbePart]) -> bool:
+	facets no_gc, fuel
+	if ends.len>rows.len: return false
+	var p: u32=0
+	for i in 0..<ends.len:
+		let z=ends[i]
+		if z<=p or z>size: return false
+		rows[i]=AtProbePart(start: p, size: z-p)
+		p=z
+	return p==size
+
+// Apply exactly one of the negative controls in probe.rs. The argument
+// is the fresh encoding of the two-stop "ok" animation, including its header.
+fn at_probe_corrupt(kind, n: u32, edit raw: Slice[u8]) -> u32:
+	requires raw.len>n and n>=42
+	if kind==128: raw[25]=raw[25]|4
+	if kind==129: raw[23]=4
+	if kind==130: raw[24]=4
+	if kind==131: raw[33]=raw[33]|32
+	if kind==132:
+		let _=scene_put32(edit dst: raw, i: 11, v: 0xbf800000)
+	if kind==133:
+		let _=scene_put32(edit dst: raw, i: 19, v: 0x7fc00000)
+	if kind==134:
+		let _=scene_put32(edit dst: raw, i: 28, v: 0x3f4ccccd)
+		let _=scene_put32(edit dst: raw, i: 38, v: 0x3e4ccccd)
+	if kind==135:
+		raw[n]=153
+		return n+1
+	return n
+
+fn at_probe_bytes(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<2: return -1
+	dst[0]=91
+	var p: u32=1
+	for i in 0..<raw.len:
+		if i!=0:
+			if dst.len-p<2: return -1
+			dst[p]=44
+			dst[p+1]=32
+			p+=2
+		let n=base_digits(bits: as_u64(raw[i]), is_signed: false, edit dst: dst.tail_mut(p))
+		if n<0: return -1
+		p+=as_u32(n)
+	if p==dst.len: return -1
+	dst[p]=93
+	return as_i64(p)+1
+
+fn at_probe_slot(input: Slice[u8], slot: u32, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=scene_motion(b: input, encode: true, edit dst: scratch)
+	if n<0: return n
+	let size=as_u32(n)
+	if slot>=128:
+		if size<42 or size>=scratch.len: return -1
+		let z=at_probe_corrupt(kind: slot, n: size, edit raw: scratch)
+		return at_probe_bytes(raw: scratch.take(z), edit dst:)
+	if dst.len<2: return -1
+	let length=base_encode64(s: scratch.take(size), edit dst: dst.tail_mut(1))
+	if length<0 or length>as_i64(dst.len)-2: return -1
+	dst[0]=34
+	dst[as_u32(length)+1]=34
+	return length+2
+
+// Template slots denote the original wire declarations in source order.
+// The destination is an unpublished candidate until the complete count returns.
+fn at_probe_render(pattern: Slice[u8], ends: Slice[u32], data, third: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: FixedArray[AtProbePart, 22]=fixed_new()
+	if not at_probe_index(ends:, size: data.len, edit rows: rows.as_mut_slice()): return -2
+	var i: u32=0
+	var p: u32=0
+	while i<pattern.len:
+		if pattern[i]!=0:
+			if p==dst.len: return -1
+			dst[p]=pattern[i]
+			p+=1
+			i+=1
+			continue
+		let slot=as_u32(pattern[i+1])
+		i+=2
+		if slot==255:
+			if third.len>dst.len-p: return -1
+			for j in 0..<third.len:
+				dst[p+j]=third[j]
+			p+=third.len
+			continue
+		var index=slot
+		if slot>=128: index=21
+		let row=rows[index]
+		let n=at_probe_slot(input: data.tail(row.start).take(row.size), slot:, edit scratch:, edit dst: dst.tail_mut(p))
+		if n<0: return n
+		p+=as_u32(n)
+	return as_i64(p)
+
+@export_abi
+pub fn at_windows_probe_main(ends: Slice[u32], data, third: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len!=22: return -2
+	return at_probe_render(pattern: AT_PROBE_MAIN, ends:, data:, third:, edit scratch:, edit dst:)

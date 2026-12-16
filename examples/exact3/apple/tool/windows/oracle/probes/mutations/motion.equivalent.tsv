@@ -1,0 +1,7 @@
+line	was	became	reason
+21	and	or	The sole caller checks both size bounds before invoking this private function. Relaxing the precondition changes no reachable result.
+45	<	<=	Two remaining bytes hold only the comma and space. At least one digit and the closing bracket must still fit. Both paths return the same private capacity failure.
+49	false	true	The integer is widened from a byte, so its signed and unsigned decimal representations coincide.
+50	<	<=	base_digits emits at least one digit or a negative error. Zero cannot be returned.
+59	<	<=	A successful encoded animation list always starts with the seven-byte EXKA header.
+99	<	<=	The slot writes at least two quote or bracket bytes or returns a negative code.

@@ -23,10 +23,13 @@ mod windows_abi {
 mod motion {
 ''' + adapter[:adapter.index('pub(super) const')] + adapter[adapter.index('pub(super) fn select('):] + '\n}\n'
     code+=between(motion,'const MOTION_APP_SOURCE','fn compile_contract')
-    code+='#[path="motion_ios/probe_round3.rs"] mod round3;\n'
-    code+='mod runtime_fixture { use super::{root as repo_root,round3,motion,MOTION_APP_SOURCE};\n'
-    body=between(probe,'use exact_scene::motion','    let owned_sim;')
-    body=body.replace('pub(crate) fn run_ios_simulator_motion_host_probe()', '#[test] fn compile_motion_fixture()')
+    code+='mod runtime_fixture { use super::{root as repo_root,motion,MOTION_APP_SOURCE};\n'
+    body=between(probe,'use std::fs;', 'fn wire(')
+    body+="""
+    #[test] fn compile_motion_fixture() {
+    let harness=include_bytes!(concat!(env!("WINDOWS_WORK"),"/fixtures/main.swift"));
+    """
+    body+=between(probe,'    let tmp = tempfile::tempdir()', '    let owned_sim;')
     body=body.replace('    fs::write(&wire_swift, exact_scene::MOTION_SWIFT).expect("write MotionWire.swift");','''
     let plan=contract::compile(MOTION_APP_SOURCE).unwrap();
     let mut paths=Vec::new();

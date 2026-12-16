@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+motion.lsrk	9	1	ends.len>rows.len	false	refused	4	if ends.len>rows.len: return false
+motion.lsrk	11	1	<	<=	refused	1	for i in 0..<ends.len:
+motion.lsrk	13	1	>	>=	refused	5	if z<=p or z>size: return false
+motion.lsrk	13	1	or	and	refused	5	if z<=p or z>size: return false
+motion.lsrk	21	1	>=	>	refused	5	requires raw.len>n and n>=42
+motion.lsrk	21	1	and	or	SURVIVED	16	requires raw.len>n and n>=42
+motion.lsrk	22	1	kind==128	false	refused	5	if kind==128: raw[25]=raw[25]|4
+motion.lsrk	22	1	kind==128	true	refused	4	if kind==128: raw[25]=raw[25]|4
+motion.lsrk	23	1	kind==129	true	refused	5	if kind==129: raw[23]=4
+motion.lsrk	25	1	==	!=	refused	5	if kind==131: raw[33]=raw[33]|32
+motion.lsrk	26	1	kind==132	false	refused	5	if kind==132:
+motion.lsrk	26	1	kind==132	true	refused	4	if kind==132:
+motion.lsrk	26	1	==	!=	refused	6	if kind==132:
+motion.lsrk	28	1	kind==133	false	refused	5	if kind==133:
+motion.lsrk	40	1	dst.len<2	true	refused	5	if dst.len<2: return -1
+motion.lsrk	43	1	<	<=	refused	1	for i in 0..<raw.len:
+motion.lsrk	44	1	i!=0	true	refused	5	if i!=0:
+motion.lsrk	45	1	<	<=	SURVIVED	18	if dst.len-p<2: return -1
+motion.lsrk	45	1	dst.len-p<2	true	refused	5	if dst.len-p<2: return -1
+motion.lsrk	49	1	false	true	SURVIVED	20	let n=base_digits(bits: as_u64(raw[i]), is_signed: false, edit dst: dst.tail_mut(p))
+motion.lsrk	50	1	<	<=	SURVIVED	19	if n<0: return -1
+motion.lsrk	52	1	==	!=	refused	5	if p==dst.len: return -1
+motion.lsrk	52	1	p==dst.len	true	refused	5	if p==dst.len: return -1
+motion.lsrk	58	1	true	false	refused	5	let n=scene_motion(b: input, encode: true, edit dst: scratch)
+motion.lsrk	59	1	n<0	true	refused	5	if n<0: return n
+motion.lsrk	59	1	<	<=	SURVIVED	16	if n<0: return n
+motion.lsrk	61	1	slot>=128	false	refused	5	if slot>=128:
+motion.lsrk	62	1	or	and	refused	5	if size<42 or size>=scratch.len: return -1
+motion.lsrk	65	1	dst.len<2	true	refused	4	if dst.len<2: return -1
+motion.lsrk	67	1	length<0 or length>as_i64(dst.len)-2	true	refused	4	if length<0 or length>as_i64(dst.len)-2: return -1
+motion.lsrk	77	1	not at_probe_index(ends:, size: data.len, edit rows: rows.as_mut_slice())	true	refused	4	if not at_probe_index(ends:, size: data.len, edit rows: rows.as_mut_slice()): return -2
+motion.lsrk	77	1	not at_probe_index(ends:, size: data.len, edit rows: rows.as_mut_slice())	false	refused	5	if not at_probe_index(ends:, size: data.len, edit rows: rows.as_mut_slice()): return -2
+motion.lsrk	82	1	==	!=	refused	3	if p==dst.len: return -1
+motion.lsrk	89	1	slot==255	false	refused	4	if slot==255:
+motion.lsrk	90	1	>	>=	refused	4	if third.len>dst.len-p: return -1
+motion.lsrk	91	1	<	<=	refused	1	for j in 0..<third.len:
+motion.lsrk	99	1	n<0	true	refused	5	if n<0: return n
+motion.lsrk	99	1	n<0	false	refused	6	if n<0: return n
+motion.lsrk	99	1	<	<=	SURVIVED	16	if n<0: return n
+motion.lsrk	106	1	ends.len!=22	false	refused	5	if ends.len!=22: return -2
